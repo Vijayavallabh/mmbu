@@ -1,0 +1,137 @@
+id: idrid_segmentation
+name: IDRiD (Indian Diabetic Retinopathy Image Dataset) - A. Segmentation (lesions and optic disc)
+version: 2018 (IEEE DataPort doi:10.21227/H25W98; DataPort page last updated 2026-01-12)
+mmbu_source_risk: possible_source
+source:
+  url: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid
+  paper: https://doi.org/10.3390/data3030025
+  download:
+  - method: http
+    ref: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid
+    size_gb: 0.56
+    filename: A. Segmentation.zip
+    note: 'listed on the DataPort page as ''A. Segmentation.zip (Size: 557.25 MB)''; open-access files require a free IEEE
+      account login'
+  download_group: idrid
+license:
+  terms: CC BY 4.0
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://idrid.grand-challenge.org/Data/ - ''License: This work is licensed under a Creative Commons Attribution
+    4.0 International License.''; challenge summary paper by the dataset authors (Med Image Anal 59:101561, author manuscript
+    https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf) - ''The IDRiD dataset is
+    available from the IEEE Dataport Repository under a Creative Commons Attribution 4.0 License.'' (accessed 2026-10-03).
+    The DataPort page itself shows no license line.'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Porwal P, Pachade S, Kamble R, Kokare M, Deshmukh G, Sahasrabuddhe V, Meriaudeau F. Indian Diabetic Retinopathy
+    Image Dataset (IDRiD). IEEE Dataport (2018) doi:10.21227/H25W98; data descriptor: Data 3(3):25 (2018) doi:10.3390/data3030025;
+    challenge paper: Porwal P et al., Med Image Anal 59:101561 (2020) doi:10.1016/j.media.2019.101561 (the challenge Rules
+    page asks for all three citations)'
+  generator: null
+  needs_human: Downloading the open-access files needs a login with a free IEEE account ('Open Access dataset files are accessible
+    to all logged in users'); a human must create or use that account.
+  permission: null
+split:
+  official:
+    train: 'A. Segmentation training set = Set-A (54 images: MA 54, HE 53, SE 26, EX 54, optic disc 54 masks)'
+    test: 'A. Segmentation testing set = Set-B (27 images: MA 27, HE 27, SE 14, EX 27, optic disc 27 masks; never used)'
+  use:
+  - train
+  group_key: image
+  notes: 'Challenge paper Sec. 4 and Table 3: pixel-annotated data ''separated as 2/3 for training (Set-A) and 1/3 for testing
+    (Set-B)''; optic disc data split the same way (54/27). No validation split and no patient identifiers, so do not carve
+    one from 54 images. The 81 images belong to the same 516-image collection as the grading part under a different numbering:
+    drop every segmentation Set-A image whose perceptual hash matches a grading testing-set (Set-B) image (idrid_dr_grading.yaml).'
+tasks:
+- type: grounded_mask
+  label_source: binary .tif masks, one per lesion type and image (microaneurysms, haemorrhages, hard exudates, soft exudates)
+    plus an optic disc mask for every image
+- type: detection
+  label_source: 'derived, not native: boxes from connected components of the binary lesion masks (largest K=10 per image per
+    docs/compliance.md section 7)'
+labels:
+- native: Microaneurysms
+  target: microaneurysm
+  renderings:
+  - microaneurysms
+  synonyms:
+  - MA
+  provenance: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions: ''Groundtruth
+    images for the Lesions (Microaneurysms, Haemorrhages, Hard Exudates and Soft Exudates ...) and Optic Disc''); https://idrid.grand-challenge.org/Data/
+    (''microaneurysms (MA)'', ''MA – 81'')'
+- native: Haemorrhages
+  target: hemorrhage
+  renderings:
+  - haemorrhages
+  - hemorrhages
+  synonyms:
+  - HE
+  - retinal hemorrhage
+  provenance: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions lesion list);
+    https://idrid.grand-challenge.org/Data/ ('hemorrhages (HE)', 'HE – 80')
+- native: Hard Exudates
+  target: hard exudate
+  renderings:
+  - hard exudates
+  synonyms:
+  - EX
+  provenance: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions lesion list);
+    https://idrid.grand-challenge.org/Data/ ('hard exudates (EX)', 'EX – 81')
+- native: Soft Exudates
+  target: soft exudate
+  renderings:
+  - soft exudates
+  synonyms:
+  - SE
+  provenance: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions lesion list);
+    https://idrid.grand-challenge.org/Data/ ('soft exudates (SE)', 'SE – 40')
+- native: Optic Disc
+  target: optic disc
+  renderings:
+  - optic disk
+  synonyms:
+  - OD
+  provenance: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions: ''...
+    and Optic Disc (divided into train and test set - TIF Files)''); https://idrid.grand-challenge.org/Data/ (''binary masks
+    for the optic disc region are provided for all 81 images'')'
+question:
+  options_name: retinal lesion or structure
+  context: A macula-centered color fundus photograph of the human retina taken with a 50-degree field-of-view digital fundus
+    camera after pharmacological pupil dilation
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: https://idrid.grand-challenge.org/Data/ (Kowa VX-10 alpha camera, 50-degree field of view, centered near the
+    macula, 4288x2848 jpg) + data descriptor https://doi.org/10.3390/data3030025 (mydriasis with 0.5% tropicamide; pixel annotation
+    with ADCIS software reviewed by two retinal specialists) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)
+adapter: image_mask
+adapter_args:
+  root: A. Segmentation
+  images: original images, training set (.jpg)
+  masks: ground-truth folders per class, training set (.tif binary masks; folder and file-suffix names to be confirmed after
+    download)
+  mask_classes:
+  - Microaneurysms
+  - Haemorrhages
+  - Hard Exudates
+  - Soft Exudates
+  - Optic Disc
+  missing_masks: 'not every image has every lesion (HE 80/81, SE 40/81 images): a missing lesion mask means ''not annotated
+    as present''; build the true label set per image from the masks that exist and are non-empty'
+  layout_evidence: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions, part
+    A: ''1. Original color fundus images (81 images divided into train and test set - JPG Files) 2. Groundtruth images for
+    the Lesions ... divided into train and test set - TIF Files) and Optic Disc ...'')'
+size_gb: 0.56
+notes: '81 images with signs of diabetic retinopathy, annotated at pixel level by a trained annotator and reviewed by two
+  retinal specialists (data descriptor Sec. 3.3). The optic disc is a normal structure, not a lesion; include it in the mask
+  label set but never present it as a disease. Lesions are small at the native 4288x2848 resolution: check mask visibility
+  after the harness_view() resize before keeping a grounded item. C. Localization.zip (optic disc and fovea centre coordinates)
+  has no matching task type and is not registered.'

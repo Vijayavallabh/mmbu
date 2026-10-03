@@ -1,0 +1,49 @@
+id: lbc_pap_smear_hussain2019
+name: "Liquid based cytology pap smear images for multi-class diagnosis of cervical cancer (Hussain et al. 2019)"
+version: "4"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://data.mendeley.com/datasets/zddtpgzv63/4
+  paper: https://doi.org/10.1016/j.dib.2020.105589
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-api/zip/zddtpgzv63/download/4", size_gb: 2.25, bytes: 2253457192, note: "Mendeley Data V4 (doi:10.17632/zddtpgzv63.4) 'Download All' zip (redirects to Mendeley's S3 zip cache); 973 files = 972 JPG + one stray ImageJ Results.csv; per-file URLs and sha256 in https://data.mendeley.com/public-api/datasets/zddtpgzv63"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/zddtpgzv63 (record for https://data.mendeley.com/datasets/zddtpgzv63/4) - 'data_licence: short_name CC BY 4.0, full_name Creative Commons Attribution 4.0 International: You can share, copy and modify this dataset so long as you give appropriate credit' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Hussain E (2019). Liquid based cytology pap smear images for multi-class diagnosis of cervical cancer. Mendeley Data, V4, doi:10.17632/zddtpgzv63.4. Paper: Hussain E, Mahanta LB, Borah H, Das CR. Liquid based-cytology Pap smear dataset for automated multi-class diagnosis of pre-cancerous and cervical cancer lesions. Data in Brief 30:105589 (2020)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: case_id
+  notes: "No official split and no patient or slide IDs (460 patients; the paper says 'Ten best quality images per slides were acquired'). case_id = file-name stem before the ' (k).jpg' counter (e.g. 'HSIL_1 (3).jpg' -> 'HSIL_1', 'NL_14_ (2).jpg' -> 'NL_14'), which looks like a capture batch (61 stems of 2-37 images, most often 15). Split by whole stems, stratified by class (only 4 LSIL and 4 SCC stems, so hold out one stem per minority class for val). The stem is a proxy: if one slide spans several stems, some leakage stays possible."
+tasks:
+  - {type: ungrounded_classification, label_source: "Mendeley folder name (four folders, one per Bethesda category)"}
+labels:
+  - {native: "Negative for Intraepithelial malignancy", target: "negative for intraepithelial lesion or malignancy", renderings: ["Negative for Intraepithelial malignancy", "NILM"], synonyms: ["normal"], provenance: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (folder name; 612 JPG, file prefix NL_); https://doi.org/10.1016/j.dib.2020.105589 ('NILM (Negative for Intraepithelial lesion or malignancy)', 'NILM or normal category')"}
+  - {native: "Low squamous intra-epithelial lesion", target: "low-grade squamous intraepithelial lesion", renderings: ["Low squamous intra-epithelial lesion", "LSIL"], synonyms: ["low-grade intraepithelial lesion"], provenance: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (folder name; 113 JPG, file prefix LSIL_); https://doi.org/10.1016/j.dib.2020.105589 ('LSIL (Low-grade intraepithelial lesions)')"}
+  - {native: "High squamous intra-epithelial lesion", target: "high-grade squamous intraepithelial lesion", renderings: ["High squamous intra-epithelial lesion", "HSIL"], synonyms: ["high-grade intraepithelial lesion"], provenance: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (folder name; 173 JPG, file prefix HSIL_); https://doi.org/10.1016/j.dib.2020.105589 ('HSIL (High-grade intraepithelial lesions)')"}
+  - {native: "Squamous cell carcinoma", target: "squamous cell carcinoma", renderings: ["Squamous cell carcinoma", "SCC"], synonyms: [], provenance: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (folder name; 74 JPG, file prefix scc_/SCC_); https://doi.org/10.1016/j.dib.2020.105589 ('SCC (Squamous Cell Carcinoma)')"}
+question:
+  options_name: "cytological category"
+  context: "A brightfield light microscopy image at 400x magnification of a human liquid-based cytology preparation of cells collected from the uterine cervix, stained with hematoxylin and eosin"
+metadata:
+  medical_domain: [cytology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: cervix
+  stain: "hematoxylin and eosin"
+  per_class_overrides: {}
+  provenance: "Data in Brief 30:105589 (2020): liquid-based cytology (SurePath) cervical samples from the transformation zone, 'slides were stained using Haemotoxylin and Eosin (H&E) staining protocol', Leica DM 750 with ICC50 HD camera at 400x (40x objective x 10x eyepiece), 2048x1536 JPG + arXiv 2606.06696 taxonomy"
+adapter: imagefolder
+adapter_args: {root: "extract root of the V4 'Download All' zip (top-level folder name to confirm at ingest)", label_from: "leaf folder name", group_from: "file-name stem before the ' (k)' counter, trailing underscores stripped", skip: "non-image files (Results.csv in the NILM folder is an ImageJ measurement table, not labels)", layout_evidence: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (four folder names) + file listing at https://data.mendeley.com/public-api/datasets/zddtpgzv63 (folder_id per file)"}
+size_gb: 2.25
+notes: "Mendeley V4 holds 972 JPG (NILM 612, LSIL 113, HSIL 173, SCC 74), while the Data in Brief paper reports 963 images (613 NILM, 350 abnormal); check for near-duplicates at ingest. Whole-field images (2048x1536) from slides of 460 patients at three centres in north-east India, categorized from the patient report and confirmed by a pathologist. The stain is reported as hematoxylin and eosin, not Papanicolaou. The Data in Brief article itself is CC BY-NC-ND, but that covers the article text only; the image data are CC BY 4.0 on Mendeley. Named as an MMBU source (confirmed source): run perceptual-hash decontamination before use."

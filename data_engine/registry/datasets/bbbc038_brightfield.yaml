@@ -1,0 +1,103 @@
+id: bbbc038_brightfield
+name: BBBC038 (2018 Data Science Bowl nuclei) - brightfield part
+version: BBBC038v1
+mmbu_source_risk: possible_source
+source:
+  url: https://bbbc.broadinstitute.org/BBBC038
+  paper: https://doi.org/10.1038/s41592-019-0612-7
+  download:
+  - method: http
+    ref: https://data.broadinstitute.org/bbbc/BBBC038/stage1_train.zip
+    size_gb: 0.083
+  - method: http
+    ref: https://data.broadinstitute.org/bbbc/BBBC038/stage1_train_labels.csv
+    size_gb: 0.008
+  - method: http
+    ref: https://data.broadinstitute.org/bbbc/BBBC038/metadata.xlsx
+    size_gb: 2.0e-05
+  download_group: bbbc038
+license:
+  terms: CC0 1.0
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: 'https://bbbc.broadinstitute.org/BBBC038 - ''Copyright: CC0. To the extent possible under law, the various contributors
+    of the imagesets have waived all copyright and related or neighboring rights to BBBC038v1.'' (accessed 2026-10-03)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: We used image set BBBC038v1, available from the Broad Bioimage Benchmark Collection [Caicedo et al., Nature
+    Methods 16, 1247-1253 (2019), doi:10.1038/s41592-019-0612-7]
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: stage1_train.zip (670 images, one PNG mask per nucleus)
+    test: stage1_test.zip (65 images, masks in stage1_solution.csv) and stage2_test_final.zip (106 scored images among unscored
+      decoys, stage2_solution_final.csv); Caicedo et al. 2019 call both 'test' sets
+  use:
+  - train
+  - val
+  group_key: image
+  notes: Use stage1_train only; both stage-1 and stage-2 test sets are official test data and are never downloaded or used.
+    metadata.xlsx Suppl. Table S1 tags the 65 first-stage images image_set 'validation', but Caicedo et al. 2019 call them
+    the 'first-stage test set' ('one training set and two holdout sets'), so they are treated as test. val = an image-level
+    hold-out carved from stage1_train. Images are crops of larger fields (metadata.xlsx Suppl. Table S1 'crop_size'), but
+    no per-image field/slide/source ID is released (metadata.xlsx is project-level only), so crops of one field can fall on
+    both sides of our internal train/val split; this only affects internal validation.
+tasks:
+- type: detection
+  label_source: boxes derived from the per-nucleus instance masks stage1_train/<ImageId>/masks/*.png
+- type: counting
+  label_source: number of instance masks per image (stage1_train/<ImageId>/masks/)
+- type: grounded_mask
+  label_source: per-nucleus instance masks (single class 'nucleus'; only informative with distractors pooled from other datasets)
+labels:
+- native: nucleus
+  target: nucleus
+  renderings:
+  - nucleus
+  - cell nucleus
+  synonyms:
+  - nuclei
+  - cell nuclei
+  provenance: https://bbbc.broadinstitute.org/BBBC038 - 'masks contains the segmented masks of each nucleus'
+question:
+  options_name: cellular structure
+  context: A brightfield light microscopy image of a human or mouse tissue section stained with hematoxylin and eosin, or
+    of human cervical cells shown in grayscale
+metadata:
+  medical_domain:
+  - pathology
+  modality: light microscopy
+  submodality: brightfield
+  specimen: null
+  body_part: null
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: 'BBBC038 page (''fluorescent and histology stains''); Caicedo et al. 2019 (''brightfield microscopy of stained
+    tissue samples''; ''The dataset also included tissue samples stained with hematoxylin and eosin''; groups ''purple tissue'',
+    ''pink and purple tissue'', ''grayscale tissue''); metadata.xlsx Suppl. Table S1 (https://data.broadinstitute.org/bbbc/BBBC038/metadata.xlsx)
+    ''training'' rows: p_15Stachler_c1 Purple human-esophagus-tissue 66, p_17Marinaccio Purple mouse-bone-marrow 38, p_15Stachler_c2
+    PinkAndPurple human-esophagus-tissue 4, p_14ISBI TissueBW human-cervical-cells 16; arXiv 2606.06696 taxonomy'
+adapter: custom
+adapter_args:
+  root: stage1_train
+  image_path: '{ImageId}/images/{ImageId}.png'
+  instance_masks: '{ImageId}/masks/*.png'
+  partition: 'brightfield part = the bright-background tissue images (Caicedo et al. 2019 groups ''purple tissue'', ''pink
+    and purple tissue'' and ''grayscale tissue''). BBBC038 has no per-image modality field, so assign each ImageId with the
+    same deterministic rule as bbbc038_fluorescence (e.g. median gray level of the RGB-converted image at or above mid-range
+    => brightfield), freeze the ImageId list in the manifest and confirm it on a contact sheet. Expected size: 124 images
+    (metadata.xlsx ''training'' rows: Purple 104 + PinkAndPurple 4 + TissueBW 16; the remaining 546 ''Default'' images are
+    fluorescent). This YAML and bbbc038_fluorescence are exact complements.'
+  convert: PNG to RGB (drop any alpha channel)
+  layout_evidence: 'https://bbbc.broadinstitute.org/BBBC038 (folder layout: images/ and masks/ per ImageId) + stage1_train.zip
+    directory listing: 670 ImageId folders, 29,461 mask PNGs'
+size_gb: 0.09
+notes: 'Shares its download with bbbc038_fluorescence and is the smaller part (expected 124 of 670 images). The ''grayscale
+  tissue'' group (image_group TissueBW in metadata.xlsx) is, in stage1_train, only p_14ISBI: 16 grayscale images of human
+  cervical cells (cytology, not a tissue section) with no documented stain; the hematoxylin and eosin stain value is exact
+  for the purple / pink-and-purple groups only. A contact-sheet pass may set stain to null for the grayscale group. Pig and
+  fish tissues listed in metadata.xlsx belong to fluorescent or test-set rows, not to this part. The BBBC page links two community
+  repos with corrected masks; their licenses were not checked, so they are not used.'

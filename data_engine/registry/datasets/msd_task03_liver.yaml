@@ -1,0 +1,133 @@
+id: msd_task03_liver
+name: Medical Segmentation Decathlon (MSD) Task03_Liver
+version: MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Last-Modified 2020-08-14
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+  - method: http
+    ref: https://msd-for-monai.s3-us-west-2.amazonaws.com/Task03_Liver.tar
+    size_gb: 28.93
+    note: 28,925,891,584 bytes; linked from http://medicaldecathlon.com/dataaws/
+  - method: gdrive
+    ref: https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2
+    size_gb: null
+    note: official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)
+license:
+  terms: Conflicting statements; applied as CC BY-NC-SA 4.0. MSD states CC BY-SA 4.0 for every task, but Task03 is the LiTS
+    data, and the LiTS benchmark paper states 'The data is licensed as CC BY-NC-SA.'
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: 'https://arxiv.org/abs/1901.04056 (LiTS benchmark paper, v2 Sec. 3.2 Dataset; journal version doi:10.1016/j.media.2022.102680)
+    - ''Training and test cases both represented abdomen CT images. The data is licensed as CC BY-NC-SA.''; https://doi.org/10.1038/s41467-022-30695-9
+    - Task03 data ''contained a subset of patients from the 2017 Liver Tumor Segmentation (LiTS) challenge''; http://medicaldecathlon.com/
+    - ''All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0)''; Task03_Liver/dataset.json
+    inside the official tar - ''"licence": "CC-BY-SA 4.0"'' (accessed 2026-10-03)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation
+    of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon.
+    Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9; Bilic P, Christ P, Li HB, Vorontsov E, et al. The Liver Tumor
+    Segmentation Benchmark (LiTS). Medical Image Analysis (2023), doi:10.1016/j.media.2022.102680; arXiv:1901.04056
+  generator: null
+  needs_human: 'Ledger approver: the primary sources disagree. The MSD release (website, dataset.json, arXiv 1902.09063) says
+    CC BY-SA 4.0 with no commercial restriction. The LiTS organizers, whose data Task03 is, state ''CC BY-NC-SA'' (LiTS paper
+    Sec. 3.2). This entry applies the more restrictive reading (tier B, non-commercial, ShareAlike; nc_hidden_only), which
+    the team''s NC-release plan allows. Upgrade to tier A only with written confirmation from the LiTS or MSD organizers.
+    The terms of the seven contributing LiTS sites (e.g. IRCAD) were not checked one by one. ShareAlike applies under either
+    reading: run the MMBU_PLAN.md BY-SA/NC-SA model-card legal check before releasing weights.'
+  permission: null
+split:
+  official:
+    train: 'imagesTr/ + labelsTr/ (dataset.json ''training'': 131 cases, liver_N.nii.gz)'
+    test: 'imagesTs/ (dataset.json ''test'': 70 cases, labels withheld) - never extract or use'
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: 'MSD kept the original LiTS train/test split (Nat Commun 2022: ''the original training/test split was preserved'').
+    The 131 training volumes are the LiTS training set. Carve val at case level. If a separate LiTS entry is added, deduplicate
+    it against this one and keep the same case-to-split assignment. AbdomenCT-1K/FLARE-style collections also reuse LiTS scans,
+    so hash-dedup at the case level. The LiTS paper describes a mixture of pre- and post-therapy scans, but MSD does not say
+    whether a patient contributes more than one volume.'
+tasks:
+- type: grounded_mask
+  label_source: labelsTr/liver_N.nii.gz label maps (1 liver, 2 cancer; dataset.json 'labels')
+- type: grounded_box
+  label_source: box around one connected component of a single label on the rendered axial slice, derived from the label map
+- type: detection
+  label_source: boxes of the connected components of one label on the rendered slice (tumour components or the liver), derived
+    from the label map; K<=10
+labels:
+- native: liver
+  target: liver
+  renderings:
+  - liver
+  synonyms:
+  - hepatic parenchyma
+  provenance: 'Task03_Liver/dataset.json ''labels'' {''1'': ''liver''}, description ''Liver, and cancer segmentation'' (official
+    tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Liver Tumours target: ''Liver and tumour'')'
+- native: cancer
+  target: cancer
+  renderings:
+  - liver cancer
+  - liver tumor
+  - liver tumour
+  synonyms:
+  - liver lesion
+  - hepatic tumor
+  provenance: 'Task03_Liver/dataset.json ''labels'' {''2'': ''cancer''}; http://medicaldecathlon.com/ (''Liver and tumour'');
+    https://doi.org/10.1038/s41467-022-30695-9 (''the segmentation of the liver and tumors inside the liver''); https://arxiv.org/abs/1902.09063
+    (''Annotations of the liver and tumours were performed by radiologists'')'
+question:
+  options_name: anatomical structure or lesion
+  context: An axial portal venous phase contrast-enhanced computed tomography image of the human abdomen including the liver
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  - gastroenterology
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: liver
+  stain: intravenous contrast, portal venous phase
+  per_class_overrides: {}
+  provenance: 'https://arxiv.org/abs/1902.09063 (Task03: ''201 contrast-enhanced CT images'' from seven clinical sites via
+    LiTS; in-plane 0.5-1.0 mm, slice thickness 0.45-6.0 mm; Table 1 image series ''Portal venous phase''); http://medicaldecathlon.com/
+    (''Modality: Portal venous phase CT''); no helical or spiral acquisition is stated, so ''conventional ct''; field values
+    from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)'
+adapter: nifti_seg
+adapter_args:
+  images: Task03_Liver/imagesTr/liver_*.nii.gz
+  label_pair:
+    from: imagesTr
+    to: labelsTr
+  mask_values:
+    1: liver
+    2: cancer
+  intensity: ct
+  ct_windows:
+  - - 60
+    - 150
+  - - 50
+    - 350
+  - - 40
+    - 400
+  split_from: dir
+  split_map:
+    imagesTr: train
+    imagesTs: test
+  group_from: image
+  apple_double: the tar carries macOS '._*' resource-fork members (e.g. Task03_Liver/._dataset.json); the liver_* glob skips
+    them
+  layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (training entries {''image'': ''./imagesTr/liver_14.nii.gz'',
+    ''label'': ''./labelsTr/liver_14.nii.gz''}, test entries ''./imagesTs/liver_132.nii.gz''); https://arxiv.org/abs/1902.09063
+    (Data Records)'
+size_gb: 28.93
+notes: The largest MSD archive (28.9 GB) holds only 131 labelled volumes, so extract imagesTr/labelsTr and skip imagesTs.
+  Patients 'had a variety of primary cancers, including hepatocellular carcinoma, as well as metastatic liver disease'. 'Some
+  images contained metal artifacts' (arXiv 1902.09063). The LiTS paper notes that 194 of the 201 scans contain lesions, so
+  some training volumes have no tumour label. CT values are in Hounsfield units (unscaled).

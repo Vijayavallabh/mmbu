@@ -1,0 +1,159 @@
+id: pannuke_liver
+name: PanNuke (Liver tissue subset)
+version: 2020 release (3 folds; arXiv 2003.10778)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://warwick.ac.uk/fac/cross_fac/tia/data/pannuke
+  paper: https://arxiv.org/abs/2003.10778
+  download:
+  - method: http
+    ref: https://warwick.ac.uk/fac/cross_fac/tia/data/pannuke/fold_1.zip
+    size_gb: 0.7
+    note: official Fold 1 = train; shared by all 19 pannuke_* entries
+  - method: http
+    ref: https://warwick.ac.uk/fac/cross_fac/tia/data/pannuke/fold_2.zip
+    size_gb: 0.66
+    note: official Fold 2 = validation; shared by all 19 pannuke_* entries
+  download_group: pannuke
+license:
+  terms: CC BY-NC-SA 4.0 (research purposes only; commercial uses not allowed)
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: https://warwick.ac.uk/fac/cross_fac/tia/data/pannuke - 'The dataset provided here is for research purposes only.
+    Commercial uses are not allowed. The data is licensed under the following license Attribution-NonCommercial-ShareAlike
+    4.0 International' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Gamper J, Koohbanani NA, Benet K, Khuram A, Rajpoot N. PanNuke: an open pan-cancer histology dataset for nuclei
+    instance segmentation and classification. European Congress on Digital Pathology 2019, pp. 11-19; Gamper J, Koohbanani
+    NA, Graham S, Jahanifar M, Khurram SA, Azam A, Hewitt K, Rajpoot N. PanNuke Dataset Extension, Insights and Baselines.
+    arXiv:2003.10778 (2020)'
+  generator: null
+  needs_human: 'ShareAlike: the dataset owner''s HoVer-Net README (https://github.com/vqdang/hover_net) says that because
+    PanNuke is CC BY-NC-SA 4.0 ''the derived weights for HoVer-Net are also shared under the same license''. Confirm that
+    releasing our checkpoint under (or alongside) CC BY-NC-SA terms is acceptable before training on it.'
+  permission: null
+split:
+  official:
+    train: fold_1.zip (Fold 1)
+    val: fold_2.zip (Fold 2)
+    test: fold_3.zip (Fold 3; never downloaded or used)
+  use:
+  - train
+  - val
+  group_key: image
+  notes: 'The official page lists three train/val/test rotations; we fix the first (''Training: Fold 1; Validation: Fold 2;
+    Testing: Fold 3''). Fold 3 is the test fold in two of the three official rotations and is never downloaded or used. Folds
+    were made by splitting every tissue into three sections at random (arXiv 2003.10778 Sec. III); no patient or slide IDs
+    are released, so patches from one slide may occur in both Fold 1 and Fold 2. Keep the official fold assignment and never
+    re-split. Select images whose types.npy entry is ''Liver''.'
+tasks:
+- type: grounded_mask
+  label_source: 'masks.npy channels 0-4: per-class nucleus instance-id maps (neoplastic, inflammatory, connective tissue,
+    dead, non-neoplastic epithelial); channel 5 is not a nucleus class'
+- type: detection
+  label_source: per-nucleus boxes from the instance ids in masks.npy channels 0-4 (box count <= true instance count, capped
+    per docs/compliance.md section 7)
+- type: grounded_box
+  label_source: per-nucleus boxes from masks.npy instances, one class per question
+- type: counting
+  label_source: number of distinct instance ids per class channel of masks.npy
+labels:
+- native: neoplastic
+  target: neoplastic cell
+  renderings:
+  - neoplastic
+  - neoplastic nuclei
+  - neoplastic cells
+  synonyms:
+  - tumor cell
+  provenance: 'https://github.com/TissueImageAnalytics/PanNuke-metrics (official TIA README: channel order index 0-4 = neoplastic,
+    inflammatory, connective tissue, dead, non-neoplastic epithelial); https://arxiv.org/abs/2003.10778 (Fig. 4 legend ''Neoplastic'')'
+- native: inflammatory
+  target: inflammatory cell
+  renderings:
+  - inflammatory
+  - inflammatory nuclei
+  - inflammatory cells
+  synonyms:
+  - immune cell
+  provenance: 'https://github.com/TissueImageAnalytics/PanNuke-metrics (official TIA README: channel order index 0-4 = neoplastic,
+    inflammatory, connective tissue, dead, non-neoplastic epithelial); https://arxiv.org/abs/2003.10778 (Sec. II-B: ''Inflammatory
+    cells include lymphoid and macrophage cells in PanNuke'')'
+- native: connective tissue
+  target: connective tissue cell
+  renderings:
+  - connective
+  - connective/soft tissue
+  - connective tissue nuclei
+  synonyms:
+  - soft tissue cell
+  - stromal cell
+  provenance: 'https://github.com/TissueImageAnalytics/PanNuke-metrics (official TIA README: channel order index 0-4 = neoplastic,
+    inflammatory, connective tissue, dead, non-neoplastic epithelial); https://arxiv.org/abs/2003.10778 (Sec. II-B: ''connective/soft
+    tissue cells'')'
+- native: dead
+  target: dead cell
+  renderings:
+  - dead
+  - dead nuclei
+  - dead cells
+  synonyms: []
+  provenance: 'https://github.com/TissueImageAnalytics/PanNuke-metrics (official TIA README: channel order index 0-4 = neoplastic,
+    inflammatory, connective tissue, dead, non-neoplastic epithelial); https://arxiv.org/abs/2003.10778 (Fig. 4 legend ''Dead'')'
+- native: non-neoplastic epithelial
+  target: non-neoplastic epithelial cell
+  renderings:
+  - epithelial
+  - non-neoplastic epithelial
+  - non-neo epithelial
+  synonyms:
+  - benign epithelial cell
+  provenance: 'https://github.com/TissueImageAnalytics/PanNuke-metrics (official TIA README: channel order index 0-4 = neoplastic,
+    inflammatory, connective tissue, dead, non-neoplastic epithelial); https://arxiv.org/abs/2003.10778 (Fig. 4 legend ''Non-Neoplastic
+    Epithelial''; Fig. 7 ''Non-neo. Epi.'')'
+question:
+  options_name: nucleus type
+  context: A 256 x 256 pixel patch of paraffin-embedded human liver tissue stained with hematoxylin and eosin, sampled from
+    a whole slide image at 40x magnification
+metadata:
+  medical_domain:
+  - oncology
+  - pathology
+  - gastroenterology
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: homo sapiens
+  body_part: liver
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: 'arXiv 2003.10778 Sec. II-A (visual fields sampled from WSIs from TCGA and a local hospital, re-sized to 40x,
+    frozen tissue excluded) and Fig. 7 / PanNuke-metrics run.py tissue_types (''Liver''); 256x256 patches per the PanNuke-metrics
+    README (N x 256 x 256 x C arrays). Stain is not stated verbatim in the PanNuke papers: hematoxylin and eosin is inferred
+    from the diagnostic paraffin slides and the example patches (Fig. 6) and must be confirmed visually after download. Modality/submodality/domains
+    from data_engine/registry/taxonomy.yaml (arXiv 2606.06696); taxonomy.yaml lists no submodality under ''digital pathology'',
+    so ''light microscopy'' / ''whole slide imaging'' is used.'
+adapter: custom
+adapter_args:
+  arrays:
+    images: images.npy (N x 256 x 256 x 3)
+    masks: masks.npy (N x 256 x 256 x 6; channels 0-4 per-class instance ids, channel 5 non-class)
+    types: types.npy (tissue type string per image)
+  tissue_filter: Liver
+  class_channels:
+    '0': neoplastic
+    '1': inflammatory
+    '2': connective tissue
+    '3': dead
+    '4': non-neoplastic epithelial
+  ignore_channels:
+  - '5'
+  layout_evidence: 'https://github.com/TissueImageAnalytics/PanNuke-metrics (README: masks.npy/types.npy format and channel
+    order; run.py tissue_types list and masks[..., :5] slicing); the folder nesting of the .npy files inside each fold zip
+    must be verified after download'
+size_gb: 1.36
+notes: Fig. 7 of arXiv 2003.10778 reports 4,890 annotated nuclei for Liver across all three folds (189,744 in total over 19
+  tissues). Nuclei were labelled semi-automatically and verified by pathologists. size_gb (Fold 1 + Fold 2 zips) is shared
+  by all 19 pannuke_* entries; download once. Tissue-of-origin classification is deliberately not a task here because the
+  context names the anatomical site.

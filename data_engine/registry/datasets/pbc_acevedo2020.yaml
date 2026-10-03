@@ -1,0 +1,53 @@
+id: pbc_acevedo2020
+name: "PBC dataset normal DIB - microscopic peripheral blood cell images (Acevedo et al. 2020)"
+version: "1"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://data.mendeley.com/datasets/snkd93bnjr/1
+  paper: https://doi.org/10.1016/j.dib.2020.105474
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/snkd93bnjr/files/2fc38728-2ae7-4a62-a857-032af82334c3/file_downloaded", size_gb: 0.28, file: "PBC_dataset_normal_DIB.zip", bytes: 281366219, sha256: "6c50b82d1ab499b0b5a6beda0d0f75e6013df4a7233f116da354351ac10ca4f8", note: "single official file of Mendeley Data V1 (doi:10.17632/snkd93bnjr.1); URL and checksum from https://data.mendeley.com/public-api/datasets/snkd93bnjr"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/snkd93bnjr (record for https://data.mendeley.com/datasets/snkd93bnjr/1) - 'data_licence: short_name CC BY 4.0, full_name Creative Commons Attribution 4.0 International: You can share, copy and modify this dataset so long as you give appropriate credit' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Acevedo A, Merino A, Alférez S, Molina Á, Boldú L, Rodellar J. A dataset of microscopic peripheral blood cell images for development of automatic recognition systems. Data in Brief 30:105474 (2020). Data: Mendeley Data V1, doi:10.17632/snkd93bnjr.1"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: image
+  notes: "No official split. The Data in Brief paper states each cell image was 'saved with a random identification number to remove any link and traceability to the patient data', so no patient/smear ID exists and grouping can only be per image. Make a class-stratified image-level train/val split; residual same-donor correlation between train and val is unavoidable, so use val only for internal monitoring."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder (one per cell group, eight groups) inside PBC_dataset_normal_DIB.zip; class list = Data in Brief Table 1"}
+labels:
+  - {native: "neutrophils", target: "neutrophil", renderings: ["neutrophils", "neutrophil"], synonyms: ["neutrophilic granulocyte"], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 3329 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "eosinophils", target: "eosinophil", renderings: ["eosinophils", "eosinophil"], synonyms: ["eosinophilic granulocyte"], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 3117 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "basophils", target: "basophil", renderings: ["basophils", "basophil"], synonyms: ["basophilic granulocyte"], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 1218 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "lymphocytes", target: "lymphocyte", renderings: ["lymphocytes", "lymphocyte"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 1214 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "monocytes", target: "monocyte", renderings: ["monocytes", "monocyte"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 1420 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "immature granulocytes (metamyelocytes, myelocytes and promyelocytes)", target: "immature granulocyte", renderings: ["immature granulocytes", "immature granulocyte (promyelocyte, myelocyte or metamyelocyte)"], synonyms: ["promyelocyte, myelocyte or metamyelocyte"], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 2895 images; paper explains the three subtypes are kept as one group); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "erythroblasts", target: "erythroblast", renderings: ["erythroblasts", "erythroblast"], synonyms: ["normoblast", "nucleated red blood cell"], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 1551 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description)"}
+  - {native: "platelets (thrombocytes)", target: "platelet", renderings: ["platelets", "platelet"], synonyms: ["thrombocyte"], provenance: "https://doi.org/10.1016/j.dib.2020.105474 (Table 1, 2348 images); https://data.mendeley.com/datasets/snkd93bnjr/1 (description: 'platelets or thrombocytes')"}
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a human peripheral blood smear stained with May-Grünwald-Giemsa, centered on a single cell"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: "may-grünwald-giemsa"
+  per_class_overrides: {}
+  provenance: "Data in Brief 30:105474 (2020), Specifications table and section 2 (peripheral blood smears stained with May Grünwald-Giemsa on a Sysmex SP1000i; single-cell 360x363 JPG images from a CellaVision DM96; Hospital Clinic of Barcelona) + arXiv 2606.06696 taxonomy"
+adapter: imagefolder
+adapter_args: {root: "PBC_dataset_normal_DIB", label_from: "leaf folder name", folder_to_native: "map each of the eight class folders to its native label by case-insensitive singular/plural match (e.g. folder 'neutrophil' -> 'neutrophils'); the immature-granulocyte folder name is not documented in the paper or record (commonly abbreviated) - the adapter must assert exactly eight folders mapping 1:1 onto the eight natives and fail otherwise", layout_evidence: "https://data.mendeley.com/public-api/datasets/snkd93bnjr (one file PBC_dataset_normal_DIB.zip, no Mendeley folders) + https://doi.org/10.1016/j.dib.2020.105474 ('organized in eight groups', Table 1); archive internals (root folder name, class folder names) not inspected because archives may not be opened before ledger approval - confirm at ingest"}
+size_gb: 0.28
+notes: "17,092 single-cell JPG images (360x363 px) of normal peripheral blood cells, Hospital Clinic of Barcelona, 2015-2019, labelled by clinical pathologists; donors had no infection, hematologic or oncologic disease and no pharmacologic treatment at blood collection. The Data in Brief paper (article itself CC BY 4.0) carries the disclaimer 'This dataset is intended to be used for research and educational purposes only'; the repository license is CC BY 4.0 and our use is research, but the license approver should see this. Micro-Bench/BloodMNIST derive from this set (confirmed MMBU source): run perceptual-hash decontamination before use."

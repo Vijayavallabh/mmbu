@@ -1,0 +1,279 @@
+# TotalSegmentator CT dataset v3.0.0 (117 classes = class_map "total_v3"). Written from primary sources only:
+# Zenodo records 22688904 (v3.0.0) and 10047292 (v2.0.1), official GitHub README/resources/map_to_binary.py,
+# Radiology: AI 2023 paper, and the v3.0.0 + v2.0.1 zip central directories and meta.csv files read through
+# HTTP range requests (file listing + meta.csv only; no image data downloaded). Accessed 2026-10-03.
+id: totalsegmentator_ct
+name: TotalSegmentator CT dataset
+version: "3.0.0 (Zenodo 2026-09-10; concept DOI 10.5281/zenodo.6802613)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/22688904
+  paper: https://doi.org/10.1148/ryai.230024
+  download:
+    - {method: http, ref: "https://zenodo.org/records/22688904/files/Totalsegmentator_dataset_v300.zip?download=1", size_gb: 37.42, md5: "0728beea76475e92cdb3160e228265d1"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/22688904 - record v3.0.0 license 'Creative Commons Attribution 4.0 International' (https://zenodo.org/api/records/22688904 metadata.license.id 'cc-by-4.0', access_right 'open'); description: 'More details about the dataset can be found in the corresponding paper (the paper describes v1 of the dataset). Please cite this paper if you use the dataset.'; v2.0.1 record https://zenodo.org/records/10047292 carries the same 'cc-by-4.0' license; paper (https://doi.org/10.1148/ryai.230024): 'The annotated dataset and toolkit are publicly available' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wasserthal J, Breit H-C, Meyer MT, et al. TotalSegmentator: Robust Segmentation of 104 Anatomic Structures in CT Images. Radiology: Artificial Intelligence 5(5):e230024 (2023). Dataset v3.0.0, doi:10.5281/zenodo.22688904"
+  generator: "nnU-Net (model-assisted pre-segmentation, then manual review/refinement; no text generator). Paper (v1): 'After manual segmentation of the first five patients was completed, a preliminary nnU-Net was trained, and its predictions were manually refined, if necessary. The nnU-Net was retrained after review and refinement of five patients, 20 patients, and 100 patients.'; 'If an existing model for a given structure was publicly available, that model was used to create a first segmentation, which was then manually validated and refined.'; 'all 1204 CT examinations had annotations that were manually reviewed and corrected whenever necessary'. v3.0.0 record: 'we greatly improved the label quality: We fixed many small errors in the segmentations, we refined the labels especially for bones structures ... and we fixed the vertebrae label mixups.'"
+  needs_human: null
+  permission: null
+split:
+  official: {train: "Totalsegmentator_dataset_v300/meta.csv (sep ';', UTF-8 BOM) rows with split == 'train' (1,830 image_ids)", test: "meta.csv rows with split == 'test' (109 image_ids); v3.0.0 has NO 'val' value", v2_0_1_test: "v2.0.1 meta.csv (zip root of https://zenodo.org/records/10047292) rows with split == 'test' (89 image_ids; v2.0.1 split = train 1,082 / val 57 / test 89)"}
+  use: [train, val]
+  group_key: case_id
+  notes: "Official split = the 'split' column of meta.csv (README 'Train/validation/test split': 'The exact split of the dataset can be found in the file meta.csv inside of the dataset'). Verified 2026-10-03 from the v3.0.0 meta.csv: only 'train' (1,830) and 'test' (109). Our 'val' = a seeded holdout of v3 'train' image_ids (e.g. 5%). HARD EXCLUSION: comparing the two official meta.csv files by image_id, all 1,228 v2.0.1 ids are in v3.0.0 and 24 ids that are 'test' in v2.0.1 are 'train' in v3.0.0 (transitions: train->train 1,082, val->train 57, test->test 65, test->train 24). Never train, validate or select on any image_id that is 'test' in EITHER version (109 + 24 = 133 ids); the 57 v2 'val' ids are usable. case_id = meta.csv image_id (one CT series, folder sNNNN); all axial slices of one series stay in one split. meta.csv has no patient identifier (the v1 paper split by patient: 'a training dataset of 1082 patients (90%), a validation dataset of 57 patients (5%), and a test dataset of 65 patients (5%)'), so cross-series patient overlap inside our train/val carve-out cannot be ruled out; this is acceptable for val but never touches official test ids. Never emit split == 'test'."
+tasks:
+  - {type: grounded_mask, label_source: "per-structure binary NIfTI masks <image_id>/segmentations/<class>.nii.gz (117 classes), resliced to axial 2D"}
+  - {type: grounded_box, label_source: "per-slice boxes derived from the per-structure masks"}
+  - {type: detection, label_source: "per-slice boxes derived from the per-structure masks (one box per connected component, capped at K=10)"}
+labels:
+  - {native: "spleen", target: "spleen", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "kidney_right", target: "right kidney", renderings: ["kidney right", "kidney_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "kidney_left", target: "left kidney", renderings: ["kidney left", "kidney_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gallbladder", target: "gallbladder", renderings: [], synonyms: ["gall bladder"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "liver", target: "liver", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "stomach", target: "stomach", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "pancreas", target: "pancreas", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "adrenal_gland_right", target: "right adrenal gland", renderings: ["adrenal gland right", "adrenal_gland_right"], synonyms: ["right suprarenal gland"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "adrenal_gland_left", target: "left adrenal gland", renderings: ["adrenal gland left", "adrenal_gland_left"], synonyms: ["left suprarenal gland"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "lung_upper_lobe_left", target: "left upper lobe of lung", renderings: ["lung upper lobe left", "lung_upper_lobe_left"], synonyms: ["superior lobe of left lung", "left upper lung lobe"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "lung_lower_lobe_left", target: "left lower lobe of lung", renderings: ["lung lower lobe left", "lung_lower_lobe_left"], synonyms: ["inferior lobe of left lung", "left lower lung lobe"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "lung_upper_lobe_right", target: "right upper lobe of lung", renderings: ["lung upper lobe right", "lung_upper_lobe_right"], synonyms: ["superior lobe of right lung", "right upper lung lobe"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "lung_middle_lobe_right", target: "right middle lobe of lung", renderings: ["lung middle lobe right", "lung_middle_lobe_right"], synonyms: ["middle lobe of right lung", "right middle lung lobe"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "lung_lower_lobe_right", target: "right lower lobe of lung", renderings: ["lung lower lobe right", "lung_lower_lobe_right"], synonyms: ["inferior lobe of right lung", "right lower lung lobe"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "esophagus", target: "esophagus", renderings: [], synonyms: ["oesophagus"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "trachea", target: "trachea", renderings: [], synonyms: ["windpipe"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "thyroid_gland", target: "thyroid gland", renderings: ["thyroid_gland"], synonyms: ["thyroid"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "small_bowel", target: "small bowel", renderings: ["small_bowel"], synonyms: ["small intestine"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "duodenum", target: "duodenum", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "colon", target: "colon", renderings: [], synonyms: ["large bowel"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "urinary_bladder", target: "urinary bladder", renderings: ["urinary_bladder"], synonyms: ["bladder"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "prostate", target: "prostate", renderings: [], synonyms: ["prostate gland"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "kidney_cyst_left", target: "left kidney cyst", renderings: ["kidney cyst left", "kidney_cyst_left"], synonyms: ["left renal cyst"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "kidney_cyst_right", target: "right kidney cyst", renderings: ["kidney cyst right", "kidney_cyst_right"], synonyms: ["right renal cyst"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "sacrum", target: "sacrum", renderings: [], synonyms: ["sacral bone"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_L6", target: "L6 vertebra", renderings: ["vertebrae L6", "vertebrae_L6"], synonyms: ["sixth lumbar vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/totalsegmentator/map_to_binary.py#L847-L848 (class_map['total_v3'] = class_map['total'].copy(); class_map['total_v3'][26] = 'vertebrae_L6'); v3.0.0 zip listing: <image_id>/segmentations/vertebrae_L6.nii.gz present for all 1,939 subjects (v2.0.1 has vertebrae_S1.nii.gz in this slot instead)"}
+  - {native: "vertebrae_L5", target: "L5 vertebra", renderings: ["vertebrae L5", "vertebrae_L5"], synonyms: ["fifth lumbar vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_L4", target: "L4 vertebra", renderings: ["vertebrae L4", "vertebrae_L4"], synonyms: ["fourth lumbar vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_L3", target: "L3 vertebra", renderings: ["vertebrae L3", "vertebrae_L3"], synonyms: ["third lumbar vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_L2", target: "L2 vertebra", renderings: ["vertebrae L2", "vertebrae_L2"], synonyms: ["second lumbar vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_L1", target: "L1 vertebra", renderings: ["vertebrae L1", "vertebrae_L1"], synonyms: ["first lumbar vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T12", target: "T12 vertebra", renderings: ["vertebrae T12", "vertebrae_T12"], synonyms: ["twelfth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T11", target: "T11 vertebra", renderings: ["vertebrae T11", "vertebrae_T11"], synonyms: ["eleventh thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T10", target: "T10 vertebra", renderings: ["vertebrae T10", "vertebrae_T10"], synonyms: ["tenth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T9", target: "T9 vertebra", renderings: ["vertebrae T9", "vertebrae_T9"], synonyms: ["ninth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T8", target: "T8 vertebra", renderings: ["vertebrae T8", "vertebrae_T8"], synonyms: ["eighth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T7", target: "T7 vertebra", renderings: ["vertebrae T7", "vertebrae_T7"], synonyms: ["seventh thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T6", target: "T6 vertebra", renderings: ["vertebrae T6", "vertebrae_T6"], synonyms: ["sixth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T5", target: "T5 vertebra", renderings: ["vertebrae T5", "vertebrae_T5"], synonyms: ["fifth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T4", target: "T4 vertebra", renderings: ["vertebrae T4", "vertebrae_T4"], synonyms: ["fourth thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T3", target: "T3 vertebra", renderings: ["vertebrae T3", "vertebrae_T3"], synonyms: ["third thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T2", target: "T2 vertebra", renderings: ["vertebrae T2", "vertebrae_T2"], synonyms: ["second thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_T1", target: "T1 vertebra", renderings: ["vertebrae T1", "vertebrae_T1"], synonyms: ["first thoracic vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C7", target: "C7 vertebra", renderings: ["vertebrae C7", "vertebrae_C7"], synonyms: ["seventh cervical vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C6", target: "C6 vertebra", renderings: ["vertebrae C6", "vertebrae_C6"], synonyms: ["sixth cervical vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C5", target: "C5 vertebra", renderings: ["vertebrae C5", "vertebrae_C5"], synonyms: ["fifth cervical vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C4", target: "C4 vertebra", renderings: ["vertebrae C4", "vertebrae_C4"], synonyms: ["fourth cervical vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C3", target: "C3 vertebra", renderings: ["vertebrae C3", "vertebrae_C3"], synonyms: ["third cervical vertebra"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C2", target: "C2 vertebra", renderings: ["vertebrae C2", "vertebrae_C2"], synonyms: ["second cervical vertebra", "axis"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "vertebrae_C1", target: "C1 vertebra", renderings: ["vertebrae C1", "vertebrae_C1"], synonyms: ["first cervical vertebra", "atlas"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "heart", target: "heart", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "aorta", target: "aorta", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "pulmonary_vein", target: "pulmonary vein", renderings: ["pulmonary_vein"], synonyms: ["pulmonary veins"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "brachiocephalic_trunk", target: "brachiocephalic trunk", renderings: ["brachiocephalic_trunk"], synonyms: ["innominate artery"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "subclavian_artery_right", target: "right subclavian artery", renderings: ["subclavian artery right", "subclavian_artery_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "subclavian_artery_left", target: "left subclavian artery", renderings: ["subclavian artery left", "subclavian_artery_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "common_carotid_artery_right", target: "right common carotid artery", renderings: ["common carotid artery right", "common_carotid_artery_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "common_carotid_artery_left", target: "left common carotid artery", renderings: ["common carotid artery left", "common_carotid_artery_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "brachiocephalic_vein_left", target: "left brachiocephalic vein", renderings: ["brachiocephalic vein left", "brachiocephalic_vein_left"], synonyms: ["left innominate vein"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "brachiocephalic_vein_right", target: "right brachiocephalic vein", renderings: ["brachiocephalic vein right", "brachiocephalic_vein_right"], synonyms: ["right innominate vein"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "atrial_appendage_left", target: "left atrial appendage", renderings: ["atrial appendage left", "atrial_appendage_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "superior_vena_cava", target: "superior vena cava", renderings: ["superior_vena_cava"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "inferior_vena_cava", target: "inferior vena cava", renderings: ["inferior_vena_cava"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "portal_vein_and_splenic_vein", target: "portal vein and splenic vein", renderings: ["portal_vein_and_splenic_vein"], synonyms: ["hepatic portal vein"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "iliac_artery_left", target: "left iliac artery", renderings: ["iliac artery left", "iliac_artery_left"], synonyms: ["left common iliac artery"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "iliac_artery_right", target: "right iliac artery", renderings: ["iliac artery right", "iliac_artery_right"], synonyms: ["right common iliac artery"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "iliac_vena_left", target: "left iliac vein", renderings: ["iliac vena left", "iliac_vena_left"], synonyms: ["left common iliac vein"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "iliac_vena_right", target: "right iliac vein", renderings: ["iliac vena right", "iliac_vena_right"], synonyms: ["right common iliac vein"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "humerus_left", target: "left humerus", renderings: ["humerus left", "humerus_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "humerus_right", target: "right humerus", renderings: ["humerus right", "humerus_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "scapula_left", target: "left scapula", renderings: ["scapula left", "scapula_left"], synonyms: ["left shoulder blade"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "scapula_right", target: "right scapula", renderings: ["scapula right", "scapula_right"], synonyms: ["right shoulder blade"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "clavicula_left", target: "left clavicle", renderings: ["clavicula left", "clavicula_left"], synonyms: ["left collarbone"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "clavicula_right", target: "right clavicle", renderings: ["clavicula right", "clavicula_right"], synonyms: ["right collarbone"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "femur_left", target: "left femur", renderings: ["femur left", "femur_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "femur_right", target: "right femur", renderings: ["femur right", "femur_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "hip_left", target: "left hip bone", renderings: ["hip left", "hip_left"], synonyms: ["left os coxae", "left innominate bone"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "hip_right", target: "right hip bone", renderings: ["hip right", "hip_right"], synonyms: ["right os coxae", "right innominate bone"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "spinal_cord", target: "spinal cord", renderings: ["spinal_cord"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gluteus_maximus_left", target: "left gluteus maximus muscle", renderings: ["gluteus maximus left", "gluteus_maximus_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gluteus_maximus_right", target: "right gluteus maximus muscle", renderings: ["gluteus maximus right", "gluteus_maximus_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gluteus_medius_left", target: "left gluteus medius muscle", renderings: ["gluteus medius left", "gluteus_medius_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gluteus_medius_right", target: "right gluteus medius muscle", renderings: ["gluteus medius right", "gluteus_medius_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gluteus_minimus_left", target: "left gluteus minimus muscle", renderings: ["gluteus minimus left", "gluteus_minimus_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "gluteus_minimus_right", target: "right gluteus minimus muscle", renderings: ["gluteus minimus right", "gluteus_minimus_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "autochthon_left", target: "left autochthonous back muscles", renderings: ["autochthon left", "autochthon_left"], synonyms: ["left deep back muscles", "left intrinsic back muscles"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "autochthon_right", target: "right autochthonous back muscles", renderings: ["autochthon right", "autochthon_right"], synonyms: ["right deep back muscles", "right intrinsic back muscles"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "iliopsoas_left", target: "left iliopsoas muscle", renderings: ["iliopsoas left", "iliopsoas_left"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "iliopsoas_right", target: "right iliopsoas muscle", renderings: ["iliopsoas right", "iliopsoas_right"], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "brain", target: "brain", renderings: [], synonyms: [], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "skull", target: "skull", renderings: [], synonyms: ["cranium"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_1", target: "left 1st rib", renderings: ["rib left 1", "rib_left_1"], synonyms: ["first left rib", "left rib 1"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_2", target: "left 2nd rib", renderings: ["rib left 2", "rib_left_2"], synonyms: ["second left rib", "left rib 2"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_3", target: "left 3rd rib", renderings: ["rib left 3", "rib_left_3"], synonyms: ["third left rib", "left rib 3"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_4", target: "left 4th rib", renderings: ["rib left 4", "rib_left_4"], synonyms: ["fourth left rib", "left rib 4"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_5", target: "left 5th rib", renderings: ["rib left 5", "rib_left_5"], synonyms: ["fifth left rib", "left rib 5"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_6", target: "left 6th rib", renderings: ["rib left 6", "rib_left_6"], synonyms: ["sixth left rib", "left rib 6"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_7", target: "left 7th rib", renderings: ["rib left 7", "rib_left_7"], synonyms: ["seventh left rib", "left rib 7"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_8", target: "left 8th rib", renderings: ["rib left 8", "rib_left_8"], synonyms: ["eighth left rib", "left rib 8"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_9", target: "left 9th rib", renderings: ["rib left 9", "rib_left_9"], synonyms: ["ninth left rib", "left rib 9"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_10", target: "left 10th rib", renderings: ["rib left 10", "rib_left_10"], synonyms: ["tenth left rib", "left rib 10"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_11", target: "left 11th rib", renderings: ["rib left 11", "rib_left_11"], synonyms: ["eleventh left rib", "left rib 11"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_left_12", target: "left 12th rib", renderings: ["rib left 12", "rib_left_12"], synonyms: ["twelfth left rib", "left rib 12"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_1", target: "right 1st rib", renderings: ["rib right 1", "rib_right_1"], synonyms: ["first right rib", "right rib 1"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_2", target: "right 2nd rib", renderings: ["rib right 2", "rib_right_2"], synonyms: ["second right rib", "right rib 2"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_3", target: "right 3rd rib", renderings: ["rib right 3", "rib_right_3"], synonyms: ["third right rib", "right rib 3"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_4", target: "right 4th rib", renderings: ["rib right 4", "rib_right_4"], synonyms: ["fourth right rib", "right rib 4"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_5", target: "right 5th rib", renderings: ["rib right 5", "rib_right_5"], synonyms: ["fifth right rib", "right rib 5"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_6", target: "right 6th rib", renderings: ["rib right 6", "rib_right_6"], synonyms: ["sixth right rib", "right rib 6"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_7", target: "right 7th rib", renderings: ["rib right 7", "rib_right_7"], synonyms: ["seventh right rib", "right rib 7"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_8", target: "right 8th rib", renderings: ["rib right 8", "rib_right_8"], synonyms: ["eighth right rib", "right rib 8"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_9", target: "right 9th rib", renderings: ["rib right 9", "rib_right_9"], synonyms: ["ninth right rib", "right rib 9"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_10", target: "right 10th rib", renderings: ["rib right 10", "rib_right_10"], synonyms: ["tenth right rib", "right rib 10"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_11", target: "right 11th rib", renderings: ["rib right 11", "rib_right_11"], synonyms: ["eleventh right rib", "right rib 11"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "rib_right_12", target: "right 12th rib", renderings: ["rib right 12", "rib_right_12"], synonyms: ["twelfth right rib", "right rib 12"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "sternum", target: "sternum", renderings: [], synonyms: ["breastbone"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+  - {native: "costal_cartilages", target: "costal cartilages", renderings: ["costal_cartilages"], synonyms: ["costal cartilage"], provenance: "https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/README.md#class-details"}
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice from a routine clinical computed tomography scan of an adult or pediatric human patient, acquired with or without intravenous contrast; depending on the scan, the field of view covers the head, neck, chest, abdomen, pelvis or limbs"
+metadata:
+  medical_domain: [radiology]
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: whole body
+  stain: null
+  per_class_overrides:
+      "spleen": {body_part: abdomen}
+      "kidney_right": {body_part: abdomen}
+      "kidney_left": {body_part: abdomen}
+      "gallbladder": {body_part: abdomen}
+      "liver": {body_part: abdomen}
+      "stomach": {body_part: abdomen}
+      "pancreas": {body_part: abdomen}
+      "adrenal_gland_right": {body_part: abdomen}
+      "adrenal_gland_left": {body_part: abdomen}
+      "lung_upper_lobe_left": {body_part: chest}
+      "lung_lower_lobe_left": {body_part: chest}
+      "lung_upper_lobe_right": {body_part: chest}
+      "lung_middle_lobe_right": {body_part: chest}
+      "lung_lower_lobe_right": {body_part: chest}
+      "esophagus": {body_part: chest}
+      "trachea": {body_part: chest}
+      "thyroid_gland": {body_part: neck}
+      "small_bowel": {body_part: abdomen}
+      "duodenum": {body_part: abdomen}
+      "colon": {body_part: abdomen}
+      "urinary_bladder": {body_part: pelvis}
+      "prostate": {body_part: pelvis}
+      "kidney_cyst_left": {body_part: abdomen}
+      "kidney_cyst_right": {body_part: abdomen}
+      "sacrum": {body_part: pelvis}
+      "vertebrae_L6": {body_part: abdomen}
+      "vertebrae_L5": {body_part: abdomen}
+      "vertebrae_L4": {body_part: abdomen}
+      "vertebrae_L3": {body_part: abdomen}
+      "vertebrae_L2": {body_part: abdomen}
+      "vertebrae_L1": {body_part: abdomen}
+      "vertebrae_T12": {body_part: chest}
+      "vertebrae_T11": {body_part: chest}
+      "vertebrae_T10": {body_part: chest}
+      "vertebrae_T9": {body_part: chest}
+      "vertebrae_T8": {body_part: chest}
+      "vertebrae_T7": {body_part: chest}
+      "vertebrae_T6": {body_part: chest}
+      "vertebrae_T5": {body_part: chest}
+      "vertebrae_T4": {body_part: chest}
+      "vertebrae_T3": {body_part: chest}
+      "vertebrae_T2": {body_part: chest}
+      "vertebrae_T1": {body_part: chest}
+      "vertebrae_C7": {body_part: neck}
+      "vertebrae_C6": {body_part: neck}
+      "vertebrae_C5": {body_part: neck}
+      "vertebrae_C4": {body_part: neck}
+      "vertebrae_C3": {body_part: neck}
+      "vertebrae_C2": {body_part: neck}
+      "vertebrae_C1": {body_part: neck}
+      "heart": {body_part: chest}
+      "pulmonary_vein": {body_part: chest}
+      "brachiocephalic_trunk": {body_part: chest}
+      "subclavian_artery_right": {body_part: chest}
+      "subclavian_artery_left": {body_part: chest}
+      "common_carotid_artery_right": {body_part: neck}
+      "common_carotid_artery_left": {body_part: neck}
+      "brachiocephalic_vein_left": {body_part: chest}
+      "brachiocephalic_vein_right": {body_part: chest}
+      "atrial_appendage_left": {body_part: chest}
+      "superior_vena_cava": {body_part: chest}
+      "inferior_vena_cava": {body_part: abdomen}
+      "portal_vein_and_splenic_vein": {body_part: abdomen}
+      "iliac_artery_left": {body_part: pelvis}
+      "iliac_artery_right": {body_part: pelvis}
+      "iliac_vena_left": {body_part: pelvis}
+      "iliac_vena_right": {body_part: pelvis}
+      "humerus_left": {body_part: shoulder}
+      "humerus_right": {body_part: shoulder}
+      "scapula_left": {body_part: shoulder}
+      "scapula_right": {body_part: shoulder}
+      "clavicula_left": {body_part: shoulder}
+      "clavicula_right": {body_part: shoulder}
+      "femur_left": {body_part: lower limb}
+      "femur_right": {body_part: lower limb}
+      "hip_left": {body_part: pelvis}
+      "hip_right": {body_part: pelvis}
+      "gluteus_maximus_left": {body_part: pelvis}
+      "gluteus_maximus_right": {body_part: pelvis}
+      "gluteus_medius_left": {body_part: pelvis}
+      "gluteus_medius_right": {body_part: pelvis}
+      "gluteus_minimus_left": {body_part: pelvis}
+      "gluteus_minimus_right": {body_part: pelvis}
+      "brain": {body_part: head}
+      "skull": {body_part: head}
+      "rib_left_1": {body_part: chest}
+      "rib_left_2": {body_part: chest}
+      "rib_left_3": {body_part: chest}
+      "rib_left_4": {body_part: chest}
+      "rib_left_5": {body_part: chest}
+      "rib_left_6": {body_part: chest}
+      "rib_left_7": {body_part: chest}
+      "rib_left_8": {body_part: chest}
+      "rib_left_9": {body_part: chest}
+      "rib_left_10": {body_part: chest}
+      "rib_left_11": {body_part: chest}
+      "rib_left_12": {body_part: chest}
+      "rib_right_1": {body_part: chest}
+      "rib_right_2": {body_part: chest}
+      "rib_right_3": {body_part: chest}
+      "rib_right_4": {body_part: chest}
+      "rib_right_5": {body_part: chest}
+      "rib_right_6": {body_part: chest}
+      "rib_right_7": {body_part: chest}
+      "rib_right_8": {body_part: chest}
+      "rib_right_9": {body_part: chest}
+      "rib_right_10": {body_part: chest}
+      "rib_right_11": {body_part: chest}
+      "rib_right_12": {body_part: chest}
+      "sternum": {body_part: chest}
+      "costal_cartilages": {body_part: chest}
+  provenance: "Zenodo record 22688904 ('The CT images were randomly sampled from clinical routine ... The dataset contains a wide range of different pathologies, scanners, sequences and institutions'; v3 'added 291 pediatric CT images'); Wasserthal et al. 2023 ('contained a wide variety of CT images, with differences in slice thickness, resolution, and contrast phase (native, arterial, portal venous, late phase, and others)'; 'CT images from eight different sites and 16 different scanners'). No helical/spiral acquisition is stated, so 'conventional ct'; contrast varies per scan, so stain = null. Vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). per_class_overrides are per-structure region hints (head/neck/chest/shoulder/abdomen/pelvis/lower limb); structures spanning regions (aorta, spinal cord, autochthonous muscles, iliopsoas) use the default."
+adapter: nifti_seg
+adapter_args: {root: "Totalsegmentator_dataset_v300", image: "<root>/<image_id>/ct.nii.gz", masks: "<root>/<image_id>/segmentations/<class>.nii.gz (117 binary masks per subject, all files present even when the structure is absent; names = labels[].native)", meta: "<root>/meta.csv (sep ';', starts with a UTF-8 BOM -> read with encoding utf-8-sig; columns image_id, age, institute, study_type, split, manufacturer, scanner_model, kvp, convolution_kernel, slice_thickness, pathology, pathology_location, gender)", exclude_ids: "every image_id with split == 'test' in the v3.0.0 meta.csv OR in the v2.0.1 meta.csv (zip root of https://zenodo.org/records/10047292); 133 ids", label_from: "mask file stem", body_part_rule: "per slice, majority region of per_class_overrides over structures present; meta.csv study_type (e.g. 'ct head', 'ct abdomen-pelvis', 'ct chest-abdomen-pelvis', 'ct polytrauma'; empty for 326 v3 rows) as a scan-level prior; fall back to metadata.body_part", layout_evidence: "v3.0.0 zip central directory read 2026-10-03: 232,682 entries = Totalsegmentator_dataset_v300/meta.csv + 1,939 folders sNNNN/ each holding ct.nii.gz and segmentations/ with 117 masks; https://github.com/wasserth/TotalSegmentator/blob/246be1de845148081a151870b99aaf8407b7621c/resources/convert_dataset_to_nnunet.py (meta.csv sep ';', subject_path / 'ct.nii.gz', subject_path / 'segmentations' / f'{roi}.nii.gz')"}
+size_gb: 37.42
+notes: "Registered at v3.0.0 (1,939 CT; the record says the image count rose 'from 1228 to 1939' and 'We added 291 pediatric CT images'; meta.csv ages < 18 for 263 of the 711 new ids with a numeric age). Class set = the v2 'total' list with vertebrae_S1 replaced by vertebrae_L6 (official code class_map['total_v3']; all other 116 mask stems are identical to the README class table, verified against the v3 zip listing). The README class table still shows the v2 list with vertebrae_S1. How S1 voxels are labelled in v3 (inside 'sacrum' or unlabelled) is not documented: inspect sacrum/L5/L6 masks at adapter time, and expect vertebrae_L6 to be empty for most subjects. kidney_cyst_left / kidney_cyst_right are lesion masks rather than normal anatomy inside an 'anatomical structure' label space: the generator should either phrase them as findings or leave them out of anatomy option sets (reviewer decision; not split here). The public data have blurred faces (resources/train_nnunet.md: 'TotalSegmentator is trained on images without blurred faces. Your dataset contains blurred faces.'). meta.csv also carries pathology and pathology_location; do not use them as labels without a separate registry review. v2.0.1 (https://zenodo.org/records/10047292, 1,228 CT, 23.58 GB, md5 fe250e5718e0a3b5df4c4ea9d58a62fe, CC BY 4.0) is the version named in the GitHub training guide; it is not registered separately because every v2.0.1 image is in v3.0.0. The official Dropbox mirror is linked from the Zenodo record; prefer Zenodo. Dedupe against reference sets before use (compliance section 4)."

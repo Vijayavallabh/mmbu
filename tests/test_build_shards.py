@@ -1,0 +1,99 @@
+import json
+from collections import Counter
+
+import numpy as np
+from PIL import Image
+
+from data_engine.build_shards import MixConfig, build_dataset, plan_dataset
+from data_engine.decontam.hashing import hash_image
+from data_engine.decontam.index import Deduper, RefIndex
+from data_engine.harness_view import ViewConfig
+from tests.test_dedup import scan
+
+PLAIN = ViewConfig(native_prob=0.0, pad_prob=0.5, pre_resize_prob=0.5, jpeg_prob=0.8)
+
+
+def _entry(adapter_args, tasks, labels):
+    return {"id": "toyset", "name": "Toy Set", "mmbu_source_risk": "possible_source",
+            "license": {"tier": "A", "terms": "CC BY 4.0"},
+            "labels": [{"native": l, "target": l.replace("_", " "), "provenance": "README"} for l in labels],
+            "split": {"use": ["train", "val"], "group_key": "image"}, "tasks": tasks,
+            "question": {"options_name": "finding", "context": "A synthetic scan of a phantom"},
+            "metadata": {"medical_domain": ["radiology"], "modality": "ct", "submodality": "conventional ct",
+                         "specimen": "none", "body_part": "abdomen", "stain": None, "provenance": "test"},
+            "adapter": "imagefolder", "adapter_args": adapter_args}
+
+
+def _make_imagefolder(root):
+    sizes = {"class_a": 30, "class_b": 5, "class_c": 2}
+    k = 0
+    for split in ("train", "test"):
+        for cls, n in sizes.items():
+            for i in range(n if split == "train" else 2):
+                p = root / split / cls / f"{cls}_{i}.png"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                if split == "test":
+                    p.write_bytes(b"never read")
+                else:
+                    scan(k, size=(160, 120), family=k % 3).save(p)
+                k += 1
+    return sizes
+
+
+def test_class_balance_holdout_dedup_and_manifest(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.2}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    hit_img = Image.open(raw / "train" / "class_a" / "class_a_3.png")
+    index = RefIndex.from_rows([("bench", "r0", v, p, d, lh) for v, p, d, lh in hash_image(hit_img, reference=True)])
+    cfg = MixConfig(per_class={"ungrounded_classification": 10}, max_repeats=3, metadata_frac=0.15, workers=1, shard_size=7)
+    m = build_dataset(entry, raw, tmp_path / "out", cfg, Deduper(index), PLAIN)
+
+    shard_dir = tmp_path / "out" / "shards" / "toyset"
+    rows = [json.loads(l) for p in sorted(shard_dir.glob("part-*.jsonl")) for l in p.read_text().splitlines()]
+    assert len(rows) == m["samples"] and len(list(shard_dir.glob("part-*.jsonl"))) == -(-len(rows) // 7)
+    assert m["adapter_stats"]["skipped_split:test"] == 6
+    cls = Counter(r["source"]["relpath"].split("/")[1] for r in rows if r["task"] == "ungrounded_classification")
+    assert cls["class_a"] == 10 and cls["class_b"] <= 10 and cls["class_c"] <= 6 and cls["class_c"] >= 1
+    assert all(r["source"]["relpath"] != "train/class_a/class_a_3.png" for r in rows)             # dedup hit dropped
+    assert m["dedup"]["groups_dropped"] == 1
+    n_un = sum(r["task"] == "ungrounded_classification" for r in rows)
+    assert sum(r["task"] == "metadata" for r in rows) == round(0.15 * n_un)
+    per_image = Counter((r["task"], r["source"]["relpath"]) for r in rows)
+    assert max(per_image.values()) <= 3                                                             # repeat cap
+    from data_engine.adapters.core import iter_dataset
+    holdout = {r["relpath"] for r in iter_dataset(entry, raw) if r["split"] == "holdout"}
+    assert holdout and not holdout & {r["source"]["relpath"] for r in rows}                       # MSV holdout never trained
+    assert all(r["mmbu_source_risk"] == "possible_source" for r in rows)
+    assert all((tmp_path / "out" / "processed" / "toyset").exists() and r["images"][0].startswith(str(tmp_path)) for r in rows)
+
+
+def test_counting_capped_and_grounded_tasks(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    (raw / "img").mkdir(parents=True)
+    (raw / "msk").mkdir(parents=True)
+    for i in range(12):
+        scan(100 + i, size=(128, 96)).save(raw / "img" / f"s{i}.png")
+        m = np.zeros((96, 128), np.uint8)
+        m[10:30, 10:40] = 1
+        m[50:80, 60:100] = 2 if i % 2 else 1
+        Image.fromarray(m).save(raw / "msk" / f"s{i}.png")
+    entry = _entry({"images_root": "img", "masks_root": "msk", "mask_values": {1: "liver", 2: "lesion_x"}, "min_area": 4,
+                    "holdout_frac": 0.0},
+                   [{"type": "grounded_mask"}, {"type": "detection"}, {"type": "grounded_box"},
+                    {"type": "counting", "objects": "regions", "singular": "region"}], ["liver", "lesion_x"])
+    entry["adapter"] = "image_mask"
+    cfg = MixConfig(per_class={"grounded_mask": 20, "detection": 20, "grounded_box": 20, "counting": 50}, workers=1)
+    m = build_dataset(entry, raw, tmp_path / "out", cfg, None, PLAIN)
+    perception = sum(n for k, n in m["by_task"].items() if k != "metadata")
+    assert m["by_task"].get("counting", 0) <= 0.02 * perception + 1
+    assert {"grounded_mask", "detection", "grounded_box"} <= set(m["by_task"]) and not m["render_errors"]
+
+
+def test_plan_is_deterministic():
+    entry = _entry({}, [{"type": "ungrounded_classification"}], ["a", "b"])
+    recs = [{"labels": ["a"]}] * 5 + [{"labels": ["b"]}] * 2
+    import random
+    cfg = MixConfig(per_class={"ungrounded_classification": 4})
+    assert plan_dataset(entry, recs, cfg, random.Random(1)) == plan_dataset(entry, recs, cfg, random.Random(1))

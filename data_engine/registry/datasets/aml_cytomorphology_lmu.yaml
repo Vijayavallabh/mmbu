@@ -1,0 +1,62 @@
+id: aml_cytomorphology_lmu
+name: "AML-Cytomorphology_LMU (A Single-cell Morphological Dataset of Leukocytes from AML Patients and Non-malignant Controls)"
+version: "1"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/aml-cytomorphology_lmu/
+  paper: https://doi.org/10.1038/s42256-019-0101-9
+  download:
+    - {method: aspera, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjczNSIsInBhc3Njb2RlIjoiYTczZTE1NzU1MjI5MzZkODRhZTY3MTcxMmU1YTg2YWY1ZTZlODI4MyIsInBhY2thZ2VfaWQiOiI3MzUiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: 11, note: "TCIA Data Access row 'Tissue Slide Images' (TIFF, 200 subjects, 18,365 images); public Faspex package (id 735), needs the IBM Aspera client, no login; dataset DOI 10.7937/tcia.2019.36f5o9ld"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/AML-CYTOMORPHOLOGY_LMU-annotations-dat.zip", size_gb: 0.0001, note: "TCIA Data Access row 'Annotations' (annotations.dat inside a 33 kB zip)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt", size_gb: 0.000001, note: "TCIA Data Access row 'Abbreviations' (class codes)"}
+license:
+  terms: "CC BY 3.0"
+  url: https://creativecommons.org/licenses/by/3.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/aml-cytomorphology_lmu/ - Data Access table: 'Tissue Slide Images | Histopathology, Photomicrograph | TIFF | Download (11gb) | 200 | 18,365 | CC BY 3.0' (Abbreviations and Annotations rows also 'CC BY 3.0'; license cell links to creativecommons.org/licenses/by/3.0/); TCIA policy https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'freely available to browse, download, and use for commercial, scientific and educational purposes' under CC BY 3.0/4.0 (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Matek C, Schwarz S, Marr C, Spiekermann K. (2019). A Single-cell Morphological Dataset of Leukocytes from AML Patients and Non-malignant Controls [Data set]. The Cancer Imaging Archive. https://doi.org/10.7937/tcia.2019.36f5o9ld. Paper: Matek et al., Nat Mach Intell 1, 538-544 (2019)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: image
+  notes: "No official split. annotations.dat has only image path, gold-standard class and two re-annotation columns; no patient ID is released for the 200 subjects (100 patients and 100 controls), so grouping can only be per image. Make a class-stratified image-level train/val split and use val only for internal monitoring (cells of one patient can fall on both sides)."
+tasks:
+  - {type: ungrounded_classification, label_source: "annotations.dat column 2 (gold-standard class); identical to the class folder of each image"}
+labels:
+  - {native: "BAS", target: "basophil", renderings: ["BAS", "Basophil"], synonyms: ["basophilic granulocyte"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('BAS Basophil'); 79 images in annotations.dat"}
+  - {native: "EBO", target: "erythroblast", renderings: ["EBO", "Erythroblast"], synonyms: ["normoblast", "nucleated red blood cell"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('EBO Erythroblast'); 78 images in annotations.dat"}
+  - {native: "EOS", target: "eosinophil", renderings: ["EOS", "Eosinophil"], synonyms: ["eosinophilic granulocyte"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('EOS Eosinophil'); 424 images in annotations.dat"}
+  - {native: "KSC", target: "smudge cell", renderings: ["KSC", "Smudge cell"], synonyms: ["basket cell", "Gumprecht shadow"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('KSC Smudge cell'); 15 images in annotations.dat"}
+  - {native: "LYA", target: "atypical lymphocyte", renderings: ["LYA", "Lymphocyte (atypical)"], synonyms: ["reactive lymphocyte", "variant lymphocyte"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('LYA Lymphocyte (atypical)'); 11 images in annotations.dat"}
+  - {native: "LYT", target: "typical lymphocyte", renderings: ["LYT", "Lymphocyte (typical)"], synonyms: ["lymphocyte"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('LYT Lymphocyte (typical)'); 3937 images in annotations.dat"}
+  - {native: "MMZ", target: "metamyelocyte", renderings: ["MMZ", "Metamyelocyte"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('MMZ Metamyelocyte'); 15 images in annotations.dat"}
+  - {native: "MOB", target: "monoblast", renderings: ["MOB", "Monoblast"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('MOB Monoblast'); 26 images in annotations.dat"}
+  - {native: "MON", target: "monocyte", renderings: ["MON", "Monocyte"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('MON Monocyte'); 1789 images in annotations.dat"}
+  - {native: "MYB", target: "myelocyte", renderings: ["MYB", "Myelocyte"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('MYB Myelocyte'); 42 images in annotations.dat"}
+  - {native: "MYO", target: "myeloblast", renderings: ["MYO", "Myeloblast"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('MYO Myeloblast'); 3268 images in annotations.dat"}
+  - {native: "NGB", target: "band neutrophil", renderings: ["NGB", "Neutrophil (band)"], synonyms: ["band cell", "stab neutrophil"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('NGB Neutrophil (band)'); 109 images in annotations.dat"}
+  - {native: "NGS", target: "segmented neutrophil", renderings: ["NGS", "Neutrophil (segmented)"], synonyms: ["segmented neutrophilic granulocyte"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('NGS Neutrophil (segmented)'); 8484 images in annotations.dat"}
+  - {native: "PMB", target: "bilobed promyelocyte", renderings: ["PMB", "Promyelocyte (bilobled)"], synonyms: ["promyelocyte with bilobed nucleus"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('PMB Promyelocyte (bilobled)', sic); 18 images in annotations.dat"}
+  - {native: "PMO", target: "promyelocyte", renderings: ["PMO", "Promyelocyte"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/abbreviations.txt ('PMO Promyelocyte'); 70 images in annotations.dat"}
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a stained human peripheral blood smear, centered on a single white blood cell, captured at 100x magnification with oil immersion"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: null
+  per_class_overrides: {}
+  provenance: "TCIA collection page (single-cell images 'from peripheral blood smears at 100x magnification and oil immersion' with an M8 digital microscope/scanner, Precipoint; Location: Blood, Species: Human) + arXiv 2606.06696 taxonomy. Stain left null: not stated on the TCIA page and the paper's Methods are paywalled"
+adapter: csv
+adapter_args: {root: "extracted TCIA image package root (top-level folder name to confirm at ingest)", annotation_file: "annotations.dat", sep: "whitespace", header: false, columns: ["image_path", "gold_label", "reannotation_1", "reannotation_2"], path_col: "image_path", label_col: "gold_label", ignore_values: ["nan", "UNC"], layout_evidence: "https://www.cancerimagingarchive.net/collection/aml-cytomorphology_lmu/ ('The abbreviations used for morphological classes in annotations and the folder structure are defined in abbreviations.txt'; annotations.dat columns described there); annotations.dat first line 'BAS/BAS_0001.tiff BAS nan nan', 18,365 rows"}
+size_gb: 11
+notes: "18,365 expert-labelled single-cell TIFF images from peripheral blood smears of 100 patients diagnosed with acute myeloid leukaemia and 100 controls without signs of hematological malignancy, Munich University Hospital 2014-2017 (14.14 px per micron). Gold-standard class counts from annotations.dat: NGS 8484, LYT 3937, MYO 3268, MON 1789, EOS 424, NGB 109, BAS 79, EBO 78, PMO 70, MYB 42, MOB 26, PMB 18, KSC 15, MMZ 15, LYA 11. Use only the gold-standard column for labels; the re-annotation columns (with UNC = 'could not be assigned a class during re-annotation' and nan = not re-annotated) are for inter-rater statistics only. Target 'bilobed promyelocyte' fixes the 'bilobled' typo in abbreviations.txt. TCIA policy: cite the dataset DOI and do not re-host the raw images. Cell classes overlap with the bone-marrow MLL set (same group), but images are different (peripheral blood, different scanner)."

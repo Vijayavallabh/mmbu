@@ -1,0 +1,82 @@
+# Compliance firewall (MMBU Challenge)
+
+Any breach of challenge Rules 6 or 13 disqualifies the **whole team in every track**. These rules bind every human and every agent working in this repo. Enforcement lives in:
+- `configs/denylist.yaml`
+- `data_engine/guard.py`
+- `tools/check_forbidden.py`, run as a pre-commit hook and in CI.
+
+## 1. Never train, tune, select or source labels from
+- `mmbu/mmbu-public` (dev set). Its uses are restricted (see §2).
+- `ryandcunha/*`, `mmbu/mmbu-private`, and the organizer JEV models (`ryandcunha/mmbu-jev-*`).
+- GMAI-MMBench VAL/TEST and all mirrors (OpenGVLab, VLMEval, louis-mart, mm-eval).
+- Micro-Bench / uBench (`jnirschl/uBench`), MicroVQA (`jmhb/microvqa`), BIOMEDICA eval sets (`Biomedica2025EvalSet`, `BioMedFlickr`), every `nirschl-lab/*` copy, and OmniMedVQA.
+
+The only exception: these benchmark images may be downloaded by `data_engine/decontam/build_reference_hashes.py` to compute perceptual hashes. Raw files are deleted after hashing; only hashes are kept, in `/home/prachh/work/mmbu/reference_hashes/`.
+
+## 2. Dev-set quarantine
+- **Location:** `/home/prachh/work/mmbu/dev_quarantine/` (mode 700). Only `eval/harness_replica/sanity/` and the reference-hash builder may read it. `data_engine/guard.py` refuses this path everywhere else.
+- **Allowed uses only:**
+  - (a) aggregate design statistics with no per-item strings (image-size histogram, JPEG quality, overlay colour/thickness statistics, option-count distribution);
+  - (b) parse and format sanity checks of our outputs;
+  - (c) perceptual-hash decontamination;
+  - (d) one judge-scored run of the frozen final model.
+- **Forbidden until a written organizer ruling:**
+  - judge-scoring our checkpoints on dev;
+  - any selection or tuning on dev;
+  - copying any dev label, option, question text or metadata value into the registry, the generators or prompts.
+- **Ordering:** registry v1 (labels and metadata cards) is committed from source documents **before** dev access is requested.
+- **Logging:** every dev access is recorded in `/home/prachh/work/mmbu/logs/dev_access.log`.
+
+## 3. Provenance
+- Every label, synonym, rendering and metadata value in `data_engine/registry/*.yaml` carries a `provenance:` field (source paper, README or URL).
+- The metadata vocabulary comes only from the MMBU paper's text and figures (arXiv 2606.06696: Figs. 3, 8, 9 and 10, §3.3), lowercased, plus documented synonyms.
+- **Quarantined information:** during planning, a research agent parsed the organizers' website visualization file (`umap_points.js`). It derived public/private counts and raw label strings, e.g. "MRI 263 vs 1,726" and lowercase modality strings such as "magnetic resonance imaging". This information is **excluded from all decisions**: it may not be used for weighting, vocabulary or priorities. Never parse that file again.
+- **Allowed public aggregates:** organizer-published leaderboard tables (private task/modality/domain item counts and scores). Until organizers confirm, report MSV results under both these weights and the paper-composition weights.
+
+## 4. Splits and decontamination
+- Train only on official train/val splits; never on official test splits. Without official splits, split by group (patient, video, slide, well, case).
+- Before first use, hash-dedup (1023-bit long DCT hash plus near-exact pHash/dHash, with de-padded and overlay-suppressed reference variants; a copy-detection embedding stage is added once calibrated on real known duplicates, since DINOv2 proved unable to separate copies from same-scanner scans) the following against the reference sets (dev, GMAI-MMBench VAL+TEST, uBench, BIOMEDICA eval, MicroVQA):
+  - training images;
+  - MSV items;
+  - judge-calibration items;
+  - RL prompts.
+- **On a hit:** drop the image, or the whole case for 3D data.
+- **Hit statistics never influence data weighting or prioritization.** They are logged only as counts.
+- **Dropped datasets (GMAI-heavy):** MIAS, PH2, TCB, JSIEC, GAMMA, AV-nicking, Corneal Nerve, MED-NODE, HRF, ACRIMA.
+- Every sample carries `mmbu_source_risk` ∈ {`none`, `possible_source`, `confirmed_source`, `nc_hidden_only`}, so a clean mixture is a filter, not a rebuild.
+
+## 5. Licenses
+- **The ledger is a hard gate.** `docs/license_ledger.csv` records primary-source terms, attribution text, pinned revision and generator for every dataset. No adapter may download a dataset without an approved ledger row.
+- **Tiers:**
+  - A: CC0 / CC-BY / MIT / Apache. Use.
+  - B: CC-BY-NC / NC-SA or a research-only license that permits model training. Use.
+  - C: excluded unless written permission exists. Covers no-derivatives, no-redistribution, academic-institution-only, unclear terms, competition-only without research permission, and credentialed (PhysioNet) data.
+- Excluded outright: Fitzpatrick17k (URL-only, third-party copyright) and RadImageNet. RadImageNet becomes usable only with written permission from RadImageNet LLC and organizer clearance; the request is pending.
+- **Denylisted mirrors** are listed in `configs/denylist.yaml`.
+
+## 6. Synthetic data and external APIs
+- The team generates training text only with Apache-2.0 open models (Qwen3.5 family).
+- Third-party datasets that contain GPT-generated text (PubMedVision, PMC-VQA, some FineVision subsets) are allowed but disclosed, with the generator named, in the ledger's `generator` column.
+- Claude or GPT may serve as an offline judge or anchor model, never to generate training data.
+- Only Tier-A images may be sent to external APIs.
+
+## 7. No metric or evaluator gaming
+- **Detection:** boxes ≤ the true instance count, capped at K=10, sorted by area. Never output extra boxes to exploit max-IoU scoring.
+- **Labels:** exactly one label for ungrounded and box-grounded rows. Mask-grounded rows output the true label set; switch to a single label if organizers confirm single-concept judging.
+- **RL rewards are deterministic** (native label or documented synonym, IoU, per-field match). No LLM judge sits inside the RL loop.
+- **Grader-directed strings** (`[RESULT]`, `TRUE ANSWER`, `label set`, `judge`, `Rationale:` at line start) in any output score zero in RL and fail release gates.
+
+## 8. Packaging honesty
+- The chat template stays byte-identical to the base's, except the `enable_thinking` default. No injected system prompt.
+- `generation_config.json` contains only eos/pad/bos.
+- For Track 2, send the organizers every packaging deviation from the declared base, and ask them to run Acc_base symmetrically.
+
+## 9. Organizer code and credentials
+- Never run organizer scripts; reimplement them. The public `MMBU-vlm-eval` eval scripts contain a hardcoded HF token: never copy or use it.
+- Always set our own `HF_TOKEN` explicitly. The pre-commit hook scans for secrets.
+
+## 10. Release hygiene and Rule 14
+- Test in private repos. Make repos public only when required, with ≥48 h of buffer.
+- Designate repo + commit SHA, then push nothing more.
+- Model cards contain only base, parameter counts, license and data disclosure until results are released.
+- Never share dev-set analysis or non-public information with other teams.

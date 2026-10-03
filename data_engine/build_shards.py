@@ -1,0 +1,190 @@
+"""Shard builder (feat-014): registry entry + raw data -> deduplicated, class-balanced training shards.
+
+  uv run python -m data_engine.build_shards --datasets pbc_acevedo2020 isic2019 ... [--config configs/mixture.yaml]
+
+Per dataset:
+  1. adapters.iter_dataset -> canonical records; only split == "train" is used (holdout is reserved for MSV-ID)
+  2. Deduper.filter -> whole-group drop on any reference hit (counts only)
+  3. per task in the registry entry: eligible records -> class-uniform plan (per-class quota, repeat cap)
+  4. render (overlay at storage resolution, harness view, sample) in a process pool
+  5. JSONL shards + manifest (counts per task/class, dedup stats, mmbu_source_risk)
+Every sample carries mmbu_source_risk, so a clean mixture is a filter, not a rebuild (docs/compliance.md §4).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+from collections import Counter, defaultdict
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import yaml
+
+from data_engine.adapters.core import iter_dataset
+from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
+from data_engine.harness_view import ViewConfig
+
+ROOT = Path("/home/prachh/work/mmbu")
+REGISTRY = Path(__file__).resolve().parent / "registry" / "datasets"
+
+
+@dataclass
+class MixConfig:
+    per_class: dict = field(default_factory=lambda: {"ungrounded_classification": 300, "grounded_box": 200, "grounded_mask": 200,
+                                                     "detection": 200, "counting": 50})
+    max_repeats: int = 3                 # times one record may be used for the same task
+    metadata_frac: float = 0.15          # Pass-2 samples relative to the dataset's perception samples
+    counting_max_frac: float = 0.02      # counting is folded into ungrounded and capped (MMBU_PLAN.md WS3)
+    shard_size: int = 5000
+    workers: int = 16
+    seed: int = 0
+
+    @classmethod
+    def load(cls, path: Path | None) -> "MixConfig":
+        return cls(**(yaml.safe_load(path.read_text()) or {})) if path else cls()
+
+
+def eligible(rec: dict, kind: str) -> bool:
+    if kind == "ungrounded_classification":
+        return len(rec.get("labels") or []) == 1
+    if kind in ("grounded_box", "detection"):
+        return bool(rec.get("boxes"))
+    if kind == "grounded_mask":
+        return bool(rec.get("mask_labels")) or bool(rec.get("segments"))
+    if kind == "counting":
+        return rec.get("count") is not None and rec["count"] > 0
+    return kind == "metadata"
+
+
+def class_key(rec: dict, kind: str) -> str:
+    """The class a (record, task) pair is balanced on."""
+    if kind == "ungrounded_classification":
+        return rec["labels"][0]
+    if kind in ("grounded_box", "detection"):
+        return sorted(set(rec["box_labels"]))[0] if len(set(rec["box_labels"])) == 1 else "|".join(sorted(set(rec["box_labels"])))
+    if kind == "grounded_mask":
+        return "|".join(sorted(set(rec.get("mask_labels") or [s["label"] for s in rec.get("segments") or []])))
+    if kind == "counting":
+        return str(min(int(rec["count"]), 10))
+    return "all"
+
+
+def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.Random) -> list[tuple[int, str, dict]]:
+    """[(record index, task kind, task spec)] with per-class quotas and repeat caps."""
+    plan: list[tuple[int, str, dict]] = []
+    task_types = [t["type"] for t in entry["tasks"]]
+    for task in entry["tasks"]:
+        kind = task["type"]
+        idx = [i for i, r in enumerate(records) if eligible(r, kind)]
+        by_class = defaultdict(list)
+        for i in idx:
+            by_class[class_key(records[i], kind)].append(i)
+        quota = int(cfg.per_class.get(kind, 0))
+        spec = {k: task[k] for k in ("objects", "singular", "target") if k in task}
+        for cls in sorted(by_class):
+            pool = by_class[cls]
+            n = min(quota, len(pool) * cfg.max_repeats)
+            order = []
+            while len(order) < n:                  # without replacement first, then repeat up to the cap
+                chunk = pool[:]
+                rng.shuffle(chunk)
+                order += chunk
+            plan += [(i, kind, spec) for i in order[:n]]
+    perception = len(plan)
+    counting = [p for p in plan if p[1] == "counting"]
+    cap = int(cfg.counting_max_frac * perception)
+    if len(counting) > cap:
+        keep = set(map(id, rng.sample(counting, cap)))
+        plan = [p for p in plan if p[1] != "counting" or id(p) in keep]
+    if "metadata" not in task_types and records:
+        n_meta = int(round(cfg.metadata_frac * len(plan)))
+        plan += [(rng.randrange(len(records)), "metadata", {}) for _ in range(n_meta)]
+    rng.shuffle(plan)
+    return plan
+
+
+def _render_one(args):
+    from data_engine.render import render
+    entry, rec, kind, spec, seed, out_dir, cfg_dict = args
+    try:
+        return render(entry, rec, kind, random.Random(seed), out_dir, ViewConfig(**cfg_dict), spec), None
+    except Exception as e:                       # one bad file must not kill a dataset; it is counted
+        return None, f"{kind}:{type(e).__name__}:{str(e)[:120]}"
+
+
+def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, deduper=None,
+                  view: ViewConfig | None = None) -> dict:
+    assert_dataset_not_excluded(entry["name"])
+    assert_not_quarantined(raw_dir)
+    stats = Counter()
+    records = [r for r in iter_dataset(entry, raw_dir, out_root / "work" / entry["id"], stats) if r["split"] == "train"]
+    n_adapted = len(records)
+    if deduper is not None:
+        records = deduper.filter(records)
+    rng = random.Random(f"{cfg.seed}:{entry['id']}")
+    plan = plan_dataset(entry, records, cfg, rng)
+    img_dir = out_root / "processed" / entry["id"]
+    view_dict = (view or ViewConfig()).__dict__
+    jobs = [(entry, records[i], kind, spec, rng.getrandbits(48), img_dir, view_dict) for i, kind, spec in plan]
+    samples, errors = [], Counter()
+    if cfg.workers > 1 and len(jobs) > 64:
+        with ProcessPoolExecutor(cfg.workers) as ex:
+            results = list(ex.map(_render_one, jobs, chunksize=32))
+    else:
+        results = [_render_one(j) for j in jobs]
+    for s, err in results:
+        if err:
+            errors[err.split(":")[0] + ":" + err.split(":")[1]] += 1
+        else:
+            samples.append(s)
+    shard_dir = out_root / "shards" / entry["id"]
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    for k in range(0, len(samples), cfg.shard_size):
+        with open(shard_dir / f"part-{k // cfg.shard_size:05d}.jsonl", "w") as f:
+            for s in samples[k:k + cfg.shard_size]:
+                f.write(json.dumps(s, ensure_ascii=False) + "\n")
+    manifest = {
+        "dataset_id": entry["id"], "mmbu_source_risk": entry["mmbu_source_risk"], "license_tier": entry["license"]["tier"],
+        "records_adapted_train": n_adapted, "records_after_dedup": len(records),
+        "dedup": dict(deduper.stats) if deduper is not None else None,
+        "adapter_stats": dict(stats), "samples": len(samples), "render_errors": dict(errors),
+        "by_task": dict(Counter(s["task"] for s in samples)),
+        "by_task_class": {f"{k}|{c}": n for (k, c), n in Counter(
+            (kind, class_key(records[i], kind)) for i, kind, _ in plan).items()},
+        "containers": dict(Counter(s["container"] for s in samples)),
+        "thinking_branch": sum(s["thinking_branch"] for s in samples),
+    }
+    (shard_dir / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    return manifest
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--datasets", nargs="+", required=True)
+    ap.add_argument("--raw-root", default=str(ROOT / "raw"))
+    ap.add_argument("--out-root", default=str(ROOT))
+    ap.add_argument("--config")
+    ap.add_argument("--ref-hashes", nargs="*", default=None, help="reference .npz files (default: all in reference_hashes/)")
+    a = ap.parse_args(argv)
+    from data_engine.decontam.index import Deduper, RefIndex
+    from data_engine.registry.ledger import load_entries, load_ledger
+    cfg = MixConfig.load(Path(a.config) if a.config else None)
+    refs = [Path(p) for p in a.ref_hashes] if a.ref_hashes is not None else sorted((ROOT / "reference_hashes").glob("*.npz"))
+    if not refs:
+        raise SystemExit("no reference hashes found: build them first (feat-012); refusing to build unchecked shards")
+    deduper = Deduper(RefIndex.load(refs))
+    entries, ledger = load_entries(), load_ledger()
+    for ds in a.datasets:
+        row = ledger.get(ds)
+        if not row or row.get("status") != "approved":
+            raise SystemExit(f"{ds}: ledger row not approved")
+        from data_engine.download import raw_dir
+        m = build_dataset(entries[ds], raw_dir(entries[ds], Path(a.raw_root)), Path(a.out_root), cfg, deduper)
+        print(json.dumps({k: m[k] for k in ("dataset_id", "records_adapted_train", "records_after_dedup", "samples", "by_task")}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

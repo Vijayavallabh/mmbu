@@ -1,0 +1,152 @@
+id: lidc_idri_nodule
+name: LIDC-IDRI (finding)
+version: TCIA collection (images updated 2020-09-21; annotation/supporting files 2023-11-20)
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/lidc-idri/
+  paper: https://doi.org/10.1118/1.3528204
+  download:
+  - method: tcia_manifest
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/TCIA_LIDC-IDRI_20200921.tcia
+    size_gb: 133.15
+    notes: requires NBIA/TCIA Data Retriever; collection mixes CT with DX/CR - keep Modality == CT only
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/LIDC-XML-only.zip
+    size_gb: 0.0086
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/tcia-diagnosis-data-2012-04-20.xls
+    size_gb: 5.0e-05
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/lidc-idri-nodule-counts-6-23-2015.xlsx
+    size_gb: 4.0e-05
+  download_group: lidc_idri
+license:
+  terms: CC BY 3.0
+  url: https://creativecommons.org/licenses/by/3.0/
+  evidence: 'https://www.cancerimagingarchive.net/collection/lidc-idri/ - data access table: ''Images | DX, CT, CR | DICOM
+    | Download (133.15gb) ... License CC BY 3.0'' and ''Radiologist Annotations/Segmentations ... XML and ZIP ... CC BY 3.0''
+    (also ''Patient Diagnoses ... CC BY 3.0''); https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/
+    - ''The corresponding license associated with each dataset hosted on TCIA can be seen in the Data Access table where download
+    links are provided.'' and ''Most data are freely available to browse, download, and use for commercial, scientific and
+    educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution
+    4.0 International License.'' Policy conditions: users must not use the data ''to identify or contact individual participants'',
+    must cite the dataset DOI (''Every TCIA dataset is published with a Data Citation which includes a persistent Digital
+    Object Identifier (DOI) that must be cited or attributed any time the data are used''), and mirrors must ''provide attribution
+    of each individual dataset'' and link the policy (accessed 2026-10-03)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Armato III SG, McLennan G, Bidaut L, et al. (2015). Data From LIDC-IDRI [Data set]. The Cancer Imaging Archive.
+    https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX; Armato SG 3rd et al. Med Phys 38(2):915-931 (2011), doi:10.1118/1.3528204.
+    Required acknowledgement: ''The authors acknowledge the National Cancer Institute and the Foundation for the National
+    Institutes of Health, and their critical role in the creation of the free publicly available LIDC/IDRI Database used in
+    this study.'''
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'No official split (LUNA16 folds are a derived product, not LIDC splits). Seeded group split by TCIA patient ID (LIDC-IDRI-XXXX).
+    TCIA: ''There are 8 patients in the collection with two different timepoint CT scans'' - both scans of such patients stay
+    in one split. Keep the same patient in the same split across derived datasets (LUNA16, LUNA22-ISMI, ULS23 etc.) if those
+    are also registered.'
+tasks:
+- type: detection
+  label_source: XML <unblindedReadNodule> contours (edgeMap points; nodules with >1 roi point = 'nodule > or =3 mm'), boxes
+    per axial slice from reader contours; consensus policy (e.g. marked by >=2 of 4 readers) set in the adapter
+- type: grounded_mask
+  label_source: nodule masks rasterised from XML edgeMap contours (inclusion=TRUE minus inclusion=FALSE), consensus of reader
+    outlines
+- type: counting
+  label_source: number of consensus 'nodule > or =3 mm' instances per axial slice
+labels:
+- native: nodule > or =3 mm
+  target: nodule ≥3 mm
+  renderings:
+  - lung nodule
+  - nodule
+  - nodule 3 mm or larger
+  - nodule > or =3 mm
+  - nodule >= 3 mm
+  synonyms:
+  - pulmonary nodule
+  provenance: https://www.cancerimagingarchive.net/collection/lidc-idri/ (marking categories 'nodule > or =3 mm,' 'nodule
+    <3 mm,' and 'non-nodule > or =3 mm'); https://www.cancerimagingarchive.net/wp-content/uploads/LIDC_XML_Documentation_1_Jan_2009.doc
+- native: nodule <3 mm
+  target: nodule <3 mm
+  renderings:
+  - nodule < 3 mm
+  - small lung nodule under 3 mm
+  synonyms:
+  - micronodule
+  provenance: https://www.cancerimagingarchive.net/collection/lidc-idri/; https://www.cancerimagingarchive.net/wp-content/uploads/LIDC_XML_Documentation_1_Jan_2009.doc
+    ('Nodules < 3mm diameter ... NO contour provided')
+- native: non-nodule > or =3 mm
+  target: non-nodule ≥3 mm
+  renderings:
+  - non-nodule
+  - non-nodule 3 mm or larger
+  - non-nodule > or =3 mm
+  - non-nodule >= 3 mm
+  - non-nodule lung abnormality
+  synonyms: []
+  provenance: https://www.cancerimagingarchive.net/collection/lidc-idri/; https://www.cancerimagingarchive.net/wp-content/uploads/LIDC_XML_Documentation_1_Jan_2009.doc
+    ('Non-Nodules > 3mm diameter ... NO contour provided')
+question:
+  options_name: finding
+  context: An axial slice from a helical computed tomography scan of the human chest, showing the lungs
+metadata:
+  medical_domain:
+  - radiology
+  - pulmonology
+  - oncology
+  modality: ct
+  submodality: spiral ct
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: 'Armato et al. 2011 (PMC3041807): ''1018 helical thoracic CT scans'' from 1010 patients, standard-dose diagnostic
+    and lower-dose screening CT, collimation/reconstruction interval no greater than 3 mm -> ''spiral ct'' (taxonomy synonym
+    ''helical ct''); TCIA snapshot ''Location: Chest'', ''Species: Human''; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml).
+    Contrast use varies by scan and is not documented per scan, so stain = null.'
+adapter: custom
+adapter_args:
+  images: TCIA DICOM series (Modality == CT) downloaded with the .tcia manifest; series keyed by SeriesInstanceUID
+  annotations: 'LIDC-XML-only.zip (9.0 MB, 1,319 XML files under tcia-lidc-xml/{157,185,186,187,188,189}/ plus 161-resubmitted-correction-3-9-12.xml
+    at the zip root): 1,036 CT files with root <LidcReadMessage> and TaskDescription ''Second unblinded read'' (header <SeriesInstanceUid>;
+    up to four <readingSession> blocks with <unblindedReadNodule> (roi/imageZposition/imageSOP_UID/inclusion/edgeMap xCoord,yCoord)
+    and <nonNodule> (locus) entries) and 283 radiograph files with root <IdriReadMessage> and TaskDescription ''CXR read''
+    (skip these). There are more CT XML files (1,036) than CT scans (1,018): group by SeriesInstanceUid and prefer corrected
+    files (TCIA: the LIDC-IDRI-0101 XML was replaced on 2012-03-21).'
+  diagnosis: tcia-diagnosis-data-2012-04-20.xls (sheet 'Diagnosis Truth'; patient-level and Nodule 1-5 level codes; no nodule
+    coordinates)
+  label_from: XML category (nodule >=3 mm = <unblindedReadNodule> whose roi has >1 edgeMap point; nodule <3 mm = <unblindedReadNodule>
+    with a single point; <nonNodule> = non-nodule >=3 mm) and diagnosis codes 1-3
+  layout_evidence: https://www.cancerimagingarchive.net/wp-content/uploads/LIDC_XML_Documentation_1_Jan_2009.doc ('For each
+    nodule > 3 mm marked by this reader, both the nodule characteristics and the complete roi boundary (which has > 1 point)
+    are reported'); zip directory and XML headers read 2026-10-03 via HTTP range requests
+  helper_note: TCIA recommends pylidc for reading the XML (third-party, BSD); reimplement or vendor after license check
+size_gb: 133.15
+notes: 'Collection = 1,010 patients / 1,308 series / 244,527 images (CT + DX/CR); TCIA: ''all 399 pilot CT cases plus the
+  additional 611 patient CTs and all 290 corresponding chest x-rays''. Only the 1,018 CT scans are registered. The radiographs
+  are not: their 283 ''CXR read'' XMLs hold per-reader single-point marks (<CXRreadingSession>/<unblindedRead> with characteristics
+  confidence/subtlety/obscuration/reason and one edgeMap point), but no primary source documents that protocol or its codes
+  (Armato 2011: ''The experience with chest radiographs will be the subject of a future publication''; the TCIA page has no
+  CXR documentation). So no lidc_idri_cxr entry was written. ''nodule <3 mm'' and ''non-nodule > or =3 mm'' are point-only
+  categories (''NO contour provided''): use them only to keep those locations out of negative/background sampling, never as
+  box or mask labels. Nodule characteristic ratings (subtlety, internalStructure, calcification, sphericity, margin, lobulation,
+  spiculation, texture, malignancy) are NOT registered as classes: the primary documents describe 1-5 scales but name only
+  some scale values (TCIA: lobulation/spiculation ''1=none to 5=marked''), and TCIA notes ''inconsistent rating systems''
+  for spiculation/lobulation in about 100 early cases. Known XML issues per TCIA: 044.xml and 191.xml each have a ''nodule
+  >= 3 mm'' with no characteristic ratings; LIDC-IDRI-0510 internalStructure=5 is invalid; LIDC-IDRI-0396 (139.xml) SOP UID
+  fixed 2018-06-28; LIDC-IDRI-0101 XML replaced 2012-03-21. Reader order is not consistent across files (''the first reader
+  recorded in the XML file of one CT scan will not necessarily be the same radiologist as the first reader recorded in the
+  XML file of another CT scan''). Radiologists did not force consensus: four readers per scan, so the adapter must merge reads
+  (e.g. >=2 readers, 50% contour agreement). Dedupe against reference sets before use (compliance section 4). | Split from
+  lidc_idri (one label space per YAML): finding.'

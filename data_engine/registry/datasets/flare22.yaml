@@ -1,0 +1,64 @@
+# MICCAI FLARE22 labeled training set (50 abdomen CT, 13 organs). Written from primary sources only:
+# Zenodo record 7860267 (metadata + zip central directory via HTTP range requests, no image data),
+# flare22.grand-challenge.org (home/Dataset/Rules), official FLARE GitHub evaluation code, FLARE22 paper
+# (arXiv 2308.05862), AbdomenCT-1K paper/README/Zenodo record 5903037, medicaldecathlon.com. Accessed 2026-10-03.
+id: flare22
+name: MICCAI FLARE22 Challenge Dataset (50 Labeled Abdomen CT Scans)
+version: "1.0 (Zenodo, 2023-04-24)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/7860267
+  paper: https://arxiv.org/abs/2308.05862
+  download:
+    - {method: http, ref: "https://zenodo.org/records/7860267/files/FLARE22Train.zip?download=1", size_gb: 1.48, md5: "f6b1a257deb8ad98eb901328b0762cc4"}
+license:
+  terms: "Mixed / conflicting: Zenodo license field CC BY 4.0, but the record states the 12 non-pancreas organ annotations come from AbdomenCT-1K '(research purpose only)'; CT images and pancreas labels come from the Medical Segmentation Decathlon (CC BY-SA 4.0, so the images stay ShareAlike whatever the record tag says). Registered under the most restrictive reading: research-only, non-commercial use."
+  url: https://zenodo.org/records/7860267
+  evidence: "https://zenodo.org/records/7860267 - license 'cc-by-4.0' (https://zenodo.org/api/records/7860267 metadata.license.id); description: 'The CT images and pancreas annotations are from http://medicaldecathlon.com/' and 'The other organ annotations are from AbdomenCT-1K (research purpose only).'; http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; https://flare22.grand-challenge.org/Rules/ - 'The challenge data will be free to use after the submission of a challenge summary paper (Jan 31th, 2023).' Supporting a permissive reading: the AbdomenCT-1K data record https://zenodo.org/records/5903037 is itself licensed 'cc-by-4.0', and the AbdomenCT-1K paper (arXiv 2010.14808 sec. 3.1) states 'LiTS, MSD Pancreas, and MSD Spleen datasets are Creative Commons license CC-BY-SA 4.0. Under these licenses, we are allowed to modify the datasets and share or redistribute them in any format.' The AbdomenCT-1K GitHub README states no data license (repository code license Apache-2.0). (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Ma J, Zhang Y, Gu S, et al. Unleashing the Strengths of Unlabeled Data in Pan-cancer Abdominal Organ Quantification: the FLARE22 Challenge. arXiv:2308.05862; Ma J, Zhang Y, Gu S, et al. AbdomenCT-1K: Is Abdominal Organ Segmentation a Solved Problem? IEEE TPAMI 44(10):6695-6714 (2022), doi:10.1109/TPAMI.2021.3100536; Simpson AL et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (Medical Segmentation Decathlon)"
+  generator: "Segmentation models (model-assisted pre-labels, then human refinement; no text generator). AbdomenCT-1K protocol (arXiv 2010.14808 sec. 3.2): 'Specifically, we first use the trained single-organ models to infer each case. Then, 15 junior annotators (one to five years of experience) use ITK-SNAP 3.6 to manually refine the segmentation results under the supervision of two board-certified radiologists. Finally, one senior radiologist with more than 10-years experience verifies and refines the annotations.' The FLARE22 13-organ extension is not separately documented. Pancreas labels are the Medical Segmentation Decathlon annotations ('The pancreatic parenchyma and pancreatic mass (cyst or tumor) were manually annotated in each slice by an expert abdominal radiologist', same paper, related-work dataset review, p. 6)."
+  needs_human: "License conflict: Zenodo tag cc-by-4.0 vs 'AbdomenCT-1K (research purpose only)' for the 12 non-pancreas label sets; images and pancreas labels are MSD CC BY-SA 4.0. Registered as Tier B (research-only, treated as non-commercial, no redistribution) and nc_hidden_only, matching the registry convention for conflicting terms (amos22, breakhis, kvasir_seg). The evidence leans permissive (AbdomenCT-1K's own Zenodo record is CC BY 4.0), so the approver may upgrade to Tier A / possible_source after a written confirmation from the FLARE organizers (miccai.flare@aliyun.com). Otherwise confirm that research-only model training is acceptable for our release, or downgrade to Tier C."
+  permission: null
+split:
+  official: {train: "FLARE22Train.zip = the FLARE22 'Training set' 50 labeled cases (this record)", val: "FLARE22 'Tuning set' (50 cases; separate challenge download, not in this record)", test: "FLARE22 'Validation set' (200 hidden final-evaluation cases; not in this record; never use)"}
+  use: [train, val]
+  group_key: case_id
+  notes: "Only the 50 labeled training cases are in this record. Our 'val' is a seeded case-level holdout carved from these 50 cases (e.g., 40/10); all slices of a case stay together. Images are Medical Segmentation Decathlon Task07 (pancreas, portal venous CT) scans: deduplicate against any MSD Task07 Pancreas and AbdomenCT-1K registry entries and keep each patient in the same split across datasets. Never use FLARE22 tuning/validation/testing or the 2000 unlabeled cases for labels."
+tasks:
+  - {type: grounded_mask, label_source: "multi-label NIfTI masks labels/<case>.nii.gz, values 1-13 (see adapter_args.label_values), resliced to axial 2D"}
+  - {type: grounded_box, label_source: "per-slice boxes derived from the organ masks"}
+  - {type: detection, label_source: "per-slice boxes derived from the organ masks (one box per connected component, capped at K=10)"}
+labels:
+  - {native: "Liver", target: "liver", renderings: ["liver"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 1) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "RK", target: "right kidney", renderings: ["RK"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 2) + https://flare22.grand-challenge.org/ (organ list: 'right kidney')"}
+  - {native: "Spleen", target: "spleen", renderings: ["spleen"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 3) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "Pancreas", target: "pancreas", renderings: ["pancreas"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 4) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "Aorta", target: "aorta", renderings: ["aorta"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 5) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "IVC", target: "inferior vena cava", renderings: ["IVC"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 6) + https://flare22.grand-challenge.org/ (organ list: 'inferior vena cava')"}
+  - {native: "RAG", target: "right adrenal gland", renderings: ["RAG"], synonyms: ["right suprarenal gland"], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 7) + https://flare22.grand-challenge.org/ (organ list: 'right adrenal gland')"}
+  - {native: "LAG", target: "left adrenal gland", renderings: ["LAG"], synonyms: ["left suprarenal gland"], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 8) + https://flare22.grand-challenge.org/ (organ list: 'left adrenal gland')"}
+  - {native: "Gallbladder", target: "gallbladder", renderings: ["gallbladder"], synonyms: ["gall bladder"], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 9) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "Esophagus", target: "esophagus", renderings: ["esophagus"], synonyms: ["oesophagus"], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 10) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "Stomach", target: "stomach", renderings: ["stomach"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 11) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "Duodenum", target: "duodenum", renderings: ["duodenum"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 12) + https://flare22.grand-challenge.org/ (organ list)"}
+  - {native: "LK", target: "left kidney", renderings: ["LK"], synonyms: [], provenance: "https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py (label 13) + https://flare22.grand-challenge.org/ (organ list: 'left kidney')"}
+question:
+  options_name: "abdominal organ"
+  context: "An axial slice from a portal venous phase contrast-enhanced computed tomography scan of the human abdomen"
+metadata:
+  medical_domain: [radiology]
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: "intravenous contrast, portal venous phase"
+  per_class_overrides: {}
+  provenance: "Zenodo record 7860267 (images from the Medical Segmentation Decathlon); medicaldecathlon.com Task07 Pancreas: 'Portal venous phase CT'; FLARE22 = abdominal organ segmentation; no helical/spiral acquisition stated, so 'conventional ct'; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: nifti_seg
+adapter_args: {root: "FLARE22Train", images: "images/FLARE22_Tr_<NNNN>_0000.nii.gz (50 files, NNNN = 0001-0050)", labels: "labels/FLARE22_Tr_<NNNN>.nii.gz (50 multi-label masks, values 0-13)", case_id_from: "FLARE22_Tr_<NNNN>", label_values: {1: "Liver", 2: "RK", 3: "Spleen", 4: "Pancreas", 5: "Aorta", 6: "IVC", 7: "RAG", 8: "LAG", 9: "Gallbladder", 10: "Esophagus", 11: "Stomach", 12: "Duodenum", 13: "LK"}, label_values_evidence: "label_tolerance order in https://github.com/JunMa11/FLARE/blob/aad2cc2813d11135d014bf578d4f62cea84ab865/FLARE22/Evaluation/FLARE22_DSC_NSD_Eval.py#L27-L29 with 'for i, organ in enumerate(label_tolerance.keys(),1)' and 'gt_data==i' (L66-L81)", layout_evidence: "FLARE22Train.zip central directory read 2026-10-03 via HTTP range requests: 103 entries = FLARE22Train/{images,labels}/ with 50 + 50 .nii.gz files and no README or license file inside the archive"}
+size_gb: 1.48
+notes: "FLARE22 Dataset page: 'Training set: 50 labeled cases with pancreas disease and 2000 unlabeled cases with liver, kidney, spleen, or pancreas diseases. Tuning set: 50 cases ...'. Aorta, IVC and esophagus are evaluated only on their labelled slices (official evaluation code: 'for Aorta, IVC, and Esophagus, only evaluate the labelled slices in ground truth'), so treat slices outside each structure's labelled z-range as unannotated for these three, and do not create negative 'absent' items there. FLARE22 rules during the challenge forbade redistribution ('Redistribution or transfer of data or data link is not allowed'); 'The challenge data will be free to use after the submission of a challenge summary paper (Jan 31th, 2023).' Discovery notes say public benchmarks reuse this set (not verified; benchmark data not consulted). Dedupe against reference sets before use (compliance section 4)."

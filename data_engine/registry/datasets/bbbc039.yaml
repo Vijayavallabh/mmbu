@@ -1,0 +1,54 @@
+# BBBC039v1 - nuclei of U2OS cells in a chemical screen (Broad Bioimage Benchmark Collection).
+# Written from primary sources only: BBBC039 page, BBBC022 page, the decoding gist and UNet4Nuclei repo linked
+# from the BBBC039 page, Caicedo et al. Cytometry A 2019, Gustafsdottir et al. PLOS ONE 2013 (source screen), and the
+# images/masks/metadata zip directories + metadata text files read via HTTP range requests. Accessed 2026-10-03.
+id: bbbc039
+name: BBBC039 - Nuclei of U2OS cells in a chemical screen
+version: "v1"
+mmbu_source_risk: possible_source
+source:
+  url: https://bbbc.broadinstitute.org/BBBC039
+  paper: https://doi.org/10.1002/cyto.a.23863
+  download:
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC039/images.zip", size_gb: 0.0779}
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC039/masks.zip", size_gb: 0.0028}
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC039/metadata.zip", size_gb: 0.00002}
+license:
+  terms: "CC0 1.0"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://bbbc.broadinstitute.org/BBBC039 - 'Copyright: CC0. To the extent possible under law, the various contributors of the imagesets have waived all copyright and related or neighboring rights to BBBC039v1.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "We used image set BBBC039v1 Caicedo et al. 2018, available from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature Methods, 2012]. Caicedo JC, Roth J, Goodman A, et al. Evaluation of Deep Learning Strategies for Nucleus Segmentation in Fluorescence Images. Cytometry A 95(9):952-965 (2019), doi:10.1002/cyto.a.23863; Ljosa V, Sokolnicki KL, Carpenter AE. Nature Methods 9:637 (2012), doi:10.1038/nmeth.2083"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: {train: "metadata/training.txt", val: "metadata/validation.txt", test: "metadata/test.txt"}
+  use: [train, val]
+  group_key: image
+  notes: "BBBC039 page: 'The images have been split in three subsets: training, validation and test. A metadata package contains files with the names of the images in each of these subsets. We suggest to use the same data partitions'. metadata/readme.txt: training.txt = 'List of images used for training.', validation.txt = 'List of images used for validation and development.', test.txt = 'List of images held out for final tests.' Verified 2026-10-03: 100 / 50 / 50 names. Each image is a single field of view of a different compound ('a single field of view per compound'); metadata/filenames_and_plates.csv gives 200 images on 20 BBBC022 plates with 200 distinct plate+well pairs, so image = well-level group and no well crosses splits. Never emit test.txt images. 'A small fraction of the images in this dataset overlap with the BBBC038 collection' (Data Science Bowl 2018): deduplicate across registry entries so a BBBC039 test image never enters training through BBBC038."
+tasks:
+  - {type: grounded_mask, label_source: "masks/*.png instance masks (decode: channel 0, then connected-component labelling; touching nuclei carry different colours)"}
+  - {type: detection, label_source: "boxes derived from decoded nucleus instances (crop tiles so that boxes <= K=10 per item)"}
+  - {type: counting, label_source: "number of decoded nucleus instances per image or tile (~23,000 nuclei over 200 images)"}
+labels:
+  - {native: "nucleus", target: "cell nucleus", renderings: ["nucleus", "nuclei"], synonyms: ["nuclei"], provenance: "https://bbbc.broadinstitute.org/BBBC039 ('separate individual nucleus instances'; 'around 23,000 single nuclei manually annotated'; 'PNG files encoding masks of independent nuclei')"}
+question:
+  options_name: "cellular structure"
+  context: "A widefield epifluorescence microscopy image of fixed cultured human cells grown in a multi-well plate and treated with chemical compounds, showing a single fluorescence channel stained with Hoechst dye"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: epifluorescence
+  specimen: homo sapiens
+  body_part: cells
+  stain: "Hoechst 33342"
+  per_class_overrides: {}
+  provenance: "BBBC039 page: 'fields of view of nuclei captured with fluorescence microscopy using the Hoechst stain', 'These images are a sample of the larger BBBC022 chemical screen', TIFF 520x696 16-bit; BBBC022 page: 'Human U2OS cells - compound-profiling Cell Painting experiment', 'The images were taken at 20X magnification (0.656 um/pixel)', 'Hoechst 33342 staining'; Gustafsdottir et al. PLOS ONE 2013 (doi:10.1371/journal.pone.0080999, the BBBC022 screen): 'Images were captured at 20x magnification in 5 fluorescent channels ... on an ImageXpress Micro epifluorescent microscope (Molecular Devices)', 'U2OS cells (#HTB-96, ATCC)', fixed with 16% methanol-free paraformaldehyde to 'a final concentration of 3.2%', '5 ug/mL Hoechst33342' -> submodality 'epifluorescence', specimen homo sapiens, body_part cells; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: image_mask
+adapter_args: {images: "images/<name>.tif (16-bit grayscale, 520x696)", masks: "masks/<name>.png (same stem)", mask_decode: "keep channel 0; skimage.morphology.label -> instance ids (per the decoding gist)", split_files: "metadata/training.txt, metadata/validation.txt, metadata/test.txt (one mask file name per line, e.g. 'IXMtest_A06_s6_w1B9577918-4973-4A87-BA73-A168AA755527.png'; match images by stem)", zip_layout: "images.zip -> images/*.tif (200), masks.zip -> masks/*.png (200), metadata.zip -> metadata/{readme.txt, filenames_and_plates.csv, segmentation_cp3.cppipe, training.txt, validation.txt, test.txt}; each zip also holds __MACOSX/ resource-fork entries to skip", example_name: "IXMtest_A02_s1_w1051DAA7C-7042-435F-99F0-1E847D9B42CB", layout_evidence: "https://gist.github.com/jccaicedo/15e811722fca51e3ae90e8b43057f075 ; https://github.com/carpenterlab/unet4nuclei/blob/5575e611f06abe2af97ccb50ba7b777f2c6b0cad/unet4nuclei/00-download-dataset.ipynb (zip folders images/, masks/, metadata/) ; https://github.com/carpenterlab/unet4nuclei/blob/5575e611f06abe2af97ccb50ba7b777f2c6b0cad/unet4nuclei/config.py ('predefined partitions (training.txt, validation.txt and test.txt)')"}
+size_gb: 0.081
+notes: "200 fields of view, Hoechst DNA channel only, one field per compound from the BBBC022 Cell Painting screen of human U2OS cells; ~23,000 manually annotated nuclei (dense: ~115 per image), so detection items must be tiled to respect the K=10 box cap. The U2OS line name is kept out of question.context. Dedupe against reference sets before use (compliance section 4)."

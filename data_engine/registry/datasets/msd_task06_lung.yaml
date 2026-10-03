@@ -1,0 +1,126 @@
+id: msd_task06_lung
+name: Medical Segmentation Decathlon (MSD) Task06_Lung
+version: MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Last-Modified 2020-08-14
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+  - method: http
+    ref: https://msd-for-monai.s3-us-west-2.amazonaws.com/Task06_Lung.tar
+    size_gb: 9.16
+    note: 9,163,696,640 bytes; linked from http://medicaldecathlon.com/dataaws/
+  - method: gdrive
+    ref: https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2
+    size_gb: null
+    note: official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)
+license:
+  terms: CC BY-SA 4.0
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: 'http://medicaldecathlon.com/ - ''All data will be made available online with a permissive copyright-license (CC-BY-SA
+    4.0), allowing for data to be shared, distributed and improved upon.''; Task06_Lung/dataset.json inside the official tar
+    - ''"licence": "CC-BY-SA 4.0"''; https://arxiv.org/abs/1902.09063 (Data Licensing) - ''All data were made available online
+    under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved
+    upon, with no commercial restrictions''; https://doi.org/10.1038/s41467-022-30695-9 - ''The MSD data set is publicly available
+    under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.''; upstream TCIA collection
+    https://www.cancerimagingarchive.net/collection/nsclc-radiogenomics/ - data table License ''CC BY 3.0'' (links creativecommons.org/licenses/by/3.0),
+    which permits this re-release (accessed 2026-10-03)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation
+    of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon.
+    Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task06 images come from the TCIA NSCLC Radiogenomics collection:
+    Bakr S et al. A radiogenomic dataset of non-small cell lung cancer. Sci Data 5, 180202 (2018); Napel S, Plevritis SK.
+    NSCLC Radiogenomics: Initial Stanford Study of 26 Cases. The Cancer Imaging Archive (2014); Gevaert O et al. Radiology
+    264, 387-396 (2012).'
+  generator: null
+  needs_human: 'Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal
+    check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material.'
+  permission: null
+split:
+  official:
+    train: 'imagesTr/ + labelsTr/ (dataset.json ''training'': 63 cases, lung_NNN.nii.gz)'
+    test: 'imagesTs/ (dataset.json ''test'': 32 cases, labels withheld) - never extract or use'
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: Scans come from 96 patients, one preoperative CT each ('preoperative thin-section CT scans from 96 patients', Nat
+    Commun 2022). Carve val at case level. The website says 64 training cases, but dataset.json lists 63. The images are a
+    subset of the public TCIA NSCLC Radiogenomics collection. If that collection is registered later, deduplicate at case
+    level and keep the MSD imagesTs cases out of training.
+tasks:
+- type: grounded_mask
+  label_source: labelsTr/lung_NNN.nii.gz binary label maps (1 = cancer; dataset.json 'labels')
+- type: grounded_box
+  label_source: box around the tumour component on the rendered axial slice, derived from the label map
+- type: detection
+  label_source: tumour box(es) on the rendered slice, derived from the label map; K<=10
+labels:
+- native: cancer
+  target: cancer
+  renderings:
+  - lung cancer
+  - lung tumor
+  - lung tumour
+  synonyms:
+  - lung mass
+  - non-small cell lung cancer
+  provenance: 'Task06_Lung/dataset.json ''labels'' {''1'': ''cancer''}, description ''Lung and cancer segmentation'' (official
+    tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Lung Tumours: ''Segmentation of a small
+    target (cancer) in a large image''); https://doi.org/10.1038/s41467-022-30695-9 (''The corresponding target ROI was the
+    tumors within the lung'')'
+question:
+  options_name: finding
+  context: An axial slice from a thin-section non-contrast helical computed tomography scan of the human chest, showing the
+    lungs
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  - pulmonology
+  modality: ct
+  submodality: spiral ct
+  specimen: homo sapiens
+  body_part: lung
+  stain: null
+  per_class_overrides: {}
+  provenance: 'https://arxiv.org/abs/1902.09063 (Task06: ''96 preoperative thin-section CT scans'' with ''section thickness,
+    <1.5 mm; 120 kVp; ... helical pitch, 0.9-1.0; and a sharp reconstruction kernel''; Table 1 image series ''Non-contrast'');
+    the helical acquisition maps to ''spiral ct'' (taxonomy synonym ''helical ct''); field values from the arXiv 2606.06696
+    taxonomy (data_engine/registry/taxonomy.yaml)'
+adapter: nifti_seg
+adapter_args:
+  images: Task06_Lung/imagesTr/lung_*.nii.gz
+  label_pair:
+    from: imagesTr
+    to: labelsTr
+  mask_values:
+    1: cancer
+  intensity: ct
+  ct_windows:
+  - - -600
+    - 1500
+  - - -500
+    - 1400
+  - - -550
+    - 1600
+  - - 40
+    - 400
+  split_from: dir
+  split_map:
+    imagesTr: train
+    imagesTs: test
+  group_from: image
+  apple_double: the tar carries macOS '._*' resource-fork members (e.g. Task06_Lung/._dataset.json); the lung_* glob skips
+    them
+  layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (training entries {''image'': ''./imagesTr/lung_053.nii.gz'',
+    ''label'': ''./labelsTr/lung_053.nii.gz''}, test entries ''./imagesTs/lung_030.nii.gz''); https://arxiv.org/abs/1902.09063
+    (Data Records)'
+size_gb: 9.16
+notes: 'The source paper says ''The tumour region was denoted by an expert thoracic radiologist on a representative CT cross
+  section using OsiriX'' (arXiv 1902.09063). After download, check how many slices per volume carry labels: if only a few
+  do, sample only labelled slices and do not treat unlabelled slices as tumour-free (no negatives). CT values are in Hounsfield
+  units (unscaled). Use lung windows for rendering.'

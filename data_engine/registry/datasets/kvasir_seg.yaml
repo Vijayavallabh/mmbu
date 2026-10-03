@@ -1,0 +1,54 @@
+id: kvasir_seg
+name: Kvasir-SEG
+version: "2020 (kvasir-seg.zip as served by datasets.simula.no; MMM 2020 paper)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://datasets.simula.no/kvasir-seg/
+  paper: https://doi.org/10.1007/978-3-030-37734-2_37
+  download:
+    - {method: http, ref: "https://datasets.simula.no/downloads/kvasir-seg.zip", size_gb: 0.044}
+license:
+  terms: "Simula Kvasir-SEG Terms of use: research and educational purposes only; commercial use forbidden without prior written permission; other purposes require contacting the authors; dataset paper must be cited"
+  url: https://datasets.simula.no/kvasir-seg/
+  evidence: "https://datasets.simula.no/kvasir-seg/ - 'The use of the Kvasir-SEG dataset is restricted for research and educational purposes. The use of the Kvasir-SEG dataset for commercial purposes is forbidden without prior written permission. For other purposes, contact us (see below).' (accessed 2026-10-03; same text in the 2022-07-26 Wayback snapshot)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Jha D, Smedsrud PH, Riegler MA, Halvorsen P, de Lange T, Johansen D, Johansen HD. Kvasir-SEG: A Segmented Polyp Dataset. MultiMedia Modeling (MMM 2020), LNCS 11962, pp. 451-462. doi:10.1007/978-3-030-37734-2_37"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: image
+  notes: "No official split is published: the paper used a random 80/10/10 split without releasing IDs, and the page offers only kvasir-seg.zip and kvasir-sessile.zip. No patient or video IDs exist, because the images are the Kvasir v2 'polyps' class. Cluster near-duplicates by perceptual hash and split by cluster. These 1,000 images and masks are also HyperKvasir's segmented-images. The HyperKvasir OSF copy uses the same ids (e.g. cju0qkwl35piu0993l0dewei2); the Simula HyperKvasir zip uses the UUID names of the copies in the HyperKvasir 'polyps' folder. Give each image the same split as its HyperKvasir copy."
+tasks:
+  - {type: grounded_mask, label_source: "masks/<id>.jpg 1-bit polyp masks (white = polyp), same file name as images/<id>.jpg"}
+  - {type: detection, label_source: "bounding-box JSON in the archive (page: 'The bounding box (coordinate points) for the corresponding images are stored in a JSON file')"}
+  - {type: grounded_box, label_source: "same bounding-box JSON"}
+  - {type: counting, label_source: "number of polyp boxes per image in the bounding-box JSON"}
+labels:
+  - {native: "polyp", target: "polyp", renderings: ["polyp", "colorectal polyp"], synonyms: ["colon polyp", "colonic polyp"], provenance: "https://datasets.simula.no/kvasir-seg/ ('1000 polyp images and their corresponding ground truth from the Kvasir Dataset v2'); https://arxiv.org/abs/1911.07069"}
+question:
+  options_name: "finding"
+  context: "A white-light colonoscopy image of the human large bowel"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://datasets.simula.no/kvasir-seg/ ('images captured by colonoscopes'; polyps of the large bowel) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: image_mask
+adapter_args:
+  root: "Kvasir-SEG"
+  images: "images/*.jpg"
+  masks: "masks/*.jpg (same file name as the image; threshold the JPEG mask before use)"
+  boxes: "Kvasir-SEG/kavsir_bboxes.json (sic), keyed by image id: {id: {height, width, bbox: [{label: 'polyp', xmin, ymin, xmax, ymax}]}}"
+  layout_evidence: "https://datasets.simula.no/kvasir-seg/ ('The images and its corresponding masks are stored in two separate folders with the same filename'; boxes 'are stored in a JSON file'); zip central directory of kvasir-seg.zip read 2026-10-03: 2,004 entries = Kvasir-SEG/, Kvasir-SEG/images/ (1,000 .jpg), Kvasir-SEG/masks/ (1,000 .jpg), Kvasir-SEG/kavsir_bboxes.json"
+size_gb: 0.044
+notes: "Recommended: do not ingest this copy. The same 1,000 images, masks and boxes ship as HyperKvasir segmented-images under CC BY 4.0 (registry id hyperkvasir). Checked 2026-10-03: the HyperKvasir OSF bounding-boxes.json has exactly the kavsir_bboxes.json keys (ids cju* 977, cjy* 13, ck2* 9, cjz* 1), and the Simula HyperKvasir zip carries the same 1,000 (size, box) signatures under UUID names. Drop kvasir_seg on hash match and keep it only as a documented duplicate source. The Kvasir-SEG images have the Olympus ScopeGuide inset replaced by black boxes (page: 'we have replaced these with black boxes'). The resolution varies from 332x487 to 1920x1072. kvasir-sessile.zip (196 sessile polyps) is a subset and is not needed. PolypGen's EndoCV2021 example files reuse Kvasir-SEG file names, so the cross-dataset hash dedup also covers polypgen. datasets.simula.no serves an incomplete TLS chain (the Sectigo Public Server Authentication CA DV R36 intermediate is missing): add that intermediate from the certificate's AIA URL, verified against the system Sectigo R46 root. Never disable TLS verification."

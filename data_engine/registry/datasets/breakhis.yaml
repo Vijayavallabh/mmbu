@@ -1,0 +1,65 @@
+id: breakhis
+name: BreakHis (Breast Cancer Histopathological Database)
+version: "1.0 (BreaKHis_v1.tar.gz, last-modified 2016-11-17)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/
+  paper: https://doi.org/10.1109/TBME.2015.2496264
+  download:
+    - {method: http, ref: "https://www.inf.ufpr.br/vri/databases/BreaKHis_v1.tar.gz", size_gb: 4.27}
+    - {method: http, ref: "https://www.inf.ufpr.br/lesoliveira/download/mkfold.tar.gz", size_gb: 0.0001, note: "official 5-fold lists dsfold1.txt..dsfold5.txt plus mkfold.py (linked from the official page)"}
+license:
+  terms: "CC BY 4.0 per the page's license line, but the same page states the database 'may be used for non-commercial research' with citation; treated conservatively as non-commercial research use with attribution"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ - 'The BreakHis Database may be used for non-commercial research provided you acknowledge the source of the image by citing the following paper' and 'BreaKHis - Breast Cancer Histopathological Database by Spanhol, F., Oliveira, L. S., Petitjean, C. and Heutte, L. is licensed under a Creative Commons Attribution 4.0 International License' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Spanhol F, Oliveira LS, Petitjean C, Heutte L. A Dataset for Breast Cancer Histopathological Image Classification. IEEE Trans Biomed Eng 63(7):1455-1462 (2016). doi:10.1109/TBME.2015.2496264"
+  generator: null
+  needs_human: "The official page asks downloaders to fill a short form (name, email, organization, country) after downloading; that is an outward-facing action for a human. Also confirm the conservative non-commercial reading of the two conflicting license statements."
+  permission: null
+split:
+  official:
+    train: "dsfold1.txt rows ending in '|train' (5,005 images, 54 slide IDs)"
+    test: "dsfold1.txt rows ending in '|test' (2,904 images, 28 slide IDs; never used)"
+    other_folds: "dsfold2.txt..dsfold5.txt are alternative random patient-wise 70/30 train/test draws; their test rows overlap fold-1 train, so only fold 1 is used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "TBME 2016 protocol: dataset 'randomly divided into a training (70%) and a testing (30%) set' with patients in training never used for testing, repeated as 5 folds (mkfold.py). We use fold 1 only: train = fold-1 train rows; val = patient-grouped hold-out carved from fold-1 train rows; fold-1 test rows are never used. Patient/slide key = '<YEAR>-<SLIDE_ID>' from the file name (e.g. 14-22549AB). Slide 14-13412 appears as DC in fold-1 train and as LC in fold-1 test (same slide filed under two classes): drop slide 14-13412 entirely. dsfold1.txt lists 81 distinct slide IDs vs 82 patients reported on the page."
+tasks:
+  - {type: ungrounded_classification, label_source: "<TUMOR_TYPE> code in the file name (documented BNF) = class folder under benign/SOB or malignant/SOB"}
+labels:
+  - {native: "A", target: "adenosis", renderings: ["A", "adenosis"], synonyms: [], provenance: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ ('adenosis (A)'); folder 'adenosis' in mkfold.py (https://www.inf.ufpr.br/lesoliveira/download/mkfold.tar.gz)"}
+  - {native: "F", target: "fibroadenoma", renderings: ["F", "fibroadenoma"], synonyms: [], provenance: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ ('fibroadenoma (F)'); folder 'fibroadenoma' in mkfold.py"}
+  - {native: "PT", target: "phyllodes tumor", renderings: ["PT", "phyllodes_tumor"], synonyms: ["phyllodes tumour"], provenance: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ ('phyllodes tumor (PT)'); folder 'phyllodes_tumor' in mkfold.py"}
+  - {native: "TA", target: "tubular adenoma", renderings: ["TA", "tubular_adenoma"], synonyms: [], provenance: "https://doi.org/10.1109/TBME.2015.2496264 (preprint https://www.inf.ufpr.br/lesoliveira/download/TBME-00608-2015-R2-preprint.pdf: 'tubular adenoma (TA)'; the official page misspells it 'tubular adenona'); folder 'tubular_adenoma' in mkfold.py"}
+  - {native: "DC", target: "ductal carcinoma", renderings: ["DC", "ductal_carcinoma"], synonyms: [], provenance: "https://www.inf.ufpr.br/lesoliveira/download/TBME-00608-2015-R2-preprint.pdf ('ductal carcinoma (DC)'; the official page lists it as 'carcinoma (DC)'); folder 'ductal_carcinoma' in mkfold.py"}
+  - {native: "LC", target: "lobular carcinoma", renderings: ["LC", "lobular_carcinoma"], synonyms: [], provenance: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ ('lobular carcinoma (LC)'); folder 'lobular_carcinoma' in mkfold.py"}
+  - {native: "MC", target: "mucinous carcinoma", renderings: ["MC", "mucinous_carcinoma"], synonyms: ["colloid carcinoma"], provenance: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ ('mucinous carcinoma (MC)'); folder 'mucinous_carcinoma' in mkfold.py"}
+  - {native: "PC", target: "papillary carcinoma", renderings: ["PC", "papillary_carcinoma"], synonyms: [], provenance: "https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/ ('papillary carcinoma (PC)'); folder 'papillary_carcinoma' in mkfold.py"}
+question:
+  options_name: "histological type"
+  context: "A bright-field light microscopy image of a paraffin-embedded human breast tissue section obtained by surgical excision and stained with hematoxylin and eosin"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: breast
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "TBME 2016 preprint Sec. II (samples collected by surgical open biopsy, standard paraffin process, stained with hematoxylin and eosin; Olympus BX-50 microscope with Samsung SCC-131AN camera at 40x/100x/200x/400x; 700x460 PNG) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  root: "BreaKHis_v1/histology_slides/breast"
+  path_pattern: "{benign|malignant}/SOB/<class_folder>/SOB_<B|M>_<TYPE>_<YEAR>-<SLIDE_ID>/<MAG>X/<file>.png"
+  label_from: "<TYPE> code in file name SOB_<CLASS>_<TYPE>-<YEAR>-<SLIDE_ID>-<MAG>-<SEQ>.png"
+  group_from: "<YEAR>-<SLIDE_ID>"
+  magnification_from: "<MAG> (40, 100, 200 or 400); may be appended to the context as 'at <MAG>x magnification'"
+  split_file: "dsfold1.txt from mkfold.tar.gz (columns: image|magnification|fold|train-or-test)"
+  exclude_slides: ["14-13412"]
+  layout_evidence: "mkfold.py srcfiles paths in https://www.inf.ufpr.br/lesoliveira/download/mkfold.tar.gz; file name BNF on https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/"
+size_gb: 4.27
+notes: "7,909 images from 82 patients (24 benign, 58 malignant) at four magnifications of the same regions of interest, so all magnifications of a slide must stay in one split. A binary benign/malignant label is derivable (A, F, PT, TA = benign; DC, LC, MC, PC = malignant; <CLASS> field B|M) but is not listed as separate labels, to avoid mixing granularities in one option set. mmbu_source_risk is nc_hidden_only because of the page's non-commercial usage statement; switch to possible_source if a human decides the CC BY 4.0 line governs."

@@ -1,0 +1,154 @@
+id: bbbc048_fluorescence
+name: BBBC048 Cell Cycle Jurkat Cells (Eulenberg et al. 2017) - propidium iodide fluorescence channel (Ch4)
+version: v1 (BBBC048v1.zip Last-Modified 2020-08-11; Ground_truth.lst 2017-07-07)
+mmbu_source_risk: confirmed_source
+source:
+  url: https://bbbc.broadinstitute.org/BBBC048
+  paper: https://doi.org/10.1038/s41467-017-00623-3
+  download:
+  - method: http
+    ref: https://data.broadinstitute.org/bbbc/BBBC048/BBBC048v1.zip
+    size_gb: 1.61
+    bytes: 1611429608
+    note: shared by the three bbbc048_* entries. The outer zip stores 7 members uncompressed; only CellCycle.zip (180,824,533
+      bytes = byte range 1238263214-1419087746 of the outer file) holds the Jurkat images. Fetch just that range; the other
+      members (scRNA.tar.gz, final.tar.gz, 1540408813.tar.gz, predictions.tar.gz, CCS_final_evaluation_scripts.tar.gz, CellCycle.mp4)
+      are unrelated material not described on the BBBC048 page
+  - method: http
+    ref: https://data.broadinstitute.org/bbbc/BBBC048/Ground_truth.lst
+    size_gb: 0.003
+    bytes: 2955854
+    note: 'label list: ''<idx>\t<int>\t./<Class>/<cellid>_Ch<k>.ome.jpg''; map by folder name only'
+  - method: http
+    ref: https://raw.githubusercontent.com/theislab/deepflow/bf8477c0b94477c5df394169e45242d1d524348d/records/train_fold_1.lst
+    size_gb: 0.0015
+    note: authors' fold-1 training list (29,039 distinct cells)
+  - method: http
+    ref: https://raw.githubusercontent.com/theislab/deepflow/bf8477c0b94477c5df394169e45242d1d524348d/records/test_fold_1.lst
+    size_gb: 0.0002
+    note: authors' fold-1 test list (3,227 cells); used only to EXCLUDE these cells
+  download_group: bbbc048
+license:
+  terms: CC BY-NC-SA 3.0 Unported (images and ground truth, by Andrew Filby)
+  url: https://creativecommons.org/licenses/by-nc-sa/3.0/
+  evidence: https://bbbc.broadinstitute.org/BBBC048 - 'The images and ground truth are licensed under a Creative Commons Attribution-NonCommercial-ShareAlike
+    3.0 Unported License by Andrew Filby.' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'We used image set BBBC048 Eulenberg et al. 2017, available from the Broad Bioimage Benchmark Collection [Ljosa
+    et al., Nature Methods, 2012]. Eulenberg P, Köhler N, Blasi T, Filby A, Carpenter AE, Rees P, Theis FJ, Wolf FA. Reconstructing
+    cell cycle and disease progression using deep learning. Nat Commun 8:463 (2017), doi:10.1038/s41467-017-00623-3; Ljosa
+    V, Sokolnicki KL, Carpenter AE. Nature Methods 9:637 (2012), doi:10.1038/nmeth.2083. Images and ground truth: Andrew Filby,
+    Flow Cytometry Core Facility, Newcastle University (CC BY-NC-SA 3.0).'
+  generator: null
+  needs_human: 'ShareAlike: CC BY-NC-SA 3.0 requires adaptations to be shared under the same or a compatible license. Confirm
+    that releasing our checkpoint under the team''s NC license is acceptable for NC-SA training data (MMBU_PLAN legal check
+    on BY-SA/NC-SA interplay) before training on it.'
+  permission: null
+split:
+  official:
+    train: cells listed in theislab/deepflow records/train_fold_1.lst (29,039 distinct cells)
+    test: cells listed in records/test_fold_1.lst (3,227 cells); never used
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: No split on the BBBC048 page; the authors' code repository publishes fold 1 of the paper's five-fold cross-validation,
+    and the two lists partition all 32,266 cells, so test_fold_1 is treated as the official test set. case_id = numeric cell
+    id (unique across classes). Use the SAME cell-to-split assignment as bbbc048_brightfield and bbbc048_darkfield.
+tasks:
+- type: ungrounded_classification
+  label_source: class folder name in CellCycle/<Class>/<cellid>_Ch4.ome.jpg (= ./<Class>/ in Ground_truth.lst)
+labels:
+- native: G1
+  target: G1 phase
+  renderings:
+  - G1
+  - G1 phase
+  synonyms:
+  - gap 1 phase
+  provenance: 'https://bbbc.broadinstitute.org/BBBC048 (''For each cell we provide the current cell phase: G1, S, G2, prophase,
+    metaphase, anaphase, telophase''); folder ''G1'' in https://data.broadinstitute.org/bbbc/BBBC048/Ground_truth.lst (14,333
+    cells)'
+- native: S
+  target: S phase
+  renderings:
+  - S
+  - S phase
+  synonyms:
+  - synthesis phase
+  - DNA synthesis phase
+  provenance: https://bbbc.broadinstitute.org/BBBC048 (phase list); folder 'S' in Ground_truth.lst (8,616 cells)
+- native: G2
+  target: G2 phase
+  renderings:
+  - G2
+  - G2 phase
+  synonyms:
+  - gap 2 phase
+  provenance: https://bbbc.broadinstitute.org/BBBC048 (phase list); folder 'G2' in Ground_truth.lst (8,601 cells)
+- native: Prophase
+  target: prophase
+  renderings:
+  - Prophase
+  - prophase
+  synonyms: []
+  provenance: https://bbbc.broadinstitute.org/BBBC048 (phase list); folder 'Prophase' in Ground_truth.lst (606 cells)
+- native: Metaphase
+  target: metaphase
+  renderings:
+  - Metaphase
+  - metaphase
+  synonyms: []
+  provenance: https://bbbc.broadinstitute.org/BBBC048 (phase list); folder 'Metaphase' in Ground_truth.lst (68 cells)
+- native: Anaphase
+  target: anaphase
+  renderings:
+  - Anaphase
+  - anaphase
+  synonyms: []
+  provenance: https://bbbc.broadinstitute.org/BBBC048 (phase list); folder 'Anaphase' in Ground_truth.lst (15 cells)
+- native: Telophase
+  target: telophase
+  renderings:
+  - Telophase
+  - telophase
+  synonyms: []
+  provenance: https://bbbc.broadinstitute.org/BBBC048 (phase list); folder 'Telophase' in Ground_truth.lst (27 cells)
+question:
+  options_name: cell cycle phase
+  context: A fluorescence image of the nuclear stain propidium iodide in a single ethanol-fixed cultured human T lymphocyte,
+    captured in flow by an imaging flow cytometer
+metadata:
+  medical_domain:
+  - biology
+  modality: fluorescence microscopy
+  submodality: epifluorescence
+  specimen: homo sapiens
+  body_part: cells
+  stain: propidium iodide
+  per_class_overrides: {}
+  provenance: 'Channel identity: Blasi et al. Nat Commun 7:10256 (2016), Supplementary Note 1 (https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fncomms10256/MediaObjects/41467_2016_BFncomms10256_MOESM302_ESM.pdf):
+    ''we exported the cell''s brightfield (Ch3), darkfield (Ch6) and PI (Ch4) images'' and ''Ch4, PI stain''; stain: BBBC048
+    page (''stained with PI (propidium iodide) to quantify DNA content''); Blasi 2016 Methods, fixed Jurkat cells (''fixed
+    in 70% ethanol''; ''stained with a 10 μg ml−1 PI ... and 11 μg ml−1 Ribonuclease A solution''; ''Cells were stained with
+    PI for at least 30 min''); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
+adapter: imagefolder
+adapter_args:
+  archive_member: CellCycle.zip inside BBBC048v1.zip (stored, bytes 1238263214-1419087746)
+  root: CellCycle
+  label_from: leaf folder name
+  file_glob: '*_Ch4.ome.jpg'
+  skip: '*_Ch3.ome.jpg, *_Ch6.ome.jpg (other entries), *_merged.jpg, CellCycle/66.lst~'
+  split_lists: deepflow records/train_fold_1.lst (keep) and records/test_fold_1.lst (exclude); key = class folder + cell id
+  layout_evidence: 'central directory of CellCycle.zip read via HTTP range requests on https://data.broadinstitute.org/bbbc/BBBC048/BBBC048v1.zip:
+    CellCycle/<Class>/<cellid>_Ch3|Ch4|Ch6.ome.jpg (32,266 each) + <cellid>_merged.jpg'
+size_gb: 0.18
+notes: '32,266 tiny single-cell DNA-stain images (30-60 px per side per Blasi 2016). The ground truth was derived from this
+  same stain: G1/S/G2 by PI intensity gating and the mitotic phases by PI morphology of MPM2-positive cells, with telophase
+  gated on brightfield doublets (Blasi 2016 Methods and Supplementary Fig. 2). This channel is therefore the most label-informative.
+  The MPM2 antibody channel is not distributed. Classes are very imbalanced (Anaphase 15, Telophase 27). Named as an MMBU
+  source (confirmed source): run perceptual-hash decontamination before use. size_gb counts only the shared CellCycle.zip
+  member.'

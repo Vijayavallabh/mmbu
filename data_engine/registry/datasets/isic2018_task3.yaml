@@ -1,0 +1,63 @@
+id: isic2018_task3
+name: "ISIC 2018 Challenge - Task 3: lesion diagnosis (HAM10000 training set)"
+version: "2018"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://challenge.isic-archive.com/data/#2018
+  paper: https://doi.org/10.1038/sdata.2018.161
+  download:
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task3_Training_Input.zip", size_gb: 2.6}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task3_Training_GroundTruth.zip", size_gb: 0.00004}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task3_Training_LesionGroupings.csv", size_gb: 0.0005}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task3_Validation_Input.zip", size_gb: 0.051}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task3_Validation_GroundTruth.zip", size_gb: 0.00001}
+    # optional: official HAM10000 lesion masks (Harvard Dataverse doi:10.7910/DVN/DBW86T, file id 3838943, same CC BY-NC 4.0 terms)
+    - {method: http, ref: "https://dataverse.harvard.edu/api/access/datafile/3838943", size_gb: 0.011}
+license:
+  terms: "CC BY-NC 4.0"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://challenge.isic-archive.com/data/#2018 - Task 3 row License: 'CC-BY-NC' (links to https://creativecommons.org/licenses/by-nc/4.0/); 'To comply with the attribution requirements of the CC-BY-NC license, the aggregate \"ISIC 2018: Training\" data must be cited as: HAM10000 Dataset: (c) by ViDIR Group, Department of Dermatology, Medical University of Vienna'; HAM10000 record https://doi.org/10.7910/DVN/DBW86T Terms of Use: 'Creative Commons Attribution-NonCommercial 4.0 International Public License' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "HAM10000 Dataset: (c) by ViDIR Group, Department of Dermatology, Medical University of Vienna; https://doi.org/10.1038/sdata.2018.161. Cite: Codella N, Rotemberg V, Tschandl P, et al. Skin Lesion Analysis Toward Melanoma Detection 2018 (ISIC), arXiv:1902.03368; Tschandl P, Rosendahl C, Kittler H. The HAM10000 dataset. Sci Data 5, 180161 (2018). Lesion masks: Tschandl P et al. Human-computer collaboration for skin cancer recognition. Nat Med (2020), doi:10.1038/s41591-020-0942-0"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "ISIC2018_Task3_Training_Input (10,015 HAM10000 images) + ISIC2018_Task3_Training_GroundTruth + ISIC2018_Task3_Training_LesionGroupings.csv"
+    val: "ISIC2018_Task3_Validation_Input (193 images) + ISIC2018_Task3_Validation_GroundTruth"
+    test: "ISIC2018_Task3_Test_Input (1,512 images; also on Dataverse as ISIC2018_Task3_Test_Images.zip / ISIC2018_Task3_Test_GroundTruth.tab) - never download, never use"
+  use: [train, val]
+  group_key: case_id
+  notes: "case_id = lesion_id (HAM_xxxxxxx) from ISIC2018_Task3_Training_LesionGroupings.csv (columns image, lesion_id, diagnosis_confirm_type; 10,015 images of 7,470 lesions). HAM10000 includes several images of the same lesion, so any re-split of the training set must keep a lesion_id in one split. Use the official val set (193) as val; it has no lesion IDs in the package. This is a HAM10000 entry: do not register HAM10000 separately. All 10,015 training images reappear in ISIC 2019 training (verified by ISIC ID 2026-10-03; lesion_id prefix HAM_), so dedup by ISIC ID against isic2019 and keep split assignment consistent with it. Never download the Dataverse test files."
+tasks:
+  - {type: ungrounded_classification, label_source: "Training/validation ground-truth CSV in the GroundTruth zips: columns image, MEL, NV, BCC, AKIEC, BKL, DF, VASC (one-hot; exactly one diagnosis per image)"}
+  - {type: grounded_mask, label_source: "optional: HAM10000_segmentations_lesion_tschandl.zip (Dataverse file 3838943, 'Binary lesion-segmentations curated by a single dermatologist'); lesion region labelled with the image's Task 3 diagnosis; training images only"}
+  - {type: grounded_box, label_source: "optional: box derived from the Dataverse lesion mask, labelled with the image's Task 3 diagnosis"}
+labels:
+  - {native: "MEL", target: "melanoma", renderings: ["MEL", "melanoma"], synonyms: ["mel"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('MEL: \"Melanoma\" diagnosis confidence'); HAM10000 code 'mel' in https://doi.org/10.7910/DVN/DBW86T"}
+  - {native: "NV", target: "melanocytic nevus", renderings: ["NV", "melanocytic nevi"], synonyms: ["nv", "melanocytic naevus", "nevus"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('NV: \"Melanocytic nevus\" diagnosis confidence'); HAM10000 code 'nv' ('melanocytic nevi') in https://doi.org/10.7910/DVN/DBW86T"}
+  - {native: "BCC", target: "basal cell carcinoma", renderings: ["BCC", "basal cell carcinoma"], synonyms: ["bcc", "basal-cell carcinoma"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('BCC: \"Basal cell carcinoma\" diagnosis confidence')"}
+  - {native: "AKIEC", target: "actinic keratosis / Bowen's disease", renderings: ["AKIEC", "actinic keratosis / Bowen's disease (intraepithelial carcinoma)"], synonyms: ["akiec", "actinic keratoses and intraepithelial carcinoma / Bowen's disease", "actinic keratosis / intraepithelial carcinoma"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('AKIEC: \"Actinic keratosis / Bowen's disease (intraepithelial carcinoma)\" diagnosis confidence'); HAM10000 description 'Actinic keratoses and intraepithelial carcinoma / Bowen's disease ( akiec )' at https://doi.org/10.7910/DVN/DBW86T"}
+  - {native: "BKL", target: "benign keratosis", renderings: ["BKL", "benign keratosis (solar lentigo / seborrheic keratosis / lichen planus-like keratosis)"], synonyms: ["bkl", "benign keratosis-like lesions"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('BKL: \"Benign keratosis (solar lentigo / seborrheic keratosis / lichen planus-like keratosis)\" diagnosis confidence'); HAM10000 'benign keratosis-like lesions ( bkl )' at https://doi.org/10.7910/DVN/DBW86T"}
+  - {native: "DF", target: "dermatofibroma", renderings: ["DF", "dermatofibroma"], synonyms: ["df"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('DF: \"Dermatofibroma\" diagnosis confidence')"}
+  - {native: "VASC", target: "vascular lesion", renderings: ["VASC", "vascular lesion"], synonyms: ["vasc", "vascular lesions"], provenance: "https://challenge.isic-archive.com/landing/2018/47/ ('VASC: \"Vascular lesion\" diagnosis confidence'); HAM10000 'vascular lesions (angiomas, angiokeratomas, pyogenic granulomas and hemorrhage, vasc )' at https://doi.org/10.7910/DVN/DBW86T"}
+question:
+  options_name: "diagnosis"
+  context: "A dermoscopic image of a single pigmented skin lesion on human skin, captured in vivo with a dermatoscope"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: dermoscopy
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "ISIC 2018 Task 3 page ('dermoscopic lesion images ... from the HAM10000 Dataset', https://challenge.isic-archive.com/landing/2018/47/); HAM10000 paper ('dermatoscopic images of common pigmented skin lesions') + arXiv 2606.06696 taxonomy"
+adapter: csv
+adapter_args: {csv: "ISIC2018_Task3_Training_GroundTruth.csv (inside ISIC2018_Task3_Training_GroundTruth.zip; validation CSV inside ISIC2018_Task3_Validation_GroundTruth.zip)", image_col: "image", label_from: "one-hot columns MEL,NV,BCC,AKIEC,BKL,DF,VASC (column with value 1.0)", image_root: "ISIC2018_Task3_Training_Input (zip root; verify on extraction)", image_pattern: "{image}.jpg", group_csv: "ISIC2018_Task3_Training_LesionGroupings.csv", group_col: "lesion_id", optional_mask_zip: "HAM10000_segmentations_lesion_tschandl.zip (mask file naming to verify on extraction)", layout_evidence: "https://challenge.isic-archive.com/landing/2018/47/ (CSV columns image, MEL, NV, BCC, AKIEC, BKL, DF, VASC) and https://challenge.isic-archive.com/data/#2018 (LesionGroupings: '10015 entries grouping each lesion by image and diagnosis confirm type')"}
+size_gb: 2.66
+notes: "HAM10000 class counts (Sci Data 2018 Table): akiec 327, bcc 514, bkl 1099, df 115, mel 1113, nv 6705, vasc 142 - heavy nv imbalance, sample uniformly per class. Diagnosis ground truth: histopathology (5,340 images), serial imaging (3,704), single-image expert consensus (902), confocal microscopy (69) per LesionGroupings.csv. The HAM10000 Dataverse description says the images 'can serve as a training set for academic machine learning purposes'; the binding terms are CC BY-NC 4.0 (non-commercial use only)."

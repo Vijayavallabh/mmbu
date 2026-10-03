@@ -1,0 +1,65 @@
+id: msd_task05_prostate
+name: "Medical Segmentation Decathlon (MSD) Task05_Prostate"
+version: "MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Last-Modified 2020-08-14"
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+    - {method: http, ref: "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task05_Prostate.tar", size_gb: 0.240, note: "239,839,232 bytes; linked from http://medicaldecathlon.com/dataaws/"}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2", size_gb: null, note: "official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)"}
+license:
+  terms: "CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; Task05_Prostate/dataset.json inside the official tar - '\"licence\": \"CC-BY-SA 4.0\"'; https://arxiv.org/abs/1902.09063 (Data Licensing) - 'All data were made available online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved upon, with no commercial restrictions'; https://doi.org/10.1038/s41467-022-30695-9 - 'The MSD data set is publicly available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon. Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task05 data (Radboud University Medical Center): Litjens G, Debats O, van de Ven W, Karssemeijer N, Huisman H. A pattern recognition approach to zonal segmentation of the prostate on MRI. MICCAI 2012 (15), 413-420."
+  generator: null
+  needs_human: "Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/ (dataset.json 'training': 32 cases, prostate_NN.nii.gz)"
+    test: "imagesTs/ (dataset.json 'test': 16 cases, labels withheld) - never extract or use"
+  use: [train, val]
+  group_key: case_id
+  notes: "48 multi-parametric MRI studies, one per case (arXiv 1902.09063). Only 32 have labels, so carve a small case-level val (both channels and all slices of a case stay together). If a PROSTATEx or other Radboud prostate MRI entry is added later, check it for overlapping patients (MSD does not publish source ids)."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/prostate_NN.nii.gz label maps (1 PZ, 2 TZ; dataset.json 'labels')"}
+  - {type: grounded_box, label_source: "box around one zone's component on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "box of one zone on the rendered slice, derived from the label map"}
+labels:
+  - {native: "PZ", target: "peripheral zone", renderings: ["PZ", "prostate peripheral zone"], synonyms: ["peripheral zone of the prostate"], provenance: "Task05_Prostate/dataset.json 'labels' {'1': 'PZ'}, description 'Prostate transitional zone and peripheral zone segmentation' (official tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Prostate target: 'Prostate central gland and peripheral zone'); https://doi.org/10.1038/s41467-022-30695-9 ('the prostate peripheral zone (PZ) and the transition zone (TZ)')"}
+  - {native: "TZ", target: "transition zone", renderings: ["TZ", "prostate transition zone", "transitional zone"], synonyms: ["central gland", "transition zone of the prostate"], provenance: "Task05_Prostate/dataset.json 'labels' {'2': 'TZ'}, description 'Prostate transitional zone and peripheral zone segmentation'; http://medicaldecathlon.com/ ('Prostate central gland and peripheral zone'); https://doi.org/10.1038/s41467-022-30695-9"}
+question:
+  options_name: "prostate zone"
+  context: "An axial T2-weighted magnetic resonance image or apparent diffusion coefficient map of the human prostate"
+metadata:
+  medical_domain: [urology, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/1902.09063 (Task05: 48 multi-parametric MRI studies from Radboud University; transverse T2-weighted scans at 0.6 x 0.6 x 4 mm and the ADC map at 2 x 2 x 4 mm); https://doi.org/10.1038/s41467-022-30695-9 ('A subset of two series, transverse T2-weighted and the apparent diffusion coefficient (ADC) was selected'); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'"
+adapter: nifti_seg
+adapter_args:
+  images: "Task05_Prostate/imagesTr/prostate_*.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "PZ", 2: "TZ"}
+  intensity: mri
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  parts:
+    - {channel: 0, sequence: "T2", context: "An axial T2-weighted magnetic resonance image of the human prostate"}
+    - {channel: 1, sequence: "ADC", context: "An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate"}
+  channel_map: "dataset.json 'modality': {0: T2, 1: ADC}; 'quantitative': [0, 1]; images are 4D (tensorImageSize '4D')"
+  apple_double: "the tar carries macOS '._*' resource-fork members (e.g. Task05_Prostate/._dataset.json); the prostate_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/prostate_16.nii.gz', 'label': './labelsTr/prostate_16.nii.gz'}, test entries './imagesTs/prostate_08.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
+size_gb: 0.240
+notes: "The ADC channel has a coarser native resolution (2 x 2 x 4 mm) than T2 (0.6 x 0.6 x 4 mm). In the NIfTI files both channels share one grid, so the ADC slices look blurrier. The quantitative ADC channel is not rescaled ('all other images ... remained unscaled'). Volumes have few axial slices (4 mm spacing), so use axial slices only. The labels are zonal anatomy, not lesions, so no oncology domain is assigned."

@@ -1,0 +1,49 @@
+id: empiar_11759
+name: "EMPIAR-11759 - SBF-SEM of the developing retina in a 55 hpf zebrafish larval eye"
+version: "EMPIAR release 2024-01-15"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://www.ebi.ac.uk/empiar/EMPIAR-11759/
+  paper: null                        # no publication; EMPIAR citation is the unpublished deposition itself
+  download:                          # official EMPIAR HTTPS mirror of the FTP area: 16 DM3 slices (29 MB each) + TrakEM2 project folder
+    - {method: http, ref: "https://ftp.ebi.ac.uk/empiar/world_availability/11759/data/", size_gb: 1.2}
+license:
+  terms: "CC0 1.0 (all EMPIAR data)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://www.ebi.ac.uk/empiar/policies/ - 'All data in EMPIAR is freely and publicly available to the global community under the CC0 licence'; https://www.ebi.ac.uk/empiar/about/ - 'All data archived in EMPIAR can be re-used freely without any conditions or restrictions' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wilsch-Bräuninger M. Developing retina in zebrafish 55 hpf larval eye. EMPIAR-11759, doi:10.6019/EMPIAR-11759 (Max Planck Institute of Molecular Cell Biology and Genetics, Dresden)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "case = the single SBF-SEM volume (16 sections, 50 nm apart, from one larval eye), so everything goes to train and there is no val. Confirmed Micro-Bench perception source: per compliance section 4, any perceptual-hash hit against the reference sets drops the whole case (= this entire entry)."
+tasks:
+  - {type: ungrounded_classification, field: specimen, label_source: "EMPIAR entry title / image-set name (single class; options pooled with sibling SBF-SEM YAMLs empiar_10994 / empiar_11464 / empiar_11831)"}
+labels:
+  - {field: specimen, native: "Developing retina in zebrafish 55 hpf larval eye.", target: "developing zebrafish retina", renderings: ["developing zebrafish retina", "zebrafish larval retina", "developing retina in a zebrafish larval eye"], synonyms: ["Developing retina in zebrafish 55 hpf larval eye"], provenance: "https://www.ebi.ac.uk/empiar/api/entry/11759/ (title and image-set name 'Developing retina in zebrafish 55 hpf larval eye.')"}
+question:
+  options_name: "specimen"
+  context: "A serial block-face scanning electron microscopy section of resin-embedded tissue, imaged with backscattered electrons"
+metadata:
+  medical_domain: [biology]
+  modality: electron microscopy
+  submodality: scanning em
+  specimen: danio rerio
+  body_part: eye
+  stain: null                        # fixation and staining are not described in the entry (no publication), so the context names neither
+  per_class_overrides: {}
+  provenance: "EMPIAR-11759 entry/API (experiment_type 'SBF-SEM', scale 'tissue'; 'The resolution is 8nm/px in xy and 50nm per section (z)'; FEI Magellan400 SEM with Gatan 3ViewXP, 1.9 kV) + slice file names '..._3VBSED_slice_NNNN.dm3' (3View backscattered electron detector) + arXiv 2606.06696 taxonomy"
+adapter: custom
+adapter_args:
+  volume: "data/F57-8_test1_3VBSED_slice_0000.dm3 ... _0015.dm3 (16 slices, unsigned 8-bit, 5628x5632 px)"
+  read: "read DM3 (e.g. with a DM3 reader) -> 8-bit slices; tile into crops; ignore the trakem2.* project folder and F57-8_test1.xml.gz (alignment metadata)"
+  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11759/data/ (directory listing) + https://www.ebi.ac.uk/empiar/api/entry/11759/"
+size_gb: 1.2
+notes: "The EMPIAR-registered size is 1.2 GB; the DM3 slices alone are about 0.47 GB. 'hpf' = hours post fertilization, part of the verbatim native label only. Context deliberately does not name the organism or organ, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata."

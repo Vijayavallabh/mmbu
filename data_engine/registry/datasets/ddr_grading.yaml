@@ -1,0 +1,148 @@
+id: ddr_grading
+name: DDR (OIA-DDR) - DR grading subset
+version: 2019 release (Google Drive files dated 2019-07-10); dataset license added to README at commit 225d56e2f49dc767896e3d38a01071cfadef4271
+  (2026-09-28)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/nkicsl/DDR-dataset
+  paper: https://doi.org/10.1016/j.ins.2019.06.011
+  download:
+  - method: gdrive
+    ref: https://drive.google.com/drive/folders/1z6tSFmxW_aNayUqVxx6h6bY4kwGzUTEC
+    size_gb: 14.1
+    filename: DDR-dataset.zip.001 ... DDR-dataset.zip.010
+    note: 'official link from the README; one archive split into 10 parts (9 x 1.46 GB + 0.94 GB); README: ''cat DDR-dataset.zip.0*
+      > DDR-dataset.zip'' then unzip. The same archive also holds the lesion subsets (see ddr_lesions.yaml)'
+  - method: baidu
+    ref: https://pan.baidu.com/s/1560JK2pzxTN9Ny1TcmNasQ
+    size_gb: 14.1
+    note: official mirror listed in the README, password ue0t
+  download_group: ddr
+license:
+  terms: 'CC BY-NC-SA 4.0 (dataset: images, annotations, labels); repository code MIT'
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: https://github.com/nkicsl/DDR-dataset (README.md, commit 225d56e2f49dc767896e3d38a01071cfadef4271) - 'The OIA-DDR
+    dataset, including its images, annotations, labels, and other dataset-related materials, is licensed under the Creative
+    Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: Li T, Gao Y, Wang K, Guo S, Liu H, Kang H. Diagnostic assessment of deep learning algorithms for diabetic retinopathy
+    screening. Information Sciences 501:511-522 (2019). doi:10.1016/j.ins.2019.06.011
+  generator: null
+  needs_human: 'ShareAlike clause (''Any adapted or derivative materials must be distributed under the same or a compatible
+    license''): confirm with the MMBU_PLAN model-card legal check on BY-SA/NC-SA interplay before releasing weights trained
+    on this set. The dataset license was only added on 2026-09-28 (answering repo issue #13 ''Data license''); before that
+    the repo carried only an MIT software license.'
+  permission: null
+split:
+  official:
+    train: DR_grading train split (6,835 images; 515 of them ungradable)
+    val: DR_grading valid split (2,733 images; 230 ungradable)
+    test: DR_grading test split (4,105 images; 346 ungradable; never used)
+  use:
+  - train
+  - val
+  group_key: image
+  notes: 'group_key is ''image'' because the dataset has no patient identifier field; the official split is used as-is. Split
+    sizes from the CABNet paper by the DDR group (https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf, Sec. IV-A: ''13,673
+    fundus images, including 6,835 training images, 2,733 validation images and 4,105 test images''; after dropping ungradable
+    images 6,320/2,503/3,759). The abstract reports 13,673 images from 9,598 patients, so patients have several images, but
+    no patient identifier is documented and the official split procedure is not described. Keep the official train/valid/test
+    split and never re-split. The 757 lesion-annotated images (ddr_lesions.yaml) come from the same pool: drop any grading-train/valid
+    image whose file name or perceptual hash matches a lesion-test image.'
+tasks:
+- type: ungrounded_classification
+  label_source: image-level DR grade (integer 0-5) from the DR_grading split label files; graded by seven trained graders
+    per the abstract and CABNet Sec. IV-A
+labels:
+- native: no DR
+  target: no diabetic retinopathy
+  renderings:
+  - no DR
+  - no apparent diabetic retinopathy
+  synonyms:
+  - grade 0 diabetic retinopathy
+  provenance: 'https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf (Sec. IV-A: ''Thus, the six levels: no DR, mild DR,
+    moderate DR, severe DR, proliferative DR and ungradable''; Fig. 7 caption: ''five DR grade levels (0-4 ... i.e. No DR,
+    Mild DR, Moderate DR, Severe DR and Proliferate DR)''); DDR paper https://doi.org/10.1016/j.ins.2019.06.011'
+- native: mild DR
+  target: mild diabetic retinopathy
+  renderings:
+  - mild DR
+  - mild non-proliferative diabetic retinopathy
+  synonyms:
+  - mild NPDR
+  provenance: https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf (Sec. IV-A six levels; grade 1 in Fig. 7; graded 'according
+    to the International Classification of Diabetic Retinopathy')
+- native: moderate DR
+  target: moderate diabetic retinopathy
+  renderings:
+  - moderate DR
+  - moderate non-proliferative diabetic retinopathy
+  synonyms:
+  - moderate NPDR
+  provenance: https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf (Sec. IV-A six levels; grade 2 in Fig. 7)
+- native: severe DR
+  target: severe diabetic retinopathy
+  renderings:
+  - severe DR
+  - severe non-proliferative diabetic retinopathy
+  synonyms:
+  - severe NPDR
+  provenance: https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf (Sec. IV-A six levels; grade 3 in Fig. 7)
+- native: proliferative DR
+  target: proliferative diabetic retinopathy
+  renderings:
+  - proliferative DR
+  synonyms:
+  - PDR
+  provenance: https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf (Sec. IV-A six levels; grade 4 in Fig. 7 'Proliferate
+    DR')
+- native: ungradable
+  target: ungradable
+  renderings:
+  - ungradable image
+  synonyms:
+  - poor-quality image
+  provenance: 'https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf (Sec. IV-A: ''Poor-quality images without clearly visible
+    lesions are considered ungradable''); abstract https://doi.org/10.1016/j.ins.2019.06.011 (''divided into six classes by
+    seven graders according to image quality and DR level'')'
+question:
+  options_name: diabetic retinopathy grade
+  context: A color fundus photograph of the human retina taken with a 45-degree field-of-view digital fundus camera
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: 'DDR abstract (https://doi.org/10.1016/j.ins.2019.06.011: 13,673 fundus images from 9,598 patients) + DDR authors''
+    review arXiv 2101.09864 Table 1 (''42 types of fundus cameras with a 45° FOV''; 147 hospitals in 23 provinces of China)
+    + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
+adapter: custom
+adapter_args:
+  root: DR_grading (inside the extracted DDR-dataset.zip)
+  label_codes:
+    0: no DR
+    1: mild DR
+    2: moderate DR
+    3: severe DR
+    4: proliferative DR
+    5: ungradable
+  label_from: per-split label list (image file name + integer grade); exact folder and list-file names to be confirmed after
+    download
+  code_check: 'codes 0-4 = No/Mild/Moderate/Severe/Proliferative DR per CABNet Fig. 7; code 5 = ungradable is inferred (sixth
+    class); confirm by counts: 515/230/346 images with code 5 in train/valid/test'
+  layout_evidence: https://github.com/nkicsl/DDR-dataset/issues/2 (after extraction the folders 'DR_grading', 'lesion_detection'
+    and 'lesion_segmentation' are present); split sizes in https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf
+size_gb: 14.1
+notes: 'Six classes: five ICDR-style DR levels plus an image-quality class ''ungradable''. CABNet and most benchmarks drop
+  ''ungradable'' for 5-class grading; keep it out of DR-grade option sets unless a separate image-quality question is generated.
+  Paper full text (Elsevier) was not reachable in this session; class names, coding and split sizes come from the DDR group''s
+  own CABNet paper and review hosted on their GitHub/arXiv. DDR image file names look like ''007-1894-100.jpg'' (repo issue
+  #11); the naming scheme is undocumented, so do not derive patient IDs from it.'

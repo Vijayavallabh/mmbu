@@ -1,0 +1,207 @@
+id: cholecseg8k
+name: CholecSeg8k
+version: Kaggle version 11 (2021-09-02)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/newslab/cholecseg8k
+  paper: https://arxiv.org/abs/2012.12453
+  download:
+  - method: kaggle
+    ref: newslab/cholecseg8k
+    size_gb: 3.11
+license:
+  terms: CC BY-NC-SA 4.0
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: https://www.kaggle.com/datasets/newslab/cholecseg8k - 'CholecSeg8k is released under the license CC BY-NC-SA 4.0.'
+    (same sentence in the arXiv:2012.12453 abstract); upstream https://camma.unistra.fr/datasets/ - Cholec80 'has been released
+    under license CC-BY-NC-SA 4.0' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Hong, Kao, Kuo, Wang, Chang, Shih. CholecSeg8k: A Semantic Segmentation Dataset for Laparoscopic Cholecystectomy
+    Based on Cholec80. arXiv:2012.12453 (2020); Twinanda et al., EndoNet, IEEE TMI 2017 (Cholec80)'
+  generator: null
+  needs_human: 'A Kaggle account login is needed to download. ShareAlike: any redistributed derived data must stay under CC
+    BY-NC-SA 4.0.'
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: video_id
+  notes: No CholecSeg8k split exists, so the upstream Cholec80 split published by CAMMA is applied (train 1-40, val 41-48,
+    test 49-80; https://github.com/CAMMA-public/camma_dataset_overlaps/blob/main/resources/Cholec80_splits.json). train =
+    video01, video09, video12, video17, video18, video20, video24, video25, video26, video27, video28, video35, video37 (6,080
+    frames); val = video43, video48 (Cholec80 val, 960 frames); EXCLUDE video52 and video55 (Cholec80 test, 1,040 frames).
+    Each top-level folder is one Cholec80 video (one patient) holding 80-frame consecutive clips, so never split below the
+    video level.
+tasks:
+- type: grounded_mask
+  label_source: frame_<k>_endo_watershed_mask.png (class ID repeated in all 3 channels; values per Kaggle Table I)
+- type: grounded_box
+  label_source: boxes derived from connected components of the class masks (derived, not native)
+labels:
+- native: Black Background
+  target: out-of-view black background
+  renderings:
+  - black background
+  synonyms: []
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 0)'
+- native: Abdominal Wall
+  target: abdominal wall
+  renderings:
+  - abdominal wall
+  synonyms:
+  - peritoneal wall
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 1)'
+- native: Liver
+  target: liver
+  renderings:
+  - liver
+  synonyms:
+  - hepatic tissue
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 2)'
+- native: Gastrointestinal Tract
+  target: gastrointestinal tract
+  renderings:
+  - gastrointestinal tract
+  - bowel
+  synonyms:
+  - digestive tract
+  - GI tract
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 3)'
+- native: Fat
+  target: fat
+  renderings:
+  - fat
+  - adipose tissue
+  synonyms:
+  - fatty tissue
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 4)'
+- native: Grasper
+  target: grasper
+  renderings:
+  - grasper
+  - laparoscopic grasper
+  synonyms:
+  - grasping forceps
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 5)'
+- native: Connective Tissue
+  target: connective tissue
+  renderings:
+  - connective tissue
+  synonyms: []
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 6)'
+- native: Blood
+  target: blood
+  renderings:
+  - blood
+  synonyms:
+  - bleeding
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 7)'
+- native: Cystic Duct
+  target: cystic duct
+  renderings:
+  - cystic duct
+  synonyms: []
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 8)'
+- native: L-hook Electrocautery
+  target: L-hook electrocautery
+  renderings:
+  - L hook electrocautery
+  - L-hook electrocautery
+  - electrocautery hook
+  - hook electrocautery
+  synonyms:
+  - monopolar hook
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 9)'
+- native: Gallbladder
+  target: gallbladder
+  renderings:
+  - gallbladder
+  - gall bladder
+  synonyms: []
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 10)'
+- native: Hepatic Vein
+  target: hepatic vein
+  renderings:
+  - hepatic vein
+  synonyms: []
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 11)'
+- native: Liver Ligament
+  target: liver ligament
+  renderings:
+  - liver ligament
+  synonyms:
+  - hepatic ligament
+  provenance: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (Table I: Class 12)'
+question:
+  options_name: surgical scene structure
+  context: A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy procedure
+metadata:
+  medical_domain:
+  - surgery
+  modality: endoscopy
+  submodality: laparoscopy
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: Kaggle description / arXiv:2012.12453 ('8,080 laparoscopic cholecystectomy image frames from 17 video clips
+    in Cholec80') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: image_mask
+adapter_args:
+  root: .
+  images: videoNN/videoNN_<startframe>/frame_<k>_endo.png
+  masks: videoNN/videoNN_<startframe>/frame_<k>_endo_watershed_mask.png
+  other_masks:
+  - frame_<k>_endo_color_mask.png (visualisation)
+  - frame_<k>_endo_mask.png (annotation-tool mask)
+  class_values_doc:
+    Black Background: '#505050'
+    Abdominal Wall: '#111111'
+    Liver: '#212121'
+    Gastrointestinal Tract: '#131313'
+    Fat: '#121212'
+    Grasper: '#313131'
+    Connective Tissue: '#232323'
+    Blood: '#242424'
+    Cystic Duct: '#252525'
+    L-hook Electrocautery: '#323232'
+    Gallbladder: '#222222'
+    Hepatic Vein: '#333333'
+    Liver Ligament: '#050505'
+  verify_on_ingest: Kaggle Table I calls these 'RGB hexcode' but also says watershed masks store the class ID in all three
+    channels. Read as hex they give 80,17,33,19,18,49,35,36,37,50,34,51,5; read as repeated decimals they give 50,11,21,13,12,31,23,24,25,32,22,33,5.
+    Value 50 means a different class under each reading, so compute the unique pixel values on download and choose the reading
+    that matches before mapping any label.
+  train_videos:
+  - video01
+  - video09
+  - video12
+  - video17
+  - video18
+  - video20
+  - video24
+  - video25
+  - video26
+  - video27
+  - video28
+  - video35
+  - video37
+  val_videos:
+  - video43
+  - video48
+  exclude_videos:
+  - video52
+  - video55
+  ignore_labels:
+  - Black Background
+  layout_evidence: 'https://www.kaggle.com/datasets/newslab/cholecseg8k (description + public file listing: 17 video folders,
+    101 clip folders, 8,080 frames x 4 files)'
+size_gb: 3.11
+notes: '8,080 frames at 854x480 from 17 Cholec80 videos. Do not offer ''Black Background'' as an answer option. Frames are
+  80-frame consecutive clips, so subsample (e.g. every 10th frame) to avoid near-duplicates. Cholec80 videos overlap CholecT50,
+  Endoscapes and m2cai16-tool (camma_dataset_overlaps): keep video-level dedup across all Cholec80-derived registry entries.'

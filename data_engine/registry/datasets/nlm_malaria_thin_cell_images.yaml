@@ -1,0 +1,54 @@
+# NLM Malaria single-cell images from Giemsa thin smears (NLM-Falciparum-Thin-Cell-Images; Rajaraman et al. 2018).
+# Written from primary sources only: NLM LHNCBC malaria datasheet and downloads page, the archived 2019 NLM dataset page
+# (web.archive.org copy of ceb.nlm.nih.gov/repositories/malaria-datasets/), the archive's own file listing (zip central
+# directory via HTTP range requests; no images fetched), the patient-mapping CSV headers, Rajaraman et al. PeerJ 2018 and the
+# NLM web policies page. Accessed 2026-10-03.
+id: nlm_malaria_thin_cell_images
+name: "NLM Malaria thin-smear single-cell images (NLM-Falciparum-Thin-Cell-Images, 27,558 cells; Rajaraman et al. 2018)"
+version: "cell_images.zip (NLM LHNCBC host, file dated 2024-08-28; dataset first released 2018)"
+mmbu_source_risk: possible_source
+source:
+  url: https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html
+  paper: https://doi.org/10.7717/peerj.4568
+  download:
+    - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/cell_images.zip", size_gb: 0.353, bytes: 353452851, note: "official NLM host linked from the datasheet ('NLM-Falciparum-Thin-Cell-Images'); TensorFlow Datasets and Kaggle copies listed on the datasheet are re-hosts and are not used"}
+    - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_parasitized.csv", size_gb: 0.0008, bytes: 761124, note: "patient ID -> list of parasitized cell file names (151 entries)"}
+    - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_uninfected.csv", size_gb: 0.0007, bytes: 667059, note: "patient ID -> list of uninfected cell file names (201 entries)"}
+license:
+  terms: "unclear - no license or terms stated for this file; NLM's general web policy covers U.S. government works only"
+  url: https://www.nlm.nih.gov/web_policies.html
+  evidence: "https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html - row 'Single cell dataset: NLM-Falciparum-Thin-Cell-Images' (no license text); cell_images.zip holds only cell_images/Parasitized and cell_images/Uninfected PNGs plus two Thumbs.db (central directory listing, no readme or license member); https://doi.org/10.7717/peerj.4568 data statement - 'The segmented cells from the thin blood smear slide images for the parasitized and uninfected classes are made available at https://ceb.nlm.nih.gov/repositories/malaria-datasets/' (no terms); https://www.nlm.nih.gov/web_policies.html - 'Works produced by the U.S. government are not subject to copyright protection in the United States' but 'you may encounter documents, illustrations, photographs, or other content contributed by or licensed from private individuals, companies, or organizations that may be protected' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false           # unknown until terms are confirmed; conservative
+  derivatives_ok: false              # unknown; conservative
+  commercial_ok: false               # unknown; conservative
+  attribution: "Source: U.S. National Library of Medicine (NLM-Falciparum-Thin-Cell-Images). Rajaraman S, Antani SK, Poostchi M, Silamut K, Hossain MA, Maude RJ, Jaeger S, Thoma GR. Pre-trained convolutional neural networks as feature extractors toward improved malaria parasite detection in thin blood smear images. PeerJ 6:e4568 (2018), doi:10.7717/peerj.4568"
+  generator: null                    # cells segmented by a level-set algorithm; labels from an expert slide reader's manual annotations
+  needs_human: "License unclear, but the intent is very likely open. Every sibling NLM malaria set states permissive terms: the thin-smear slide images of the same Chittagong project (nlm_malaria_thin_pf_smears) carry an NLM licence 'for any commercial or non-commercial purpose', and the thick-smear sets are CC BY 4.0. This file carries no statement, though, and NLM's web policy covers only U.S.-government works, while these photographs were taken at Chittagong Medical College Hospital and annotated by an expert slide reader at the Mahidol-Oxford Tropical Medicine Research Unit. Either have the license approver accept the NLM/U.S.-government-work reading (then switch to tier A), or ask NLM (Stefan Jaeger / Sameer Antani, LHNCBC) to confirm in writing that cell_images.zip falls under the same terms as NIH-NLM-ThinBloodSmearsPf, and record that in license.permission."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split; the paper used patient-level five-fold cross-validation, but the folds are not released. Group by patient using the two patient-mapping CSVs (column 1 = patient/slide ID such as 'C100P61ThinF'; NLM: '“P1” denotes the patient-ID for the cell labeled “C33P1thinF_IMG_20150619_114756a_cell_179.png”'). Normalize IDs to the 'C<case>[P<patient>]' token so that the two entries of patient C47P8 (slides read on two microscope models) merge into one group. The Uninfected class also contains normal cells from infected patients ('151+50 = 201' entries), so a patient's cells of both classes must stay on one side. The same Chittagong patients appear in nlm_malaria_thin_pf_smears: when both entries are used, assign splits by the same patient token."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder name under cell_images/ (Parasitized, Uninfected)"}
+labels:
+  - {native: "Parasitized", target: "parasitized red blood cell", renderings: ["Parasitized", "parasitized cell"], synonyms: ["infected red blood cell", "Plasmodium falciparum-infected red blood cell"], provenance: "https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html (CSV link 'Parasitized'); folder cell_images/Parasitized (13,779 PNG; zip central directory of https://data.lhncbc.nlm.nih.gov/public/Malaria/cell_images.zip); https://doi.org/10.7717/peerj.4568 Table 1 (13,779 parasitized)"}
+  - {native: "Uninfected", target: "uninfected red blood cell", renderings: ["Uninfected", "uninfected cell"], synonyms: ["normal red blood cell"], provenance: "https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html (CSV link 'Uninfected'); folder cell_images/Uninfected (13,779 PNG; zip central directory); https://doi.org/10.7717/peerj.4568 Table 1 (13,779 uninfected)"}
+question:
+  options_name: "red blood cell status"
+  context: "A brightfield light microscopy image of one red blood cell segmented from a Giemsa-stained human thin blood smear, photographed through the microscope eyepiece with a smartphone camera"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: "giemsa"
+  per_class_overrides: {}
+  provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('We acquired cell images from 150 P. falciparum-infected and 50 uninfected patients in Giemsa-stained thin blood smears that were collected and photographed at Chittagong Medical College Hospital, Bangladesh'; 'a standard Android smartphone attached to a conventional light microscope'); Rajaraman et al. PeerJ 2018 Methods ('We applied a level-set based algorithm to detect and segment the red blood cells'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args: {root: "cell_images", label_from: "leaf folder name", skip: "Thumbs.db", group_from: "patient-mapping CSVs (fallback: file-name prefix before '_IMG_'), normalized to the C<case>[P<patient>] token", layout_evidence: "central directory of https://data.lhncbc.nlm.nih.gov/public/Malaria/cell_images.zip read via HTTP range requests (cell_images/Parasitized 13,779 PNG + Thumbs.db; cell_images/Uninfected 13,779 PNG + Thumbs.db); CSV header rows from https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_parasitized.csv ('C100P61ThinF,[...cell file names...]')"}
+size_gb: 0.354
+notes: "27,558 segmented single-cell PNGs, balanced 13,779 / 13,779, from Giemsa thin smears of 150 P. falciparum-infected and 50 uninfected patients (Chittagong; annotated at MORU, Bangkok; IRB#12972). Widely re-hosted (TFDS 'malaria', Kaggle 'cell-images-for-detecting-malaria'); those mirrors are not authoritative for licensing. Spot-check label quality during the contact-sheet review. Blocked as tier C until license.needs_human is resolved."

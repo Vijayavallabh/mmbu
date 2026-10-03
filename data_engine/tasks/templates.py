@@ -1,0 +1,64 @@
+"""Training question stems (MMBU 'full context' style; paper Section 3.3 rules: context names specimen, modality,
+stain/contrast, preparation and site; no disease names, malignancy terms or acronyms in the context).
+
+These stems are TRAINING templates. MSV uses a separate held-out, human-written bank paraphrased by a different
+model family (eval/msv), so validation measures generalization to unseen question wording.
+"""
+from __future__ import annotations
+
+CLASSIFICATION_STEMS = [
+    "Which {opt} is most consistent with the visual characteristics of the {sub}?",
+    "Based on the morphology, what is the most likely {opt}?",
+    "What is the most likely {opt} shown in this image?",
+    "Which {opt} best describes the findings in this image?",
+    "Based on the image, which {opt} is present?",
+    "Identify the {opt} that is most consistent with this image.",
+    "Considering the visual features, what is the {opt}?",
+    "What {opt} does this image most likely show?",
+    "Which {opt} is most consistent with the features observed in this {sub}?",
+    "Based on the appearance in the image, what is the most likely {opt}?",
+]
+GROUNDED_STEMS = [
+    "Which {opt} is most consistent with the region {region}?",
+    "Based on the region {region}, what is the most likely {opt}?",
+    "What is the most likely {opt} of the area {region}?",
+    "Identify the {opt} of the structure {region}.",
+    "Considering the region {region}, which {opt} is present?",
+    "Which {opt} best describes the region {region}?",
+]
+REGION_PHRASES_BOX = ["outlined by the bounding box", "marked with a box", "enclosed by the rectangle",
+                      "(provided as a bounding box)", "indicated by the drawn box"]
+REGION_PHRASES_MASK = ["outlined by the segmentation contour", "highlighted by the mask", "(provided as a segmented mask)",
+                       "indicated by the segmentation outlines", "shaded in the overlay"]
+DETECTION_STEMS = [
+    "Localize the {target} in this image.",
+    "Where is the {target}? Provide its bounding box.",
+    "Detect the {target} and give its location.",
+    "Provide the bounding box of the {target}.",
+    "Find every {target} visible in the image.",
+]
+COUNTING_STEMS = [
+    "How many {objects} are visible in this image?",
+    "Count the {objects} in the image.",
+    "What is the number of {objects} shown?",
+]
+METADATA_INTRO = [
+    "Look at the image provided and identify the following metadata: {fields}.",
+    "Identify the following properties of this image: {fields}.",
+    "Describe this image by filling in these fields: {fields}.",
+]
+CONTEXT_WRAPPERS = ["Context: {ctx} is provided. ", "{ctx} is provided. ", "Context: {ctx}. ", "{ctx}. "]
+RATIONALE_CLS = [
+    "The visible features in this {sub} are most consistent with {label}.",
+    "Based on the appearance of the image, the findings correspond to {label}.",
+    "The morphology and texture observed here match {label}.",
+]
+RATIONALE_GROUNDED = [
+    "The marked region shows features most consistent with {label}.",
+    "Within the indicated area, the appearance corresponds to {label}.",
+]
+RATIONALE_DET = ["The {target} is visible at the reported location.", "The boxed coordinates cover the visible {target}."]
+RATIONALE_COUNT = ["Counting each distinct {obj_singular} in the image gives {n}.", "There are {n} {objects} visible."]
+RATIONALE_META = ["The image characteristics indicate the reported acquisition and specimen properties.",
+                  "These properties follow from the visual appearance of the image."]
+THINK_SENTENCES = ["The image is a {sub}; I will answer directly.", "I will give a concise answer based on the visible features."]

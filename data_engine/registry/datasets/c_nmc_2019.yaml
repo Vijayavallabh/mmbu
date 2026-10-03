@@ -1,0 +1,50 @@
+id: c_nmc_2019
+name: "C-NMC 2019 (C_NMC_2019 Dataset: ALL Challenge dataset of ISBI 2019)"
+version: "1"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/c-nmc-2019/
+  paper: https://doi.org/10.1016/j.medengphy.2022.103793
+  download:
+    - {method: aspera, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjczNCIsInBhc3Njb2RlIjoiNDM3ZmMzM2RkMzQ1ZmMzZjNjM2FlY2JmZWQ0MThlY2NjYTkzM2RmMiIsInBhY2thZ2VfaWQiOiI3MzQiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: 10.44, note: "TCIA Data Access row 'Slide Images' (PDF, BMP and CSV; 118 subjects, 15,135 images incl. both test phases); public Faspex package (id 734), needs the IBM Aspera client, no login; dataset DOI 10.7937/tcia.2019.dc64i46r"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/CNMC_readme.pdf", size_gb: 0.0001, note: "TCIA Data Access row 'README' (folder layout, naming convention, split composition)"}
+license:
+  terms: "CC BY 3.0"
+  url: https://creativecommons.org/licenses/by/3.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/c-nmc-2019/ - Data Access table: 'Slide Images | Histopathology | PDF, BMP, and CSV | Download (10.44gb) | 118 | 118 | 15,135 | CC BY 3.0' (README row also 'CC BY 3.0'; license cell links to creativecommons.org/licenses/by/3.0/); TCIA policy https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'freely available to browse, download, and use for commercial, scientific and educational purposes' under CC BY 3.0/4.0 (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Mourya S, Kant S, Kumar P, Gupta A, Gupta R. (2019). ALL Challenge dataset of ISBI 2019 (C-NMC 2019) (Version 1) [dataset]. The Cancer Imaging Archive. https://doi.org/10.7937/tcia.2019.dc64i46r. Dataset paper: Gupta R, Gehlot S, Gupta A. C-NMC: B-lineage acute lymphoblastic leukaemia: A blood cancer dataset. Medical Engineering & Physics 103:103793 (2022). The README additionally asks to cite the stain-normalization and segmentation papers it lists."
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "training data: three subject-disjoint folds (README: 'No two splits overlap in terms of subject data'), each with all/ and hem/ folders; 73 subjects, 10,661 cells (all 7,272 / hem 3,389)"
+    test: "preliminary test phase (28 subjects, 1,867 cells, labels released as CSV) and final test phase (17 subjects, 2,586 cells, labels withheld) - challenge test sets, never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Use only the three training folds. val = one whole training fold (folds are subject-disjoint, README); alternatively re-split by subject ID parsed from the file name (UID_P_... for leukaemia subjects, UID_HS_... for healthy subjects). Do not use the preliminary-test images even though their labels were released: they are an official challenge test split."
+tasks:
+  - {type: ungrounded_classification, label_source: "leaf folder name (all | hem) inside each training fold; the same tag ends every file name"}
+labels:
+  - {native: "all", target: "leukemic B-lymphoblast", renderings: ["all", "ALL (cancer) cell"], synonyms: ["acute lymphoblastic leukemia cell", "malignant B-lymphoblast"], provenance: "https://www.cancerimagingarchive.net/collection/c-nmc-2019/ ('classification of leukemic B-lymphoblast cells (cancer cells)'; naming convention: 'the all tag represents the class the cell belongs to, in this case ALL (cancer class)'); https://www.cancerimagingarchive.net/wp-content/uploads/CNMC_readme.pdf"}
+  - {native: "hem", target: "normal B-lymphoid precursor", renderings: ["hem", "normal cell"], synonyms: ["hematogone", "healthy B-lymphoid precursor"], provenance: "https://www.cancerimagingarchive.net/collection/c-nmc-2019/ ('from normal B-lymphoid precursors (normal cells)'; naming convention: 'hem tag = denotes the normal subject's cell'); https://www.cancerimagingarchive.net/wp-content/uploads/CNMC_readme.pdf"}
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a single white blood cell segmented from a human bone marrow aspirate smear stained with Jenner-Giemsa, stain-color normalized and shown on a black background"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: bone marrow
+  stain: "jenner-giemsa"
+  per_class_overrides: {}
+  provenance: "Dataset authors' papers recommended on the TCIA page: Gehlot et al. arXiv 2006.00304 (SDCT-AuxNet, Materials: 'captured from the bone marrow aspirate smears ... stained using Jenner-Giemsa stain', raw 2560x1920 BMP, stain-normalized, cells segmented) and Goswami et al. arXiv 2003.03295 ('prepared from microscopic images captured from the bone marrow aspirate smears'); TCIA page/README (segmented cells, stain colour normalization; Location 'Blood and Bone', Species Human) + arXiv 2606.06696 taxonomy"
+adapter: imagefolder
+adapter_args: {root: "training-data folder of the TCIA package (exact folder names to confirm at ingest)", include: "the three training fold folders only", exclude: "preliminary-test and final-test folders and their CSV files", label_from: "leaf folder name (all | hem)", group_from: 'file name regex ^UID_(H?\d+)_ (subject ID; H prefix = healthy subject); adapter must fail on any file name that does not parse', layout_evidence: "https://www.cancerimagingarchive.net/wp-content/uploads/CNMC_readme.pdf and the TCIA page 'Description of dataset' (Fold1..Fold3 with all/ and hem/ subfolders; naming UID_P_N_C_all and UID_HS_N_C_hem)"}
+size_gb: 10.44
+notes: "15,135 single-cell BMP images from 118 subjects (69 with B-lineage acute lymphoblastic leukaemia, 49 healthy), Laboratory Oncology, AIIMS New Delhi; ground truth marked by an expert oncologist. Images are cells segmented from stain-normalized microscope images on a black background, so colour and texture cues are partly normalized. The TCIA summary/README say 'blood smear microscopic images' while the authors' papers say bone marrow aspirate smears; body_part follows the papers (TCIA location 'Blood and Bone'). The README states strong subject-level variability, so subject-disjoint validation is essential. TCIA policy: cite the dataset DOI and do not re-host the raw images. size_gb is the whole package; the training folds alone are a fraction of it."

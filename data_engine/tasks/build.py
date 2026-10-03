@@ -1,0 +1,176 @@
+"""Turn a canonical record + its registry entry into ms-swift training samples (feat-013).
+
+Canonical record (produced by adapters):
+  {"dataset_id", "image": path, "labels": [native,...], "boxes": [[x,y,w,h],...] (stored frame, with "box_labels"),
+   "mask": optional path to an HxW label map / binary mask, "mask_labels": [...], "count": optional int, "group": str}
+Sample (one JSONL row, ms-swift format + our metadata):
+  {"messages": [...], "images": [path], "task": ..., "dataset_id": ..., "mmbu_source_risk": ..., "container": ...,
+   "thinking_branch": bool, "context_level": ...}
+"""
+from __future__ import annotations
+
+import json
+import random
+
+from data_engine.tasks import templates as T
+from eval.harness_replica.prompts import DEV_CARD_SYSTEM, JSON_CONTAINERS, SUFFIX_DETECTION, SUFFIX_MULTI, SUFFIX_SINGLE
+
+K_MAX_BOXES = 10
+CONTAINER_WEIGHTS = {"tags": 0.35, "json": 0.45, "plain": 0.20}
+CONTEXT_WEIGHTS = {"full": 0.88, "modality": 0.07, "none": 0.05}
+THINKING_BRANCH_PROB = 0.2
+META_FIELDS = ["body_part", "medical_domain", "modality", "specimen", "stain", "submodality"]
+
+
+def _choice_weighted(d: dict, rng: random.Random):
+    k = list(d)
+    return rng.choices(k, weights=[d[x] for x in k])[0]
+
+
+def _sub(entry: dict) -> str:
+    """Image-type phrase for templates: the submodality, or the modality for a documented taxonomy gap."""
+    m = entry["metadata"]
+    return m.get("submodality") or m["modality"]
+
+
+def label_target(entry: dict, native: str) -> str:
+    """Primary training target = the registry 'target' for this native label (cosmetic cleanup only)."""
+    for lab in entry["labels"]:
+        if lab["native"] == native:
+            return lab["target"]
+    raise KeyError(f"label {native!r} not in registry entry {entry['id']}")
+
+
+def build_context(entry: dict, level: str, rng: random.Random) -> str:
+    if level == "none":
+        return ""
+    if level == "modality":
+        ctx = f"A {entry['metadata']['modality']} image"
+    else:
+        ctx = entry["question"]["context"]
+    return rng.choice(T.CONTEXT_WRAPPERS).format(ctx=ctx.rstrip(". "))
+
+
+def _assistant(rationale: str, answer: str, container: str, rng: random.Random, answer_is_json_value=None) -> str:
+    if container == "tags":
+        return f"{rationale}\n<answer>{answer}</answer>"
+    if container.startswith("json:"):
+        jc = next(c for c in JSON_CONTAINERS if c.name == container.split(":", 1)[1])
+        value = answer_is_json_value if answer_is_json_value is not None else answer
+        pairs = [(jc.answer_key, value), (jc.rationale_key, rationale)]
+        if not jc.answer_first:
+            pairs.reverse()
+        return json.dumps(dict(pairs), ensure_ascii=False)
+    return f"{rationale} Answer: {answer}"
+
+
+def _instruction(kind: str, container: str) -> tuple[str | None, str]:
+    """(system prompt or None, suffix appended to the question)."""
+    if container == "tags":
+        suffix = {"detection": SUFFIX_DETECTION, "grounded_mask": SUFFIX_MULTI}.get(kind, SUFFIX_SINGLE)
+        return DEV_CARD_SYSTEM, suffix
+    if container.startswith("json:"):
+        from eval.harness_replica.prompts import TaskKind
+        jc = next(c for c in JSON_CONTAINERS if c.name == container.split(":", 1)[1])
+        tk = {"detection": TaskKind.DETECTION, "grounded_mask": TaskKind.SEG_MULTI}.get(kind, TaskKind.SINGLE)
+        return "You are a medical vision-language assistant evaluating biomedical images.", jc.instruction(tk)
+    return None, "Give a one-sentence rationale, then 'Answer:' followed by the answer."
+
+
+def _pick_container(rng: random.Random) -> str:
+    c = _choice_weighted(CONTAINER_WEIGHTS, rng)
+    if c == "json":
+        return "json:" + rng.choice(JSON_CONTAINERS).name
+    return c
+
+
+def _finalize(entry, rec, kind, question, rationale, answer, rng, json_value=None, container=None, system_ok=True):
+    container = container or _pick_container(rng)
+    system, suffix = _instruction(kind, container)
+    use_system = system is not None and system_ok and rng.random() < 0.8
+    msgs = ([{"role": "system", "content": system}] if use_system else [])
+    msgs.append({"role": "user", "content": f"<image>{question}\n\n{suffix}"})
+    body = _assistant(rationale, answer, container, rng, json_value)
+    thinking = rng.random() < THINKING_BRANCH_PROB
+    if thinking:  # non-empty think block: token-consistent with a stock thinking-default prompt ending "<think>\n"
+        sub = _sub(entry)
+        body = "<think>\n" + rng.choice(T.THINK_SENTENCES).format(sub=sub) + "\n</think>\n\n" + body
+    msgs.append({"role": "assistant", "content": body})
+    return {"messages": msgs, "images": [rec["image"]], "task": kind, "dataset_id": entry["id"],
+            "mmbu_source_risk": entry["mmbu_source_risk"], "container": container, "thinking_branch": thinking}
+
+
+def ungrounded(entry, rec, rng) -> dict:
+    level = _choice_weighted(CONTEXT_WEIGHTS, rng)
+    q = entry["question"]
+    sub = _sub(entry)
+    question = build_context(entry, level, rng) + rng.choice(T.CLASSIFICATION_STEMS).format(opt=q["options_name"], sub=sub)
+    label = label_target(entry, rec["labels"][0])
+    rationale = rng.choice(T.RATIONALE_CLS).format(sub=sub, label=label)
+    s = _finalize(entry, rec, "ungrounded_classification", question, rationale, label, rng)
+    s["context_level"] = level
+    return s
+
+
+def grounded(entry, rec, rng, kind: str) -> dict:
+    """kind: grounded_box (one label) | grounded_mask (true label set, comma-separated)."""
+    level = _choice_weighted(CONTEXT_WEIGHTS, rng)
+    q = entry["question"]
+    phrases = T.REGION_PHRASES_BOX if kind == "grounded_box" else T.REGION_PHRASES_MASK
+    question = build_context(entry, level, rng) + rng.choice(T.GROUNDED_STEMS).format(opt=q["options_name"], region=rng.choice(phrases))
+    natives = rec["box_labels"][:1] if kind == "grounded_box" else sorted(set(rec["mask_labels"]))
+    labels = [label_target(entry, n) for n in natives]
+    answer = ", ".join(labels)
+    rationale = rng.choice(T.RATIONALE_GROUNDED).format(label=answer)
+    s = _finalize(entry, rec, kind, question, rationale, answer, rng,
+                  json_value=labels if (kind == "grounded_mask" and len(labels) > 1) else None)
+    s["context_level"] = level
+    return s
+
+
+def detection(entry, rec, rng, target_native: str) -> dict:
+    level = _choice_weighted(CONTEXT_WEIGHTS, rng)
+    target = label_target(entry, target_native)
+    boxes = [b for b, l in zip(rec["boxes"], rec["box_labels"]) if l == target_native]
+    boxes = sorted(boxes, key=lambda b: (-(b[2] * b[3]), b[1], b[0]))[:K_MAX_BOXES]   # area-desc, raster ties
+    boxes = [[int(round(v)) for v in b] for b in boxes]
+    answer = json.dumps(boxes[0] if len(boxes) == 1 else boxes).replace(",", ", ").replace(",  ", ", ")
+    question = build_context(entry, level, rng) + rng.choice(T.DETECTION_STEMS).format(target=target)
+    rationale = rng.choice(T.RATIONALE_DET).format(target=target)
+    s = _finalize(entry, rec, "detection", question, rationale, answer, rng,
+                  json_value=boxes[0] if len(boxes) == 1 else boxes)
+    s["context_level"] = level
+    return s
+
+
+def counting(entry, rec, rng, objects: str, singular: str) -> dict:
+    level = _choice_weighted(CONTEXT_WEIGHTS, rng)
+    n = int(rec["count"])
+    question = build_context(entry, level, rng) + rng.choice(T.COUNTING_STEMS).format(objects=objects)
+    rationale = rng.choice(T.RATIONALE_COUNT).format(obj_singular=singular, objects=objects, n=n)
+    s = _finalize(entry, rec, "counting", question, rationale, str(n), rng, json_value=n)
+    s["context_level"] = level
+    return s
+
+
+def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
+    """Pass 2: image only (no question context); random subset of annotated fields; snake_case keys."""
+    meta = dict(entry["metadata"])
+    native = (rec.get("labels") or [None])[0]
+    meta.update((entry["metadata"].get("per_class_overrides") or {}).get(native, {}))
+    available = [f for f in META_FIELDS if meta.get(f) not in (None, "", [])]
+    k = rng.randint(max(1, len(available) - 2), len(available))
+    fields = sorted(rng.sample(available, k))
+    intro = rng.choice(T.METADATA_INTRO).format(fields=", ".join(fields))
+    if vocab and rng.random() < 0.28:  # candidate-value lists, in case the official prompt provides vocabularies
+        intro += " " + " ".join(f"Allowed {f} values: {', '.join(vocab[f])}." for f in fields if f in vocab)
+    values = {f: (", ".join(meta[f]) if isinstance(meta[f], list) else meta[f]) for f in fields}
+    rationale = rng.choice(T.RATIONALE_META)
+    order = list(fields) + ["rationale"] if rng.random() < 0.5 else ["rationale"] + list(fields)
+    answer = json.dumps({key: (values[key] if key != "rationale" else rationale) for key in order}, ensure_ascii=False)
+    instruction = ("Respond with a single JSON object containing exactly these keys: "
+                   + ", ".join(f'"{f}"' for f in fields) + ', "rationale". Output only the JSON object.')
+    msgs = [{"role": "user", "content": f"<image>{intro}\n\n{instruction}"}, {"role": "assistant", "content": answer}]
+    return {"messages": msgs, "images": [rec["image"]], "task": "metadata", "dataset_id": entry["id"],
+            "mmbu_source_risk": entry["mmbu_source_risk"], "container": "json:metadata", "thinking_branch": False,
+            "context_level": "none"}

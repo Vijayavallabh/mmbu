@@ -1,0 +1,61 @@
+id: octdl
+name: "OCTDL: Optical Coherence Tomography Dataset for Image-Based Deep Learning Methods"
+version: "4 (Mendeley Data doi:10.17632/sncdhf53xc.4, published 2024-03-18)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/sncdhf53xc/4
+  paper: https://doi.org/10.1038/s41597-024-03182-7
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/sncdhf53xc/files/2721fe0f-7793-4ef5-b2d0-d31a2ebfdeef/file_downloaded", size_gb: 0.399, filename: "OCTDL.zip", sha256: "637a72ff3319645aac30408d4d838189337ac0b8b0f9faabf7c8156d271f46f7"}
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/sncdhf53xc/files/82880b41-939c-42b5-9f6b-3304b2c8dca1/file_downloaded", size_gb: 0.0001, filename: "OCTDL_labels.csv", sha256: "b7db437cfe67741623f26e8bb2cef0f4d6828d6d86150f752f412da1c4ee8b3a"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/sncdhf53xc/4 (record JSON https://data.mendeley.com/public-api/datasets/sncdhf53xc) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kulyabin M, Zhdanov A, Nikiforova A, Stepichev A, Kuznetsova A, Ronkin M, Borisov V, Bogachev A, Korotkich S, Constable PA, Maier A. OCTDL: Optical Coherence Tomography Dataset for Image-Based Deep Learning Methods. Sci Data 11:365 (2024). doi:10.1038/s41597-024-03182-7. Data: Mendeley Data doi:10.17632/sncdhf53xc.4"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. The authors' preprocessing.py (https://github.com/MikhailKulyabin/OCTDL) draws a random patient-level split per disease (val_ratio 0.15, test_ratio 0.25, no fixed seed), so there is no reproducible official test set. Split by the CSV 'patient_id' column across ALL diseases (a patient can appear under more than one disease label: the CSV has 820 distinct patient_id values while Table 2 sums 821 patients over diseases), so one patient never spans train and val."
+tasks:
+  - {type: ungrounded_classification, label_source: "'disease' column of OCTDL_labels.csv (identical to the image's folder name), assigned by an experienced retinal specialist per the paper abstract"}
+labels:
+  - {native: "AMD", target: "age-related macular degeneration", renderings: ["AMD", "age related macular degeneration"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Age-related Macular Degeneration | AMD | 1231 scans | 421 patients'); 'disease' value AMD in OCTDL_labels.csv"}
+  - {native: "DME", target: "diabetic macular edema", renderings: ["DME", "diabetic macular oedema"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Diabetic Macular Edema | DME | 147 | 107'); 'disease' value DME in OCTDL_labels.csv"}
+  - {native: "ERM", target: "epiretinal membrane", renderings: ["ERM"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Epiretinal Membrane | ERM | 155 | 71'); 'disease' value ERM in OCTDL_labels.csv"}
+  - {native: "NO", target: "normal", renderings: ["NO", "normal retina"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Normal | NO | 332 | 110'); 'disease' value NO in OCTDL_labels.csv"}
+  - {native: "RAO", target: "retinal artery occlusion", renderings: ["RAO"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Retinal Artery Occlusion | RAO | 22 | 11'); 'disease' value RAO in OCTDL_labels.csv"}
+  - {native: "RVO", target: "retinal vein occlusion", renderings: ["RVO"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Retinal Vein Occlusion | RVO | 101 | 50'); 'disease' value RVO in OCTDL_labels.csv"}
+  - {native: "VID", target: "vitreomacular interface disease", renderings: ["VID"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03182-7 (Table 2: 'Vitreomacular Interface Disease | VID | 76 | 51'); 'disease' value VID in OCTDL_labels.csv"}
+question:
+  options_name: "retinal condition"
+  context: "A cross-sectional optical coherence tomography scan of the human macula, centered on the fovea"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-024-03182-7 (abstract: 'acquired with an Optovue Avanti RTVue XR using raster scanning protocols with dynamic scan length and image resolution. Each retinal b-scan was acquired by centering on the fovea'; patients aged 20 to 93 in Yekaterinburg, Russia) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: csv
+adapter_args:
+  root: "OCTDL"
+  label_file: "OCTDL_labels.csv (separate download)"
+  image_path: "OCTDL/<disease>/<file_name>.jpg"
+  id_column: "file_name"
+  label_column: "disease"
+  group_column: "patient_id"
+  csv_header: "file_name,disease,subcategory,condition,patient_id,eye,sex,year,image_width,image_hight (the CSV spells 'image_hight'; the paper writes 'image_height')"
+  layout_evidence: "https://doi.org/10.1038/s41597-024-03182-7 Data Records: 'the file path looks like /OCTDL/[label]/[label]_[patient_id]_[n].jpg' and 'OCTDL_labels.csv consists of the following columns ...'; header and disease values read from OCTDL_labels.csv on Mendeley; folder-per-label read in https://github.com/MikhailKulyabin/OCTDL/blob/main/preprocessing.py"
+size_gb: 0.399
+notes: "2,064 B-scans (JPG) from 821 patients (paper Table 2). CSV disease counts match Table 2 (AMD 1231, DME 147, ERM 155, NO 332, RAO 22, RVO 101, VID 76). File names in the CSV are lowercase (e.g. 'amd_1047099_1') while folders use the uppercase label; match case-insensitively. The CSV also carries finer labels ('subcategory': early/intermediate/late AMD, emmetropia/myopia for NO, MH/LH/VMT for VID, ...; 'condition': MNV, drusen, DRIL, ME, ...) that are not registered here, so one option set never mixes granularities."

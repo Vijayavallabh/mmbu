@@ -1,0 +1,54 @@
+id: polypgen
+name: PolypGen
+version: "v3 (PolypGen2021_MultiCenterData_v3.zip, Synapse syn45200214 version 1, created 2022-11-16)"
+mmbu_source_risk: possible_source
+source:
+  url: "https://www.synapse.org/#!Synapse:syn26376615/wiki/613312"
+  paper: https://doi.org/10.1038/s41597-023-01981-y
+  download:
+    - {method: synapse, ref: "syn45200214", size_gb: null}
+license:
+  terms: "Conflicting: Sci Data descriptor says CC BY 4.0, but the official Synapse data usage rules forbid new dataset creation and redistribution and require companies to file a usage form"
+  url: "https://www.synapse.org/#!Synapse:syn26376615/wiki/613312"
+  evidence: "https://www.synapse.org/#!Synapse:syn26376615/wiki/613312 - 'We do not allow new dataset creation or redistribution of the dataset due to the approval constraints.' and 'If you are company/industry or any profit organisation then you are required to fill this form for any usage.' (accessed 2026-10-03); https://pmc.ncbi.nlm.nih.gov/articles/PMC9902556/ - 'published under Creative Commons 4.0 International (CC BY) licence' but also 'Dataset can only be used for educational and research purposed and must cite this paper.' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Ali et al., Sci Data 10, 75 (2023); Ali et al., Sci Rep 14, 2032 (2024); Ali et al., Medical Image Analysis 2021:102002 (Synapse rules require citing all three)"
+  generator: null
+  needs_human: "Tier C until written permission: the Synapse rules (official host) forbid new dataset creation/redistribution and require any company/industry user to file https://forms.gle/6vjcZvh8BpJhUJ2i6 before any use; this conflicts with the CC BY statement in the Sci Data paper. Ask Sharib Ali (s.s.ali@leeds.ac.uk) for written permission covering model training and public release of trained weights (and file the company form if the team participates via a company). Download also needs a free Synapse account."
+  permission: null
+split:
+  official: {train: "data_C1..data_C5 single frames (1,449 frames; paper technical validation and EndoCV2021 training data)", test: "data_C6 single frames (88) + C6 sequence frames (432) (paper technical validation out-of-sample test)"}
+  use: [train, val]
+  group_key: centre_id
+  notes: "Synapse: 'Centerwise split is provided to encourage the development of generalisable methods.' No patient or video IDs are published for single frames, so group by centre folder (data_C1..data_C5); take val as one whole held-out centre (leave-one-centre-out). Never use data_C6 or the C6 sequences (paper test set). The sequence-to-centre mapping is only shown as a colour legend (paper Fig. 7) and is not published as a table, so exclude sequenceData/ entirely unless a human maps the C6 sequences. Negative-only sequences have no labels."
+tasks:
+  - {type: detection, label_source: "bbox_C<n>/<stem>.txt, PASCAL VOC lines 'polyp x1 y1 x2 y2' (EndoCV2021 voc2jsonCOCO.py parser)"}
+  - {type: grounded_box, label_source: "same bbox_C<n> VOC txt boxes"}
+  - {type: grounded_mask, label_source: "masks_C<n>/<stem>_mask.jpg binary polyp masks (JPEG, threshold before use)"}
+labels:
+  - {native: "polyp", target: "polyp", renderings: ["polyp", "colorectal polyp", "colonic polyp"], synonyms: ["colon polyp", "polyp of the colon"], provenance: "https://github.com/sharib-vision/EndoCV2021-polyp_det_seg_gen/blob/main/obj.names"}
+question:
+  options_name: "finding"
+  context: "A white-light colonoscopy video frame showing the mucosa of the human large intestine"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides: {}
+  provenance: "Sci Data 10, 75 (2023) (colonoscopy frames from six centres) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  root: "PolypGen2021_MultiCenterData"
+  images: "data_C{1..5}/images_C{n}/<stem>.jpg"
+  masks: "data_C{1..5}/masks_C{n}/<stem>_mask.jpg"
+  boxes: "data_C{1..5}/bbox_C{n}/<stem>.txt"
+  exclude: ["data_C6", "sequenceData", "imagesAll_positive (duplicates the per-centre folders)"]
+  layout_evidence: "https://www.synapse.org/#!Synapse:syn26376615/wiki/613312 (folder tree); https://github.com/sharib-vision/PolypGen-Benchmark/blob/main/datasets/polypGen2021.py (<stem>_mask.jpg)"
+size_gb: null
+notes: "Licence conflict is the blocker; see license.needs_human. The archive size is not visible anonymously on Synapse. The EndoCV2021 repo's example COCO file uses Kvasir-SEG-style file names (e.g. cju0qkwl35piu0993l0dewei2.jpg), so at least one centre overlaps Kvasir-SEG/HyperKvasir: cross-dataset hash dedup is required. Some resection sequences show blue dye. mmbu_source_risk is 'possible_source' per the team rule because the paper licence is CC BY; the Synapse no-redistribution clause could justify a stricter class, so a human should review it."

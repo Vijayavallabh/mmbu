@@ -1,0 +1,60 @@
+id: msd_task09_spleen
+name: "Medical Segmentation Decathlon (MSD) Task09_Spleen"
+version: "MSD 2018; dataset.json release '1.0 06/08/2018'; AWS tar Last-Modified 2020-08-14"
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+    - {method: http, ref: "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task09_Spleen.tar", size_gb: 1.61, note: "1,610,352,640 bytes; linked from http://medicaldecathlon.com/dataaws/"}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2", size_gb: null, note: "official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)"}
+license:
+  terms: "CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; Task09_Spleen/dataset.json inside the official tar - '\"licence\": \"CC-BY-SA 4.0\"'; https://arxiv.org/abs/1902.09063 (Data Licensing) - 'All data were made available online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved upon, with no commercial restrictions'; https://doi.org/10.1038/s41467-022-30695-9 - 'The MSD data set is publicly available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon. Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task09 data: Memorial Sloan Kettering Cancer Center."
+  generator: "Semi-automatic labels: 'The spleen was semi-automatically segmented using the Scout application. A spline was drawn on the region of interest and grown using a level-set based approach. Contours were manually adjusted by an expert abdominal radiologist' (arXiv 1902.09063). No learned model is involved."
+  needs_human: "Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/ (dataset.json 'training': 41 cases, spleen_N.nii.gz)"
+    test: "imagesTs/ (dataset.json 'test': 20 cases, labels withheld) - never extract or use"
+  use: [train, val]
+  group_key: case_id
+  notes: "There are 61 portal venous CT scans of patients undergoing chemotherapy for liver metastases (arXiv 1902.09063). MSD does not say whether patients overlap with the other MSKCC tasks (Task07, Task08, Task10). Carve val at case level, and hash-dedup across the MSKCC tasks and AbdomenCT-1K-derived sets, which reuse MSD spleen scans."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/spleen_N.nii.gz binary label maps (1 = spleen; dataset.json 'labels')"}
+  - {type: grounded_box, label_source: "box around the spleen component on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "spleen box on the rendered slice, derived from the label map"}
+labels:
+  - {native: "spleen", target: "spleen", renderings: ["spleen"], synonyms: ["splenic parenchyma"], provenance: "Task09_Spleen/dataset.json 'labels' {'1': 'spleen'}, description 'Spleen Segmentation' (official tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Spleen target: 'Spleen'); https://doi.org/10.1038/s41467-022-30695-9 ('The corresponding target ROI was the spleen')"}
+question:
+  options_name: "organ"
+  context: "An axial portal venous phase contrast-enhanced computed tomography image of the human upper abdomen"
+metadata:
+  medical_domain: [radiology]
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: spleen
+  stain: "intravenous contrast, portal venous phase"
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/1902.09063 (Task09: 'Sixty-one portal venous phase CT scans were included with CT acquisition and reconstruction parameters similar to the Task08_HepaticVessel dataset'); no helical or spiral acquisition is stated, so 'conventional ct'; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: nifti_seg
+adapter_args:
+  images: "Task09_Spleen/imagesTr/spleen_*.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "spleen"}
+  intensity: ct
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task09_Spleen, ._imagesTr, ._labelsTr, ._dataset.json); the spleen_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/spleen_19.nii.gz', 'label': './labelsTr/spleen_19.nii.gz'}, test entries './imagesTs/spleen_15.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
+size_gb: 1.61
+notes: "This is a single-label task, so grounded rows are trivial (always 'spleen'). Its value is in detection and box localisation and in metadata rows. Mix it with multi-organ sets (amos22_ct, totalsegmentator_ct) so that 'organ' questions have real alternatives. The challenge chose it for 'large variations in the field-of-view'. CT values are in Hounsfield units (unscaled)."

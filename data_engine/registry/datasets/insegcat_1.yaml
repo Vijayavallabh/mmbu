@@ -1,0 +1,63 @@
+id: insegcat_1
+name: "CatInstSeg / InSegCat dataset 1 (v2.0)"
+version: "v2.0 (October 2020; 843 images, 11 classes)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html
+  paper: https://doi.org/10.1109/CBMS49503.2020.00112
+  download:
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/downloads/insegcat-1-v2.zip", size_gb: 0.177}
+license:
+  terms: "CC BY-NC 4.0 (plus research-only disclaimer)"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html - 'The datasets are licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0' and 'The datasets are exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose.' (accessed 2026-10-03); source videos: http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html - 'Cataract-101 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "M. Fox, M. Taschwer, K. Schoeffmann. Pixel-Based Tool Segmentation in Cataract Surgery Videos with Mask R-CNN. IEEE CBMS 2020, doi:10.1109/CBMS49503.2020.00112; K. Schoeffmann et al. Cataract-101, ACM MMSys 2018, doi:10.1145/3204949.3208137"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: {train: "training set shipped in insegcat-1-v2.zip (folder/JSON names to verify on ingest)", val: "validation set if shipped (verify on ingest)", test: "test set if shipped - never use"}
+  use: [train, val]
+  group_key: video_id
+  notes: "Page: 'you will not find images of the same video across the sets' (video-disjoint official sets). Use only the shipped train (and val) sets; if v2.0 ships no split, group by Cataract-101 video (one surgery per video) and never split frames of one video."
+tasks:
+  - {type: detection, label_source: "COCO instance annotations (bbox) made manually with COCO-annotator"}
+  - {type: grounded_box, label_source: "COCO instance bboxes"}
+  - {type: grounded_mask, label_source: "COCO instance segmentation polygons"}
+labels:
+  - {native: "slit knife", target: "slit knife", renderings: ["slit knife"], synonyms: ["keratome"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i1: slit knife')"}
+  - {native: "angled incision knife", target: "angled incision knife", renderings: ["angled incision knife"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i2: angled incision knife')"}
+  - {native: "katena forceps", target: "Katena forceps", renderings: ["katena forceps", "Katena forceps"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i3: katena forceps')"}
+  - {native: "27 gauge cannula", target: "27-gauge cannula", renderings: ["27 gauge cannula", "27-gauge cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i7: 27 gauge cannula')"}
+  - {native: "capsulorhexis forceps", target: "capsulorhexis forceps", renderings: ["capsulorhexis forceps"], synonyms: ["rhexis forceps"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i8: capsulorhexis forceps')"}
+  - {native: "cannula", target: "cannula", renderings: ["cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i9: cannula')"}
+  - {native: "phaco tip", target: "phacoemulsification tip", renderings: ["phaco tip", "phacoemulsification tip"], synonyms: ["phacoemulsification handpiece"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i10: phaco tip')"}
+  - {native: "spatula", target: "spatula", renderings: ["spatula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i11: spatula')"}
+  - {native: "I/A handpiece", target: "irrigation/aspiration handpiece", renderings: ["I/A handpiece", "irrigation/aspiration handpiece", "irrigation-aspiration handpiece"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i12: I/A handpiece'); expansion per CaDIS Table II 'Irrigation/Aspiration (I/A) Handpiece' https://arxiv.org/abs/1906.11586"}
+  - {native: "cartridge", target: "lens cartridge", renderings: ["cartridge", "lens cartridge"], synonyms: ["intraocular lens cartridge"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i16: cartridge')"}
+  - {native: "eye retractors", target: "eye retractor", renderings: ["eye retractors", "eye retractor"], synonyms: ["eyelid retractor"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (class mapping 'i20: eye retractors')"}
+question:
+  options_name: "surgical instrument"
+  context: "A color video frame captured through an operating microscope during anterior-segment eye surgery on a human patient"
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html ('The entire surgery is performed under microscopy, but co-mounted cameras allow to record and archive the procedure') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: coco
+adapter_args:
+  root: "insegcat-1-v2 (archive layout not inspected; verify on ingest)"
+  annotation_format: "COCO (instances)"
+  category_codes: {i1: "slit knife", i2: "angled incision knife", i3: "katena forceps", i7: "27 gauge cannula", i8: "capsulorhexis forceps", i9: "cannula", i10: "phaco tip", i11: "spatula", i12: "I/A handpiece", i16: "cartridge", i20: "eye retractors"}
+  label_from: "COCO category name; map either the code (i<k>) or the descriptive name via category_codes"
+  layout_evidence: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html"
+size_gb: 0.177
+notes: "Taxonomy choice: the paper taxonomy has no 'surgical microscope' submodality. These frames come from a camera co-mounted on the ophthalmic operating microscope (visible-light photographs of the external eye), so 'optical imaging / clinical photography' is the closest fit. Rejected: light microscopy (specimen/slide microscopy) and endoscopy (no endoscope). The v1.0 publication version (393 images, 9 classes; insegcat-1.zip) is superseded by v2.0, so do not ingest both. Frames come from Cataract-101 videos, so dedup against any Cataract-101/Cataract-21-derived entries."

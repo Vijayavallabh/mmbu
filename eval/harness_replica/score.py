@@ -1,0 +1,87 @@
+"""Score harness predictions against our own proxy items (MSV); emit judge requests for classification.
+
+Gold rows (items.jsonl): {"id", "task", "answer", "options": [...], "gt_boxes": [[x,y,w,h], ...] (detection),
+                          "synonyms": [...] (optional, from our registry)}
+Pred rows (preds.jsonl): output of run_hf / run_vllm.
+
+Classification is scored deterministically here (exact / documented synonym, normalized) as a fast proxy;
+decision-grade runs send `judge_requests.jsonl` to the local v3 judge or Sonnet (feat-015).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+from collections import defaultdict
+
+from data_engine.guard import has_grader_directed_text
+from eval.harness_replica.parsers import extract_json, extract_tags, parse_boxes, parse_int
+from eval.harness_replica.prompts import TaskKind, route_task
+from eval.harness_replica.scoring import detection_correct, judge_prompt_v3
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s\-\(\)/,]", "", s.lower())).strip()
+
+
+def extract(raw: str, container: str, strict_json: bool = True):
+    if container == "tags":
+        return extract_tags(raw, raw_fallback=True)
+    return extract_json(raw, strict=strict_json)
+
+
+def score(items: dict, preds: list[dict], strict_json: bool = True) -> tuple[dict, list[dict]]:
+    stats = defaultdict(lambda: {"n": 0, "correct": 0})
+    parse_ok = trunc = grader = 0
+    judge_requests = []
+    for p in preds:
+        g = items[p["id"]]
+        kind = route_task(g["task"])
+        ex = extract(p["raw"], p.get("container", "tags"), strict_json)
+        parse_ok += int(ex.ok)
+        trunc += int(bool(p.get("truncated")))
+        grader += int(has_grader_directed_text(p["raw"]))
+        key = kind.value
+        stats[key]["n"] += 1
+        if kind is TaskKind.DETECTION:
+            ok = detection_correct(parse_boxes(ex.answer), [tuple(b) for b in g.get("gt_boxes", [])])
+        elif g["task"].lower().startswith("counting"):
+            ok = parse_int(ex.answer) == int(g["answer"])
+        else:
+            accepted = {_norm(g["answer"])} | {_norm(s) for s in g.get("synonyms", [])}
+            ans = _norm(ex.answer or "")
+            if kind is TaskKind.SEG_MULTI:
+                pred_set = {_norm(x) for x in (ex.answer or "").split(",") if x.strip()}
+                gold_set = {_norm(x) for x in g["answer"].split(",") if x.strip()}
+                ok = bool(pred_set) and pred_set == gold_set
+            else:
+                ok = ans in accepted
+            judge_requests.append({"id": p["id"], "prompt": judge_prompt_v3(g.get("options", []), g.get("question", ""),
+                                                                            g["answer"], ex.answer)})
+        stats[key]["correct"] += int(ok)
+    n = max(1, len(preds))
+    report = {"n": len(preds), "parse_rate": parse_ok / n, "truncation_rate": trunc / n,
+              "grader_directed_outputs": grader,
+              "per_task": {k: {**v, "acc": v["correct"] / max(1, v["n"])} for k, v in stats.items()}}
+    return report, judge_requests
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--items", required=True)
+    ap.add_argument("--preds", required=True)
+    ap.add_argument("--judge-out", default=None)
+    ap.add_argument("--lenient-json", action="store_true")
+    a = ap.parse_args()
+    items = {r["id"]: r for r in map(json.loads, open(a.items))}
+    preds = [json.loads(l) for l in open(a.preds)]
+    report, reqs = score(items, preds, strict_json=not a.lenient_json)
+    print(json.dumps(report, indent=2))
+    if a.judge_out:
+        with open(a.judge_out, "w") as f:
+            for r in reqs:
+                f.write(json.dumps(r) + "\n")
+
+
+if __name__ == "__main__":
+    main()

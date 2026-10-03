@@ -1,0 +1,117 @@
+id: fracatlas
+name: FracAtlas
+version: figshare v7 (2026-06-13), DOI 10.6084/m9.figshare.22363012.v7
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.22363012
+  paper: https://doi.org/10.1038/s41597-023-02432-4
+  download:
+  - method: http
+    ref: https://ndownloader.figshare.com/files/65518038
+    size_gb: 0.338
+license:
+  terms: CC BY 4.0
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: https://doi.org/10.6084/m9.figshare.22363012 - figshare license field 'CC BY 4.0' (v1-v7) and description 'This
+    dataset is made freely available for any purpose. The data provided within this work are free to copy, share or redistribute
+    in any medium or format. The data might be adapted, remixed, transformed, and built upon. The dataset is licensed under
+    a CC-BY 4.0 license.' (accessed 2026-10-03)
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Abedeen I, Rahman MA, Prottyasha FZ, Ahmed T, Chowdhury TM, Shatabda S. FracAtlas: A Dataset for Fracture
+    Classification, Localization and Segmentation of Musculoskeletal Radiographs. Sci Data 10, 521 (2023), doi:10.1038/s41597-023-02432-4;
+    dataset doi:10.6084/m9.figshare.22363012.v7'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: FracAtlas/Utilities/Fracture Split/train.csv (574 fractured images; same list at github.com/XLR8-07/FracAtlas notebooks/Distribution/train.csv)
+    val: FracAtlas/Utilities/Fracture Split/valid.csv (82 fractured images)
+    test: FracAtlas/Utilities/Fracture Split/test.csv (61 fractured images) - never used
+  use:
+  - train
+  - val
+  group_key: image
+  notes: 'The authors'' split (paper Technical Validation: 80/12/8% random split of the fractured images) covers only fractured
+    images. Non-fractured images have no official split: assign them to train/val by image. No patient IDs exist (images were
+    given arbitrary IMG####### names during de-identification), so group_key falls back to image. Exclude the 61 test.csv
+    images from every task, classification included. v7 replaced the archive in 2026-06: re-check the split CSVs inside the
+    zip against the GitHub copies at ingest.'
+tasks:
+- type: ungrounded_classification
+  label_source: leaf folder name under images/ ('Fractured' / 'Non_fractured'); equivalently dataset.csv column 'fractured'
+    (0/1)
+- type: detection
+  label_source: 'YOLO TXT (classes.txt: single class ''fractured'') / PASCAL VOC boxes, derived from the manual COCO masks;
+    fractured images only'
+- type: grounded_box
+  label_source: one fracture box (single class)
+- type: grounded_mask
+  label_source: COCO JSON polygon masks drawn manually (fractured images only)
+labels:
+- native: Fractured
+  target: fractured
+  renderings:
+  - fractured
+  - fracture
+  synonyms:
+  - bone fracture
+  field: images/ leaf folder; YOLO class 'fractured'
+  provenance: 'https://doi.org/10.1038/s41597-023-02432-4 (Data Records: ''The "images" folder has two subfolders named "Fractured"
+    and "Non_fractured"''; ''there is only one class named "fractured"''); https://github.com/XLR8-07/FracAtlas/blob/main/notebooks/data.yaml
+    (names: ["fractured"]); synonym is a generic medical expansion'
+- native: Non_fractured
+  target: non-fractured
+  renderings:
+  - Non_fractured
+  - non fractured
+  synonyms:
+  - no fracture
+  field: images/ leaf folder
+  provenance: 'https://doi.org/10.1038/s41597-023-02432-4 (Data Records: ''The Folder "Non_fractured" contains all the healthy
+    bone radiographs''); synonym is a generic medical expansion'
+question:
+  options_name: finding
+  context: A plain radiograph of the human hand, leg, hip or shoulder region
+metadata:
+  medical_domain:
+  - orthopedics
+  - radiology
+  modality: x-ray
+  submodality: null
+  specimen: homo sapiens
+  body_part: appendicular skeleton
+  stain: null
+  per_class_overrides: {}
+  provenance: Abedeen et al. Sci Data 2023 (X-ray scans of the hand, leg, hip and shoulder regions) + arXiv 2606.06696 taxonomy
+    (body part 'appendicular skeleton' from Fig. 3d; submodality is a forced placeholder, see notes)
+  submodality_note: Plain radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy
+    and mammography under x-ray); left null so Pass-2 training never supervises a wrong value. Revisit if the official metadata
+    vocabulary is published.
+adapter: custom
+adapter_args:
+  root: FracAtlas
+  classification: 'imagefolder at FracAtlas/images (label = leaf folder name: Fractured / Non_fractured)'
+  masks: FracAtlas/Annotations/COCO JSON (category name not verified; expected to correspond to 'fractured')
+  boxes: FracAtlas/Annotations/YOLO (classes.txt) and FracAtlas/Annotations/PASCAL VOC
+  split_csvs: FracAtlas/Utilities/Fracture Split/{train,valid,test}.csv (column image_id)
+  metadata_csv: FracAtlas/dataset.csv (binary columns for hand/leg/hip/shoulder region, multi-region, hardware, multiscan,
+    fractured, frontal/lateral/oblique; fracture_count 0-5)
+  per_image_body_part: from the dataset.csv region columns (hand / leg / hip / shoulder); multi-region images keep 'appendicular
+    skeleton'
+  layout_evidence: 'https://doi.org/10.1038/s41597-023-02432-4 (Data Records: Folder structure, Fig. 6); folder capitalisation
+    (''Annotations''/''Annotation'', ''Utilities''/''utilities'') differs within the paper, so verify at ingest'
+size_gb: 0.338
+notes: 'Bone-fracture radiographs (JPG) from three Bangladeshi hospitals (2021-2022; Fujifilm and Philips; ages 8 months to
+  78 years). Labels by two expert radiologists, verified by an orthopedic doctor; masks drawn manually in COCO format, then
+  converted to YOLO and VOC by script. The paper reports 4,083 images (717 fractured, 922 fracture instances; hand 1,538,
+  leg 2,272, hip 338, shoulder 349 scans, overlapping for multi-region images; 99 with orthopedic hardware; 396 multi-view).
+  The v7 description reports 4,073 images and asks users to prefer the dataset''s own counts, so derive counts at ingest and
+  pin v7 (figshare file 65518038, md5 fe9da2c7c285915ebee69dfdab8fd396). Some images contain logos or text. Submodality: the
+  paper taxonomy lists only chest x-ray, fluoroscopy and mammography under x-ray, so ''fluoroscopy'' is a forced placeholder.
+  These are static plain radiographs, so keep submodality out of Pass-2 metadata targets for this dataset unless proxy metadata
+  scoring supports it. The question context can be specialised per image from the region columns (e.g. ''A plain radiograph
+  of the human hand'').'

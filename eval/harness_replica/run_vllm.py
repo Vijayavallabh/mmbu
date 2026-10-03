@@ -1,0 +1,69 @@
+"""Variant V: vLLM harness (temperature 0, max_tokens 2048 by default), images pad_to_512.
+
+Run in Env A:  uv run --project envs/train --no-sync python -m eval.harness_replica.run_vllm --model ... --items items.jsonl --out preds.jsonl
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from PIL import Image
+
+from data_engine.guard import assert_not_quarantined
+from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
+from eval.harness_replica.prompts import build_messages
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True)
+    ap.add_argument("--items", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--container", default="tags")
+    ap.add_argument("--no-system", action="store_true")
+    ap.add_argument("--max-tokens", type=int, default=2048)
+    ap.add_argument("--max-model-len", type=int, default=16384)
+    ap.add_argument("--gpu-mem", type=float, default=0.85)
+    ap.add_argument("--dtype", choices=["bfloat16", "float16"], default="bfloat16")
+    ap.add_argument("--enable-thinking", choices=["default", "true", "false"], default="default")
+    # vLLM 0.19.1 'auto' picks flashinfer's GDN prefill on Hopper, which crashed here ("run failed",
+    # flashinfer 0.6.6, 2026-10-03). Default to vLLM's Triton GDN kernels; test 'flashinfer'/'auto' in the compat matrix.
+    ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "auto"], default="triton")
+    a = ap.parse_args()
+
+    from vllm import LLM, SamplingParams
+
+    rows = [json.loads(l) for l in open(a.items)]
+    base = dict(model=a.model, dtype=a.dtype, max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_mem,
+                limit_mm_per_prompt={"image": 1})
+    if a.gdn_prefill_backend == "auto":
+        llm = LLM(**base)
+    else:
+        try:
+            llm = LLM(**base, gdn_prefill_backend=a.gdn_prefill_backend)
+        except TypeError:  # older vLLM (e.g. 0.17.x) has no gdn_prefill_backend engine arg
+            llm = LLM(**base)
+    convs = []
+    for r in rows:
+        assert_not_quarantined(r["image"])
+        img = to_rgb_like_qwen_vl_utils(pad_to_512(Image.open(r["image"])))
+        msgs = build_messages(r["question"], r["task"], container=a.container, system=not a.no_system)
+        msgs[-1]["content"] = [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": msgs[-1]["content"]}]
+        convs.append(msgs)
+    kwargs = {}
+    if a.enable_thinking != "default":
+        kwargs["chat_template_kwargs"] = {"enable_thinking": a.enable_thinking == "true"}
+    outs = llm.chat(convs, SamplingParams(temperature=0.0, max_tokens=a.max_tokens), **kwargs)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    with open(a.out, "w") as f:
+        for r, o in zip(rows, outs):
+            c = o.outputs[0]
+            f.write(json.dumps({"id": r["id"], "raw": c.text, "n_tokens": len(c.token_ids),
+                                "truncated": c.finish_reason == "length", "variant": "V",
+                                "container": a.container, "max_new_tokens": a.max_tokens}) + "\n")
+    print(f"wrote {len(rows)} predictions to {a.out}")
+
+
+if __name__ == "__main__":
+    main()

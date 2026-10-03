@@ -1,0 +1,57 @@
+# Collection of textures in colorectal cancer histology (Kather et al. 2016; Zenodo 53169).
+# Written from primary sources only: the Zenodo record (API + page), the archive's own file listing (zip central directory read
+# with HTTP range requests; no images fetched), Kather et al. Sci Rep 2016 and the authors' code repository
+# (jnkather/histology-multiclass-texture). Accessed 2026-10-03.
+id: kather2016_crc_textures
+name: "Collection of textures in colorectal cancer histology (Kather et al. 2016; 5,000 tiles, 8 tissue classes)"
+version: "Zenodo record 53169 (2016-05-26), doi:10.5281/zenodo.53169"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://zenodo.org/records/53169
+  paper: https://doi.org/10.1038/srep27988
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/53169/files/Kather_texture_2016_image_tiles_5000.zip/content", size_gb: 0.258, bytes: 258098431, md5: "0ddbebfc56344752028fda72602aaade", note: "the 5,000 labelled tiles; the second file of the record (Kather_texture_2016_larger_images_10.zip, 0.74 GB, ten unlabelled 5000 x 5000 'application' images with mixed tissue) is not needed"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/53169 - 'License: Creative Commons Attribution 4.0 International' (API license id 'cc-by-4.0'); Kather et al. Sci Rep 6:27988 (2016), Data usage statement - 'We release all raw data under a Creative Commons Attribution 4.0 International License' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kather JN, Weis CA, Bianconi F, Melchers SM, Schad LR, Gaiser T, Marx A, Zöllner FG. Multi-class texture analysis in colorectal cancer histology. Sci Rep 6:27988 (2016), doi:10.1038/srep27988. Data: Zenodo, doi:10.5281/zenodo.53169"
+  generator: null                    # tissue areas manually annotated and tessellated
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: slide_id
+  notes: "No official split (the paper used ten-fold cross-validation over tiles). Tiles come from ten slides; the source slide is in the file name, e.g. 10009_CRC-Prim-HE-03_009.tif_Row_301_Col_151.tif -> slide_id CRC-Prim-HE-03. Classes are unevenly spread over slides (08_EMPTY only from slides 06 (590) and 10 (35); 06_MUCOSA absent from 04 and 10), so split by slide with every class present in train: e.g. val = CRC-Prim-HE-09 + CRC-Prim-HE-10 (all 8 classes present in val; train keeps slides 01-08). Tiles are non-overlapping but adjacent within a slide, so never split tiles of one slide."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder name under Kather_texture_2016_image_tiles_5000/ ('Each image belongs to exactly one of eight tissue categories (specified by the folder name)')"}
+labels:
+  - {native: "01_TUMOR", target: "tumour epithelium", renderings: ["01_TUMOR", "tumor epithelium"], synonyms: ["tumor", "cancer epithelium"], provenance: "folder Kather_texture_2016_image_tiles_5000/01_TUMOR (625 tiles; zip central directory of https://zenodo.org/records/53169); https://doi.org/10.1038/srep27988 (Dataset: 'Tumour epithelium'; Fig 3 legend '1 = Tumour epithelium')"}
+  - {native: "02_STROMA", target: "simple stroma", renderings: ["02_STROMA", "simple stroma"], synonyms: ["stroma (simple)"], provenance: "folder 02_STROMA (625 tiles); Sci Rep 2016 Dataset ('Simple stroma (homogeneous composition, includes tumour stroma, extra-tumoural stroma and smooth muscle)'; Fig 3 legend '2 = Stroma (simple)')"}
+  - {native: "03_COMPLEX", target: "complex stroma", renderings: ["03_COMPLEX", "complex stroma"], synonyms: ["stroma (complex)"], provenance: "folder 03_COMPLEX (625 tiles); Sci Rep 2016 Dataset ('Complex stroma (containing single tumour cells and/or few immune cells)'; Fig 3 legend '3 = Stroma (complex)')"}
+  - {native: "04_LYMPHO", target: "immune cells", renderings: ["04_LYMPHO", "immune cells"], synonyms: ["immune cell conglomerates", "lymphocytes"], provenance: "folder 04_LYMPHO (625 tiles); Sci Rep 2016 Dataset ('Immune cells (including immune-cell conglomerates and sub-mucosal lymphoid follicles)'; Fig 3 legend '4 = Immune cell conglomerates'); class code 'Lym' in subroutines/tissueColorMap.m of https://github.com/jnkather/histology-multiclass-texture"}
+  - {native: "05_DEBRIS", target: "debris", renderings: ["05_DEBRIS", "debris"], synonyms: ["debris and mucus", "necrosis"], provenance: "folder 05_DEBRIS (625 tiles); Sci Rep 2016 Dataset ('Debris (including necrosis, hemorrhage and mucus)'; Fig 3 legend '5 = Debris and mucus')"}
+  - {native: "06_MUCOSA", target: "normal mucosal glands", renderings: ["06_MUCOSA", "normal mucosal glands"], synonyms: ["mucosal glands", "normal mucosa"], provenance: "folder 06_MUCOSA (625 tiles); Sci Rep 2016 Dataset ('Normal mucosal glands'; Fig 3 legend '6 = Glands'); 'mucosa' in tissueColorMap.m"}
+  - {native: "07_ADIPOSE", target: "adipose tissue", renderings: ["07_ADIPOSE", "adipose tissue"], synonyms: ["adipose"], provenance: "folder 07_ADIPOSE (625 tiles); Sci Rep 2016 Dataset ('Adipose tissue'; Fig 3 legend '7 = Adipose')"}
+  - {native: "08_EMPTY", target: "background", renderings: ["08_EMPTY", "background"], synonyms: ["no tissue"], provenance: "folder 08_EMPTY (625 tiles); Sci Rep 2016 Dataset ('Background (no tissue)'; Fig 3 legend '8 = Background')"}
+question:
+  options_name: "tissue type"
+  context: "A 150 x 150 pixel tile (74 x 74 microns) from a whole-slide image, scanned at 20x magnification, of a hematoxylin and eosin stained, formalin-fixed, paraffin-embedded human colorectal tissue section"
+metadata:
+  medical_domain: [oncology, pathology, gastroenterology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: homo sapiens
+  body_part: colon
+  stain: "hematoxylin and eosin"
+  per_class_overrides: {}
+  provenance: "https://zenodo.org/records/53169 ('All images are RGB, 0.495 µm per pixel, digitized with an Aperio ScanScope (Aperio/Leica biosystems), magnification 20x. Histological samples are fully anonymized images of formalin-fixed paraffin-embedded human colorectal adenocarcinomas (primary tumors) from our pathology archive (Institute of Pathology, University Medical Center Mannheim'); Sci Rep 2016 ('Ten anonymized H&E stained CRC tissue slides'; '150 px × 150 px (74 μm × 74 μm)'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args: {root: "Kather_texture_2016_image_tiles_5000", label_from: "leaf folder name", group_from: "file-name token 'CRC-Prim-HE-NN' (slide)", layout_evidence: "central directory of https://zenodo.org/api/records/53169/files/Kather_texture_2016_image_tiles_5000.zip/content read via HTTP range requests: 8 folders 01_TUMOR ... 08_EMPTY x 625 TIFF, nothing else; every file name parses to one of CRC-Prim-HE-01 ... CRC-Prim-HE-10"}
+size_gb: 0.258
+notes: "5,000 H&E tiles, 625 per class, from ten primary colorectal adenocarcinoma slides (UMM Mannheim). Staining intensity varies between slides (paper). Same research group as NCT-CRC-HE-100K, and both draw on the UMM Mannheim pathology archive; slide overlap is undocumented, so run cross-entry hash dedup when both are used. The class schemes differ (8 vs 9 classes; 'simple'/'complex' stroma), so never merge their label sets. Named as an MMBU source (Kather 2016, confirmed source): run perceptual-hash decontamination before use."

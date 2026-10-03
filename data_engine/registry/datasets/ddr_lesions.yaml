@@ -1,0 +1,140 @@
+id: ddr_lesions
+name: DDR (OIA-DDR) - lesion segmentation and detection subsets
+version: 2019 release (Google Drive files dated 2019-07-10); dataset license added to README at commit 225d56e2f49dc767896e3d38a01071cfadef4271
+  (2026-09-28)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/nkicsl/DDR-dataset
+  paper: https://doi.org/10.1016/j.ins.2019.06.011
+  download:
+  - method: gdrive
+    ref: https://drive.google.com/drive/folders/1z6tSFmxW_aNayUqVxx6h6bY4kwGzUTEC
+    size_gb: 14.1
+    filename: DDR-dataset.zip.001 ... DDR-dataset.zip.010
+    note: 'same single split archive as ddr_grading.yaml (download once); README: ''cat DDR-dataset.zip.0* > DDR-dataset.zip''
+      then unzip'
+  - method: baidu
+    ref: https://pan.baidu.com/s/1560JK2pzxTN9Ny1TcmNasQ
+    size_gb: 14.1
+    note: official mirror listed in the README, password ue0t
+  download_group: ddr
+license:
+  terms: 'CC BY-NC-SA 4.0 (dataset: images, annotations, labels); repository code MIT'
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: https://github.com/nkicsl/DDR-dataset (README.md, commit 225d56e2f49dc767896e3d38a01071cfadef4271) - 'The OIA-DDR
+    dataset, including its images, annotations, labels, and other dataset-related materials, is licensed under the Creative
+    Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: Li T, Gao Y, Wang K, Guo S, Liu H, Kang H. Diagnostic assessment of deep learning algorithms for diabetic retinopathy
+    screening. Information Sciences 501:511-522 (2019). doi:10.1016/j.ins.2019.06.011
+  generator: null
+  needs_human: 'ShareAlike clause (''Any adapted or derivative materials must be distributed under the same or a compatible
+    license''): confirm with the MMBU_PLAN model-card legal check on BY-SA/NC-SA interplay before releasing weights trained
+    on this set. The dataset license was only added on 2026-09-28 (answering repo issue #13 ''Data license'').'
+  permission: null
+split:
+  official:
+    train: lesion_segmentation and lesion_detection train splits
+    val: lesion_segmentation and lesion_detection valid splits
+    test: lesion_segmentation and lesion_detection test splits (never used)
+  use:
+  - train
+  - val
+  group_key: image
+  notes: 'group_key is ''image'' because the dataset has no patient identifier field; the official split is used as-is. 757
+    lesion-annotated images in total (abstract); per-split counts and exact folder names are not stated in the primary sources
+    reachable in this session (repo issue #11 confirms a lesion-detection ''train set''), so count them after download. No
+    patient identifier is documented: keep the official split and never re-split. The lesion images are a subset of the 13,673
+    graded images (''757 images with DR were selected''), so drop any lesion-train/valid image that matches (file name or
+    perceptual hash) a DR_grading test image, and see ddr_grading.yaml for the reverse rule.'
+tasks:
+- type: grounded_mask
+  label_source: 'lesion_segmentation: pixel-level masks per lesion type (MA, HE, EX, SE) for the 757 images'
+- type: grounded_box
+  label_source: 'lesion_detection: bounding boxes in Pascal VOC-style XML (one box, one label)'
+- type: detection
+  label_source: 'lesion_detection: bounding boxes in Pascal VOC-style XML; object names are lowercase codes such as ''ma''
+    (repo issue #11)'
+labels:
+- native: MA
+  target: microaneurysm
+  renderings:
+  - microaneurysms
+  - ma
+  synonyms:
+  - retinal microaneurysm
+  provenance: 'https://arxiv.org/abs/2101.09864 (review by the DDR authors, Sec. 1: ''microaneurysms (MAs), hemorrhages (HEs),
+    hard exudates (EXs), and soft exudates (SEs)''; Sec. 2: DDR ''757 images are provided with pixel-level and bounding-box-level
+    annotations for lesions (MAs, EXs, SEs and HEs)''; Table 5 ''MA segmentation DDR''); XML tag <name>ma</name> quoted in
+    https://github.com/nkicsl/DDR-dataset/issues/11'
+- native: HE
+  target: hemorrhage
+  renderings:
+  - hemorrhages
+  - haemorrhage
+  - he
+  synonyms:
+  - retinal hemorrhage
+  provenance: https://arxiv.org/abs/2101.09864 (Sec. 1 'hemorrhages (HEs)'; Sec. 2 DDR lesion list; Table 5 'HE segmentation
+    DDR')
+- native: EX
+  target: hard exudate
+  renderings:
+  - hard exudates
+  - ex
+  synonyms: []
+  provenance: https://arxiv.org/abs/2101.09864 (Sec. 1 'hard exudates (EXs)'; Sec. 2 DDR lesion list; Table 5 'EX segmentation
+    DDR')
+- native: SE
+  target: soft exudate
+  renderings:
+  - soft exudates
+  - se
+  synonyms: []
+  provenance: https://arxiv.org/abs/2101.09864 (Sec. 1 'soft exudates (SEs)'; Sec. 2 DDR lesion list; Table 5 'SE segmentation
+    DDR')
+question:
+  options_name: retinal lesion
+  context: A color fundus photograph of the human retina taken with a 45-degree field-of-view digital fundus camera
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: DDR abstract (https://doi.org/10.1016/j.ins.2019.06.011) + DDR authors' review arXiv 2101.09864 Table 1 ('42
+    types of fundus cameras with a 45° FOV') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)
+adapter: custom
+adapter_args:
+  segmentation_root: lesion_segmentation (inside the extracted DDR-dataset.zip)
+  detection_root: lesion_detection (inside the extracted DDR-dataset.zip)
+  mask_classes:
+  - EX
+  - HE
+  - MA
+  - SE
+  xml_object_names:
+    ma: MA
+    he: HE
+    ex: EX
+    se: SE
+  label_from: 'segmentation: one binary mask per lesion type and image (mask folder/file naming to be confirmed after download);
+    detection: <object><name> in each VOC XML'
+  dedupe_boxes: 'repo issue #11 reports duplicated objects in the train XMLs: drop exact or near-duplicate (IoU > 0.9, same
+    class) boxes before building detection targets'
+  empty_masks: 'repo issue #4 reports all-black masks on images with visible lesions; only use a lesion class for grounded_mask
+    when its mask has foreground pixels, and never treat an empty mask as evidence of absence'
+  layout_evidence: https://github.com/nkicsl/DDR-dataset/issues/2 (folders 'lesion_detection' and 'lesion_segmentation');
+    VOC XML sample in https://github.com/nkicsl/DDR-dataset/issues/11
+size_gb: 14.1
+notes: 'Four lesion types annotated by the DDR graders on 757 images with DR, each with both pixel masks and boxes. Microaneurysms
+  are tiny and numerous: detection targets follow the K=10 largest-boxes rule in docs/compliance.md section 7. The detection
+  and segmentation subsets share images; keep both subsets on the same official split. Paper full text (Elsevier) was not
+  reachable in this session; lesion names come from the DDR authors'' own review (arXiv 2101.09864) and the official repo
+  issues.'

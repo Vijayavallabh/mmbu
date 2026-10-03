@@ -1,0 +1,64 @@
+id: msd_task04_hippocampus
+name: "Medical Segmentation Decathlon (MSD) Task04_Hippocampus"
+version: "MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Last-Modified 2020-08-14"
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+    - {method: http, ref: "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task04_Hippocampus.tar", size_gb: 0.028, note: "28,425,216 bytes; linked from http://medicaldecathlon.com/dataaws/"}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2", size_gb: null, note: "official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)"}
+license:
+  terms: "CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; Task04_Hippocampus/dataset.json inside the official tar - '\"licence\": \"CC-BY-SA 4.0\"'; https://arxiv.org/abs/1902.09063 (Data Licensing) - 'All data were made available online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved upon, with no commercial restrictions'; https://doi.org/10.1038/s41467-022-30695-9 - 'The MSD data set is publicly available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon. Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task04 data: Psychiatric Genotype/Phenotype Project, Vanderbilt University Medical Center."
+  generator: null
+  needs_human: "Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/ (dataset.json 'training': 260 volumes, hippocampus_NNN.nii.gz)"
+    test: "imagesTs/ (dataset.json 'test': 130 volumes, labels withheld) - never extract or use"
+  use: [train, val]
+  group_key: case_id
+  notes: "There are 195 subjects (90 healthy adults, 105 adults with psychotic disorders; arXiv 1902.09063) but 390 volumes (260 + 130; dataset.json description 'Left and right hippocampus segmentation'). Each subject therefore contributes two cropped volumes, one per hippocampus, and the left/right pairing is not released. A case-level val split can put the two crops of one subject on opposite sides, which inflates val scores. Use all 260 volumes for training and validate this task elsewhere, or accept the caveat. The website counts (394 = 263 + 131) differ from dataset.json. The file counts are taken from dataset.json."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/hippocampus_NNN.nii.gz label maps (1 Anterior, 2 Posterior; dataset.json 'labels')"}
+  - {type: grounded_box, label_source: "box around one label's component on the rendered slice, derived from the label map"}
+  - {type: detection, label_source: "box of one label on the rendered slice, derived from the label map"}
+labels:
+  - {native: "Anterior", target: "anterior hippocampus", renderings: ["Anterior", "hippocampal head", "hippocampus head"], synonyms: ["head of the hippocampus", "hippocampus anterior"], provenance: "Task04_Hippocampus/dataset.json 'labels' {'1': 'Anterior'} (official tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Hippocampus target: 'Hippocampus head and body'); https://arxiv.org/abs/1902.09063 ('Manual tracing of the head, body, and tail of the hippocampus ... The last slice of the head of the hippocampus was defined as the coronal slice containing the uncal apex'); https://doi.org/10.1038/s41467-022-30695-9 ('the anterior and posterior of the hippocampus')"}
+  - {native: "Posterior", target: "posterior hippocampus", renderings: ["Posterior", "hippocampal body and tail", "hippocampus body"], synonyms: ["hippocampus posterior", "body and tail of the hippocampus"], provenance: "Task04_Hippocampus/dataset.json 'labels' {'2': 'Posterior'}; https://arxiv.org/abs/1902.09063 ('Note that the term hippocampus posterior refers to the union of the body and the tail'); https://doi.org/10.1038/s41467-022-30695-9"}
+question:
+  options_name: "anatomical structure"
+  context: "A cropped slice from a three-dimensional T1-weighted magnetization-prepared rapid gradient-echo magnetic resonance image of the human brain, centered on the hippocampus"
+metadata:
+  medical_domain: [neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/1902.09063 (Task04: 'Structural images were acquired with a 3D T1-weighted MPRAGE sequence (TI/TR/TE, 860/8.0/3.7 ms; 170 sagittal slices; voxel size, 1.0 mm3)' on a Philips Achieva scanner); dataset.json 'Left and right hippocampus segmentation' (cropped volumes; the whole archive is 28 MB for 390 volumes); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: nifti_seg
+adapter_args:
+  images: "Task04_Hippocampus/imagesTr/hippocampus_*.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "Anterior", 2: "Posterior"}
+  intensity: mri
+  axes: [sagittal, axial, coronal]
+  min_area: 10
+  box_min_area: 4
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  apple_double: "the tar carries macOS '._*' resource-fork members (Task04_Hippocampus/._dataset.json, ._imagesTr, ._labelsTr, ._.DS_Store); the hippocampus_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/hippocampus_367.nii.gz', 'label': './labelsTr/hippocampus_367.nii.gz'}, test entries './imagesTs/hippocampus_267.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records, Fig. 2 shows this task's JSON as the example)"
+size_gb: 0.028
+notes: "The crops are tiny (the whole tar is 28 MB for 390 volumes). Upsample rendered slices (for example to at least 224 px on the short side, nearest-neighbour for masks) before overlaying contours or boxes. Sagittal slices show the head-to-tail axis best. The hippocampus label covers 'the hippocampus proper (CA1-4 and dentate gyrus) and parts of the subiculum' (arXiv 1902.09063). Magnitude images were min-max scaled to 0-1000."

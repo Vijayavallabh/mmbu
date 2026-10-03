@@ -1,0 +1,107 @@
+id: hyperkvasir
+name: HyperKvasir
+version: "2020 (OSF node mh9sj, created 2019-12-19; Sci Data 7, 283)"
+mmbu_source_risk: possible_source
+source:
+  url: https://datasets.simula.no/hyper-kvasir/
+  paper: https://doi.org/10.1038/s41597-020-00622-y
+  download:
+    - {method: http, ref: "https://datasets.simula.no/downloads/hyper-kvasir/hyper-kvasir-labeled-images.zip", size_gb: 3.9}
+    - {method: http, ref: "https://datasets.simula.no/downloads/hyper-kvasir/hyper-kvasir-segmented-images.zip", size_gb: 0.046}
+    - {method: http, ref: "https://raw.githubusercontent.com/simula/hyper-kvasir/master/official_splits/2_fold_split.csv", size_gb: 0.0006}
+    - {method: osf, ref: "https://osf.io/mh9sj/", size_gb: null, note: "official OSF repository named on the dataset page (labeled-images/, segmented-images/, license.txt)"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://osf.io/download/dqam3/ (license.txt in the official OSF data repository) - 'The license for the Hyper-Kvasir dataset is Creative Commons Attribution 4.0 International (CC BY 4.0)'; https://doi.org/10.1038/s41597-020-00622-y (Data Records) - 'HyperKvasir is open access and licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0)'; https://api.osf.io/v2/nodes/mh9sj/ - node license 'CC-By Attribution 4.0 International'; https://datasets.simula.no/hyper-kvasir/ Terms of Use (current) - 'In all documents and papers that use or refer to the dataset or report experimental results based on the Hyper-Kvasir, a reference to the related article needs to be added' (accessed 2026-10-03). Conflicting legacy text: https://github.com/simula/hyper-kvasir README 'Terms of Use' - 'The data is released fully open for research and educational purposes. The use of the dataset for purposes such as competitions and commercial purposes needs prior written permission.' The same sentence was on the official page in the 2022-02-28 Wayback snapshot and was removed by the 2023-05-09 snapshot (web.archive.org/web/20230509172900/https://datasets.simula.no/hyper-kvasir/)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Borgli H, Thambawita V, Smedsrud PH, et al. HyperKvasir, a comprehensive multi-class image and video dataset for gastrointestinal endoscopy. Sci Data 7, 283 (2020). doi:10.1038/s41597-020-00622-y"
+  generator: null
+  needs_human: "Advisory, not a block: the official GitHub README (last pushed 2021-03) still carries the research/education-only text with 'competitions and commercial purposes needs prior written permission'. The license.txt shipped with the data, the paper and the current official page all say CC BY 4.0 / citation only, and the official page dropped the restriction by 2023-05. The ledger approver may want one written confirmation from steven@simula.no / michael@simula.no / paalh@simula.no that CC BY 4.0 covers use in the MMBU challenge. Bundle it with the Kvasir-Capsule permission request (same contacts)."
+  permission: null
+split:
+  official:
+    fold_0: "official_splits/2_fold_split.csv rows with split-index 0 (5,324 labeled images)"
+    fold_1: "official_splits/2_fold_split.csv rows with split-index 1 (5,338 labeled images)"
+    alt: "official_splits/5_fold_split.csv (5-fold variant of the same 10,662 images)"
+  use: [train, val]
+  group_key: image
+  notes: "The official splits are cross-validation folds with no held-out test set (README: 'official k-fold splits'). Use fold_0 for train and fold_1 for val, or merge both for train. The split CSV is ';'-delimited (file-name;class-name;split-index). Its class-name strings follow the README ID table, not the folder names ('hemorroids', 'normal-cecum', 'normal-pylorus', 'normal-z-line', 'oesophagitis-a', 'short-segment-barretts', 'polyp'), so join on file-name only. No patient or video IDs are released for labeled images: the image-labels.csv 'Video file' column holds the per-image file stem (10,662 unique values). Near-duplicate frames from one procedure can therefore sit in both folds; cluster by perceptual hash and keep each cluster in one split. The 1,000 segmented images are copies of images in the 'polyps' folder (README: 'the segmented images have duplicates in the images folder of polyps'), and they are the Kvasir-SEG images (registry id kvasir_seg). The two official copies name them differently (checked 2026-10-03). In the Simula zip hyper-kvasir-segmented-images.zip, the images, masks and bounding-boxes.json keys use the UUID file names of their 'polyps' copies: all 1,000 match image-labels.csv rows with Finding 'polyps'. Each segmented image therefore takes its polyps copy's fold directly. The OSF copy (mh9sj segmented-images/) uses the Kvasir-SEG ids instead (cju*/cjy*/cjz*/ck2*, e.g. cju0qkwl35piu0993l0dewei2), so map those by hash."
+tasks:
+  - {type: ungrounded_classification, label_source: "23 leaf folder names under labeled-images/{upper-gi-tract,lower-gi-tract}/<category>/<class>/ (same strings in labeled-images/image-labels.csv column 'Finding')"}
+  - {type: grounded_mask, label_source: "segmented-images/masks/<id>.jpg binary polyp masks (white = polyp), 1,000 images; foreground maps to native 'polyps'"}
+  - {type: detection, label_source: "segmented-images/bounding-boxes.json: {id: {height, width, bbox: [{label: 'polyp', xmin, ymin, xmax, ymax}]}}, 1,071 boxes on 1,000 images; raw box label 'polyp' maps to native 'polyps'"}
+  - {type: grounded_box, label_source: "segmented-images/bounding-boxes.json polyp boxes"}
+  - {type: counting, label_source: "number of 'polyp' boxes per image in bounding-boxes.json (945 images x1, 47 x2, 6 x3, 1 x4, 1 x10)"}
+labels:
+  - {native: "barretts", target: "Barrett's esophagus", renderings: ["barretts", "Barrett's"], synonyms: ["Barrett's oesophagus", "long-segment Barrett's esophagus"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/pathological-findings/barretts/); https://github.com/simula/hyper-kvasir#image-labels; https://doi.org/10.1038/s41597-020-00622-y (Upper GI: 'Barrett's long-segment and Barrett's, short-segment esophagus')"}
+  - {native: "barretts-short-segment", target: "short-segment Barrett's esophagus", renderings: ["barretts-short-segment", "short-segment Barrett's"], synonyms: ["short-segment-barretts", "short segment Barrett's oesophagus"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/pathological-findings/barretts-short-segment/); https://github.com/simula/hyper-kvasir#image-labels ('short-segment-barretts'); https://doi.org/10.1038/s41597-020-00622-y (short segment < 3 cm)"}
+  - {native: "esophagitis-a", target: "esophagitis grade A", renderings: ["esophagitis-a", "reflux esophagitis Los Angeles grade A"], synonyms: ["oesophagitis-a", "esophagitis LA grade A"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/pathological-findings/esophagitis-a/); https://github.com/simula/hyper-kvasir#image-labels ('oesophagitis-a'); https://doi.org/10.1038/s41597-020-00622-y (Los Angeles classification, classes 'esophagitis A' and 'esophagitis B-D')"}
+  - {native: "esophagitis-b-d", target: "esophagitis grade B-D", renderings: ["esophagitis-b-d", "reflux esophagitis Los Angeles grade B-D"], synonyms: ["oesophagitis-b-d", "esophagitis LA grade B to D"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/pathological-findings/esophagitis-b-d/); https://github.com/simula/hyper-kvasir#image-labels ('oesophagitis-b-d'); https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "pylorus", target: "pylorus", renderings: ["pylorus", "normal pylorus"], synonyms: ["normal-pylorus"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/anatomical-landmarks/pylorus/); https://github.com/simula/hyper-kvasir#image-labels ('normal-pylorus'); https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "retroflex-stomach", target: "retroflex stomach", renderings: ["retroflex-stomach", "retroflexed view of the stomach"], synonyms: ["gastric retroflexion view"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/anatomical-landmarks/retroflex-stomach/); https://doi.org/10.1038/s41597-020-00622-y ('Retroflex stomach means that the endoscope is retroflexed')"}
+  - {native: "z-line", target: "Z-line", renderings: ["z-line", "normal Z-line"], synonyms: ["normal-z-line", "squamocolumnar junction"], provenance: "https://osf.io/mh9sj/ (labeled-images/upper-gi-tract/anatomical-landmarks/z-line/); https://github.com/simula/hyper-kvasir#image-labels ('normal-z-line'); https://doi.org/10.1038/s41597-020-00622-y ('The normal Z-line is the anatomical junction between the squamous epithelium of the esophagus and columnar epithelium of the stomach')"}
+  - {native: "cecum", target: "cecum", renderings: ["cecum", "normal cecum"], synonyms: ["normal-cecum", "caecum"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/anatomical-landmarks/cecum/); https://github.com/simula/hyper-kvasir#image-labels ('normal-cecum'); https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "ileum", target: "ileum", renderings: ["ileum", "terminal ileum"], synonyms: [], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/anatomical-landmarks/ileum/); https://doi.org/10.1038/s41597-020-00622-y ('the distal 5-20 cm of the ileum, named terminal ileum')"}
+  - {native: "retroflex-rectum", target: "retroflex rectum", renderings: ["retroflex-rectum", "retroflexed view of the rectum"], synonyms: ["rectal retroflexion view"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/anatomical-landmarks/retroflex-rectum/); https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "hemorrhoids", target: "hemorrhoids", renderings: ["hemorrhoids"], synonyms: ["haemorrhoids", "hemorroids"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/hemorrhoids/); 'hemorroids' is the spelling in https://github.com/simula/hyper-kvasir/blob/master/official_splits/2_fold_split.csv; https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "polyps", target: "polyp", renderings: ["polyps", "colon polyp"], synonyms: ["colorectal polyp"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/polyps/); https://github.com/simula/hyper-kvasir#image-labels ('polyp'); https://osf.io/download/p9kgh/ (segmented-images/bounding-boxes.json, every box has label 'polyp'); https://doi.org/10.1038/s41597-020-00622-y (Segmented images: 'a segmentation mask and a bounding box for 1,000 images from the polyp class')"}
+  - {native: "ulcerative-colitis-grade-0-1", target: "ulcerative colitis grade 0-1", renderings: ["ulcerative-colitis-grade-0-1", "ulcerative colitis Mayo score 0-1"], synonyms: ["ulcerative-colitis-0-1"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/ulcerative-colitis-grade-0-1/); https://doi.org/10.1038/s41597-020-00622-y (Mayo Score classes and in-between classes 'Ulcerative colitis 0-1/1-2/2-3')"}
+  - {native: "ulcerative-colitis-grade-1", target: "ulcerative colitis grade 1", renderings: ["ulcerative-colitis-grade-1", "ulcerative colitis Mayo score 1"], synonyms: ["mild ulcerative colitis"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/ulcerative-colitis-grade-1/); https://doi.org/10.1038/s41597-020-00622-y ('(Score 1) mild')"}
+  - {native: "ulcerative-colitis-grade-1-2", target: "ulcerative colitis grade 1-2", renderings: ["ulcerative-colitis-grade-1-2", "ulcerative colitis Mayo score 1-2"], synonyms: ["ulcerative-colitis-1-2"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/ulcerative-colitis-grade-1-2/); https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "ulcerative-colitis-grade-2", target: "ulcerative colitis grade 2", renderings: ["ulcerative-colitis-grade-2", "ulcerative colitis Mayo score 2"], synonyms: ["moderate ulcerative colitis"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/ulcerative-colitis-grade-2/); https://doi.org/10.1038/s41597-020-00622-y ('(Score 2) moderate')"}
+  - {native: "ulcerative-colitis-grade-2-3", target: "ulcerative colitis grade 2-3", renderings: ["ulcerative-colitis-grade-2-3", "ulcerative colitis Mayo score 2-3"], synonyms: ["ulcerative-colitis-2-3"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/ulcerative-colitis-grade-2-3/); https://doi.org/10.1038/s41597-020-00622-y"}
+  - {native: "ulcerative-colitis-grade-3", target: "ulcerative colitis grade 3", renderings: ["ulcerative-colitis-grade-3", "ulcerative colitis Mayo score 3"], synonyms: ["severe ulcerative colitis"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/pathological-findings/ulcerative-colitis-grade-3/); https://doi.org/10.1038/s41597-020-00622-y ('(Score 3) severe')"}
+  - {native: "bbps-0-1", target: "BBPS 0-1", renderings: ["bbps-0-1", "Boston Bowel Preparation Scale 0-1"], synonyms: ["inadequate bowel preparation"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/quality-of-mucosal-views/bbps-0-1/); https://doi.org/10.1038/s41597-020-00622-y ('class 0-1 represents inadequate bowel preparations')"}
+  - {native: "bbps-2-3", target: "BBPS 2-3", renderings: ["bbps-2-3", "Boston Bowel Preparation Scale 2-3"], synonyms: ["adequate bowel preparation"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/quality-of-mucosal-views/bbps-2-3/); https://doi.org/10.1038/s41597-020-00622-y ('the class 2-3 represents adequate bowel preparation')"}
+  - {native: "impacted-stool", target: "impacted stool", renderings: ["impacted-stool"], synonyms: ["stool impacted in diverticula"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/quality-of-mucosal-views/impacted-stool/); https://doi.org/10.1038/s41597-020-00622-y ('Sometimes stool is impacted in these diverticula ... the impacted stool class')"}
+  - {native: "dyed-lifted-polyps", target: "dyed lifted polyp", renderings: ["dyed-lifted-polyps", "dyed lifted polyps"], synonyms: ["polyp lifted with indigo carmine"], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/therapeutic-interventions/dyed-lifted-polyps/); https://doi.org/10.1038/s41597-020-00622-y ('polyps lifted with submucosal injection using a solution containing indigo carmine')"}
+  - {native: "dyed-resection-margins", target: "dyed resection margins", renderings: ["dyed-resection-margins", "dyed resection margin"], synonyms: [], provenance: "https://osf.io/mh9sj/ (labeled-images/lower-gi-tract/therapeutic-interventions/dyed-resection-margins/); https://doi.org/10.1038/s41597-020-00622-y"}
+question:
+  options_name: "finding"
+  context: "A white-light endoscopic image of the human gastrointestinal tract acquired during routine upper endoscopy or colonoscopy"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  specimen: homo sapiens
+  body_part: gastrointestinal tract
+  stain: null
+  per_class_overrides:
+    "barretts": {submodality: gastroscopy, body_part: esophagus}
+    "barretts-short-segment": {submodality: gastroscopy, body_part: esophagus}
+    "esophagitis-a": {submodality: gastroscopy, body_part: esophagus}
+    "esophagitis-b-d": {submodality: gastroscopy, body_part: esophagus}
+    "z-line": {submodality: gastroscopy, body_part: esophagus}
+    "pylorus": {submodality: gastroscopy, body_part: stomach}
+    "retroflex-stomach": {submodality: gastroscopy, body_part: stomach}
+    "cecum": {submodality: colonoscopy, body_part: colon}
+    "ileum": {submodality: colonoscopy, body_part: ileum}
+    "retroflex-rectum": {submodality: colonoscopy, body_part: rectum}
+    "hemorrhoids": {submodality: colonoscopy, body_part: rectum}
+    "polyps": {submodality: colonoscopy, body_part: colon}
+    "ulcerative-colitis-grade-0-1": {submodality: colonoscopy, body_part: colon}
+    "ulcerative-colitis-grade-1": {submodality: colonoscopy, body_part: colon}
+    "ulcerative-colitis-grade-1-2": {submodality: colonoscopy, body_part: colon}
+    "ulcerative-colitis-grade-2": {submodality: colonoscopy, body_part: colon}
+    "ulcerative-colitis-grade-2-3": {submodality: colonoscopy, body_part: colon}
+    "ulcerative-colitis-grade-3": {submodality: colonoscopy, body_part: colon}
+    "bbps-0-1": {submodality: colonoscopy, body_part: colon}
+    "bbps-2-3": {submodality: colonoscopy, body_part: colon}
+    "impacted-stool": {submodality: colonoscopy, body_part: colon}
+    "dyed-lifted-polyps": {submodality: colonoscopy, body_part: colon}
+    "dyed-resection-margins": {submodality: colonoscopy, body_part: colon}
+  provenance: "https://doi.org/10.1038/s41597-020-00622-y ('collected during real gastro- and colonoscopy examinations at Baerum Hospital'; upper GI = esophagus, stomach, duodenum; lower GI = terminal ileum, colon, rectum). The per-class upper/lower GI assignment comes from labeled-images/image-labels.csv column 'Organ' (Upper GI 3,452 / Lower GI 7,210; https://osf.io/download/67y5h/). Field values are from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: imagefolder
+adapter_args:
+  root: "labeled-images"
+  label_from: "leaf folder name (labeled-images/<tract>/<category>/<class>/*.jpg)"
+  label_csv: "labeled-images/image-labels.csv (columns: Video file, Organ, Finding, Classification; 'Video file' = image file stem)"
+  split_csv: "official_splits/2_fold_split.csv (';'-delimited; join on file-name)"
+  segmentation: "segmented-images/images/<id>.jpg + segmented-images/masks/<id>.jpg (same file name) + segmented-images/bounding-boxes.json (+ license.txt in the Simula zip); handle with the image_mask adapter using label_values {polyp: polyps} for boxes and mask foreground -> 'polyps' (threshold the JPEG masks), so the 1-class segmentation space reuses the classification native"
+  layout_evidence: "https://osf.io/mh9sj/ (OSF folder tree: labeled-images/{upper-gi-tract,lower-gi-tract}/{anatomical-landmarks,pathological-findings,quality-of-mucosal-views,therapeutic-interventions}/<class>/, image-labels.csv, segmented-images/{images,masks,bounding-boxes.json}); https://github.com/simula/hyper-kvasir"
+size_gb: 3.95
+notes: "Use only the labeled-images and segmented-images parts. The 99,417 unlabeled images and 373 videos give no class labels, and GastroVision relabeled part of the unlabeled pool, so hash-dedup against gastrovision if unlabeled data is ever used. Some images carry a green Olympus ScopeGuide picture-in-picture in the lower-left corner (paper Data Records); consider masking it so the model does not learn it as a lower-GI cue. Class sizes are very unbalanced (ileum 9, hemorrhoids 6, ulcerative-colitis-grade-1-2 11). The segmentation part duplicates Kvasir-SEG, which the Simula Kvasir-SEG page licenses for research/education only. Use this CC BY 4.0 HyperKvasir copy and drop kvasir_seg duplicates by hash. The bounding-boxes.json label 'polyp' and the mask foreground are mapped to the classification native 'polyps' (same concept, one native, target 'polyp'), so no duplicate target exists. datasets.simula.no serves an incomplete TLS chain (the Sectigo Public Server Authentication CA DV R36 intermediate is missing): add that intermediate from the certificate's AIA URL (http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt), verified against the system Sectigo R46 root, or download from OSF. Never disable TLS verification."

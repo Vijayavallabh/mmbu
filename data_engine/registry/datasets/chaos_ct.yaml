@@ -1,0 +1,89 @@
+id: chaos_ct
+name: CHAOS - Combined (CT-MR) Healthy Abdominal Organ Segmentation (CT part)
+version: v1.03
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://chaos.grand-challenge.org/
+  paper: https://doi.org/10.1016/j.media.2020.101950
+  download:
+  - method: http
+    ref: https://zenodo.org/api/records/3431873/files/CHAOS_Train_Sets.zip/content
+    size_gb: 0.89
+  download_group: chaos
+license:
+  terms: CC BY-NC-SA 4.0
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: https://chaos.grand-challenge.org/Download/ - 'The data is licensed under Attribution-NonCommercial-ShareAlike
+    4.0 International.'; https://chaos.grand-challenge.org/Rules/ - 'The data can be used for developing segmentation algorithms
+    as well as other educational purposes. Any commercial use of data is forbidden.'; https://zenodo.org/records/3431873 -
+    license id 'cc-by-nc-sa-4.0', 'Scientists may use this data not only join to the CHAOS challenge but also for other works
+    as long as they give appropriate credit' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: Kavur AE, Selver MA, Dicle O, Barış M, Gezer NS. CHAOS - Combined (CT-MR) Healthy Abdominal Organ Segmentation
+    Challenge Data (v1.03). Zenodo (2019). doi:10.5281/zenodo.3362844; Kavur AE et al., Med Image Anal 69:101950 (2021)
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: CT sets 1,2,5,6,8,10,14,16,18,19,21,22,23,24,25,26,27,28,29,30 (CHAOS_Train_Sets.zip)
+    test: CT sets 3,4,7,9,11,12,13,15,17,20,31,32,33,34,35,36,37,38,39,40 (CHAOS_Test_Sets.zip, images only; ground truth
+      never released)
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'Split lists from CHAOS_Submission_Manual_new.pdf section 1 (linked from https://chaos.grand-challenge.org/Download/).
+    Each numbered CT set is one patient (20 train patients, liver-only masks). No official val split: carve val from the 20
+    official train patients at patient level. Never download or use CHAOS_Test_Sets.zip. CT and MR sets are different patients
+    (''There is no connection between the data sets obtained from CT and MR databases'', https://chaos.grand-challenge.org/Data/),
+    so set numbers are not shared identities across chaos_ct and chaos_mri.'
+tasks:
+- type: grounded_mask
+  label_source: per-slice ground-truth PNG series; CT liver = any pixel value > 0 (CHAOS_Submission_Manual_new.pdf Table 1)
+- type: grounded_box
+  label_source: box around the liver derived from the ground-truth mask (largest connected component per slice)
+- type: detection
+  label_source: liver bounding box(es) derived from the ground-truth mask; one instance per connected component, K<=10
+labels:
+- native: Liver
+  target: liver
+  renderings:
+  - liver
+  synonyms: []
+  provenance: https://www.dropbox.com/s/b8ka7tcxm45mlq4/CHAOS_Submission_Manual_new.pdf (Table 1, CT column 'Liver x>0'; manual
+    linked from https://chaos.grand-challenge.org/Download/); https://zenodo.org/records/3431873 ('In CT cases only livers
+    were annotated')
+question:
+  options_name: organ
+  context: A contrast-enhanced axial computed tomography image of the human upper abdomen acquired in the portal venous phase
+metadata:
+  medical_domain:
+  - radiology
+  modality: ct
+  submodality: spiral ct
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: https://chaos.grand-challenge.org/Data/ ('The CT images were acquired from upper abdomen area of the patients
+    at portal venous phase after contrast agent injection'; scanners 'all equipped with the spiral CT option') + arXiv 2606.06696
+    taxonomy
+adapter: custom
+adapter_args:
+  root: Train_Sets/CT/<set>
+  image: DICOM_anon/*.dcm (16-bit, 512x512, 3-3.2 mm slice spacing)
+  mask: ground-truth PNG series in the set folder (8-bit grayscale; liver = value > 0); folder name expected 'Ground' - verify
+    on extraction
+  pairing: PNG i pairs with the i-th DICOM file in file-name order ('They must have the same order as .dcm files in Dicom_Anon
+    folder'); do not rely on DICOM header ordering
+  render: axial slices with an abdominal soft-tissue window; skip slices without liver for grounded tasks
+  layout_evidence: https://www.dropbox.com/s/b8ka7tcxm45mlq4/CHAOS_Submission_Manual_new.pdf (sections 1, 3, 4)
+size_gb: 0.89
+notes: 'Population: potential living liver donors with healthy livers (https://chaos.grand-challenge.org/Data/); do not phrase
+  anything as disease. 20 train patients x ~90 slices (1,367 train slices). The Zenodo record (concept DOI 10.5281/zenodo.3362844)
+  holds both train and test zips; only CHAOS_Train_Sets.zip is listed for download. ''spiral ct'' chosen from the source''s
+  scanner description; ''conventional ct'' is the alternative paper-taxonomy value if the metadata policy prefers it.'

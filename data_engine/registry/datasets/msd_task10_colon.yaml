@@ -1,0 +1,60 @@
+id: msd_task10_colon
+name: "Medical Segmentation Decathlon (MSD) Task10_Colon"
+version: "MSD 2018; dataset.json release '1.0 06/08/2018'; AWS tar Last-Modified 2020-08-14"
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+    - {method: http, ref: "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task10_Colon.tar", size_gb: 6.24, note: "6,242,760,704 bytes; linked from http://medicaldecathlon.com/dataaws/"}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2", size_gb: null, note: "official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)"}
+license:
+  terms: "CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; Task10_Colon/dataset.json inside the official tar - '\"licence\": \"CC-BY-SA 4.0\"'; https://arxiv.org/abs/1902.09063 (Data Licensing) - 'All data were made available online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved upon, with no commercial restrictions'; https://doi.org/10.1038/s41467-022-30695-9 - 'The MSD data set is publicly available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon. Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task10 data: Memorial Sloan Kettering Cancer Center."
+  generator: null
+  needs_human: "Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/ (dataset.json 'training': 126 cases, colon_NNN.nii.gz)"
+    test: "imagesTs/ (dataset.json 'test': 64 cases, labels withheld) - never extract or use"
+  use: [train, val]
+  group_key: case_id
+  notes: "There are 190 CT scans of patients undergoing resection of primary colon cancer at MSKCC (arXiv 1902.09063). MSD does not say whether any patient has more than one scan or whether patients overlap with the other MSKCC tasks. Carve val at case level, and hash-dedup across the MSKCC tasks and AbdomenCT-1K-derived sets, which reuse MSD colon scans."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/colon_NNN.nii.gz binary label maps (1 = colon cancer primaries; dataset.json 'labels')"}
+  - {type: grounded_box, label_source: "box around the tumour component on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "tumour box(es) on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - {native: "colon cancer primaries", target: "colon cancer primaries", renderings: ["colon cancer", "primary colon cancer", "colon tumour"], synonyms: ["colon tumor", "colorectal tumor", "primary colon tumor"], provenance: "Task10_Colon/dataset.json 'labels' {'1': 'colon cancer primaries'}, description 'Colon Cancer segmentation' (official tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Colon Cancer target: 'Colon Cancer Primaries'); https://doi.org/10.1038/s41467-022-30695-9 ('The corresponding target ROI was colon cancer primaries')"}
+question:
+  options_name: "finding"
+  context: "An axial portal venous phase contrast-enhanced computed tomography image of the human abdomen"
+metadata:
+  medical_domain: [oncology, radiology, gastroenterology]
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: colon
+  stain: "intravenous contrast, portal venous phase"
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/1902.09063 (Task10 text: 'One hundred and ninety portal venous phase CT scans were obtained with different scanner manufacturers and different contrast agents', slice thickness 1-7.5 mm); https://doi.org/10.1038/s41467-022-30695-9 ('190 portal-venous phase CT scans'). Table 1 of arXiv 1902.09063 lists 'Non-contrast' for this task, which contradicts both texts; the two portal venous statements are followed. No helical or spiral acquisition is stated, so 'conventional ct'. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: nifti_seg
+adapter_args:
+  images: "Task10_Colon/imagesTr/colon_*.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "colon cancer primaries"}
+  intensity: ct
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task10_Colon, ._imagesTr, ._labelsTr, ._dataset.json); the colon_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/colon_219.nii.gz', 'label': './labelsTr/colon_219.nii.gz'}, test entries './imagesTs/colon_198.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
+size_gb: 6.24
+notes: "Many scans came from outside institutions ('the scan protocols varied widely'), so expect heterogeneous noise, slice thickness and contrast timing. The tumour was 'manually segmented using ITK Snap ... by an expert radiologist in body imaging'. The challenge paper calls this task hard because of 'heterogeneous appearance, and the annotation difficulties'. CT values are in Hounsfield units (unscaled)."

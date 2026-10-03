@@ -1,0 +1,79 @@
+id: spider_lumbar_spine_mri
+name: "SPIDER lumbar spine MRI segmentation and radiological grading dataset"
+version: "Zenodo 10159290 (2023-11-20)"
+mmbu_source_risk: possible_source
+source:
+  url: https://spider.grand-challenge.org/
+  paper: https://doi.org/10.1038/s41597-024-03090-w
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/10159290/files/images.zip/content", size_gb: 3.70}
+    - {method: http, ref: "https://zenodo.org/api/records/10159290/files/masks.zip/content", size_gb: 0.058}
+    - {method: http, ref: "https://zenodo.org/api/records/10159290/files/overview.csv/content", size_gb: 0.0001}
+    - {method: http, ref: "https://zenodo.org/api/records/10159290/files/radiological_gradings.csv/content", size_gb: 0.00003}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/10159290 - license id 'cc-by-4.0'; https://doi.org/10.1038/s41597-024-03090-w (Data Records, read via PMC10908819) - 'The complete dataset can be found at 10.5281/zenodo.10159290 and is available under the CC-BY 4.0 license'; https://spider.grand-challenge.org/data/ - 'The dataset is published under a CC-BY 4.0 licence' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "van der Graaf JW, van Hooff ML, Buckens CFM, Rutten M, van Susante JLC, Kroeze RJ, de Kleuver M, van Ginneken B, Lessmann N. Lumbar spine segmentation in MR images: a dataset and a public benchmark. Sci Data 11, 264 (2024); data doi:10.5281/zenodo.10159290"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "overview.csv subset == 'training' (179 studies / 360 series)"
+    val: "overview.csv subset == 'validation' (39 studies / 87 series)"
+    test: "hidden challenge test set (39 studies / 97 series), not released"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Counts checked against overview.csv and paper Table 2. One study per patient (218 studies of 218 patients); patient_id = prefix of new_file_name before '_t1' / '_t2' / '_t2_SPACE' ('all MRI series from the same MRI study have the same identifier'). The official train/val assignment is already study-level; keep it. radiological_gradings.csv 'Patient' uses the same study number."
+tasks:
+  - {type: grounded_mask, label_source: "masks/*.mha: vertebrae labels 1-25 (bottom-up, 1 = most caudal lumbar vertebra), spinal canal 100, intervertebral discs 201-225 (201 = lowest disc) per https://spider.grand-challenge.org/data/"}
+  - {type: detection, label_source: "vertebra and intervertebral disc instance boxes from the mask label values on the rendered sagittal slice; K<=10"}
+  - {type: counting, label_source: "number of distinct vertebra (1-25) or disc (201-225) label values on the rendered slice; overview.csv num_vertebrae / num_discs give per-series totals"}
+  - {type: grounded_box, label_source: "per-disc gradings in radiological_gradings.csv (columns Patient, IVD label, Modic, UP endplate, LOW endplate, Spondylolisthesis, Disc herniation, Disc narrowing, Disc bulging, Pfirrman grade); box from mask value 200 + 'IVD label'; natives are '<column>=<value>'"}
+labels:
+  - {native: "vertebrae", target: "vertebra", renderings: ["vertebra", "lumbar vertebra"], synonyms: ["vertebrae"], provenance: "https://zenodo.org/records/10159290 ('reference segmentations of vertebrae, intervertebral discs (IVDs), and spinal canal'); https://spider.grand-challenge.org/data/ (vertebra labels from 1 upward)"}
+  - {native: "intervertebral discs", target: "intervertebral disc", renderings: ["intervertebral disc", "disc"], synonyms: ["IVD", "intervertebral disk"], provenance: "https://zenodo.org/records/10159290 (description); https://spider.grand-challenge.org/data/ ('the lowest IVD assigned the label 201')"}
+  - {native: "spinal canal", target: "spinal canal", renderings: ["spinal canal"], synonyms: ["vertebral canal"], provenance: "https://zenodo.org/records/10159290 (description); https://spider.grand-challenge.org/data/ ('The spinal canal is assigned the label 100.')"}
+  - {native: "Pfirrman grade=1", target: "Pfirrmann grade 1", renderings: ["Pfirrmann grade 1", "Pfirrmann grade I"], synonyms: ["Pfirrman grade 1"], provenance: "https://zenodo.org/records/10159290 (description item 7 'Pfirrman grade (grade 1 to 5)'; radiological_gradings.csv column 'Pfirrman grade')"}
+  - {native: "Pfirrman grade=2", target: "Pfirrmann grade 2", renderings: ["Pfirrmann grade 2", "Pfirrmann grade II"], synonyms: ["Pfirrman grade 2"], provenance: "https://zenodo.org/records/10159290 (description item 7; radiological_gradings.csv column 'Pfirrman grade')"}
+  - {native: "Pfirrman grade=3", target: "Pfirrmann grade 3", renderings: ["Pfirrmann grade 3", "Pfirrmann grade III"], synonyms: ["Pfirrman grade 3"], provenance: "https://zenodo.org/records/10159290 (description item 7; radiological_gradings.csv column 'Pfirrman grade')"}
+  - {native: "Pfirrman grade=4", target: "Pfirrmann grade 4", renderings: ["Pfirrmann grade 4", "Pfirrmann grade IV"], synonyms: ["Pfirrman grade 4"], provenance: "https://zenodo.org/records/10159290 (description item 7; radiological_gradings.csv column 'Pfirrman grade')"}
+  - {native: "Pfirrman grade=5", target: "Pfirrmann grade 5", renderings: ["Pfirrmann grade 5", "Pfirrmann grade V"], synonyms: ["Pfirrman grade 5"], provenance: "https://zenodo.org/records/10159290 (description item 7; radiological_gradings.csv column 'Pfirrman grade')"}
+  - {native: "Modic=0", target: "no Modic change", renderings: ["no Modic change", "no Modic endplate change"], synonyms: [], provenance: "https://zenodo.org/records/10159290 (description item 1 'Modic changes (type I, II or III)'; radiological_gradings.csv column 'Modic', value 0 = none)"}
+  - {native: "Modic=1", target: "Modic type 1 change", renderings: ["Modic type 1 change", "Modic type I change"], synonyms: ["Modic I"], provenance: "https://zenodo.org/records/10159290 (description item 1); https://doi.org/10.1038/s41597-024-03090-w Table 3 ('Modic I')"}
+  - {native: "Modic=2", target: "Modic type 2 change", renderings: ["Modic type 2 change", "Modic type II change"], synonyms: ["Modic II"], provenance: "https://zenodo.org/records/10159290 (description item 1); https://doi.org/10.1038/s41597-024-03090-w Table 3 ('Modic II')"}
+  - {native: "Modic=3", target: "Modic type 3 change", renderings: ["Modic type 3 change", "Modic type III change"], synonyms: ["Modic III"], provenance: "https://zenodo.org/records/10159290 (description item 1); https://doi.org/10.1038/s41597-024-03090-w Table 3 ('Modic III')"}
+  - {native: "UP endplate=1", target: "upper endplate change or Schmorl node", renderings: ["upper endplate change", "upper endplate Schmorl node"], synonyms: ["superior endplate change"], provenance: "https://zenodo.org/records/10159290 (description item 2 'Upper and lower endplate changes / Schmorl nodes (binary)'; csv column 'UP endplate')"}
+  - {native: "LOW endplate=1", target: "lower endplate change or Schmorl node", renderings: ["lower endplate change", "lower endplate Schmorl node"], synonyms: ["inferior endplate change"], provenance: "https://zenodo.org/records/10159290 (description item 2; csv column 'LOW endplate')"}
+  - {native: "Spondylolisthesis=1", target: "spondylolisthesis", renderings: ["spondylolisthesis"], synonyms: [], provenance: "https://zenodo.org/records/10159290 (description item 3 'Spondylolisthesis (binary)'; csv column 'Spondylolisthesis')"}
+  - {native: "Disc herniation=1", target: "disc herniation", renderings: ["disc herniation", "herniated disc"], synonyms: ["intervertebral disc herniation"], provenance: "https://zenodo.org/records/10159290 (description item 4 'Disc herniation (binary)'; csv column 'Disc herniation')"}
+  - {native: "Disc narrowing=1", target: "disc narrowing", renderings: ["disc narrowing", "disc space narrowing"], synonyms: ["intervertebral disc space narrowing"], provenance: "https://zenodo.org/records/10159290 (description item 5 'Disc narrowing (binary)'; csv column 'Disc narrowing')"}
+  - {native: "Disc bulging=1", target: "disc bulging", renderings: ["disc bulging", "disc bulge"], synonyms: ["bulging disc"], provenance: "https://zenodo.org/records/10159290 (description item 6 'Disc bulging (binary)'; csv column 'Disc bulging')"}
+question:
+  options_name: "anatomical structure"
+  context: "A sagittal T1-weighted or T2-weighted magnetic resonance image of the human lumbar spine"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: lumbar spine
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-024-03090-w (sagittal T1, T2 and T2 SPACE lumbar spine MRI from four Dutch hospitals) + arXiv 2606.06696 taxonomy"
+adapter: nifti_seg
+adapter_args:
+  root: "images/ and masks/ (from images.zip, masks.zip)"
+  format: "MetaImage .mha (read with SimpleITK); image and mask share the file name '<study>_<t1|t2|t2_SPACE>.mha'"
+  label_from: "mask values: 1-25 vertebra, 100 spinal canal, 201-225 intervertebral disc"
+  gradings: "join radiological_gradings.csv on Patient == study number and IVD label k -> mask value 200 + k (mapping inferred from the shared bottom-up numbering; confirm each graded level exists in the mask); drop the 2 rows with IVD label 0"
+  split_from: "overview.csv column 'subset' (training / validation)"
+  render: "sagittal slices (mid-sagittal plus neighbours that contain the structure); sequence name can be added to the context per image (T1-weighted, T2-weighted, high-resolution T2-weighted)"
+  layout_evidence: "https://doi.org/10.1038/s41597-024-03090-w (Data Records: 'stored in MHA format in separate directories. Both files have the same name')"
+size_gb: 3.76
+notes: "Vertebra and disc labels are ordinal positions, not anatomical levels ('this label should not be interpreted as an anatomical label as this vertebra is not necessarily L5'), so never emit level names such as L4 or L5/S1. Grading questions use their own option sets: Pfirrmann grade (5-way), Modic change type (4-way incl. none), or one positive binary finding with the remaining options verified negative at that disc (binary columns: 1 = present, 0 = absent). Rare classes: Modic type 1 (4 discs) and type 3 (7 discs) over 1,520 graded discs. Gradings by one musculoskeletal radiologist (26 years of experience). Sacrum is not segmented. Musculoskeletal spine MRI fills a coverage gap."

@@ -1,0 +1,60 @@
+id: gynsurg_actions
+name: "GynSurg (action recognition and side-effect subset)"
+version: "2025 (v1, arXiv:2506.11356v1)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/GynSurge/
+  paper: https://arxiv.org/abs/2506.11356
+  download:
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/GynSurge/Action_Recognition_Dataset/GynSurg_Action_3sec.zip", size_gb: 26.11}
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/GynSurge/Action_Recognition_Dataset/GynSurg_Action_Segments.zip", size_gb: 47.47}
+license:
+  terms: "CC BY-NC-ND 4.0 per the dataset paper (Usage Notes); conflicts with the dataset page, which shows a CC BY-NC 4.0 block naming 'ENID' (copied template text) plus a research-only disclaimer"
+  url: https://creativecommons.org/licenses/by-nc-nd/4.0/
+  evidence: "https://arxiv.org/html/2506.11356v1 - Usage Notes: 'The datasets are licensed under CC BY-NC-ND.' (accessed 2026-10-03); http://ftp.itec.aau.at/datasets/GynSurge/ - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose.' and 'ENID is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: true
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Nasirihaghighi, Ghamsarian, Peschek, Munari, Husslein, Sznitman, Schoeffmann. GynSurg: A Comprehensive Gynecology Laparoscopic Surgery Dataset. arXiv:2506.11356 (2025)"
+  generator: null
+  needs_human: "Blocked (tier C): the paper licenses the datasets CC BY-NC-ND (NoDerivatives), and the page's CC BY-NC block names a different dataset (ENID). Written permission to train and publicly release a model, plus clarification of NC vs NC-ND, is needed from Assoc. Prof. Klaus Schoeffmann (ks@itec.aau.at) / Prof. Heinrich Husslein (heinrich.husslein@meduniwien.ac.at). Outward contact must follow MMBU_PLAN.md section 7 WS0. The archives are 26 GB and 47 GB of video."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "152 videos (Medical University of Vienna and Medical University of Toronto) with one procedure per video. The paper evaluates by four-fold cross-validation without published fold IDs (the GitHub repo ships fold generators only for segmentation). 3-second clips overlap by 1 s, so split strictly by source video. The clip-to-video mapping must come from the archive's file names (not inspected)."
+tasks:
+  - {type: ungrounded_classification, label_source: "action class of the 3-second clip / segment (frames sampled from the clip); side effects as separate binary labels"}
+labels:
+  - {native: "coagulation", target: "coagulation", renderings: ["coagulation"], synonyms: ["electrocoagulation"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (four key operative actions); arXiv:2506.11356 section 2.1"}
+  - {native: "needle passing", target: "needle passing", renderings: ["needle passing"], synonyms: ["suturing"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (four key operative actions)"}
+  - {native: "suction/irrigation", target: "suction/irrigation", renderings: ["suction/irrigation", "suction and irrigation"], synonyms: ["suction-irrigation"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (four key operative actions)"}
+  - {native: "transection", target: "transection", renderings: ["transection"], synonyms: ["cutting"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (four key operative actions)"}
+  - {native: "Rest", target: "no instrument activity", renderings: ["rest"], synonyms: ["idle"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ ('a Rest category is defined to represent intervals with no instrument activity or irrelevant motion')"}
+  - {native: "bleeding", target: "bleeding", renderings: ["bleeding"], synonyms: ["hemorrhage"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ ('Side effects are annotated as binary classification tasks (bleeding vs. non-bleeding, smoke vs. non-smoke)')"}
+  - {native: "non-bleeding", target: "no bleeding", renderings: ["non-bleeding"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (side-effect binary task)"}
+  - {native: "smoke", target: "surgical smoke", renderings: ["smoke"], synonyms: ["surgical plume"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (side-effect binary task)"}
+  - {native: "non-smoke", target: "no smoke", renderings: ["non-smoke"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (side-effect binary task)"}
+question:
+  options_name: "surgical action"
+  context: "A color video frame from gynecologic laparoscopic surgery showing the human pelvic cavity"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ ('152 gynecologic laparoscopic surgery videos') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  root: "GynSurg_Action_3sec (3-second clips, 1-second overlap) or GynSurg_Action_Segments (full segments)"
+  label_from: "clip/segment class (folder or file naming not inspected; verify on download)"
+  frame_sampling: "1 frame per clip (or per second of segment) to avoid near-duplicates"
+  option_groups: {action: ["coagulation", "needle passing", "suction/irrigation", "transection", "Rest"], bleeding: ["bleeding", "non-bleeding"], smoke: ["smoke", "non-smoke"]}
+  layout_evidence: "http://ftp.itec.aau.at/datasets/GynSurge/ (Action recognition dataset description)"
+size_gb: 73.58
+notes: "Actions are temporal, so single-frame labels are noisy; side effects (bleeding, smoke) are visible per frame. Never mix the action and side-effect option groups in one question. The unannotated LHE videos need a separate signed usage agreement and are not covered here."

@@ -1,0 +1,58 @@
+id: gynsurg_anatomy
+name: "GynSurg (anatomy segmentation subset)"
+version: "2025 (v1, arXiv:2506.11356v1)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/GynSurge/
+  paper: https://arxiv.org/abs/2506.11356
+  download:
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/GynSurge/Semantic_Segmentation_Dataset/GynSurg_Anatomy_Dataset.zip", size_gb: 0.34}
+license:
+  terms: "CC BY-NC-ND 4.0 per the dataset paper (Usage Notes); conflicts with the dataset page, which shows a CC BY-NC 4.0 block naming 'ENID' (copied template text) plus a research-only disclaimer"
+  url: https://creativecommons.org/licenses/by-nc-nd/4.0/
+  evidence: "https://arxiv.org/html/2506.11356v1 - Usage Notes: 'The datasets are licensed under CC BY-NC-ND.' (accessed 2026-10-03); http://ftp.itec.aau.at/datasets/GynSurge/ - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose.' and 'ENID is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: true
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Nasirihaghighi, Ghamsarian, Peschek, Munari, Husslein, Sznitman, Schoeffmann. GynSurg: A Comprehensive Gynecology Laparoscopic Surgery Dataset. arXiv:2506.11356 (2025)"
+  generator: null
+  needs_human: "Blocked (tier C): the paper licenses the datasets CC BY-NC-ND (NoDerivatives), and the page's CC BY-NC block names a different dataset (ENID). Written permission to train and publicly release a model, plus clarification of NC vs NC-ND, is needed from Assoc. Prof. Klaus Schoeffmann (ks@itec.aau.at) / Prof. Heinrich Husslein (heinrich.husslein@meduniwien.ac.at). Outward contact must follow MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "The paper uses 4-fold cross-validation over patient folders; TrainIDs_generator_anatomy.py builds the folds with an unseeded random.shuffle, so no fixed official test set exists. 5 videos (Medical University of Toronto), one patient per folder (ganseg/GANSEG_*/<patient>/): split by patient folder only."
+tasks:
+  - {type: grounded_mask, label_source: "COCO-style polygon annotations (anatomy.json) rasterised by json_to_mask_anatomy.py"}
+  - {type: grounded_box, label_source: "per-instance boxes from the COCO polygons"}
+labels:
+  - {native: "uterus", target: "uterus", renderings: ["uterus"], synonyms: ["womb"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation: 'uterus', 'ovary', 'fallopian tube', and a general 'organ' category); mask class 'uterus' in https://github.com/Sahar-Nasiri/GynSurg/blob/main/Semantic_Segmentation_Dataset/json_to_mask_anatomy.py"}
+  - {native: "ovary", target: "ovary", renderings: ["ovary"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list); mask class 'ovary' in json_to_mask_anatomy.py"}
+  - {native: "fallopian tube", target: "fallopian tube", renderings: ["fallopian tube", "tube"], synonyms: ["uterine tube", "oviduct"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list); mask class 'tube' in json_to_mask_anatomy.py"}
+  - {native: "organ", target: "other organ", renderings: ["organ"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list: general 'organ' category, excluded from the paper's evaluation)"}
+question:
+  options_name: "anatomical structure"
+  context: "A color laparoscopic video frame of the human pelvic cavity recorded during a hysterectomy procedure"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ ('five laparoscopic hysterectomy videos, yielding 1,010 labeled frames') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: coco
+adapter_args:
+  root: "Lap_anatomy_dataset (per TrainIDs_generator_anatomy.py; verify on download)"
+  images: "ganseg/GANSEG_*/<patient>/<frame>.<ext>"
+  masks: "ganseg_mask/GANSEG_*/<patient>/<frame>_mask.<ext>"
+  annotations: "anatomy.json (COCO-style polygons)"
+  mask_values: {uterus: 85, tube: 170, ovary: 255}
+  raw_category_ids: {19: organ, 20: uterus, 22: tube, 23: ovary}
+  ignore_labels: ["organ"]
+  layout_evidence: "https://github.com/Sahar-Nasiri/GynSurg/tree/main/Semantic_Segmentation_Dataset (json_to_mask_anatomy.py, TrainIDs_generator_anatomy.py)"
+size_gb: 0.34
+notes: "1,010 frames at 750x480 from 5 videos. The paper evaluates only uterus/ovary/tube; the released masks drop 'organ' (commented out in json_to_mask_anatomy.py), so do not use 'organ' as an option. Archive contents not inspected: verify category names on ingest."

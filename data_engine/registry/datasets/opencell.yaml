@@ -1,0 +1,276 @@
+id: opencell
+name: OpenCell endogenous-tag protein localization images (CZ Biohub)
+version: 'final AWS release (registry: ''This is the final version of the dataset''); localization annotations CSV last-modified
+  2022-03-07'
+mmbu_source_risk: confirmed_source
+source:
+  url: https://opencell.sf.czbiohub.org/download
+  paper: https://doi.org/10.1126/science.abi6983
+  download:
+  - method: s3
+    ref: s3://czb-opencell/microscopy/raw/ (public bucket, aws s3 cp --recursive --no-sign-request --exclude '*' --include
+      '*_proj.tif')
+    size_gb: 8.8
+    notes: 6,301 z-projections at ~1.4 MB each; skip *_stack.tif (100-150 MB each, ~1 TB total)
+  - method: http
+    ref: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv
+    size_gb: 6.0e-05
+  - method: http
+    ref: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations-readme.csv
+    size_gb: 1.0e-06
+  - method: http
+    ref: https://opencell.sf.czbiohub.org/data/datasets/opencell-library-metadata.csv
+    size_gb: 0.00065
+license:
+  terms: CC BY-SA 4.0
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: 'https://registry.opendata.aws/czb-opencell/ - ''License CC BY-SA 4.0''; registry source https://github.com/awslabs/open-data-registry/blob/d9c4ad1846e3562a351fc9c0d984ca4d2fda14f2/datasets/czb-opencell.yaml
+    (latest commit for the file, 2026-05-13): ''License: CC BY-SA 4.0'', ''ManagedBy: "[Biohub](https://www.biohub.org)"'',
+    ''UpdateFrequency: This is the final version of the dataset.'', ''Documentation: https://opencell.czbiohub.org/download'';
+    Cho et al. Science 2022 data availability: ''Raw microscopy images are hosted by AWS''s Open Datasets Program at https://registry.opendata.aws/czb-opencell/'';
+    portal download page (https://opencell.czbiohub.org/download, which redirects to https://opencell.sf.czbiohub.org/download):
+    ''All of the data displayed on this website are available for download, along with the underlying raw mass-spectrometry
+    and microscopy data.'' (accessed 2026-10-03)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Cho NH, Cheveralls KC, Brunner A-D, et al. OpenCell: Endogenous tagging for the cartography of human cellular
+    organization. Science 375(6585):eabi6983 (2022), doi:10.1126/science.abi6983. Images: OpenCell on AWS (s3://czb-opencell),
+    CC BY-SA 4.0.'
+  generator: null
+  needs_human: '(1) CC BY-SA 4.0 ShareAlike: run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether
+    released weights are Adapted Material. (2) The localization-annotation CSV on the portal carries no separate license statement
+    (portal: ''All of the data displayed on this website are available for download''; same annotations as Science 2022 Table
+    S6). (3) MMBU_PLAN.md (''Micro-Bench sources (train splits, uBench-deduped): ... OpenCell ...'') and the discovery notes
+    list OpenCell among Micro-Bench sources; the binding source-risk rule does not list it as confirmed, so it is registered
+    as possible_source - consider upgrading to confirmed_source. (4) Submodality: the paper taxonomy has ''confocal'' only
+    under light microscopy; confirm ''epifluorescence'' for spinning-disk confocal fluorescence images.'
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: No official split. case_id := ensg_id (target protein, from the filename). All FOVs (4-6 per target) and all cell
+    lines of a target stay in one split; seeded group split, e.g. 90/10.
+tasks:
+- type: ungrounded_classification
+  label_source: opencell-localization-annotations.csv column annotations_grade_3 (categories separated by ';'), joined to
+    images on ensg_id; emit single-label items only for targets with exactly one grade-3 category and no grade-2 category
+    (MMBU ungrounded rows carry exactly one label)
+labels:
+- native: membrane
+  target: plasma membrane
+  renderings:
+  - membrane
+  - Membrane
+  synonyms:
+  - cell membrane
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'membrane'
+    in columns annotations_grade_3/2/1; 117 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"membrane", status:"public"}, display name 'Membrane'); Cho et al. Science 2022 ('secretory compartments (ER, Golgi,
+    vesicles, plasma membrane)')
+- native: vesicles
+  target: vesicles
+  renderings:
+  - Vesicles
+  synonyms:
+  - cytoplasmic vesicles
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'vesicles'
+    in columns annotations_grade_3/2/1; 240 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"vesicles", status:"public"}, display name 'Vesicles')
+- native: er
+  target: endoplasmic reticulum
+  renderings:
+  - ER
+  - er
+  synonyms: []
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'er' in
+    columns annotations_grade_3/2/1; 96 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"er", status:"public"}, display name 'ER'); Cho et al. Science 2022
+- native: golgi
+  target: Golgi apparatus
+  renderings:
+  - Golgi
+  - golgi
+  synonyms:
+  - Golgi complex
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'golgi'
+    in columns annotations_grade_3/2/1; 64 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"golgi", status:"public"}, display name 'Golgi'); Cho et al. Science 2022 ('Golgi apparatus')
+- native: mitochondria
+  target: mitochondria
+  renderings:
+  - Mitochondria
+  synonyms:
+  - mitochondrion
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'mitochondria'
+    in columns annotations_grade_3/2/1; 11 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"mitochondria", status:"public"}, display name 'Mitochondria')
+- native: centrosome
+  target: centrosome
+  renderings:
+  - Centrosome
+  synonyms: []
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'centrosome'
+    in columns annotations_grade_3/2/1; 50 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"centrosome", status:"public"}, display name 'Centrosome'); Cho et al. Science 2022
+- native: cytoskeleton
+  target: cytoskeleton
+  renderings:
+  - Cytoskeleton
+  synonyms: []
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'cytoskeleton'
+    in columns annotations_grade_3/2/1; 34 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"cytoskeleton", status:"public"}, display name 'Cytoskeleton')
+- native: chromatin
+  target: chromatin
+  renderings:
+  - Chromatin
+  synonyms: []
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'chromatin'
+    in columns annotations_grade_3/2/1; 67 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"chromatin", status:"public"}, display name 'Chromatin')
+- native: nucleoplasm
+  target: nucleoplasm
+  renderings:
+  - Nucleoplasm
+  synonyms: []
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'nucleoplasm'
+    in columns annotations_grade_3/2/1; 372 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"nucleoplasm", status:"public"}, display name 'Nucleoplasm')
+- native: nuclear_membrane
+  target: nuclear membrane
+  renderings:
+  - Nuclear membrane
+  - nuclear_membrane
+  synonyms:
+  - nuclear envelope
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'nuclear_membrane'
+    in columns annotations_grade_3/2/1; 32 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"nuclear_membrane", status:"public"}, display name 'Nuclear membrane')
+- native: nucleolus_gc
+  target: nucleolus granular component
+  renderings:
+  - Nucleolus - GC
+  - nucleolus gc
+  - nucleolus_gc
+  synonyms:
+  - nucleolar granular component
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'nucleolus_gc'
+    in columns annotations_grade_3/2/1; 76 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"nucleolus_gc", status:"public"}, display name 'Nucleolus - GC')
+- native: nucleolus_fc_dfc
+  target: nucleolus fibrillar center and dense fibrillar component
+  renderings:
+  - Nucleolus - FC/DFC
+  - nucleolus fc dfc
+  - nucleolus_fc_dfc
+  synonyms:
+  - nucleolar fibrillar center
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'nucleolus_fc_dfc'
+    in columns annotations_grade_3/2/1; 22 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"nucleolus_fc_dfc", status:"public"}, display name 'Nucleolus - FC/DFC')
+- native: nuclear_punctae
+  target: nuclear punctae
+  renderings:
+  - Nuclear punctae
+  - nuclear_punctae
+  synonyms:
+  - nuclear puncta
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'nuclear_punctae'
+    in columns annotations_grade_3/2/1; 77 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"nuclear_punctae", status:"public"}, display name 'Nuclear punctae')
+- native: big_aggregates
+  target: big aggregates
+  renderings:
+  - Aggregates
+  - aggregates
+  - big_aggregates
+  synonyms:
+  - protein aggregates
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'big_aggregates'
+    in columns annotations_grade_3/2/1; 22 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"big_aggregates", status:"public"}, display name 'Aggregates')
+- native: cell_contact
+  target: cell contact
+  renderings:
+  - Cell contact
+  - cell_contact
+  synonyms:
+  - cell-cell contact
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'cell_contact'
+    in columns annotations_grade_3/2/1; 25 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"cell_contact", status:"public"}, display name 'Cell contact')
+- native: focal_adhesions
+  target: focal adhesions
+  renderings:
+  - Focal adhesions
+  - focal_adhesions
+  synonyms:
+  - focal adhesion
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'focal_adhesions'
+    in columns annotations_grade_3/2/1; 10 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"focal_adhesions", status:"public"}, display name 'Focal adhesions')
+- native: cytoplasmic
+  target: cytoplasm
+  renderings:
+  - Cytoplasmic
+  - cytoplasmic
+  synonyms: []
+  provenance: https://opencell.sf.czbiohub.org/data/datasets/opencell-localization-annotations.csv (category string 'cytoplasmic'
+    in columns annotations_grade_3/2/1; 483 targets at grade 3); portal category list in https://opencell.sf.czbiohub.org/accc0b68d835b92fef21-bundle.js
+    ({name:"cytoplasmic", status:"public"}, display name 'Cytoplasmic')
+question:
+  options_name: subcellular localization
+  context: A maximum-intensity projection from live-cell spinning-disk confocal fluorescence microscopy of cultured human
+    embryonic kidney cells, showing a protein endogenously tagged with a green fluorescent marker together with a Hoechst
+    nuclear counterstain
+metadata:
+  medical_domain:
+  - biology
+  modality: fluorescence microscopy
+  submodality: epifluorescence
+  specimen: homo sapiens
+  body_part: cells
+  stain: Hoechst 33342 live-cell nuclear stain + split-mNeonGreen2 endogenous protein tag
+  per_class_overrides: {}
+  provenance: 'Cho et al. Science 2022: ''spinning-disk confocal fluorescence microscopy (63x 1.47NA objective)'', ''library
+    of 1,310 CRISPR-edited HEK293T cell lines'' tagged with the ''split-mNeonGreen2 system'', ''live-cell Hoechst 33342 staining'';
+    portal: ''Tagged proteins are imaged in 3D in live cells using a spinning-disk confocal microscope with a 63x objective''
+    and ''The first channel is the signal from the Hoechst staining (this is a live-cell DNA dye that serves as a fiducial
+    marker for the cell nuclei) and the second channel is the signal from the tagged protein itself.'' The taxonomy (arXiv
+    2606.06696) pairs ''confocal'' only with light microscopy, so the closest fluorescence submodality ''epifluorescence''
+    (epi-illuminated fluorescence) is used; alternative is modality light microscopy / submodality confocal - human to confirm.'
+adapter: custom
+adapter_args:
+  images: 's3://czb-opencell/microscopy/raw/<gene-name>_<ensg-id>/OC-FOV_<gene-name>_<ensg-id>_<cell-line-id>_<fov-id>_proj.tif
+    (16-bit, 2 channels: [0] Hoechst, [1] tagged protein)'
+  labels_csv: opencell-localization-annotations.csv (columns target_name, ensg_id, annotations_grade_3, annotations_grade_2,
+    annotations_grade_1; multiple categories joined by ';')
+  join_key: ensg_id (filename field 3; gene names are not stable/unique per the portal)
+  label_from: annotations_grade_3
+  allowed_natives: labels[].native only (portal public categories); drop any other string
+  render: 'two-colour composite: tagged-protein channel green, Hoechst channel blue (must match question.context)'
+  layout_evidence: 'https://opencell.sf.czbiohub.org/download (page text in the portal bundle): ''The TIFF files are organized
+    into target-specific subdirectories with names of the form <gene-name>_<ensg-id>'', filename format ''OC-FOV_<gene-name>_<ensg-id>_<cell-line-id>_<fov-id>_<stack|proj>.tif''
+    (example ''OC-FOV_ATL3_ENSG00000184743_CID000367_FID00030311_proj.tif''), ''There are two TIFF files associated with each
+    image: a two-dimensional maximum-intensity z-projection and the original three-dimensional confocal z-stack'', ''only
+    the ENSG ID can be used to unambiguously identify each'' target'
+size_gb: 8.8
+notes: '1,310 tagged HEK293T lines, 6,301 FOVs (portal: ''There are between four and six images for each of the 1,310 targets;
+  the entire dataset contains 6,301 images''). Annotation grades per portal: ''grade 3 indicates a very prominent localization,
+  grade 2 indicates unambiguous but less prominent localization, and grade 1 indicates weak or barely detectable localization''
+  and ''these annotations are necessarily subjective''. The paper groups annotations into 15 compartments; the downloadable
+  CSV uses exactly the 17 categories marked ''public'' in the portal (nucleolus split into GC and FC/DFC, plus focal adhesions).
+  The 8 portal categories marked ''private'' (cilia, diffuse, textured, nucleus_cytoplasm_variation, nucleolar_ring, peri_golgi,
+  lysosome, small_aggregates) do not occur in the CSV and are not registered. CSV statistics (computed 2026-10-03): 1,310
+  targets; 4 targets have no grade-3 category; 513 targets have exactly one grade-3 category and no grade-2 category (single-label
+  pool: cytoplasmic 121, vesicles 86, er 67, nucleoplasm 57, nucleolus_gc 50, chromatin 31, golgi 15, membrane 15, nucleolus_fc_dfc
+  14, centrosome 10, mitochondria 10, nuclear_membrane 10, nuclear_punctae 10, cytoskeleton 7, big_aggregates 4, cell_contact
+  4, focal_adhesions 2), i.e. roughly 2,000-3,000 FOVs at 4-6 FOVs per target. Labels are per target protein, not per image:
+  some FOVs may show low signal (portal ''Low signal'' warning: ''The fluorescent signal from this tagged protein is low;
+  please interpret the images with caution.''). No detection labels exist in the official release. Dedupe against reference
+  sets before use (compliance section 4).'

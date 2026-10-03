@@ -1,0 +1,60 @@
+id: tn5000
+name: TN5000
+version: "figshare v1 (2025-08-16)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.28455641
+  paper: https://doi.org/10.1038/s41597-025-05757-4
+  download:                          # official figshare record linked from the Sci Data paper; the record's other file, 'TN5000-2025 benchmark methods.zip' (14.7 MB), is baseline code, not data
+    - {method: http, ref: "https://ndownloader.figshare.com/files/52597376", size_gb: 0.206}   # TN5000_forReview.zip, md5 0ec07ce543f45bce651f7266da9f3a13
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/28455641 - license 'CC BY' (url https://creativecommons.org/licenses/by/4.0/); paper https://pmc.ncbi.nlm.nih.gov/articles/PMC12357846/ - 'the permission has been obtained to distribute this dataset under the Creative Commons Attribution (CC BY) License' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Zhang H, Liu Q, Han X, Niu L, Sun W. TN5000: An Ultrasound Image Dataset for Thyroid Nodule Detection and Classification. Sci Data 12, 1437 (2025), doi:10.1038/s41597-025-05757-4; data: figshare doi:10.6084/m9.figshare.28455641"
+  generator: null                    # boxes by radiologists (junior, verified by senior); class from FNA biopsy / pathology
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "TN5000_forReview/ImageSets/Main/train.txt (3,500 ids)"
+    val: "TN5000_forReview/ImageSets/Main/val.txt (500 ids)"
+    test: "TN5000_forReview/ImageSets/Main/test.txt (1,000 ids)"
+  use: [train, val]
+  group_key: image
+  notes: "Official 7:1:2 split: 'the dataset has been randomly split at the image level with a ratio of 7:1:2 into a training-validation-test set' (paper). Patient identifiers were erased and are not released, so image is the finest available group. The paper keeps 'only one representative image among the images of the same perspective of the patient' (meant to let the data be partitioned at patient level), so one patient can still give more than one image (different views), and those images can cross the official train/val/test lists. Never read test.txt ids into training (trainval.txt = train + val, 4,000 ids)."
+tasks:
+  - {type: ungrounded_classification, label_source: "VOC Annotations/<id>.xml <object><name> (0 = benign nodule, 1 = malignant nodule); class confirmed by FNA biopsy / pathology"}
+  - {type: grounded_box, label_source: "VOC <object><bndbox> xmin,ymin,xmax,ymax with its <name> class"}
+  - {type: detection, label_source: "VOC <object><bndbox> boxes; class from <name>"}
+labels:
+  - {native: "0", target: "benign nodule", renderings: ["benign", "benign thyroid nodule"], synonyms: ["BN"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12357846/ (Data Records) - 'malignant nodule (MN) is denoted by 1 and the benign nodules (BN) is denoted by 0'"}
+  - {native: "1", target: "malignant nodule", renderings: ["malignant", "malignant thyroid nodule"], synonyms: ["MN"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12357846/ (Data Records) - 'malignant nodule (MN) is denoted by 1 and the benign nodules (BN) is denoted by 0'"}
+question:
+  options_name: "diagnosis"
+  context: "A grayscale ultrasound image of the human thyroid gland"
+metadata:
+  medical_domain: [oncology, endocrinology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  specimen: homo sapiens
+  body_part: thyroid
+  stain: null
+  per_class_overrides: {}
+  provenance: "TN5000 paper (Sci Data 2025): 'B-mode ultrasound imaging', GE Logiq E9 / S7, 5-12 or 8-15 MHz, Cancer Hospital of the Chinese Academy of Medical Sciences; arXiv 2606.06696 taxonomy"
+adapter: custom
+adapter_args:
+  format: "pascal_voc"
+  root: "TN5000_forReview"
+  annotations: "Annotations/{id}.xml"
+  images: "JPEGImages/{id}.jpg"
+  split_lists: {train: "ImageSets/Main/train.txt", val: "ImageSets/Main/val.txt"}
+  label_from: "object/name ('0' or '1')"
+  box_format: "VOC xmin,ymin,xmax,ymax in pixels"
+  layout_evidence: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12357846/ (Fig. 3 data structure: Annotations/, ImageSets/Main/{train,val,trainval,test}.txt, JPEGImages/) + zip central-directory listing (root TN5000_forReview/, 5,000 xml + 5,000 jpg; train.txt 24,500 B / val.txt 3,500 B / test.txt 7,000 B = 3,500 / 500 / 1,000 six-digit ids) + train-split sample annotations 000346 (<name>0</name>), 001469 and 002500 (<name>1</name>), one <object> each"
+size_gb: 0.21
+notes: "Images: 3,572 malignant, 1,428 benign (paper); JPEG, 3,974 of 5,000 at 718x500 (paper image-size table). The paper's Data Records cite a review-time share link (https://figshare.com/s/cb6a67f17c04b29e7edd); the public record doi:10.6084/m9.figshare.28455641 is the one the paper's reference list names, and it links back to the paper (figshare 'references' field). Per paper Table 3, ~40% of images carry crosshair/caliper markers (21% touch the box, 2% are inside it). These can act as shortcut cues; consider marker-aware augmentation and audit. One nodule box per image in the inspected samples; the adapter must assert one class per image before emitting ungrounded labels. The paper article itself is CC BY-NC-ND 4.0, but that covers the article text; the data record on figshare is CC BY 4.0. The paper's phrase 'which allows for the use of research or education purposes' reads as descriptive, not as an extra restriction; flag for the daily license review if read strictly (our use is research either way)."

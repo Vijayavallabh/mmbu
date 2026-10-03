@@ -1,0 +1,155 @@
+id: isic2018_task1_2
+name: ISIC 2018 Challenge - Task 1 (lesion boundary segmentation) and Task 2 (lesion attribute detection)
+version: '2018'
+mmbu_source_risk: possible_source
+source:
+  url: https://challenge.isic-archive.com/data/#2018
+  paper: https://arxiv.org/abs/1902.03368
+  download:
+  - method: http
+    ref: https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task1-2_Training_Input.zip
+    size_gb: 10.4
+  - method: http
+    ref: https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task1_Training_GroundTruth.zip
+    size_gb: 0.026
+  - method: http
+    ref: https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task2_Training_GroundTruth_v3.zip
+    size_gb: 0.033
+  - method: http
+    ref: https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task1-2_Validation_Input.zip
+    size_gb: 0.228
+  - method: http
+    ref: https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task1_Validation_GroundTruth.zip
+    size_gb: 0.0007
+  - method: http
+    ref: https://isic-archive.s3.amazonaws.com/challenges/2018/ISIC2018_Task2_Validation_GroundTruth.zip
+    size_gb: 0.001
+license:
+  terms: CC0 1.0
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: 'https://challenge.isic-archive.com/data/#2018 - 2018 table, License cell spanning the Task 1 and Task 2 rows
+    (rowspan=2): ''CC-0'' (links to https://creativecommons.org/share-your-work/public-domain/cc0/); the Task 3 row separately
+    says ''CC-BY-NC''; per-image cross-check https://api.isic-archive.com/api/v2/images/ISIC_0016072/ - ''"copyright_license":"CC-0"''
+    (accessed 2026-10-03) | Note: ISIC 2018 Task 3 is CC BY-NC and is registered separately (isic2018_task3).'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Codella N, Rotemberg V, Tschandl P, Celebi ME, Dusza S, Gutman D, Helba B, Kalloo A, Liopyris K, Marchetti
+    M, Kittler H, Halpern A. Skin Lesion Analysis Toward Melanoma Detection 2018: A Challenge Hosted by the International
+    Skin Imaging Collaboration (ISIC). arXiv:1902.03368 (2018); MSK Dataset: (c) Anonymous; arXiv:1710.05006'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: ISIC2018_Task1-2_Training_Input (2,594 images) + ISIC2018_Task1_Training_GroundTruth + ISIC2018_Task2_Training_GroundTruth_v3
+    val: ISIC2018_Task1-2_Validation_Input (100 images) + ISIC2018_Task1_Validation_GroundTruth + ISIC2018_Task2_Validation_GroundTruth
+    test: ISIC2018_Task1-2_Test_Input (1,000 images) + Task1/Task2 Test_GroundTruth - never download, never use
+  use:
+  - train
+  - val
+  group_key: image
+  notes: Use the official train (2,594) / val (100) split as-is (counts from arXiv:1902.03368 sec. 2.1-2.2). The package has
+    no lesion/patient IDs, so any further split is by image. These ISIC Archive images (ISIC_00xxxxx range) recur in ISIC
+    2016/2017 and in ISIC 2019 training; assign splits globally by ISIC ID across all ISIC registry entries, dedup by ISIC
+    ID, and conservatively drop any ISIC ID that appears in any other ISIC challenge's official test split (e.g. 353/379 ISIC
+    2016 test and 595/600 ISIC 2017 test IDs reappear in ISIC 2019 training, so the same pattern is likely here; check IDs
+    at ingestion).
+tasks:
+- type: grounded_mask
+  label_source: Task 2 attribute masks ISIC_<image_id>_attribute_<attribute_name>.png, attribute_name in {pigment_network,
+    negative_network, streaks, milia_like_cyst, globules}; 255 = attribute present; 5 masks per image, many all-zero (skip);
+    attributes may overlap, so mask-grounded rows carry the true label set
+- type: detection
+  label_source: Task 1 lesion masks ISIC_<image_id>_segmentation.png (255 = inside the primary lesion; one contiguous region
+    per image) converted to one 'lesion' bounding box per image
+labels:
+- native: lesion
+  target: skin lesion
+  renderings:
+  - lesion
+  - primary skin lesion
+  synonyms:
+  - skin lesion
+  provenance: https://challenge.isic-archive.com/landing/2018/45/ ('binary mask images ... indicating the location of the
+    primary skin lesion'; masks named ISIC_<image_id>_segmentation.png)
+- native: pigment_network
+  target: pigment network
+  renderings:
+  - pigment_network
+  - pigment network
+  synonyms:
+  - pigmented network
+  provenance: https://challenge.isic-archive.com/landing/2018/46/ (attribute list 'pigment network'; mask token 'pigment_network';
+    linked definition https://dermoscopedia.org/Pigment_network)
+- native: negative_network
+  target: negative network
+  renderings:
+  - negative_network
+  - negative network
+  synonyms:
+  - negative pigment network
+  - inverse network
+  - reverse network
+  provenance: https://challenge.isic-archive.com/landing/2018/46/ (attribute list 'negative network'; mask token 'negative_network');
+    synonyms from the linked https://dermoscopedia.org/Negative_Pigment_Network ('also known as reverse or inverse network')
+- native: streaks
+  target: streaks
+  renderings:
+  - streaks
+  synonyms:
+  - streak
+  provenance: https://challenge.isic-archive.com/landing/2018/46/ (attribute list 'streaks'; mask token 'streaks'; linked
+    definition https://dermoscopedia.org/Streaks)
+- native: milia_like_cyst
+  target: milia-like cysts
+  renderings:
+  - milia_like_cyst
+  - milia-like cyst
+  - milia like cysts
+  synonyms:
+  - milia-like cyst
+  provenance: https://challenge.isic-archive.com/landing/2018/46/ (attribute list 'milia-like cysts'; mask token 'milia_like_cyst';
+    linked definition https://dermoscopedia.org/Milia_like_cysts)
+- native: globules
+  target: globules
+  renderings:
+  - globules
+  - globules (including dots)
+  synonyms:
+  - globule
+  - dots and globules
+  provenance: https://challenge.isic-archive.com/landing/2018/46/ (attribute list 'globules (including dots)'; mask token
+    'globules'; linked https://dermoscopedia.org/Globules and https://dermoscopedia.org/Dots)
+question:
+  options_name: dermoscopic attribute
+  context: A dermoscopic image of human skin from a non-mucosal body site, captured in vivo with a dermatoscope
+metadata:
+  medical_domain:
+  - dermatology
+  modality: optical imaging
+  submodality: dermoscopy
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: ISIC 2018 Task 1/2 pages ('dermoscopic lesion images ... from all anatomic sites (excluding mucosa and nails)',
+    https://challenge.isic-archive.com/landing/2018/45/) + arXiv 2606.06696 taxonomy
+adapter: image_mask
+adapter_args:
+  image_root: ISIC2018_Task1-2_Training_Input / ISIC2018_Task1-2_Validation_Input (zip roots; verify on extraction)
+  image_pattern: ISIC_{image_id}.jpg
+  task1_mask_pattern: ISIC_{image_id}_segmentation.png
+  task2_mask_pattern: ISIC_{image_id}_attribute_{label}.png
+  label_from: Task 2 mask filename token; Task 1 masks -> label 'lesion' (detection only)
+  mask_foreground: 255
+  skip_empty_masks: true
+  layout_evidence: https://challenge.isic-archive.com/landing/2018/45/ and https://challenge.isic-archive.com/landing/2018/46/
+size_gb: 10.69
+notes: Task 1 ground truth was produced by expert-reviewed automated segmentation, semi-automated flood fill, or manual polygon
+  tracing; Task 2 masks come from manual SLIC-superpixel selection by dermatology research fellows supervised by a dermoscopy
+  expert (coarse boundaries). Use Task2_Training_GroundTruth_v3 (latest). The 'lesion' label is only for detection (one box
+  per image), not for attribute mask questions. No diagnosis labels are in the Task 1-2 package; diagnoses for these ISIC
+  IDs exist in ISIC 2019 training (CC-BY-NC) and in ISIC Archive metadata, but joining them would change the license tier
+  and is not part of this entry.

@@ -1,0 +1,12 @@
+claude-me
+MMBU_challenge_update.pdf
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# large artifacts never live in git (see CLAUDE.md storage rules)
+*.safetensors
+*.parquet
+*.tar
+*.zip
+outputs/

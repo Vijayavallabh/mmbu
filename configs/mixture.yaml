@@ -1,0 +1,15 @@
+# Shard-builder mixture defaults (data_engine/build_shards.py MixConfig; MMBU_PLAN.md WS3 "Sampling").
+# Per-class quotas are per task within one dataset (uniform per class, repeat-capped), so datasets contribute
+# in proportion to their number of classes. Revisit after the pilot SFT (feat-018) and MSV results.
+per_class:
+  ungrounded_classification: 300
+  grounded_box: 200
+  grounded_mask: 200
+  detection: 200
+  counting: 50
+max_repeats: 3          # a record is used at most 3x for the same task
+metadata_frac: 0.15     # Pass-2 samples relative to the dataset's perception samples
+counting_max_frac: 0.02 # counting is folded into ungrounded and capped at 2%
+shard_size: 5000
+workers: 16             # the node is shared with perturb-id; keep CPU use modest
+seed: 0

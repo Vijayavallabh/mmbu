@@ -1,0 +1,198 @@
+id: amos22_ct
+name: 'AMOS: Abdominal Multi-Organ Segmentation benchmark (AMOS22), CT part'
+version: Zenodo 7262581 (2022-11-28)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://amos22.grand-challenge.org/
+  paper: https://arxiv.org/abs/2206.08023
+  download:
+  - method: http
+    ref: https://zenodo.org/api/records/7262581/files/amos22.zip/content
+    size_gb: 24.23
+  - method: http
+    ref: https://zenodo.org/api/records/7262581/files/labeled_data_meta_0000_0599.csv/content
+    size_gb: 0.0001
+  download_group: amos22
+license:
+  terms: CC BY-NC-SA (applied as CC BY-NC-SA 4.0; the Zenodo record metadata says CC BY 4.0)
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: https://proceedings.neurips.cc/paper_files/paper/2022/file/ee604e1bedbd069d9fc9328b7b9584be-Supplemental-Datasets_and_Benchmarks.pdf
+    (Appendix B.3; same text in arXiv 2206.08023v3) - 'All data is distributed under the CC BY-NC-SA (Attribution-NonCommercial-ShareAlike)
+    license.'; https://zenodo.org/records/7262581 - license id 'cc-by-4.0' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Ji Y, Bai H, Ge C, Yang J, Zhu Y, Zhang R, Li Z, Zhang L, Ma W, Wan X, Luo P. AMOS: A Large-Scale Abdominal
+    Multi-Organ Benchmark for Versatile Medical Image Segmentation. NeurIPS 35 Datasets and Benchmarks, 36722-36732 (2022);
+    data doi:10.5281/zenodo.7262581'
+  generator: null
+  needs_human: 'Ledger approver: the two primary sources disagree (Zenodo record ''cc-by-4.0'' vs NeurIPS supplement B.3 ''CC
+    BY-NC-SA''). This entry applies the more restrictive NC-SA reading (tier B, nc_hidden_only). Upgrade to tier A only with
+    written author confirmation.'
+  permission: null
+split:
+  official:
+    train: imagesTr/labelsTr, CT cases (200 CT; dataset.json 'training')
+    val: imagesVa/labelsVa, CT cases (100 CT; dataset.json 'validation'; labels included in the post-challenge Zenodo release)
+    test: imagesTs, CT cases (200 CT; images only, no labels; dataset.json 'test')
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: Split sizes from paper Table 2 (CT 200/100/200). CT = amos_id <= 500, MRI = amos_id > 500 (thresholds used by the
+    nnU-Net post-challenge conversion scripts, https://github.com/MIC-DKFZ/nnUNet/blob/master/nnunetv2/dataset_conversion/Dataset219_Amos2022_task2.py);
+    labeled_data_meta_0000_0599.csv lists amos_id 500 twice (one CT, one MR scanner), so confirm modality of id 500 from the
+    image (CT has negative Hounsfield values). The paper states 600 unique patients, but the meta CSV has 44 groups of scans
+    that share Patient's Birth Date + Patient's Sex + Site (often the same acquisition date; 3 groups span CT and MRI). Derive
+    patient_id = (Patient's Birth Date, Patient's Sex, Site) and keep each group in one internal split, using the same key
+    for amos22_mri. Never download or use imagesTs.
+tasks:
+- type: grounded_mask
+  label_source: labelsTr/labelsVa NIfTI label maps (15 organ classes; index-to-name map from dataset.json 'labels')
+- type: grounded_box
+  label_source: box around one organ derived from its label-map component on the rendered slice
+- type: detection
+  label_source: organ bounding boxes derived from the label map on the rendered slice; K<=10
+labels:
+- native: spleen
+  target: spleen
+  renderings:
+  - spleen
+  synonyms: []
+  provenance: 'https://arxiv.org/abs/2206.08023 (Sec. 3.1 Data Collection: ''15 organ categories, including spleen, right
+    kidney, left kidney, gallbladder, esophagus, liver, stomach, aorta, inferior vena cava, pancreas, right adrenal gland,
+    left adrenal gland, duodenum, bladder, prostate/uterus'')'
+- native: right kidney
+  target: right kidney
+  renderings:
+  - right kidney
+  synonyms:
+  - kidney, right
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: left kidney
+  target: left kidney
+  renderings:
+  - left kidney
+  synonyms:
+  - kidney, left
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: gallbladder
+  target: gallbladder
+  renderings:
+  - gallbladder
+  synonyms:
+  - gall bladder
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: esophagus
+  target: esophagus
+  renderings:
+  - esophagus
+  synonyms:
+  - oesophagus
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: liver
+  target: liver
+  renderings:
+  - liver
+  synonyms: []
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: stomach
+  target: stomach
+  renderings:
+  - stomach
+  synonyms: []
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: aorta
+  target: aorta
+  renderings:
+  - aorta
+  - abdominal aorta
+  synonyms: []
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: inferior vena cava
+  target: inferior vena cava
+  renderings:
+  - inferior vena cava
+  synonyms:
+  - IVC
+  - postcava
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list; Appendix C.2 'inferior vena cava (IVC)')
+- native: pancreas
+  target: pancreas
+  renderings:
+  - pancreas
+  synonyms: []
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: right adrenal gland
+  target: right adrenal gland
+  renderings:
+  - right adrenal gland
+  synonyms:
+  - right suprarenal gland
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: left adrenal gland
+  target: left adrenal gland
+  renderings:
+  - left adrenal gland
+  synonyms:
+  - left suprarenal gland
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: duodenum
+  target: duodenum
+  renderings:
+  - duodenum
+  synonyms: []
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: bladder
+  target: urinary bladder
+  renderings:
+  - bladder
+  - urinary bladder
+  synonyms: []
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
+- native: prostate/uterus
+  target: prostate/uterus
+  renderings:
+  - prostate
+  - uterus
+  synonyms:
+  - prostate or uterus
+  provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list; Appendix C.2 'prostate/uterus (PRO/UTE)')
+question:
+  options_name: organ
+  context: An axial computed tomography image of the human abdomen
+metadata:
+  medical_domain:
+  - radiology
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides:
+    bladder:
+      body_part: pelvis
+    prostate/uterus:
+      body_part: pelvis
+  provenance: 'https://arxiv.org/abs/2206.08023 (Sec. 3.1, Table 2: abdominal CT from five scanners at two Longgang hospitals)
+    + arXiv 2606.06696 taxonomy'
+adapter: nifti_seg
+adapter_args:
+  root: amos22
+  images: imagesTr/amos_XXXX.nii.gz, imagesVa/amos_XXXX.nii.gz
+  labels: labelsTr/amos_XXXX.nii.gz, labelsVa/amos_XXXX.nii.gz
+  label_map: dataset.json 'labels' (index -> name); check its strings against the natives above before use and record any
+    spelling differences as renderings
+  case_filter: amos_id <= 500 (CT)
+  prostate_uterus_rendering: render 'prostate' when Patient's Sex == M and 'uterus' when F (labeled_data_meta_0000_0599.csv);
+    otherwise keep 'prostate/uterus'
+  render: reorient to a canonical orientation before slicing (nnU-Net uses NibabelIOWithReorient); axial slices in radiological
+    convention with an abdominal window; never flip left-right (laterality labels)
+  layout_evidence: https://github.com/MIC-DKFZ/nnUNet/blob/master/nnunetv2/dataset_conversion/Dataset218_Amos2022_task1.py
+    (reads amos22/dataset.json, imagesTr/labelsTr/imagesVa/labelsVa/imagesTs from https://zenodo.org/record/7262581)
+size_gb: 24.23
+notes: 'Single archive amos22.zip (24.2 GB) is shared with amos22_mri; size counted once. Patients were ''diagnosed with abdominal
+  tumors/abnormalities'' (paper Sec. 3.1), but only organ masks are released, so no disease labels are derived. Multi-phase
+  CT (plain and contrast-enhanced), so the context does not state contrast. Paper Appendix B.4: 314 male / 186 female CT patients,
+  ages 14-94.'

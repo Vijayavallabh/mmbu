@@ -1,0 +1,297 @@
+id: m2caiseg
+name: m2caiSeg
+version: Kaggle version 1 (2020-12-09)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/salmanmaq/m2caiseg
+  paper: https://arxiv.org/abs/2008.10134
+  download:
+  - method: kaggle
+    ref: salmanmaq/m2caiseg
+    size_gb: 0.044
+license:
+  terms: CC BY-NC 4.0
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: 'https://www.kaggle.com/datasets/salmanmaq/m2caiseg - Kaggle licence field ''Attribution-NonCommercial 4.0 International
+    (CC BY-NC 4.0)''; description: ''The data is adapted and annotated from the m2cai-tool dataset.'' (accessed 2026-10-03)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Maqbool, Riaz, Sajid, Hasan. m2caiSeg: Semantic Segmentation of Laparoscopic Images using Convolutional Neural
+    Networks. arXiv:2008.10134 (2020); source videos: Twinanda et al., EndoNet, IEEE TMI 2017 (m2cai16-tool)'
+  generator: null
+  needs_human: '(1) RULING NEEDED before any use: all 307 frames come from m2cai16-tool training videos 1-2 (paper section
+    3.1.2), and CAMMA maps m2cai16-tool training videos 1-10 to Cholec80 videos 67-76, which are in the Cholec80 official
+    test split (https://github.com/CAMMA-public/camma_dataset_overlaps). split.use is therefore left empty; set it to [train]
+    only if a human rules that upstream test-split provenance is acceptable. (2) Upstream m2cai16-tool (CAMMA) states no public
+    licence (request form only); the m2caiSeg authors'' Kaggle CC BY-NC 4.0 is taken as governing. (3) A Kaggle account login
+    is needed to download.'
+  permission: null
+split:
+  official:
+    train: m2caiSeg dataset/train (245 frames, paper training set)
+    test: m2caiSeg dataset/test (62 frames, paper test set)
+  use: []
+  group_key: video_id
+  notes: 'Kaggle also ships ''trainval'' (all 307 = train + test). Three frame indices collide across the two source videos
+    and are 0-prefixed in trainval (030750, 04175, 05150), so never read trainval. If ever enabled, read only the train folder.
+    File names are 1-fps frame indices (multiples of 25) and do not encode the video, so a video-grouped val split cannot
+    be built: use train only, with no internal val. Upstream Cholec80 test-split provenance: see license.needs_human.'
+tasks:
+- type: grounded_mask
+  label_source: RGB colour-coded masks groundtruth/<frame>_gt.png; colour-to-class map in miccaiSegClasses.json
+- type: grounded_box
+  label_source: boxes derived from connected components of the class masks (derived, not native)
+labels:
+- native: unknown
+  target: unknown region
+  renderings:
+  - unknown
+  synonyms: []
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: grasper
+  target: grasper
+  renderings:
+  - grasper
+  - laparoscopic grasper
+  synonyms:
+  - grasping forceps
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: bipolar
+  target: bipolar forceps
+  renderings:
+  - bipolar
+  - bipolar forceps
+  synonyms:
+  - bipolar grasper
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: hook
+  target: hook electrocautery
+  renderings:
+  - hook
+  - electrocautery hook
+  synonyms:
+  - monopolar hook
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: scissors
+  target: scissors
+  renderings:
+  - scissors
+  - laparoscopic scissors
+  synonyms:
+  - surgical scissors
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: clipper
+  target: clipper
+  renderings:
+  - clip applier
+  synonyms:
+  - clip applicator
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: irrigator
+  target: irrigator
+  renderings:
+  - irrigator
+  - suction irrigator
+  synonyms:
+  - suction-irrigation device
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: specimen-bag
+  target: specimen bag
+  renderings:
+  - specimen bag
+  - specimen-bag
+  synonyms:
+  - specimen retrieval bag
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: trocars
+  target: trocar
+  renderings:
+  - trocar
+  - trocars
+  synonyms:
+  - laparoscopic port
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: clip
+  target: surgical clip
+  renderings:
+  - clip
+  - surgical clip
+  synonyms:
+  - ligation clip
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: liver
+  target: liver
+  renderings:
+  - liver
+  synonyms:
+  - hepatic tissue
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: gall-bladder
+  target: gallbladder
+  renderings:
+  - gallbladder
+  - gall bladder
+  - gall-bladder
+  synonyms: []
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: fat
+  target: fat
+  renderings:
+  - fat
+  - adipose tissue
+  synonyms:
+  - fatty tissue
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: upperwall
+  target: upper wall
+  renderings:
+  - abdominal wall
+  - upperwall
+  synonyms:
+  - peritoneal wall
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json (paper Table 2
+    'Upper Wall', listed under Organs in section 3.1.2)
+- native: artery
+  target: artery
+  renderings:
+  - artery
+  synonyms:
+  - arterial vessel
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: intestine
+  target: intestine
+  renderings:
+  - intestine
+  - bowel
+  synonyms:
+  - gut
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: bile
+  target: bile
+  renderings:
+  - bile
+  synonyms: []
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: blood
+  target: blood
+  renderings:
+  - blood
+  synonyms:
+  - bleeding
+  provenance: https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+- native: black
+  target: out-of-view black border
+  renderings:
+  - black
+  synonyms: []
+  provenance: 'https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json (paper section
+    3.1.2: region not visible due to the trocar limiting the field of view)'
+question:
+  options_name: surgical scene structure
+  context: A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy procedure
+metadata:
+  medical_domain:
+  - surgery
+  modality: endoscopy
+  submodality: laparoscopy
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: arXiv:2008.10134 (laparoscopic cholecystectomy frames) + https://camma.unistra.fr/datasets/ (m2cai16-tool =
+    laparoscopic cholecystectomy videos) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: image_mask
+adapter_args:
+  root: m2caiSeg dataset/train
+  images: images/<frame>.jpg
+  masks: groundtruth/<frame>_gt.png
+  mask_encoding: RGB colour per class
+  color_map:
+    unknown:
+    - 170
+    - 0
+    - 85
+    grasper:
+    - 0
+    - 85
+    - 170
+    bipolar:
+    - 0
+    - 85
+    - 255
+    hook:
+    - 0
+    - 170
+    - 85
+    scissors:
+    - 0
+    - 255
+    - 85
+    clipper:
+    - 0
+    - 255
+    - 170
+    irrigator:
+    - 85
+    - 0
+    - 170
+    specimen-bag:
+    - 85
+    - 0
+    - 255
+    trocars:
+    - 170
+    - 85
+    - 85
+    clip:
+    - 170
+    - 170
+    - 170
+    liver:
+    - 85
+    - 170
+    - 0
+    gall-bladder:
+    - 85
+    - 170
+    - 255
+    fat:
+    - 85
+    - 255
+    - 0
+    upperwall:
+    - 85
+    - 255
+    - 170
+    artery:
+    - 170
+    - 0
+    - 255
+    intestine:
+    - 255
+    - 0
+    - 255
+    bile:
+    - 255
+    - 255
+    - 0
+    blood:
+    - 255
+    - 0
+    - 0
+    black:
+    - 0
+    - 0
+    - 0
+  ignore_labels:
+  - unknown
+  - black
+  layout_evidence: https://www.kaggle.com/datasets/salmanmaq/m2caiseg (description + public file listing); colours from https://github.com/salmanmaq/segmentationNetworks/blob/master/datasets/miccaiSegClasses.json
+size_gb: 0.044
+notes: The 307 frames come from m2cai16-tool training videos 1 and 2 only (2 patients). 'upperwall' is read as the abdominal
+  wall seen from inside the cavity (the paper lists it under Organs). Do not offer 'unknown' and 'black' as answer options.
+  The discovery sheet lists m2caiSeg among GMAI-MMBench sources (not verified, per the compliance firewall), so hash decontamination
+  against the reference sets is mandatory. It overlaps Cholec80 videos 67-76 at video level, so dedup against any Cholec80-derived
+  set.

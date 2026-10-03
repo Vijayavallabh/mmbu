@@ -1,0 +1,49 @@
+id: empiar_11831
+name: "EMPIAR-11831 - Plant SBF-SEM, tobacco leaf chloroplast"
+version: "EMPIAR release 2024-02-13"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://www.ebi.ac.uk/empiar/EMPIAR-11831/
+  paper: https://doi.org/10.1016/bs.mcb.2023.04.008
+  download:                          # official EMPIAR HTTPS mirror of the FTP area: 130 aligned 16-bit TIFF slices (~4.2 MB each)
+    - {method: http, ref: "https://ftp.ebi.ac.uk/empiar/world_availability/11831/data/SBF-SEM_3View_Tobacco_OTO/", size_gb: 0.544}
+license:
+  terms: "CC0 1.0 (all EMPIAR data)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://www.ebi.ac.uk/empiar/policies/ - 'All data in EMPIAR is freely and publicly available to the global community under the CC0 licence'; https://www.ebi.ac.uk/empiar/about/ - 'All data archived in EMPIAR can be re-used freely without any conditions or restrictions' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wickramanayake JS, Czymmek KJ. A conventional fixation volume electron microscopy protocol for plants. Methods Cell Biol 177:83-99 (2023), doi:10.1016/bs.mcb.2023.04.008; data: EMPIAR-11831, doi:10.6019/EMPIAR-11831 (Donald Danforth Plant Science Center)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "case = the single aligned SBF-SEM stack (130 slices), so everything goes to train and there is no val. Neighbouring slices are near-duplicates: subsample. Confirmed Micro-Bench perception source: per compliance section 4, any perceptual-hash hit against the reference sets drops the whole case (= this entire entry)."
+tasks:
+  - {type: ungrounded_classification, field: specimen, label_source: "EMPIAR entry title (single class; options pooled with sibling SBF-SEM YAMLs empiar_10994 / empiar_11464 / empiar_11759)"}
+labels:
+  - {field: specimen, native: "Tobacco Leaf Chloroplast", target: "tobacco leaf chloroplast", renderings: ["tobacco leaf chloroplast", "chloroplast in a tobacco leaf cell"], synonyms: ["SBF-SEM Tobacco leaf chloroplast"], provenance: "https://www.ebi.ac.uk/empiar/api/entry/11831/ (title 'Plant SBF-SEM - Tobacco Leaf Chloroplast'; image-set details 'SBF-SEM Tobacco  leaf chloroplast')"}
+question:
+  options_name: "specimen"
+  context: "A serial block-face scanning electron microscopy section of chemically fixed, heavy-metal stained, resin-embedded tissue, imaged with backscattered electrons"
+metadata:
+  medical_domain: [biology]
+  modality: electron microscopy
+  submodality: scanning em
+  specimen: nicotiana benthamiana    # EMPIAR says only 'Tobacco'; species from the linked protocol chapter's keywords
+  body_part: leaf
+  stain: "osmium-thiocarbohydrazide-osmium with uranyl acetate and lead aspartate (en bloc)"
+  per_class_overrides: {}
+  provenance: "EMPIAR-11831 entry/API (experiment_type 'SBF-SEM', scale 'cell'; directory 'SBF-SEM_3View_Tobacco_OTO') + Wickramanayake & Czymmek 2023 abstract (paraformaldehyde/glutaraldehyde with malachite green; osmium tetroxide, potassium ferrocyanide, thiocarbohydrazide, osmium tetroxide, uranyl acetate, lead aspartate; Quetol 651 resin; SBF-SEM with focal charge compensation) and Europe PMC keywords ('Tobacco', 'Nicotiana benthamiana') + arXiv 2606.06696 taxonomy"
+adapter: custom
+adapter_args:
+  volume: "data/SBF-SEM_3View_Tobacco_OTO/Aligned 190 Extract 1 of Prefix_OnPoint_roi_00_slice_16bit0000001.tiff ... (130 slices, unsigned 16-bit, 1259x1742 px)"
+  read: "read 16-bit TIFF slices (file names contain spaces) -> intensity-normalise to 8-bit; tile into crops"
+  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11831/data/SBF-SEM_3View_Tobacco_OTO/ (directory listing) + https://www.ebi.ac.uk/empiar/api/entry/11831/"
+size_gb: 0.544
+notes: "The EMPIAR pixel-size field reads 3.6 (Angstrom), which is implausibly small for SBF-SEM; treat the physical scale as unknown. The species (Nicotiana benthamiana) comes from the linked chapter's keyword list, not from the entry; downgrade specimen to 'nicotiana' if a contact-sheet or author check disagrees. Context deliberately does not name the plant or organelle, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata."

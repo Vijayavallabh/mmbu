@@ -1,0 +1,65 @@
+id: figshare_brain_tumor_cheng
+name: Figshare Brain Tumor Dataset (Cheng et al., contrast-enhanced T1-weighted MRI)
+version: "figshare v8 (2024-12-21); first online 2017-04-02"
+mmbu_source_risk: possible_source
+source:
+  url: https://figshare.com/articles/dataset/brain_tumor_dataset/1512427
+  paper: https://doi.org/10.1371/journal.pone.0140381
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/3381290", size_gb: 0.214, filename: "brainTumorDataPublic_1-766.zip", md5: "74b949ad33f042e6e103523091cd1428"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/3381296", size_gb: 0.218, filename: "brainTumorDataPublic_767-1532.zip", md5: "7e8a875500d2c8a346f270538e29890e"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/3381293", size_gb: 0.216, filename: "brainTumorDataPublic_1533-2298.zip", md5: "8227bf6080cb71f15a88be8d25c79ae7"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/3381302", size_gb: 0.232, filename: "brainTumorDataPublic_2299-3064.zip", md5: "b378a80d6174e5317d59eb28430c6652"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/7005344", size_gb: 0.00001, filename: "cvind.mat", md5: "5ea82eb3212c9fcb84290ccf0beb486d"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/51340418", size_gb: 0.000003, filename: "README 2024.txt", md5: "4188f7c30957e9673c3611613071bd6e"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/1512427 (record of https://figshare.com/articles/dataset/brain_tumor_dataset/1512427) - '\"license\": {\"value\": 1, \"name\": \"CC BY 4.0\", \"url\": \"https://creativecommons.org/licenses/by/4.0/\"}' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Cheng J. brain tumor dataset. figshare (2017), doi:10.6084/m9.figshare.1512427.v8; Cheng J et al. Enhanced Performance of Brain Tumor Classification via Tumor Region Augmentation and Partition. PLoS ONE 10(10):e0140381 (2015)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    cv_folds: "cvind.mat: patient-wise 5-fold cross-validation indices (one fold id per slice); no separate test set is defined"
+    train: "cvind.mat folds 1-3 (our fixed choice)"
+    val: "cvind.mat fold 4 (our fixed choice)"
+    test: "cvind.mat fold 5 (held out permanently, never trained on)"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Cheng et al. 2015: 'the 233 patients were randomly partitioned into five subsets of roughly equal size' with class balance kept, and 'Partitioning according to patients ensures that slices from the same patient will not exist in the training and testing set simultaneously.' Every cross-validation fold serves as a test fold in the paper's protocol, so we fix fold 5 as a permanent held-out test fold and never train on it. Patient key = cjdata.PID."
+tasks:
+  - {type: ungrounded_classification, label_source: "cjdata.label (1 for meningioma, 2 for glioma, 3 for pituitary tumor)"}
+  - {type: grounded_mask, label_source: "cjdata.tumorMask (binary tumor region; borders manually delineated by three experienced radiologists); mask class = cjdata.label"}
+  - {type: grounded_box, label_source: "bounding box derived from cjdata.tumorMask"}
+  - {type: detection, label_source: "one tumor box per slice derived from cjdata.tumorMask (cjdata.tumorBorder polygon also available)"}
+labels:
+  - {native: "1", target: "meningioma", renderings: ["meningioma"], synonyms: [], provenance: "https://ndownloader.figshare.com/files/51340418 (README 2024.txt: 'cjdata.label: 1 for meningioma, 2 for glioma, 3 for pituitary tumor'); https://doi.org/10.1371/journal.pone.0140381 ('708 meningiomas')"}
+  - {native: "2", target: "glioma", renderings: ["glioma"], synonyms: [], provenance: "https://ndownloader.figshare.com/files/51340418 (README 2024.txt: '2 for glioma'); https://doi.org/10.1371/journal.pone.0140381 ('1426 gliomas')"}
+  - {native: "3", target: "pituitary tumor", renderings: ["pituitary tumor", "pituitary tumour"], synonyms: ["pituitary adenoma"], provenance: "https://ndownloader.figshare.com/files/51340418 (README 2024.txt: '3 for pituitary tumor'); https://doi.org/10.1371/journal.pone.0140381 ('930 pituitary tumors')"}
+question:
+  options_name: "finding"
+  context: "A single two-dimensional contrast-enhanced T1-weighted magnetic resonance image of the human brain, acquired after intravenous gadolinium contrast injection, with 512 x 512 pixels and 6 mm slice thickness"
+metadata:
+  medical_domain: [oncology, neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "README 2024.txt acquisition protocol (T1-weighted contrast-enhanced MRI after Gd-DTPA injection, 0.1 mmol/kg; 512x512, 0.49x0.49 mm pixels; 6 mm slices, 1 mm gap; Nanfang Hospital and General Hospital of Tianjin Medical University, 2005-2010) + Cheng et al. PLoS ONE 2015 + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  format: "one MATLAB .mat file per slice holding struct cjdata; files numbered 1-3064 across the four zips (per the zip names); .mat version (v7.3/HDF5 vs older) to verify after download"
+  fields: {image: "cjdata.image", label: "cjdata.label", patient: "cjdata.PID", mask: "cjdata.tumorMask", border: "cjdata.tumorBorder"}
+  intensity: "README converts with im = uint8(255*(im - min)/(max - min)) per slice"
+  cv_index_file: "cvind.mat"
+  layout_evidence: "https://ndownloader.figshare.com/files/51340418 (README 2024.txt, data structure section)"
+size_gb: 0.88
+notes: "3,064 slices from 233 patients: meningioma 708, glioma 1,426, pituitary tumor 930 (README; PLoS ONE 2015). Contrast agent is gadolinium (Gd-DTPA); the metadata stain field is null because this is radiology. Downstream Kaggle compilations (e.g. ones merging this set with other brain sets) are not official sources and must not be used."

@@ -1,0 +1,95 @@
+id: kermany2018_cxr
+name: Kermany 2018 pediatric chest X-ray images (Large Dataset of Labeled OCT and Chest X-Ray Images, chest X-ray part)
+version: '3'
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://data.mendeley.com/datasets/rscbjbr9sj/3
+  paper: https://doi.org/10.1016/j.cell.2018.02.010
+  download:
+  - method: http
+    ref: https://data.mendeley.com/public-files/datasets/rscbjbr9sj/files/810b2ce2-11c3-4424-996e-3bef36600907/file_downloaded
+    size_gb: 8.44
+  download_group: kermany2018
+license:
+  terms: 'CC BY 4.0 (Mendeley licence field), plus dataset description: ''This repository of images is made available for
+    use in research only.'' - handled conservatively as research-only'
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (record API https://data.mendeley.com/public-api/datasets/rscbjbr9sj,
+    version 3) - data_licence ''CC BY 4.0'' / ''Creative Commons Attribution 4.0 International''; description: ''This repository
+    of images is made available for use in research only.'' (accessed 2026-10-03)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Kermany D, Goldbaum M, Cai W et al. Identifying Medical Diagnoses and Treatable Diseases by Image-Based Deep
+    Learning. Cell. 2018; 172(5):1122-1131. doi:10.1016/j.cell.2018.02.010 (data: Mendeley Data v3, doi:10.17632/rscbjbr9sj.3)'
+  generator: null
+  needs_human: 'License wording conflict: CC BY 4.0 licence field vs ''made available for use in research only'' in the description.
+    Registered as tier B (research use incl. model training allowed; no commercial use; do not send images to external APIs
+    as Tier-A). Also confirm the chest X-ray directory names and file-name pattern on first extraction (the Mendeley description
+    documents only the OCT layout; the Cell full text was bot-blocked during drafting).'
+  permission: null
+split:
+  official:
+    train: chest X-ray train directory inside ZhangLabData.zip
+    test: chest X-ray test directory inside ZhangLabData.zip - never use
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: The official page states the images 'are split into a training set and a testing set of independent patients'. Use
+    only the train directory; carve val from it grouped by patient. Patient tokens are expected in file names (e.g. 'person<id>_...'
+    in the pneumonia class); parse them at ingestion and fall back to image-level grouping only for files without a patient
+    token (log the count).
+tasks:
+- type: ungrounded_classification
+  label_source: leaf directory names of the chest X-ray part (expected NORMAL, PNEUMONIA; verify on extraction)
+labels:
+- native: NORMAL
+  target: normal
+  renderings:
+  - NORMAL
+  - normal chest radiograph
+  synonyms:
+  - normal
+  provenance: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (labeled ''Chest X-Ray Images''; class directory naming as
+    for the OCT part, ''NORMAL''); https://pubmed.ncbi.nlm.nih.gov/29474911/ (abstract: ''diagnosis of pediatric pneumonia
+    using chest X-ray images'')'
+- native: PNEUMONIA
+  target: pneumonia
+  renderings:
+  - PNEUMONIA
+  - pneumonia
+  synonyms:
+  - pediatric pneumonia
+  provenance: 'https://pubmed.ncbi.nlm.nih.gov/29474911/ (abstract: ''diagnosis of pediatric pneumonia using chest X-ray images'');
+    https://data.mendeley.com/datasets/rscbjbr9sj/3'
+question:
+  options_name: finding
+  context: A chest radiograph of a pediatric human patient showing the thorax and lungs
+metadata:
+  medical_domain:
+  - pulmonology
+  modality: x-ray
+  submodality: chest x-ray
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: Mendeley record ('Chest X-Ray Images', https://data.mendeley.com/datasets/rscbjbr9sj/3); paper abstract ('pediatric
+    pneumonia using chest X-ray images', https://pubmed.ncbi.nlm.nih.gov/29474911/) + arXiv 2606.06696 taxonomy (body part
+    'chest' from Fig. 3d)
+adapter: imagefolder
+adapter_args:
+  root: chest X-ray train directory inside ZhangLabData.zip (exact path, e.g. CellData/chest_xray/train, to verify on extraction)
+  label_from: leaf folder name
+  group_from: patient token in file name where present (verify pattern), else image
+  exclude: test directory
+  layout_evidence: https://data.mendeley.com/datasets/rscbjbr9sj/3 (train/test split of independent patients; class-directory
+    layout documented for OCT, assumed for chest X-ray - verify on extraction)
+size_gb: 8.44
+notes: size_gb is the whole v3 archive shared with kermany2018_oct. Pneumonia file names are expected to encode the etiology
+  ('bacteria' / 'virus' tokens); the paper reports normal-vs-pneumonia and bacterial-vs-viral experiments, so a finer 3-way
+  label set (normal, bacterial pneumonia, viral pneumonia) may be added after the tokens are verified on extraction; until
+  then only the two directory labels are used. Pediatric patients only (paper abstract). Third-party re-hosts of these images
+  exist (some add their own val folder); use only the official Mendeley archive.

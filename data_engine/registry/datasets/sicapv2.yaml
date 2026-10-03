@@ -1,0 +1,65 @@
+id: sicapv2
+name: SICAPv2
+version: "2 (Mendeley Data v2, published 2020-10-22)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/9xxm58dvs3/2
+  paper: https://doi.org/10.1016/j.cmpb.2020.105637
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/9xxm58dvs3/files/6ab087a7-ca89-47ac-9698-f6546bb50f98/file_downloaded", size_gb: 2.16, filename: "SICAPv2.zip", sha256: "a28aa6a0e3831217bf31575cecfc1846607ace7ff25a4392f07052bbc7355916"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/9xxm58dvs3/2 (record JSON: https://data.mendeley.com/public-api/datasets/9xxm58dvs3) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Silva-Rodriguez J, Colomer A, Sales MA, Molina R, Naranjo V. Going deeper through the Gleason scoring scale: An automatic end-to-end system for histology prostate grading and cribriform pattern detection. Comput Methods Programs Biomed 195:105637 (2020). Data: Mendeley Data, doi:10.17632/9xxm58dvs3.2"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "partition/Validation/Val1/Train.xlsx (three of the four patient-wise cross-validation groups)"
+    val: "partition/Validation/Val1/Test.xlsx (fourth cross-validation group; a VALIDATION fold despite the file name)"
+    test: "partition/Test/Test.xlsx (patient-disjoint held-out test group; never used)"
+    cv_folds: "partition/Validation/Val1..Val4/{Train,Test}.xlsx; partition/Test/Train.xlsx = union of the four cross-validation groups"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Paper Sec. 4.1 (arXiv 2105.10490): 'each patient was exclusively assigned to one fold'; 5 groups of ~20% of patches, 4 for cross-validation and 1 for test (Table 3). Patient IDs are not in the file names, so keep the official partition files and do not re-split. Slide ID = image_name prefix before the first underscore (e.g. 16B0001851). Never read partition/Test/Test.xlsx for training; the Test.xlsx files under partition/Validation/ValK are validation folds."
+tasks:
+  - {type: ungrounded_classification, label_source: "one-hot columns NC/G3/G4/G5 of partition/*.xlsx (majority Gleason grade of each 512x512 patch)"}
+  - {type: grounded_mask, label_source: "masks/<image_name>: pixel-level Gleason grade annotation per patch (paper: pixel-level annotations published with the database); mask value encoding to be verified after download"}
+labels:
+  - {native: "NC", target: "non-cancerous", renderings: ["NC", "non cancerous", "non-cancerous tissue"], synonyms: ["benign prostate tissue"], provenance: "https://arxiv.org/abs/2105.10490 (Table 1 'Non cancerous'; Fig. 4 caption 'NC: non cancerous'); column header NC as read by https://github.com/rkakooza/CP8321-sicapv2-gleason-segmentation/blob/main/src/dataset.py"}
+  - {native: "G3", target: "Gleason grade 3", renderings: ["G3", "GG3", "Grade 3"], synonyms: ["Gleason pattern 3"], provenance: "https://arxiv.org/abs/2105.10490 (Table 1 'Grade 3'; Fig. 4 caption 'GG3: Gleason grade 3'); column header G3 as read by https://github.com/FereshteShakeri/Histo-TransCLIP/blob/main/datasets/sicapv2.py"}
+  - {native: "G4", target: "Gleason grade 4", renderings: ["G4", "GG4", "Grade 4"], synonyms: ["Gleason pattern 4"], provenance: "https://arxiv.org/abs/2105.10490 (Table 1 'Grade 4'; Fig. 4 caption 'GG4: Gleason grade 4'); column header G4 as read by https://github.com/FereshteShakeri/Histo-TransCLIP/blob/main/datasets/sicapv2.py"}
+  - {native: "G5", target: "Gleason grade 5", renderings: ["G5", "GG5", "Grade 5"], synonyms: ["Gleason pattern 5"], provenance: "https://arxiv.org/abs/2105.10490 (Table 1 'Grade 5'; Fig. 4 caption 'GG5: Gleason grade 5'); column header G5 as read by https://github.com/FereshteShakeri/Histo-TransCLIP/blob/main/datasets/sicapv2.py"}
+  - {native: "G4C", target: "Gleason grade 4 with cribriform pattern", renderings: ["G4C", "Grade 4 (cribriform)", "cribriform Gleason grade 4"], synonyms: ["cribriform Gleason pattern 4"], provenance: "https://arxiv.org/abs/2105.10490 (Table 1 'Grade 4 (cribriform)'; Sec. 2: '763 GG4 patches also contain annotated cribriform glandular regions'); column header G4C as read by https://github.com/rkakooza/CP8321-sicapv2-gleason-segmentation/blob/main/src/dataset.py"}
+question:
+  options_name: "Gleason grade category"
+  context: "A patch from a whole slide image of a human prostate needle biopsy section stained with hematoxylin and eosin, scanned at 40x and viewed at 10x magnification"
+metadata:
+  medical_domain: [oncology, urology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: homo sapiens
+  body_part: prostate
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "arXiv 2105.10490 Sec. 1-2 (needle biopsies stained with hematoxylin and eosin; Ventana iScan Coreo scanner at 40x; down-sampled to 10x, 512x512 patches) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). taxonomy.yaml lists no submodality under 'digital pathology', so modality 'light microscopy' / submodality 'whole slide imaging' is used."
+adapter: custom
+adapter_args:
+  root: "SICAPv2"
+  images: "images/<image_name>.jpg"
+  masks: "masks/<image_name>.jpg"
+  label_files: {train: "partition/Validation/Val1/Train.xlsx", val: "partition/Validation/Val1/Test.xlsx"}
+  id_column: "image_name"
+  label_columns: ["NC", "G3", "G4", "G5"]
+  aux_flag_columns: ["G4C"]
+  label_from: "argmax over the one-hot NC/G3/G4/G5 columns; G4C marks cribriform glands inside G4 patches"
+  slide_labels: "wsi_labels.xlsx (biopsy-level primary/secondary Gleason grades; not used for patch labels)"
+  layout_evidence: "https://github.com/jusiro/FCA/blob/main/local_data/datasets/README.md (layout documented by the dataset author: images/, masks/, partition/, readme.txt, wsi_labels.xlsx); https://github.com/vipgugr/CrowdGleason/blob/main/code/config/config_data.py (partition/Validation/Val1 and partition/Test xlsx paths)"
+size_gb: 2.16
+notes: "10,340 patches (512x512 at 10x) from 182 annotated whole slide images of 155 biopsies from 95 patients (paper Table 1; Sec. 2). Patch counts: NC 4417, G3 1636, G4 3622 (763 with cribriform glands), G5 665. G4C is not an exclusive class: never offer G4 and G4C as competing options; use it only for a separate cribriform-present question restricted to G4 patches. Mendeley v1 (2020-07-20) also exists; pin v2. The excel column semantics (one-hot, G4C co-labelled with G4) and the mask encoding come from third-party loaders and must be re-checked against readme.txt inside the archive after download."

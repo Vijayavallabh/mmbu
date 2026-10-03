@@ -1,0 +1,117 @@
+id: idrid_dme_grading
+name: IDRiD (Indian Diabetic Retinopathy Image Dataset) - B. Disease Grading, risk of DME
+version: 2018 (IEEE DataPort doi:10.21227/H25W98; DataPort page last updated 2026-01-12)
+mmbu_source_risk: possible_source
+source:
+  url: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid
+  paper: https://doi.org/10.3390/data3030025
+  download:
+  - method: http
+    ref: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid
+    size_gb: 0.2
+    filename: B. Disease Grading.zip
+    note: same archive as idrid_dr_grading.yaml (download once); open-access files require a free IEEE account login
+  download_group: idrid
+license:
+  terms: CC BY 4.0
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://idrid.grand-challenge.org/Data/ - ''License: This work is licensed under a Creative Commons Attribution
+    4.0 International License.''; challenge summary paper by the dataset authors (Med Image Anal 59:101561, author manuscript
+    https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf) - ''The IDRiD dataset is
+    available from the IEEE Dataport Repository under a Creative Commons Attribution 4.0 License.'' (accessed 2026-10-03).
+    The DataPort page itself shows no license line.'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Porwal P, Pachade S, Kamble R, Kokare M, Deshmukh G, Sahasrabuddhe V, Meriaudeau F. Indian Diabetic Retinopathy
+    Image Dataset (IDRiD). IEEE Dataport (2018) doi:10.21227/H25W98; data descriptor: Data 3(3):25 (2018) doi:10.3390/data3030025;
+    challenge paper: Porwal P et al., Med Image Anal 59:101561 (2020) doi:10.1016/j.media.2019.101561 (the challenge Rules
+    page asks for all three citations)'
+  generator: null
+  needs_human: Downloading the open-access files needs a login with a free IEEE account ('Open Access dataset files are accessible
+    to all logged in users'); a human must create or use that account.
+  permission: null
+split:
+  official:
+    train: B. Disease Grading training set = Set-A (413 images; training ground-truth CSV)
+    test: B. Disease Grading testing set = Set-B (103 images; never used)
+  use:
+  - train
+  group_key: image
+  notes: 'Same images and split as idrid_dr_grading.yaml (challenge paper Sec. 4: 80:20 Set-A/Set-B, stratified by DR and
+    DME grades). No official validation split and no patient identifiers, so do not carve a validation split from Set-A. Drop
+    every Set-A image whose perceptual hash matches a segmentation testing-set (Set-B) image (idrid_segmentation.yaml), because
+    both parts come from the same 516-image collection. Skip training images without a CSV row (DataPort user comment, 2024-06-20).'
+tasks:
+- type: ungrounded_classification
+  label_source: '''Risk of DME'' column (0-2) of the training ground-truth CSV; graded from hard exudates near the macula
+    centre following the Messidor definitions'
+labels:
+- native: No Apparent EX(s)
+  target: no apparent hard exudates
+  renderings:
+  - no hard exudates
+  - no diabetic macular edema
+  synonyms:
+  - No DME
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (challenge paper
+    Table 2 ''Risk of DME'': grade 0 ''No Apparent EX(s)''); data descriptor https://doi.org/10.3390/data3030025 (''0 (No
+    DME)'')'
+- native: Presence of EX(s) outside the radius of one disc diameter from the macula center
+  target: hard exudates outside one disc diameter of the macular center
+  renderings:
+  - hard exudates more than one disc diameter from the macula center
+  - grade 1 macular edema risk
+  synonyms: []
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (Table 2, grade
+    1: ''Presence of EX(s) outside the radius of one disc diameter from the macula center'')'
+- native: Presence of EX(s) within the radius of one disc diameter from the macula center
+  target: hard exudates within one disc diameter of the macular center
+  renderings:
+  - hard exudates within one disc diameter of the macula center
+  - grade 2 macular edema risk
+  synonyms:
+  - Severe DME
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (Table 2, grade
+    2: ''Presence of EX(s) within the radius of one disc diameter from the macula center''); data descriptor https://doi.org/10.3390/data3030025
+    (''2 (Severe DME)'')'
+question:
+  options_name: diabetic macular edema risk grade
+  context: A macula-centered color fundus photograph of the human retina taken with a 50-degree field-of-view digital fundus
+    camera after pharmacological pupil dilation
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: https://idrid.grand-challenge.org/Data/ (Kowa VX-10 alpha camera, 50-degree field of view, images centered near
+    the macula) + data descriptor https://doi.org/10.3390/data3030025 (mydriasis with 0.5% tropicamide before capture) + data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696)
+adapter: csv
+adapter_args:
+  root: B. Disease Grading
+  images: original images, training set (folder name to be confirmed after download)
+  label_file: training-set ground-truth CSV in the B. Disease Grading ground-truth folder
+  id_column: Image No (descriptor naming; confirm the exact header string after download)
+  label_column: Risk of DME (descriptor naming; confirm the exact header string after download)
+  label_codes:
+    0: No Apparent EX(s)
+    1: Presence of EX(s) outside the radius of one disc diameter from the macula center
+    2: Presence of EX(s) within the radius of one disc diameter from the macula center
+  expected_counts:
+    train:
+      0: 177
+      1: 41
+      2: 195
+  layout_evidence: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions, part
+    B: ground-truth labels for DR and DME severity grade in CSV files, divided into train and test set); column description
+    in https://doi.org/10.3390/data3030025 Sec. 2.2'
+size_gb: 0.2
+notes: Three-level macular edema risk derived from hard exudate position relative to the macula centre (one disc diameter
+  radius). Per-grade Set-A counts from challenge paper Table 4. The options_name names the condition being graded; the question
+  context stays free of disease names.

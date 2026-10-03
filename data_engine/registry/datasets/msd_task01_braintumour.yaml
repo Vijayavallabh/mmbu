@@ -1,0 +1,68 @@
+id: msd_task01_braintumour
+name: "Medical Segmentation Decathlon (MSD) Task01_BrainTumour"
+version: "MSD 2018; dataset.json release '2.0 04/05/2018'; AWS tar Last-Modified 2020-08-14"
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+    - {method: http, ref: "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task01_BrainTumour.tar", size_gb: 7.61, note: "7,608,266,240 bytes; linked from http://medicaldecathlon.com/dataaws/"}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2", size_gb: null, note: "official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)"}
+license:
+  terms: "CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; Task01_BrainTumour/dataset.json inside the official tar - '\"licence\": \"CC-BY-SA 4.0\"'; https://arxiv.org/abs/1902.09063 (Data Licensing) - 'All data were made available online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved upon, with no commercial restrictions'; https://doi.org/10.1038/s41467-022-30695-9 - 'The MSD data set is publicly available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.'; upstream BraTS 2017 page https://www.med.upenn.edu/sbia/brats2017/data.html - 'You are free to use and/or refer to the BraTS datasets in your own research, provided that you always cite the following three manuscripts' (no non-commercial clause) (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon. Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task01 cases are BraTS 2016/2017 data: Menze BH et al. The Multimodal Brain Tumor Image Segmentation Benchmark (BRATS). IEEE Trans Med Imaging 34, 1993-2024 (2015); Bakas S et al. Advancing The Cancer Genome Atlas glioma MRI collections with expert segmentation labels and radiomic features. Sci Data 4 (2017); Bakas S et al. arXiv:1811.02629 (2018)."
+  generator: null
+  needs_human: "Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material. The upstream BraTS terms ask users to cite the three BraTS manuscripts listed in attribution; include them in the model-card data disclosure."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/ (dataset.json 'training': 484 cases, BRATS_XXX.nii.gz)"
+    test: "imagesTs/ (dataset.json 'test': 266 cases, labels withheld) - never extract or use"
+  use: [train, val]
+  group_key: case_id
+  notes: "MSD kept the original BraTS train/test split (Nat Commun 2022: 'the original training/test split was preserved'). It also renamed the files ('The filenames were changed to avoid participants mapping cases between the two challenges'), so no patient ids are released. Each 4D volume is one multi-sequence scan. Carve val from the 484 training cases at case level, so that all slices and all four channels of a case stay in one split. MSD does not say whether any patient has more than one scan. Later BraTS releases (2018-2023) contain these same cases under other names, including the 266 imagesTs cases, with revised labels. If a BraTS entry is also used, hash-dedup it against this entry and keep imagesTs-matching cases out of training to honour this entry's test split. The Buda et al. LGG FLAIR set (registry lgg_mri_segmentation, TCGA-LGG patients) may share patients with the TCIA-derived BraTS cases, but it has different preprocessing, so treat this only as a split-leakage caveat."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/BRATS_XXX.nii.gz label maps (1 edema, 2 non-enhancing tumor, 3 enhancing tumour; dataset.json 'labels')"}
+  - {type: grounded_box, label_source: "box around one connected component of a single label on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one label on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - {native: "edema", target: "edema", renderings: ["edema", "peritumoral edema"], synonyms: ["oedema", "peritumoral oedema"], provenance: "Task01_BrainTumour/dataset.json 'labels' {'1': 'edema'} (official tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Brain Tumours target: 'Gliomas segmentation necrotic/active tumour and oedema'); https://arxiv.org/abs/1902.09063 ('brain tumour sub-regions (i.e., edema, enhancing, and non-enhancing tumour)')"}
+  - {native: "non-enhancing tumor", target: "non-enhancing tumor", renderings: ["non-enhancing tumor", "non-enhancing tumour"], synonyms: ["necrotic tumor", "necrotic and non-enhancing tumor core"], provenance: "Task01_BrainTumour/dataset.json 'labels' {'2': 'non-enhancing tumor'}; http://medicaldecathlon.com/ ('necrotic/active tumour'); https://doi.org/10.1038/s41467-022-30695-9 ('the three tumor sub-regions, namely edema, enhancing, and non-enhancing tumor')"}
+  - {native: "enhancing tumour", target: "enhancing tumour", renderings: ["enhancing tumor"], synonyms: ["active tumour", "gadolinium-enhancing tumor"], provenance: "Task01_BrainTumour/dataset.json 'labels' {'3': 'enhancing tumour'}; http://medicaldecathlon.com/ ('necrotic/active tumour'); https://doi.org/10.1038/s41467-022-30695-9 ('edema, enhancing, and non-enhancing tumor')"}
+question:
+  options_name: "finding"
+  context: "An axial magnetic resonance image of the human brain after skull stripping and registration to a common atlas, from a T2-weighted fluid-attenuated inversion recovery, T1-weighted, gadolinium contrast-enhanced T1-weighted or T2-weighted sequence"
+metadata:
+  medical_domain: [oncology, radiology, neurology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/1902.09063 (Task01: multi-parametric MRI with native T1, post-gadolinium T1-weighted, native T2-weighted and T2-FLAIR volumes from 19 institutions, co-registered to the SRI24 atlas, resampled to 1 mm3 and skull-stripped); https://doi.org/10.1038/s41467-022-30695-9; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). stain is null because only channel 2 (t1gd) is contrast-enhanced."
+adapter: nifti_seg
+adapter_args:
+  images: "Task01_BrainTumour/imagesTr/BRATS_*.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "edema", 2: "non-enhancing tumor", 3: "enhancing tumour"}
+  intensity: mri
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  parts:
+    - {channel: 0, sequence: "FLAIR", context: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
+    - {channel: 1, sequence: "T1w", context: "An axial T1-weighted magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
+    - {channel: 2, sequence: "t1gd", context: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
+    - {channel: 3, sequence: "T2w", context: "An axial T2-weighted magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
+  channel_map: "dataset.json 'modality': {0: FLAIR, 1: T1w, 2: t1gd, 3: T2w}; images are 4D (tensorImageSize '4D')"
+  apple_double: "the tar carries macOS '._*' resource-fork members (e.g. Task01_BrainTumour/._dataset.json); the BRATS_* glob skips them; never glob '*.nii.gz' in imagesTr/labelsTr"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/BRATS_457.nii.gz', 'label': './labelsTr/BRATS_457.nii.gz'}, test entries './imagesTs/BRATS_557.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records: TAR file with a JSON descriptor plus imagesTr, labelsTr and imagesTs directories in NIfTI)"
+size_gb: 7.61
+notes: "Gold-standard sub-region labels were 'approved by expert board-certified neuroradiologists' (arXiv 1902.09063). Volumes are in RAS orientation, and 'some images in the Task 1 and Task 2 datasets required a further rotation by 180 degrees within the axial plane'; non-quantitative magnitude images were min-max scaled to 0-1000. Use the per-part contexts when rendering a single channel. The entry-level context covers all four sequences."

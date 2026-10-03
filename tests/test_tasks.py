@@ -1,0 +1,101 @@
+import json
+import random
+
+import pytest
+
+from data_engine.guard import has_grader_directed_text
+from data_engine.tasks import build as B
+from eval.harness_replica.parsers import extract_json, extract_tags, parse_boxes
+
+ENTRY = {
+    "id": "example_endo", "mmbu_source_risk": "possible_source",
+    "labels": [{"native": "barretts", "target": "Barrett's esophagus", "provenance": "x"},
+               {"native": "polyp", "target": "polyp", "provenance": "x"},
+               {"native": "esophagitis-a", "target": "esophagitis grade A", "provenance": "x"}],
+    "question": {"options_name": "finding", "context": "A white-light endoscopy image of the human gastrointestinal tract"},
+    "metadata": {"medical_domain": ["gastroenterology"], "modality": "endoscopy", "submodality": "white-light endoscopy",
+                 "specimen": "homo sapiens", "body_part": "gastrointestinal tract", "stain": None,
+                 "per_class_overrides": {"barretts": {"body_part": "esophagus"}}, "provenance": "x"},
+}
+REC = {"dataset_id": "example_endo", "image": "/tmp/x.jpg", "labels": ["barretts"],
+       "boxes": [[10, 10, 20, 20], [50, 60, 100, 80], [5, 5, 4, 4]], "box_labels": ["polyp", "polyp", "polyp"],
+       "mask_labels": ["polyp", "barretts"], "count": 3}
+
+
+def _assistant(s):
+    return s["messages"][-1]["content"]
+
+
+def _strip_think(t):
+    return t.split("</think>\n\n", 1)[1] if t.startswith("<think>\n") else t
+
+
+@pytest.mark.parametrize("seed", range(30))
+def test_samples_parse_back_to_targets(seed):
+    rng = random.Random(seed)
+    for s, expect in [(B.ungrounded(ENTRY, REC, rng), "Barrett's esophagus"),
+                      (B.grounded(ENTRY, REC, rng, "grounded_box"), "polyp"),
+                      (B.counting(ENTRY, REC, rng, "polyps", "polyp"), "3")]:
+        body = _strip_think(_assistant(s))
+        c = s["container"]
+        ans = extract_tags(body).answer if c == "tags" else (extract_json(body).answer if c.startswith("json:") else body.rsplit("Answer:", 1)[1].strip())
+        assert ans == expect, (c, body)
+        assert "<image>" in s["messages"][-2]["content"] and not has_grader_directed_text(body)
+
+
+def test_detection_area_sorted_capped_and_pixel_ints():
+    rng = random.Random(1)
+    rec = dict(REC, boxes=[[i, i, 10 + i, 10] for i in range(15)], box_labels=["polyp"] * 15)
+    s = B.detection(ENTRY, rec, rng, "polyp")
+    body = _strip_think(_assistant(s))
+    if s["container"] == "tags":
+        boxes = parse_boxes(extract_tags(body).answer)
+    elif s["container"].startswith("json:"):
+        boxes = parse_boxes(extract_json(body).answer)
+    else:
+        boxes = parse_boxes(body)
+    assert len(boxes) == B.K_MAX_BOXES
+    areas = [b[2] * b[3] for b in boxes]
+    assert areas == sorted(areas, reverse=True)
+
+
+def test_grounded_mask_uses_true_label_set():
+    s = B.grounded(ENTRY, REC, random.Random(3), "grounded_mask")
+    body = _strip_think(_assistant(s))
+    assert "Barrett's esophagus" in body and "polyp" in body
+
+
+def test_metadata_is_image_only_json_with_requested_keys():
+    for seed in range(10):
+        s = B.metadata(ENTRY, REC, random.Random(seed))
+        user = s["messages"][0]["content"]
+        assert "endoscopy image of the human" not in user        # no question context in Pass 2
+        obj = json.loads(_assistant(s))
+        requested = [k for k in B.META_FIELDS if f'"{k}"' in user]
+        assert set(obj) == set(requested) | {"rationale"}
+        if "body_part" in obj:
+            assert obj["body_part"] == "esophagus"                # per-class override applied
+
+
+def test_thinking_branch_is_nonempty_and_token_consistent_prefix():
+    rng = random.Random(0)
+    seen = 0
+    for _ in range(200):
+        s = B.ungrounded(ENTRY, REC, rng)
+        if s["thinking_branch"]:
+            body = _assistant(s)
+            assert body.startswith("<think>\n") and not body.startswith("<think>\n\n")   # non-empty think
+            seen += 1
+    assert 20 < seen < 70
+
+
+def test_null_submodality_falls_back_to_modality_and_is_not_asked():
+    import copy
+    e = copy.deepcopy(ENTRY)
+    e["metadata"]["submodality"] = None
+    rng = random.Random(0)
+    for _ in range(40):
+        s = B.ungrounded(e, REC, rng)
+        assert "None" not in s["messages"][-2]["content"] and "None" not in s["messages"][-1]["content"]
+        m = B.metadata(e, REC, rng)
+        assert '"submodality"' not in m["messages"][0]["content"]

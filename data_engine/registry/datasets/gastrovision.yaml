@@ -1,0 +1,108 @@
+id: gastrovision
+name: GastroVision
+version: "2023 (OSF node 84e7f, Gastrovision/Gastrovision.zip; ML4MHD@ICML 2023)"
+mmbu_source_risk: possible_source
+source:
+  url: https://datasets.simula.no/gastrovision/
+  paper: https://arxiv.org/abs/2307.08140
+  download:
+    - {method: http, ref: "https://osf.io/download/gvx3q/", size_gb: 1.79, note: "OSF 84e7f file Gastrovision/Gastrovision.zip, 1,793,518,442 bytes (api.osf.io/v2/files/gvx3q)"}
+    - {method: http, ref: "https://raw.githubusercontent.com/DebeshJha/GastroVision/main/GastroVision_metadata.csv", size_gb: 0.0007}
+    - {method: http, ref: "https://raw.githubusercontent.com/DebeshJha/GastroVision/main/Split/train.csv", size_gb: 0.0003}
+    - {method: http, ref: "https://raw.githubusercontent.com/DebeshJha/GastroVision/main/Split/validate.csv", size_gb: 0.0001}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1T35gqO7jIKNxC-gVA2YVOMdsL7PSqeAa", size_gb: null, note: "alternative named on the official page and README"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.osf.io/v2/nodes/84e7f/?embed=license (official OSF repository named on https://datasets.simula.no/gastrovision/ as the download location) - license 'CC-By Attribution 4.0 International', node_license year '2023' (accessed 2026-10-03). The Simula page and https://github.com/DebeshJha/GastroVision carry no other terms of use, and the paper (arXiv 2307.08140, Sec. 3.1) says 'GastroVision is an open-access dataset'."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jha D, Sharma V, Dasu N, Tomar NK, Hicks S, Bhuyan MK, Das PK, Riegler MA, Halvorsen P, de Lange T, Bagci U. GastroVision: A Multi-class Endoscopy Image Dataset for Computer Aided Gastrointestinal Disease Detection. ICML Workshop on Machine Learning for Multimodal Healthcare Data (ML4MHD 2023). arXiv:2307.08140"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "Split/train.csv (4,757 images, 22 classes)"
+    val: "Split/validate.csv (1,587 images, 22 classes)"
+    test: "Split/test.csv (1,586 images) - never download or use"
+  use: [train, val]
+  group_key: image
+  notes: "The paper's 60:20:20 split is published in the GitHub Split folder (columns Filename,Class) and covers the 22 classes used in the experiments. The 70 images of the other 5 classes (Angiectasia 17, Erythema 15, Esophageal varices 7, Resection margins 25, Ulcer 6) are in no official split, so they are not test data: use them for train only, or carve a small val at image level. Filenames are random UUIDs and no patient or procedure IDs are released, so the official split cannot be checked for patient leakage. The paper says some images were relabeled from the HyperKvasir unlabeled pool ('we labeled some of the unlabeled images from the HyperKvasir dataset'): hash-dedup against hyperkvasir and resolve any shared image to a single split."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder names (paper Sec. 3.1: 'each class having a specific folder'); same strings as GastroVision_metadata.csv column 'Class' (27 classes, 8,000 rows)"}
+labels:
+  - {native: "Accessory tools", target: "accessory tools", renderings: ["Accessory tools", "endoscopic accessory tools"], synonyms: ["diagnostic and therapeutic tools"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 1,266 images); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Accessory tools aid in investigating and diagnosing upper and lower GI tract conditions')"}
+  - {native: "Angiectasia", target: "angiectasia", renderings: ["Angiectasia"], synonyms: ["angiodysplasia"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 17); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Angiectasia is a common lesion representing abnormal blood vessels')"}
+  - {native: "Barrett's esophagus", target: "Barrett's esophagus", renderings: ["Barrett's esophagus", "Barrett esophagus"], synonyms: ["Barrett's oesophagus"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 95); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Blood in lumen", target: "blood in lumen", renderings: ["Blood in lumen"], synonyms: ["luminal blood"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 171); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('blood in the lumen denotes bleeding')"}
+  - {native: "Cecum", target: "cecum", renderings: ["Cecum"], synonyms: ["caecum"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 113); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Colon diverticula", target: "colon diverticula", renderings: ["Colon diverticula"], synonyms: ["colonic diverticula"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 29); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Colon diverticula, small pouch-like protrusions')"}
+  - {native: "Colon polyps", target: "colon polyps", renderings: ["Colon polyps", "colon polyp"], synonyms: ["colorectal polyp"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 820); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Colorectal cancer", target: "colorectal cancer", renderings: ["Colorectal cancer"], synonyms: ["colorectal carcinoma"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 139); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Colorectal cancer occurs in the colon or rectum')"}
+  - {native: "Duodenal bulb", target: "duodenal bulb", renderings: ["Duodenal bulb"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 205); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Dyed-lifted-polyps", target: "dyed lifted polyps", renderings: ["Dyed-lifted-polyps", "dyed lifted polyp"], synonyms: ["polyp lifted with indigo carmine"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 141); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('a solution containing indigo carmine is injected')"}
+  - {native: "Dyed-resection-margins", target: "dyed resection margins", renderings: ["Dyed-resection-margins", "dyed resection margin"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 246); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Erythema", target: "erythema", renderings: ["Erythema"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 15); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Erythema refers to redness')"}
+  - {native: "Esophageal varices", target: "esophageal varices", renderings: ["Esophageal varices"], synonyms: ["oesophageal varices"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 7); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Esophagitis", target: "esophagitis", renderings: ["Esophagitis"], synonyms: ["oesophagitis"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 107); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Gastric polyps", target: "gastric polyps", renderings: ["Gastric polyps", "gastric polyp"], synonyms: ["stomach polyp"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 65); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Gastric polyps are abnormal growths in the stomach lining')"}
+  - {native: "Gastroesophageal_junction_normal z-line", target: "gastroesophageal junction / normal Z-line", renderings: ["Gastroesophageal_junction_normal z-line", "normal Z-line"], synonyms: ["gastroesophageal junction"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 330); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('The gastroesophageal junction ... also alining to the normal z-line')"}
+  - {native: "Ileocecal valve", target: "ileocecal valve", renderings: ["Ileocecal valve"], synonyms: ["ileo-cecal valve"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 200); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Mucosal inflammation large bowel", target: "mucosal inflammation of the large bowel", renderings: ["Mucosal inflammation large bowel"], synonyms: ["colonic mucosal inflammation"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 29); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Mucosal inflammation in the large bowel may be caused by different factors')"}
+  - {native: "Normal esophagus", target: "normal esophagus", renderings: ["Normal esophagus"], synonyms: ["normal oesophagus"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 140)"}
+  - {native: "Normal mucosa and vascular pattern in the large bowel", target: "normal mucosa and vascular pattern in the large bowel", renderings: ["Normal mucosa and vascular pattern in the large bowel", "normal colonic mucosa"], synonyms: ["normal large bowel mucosa"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 1,467); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Normal stomach", target: "normal stomach", renderings: ["Normal stomach"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 969); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Pylorus", target: "pylorus", renderings: ["Pylorus"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 393); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Resected polyps", target: "resected polyps", renderings: ["Resected polyps", "resected polyp"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 92); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Resection margins", target: "resection margins", renderings: ["Resection margins", "resection margin"], synonyms: ["resection site"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 25); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('also called the resection margins or resection sites')"}
+  - {native: "Retroflex rectum", target: "retroflex rectum", renderings: ["Retroflex rectum"], synonyms: ["rectal retroflexion view"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 67); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Small bowel_terminal ileum", target: "small bowel / terminal ileum", renderings: ["Small bowel_terminal ileum", "terminal ileum"], synonyms: ["small bowel"], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 846); https://arxiv.org/abs/2307.08140 Sec. 3.1"}
+  - {native: "Ulcer", target: "ulcer", renderings: ["Ulcer"], synonyms: [], provenance: "https://github.com/DebeshJha/GastroVision/blob/main/GastroVision_metadata.csv (Class, 6); https://arxiv.org/abs/2307.08140 Sec. 3.1 ('Ulcers are the open sores in the stomach or duodenum')"}
+question:
+  options_name: "finding"
+  context: "A white-light or narrow-band endoscopic image of the human upper or lower gastrointestinal tract acquired during routine gastroscopy or colonoscopy"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  specimen: homo sapiens
+  body_part: gastrointestinal tract
+  stain: null
+  per_class_overrides:
+    "Normal esophagus": {submodality: gastroscopy, body_part: esophagus}
+    "Esophagitis": {submodality: gastroscopy, body_part: esophagus}
+    "Barrett's esophagus": {submodality: gastroscopy, body_part: esophagus}
+    "Esophageal varices": {submodality: gastroscopy, body_part: esophagus}
+    "Gastroesophageal_junction_normal z-line": {submodality: gastroscopy, body_part: esophagus}
+    "Normal stomach": {submodality: gastroscopy, body_part: stomach}
+    "Gastric polyps": {submodality: gastroscopy, body_part: stomach}
+    "Pylorus": {submodality: gastroscopy, body_part: stomach}
+    "Duodenal bulb": {submodality: gastroscopy, body_part: duodenum}
+    "Erythema": {submodality: gastroscopy, body_part: upper gastrointestinal tract}
+    "Ulcer": {submodality: gastroscopy, body_part: upper gastrointestinal tract}
+    "Normal mucosa and vascular pattern in the large bowel": {submodality: colonoscopy, body_part: colon}
+    "Cecum": {submodality: colonoscopy, body_part: colon}
+    "Ileocecal valve": {submodality: colonoscopy, body_part: colon}
+    "Small bowel_terminal ileum": {submodality: colonoscopy, body_part: ileum}
+    "Retroflex rectum": {submodality: colonoscopy, body_part: rectum}
+    "Colon diverticula": {submodality: colonoscopy, body_part: colon}
+    "Colon polyps": {submodality: colonoscopy, body_part: colon}
+    "Colorectal cancer": {submodality: colonoscopy, body_part: colon}
+    "Mucosal inflammation large bowel": {submodality: colonoscopy, body_part: colon}
+    "Angiectasia": {submodality: colonoscopy, body_part: colon}
+    "Resected polyps": {submodality: colonoscopy, body_part: colon}
+    "Resection margins": {submodality: colonoscopy, body_part: colon}
+    "Dyed-lifted-polyps": {submodality: colonoscopy, body_part: colon}
+    "Dyed-resection-margins": {submodality: colonoscopy, body_part: colon}
+  provenance: "https://arxiv.org/abs/2307.08140 Sec. 3.1-3.2 ('Most images are obtained through White Light Imaging (WLI), while a few samples are acquired using Narrow Band Imaging (NBI)'; Bærum Hospital and Karolinska University Hospital, Olympus and Pentax equipment). Upper/lower GI assignment follows the paper's 'Upper GI Tract' and 'Lower GI Tract' paragraphs. 'Accessory tools' and 'Blood in lumen' keep the generic default because the paper places tools in both tracts. Field values are from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: imagefolder
+adapter_args:
+  root: "Gastrovision"
+  label_from: "class folder name (equals GastroVision_metadata.csv 'Class'); confirm the top-level folder name inside Gastrovision.zip when extracting"
+  split_csvs: "Split/train.csv, Split/validate.csv (columns Filename,Class); do not fetch Split/test.csv"
+  layout_evidence: "https://arxiv.org/abs/2307.08140 Sec. 3.1 ('GastroVision is provided as a structured directory, with each class having a specific folder. For example, the Accessory tools folder'); https://github.com/DebeshJha/GastroVision (README: metadata CSV and Split folder)"
+size_gb: 1.79
+notes: "The 8,000 images in 27 classes come from the OSF repository description, the GitHub README, the metadata CSV and the paper. The Simula page text ('36 such classes, with 6,169 images') conflicts and looks stale; the 36 refers to the full category diagram, of which only 27 classes have images. Classes are heavily unbalanced (Ulcer 6, Esophageal varices 7 vs Normal mucosa 1,467). There are no masks or boxes ('without ground truth or bounding box information', README). Images come from Olympus and Pentax endoscopes at two centres; filenames are random UUIDs."

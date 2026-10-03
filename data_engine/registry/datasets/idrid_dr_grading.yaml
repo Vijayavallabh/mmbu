@@ -1,0 +1,144 @@
+id: idrid_dr_grading
+name: IDRiD (Indian Diabetic Retinopathy Image Dataset) - B. Disease Grading, DR severity
+version: 2018 (IEEE DataPort doi:10.21227/H25W98; DataPort page last updated 2026-01-12)
+mmbu_source_risk: possible_source
+source:
+  url: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid
+  paper: https://doi.org/10.3390/data3030025
+  download:
+  - method: http
+    ref: https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid
+    size_gb: 0.2
+    filename: B. Disease Grading.zip
+    note: 'listed on the DataPort page as ''B. Disease Grading.zip (Size: 202.57 MB)''; open-access files require a free IEEE
+      account login'
+  download_group: idrid
+license:
+  terms: CC BY 4.0
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://idrid.grand-challenge.org/Data/ - ''License: This work is licensed under a Creative Commons Attribution
+    4.0 International License.''; challenge summary paper by the dataset authors (Med Image Anal 59:101561, author manuscript
+    https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf) - ''The IDRiD dataset is
+    available from the IEEE Dataport Repository under a Creative Commons Attribution 4.0 License.'' (accessed 2026-10-03).
+    The DataPort page itself shows no license line.'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Porwal P, Pachade S, Kamble R, Kokare M, Deshmukh G, Sahasrabuddhe V, Meriaudeau F. Indian Diabetic Retinopathy
+    Image Dataset (IDRiD). IEEE Dataport (2018) doi:10.21227/H25W98; data descriptor: Data 3(3):25 (2018) doi:10.3390/data3030025;
+    challenge paper: Porwal P et al., Med Image Anal 59:101561 (2020) doi:10.1016/j.media.2019.101561 (the challenge Rules
+    page asks for all three citations)'
+  generator: null
+  needs_human: Downloading the open-access files needs a login with a free IEEE account ('Open Access dataset files are accessible
+    to all logged in users'); a human must create or use that account.
+  permission: null
+split:
+  official:
+    train: B. Disease Grading training set = Set-A (413 images; training ground-truth CSV)
+    test: B. Disease Grading testing set = Set-B (103 images; never used)
+  use:
+  - train
+  group_key: image
+  notes: 'Challenge paper Sec. 4: grading data ''separated in 80 (training set: Set-A): 20 (testing set: Set-B) ratio'', stratified
+    by DR and DME grades. No official validation split and no patient identifiers (''Image No: Name (serial number) of deidentified
+    and renamed patient image''), so do not carve a validation split from Set-A (use other datasets for validation). The 81
+    segmentation images (idrid_segmentation.yaml) are drawn from the same 516-image collection under a different numbering:
+    before use, drop every Set-A grading image whose perceptual hash matches a segmentation testing-set (Set-B) image. A DataPort
+    user comment (2024-06-20) reports training images without a CSV row; skip unlabeled images.'
+tasks:
+- type: ungrounded_classification
+  label_source: '''DR Grade'' column (0-4) of the training ground-truth CSV, graded by two medical experts per the International
+    Clinical Diabetic Retinopathy Scale'
+labels:
+- native: No apparent retinopathy
+  target: no apparent retinopathy
+  renderings:
+  - no diabetic retinopathy
+  - no apparent diabetic retinopathy
+  synonyms:
+  - No apparent DR
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (challenge paper
+    Table 1 ''DR Severity Grading'': ''0: No apparent retinopathy''); data descriptor https://doi.org/10.3390/data3030025
+    (''0 (No apparent DR)'')'
+- native: Mild – NPDR
+  target: mild non-proliferative diabetic retinopathy
+  renderings:
+  - mild NPDR
+  - mild nonproliferative diabetic retinopathy
+  synonyms:
+  - mild diabetic retinopathy
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (Table 1: ''1:
+    Mild – NPDR'', findings ''Presence of MAs only'')'
+- native: Moderate – NPDR
+  target: moderate non-proliferative diabetic retinopathy
+  renderings:
+  - moderate NPDR
+  - moderate nonproliferative diabetic retinopathy
+  synonyms:
+  - moderate diabetic retinopathy
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (Table 1: ''2:
+    Moderate – NPDR'', ''More than just MAs but less than severe NPDR'')'
+- native: Severe – NPDR
+  target: severe non-proliferative diabetic retinopathy
+  renderings:
+  - severe NPDR
+  - severe nonproliferative diabetic retinopathy
+  synonyms:
+  - severe diabetic retinopathy
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (Table 1: ''3:
+    Severe – NPDR'', ''>20 intraretinal HEs'', venous beading, intraretinal microvascular abnormalities, ''no signs of PDR'')'
+- native: PDR
+  target: proliferative diabetic retinopathy
+  renderings:
+  - PDR
+  - proliferative DR
+  synonyms: []
+  provenance: 'https://dea.lib.unideb.hu/dea/bitstream/2437/274207/1/FILE_UP_1_MEDIA-D-19-00049R1_rev1.pdf (Table 1: ''4:
+    PDR'', ''Neovascularization'', ''Vitreous/pre-retinal HE'')'
+question:
+  options_name: diabetic retinopathy severity grade
+  context: A macula-centered color fundus photograph of the human retina taken with a 50-degree field-of-view digital fundus
+    camera after pharmacological pupil dilation
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: https://idrid.grand-challenge.org/Data/ ('Kowa VX-10 alpha digital fundus camera with 50-degree field of view
+    (FOV), and all are centered near to the macula', 4288x2848 jpg) + data descriptor https://doi.org/10.3390/data3030025
+    ('All the subjects in the dataset had undergone mydriasis prior to capturing of images', 0.5% tropicamide; eye clinic
+    in Nanded, India) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)
+adapter: csv
+adapter_args:
+  root: B. Disease Grading
+  images: original images, training set (folder name to be confirmed after download)
+  label_file: training-set ground-truth CSV in the B. Disease Grading ground-truth folder
+  id_column: Image No (descriptor naming; confirm the exact header string after download)
+  label_column: DR Grade (descriptor naming; confirm the exact header string after download)
+  label_codes:
+    0: No apparent retinopathy
+    1: Mild – NPDR
+    2: Moderate – NPDR
+    3: Severe – NPDR
+    4: PDR
+  expected_counts:
+    train:
+      0: 134
+      1: 20
+      2: 136
+      3: 74
+      4: 49
+  layout_evidence: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions: ''B.
+    Disease Grading: 1. Original color fundus images (516 images divided into train set (413 images) and test set (103 images)
+    - JPG Files) 2. Groundtruth Labels for Diabetic Retinopathy and Diabetic Macular Edema Severity Grade (Divided into train
+    and test set - CSV File)''); column description in https://doi.org/10.3390/data3030025 Sec. 2.2'
+size_gb: 0.2
+notes: 516 graded images in total (413 Set-A, 103 Set-B); per-grade Set-A counts from challenge paper Table 4. The data descriptor
+  describes grade 4 as '4 (Severe DR)' while the challenge paper's Table 1 names it 'PDR'; the challenge paper's table is
+  used here. The same CSV carries the DME risk grade (see idrid_dme_grading.yaml). C. Localization.zip (optic disc and fovea
+  centre coordinates for the same 516 images) has no matching task type and is not registered.

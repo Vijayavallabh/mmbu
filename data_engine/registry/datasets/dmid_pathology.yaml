@@ -1,0 +1,136 @@
+id: dmid_pathology
+name: DMID (Digital Mammography Dataset for Breast Cancer Diagnosis Research) (pathology)
+version: figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v2
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://doi.org/10.6084/m9.figshare.24522883
+  paper: https://doi.org/10.1007/s13534-023-00339-y
+  download:
+  - method: http
+    ref: https://ndownloader.figshare.com/files/43082470
+    size_gb: 4.639
+  - method: http
+    ref: https://ndownloader.figshare.com/files/43077142
+    size_gb: 0.0065
+  - method: http
+    ref: https://ndownloader.figshare.com/files/43078363
+    size_gb: 4.0e-05
+  - method: http
+    ref: https://ndownloader.figshare.com/files/43077244
+    size_gb: 0.0002
+  download_group: dmid
+license:
+  terms: CC BY 4.0 in the figshare license field, but the figshare description and the paper restrict use to research (and
+    education) purposes only; registered as research-only (non-commercial) terms that explicitly allow model training
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: https://doi.org/10.6084/m9.figshare.24522883 - license field 'CC BY 4.0' (v1 and v2) and description 'This dataset
+    contains images of mammograms and can be used for research and education purposes only.'; https://doi.org/10.1007/s13534-023-00339-y
+    (PMC10874363) Data availability - 'The dataset can be used to train ML or DL models for mammogram classification, BI-RADS
+    classification, as well as breast composition classification. ... This dataset will be available for research purposes
+    only on the link provided in the article.' (accessed 2026-10-03)
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: Oza P, Oza U, Oza R, Sharma P, Patel S, Kumar P, Gohel B. Digital mammography dataset for breast cancer diagnosis
+    research (DMID) with breast mass segmentation analysis. Biomed Eng Lett 14(2):317-330 (2024), doi:10.1007/s13534-023-00339-y;
+    dataset doi:10.6084/m9.figshare.24522883.v2 (Samved Hospital, Ahmedabad)
+  generator: null
+  needs_human: 'Confirm the Tier B reading: the figshare license field says CC BY 4.0, but the figshare description (''research
+    and education purposes only'') and the paper (''available for research purposes only'') add a research-only restriction.
+    Registered as research-only, non-commercial, with model training explicitly allowed; do not redistribute images or derived
+    shards. Optionally ask the corresponding author (Parita Oza, Nirma University) to clarify.'
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: No official split and no patient IDs. Neighbouring IMG numbers are often the CC and MLO views of the same breast
+    (e.g. IMG024 CCRT and IMG025 MLORT carry the same SPIC+ARCH malignant lesion). Derive case_id at ingest by grouping images
+    whose radiology reports (Reports.zip) are identical, or keep runs of consecutive IMG numbers that share laterality inside
+    one split; never split such a pair across train/val.
+tasks:
+- type: ungrounded_classification
+  label_source: Metadata.xlsx class column (B/M per ROI) and type column 'NORM' for normal images; rows with class 'N' (not
+    defined) are dropped by the adapter
+- type: grounded_mask
+  label_source: Metadata.xlsx class column (B/M per ROI) and type column 'NORM' for normal images; rows with class 'N' (not
+    defined) are dropped by the adapter
+- type: grounded_box
+  label_source: Metadata.xlsx class column (B/M per ROI) and type column 'NORM' for normal images; rows with class 'N' (not
+    defined) are dropped by the adapter
+labels:
+- native: B
+  target: benign
+  renderings:
+  - Benign
+  synonyms: []
+  field: class of abnormality (5th column)
+  provenance: 'https://ndownloader.figshare.com/files/43078363 (Metadata.xlsx legend: ''5th column: Class of abnormality:
+    B -Benign''); https://doi.org/10.1007/s13534-023-00339-y'
+- native: M
+  target: malignant
+  renderings:
+  - Malignant
+  synonyms: []
+  field: class of abnormality (5th column)
+  provenance: 'https://ndownloader.figshare.com/files/43078363 (Metadata.xlsx legend: ''M -Malignant''); https://doi.org/10.1007/s13534-023-00339-y'
+- native: N
+  target: not defined
+  renderings:
+  - NoDefined
+  - no defined
+  synonyms: []
+  field: class of abnormality (5th column)
+  provenance: 'https://ndownloader.figshare.com/files/43078363 (Metadata.xlsx legend: ''N -  NoDefined''); paper: ''Class
+    of abnormality (benign, malignant, no Defined)'''
+- native: NORM
+  target: normal
+  renderings:
+  - Normal
+  synonyms: []
+  field: type of abnormality (4th column)
+  provenance: 'https://ndownloader.figshare.com/files/43078363 (Metadata.xlsx legend: ''NORM -Normal''); paper: ''The dataset
+    includes normal, benign, and malignant cases'''
+question:
+  options_name: pathology
+  context: A digital mammogram of the human breast in craniocaudal or mediolateral oblique view
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  modality: x-ray
+  submodality: mammography
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: 'Oza et al. Biomed Eng Lett 2024 Table 3 (''Imaging modality: Digital mammography''; ''Breast View: MLO, CC'')
+    + arXiv 2606.06696 taxonomy'
+adapter: custom
+adapter_args:
+  images: TIFF Images.zip (IMG001-IMG510; DICOM Images.zip holds the same images as DCM)
+  masks: ROI Masks.zip (one or more masks per abnormal image; mask-to-row mapping for multi-abnormality images must be verified
+    at ingest)
+  metadata: 'Metadata.xlsx, Sheet1: legend in rows 1-30, data from row 32; columns = image ref, view (CCRT/CCLT/MLORT/MLOLT),
+    background tissue, abnormality type, class, x, y, radius'
+  reports: Reports.zip (per-image radiology reports with BI-RADS category and breast composition)
+  value_cleanup: strip whitespace; split combined types on '+' (e.g. 'SPIC+ARCH', 'MISC + CALC'); fix typo 'CLAC' -> 'CALC';
+    view 'CCLRT' (3 rows) is not in the legend
+  circle_to_box: '[x - r, y - r, 2r, 2r] (radius is approximate)'
+  layout_evidence: 'https://doi.org/10.1007/s13534-023-00339-y (Dataset availability: five folders + Metadata) and the Metadata.xlsx
+    legend'
+size_gb: 4.65
+notes: '510 mammograms (IMG001-IMG510) from Samved Hospital, Ahmedabad (Siemens MAMMOMAT 3000 Nova; about 4743x6000 or 3520x4784
+  px). Metadata.xlsx has 647 rows: 200 normal images (''NORM''), and 310 images with abnormalities (B only 145, M only 110,
+  N only 34, mixed 21). Annotation by three expert radiologists: one drew pixel-level outlines (green = benign, red = malignant;
+  Pixel-level annotation.zip, 2.13 GB, not needed), two validated; ROI masks were then generated by script. The `field` key
+  on labels names the Metadata.xlsx column; the three columns use distinct codes, so natives never collide. Reports.zip also
+  carries BI-RADS categories and breast composition (possible future label families; reports need parsing). Optional archives
+  not listed in download: DICOM Images.zip (files/43078726, 4.95 GB), Pixel-level annotation.zip (files/43079566, 2.13 GB).
+  MMBU source risk: under the research-only reading DMID is non-commercial, so it is tagged nc_hidden_only. Organizers who
+  took the formal CC BY 4.0 tag at face value could treat it as possible_source. Figshare MD5s: TIFF Images.zip 8340cdaff5e8276fe6242e56755c21b7,
+  ROI Masks.zip 72e15cfd00608b95f952ef5f5d90dec7, Metadata.xlsx e7345aca5a118754c37cb4810d8c5011, Reports.zip 024ab983aeafdc1e9cb56444afa2e253.
+  | Split from dmid (one label space per YAML): pathology.'

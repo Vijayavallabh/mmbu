@@ -1,0 +1,51 @@
+# NIH-NLM-ThickBloodSmearsPV - Giemsa thick smears from 150 P. vivax patients with parasite annotations (Kassim et al. 2021).
+# Written from primary sources only: NLM LHNCBC malaria datasheet and downloads page, the dataset folder's ReadMe.docx, sample
+# annotation files, the archive's own file listing (zip central directory via HTTP range requests; no images fetched) and
+# Kassim et al. Diagnostics 2021. Accessed 2026-10-03.
+id: nlm_malaria_thick_pv
+name: "NIH-NLM-ThickBloodSmearsPV (Giemsa thick blood smears, P. vivax, 150 patients; Kassim et al. 2021)"
+version: "NIH-NLM-ThickBloodSmearsPV.zip (NLM LHNCBC host, file dated 2024-08-28)"
+mmbu_source_risk: possible_source
+source:
+  url: https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html
+  paper: https://doi.org/10.3390/diagnostics11111994
+  download:
+    - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsPV/NIH-NLM-ThickBloodSmearsPV.zip", size_gb: 4.98, bytes: 4979641074, note: "official NLM host linked from the datasheet ('NLM-Vivax-Thick-150Patients')"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsPV/ReadMe.docx - 'This data is distributed under a Creative Commons Attribution license.' with the link target https://creativecommons.org/licenses/by/4.0/ (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Source: National Library of Medicine, National Institutes of Health, Bethesda, MD, USA. Kassim YM, Yang F, Yu H, Maude RJ, Jaeger S. Diagnosing Malaria Patients with Plasmodium falciparum and vivax Using Deep Learning for Thick Smear Images. Diagnostics 11(11):1994 (2021), doi:10.3390/diagnostics11111994"
+  generator: null                    # manual annotations by an expert
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (the paper used patient-level five-fold cross-validation, folds not released). One folder per patient (PvTk1 ... PvTk150) in both All_PvTk/ and All_annotations/; group by folder."
+tasks:
+  - {type: detection, label_source: "All_annotations/<PvTkN>/<image>.txt circles -> boxes (centre +/- radius; radius = distance from centre to the circumference end point); 1-98 parasites per image (mean 14), so use crops with <= 10 instances"}
+  - {type: counting, label_source: "number of Parasitized circles per crop"}
+labels:
+  - {native: "Parasitized", target: "Plasmodium vivax parasite", renderings: ["Parasitized", "parasite"], synonyms: ["malaria parasite"], provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsPV/ReadMe.docx ('The second entry in a line (Parasitized) indicates an annotated parasite'); sample files All_annotations/PvTk1/20190404_151312.txt (24 'Parasitized' circles), PvTk10/55/120/150 (all 'Parasitized'); https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html (Thick Smears / Vivax / 150 infected patients); Kassim et al. 2021 Table (43,042 P. vivax parasites in 3,013 images)"}
+question:
+  options_name: "blood smear object"
+  context: "A brightfield light microscopy image of a Giemsa-stained human thick blood smear, photographed through the eyepiece of a microscope at 100x magnification with a smartphone camera"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: "giemsa"
+  per_class_overrides: {}
+  provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('Giemsa-stained thick blood smear slides from 150 P. vivax-infected patients and 50 uninfected patients were collected and photographed at Chittagong Medical College Hospital, Bangladesh'); Kassim et al. Diagnostics 11:1994 (2021), PMC8621537 ('photographed ... through the eyepiece of a microscope with 100× magnification, using a smartphone camera, and manually annotated by an experienced expert'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args: {root: "NIH-NLM-ThickBloodSmearsPV", images: "All_PvTk/<PvTkN>/<image>.jpg (3,014)", annotations: "All_annotations/<PvTkN>/<image>.txt (3,014)", gt_format: "line 1 = '<n parasites>,<height>,<width>' (per ReadMe); then '<id>,Parasitized,<comment>,Circle,2,x_centre,y_centre,x_edge,y_edge'", rules: "read images WITHOUT applying the EXIF orientation flag (ReadMe: annotations match the un-rotated pixel array); verify header dims against the decoded image; fail on any label other than 'Parasitized'; skip Thumbs.db", layout_evidence: "central directory of the zip read via HTTP range requests (3,014 JPG, 3,014 txt, 150 Thumbs.db, ReadMe.docx) + https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsPV/ReadMe.docx path description"}
+size_gb: 4.98
+notes: "Thick-smear fields from 150 P. vivax patients, about 20 images per patient (Kassim 2021: 3,013 images, 43,042 parasites, radii 6-144 px). Only parasites are annotated in the sampled files, although the datasheet lists 'Parasites, White blood cells' for this set. The ReadMe's description sentence wrongly says 'Plasmodium falciparum' (copied from the falciparum set); the datasheet, the folder names (PV, PvTk) and the paper all say P. vivax. Images are large (3024 x 4032): tile before resizing."

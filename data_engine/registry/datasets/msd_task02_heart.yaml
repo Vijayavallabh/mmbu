@@ -1,0 +1,60 @@
+id: msd_task02_heart
+name: "Medical Segmentation Decathlon (MSD) Task02_Heart"
+version: "MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Last-Modified 2020-08-14"
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+    - {method: http, ref: "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task02_Heart.tar", size_gb: 0.456, note: "455,721,472 bytes; linked from http://medicaldecathlon.com/dataaws/"}
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2", size_gb: null, note: "official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)"}
+license:
+  terms: "CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "http://medicaldecathlon.com/ - 'All data will be made available online with a permissive copyright-license (CC-BY-SA 4.0), allowing for data to be shared, distributed and improved upon.'; Task02_Heart/dataset.json inside the official tar - '\"licence\": \"CC-BY-SA 4.0\"'; https://arxiv.org/abs/1902.09063 (Data Licensing) - 'All data were made available online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and improved upon, with no commercial restrictions'; https://doi.org/10.1038/s41467-022-30695-9 - 'The MSD data set is publicly available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon. Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task02 data (King's College London) were first released through LASC 2013: Tobon-Gomez C et al. Benchmark for Algorithms Segmenting the Left Atrium From 3D CT and MRI Datasets. IEEE Trans Med Imaging 34, 1460-1473 (2015)."
+  generator: "Model-assisted labels: 'The left atrium appendage, mitral plane, and portal vein end points were segmented by an expert using an automated tool [Ecabert et al., Med Image Anal 15, 863-876 (2011)] followed by manual correction' (arXiv 1902.09063)"
+  needs_human: "Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/ (dataset.json 'training': 20 cases, la_XXX.nii.gz)"
+    test: "imagesTs/ (dataset.json 'test': 10 cases, labels withheld) - never extract or use"
+  use: [train, val]
+  group_key: case_id
+  notes: "There are 30 scans in total, one per subject ('30 mono-modal MRI scans of the entire heart', Nat Commun 2022). Only 20 have labels, so hold out at most 2-3 cases for val, at case level (all slices of a volume stay together)."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/la_XXX.nii.gz binary label maps (1 = left atrium; dataset.json 'labels')"}
+  - {type: grounded_box, label_source: "box around the left-atrium component on the rendered slice, derived from the label map"}
+  - {type: detection, label_source: "left-atrium box on the rendered slice, derived from the label map"}
+labels:
+  - {native: "left atrium", target: "left atrium", renderings: ["left atrium"], synonyms: ["left atrial blood pool", "left atrial cavity"], provenance: "Task02_Heart/dataset.json 'labels' {'1': 'left atrium'}, description 'Left atrium segmentation' (official tar from http://medicaldecathlon.com/dataaws/); http://medicaldecathlon.com/ (Cardiac target: 'Left Atrium'); https://doi.org/10.1038/s41467-022-30695-9 ('The corresponding target ROI was the left atrium')"}
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice from a three-dimensional whole-heart magnetic resonance image of the human chest, acquired at 1.5 tesla in a single cardiac phase with respiratory and electrocardiogram gating"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/1902.09063 (Task02: '30 MRI datasets covering the entire heart acquired during a single cardiac phase (free breathing with respiratory and ECG gating)', 1.5T Philips Achieva, voxel 1.25 x 1.25 x 2.7 mm3; Table 1 image series '3D'); https://doi.org/10.1038/s41467-022-30695-9; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: nifti_seg
+adapter_args:
+  images: "Task02_Heart/imagesTr/la_*.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "left atrium"}
+  intensity: mri
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  apple_double: "the tar carries macOS '._*' resource-fork members; the la_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/la_007.nii.gz', 'label': './labelsTr/la_007.nii.gz'}, test entries './imagesTs/la_015.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
+size_gb: 0.456
+notes: "There are only 20 labelled volumes, so cap slices per case (adapter max_slices) to avoid overweighting a handful of subjects. Some Task 1 and Task 2 images were rotated by 180 degrees in the axial plane to fix misformatted headers (arXiv 1902.09063, Technical Validation). Magnitude images were min-max scaled to 0-1000. The source text says 'portal vein end points', which is presumably the pulmonary veins; it is quoted as published."

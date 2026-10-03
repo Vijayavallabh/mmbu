@@ -1,0 +1,116 @@
+# Metadata vocabulary for Pass-2 targets and registry metadata cards.
+# Provenance: MMBU paper arXiv 2606.06696 v1 (public): Fig. 3a (modalities), Fig. 3b / Fig. 10 (35 submodalities),
+# Fig. 3c (domains), Fig. 3d (body parts, top-15 shown), Section 3.3 (full-context template fields).
+# Canonical strings = the paper's names, lowercased. Synonyms are generic medical expansions/abbreviations.
+# NEVER add strings taken from the dev set, the organizers' website visualization files, or organizer notebooks
+# (docs/compliance.md section 3). Policy for which rendering the model emits is decided on our proxy metadata scoring.
+provenance: "arXiv 2606.06696 v1, Figures 3, 8, 9, 10 and Section 3.3"
+
+modalities:
+  ct: {synonyms: ["computed tomography", "ct scan"]}
+  mri: {synonyms: ["magnetic resonance imaging", "mr imaging"]}
+  ultrasound: {synonyms: ["ultrasonography", "sonography", "us"]}
+  x-ray: {synonyms: ["radiography", "x ray", "plain film"]}
+  endoscopy: {synonyms: []}
+  optical imaging: {synonyms: []}
+  clinical photography: {synonyms: ["clinical photograph"]}
+  digital pathology: {synonyms: ["histopathology"]}
+  electron microscopy: {synonyms: ["em"]}
+  fluorescence microscopy: {synonyms: ["fluorescence imaging"]}
+  light microscopy: {synonyms: ["optical microscopy"]}
+
+submodalities:
+  # light microscopy
+  brightfield: {modality: light microscopy, synonyms: ["brightfield microscopy", "bright-field microscopy"]}
+  whole slide imaging: {modality: light microscopy, synonyms: ["wsi", "whole-slide imaging"]}
+  confocal: {modality: light microscopy, synonyms: ["confocal microscopy"]}
+  darkfield: {modality: light microscopy, synonyms: ["darkfield microscopy", "dark-field microscopy"]}
+  phase contrast: {modality: light microscopy, synonyms: ["phase-contrast microscopy", "phase contrast microscopy"]}
+  contrast: {modality: light microscopy, synonyms: ["differential interference contrast", "dic"]}
+  specular: {modality: light microscopy, synonyms: ["specular microscopy"]}
+  # optical imaging
+  fundus photography: {modality: optical imaging, synonyms: ["fundus", "color fundus photography", "retinal photography"]}
+  dermoscopy: {modality: optical imaging, synonyms: ["dermatoscopy"]}
+  clinical photography: {modality: optical imaging, synonyms: ["clinical photograph"]}
+  oct: {modality: optical imaging, synonyms: ["optical coherence tomography"]}
+  oct angiography: {modality: optical imaging, synonyms: ["octa", "optical coherence tomography angiography"]}
+  near-infrared imaging: {modality: optical imaging, synonyms: ["near infrared imaging", "nir imaging"]}
+  # endoscopy
+  laparoscopy: {modality: endoscopy, synonyms: ["laparoscopic imaging"]}
+  white-light endoscopy: {modality: endoscopy, synonyms: ["white light endoscopy", "wle"]}
+  colonoscopy: {modality: endoscopy, synonyms: []}
+  gastroscopy: {modality: endoscopy, synonyms: ["esophagogastroduodenoscopy", "egd"]}
+  colposcopy: {modality: endoscopy, synonyms: []}
+  endomicroscopy: {modality: endoscopy, synonyms: ["confocal laser endomicroscopy"]}
+  # x-ray
+  chest x-ray: {modality: x-ray, synonyms: ["chest radiograph", "cxr"]}
+  fluoroscopy: {modality: x-ray, synonyms: []}
+  mammography: {modality: x-ray, synonyms: ["mammogram"]}
+  # ct
+  conventional ct: {modality: ct, synonyms: []}
+  spiral ct: {modality: ct, synonyms: ["helical ct"]}
+  # mri
+  structural mri: {modality: mri, synonyms: ["structural magnetic resonance imaging"]}
+  # fluorescence microscopy
+  epifluorescence: {modality: fluorescence microscopy, synonyms: ["widefield fluorescence", "epifluorescence microscopy"]}
+  synthetic fluorescent: {modality: fluorescence microscopy, synonyms: ["synthetic fluorescence"]}
+  tirf: {modality: fluorescence microscopy, synonyms: ["total internal reflection fluorescence"]}
+  differential fluorescent: {modality: fluorescence microscopy, synonyms: ["differential fluorescence"]}
+  multiphoton: {modality: fluorescence microscopy, synonyms: ["multiphoton microscopy", "two-photon microscopy"]}
+  # ultrasound
+  b-mode: {modality: ultrasound, synonyms: ["b mode ultrasound", "b-mode ultrasound"]}
+  3d ultrasound: {modality: ultrasound, synonyms: ["3d us", "three-dimensional ultrasound"]}
+  color doppler: {modality: ultrasound, synonyms: ["colour doppler", "doppler ultrasound"]}
+  # electron microscopy
+  scanning em: {modality: electron microscopy, synonyms: ["scanning electron microscopy", "sem"]}
+  cryo-electron tomography: {modality: electron microscopy, synonyms: ["cryo-et", "cryoet"]}
+
+domains:
+  # clinical (Fig. 3c)
+  - oncology
+  - surgery
+  - pulmonology
+  - ophthalmology
+  - dermatology
+  - gastroenterology
+  - radiology
+  - orthopedics
+  - urology
+  - neurology
+  - infectious disease
+  - obstetrics & gynecology
+  - rheumatology
+  - otolaryngology
+  - cardiology
+  - nephrology
+  - endocrinology
+  # laboratory (Fig. 3c)
+  - pathology
+  - biology
+  - hematology
+  - andrology
+  - cytology
+
+body_parts_examples:   # Fig. 3d top-15; free text otherwise (95 regions in total, not enumerated in the paper)
+  - abdomen
+  - eye
+  - lung
+  - skin
+  - prostate
+  - chest
+  - breast
+  - brain
+  - appendicular skeleton
+  - blood
+  - knee
+  - lymph nodes
+  - breast tissue
+  - cells
+  - shoulder
+
+specimen_examples:     # paper shows "human"; others are generic biological terms
+  - homo sapiens
+  - mus musculus
+  - danio rerio
+  - in vitro
+  - none

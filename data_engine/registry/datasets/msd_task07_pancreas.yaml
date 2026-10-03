@@ -1,0 +1,122 @@
+id: msd_task07_pancreas
+name: Medical Segmentation Decathlon (MSD) Task07_Pancreas
+version: MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Last-Modified 2020-08-14
+mmbu_source_risk: possible_source
+source:
+  url: http://medicaldecathlon.com/
+  paper: https://arxiv.org/abs/1902.09063
+  download:
+  - method: http
+    ref: https://msd-for-monai.s3-us-west-2.amazonaws.com/Task07_Pancreas.tar
+    size_gb: 12.29
+    note: 12,289,971,712 bytes; linked from http://medicaldecathlon.com/dataaws/
+  - method: gdrive
+    ref: https://drive.google.com/drive/folders/1HqEgzS8BV2c7xYNrZdEAnrHk7osJJ--2
+    size_gb: null
+    note: official Google Drive folder (medicaldecathlon.com 'Google Drive' link https://goo.gl/QzVZcm)
+license:
+  terms: CC BY-SA 4.0
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: 'http://medicaldecathlon.com/ - ''All data will be made available online with a permissive copyright-license (CC-BY-SA
+    4.0), allowing for data to be shared, distributed and improved upon.''; Task07_Pancreas/dataset.json inside the official
+    tar - ''"licence": "CC-BY-SA 4.0"''; https://arxiv.org/abs/1902.09063 (Data Licensing) - ''All data were made available
+    online under Creative Commons license CC-BY-SA 4.0, allowing the data to be shared or redistributed in any format and
+    improved upon, with no commercial restrictions''; https://doi.org/10.1038/s41467-022-30695-9 - ''The MSD data set is publicly
+    available under a Creative Commons license CC-BY-SA4.0, allowing broad (including commercial) use.'' (accessed 2026-10-03)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Simpson AL, Antonelli M, Bakas S, et al. A large annotated medical image dataset for the development and evaluation
+    of segmentation algorithms. arXiv:1902.09063 (2019); Antonelli M, Reinke A, Bakas S, et al. The Medical Segmentation Decathlon.
+    Nat Commun 13, 4128 (2022). doi:10.1038/s41467-022-30695-9. Task07 data: Memorial Sloan Kettering Cancer Center.'
+  generator: null
+  needs_human: 'Advisory, not a block: CC BY-SA 4.0 is ShareAlike. Before releasing weights, run the planned BY-SA/NC-SA legal
+    check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material.'
+  permission: null
+split:
+  official:
+    train: 'imagesTr/ + labelsTr/ (dataset.json ''training'': 281 cases, pancreas_NNN.nii.gz)'
+    test: 'imagesTs/ (dataset.json ''test'': 139 cases, labels withheld) - never extract or use'
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: 'There are 420 portal venous CT scans of patients undergoing resection of pancreatic masses (arXiv 1902.09063). MSD
+    does not say whether any patient has more than one scan. Carve val at case level. The website says 282 training cases,
+    but dataset.json lists 281. FLARE22''s 50 labelled cases are MSD Task07 scans (registry flare22: ''CT images and pancreas
+    annotations are from http://medicaldecathlon.com/''), and AbdomenCT-1K-derived sets reuse MSD pancreas scans too. Hash-dedup
+    at case level and give every shared case the same split in both entries.'
+tasks:
+- type: grounded_mask
+  label_source: labelsTr/pancreas_NNN.nii.gz label maps (1 pancreas, 2 cancer; dataset.json 'labels')
+- type: grounded_box
+  label_source: box around one connected component of a single label on the rendered axial slice, derived from the label map
+- type: detection
+  label_source: boxes of the connected components of one label on the rendered slice, derived from the label map; K<=10
+labels:
+- native: pancreas
+  target: pancreas
+  renderings:
+  - pancreas
+  - pancreatic parenchyma
+  synonyms: []
+  provenance: 'Task07_Pancreas/dataset.json ''labels'' {''1'': ''pancreas''}, description ''Pancreas and cancer segmentation''
+    (official tar from http://medicaldecathlon.com/dataaws/); https://arxiv.org/abs/1902.09063 (''The pancreatic parenchyma
+    and pancreatic mass (cyst or tumour) were manually segmented'')'
+- native: cancer
+  target: cancer
+  renderings:
+  - pancreatic mass
+  - pancreatic tumor
+  - pancreatic tumour
+  synonyms:
+  - pancreatic lesion
+  - pancreatic cyst or tumor
+  provenance: 'Task07_Pancreas/dataset.json ''labels'' {''2'': ''cancer''}; https://arxiv.org/abs/1902.09063 (Table 1 labels
+    ''Pancreas, pancreatic mass (cyst or tumour)''; patients with ''intraductal mucinous neoplasms, pancreatic neuroendocrine
+    tumours, or pancreatic ductal adenocarcinoma''); http://medicaldecathlon.com/ (task name ''Pancreas Tumour''); https://doi.org/10.1038/s41467-022-30695-9
+    (''pancreatic mass (cyst or tumor)'')'
+question:
+  options_name: anatomical structure or lesion
+  context: An axial portal venous phase contrast-enhanced computed tomography image of the human abdomen including the pancreas
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  - gastroenterology
+  modality: ct
+  submodality: conventional ct
+  specimen: homo sapiens
+  body_part: pancreas
+  stain: intravenous contrast, portal venous phase
+  per_class_overrides: {}
+  provenance: 'https://arxiv.org/abs/1902.09063 (Task07: ''Four hundred and twenty portal venous phase CT scans'', 120 kVp,
+    scan delay 80-85 s, axial slices reconstructed at 2.5 mm); http://medicaldecathlon.com/ (''Modality: Portal venous phase
+    CT''); ''conventional ct'' matches the flare22 entry for the same scans; field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)'
+adapter: nifti_seg
+adapter_args:
+  images: Task07_Pancreas/imagesTr/pancreas_*.nii.gz
+  label_pair:
+    from: imagesTr
+    to: labelsTr
+  mask_values:
+    1: pancreas
+    2: cancer
+  intensity: ct
+  split_from: dir
+  split_map:
+    imagesTr: train
+    imagesTs: test
+  group_from: image
+  apple_double: the tar carries macOS '._*' resource-fork members (./._Task07_Pancreas, Task07_Pancreas/._dataset.json, ._imagesTr,
+    ._labelsTr, ._.DS_Store); the pancreas_* glob skips them
+  layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (members Task07_Pancreas/labelsTr/, imagesTr/,
+    imagesTs/, dataset.json; training entries {''image'': ''./imagesTr/pancreas_290.nii.gz'', ''label'': ''./labelsTr/pancreas_290.nii.gz''},
+    test entries ''./imagesTs/pancreas_044.nii.gz''); https://arxiv.org/abs/1902.09063 (Data Records)'
+size_gb: 12.29
+notes: Label 2 'cancer' covers every pancreatic mass, including cystic lesions (intraductal papillary mucinous neoplasms)
+  and neuroendocrine tumours, not only adenocarcinoma. The target keeps the native 'cancer', and 'pancreatic mass' and 'pancreatic
+  tumor' are kept as renderings. Annotations were made 'in each slice by an expert abdominal radiologist using the Scout application'
+  (arXiv 1902.09063). CT values are in Hounsfield units (unscaled).

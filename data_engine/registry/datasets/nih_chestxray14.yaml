@@ -1,0 +1,88 @@
+id: nih_chestxray14
+name: "NIH ChestX-ray14 (ChestX-ray8 / ChestXray-NIHCC) - image-level findings"
+version: "2017 release (LOG_CHESTXRAY.pdf: first release 2017-09-26, split files 2017-12-14); labels from Data_Entry_2017_v2020.csv (LOG update 2020-04-14)"
+mmbu_source_risk: possible_source
+source:
+  url: https://nihcc.app.box.com/v/ChestXray-NIHCC
+  paper: https://doi.org/10.1109/CVPR.2017.369
+  download:
+    - {method: http, ref: "https://nihcc.box.com/shared/static/vfk49d74nhbxq3nqjg0900w5nvkorp5c.gz", filename: "images_001.tar.gz", size_gb: 2.008, md5: "fe8ed0a6961412fddcbb3603c11b3698", note: "links 1-12 are the official list in images/batch_download_zips.py on the NIH Box folder; each link resolved to the named archive on 2026-10-03; MD5s from FAQ_CHESTXRAY.pdf Q07"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/i28rlmbvmfjbl8p2n3ril0pptcmcu9d1.gz", filename: "images_002.tar.gz", size_gb: 3.953, md5: "ab07a2d7cbe6f65ddd97b4ed7bde10bf"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/f1t00wrtdk94satdfb9olcolqx20z2jp.gz", filename: "images_003.tar.gz", size_gb: 3.929, md5: "2301d03bde4c246388bad3876965d574"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/0aowwzs5lhjrceb3qp67ahp0rd1l1etg.gz", filename: "images_004.tar.gz", size_gb: 3.839, md5: "9f1b7f5aae01b13f4bc8e2c44a4b8ef6", note: "re-uploaded on Box 2021-12-08 (3,838,903,983 bytes); the 2017 FAQ MD5 may not match this version - check the byte size instead and record the new MD5"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/v5e3goj22zr6h8tzualxfsqlqaygfbsn.gz", filename: "images_005.tar.gz", size_gb: 3.935, md5: "1861f3cd0ef7734df8104f2b0309023b"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/asi7ikud9jwnkrnkj99jnpfkjdes7l6l.gz", filename: "images_006.tar.gz", size_gb: 3.986, md5: "456b53a8b351afd92a35bc41444c58c8"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/jn1b4mw4n6lnh74ovmcjb8y48h8xj07n.gz", filename: "images_007.tar.gz", size_gb: 4.016, md5: "1075121ea20a137b87f290d6a4a5965e"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/tvpxmn7qyrgl0w8wfh9kqfjskv6nmm1j.gz", filename: "images_008.tar.gz", size_gb: 4.018, md5: "b61f34cec3aa69f295fbb593cbd9d443"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/upyy3ml7qdumlgk2rfcvlb9k6gvqq2pj.gz", filename: "images_009.tar.gz", size_gb: 4.111, md5: "442a3caa61ae9b64e61c561294d1e183"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/l6nilvfa9cg3s28tqv1qc1olm3gnz54p.gz", filename: "images_010.tar.gz", size_gb: 4.182, md5: "09ec81c4c31e32858ad8cf965c494b74"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/hhq8fkdgvcari67vfhs7ppg2w6ni4jze.gz", filename: "images_011.tar.gz", size_gb: 4.187, md5: "499aefc67207a5a97692424cf5dbeed5"}
+    - {method: http, ref: "https://nihcc.box.com/shared/static/ioqwiy20ihqwyr8pf4c24eazhh281pbu.gz", filename: "images_012.tar.gz", size_gb: 2.914, md5: "dc9fda1757c2de0032b63347a7d2895c"}
+    - {method: http, ref: "https://nihcc.app.box.com/index.php?rm=box_download_shared_file&vanity_name=ChestXray-NIHCC&file_id=f_219760887468", filename: "Data_Entry_2017_v2020.csv", size_gb: 0.009, note: "9,003,496 bytes; Box file id 219760887468"}
+    - {method: http, ref: "https://nihcc.app.box.com/index.php?rm=box_download_shared_file&vanity_name=ChestXray-NIHCC&file_id=f_256056636701", filename: "train_val_list.txt", size_gb: 0.0015, note: "1,470,907 bytes; Box file id 256056636701; official train+validation image list"}
+license:
+  terms: "NIH Clinical Center dataset terms (no named license): 'The usage of the data set is unrestricted', with attribution conditions (link to the original NIH download site, acknowledge the NIH Clinical Center, cite the CVPR 2017 paper)"
+  url: https://nihcc.app.box.com/v/ChestXray-NIHCC/file/249502714403
+  evidence: "https://nihcc.app.box.com/v/ChestXray-NIHCC (FAQ_CHESTXRAY.pdf, Q04 'Are there any restrictions in using this dataset?') - 'The usage of the data set is unrestricted. But you should provide the link to our original download site, acknowledge the NIH Clinical Center and provide a citation to our CVPR 2017 paper.' (accessed 2026-10-03). README_CHESTXRAY.pdf adds no further restriction ('If you find the dataset useful for your research projects, please cite our CVPR 2017 paper')."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wang X, Peng Y, Lu L, Lu Z, Bagheri M, Summers RM. ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification and Localization of Common Thorax Diseases. IEEE CVPR 2017, pp. 3462-3471, doi:10.1109/CVPR.2017.369. Data provided by the NIH Clinical Center; original download site https://nihcc.app.box.com/v/ChestXray-NIHCC"
+  generator: "NIH NLP label mining of the radiology reports (DNorm machine-learning disease normalization + MetaMap concept detection, with syntactic negation/uncertainty rules; CVPR 2017 Sec. 2.1). Labels are text-mined, not image-verified; not a generative model."
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "train_val_list.txt (86,524 images from 28,008 patients; official training+validation pool, no separate validation list)"
+    test: "test_list.txt (25,596 images from 2,797 patients; contains all 880 images of BBox_List_2017.csv; never used: these images ship inside the same archives and are skipped at extraction because they are absent from train_val_list.txt)"
+  use: [train, val]
+  group_key: patient_id
+  notes: "README/FAQ Q09: 'Images in the ChestX-ray dataset are divided into these two sets on the patient level. All studies from the same patient will only appear in either training/validation or testing set.' Keep only Image Index values listed in train_val_list.txt and carve validation from that pool by the 'Patient ID' column. The image archives also contain the 25,596 test images: skip them at extraction time. Counts above were computed on 2026-10-03 from the official Data_Entry_2017_v2020.csv and split lists (112,120 rows, 30,805 patients). ChestX-Det (chestx_det.yaml) re-annotates 3,578 NIH images under new file names: drop every NIH train_val image that hash-matches a ChestX-Det test image."
+tasks:
+  - {type: ungrounded_classification, label_source: "'Finding Labels' column of Data_Entry_2017_v2020.csv ('|'-separated multi-label tokens) text-mined from the radiology reports by NLP (README: 'The image labels are NLP extracted so there would be some erroneous labels but the NLP labelling accuracy is estimated to be >90%'). Not human image-level annotation."}
+labels:
+  - {native: "Atelectasis", target: "atelectasis", renderings: ["Atelectasis"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf category list '1, Atelectasis'); verbatim 'Finding Labels' token in Data_Entry_2017_v2020.csv (11,559 images; 8,280 in train_val_list.txt); concepts atelectasis/discoid/focal atelectasis in arXiv 1705.02315 Table 5"}
+  - {native: "Cardiomegaly", target: "cardiomegaly", renderings: ["Cardiomegaly"], synonyms: ["cardiac enlargement"], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '2, Cardiomegaly'); verbatim token in Data_Entry_2017_v2020.csv (2,776 images; 1,707 train_val); SNOMED-CT concept 'cardiomegaly' C0018800 in arXiv 1705.02315 Table 5; synonym is the generic medical definition"}
+  - {native: "Effusion", target: "effusion", renderings: ["Effusion"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '3, Effusion'); verbatim token in Data_Entry_2017_v2020.csv (13,317 images; 8,659 train_val); arXiv 1705.02315 Table 5 maps this class to effusion, pericardial effusion and pleural effusion concepts, so 'pleural effusion' is NOT listed as a synonym"}
+  - {native: "Infiltration", target: "infiltration", renderings: ["Infiltration", "infiltrate"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '4, Infiltration'); verbatim token in Data_Entry_2017_v2020.csv (19,894 images; 13,782 train_val); the dataset's own BBox_List_2017.csv spells the same class 'Infiltrate'"}
+  - {native: "Mass", target: "mass", renderings: ["Mass"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '5, Mass'); verbatim token in Data_Entry_2017_v2020.csv (5,782 images; 4,034 train_val)"}
+  - {native: "Nodule", target: "nodule", renderings: ["Nodule"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '6, Nodule'); verbatim token in Data_Entry_2017_v2020.csv (6,331 images; 4,708 train_val)"}
+  - {native: "Pneumonia", target: "pneumonia", renderings: ["Pneumonia"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '7, Pneumonia'); verbatim token in Data_Entry_2017_v2020.csv (1,431 images; 876 train_val); FAQ Q08.2 notes that report terms like 'pneumonia' reflect all clinical information, not only the image"}
+  - {native: "Pneumothorax", target: "pneumothorax", renderings: ["Pneumothorax"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '8, Pneumothorax'); verbatim token in Data_Entry_2017_v2020.csv (5,302 images; 2,637 train_val); concepts in arXiv 1705.02315 Table 5"}
+  - {native: "Consolidation", target: "consolidation", renderings: ["Consolidation"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '9, Consolidation'); verbatim token in Data_Entry_2017_v2020.csv (4,667 images; 2,852 train_val)"}
+  - {native: "Edema", target: "edema", renderings: ["Edema", "oedema"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '10, Edema'); verbatim token in Data_Entry_2017_v2020.csv (2,303 images; 1,378 train_val)"}
+  - {native: "Emphysema", target: "emphysema", renderings: ["Emphysema"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '11, Emphysema'); verbatim token in Data_Entry_2017_v2020.csv (2,516 images; 1,423 train_val)"}
+  - {native: "Fibrosis", target: "fibrosis", renderings: ["Fibrosis"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '12, Fibrosis'); verbatim token in Data_Entry_2017_v2020.csv (1,686 images; 1,251 train_val)"}
+  - {native: "Pleural_Thickening", target: "pleural thickening", renderings: ["Pleural_Thickening", "Pleural Thickening"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '13, Pleural_Thickening'); verbatim token in Data_Entry_2017_v2020.csv (3,385 images; 2,242 train_val); arXiv 1705.02315 Table 16 writes 'Pleural Thickening'"}
+  - {native: "Hernia", target: "hernia", renderings: ["Hernia"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (README_CHESTXRAY.pdf '14 Hernia'); verbatim token in Data_Entry_2017_v2020.csv (227 images; 141 train_val)"}
+  - {native: "No Finding", target: "no finding", renderings: ["No Finding"], synonyms: [], provenance: "https://nihcc.app.box.com/v/ChestXray-NIHCC (FAQ_CHESTXRAY.pdf Q05: 'No finding' means the 14 listed disease patterns are not found in the image; Q08.4: 'No finding' is not equal to 'normal'); verbatim token in Data_Entry_2017_v2020.csv (60,361 images; 50,500 train_val). Never render it as 'normal'."}
+question:
+  options_name: "finding"
+  context: "A frontal-view plain chest radiograph of the human thorax, acquired in posteroanterior or anteroposterior projection"
+metadata:
+  medical_domain: [pulmonology, radiology]
+  modality: x-ray
+  submodality: chest x-ray
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "README_CHESTXRAY.pdf ('112,120 frontal-view X-ray images of 30,805 unique patients', extracted from the NIH Clinical Center PACS) + Data_Entry_2017_v2020.csv 'View Position' (PA 67,310, AP 44,810) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: csv
+adapter_args:
+  root: "images (each images_0NN.tar.gz extracts PNG files into images/)"
+  image_path: "images/<Image Index>"
+  label_file: "Data_Entry_2017_v2020.csv"
+  csv_header: "Image Index,Finding Labels,Follow-up #,Patient ID,Patient Age,Patient Sex,View Position,OriginalImage[Width,Height],OriginalImagePixelSpacing[x,y]"
+  id_column: "Image Index"
+  label_column: "Finding Labels"
+  label_separator: "|"
+  group_column: "Patient ID"
+  split_allowlist: "train_val_list.txt (keep only listed Image Index values; skip all other images, which are official test images)"
+  single_label_rule: "ungrounded rows carry exactly one label (docs/compliance.md section 7): use images with a single 'Finding Labels' token, or build option sets that contain none of the image's other positive tokens"
+  expected_counts_train_val: {images: 86524, patients: 28008, single_label_images: {"No Finding": 50500, "Infiltration": 7327, "Atelectasis": 3414, "Effusion": 2788, "Nodule": 2248, "Mass": 1696, "Pneumothorax": 1241, "Consolidation": 829, "Pleural_Thickening": 817, "Cardiomegaly": 777, "Emphysema": 587, "Fibrosis": 551, "Edema": 397, "Pneumonia": 234, "Hernia": 65}}
+  do_not_use: "BBox_List_2017.csv (all 880 boxed images are official test images) and the LongTailCXR / PruneCXR / MAPLEZ label folders (not registered)"
+  layout_evidence: "README_CHESTXRAY.pdf Contents ('112,120 frontal-view chest X-ray PNG images in 1024*1024 resolution (under images folder)', metadata CSV columns, two split files); header and label tokens read from the official Data_Entry_2017_v2020.csv on 2026-10-03; archive links from images/batch_download_zips.py"
+size_gb: 45.1
+notes: "Image-level labels are NLP-mined from reports (>90% estimated accuracy per README; FAQ Q08: synonyms used by radiologists, uncertain mentions coded as 'No finding', and 'No finding' is not 'normal'). Only BBox_List_2017.csv is human-labelled: 984 boxes on 880 images for 8 classes (Atelectasis 180, Cardiomegaly 146, Effusion 153, Infiltrate 123, Mass 85, Nodule 79, Pneumonia 120, Pneumothorax 98), drawn by a board-certified radiologist (CVPR 2017 Sec. 2.4). All 880 boxed images are in test_list.txt and none is in train_val_list.txt (checked against the official files on 2026-10-03), so no detection or grounded task is registered and the boxes are never used. Box-grounded chest radiograph data must come from other sources (e.g. ChestX-Det). Images are 1024x1024 PNG resized from the original DICOM with the default window (CVPR 2017 Sec. 2.3); the image-name suffix (_000, _001, ...) is not necessarily the follow-up number (LOG 2020-04-14). The official folder also holds LongTailCXR and PruneCXR (extra long-tail labels with their own splits) and MAPLEZ (labels extracted from the reports with an LLM, added 2025-08-12; its generator would need disclosure). None of these is registered here."

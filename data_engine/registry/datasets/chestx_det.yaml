@@ -1,0 +1,71 @@
+id: chestx_det
+name: ChestX-Det
+version: "2021 release (GitHub repo commit d82eb07e66aae1423ba2502522bafaf10cdceb0d; image archives last-modified 2020-10-19)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/Deepwise-AILab/ChestX-Det-Dataset
+  paper: https://doi.org/10.1109/TMI.2021.3070847
+  download:
+    - {method: http, ref: "http://resource.deepwise.com/ChestX-Det/train_data.zip", size_gb: 1.22}
+    - {method: http, ref: "https://raw.githubusercontent.com/Deepwise-AILab/ChestX-Det-Dataset/d82eb07e66aae1423ba2502522bafaf10cdceb0d/ChestX_Det_train.json", size_gb: 0.002}
+license:
+  terms: "Apache-2.0 (annotations; GitHub repository LICENSE). Images are NIH ChestX-ray14 images: 'usage of the data set is unrestricted' with link, NIH Clinical Center acknowledgement and CVPR 2017 citation"
+  url: https://www.apache.org/licenses/LICENSE-2.0
+  evidence: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset/blob/main/LICENSE - 'Apache License Version 2.0, January 2004' (GitHub API license spdx_id 'Apache-2.0'); image terms: https://nihcc.app.box.com/v/ChestXray-NIHCC (FAQ_CHESTXRAY.pdf, Q04 'Are there any restrictions in using this dataset?') - 'The usage of the data set is unrestricted. But you should provide the link to our original download site, acknowledge the NIH Clinical Center and provide a citation to our CVPR 2017 paper.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Lian J, Liu J, Zhang S, Gao K, Liu X, Zhang D, Yu Y. A Structure-Aware Relation Network for Thoracic Diseases Detection and Segmentation. IEEE Trans Med Imaging 40(8):2042-2052 (2021), doi:10.1109/TMI.2021.3070847. Images: Wang X, Peng Y, Lu L, Lu Z, Bagheri M, Summers RM. ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification and Localization of Common Thorax Diseases. IEEE CVPR 2017, pp. 3462-3471; acknowledge the NIH Clinical Center and link https://nihcc.app.box.com/v/ChestXray-NIHCC"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "ChestX_Det_train.json (3,025 images) + train_data.zip"
+    test: "ChestX_Det_test.json (553 images) + test_data.zip - never downloaded or used"
+  use: [train, val]
+  group_key: image
+  notes: "Official split = the authors' two annotation JSONs; use only ChestX_Det_train.json and carve val from it. Files are renumbered integers (e.g. 36200.png) with no NIH patient ID, so group_key falls back to image. If NIH ChestX-ray14 originals are hashed for dedup, map each image to its NIH 'Image Index' (Patient ID in Data_Entry_2017_v2020.csv) and switch group_key to patient_id. ChestX-Det images are a subset of NIH ChestX-ray14: if NIH ChestX-ray14 is also ingested, drop from it every image that hash-matches a ChestX-Det test image, so the ChestX-Det test split is never trained on through the NIH copy."
+tasks:
+  - {type: detection, label_source: "'boxes' [x1, y1, x2, y2] paired 1:1 with 'syms' in ChestX_Det_train.json (13 classes; 7,905 instances on 2,478 train images)"}
+  - {type: grounded_box, label_source: "one 'boxes' entry with its 'syms' label"}
+  - {type: grounded_mask, label_source: "'polygons' (instance mask contours, paired 1:1 with 'syms')"}
+  - {type: ungrounded_classification, label_source: "'syms' of images whose findings contain exactly one distinct class (843 train images)"}
+labels:
+  - {native: "Atelectasis", target: "atelectasis", renderings: ["Atelectasis"], synonyms: [], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json)"}
+  - {native: "Calcification", target: "calcification", renderings: ["Calcification"], synonyms: [], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json)"}
+  - {native: "Cardiomegaly", target: "cardiomegaly", renderings: ["Cardiomegaly"], synonyms: ["cardiac enlargement"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Consolidation", target: "consolidation", renderings: ["Consolidation"], synonyms: ["pulmonary consolidation"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Diffuse Nodule", target: "diffuse nodule", renderings: ["Diffuse Nodule", "diffuse nodules"], synonyms: [], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json)"}
+  - {native: "Effusion", target: "effusion", renderings: ["Effusion"], synonyms: ["pleural effusion"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Emphysema", target: "emphysema", renderings: ["Emphysema"], synonyms: ["pulmonary emphysema"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Fibrosis", target: "fibrosis", renderings: ["Fibrosis"], synonyms: ["pulmonary fibrosis"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Fracture", target: "fracture", renderings: ["Fracture"], synonyms: ["bone fracture"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Mass", target: "mass", renderings: ["Mass"], synonyms: [], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json)"}
+  - {native: "Nodule", target: "nodule", renderings: ["Nodule"], synonyms: ["pulmonary nodule"], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); synonyms are generic medical expansions (taxonomy.yaml synonym policy)"}
+  - {native: "Pleural Thickening", target: "pleural thickening", renderings: ["Pleural Thickening", "Pleural_Thickening"], synonyms: [], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json); 'Pleural_Thickening' spelling from NIH README_CHESTXRAY.pdf"}
+  - {native: "Pneumothorax", target: "pneumothorax", renderings: ["Pneumothorax"], synonyms: [], field: "syms", provenance: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset (README 13-category list; verbatim 'syms' string in ChestX_Det_train.json)"}
+question:
+  options_name: "finding"
+  context: "A frontal-view plain chest radiograph of the human thorax"
+metadata:
+  medical_domain: [pulmonology, radiology]
+  modality: x-ray
+  submodality: chest x-ray
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "ChestX-Det README (3,578 frontal chest X-rays from NIH ChestX-14) + NIH README_CHESTXRAY.pdf ('frontal-view X-ray images') + arXiv 2606.06696 taxonomy"
+adapter: custom
+adapter_args:
+  annotations: "ChestX_Det_train.json (list of {file_name, syms, boxes, polygons})"
+  images: "train_data.zip (PNG files named by file_name; inner folder name not verified)"
+  label_field: syms
+  box_field: boxes
+  box_format: "xyxy (left-top, right-bottom)"
+  polygon_field: "polygons ([[x, y], ...] contour per instance)"
+  layout_evidence: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset#annotation"
+size_gb: 1.22
+notes: "Labels by three board-certified radiologists (README). The `field` key on labels names the source annotation field. Train class instances: Consolidation 2110, Effusion 1734, Nodule 816, Fibrosis 619, Fracture 546, Pleural Thickening 526, Atelectasis 289, Calcification 281, Emphysema 232, Diffuse Nodule 227, Cardiomegaly 223, Pneumothorax 169, Mass 133. 547 train images have empty syms: never invent a 'no finding' label from them; use them only as empty-answer detection negatives if the generator supports that. ChestX-Det may appear in public benchmark compilations, so perceptual-hash dedup against the reference sets is mandatory before use (compliance section 4). Predecessor ChestX-Det10 (10 classes) is superseded by this release. Third-party copies (e.g. Kaggle) are not official sources and their license tags are ignored; download only from the URLs above."

@@ -1,0 +1,54 @@
+id: pad_ufes_20
+name: "PAD-UFES-20: skin lesion dataset of smartphone clinical images and patient data"
+version: "1"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/zr7vgbcyr2/1
+  paper: https://doi.org/10.1016/j.dib.2020.106221
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/zr7vgbcyr2/files/1cc2f71f-20a2-412d-b746-a9b9bc20c966/file_downloaded", size_gb: 1.245}   # imgs_part_1.zip
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/zr7vgbcyr2/files/559a60ed-5504-475d-996c-6a8bc253b5e7/file_downloaded", size_gb: 1.127}   # imgs_part_2.zip
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/zr7vgbcyr2/files/34dcdf8e-e5f1-4b35-aa0b-5135051ff852/file_downloaded", size_gb: 1.221}   # imgs_part_3.zip
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/zr7vgbcyr2/files/fa850265-57da-48f0-ba3e-998b3e44b1f6/file_downloaded", size_gb: 0.0003}  # metadata.csv
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/zr7vgbcyr2/1 (record API https://data.mendeley.com/public-api/datasets/zr7vgbcyr2) - data_licence 'CC BY 4.0' / 'Creative Commons Attribution 4.0 International'; data paper https://doi.org/10.1016/j.dib.2020.106221 - 'This is an open access article under the CC BY license' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Pacheco AGC, Lima GR, Salomão AS, Krohling B, Biral IP, de Angelo GG, Alves Jr FCR, Esgario JGM, Simora AC, Castro PBC, Rodrigues FB, Frasson PHL, Krohling RA, Knidel H, Santos MCS, do Espírito Santo RB, Macedo TLSG, Canuto TRP, de Barros LFS. PAD-UFES-20: a skin lesion dataset composed of patient data and clinical images collected from smartphones. Data in Brief 32, 106221 (2020); Mendeley Data v1, doi:10.17632/zr7vgbcyr2.1"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. Group by patient_id (metadata.csv column patient_id, e.g. PAT_1234): 2,298 images, 1,641 lesions, 1,373 patients; a patient may have several lesions and a lesion several images (img_id = PAT_<patient>_<lesion>_<random>.png), so split at patient level. Carve a small val (~10%) stratified by diagnostic; keep at least a few MEL patients (52 images total) in val only if class balance allows."
+tasks:
+  - {type: ungrounded_classification, label_source: "metadata.csv column 'diagnostic' (BCC, SCC, ACK, SEK, MEL, NEV), joined to images by column 'img_id'"}
+labels:
+  - {native: "BCC", target: "basal cell carcinoma", renderings: ["BCC", "basal cell carcinoma of skin"], synonyms: ["bcc", "basal-cell carcinoma"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 1 'diagnostic ... BCC, SCC, ACK, SEK, MEL, or NEV'; Table 2 'Basal Cell Carcinoma of skin (BCC)'); https://data.mendeley.com/datasets/zr7vgbcyr2/1"}
+  - {native: "SCC", target: "squamous cell carcinoma", renderings: ["SCC", "squamous cell carcinoma"], synonyms: ["scc", "squamous-cell carcinoma"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 2 'Squamous Cell Carcinoma (SCC)'; 'As the Bowens disease is considered SCC in situ, we clustered them together'); https://data.mendeley.com/datasets/zr7vgbcyr2/1"}
+  - {native: "ACK", target: "actinic keratosis", renderings: ["ACK", "actinic keratosis"], synonyms: ["ack", "actinic keratoses"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 2 'Actinic Keratosis (ACK)'); https://data.mendeley.com/datasets/zr7vgbcyr2/1"}
+  - {native: "SEK", target: "seborrheic keratosis", renderings: ["SEK", "seborrheic keratosis"], synonyms: ["sek", "seborrhoeic keratosis"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 2 'Seborrheic Keratosis (SEK)'); https://data.mendeley.com/datasets/zr7vgbcyr2/1"}
+  - {native: "MEL", target: "melanoma", renderings: ["MEL", "malignant melanoma"], synonyms: ["mel"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 2 'Malignant Melanoma (MEL)'; text 'Melanoma (MEL)'); https://data.mendeley.com/datasets/zr7vgbcyr2/1"}
+  - {native: "NEV", target: "melanocytic nevus", renderings: ["NEV", "nevus", "melanocytic nevus of skin"], synonyms: ["nev", "melanocytic naevus"], provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 2 'Melanocytic Nevus of Skin (NEV)'; text 'Nevus (NEV)'); https://data.mendeley.com/datasets/zr7vgbcyr2/1"}
+question:
+  options_name: "diagnosis"
+  context: "A close-up clinical photograph of a single skin lesion on human skin, taken in vivo with a smartphone camera without dermoscopic magnification"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: clinical photography
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "PAD-UFES-20 data paper ('All data were collected through smartphone devices'; 'clinical image', https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/) + arXiv 2606.06696 taxonomy (submodality 'clinical photography' sits under modality 'optical imaging' in taxonomy.yaml)"
+adapter: csv
+adapter_args: {csv: "metadata.csv", image_col: "img_id", label_col: "diagnostic", group_col: "patient_id", image_root: "images from imgs_part_1.zip, imgs_part_2.zip, imgs_part_3.zip (merge; folder names to verify on extraction)", image_pattern: "{img_id}", layout_evidence: "https://pmc.ncbi.nlm.nih.gov/articles/PMC7479321/ (Table 1 attribute list); metadata.csv header fetched 2026-10-03: patient_id,lesion_id,...,region,diameter_1,diameter_2,diagnostic,...,img_id,biopsed"}
+size_gb: 3.59
+notes: "Class counts (metadata.csv / paper Table 2): BCC 845, ACK 730, NEV 244, SEK 235, SCC 192 (includes Bowen's disease), MEL 52. All BCC, SCC and MEL are biopsy-proven; ACK/NEV/SEK may be clinical-consensus diagnoses (column 'biopsed'). Images are raw smartphone photos with varying size and lighting. Optional context field: column 'region' (FACE, FOREARM, CHEST, BACK, ARM, NOSE, HAND, NECK, THIGH, EAR, ABDOMEN, LIP, SCALP, FOOT) can supply the anatomical site in full-context prompts. Not dermoscopy: keep separate from the ISIC entries."

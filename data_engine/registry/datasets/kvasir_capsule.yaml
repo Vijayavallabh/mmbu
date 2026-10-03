@@ -1,0 +1,83 @@
+id: kvasir_capsule
+name: Kvasir-Capsule
+version: "2021 (OSF node dv2ag, created 2020-03-13; Sci Data 8, 142 (2021))"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://datasets.simula.no/kvasir-capsule/
+  paper: https://doi.org/10.1038/s41597-021-00920-z
+  download:
+    - {method: http, ref: "https://datasets.simula.no/downloads/kvasir-capsule/kvasir-capsule-labeled-images.zip", size_gb: 0.546, note: "546,316,156 bytes; wraps the 14 per-class archives labelled_images/<class>.tar.gz"}
+    - {method: http, ref: "https://osf.io/download/kzc8w/", size_gb: 0.004, note: "metadata.csv (4,050,677 bytes) in the official OSF repository; redirects to files.osf.io"}
+    - {method: http, ref: "https://raw.githubusercontent.com/simula/kvasir-capsule/master/official_splits/split_0.csv", size_gb: 0.0008}
+    - {method: http, ref: "https://raw.githubusercontent.com/simula/kvasir-capsule/master/official_splits/split_1.csv", size_gb: 0.0009}
+    - {method: osf, ref: "https://osf.io/dv2ag/", size_gb: null, note: "official OSF repository named on the dataset page and in the README (labelled_images/, metadata.csv, metadata.json, labelled_videos/, unlabelled_videos/)"}
+license:
+  terms: "Conflicting statements; registered under the stricter one: Terms of Use on the official dataset page and README - free for research and educational purposes, while use for competitions and commercial purposes needs prior written permission. The OSF node, the repository LICENSE.md and the Sci Data paper say CC BY 4.0."
+  url: https://datasets.simula.no/kvasir-capsule/
+  evidence: "https://datasets.simula.no/kvasir-capsule/ (Terms of Use; page 'Last updated Jun 2026') - 'The data is released fully open for research and educational purposes. The use of the dataset for purposes such as competitions and commercial purposes needs prior written permission.'; https://github.com/simula/kvasir-capsule README 'Terms of Use' - same two sentences; https://api.osf.io/v2/nodes/dv2ag/?embed=license - node license 'CC-By Attribution 4.0 International' (year 2020); https://github.com/simula/kvasir-capsule/blob/master/LICENSE.md - full text of 'Creative Commons Attribution 4.0 International'; https://doi.org/10.1038/s41597-021-00920-z (Usage Notes) - 'Kvasir-Capsule is licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) License' (all accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Smedsrud PH, Thambawita V, Hicks SA, Gjestang H, Nedrejord OO, Næss E, Borgli H, Jha D, Berstad TJD, Eskeland SL, Lux M, Espeland H, Petlund A, Nguyen DTD, Garcia-Ceja E, Johansen D, Schmidt PT, Toth E, Hammer HL, de Lange T, Riegler MA, Halvorsen P. Kvasir-Capsule, a video capsule endoscopy dataset. Sci Data 8, 142 (2021). doi:10.1038/s41597-021-00920-z"
+  generator: null
+  needs_human: "BLOCKED until written permission arrives. The official README and the current Simula dataset page (updated Jun 2026) require 'prior written permission' for 'competitions and commercial purposes'. Training an MMBU challenge entry is a competition use. The CC BY 4.0 statements (OSF node, LICENSE.md, Sci Data paper) conflict with these terms, so the stricter terms apply and the status is unclear. Ask the named contacts (paalh@simula.no, steven@simula.no, michael@simula.no) for written permission that covers (a) training MMBU challenge models on Kvasir-Capsule and (b) releasing the weights under a non-commercial license. Record the reply in license.permission and docs/office_hours_log.md. Send it together with the HyperKvasir confirmation (same contacts). Send outward email only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    fold_0: "official_splits/split_0.csv (columns filename,label; 23,061 frames, 11 classes, 25 video ids)"
+    fold_1: "official_splits/split_1.csv (columns filename,label; 24,100 frames, 11 classes, 25 video ids)"
+  use: [train, val]
+  group_key: video_id
+  notes: "The official split is a two-fold cross-validation split (README: 'the official two-fold splits of the dataset'; paper: 'two-fold cross-validation'). It has no held-out test set, so neither fold is test data. Its label strings differ from metadata.csv ('Blood', 'Erythematous', 'Foreign Bodies', 'Ileo-cecal valve', 'Normal', 'Reduced Mucosal View'). It leaves out Ampulla of Vater (10), Blood - hematin (12) and Polyp (55), and each of those classes comes from a single video. The paper says 'no video is shared between splits', but 7 of the 43 video ids have frames in both folds (checked 2026-10-03; e.g. 8885668afb844852 has Pylorus, Reduced Mucosal View and Normal in fold 0 and Foreign Bodies and Ileo-cecal valve in fold 1). No frame file name appears in both folds. Do not reuse the folds as train/val. Split by video_id (metadata.csv column video_id, which is also the file-name prefix) and put each video wholly in train or val. There are only 43 videos, and several classes come from 1 to 3 videos (Blood - fresh 2, Lymphangiectasia 3, Ulcer 3, Erythema 3), so a video-disjoint val cannot cover every class. Keep single-video classes in train."
+tasks:
+  - {type: ungrounded_classification, label_source: "metadata.csv column finding_class (14 classes; one row per frame except 10 multi-row frames); same 14 classes as the per-class archives labelled_images/<class>.tar.gz"}
+  - {type: detection, label_source: "metadata.csv corner columns x1,y1,x2,y2,x3,y3,x4,y4 (axis-aligned box, pixel coordinates) for the 10 classes with boxes: Ampulla of Vater 10, Angiectasia 866, Blood - fresh 446, Blood - hematin 12, Erosion 507, Erythema 117 of 159, Foreign Body 776, Lymphangiectasia 592, Polyp 55, Ulcer 854"}
+  - {type: grounded_box, label_source: "same metadata.csv boxes (one box and its finding_class per row)"}
+labels:
+  - {native: "Ampulla of Vater", target: "ampulla of Vater", renderings: ["Ampulla of Vater", "ampulla of vater"], synonyms: ["major duodenal papilla", "papilla of Vater"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, category Anatomy, 10 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 0 'Ampulla of Vater'); https://doi.org/10.1038/s41597-021-00920-z ('the ampulla of Vater, is the junction between the duodenum and the gall duct')"}
+  - {native: "Angiectasia", target: "angiectasia", renderings: ["Angiectasia"], synonyms: ["angiodysplasia", "small bowel angiectasia"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 866 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 1); https://doi.org/10.1038/s41597-021-00920-z ('angiectasias; small superficial dilated vessels causing chronic bleeding')"}
+  - {native: "Blood - fresh", target: "fresh blood", renderings: ["Blood - fresh", "Blood", "blood - fresh"], synonyms: ["fresh blood in the lumen", "active bleeding"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 446 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 2 'Blood - fresh'); 'Blood' is the string in https://github.com/simula/kvasir-capsule/blob/master/official_splits/split_0.csv; https://doi.org/10.1038/s41597-021-00920-z ('lesions in the upper GI tract or small bowel may bleed, causing the appearance of blood - fresh colouring the liquid red')"}
+  - {native: "Blood - hematin", target: "blood hematin", renderings: ["Blood - hematin", "hematin"], synonyms: ["haematin", "altered blood"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 12 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 3 'Blood - hematin'); https://doi.org/10.1038/s41597-021-00920-z ('In cases with minimal bleeding, one may observe small black stripes called blood - hematin on the mucosal surface')"}
+  - {native: "Erosion", target: "erosion", renderings: ["Erosion"], synonyms: ["mucosal erosion"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 507 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 4); https://doi.org/10.1038/s41597-021-00920-z ('Most common are erosions, covered by a tiny fibrin layer')"}
+  - {native: "Erythema", target: "erythema", renderings: ["Erythema", "Erythematous", "erythematous mucosa"], synonyms: [], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 159 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 5); 'Erythematous' is the string in https://github.com/simula/kvasir-capsule/blob/master/official_splits/split_0.csv; https://doi.org/10.1038/s41597-021-00920-z ('a reddish appearance called erythematous mucosa, is labelled as erythema')"}
+  - {native: "Foreign Body", target: "foreign body", renderings: ["Foreign Body", "Foreign body", "Foreign Bodies"], synonyms: ["tablet residue", "retained capsule"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class 'Foreign Body', Luminal, 776 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 6 'Foreign body'); 'Foreign Bodies' is the string in https://github.com/simula/kvasir-capsule/blob/master/official_splits/split_0.csv; https://doi.org/10.1038/s41597-021-00920-z ('The foreign body class include tablet residue or retained capsules')"}
+  - {native: "Ileocecal valve", target: "ileocecal valve", renderings: ["Ileocecal valve", "Ileo-cecal valve"], synonyms: ["ileocaecal valve"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Anatomy, 4,189 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 7); 'Ileo-cecal valve' is the string in https://github.com/simula/kvasir-capsule/blob/master/official_splits/split_0.csv; https://doi.org/10.1038/s41597-021-00920-z ('The ileocecal valve marks the transition from the small bowel to the large bowel')"}
+  - {native: "Lymphangiectasia", target: "lymphangiectasia", renderings: ["Lymphangiectasia"], synonyms: ["intestinal lymphangiectasia", "dilated lymphatic vessels"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 592 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 8); https://doi.org/10.1038/s41597-021-00920-z ('Lymphangiectasia, which represents dilated lymphoid vessels in the mucosal wall')"}
+  - {native: "Normal clean mucosa", target: "normal clean mucosa", renderings: ["Normal clean mucosa", "Normal"], synonyms: ["normal small bowel mucosa"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 34,338 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 9); 'Normal' is the string in https://github.com/simula/kvasir-capsule/blob/master/official_splits/split_0.csv; https://doi.org/10.1038/s41597-021-00920-z ('Normal clean mucosa depicts clean small bowel with no or small amount of fluid and mucosa with healthy villi')"}
+  - {native: "Polyp", target: "polyp", renderings: ["Polyp"], synonyms: ["small bowel polyp"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 55 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 10); https://doi.org/10.1038/s41597-021-00920-z ('polyps ... are visible as protruding from the mucosal wall')"}
+  - {native: "Pylorus", target: "pylorus", renderings: ["Pylorus"], synonyms: [], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Anatomy, 1,538 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 11); https://doi.org/10.1038/s41597-021-00920-z ('The pylorus is the anatomical junction between the stomach and small bowel')"}
+  - {native: "Reduced Mucosal View", target: "reduced mucosal view", renderings: ["Reduced Mucosal View", "Reduced mucosal view"], synonyms: ["obscured mucosal view"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class 'Reduced Mucosal View', Luminal, 2,906 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 12 'Reduced mucosal view'); https://doi.org/10.1038/s41597-021-00920-z ('The class reduced mucosal view shows small bowel content reducing the view of the mucosa, like stool or bubbles')"}
+  - {native: "Ulcer", target: "ulcer", renderings: ["Ulcer"], synonyms: ["mucosal ulcer"], provenance: "https://osf.io/download/kzc8w/ (metadata.csv finding_class, Luminal, 854 rows); https://github.com/simula/kvasir-capsule#image-labels (ID 13); https://doi.org/10.1038/s41597-021-00920-z ('larger erosions are called ulcers')"}
+question:
+  options_name: "finding"
+  context: "A white-light video capsule endoscopy frame from the human gastrointestinal tract, mostly the small intestine"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  specimen: homo sapiens
+  body_part: small intestine
+  stain: null
+  per_class_overrides:
+    "Pylorus": {body_part: stomach}
+    "Ampulla of Vater": {body_part: duodenum}
+    "Ileocecal valve": {body_part: colon}
+  provenance: "https://doi.org/10.1038/s41597-021-00920-z (small bowel video capsule endoscopy with the Olympus Endocapsule 10 System at Bærum Hospital; anatomy definitions: pylorus = junction between stomach and small bowel, ileocecal valve = transition from small to large bowel, ampulla of Vater = junction between duodenum and bile duct). The arXiv 2606.06696 taxonomy has no capsule-endoscopy submodality; 'white-light endoscopy' is the closest entry (data_engine/registry/taxonomy.yaml). The Ileocecal valve override follows the gastrovision entry."
+adapter: csv
+adapter_args:
+  table: "metadata.csv"
+  sep: ";"
+  image_col: "filename"
+  image_root: "images"
+  label_col: "finding_class"
+  group_from: "col:video_id"
+  parts:
+    - {task: "classification (all 14 classes)"}
+    - {task: "boxes", box_cols: [x1, y1, x3, y3], box_format: xyxy, box_label_col: finding_class}
+  archives: "labelled_images/<class>.tar.gz, 14 archives: ampulla_of_vater, angiectasia, blood_fresh, blood_hematin, erosion, erythema, foreign_body, ileocecal_valve, lymphangiectasia, normal_clean_mucosa, polyp, pylorus, reduced_mucosal_view, ulcer. Extract them all and flatten into images/; file names are unique <video_id>_<frame_number>.jpg ids. metadata.csv lists .jpg names but the paper says PNG, so confirm member names and extension on extraction."
+  boxes: "Each row gives 4 corner points. In sampled rows the order is top-left, top-right, bottom-right, bottom-left, so [x1, y1, x3, y3] is xyxy; computing [min x, min y, max x, max y] is safer. Clip to the image (the largest coordinate in the file is 349)."
+  multi_row_frames: "10 file names have 2-3 rows (e.g. eb0203196e284797_1157.jpg: Pylorus twice plus Ampulla of Vater with a box; eb0203196e284797_2380.jpg: two Erosion boxes). Drop them from single-label classification and keep their boxes."
+  layout_evidence: "https://api.osf.io/v2/nodes/dv2ag/files/googledrive/ (labelled_images/, labelled_videos/, metadata.csv, metadata.json, unlabelled_videos/); https://api.osf.io/v2/nodes/dv2ag/files/googledrive/labelled_images/ (the 14 <class>.tar.gz archives); metadata.csv header 'filename;video_id;frame_number;finding_category;finding_class;x1;y1;x2;y2;x3;y3;x4;y4'; zip central directory of kvasir-capsule-labeled-images.zip (14 entries labelled_images/<class>.tar.gz); https://doi.org/10.1038/s41597-021-00920-z (Data Records)"
+size_gb: 0.546
+notes: "Use only the labelled images (47,238 frames per the paper; metadata.csv has 47,248 rows for 47,229 unique file names). Do not use the 117 videos: their 4.69 M unlabelled frames carry no labels. Boxes exist only for the ampulla and the luminal findings (Erythema in 117 of 159 frames). Ileocecal valve, Pylorus, Normal clean mucosa and Reduced Mucosal View have none. Frames are consecutive video frames, so near-duplicates are extreme: subsample within each labelled segment and never split a video. Classes are very unbalanced: Normal clean mucosa has 34,338 of 47,248 rows. The paper reports a 336 x 336 capture resolution. The 'KvasirCapsule-SEG' polyp-mask derivative is a separate dataset and is not covered here. datasets.simula.no serves an incomplete TLS chain (the Sectigo Public Server Authentication CA DV R36 intermediate is missing): add that intermediate from the certificate's AIA URL (http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt), verified against the system Sectigo R46 root, or download from OSF. Never disable TLS verification."

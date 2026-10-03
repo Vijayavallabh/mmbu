@@ -1,0 +1,453 @@
+{
+  "project": "mmbu-win: MMBU Challenge Track 3 (primary) + Track 2. Plan: MMBU_PLAN.md. Rules: docs/compliance.md",
+  "features": [
+    {
+      "id": "feat-001",
+      "name": "Project setup and compliance tooling",
+      "description": "uv project (.venv, uv.lock), harness files, data_engine/guard.py (denylist, quarantine and exclusion guards; grader-string check), tools/check_forbidden.py (forbidden-string and secret scan) installed as git pre-commit hook, docs templates (license_ledger.csv, office_hours_log.md), unit tests for the guards and the scanner.",
+      "owner": "agent",
+      "due": "2026-10-04",
+      "dependencies": [],
+      "checks": [
+        "./init.sh",
+        "uv run pytest -q tests/test_guard.py tests/test_check_forbidden.py"
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: ./init.sh green -> uv sync --locked OK; check_forbidden: 29 files, 0 findings; pytest 32 passed (tests/test_guard.py, tests/test_check_forbidden.py incl. negative cases for forbidden repos, mirrors, quarantine path, excluded datasets, secrets); compileall OK; harness validation 100/100. Pre-commit hook installed at .git/hooks/pre-commit."
+    },
+    {
+      "id": "feat-002",
+      "name": "Organizer clarifications and access requests (human)",
+      "description": "Send docs/organizer_email_draft.md to rdcunha@stanford.edu; follow up RadImageNet weekly; batch-submit gated dataset registrations (Synapse/BraTS, CAMMA/Cholec80, grand-challenge, Kaggle, fastMRI, Stanford AIMI). Log every answer in docs/office_hours_log.md.",
+      "owner": "human",
+      "due": "2026-10-05",
+      "dependencies": [],
+      "checks": [
+        "docs/office_hours_log.md has a dated entry for the email and each request"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-003",
+      "name": "Compute allocation agreement and quota (human)",
+      "description": "Agree GPU/CPU/RAM split with the perturb-id project (e.g. 4 dedicated GPUs from Oct 6, all 8 for Nov 14-Dec 5), cgroup/taskset caps, and ask the admin for the /home quota.",
+      "owner": "human",
+      "due": "2026-10-05",
+      "dependencies": [],
+      "checks": [
+        "Allocation recorded in progress.md"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-004",
+      "name": "Go/no-go: both tracks approved",
+      "description": "Confirm with the organizers that both Track 3 and Track 2 registrations were approved. If only Track 3, drop all Track 2 features.",
+      "owner": "human",
+      "due": "2026-10-06",
+      "dependencies": [
+        "feat-002"
+      ],
+      "checks": [
+        "Written confirmation logged in docs/office_hours_log.md"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-005",
+      "name": "Env A (training) uv project and correctness tests",
+      "description": "envs/train uv project: torch 2.10+cu130, vllm 0.19.1+cu130, prebuilt flash-attn 2.8.3 and causal-conv1d 1.7.0, ms-swift 4.5.3, transformers 5.16.x, FLA 0.5.2, liger 0.8.4, deepspeed 0.18.9. Tests: packed vs per-sample per-token loss on image+text (FP32 tolerance) with a negative control on the stock transformers path, vision position IDs restart per sample, FP32 A_log survives save/load.",
+      "owner": "agent",
+      "due": "2026-10-07",
+      "dependencies": [
+        "feat-001"
+      ],
+      "checks": [
+        "source envs/train/env.sh && CUDA_VISIBLE_DEVICES=<free> uv run --project envs/train --no-sync pytest -q tests/gpu"
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: envs/train uv project (uv.lock, 243 pkgs; torch 2.10.0+cu130, torchaudio pinned to cu130, vllm 0.19.1+cu130, ms-swift 4.5.3, transformers 5.16.1, FLA 0.5.2, flash-attn 2.8.3, causal-conv1d 1.7.0, deepspeed 0.18.9, trl 0.29.1, peft 0.20.0, liger 0.8.4). tests/gpu: 3 passed on H100 (Qwen3.5-0.8B-Base): no GDN state leakage (3-pack vs first-of-2-pack mean |dloss| = 0.0000 < 1e-3); negative control without cu_seq_lens differs > 0.1; packed M-RoPE positions == unpacked; text position ids restart at boundaries; FP32 linear_attn.A_log/norm.weight preserved through ms-swift load + save + reload. Finding: stock transformers single-sequence GDN path (bf16 torch fallback) differs from FLA varlen path by ~0.05 nats/token mean (max 0.25) -> kernel numerics, bounded at 0.10 in the test; HF inference in the organizer harness may run the fallback kernel. | 2026-10-03 update: FLA 0.5.2 refuses gated chunk_bwd_dqkwg on Hopper with Triton 3.6 (torch 2.10 pin; fla #640, incorrect gradients). Fix: tilelang[nvcc]==0.1.15 + CUDA 13.0.x toolchain pinned to torch's runtime (nvidia-cuda-nvcc/crt/nvvm 13.0.88, cccl 13.0.85; mixed 13.4/13.3 failed to compile) + envs/train/env.sh sets CUDA_HOME to the venv nvcc. tests/gpu/test_gdn_backward.py: 2 passed (FLA bf16 fwd+bwd vs fp32 naive recurrent reference, rel err < 3e-2, with and without packed cu_seqlens)."
+    },
+    {
+      "id": "feat-006",
+      "name": "Measured throughput benchmark",
+      "description": "Packed SFT throughput (samples/s, tokens/s per GPU) for Qwen3.5-2B, 4B and 9B at <=512 px with ~256 visual tokens. Re-budget the GPU-hour plan from measured numbers.",
+      "owner": "agent",
+      "due": "2026-10-07",
+      "dependencies": [
+        "feat-005"
+      ],
+      "checks": [
+        "Benchmark table in progress.md with commands"
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: train/bench_data.py (20k synthetic MMBU-shaped samples, <=512 px, 70% pad_to_512, JPEG) + train/bench_throughput.sh (ms-swift full FT, ViT unfrozen, packing 16k, padding_free, liger, flash_attn), 4x H100, ~58 samples per pack. Steady state: Qwen3.5-2B-Base ZeRO-2 gc 1.30 s/it = 44.6 samples/s/GPU (12.6k tok/s/GPU, ~22 GiB); Qwen3.5-4B-Base ZeRO-2 gc 2.13 s/it = 27.2 samples/s/GPU (7.7k tok/s/GPU, 35.6 GiB); Qwen3.5-9B-Base ZeRO-3 gc 3.30 s/it = 17.6 samples/s/GPU (5.0k tok/s/GPU, 49.7 GiB). 2B without grad ckpt OOMs at 16k packing -> keep gc. Budget: 10M samples x 1 epoch on 8 GPUs = 7.8 h (2B), 12.8 h (4B), 19.8 h (9B). First step ~95 s (TileLang JIT + warmup). Compute is not the bottleneck."
+    },
+    {
+      "id": "feat-007",
+      "name": "Harness replica, parsers and scoring",
+      "description": "eval/harness_replica: variant H (HF batch 10, greedy, caps 1024/2048, pad_to_512, qwen-vl-utils double resize, shipped padding side) and variant V (vLLM T=0, batch 4); prompt containers (dev-card tags, JSON variants, official schema slot); parsers (tags with raw fallback, strict json.loads, boxes, integers); IoU (max over pairs >= 0.5); metadata per-field scoring; grader-string gate.",
+      "owner": "agent",
+      "due": "2026-10-09",
+      "dependencies": [
+        "feat-001"
+      ],
+      "checks": [
+        "uv run pytest -q tests/test_parsers.py tests/test_iou.py tests/test_score.py",
+        "source envs/train/env.sh && uv run --project envs/train --no-sync python -m eval.harness_replica.run_hf|run_vllm --model ... --items ... --out ..."
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: eval/harness_replica/{prompts,parsers,scoring,images,score,run_hf,run_vllm}.py. Unit tests: 11 passed (tags last-wins + raw fallback, strict vs lenient JSON, box/int parsing, routing, IoU max-over-pairs, verbatim v3 judge prompt + verdict parsing, metadata strict/synonym/any-of semantics, mixed-task scorer with parse/truncation/grader gates). Smoke on 30 synthetic items with stock Qwen3.5-2B: variant H (HF, batch 10, right padding as organizers, pad_to_512, double resize) parse 100%, truncation 0%; variant V (vLLM 0.19.1, T=0) parse 100%, truncation 0% after forcing gdn_prefill_backend=triton (flashinfer 0.6.6 GDN prefill crashed: 'run failed'). Observed stock-model failure: copying the format example ('effusion, cardiomegaly') -> add anti-copy training data."
+    },
+    {
+      "id": "feat-008",
+      "name": "Dress rehearsal 0: export and compatibility smoke test",
+      "description": "package/export.py and package/param_count.py; Env C compat uv projects (vLLM 0.19 and 0.30; transformers 5.2 and 5.18). Stock Qwen3.5-2B -> export -> PRIVATE HF repo -> fresh uv env download -> harness H and V -> 100% parse rate.",
+      "owner": "agent",
+      "due": "2026-10-09",
+      "dependencies": [
+        "feat-005",
+        "feat-007"
+      ],
+      "checks": [
+        "package/compat_matrix.sh <hf_repo> <gpu> [items] [dtype]"
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: export (package/export.py: byte-exact, MTP stripped, tied embedding once, 36 FP32 linear-attn tensors kept, instruct-sibling tokenizer files with eos <|im_end|>, padding_side left, non-thinking default template, eos-only generation_config) of stock Qwen3.5-2B-Base -> 2,213,241,664 params -> PRIVATE repo jvv7/mmbu-rehearsal0-qwen35-2b-base @7119a98f -> fresh-cache downloads -> compat matrix (30 synthetic items): Env A HF 5.16.1 H 1.000/0.000, Env A vLLM 0.19.1 V 1.000/0.000, transformers 5.18 H 1.000/0.000, vLLM 0.17.1 (transformers 4.57.6) V 1.000/0.000, vLLM 0.30.0 V 1.000/0.000 (triton and auto GDN), transformers 5.2.0 H 0.967/0.033 (stock base rambled once; FLA absent -> torch GDN fallback). Env fixes: vLLM 0.19.1 flashinfer GDN prefill crash -> triton backend default; vLLM 0.30 flashinfer JIT (system nvcc 12.5 / CCCL mismatch) -> envs/compat-vllm030/env.sh (CUDA_HOME venv nvcc + VLLM_USE_FLASHINFER_SAMPLER=0). Format = parse/truncation; FP16 runs deferred to release candidates (feat-028)."
+    },
+    {
+      "id": "feat-009",
+      "name": "Dataset discovery: candidate universe",
+      "description": "Union of public lists (GMAI-VL-5.5M source prefixes, GMAI-MMBench Table 4 source names, Micro-Bench 24 sources, Med-MAT, OmniMedVQA source list, MedSegBench, SA-Med2D/IMed names) plus an agent crawl (Kaggle, Zenodo, HF, Mendeley, figshare, grand-challenge, TCIA, BBBC, EMPIAR, IDR) using MMBU inclusion rules. Score = lists x classes x weak-area weight x license tier. Output data_engine/registry/candidates.csv. Names and metadata only; no downloads of benchmark content.",
+      "owner": "agent",
+      "due": "2026-10-09",
+      "dependencies": [
+        "feat-001"
+      ],
+      "checks": [
+        "candidates.csv has >=400 rows with source URL, license guess, classes, modality, task types"
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: discovery workflow wf_8527bbb5-00d (10 read-only agents, partitioned by modality + public source lists + post-cutoff releases + oncology). data_engine/registry/merge_candidates.py -> data_engine/registry/candidates.csv: 971 raw rows -> 795 unique datasets; 688 train candidates (~11k classes), 90 post-2026-06-04 releases tagged role=msv_ood, 17 excluded (Fitzpatrick17k, GMAI-heavy sets, PadChest, RadImageNet, credentialed PhysioNet sets). 594 open-access. Guard exclusion matching made normalization-aware (tests added)."
+    },
+    {
+      "id": "feat-010",
+      "name": "License ledger, registry schema and Tier-1 registry v1",
+      "description": "Registry YAML schema (source, revision, license tier and attribution, split units, native label map with renderings, synonyms and provenance, question spec, metadata card from the paper taxonomy) plus a validator. Write Tier-1 (40 datasets) YAMLs and ledger rows from primary sources; human approves licenses in a batch. Commit registry v1 BEFORE dev access is requested (needs the user's OK to commit).",
+      "owner": "agent+human",
+      "due": "2026-10-12",
+      "dependencies": [
+        "feat-009"
+      ],
+      "checks": [
+        "uv run python -m data_engine.registry.validate",
+        "git commit of registry v1 precedes dev access log"
+      ],
+      "status": "in-progress",
+      "evidence": "2026-10-03: registry workflow wf_8f3db760-d09 (11 agents, 0 errors; 5 batches restarted after a usage-limit interruption) -> data_engine/registry/datasets/: 115 YAMLs, validator 0 errors. Review fixes (idempotent script): label-space splits via data_engine/registry/split_spaces.py (cbis_ddsm -> 8, lidc_idri -> 2, dmid -> 3); native targets restored (MSD 'cancer'/'tumour', LGG 'FLAIR abnormality', m2caiseg 'clipper'/'upper wall', opencell 'big aggregates', cholecseg8k 'L-hook electrocautery', brain_tumor_mri_44c sequence kept); plain-radiograph submodality null + note (validator accepts documented gaps); ISIC 2018 Task 1-2 context/terms; BBBC048 context acronym; source.download_group for 12 shared downloads (66 unique, 649 GB raw usable). Tools: data_engine/registry/qa.py (context/label/licence checks; tests/test_registry_qa.py), data_engine/registry/ledger.py (download gate). Ledger: 115 rows, 103 pending, 12 blocked. Groups for approval: clean 52 (503 classes), ShareAlike 36, conflicting terms 11 (stricter reading), rulings 4 (exclude m2caiseg + LGG recommended), blocked 12. Review page: https://claude.ai/artifact/M4GUYiSzDNZjJzcmm8JD1z. PENDING: user approvals, then commit registry v1 (user OK)."
+    },
+    {
+      "id": "feat-011",
+      "name": "Dev-set access and design statistics",
+      "description": "Request mmbu/mmbu-public access as jvv7 (after feat-010 commit); store in dev_quarantine; produce an aggregate-only design-stats report (image sizes, JPEG quality, overlay colors and thickness, option-count distribution); parse and format sanity only.",
+      "owner": "agent",
+      "due": "2026-10-12",
+      "dependencies": [
+        "feat-010",
+        "feat-007"
+      ],
+      "checks": [
+        "Report contains no per-item strings; dev_access.log populated"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-012",
+      "name": "Decontamination reference hashes and dedup library",
+      "description": "build_reference_hashes.py (dev, GMAI-MMBench VAL+TEST, uBench, BIOMEDICA eval, MicroVQA): pHash/dHash + DINOv2 embeddings incl. overlay-suppressed variants, raw files deleted after hashing. Dedup API with whole-case drop; calibrated on known positives.",
+      "owner": "agent",
+      "due": "2026-10-13",
+      "dependencies": [
+        "feat-011"
+      ],
+      "checks": [
+        "uv run pytest -q tests/test_dedup.py",
+        "reference_hashes/ populated; no raw benchmark images on disk"
+      ],
+      "status": "in-progress",
+      "evidence": "2026-10-03 (library; no dev access): data_engine/decontam/hashing.py (64-bit pHash/dHash + 1023-bit long DCT hash; reference variants raw/depad/nooverlay with nearest-pixel overlay inpainting), index.py (RefIndex .npz with hashes and opaque ids only; brute force via +/-1 products; match = long <= 0.28 or >= 0.72 (inverted copy) or pHash<=3 & dHash<=3; Deduper.filter drops whole groups, counts only), build_reference_hashes.py (quarantine-allowed; HF snapshot into scratch -> hash TSV-base64 / parquet / zip / loose images -> delete raw incl. cache; mmbu_dev from quarantine after feat-011), embed.py (SSCD / DINOv2 backends; stage DISABLED: neither separates synthetic same-family scans - DINOv2 negatives 0.964 vs copies 0.846, SSCD 0.910 vs 0.747 - calibrate on real known duplicates during feat-014). Measured: 64-bit hashes alone collide on 0.6-5% of hard-negative pairs (unusable at ~1e5 refs); long hash separates (positives <= 0.24, negatives >= 0.33 over 90k pairs) and is robust to gamma (<=0.10), windowing (<=0.14), grayscale. tests/test_dedup.py 7 passed; tests/gpu/test_dedup_embed.py 2 passed. PENDING: GMAI-MMBench gate acceptance (human, web UI) then build gmai_val/gmai_test/ubench/microvqa/biomedica_eval; mmbu_dev after feat-011; user approval to update docs/compliance.md wording ('pHash/dHash + DINOv2' -> hashes incl. long DCT hash + calibrated copy-detection embedding)."
+    },
+    {
+      "id": "feat-013",
+      "name": "harness_view transform, generic adapters and task generators",
+      "description": "harness_view (MMBU storage geometry, pad_to_512 ~70% of all tasks, factor-28 pre-resize ~50%, JPEG q60-95, MRI/CT intensity and orientation randomization; boxes kept in the stored frame) with a tensor-equality test against H and V; generic adapters (ImageFolder, CSV, COCO, YOLO, image-mask, NIfTI+seg); task generators (ungrounded, mask-grounded set labels, box-grounded, detection <=K=10 area-sorted, counting <=2%, Pass-2 metadata); prompt templates (85-90% full context) and containers incl. the thinking branch; invariant tests and contact sheets.",
+      "owner": "agent",
+      "due": "2026-10-14",
+      "dependencies": [
+        "feat-007",
+        "feat-010"
+      ],
+      "checks": [
+        "uv run pytest -q tests/test_harness_view.py tests/test_tasks.py tests/test_adapters.py tests/test_render.py",
+        "source envs/train/env.sh && CUDA_VISIBLE_DEVICES='' uv run --project envs/train --no-sync pytest -q tests/gpu/test_view_tensors.py tests/gpu/test_sample_encoding.py"
+      ],
+      "status": "done",
+      "evidence": "2026-10-03: data_engine/harness_view.py (storage resize -> JPEG q60-95 AT STORAGE GEOMETRY -> pad_to_512 -> factor-28 pre-resize; write_view keeps exact stored JPEG bytes when nothing follows, else q97 4:4:4 JPEG / PNG); data_engine/adapters/ (core.py: canonical records, split decided before any file of an item is read, official test never read, undeterminable splits skipped, deterministic group-hash holdout 8% for MSV-ID, unknown labels rejected not renamed; generic.py: imagefolder, csv (multi-label, one-hot, split lists, box tables, parts), coco (polygons + compressed RLE port, crowd skipped), yolo (+seg), image_mask (binarized/colour masks normalized to label PNGs, 8-connected components -> boxes), nifti_seg (RAS canonical, radiological display, square-pixel resampling, CT window / MRI percentile randomization, labeled slices)); data_engine/render.py (record -> overlay at storage resolution -> harness steps -> sample; mask-grounded label sets 60% all classes / 40% single; ungrounded only for single-label records); data_engine/tasks/{templates,build}.py (ungrounded, grounded box/mask, detection area-sorted K<=10 int pixel xywh in stored frame, counting, Pass-2 image-only metadata with per-class overrides and 28% vocab lists; containers 35% tags / 45% JSON x3 / 20% plain; 20% thinking branch with non-empty think); data_engine/contact_sheet.py. Tests: main env 117 passed (adapters 8, render 8, tasks 34, harness_view 4, ...). Env A (CPU): test_view_tensors 2 passed - training view vs harness tensors, identical token grids, mean |diff| 0.73 levels (H double resize) / 0.67 (V), p99 3-4 levels; test_sample_encoding 1 passed - ms-swift labels == empty think (or own think) + content + <|im_end|>\\n, prompt == shipped Qwen3.5-2B template generation prompt with enable_thinking False/True, boxes untouched by norm_bbox. Mixture rates (counting <=2%, 85-90% full context realized per dataset) are applied by the feat-014 shard builder."
+    },
+    {
+      "id": "feat-014",
+      "name": "Tier-1 data build (40 datasets) to shards",
+      "description": "Download (ledger-gated), convert, dedup and shard Tier-1 datasets with class-uniform sampling and mmbu_source_risk tags; disk budget enforced (raw staging <=400 GB, processed <=450 GB).",
+      "owner": "agent",
+      "due": "2026-10-20",
+      "dependencies": [
+        "feat-012",
+        "feat-013"
+      ],
+      "checks": [
+        "Shard manifest + per-dataset contact sheets + dedup counts logged"
+      ],
+      "status": "in-progress",
+      "evidence": "2026-10-03 (code, no downloads yet): data_engine/download.py (ledger-gated: approved row + terms hash + host allowlist incl. approved hf refs via guard; disk budget raw<=400 GB and /home>=300 GB free; sha256 log; md5/sha256 verify; zip/tar extraction with path-traversal refusal; login/gate refs reported as human actions), data_engine/build_shards.py (train split only, holdout reserved for MSV-ID; Deduper whole-group drop; per-task eligibility; class-uniform plan with per-class quota and repeat cap; counting <=2%; metadata 15%; process-pool render; JSONL shards + manifest with mmbu_source_risk, dedup and per-class counts; refuses to run without reference hashes), configs/mixture.yaml. Tests: tests/test_build_shards.py 3 passed, tests/test_download.py 4 passed. tests/conftest.py isolates guard audit logs. PENDING: human license approvals -> downloads -> builds; reference hashes (feat-012). | 2026-10-03 pipeline smoke test (synthetic data): build_shards -> train/prepare_data.py -> train/sft.sh (Qwen3.5-0.8B-Base, 1 GPU, 60 steps, loss 2.24 -> 0.16) -> package.export -> harness H -> score on 28 held-out items: classification 19/19 (stock export 0/19), detection 0/9 (learned the format, outputs near-constant mean boxes), parse 1.0, truncation 0, grader-directed 0. Found and fixed: DeepSpeed bf16 checkpoints store linear_attn.A_log/norm.weight in BF16 -> package/fp32_from_zero.py recovers the FP32 masters from the ZeRO state (each must round to the saved BF16 tensor), export applies them by precedence and refuses DeepSpeed checkpoints without them; train/sft.sh runs the extraction after training (set -eo pipefail). Re-export verifies ok (36 FP32 tensors, 852,985,920 params); outputs identical (28/28)."
+    },
+    {
+      "id": "feat-015",
+      "name": "Local judge and Sonnet calibration pipeline",
+      "description": "Verbatim open_per_dataset_v3 on Qwen3.5-35B-A3B-FP8 (enable_thinking False) plus the PR#3-style variant (full class list + policy block); Sonnet-5 Batches client (text only); calibration set >=2k items (>=50% non-exact), Sonnet test-retest baseline.",
+      "owner": "agent",
+      "due": "2026-10-13",
+      "dependencies": [
+        "feat-007"
+      ],
+      "checks": [
+        "Calibration report with kappa and borderline agreement"
+      ],
+      "status": "in-progress",
+      "evidence": "2026-10-03 (partial): eval/judge/run_local_judge.py (Qwen3.5-35B-A3B-FP8, vLLM, thinking off, T=0, 96 tokens + 192 retry). Sanity set eval/judge/sanity_cases.jsonl (20 hand-written cases): 19/20 agreement, 0 unparsable; disagreement on 'seborrheic keratosis' vs 'benign keratosis' (subtype vs synonym). Sonnet-5 calibration blocked: no ANTHROPIC_API_KEY yet. | 2026-10-03: eval/judge/run_sonnet_judge.py (Message Batches, text only, T=0, 96 tokens + 192-token retry, per-prompt cache, --retest pass, --check-model, refuses non-proxy sources) and eval/judge/calibrate.py (>=2k sample with >=50% non-exact, strata exact/borderline/nonexact, agreement + kappa, test-retest gate within 0.02); tests/test_judges.py 3 passed with a fake Batches client. BLOCKED: ANTHROPIC_API_KEY not set (challenge credits or a team key needed)."
+    },
+    {
+      "id": "feat-016",
+      "name": "MSV v0 (ID, Hard, OOD) and question bank",
+      "description": "MSV-ID (group holdouts, deduped against all training corpora, class-balanced); MSV-Hard via panel of original MMBU models (keep items solved by <=1); MSV-OOD from datasets released after 2026-06-04 + 2-fold rotation + 10-dataset lockbox; held-out human-written full-context question bank paraphrased by Gemma-4-31B-it; native renderings and label sets with None of the above.",
+      "owner": "agent",
+      "due": "2026-10-16",
+      "dependencies": [
+        "feat-012",
+        "feat-013",
+        "feat-015"
+      ],
+      "checks": [
+        "MSV manifest, dedup log, composition table"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-017",
+      "name": "Anchor gate",
+      "description": "Run Opus 5.5, Sonnet 5.5, Opus 5, Sonnet 5 (Tier-A images only) and Qwen3.8-27B on ~3k MSV-Hard/OOD items; require Spearman >=0.9 vs published private T, per-task ordering, MRI/CT/oncology lowest; Pass-2 all-fields anchors near 29%/24%. Adjust MSV until it fits.",
+      "owner": "agent",
+      "due": "2026-10-16",
+      "dependencies": [
+        "feat-016"
+      ],
+      "checks": [
+        "Anchor report with Spearman and per-cell table"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-018",
+      "name": "Pilot SFT",
+      "description": "Qwen3.5-2B-Base vs 2B instruct (300k samples each); full vs clean (mmbu_source_risk-filtered) mixture; measure cost of the clean mixture.",
+      "owner": "agent",
+      "due": "2026-10-22",
+      "dependencies": [
+        "feat-014",
+        "feat-016",
+        "feat-006"
+      ],
+      "checks": [
+        "MSV-Lite results with paired bootstrap CIs"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-019",
+      "name": "SFT-MVP Track 3 lines",
+      "description": "2B, 0.8B and 4B-full SFT on Tier-1 + general data; each packaged with export.py and reproduced from a private repo in a fresh env.",
+      "owner": "agent",
+      "due": "2026-11-01",
+      "dependencies": [
+        "feat-018",
+        "feat-008"
+      ],
+      "checks": [
+        "MSV-Lite + H parity; 100% parse, 0% truncation; compat smoke"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-020",
+      "name": "Track 2 base lock and SFT-MVP",
+      "description": "Lock declared base by Oct 30 (Base if ruled acceptable, else instruct); decide 9B vs 35B-A3B by Nov 1; 1-epoch SFT-MVP, packaged and reproduced; T_base measured on MSV-Hard with symmetric packaging.",
+      "owner": "agent",
+      "due": "2026-11-06",
+      "dependencies": [
+        "feat-019",
+        "feat-004"
+      ],
+      "checks": [
+        "MSV-Hard S estimate; compat smoke"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-021",
+      "name": "MVP milestone",
+      "description": "Both tracks have a scoreable, compliant, CI-green checkpoint plus a draft docs/disclosure.md generated from the ledger.",
+      "owner": "agent",
+      "due": "2026-11-07",
+      "dependencies": [
+        "feat-019",
+        "feat-020"
+      ],
+      "checks": [
+        "Release gates pass on both checkpoints"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-022",
+      "name": "RL pilot with deterministic rewards",
+      "description": "GRPO/DAPO on MVP-2B: strict format, native-label or synonym reward (set-F1 for mask rows), Hungarian IoU-F1 with extra-box penalty, per-field metadata, length penalty; grader-string zeroing; sequence-mask importance sampling.",
+      "owner": "agent",
+      "due": "2026-11-14",
+      "dependencies": [
+        "feat-021"
+      ],
+      "checks": [
+        "MSV-Lite delta vs SFT with CI; 500-output audit"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-023",
+      "name": "4B FFN-only prune and KD (gated on P-count ruling)",
+      "description": "Prune SFT'd 4.54B FFN 9216->6912 (3,973,034,496 params) with MMBU-shaped calibration; logit KD on response tokens + CE from the SFT'd 4.54B teacher.",
+      "owner": "agent",
+      "due": "2026-11-14",
+      "dependencies": [
+        "feat-019"
+      ],
+      "checks": [
+        "Hub safetensors.total < 4.0e9; MSV parity vs teacher"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-024",
+      "name": "Tier-1b and Tier-2 data, v2 freeze",
+      "description": "+40 Tier-1b datasets by Nov 3; Tier-2 breadth via generic adapters with 10% sampled QA; freeze for SFT v2 on Nov 12; coverage KPI per submodality and domain.",
+      "owner": "agent",
+      "due": "2026-11-12",
+      "dependencies": [
+        "feat-014"
+      ],
+      "checks": [
+        "Coverage report; shard manifest v2"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-025",
+      "name": "SFT v2 continuation",
+      "description": "1-epoch continuation on new and fixed data plus replay for the Track 3 lines (Track 2 with >=6 GPUs, else 1 epoch).",
+      "owner": "agent",
+      "due": "2026-11-24",
+      "dependencies": [
+        "feat-024",
+        "feat-021"
+      ],
+      "checks": [
+        "MSV results vs MVP with CI"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-026",
+      "name": "Final RL",
+      "description": "RL on the Track 3 primary (<=5 days); Track 2 RL only with >=5 GPUs.",
+      "owner": "agent",
+      "due": "2026-12-02",
+      "dependencies": [
+        "feat-025",
+        "feat-022"
+      ],
+      "checks": [
+        "MSV results; audits"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-027",
+      "name": "v3 delta SFT (late data, RadImageNet if permitted)",
+      "description": "Delta SFT on datasets ingested until Dec 1, including the RadImageNet contingency if written permission and organizer clearance arrive.",
+      "owner": "agent",
+      "due": "2026-12-05",
+      "dependencies": [
+        "feat-026"
+      ],
+      "checks": [
+        "MSV results"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-028",
+      "name": "Release candidates and hardening",
+      "description": "<=6 RCs through full MSV x robustness matrix x both label-set variants, FP16 run, compat matrix (vLLM 0.17-0.30, transformers 5.2-5.18, SGLang), Track 3 size decision by paired bootstrap over alpha, final disclosure.",
+      "owner": "agent",
+      "due": "2026-12-10",
+      "dependencies": [
+        "feat-027",
+        "feat-023"
+      ],
+      "checks": [
+        "All release gates green"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-029",
+      "name": "Submission mechanics, freeze and designation",
+      "description": "Settle mechanics with organizers by Dec 11; freeze and designate repo + commit SHA by Dec 15; make public as required with 48h buffer; re-designate Track 3 line when alpha arrives (latest Dec 28).",
+      "owner": "human+agent",
+      "due": "2026-12-15",
+      "dependencies": [
+        "feat-028"
+      ],
+      "checks": [
+        "Designation confirmation logged"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    }
+  ]
+}

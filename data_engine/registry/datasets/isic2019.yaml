@@ -1,0 +1,57 @@
+id: isic2019
+name: "ISIC 2019 Challenge - dermoscopic lesion classification (HAM10000 + BCN_20000 + MSK)"
+version: "2019"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://challenge.isic-archive.com/data/#2019
+  paper: https://challenge.isic-archive.com/landing/2019/
+  download:
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2019/ISIC_2019_Training_Input.zip", size_gb: 9.1}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2019/ISIC_2019_Training_GroundTruth.csv", size_gb: 0.001}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2019/ISIC_2019_Training_Metadata.csv", size_gb: 0.001}
+license:
+  terms: "CC BY-NC 4.0"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://challenge.isic-archive.com/data/#2019 - 2019 table License (cell spanning Tasks 1-2): 'CC-BY-NC' (links to https://creativecommons.org/licenses/by-nc/4.0/); 'To comply with the attribution requirements of the CC-BY-NC license, the aggregate \"ISIC 2019: Training\" data must be cited as: BCN_20000 Dataset: (c) Department of Dermatology, Hospital Clínic de Barcelona; HAM10000 Dataset: (c) by ViDIR Group ...; MSK Dataset: (c) Anonymous' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "BCN_20000 Dataset: (c) Department of Dermatology, Hospital Clínic de Barcelona; HAM10000 Dataset: (c) by ViDIR Group, Department of Dermatology, Medical University of Vienna, https://doi.org/10.1038/sdata.2018.161; MSK Dataset: (c) Anonymous, arXiv:1710.05006, arXiv:1902.03368. Cite: Tschandl P, Rosendahl C, Kittler H. Sci Data 5, 180161 (2018); Codella NCF et al. ISBI 2017 challenge, arXiv:1710.05006; Hernández-Pérez C et al. BCN20000: Dermoscopic lesions in the wild. Sci Data 11, 641 (2024)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "ISIC_2019_Training_Input (25,331 images) + ISIC_2019_Training_GroundTruth.csv + ISIC_2019_Training_Metadata.csv"
+    test: "ISIC_2019_Test_Input (8,238 images) + ISIC_2019_Test_GroundTruth.csv / Test_Metadata.csv - never download, never use"
+  use: [train, val]
+  group_key: case_id
+  notes: "No official validation split: carve val from the training set grouped by case_id = lesion_id column of ISIC_2019_Training_Metadata.csv (prefixes HAM_ 10,015 rows, BCN_ 12,413, MSK4_ 819; 2,084 rows have an empty lesion_id -> group those by image). 11,847 distinct lesion_ids, 5,059 with more than one image. DEDUP REQUIRED: (1) all HAM_ rows are the ISIC 2018 Task 3 training images (isic2018_task3) - dedup by ISIC ID and keep split assignment shared; (2) the ISIC_00xxxxx images overlap ISIC 2016/2017/2018 Task 1-2 (isic2016_*, isic2018_task1_2) - 859/900 ISIC 2016 training IDs, 353/379 ISIC 2016 TEST IDs and 595/600 ISIC 2017 TEST IDs appear in this training set (ID-column comparison of official ground-truth CSVs, 2026-10-03). Drop from training every ISIC ID that is in any ISIC challenge's official test split (2016, 2017, 2018 Tasks 1-3, 2020); strip the '_downsampled' suffix (2,074 image names) before matching IDs."
+tasks:
+  - {type: ungrounded_classification, label_source: "ISIC_2019_Training_GroundTruth.csv: columns image, MEL, NV, BCC, AK, BKL, DF, VASC, SCC, UNK (one-hot); UNK has no training images"}
+labels:
+  - {native: "MEL", target: "melanoma", renderings: ["MEL", "melanoma"], synonyms: ["mel"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Melanoma'); column 'MEL' in https://isic-archive.s3.amazonaws.com/challenges/2019/ISIC_2019_Training_GroundTruth.csv"}
+  - {native: "NV", target: "melanocytic nevus", renderings: ["NV", "melanocytic nevus"], synonyms: ["nv", "melanocytic naevus", "nevus"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Melanocytic nevus'); column 'NV' in ISIC_2019_Training_GroundTruth.csv"}
+  - {native: "BCC", target: "basal cell carcinoma", renderings: ["BCC", "basal cell carcinoma"], synonyms: ["bcc", "basal-cell carcinoma"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Basal cell carcinoma'); column 'BCC' in ISIC_2019_Training_GroundTruth.csv"}
+  - {native: "AK", target: "actinic keratosis", renderings: ["AK", "actinic keratosis"], synonyms: ["ak", "actinic keratoses", "solar keratosis"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Actinic keratosis'); column 'AK' in ISIC_2019_Training_GroundTruth.csv; 'solar keratoses' per HAM10000 paper https://doi.org/10.1038/sdata.2018.161"}
+  - {native: "BKL", target: "benign keratosis", renderings: ["BKL", "benign keratosis (solar lentigo / seborrheic keratosis / lichen planus-like keratosis)"], synonyms: ["bkl", "benign keratosis-like lesions"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Benign keratosis (solar lentigo / seborrheic keratosis / lichen planus-like keratosis)'); column 'BKL' in ISIC_2019_Training_GroundTruth.csv"}
+  - {native: "DF", target: "dermatofibroma", renderings: ["DF", "dermatofibroma"], synonyms: ["df"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Dermatofibroma'); column 'DF' in ISIC_2019_Training_GroundTruth.csv"}
+  - {native: "VASC", target: "vascular lesion", renderings: ["VASC", "vascular lesion"], synonyms: ["vasc", "vascular lesions"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Vascular lesion'); column 'VASC' in ISIC_2019_Training_GroundTruth.csv"}
+  - {native: "SCC", target: "squamous cell carcinoma", renderings: ["SCC", "squamous cell carcinoma"], synonyms: ["scc", "squamous-cell carcinoma"], provenance: "https://challenge.isic-archive.com/landing/2019/ (category 'Squamous cell carcinoma'); column 'SCC' in ISIC_2019_Training_GroundTruth.csv"}
+question:
+  options_name: "diagnosis"
+  context: "A dermoscopic image of a single skin lesion on human skin, captured in vivo with a dermatoscope"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: dermoscopy
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "ISIC 2019 landing page ('classify dermoscopic images among nine different diagnostic categories', https://challenge.isic-archive.com/landing/2019/) + arXiv 2606.06696 taxonomy"
+adapter: csv
+adapter_args: {csv: "ISIC_2019_Training_GroundTruth.csv", image_col: "image", label_from: "one-hot columns MEL,NV,BCC,AK,BKL,DF,VASC,SCC (column with value 1.0; ignore UNK)", image_root: "ISIC_2019_Training_Input (zip root; verify on extraction)", image_pattern: "{image}.jpg", meta_csv: "ISIC_2019_Training_Metadata.csv", group_col: "lesion_id", layout_evidence: "CSV headers fetched 2026-10-03 from https://isic-archive.s3.amazonaws.com/challenges/2019/ISIC_2019_Training_GroundTruth.csv ('image,MEL,NV,BCC,AK,BKL,DF,VASC,SCC,UNK') and ISIC_2019_Training_Metadata.csv ('image,age_approx,anatom_site_general,lesion_id,sex')"}
+size_gb: 9.1
+notes: "Training class counts (from the official ground-truth CSV): NV 12,875, MEL 4,522, BCC 3,323, BKL 2,624, AK 867, SCC 628, VASC 253, DF 239 (UNK 0). 'None of the others' (UNK) exists only in the test set and is not a training label. ISIC 2019 lists AK and SCC separately, unlike ISIC 2018 Task 3 (AKIEC = actinic keratosis / Bowen's disease), so do not merge the two label spaces. Metadata column anatom_site_general (anterior torso, head/neck, palms/soles, oral/genital, ...) can drive optional anatomical-site context. The HAM10000 portion's Dataverse description says it 'can serve as a training set for academic machine learning purposes'; the binding terms are CC BY-NC 4.0."

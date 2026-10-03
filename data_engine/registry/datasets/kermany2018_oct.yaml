@@ -1,0 +1,112 @@
+id: kermany2018_oct
+name: Kermany 2018 labeled retinal OCT images (Large Dataset of Labeled OCT and Chest X-Ray Images, OCT part; aka OCT2017)
+version: '3'
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://data.mendeley.com/datasets/rscbjbr9sj/3
+  paper: https://doi.org/10.1016/j.cell.2018.02.010
+  download:
+  - method: http
+    ref: https://data.mendeley.com/public-files/datasets/rscbjbr9sj/files/810b2ce2-11c3-4424-996e-3bef36600907/file_downloaded
+    size_gb: 8.44
+  download_group: kermany2018
+license:
+  terms: 'CC BY 4.0 (Mendeley licence field), plus dataset description: ''This repository of images is made available for
+    use in research only.'' - handled conservatively as research-only'
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (record API https://data.mendeley.com/public-api/datasets/rscbjbr9sj,
+    version 3) - data_licence ''CC BY 4.0'' / ''Creative Commons Attribution 4.0 International''; description: ''This repository
+    of images is made available for use in research only.'' (accessed 2026-10-03)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Kermany D, Goldbaum M, Cai W et al. Identifying Medical Diagnoses and Treatable Diseases by Image-Based Deep
+    Learning. Cell. 2018; 172(5):1122-1131. doi:10.1016/j.cell.2018.02.010 (data: Mendeley Data v3, doi:10.17632/rscbjbr9sj.3)'
+  generator: null
+  needs_human: 'License wording conflict: CC BY 4.0 licence field vs ''made available for use in research only'' in the description.
+    Registered as tier B (research use incl. model training allowed; no commercial use; do not send images to external APIs
+    as Tier-A). Human to confirm when approving the ledger row.'
+  permission: null
+split:
+  official:
+    train: OCT train directory inside ZhangLabData.zip (CNV/DME/DRUSEN/NORMAL subfolders)
+    test: OCT test directory inside ZhangLabData.zip - never use
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'Official page: ''The images are split into a training set and a testing set of independent patients. Images are
+    labeled as (disease)-(randomized patient ID)-(image number by this patient)''. Use only the train directory; carve val
+    from it grouped by the patient ID parsed from the file name (second ''-''-separated token), so no patient spans train
+    and val. Do not use any val folder created by third-party re-hosts; take only the official v3 archive.'
+tasks:
+- type: ungrounded_classification
+  label_source: leaf directory names CNV, DME, DRUSEN, NORMAL (also the first token of each file name)
+labels:
+- native: CNV
+  target: choroidal neovascularization
+  renderings:
+  - CNV
+  - choroidal neovascularization
+  synonyms:
+  - cnv
+  - choroidal neovascularisation
+  provenance: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (''split into 4 directories: CNV, DME, DRUSEN, and NORMAL'');
+    expansion per Kermany et al. Cell 2018 https://doi.org/10.1016/j.cell.2018.02.010 (abstract https://pubmed.ncbi.nlm.nih.gov/29474911/:
+    ''classifying age-related macular degeneration and diabetic macular edema'')'
+- native: DME
+  target: diabetic macular edema
+  renderings:
+  - DME
+  - diabetic macular edema
+  synonyms:
+  - dme
+  - diabetic macular oedema
+  provenance: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (''split into 4 directories: CNV, DME, DRUSEN, and NORMAL'');
+    https://pubmed.ncbi.nlm.nih.gov/29474911/ (abstract: ''diabetic macular edema'')'
+- native: DRUSEN
+  target: drusen
+  renderings:
+  - DRUSEN
+  - drusen
+  synonyms:
+  - retinal drusen
+  provenance: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (''split into 4 directories: CNV, DME, DRUSEN, and NORMAL'')'
+- native: NORMAL
+  target: normal
+  renderings:
+  - NORMAL
+  - normal retina
+  synonyms:
+  - normal
+  provenance: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (''split into 4 directories: CNV, DME, DRUSEN, and NORMAL'')'
+question:
+  options_name: finding
+  context: A cross-sectional optical coherence tomography scan (B-scan) of the human retina
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  submodality: oct
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: Mendeley record ('Labeled Optical Coherence Tomography (OCT) ... Images', categories Ophthalmology/Retina, https://data.mendeley.com/datasets/rscbjbr9sj/3);
+    paper abstract ('optical coherence tomography images', 'retinal diseases', https://pubmed.ncbi.nlm.nih.gov/29474911/)
+    + arXiv 2606.06696 taxonomy (body part 'eye' from Fig. 3d)
+adapter: imagefolder
+adapter_args:
+  root: OCT train directory inside ZhangLabData.zip (exact path, e.g. CellData/OCT/train, to verify on extraction)
+  label_from: leaf folder name
+  group_from: file name '<disease>-<patient_id>-<image_no>.<ext>' -> patient_id
+  exclude: test directory
+  layout_evidence: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (''Images are labeled as (disease)-(randomized patient
+    ID)-(image number by this patient) and split into 4 directories: CNV, DME, DRUSEN, and NORMAL'')'
+size_gb: 8.44
+notes: size_gb is the whole v3 archive shared with kermany2018_cxr. The Mendeley page asks users to take the most recent version
+  (v3, 2018-06-01). The Cell full text was bot-blocked during drafting (cell.com/sciencedirect 403), so per-class counts and
+  the CNV expansion were not re-read from the paper body; CNV = choroidal neovascularization is the standard ophthalmic abbreviation
+  and matches the paper's AMD framing; confirm against paper Fig. 1 during QA. Third-party re-hosts of these images exist
+  (some add their own small val folder); use only the official Mendeley archive.

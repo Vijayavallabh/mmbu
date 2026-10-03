@@ -1,0 +1,53 @@
+# BCCD - Blood Cell Count and Detection (GitHub Shenggan/BCCD_Dataset).
+# Written from primary sources only: the BCCD repository (README, LICENSE, ImageSets, VOC XML, test.csv export) and the two
+# upstream repositories it credits (cosmicad/dataset, akshaylamba/all_CELL_data), all via the GitHub API. Accessed 2026-10-03.
+id: bccd
+name: "BCCD Dataset (Blood Cell Count and Detection)"
+version: "GitHub master @ d272fb14cdff6e473fafeeeba32aba5f560e9e43 (2019-11-21)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/Shenggan/BCCD_Dataset
+  paper: null
+  download:
+    - {method: http, ref: "https://github.com/Shenggan/BCCD_Dataset/archive/d272fb14cdff6e473fafeeeba32aba5f560e9e43.zip", size_gb: 0.008, note: "pinned commit archive of the official repo (GitHub redirects to codeload.github.com); repo size 7.6 MB: 364 JPG + 364 VOC XML + ImageSets/Main split lists. The v1.0 release asset bccd_rec.zip is an MXNet .rec repack of the same data and is not needed"}
+license:
+  terms: "MIT License as stated by the repository, but the repository only re-organized images and annotations taken from two other GitHub repositories that carry no license; chain of title unclear"
+  url: https://github.com/Shenggan/BCCD_Dataset/blob/master/LICENSE
+  evidence: "https://github.com/Shenggan/BCCD_Dataset (README) - 'Thanks the original data and annotations from cosmicad and akshaylamba. The original dataset is re-organized into VOC format. BCCD Dataset is under MIT licence.'; LICENSE - 'MIT License Copyright (c) 2017 shenggan'; upstream https://api.github.com/repos/cosmicad/dataset and https://api.github.com/repos/akshaylamba/all_CELL_data - 'license: null' (no LICENSE file, no README, single 2017 commits; image origin undocumented) (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false           # unknown until the upstream rights holders are identified; conservative
+  derivatives_ok: false              # unknown; conservative
+  commercial_ok: false               # unknown; conservative
+  attribution: "BCCD Dataset (Shenggan, 2017), https://github.com/Shenggan/BCCD_Dataset, MIT License; original images and annotations from https://github.com/cosmicad/dataset and https://github.com/akshaylamba/all_CELL_data"
+  generator: null                    # human-drawn boxes (LabelImg-style VOC XML)
+  needs_human: "License chain unclear. The MIT grant comes from the re-organizer (Shenggan), who credits the 'original data and annotations' to github.com/cosmicad/dataset (366 JPG + 343 XML; XML paths '/Users/cosmic/WBC_CLASSIFICATION_ANNO/...') and github.com/akshaylamba/all_CELL_data (366 JPG + 364 XML); both upstream repos have no license or README, and neither names where the blood-smear photographs came from. A re-host cannot relicense data it does not own (same reasoning as busi.yaml). Options: (1) the license approver accepts the repository's MIT statement at face value and switches this entry to tier A; or (2) ask the maintainers (Shenggan, cosmicad, akshaylamba via GitHub) where the images came from and whether MIT covers them, then record that in license.permission."
+  permission: null
+split:
+  official: {train: "BCCD/ImageSets/Main/train.txt (205 images)", val: "BCCD/ImageSets/Main/val.txt (87 images)", test: "BCCD/ImageSets/Main/test.txt (72 images; never used)"}
+  use: [train, val]
+  group_key: image
+  notes: "Official lists from scripts/split.py (random.shuffle over image IDs, so the split is image-level); trainval.txt = train + val (292). No patient, smear or slide IDs exist, so fields from the same smear may sit on both sides; treat val as optimistic. The test.txt images also appear inside the Kaggle 'Blood Cell Images' derivative (registry id blood_cell_images_mooney), whose 'dataset-master' folder is the same cosmicad image set: run cross-entry hash dedup so no BCCD test image (or a crop of one) enters training through that entry."
+tasks:
+  - {type: detection, label_source: "VOC <object><name>/<bndbox> in BCCD/Annotations/BloodImage_XXXXX.xml (RBC, WBC, Platelets); keep items with <= 10 instances of the asked class (WBC and Platelets usually qualify; RBC needs crops)"}
+  - {type: grounded_box, label_source: "one VOC box drawn on the image; answer = its <name>"}
+  - {type: counting, label_source: "number of VOC boxes of one class per image or crop (e.g. platelets, white blood cells)"}
+labels:
+  - {native: "RBC", target: "red blood cell", renderings: ["RBC", "red blood cell"], synonyms: ["erythrocyte"], provenance: "https://github.com/Shenggan/BCCD_Dataset (README: 'RBC (Red Blood Cell)'); <name>RBC</name> in BCCD/Annotations/*.xml (4,155 boxes in the repo's test.csv export of all 364 images)"}
+  - {native: "WBC", target: "white blood cell", renderings: ["WBC", "white blood cell"], synonyms: ["leukocyte"], provenance: "https://github.com/Shenggan/BCCD_Dataset (README: 'WBC (White Blood Cell)'; README XML example '<name>WBC</name>'); 372 boxes in test.csv (358 images hold 1-2 WBC)"}
+  - {native: "Platelets", target: "platelet", renderings: ["Platelets", "platelet"], synonyms: ["thrombocyte"], provenance: "https://github.com/Shenggan/BCCD_Dataset (README: 'Platelets (血小板)'); 361 boxes in test.csv"}
+question:
+  options_name: "blood cell type"
+  context: "A brightfield light microscopy image of a blood smear showing a full field of view with many cells"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens             # not stated in the BCCD README; inferred from the derivative Kaggle description ('patient blood samples') - confirm
+  body_part: blood
+  stain: null                        # not documented anywhere in the repository
+  per_class_overrides: {}
+  provenance: "https://github.com/Shenggan/BCCD_Dataset README (JPEG 640 x 480 blood-cell images with VOC boxes; no acquisition, stain or species details) + https://www.kaggle.com/api/v1/datasets/view/paultimothymooney/blood-cells ('identifying and characterizing patient blood samples') for the species; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args: {format: "pascal_voc", root: "BCCD_Dataset-d272fb14cdff6e473fafeeeba32aba5f560e9e43/BCCD", images: "JPEGImages/<id>.jpg", annotations: "Annotations/<id>.xml (<object><name> in {RBC, WBC, Platelets}; <bndbox> xmin/ymin/xmax/ymax in pixels)", split_files: "ImageSets/Main/train.txt, val.txt (test.txt excluded)", checks: "clip boxes to 640 x 480, drop zero-area boxes, fail on any <name> outside the three labels", layout_evidence: "https://github.com/Shenggan/BCCD_Dataset README directory tree + https://api.github.com/repos/Shenggan/BCCD_Dataset/git/trees/master?recursive=1 (364 XML, 364 JPG, four ImageSets/Main lists)"}
+size_gb: 0.008
+notes: "364 smear images (640 x 480), 4,888 boxes (4,155 RBC, 372 WBC, 361 platelets), up to 30 boxes per image. A small, widely re-hosted set; most third-party copies (Roboflow, Kaggle) are mirrors and are not authoritative for licensing. Blocked as tier C until the license question in license.needs_human is resolved."

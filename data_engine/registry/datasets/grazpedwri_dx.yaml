@@ -1,0 +1,191 @@
+id: grazpedwri_dx
+name: GRAZPEDWRI-DX
+version: figshare v2 (2022-05-06), DOI 10.6084/m9.figshare.14825193.v2
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.14825193
+  paper: https://doi.org/10.1038/s41597-022-01328-z
+  download:
+  - method: http
+    ref: https://ndownloader.figshare.com/files/35026432
+    size_gb: 0.002
+  - method: http
+    ref: https://ndownloader.figshare.com/files/34268819
+    size_gb: 0.026
+  - method: http
+    ref: https://ndownloader.figshare.com/files/34268828
+    size_gb: 4.046
+  - method: http
+    ref: https://ndownloader.figshare.com/files/34268849
+    size_gb: 4.122
+  - method: http
+    ref: https://ndownloader.figshare.com/files/34268864
+    size_gb: 3.851
+  - method: http
+    ref: https://ndownloader.figshare.com/files/34268891
+    size_gb: 4.208
+license:
+  terms: CC BY 4.0
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: https://doi.org/10.6084/m9.figshare.14825193 - figshare license field 'CC BY 4.0' (API v2 article 14825193); https://doi.org/10.1038/s41597-022-01328-z
+    Usage Notes - 'The dataset is made freely available for any purpose. The data provided within this work are free to copy,
+    share or redistribute in any medium or format. ... The dataset is licensed under a Creative Commons "Attribution 4.0 International"
+    license (CC BY 4.0)' (accessed 2026-10-03)
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: Nagy E, Janisch M, Hrzic F, Sorantin E, Tschauner S. A pediatric wrist trauma X-ray dataset (GRAZPEDWRI-DX)
+    for machine learning. Sci Data 9, 222 (2022), doi:10.1038/s41597-022-01328-z; dataset doi:10.6084/m9.figshare.14825193.v2
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'No published split: the paper''s YOLOv5 baseline used an unpublished random division (15,327 train / 4,000 validation,
+    results on a 1,000-image subset). Split by dataset.csv patient_id (6,091 patients; also the 4-digit prefix of filestem)
+    so all studies of one patient stay in one split (10,643 studies, 20,327 images).'
+tasks:
+- type: detection
+  label_source: YOLOv5 TXT / PASCAL VOC XML boxes, class names from yolov5/meta.yaml; 'text' excluded from targets
+- type: grounded_box
+  label_source: one annotated object box with its class
+- type: grounded_mask
+  label_source: Supervisely JSON polygons, only for the polygon classes 'bonelesion' and 'periostealreaction'
+- type: ungrounded_classification
+  label_source: object classes of images with exactly one distinct diagnostic class (excluding 'text'/'axis'); dataset.csv
+    image tag 'osteopenia'
+labels:
+- native: fracture
+  target: fracture
+  renderings:
+  - bone fracture
+  synonyms:
+  - wrist fracture
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''fracture'', Box, n = 18,090) and text: ''The "fracture"
+    object is used to annotate fractures''; synonym from the paper''s Measurement(s) list'
+- native: periostealreaction
+  target: periosteal reaction
+  renderings:
+  - periostealreaction
+  synonyms:
+  - subperiosteal bone formation
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''periostealreaction'', Polygon, n = 3,453) and text: ''The
+    annotators labeled periosteal reactions and callus under the label "periostealreaction" with polygons''; synonym from
+    the paper''s Measurement(s) list'
+- native: metal
+  target: metal
+  renderings:
+  - metal implant
+  synonyms: []
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''metal'', Box, n = 819) and text: ''The "metal" object
+    is used for internal or external metal implants'''
+- native: pronatorsign
+  target: pronator sign
+  renderings:
+  - pronatorsign
+  synonyms:
+  - pronator quadratus sign
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''pronatorsign'', Box, n = 567) and text: ''The "pronatorsign"
+    annotation resembles the specific radiological sign in terms of a swelling in the Musculus pronator quadratus region'';
+    synonym from the paper''s Measurement(s) list'
+- native: softtissue
+  target: soft tissue
+  renderings:
+  - softtissue
+  synonyms:
+  - soft tissue swelling
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''softtissue'', Box, n = 464) and text: ''"softtissue"
+    refers to an unspecific soft tissue swelling, usually due to trauma'''
+- native: boneanomaly
+  target: bone anomaly
+  renderings:
+  - boneanomaly
+  synonyms: []
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''boneanomaly'', Box, n = 276) and text: ''Bone anomalies
+    ("boneanomaly") are a heterogenous group of objects, representing bone pathologies from drill holes to Madelung''s deformities'''
+- native: bonelesion
+  target: bone lesion
+  renderings:
+  - bonelesion
+  synonyms: []
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''bonelesion'', Polygon, n = 45) and text: ''Bone lesions
+    ("bonelesion") are bone tumors like osteomas'''
+- native: foreignbody
+  target: foreign body
+  renderings:
+  - foreignbody
+  synonyms: []
+  field: object class
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''foreignbody'', Box, n = 8) and text: ''"foreignbody"
+    refers to objects that label foreign bodies visible onto the image'''
+- native: text
+  target: text
+  renderings:
+  - text marker
+  synonyms: []
+  field: object class (non-diagnostic; excluded from task targets)
+  provenance: 'https://doi.org/10.1038/s41597-022-01328-z Table 1 (''text'', Box, n = 23,722) and text: ''"text" marks any
+    text passage or single letters visible, most commonly laterality indicators "L" and "R"'''
+- native: osteopenia
+  target: osteopenia
+  renderings: []
+  synonyms: []
+  field: dataset.csv image tag (value 1)
+  provenance: https://doi.org/10.1038/s41597-022-01328-z Table 2 ('osteopenia' - Signs of osteopenia, n = 2,473); column 'osteopenia'
+    in https://ndownloader.figshare.com/files/35026432 (dataset.csv)
+question:
+  options_name: finding
+  context: A plain radiograph of the wrist and distal forearm of a human child or adolescent, in anteroposterior, lateral
+    or oblique projection
+metadata:
+  medical_domain:
+  - orthopedics
+  - radiology
+  modality: x-ray
+  submodality: null
+  specimen: homo sapiens
+  body_part: wrist
+  stain: null
+  per_class_overrides: {}
+  provenance: 'Nagy et al. Sci Data 2022 (digital pediatric wrist radiographs, ''Technology Type(s): bone radiography'') +
+    arXiv 2606.06696 taxonomy (submodality is a forced placeholder, see notes)'
+  submodality_note: Plain radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy
+    and mammography under x-ray); left null so Pass-2 training never supervises a wrong value. Revisit if the official metadata
+    vocabulary is published.
+adapter: yolo
+adapter_args:
+  images: images/ (16-bit PNG, from images_part1.zip .. images_part4.zip)
+  labels: yolov5/ (TXT labels, one per image basename) with yolov5/meta.yaml for class index -> name
+  alt_labels: pascalvoc/ (XML boxes); supervisely/meta.json + supervisely/wrist/ann/*.json (boxes, polygons, axis lines, tags)
+  tags_csv: dataset.csv (filestem, patient_id, study_number, ..., osteopenia, fracture_visible, metal, ...)
+  exclude_labels:
+  - text
+  - axis
+  bit_depth: 16
+  layout_evidence: 'https://doi.org/10.1038/s41597-022-01328-z (Data Records: Folder structure)'
+size_gb: 16.25
+notes: '20,327 pediatric wrist radiographs (Graz, 2008-2018; Siemens 20,215 / Agfa 112) annotated on Supervisely and validated
+  by board-certified pediatric radiologists. The `field` key on labels names the annotation source. Images are 16-bit PNG
+  (12-bit DICOM stretched to 16-bit); window and convert to 8-bit before use (cf. the authors'' image_conversion.ipynb). ''text''
+  boxes (burned-in letters, mostly L/R markers) and the ''axis'' line object (Supervisely only; forearm axis) are non-diagnostic
+  and are excluded from task targets. Polygon classes (bonelesion, periostealreaction) are exported as boxes in the YOLO/VOC
+  folders. dataset.csv also carries ao_classification (AO/OTA 2018 fracture codes, 108 distinct strings, e.g. ''23r-M/2.1'';
+  a possible future fine-grained label family), cast, metal, fracture_visible, diagnosis_uncertain (537 images: consider excluding),
+  initial_exam, projection (1 = AP, 2 = lateral, 3 = oblique), laterality, gender, age. Submodality: the paper taxonomy lists
+  only chest x-ray, fluoroscopy and mammography under x-ray, so ''fluoroscopy'' is a forced placeholder. These are static
+  plain radiographs, not fluoroscopy, so keep submodality out of Pass-2 metadata targets for this dataset unless proxy metadata
+  scoring supports it. Figshare MD5s: dataset.csv f2e996300443654faa62983b7ef1b4c1, folder_structure.zip e484b434286428750e9c838a7ed6ada7,
+  images_part1.zip 964fae38f2f2b6657463922838ddec0e, images_part2.zip 4c0e859f24166584bbb34800040d9b71, images_part3.zip 9c61c1acc2930d414d1e8141e265b01e,
+  images_part4.zip d35abc668fcec0b5805048760fe448de. Users must not attempt re-identification (paper Usage Notes).'

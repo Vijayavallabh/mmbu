@@ -1,0 +1,104 @@
+id: lc25000_lung
+name: LC25000 Lung and Colon Histopathological Image Dataset (lung subset)
+version: v1 (2019)
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/tampapath/lung_colon_image_set
+  paper: https://arxiv.org/abs/1912.12142
+  download:
+  - method: torrent
+    ref: https://academictorrents.com/details/7a638ed187a6180fd6e464b3666a6ea0499af4af
+    size_gb: 1.89
+    note: only download location named in the official README; LC25000.zip holds both lung and colon subsets (README says
+      1.85 GB, Academic Torrents lists 1.89GB)
+  download_group: lc25000
+license:
+  terms: unclear - no license stated
+  url: https://github.com/tampapath/lung_colon_image_set
+  evidence: 'https://github.com/tampapath/lung_colon_image_set - README has no license statement and the repo has no LICENSE
+    file (GitHub API license: null); https://arxiv.org/abs/1912.12142 says only ''All images are de-identified, HIPAA compliant,
+    validated, and freely available for download to AI researchers''; the Academic Torrents record linked from the README
+    shows ''license= {}'' (accessed 2026-10-03)'
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: Borkowski AA, Bui MM, Thomas LB, Wilson CP, DeLand LA, Mastorides SM. Lung and Colon Cancer Histopathological
+    Image Dataset (LC25000). arXiv:1912.12142 (2019)
+  generator: null
+  needs_human: 'License unclear: none of the README, repo, arXiv paper or Academic Torrents record states one (''freely available
+    for download to AI researchers'' is not a license). Ask the corresponding author (Andrew A. Borkowski, James A. Haley
+    Veterans'' Hospital / University of South Florida) for written terms that allow model training and release of trained
+    weights. The images were made at a US VA hospital, so possible US-government-work status could be checked by legal review.
+    Do not download until a ledger row is approved.'
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: case_id
+  notes: No official split and no patient or case IDs. The 15,000 lung images are rotation/flip augmentations (Augmentor)
+    of 750 originals (250 per class; arXiv 1912.12142 Sec. 2.1-2.2), so image-level random splits leak near-duplicates. Define
+    case_id = cluster of augmented copies of one original (rotation/flip-invariant perceptual-hash clustering) and split by
+    cluster. The originals came from 50 cases per malignant class (Fed Pract 2019, PMC6837334), but case membership is not
+    released.
+tasks:
+- type: ungrounded_classification
+  label_source: leaf folder name under lung_colon_image_set/lung_image_sets
+labels:
+- native: lung_aca
+  target: lung adenocarcinoma
+  renderings:
+  - lung_aca
+  - lung adenocarcinoma
+  synonyms:
+  - adenocarcinoma of the lung
+  provenance: 'https://github.com/tampapath/lung_colon_image_set (README: ''lung_aca subfolder with 5000 images of lung adenocarcinomas'');
+    https://arxiv.org/abs/1912.12142 Sec. 2.3'
+- native: lung_scc
+  target: lung squamous cell carcinoma
+  renderings:
+  - lung_scc
+  - squamous cell carcinoma of the lung
+  synonyms:
+  - pulmonary squamous cell carcinoma
+  provenance: 'https://github.com/tampapath/lung_colon_image_set (README: ''lung_scc subfolder with 5000 images of lung squamous
+    cell carcinomas''); https://arxiv.org/abs/1912.12142 Sec. 2.3'
+- native: lung_n
+  target: benign lung tissue
+  renderings:
+  - lung_n
+  - benign lung
+  synonyms:
+  - normal lung tissue
+  provenance: 'https://github.com/tampapath/lung_colon_image_set (README: ''lung_n subfolder with 5000 images of benign lung
+    tissues''); https://arxiv.org/abs/1912.12142 Sec. 2.3'
+question:
+  options_name: histological finding
+  context: A bright-field light microscopy photograph of a human lung tissue section on a pathology glass slide, taken through
+    a 60x objective
+metadata:
+  medical_domain:
+  - oncology
+  - pathology
+  - pulmonology
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: lung
+  stain: null
+  per_class_overrides: {}
+  provenance: arXiv 1912.12142 Sec. 2 (images captured from pathology glass slides; 768x768 crops of 1024x768 originals) +
+    Borkowski et al. Fed Pract 36(10):456-463 (2019), https://pmc.ncbi.nlm.nih.gov/articles/PMC6837334/ (Leica MC190 HD camera
+    on an Olympus BX41 microscope, 60x dry objective) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). The stain is
+    not stated in either primary source, so stain is null.
+adapter: imagefolder
+adapter_args:
+  root: lung_colon_image_set/lung_image_sets
+  label_from: leaf folder name
+  layout_evidence: https://github.com/tampapath/lung_colon_image_set (README folder description)
+size_gb: 1.89
+notes: 'Tier C: unusable until written permission is recorded in license.permission and the ledger. Archive size is shared
+  with lc25000_colon (one zip). Heavy augmentation means only about 750 independent lung images; weight accordingly. Third-party
+  re-hosts (e.g. Kaggle copies) are not official and their license tags must not be relied on.'

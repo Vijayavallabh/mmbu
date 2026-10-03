@@ -1,0 +1,57 @@
+id: busi
+name: "BUSI - Dataset of Breast Ultrasound Images (Al-Dhabyani et al.)"
+version: "2019 (Dataset_BUSI.zip, Last-Modified 2019-09-05)"
+mmbu_source_risk: possible_source
+source:
+  url: https://scholar.cu.edu.eg/?q=afahmy/pages/dataset
+  paper: https://doi.org/10.1016/j.dib.2019.104863
+  download:                          # official Cairo University host (its TLS chain is incomplete, so strict clients fail); do NOT download before tier is resolved
+    - {method: http, ref: "https://scholar.cu.edu.eg/Dataset_BUSI.zip", size_gb: 0.206}
+license:
+  terms: "unclear - the official dataset page states no license (it only asks for a citation); the Data in Brief article is CC BY 4.0, but that covers the article, not the separately hosted images"
+  url: https://scholar.cu.edu.eg/?q=afahmy/pages/dataset
+  evidence: "https://scholar.cu.edu.eg/?q=afahmy/pages/dataset - 'If you use this dataset, please cite:Al-Dhabyani W, Gomaa M, Khaled H, Fahmy A. Dataset of breast ultrasound images. Data in Brief. 2020 Feb;28:104863.' (no license or terms of use anywhere on the page); https://pmc.ncbi.nlm.nih.gov/articles/PMC6906728/ - 'This is an open access article under the CC BY license' (article only; data accessibility row points to the university page) (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false           # unknown; conservative until written terms exist
+  derivatives_ok: false              # unknown; conservative until written terms exist
+  commercial_ok: false               # unknown; conservative until written terms exist
+  attribution: "Al-Dhabyani W, Gomaa M, Khaled H, Fahmy A. Dataset of breast ultrasound images. Data in Brief 28:104863 (2020), doi:10.1016/j.dib.2019.104863"
+  generator: null                    # radiologist-reviewed class labels and freehand masks
+  needs_human: "license unclear - ask the authors (Al-Dhabyani / Fahmy, Faculty of Computers and AI, Cairo University) for written terms that allow model training and public release of the derived weights. Third-party re-hosts are not authoritative: a Kaggle mirror tagged CC0, and a 2026 Zenodo 'curated version' (record 21128640, Universidad de La Rioja) tagged CC BY 4.0. Their uploaders cannot relicense the data."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: image
+  notes: "No official split and no patient IDs (600 patients, 780 images, so some patients contribute several images). Before splitting, group near-duplicate images with perceptual hashing and keep each group on one side; Pawłowska et al. 2023 (Data in Brief 48:109247, doi:10.1016/j.dib.2023.109247) report duplicates and quality problems."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder name (benign / malignant / normal)"}
+  - {type: grounded_mask, label_source: "freehand lesion masks '<image> (<n>)_mask.png' plus '_mask_1' / '_mask_2' for extra lesions (18 files); class = folder name; 'normal' masks are empty"}
+  - {type: grounded_box, label_source: "boxes derived from each lesion mask; class = folder name (benign / malignant only)"}
+  - {type: detection, label_source: "mask-derived lesion boxes (one per mask file); class = folder name (benign / malignant only)"}
+labels:
+  - {native: "benign", target: "benign", renderings: ["benign", "benign lesion"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2019.104863 ('The images are categorized into three classes, which are normal, benign, and malignant'); folder Dataset_BUSI_with_GT/benign (437 images)"}
+  - {native: "malignant", target: "malignant", renderings: ["malignant", "malignant lesion"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2019.104863 ('The images are categorized into three classes, which are normal, benign, and malignant'); folder Dataset_BUSI_with_GT/malignant (210 images)"}
+  - {native: "normal", target: "normal", renderings: ["normal", "normal breast tissue"], synonyms: [], provenance: "https://doi.org/10.1016/j.dib.2019.104863 ('The images are categorized into three classes, which are normal, benign, and malignant'); folder Dataset_BUSI_with_GT/normal (133 images)"}
+question:
+  options_name: "diagnosis"
+  context: "A grayscale ultrasound image of the breast of an adult woman"
+metadata:
+  medical_domain: [oncology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: "Data in Brief article (LOGIQ E9 / LOGIQ E9 Agile, ML6-15-D linear probe, women aged 25-75, Baheya Hospital, Cairo); arXiv 2606.06696 taxonomy"
+adapter: imagefolder
+adapter_args:
+  root: "Dataset_BUSI_with_GT"
+  label_from: "leaf folder name"
+  image_glob: "*/* (*).png"                 # e.g. benign/benign (1).png
+  exclude_glob: "*_mask*.png"
+  mask_pattern: "{stem}_mask.png, {stem}_mask_1.png, {stem}_mask_2.png"
+  layout_evidence: "https://doi.org/10.1016/j.dib.2019.104863 (section 2.3: three class folders; mask = image name + '_mask') + Dataset_BUSI.zip directory listing (benign 437 images / 454 masks, malignant 210 / 211, normal 133 / 133)"
+size_gb: 0.206
+notes: "TIER C - registered as blocked: not usable until written permission is recorded in license.permission (the validator accepts tier C only with needs_human or permission; the ledger download gate refuses it without permission). The official page answers HTTP 403 to non-browser clients and loads with a browser user agent (checked 2026-10-03); its zip is reachable only with a relaxed TLS chain check. Folder counts are 437 benign / 210 malignant / 133 normal = 780; the article's Table 1 prints 'Benign 487', which does not add up to its own total of 780. Images were cropped from LOGIQ E9 screens and can carry text or caliper marks. The dataset is heavily mirrored and widely reused in public benchmarks, so expect many decontamination hits."

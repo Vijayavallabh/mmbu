@@ -1,0 +1,52 @@
+# Blood Cell Images (Kaggle, Paul Mooney) - augmented white-blood-cell crops derived from the BCCD / cosmicad images.
+# Written from primary sources only: the Kaggle dataset record and file listing (Kaggle public API), the BCCD repository and
+# its upstream repositories (GitHub API). Accessed 2026-10-03.
+id: blood_cell_images_mooney
+name: "Blood Cell Images (Kaggle paultimothymooney/blood-cells; WBC subtype crops derived from BCCD)"
+version: "Kaggle dataset version 6 (last updated 2018-04-21)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.kaggle.com/datasets/paultimothymooney/blood-cells
+  paper: null
+  download:
+    - {method: kaggle, ref: "paultimothymooney/blood-cells", size_gb: 0.114, note: "official (author's) Kaggle record, 113,567,876 bytes; needs a Kaggle account. Only dataset2-master/dataset2-master/images/TRAIN is used; dataset-master/ is the cosmicad image set already registered as bccd"}
+license:
+  terms: "Kaggle license field 'Other (specified in description)'; the description only cites the BCCD repository's MIT License, which itself rests on unlicensed upstream images; the WBC subtype labels have no documented origin"
+  url: https://www.kaggle.com/datasets/paultimothymooney/blood-cells
+  evidence: "https://www.kaggle.com/api/v1/datasets/view/paultimothymooney/blood-cells - licenseName 'Other (specified in description)'; description 'Acknowledgements https://github.com/Shenggan/BCCD_Dataset MIT License'; https://github.com/Shenggan/BCCD_Dataset - 'Thanks the original data and annotations from cosmicad and akshaylamba ... BCCD Dataset is under MIT licence' while https://api.github.com/repos/cosmicad/dataset reports 'license: null' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false           # unknown; conservative
+  derivatives_ok: false              # unknown; conservative
+  commercial_ok: false               # unknown; conservative
+  attribution: "Mooney P. Blood Cell Images. Kaggle (2018), https://www.kaggle.com/datasets/paultimothymooney/blood-cells; derived from the BCCD Dataset (https://github.com/Shenggan/BCCD_Dataset)"
+  generator: null                    # crop labels by the uploader; no model-generated labels documented
+  needs_human: "Two blockers. (1) Same chain-of-title gap as bccd: the only license text is a pointer to BCCD's MIT statement, and BCCD re-organized images from unlicensed repos (cosmicad/dataset, akshaylamba/all_CELL_data) whose photographs have no documented source. (2) The four-class WBC subtype labels (and dataset-master/labels.csv) appear in no upstream repo, so who assigned them, and how, is undocumented. Usable only if the license approver accepts the MIT pointer and the label provenance (switch to tier A), or after the uploader (Kaggle: paultimothymooney) confirms label origin and terms in writing (record in license.permission). Requires a Kaggle login."
+  permission: null
+split:
+  official: {train: "dataset2-master/dataset2-master/images/TRAIN (9,957 augmented crops)", test: "dataset2-master/dataset2-master/images/TEST (2,487) and images/TEST_SIMPLE (71); never used"}
+  use: [train, val]
+  group_key: case_id
+  notes: "Augmented files are named _<k>_<n>.jpeg; within each class folder of one split, <k> counts the source (pre-augmentation) image: TRAIN holds k = 0..74 (EOSINOPHIL), 0..26 (LYMPHOCYTE), 0..15 (MONOCYTE), 0..158 (NEUTROPHIL) and TEST holds 13/6/4/48 further sources, which add up to the description's 88/33/21/207 originals (MONOCYTE 20 vs 21). case_id = '<CLASS>/_<k>_' inside TRAIN: carve val by whole case_id groups so augmentations of one source image never straddle train and val. The source images are the cosmicad/BCCD smears, so before use drop any TRAIN crop whose source image is in the bccd test list (cross-entry hash/template match)."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder name under dataset2-master/dataset2-master/images/TRAIN"}
+labels:
+  - {native: "EOSINOPHIL", target: "eosinophil", renderings: ["EOSINOPHIL", "eosinophil"], synonyms: ["eosinophilic granulocyte"], provenance: "https://www.kaggle.com/api/v1/datasets/list/paultimothymooney/blood-cells (folder images/TRAIN/EOSINOPHIL, 2,497 files); https://www.kaggle.com/api/v1/datasets/view/paultimothymooney/blood-cells (description: 'The cell types are Eosinophil, Lymphocyte, Monocyte, and Neutrophil')"}
+  - {native: "LYMPHOCYTE", target: "lymphocyte", renderings: ["LYMPHOCYTE", "lymphocyte"], synonyms: [], provenance: "https://www.kaggle.com/api/v1/datasets/list/paultimothymooney/blood-cells (folder images/TRAIN/LYMPHOCYTE, 2,483 files); Kaggle description (as above)"}
+  - {native: "MONOCYTE", target: "monocyte", renderings: ["MONOCYTE", "monocyte"], synonyms: [], provenance: "https://www.kaggle.com/api/v1/datasets/list/paultimothymooney/blood-cells (folder images/TRAIN/MONOCYTE, 2,478 files); Kaggle description (as above)"}
+  - {native: "NEUTROPHIL", target: "neutrophil", renderings: ["NEUTROPHIL", "neutrophil"], synonyms: ["neutrophilic granulocyte"], provenance: "https://www.kaggle.com/api/v1/datasets/list/paultimothymooney/blood-cells (folder images/TRAIN/NEUTROPHIL, 2,499 files); Kaggle description (as above)"}
+question:
+  options_name: "white blood cell type"
+  context: "A brightfield light microscopy image crop of a blood smear centred on one white blood cell among red blood cells"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens             # from the description's 'patient blood samples'; species not otherwise stated
+  body_part: blood
+  stain: null                        # not documented
+  per_class_overrides: {}
+  provenance: "https://www.kaggle.com/api/v1/datasets/view/paultimothymooney/blood-cells ('12,500 augmented images of blood cells (JPEG) with accompanying cell type labels'; 'identifying and characterizing patient blood samples'); no acquisition or stain details documented; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: imagefolder
+adapter_args: {root: "dataset2-master/dataset2-master/images/TRAIN", label_from: "leaf folder name", group_from: "file name prefix '_<k>_' within each class folder", exclude: "images/TEST, images/TEST_SIMPLE, dataset-master/ (duplicates the bccd entry)", layout_evidence: "https://www.kaggle.com/api/v1/datasets/list/paultimothymooney/blood-cells (paged file listing: 13,226 files; TRAIN/TEST/TEST_SIMPLE x 4 class folders; dataset-master/ with 366 JPG, 343 XML, labels.csv)"}
+size_gb: 0.114
+notes: "~12,500 augmented single-WBC crops in 4 classes made from ~350 source smear images (TRAIN alone: about 16 copies per source image for NEUTROPHIL, 33 for EOSINOPHIL, 92 for LYMPHOCYTE and 155 for MONOCYTE), so the effective sample size is small. Same photographs as bccd: never mix this entry's crops with bccd test images. Blocked as tier C (see license.needs_human)."

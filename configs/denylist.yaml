@@ -1,0 +1,86 @@
+# Enforced by data_engine/guard.py and tools/check_forbidden.py. See docs/compliance.md.
+
+# Never download for training/selection/label sourcing. Patterns use fnmatch syntax.
+forbidden_hf_repos:
+  - "mmbu/mmbu-public"          # dev set: reference-hash builder + harness sanity only (see reference_only)
+  - "mmbu/mmbu-private"
+  - "mmbu-challenge/*"
+  - "ryandcunha/*"              # incl. ryandcunha/mmbu, mmbu-context, mmbu-jev-*
+  - "OpenGVLab/GMAI-MMBench"
+  - "VLMEval/GMAI-MMBench"
+  - "louis-mart/GMAI-MMBench-val"
+  - "mm-eval/GMAI-MMBench"
+  - "jnirschl/uBench"
+  - "jmhb/microvqa"
+  - "BIOMEDICA/Biomedica2025EvalSet"
+  - "BIOMEDICA/BioMedFlickr"
+  - "nirschl-lab/*"
+  - "foreverbeliever/OmniMedVQA"
+  - "mtybilly/OmniMedVQA-V2"
+
+# Unlicensed / DUA-violating re-hosts: never use.
+forbidden_mirrors:
+  - "tyluan/Endovis2017"
+  - "MedOtter/brats2023-*"      # only via our own Synapse acceptance (official source)
+  - "hassanzo/VinDr-Mammo"
+  - "JasonZZ0601/PadChest-GR-Xray"
+  - "Benxelua/vindr-*"
+  - "ASD9987/vinbigdata-*"
+  - "sngsfydy/Messidor2"
+  - "VQA-DeepLearning/radimagenet-vqa-500-test"
+  - "raidium/RadImageNet-VQA"   # blocked until RadImageNet written permission + organizer clearance
+  - "kaggle:blackfox20092006/radimg"
+
+# Allowed ONLY inside data_engine/decontam/build_reference_hashes.py (hash, then delete raw files)
+# and eval/harness_replica/sanity (dev set format checks).
+reference_only:
+  - "mmbu/mmbu-public"
+  - "OpenGVLab/GMAI-MMBench"
+  - "VLMEval/GMAI-MMBench"
+  - "jnirschl/uBench"
+  - "BIOMEDICA/Biomedica2025EvalSet"
+  - "jmhb/microvqa"
+
+# Paths that only whitelisted modules may read.
+quarantined_paths:
+  - "/home/prachh/work/mmbu/dev_quarantine"
+
+# Modules allowed to touch reference_only repos / quarantined paths (repo-relative prefixes).
+quarantine_allowed_modules:
+  - "eval/harness_replica/sanity/"
+  - "data_engine/decontam/build_reference_hashes.py"
+
+# Strings that must not appear in code outside the allowed modules and docs/configs.
+forbidden_code_strings:
+  - "umap_points"
+  - "mmbu-public"
+  - "mmbu_public"
+  - "ryandcunha/mmbu"
+  - "mmbu-private"
+  - "dev_quarantine"
+  - "GMAI-MMBench"
+  - "uBench"
+  - "microvqa"
+  - "Biomedica2025EvalSet"
+  - "nirschl-lab"
+
+# Excluded datasets (license or contamination); adapters for these must not exist.
+excluded_datasets:
+  - "RadImageNet"        # pending written permission + organizer clearance
+  - "Fitzpatrick17k"
+  - "MIAS"
+  - "PH2"
+  - "TCB"
+  - "JSIEC"
+  - "GAMMA"
+  - "AV-nicking"
+  - "CornealNerve"
+  - "MED-NODE"
+  - "HRF"
+  - "ACRIMA"
+  - "MIMIC-CXR"          # credentialed
+  - "VinDr-CXR"          # credentialed
+  - "VinDr-Mammo"        # credentialed
+  - "PadChest"           # no-redistribution RUA (revisit only with explicit permission)
+  - "Brain Tumor MRI Images 44 Classes"   # Kaggle fernando2rad: ~94% Radiopaedia images (third-party CC BY-NC-SA 3.0, ML use needs Radiopaedia permission); user decision 2026-10-03
+  - "brain-tumor-mri-images-44c"

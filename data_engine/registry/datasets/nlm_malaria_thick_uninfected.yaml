@@ -1,0 +1,50 @@
+# NIH-NLM-ThickBloodSmearsU - Giemsa thick smears from 50 uninfected patients with white-blood-cell point annotations.
+# Written from primary sources only: NLM LHNCBC malaria datasheet and downloads page, the dataset folder's ReadMe.docx, sample
+# annotation files, the archive's own file listing (zip central directory via HTTP range requests; no images fetched) and
+# Kassim et al. Diagnostics 2021. Accessed 2026-10-03.
+id: nlm_malaria_thick_uninfected
+name: "NIH-NLM-ThickBloodSmearsU (Giemsa thick blood smears, 50 uninfected patients; Kassim et al. 2021)"
+version: "NIH-NLM-ThickBloodSmearsU.zip (NLM LHNCBC host, file dated 2024-08-28)"
+mmbu_source_risk: possible_source
+source:
+  url: https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html
+  paper: https://doi.org/10.3390/diagnostics11111994
+  download:
+    - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/NIH-NLM-ThickBloodSmearsU.zip", size_gb: 2.45, bytes: 2452470961, note: "official NLM host linked from the datasheet ('NLM-Uninfected-Thick-50Patients')"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/ReadMe.docx - 'This data is distributed under a Creative Commons Attribution license.' with the link target https://creativecommons.org/licenses/by/4.0/ (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Source: National Library of Medicine, National Institutes of Health, Bethesda, MD, USA. Kassim YM, Yang F, Yu H, Maude RJ, Jaeger S. Diagnosing Malaria Patients with Plasmodium falciparum and vivax Using Deep Learning for Thick Smear Images. Diagnostics 11(11):1994 (2021), doi:10.3390/diagnostics11111994"
+  generator: null                    # manual point annotations
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. One folder per patient (e.g. TF201_HT6) in both 'Uninfected Patients/' and 'Annotations/'; group by folder."
+tasks:
+  - {type: counting, label_source: "number of White_Blood_Cell points per image or crop (Annotations/<patient>/<image>.txt); points give no boxes, so no detection items"}
+labels:
+  - {native: "White_Blood_Cell", target: "white blood cell", renderings: ["White_Blood_Cell", "white blood cell"], synonyms: ["leukocyte"], provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/ReadMe.docx ('The annotations include the positions of white blood cells (WBCs)'; 'The second entry in a line (White_Blood_Cell) indicates an annotated cell'); sample files Annotations/TF201_HT6/20170728_201358.txt and 20170728_201531.txt (all 'White_Blood_Cell', 'Point')"}
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a Giemsa-stained human thick blood smear, photographed through the eyepiece of a microscope at 100x magnification with a smartphone camera"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: "giemsa"
+  per_class_overrides: {}
+  provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('Giemsa-stained thick blood smear slides from 150 P. vivax-infected patients and 50 uninfected patients were collected and photographed at Chittagong Medical College Hospital, Bangladesh'); Kassim et al. Diagnostics 11:1994 (2021), PMC8621537 ('through the eyepiece of a microscope with 100× magnification, using a smartphone camera'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args: {root: "NIH-NLM-ThickBloodSmearsU", images: "Uninfected Patients/<patient>/tiled/<image>.tiff (1,141)", annotations: "Annotations/<patient>/<image>.txt (1,241; 100 have no matching image and are skipped)", gt_format: "line 1 = '<n WBCs>,<height>,<width>' (per ReadMe); then '<id>,White_Blood_Cell,<comment>,Point,1,x,y'", rules: "read images WITHOUT applying any EXIF orientation flag; verify header dims against the decoded image; ignore Annotations/<patient>/results.zip (undocumented) and Thumbs.db", layout_evidence: "central directory of the zip read via HTTP range requests (1,141 TIFF, 1,241 txt, 50 results.zip, ReadMe.docx; 50 patient folders with 11-33 images each) + https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/ReadMe.docx"}
+size_gb: 2.45
+notes: "1,141 thick-smear fields from 50 malaria-negative patients; only white blood cells are marked (points). Useful for white-blood-cell counting, and as parasite-free fields to pair with nlm_malaria_thick_pv / nlm_malaria_thick_pf if a human approves using them as negatives for parasite detection. Images are large: tile before resizing."

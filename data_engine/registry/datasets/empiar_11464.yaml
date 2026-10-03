@@ -1,0 +1,49 @@
+id: empiar_11464
+name: "EMPIAR-11464 - SBF-SEM of Leishmania haptomonad-like cells attached to plastic"
+version: "EMPIAR release 2023-03-17"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://www.ebi.ac.uk/empiar/EMPIAR-11464/
+  paper: https://doi.org/10.7554/eLife.84552
+  download:                          # official EMPIAR HTTPS mirror of the FTP area; one 34 GB MRC stack (partial range reads of selected z-slices are possible)
+    - {method: http, ref: "https://ftp.ebi.ac.uk/empiar/world_availability/11464/data/SBFSEM_Haptomonad-likeCellsOnPlastic.mrc", size_gb: 33.6}
+license:
+  terms: "CC0 1.0 (all EMPIAR data)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://www.ebi.ac.uk/empiar/policies/ - 'All data in EMPIAR is freely and publicly available to the global community under the CC0 licence'; https://www.ebi.ac.uk/empiar/about/ - 'All data archived in EMPIAR can be re-used freely without any conditions or restrictions' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Yanase R, Moreira-Leite F, Rea E, Wilburn L, Sádlová J, Vojtkova B, Pružinová K, Taniguchi A, Nonaka S, Volf P, Sunter JD. Formation and three-dimensional architecture of Leishmania adhesion in the sand fly vector. eLife 12:e84552 (2023), doi:10.7554/eLife.84552; data: EMPIAR-11464, doi:10.6019/EMPIAR-11464 (Yanase R, Sunter JD)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "case = the single SBF-SEM volume (252 aligned slices), so everything goes to train and there is no val. Neighbouring slices (100 nm apart) are near-duplicates: subsample slices and tile crops. Confirmed Micro-Bench perception source: per compliance section 4, any perceptual-hash hit against the reference sets drops the whole case (= this entire entry)."
+tasks:
+  - {type: ungrounded_classification, field: specimen, label_source: "EMPIAR entry title / image-set name (single class; options pooled with sibling SBF-SEM YAMLs empiar_10994 / empiar_11759 / empiar_11831)"}
+labels:
+  - {field: specimen, native: "Leishmania haptomonad-like cells attached to plastic", target: "Leishmania haptomonad-like cell", renderings: ["Leishmania haptomonad-like cell", "Leishmania mexicana haptomonad-like cell"], synonyms: ["Leishmania haptomonad-like cells attached to plastic", "haptomonad-like Leishmania cell"], provenance: "https://www.ebi.ac.uk/empiar/api/entry/11464/ (title 'SBFSEM imaging of Leishmania haptomonad-like cells attached to plastic'; image set 'Aligned SBFSEM micrographs of Leishmania haptomonad-like cells attached to plastic')"}
+question:
+  options_name: "specimen"
+  context: "A serial block-face scanning electron microscopy section of chemically fixed, heavy-metal stained, resin-embedded cells, imaged with backscattered electrons"
+metadata:
+  medical_domain: [biology]
+  modality: electron microscopy
+  submodality: scanning em
+  specimen: leishmania mexicana
+  body_part: cells
+  stain: "osmium tetroxide with potassium ferricyanide, thiocarbohydrazide, osmium tetroxide and uranyl acetate (en bloc)"
+  per_class_overrides: {}
+  provenance: "EMPIAR-11464 entry/API (experiment_type 'SBF-SEM', scale 'cell', 5 nm pixels, 100 nm sections) + Yanase et al. 2023 eLife methods (L. mexicana WHO strain MNYC/BZ/1962/M379 promastigotes grown 72 h on scratched Thermanox plastic coverslips; fixed in glutaraldehyde/paraformaldehyde and then embedded with the staining protocol described for the gut samples, which were imaged on a Zeiss Merlin VP Compact with Gatan 3View2XP and an OnPoint backscattered electron detector) + arXiv 2606.06696 taxonomy"
+adapter: custom
+adapter_args:
+  volume: "data/SBFSEM_Haptomonad-likeCellsOnPlastic.mrc (MRC, signed 16-bit, 252 slices of 9980x7180 px)"
+  read: "parse the MRC header, then read only the selected z-slices (memory-map or HTTP range requests); intensity-normalise int16 to 8-bit; tile into crops that contain cells"
+  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11464/data/ (single file listing) + https://www.ebi.ac.uk/empiar/api/entry/11464/ (voxel type, dimensions, pixel size)"
+size_gb: 33.6
+notes: "The eLife paper (PMC10195081) deposited two SBFSEM sets: EMPIAR-11463 (infected sand fly stomodeal valve) and EMPIAR-11464 (in vitro cells on plastic, this entry). Only 11464 is linked from the Micro-Bench 'EMPIAR SBF-SEM' row (arXiv 2407.01791 dataset table links EMPIAR-10127, -10994, -11464, -11831, -11759; 10127 is a cryo-EM ion-channel entry and is excluded). The EMPIAR citation block still points to the bioRxiv preprint (doi:10.1101/2022.10.28.514187); source.paper uses the published eLife version. Context deliberately does not name the organism, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata (modality, submodality, specimen)."

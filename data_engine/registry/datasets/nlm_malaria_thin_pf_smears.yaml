@@ -1,0 +1,55 @@
+# NIH-NLM-ThinBloodSmearsPf - Giemsa thin-smear field images with manual RBC/WBC annotations (Kassim et al., RBCNet).
+# Written from primary sources only: NLM LHNCBC malaria datasheet and downloads page, the dataset folder's Data License
+# Agreement.docx, ReadMe.pdf and Dataset_statistics.xlsx, two sample GT files, and the archive's own file listing (zip central
+# directory via HTTP range requests; no images fetched). Accessed 2026-10-03.
+id: nlm_malaria_thin_pf_smears
+name: "NIH-NLM-ThinBloodSmearsPf (Giemsa thin blood smears from 193 patients with manual cell annotations; Kassim et al.)"
+version: "NIH-NLM-ThinBloodSmearsPf.zip (NLM LHNCBC host, files dated 2024-08-28)"
+mmbu_source_risk: possible_source
+source:
+  url: https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html
+  paper: https://doi.org/10.1109/JBHI.2020.3034863
+  download:
+    - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/NIH-NLM-ThinBloodSmearsPf.zip", size_gb: 0.69, bytes: 690355704, note: "official NLM host linked from the datasheet ('NLM-Falciparum&Uninfected-Thin-193Patients'); the zip also contains ReadMe.pdf, Dataset_statistics.xlsx and Data License Agreement.docx"}
+license:
+  terms: "NLM data license (BSD-style): free for any commercial or non-commercial purpose; redistributions must retain the Informational Notice; no endorsement; acknowledge NLM and cite Kassim et al."
+  url: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/Data%20License%20Agreement.docx"
+  evidence: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/Data%20License%20Agreement.docx - 'This dataset ... was developed and funded by the National Library of Medicine ... which is making the dataset available to the public for any commercial or non-commercial purpose under the following license.' and 'Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met: Redistributions of the data must retain this Informational Notice.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Courtesy of the U.S. National Library of Medicine (NIH-NLM-ThinBloodSmearsPf). Kassim YM, Palaniappan K, Yang F, Poostchi M, Palaniappan N, Maude RJ, Antani S, Jaeger S. Clustering-Based Dual Deep Learning Architecture for Detecting Red Blood Cells in Malaria Diagnostic Smears. IEEE J Biomed Health Inform 25(5):1735-1746 (2021), doi:10.1109/JBHI.2020.3034863"
+  generator: null                    # manual polygon/point annotations by an expert
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (193 patients x 5 images; the RBCNet split is not released). One folder per patient: '<Polygon Set|Point Set>/<Patient ID>/{Img,GT}/'. Group by the patient token in the folder name, 'C<case>[A][P<patient>]' after the leading counter (e.g. 143C39P4thinF_original -> C39P4; 302C210ThinF -> C210; 208C67P28N_ThinF -> C67P28), so that patient C47P8, imaged on two microscopes (146C47P8thin_Original_Motic in the polygon set, 148C47P8thinOriginalOlympusCX21 in the point set), stays in one group. The same Chittagong patient tokens occur in nlm_malaria_thin_cell_images and in thick-smear folders (e.g. TF10_C65P26 in nlm_malaria_thick_pf): when NLM entries are mixed, assign splits by token across all of them."
+tasks:
+  - {type: detection, label_source: "Polygon Set GT/*.txt polygons -> tight boxes (Parasitized / Uninfected / White_Blood_Cell); fields hold ~200 cells, so build items from crops with <= 10 instances of the asked class"}
+  - {type: grounded_mask, label_source: "Polygon Set GT/*.txt cell outlines rasterized to masks (33 patients, 165 images)"}
+  - {type: grounded_box, label_source: "one polygon-derived box; answer = its cell type"}
+  - {type: counting, label_source: "number of Parasitized (or White_Blood_Cell) entries per crop; Point Set GT/*.txt points (160 patients, 800 images) and Polygon Set centroids"}
+labels:
+  - {native: "Uninfected", target: "uninfected red blood cell", renderings: ["Uninfected", "uninfected red blood cell"], synonyms: ["normal red blood cell"], provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf ('if it is “Uninfected,” this line represents an annotated uninfected RBC cell'); Dataset_statistics.xlsx (Polygon Set 33,071; Point Set 155,640 uninfected RBCs)"}
+  - {native: "Parasitized", target: "parasitized red blood cell", renderings: ["Parasitized", "parasitized red blood cell"], synonyms: ["infected red blood cell", "Plasmodium falciparum-infected red blood cell"], provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf ('If the second column in a line is “Parasitized,” this line represents an annotated RBC with a parasite'); Dataset_statistics.xlsx (Polygon Set 1,142; Point Set 6,810 infected RBCs)"}
+  - {native: "White_Blood_Cell", target: "white blood cell", renderings: ["White_Blood_Cell", "white blood cell"], synonyms: ["leukocyte"], provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf ('if the second column is “White_Blood_Cell”, this line is the annotation of a WBC'); Dataset_statistics.xlsx (Polygon Set 51; Point Set 220 WBCs)"}
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a Giemsa-stained human thin blood smear, photographed through the microscope eyepiece with a smartphone camera, with a circular field of view"
+metadata:
+  medical_domain: [infectious disease, hematology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: blood
+  stain: "giemsa"
+  per_class_overrides: {}
+  provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf ('acquired at Chittagong Medical College Hospital in Bangladesh, where Giemsa-stained, thin-blood smear images were photographed from P. falciparum-infected patients and healthy controls using a smartphone camera'; 'image dimensions of 5312 × 2988 pixels. Because images have been captured through the eyepiece of the microscope, the visual region is circular'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args: {root: "zip root (no top-level folder): 'Polygon Set/<patient>/Img/*.jpg' + 'Polygon Set/<patient>/GT/*.txt', and the same under 'Point Set/'", gt_format: "line 1 = '<n entries>,<width>,<height>'; then '<patient-cell no>,<Uninfected|Parasitized|White_Blood_Cell>,<comment>,<Polygon|Point>,<n points>,x1,y1,x2,y2,...' (comment column e.g. No_comment / No_Comment)", checks: "fail on any cell-type string outside the three labels (the datasheet also lists categories such as Gametocyte, Dead_Parasite, Platelet; if they appear, register them before use); verify header width/height against the decoded image; skip Thumbs.db", layout_evidence: "central directory of the zip via HTTP range requests (965 JPG + 965 GT txt; path patterns 'Point Set/<n>C<n>P<n>ThinF/...', 'Polygon Set/...'); https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf; sample GT files 'Polygon Set/142C38P3thinF_original/GT/IMG_20150621_112023.txt' (187 Uninfected polygons) and 'Point Set/149C48P9thinF/GT/IMG_20150721_160406.txt' (57 Parasitized + 229 Uninfected points)"}
+size_gb: 0.69
+notes: "965 smartphone field images (5312 x 2988) from 193 patients (148 P. falciparum-infected + 45 uninfected; Chittagong Medical College Hospital; IRB#12972). Polygon Set: 33 patients, 165 images, 34,264 outlined cells; Point Set: 160 patients, 800 images, 162,670 point-marked cells (Dataset_statistics.xlsx). Parasitized cells are rare (~3-4% of RBCs), so sample crops around them for detection/counting items. Redistributing derived data requires keeping the NLM Informational Notice. The datasheet lists a further thin-smear P. vivax set (171 patients, Bangkok) as 'TBD' (not released)."

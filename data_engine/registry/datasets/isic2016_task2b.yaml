@@ -1,0 +1,50 @@
+id: isic2016_task2b
+name: "ISIC 2016 Challenge (ISBI 2016) - Part 2B: dermoscopic feature segmentation (globules, streaks)"
+version: "2016"
+mmbu_source_risk: possible_source
+source:
+  url: https://challenge.isic-archive.com/data/#2016
+  paper: https://arxiv.org/abs/1605.01397
+  download:
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2016/ISBI2016_ISIC_Part2B_Training_Data.zip", size_gb: 0.565}
+    - {method: http, ref: "https://isic-archive.s3.amazonaws.com/challenges/2016/ISBI2016_ISIC_Part2B_Training_GroundTruth.zip", size_gb: 0.005}
+license:
+  terms: "CC0 1.0 (ISIC challenge data page: 'CC-0')"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://challenge.isic-archive.com/data/#2016 - 2016 table, License column (single cell spanning Tasks 1, 2, 2B, 3, 3B): 'CC-0' (links to https://creativecommons.org/share-your-work/public-domain/cc0/) (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Gutman D, Codella NCF, Celebi E, Helba B, Marchetti M, Mishra N, Halpern A. Skin Lesion Analysis toward Melanoma Detection: A Challenge at the International Symposium on Biomedical Imaging (ISBI) 2016, hosted by the International Skin Imaging Collaboration (ISIC). arXiv:1605.01397 (2016)"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "ISBI2016_ISIC_Part2B_Training_Data.zip (807 images) + ISBI2016_ISIC_Part2B_Training_GroundTruth.zip (1,614 masks)"
+    test: "ISBI2016_ISIC_Part2B_Test_Data / Test_GroundTruth (335 images) - never download, never use"
+  use: [train, val]
+  group_key: image
+  notes: "No official validation split: carve val from the 807 training images, grouped by image (no lesion/patient IDs in the package). These images are a subset of the ISIC 2016 Part 1/3 training images (isic2016_task1_3) and recur in later ISIC challenges, so train/val assignment must be global by ISIC ID across all ISIC registry entries; dedup by ISIC ID and conservatively drop any ISIC ID that appears in any ISIC challenge's official test split."
+tasks:
+  - {type: grounded_mask, label_source: "Part 2B binary masks ISIC_<image_id>_<feature_name>.png, feature_name in {globules, streaks}; 255 = feature present, 0 = absent; skip all-zero masks; features may overlap, so mask-grounded rows carry the true label set"}
+labels:
+  - {native: "globules", target: "globules", renderings: ["globules"], synonyms: ["globule"], provenance: "https://challenge.isic-archive.com/landing/2016/40/ ('<feature_name> is one of globules or streaks'); https://challenge.isic-archive.com/landing/2016/ ('The chosen features are streaks (incl. starburst pattern) and globules')"}
+  - {native: "streaks", target: "streaks", renderings: ["streaks"], synonyms: ["streak"], provenance: "https://challenge.isic-archive.com/landing/2016/40/ ('<feature_name> is one of globules or streaks'); https://challenge.isic-archive.com/landing/2016/ ('streaks (incl. starburst pattern)')"}
+question:
+  options_name: "dermoscopic feature"
+  context: "A dermoscopic image of a single skin lesion on human skin, captured in vivo with a dermatoscope"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: dermoscopy
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "ISIC 2016 Part 2B task page ('807 lesion images', dermoscopic features, https://challenge.isic-archive.com/landing/2016/40/) + arXiv 2606.06696 taxonomy"
+adapter: image_mask
+adapter_args: {image_root: "ISBI2016_ISIC_Part2B_Training_Data (zip root; verify on extraction)", mask_root: "ISBI2016_ISIC_Part2B_Training_GroundTruth (zip root; verify on extraction)", image_pattern: "{image}.jpg", mask_pattern: "{image}_{label}.png", label_from: "mask filename suffix (globules | streaks)", mask_foreground: 255, skip_empty_masks: true, layout_evidence: "https://challenge.isic-archive.com/landing/2016/40/"}
+size_gb: 0.57
+notes: "Masks come from expert superpixel-level annotations (a superpixel is positive if the feature occurs anywhere inside it), so mask boundaries are coarse; use contour/fill overlays rather than tight boxes. The superpixel JSON variant (Part 2) carries the same annotations and is not needed."
