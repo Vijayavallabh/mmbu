@@ -1,0 +1,70 @@
+id: endoscapes_anatomy
+name: "Endoscapes2023 (hepatocystic anatomy: boxes and masks)"
+version: "2023 release: S3 endoscapes.zip (Last-Modified 2023-12-20, 6,285,499,749 bytes); technical report arXiv:2312.12429v3; data descriptor Sci Data 12, 331 (2025)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/Endoscapes
+  paper: https://doi.org/10.1038/s41597-025-04642-4
+  download_group: endoscapes
+  download:
+    - {method: http, ref: "https://s3.unistra.fr/camma_public/datasets/endoscapes/endoscapes.zip", size_gb: 6.29, note: "Official CAMMA release, linked from the GitHub README download badge and from https://camma.unistra.fr/datasets/. One zip with top-level folder endoscapes/ (160,001 entries; central directory read 2026-10-04 via HTTP range requests, no member images fetched). The PhysioNet copy (https://physionet.org/content/endoscapes-2023/1.0.0/, restricted DUA) is deliberately not used."}
+license:
+  terms: "CC BY-NC-SA 4.0 for the CAMMA GitHub/S3 release ('available for non-commercial scientific research purposes'). The PhysioNet copy of the same data (v1.0.0, 2024-12-11) is distributed under the PhysioNet Restricted Health Data License 1.5.0 (research use only, no sharing of the data). Registered under the stricter combined reading: non-commercial research use, no redistribution of the raw data."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/Endoscapes (README 'License'; identical text in endoscapes/README.md inside endoscapes.zip) - 'The data released here are available for non-commercial scientific research purposes as defined in the CC BY-NC-SA 4.0'; endoscapes/LICENSE in the zip and LICENSE in the repo - full text of 'Attribution-NonCommercial-ShareAlike 4.0 International'; https://arxiv.org/abs/2312.12429v3 - 'License: CC BY-NC-SA 4.0'; https://physionet.org/content/endoscapes-2023/1.0.0/ - 'Only registered users who sign the specified data use agreement can access the files. License PhysioNet Restricted Health Data License 1.5.0'; https://physionet.org/content/endoscapes-2023/view-license/1.0.0/ - 'The LICENSEE will not share access to PhysioNet restricted data with anyone else.' and 'The LICENSEE will use the data for the sole purpose of lawful use in scientific research and no other.'; https://doi.org/10.1038/s41597-025-04642-4 (Data Records) - 'Data can be accessed at PhysioNet. The data are also available at https://github.com/CAMMA-public/Endoscapes' (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Murali A, Alapatt D, Mascagni P, Vardazaryan A, Garcia A, Okamoto N, Costamagna G, Mutter D, Marescaux J, Dallemagne B, Padoy N. The Endoscapes Dataset for Surgical Scene Segmentation, Object Detection, and Critical View of Safety Assessment: Official Splits and Benchmark. arXiv:2312.12429 (2023); Mascagni P, Alapatt D, Murali A, Vardazaryan A, Garcia A, Okamoto N, Costamagna G, Mutter D, Marescaux J, Dallemagne B, Padoy N. Endoscapes, a critical view of safety and surgical scene segmentation dataset for laparoscopic cholecystectomy. Sci Data 12, 331 (2025), doi:10.1038/s41597-025-04642-4; Endoscapes-BBox201: also Murali et al., IEEE TMI 2023, doi:10.1109/TMI.2023.3333034; Endoscapes-Seg50: also Alapatt et al., arXiv:2112.13815"
+  generator: null
+  needs_human: "Advisory, not a licence block. (1) The two official distributions carry different terms: the CAMMA GitHub/S3 copy is CC BY-NC-SA 4.0 (LICENSE file shipped in the zip), while the PhysioNet copy uses the PhysioNet Restricted Health Data License 1.5.0 (no sharing, research only, contribute publication code to an open repository). This entry is registered under the stricter combined reading (tier B, nc_hidden_only, redistribution_ok false), and only the S3 copy is downloaded. If the approver wants plain CC BY-NC-SA 4.0, ask CAMMA which terms govern, through a GitHub issue on CAMMA-public/Endoscapes as the README requests; outward contact only as authorized in MMBU_PLAN.md section 7 WS0. (2) Split ruling: public videos 1, 2, 3, 4, 7 (train) and 121 (val) are Cholec80 videos 67, 68, 70, 71, 72 and 66, which sit in the Cholec80 evaluation/test subset (https://github.com/CAMMA-public/camma_dataset_overlaps). They are excluded here, consistent with the 2026-10-03 rejection of m2caiseg (frames from Cholec80 test videos). Confirm or relax."
+  permission: null
+split:
+  official:
+    train: "120 videos, public ids 1-120 (endoscapes/train_vids.txt; frames in endoscapes/train/). Endoscapes-Seg50 train = 30 of them (endoscapes/25/train_vids_2.txt; frames in endoscapes/25/train_2/)"
+    val: "41 videos, ids 121-161 (val_vids.txt; frames in val/). Seg50 val = 10 videos (val_seg_vids.txt: 126, 131, 137, 141, 142, 144, 146, 153, 156, 159; frames in val_seg/)"
+    test: "40 videos, ids 162-201 (test_vids.txt; test/, test_seg/) - never use"
+  use: [train, val]
+  group_key: video_id
+  notes: "Official video-level split from the technical report (arXiv:2312.12429 section 3: 120 training, 41 validation and 40 test videos, generated by stratified random sampling), also published as Endoscapes_splits.json in https://github.com/CAMMA-public/camma_dataset_overlaps. Every file name starts with the public video id ('<vid>_<frame>.jpg'), and one video is one patient (one cholecystectomy), so the split is patient-disjoint. Excluded from use (Cholec80 test overlap, see license.needs_human): train videos 1, 2, 3, 4, 7 and val video 121; video 4 is also a Seg50 train video, which leaves 29 Seg50 train videos. No Endoscapes train or val video overlaps the CholecT50 test split or the Endoscapes test split (camma_dataset_overlaps summary table). Box frames: 1,212 train / 409 val / 312 test (report Table 1) before the exclusions."
+tasks:
+  - {type: detection, label_source: "endoscapes/{train,val}/annotation_coco.json (Endoscapes-BBox201, COCO format, 1 frame every 30 s; boxes 'automatically extracted from the segmentation masks' per the data descriptor). Category names cystic_plate, calot_triangle, cystic_artery, cystic_duct, gallbladder, tool; 'tool' is registered separately in endoscapes_tool and dropped here"}
+  - {type: grounded_box, label_source: "same COCO boxes, one structure per box"}
+  - {type: grounded_mask, label_source: "endoscapes/semseg/<vid>_<frame>.png (Endoscapes-Seg50: 480x854 PNG whose 3 identical channels hold the class id of seg_label_map.txt, 0 background, 1 cystic_plate, 2 calot_triangle, 3 cystic_artery, 4 cystic_duct, 5 gallbladder, 6 tool); instance masks in insseg/<vid>_<frame>.npy (one channel per instance) + insseg/<vid>_<frame>.csv (label per channel)"}
+labels:
+  - {native: "cystic_plate", target: "cystic plate", renderings: ["cystic_plate", "Cystic Plate"], synonyms: ["gallbladder plate"], provenance: "endoscapes/seg_label_map.txt line 1 'cystic_plate' (read from endoscapes.zip 2026-10-04); COCO class name in https://github.com/CAMMA-public/SurgLatentGraph/blob/main/configs/datasets/endoscapes/endoscapes_instance.py; https://github.com/CAMMA-public/Endoscapes README ('5 anatomical structures/regions (Gallbladder, Cystic Duct, Cystic Artery, Cystic Plate, Hepatocystic Triangle Dissection) and a tool class')"}
+  - {native: "calot_triangle", target: "Calot triangle", renderings: ["calot_triangle", "Calot's triangle", "Hepatocystic Triangle Dissection", "HC Triangle Dissection"], synonyms: ["dissection in the hepatocystic triangle", "hepatocystic triangle", "cystohepatic triangle"], provenance: "endoscapes/seg_label_map.txt line 2 'calot_triangle'; COCO class name in SurgLatentGraph endoscapes_instance.py; documented as 'Hepatocystic Triangle Dissection' (README) and 'HC Triangle Dissection' (arXiv:2312.12429 Table 2); https://doi.org/10.1038/s41597-025-04642-4 Methods: 'the dissection in the hepatocystic triangle (i.e., the windows between the cystic duct and the cystic artery, and between the cystic artery and the cystic plate)'"}
+  - {native: "cystic_artery", target: "cystic artery", renderings: ["cystic_artery", "Cystic Artery"], synonyms: [], provenance: "endoscapes/seg_label_map.txt line 3 'cystic_artery'; SurgLatentGraph endoscapes_instance.py; Endoscapes README class list"}
+  - {native: "cystic_duct", target: "cystic duct", renderings: ["cystic_duct", "Cystic Duct"], synonyms: [], provenance: "endoscapes/seg_label_map.txt line 4 'cystic_duct'; SurgLatentGraph endoscapes_instance.py; Endoscapes README class list"}
+  - {native: "gallbladder", target: "gallbladder", renderings: ["gall bladder", "Gallbladder"], synonyms: [], provenance: "endoscapes/seg_label_map.txt line 5 'gallbladder'; SurgLatentGraph endoscapes_instance.py; Endoscapes README class list"}
+question:
+  options_name: "anatomical structure"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during the dissection phase of a cholecystectomy, before the first clip or cut"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-025-04642-4 (Methods: 201 full-length laparoscopic cholecystectomy videos 'prospectively recorded at the Institute of Image-Guided Surgery (IHU-Strasbourg, France) between February 10, 2015, and June 7, 2019', patients older than 18 years, re-encoded at 480 x 854; frames come from the dissection phase before the first clip/cut) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  module: "data_engine.adapters.custom.endoscapes (default module for download_group endoscapes; not written yet)"
+  root: "endoscapes"
+  boxes: "{train,val}/annotation_coco.json; images[].file_name '<vid>_<frame>.jpg' lives in the same folder; map categories by name"
+  label_values: {cystic_plate: cystic_plate, calot_triangle: calot_triangle, cystic_artery: cystic_artery, cystic_duct: cystic_duct, gallbladder: gallbladder, tool: null}
+  masks: "semseg/<vid>_<frame>.png paired with train/<vid>_<frame>.jpg or val/<vid>_<frame>.jpg (Seg50 frames: 343 train / 76 val / 74 test masks in the zip)"
+  mask_values: {"1": cystic_plate, "2": calot_triangle, "3": cystic_artery, "4": cystic_duct, "5": gallbladder}
+  mask_ignore_values: "0 background; 6 tool (registered in endoscapes_tool)"
+  split_rule: "Take the split from the leading video id of the file name BEFORE opening any file: 1-120 train, 121-161 val, 162-201 test (never read). semseg/, insseg/ and all/ also contain test-video files (74 masks, 148 insseg files, 9,519 all/ frames), so filter them by id."
+  exclude_videos: [1, 2, 3, 4, 7, 121]
+  group_from: "re:/(?P<g>\\d+)_\\d+\\.(?:jpg|png|npy|csv)$"
+  quirks: "train_seg and train_seg_vids.txt are zip symlink entries (targets '25/train_2/' and '25/train_vids_2.txt'), and Python zipfile extracts them as small text files, so read 25/train_2/ directly. The *_vids.txt lists are floats in scientific notation ('1.000000000000000000e+00'). annotation_ds_coco.json swaps width/height (854 x 480) for many non-detection keyframes, so read sizes from the JPEGs (all frames are 480 x 854)."
+  ignore: ["12_5/ and 25/train_0, 25/train_1 (low-label subsets of train)", "all/ (unlabelled 1 fps frames of all 201 videos)", "test/, test_seg/, test-video files in semseg/ and insseg/", "annotation_coco_vid.json (temporal copy of the same labels)"]
+  layout_evidence: "endoscapes.zip central directory read 2026-10-04 via HTTP range requests (160,001 entries) plus seg_label_map.txt, the *_vids.txt files, README.md, LICENSE and the first bytes of all_metadata.csv, val_seg/annotation_coco.json and val/annotation_ds_coco.json; https://github.com/CAMMA-public/Endoscapes README file tree"
+size_gb: 6.29
+notes: "Same download as endoscapes_tool, endoscapes_cvs_two_structures, endoscapes_cvs_hepatocystic_triangle and endoscapes_cvs_cystic_plate (download_group endoscapes; size counted once). Frame share with each class (data descriptor, 1,933 box frames): gallbladder 94.2%, cystic duct 76.5%, cystic artery 52.8%, cystic plate 36.3%, hepatocystic triangle dissection 35.3%. Masks were drawn manually by 5 trained annotators (3 surgeons, 2 computer scientists) and revised by surgeons; boxes and instance masks were derived automatically from them, so a structure split by an instrument yields several boxes. 'calot_triangle' marks the dissected windows inside the hepatocystic triangle, not the whole triangle, and is often absent before dissection. Only Seg50 (50 videos) has public masks; the 1,933-frame Endoscapes-Seg201 masks used in the papers are private. Frames are 1 fps samples of continuous video; consecutive frames of a video are near-identical, so keep video-level splits. Overlaps: public videos 1-4, 7 and 121 are Cholec80 videos (excluded); videos 2, 3, 10, 33, 121 and 127 are also CholecT50 training videos (camma_dataset_overlaps). Cholec80 videos 67-68 (= Endoscapes 1-2) are the source of the rejected m2caiseg frames. Single centre (IHU Strasbourg), so expect domain shift against other laparoscopy sets."

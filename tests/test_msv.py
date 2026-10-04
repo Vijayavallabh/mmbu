@@ -1,0 +1,67 @@
+import random
+from collections import Counter
+
+import numpy as np
+import yaml
+from PIL import Image
+
+from data_engine.msv.build_msv import BANK, build_dataset_items, train_index
+from eval.harness_replica.prompts import TaskKind, route_task
+from tests.test_build_shards import _entry, _make_imagefolder
+from tests.test_dedup import scan
+
+
+def test_msv_items_holdout_only_balanced_with_label_sets(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.3}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    bank = yaml.safe_load(BANK.read_text())
+    items, meta, stats = build_dataset_items(entry, raw, tmp_path / "msv", bank, random.Random(0), per_class=3)
+    from data_engine.adapters.core import iter_dataset
+    holdout = {r["group"] for r in iter_dataset(entry, raw) if r["split"] == "holdout"}
+    assert items and all(i["group"] in holdout for i in items)
+    assert max(Counter(i["answer"] for i in items).values()) <= 3
+    for i in items:
+        letters = [o.split(") ", 1)[1] for o in i["options"]]
+        assert i["answer"] in letters and letters[-1] == "None of the above"
+        assert i["question"].startswith("A synthetic scan of a phantom.") and "{" not in i["question"]
+        assert route_task(i["task"]) == TaskKind.SINGLE and Image.open(i["image"]).format == "JPEG"
+    assert meta and all("modality" in m["metadata_gt"] for m in meta)
+
+
+def test_msv_drops_near_duplicates_of_training_images(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.3}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    from data_engine.adapters.core import iter_dataset
+    hold = [r for r in iter_dataset(entry, raw) if r["split"] == "holdout"]
+    train = [r for r in iter_dataset(entry, raw) if r["split"] == "train"]
+    Image.open(train[0]["image"]).save(hold[0]["image"])            # a training image leaked into the holdout
+    idx = train_index(entry, raw, tmp_path / "w")
+    bank = yaml.safe_load(BANK.read_text())
+    items, _, stats = build_dataset_items(entry, raw, tmp_path / "msv", bank, random.Random(0), per_class=50, train_idx=idx)
+    assert stats["after_dedup"] == stats["holdout_records"] - 1
+    assert all(hold[0]["group"] != i["group"] for i in items)
+
+
+def test_msv_detection_and_mask_items(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    (raw / "img").mkdir(parents=True)
+    (raw / "msk").mkdir(parents=True)
+    for i in range(20):
+        scan(300 + i, size=(256, 192)).save(raw / "img" / f"s{i}.png")
+        m = np.zeros((192, 256), np.uint8)
+        m[20:60, 30:90] = 1
+        m[100:150, 120:200] = 2
+        Image.fromarray(m).save(raw / "msk" / f"s{i}.png")
+    entry = _entry({"images_root": "img", "masks_root": "msk", "mask_values": {1: "liver", 2: "lesion_x"}, "min_area": 4,
+                    "holdout_frac": 0.5}, [{"type": "detection"}, {"type": "grounded_mask"}], ["liver", "lesion_x"])
+    entry["adapter"] = "image_mask"
+    bank = yaml.safe_load(BANK.read_text())
+    items, _, _ = build_dataset_items(entry, raw, tmp_path / "msv", bank, random.Random(1), per_class=5)
+    det = [i for i in items if route_task(i["task"]) == TaskKind.DETECTION]
+    seg = [i for i in items if route_task(i["task"]) == TaskKind.SEG_MULTI]
+    assert det and all(i["gt_boxes"] in ([[30, 20, 60, 40]], [[120, 100, 80, 50]]) for i in det)
+    assert seg and all(sorted(i["answer"].split(", ")) == ["lesion x", "liver"] for i in seg)

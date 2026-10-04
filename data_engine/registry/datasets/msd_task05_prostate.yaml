@@ -46,15 +46,22 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/1902.09063 (Task05: 48 multi-parametric MRI studies from Radboud University; transverse T2-weighted scans at 0.6 x 0.6 x 4 mm and the ADC map at 2 x 2 x 4 mm); https://doi.org/10.1038/s41467-022-30695-9 ('A subset of two series, transverse T2-weighted and the apparent diffusion coefficient (ADC) was selected'); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'"
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task05_prostate.py: generic nifti_seg per channel part, per-part output dir + relpath tag
 adapter_args:
-  images: "Task05_Prostate/imagesTr/prostate_*.nii.gz"
+  images: "Task05_Prostate/images*/prostate_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
   label_pair: {from: "imagesTr", to: "labelsTr"}
   mask_values: {1: "PZ", 2: "TZ"}
   intensity: mri
+  axes: [axial]
+  max_slices: 12
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  group_from: image
+  group_from: image                  # the case volume (prostate_NN); both channel parts share it, so a case never straddles train/holdout
+  exclude_cases: [prostate_18, prostate_32]
+  exclude_reason: "label map holds only value 1, drawn around the whole gland with no TZ (case 18: 45,166 voxels = ~102 mL; case 32: 25,688 voxels = ~36 mL); checked on axial T2 slices 2026-10-04, so its 'PZ' masks would be wrong. All other 30 training cases show a central TZ (2) and a posterior/lateral PZ (1) crescent"
+  min_signal_frac: 0.5               # keep a rendered slice only if >= 50% of its zone-mask pixels are non-zero
+  min_signal_reason: "the ADC series of cases 24, 31, 35 (z19), 38 (z0, z19) and 42 (z20) does not reach the first/last labelled T2 slice; the ADC channel is all zero there, so those 6 ADC slices would show a zone mask on a black image (rechecked 2026-10-04). Case 10's sparse ADC keeps 75-97% of mask pixels non-zero with PZ/TZ still visible, so it stays; T2 is 100% everywhere"
+  inspected: "2026-10-04, imagesTr/labelsTr only: 32 volumes, all RAS, (320|256|384)^2 x 11-24 slices x 2 channels, in-plane 0.6-0.75 mm, slice 3.0-4.0 mm; label values {0, 1, 2}; 9-20 labelled axial slices per case"
   parts:
     - {channel: 0, sequence: "T2", context: "An axial T2-weighted magnetic resonance image of the human prostate"}
     - {channel: 1, sequence: "ADC", context: "An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate"}

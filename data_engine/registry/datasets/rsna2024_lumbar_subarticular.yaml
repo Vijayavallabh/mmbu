@@ -1,0 +1,59 @@
+id: rsna2024_lumbar_subarticular
+name: "RSNA 2024 Lumbar Spine Degenerative Classification (LumbarDISC / RSNA-LSDD): subarticular stenosis grade"
+version: "RSNA 2024 Kaggle competition release (training partition: 1,981 studies); LumbarDISC data descriptor arXiv 2506.09162v1 (2025-06-10)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/RSNA/AI-Challenge-Data/wiki/RSNA-Lumbar-Degenerative-Imaging-Spine-Classification
+  paper: https://arxiv.org/abs/2506.09162
+  download_group: rsna2024_lumbar
+  download:
+    - {method: kaggle, ref: "competitions/rsna-2024-lumbar-spine-degenerative-classification", size_gb: null, note: "Kaggle account plus acceptance of the competition rules. The rules page is JavaScript-rendered and was not readable in this session; check its data-use clause before accepting"}
+    - {method: registration, ref: "https://mira.rsna.org/dataset/6", size_gb: null, note: "RSNA Medical Imaging Resource for AI (MIRA), the download link named on the RSNA wiki page; controlled access for the AWS S3 bucket arn:aws:s3:::lumbar-spine-degenerative-classification (us-west-2) per https://registry.opendata.aws/rsna-lumbar-spine-degenerative-classification-dataset/"}
+license:
+  terms: "RSNA dataset licence: use for non-commercial purposes only, including academic research and education; no attempt to identify or contact subjects. The AWS Open Data registry entry managed by RSNA adds (since 2026-04-27) 'You may not share or redistribute a copy of any portion or all of the data in any form'. The RSNA wiki copy of the licence omits that sentence; the stricter reading applies."
+  url: https://registry.opendata.aws/rsna-lumbar-spine-degenerative-classification-dataset/
+  evidence: "https://registry.opendata.aws/rsna-lumbar-spine-degenerative-classification-dataset/ (also https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/rsna-lumbar-spine-degenerative-classification-dataset.yaml) - 'You may access and use these de-identified imaging datasets and annotations (“the data”) for non-commercial purposes only, including academic research and education, as long as you agree to abide by the following provisions: Not to make any attempt to identify or contact any individual(s) who may be the subjects of the data. You may not share or redistribute a copy of any portion or all of the data in any form.'; https://github.com/RSNA/AI-Challenge-Data/wiki/RSNA-Lumbar-Degenerative-Imaging-Spine-Classification (License) - same text up to '... subjects of the data.'; https://arxiv.org/abs/2506.09162 - 'The dataset is available for free for non-commercial use via Kaggle and RSNA Medical Imaging Resource of AI (MIRA).' (all accessed 2026-10-03 and re-verified 2026-10-04). History: awslabs/open-data-registry commit fd8a1062 (2026-04-27) replaced the earlier sentence 'If you share or re-distribute the data in any form, include a citation to ...' with 'You may not share or redistribute a copy of any portion or all of the data in any form.'; the wiki page was last edited 2025-06-05 and still lacks that sentence."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Richards TJ, Flanders AE, Colak E, Prevedello LM, Ball RL, Kitamura F, Mongan J, Vazirabad M, et al. The RSNA Lumbar Degenerative Imaging Spine Classification (LumbarDISC) Dataset. arXiv:2506.09162 (2025). Data: RSNA Lumbar Spine Degenerative Classification Dataset (RSNA-LSDD), Radiological Society of North America, assembled for the RSNA 2024 Lumbar Spine Degenerative Classification AI Challenge (Kaggle). The AWS registry's citation line names the wrong dataset (RSNA-SMBC), so do not copy it."
+  generator: null                    # severity grades and localizers from volunteer RSNA/ASNR/ASSR radiologists; the training partition was annotated once
+  needs_human: "BLOCKED (tier C). The RSNA-managed AWS registry licence says 'You may not share or redistribute a copy of any portion or all of the data in any form'. docs/compliance.md section 5 places that no-redistribution class in tier C, as it did for PadChest. The licence does not mention trained models. To unblock, get either (a) written permission from RSNA (informatics@rsna.org) covering training MMBU entries and publicly releasing non-commercially licensed weights, or (b) a ledger ruling that releasing weights is not redistribution of the data, which would allow tier B / nc_hidden_only. Access also needs either a Kaggle account with the competition rules accepted (read that rules page's data clause first) or a MIRA account. Send outward requests only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "training partition: 1,981 studies (train.csv, train_label_coordinates.csv, train_series_descriptions.csv, train_images/)"
+    test: "public test (272 studies) and private test (444 studies); their labels are not part of the training release. If a MIRA download includes test-partition files, never use them"
+  use: [train, val]
+  group_key: patient_id
+  notes: "arXiv 2506.09162: 2,697 patients, and studies were divided into training (n=1,981), public test (n=272) and private test (n=444). These sum to 2,697, so there is one study per patient and study_id is a patient key. Split train/val by study_id. The training set 'was annotated only once', while test studies were annotated until two annotators agreed, so expect noisier training grades. Use the same study-level train/val assignment for all three rsna2024_lumbar_* entries."
+tasks:
+  - {type: ungrounded_classification, label_source: "train.csv columns left_subarticular_stenosis_l1_l2 ... left_subarticular_stenosis_l5_s1 and right_subarticular_stenosis_l1_l2 ... right_subarticular_stenosis_l5_s1 (one grade per study, side and disc level; some entries missing). The slice is chosen from train_label_coordinates.csv (study_id, series_id, instance_number, condition, level, x, y) for the matching condition and level; the question names the side and the disc level"}
+labels:
+  - {native: "Normal/Mild", target: "normal/mild", renderings: ["normal_mild", "normal or mild"], synonyms: ["no or mild subarticular stenosis"], provenance: "https://arxiv.org/abs/2506.09162 (Appendix A Data structure: 'The train.csv file contain information about the grade (“Normal/Mild”, “Moderate”, or “Severe”)'; methods: 'the 4-point severity scale was collapsed into a 3-point scale by combining normal and mild'); https://github.com/RSNA/AI-Challenge-Data/wiki/RSNA-Lumbar-Degenerative-Imaging-Spine-Classification ('The values represent severity: normal_mild, moderate, or severe')"}
+  - {native: "Moderate", target: "moderate", renderings: ["moderate"], synonyms: ["moderate subarticular stenosis"], provenance: "https://arxiv.org/abs/2506.09162 (Appendix A: grade 'Moderate'); https://github.com/RSNA/AI-Challenge-Data/wiki/RSNA-Lumbar-Degenerative-Imaging-Spine-Classification ('moderate')"}
+  - {native: "Severe", target: "severe", renderings: ["severe"], synonyms: ["severe subarticular stenosis"], provenance: "https://arxiv.org/abs/2506.09162 (Appendix A: grade 'Severe'); https://github.com/RSNA/AI-Challenge-Data/wiki/RSNA-Lumbar-Degenerative-Imaging-Spine-Classification ('severe')"}
+question:
+  options_name: "subarticular stenosis severity grade"
+  context: "An axial T2-weighted magnetic resonance image of the adult human lumbar spine at one intervertebral disc level, assessed at the left or right subarticular recess"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: lumbar spine
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2506.09162 (adult outpatient lumbar spine MRI from 8 institutions; right and left subarticular recesses graded on axial T2; axial T2 'acquired as a continuous stack or oriented parallel to the intervertebral disc levels'); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  images: "train_images/<study_id>/<series_id>/<instance_number>.dcm (DICOM; per the paper most are RLE Lossless-compressed, so the reader needs an RLE decoder)"
+  series_table: "train_series_descriptions.csv (study_id, series_id, series_description); use 'Axial T2' series for this condition"
+  label_table: "train.csv: columns left_subarticular_stenosis_<level> and right_subarticular_stenosis_<level>, level in l1_l2, l2_l3, l3_l4, l4_l5, l5_s1 (e.g. left_subarticular_stenosis_l4_l5)"
+  localizer_table: "train_label_coordinates.csv: rows whose condition is left or right subarticular stenosis give (series_id, instance_number, level, x, y) = axial slice and point at the centre of the graded subarticular recess. Confirm the exact condition strings on download (wiki: 'subarticular_stenosis (left/right)'; paper: 'right and left subarticular stenosis'), and use the row's side for the question"
+  render: "the localizer slice, windowed from the DICOM; optionally draw a small point marker at (x, y). No box or mask exists, so do not fabricate box extents. Name the side (left/right) and the disc level in the question (e.g. left, L4/L5)"
+  group_from: "col:study_id"        # one study per patient (2,697 patients = 1,981 + 272 + 444 studies)
+  layout_evidence: "https://github.com/RSNA/AI-Challenge-Data/wiki/RSNA-Lumbar-Degenerative-Imaging-Spine-Classification (Files / Data Fields); https://arxiv.org/abs/2506.09162 (Appendix A Data structure)"
+size_gb: null
+notes: "Severity is graded at five disc levels (L1/L2-L5/S1) per study. Paper statistics: of 26,285 subarticular grades, 69.4% right and 69.5% left were normal/mild, 19.6% right and 19.2% left moderate, and 10.9% right and 11.3% left severe. Axial T2 series may be a continuous stack or angled to the disc levels (paper inclusion criteria). The test sets were enriched for high-grade L1/L2, L2/L3 and L5/S1 cases. Sibling label spaces with the same download_group: rsna2024_lumbar_spinal_canal and rsna2024_lumbar_neural_foraminal. The possible 'disc level' label space is discussed in rsna2024_lumbar_spinal_canal. Related registry entry: spider_lumbar_spine_mri (different cohort, Dutch hospitals)."

@@ -1,0 +1,59 @@
+id: lapgyn4_instrument_count
+name: "LapGyn4 (instrument count)"
+version: "v1.2 (LapGyn4_v1.2.zip, 11,377,957,151 bytes; ITEC server Last-Modified 2020-04-28; identical file on Zenodo record 4515650, md5 e6b5575d20dd45afb2225fbcd646e3d5); v1.0 published with the MMSys 2018 paper"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/LapGyn4/
+  paper: https://doi.org/10.1145/3204949.3208127
+  download_group: lapgyn4
+  download:
+    - {method: http, ref: "https://zenodo.org/records/4515650/files/LapGyn4_v1.2.zip", size_gb: 11.38, md5: "e6b5575d20dd45afb2225fbcd646e3d5", note: "Authors' Zenodo record (license cc-by-nc-4.0), same 11,377,957,151-byte archive as the ITEC download; top-level folder LapGyn4_v1.2/ with Readme.txt and four dataset folders (59,643 entries; central directory read 2026-10-04 via HTTP range requests)"}
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_2/LapGyn4_v1.2.zip", size_gb: 11.38, alternative: true, note: "alternative copy linked from the official ITEC page (plain http); do not download both"}
+license:
+  terms: "CC BY-NC 4.0, plus the dataset page's research-only clause ('exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose'). Part of this subset is third-party: 'Certain images of the Instrument Count dataset are extracted from the Cholec80 dataset' (Cholec80: CC BY-NC-SA 4.0, CAMMA)."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/LapGyn4/ (Reference and Copyrights) - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose. If any other purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg Keckstein.' and 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, ) and is created as well as maintained by Distributed Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria Universität in Klagenfurt, Austria.'; LapGyn4_v1.2/Readme.txt in the archive (read via HTTP range request 2026-10-04) - 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/)'; https://zenodo.org/records/4515650 - license 'cc-by-nc-4.0' and the same research-only sentence ; same page and Readme.txt - '* Certain images of the Instrument Count dataset are extracted from the Cholec80 dataset, hence, when utilizing this dataset you are requested to as well refer to Twinada et al. [1]'; https://camma.unistra.fr/datasets/ - Cholec80 'has been released under license CC-BY-NC-SA 4.0' (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leibetseder A, Petscharnig S, Primus MJ, Kletz S, Münzer B, Schoeffmann K, Keckstein J. LapGyn4: A Dataset for 4 Automatic Content Analysis Problems in the Domain of Laparoscopic Gynecology. Proc. 9th ACM Multimedia Systems Conference (MMSys 2018), pp. 357-362, doi:10.1145/3204949.3208127; Twinanda AP, Shehata S, Mutter D, Marescaux J, de Mathelin M, Padoy N. EndoNet: A Deep Architecture for Recognition Tasks on Laparoscopic Videos. IEEE TMI 36(1):86-97 (2017) (Cholec80 frames)"
+  generator: null
+  needs_human: "RULING NEEDED before any use; split.use is left empty. Some Instrument_Count images are frames 'extracted from the Cholec80 dataset' (dataset page, Readme.txt), and nothing identifies which images or which Cholec80 videos: file names are bare numbers (e.g. 1000.jpg). Cholec80 videos 41-80 are the EndoNet evaluation subset (Cholec80 README) and 49-80 the CAMMA test split, and m2caiseg was rejected on 2026-10-03 for using frames of Cholec80 test videos. Enable this entry (split.use: [train, val]) only if a human rules it acceptable after the Cholec80-derived images are found and dropped, e.g. by perceptual-hash matching against frames of all 80 Cholec80 videos (cholec80.zip, registered for the cholec80_cvs_* entries) or by resolution and visual-domain checks. The licence itself is tier B (research-only CC BY-NC 4.0; the Cholec80 part is CC BY-NC-SA 4.0, whose share-alike clause applies to any redistributed derivative)."
+  permission: null
+split:
+  official: none
+  use: []
+  group_key: image
+  notes: "No official test split (the v1.0 xval maps are random image-level folds and predate the v1.2 revision that removed duplicates and moved misplaced items). Instrument_Count file names are bare numbers without case or video ids (21,424 files), so the only grouping available is per image plus perceptual-hash clustering of near-duplicate frames. Blocked until the Cholec80 ruling (license.needs_human)."
+tasks:
+  - {type: counting, label_source: "leaf folder name under LapGyn4_v1.2/Instrument_Count/ = number of visible instruments (0-3); image-level counts only, no boxes. The generic imagefolder adapter sets no count, so the adapter must set count = int(folder name); the shard builder only counts records with count > 0, so '0' images feed the classification task only"}
+  - {type: ungrounded_classification, label_source: "same folder names offered as the four count classes ('0 instruments' ... '3 instruments')"}
+labels:
+  - {native: "0", target: "0 instruments", renderings: ["0", "no instruments", "zero instruments"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Instrument_Count/0/ (5,104 images per Readme.txt); http://ftp.itec.aau.at/datasets/LapGyn4/ (Instrument Count list '0 instruments')"}
+  - {native: "1", target: "1 instrument", renderings: ["1", "one instrument"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Instrument_Count/1/ (5,124 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Instrument Count list '1 instrument')"}
+  - {native: "2", target: "2 instruments", renderings: ["2", "two instruments"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Instrument_Count/2/ (5,734 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Instrument Count list '2 instruments')"}
+  - {native: "3", target: "3 instruments", renderings: ["3", "three instruments"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Instrument_Count/3/ (5,462 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Instrument Count list '3 instruments')"}
+question:
+  options_name: "number of visible surgical instruments"
+  context: "A color laparoscopic image of the human abdominal or pelvic cavity"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/LapGyn4/ ('The Instrument Count dataset contains images of different amounts of visible surgical tools'; most images come from gynecologic laparoscopy, some from Cholec80 cholecystectomy videos, hence the generic abdominal body part and context) + LapGyn4_v1.2/Readme.txt + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: imagefolder
+adapter_args:
+  root: "LapGyn4_v1.2/Instrument_Count"
+  label_level: -1
+  group_from: image
+  count_from: "int(leaf folder name) -> record count (0-3)"
+  required_filter: "drop every image that matches a Cholec80 frame (perceptual hash against all 80 Cholec80 videos) before use; see license.needs_human"
+  layout_evidence: "LapGyn4_v1.2.zip central directory read 2026-10-04 via HTTP range requests (folders 0, 1, 2, 3 with 5,104 / 5,124 / 5,734 / 5,462 numerically named JPEGs) plus LapGyn4_v1.2/Readme.txt"
+size_gb: 11.38
+notes: "Same archive as lapgyn4_surgical_actions (download_group lapgyn4; size counted once). Counting rule from the dataset page: 'Not all appearing body-external objects are considered instruments. Within this dataset, following items are not counted: suturing or liquid injection needles, suturing or other threads, surgical staples, stents or sponges, loops from loop cutters, speciment containers (endobags), visible parts of an uterus manipulator, the canula part of the trocar.' Questions must state this definition or ask only about instruments in the narrow sense, otherwise the count is ambiguous. Counts are capped at 3 (no '4 or more' class), so frames with more instruments are absent rather than relabelled. Possible overlap with Cholec80-derived registry entries (cholecseg8k, cholec80_cvs_*, endoscapes_*): hash-dedup."

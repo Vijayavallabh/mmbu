@@ -1,0 +1,64 @@
+id: endovis2017_ris_types
+name: "EndoVis 2017 Robotic Instrument Segmentation Sub-Challenge (official MICCAI 2017 release) - instrument types"
+version: "2017 challenge release (8 x 225-frame training sequences); challenge report arXiv 1902.06426 v2 (2019-02-21)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/
+  paper: https://arxiv.org/abs/1902.06426
+  download_group: endovis2017_ris
+  download:
+    - {method: grand-challenge, ref: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Downloads/", size_gb: null, note: "Official release only. The Downloads page needs a grand-challenge.org account, challenge participation (HTTP 403 anonymously, rechecked 2026-10-04) and a signed copy of the EndoVis challenge rules sent to the sub-challenge organizers (https://endovis.grand-challenge.org/Registration_Rules/). Never use the denylisted HF mirror tyluan/Endovis2017 or any other re-host."}
+license:
+  terms: "EndoVis challenge rules (no named licence). Data access requires a signed copy of the rules. Rule 1 limits registered teams to use 'only in the scope of the challenge', with no passing to third parties, no publication and no commercial use, and says the data will afterwards be 'made publicly available for non-commercial use'. The 2017 sub-challenge pages, the challenge report and the 2017 Call for Data state no other terms."
+  url: https://endovis.grand-challenge.org/Registration_Rules/
+  evidence: "https://endovis.grand-challenge.org/Registration_Rules/ - 'To receive access to the data of the subchallenges you have to first send a signed version of the challenge rules to the subchallenge organizers.' The linked rules (https://www.dropbox.com/s/t2iimyrdg43qiio/EndoVis_Rules.pdf, PDF created 2019-05-28), rule 1 - 'By registering, each team agrees to use the provided data only in the scope of the challenge and neither pass it on to a third party nor use it for any publication or for commercial uses. After the challenge and the challenge paper submission the data will be made publicly available for non-commercial use.' Sub-challenge pages: Home ('To use the data in your publications, please cite this work'; no licence), Data (no terms), Downloads ('Forbidden' when not logged in); arXiv 1902.06426 has no licence statement; EndoVis 2017 Call for Data: 'All data used in the challenge will be made publically available' (no licence named). Data labelled by Intuitive Surgical. Full evidence in endovis2017_ris_binary. (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Allan M, Shvets A, Kurmann T, Zhang Z, Duggal R, Su Y-H, Rieke N, Laina I, Kalavakonda N, Bodenstedt S, Garcia-Peraza-Herrera L, Li W, Iglovikov V, Luo H, Yang J, Stoyanov D, Maier-Hein L, Speidel S, Azizian M. 2017 Robotic Instrument Segmentation Challenge. arXiv:1902.06426 (2019); data: EndoVis 2017 Robotic Instrument Segmentation Sub-Challenge, Intuitive Surgical, https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission: competition-only access under the signed EndoVis rules, and only 'non-commercial use' with no named licence after the challenge (details in endovis2017_ris_binary). A human should get written permission from the organizers (Intuitive Surgical: Max Allan, Mahdi Azizian) for model training and public release of weights (MMBU_PLAN.md section 7 WS0). On access, also check the native strings against type_mapping.json and the ground-truth folder names. The report's section II-B lists 'Cadiere Forceps' among the seven instruments, while Fig. 4 (types 'used in our type based segmentation challenge') and section IV-D list a Grasping Retractor instead. The registered classes follow Fig. 4, and the participant code also maps a 'Grasping_Retractor' folder and has no Cadiere class."
+  permission: null
+split:
+  official:
+    train: "first 225 frames of sequences 1-8 (1,800 labelled left-eye frames)"
+    test: "last 75 frames of sequences 1-8 + 2 full 300-frame sequences; labels hidden - never use"
+  use: [train, val]
+  group_key: video_id
+  notes: "Same split policy as endovis2017_ris_binary: leave-one-sequence-out val among sequences 1-8; never touch test-portion frames; left-eye frames only. The per-sequence type inventory is not published, and a type need not appear in every sequence. Once the data are available, pick the val sequence that covers the most types."
+tasks:
+  - {type: grounded_mask, label_source: "instrument-type map built from the per-instance label images, typed via type_mapping.json (Data page: 'a unique numerical value which maps between each instrument type and their real names')"}
+  - {type: grounded_box, label_source: "box of one instrument instance -> its type"}
+  - {type: detection, label_source: "boxes of all instances of one instrument type per frame (derived from the per-instance masks; K<=10)"}
+labels:
+  - {native: "Bipolar Forceps", target: "bipolar forceps", renderings: ["bipolar forceps"], synonyms: ["Maryland bipolar forceps", "fenestrated bipolar forceps"], provenance: "https://arxiv.org/abs/1902.06426 Fig. 4 ('(a) shows the Maryland Bipolar Forceps and (b) shows the Fenestrated Bipolar instruments which we combine into a single label Bipolar Forceps due to similar appearance') and section II-B ('Bipolar Forceps'); section IV-D calls the class 'Fenestrated Bipolar Forceps'. Synonyms are the two instruments merged into this label."}
+  - {native: "Prograsp Forceps", target: "prograsp forceps", renderings: ["prograsp forceps", "ProGrasp forceps"], synonyms: [], provenance: "https://arxiv.org/abs/1902.06426 Fig. 4 ('(c) shows the Prograsp Forceps instrument'), sections II-B and IV-D"}
+  - {native: "Large Needle Driver", target: "large needle driver", renderings: ["large needle driver"], synonyms: [], provenance: "https://arxiv.org/abs/1902.06426 Fig. 4 ('(d) shows the Large Needle Driver instrument'), sections II-B and IV-D"}
+  - {native: "Vessel Sealer", target: "vessel sealer", renderings: ["vessel sealer"], synonyms: [], provenance: "https://arxiv.org/abs/1902.06426 Fig. 4 ('(e) shows the Vessel Sealer, the most visually distinctive instrument in our dataset'), sections II-B and IV-D"}
+  - {native: "Grasping Retractor", target: "grasping retractor", renderings: ["grasping retractor"], synonyms: [], provenance: "https://arxiv.org/abs/1902.06426 Fig. 4 ('(f) shows the Grasping Retractor') and section IV-D (type list); section II-B lists 'Cadiere Forceps' instead, see license.needs_human"}
+  - {native: "Monopolar Curved Scissors", target: "monopolar curved scissors", renderings: ["monopolar curved scissors", "curved scissors"], synonyms: [], provenance: "https://arxiv.org/abs/1902.06426 Fig. 4 ('(h) shows the Monopolar Curved Scissors'), Fig. 3 caption, sections II-B and IV-D"}
+  - {native: "Other", target: "other surgical instrument", renderings: ["other", "other instrument", "miscellaneous instrument"], synonyms: [], provenance: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Submission/ (native string: 'drop in probes which are labelled 'Other' in the training set'); target expands it with the category's definition on https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ ('We additionally label a further miscellaneous category for any other surgical instrument such as a laparoscopic instrument or a drop-in ultrasound probe etc.'); arXiv 1902.06426 section II-B ('7 different robotic surgical instruments' = six types 'and additionally a drop-in ultrasound probe') and Fig. 9 ('Type Segmentation (8 classes)' = background + 7)"}
+question:
+  options_name: "surgical instrument"
+  context: "A color frame from the left camera of a robotic stereo laparoscope, recorded during robot-assisted abdominal surgery on a pig"
+metadata:
+  medical_domain: [surgery, urology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: sus scrofa
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "Data page (da Vinci Xi stereo images from porcine procedures) + arXiv 1902.06426 ('porcine robot assisted nephrectomy procedures'; 'abdominal porcine procedures') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  layout: "per training sequence: left-eye frames, per-instance ground-truth label images (one per instrument instance per frame), type_mapping.json (type value -> name) and parts_mapping.json (Data page). In the participant code, each instance is a folder under instrument_dataset_<n>/ground_truth/ whose name holds the type (substrings 'Bipolar_Forceps', 'Prograsp_Forceps', 'Large_Needle_Driver', 'Vessel_Sealer', 'Grasping_Retractor', 'Monopolar_Curved_Scissors', 'Other'; its README mentions left/right Prograsp Forceps instances). Confirm on access."
+  crop: "1280x1024 from pixel (320, 28) for frames and labels (Data page)"
+  label_map: "from type_mapping.json (Submission page: 'the unique numerical for each instrument type (which is defined in the type_mapping.json file)'); check its strings against the natives above and record spelling differences as renderings. Map both bipolar models (e.g. a 'Maryland_Bipolar_Forceps' folder) to 'Bipolar Forceps', as the organizers did."
+  boxes: "tight box of each instance mask -> [x, y, w, h] in the cropped frame; one record per instance for grounded_box"
+  group_from: "sequence id (1-8)"
+  layout_evidence: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ and .../Submission/ + https://arxiv.org/abs/1902.06426 ('Labels were provided on an instance level with separate annotated images per object'). Secondary: https://github.com/ternaus/robot-surgery-segmentation/blob/master/prepare_data.py and README.rst (MIT-licensed code of a participating team, cited in the report's footnote 5; folder names only, never label names). Data not inspected (gated)."
+size_gb: null
+notes: "Same images as endovis2017_ris_binary (download_group endovis2017_ris). These are da Vinci Xi instrument types plus the catch-all 'Other' (drop-in ultrasound probe and non-robotic instruments). The official type task scores only robotic instruments ('Objects/instrument types which are not present in this file should be considered background'; Fig. 4: the probe was 'not labelled as an instrument'), so 'Other' is a weak answer option. Weight it low, and do not offer 'other surgical instrument' as a distractor in questions about robotic instruments: it is vague enough to look correct for any of them. Two bipolar models are merged into one label by the organizers (Fig. 4), so keep the merge and never split it. Gynsurg/insegcat instrument entries use different procedures and instrument vocabularies, so these labels are not mapped onto theirs."

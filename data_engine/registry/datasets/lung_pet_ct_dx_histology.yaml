@@ -1,0 +1,78 @@
+# Lung-PET-CT-Dx (TCIA), label space: lung cancer histologic type of the boxed tumour (A / B / E / G).
+# Written from primary sources only: the TCIA collection page (Summary, Data Access table, version history), the TCIA data
+# usage policy, the small files linked there (clinical XLSX, NBIA manifest digest XLSX, submitters' VisualizationTools.zip)
+# and the annotation zip's central directory plus 1,060 sampled XML entries read with HTTP range requests (no DICOM images
+# downloaded). Accessed 2026-10-04.
+id: lung_pet_ct_dx_histology
+name: "Lung-PET-CT-Dx: A Large-Scale CT and PET/CT Dataset for Lung Cancer Diagnosis (tumor boxes by histologic type)"
+version: "TCIA Version 5 (2020/12/22); DOI 10.7937/TCIA.2020.NNC2-0461; annotations rev12222020; manifest 122220"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/
+  paper: https://doi.org/10.7937/TCIA.2020.NNC2-0461
+  download_group: lung_pet_ct_dx
+  download:
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Lung-PET-CT-Dx-NBIA-Manifest-122220.tcia", size_gb: 127.18, note: "Data Access row 'Images' (CT, PT; DICOM; 355 subjects, 436 studies, 1,295 series = 1,162 CT + 133 PT, 251,135 images); NBIA/TCIA Data Retriever, no login (manifest 84,392 B). Only CT series are needed: filter the manifest with the digest XLSX (Modality == CT) before downloading."}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Lung-PET-CT-Dx-Annotations-XML-Files-rev12222020.zip", size_gb: 0.0173, note: "Data Access row 'Annotation Box Files' (17,304,054 B): 31,562 PASCAL VOC XML files Annotation/<subject>/<SOPInstanceUID>.xml in 357 subject folders"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Lung-PET-CT-Dx-NBIA-Manifest-122220-nbia-digest.xlsx", size_gb: 0.00025, note: "series-level metadata (Patient ID, Modality, Series Description, Manufacturer, Image Count) for manifest filtering; 245,739 B"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/VisualizationTools.zip", size_gb: 0.00001, note: "submitters' code (6,600 B) showing that each XML file name is the DICOM SOPInstanceUID of the annotated slice"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/statistics-clinical-20201221.xlsx", size_gb: 0.00004, note: "Data Access row 'Clinical Data' (36,798 B; 355 rows: NewPatientID, Sex, Age, weight, T/N/M stage, histopathological grading, smoking history); not used for this label space"}
+license:
+  terms: "CC BY 4.0 (every Data Access row: Images, Annotation Box Files, Clinical Data), plus the TCIA Data Usage Policy (no attempt to identify participants; data citation required)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ - Data Access table (Version 5, updated 2020/12/22): 'Images | CT, PT | DICOM | Download (127.18gb) | 355 | 436 | 1,295 | 251,135 | CC BY 4.0', 'Annotation Box Files | XML | Download (16.5mb) | CC BY 4.0', 'Clinical Data | XLSX | Download (35.94kb) | CC BY 4.0'; header 'DOI: 10.7937/TCIA.2020.NNC2-0461 | Data Citation Required'; NBIA digest XLSX - 'License Name: Creative Commons Attribution 4.0 International License' for all 1,295 series; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License' (accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Li P, Wang S, Li T, Lu J, HuangFu Y, Wang D. (2020). A Large-Scale CT and PET/CT Dataset for Lung Cancer Diagnosis (Lung-PET-CT-Dx) [Data set]. The Cancer Imaging Archive. https://doi.org/10.7937/TCIA.2020.NNC2-0461"
+  generator: null                    # boxes drawn in LabelImg by one of five academic thoracic radiologists and verified by the other four; class = biopsy histopathology
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (TCIA mentions only that the submitters' detection models reached a 'maximum a posteriori probability (MAP) of around 0.87 on the validation set', without ids). Split by subject (Patient ID Lung_Dx-<letter><4 digits>); 436 studies for 355 subjects, so keep all studies and slices of a subject together. Stratify by class: subjects with boxes A 250 / G 61 / B 38 / E 5. Large cell carcinoma has only 5 subjects (201 annotated slices): a subject-level val split leaves it with 1 subject or none, so report per-class val numbers with care."
+tasks:
+  - {type: grounded_box, label_source: "XML <object><bndbox> xmin/ymin/xmax/ymax (pixels) on the CT slice whose SOPInstanceUID equals the XML file stem; the question asks the histologic type of the boxed tumour; class = subject's histology letter"}
+  - {type: detection, label_source: "all <object> boxes of the slice (one per file in the 1,060 sampled XMLs), labelled with the histology letter; K<=10"}
+  - {type: ungrounded_classification, label_source: "annotated CT slice (tumour visible) with the subject's histology letter ('Subjects were grouped according to a tissue histopathological diagnosis')"}
+labels:
+  - {native: "A", target: "adenocarcinoma", renderings: ["adenocarcinoma", "lung adenocarcinoma"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ (Summary: 'Patients with Names/IDs containing the letter A were diagnosed with Adenocarcinoma'); VisualizationTools.zip get_data_from_XML.py (_to_one_hot: name == 'A' -> index 0); XML object names 'A' / 'a'; 250 subjects with boxes, 20,817 XML files"}
+  - {native: "B", target: "small cell carcinoma", renderings: ["small cell carcinoma", "small cell lung carcinoma"], synonyms: ["small cell lung cancer"], provenance: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ (Summary: \"'B' with Small Cell Carcinoma\"); VisualizationTools.zip get_data_from_XML.py (name == 'B' -> index 1); 38 subjects, 3,116 XML files"}
+  - {native: "E", target: "large cell carcinoma", renderings: ["large cell carcinoma", "large cell lung carcinoma"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ (Summary: \"'E' with Large Cell Carcinoma\"); VisualizationTools.zip get_data_from_XML.py (name == 'E' -> index 2; the tool's category.txt lists 'D' instead, a typo: sampled XMLs of E subjects all use 'E'); 5 subjects, 201 XML files"}
+  - {native: "G", target: "squamous cell carcinoma", renderings: ["squamous cell carcinoma", "squamous cell lung carcinoma"], synonyms: [], provenance: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ (Summary: \"'G' with Squamous Cell Carcinoma\"); VisualizationTools.zip get_data_from_XML.py (name == 'G' -> index 3); XML object names 'G' / 'g'; 61 subjects, 7,351 XML files"}
+question:
+  options_name: "histologic type"
+  context: "An axial slice from a computed tomography scan of the human chest, showing the lungs"
+metadata:
+  medical_domain: [oncology, pulmonology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: "The collection page states only 'CT protocol (180mAs,120kV,1.0pitch)' for the PET attenuation-correction CT, and the annotated series mix diagnostic chest CT and PET/CT CT (GE, Siemens, Philips scanners); no helical or spiral acquisition is named for the dataset, so 'conventional ct' as for other registry CT sets (switch to 'spiral ct' only if the team maps any pitch-specified acquisition to it)."
+  specimen: homo sapiens
+  body_part: lung
+  stain: null                        # 'Scanning mode includes plain, contrast and 3D reconstruction': contrast varies by series and is not recorded per slice
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ (Summary: 'CT and PET-CT DICOM images of lung cancer subjects with XML Annotation files that indicate tumor location with bounding boxes'; 'The images were analyzed on the mediastinum (window width, 350 HU; level, 40 HU) and lung (window width, 1,400 HU; level, -700 HU) settings'; 'The CT slice interval varies from 0.625 mm to 5 mm. Scanning mode includes plain, contrast and 3D reconstruction'; data from the Second Affiliated Hospital of Harbin Medical University); NBIA digest (CT series by GE MEDICAL SYSTEMS, SIEMENS, Philips); vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  module_note: "no adapter yet; a future data_engine/adapters/custom/lung_pet_ct_dx.py"
+  format: "DICOM; NBIA layout Lung-PET-CT-Dx/Lung_Dx-<ID>/<study>/<series>/<n>-<nnn>.dcm (e.g. '2.000000-A phase 5mm Stnd SS50-53792/2-017.dcm' in the submitters' getUID.py)"
+  annotations: "Annotation/<ID>/<SOPInstanceUID>.xml (PASCAL VOC from LabelImg)"
+  match: "index CT DICOM files by SOPInstanceUID (0008,0018) and join on the XML file stem (submitters' visualization.py: dict[xml_name[:-4]])"
+  modality_filter: "CT only: all 1,060 sampled XMLs have <size> 512 x 512, the CT matrix ('the CT resolution was 512 x 512 pixels ... the PET resolution was 200 x 200 pixels'); drop any XML whose UID resolves to a PT series"
+  label_from: "subject id letter (Lung_Dx-A0001 -> 'A'), documented on the collection page"
+  label_values: {"A": "A", "a": "A", "B": "B", "E": "E", "G": "G", "g": "G"}
+  label_check: "assert the case-folded XML <object><name> equals the subject letter; sampled names were A, a, B, E, G, g plus 6 files of one A subject naming a subject id ('A0192') instead: map those by subject letter and log every mismatch"
+  read_fields: ["size/width", "size/height", "object/name", "object/bndbox"]
+  ignore_fields: ["folder", "filename", "path", "source"]   # submitter-side paths and names, some apparently personal names: never parse, store or emit
+  box_format: "VOC xmin, ymin, xmax, ymax in pixels -> [xmin, ymin, xmax - xmin, ymax - ymin], clipped to the slice"
+  skip_subjects: ["A0060", "A0067", "A0076"]   # annotation folders (6 + 45 + 26 XMLs) with no images in Version 5 (removed subjects); A0058 has images but no XMLs
+  intensity: ct
+  ct_windows: [[-700, 1400], [40, 350]]   # (center, width): lung and mediastinal settings from the collection page
+  group_from: "subject id (Patient ID)"
+  layout_evidence: "Annotation zip central directory read 2026-10-04 via HTTP range requests: 31,921 entries = Annotation/ + 358 subject folders (357 with XMLs; A0058 empty) + 31,562 XMLs (A 20,894 / G 7,351 / B 3,116 / E 201); 1,060 XMLs sampled from all 5 E subjects and 28 random B/G/A subjects: one <object> each, <size> 512 x 512, <depth> 1 or 3. NBIA digest: 355 patients, CT series for all 355, PT for 133; no annotation folder exists for subjects absent from the digest except A0060/A0067/A0076. VisualizationTools.zip: getUID.py, get_gt.py, get_data_from_XML.py, visualization.py, category.txt."
+size_gb: 127.2
+notes: "355 subjects with biopsy-grouped lung cancer (A adenocarcinoma 251, G squamous cell carcinoma 61, B small cell carcinoma 38, E large cell carcinoma 5 subjects; Version 5 after removing 8 subjects), CT for all and PET for 133; 31,485 usable box files on CT slices of 354 subjects. Each tumor was boxed by one of five thoracic radiologists and checked by the other four. Boxes are per slice, so consecutive slices of the same tumor are near-duplicates: cap slices per subject and per tumor. The class is a subject-level histology label, so every box of a subject carries the same class. Privacy caveat: some XML <folder>/<path> fields hold submitter file paths that appear to contain personal names; read only <size> and <object> (adapter_args.ignore_fields) and never copy the other fields anywhere; consider telling the TCIA helpdesk. PET boxes are not provided, so no PET entry is registered. The TCIA page lists model-generated BAMF/AIMI segmentations for this collection (Zenodo 10.5281/zenodo.8345959) and the derived SAROS dataset; neither is registered here, and both reuse these CT images (dedupe if ever added). Dedupe against reference sets before use (compliance section 4)."

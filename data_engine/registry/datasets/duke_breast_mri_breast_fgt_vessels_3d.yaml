@@ -1,0 +1,71 @@
+# Duke-Breast-Cancer-MRI (TCIA) supplemental "3D Breast and FGT MRI Segmentations": breast / fibroglandular tissue / blood vessel
+# mask label space. Written from primary sources only: the TCIA collection page (Data Access table, version history), the
+# supplemental README (duke_README.txt), the official code repository mazurowski-lab/3D-Breast-FGT-and-Blood-Vessel-Segmentation
+# (README, preprocessing.py) and Lew et al., Sci Rep 2024 (PMC10915139). No image or mask data downloaded. Accessed 2026-10-04.
+id: duke_breast_mri_breast_fgt_vessels_3d
+name: "Duke-Breast-Cancer-MRI (3D breast, fibroglandular tissue and blood vessel segmentation)"
+version: "TCIA Version 3 (2022/08/01): '3D Breast and FGT MRI Segmentations' supplemental data (NRRD); DOI 10.7937/TCIA.e3sv-re93"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/
+  paper: https://doi.org/10.1038/s41598-024-54048-2
+  download_group: duke_breast_cancer_mri
+  download:
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Duke-Breast-Cancer-MRI_v2_20220609.tcia", size_gb: 368.41, note: "Data Access row 'Images' (same download as duke_breast_mri_tumor); only the fat-saturated pre-contrast series of the 100 annotated subjects are needed, so filter the manifest to those series"}
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6Ijc2MSIsInBhc3Njb2RlIjoiMzI0ZmU0ODgyOWMzY2ViZDc3OTcyYzY4NmFiMjU0ZjNjMzc5ZmJiMyIsInBhY2thZ2VfaWQiOiI3NjEiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: 0.4, note: "Data Access row '3D Breast and FGT MRI Segmentations' (Segmentation, NRRD and TXT, 0.4 GB): public TCIA Aspera faspex package 761, IBM Aspera Connect client needed, no login"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/duke_README.txt", size_gb: 0.000003, note: "Data Access row '3D Breast and FGT MRI Segmentations README' (3,026 bytes)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Breast-Cancer-MRI-filepath_filename-mapping.xlsx", size_gb: 0.05, note: "Data Access row 'File Path mapping tables': locates each subject's pre-contrast series (the official preprocessing selects rows whose original file name contains 'pre')"}
+license:
+  terms: "CC BY-NC 4.0 (TCIA Data Access rows for the images and the 3D segmentations), plus the TCIA data usage policy (no re-identification; dataset citation required). The code repository is CC BY-NC-SA 4.0 but is not needed."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ - Data Access table, License column 'CC BY-NC 4.0' for '3D Breast and FGT MRI Segmentations' (Segmentation, NRRD and TXT, 0.4gb), '3D Breast and FGT MRI Segmentations README' and Images (MR, SEG); 'Data Citation Required'; https://github.com/mazurowski-lab/3D-Breast-FGT-and-Blood-Vessel-Segmentation/blob/main/README.md - 'The annotations are available online for public use at https://doi.org/10.7937/TCIA.e3sv-re93' (accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lew CO, Harouni M, Kirksey ER, Kang EJ, Dong H, Gu H, Grimm LJ, Walsh R, Lowell DA, Mazurowski MA. A publicly available deep learning model and dataset for segmentation of breast, fibroglandular tissue, and vessels in breast MRI. Sci Rep 14, 5383 (2024). doi:10.1038/s41598-024-54048-2; Saha A, et al. Dynamic contrast-enhanced magnetic resonance images of breast cancer patients with tumor locations [Data set]. The Cancer Imaging Archive (2021). doi:10.7937/TCIA.e3sv-re93"
+  generator: null
+  needs_human: "HOLD for a split reason, not a licence reason: Lew et al. 2024 randomly split the 100 annotated subjects 70/15/15 into training/validation/test ('The 100 patients were randomly split into training, validation, and test sets with a 70%/15%/15% split'), but the subject lists are published neither on TCIA (README, package listing), nor in the paper, nor in the code repository. Using the set without them would train on the 15 official test subjects. Before any use, obtain the split lists from the authors (Mazurowski lab, Duke; corresponding author Christopher O. Lew, e-mail in the paper) and add them to split.official; this is an outward-facing request (MMBU_PLAN.md section 7 WS0). The density sheet Breast_Radiologist_Density_Assessments.xlsx is not the test-set read: its 50 subjects do not contain the 15 radiologist triples of the paper's Table 3 under any reader ordering (checked 2026-10-04)."
+  permission: null
+split:
+  official:
+    train: "70 subjects (IDs not published)"
+    val: "15 subjects (IDs not published)"
+    test: "15 subjects (IDs not published) - never use; blocks this entry until the lists are obtained"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Official split = Lew et al. 2024 70/15/15 random subject split ('The test set was used only after model development was completed'). Once the lists are obtained: train on the 70 training subjects, validate on the 15 validation subjects, drop the 15 test subjects here and in every Duke label space. Also respect the collection-wide 50-patient exclusion of duke_breast_mri_tumor. All slices of a subject stay in one split."
+tasks:
+  - {type: grounded_mask, label_source: "Segmentation_<subject>_Breast.seg.nrrd (binary breast mask) and Segmentation_<subject>_Dense_and_Vessels.seg.nrrd (segments 'Dense' and 'Vessels'), resliced to axial 2D slices of the fat-saturated pre-contrast volume"}
+  - {type: grounded_box, label_source: "box around one connected component of a structure on the rendered slice (breast and FGT components; vessel components only if >= 30 pixels)"}
+  - {type: detection, label_source: "boxes of the connected components of the breast mask on the rendered slice (expected one per breast; verify after download), K<=10; FGT and vessels are too fragmented for instance boxes"}
+labels:
+  - {native: "Breast", target: "breast", renderings: ["breast tissue", "breast region"], synonyms: ["whole breast"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/duke_README.txt ('# 3D Breast, FGT, and Blood Vessel MRI Segmentation Supplemental Data'; '1. Breast tissue annotation: Trace the contours of the breast, excluding inner anatomical structures, such as the chest wall muscles and sternum. The superior edge of the annotation should stop approximately at the level of the clavicle. The inferior edge of the annotation should stop at the inframammary fold.'; file 'Segmentation_Breast_MRI_002_Breast.seg.nrrd # Breast mask'); https://doi.org/10.1038/s41598-024-54048-2"}
+  - {native: "FGT", target: "fibroglandular tissue", renderings: ["FGT", "dense tissue", "Dense"], synonyms: ["fibroglandular breast tissue", "dense breast tissue"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/duke_README.txt ('fibroglandular tissue (FGT, also referred to as dense tissue)'; '2. FGT annotation: Mark all areas that appear to represent fibroglandular tissue that do not appear to be blood vessels. Biopsy clips and lymph nodes should be excluded. All FGT should be confined to within the breast.'); https://github.com/mazurowski-lab/3D-Breast-FGT-and-Blood-Vessel-Segmentation/blob/main/preprocessing.py (NRRD segment name 'Dense'); README of the same repository ('Dense tissue and FGT are used interchangeably throughout the documentation.')"}
+  - {native: "blood vessels", target: "blood vessels", renderings: ["Vessels", "blood vessel"], synonyms: ["breast vessels"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/duke_README.txt ('3. Blood vessel annotation: Mark all readily apparent blood vessels. All blood vessels should be confined to within the breast.'; 'The FGT and blood vessel annotations are stored within the same file as they are non-overlapping'); https://github.com/mazurowski-lab/3D-Breast-FGT-and-Blood-Vessel-Segmentation/blob/main/preprocessing.py (NRRD segment name 'Vessels')"}
+question:
+  options_name: "structure"
+  context: "An axial slice from a fat-saturated T1-weighted gradient echo pre-contrast magnetic resonance image of the human breast, acquired in the prone position at 1.5 or 3 tesla"
+metadata:
+  medical_domain: [radiology, oncology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/duke_README.txt ('The image slices were taken from fat-saturated gradient echo T1-weighted pre-contrast MRI studies in the Duke Breast Cancer MRI dataset'); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (1.5 T or 3 T, prone); https://doi.org/10.1038/s41598-024-54048-2 ('We used the T1-weighted fat-suppressed pre-contrast sequence'); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  masks: "Segmentation_Masks_NRRD/<subject>/Segmentation_<subject>_Breast.seg.nrrd and Segmentation_<subject>_Dense_and_Vessels.seg.nrrd (3D Slicer .seg.nrrd; needs a NRRD reader such as pynrrd, not yet a project dependency)"
+  mask_values: "Breast file: 0/1. Dense_and_Vessels file: read header keys Segment{i}_Name ('Dense' or 'Vessels'), Segment{i}_LabelValue and Segment{i}_Layer; the array is either a 3D label map or 4D with one layer per segment; remap to 0 background, 1 vessels (-> 'blood vessels'), 2 dense (-> 'FGT') and resolve any vessel/dense overlap to dense, exactly as the official read_precontrast_mri_and_segmentation() does"
+  label_map: {"Breast": "Breast", "Dense": "FGT", "Vessels": "blood vessels"}
+  images: "fat-saturated pre-contrast DICOM series located via Breast-Cancer-MRI-filepath_filename-mapping (rows whose original file name contains 'pre'); stack files in sorted order along the last axis"
+  orientation: "reproduce the official read_precontrast_mri_and_segmentation() exactly, with the image stacked as (rows, columns, slices) from sorted DICOM files and the raw NRRD masks asserted to have the same shape: (1) every mask = np.flip(np.rot90(mask), axis=1); (2) if the first file's ImagePositionPatient z exceeds the second file's: image = np.rot90(image, 2, (1, 2)) and mask = np.flip(mask, axis=1); (3) if round(ImageOrientationPatient[0]) == -1: image = np.rot90(image, 2), else mask = np.rot90(mask, 2). Check the mask-image alignment visually on a few subjects before rendering"
+  render: "axial slices that contain breast; per-volume percentile windowing; cap slices per subject"
+  split_from: "author-provided 70/15/15 subject lists (pending; see license.needs_human)"
+  group_from: "subject folder name (Breast_MRI_NNN)"
+  layout_evidence: "https://www.cancerimagingarchive.net/wp-content/uploads/duke_README.txt (file tree Segmentation_Masks_NRRD/Breast_MRI_002/Segmentation_Breast_MRI_002_Breast.seg.nrrd and ..._Dense_and_Vessels.seg.nrrd); https://github.com/mazurowski-lab/3D-Breast-FGT-and-Blood-Vessel-Segmentation/blob/main/preprocessing.py (DICOM stacking, orientation, segment remapping, shape assertion)"
+size_gb: 0.4
+notes: "100 randomly selected subjects with full-volume manual annotations in 3D Slicer, reviewed by fellowship-trained breast radiologists (README: 'All annotations were reviewed by board-certified, fellowship-trained breast radiologists'). Vessels are thin and fragmented: prefer grounded_mask for them. size_gb counts only the mask package; the needed pre-contrast series are a small part of the 368 GB image download. Subject overlap with the 2D breast/FGT set (duke_breast_mri_breast_fgt_2d) is unknown until the package is listed; if a subject is a 2D test subject (test_ids.csv) it stays excluded here too. Shares images with duke_breast_mri_tumor and duke_breast_mri_molecular_subtype (download_group duke_breast_cancer_mri)."

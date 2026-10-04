@@ -1,0 +1,62 @@
+id: mrnet_abnormal
+name: "MRNet knee MRI dataset (Stanford), exam-level abnormality label"
+version: "v1.0 (MRNet-v1.0; Stanford AIMI Redivis dataset 4a2c-4cpkzrn2c, version 1.0, page created 2026-03-07)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://stanfordmlgroup.github.io/competitions/mrnet/
+  paper: https://doi.org/10.1371/journal.pmed.1002699
+  download_group: mrnet
+  download:
+    - {method: registration, ref: "https://stanford.redivis.com/datasets/4a2c-4cpkzrn2c", size_gb: null, note: "Stanford AIMI data portal on Redivis, linked from the official page section 'Downloading the Dataset (v1.0)'; needs login plus access approval (page metadata isAccessibleForFree false, requiresSubscription true); dataset DOI 10.71718/rcbp-8c35; archive size not shown publicly. Do not download while tier C."}
+license:
+  terms: "Stanford University School of Medicine MRNet Dataset Research Use Agreement: personal, non-commercial research use only; no distribution or reproduction without written permission; no derivative works; every user registers individually"
+  url: https://stanfordmlgroup.github.io/competitions/mrnet/agreement.html
+  evidence: "https://stanfordmlgroup.github.io/competitions/mrnet/agreement.html (official page source: github.com/stanfordmlgroup/stanfordmlgroup.github.io, competitions/mrnet/agreement.html) - '1. Permission is granted to view and use the MRNet Dataset without charge for personal, non-commercial research purposes only. Any commercial use, sale, or other monetization is prohibited.'; '4. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or all of the MRNet Dataset to others without specific prior written permission from the School of Medicine.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the MRNet Dataset.'; https://doi.org/10.1371/journal.pmed.1002699 (Data Availability, read via PMC6258509) - 'available at https://stanfordmlgroup.github.io/projects/MRNet to users who accept a Dataset Research Use Agreement'; https://aimi.stanford.edu/datasets-commercial-use - 'The datasets have been available for free and are shared broadly under a license that is restricted to non-commercial purposes.' and 'commercial entities can now also license AIMI datasets. Approved companies gain access to datasets for an annual fee' (USD 70,000 per dataset for FY25 agreements). The terms shown on the Redivis page are behind login and were not read; the AIMI page https://aimi.stanford.edu/datasets/mrnet-knee-mris has empty 'Terms & Conditions' and 'License' headings (all accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Bien N, Rajpurkar P, Ball RL, Irvin J, Park A, Jones E, Bereket M, Patel BN, Yeom KW, Shpanskaya K, Halabi S, Zucker E, Fanton G, Amanatullah DF, Beaulieu CF, Riley GM, Stewart RJ, Blankenberg FG, Larson DB, Jones RH, Langlotz CP, Ng AY, Lungren MP. Deep-learning-assisted diagnosis for knee magnetic resonance imaging: Development and retrospective validation of MRNet. PLoS Med 15(11): e1002699 (2018). doi:10.1371/journal.pmed.1002699; dataset doi:10.71718/rcbp-8c35 (Stanford AIMI)"
+  generator: null
+  needs_human: "BLOCKED (tier C). The MRNet Research Use Agreement allows only 'personal, non-commercial research', forbids distribution, and forbids creating 'derivative works from the MRNet Dataset' (rendered slices and VQA items are derivative works). Stanford AIMI says its datasets are licensed only for non-commercial purposes and that companies must buy a commercial license (USD 70,000 per dataset per year for FY25 agreements); our team is a for-profit company. The current Redivis terms are behind login, so confirm they match agreement.html. Usable only with written permission from Stanford AIMI (aimicenter@stanford.edu) that covers training a challenge model and releasing its weights, or with a commercial license. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "MRNet-v1.0/train (1,130 exams, 1,088 patients); labels train-abnormal.csv"
+    val: "MRNet-v1.0/valid (120 exams, 111 patients; the paper's 'tuning set'); labels valid-abnormal.csv"
+    test: "hidden test set (120 exams, 113 patients; the paper's 'validation set'); never released, CodaLab evaluation only"
+  use: [train, val]
+  group_key: case_id
+  notes: "The official splits are patient-disjoint (paper: 'All exams from each patient were put in the same split'). No patient IDs are released, and the 1,130 training exams come from 1,088 patients, so a val carved from train cannot be patient-disjoint. Use the official valid split as val and do not re-split. case_id = the 4-digit exam id (file stem), shared by the three plane arrays and the three label CSVs. Share this split with mrnet_acl_tear and mrnet_meniscal_tear (same exams)."
+tasks:
+  - {type: ungrounded_classification, label_source: "train-abnormal.csv / valid-abnormal.csv: one '<exam id>,<0|1>' row per exam (column order abnormality, ACL tear, meniscal tear per the CodaLab tutorial; Redivis lists table train-abnormal with 1,129 rows across 2 variables for 1,130 exams, which suggests a header-less CSV - verify on download)"}
+labels:
+  - {native: "abnormal", target: "abnormal", renderings: ["abnormal", "abnormal knee MRI"], synonyms: ["abnormal exam"], provenance: "https://doi.org/10.1371/journal.pmed.1002699 (Methods, label definitions read via PMC6258509: 'Abnormality: normal (all images reviewed are free of abnormalities) or abnormal (the abnormal findings in the internal validation set that were not ACL tear or meniscal tear included osteoarthritis, effusion, iliotibial band syndrome, posterior cruciate ligament tear, fracture, contusion, plica, and medial collateral ligament sprain)'); encoded as 1 in train-abnormal.csv / valid-abnormal.csv; https://stanfordmlgroup.github.io/competitions/mrnet/ ('1,104 (80.6%) abnormal exams')"}
+  - {native: "normal", target: "normal", renderings: ["normal", "normal knee MRI"], synonyms: ["no abnormality"], provenance: "https://doi.org/10.1371/journal.pmed.1002699 (Methods: 'Abnormality: normal (all images reviewed are free of abnormalities) or abnormal'); encoded as 0 in train-abnormal.csv / valid-abnormal.csv"}
+question:
+  options_name: "overall exam assessment"
+  context: "A sagittal T2-weighted, coronal T1-weighted or axial proton density-weighted magnetic resonance image of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1371/journal.pmed.1002699 (knee MRI exams at Stanford University Medical Center, 2001-2012, GE scanners, 'routine non-contrast knee MRI protocol'; the released series are the 'sagittal plane T2-weighted series, coronal plane T1-weighted series, and axial plane PD-weighted series') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml, whose only MRI submodality is 'structural mri')"
+adapter: custom
+adapter_args:
+  root: "MRNet-v1.0"
+  images: "{train,valid}/{axial,coronal,sagittal}/<4-digit exam id>.npy, one array per exam and plane (slices x 256 x 256; the paper scaled images to 256 x 256 and the series have 17 to 61 slices)"
+  labels: "{train,valid}-abnormal.csv rows '<exam id>,<0|1>' (header-less per the Redivis row count; verify on download)"
+  value_map: {1: "abnormal", 0: "normal"}
+  parts:
+    - {plane: sagittal, sequence: "T2-weighted", context: "A sagittal T2-weighted magnetic resonance image of the human knee"}
+    - {plane: coronal, sequence: "T1-weighted", context: "A coronal T1-weighted magnetic resonance image of the human knee"}
+    - {plane: axial, sequence: "proton density-weighted", context: "An axial proton density-weighted magnetic resonance image of the human knee"}
+  intensity: "already standardized by the authors (histogram-based standardization, then 'pixel values were clipped between 0 and 255'); render as 8-bit grayscale without re-windowing"
+  layout_evidence: "CodaLab submission tutorial (worksheet 0xcaf785cb84564239b240400fbea93ec5, linked from the official page) - input files 'MRNet-v1.0/{valid,test}/{axial,coronal,sagittal}/{4-digit id}.npy' and output columns 'abnormality, ACL tear, and meniscal tear, in that order'; Redivis dataset metadata (tables train-abnormal, train-acl, train-meniscus, valid-abnormal, valid-acl, valid-meniscus, and file index tables train and valid)"
+size_gb: null
+notes: "Labels are exam-level and were 'prospectively obtained through manual extraction from clinical reports'. Radiologist majority-vote labels exist only for the unreleased test set. A single slice may not show the finding, so render several slices per exam or use multi-image items, and never claim slice-level localization. 'Abnormal' covers every non-normal finding (any ACL or meniscal tear, plus osteoarthritis, effusion, fracture, contusion and others), so the classes are not mutually exclusive with the other two MRNet label spaces. The exams date from 2001-2012 on GE 1.5 T (43.4%) and 3.0 T (56.6%) scanners; mean age 38.0 years, 41.5% female. The external Rijeka knee MRI set used in the paper is a separate dataset (KneeMRI) and is not part of this download."

@@ -26,13 +26,18 @@ Box = tuple[float, float, float, float]
 
 @dataclass
 class ViewConfig:
+    # Defaults follow the aggregate dev design statistics (logs/dev_design_stats.json, 2026-10-04; docs/compliance.md
+    # section 2 use (a)): every stored image has its longest side <= 512 px, 85% are JPEG, and the JPEG quantization
+    # tables correspond to quality 75 throughout. A minority of samples keeps wider quality jitter for robustness.
     max_side: int = 512
-    native_prob: float = 0.05
+    native_prob: float = 0.0
     native_max_side: int = 1280
     pad_prob: float = 0.7
     pre_resize_prob: float = 0.5
     jpeg_prob: float = 0.85
-    jpeg_quality: tuple[int, int] = (60, 95)
+    jpeg_quality: tuple[int, int] = (60, 95)       # jitter range
+    jpeg_main_quality: int = 75
+    jpeg_main_prob: float = 0.8
 
 
 def smart_resize_qwen_vl_utils(h: int, w: int, factor: int = 28, min_pixels: int = 4 * 28 * 28,
@@ -69,7 +74,7 @@ def harness_steps(img: Image.Image, cfg: ViewConfig, rng: random.Random, steps: 
     the data actually goes through: MMBU stores a JPEG at storage geometry (step 4 happens at storage), then
     the harness loads it, pads (2) and pre-resizes (3)."""
     if rng.random() < cfg.jpeg_prob:
-        q = rng.randint(*cfg.jpeg_quality)
+        q = cfg.jpeg_main_quality if rng.random() < cfg.jpeg_main_prob else rng.randint(*cfg.jpeg_quality)
         buf = io.BytesIO()
         img.convert("RGB").save(buf, format="JPEG", quality=q)
         steps["stored_jpeg"] = buf.getvalue()      # exact stored bytes; writers reuse them when nothing follows

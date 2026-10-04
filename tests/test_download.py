@@ -65,3 +65,51 @@ def test_split_entries_share_one_raw_dir(tmp_path):
         e["source"]["download_group"] = "cbis_ddsm"
     assert DL.raw_dir(a, tmp_path) == DL.raw_dir(b, tmp_path) == tmp_path / "cbis_ddsm"
     assert DL.raw_dir(GOOD, tmp_path) == tmp_path / GOOD["id"]
+
+
+def _zip_bytes(name="train/a/x.png"):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr(name, b"png")
+    return buf.getvalue()
+
+
+def test_login_wall_alternatives_magic_extraction_checksum_and_resume(tmp_path, monkeypatch):
+    e = copy.deepcopy(GOOD)
+    e["source"]["download"] = [
+        {"method": "http", "ref": "https://example.org/4", "size_gb": 0.001},                    # zip without suffix
+        {"method": "http", "ref": "https://example.org/login.zip"},                              # returns HTML
+        {"method": "http", "ref": "https://example.org/b.zip", "note": "optional alternative: same slides"},
+        {"method": "http", "ref": "https://example.org/sum.csv", "md5": "0" * 32},               # checksum never matches
+        {"method": "aspera", "ref": "https://faspex.example/pkg"}]
+    calls = []
+
+    def fake_fetch(url, out):
+        calls.append(url)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(b"<!DOCTYPE html><html>sign in</html>" if "login" in url else
+                        (b"a,b\n1,2\n" if url.endswith(".csv") else _zip_bytes()))
+    monkeypatch.setattr(DL, "fetch_http", fake_fetch)
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert (tmp_path / e["id"] / "train" / "a" / "x.png").exists()                    # extracted by content
+    assert not any(p.suffix == "" and p.name.endswith("_4") for p in (tmp_path / e["id"] / "_downloads").glob("*_4"))  # archive deleted
+    assert any("login wall" in h for h in log["human_actions"])
+    assert any("optional/alternative" in s for s in log["skipped"]) and any("aspera" in s for s in log["skipped"])
+    assert any("md5 mismatch" in f for f in log["flags"]) and calls.count("https://example.org/sum.csv") == 2
+    n = len(calls)
+    DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})                  # resume: done markers
+    assert sum(1 for c in calls[n:] if c.endswith("/4")) == 0
+
+
+def test_zip_root_entry_and_directory_index_crawl(tmp_path, monkeypatch):
+    zp = tmp_path / "rooted.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("/", b"")
+        z.writestr("data/a.txt", b"x")
+    assert DL.extract(zp, tmp_path / "ex") and (tmp_path / "ex" / "data" / "a.txt").exists()
+    pages = {"https://h.org/d/": '<html>Index of /d<a href="../">up</a><a href="sub/">sub</a><a href="f1.tif">f</a></html>',
+             "https://h.org/d/sub/": '<html>Index of /d/sub<a href="f2.tif">f</a><a href="?C=N;O=D">sort</a></html>'}
+    monkeypatch.setattr(DL, "fetch_http", lambda url, out: (out.parent.mkdir(parents=True, exist_ok=True), out.write_bytes(b"tif")))
+    got = DL.crawl_index("https://h.org/d/", tmp_path / "dl", max_bytes=1e6, fetch=pages.__getitem__)
+    assert sorted(p.relative_to(tmp_path / "dl").as_posix() for p in got) == ["f1.tif", "sub/f2.tif"]

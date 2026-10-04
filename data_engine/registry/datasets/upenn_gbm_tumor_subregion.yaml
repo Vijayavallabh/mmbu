@@ -1,0 +1,67 @@
+id: upenn_gbm_tumor_subregion
+name: "UPENN-GBM (multi-parametric MRI of de novo glioblastoma, University of Pennsylvania Health System), tumor sub-region segmentation"
+version: "TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/upenn-gbm/
+  paper: https://doi.org/10.1038/s41597-022-01560-7
+  download_group: upenn_gbm
+  download:
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjYwNCIsInBhc3Njb2RlIjoiYzJiMjI2Mzg5ZjljYWE0NWNkYjc4MzM4NWE4Yzc2MjBjNGU1NDY1MiIsInBhY2thZ2VfaWQiOiI2MDQiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: 69, note: "TCIA Data Access row 'Images | MR, Segmentation | NIfTI | Download (69gb)' (skull-stripped, atlas-registered NIfTI volumes plus segmentations); public IBM Aspera faspex package (id 604), needs the Aspera client, no login. Do not use the DICOM manifest (139.4 GB, not atlas-aligned) or the NDPI histopathology package (149 GB)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_clinical_info_v2.1.csv", size_gb: 0.00007, note: "TCIA Data Access row 'Clinical Data' (66,491 bytes; 671 rows)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_data_availability.csv", size_gb: 0.00013, note: "TCIA Data Access row 'Data availability per subject' (columns 'Automatic Tumor Segmentation', 'Corrected Tumor Segmentation')"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/upenn-gbm/ - Data Access table (Version 2: Updated 2022/10/24): 'Images | MR | DICOM | Download (139.4gb) | 630 | 3,301 | 3,680 | 828,234 | CC BY 4.0', 'Images | MR, Segmentation | NIfTI | Download (69gb) | CC BY 4.0', 'Clinical Data | Molecular Test, Demographic | CSV | Download (64.93kb) | 671 | CC BY 4.0' (all license cells link to creativecommons.org/licenses/by/4.0/); 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions'; https://doi.org/10.1038/s41597-022-01560-7 - 'The complete UPenn-GBM collection is made freely available to browse, download, and use via The Cancer Imaging Archive (TCIA), as outlined in the Creative Commons Attribution Unported (CC BY) License.'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Bakas S, Sako C, Akbari H, Bilello M, Sotiras A, Shukla G, Rudie JD, Flores Santamaria N, Fathi Kazerooni A, Pati S, Rathore S, Mamourian E, Ha SM, Parker W, Doshi J, Baid U, Bergman M, Binder ZA, Verma R, ... Davatzikos C. (2021). Multi-parametric magnetic resonance imaging (mpMRI) scans for de novo Glioblastoma (GBM) patients from the University of Pennsylvania Health System (UPENN-GBM) (Version 2) [Data set]. The Cancer Imaging Archive. https://doi.org/10.7937/TCIA.709X-DN49; Bakas S et al. The University of Pennsylvania glioblastoma (UPenn-GBM) cohort: advanced MRI, clinical, genomics, & radiomics. Sci Data 9, 453 (2022). doi:10.1038/s41597-022-01560-7"
+  generator: "DeepMedic, DeepSCAN and nnU-Net fused with STAPLE (model-assisted segmentation; no text generator). Paper: 'the histologically distinct tumor sub-regions were segmented using a fully-automatic approach, based on the label fusion of a few deep learning algorithms that have been top-ranked in the BraTS challenge'; 'each of the segmentation algorithms (i.e., DeepMedic, DeepSCAN, and nnUNet) ... we applied the STAPLE label fusion technique'; 'the tumor segmentation labels of a subset of 232 subjects were evaluated by S.M. and M.B. and manually refined when needed'. Default use is the 232 expert-revised scans ('Corrected Tumor Segmentation' = available). The automated labels for the other 379 baseline scans were only 'visually checked for quality and manually refined as needed'; use them only as model-generated labels."
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. 671 scans of 630 patients: IDs UPENN-GBM-<patient>_11 are the 611 pre-operative baseline scans and _21 are the 60 follow-up scans acquired before a second surgery; 41 patients have both (data availability CSV). Group on the patient number before '_'. Only baseline scans have segmentations (611 automatic, of which 232 expert-corrected). BraTS 2021 overlap: TCIA's BraTS2021_MappingToTCIA.xlsx (https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/) maps 447 'UPENN-GBM' scan IDs (plus 115 'UPENN-GBM_Additional' UPenn cases outside this collection) to BraTS 2021 IDs. The paper also lists FeTS use. If a BraTS/FeTS entry is also used, keep each patient in one split across both entries."
+tasks:
+  - {type: grounded_mask, label_source: "expert-corrected tumor sub-region label maps of the 232 baseline scans with 'Corrected Tumor Segmentation' = available (voxel values per adapter_args.mask_values, to be verified on download)"}
+  - {type: grounded_box, label_source: "box around one connected component of a single sub-region on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one sub-region on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - {native: "enhancing tumor", target: "enhancing tumor", renderings: ["enhancing tumor", "enhancing tumour"], synonyms: ["ET", "contrast-enhancing tumor"], provenance: "https://doi.org/10.1038/s41597-022-01560-7 (Methods, tumor segmentation: 'the segmentation labels of the enhancing tumor (ET), the necrotic tumor core (NCR), and the peritumoral edematous/infiltrated tissue (ED) are considered'; Fig. 3 legend 'enhancing tumor core (blue)')"}
+  - {native: "necrotic tumor core", target: "necrotic tumor core", renderings: ["necrotic tumor core", "necrotic tumour core", "necrotic/cystic core"], synonyms: ["NCR", "necrotic core"], provenance: "https://doi.org/10.1038/s41597-022-01560-7 (Methods; 'The NCR regions describe non-enhancing or faintly enhancing tumor core components, as well as transitional/pre-necrotic and necrotic regions'; Fig. 3 legend 'necrotic/cystic core (red)')"}
+  - {native: "peritumoral edematous/infiltrated tissue", target: "peritumoral edematous/infiltrated tissue", renderings: ["peritumoral edematous or infiltrated tissue", "peritumoral edema"], synonyms: ["ED", "edema", "peritumoral edematous/invaded tissue"], provenance: "https://doi.org/10.1038/s41597-022-01560-7 (Methods; 'the ED region is defined by the abnormal hyperintense signal envelope on the T2-FLAIR volumes'; Fig. 3 legend 'peritumoral edematous/infiltrated tissue (green)')"}
+question:
+  options_name: "finding"
+  context: "An axial magnetic resonance image of the human brain after skull stripping and rigid registration to a common atlas at 1 mm isotropic resolution, from a T2-weighted fluid-attenuated inversion recovery, T1-weighted, gadolinium contrast-enhanced T1-weighted or T2-weighted sequence"
+metadata:
+  medical_domain: [oncology, neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-022-01560-7 (structural mpMRI T1, T1-Gd, T2, T2-FLAIR, 'reoriented to the left-posterior-superior (LPS) coordinate system', rigidly registered to the SRI atlas, 'resampling to an isotropic resolution of 1mm3, and skull-stripping'); https://www.cancerimagingarchive.net/collection/upenn-gbm/ (Location 'Brain', Species 'Human'; 'The NIfTI images are all registered to a common atlas (SRI)'); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). stain is null because only T1-Gd is contrast-enhanced; the per-part contexts name the contrast."
+adapter: nifti_seg
+adapter_args:
+  intensity: mri
+  axes: [axial]
+  mask_values: {1: "necrotic tumor core", 2: "peritumoral edematous/infiltrated tissue", 4: "enhancing tumor"}
+  mask_values_evidence: "The paper and TCIA page name the sub-regions but not their voxel values. The labels follow the BraTS protocol (paper: 'in line with the protocol followed by BraTS'), and BraTS 2021, which contains UPENN-GBM scans, documents 'values of 1 for NCR, 2 for ED, 4 for ET, and 0 for everything else' (https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/; arXiv 2107.02314). Run np.unique on several cases before use."
+  case_filter: "baseline scans (_11) with 'Corrected Tumor Segmentation' == 'available' in UPENN-GBM_data_availability.csv (232 scans); the 379 automated-only label maps are excluded by default (see license.generator)"
+  group_from: "re:UPENN-GBM-(?P<g>\\d{5})_"
+  parts:
+    - {sequence: "FLAIR", context: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping"}
+    - {sequence: "T1", context: "An axial T1-weighted magnetic resonance image of the human brain after skull stripping"}
+    - {sequence: "T1GD", context: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
+    - {sequence: "T2", context: "An axial T2-weighted magnetic resonance image of the human brain after skull stripping"}
+  naming_note: "UNVERIFIED file names: neither TCIA nor the paper lists the NIfTI package layout. Expected (from the public release, not confirmed here): structural images under images_structural/<ID>/<ID>_{T1,T1GD,T2,FLAIR}.nii.gz, expert-corrected labels under images_segm/<ID>_segm.nii.gz, automated labels under automated_segm/<ID>_automated_approx_segm.nii.gz. Confirm from the Aspera package listing, then set images/label_pair per part. Never pair DICOM-derived volumes with these labels (TCIA: 'the NIfTI images will not align with the DICOM images, by design')."
+  layout_evidence: "https://www.cancerimagingarchive.net/collection/upenn-gbm/ ('If you load the NIfTI images (like T1/T2) and their related segmentation, these will line up.'); https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_data_availability.csv (read 2026-10-03: 611 'Automatic Tumor Segmentation' available, 232 'Corrected Tumor Segmentation' available)"
+size_gb: 69
+notes: "3D NIfTI, SRI-atlas space, 1 mm isotropic, skull-stripped (DICOMs were defaced with mri_deface; the NIfTI package is skull-stripped). The package also has DTI (TR, AD, RD, FA) and DSC (PH, PSR, ap-rCBV) derivative maps, which are not used here. The paper notes 'a high level of uncertainty ... as to the exact boundaries between the various tissues assessed, most notably in the tumor labels'. Only peritumoral edema is labelled: 'contralateral, as well as any periventricular ED was removed'. H&E whole-slide images for 34 subjects (NDPI) are a separate modality and not registered here. Sibling entries in download_group upenn_gbm: upenn_gbm_mgmt, upenn_gbm_idh1. No existing registry id overlaps. msd_task01_braintumour holds BraTS 2016/2017 cases. The paper does not say whether any UPenn cases were in those editions, so rely on hash dedup."

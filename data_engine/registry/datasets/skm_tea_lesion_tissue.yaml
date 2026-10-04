@@ -1,0 +1,72 @@
+# SKM-TEA (Stanford Knee MRI with Multi-Task Evaluation), label space: tissue attribute of each pathology box (tissue_id).
+# Written from primary sources only: GitHub StanfordMIMI/skm-tea @ 6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a (DATASET.md
+# 'Tissues', annotations/v1.0.0/{train,val}.json; test.json not read), arXiv 2203.06823, Stanford AIMI pages and Redivis
+# metadata. Accessed 2026-10-04.
+id: skm_tea_lesion_tissue
+name: "SKM-TEA (Stanford Knee MRI with Multi-Task Evaluation) - tissue involved by each pathology box"
+version: "v1.0.0 (annotations and splits released 2021-08-23; GitHub StanfordMIMI/skm-tea @ 6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a; Stanford AIMI Redivis dataset 5r8z-achpw6q4f version 1.0; dataset DOI 10.71718/2ghb-nv62)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://aimi.stanford.edu/datasets/skm-tea-knee-mri
+  paper: https://arxiv.org/abs/2203.06823
+  download_group: skm_tea
+  download:
+    - {method: registration, ref: "https://stanford.redivis.com/datasets/5r8z-achpw6q4f", size_gb: 900, note: "Stanford AIMI data portal on Redivis; login plus access approval required (isAccessibleForFree false, requiresSubscription true). DATASET.md: '900GB in a compressed format and 1.6TB in the expanded format' (whole release). Images needed: image_files/ (DICOM track). Do not download while tier C."}
+    - {method: http, ref: "https://raw.githubusercontent.com/StanfordMIMI/skm-tea/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json", size_gb: 0.0001, note: "boxes with tissue_id for the 86 training scans; val.json at the same path; test.json must never be used for training"}
+license:
+  terms: "Stanford University School of Medicine Dataset Research Use Agreement (the paper names 'the terms listed for the Lower Extremity Radiographs dataset'): personal, non-commercial research use only; no distribution or reproduction without written permission; no derivative works; every user registers individually. Code in the GitHub repo is MIT."
+  url: https://aimi.stanford.edu/datasets/lera-lower-extremity-radiographs
+  evidence: "https://arxiv.org/abs/2203.06823 (Appendix A.5 and A.7) - 'All public data is distributed under the Stanford University School of Medicine (http://www.stanford.edu/site/terms/) license and the terms listed for the Lower Extremity Radiographs dataset (https://aimi.stanford.edu/lera-lower-extremity-radiographs-2)'; LERA terms now at https://aimi.stanford.edu/datasets/lera-lower-extremity-radiographs - '1. Permission is granted to view and use the LERA- Lower Extremity RAdiographs Dataset without charge for personal, non-commercial research purposes only. Any commercial use, sale, or other monetization is prohibited.'; '4. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or all of the LERA- Lower Extremity RAdiographs Dataset to others without specific prior written permission from the School of Medicine.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the LERA- Lower Extremity RAdiographs Dataset.'; https://aimi.stanford.edu/datasets-commercial-use - 'shared broadly under a license that is restricted to non-commercial purposes' and 'The annual fee is $70,000 USD per dataset for agreements contracted in FY25'; Redivis terms behind login (not read) (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Desai AD, Schmidt AM, Rubin EB, Sandino CM, Black MS, Mazzoli V, Stevens KJ, Boutin R, Re C, Gold GE, Hargreaves BA, Chaudhari AS. SKM-TEA: A Dataset for Accelerated MRI Reconstruction with Dense Image Labels for Quantitative Clinical Evaluation. NeurIPS 2021 Datasets and Benchmarks Track. arXiv:2203.06823; dataset doi:10.71718/2ghb-nv62 (Stanford AIMI)"
+  generator: null
+  needs_human: "BLOCKED (tier C); same agreement and block as skm_tea_tissues. The Stanford/LERA Research Use Agreement allows only 'personal, non-commercial research', forbids distribution and forbids 'derivative works'; Stanford AIMI sells commercial licences (USD 70,000 per dataset per year, FY25). Usable only with written permission from Stanford AIMI (aimicenter@stanford.edu) or the authors covering training a challenge model and releasing its weights, or with a commercial licence. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "annotations/v1.0.0/train.json (86 scans; 176 boxes with a tissue_id)"
+    val: "annotations/v1.0.0/val.json (33 scans; 84 boxes with a tissue_id)"
+    test: "annotations/v1.0.0/test.json (36 arthroscopy-confirmed scans) - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One scan per patient in train/val (distinct subject_id, timepoint 0); patient_id = 'subject_id'. Same scans and split as skm_tea_tissues and skm_tea_pathology."
+tasks:
+  - {type: grounded_box, label_source: "annotations/v1.0.0/{train,val}.json 'annotations' tissue_id -> 'tissues' name, for the box drawn on a sagittal slice it spans; Effusion boxes have tissue_id null and are skipped"}
+labels:
+  - {native: "Meniscus", target: "meniscus", renderings: ["meniscus", "menisci"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'tissues' {'id': 1, 'name': 'Meniscus'}; DATASET.md Tissues example ('\"id\": 1, \"name\": \"Meniscus\"')"}
+  - {native: "ACL", target: "ACL", renderings: ["ACL", "anterior cruciate ligament"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'tissues' {'id': 2, 'name': 'ACL'} (the SKM-TEA docs do not spell out the abbreviation; expansion kept as a rendering)"}
+  - {native: "PCL", target: "PCL", renderings: ["PCL", "posterior cruciate ligament"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'tissues' {'id': 3, 'name': 'PCL'} (abbreviation not spelled out in the SKM-TEA docs; expansion kept as a rendering)"}
+  - {native: "Femoral Cartilage", target: "femoral cartilage", renderings: ["femoral cartilage"], synonyms: ["femoral articular cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'tissues' {'id': 4, 'name': 'Femoral Cartilage'}"}
+  - {native: "Patellar Cartilage", target: "patellar cartilage", renderings: ["patellar cartilage"], synonyms: ["retropatellar cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'tissues' {'id': 5, 'name': 'Patellar Cartilage'}"}
+  - {native: "Tibial Cartilage", target: "tibial cartilage", renderings: ["tibial cartilage"], synonyms: ["tibial plateau cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'tissues' {'id': 6, 'name': 'Tibial Cartilage'}"}
+question:
+  options_name: "involved tissue"
+  context: "A sagittal slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2203.06823 section 4.1 (clinical knee qDESS on two 3T GE MR750 scanners at Stanford Healthcare; report-derived 3D pathology boxes); DATASET.md ('The \"tissues\" object contains a list of tissues that are referenced in each annotation label'); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  images: "image_files/<scan_id>.h5 keys 'echo1' / 'echo2' (X x Y x Z = 512 x 512 x 152-168; rows SI, columns AP, depth LR or RL)"
+  boxes: "annotations/v1.0.0/{train,val}.json 'annotations' (bbox [x, y, z, dx, dy, dz], x = row SI, y = column AP, z = depth; tissue_id; category_id)"
+  tissue_map: {1: "Meniscus", 2: "ACL", 3: "PCL", 4: "Femoral Cartilage", 5: "Patellar Cartilage", 6: "Tibial Cartilage"}
+  slice_axis: 2
+  filters: "skip boxes with tissue_id null (all Effusion boxes) and scans with 'inspected': false; keep 'confidence' for optional filtering (0-5 scale)"
+  parts:
+    - {echo: echo1, context: "A sagittal first-echo slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"}
+    - {echo: echo2, context: "A sagittal second-echo slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"}
+  intensity: mri
+  group_from: "subject_id"
+  layout_evidence: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md (Tissues; 'The tissue id corresponds to a single tissue specified in the tissues section'); annotations/v1.0.0/train.json read 2026-10-04"
+size_gb: 900
+notes: "Train counts (v1.0.0): Femoral Cartilage 62, Meniscus 47, Patellar Cartilage 30, Tibial Cartilage 19, ACL 16, PCL 2 (66 Effusion boxes have no tissue); val: Meniscus 30, Femoral Cartilage 26, Patellar Cartilage 11, Tibial Cartilage 10, PCL 4, ACL 3. One train box of category 'Ligament Tear (Moderate Grade Sprain or Mucoid Degeneration)' carries tissue 'Meniscus'; keep it as labelled or drop it, never relabel it. The box marks the lesion, which lies in or on the tissue, so the question asks which tissue the boxed finding involves. Tibial cartilage and meniscus are not split into medial and lateral here, unlike skm_tea_tissues. size_gb is the whole compressed release."

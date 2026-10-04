@@ -32,8 +32,10 @@ from data_engine.guard import assert_allowed_hf_repo, assert_not_quarantined
 OUT_DIR = Path("/home/prachh/work/mmbu/reference_hashes")
 SCRATCH = Path("/home/prachh/work/mmbu/scratch")
 DEV_DIR = Path("/home/prachh/work/mmbu/dev_quarantine")
+DEV_SET = "mmbu_dev"
 IMG_EXT = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp", ".gif"}
-DATA_EXT = {".tsv", ".parquet", ".zip", ".arrow"} | IMG_EXT
+DATA_EXT = {".tsv", ".parquet", ".zip", ".arrow", ".tar", ".tgz", ".gz"} | IMG_EXT
+MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM", b"II*\x00", b"MM\x00*", b"RIFF")
 
 # set name -> (HF repo, allow_patterns). Splits are taken whole: every image in a reference set is hashed.
 REFERENCE_SETS = {
@@ -58,6 +60,58 @@ def _open(data: bytes) -> Image.Image | None:
         return None
 
 
+def _image_payloads(v, depth: int = 0):
+    """Image bytes nested anywhere in a cell: {"bytes": ...} structs, raw bytes, or lists of either."""
+    if depth > 4 or v is None:
+        return
+    if isinstance(v, (bytes, bytearray)):
+        if bytes(v[:4]).startswith(MAGIC) or bytes(v[:3]) == b"\xff\xd8\xff":
+            yield bytes(v)
+    elif isinstance(v, dict):
+        if isinstance(v.get("bytes"), (bytes, bytearray)):
+            yield bytes(v["bytes"])
+        else:
+            for x in v.values():
+                yield from _image_payloads(x, depth + 1)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _image_payloads(x, depth + 1)
+
+
+def _table_batches(path: Path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    if path.suffix.lower() == ".parquet":
+        yield from pq.ParquetFile(path).iter_batches(batch_size=128)
+        return
+    with open(path, "rb") as f:
+        try:
+            reader = pa.ipc.open_stream(f)
+        except pa.ArrowInvalid:
+            f.seek(0)
+            reader = pa.ipc.open_file(f)
+            for i in range(reader.num_record_batches):
+                yield reader.get_batch(i)
+            return
+        yield from reader
+
+
+def _table_image_bytes(path: Path):
+    offset = 0
+    for batch in _table_batches(path):
+        for col, values in batch.to_pydict().items():
+            for i, v in enumerate(values):
+                for j, data in enumerate(_image_payloads(v)):
+                    yield col, offset + i, j, data
+        offset += batch.num_rows
+
+
+def table_schema(path: Path) -> list[str]:
+    """Column names and Arrow types only (never cell contents), to locate image columns."""
+    batch = next(iter(_table_batches(path)), None)
+    return [] if batch is None else [f"{f.name}: {f.type}" for f in batch.schema]
+
+
 def iter_images(path: Path) -> Iterator[tuple[str, Image.Image | None]]:
     """(key, image) for every image inside one downloaded file."""
     suf = path.suffix.lower()
@@ -77,17 +131,15 @@ def iter_images(path: Path) -> Iterator[tuple[str, Image.Image | None]]:
                     payloads = ast.literal_eval(val)
                 for j, b64 in enumerate(payloads):
                     yield f"{path.name}:{row.get('index', i)}:{j}", _open(base64.b64decode(b64))
-    elif suf == ".parquet":
-        import pyarrow.parquet as pq
-        pf = pq.ParquetFile(path)
-        offset = 0
-        for batch in pf.iter_batches(batch_size=256):
-            for col, values in batch.to_pydict().items():
-                for i, v in enumerate(values):
-                    data = v.get("bytes") if isinstance(v, dict) else (v if isinstance(v, (bytes, bytearray)) else None)
-                    if data:
-                        yield f"{path.name}:{col}:{offset + i}", _open(bytes(data))
-            offset += batch.num_rows
+    elif suf in (".parquet", ".arrow"):
+        for col, row_i, j, data in _table_image_bytes(path):
+            yield f"{path.name}:{col}:{row_i}:{j}", _open(data)
+    elif suf in (".tar",) or path.name.endswith((".tar.gz", ".tgz")):
+        import tarfile
+        with tarfile.open(path) as t:
+            for m in t.getmembers():
+                if m.isfile() and Path(m.name).suffix.lower() in IMG_EXT:
+                    yield f"{path.name}:{m.name}", _open(t.extractfile(m).read())
     elif suf == ".zip":
         with zipfile.ZipFile(path) as z:
             for name in sorted(z.namelist()):
@@ -123,6 +175,9 @@ def build_hf(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DI
                                        cache_dir=scratch / "cache"))
         files = [p for p in local.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT]
         rows, stats = hash_files(set_name, files)
+        if stats["images"] == 0:                     # diagnostics: file types and column schemas only, no content
+            stats["file_types"] = sorted({p.suffix.lower() or p.name for p in local.rglob("*") if p.is_file()})
+            stats["schemas"] = {p.name: table_schema(p) for p in files if p.suffix.lower() in (".parquet", ".arrow")}
     finally:
         shutil.rmtree(scratch, ignore_errors=True)       # raw benchmark files never persist
     RefIndex.from_rows(rows).save(out_dir / f"{set_name}.npz")

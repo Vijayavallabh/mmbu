@@ -52,9 +52,11 @@ adapter_args:
   root: "TN5000_forReview"
   annotations: "Annotations/{id}.xml"
   images: "JPEGImages/{id}.jpg"
-  split_lists: {train: "ImageSets/Main/train.txt", val: "ImageSets/Main/val.txt"}
+  split_lists: {train: "ImageSets/Main/train.txt", val: "ImageSets/Main/val.txt", test: "ImageSets/Main/test.txt"}   # test ids are listed only so they are skipped unread
+  group_from: image
   label_from: "object/name ('0' or '1')"
-  box_format: "VOC xmin,ymin,xmax,ymax in pixels"
+  box_format: "VOC xmin,ymin,xmax,ymax in pixels -> [xmin, ymin, xmax - xmin, ymax - ymin], clipped to the JPEG size"
+  inspected: "2026-10-04, train/val items only: lists are bare six-digit ids, pairwise disjoint, trainval = train + val; every train/val XML has exactly one <object> (train 1,032 '0' / 2,468 '1'; val 125 / 375); JPEG sizes 718x500 (3,178), 818x628 (512), 498x429 (170), 439x368 (100) + 5 rarer sizes; 002589's XML <size> says 818x628 for a 718x500 JPEG, so it is skipped (box frame uncertain); 003813's xmax 719 on a 718 px wide image is clipped. Adapter: data_engine/adapters/custom/tn5000.py"
   layout_evidence: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12357846/ (Fig. 3 data structure: Annotations/, ImageSets/Main/{train,val,trainval,test}.txt, JPEGImages/) + zip central-directory listing (root TN5000_forReview/, 5,000 xml + 5,000 jpg; train.txt 24,500 B / val.txt 3,500 B / test.txt 7,000 B = 3,500 / 500 / 1,000 six-digit ids) + train-split sample annotations 000346 (<name>0</name>), 001469 and 002500 (<name>1</name>), one <object> each"
 size_gb: 0.21
 notes: "Images: 3,572 malignant, 1,428 benign (paper); JPEG, 3,974 of 5,000 at 718x500 (paper image-size table). The paper's Data Records cite a review-time share link (https://figshare.com/s/cb6a67f17c04b29e7edd); the public record doi:10.6084/m9.figshare.28455641 is the one the paper's reference list names, and it links back to the paper (figshare 'references' field). Per paper Table 3, ~40% of images carry crosshair/caliper markers (21% touch the box, 2% are inside it). These can act as shortcut cues; consider marker-aware augmentation and audit. One nodule box per image in the inspected samples; the adapter must assert one class per image before emitting ungrounded labels. The paper article itself is CC BY-NC-ND 4.0, but that covers the article text; the data record on figshare is CC BY 4.0. The paper's phrase 'which allows for the use of research or education purposes' reads as descriptive, not as an extra restriction; flag for the daily license review if read strictly (our use is research either way)."

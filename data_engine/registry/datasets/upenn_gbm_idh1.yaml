@@ -1,0 +1,61 @@
+id: upenn_gbm_idh1
+name: "UPENN-GBM (multi-parametric MRI of de novo glioblastoma, University of Pennsylvania Health System), IDH1 mutation status"
+version: "TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/upenn-gbm/
+  paper: https://doi.org/10.1038/s41597-022-01560-7
+  download_group: upenn_gbm
+  download:
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjYwNCIsInBhc3Njb2RlIjoiYzJiMjI2Mzg5ZjljYWE0NWNkYjc4MzM4NWE4Yzc2MjBjNGU1NDY1MiIsInBhY2thZ2VfaWQiOiI2MDQiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: 69, note: "TCIA Data Access row 'Images | MR, Segmentation | NIfTI | Download (69gb)'; public IBM Aspera faspex package (id 604), needs the Aspera client, no login; shared with upenn_gbm_tumor_subregion"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_clinical_info_v2.1.csv", size_gb: 0.00007, note: "TCIA Data Access row 'Clinical Data' (labels for this entry; column 'IDH1')"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_data_availability.csv", size_gb: 0.00013, note: "TCIA Data Access row 'Data availability per subject'"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/upenn-gbm/ - Data Access table (Version 2: Updated 2022/10/24): 'Images | MR, Segmentation | NIfTI | Download (69gb) | CC BY 4.0' and 'Clinical Data | Molecular Test, Demographic | CSV | Download (64.93kb) | 671 | CC BY 4.0'; https://doi.org/10.1038/s41597-022-01560-7 - 'The complete UPenn-GBM collection is made freely available to browse, download, and use via The Cancer Imaging Archive (TCIA), as outlined in the Creative Commons Attribution Unported (CC BY) License.'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Bakas S, Sako C, Akbari H, Bilello M, Sotiras A, Shukla G, Rudie JD, Flores Santamaria N, Fathi Kazerooni A, Pati S, Rathore S, Mamourian E, Ha SM, Parker W, Doshi J, Baid U, Bergman M, Binder ZA, Verma R, ... Davatzikos C. (2021). Multi-parametric magnetic resonance imaging (mpMRI) scans for de novo Glioblastoma (GBM) patients from the University of Pennsylvania Health System (UPENN-GBM) (Version 2) [Data set]. The Cancer Imaging Archive. https://doi.org/10.7937/TCIA.709X-DN49; Bakas S et al. The University of Pennsylvania glioblastoma (UPenn-GBM) cohort: advanced MRI, clinical, genomics, & radiomics. Sci Data 9, 453 (2022). doi:10.1038/s41597-022-01560-7"
+  generator: null                    # IDH1 status from NGS and/or IDH1-R132H immunohistochemistry in the medical record
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. One label per patient. Use baseline scans (_11) only. Group on the patient number (UPENN-GBM-<patient>_<11|21>). Use the same patient-level split assignment as upenn_gbm_tumor_subregion, and keep patients in one split across a BraTS 2021 entry (BraTS2021_MappingToTCIA.xlsx). With only 16 mutated patients, stratify the val split so that it holds a few of them, or put all of them in train."
+tasks:
+  - {type: ungrounded_classification, label_source: "UPENN-GBM_clinical_info_v2.1.csv column 'IDH1' ('Wildtype' / 'Mutated'; 'NOS/NEC' rows are skipped); one label per patient; render axial slices of the baseline scan that contain tumor (selected from its tumor label map)"}
+labels:
+  - {native: "Wildtype", target: "wildtype", renderings: ["IDH1 wildtype", "IDH1 wild-type"], synonyms: ["IDH-wildtype", "IDHwt"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_clinical_info_v2.1.csv (column 'IDH1', value 'Wildtype'); https://doi.org/10.1038/s41597-022-01560-7 ('Mutations in IDH were found for 16 of the 515 cases (3.11%), and the remaining ones were classified as wildtype IDH (IDHwt)')"}
+  - {native: "Mutated", target: "mutated", renderings: ["IDH1 mutated", "IDH1-mutant"], synonyms: ["IDH-mutant", "IDH1 mutation"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UPENN-GBM_clinical_info_v2.1.csv (column 'IDH1', value 'Mutated'); https://doi.org/10.1038/s41597-022-01560-7 ('The mutational status of IDH1 was determined by Next Generation Sequencing (NGS) and/or immunohistochemical staining for IDH1-R132H')"}
+question:
+  options_name: "IDH1 mutation status"
+  context: "An axial magnetic resonance image of the human brain after skull stripping and rigid registration to a common atlas at 1 mm isotropic resolution, from a T2-weighted fluid-attenuated inversion recovery or gadolinium contrast-enhanced T1-weighted sequence"
+metadata:
+  medical_domain: [oncology, neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-022-01560-7 (pre-operative structural mpMRI, SRI atlas, 1 mm isotropic, skull-stripped); https://www.cancerimagingarchive.net/collection/upenn-gbm/ (Location 'Brain', Species 'Human') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  labels_csv: "UPENN-GBM_clinical_info_v2.1.csv"
+  id_col: "ID"
+  label_col: "IDH1"
+  skip_values: ["NOS/NEC"]
+  case_filter: "IDs ending in '_11' (pre-operative baseline)"
+  images: "per-case FLAIR and T1GD NIfTI volumes from the NIfTI package (file names unverified; see upenn_gbm_tumor_subregion adapter_args.naming_note)"
+  slice_selection: "axial slices whose tumor label map (expert-corrected if available, otherwise the automated map, used only to pick slices) has >= 30 non-zero voxels; at most 12 evenly spaced slices per case and sequence"
+  sequence_contexts: {FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping", T1GD: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
+  group_from: "re:UPENN-GBM-(?P<g>\\d{5})_"
+  layout_evidence: "CSV value counts read 2026-10-03 (baseline _11 rows: Wildtype 499, NOS/NEC 96, Mutated 16)"
+size_gb: 69
+notes: "Extreme imbalance: 499 wildtype vs 16 mutated baseline patients (paper: 16 of 515 tested), so a constant 'wildtype' answer is 97% accurate. Use only with explicit class weighting or as a small auxiliary set, and expect near-chance learnability for the minority class. 'NOS/NEC' (96 baseline cases) marks untested or unclassified status ('classified according to cIMPACT-NOW as IDH-Not-Otherwise-Specified (IDH-NOS)'). It is not a class. All patients have de novo glioblastoma under the classification in use at the time, so this label space describes IDH1 status within a glioblastoma cohort. Size is shared with the other upenn_gbm_* entries (download_group upenn_gbm)."

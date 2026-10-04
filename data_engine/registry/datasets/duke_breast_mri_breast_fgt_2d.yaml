@@ -1,0 +1,67 @@
+# Duke-Breast-Cancer-MRI (TCIA) supplemental "2D Breast and FGT MRI Segmentations": breast fatty / fibroglandular tissue mask label
+# space (DICOM SEG on 3 slices per label per patient). Written from primary sources only: the TCIA collection page (Data Access table,
+# version history), segmentation_filepath_mapping.csv, train_ids.csv, test_ids.csv, Breast_Radiologist_Density_Assessments.xlsx and the
+# SEG-only NBIA digest (BreastAndFGT_MRI_SEG_only_20220609-nbia-digest.xlsx). No image or SEG data downloaded. Accessed 2026-10-04.
+id: duke_breast_mri_breast_fgt_2d
+name: "Duke-Breast-Cancer-MRI (2D breast and fibroglandular tissue segmentation)"
+version: "TCIA Version 2 (2022/06/13) supplemental data '2D Breast and FGT MRI Segmentations' (127 DICOM SEG series, dcmqi); DOI 10.7937/TCIA.e3sv-re93"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/
+  paper: https://doi.org/10.1038/s41416-018-0185-8
+  download_group: duke_breast_cancer_mri
+  download:
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/BreastAndFGT_MRI_SEG_only_20220609.tcia", size_gb: 0.023, note: "Data Access row '2D Breast and FGT MRI Segmentations' (SEG, DICOM, 22.96 MB; 127 subjects / 127 series, one multi-frame SEG each); NBIA Data Retriever, no login"}
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjY5NiIsInBhc3Njb2RlIjoiNmQ2MjI4ZDEyOWZlNzVjYTNjZWM3ZmQzNjdkODgyODY4MGE3YTAwZCIsInBhY2thZ2VfaWQiOiI2OTYiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: null, note: "Data Access row '2D Breast and FGT MRI Segmentations' (Segmentation, NRRD): public TCIA Aspera faspex package 696 with the same masks as NRRD; IBM Aspera Connect client needed; size not stated (listed as 4kb)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/segmentation_filepath_mapping.csv", size_gb: 0.0001, note: "Data Access row '2D Breast and FGT MRI Segmentation Filepath Mapping' (131,100 bytes; columns Patient ID, Segmentation Label, Slice File, Full Descriptive Path; 762 rows)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/train_ids.csv", size_gb: 0.000002, note: "Data Access row '2D Breast and FGT MRI Segmentations Train Ids' (100 subjects)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/test_ids.csv", size_gb: 0.000001, note: "Data Access row '2D Breast and FGT MRI Segmentation Test Ids' (27 subjects): used only to exclude them"}
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Duke-Breast-Cancer-MRI_v2_20220609.tcia", size_gb: 368.41, note: "Data Access row 'Images' (same download as duke_breast_mri_tumor): only the series referenced by the SEG objects of the 100 training subjects are needed"}
+license:
+  terms: "CC BY-NC 4.0 (TCIA Data Access rows for the images and the 2D segmentations; also the License Name tag of every SEG series), plus the TCIA data usage policy (no re-identification; dataset citation required)"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ - Data Access table, License column 'CC BY-NC 4.0' for both '2D Breast and FGT MRI Segmentations' rows (NRRD; SEG DICOM 22.96mb, 127 subjects), the Filepath Mapping, Train Ids and Test Ids rows and Images (MR, SEG); https://www.cancerimagingarchive.net/wp-content/uploads/BreastAndFGT_MRI_SEG_only_20220609-nbia-digest.xlsx - all 127 SEG series: License Name 'Creative Commons Attribution-NonCommercial 4.0 International License', Third Party Analysis 'NO' (accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Saha A, Harowicz MR, Grimm LJ, Weng J, Cain EH, Kim CE, Ghate SV, Walsh R, Mazurowski MA. Dynamic contrast-enhanced magnetic resonance images of breast cancer patients with tumor locations [Data set]. The Cancer Imaging Archive (2021). doi:10.7937/TCIA.e3sv-re93; Saha A, et al. Br J Cancer 119(4):508-516 (2018). doi:10.1038/s41416-018-0185-8"
+  generator: null
+  needs_human: "HOLD for a documentation gap, not a licence reason. The 2D set's own README is gone: the Version 2 link 'Supplemental Segmentation txt' and the current '3D ... README' link both serve duke_README.txt, which now describes only the 3D set, and no paper is cited for the 2D masks. The mapping file shows an unusual layout that must be understood before training: for every one of the 127 patients the 3 'Fatty tissue of breast' frames and the 3 'Mammary Fibroglandular Tissue' frames reference different slices, and 32 patients reference two different series (e.g. 'ax dyn pre' plus 'ax dynamic'). Before use, a human must open a few SEG objects (segment labels and descriptions, referenced series and slices) and confirm with TCIA or the Duke authors whether 'Fatty tissue of breast' marks fat only or the whole breast region. If it marks the whole breast, it must not be trained under the label 'fatty tissue of breast'; drop that label and keep only the fibroglandular mask."
+  permission: null
+split:
+  official:
+    train: "train_ids.csv (100 subjects)"
+    test: "test_ids.csv (27 subjects) - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Official split = TCIA train_ids.csv / test_ids.csv (no overlap; all 127 subjects appear in the mapping file). Carve our val from the 100 training subjects by patient. The 27 test subjects plus the 23 density-only subjects of Breast_Radiologist_Density_Assessments.xlsx (3 radiologists' BI-RADS density reads on 50 subjects; the other 27 are the test subjects) are excluded from every Duke label space (see duke_breast_mri_tumor). The density sheet is too small and evaluation-only, so it is not registered as a label space."
+tasks:
+  - {type: grounded_mask, label_source: "DICOM SEG frames (segments 'Fatty tissue of breast' and 'Mammary Fibroglandular Tissue'), each on its referenced source slice (segmentation_filepath_mapping.csv 'Slice File' / 'Full Descriptive Path'); emit only the label annotated on that slice"}
+labels:
+  - {native: "Fatty tissue of breast", target: "fatty tissue of breast", renderings: ["breast fatty tissue", "breast fat"], synonyms: ["adipose tissue of breast"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/segmentation_filepath_mapping.csv ('Segmentation Label' value 'Fatty tissue of breast', 381 rows = 127 subjects x 3 slices); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (Data Access rows '2D Breast and FGT MRI Segmentations')"}
+  - {native: "Mammary Fibroglandular Tissue", target: "mammary fibroglandular tissue", renderings: ["fibroglandular tissue", "FGT"], synonyms: ["breast fibroglandular tissue", "dense breast tissue"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/segmentation_filepath_mapping.csv ('Segmentation Label' value 'Mammary Fibroglandular Tissue', 381 rows = 127 subjects x 3 slices); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (Data Access rows '2D Breast and FGT MRI Segmentations')"}
+question:
+  options_name: "tissue"
+  context: "An axial slice from a fat-saturated T1-weighted magnetic resonance image of the human breast, acquired before or after intravenous gadolinium administration in the prone position at 1.5 or 3 tesla"
+metadata:
+  medical_domain: [radiology, oncology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (1.5 T or 3 T, prone; fat-saturated pre-contrast and post-contrast sequences); referenced series descriptions in segmentation_filepath_mapping.csv ('ax dyn pre', 'ax 3d dyn', 'ax dynamic', 'Ax Vibrant MultiPhase', 'ax 3d dyn MP', 'ax 3d pre', 'ax 3d dyn pre', 'ax dyn'); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  masks: "one multi-frame DICOM SEG per subject (SeriesDescription 'Segmentation', Manufacturer 'QIICR', dcmqi); read with pydicom or highdicom: SegmentSequence labels, per-frame SegmentIdentificationSequence and DerivationImageSequence/SourceImageSequence (ReferencedSOPInstanceUID) to find each frame's source slice"
+  images: "source DICOM slices named in segmentation_filepath_mapping.csv 'Full Descriptive Path' (NBIA layout Duke-Breast-Cancer-MRI/<Patient ID>/<study>/<series>/1-NNN.dcm)"
+  split_from: "train_ids.csv / test_ids.csv (first line '0' is a header artifact); never load SEG objects of test subjects"
+  verify_before_use: "see license.needs_human: confirm segment semantics on a few SEG objects; if 'Fatty tissue of breast' contains the fibroglandular mask on shared slices or covers the whole breast, drop that label"
+  render: "the referenced axial slice with its mask; per-slice percentile windowing"
+  group_from: "Patient ID"
+  layout_evidence: "segmentation_filepath_mapping.csv read 2026-10-04 (762 rows: 127 subjects x 6 frames; series per subject: 95 one series, 32 two series); BreastAndFGT_MRI_SEG_only_20220609-nbia-digest.xlsx (127 SEG series, Image Count 1, Software Versions 1f92074 / eb8bc91 / a3c9e4a)"
+size_gb: 0.023
+notes: "Small set: 100 training subjects x 3 slices per label (300 fibroglandular and 300 fatty-tissue masks). Its semantics are less clear than the full-volume 3D set (duke_breast_mri_breast_fgt_vessels_3d, labels breast / FGT / blood vessels, blocked until its split lists are known); prefer the 3D set once usable and keep this one at low weight. size_gb counts only the SEG objects. Shares images and the patient-level split with duke_breast_mri_tumor and duke_breast_mri_molecular_subtype (download_group duke_breast_cancer_mri)."

@@ -84,17 +84,23 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "BUS-BRA Zenodo record + Medical Physics 2024 abstract ('1875 anonymized images from 1064 female patients acquired via four ultrasound scanners ... National Institute of Cancer (Rio de Janeiro, Brazil)'); bus_data.csv Device column; arXiv 2606.06696 taxonomy"
-adapter: csv
+adapter: custom
 adapter_args:
   root: "BUSBRA"
-  csv: "bus_data.csv"
+  table: "bus_data.csv"
   id_col: "ID"
-  image_path: "Images/{ID}.png"
-  mask_path: "Masks/mask{ID[3:]}.png"          # ID 'bus_0001-l' -> Masks/mask_0001-l.png (authors' MATLAB: sprintf('mask%s.png', ID(4:end)))
-  label_cols: [Pathology, BIRADS, Histology]
-  group_col: "Case"
-  bbox_col: "BBOX"
-  bbox_format: "[x,y,w,h] in pixels (inferred from MATLAB regionprops convention; assert against the mask-derived box)"
+  images_dir: "Images"
+  masks_dir: "Masks"
+  image_prefix: "bus_"                         # ID 'bus_0001-l' -> Images/bus_0001-l.png
+  mask_prefix: "mask_"                         # ID 'bus_0001-l' -> Masks/mask_0001-l.png (authors' MATLAB: sprintf('mask%s.png', ID(4:end)))
+  group_from: "col:Case"
+  min_area: 16
+  parts:                                       # one record per (image, label field); records carry `field`
+    - {field: Pathology, boxes: true}          # lesion box only here: the registry restricts detection to the Pathology class
+    - {field: BIRADS, boxes: false}
+    - {field: Histology, boxes: false}
+  field_routing: "As of 2026-10-04, build_shards.plan_dataset, tasks.build and msv.build_msv ignore task.field and question.options_name_by_field, so every ungrounded_classification task would draw all three fields' records under options_name 'diagnosis' (one image answered as e.g. malignant, BI-RADS 4 and invasive ductal carcinoma); grounded_mask likewise. Build bus_bra shards only once they route by record `field` (task.field == rec.field; options_name_by_field[rec.field]), or keep only the Pathology part until then."
   layout_evidence: "https://github.com/wgomezf/BUS-BRA (root.png directory figure; BUSBRA-Codes.zip cls_busdataset.m / seg_busdataset.m) + BUSBRA.zip central-directory listing: BUSBRA/Images/bus_0001-l.png ... and BUSBRA/Masks/mask_0001-l.png ... (1,875 PNG each), bus_data.csv, 5-fold-cv.csv, 10-fold-cv.csv, LICENSE.txt"
+  layout_verified: "2026-10-04 (data_engine/adapters/custom/bus_bra.py): BUSBRA.zip extracted to <raw>/BUSBRA with Images/ (1,875 8-bit grayscale PNGs), Masks/ (1,875 1-bit PNGs, 0/255, same size as the image, exactly one 8-connected lesion per mask), bus_data.csv (1,875 rows, 1,064 Cases; 811 two-image Cases + 253 single-image Cases), 5-fold-cv.csv, 10-fold-cv.csv, LICENSE.txt. Every Pathology / BIRADS / Histology value equals a registry native verbatim (2 / 4 / 28 values). No fixed official split exists, so all images are official 'train' and the internal holdout is the Case-group hash; the CV tables are not read. The CSV BBOX column equals the mask box in 1-based [x+1, y+1, w-1, h-1] form on 1,874 images and is wrong on bus_0845-s ([214,77,164,100] vs mask box [291,107,87,70]), so boxes come from the mask. The Width/Height columns disagree with the PNG height for bus_0856-l, bus_0857-r, bus_0912-l and bus_0990-l (mask and image agree, so they are kept). The 1-bit masks are rewritten once as 0/1 8-bit PNGs to <raw>/_derived/masks/<ID>.png."
 size_gb: 0.134
 notes: "bus_data.csv columns: ID, Case, Histology, Pathology, BIRADS, Device, Width, Height, Side, BBOX (1,875 rows). Devices: GE Logiq 7 (902), GE Logiq 5 (809), Toshiba Aplio 300 (139), U-Systems (25). Side = left/right/single: paired '-l'/'-r' images of one Case share histology and lesion (likely the two panels of a dual-view screen), so Side is NOT breast laterality and must not become a metadata value. Pathology and Histology are constant within each Case (checked); BIRADS differs between the two images of Case 856, so take BIRADS per image. 'phyllodes tumor' occurs with both Pathology values (benign and malignant phyllodes). Histology has a long tail (13 types with <=6 images); the generator should cap per-class repeats and may hold the rarest types back from option sets. The paper abstract says the data are 'publicly available for academic and research purposes'; the actual grant on Zenodo and in LICENSE.txt is CC BY 4.0 / MIT-style, so tier A (our use is research either way). LICENSE.txt omits the MIT words 'sublicense' and 'sell', and the Zenodo record adds that PEB/COPPE-UFRJ 'has a copyright on the data and is the principal distributor'; the CC BY 4.0 record license governs. Age is not given in the abstract or record, so the context says 'female patient', not 'adult'. The GPL-3.0 on the GitHub repo covers the MATLAB code only. A Kaggle mirror exists; never use it."

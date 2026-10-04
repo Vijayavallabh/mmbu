@@ -21,7 +21,7 @@ assert_allowed_hf_repo('$MODEL', purpose='train'); assert_not_quarantined('$DATA
 CUDA_VISIBLE_DEVICES=$DEVICES NPROC_PER_NODE=$NPROC IMAGE_MIN_TOKEN_NUM=64 IMAGE_MAX_TOKEN_NUM=16384 \
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
 uv run --project envs/train --no-sync swift sft \
-  --model "$MODEL" --use_hf true --tuner_type full --torch_dtype bfloat16 \
+  --model "$MODEL" --use_hf true --template "${TEMPLATE:-qwen3_5}" --tuner_type full --torch_dtype bfloat16 \
   --dataset "$DATA" --split_dataset_ratio 0 \
   --packing true --padding_free true --max_length 16384 --attn_impl flash_attn --use_liger_kernel true \
   --deepspeed "$ZERO" --gradient_checkpointing true \

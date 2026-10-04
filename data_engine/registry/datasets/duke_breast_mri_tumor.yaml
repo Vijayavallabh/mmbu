@@ -1,0 +1,182 @@
+id: duke_breast_mri_tumor
+name: Duke-Breast-Cancer-MRI (tumor location boxes)
+version: TCIA Version 3 (2022/08/01); DOI 10.7937/TCIA.e3sv-re93
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/
+  paper: https://doi.org/10.1038/s41416-018-0185-8
+  download_group: duke_breast_mri
+  download:
+  - method: tcia
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Duke-Breast-Cancer-MRI_v2_20220609.tcia
+    size_gb: 368.41
+    note: Data Access row 'Images' (MR, SEG; 922 subjects, 5,161 series, 773,253 images); NBIA Data Retriever, no login. Filter
+      the manifest to the fat-saturated pre-contrast and first post-contrast series before downloading if disk is tight.
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Annotation_Boxes.xlsx
+    size_gb: 5.0e-05
+    note: Data Access row 'Annotation Boxes' (one 3D box per patient)
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Clinical_and_Other_Features.xlsx
+    size_gb: 0.0006
+    note: Data Access row 'Clinical and Other Features' (used here only for the multifocality filter)
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Breast-Cancer-MRI-filepath_filename-mapping.xlsx
+    size_gb: 0.05
+    note: Data Access row 'File Path mapping tables' (DICOM path to sequence mapping)
+license:
+  terms: CC BY-NC 4.0 (every Data Access row of the collection), plus the TCIA data usage policy (no re-identification; dataset
+    citation required)
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: 'https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ - Data Access table, License column ''CC
+    BY-NC 4.0'' for Images (MR, SEG), File Path mapping tables, Clinical and Other Features, Annotation Boxes, Imaging features
+    and all 2D/3D Breast and FGT segmentation rows; header ''DOI: 10.7937/TCIA.e3sv-re93 | Data Citation Required''; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/
+    - ''A small number of collections impose Creative Commons licenses with commercial use restrictions'' (accessed 2026-10-03)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Saha A, Harowicz MR, Grimm LJ, Weng J, Cain EH, Kim CE, Ghate SV, Walsh R, Mazurowski MA. Dynamic contrast-enhanced
+    magnetic resonance images of breast cancer patients with tumor locations [Data set]. The Cancer Imaging Archive (2021).
+    doi:10.7937/TCIA.e3sv-re93; Saha A, et al. A machine learning approach to radiogenomics of breast cancer: a study of 922
+    subjects and 529 DCE-MRI features. Br J Cancer 119(4):508-516 (2018). doi:10.1038/s41416-018-0185-8'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'No official split for the boxes (Saha et al. 2018 used a 461/461 train/test division whose patient IDs are not published).
+    Split by patient (one MRI study per patient, Breast_MRI_001-Breast_MRI_922). Conservative exclusion: drop from train and
+    val the 50 patients that the collection designates as evaluation subjects of its supplemental label spaces (the 27 ids
+    in test_ids.csv, the official test split of the 2D breast/FGT segmentations, plus the 23 density-only patients of Breast_Radiologist_Density_Assessments.xlsx,
+    which are in neither 2D id list); list in adapter_args.exclude_patients. The 15 test subjects of the 3D breast/FGT/vessel
+    set are unpublished and are not the density-sheet subjects (checked against the radiologist reads in Lew et al. 2024 Table
+    3); once obtained (see duke_breast_mri_breast_fgt_vessels_3d), exclude them as well.'
+tasks:
+- type: grounded_box
+  label_source: 'Annotation_Boxes.xlsx: one radiologist-drawn 3D box per patient (Start/End Row, Start/End Column, Start/End
+    Slice), drawn on the slice range of the fat-saturated sequences; 2D box on each rendered slice inside the slice range'
+- type: detection
+  label_source: 'same box on the rendered slice, only for patients with a single annotated lesion context (Clinical_and_Other_Features.xlsx
+    ''Multicentric/Multifocal'' = 0, ''Contralateral Breast Involvement'' = 0, ''Bilateral breast cancer?'' != 1; 481 patients,
+    465 after the 50-patient exclusion): only the largest biopsied lesion was boxed, so other lesions would be unlabeled;
+    K<=10'
+labels:
+- native: tumor
+  target: tumor
+  renderings:
+  - tumour
+  - biopsied tumor
+  synonyms:
+  - breast tumor
+  - lesion
+  - invasive breast cancer
+  provenance: 'https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (IMAGE ANNOTATIONS: ''If multiple lesions
+    were annotated, the biopsied tumor was selected after further review of relevant radiology and pathology reports''; ''The
+    radiologist was provided with location(s) of the biopsies and were told to annotate the largest biopsied lesion''); https://doi.org/10.1038/s41416-018-0185-8
+    (''Tumours were delineated by three-dimensional boxes provided by the reader''); Annotation_Boxes.xlsx (header Patient
+    ID, Start Row, End Row, Start Column, End Column, Start Slice, End Slice)'
+question:
+  options_name: finding
+  context: An axial slice from a fat-saturated T1-weighted dynamic contrast-enhanced magnetic resonance image of the human
+    breast after intravenous gadolinium administration, acquired in the prone position at 1.5 or 3 tesla
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ ('axial breast MRI images acquired by
+    1.5T or 3T scanners in the prone positions ... a non-fat saturated T1-weighted sequence, a fat-saturated gradient echo
+    T1-weighted pre-contrast sequence, and mostly three to four post-contrast sequences'); https://doi.org/10.1038/s41416-018-0185-8
+    (gadolinium agents Gadavist/Magnevist/Multihance; boxes drawn on pre-contrast, first post-contrast and subtracted images);
+    DCE breast MRI filed under 'structural mri' per the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: custom
+adapter_args:
+  format: DICOM series per patient (NBIA layout Duke-Breast-Cancer-MRI/<Patient ID>/<study>/<series>/1-NNN.dcm); identify
+    the fat-saturated pre-contrast and first post-contrast series from Breast-Cancer-MRI-filepath_filename-mapping.xlsx and
+    SeriesDescription (e.g. 'ax dyn pre', 'ax 3d dyn'); subtraction = first post-contrast minus pre-contrast
+  boxes: 'Annotation_Boxes.xlsx: rows -> y, columns -> x, 1-based inclusive pixel indices; slices -> the number after the
+    hyphen in the file name (''1-050.dcm'' = slice 50)'
+  slice_order_rule: 'TCIA: read file names in ascending order; if that gives descending ImagePositionPatient z and the volume
+    is loaded bottom-up, convert Start/End Slice A, B to (M - B + 1, M - A + 1) for M slices'
+  render: axial slices inside [Start Slice, End Slice] of the first post-contrast (or subtracted) fat-saturated series; per-volume
+    percentile windowing; cap slices per patient
+  detection_filter: 'Clinical_and_Other_Features.xlsx sheet ''Data'' (3 header rows): ''Multicentric/Multifocal'' == 0 and
+    ''Contralateral Breast Involvement'' == 0 and ''Bilateral breast cancer?'' != 1'
+  exclude_patients:
+  - Breast_MRI_010
+  - Breast_MRI_014
+  - Breast_MRI_026
+  - Breast_MRI_029
+  - Breast_MRI_038
+  - Breast_MRI_082
+  - Breast_MRI_109
+  - Breast_MRI_114
+  - Breast_MRI_131
+  - Breast_MRI_139
+  - Breast_MRI_142
+  - Breast_MRI_187
+  - Breast_MRI_197
+  - Breast_MRI_230
+  - Breast_MRI_231
+  - Breast_MRI_287
+  - Breast_MRI_288
+  - Breast_MRI_331
+  - Breast_MRI_350
+  - Breast_MRI_386
+  - Breast_MRI_389
+  - Breast_MRI_427
+  - Breast_MRI_453
+  - Breast_MRI_463
+  - Breast_MRI_468
+  - Breast_MRI_489
+  - Breast_MRI_490
+  - Breast_MRI_503
+  - Breast_MRI_515
+  - Breast_MRI_523
+  - Breast_MRI_536
+  - Breast_MRI_569
+  - Breast_MRI_595
+  - Breast_MRI_598
+  - Breast_MRI_615
+  - Breast_MRI_628
+  - Breast_MRI_629
+  - Breast_MRI_644
+  - Breast_MRI_708
+  - Breast_MRI_711
+  - Breast_MRI_751
+  - Breast_MRI_793
+  - Breast_MRI_806
+  - Breast_MRI_815
+  - Breast_MRI_820
+  - Breast_MRI_825
+  - Breast_MRI_827
+  - Breast_MRI_842
+  - Breast_MRI_849
+  - Breast_MRI_916
+  frame_of_reference_caveat: 'TCIA: DICOM tag (0020,0052) Frame Of Reference UID was replaced by a dummy value per study and
+    is not reliable for alignment'
+  layout_evidence: 'https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (IMAGE ANNOTATIONS section: box
+    column semantics, file-name slice numbering, slice-order rule; ''Please select the fat saturated sequences only''); Annotation_Boxes.xlsx
+    read 2026-10-03 (922 rows, one per patient; median box 20 slices x 39 rows x 36 columns)'
+size_gb: 368.5
+notes: 'All 922 patients have biopsy-confirmed invasive breast cancer, so every study has one box: there are no negative studies,
+  and the detection subset is restricted to patients without documented multifocal, contralateral or bilateral disease because
+  only one lesion per patient was released. Boxes cover mass and non-mass enhancement; annotation was done in two phases (271
+  patients by 6 radiologists who boxed up to five lesions, of which only the biopsied one is released; 651 patients by 4 radiologists
+  who boxed the largest biopsied lesion). Boxes are coarse 3D extents, so slices near the box ends may contain little tumor:
+  prefer slices in the central part of the slice range. The whole collection is 368 GB of DICOM; downloading only the needed
+  fat-saturated series (pre + first post-contrast) cuts this sharply. The same images back duke_breast_mri_molecular_subtype,
+  duke_breast_mri_breast_fgt_2d and duke_breast_mri_breast_fgt_vessels_3d (download_group duke_breast_cancer_mri). Derived
+  public datasets (not registered here) reuse these images, e.g. MAMA-MIA and the Zenodo ''Breast MRI molecular cancer subtype''
+  (AUC23) set: never register them alongside without image-level dedup.'

@@ -1,0 +1,101 @@
+# HaN-Seg (head and neck organ-at-risk CT & MR segmentation dataset), label space: 30 organs-at-risk on CT.
+# Written from primary sources only: Zenodo record 7442914 (API metadata), the HaN-Seg 2023 challenge site
+# (han-seg2023.grand-challenge.org: home/closing remarks, Get Started, Participation & Rules, Official Results), the organizers'
+# official algorithm template GitHub gasperpodobnik/HanSeg2023Algorithm @ 66bf0657 (process.py LABEL_dict, README), the
+# dataset paper abstract and article licence (Europe PMC PMID 36594372; Semantic Scholar record), and the AAPM TG-263 report
+# (naming rules). The Wiley full text was not retrievable (HTTP 403). No image data or zip archive downloaded. Accessed 2026-10-04.
+id: hanseg_ct
+name: "HaN-Seg: head and neck organ-at-risk CT & MR segmentation dataset - CT organ-at-risk masks"
+version: "1.0 (Zenodo 7442914, published 2023-01-05; record metadata updated 2025-04-23)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://han-seg2023.grand-challenge.org/
+  paper: https://doi.org/10.1002/mp.16197
+  download_group: hanseg
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/7442914/files/HaN-Seg.zip/content", size_gb: 4.94, note: "4,938,848,306 B; the 42 public cases (Set 1: CT, T1-weighted MR and CT organ-at-risk masks, NRRD) plus CSV files. Do not download while tier C"}
+license:
+  terms: "CC BY-NC-ND 4.0 (Attribution-NonCommercial-NoDerivatives)"
+  url: https://creativecommons.org/licenses/by-nc-nd/4.0/
+  evidence: "https://zenodo.org/records/7442914 - license id 'cc-by-nc-nd-4.0' and 'any research originating from its usage is required to cite this paper'; https://han-seg2023.grand-challenge.org/ (Closing Remarks) - 'The HaN-Seg dataset is publicly available under the CC BY-NC-ND 4.0 license.'; https://doi.org/10.1002/mp.16197 - article licence 'cc by-nc-nd' (Europe PMC / Semantic Scholar metadata; this covers the article) and abstract 'The data are publicly available through an open-access repository' (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: true
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Podobnik G, Strojan P, Peterlin P, Ibragimov B, Vrtovec T. HaN-Seg: The head and neck organ-at-risk CT and MR segmentation dataset. Medical Physics 50(3):1917-1927 (2023). doi:10.1002/mp.16197 (citation required by the Zenodo record); data doi:10.5281/zenodo.7442914; challenge: Podobnik G, Ibragimov B, Tappeiner E, et al. HaN-Seg: The head and neck organ-at-risk CT and MR segmentation challenge. Radiotherapy and Oncology 198:110410 (2024). doi:10.1016/j.radonc.2024.110410"
+  generator: null
+  needs_human: "BLOCKED (tier C): NoDerivatives. CC BY-NC-ND 4.0 allows sharing only unmodified copies; rendered slices, windowed PNGs, crops, boxes, VQA items and possibly trained weights are Adapted Material, and docs/compliance.md section 5 puts no-derivatives terms in tier C. Usable only with written permission from the authors (Tomaz Vrtovec / Gasper Podobnik, University of Ljubljana, Faculty of Electrical Engineering; organizer e-mail gasper.podobnik@fe.uni-lj.si on the challenge site) that covers training an MMBU model on the data and releasing its weights under non-commercial terms; record it in license.permission and docs/office_hours_log.md. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "Set 1: the 42 public cases in HaN-Seg.zip (paper abstract: 'training Set 1 (42 cases or 75%)')"
+    test: "Set 2: 14 cases held private by the organizers for challenge evaluation (paper: 'test Set 2 (14 cases or 25%)'; challenge site: 'Set 2 is held private and therefore not released') - never released, never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One CT + one T1-weighted MR per patient (56 patients in total, 42 public). Carve val from Set 1 by case (case_XX = patient); keep all slices of a case together. The organizers split Set 1 / Set 2 'by maintaining the distribution of patient age and gender, and annotation type'."
+tasks:
+  - {type: grounded_mask, label_source: "per-OAR binary CT masks (NRRD; 'OAR filenames correspond to the nomenclature recommended by the American Association of Physicists in Medicine'), merged into one label map with the challenge LABEL_dict values 1-30, resliced to axial 2D"}
+  - {type: grounded_box, label_source: "box around one connected component of a single organ on the rendered axial slice, derived from its binary mask"}
+  - {type: detection, label_source: "boxes of the connected components of one organ on the rendered axial slice, derived from its binary mask; K<=10"}
+labels:
+  - {native: "A_Carotid_L", target: "left carotid artery", renderings: ["left carotid artery", "carotid artery (left)"], synonyms: ["A_Carotid_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py (LABEL_dict 'A_Carotid_L': 1); expansion per AAPM TG-263 report https://www.aapm.org/pubs/reports/RPT_263.pdf section 'Guidelines' rules 7a ('L for left') and 9a ('A for artery (e.g., A_Aorta, A_Carotid)')"}
+  - {native: "A_Carotid_R", target: "right carotid artery", renderings: ["right carotid artery", "carotid artery (right)"], synonyms: ["A_Carotid_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('A_Carotid_R': 2); TG-263 rules 7b ('R for Right') and 9a"}
+  - {native: "Arytenoid", target: "arytenoid", renderings: ["arytenoid", "arytenoid cartilage"], synonyms: ["arytenoids"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Arytenoid': 3)"}
+  - {native: "Bone_Mandible", target: "mandible", renderings: ["mandible", "mandibular bone"], synonyms: ["Bone_Mandible", "lower jaw"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Bone_Mandible': 4); TG-263 rule 9f ('Bone (e.g., Bone_Hyoid, Bone_Pelvic)') - the category root is dropped"}
+  - {native: "Brainstem", target: "brainstem", renderings: ["brainstem", "brain stem"], synonyms: [], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Brainstem': 5)"}
+  - {native: "BuccalMucosa", target: "buccal mucosa", renderings: ["buccal mucosa"], synonyms: ["BuccalMucosa"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('BuccalMucosa': 6)"}
+  - {native: "Cavity_Oral", target: "oral cavity", renderings: ["oral cavity"], synonyms: ["Cavity_Oral"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cavity_Oral': 7)"}
+  - {native: "Cochlea_L", target: "left cochlea", renderings: ["left cochlea", "cochlea (left)"], synonyms: ["Cochlea_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cochlea_L': 8); TG-263 rule 7a"}
+  - {native: "Cochlea_R", target: "right cochlea", renderings: ["right cochlea", "cochlea (right)"], synonyms: ["Cochlea_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cochlea_R': 9); TG-263 rule 7b"}
+  - {native: "Cricopharyngeus", target: "cricopharyngeus", renderings: ["cricopharyngeus", "cricopharyngeus muscle"], synonyms: [], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cricopharyngeus': 10)"}
+  - {native: "Esophagus_S", target: "superior esophagus", renderings: ["superior esophagus", "esophagus (superior part)"], synonyms: ["Esophagus_S", "superior oesophagus"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Esophagus_S': 11); TG-263 rule 7f ('S for Superior')"}
+  - {native: "Eye_AL", target: "anterior left eye", renderings: ["anterior left eye", "anterior segment of the left eye"], synonyms: ["Eye_AL"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_AL': 12); TG-263 rules 7a ('L for left') and 7c ('A for Anterior')"}
+  - {native: "Eye_AR", target: "anterior right eye", renderings: ["anterior right eye", "anterior segment of the right eye"], synonyms: ["Eye_AR"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_AR': 13); TG-263 rules 7b and 7c"}
+  - {native: "Eye_PL", target: "posterior left eye", renderings: ["posterior left eye", "posterior segment of the left eye"], synonyms: ["Eye_PL"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_PL': 14); TG-263 rules 7a and 7d ('P for Posterior')"}
+  - {native: "Eye_PR", target: "posterior right eye", renderings: ["posterior right eye", "posterior segment of the right eye"], synonyms: ["Eye_PR"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_PR': 15); TG-263 rules 7b and 7d"}
+  - {native: "Glnd_Lacrimal_L", target: "left lacrimal gland", renderings: ["left lacrimal gland", "lacrimal gland (left)"], synonyms: ["Glnd_Lacrimal_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Glnd_Lacrimal_L': 16); TG-263 rules 7a and 9e ('Glnd for glandular structure (e.g., Glnd_Submand)')"}
+  - {native: "Glnd_Lacrimal_R", target: "right lacrimal gland", renderings: ["right lacrimal gland", "lacrimal gland (right)"], synonyms: ["Glnd_Lacrimal_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Glnd_Lacrimal_R': 17); TG-263 rules 7b and 9e"}
+  - {native: "Glnd_Submand_L", target: "left submandibular gland", renderings: ["left submandibular gland", "submandibular gland (left)"], synonyms: ["Glnd_Submand_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Glnd_Submand_L': 18); TG-263 rules 7a and 9e"}
+  - {native: "Glnd_Submand_R", target: "right submandibular gland", renderings: ["right submandibular gland", "submandibular gland (right)"], synonyms: ["Glnd_Submand_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Glnd_Submand_R': 19); TG-263 rules 7b and 9e"}
+  - {native: "Glnd_Thyroid", target: "thyroid gland", renderings: ["thyroid gland", "thyroid"], synonyms: ["Glnd_Thyroid"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Glnd_Thyroid': 20); TG-263 rule 9e"}
+  - {native: "Glottis", target: "glottis", renderings: ["glottis", "glottic larynx"], synonyms: [], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Glottis': 21)"}
+  - {native: "Larynx_SG", target: "supraglottic larynx", renderings: ["supraglottic larynx", "larynx (supraglottic)"], synonyms: ["Larynx_SG", "supraglottis"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Larynx_SG': 22); SG = supraglottic in the TG-263 nomenclature (https://www.aapm.org/pubs/reports/RPT_263.pdf; the structure table itself is in the report's spreadsheet supplement, not read here)"}
+  - {native: "Lips", target: "lips", renderings: ["lips"], synonyms: [], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Lips': 23)"}
+  - {native: "OpticChiasm", target: "optic chiasm", renderings: ["optic chiasm"], synonyms: ["OpticChiasm"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('OpticChiasm': 24); TG-263 report section 'Guidelines' example 'OpticChiasm_PRV03'"}
+  - {native: "OpticNrv_L", target: "left optic nerve", renderings: ["left optic nerve", "optic nerve (left)"], synonyms: ["OpticNrv_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('OpticNrv_L': 25); TG-263 rule 7 example 'OpticNrv_PRV03_L' and rule 7a"}
+  - {native: "OpticNrv_R", target: "right optic nerve", renderings: ["right optic nerve", "optic nerve (right)"], synonyms: ["OpticNrv_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('OpticNrv_R': 26); TG-263 rule 7b"}
+  - {native: "Parotid_L", target: "left parotid gland", renderings: ["left parotid gland", "left parotid"], synonyms: ["Parotid_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Parotid_L': 27); TG-263 rule 7a"}
+  - {native: "Parotid_R", target: "right parotid gland", renderings: ["right parotid gland", "right parotid"], synonyms: ["Parotid_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Parotid_R': 28); TG-263 rule 7b"}
+  - {native: "Pituitary", target: "pituitary gland", renderings: ["pituitary gland", "pituitary"], synonyms: ["hypophysis"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Pituitary': 29)"}
+  - {native: "SpinalCord", target: "spinal cord", renderings: ["spinal cord"], synonyms: ["SpinalCord"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('SpinalCord': 30)"}
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice from a computed tomography scan of the human head and neck"
+metadata:
+  medical_domain: [oncology, otolaryngology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: head and neck
+  stain: null
+  per_class_overrides: {}
+  provenance: "Europe PMC abstract of https://doi.org/10.1002/mp.16197 ('For the cancer in the head and neck (HaN), radiotherapy (RT) represents an important treatment modality'; 'HaN images of 56 patients that underwent both CT and T1-weighted MR imaging for image-guided RT'; 'reference segmentations of up to 30 OARs were obtained by experts performing manual pixel-wise image annotation'); contrast use and helical acquisition are not stated in the sources read, so stain is null and the generic 'conventional ct' is used; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  root: "HaN-Seg.zip extract; one folder per case with 'case_XX_IMG_CT.nrrd' and 'case_XX_IMG_MR_T1.nrrd' (image names from the HanSeg2023Algorithm README: 'e.g. case_01_IMG_CT.nrrd', 'case_01_IMG_MR_T1.nrrd'; 'The test images can be in the same format as the images provided in our Zenodo dataset')"
+  masks: "one binary NRRD mask per OAR in the same case folder, file name carrying the TG-263 OAR name (paper abstract); the exact pattern (expected 'case_XX_OAR_<name>.seg.nrrd') must be confirmed on download"
+  volume_format: "NRRD (read with SimpleITK or pynrrd; nibabel cannot read it, hence a custom adapter); CT intensities in Hounsfield units"
+  mask_values: {1: "A_Carotid_L", 2: "A_Carotid_R", 3: "Arytenoid", 4: "Bone_Mandible", 5: "Brainstem", 6: "BuccalMucosa", 7: "Cavity_Oral", 8: "Cochlea_L", 9: "Cochlea_R", 10: "Cricopharyngeus", 11: "Esophagus_S", 12: "Eye_AL", 13: "Eye_AR", 14: "Eye_PL", 15: "Eye_PR", 16: "Glnd_Lacrimal_L", 17: "Glnd_Lacrimal_R", 18: "Glnd_Submand_L", 19: "Glnd_Submand_R", 20: "Glnd_Thyroid", 21: "Glottis", 22: "Larynx_SG", 23: "Lips", 24: "OpticChiasm", 25: "OpticNrv_L", 26: "OpticNrv_R", 27: "Parotid_L", 28: "Parotid_R", 29: "Pituitary", 30: "SpinalCord"}
+  mask_values_evidence: "challenge label values from HanSeg2023Algorithm process.py LABEL_dict (background 0, organs 1-30; README: 'output_seg should only include integer labels between 0-30'); the dataset ships separate binary masks, so these values exist only after merging. Binary masks may overlap (e.g. Cavity_Oral / BuccalMucosa / Lips, Glottis / Larynx_SG): keep per-organ masks for grounded_mask items instead of a winner-takes-all merge"
+  images: "case_XX_IMG_CT.nrrd only. The T1-weighted MR volumes have no masks and are not registered to CT (challenge site: 'provided CT and MR images are not yet registered'), so they are not used"
+  axes: [axial]
+  intensity: ct
+  ct_windows: [[40, 400], [50, 350]]
+  max_slices: 12
+  case_id_from: "case folder / case_XX prefix"
+  split_from: "all cases in the public zip are Set 1 (train); Set 2 is not in the archive"
+  group_from: "case_id"
+  laterality: "_L / _R are the patient's left / right; in radiological display (patient right on the viewer's left) check one case visually before trusting left/right labels"
+size_gb: 4.94
+notes: "42 public head-and-neck cases, each with a CT and an unregistered T1-weighted MR; reference masks of up to 30 organs-at-risk exist only on CT ('reference 3D OAR binary segmentation masks for CT images'), drawn by experts ('obtained by curating manual pixel-wise expert image annotations', Zenodo description). Not every organ is annotated in every case ('up to 30 OARs'); the per-case OAR list is in the dataset's CSV files ('OAR and demographics information is stored in separate comma-separated value files'). Small structures (cochleae, optic chiasm, lacrimal glands, pituitary) cover few voxels; raise min_area only for large organs. Targets expand the TG-263 abbreviations by the report's naming rules (A = artery, Glnd = gland, Nrv = nerve, L/R/A/P/S = left/right/anterior/posterior/superior, SG = supraglottic); the paper's own full-name table could not be read (Wiley HTTP 403) - cross-check the targets against it (doi:10.1002/mp.16197, Table 1) before use. No registry overlap (TotalSegmentator CT, AMOS and MSD come from other hospitals). The discovery notes list HaN-Seg among public benchmark sources (not verified; benchmark data not consulted): dedupe against reference sets before use (compliance section 4)."

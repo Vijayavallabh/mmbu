@@ -1,0 +1,72 @@
+id: dentex_enumeration
+name: "DENTEX (Dental Enumeration and Diagnosis on Panoramic X-rays, MICCAI 2023) - FDI tooth number within the quadrant"
+version: "Zenodo record 7812323 (2023-04-09; only version) + organizer Hugging Face repo ibrahimhamamci/DENTEX at commit 7b27ccc8e342dcb774f69adc6ca5e6c09fefce93 (validation labels)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://dentex.grand-challenge.org/
+  paper: https://arxiv.org/abs/2305.19112
+  download_group: dentex
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/7812323/files/training_data.zip/content", size_gb: 10.927, md5: "eba0c44fa4c6e8ec221db3009eccc1f9", note: "same archive as dentex_diagnosis (download once); the organizer's HF repo hosts the same file. Zenodo answered 403 to a browser-like User-Agent and 206 to curl on 2026-10-03"}
+    - {method: http, ref: "https://zenodo.org/api/records/7812323/files/validation_data.zip/content", size_gb: 0.150, md5: "b2a13267740185e42cb59e968bc3ce83", note: "only needed for the tooth numbers of the 182 validation abnormal-tooth annotations"}
+    - {method: http, ref: "https://huggingface.co/datasets/ibrahimhamamci/DENTEX/resolve/7b27ccc8e342dcb774f69adc6ca5e6c09fefce93/DENTEX/validation_triple.json", size_gb: 0.00007, note: "validation labels (category_id_2 = tooth number). NEVER download DENTEX/test_data.zip from that repo"}
+license:
+  terms: "CC BY-NC-SA 4.0, applied as the strictest of the conflicting primary statements: DENTEX GitHub README and the organizer's Hugging Face dataset card say CC BY-NC-SA 4.0; Zenodo record 7812323 says CC BY 4.0; the DENTEX paper (arXiv 2305.19112v2) says 'Creative Commons Attribution (CC-BY)'; the HierarchicalDet README says CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/ibrahimethemhamamci/DENTEX (README 'License') - 'The data is provided under the CC BY-NC-SA 4.0 License, allowing non-commercial use, sharing, and adaptation with attribution and the same license for derivative works.'; https://huggingface.co/datasets/ibrahimhamamci/DENTEX (dataset card, license: cc-by-nc-sa-4.0) - 'all elements of the DENTEX dataset are released under a Creative Commons Attribution (CC-BY-NC-SA) license'; https://zenodo.org/records/7812323 - license id 'cc-by-4.0'; https://arxiv.org/abs/2305.19112v2 Sec. II-A - 'The data is available under a Creative Commons Attribution (CC-BY) license'; https://github.com/ibrahimethemhamamci/HierarchicalDet (README 'License') - 'The data is provided under the CC BY-SA 4.0 License' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Hamamci IE, Er S, Simsar E, Yuksel AE, Gultekin S, Ozdemir SD, Yang K, Li HB, Pati S, Stadlinger B, et al. DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic X-rays. arXiv:2305.19112 (2023); Hamamci IE, Er S, Simsar E, Sekuboyina A, Gundogar M, Stadlinger B, Mehl A, Menze B. Diffusion-Based Hierarchical Multi-Label Object Detection to Analyze Panoramic Dental X-rays. MICCAI 2023, pp. 389-399; data doi:10.5281/zenodo.7812323"
+  generator: null                    # dental-student annotations verified and corrected by one of two expert dentists
+  needs_human: "Ledger approver: the primary sources conflict. Zenodo (CC BY 4.0) and the paper ('CC-BY') are permissive; the DENTEX GitHub README and the organizer's HF card say CC BY-NC-SA 4.0; the HierarchicalDet README says CC BY-SA 4.0. This entry applies the most restrictive reading, CC BY-NC-SA 4.0 (tier B, nc_hidden_only). Upgrade only with written confirmation from the organizers (Ibrahim Ethem Hamamci). ShareAlike: confirm the MMBU_PLAN model-card legal check on NC-SA before releasing weights trained on this set."
+  permission: null
+split:
+  official:
+    train: "training_data/quadrant_enumeration/ (634 X-rays, every tooth boxed with quadrant + tooth number; train_quadrant_enumeration.json) and training_data/quadrant-enumeration-disease/ (705 X-rays, abnormal teeth only; train_quadrant_enumeration_disease.json)"
+    val: "validation_data/quadrant_enumeration_disease/xrays/ (50 X-rays) with tooth numbers of the abnormal teeth from validation_triple.json"
+    test: "250 fully labelled X-rays (DENTEX/test_data.zip on the organizer's HF repo): never downloaded or used"
+  use: [train, val]
+  group_key: image
+  notes: "No patient identifier is released, so group_key is image. Keep the official partition. File names restart at train_0.png in every training subfolder and cross-subset duplicates are not documented. Perceptual-hash dedup all DENTEX subsets against each other and against the reference sets before use."
+tasks:
+  - {type: detection, label_source: "train_quadrant_enumeration.json: COCO boxes of all teeth with 'category_id_2' -> 'categories_2' (tooth number). A tooth type occurs up to four times per image (once per quadrant), which stays within K=10"}
+  - {type: grounded_box, label_source: "one tooth box with its tooth number (subset b teeth; also abnormal teeth of subset c and validation)"}
+  - {type: grounded_mask, label_source: "COCO polygon 'segmentation' of one tooth with its tooth number (polygons on every annotation inspected: subset b prefix, subset c, validation)"}
+labels:
+  - {native: "1", target: "central incisor", renderings: ["1", "central incisors"], synonyms: [], provenance: "verbatim 'categories_2' name '1' in the DENTEX JSONs (read 2026-10-03; 78 abnormal-tooth annotations in subset c); https://github.com/ibrahimethemhamamci/DENTEX README ('each of the eight teeth ... are numbered 1 through 8. The 1 starts at the front middle tooth'); arXiv 2305.19112 Sec. II-A ('the second digit (1-8) identifies the tooth from the central incisor to the third molar'); FDI / ISO 3950 second digit 1 = central incisor, https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "2", target: "lateral incisor", renderings: ["2", "lateral incisors"], synonyms: [], provenance: "verbatim 'categories_2' name '2' in the DENTEX JSONs (97 abnormal-tooth annotations in subset c); DENTEX README (FDI numbering, 1-8 from the front middle tooth backwards); FDI / ISO 3950 second digit 2 = lateral incisor, https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "3", target: "canine", renderings: ["3", "canines"], synonyms: ["cuspid"], provenance: "verbatim 'categories_2' name '3' in the DENTEX JSONs (81 abnormal-tooth annotations in subset c); DENTEX README (FDI numbering); FDI / ISO 3950 second digit 3 = 'canines / cuspids', https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "4", target: "first premolar", renderings: ["4", "1st premolar"], synonyms: ["first bicuspid"], provenance: "verbatim 'categories_2' name '4' in the DENTEX JSONs (249 abnormal-tooth annotations in subset c); DENTEX README (FDI numbering); FDI / ISO 3950 second digit 4 = '1st premolars / bicuspids (permanent teeth)', https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "5", target: "second premolar", renderings: ["5", "2nd premolar"], synonyms: ["second bicuspid"], provenance: "verbatim 'categories_2' name '5' in the DENTEX JSONs (430 abnormal-tooth annotations in subset c); DENTEX README (FDI numbering); FDI / ISO 3950 second digit 5 = '2nd premolars / bicuspids (permanent teeth)', https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "6", target: "first molar", renderings: ["6", "1st molar"], synonyms: [], provenance: "verbatim 'categories_2' name '6' in the DENTEX JSONs (894 abnormal-tooth annotations in subset c); DENTEX README (FDI numbering); FDI / ISO 3950 second digit 6 = '1st molars (permanent teeth)', https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "7", target: "second molar", renderings: ["7", "2nd molar"], synonyms: [], provenance: "verbatim 'categories_2' name '7' in the DENTEX JSONs (768 abnormal-tooth annotations in subset c); DENTEX README (FDI numbering); FDI / ISO 3950 second digit 7 = '2nd molars (permanent teeth)', https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+  - {native: "8", target: "third molar", renderings: ["8", "3rd molar"], synonyms: ["wisdom tooth"], provenance: "verbatim 'categories_2' name '8' in the DENTEX JSONs (932 abnormal-tooth annotations in subset c); DENTEX README ('the back tooth ... would be 48 according to FDI notation, which means quadrant 4, number 8'); arXiv 2305.19112 Sec. II-A ('... to the third molar'); FDI / ISO 3950 second digit 8 = '3rd molars / wisdom teeth', https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation"}
+question:
+  options_name: "tooth type (FDI tooth number within its quadrant)"
+  context: "A panoramic dental radiograph showing the upper and lower jaws and teeth of a human patient aged 12 years or older"
+metadata:
+  medical_domain: [radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Panoramic dental radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray). Left null so Pass-2 training never supervises a wrong value. Revisit if the official metadata vocabulary is published."
+  specimen: homo sapiens
+  body_part: teeth
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2305.19112v2 Sec. II-A (panoramic dental X-rays from a VistaPano S unit (Duerr Dental), patients aged 12 years and older, three hospitals in Turkiye) + Zenodo 7812323 description + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). Dentistry is not a domain in the paper taxonomy (Fig. 3c), so radiology is the only domain given."
+adapter: coco
+adapter_args:
+  annotations: {train_all_teeth: "training_data/quadrant_enumeration/train_quadrant_enumeration.json", train_abnormal_teeth: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", val_abnormal_teeth: "validation_triple.json"}
+  images: {train_all_teeth: "training_data/quadrant_enumeration/xrays/<file_name>", train_abnormal_teeth: "training_data/quadrant-enumeration-disease/xrays/<file_name>", val_abnormal_teeth: "validation_data/quadrant_enumeration_disease/xrays/<file_name>"}
+  label_field: "'category_id_2' -> 'categories_2', mapped by NAME (ids 0-7 = names '1'-'8' in the files inspected; the categories list of train_quadrant_enumeration.json sits at the end of the 6 MB file and was not read, so confirm on ingest)"
+  detection_source: "train_all_teeth only: subset c and validation box abnormal teeth only, so they cannot supply complete detection targets"
+  bbox_format: "COCO [x, y, w, h] in pixels (floats)"
+  segmentation: "COCO polygon lists (one polygon per annotation)"
+  exclude: ["validation_data/quadrant_enumeration_disease/xrays/.ipynb_checkpoints/ (stray val_0-checkpoint.png)"]
+  image_key: "(subfolder, file_name): file names restart at train_0.png in every training subfolder"
+  expected_counts: {train_all_teeth_images: 634, train_abnormal_teeth_images: 705, train_abnormal_teeth_per_number: {"1": 78, "2": 97, "3": 81, "4": 249, "5": 430, "6": 894, "7": 768, "8": 932}}
+  layout_evidence: "central directory of training_data.zip read via HTTP range requests on 2026-10-03 (train_quadrant_enumeration.json is 6,019,593 bytes; its first 265 kB show per-tooth annotations with 'category_id_1' / 'category_id_2' and polygons); train_quadrant_enumeration_disease.json and validation_triple.json read in full"
+size_gb: 11.077
+notes: "Tooth-number label space: the second digit of the FDI tooth number, the same for all four quadrants. Targets expand the documented FDI code (dataset docs: FDI system, 1 = front middle tooth up to 8 = third molar) into the tooth name, which needs no laterality. The bare digit is kept as a rendering. 'tooth 1' is avoided as a rendering because the Universal numbering system uses it for a different tooth. Patients are 12 or older, so the permanent-dentition reading applies (DENTEX uses only quadrants 1-4, never the deciduous 5-8). The full two-digit FDI number (e.g. 36) combines dentex_quadrant and this space; it is not registered as its own label space. Shares images and the download with dentex_diagnosis / dentex_quadrant. Not named in the MMBU or Micro-Bench papers. No overlap with existing registry ids."

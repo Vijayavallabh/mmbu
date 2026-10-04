@@ -94,16 +94,27 @@ metadata:
 adapter: custom
 adapter_args:
   root: FracAtlas
-  classification: 'imagefolder at FracAtlas/images (label = leaf folder name: Fractured / Non_fractured)'
-  masks: FracAtlas/Annotations/COCO JSON (category name not verified; expected to correspond to 'fractured')
-  boxes: FracAtlas/Annotations/YOLO (classes.txt) and FracAtlas/Annotations/PASCAL VOC
-  split_csvs: FracAtlas/Utilities/Fracture Split/{train,valid,test}.csv (column image_id)
-  metadata_csv: FracAtlas/dataset.csv (binary columns for hand/leg/hip/shoulder region, multi-region, hardware, multiscan,
-    fractured, frontal/lateral/oblique; fracture_count 0-5)
-  per_image_body_part: from the dataset.csv region columns (hand / leg / hip / shoulder); multi-region images keep 'appendicular
-    skeleton'
-  layout_evidence: 'https://doi.org/10.1038/s41597-023-02432-4 (Data Records: Folder structure, Fig. 6); folder capitalisation
-    (''Annotations''/''Annotation'', ''Utilities''/''utilities'') differs within the paper, so verify at ingest'
+  split_lists:
+    train: Utilities/Fracture Split/train.csv
+    val: Utilities/Fracture Split/valid.csv
+    test: Utilities/Fracture Split/test.csv
+  split_default: train
+  group_from: image
+  metadata_csv: dataset.csv
+  coco_json: Annotations/COCO JSON/COCO_fracture_masks.json
+  label_values: {fractured: Fractured}
+  layout_verified: "2026-10-04 (figshare v7): images/Fractured 719 + images/Non_fractured 3,366 JPG files = 4,083 distinct
+    IMG names (dataset.csv has 4,083 rows, 719 with fractured=1, and agrees with the folder for every non-test image).
+    Split lists (column image_id): train 574 and valid 82 as registered, but test.csv lists 63 names, not 61; together
+    they cover exactly the 719 fractured images with no overlap. The two extra test names are also present in
+    Non_fractured (stale copies; dataset.csv says fractured), so the split is decided by image name across both folders
+    and all 65 test-list files are skipped before being opened. COCO_fracture_masks.json: one category 'fractured'
+    (mapped to the folder label 'Fractured'), 719 images, 924 single-polygon annotations; on non-test images the bbox
+    equals the polygon extent, the count equals dataset.csv fracture_count, and YOLO/VOC boxes agree. The annotations
+    are in the EXIF-oriented frame (IMG0002628, orientation 8, has COCO width/height transposed against the raw JPG;
+    IMG0002588, orientation 3, matches its fracture only after rotation), so the adapter writes EXIF-transposed PNGs to
+    <raw>/_derived/exif/ for the 25 non-test images with an EXIF orientation other than 1. The dataset.csv region columns
+    are not consumed: canonical records carry no per-image metadata."
 size_gb: 0.338
 notes: 'Bone-fracture radiographs (JPG) from three Bangladeshi hospitals (2021-2022; Fujifilm and Philips; ages 8 months to
   78 years). Labels by two expert radiologists, verified by an orthopedic doctor; masks drawn manually in COCO format, then

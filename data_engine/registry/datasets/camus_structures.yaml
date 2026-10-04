@@ -1,0 +1,66 @@
+id: camus_structures
+name: "CAMUS - Cardiac Acquisitions for Multi-structure Ultrasound Segmentation (2D echocardiography) - cardiac structures"
+version: "CAMUS_public Girder collection 6373703d73e9f0047faa1bc8 (created 2022-11-15): database_nifti folder (created 2023-02-28; 500 patient folders, 3,833,307,886 bytes) + database_split folder and LICENSE_TERMS.md (added 2024-09-12)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.creatis.insa-lyon.fr/Challenge/camus/
+  paper: https://doi.org/10.1109/TMI.2019.2900516
+  download_group: camus
+  download:
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/63fde55f73e9f004868fb7ac/download", size_gb: 3.833, note: "official CREATIS Girder (Human Heart Project) download of 'database_nifti.zip': public, no login (HEAD returned 200 application/zip on 2026-10-04); the challenge page's 'Download the CAMUS dataset' link points to this collection. Only the ED/ES frames, their _gt masks and Info_*.cfg are needed: about 0.29 GB if fetched per item through /api/v1/item/{id}/download (patient0001: 8 frame/mask files + 2 cfg files = 585 kB). The *_half_sequence* files make up most of the 3.8 GB"}
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/66e27d12961576b1bad4e4e1/download", size_gb: 0.00001, note: "'database_split.zip' (7,203 bytes): subgroup_training.txt (400 patients), subgroup_validation.txt (50), subgroup_testing.txt (50), information.txt, LICENSE_TERMS.md"}
+license:
+  terms: "CC BY-NC-SA 4.0, plus the dataset's own specific terms: free to use strictly only for non-commercial scientific research purposes; the Leclerc et al. (IEEE TMI 2019) citation is mandatory"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/item/66e2904d961576b1bad4ed75/download (LICENSE_TERMS.md in CAMUS_public/database_nifti; identical copies in database_split and jupyter) - 'The CAMUS dataset is free of charge under [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode) (Attribution-NonCommercial-ShareAlike). Participants must agree to comply with the terms of CC BY-NC-SA 4.0, and also agree to the specific terms: 1) The CAMUS dataset is available as free to use strictly only non-commercial scientific research purposes 2) Participants must use the following citation when referencing the CAMUS dataset.'; https://www.creatis.insa-lyon.fr/Challenge/camus/ - 'You must cite this paper for any use of the CAMUS database' (accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leclerc S, Smistad E, Pedrosa J, Ostvik A, Cervenansky F, Espinosa F, Espeland T, Rye Berg EA, Jodoin PM, Grenier T, Lartizien C, D'hooge J, Lovstakken L, Bernard O. Deep Learning for Segmentation Using an Open Large-Scale Dataset in 2D Echocardiography. IEEE Trans Med Imaging 38(9):2198-2210 (2019), doi:10.1109/TMI.2019.2900516 (mandatory citation for any use of the CAMUS database)"
+  generator: null                    # manual contours of one cardiologist (O1) at ED and ES
+  needs_human: "Advisory, not a block: CC BY-NC-SA 4.0 plus an explicit 'strictly only non-commercial scientific research purposes' clause (tier B, nc_hidden_only). The ledger approver should confirm that challenge training and any release of non-commercial weights count as non-commercial scientific research, and run the planned NC-SA ShareAlike check (MMBU_PLAN model-card item) before releasing weights. The licence file was added in 2024; the older challenge pages only demand the citation. Kaggle/HF re-hosts carry other tags and are not authoritative."
+  permission: null
+split:
+  official:
+    train: "database_split/subgroup_training.txt (400 patients)"
+    val: "database_split/subgroup_validation.txt (50 patients)"
+    test: "database_split/subgroup_testing.txt (50 patients; the 2019 challenge test set, paper fold 5): never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "database_split/information.txt: 'The split that is given corresponds to the one used in our paper ... a few corrections have been made'. subgroup_testing.txt is the 2019 challenge test set: the online leaderboard ('CAMUS - Test results') reports intra-observer variability, which exists only for the paper's fold 5 (contoured twice by O1, and by O2 and O3), and the list's aggregate profile (10 patients with a poor-quality view, 10 with EF >= 55%) matches the testing-set page ('10 patients with poor image quality', '10 patients with an ejection fraction higher that 55%'). The testing page now says the test references are provided, so the exclusion must be enforced by the list, before any test file is opened. One patient folder = one exam (2 views x ED/ES), so group by patient."
+tasks:
+  - {type: grounded_mask, label_source: "patientXXXX_{2CH,4CH}_{ED,ES}_gt.nii.gz label maps: 1 = left ventricle endocardium (the cavity inside the endocardial contour, trabeculae and papillary muscles included), 2 = myocardium (between the endocardial and epicardial contours), 3 = left atrium; manual references of cardiologist O1 (TMI 2019 Sec. III-B)"}
+  - {type: grounded_box, label_source: "box around one structure's mask (one box, one label)"}
+  - {type: detection, label_source: "one box per structure derived from the label map; each structure occurs once per frame"}
+labels:
+  - {native: "left ventricle endocardium", target: "left ventricle endocardium", renderings: ["LVEndo", "LV Endo", "LV endocardium"], synonyms: ["left ventricle", "left ventricular cavity"], provenance: "https://doi.org/10.1109/TMI.2019.2900516 Sec. I ('CAMUS includes manual expert annotations for the left ventricle endocardium (LVEndo), the myocardium (epicardium contour more specifically, named LVEpi) and the left atrium (LA)') and Sec. III-B ('include trabeculae and papillary muscles in the LV cavity'); https://www.creatis.insa-lyon.fr/Challenge/camus/evaluation.html ('left ventricle endocardium (LV Endo)'); mask value 1 per the official notebook CAMUS_public/jupyter/script_camus_ef.ipynb ('lv_label = 1'; 'Binary segmentation map of the left ventricle') and https://github.com/vitalab/vital/blob/1fc1b25edaa2f9f13977f33d5576df361aa6d21b/vital/data/camus/config.py ('LV = 1', 'Left Ventricle')"}
+  - {native: "myocardium", target: "myocardium", renderings: ["LVEpi", "LV Epi"], synonyms: ["left ventricular myocardium", "left ventricle epicardium"], provenance: "https://doi.org/10.1109/TMI.2019.2900516 Sec. I ('the myocardium (epicardium contour more specifically, named LVEpi)') and Sec. III-B ('We thus outlined the epicardium as the interface between the pericardium and the myocardium ...'); https://www.creatis.insa-lyon.fr/Challenge/camus/evaluation.html ('left ventricle epicardium (LV Epi)'); mask value 2 per https://github.com/vitalab/vital/blob/1fc1b25edaa2f9f13977f33d5576df361aa6d21b/vital/data/camus/config.py ('MYO = 2', 'MYOcardium'; loader of co-author P.-M. Jodoin's lab)"}
+  - {native: "left atrium", target: "left atrium", renderings: ["LA"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2019.2900516 Sec. I ('the left atrium (LA)') and Sec. III-B (LA contour starts at the mitral hinge points and follows the LA inner border; 'part of the dataset does not cover the full LA surface'); https://www.creatis.insa-lyon.fr/Challenge/camus/evaluation.html ('the left atrium (LA)'); mask value 3 per https://github.com/vitalab/vital/blob/1fc1b25edaa2f9f13977f33d5576df361aa6d21b/vital/data/camus/config.py ('ATRIUM = 3')"}
+question:
+  options_name: "cardiac structure"
+  context: "A grayscale two-dimensional echocardiographic image of the human heart in an apical four-chamber or two-chamber view"
+metadata:
+  medical_domain: [cardiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.creatis.insa-lyon.fr/Challenge/camus/databases.html ('clinical exams from 500 patients, acquired at the University Hospital of St Etienne (France)'; GE Vivid E95 scanners with a GE M5S probe; '2D apical four-chamber and two-chamber view sequences'; 'Each exported sequence corresponds to a set of B-mode images expressed in polar coordinates', resampled to a 0.3 mm x 0.15 mm Cartesian grid) + TMI 2019 Sec. III-A + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  images: "database_nifti/patient*/patient*_[24]CH_E[DS].nii.gz"   # 2,000 ED/ES frames (1,800 in train + val); never *_half_sequence*
+  mask_name: "{stem}_gt.nii.gz"
+  mask_values: {1: "left ventricle endocardium", 2: "myocardium", 3: "left atrium"}
+  exclude_glob: "*_half_sequence*"
+  loader: "SimpleITK.ReadImage, then np.squeeze(sitk.GetArrayFromImage(img)) -> (H, W), as sitk_load in the official notebook CAMUS_public/jupyter/script_camus_ef.ipynb. Keep that array orientation (no RAS canonicalisation, which can mirror the sector) and resample image and mask to square pixels with the header spacing (the notebook's resize_image_to_isotropic). The images are 2D NIfTI, so the 3D nifti_seg adapter does not apply"
+  split_lists: {train: "database_split/subgroup_training.txt", val: "database_split/subgroup_validation.txt", test: "database_split/subgroup_testing.txt"}
+  split_key: "patient folder name (patientXXXX). Patients in subgroup_testing.txt, or in no list, are never opened"
+  group_from: "patient folder name (patientXXXX)"
+  min_area: 16
+  layout_evidence: "Girder API listing of CAMUS_public on 2026-10-04: folders database_nifti (patient0001-patient0500), database_split, jupyter; patient0001 items Info_2CH.cfg, Info_4CH.cfg, MANDATORY_CITATION.md, patient0001_{2CH,4CH}_{ED,ES}.nii.gz, patient0001_{2CH,4CH}_{ED,ES}_gt.nii.gz, patient0001_{2CH,4CH}_half_sequence.nii.gz and _half_sequence_gt.nii.gz; the zip root folder name ('database_nifti/') is expected from the Girder folder download, so confirm on ingest. Mask values 2 and 3 are not stated on the CREATIS pages: verify on ingest that value 2 forms a ring around value 1 and value 3 lies beyond the mitral plane"
+size_gb: 3.833
+notes: "Three-structure segmentation of 2D apical echocardiograms at end-diastole and end-systole: 500 patients x 2 views x 2 instants = 2,000 annotated frames (1,800 in train + val). All references come from one cardiologist (O1) following the protocol in TMI 2019 Sec. III-B. 19% of images have poor quality (paper Table I); the paper excluded them from its metrics but kept them for training, so consider filtering with camus_image_quality. The acquisitions focus on the left ventricle, so the left atrium is often only partly in view, and some 4CH acquisitions are five-chamber views (databases page). The 2023 NIfTI release adds *_half_sequence.nii.gz / *_half_sequence_gt.nii.gz (ED to ES); the CREATIS pages and the paper document only the ED/ES manual references, so the half-sequence masks have undocumented provenance (possibly propagated or model-generated) and are excluded. Related but not registered: TED (98 full-cycle 4-chamber sequences of CAMUS patients, key frames contoured manually and the rest interpolated then checked; separate Girder collection) and the CAMUS synthetic database (simulated). The same frames carry the label spaces camus_view, camus_cardiac_phase and camus_image_quality (same download). Not named in the MMBU paper (arXiv 2606.06696) or the Micro-Bench paper. No overlap with existing registry ids (msd_task02_heart is MRI of the left atrium)."

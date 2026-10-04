@@ -52,6 +52,14 @@ metadata:
   per_class_overrides: {}
   provenance: "https://zenodo.org/records/53169 ('All images are RGB, 0.495 µm per pixel, digitized with an Aperio ScanScope (Aperio/Leica biosystems), magnification 20x. Histological samples are fully anonymized images of formalin-fixed paraffin-embedded human colorectal adenocarcinomas (primary tumors) from our pathology archive (Institute of Pathology, University Medical Center Mannheim'); Sci Rep 2016 ('Ten anonymized H&E stained CRC tissue slides'; '150 px × 150 px (74 μm × 74 μm)'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: imagefolder
-adapter_args: {root: "Kather_texture_2016_image_tiles_5000", label_from: "leaf folder name", group_from: "file-name token 'CRC-Prim-HE-NN' (slide)", layout_evidence: "central directory of https://zenodo.org/api/records/53169/files/Kather_texture_2016_image_tiles_5000.zip/content read via HTTP range requests: 8 folders 01_TUMOR ... 08_EMPTY x 625 TIFF, nothing else; every file name parses to one of CRC-Prim-HE-01 ... CRC-Prim-HE-10"}
+adapter_args:
+  root: "Kather_texture_2016_image_tiles_5000"
+  label_level: -1                    # leaf folder name = native label (01_TUMOR ... 08_EMPTY)
+  label_from: "leaf folder name"
+  group_from: 're:(?P<g>CRC-Prim-HE-\d+)'    # slide id, e.g. 10009_CRC-Prim-HE-03_009.tif_Row_301_Col_151.tif -> CRC-Prim-HE-03
+  holdout_frac: 0.08
+  holdout_note: "no official split; the group-hash holdout at 0.08 is slide CRC-Prim-HE-07 (503 tiles, 7 classes, no 08_EMPTY), so train keeps all 8 classes from 9 slides and no slide straddles train/holdout"
+  inspected: "2026-10-04: 8 leaf folders x 625 RGB 150x150 TIFF, nothing else; all 5,000 file names carry exactly one slide token CRC-Prim-HE-01..10 (tiles per slide 401/284/740/381/661/1061/503/389/342/238); 08_EMPTY only in slides 06 (590) and 10 (35)"
+  layout_evidence: "central directory of https://zenodo.org/api/records/53169/files/Kather_texture_2016_image_tiles_5000.zip/content read via HTTP range requests: 8 folders 01_TUMOR ... 08_EMPTY x 625 TIFF, nothing else; every file name parses to one of CRC-Prim-HE-01 ... CRC-Prim-HE-10"
 size_gb: 0.258
 notes: "5,000 H&E tiles, 625 per class, from ten primary colorectal adenocarcinoma slides (UMM Mannheim). Staining intensity varies between slides (paper). Same research group as NCT-CRC-HE-100K, and both draw on the UMM Mannheim pathology archive; slide overlap is undocumented, so run cross-entry hash dedup when both are used. The class schemes differ (8 vs 9 classes; 'simple'/'complex' stroma), so never merge their label sets. Named as an MMBU source (Kather 2016, confirmed source): run perceptual-hash decontamination before use."

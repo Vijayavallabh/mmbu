@@ -99,3 +99,14 @@ def test_null_submodality_falls_back_to_modality_and_is_not_asked():
         assert "None" not in s["messages"][-2]["content"] and "None" not in s["messages"][-1]["content"]
         m = B.metadata(e, REC, rng)
         assert '"submodality"' not in m["messages"][0]["content"]
+
+
+def test_paraphrase_bank_is_mixed_in_and_placeholders_filled():
+    rng = random.Random(3)
+    qs = [B.ungrounded(ENTRY, REC, rng)["messages"][-2]["content"] for _ in range(200)]
+    gs = [B.grounded(ENTRY, REC, rng, "grounded_box")["messages"][-2]["content"] for _ in range(100)]
+    assert not any("{" in q.split("\n\n")[0] for q in qs + gs)
+    originals = {s.format(opt="finding", sub="white-light endoscopy") for s in __import__("data_engine.tasks.templates", fromlist=["x"]).CLASSIFICATION_STEMS}
+    from_bank = [q for q in qs if not any(o in q for o in originals)]
+    assert 40 < len(from_bank) < 160                                        # ~50% paraphrases
+    assert not any(" of region " in g or " with region " in g for g in gs)  # article restored

@@ -1,0 +1,59 @@
+id: brats2021_mgmt
+name: "RSNA-ASNR-MICCAI BraTS 2021 (Task 2: MGMT promoter methylation status)"
+version: "BraTS 2021 Task 2 labels as published in the TCIA crosswalk BraTS2021_MappingToTCIA.xlsx (analysis result RSNA-ASNR-MICCAI-BraTS-2021, Version 1, updated 2023/08/25, DOI 10.7937/jc8x-9874)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/
+  paper: https://arxiv.org/abs/2107.02314
+  download_group: brats2021
+  download:
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjYzNiIsInBhc3Njb2RlIjoiNDM5YTVhZjM3NGRhYjk3OGExYjExMzA4MTcyZDhlMDdkY2Q5OWMzMSIsInBhY2thZ2VfaWQiOiI2MzYiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0=", size_gb: 142, note: "Same TCIA Aspera package as brats2021 ('Challenge data both tasks', Faspex package id 636, CC BY 4.0). The segmentation-task NIfTI part (12 GB) has volumes for most Task 2 cases. The classification-task part (128 GB, DICOM restored to the original orientation) is only needed for the 9 Task 2 cases without a Task 1 cohort."}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/BraTS2021_MappingToTCIA.xlsx", size_gb: 0.0001, note: "label source: columns 'BraTS2021 ID', 'MGMT (Task 2) Cohort' and 'MGMT value' (CC BY 4.0, read 2026-10-03)"}
+license:
+  terms: "Conflicting primary sources; registered under the stricter one. CC BY-NC (BraTS 2023 post-challenge terms on Synapse for the same adult-glioma data; the BraTS 2021 Synapse data usage agreement allows research use with citations and frames benchmark use as 'non-commercial use'). TCIA labels the challenge data and the crosswalk CC BY 4.0. Applied: CC BY-NC 4.0, non-commercial, attribution required."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://www.synapse.org/Synapse:syn51156910/wiki/627000 - 'CC-BY-NC License Restriction: The Data is subject to a CC-BY-NC license.' and 'Data can be used for non-commercial use only.'; https://www.synapse.org/#!Synapse:syn25829067/wiki/626944 - 'You are free to use and/or refer to the BraTS datasets in your own research, provided that you always cite ...' and 'Use of the BraTS datasets for creating and submitting benchmark results for publication on MLPerf.org is considered non-commercial use.'; https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/ - 'Challenge data both tasks ... CC BY 4.0' and 'ID Crosswalk map between BraTS ID and TCIA ID | Other | XLSX | ... | CC BY 4.0' (all read 2026-10-03 and re-verified 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Baid U, Ghodasara S, Mohan S, et al. The RSNA-ASNR-MICCAI BraTS 2021 Benchmark on Brain Tumor Segmentation and Radiogenomic Classification. arXiv:2107.02314 (2021); Menze BH, et al. IEEE Trans Med Imaging 34(10), 1993-2024 (2015). doi:10.1109/TMI.2014.2377694; Bakas S, et al. Sci Data 4, 170117 (2017). doi:10.1038/sdata.2017.117; data citation: Baid U, et al. (2023) RSNA-ASNR-MICCAI-BraTS-2021 Dataset. The Cancer Imaging Archive. doi:10.7937/jc8x-9874"
+  generator: null                    # laboratory assays of the resected tumour specimen (pyrosequencing or quantitative bisulfite sequencing), not image annotation and not a model
+  needs_human: "Advisory, not a block. The licence reading is the same as for brats2021: stricter CC BY-NC over TCIA's CC BY 4.0. Data-value warning: MGMT status is a molecular laboratory result, not a visible finding, so this label space is not recommended for the default training mixture (see notes). A human should decide whether to ingest it at all."
+  permission: null
+split:
+  official:
+    train: "crosswalk 'MGMT (Task 2) Cohort' == 'Training' (585 cases: 'MGMT value' 0 = 278, 1 = 307)"
+    val: "crosswalk 'MGMT (Task 2) Cohort' == 'Validation' (87 cases: 0 = 44, 1 = 43). These labels were hidden during the challenge and are now published in the crosswalk. This is the official validation split, not the test split."
+    test: "Task 2 testing cohort (Kaggle private evaluation), never released; never use"
+  use: [train, val]
+  group_key: case_id
+  notes: "Study-level label, one pre-operative scan per patient (BraTS2021 ID = patient key). Counts were taken from the crosswalk on 2026-10-03. 23 other rows carry an 'MGMT value' without a Task 2 cohort; leave them out. Normalise IDs written without the 'BraTS2021_' prefix before joining. Share a single train/val assignment with brats2021, so that no patient falls in train for one entry and val for the other. The leakage notes for UCSF-PDGM, UPENN-GBM, TCGA and msd_task01_braintumour in brats2021 apply here as well."
+tasks:
+  - {type: ungrounded_classification, label_source: "BraTS2021_MappingToTCIA.xlsx column 'MGMT value' (1 = methylated, 0 = unmethylated; paper sec. 2.2.2: 'The methylated cases are marked as ‘1’ and unmethylated as ‘0’') joined on 'BraTS2021 ID'; one label per case, applied to every rendered slice of that case"}
+labels:
+  - {native: "methylated", target: "methylated", renderings: ["MGMT promoter methylated", "MGMT+"], synonyms: ["MGMT methylated", "methylated MGMT promoter"], provenance: "https://arxiv.org/abs/2107.02314 (sec. 2.1.2: 'The MGMT promoter methylation status data is defined as a binary label (0: unmethylated, 1: methylated)'; sec. 1: 'MGMT methylated (MGMT+)'); https://www.cancerimagingarchive.net/wp-content/uploads/BraTS2021_MappingToTCIA.xlsx ('MGMT value' = 1)"}
+  - {native: "unmethylated", target: "unmethylated", renderings: ["MGMT promoter unmethylated", "MGMT-"], synonyms: ["MGMT unmethylated", "unmethylated MGMT promoter"], provenance: "https://arxiv.org/abs/2107.02314 (sec. 2.1.2: 'binary label (0: unmethylated, 1: methylated)'; sec. 1: 'unmethylated (MGMT-)'); https://www.cancerimagingarchive.net/wp-content/uploads/BraTS2021_MappingToTCIA.xlsx ('MGMT value' = 0)"}
+question:
+  options_name: "MGMT promoter methylation status"
+  context: "An axial magnetic resonance image of the adult human brain after skull stripping, co-registration to a common anatomical template and resampling to 1 mm isotropic voxels, from a native T1-weighted, gadolinium contrast-enhanced T1-weighted, T2-weighted or T2-weighted fluid-attenuated inversion recovery sequence"
+metadata:
+  medical_domain: [oncology, radiology, neurology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2107.02314 (sec. 2.1: pre-operative baseline mpMRI with T1, T1Gd, T2 and T2-FLAIR; sec. 2.1.2: MGMT status from laboratory assessment at the host institutions); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  labels: "read BraTS2021_MappingToTCIA.xlsx (sheet 'TCIA'); keep rows whose 'MGMT (Task 2) Cohort' is Training or Validation; native = 'methylated' if 'MGMT value' == 1 else 'unmethylated'"
+  images: "Task 1 NIfTI volumes of the same BraTS2021 ID (see brats2021 adapter_args: 240x240x155, 1 mm, SRI24 space, skull-stripped; per-sequence parts and contexts). For the 9 Task 2 cases with a blank Task 1 cohort, use the classification-task volumes from the same package or drop them"
+  render: "a few axial slices through the tumour region of one sequence; the label is case-level, so all slices of a case share it and must stay in one split"
+  split_from: "col:MGMT (Task 2) Cohort"     # per crosswalk row; rows with a blank Task 2 cohort are not Task 2 cases and are dropped
+  split_map: {Training: train, Validation: val}
+  group_from: "col:BraTS2021 ID"             # normalise IDs written without the 'BraTS2021_' prefix (e.g. '00169') before grouping and joining
+  layout_evidence: "https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/ (Data Access and Detailed Description); crosswalk header and value counts read 2026-10-03 and re-checked 2026-10-04 (Training 585 = 278 '0' + 307 '1'; Validation 87 = 44 '0' + 43 '1'; 23 rows with an 'MGMT value' but no Task 2 cohort; 9 Task 2 rows with a blank Task 1 cohort)"
+size_gb: 12
+notes: "NOT RECOMMENDED for the default mixture. Per the paper, the label comes from 'the laboratory assessment of the surgical brain tumor specimen' with assays and cut-offs that differ by institution (pyrosequencing >10% vs quantitative bisulfite sequencing >=2% of 17 CpG sites; the paper lists this heterogeneity as a limitation). It is not a radiological finding marked on the images, so single-slice training pairs are likely to carry heavy label noise. It is registered because the dataset defines it as a separate label attribute (one YAML per label space). It shares download_group brats2021 with the segmentation entry."

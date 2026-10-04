@@ -1,0 +1,71 @@
+# PatchCamelyon (Veeling et al., MICCAI 2018) - 96 x 96 lymph node patches from Camelyon16 with a binary label for tumour tissue
+# in the central 32 x 32 px region. Primary sources (accessed 2026-10-04): the official GitHub README (basveeling/pcam), the
+# authors' Zenodo record 2546921 (linked from the README as 'Mirror Zenodo'; API metadata and file list), the PCam paper
+# (arXiv 1806.03962) and the upstream CAMELYON data page (Wayback snapshot 2026-05-21; the live grand-challenge page blocks
+# anonymous requests). Only the first lines of two meta CSVs were read (HTTP range requests); no image or label file was fetched.
+id: pcam
+name: "PatchCamelyon (PCam) - metastatic tissue in the central region of lymph node section patches"
+version: "2018 release (GitHub README; Zenodo record 2546921 uploaded 2019-01-22, files with the README's MD5 checksums)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/basveeling/pcam
+  paper: https://arxiv.org/abs/1806.03962
+  download_group: pcam
+  download:
+    - {method: http, ref: "https://zenodo.org/records/2546921/files/camelyonpatch_level_2_split_train_x.h5.gz?download=1", size_gb: 6.421, bytes: 6421353462, note: "training images (README MD5 1571f514728f59376b705fc836ff4b63). The README's primary links are Google Drive (folder 1gHou49cA1s5vua2V5L98Lt8TiWA3FrKB); the Zenodo record is the authors' mirror named in the README"}
+    - {method: http, ref: "https://zenodo.org/records/2546921/files/camelyonpatch_level_2_split_train_y.h5.gz?download=1", size_gb: 0.00002, bytes: 21378, note: "training labels (MD5 35c2d7259d906cfc8143347bb8e05be7)"}
+    - {method: http, ref: "https://zenodo.org/records/2546921/files/camelyonpatch_level_2_split_valid_x.h5.gz?download=1", size_gb: 0.806, bytes: 805965320, note: "validation images (MD5 d8c2d60d490dbd479f8199bdfa0cf6ec)"}
+    - {method: http, ref: "https://zenodo.org/records/2546921/files/camelyonpatch_level_2_split_valid_y.h5.gz?download=1", size_gb: 0.000003, bytes: 3038, note: "validation labels (MD5 60a7035772fbdb7f34eb86d4420cf66a)"}
+    - {method: http, ref: "https://zenodo.org/records/2546921/files/camelyonpatch_level_2_split_train_meta.csv?download=1", size_gb: 0.015, bytes: 15047830, note: "per-patch source slide and coordinates (group key)"}
+    - {method: http, ref: "https://zenodo.org/records/2546921/files/camelyonpatch_level_2_split_valid_meta.csv?download=1", size_gb: 0.002, bytes: 1850810, note: "per-patch source slide and coordinates (group key)"}
+license:
+  terms: "CC0 1.0 (data, per the official README, following Camelyon16); the Zenodo mirror's metadata says MIT"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://github.com/basveeling/pcam (README 'License') - 'The data is provided under the CC0 License, following the license of Camelyon16. The rest of this repository is under the MIT License.'; https://zenodo.org/api/records/2546921 (authors' mirror linked from the README) - license id 'mit-license'; upstream https://camelyon17.grand-challenge.org/Data/ (read from web.archive.org/web/20260521074741/https://camelyon17.grand-challenge.org/Data/) - 'CAMELYON16 and CAMELYON17 data sets are open access and shared publicly' and 'CAMELYON16: This work is made available under CC0' (all accessed 2026-10-04). Both readings are permissive (tier A); under the stricter MIT reading, keep the authors' notice with any redistributed copy."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Veeling BS, Linmans J, Winkens J, Cohen T, Welling M. Rotation Equivariant CNNs for Digital Pathology. MICCAI 2018. doi:10.1007/978-3-030-00934-2_24 (arXiv:1806.03962); Ehteshami Bejnordi B, et al. Diagnostic Assessment of Deep Learning Algorithms for Detection of Lymph Node Metastases in Women With Breast Cancer. JAMA 318(22), 2199-2210 (2017). doi:10.1001/jama.2017.14585"
+  generator: null                    # labels derive from the Camelyon16 pathologist tumour annotations; a small CNN only steered which negative patches were sampled (hard-negative mining), it did not assign labels
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "camelyonpatch_level_2_split_train_{x,y}.h5 + train_meta.csv (262,144 patches)"
+    val: "camelyonpatch_level_2_split_valid_{x,y}.h5 + valid_meta.csv (32,768 patches; 20% of the Camelyon16 training slides held out)"
+    test: "camelyonpatch_level_2_split_test_{x,y}.h5 + test_meta.csv (32,768 patches from the Camelyon16 test slides); never downloaded or used"
+  use: [train, val]
+  group_key: slide_id
+  notes: "README: 'There is no overlap in WSIs between the splits, and all splits have a 50/50 balance between positive and negative examples'; 'We follow the train/test split from the Camelyon16 challenge, and further hold-out 20% of the train WSIs for the validation set.' slide_id = meta CSV column 'wsi' (e.g. 'camelyon16_train_tumor_085'). Patches were sampled stochastically per slide, so patches of one slide can overlap spatially; any internal holdout must be drawn by slide."
+tasks:
+  - {type: grounded_box, label_source: "camelyonpatch_level_2_split_{train,valid}_y.h5 dataset 'y' (1 = positive, 0 = negative) for the central 32 x 32 px square, outlined as box [x, y, w, h] = [32, 32, 32, 32] in the 96 x 96 frame. README: 'A positive label indicates that the center 32x32px region of a patch contains at least one pixel of tumor tissue. Tumor tissue in the outer region of the patch does not influence the label.' The whole-patch question is therefore ill-posed (a negative patch may show tumour in its border), so never pose this label without the central box"}
+labels:
+  - {native: "1", target: "metastatic tissue present", renderings: ["tumor tissue present", "positive for metastatic tissue"], synonyms: ["tumour tissue present"], provenance: "https://github.com/basveeling/pcam (README: 'Each image is annoted with a binary label indicating presence of metastatic tissue'; 'Labeling: A positive label indicates that the center 32x32px region of a patch contains at least one pixel of tumor tissue'; figure caption 'Green boxes indicate tumor tissue in center region, which dictates a positive label'); y value 1; meta column center_tumor_patch True"}
+  - {native: "0", target: "metastatic tissue absent", renderings: ["no tumor tissue", "negative for metastatic tissue"], synonyms: ["no tumour tissue"], provenance: "https://github.com/basveeling/pcam (README: binary label 'indicating presence of metastatic tissue'; 'all splits have a 50/50 balance between positive and negative examples'); y value 0 = negative (no tumour pixel in the central 32 x 32 px region); meta column center_tumor_patch False"}
+question:
+  options_name: "finding in the outlined central 32 x 32 pixel square"
+  context: "A 96 x 96 pixel patch of a hematoxylin and eosin stained human lymph node section, taken from a whole slide image scanned with a 40x objective and downsampled to 10x magnification"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: lymph nodes
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://github.com/basveeling/pcam (README 'Patch selection': 'PCam is derived from the Camelyon16 Challenge, which contains 400 H&E stained WSIs of sentinel lymph node sections. The slides were acquired and digitized at 2 different centers using a 40x objective (resultant pixel resolution of 0.243 microns). We undersample this at 10x to increase the field of view.'); https://arxiv.org/abs/1806.03962 Sec. 4 ('96 x 96 pixels @ 10x magnification'); Camelyon16 is a breast cancer lymph node metastasis cohort (Ehteshami Bejnordi et al. 2017) -> oncology. 'lymph nodes' is a body-part example in data_engine/registry/taxonomy.yaml; other vocabulary from the same file (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  files:
+    train: {x: "camelyonpatch_level_2_split_train_x.h5 (gunzip first; HDF5 dataset 'x')", y: "camelyonpatch_level_2_split_train_y.h5 (dataset 'y')", meta: "camelyonpatch_level_2_split_train_meta.csv"}
+    val: {x: "camelyonpatch_level_2_split_valid_x.h5 (dataset 'x')", y: "camelyonpatch_level_2_split_valid_y.h5 (dataset 'y')", meta: "camelyonpatch_level_2_split_valid_meta.csv"}
+  image_format: "RGB uint8, 96 x 96 per patch (README); verify array shapes on download"
+  box_xywh: [32, 32, 32, 32]        # central region that defines the label, in the 96 x 96 frame; rescale it with harness_view()
+  group_from: "meta CSV column 'wsi' (row i of the meta CSV = patch i of the x/y arrays)"
+  never_read: "camelyonpatch_level_2_split_test_x.h5.gz, camelyonpatch_level_2_split_test_y.h5.gz, camelyonpatch_level_2_split_test_meta.csv"
+  ignore_columns: "meta 'tumor_patch' (meaning not documented in the README; do not use it as a whole-patch label)"
+  layout_evidence: "https://github.com/basveeling/pcam (README file table with sizes and MD5s; Keras example HDF5Matrix('camelyonpatch_level_2_split_train_x.h5', 'x') and HDF5Matrix('camelyonpatch_level_2_split_train_y.h5', 'y')); first lines of valid_meta.csv and train_meta.csv read via HTTP range requests on the Zenodo files (2026-10-04): header ',coord_y,coord_x,tumor_patch,center_tumor_patch,wsi', e.g. '0,26496,35136,True,True,camelyon16_train_tumor_085'"
+size_gb: 7.245
+notes: "327,680 patches in total (262,144 / 32,768 / 32,768), balanced 50/50. Negatives were chosen by stochastic hard-negative mining with a small CNN, so they are deliberately confusable. Patches are tiny (96 px at about 0.97 um/px), so harness_view() upsamples them a lot. OVERLAP: PCam is cut from Camelyon16 (not yet in the registry). If Camelyon16 or CAMELYON17 is registered later, its training slides overlap PCam train/valid and its test slides overlap the never-use PCam test split, so share slide-level split assignments. Deduplicate against the reference sets (docs/compliance.md section 4) before use."

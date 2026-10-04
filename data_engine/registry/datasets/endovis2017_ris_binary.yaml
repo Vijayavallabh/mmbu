@@ -1,0 +1,59 @@
+id: endovis2017_ris_binary
+name: "EndoVis 2017 Robotic Instrument Segmentation Sub-Challenge (official MICCAI 2017 release) - binary instrument masks"
+version: "2017 challenge release (8 x 225-frame training sequences); challenge report arXiv 1902.06426 v2 (2019-02-21)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/
+  paper: https://arxiv.org/abs/1902.06426
+  download_group: endovis2017_ris
+  download:
+    - {method: grand-challenge, ref: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Downloads/", size_gb: null, note: "Official release only. The Downloads page needs a grand-challenge.org account plus participation in the challenge (HTTP 403 Forbidden anonymously, rechecked 2026-10-04). The EndoVis registration page adds: 'To receive access to the data of the subchallenges you have to first send a signed version of the challenge rules to the subchallenge organizers' (https://endovis.grand-challenge.org/Registration_Rules/). The archive size is not visible without access. Never use the denylisted HF mirror tyluan/Endovis2017 or any other re-host."}
+license:
+  terms: "EndoVis challenge rules (no named licence). Data access requires a signed copy of the rules. Rule 1 limits registered teams to use 'only in the scope of the challenge', with no passing to third parties, no publication and no commercial use, and says the data will afterwards be 'made publicly available for non-commercial use'. The 2017 sub-challenge pages, the challenge report and the 2017 Call for Data state no other terms."
+  url: https://endovis.grand-challenge.org/Registration_Rules/
+  evidence: "https://endovis.grand-challenge.org/Registration_Rules/ - 'By registering, you agree and accept all the challenge rules.' and 'To receive access to the data of the subchallenges you have to first send a signed version of the challenge rules to the subchallenge organizers.' The linked rules (https://www.dropbox.com/s/t2iimyrdg43qiio/EndoVis_Rules.pdf, 'ENDOSCOPIC VISION CHALLENGE RULES', PDF created 2019-05-28), rule 1 - 'By registering, each team agrees to use the provided data only in the scope of the challenge and neither pass it on to a third party nor use it for any publication or for commercial uses. After the challenge and the challenge paper submission the data will be made publicly available for non-commercial use.'; rule 8 - 'Data used in the challenge can be used for publication purposes only after the first version of the joint publication summarizing challenge results is submitted.' Sub-challenge home page - 'Please note that this challenge is now over and a summary report is published on Arxiv. To use the data in your publications, please cite this work and send submissions using the same challenge submission page to obtain your results on the test dataset.' (no licence); .../Downloads/ - 'Forbidden. You do not have permission to access this content.' when not logged in; arXiv 1902.06426 - no licence or data-availability statement; EndoVis 2017 Call for Data (https://public.grand-challenge-user-content.org/f/challenge/51/2611fe4e-d6bc-45db-89af-932ca2b95c77/Endoscopic-Challenge-DataCall_2017.pdf) - 'All data used in the challenge will be made publically available' (no licence named). The data owner is Intuitive Surgical ('a trained team at Intuitive Surgical has manually labelled the different parts and types'). (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Allan M, Shvets A, Kurmann T, Zhang Z, Duggal R, Su Y-H, Rieke N, Laina I, Kalavakonda N, Bodenstedt S, Garcia-Peraza-Herrera L, Li W, Iglovikov V, Luo H, Yang J, Stoyanov D, Maier-Hein L, Speidel S, Azizian M. 2017 Robotic Instrument Segmentation Challenge. arXiv:1902.06426 (2019); data: EndoVis 2017 Robotic Instrument Segmentation Sub-Challenge, Intuitive Surgical, https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission. (1) Competition-only access: the data still come only through the challenge, which needs a grand-challenge.org account, challenge participation and a signed copy of the EndoVis rules. Rule 1 restricts use to 'the scope of the challenge' and forbids passing the data to third parties, publication and commercial use. (2) The post-challenge status is only 'made publicly available for non-commercial use', with no named licence, so model training and public release of trained weights are not explicitly allowed. (3) The rules PDF (created 2019) is linked from the EndoVis umbrella site and the 2017 sub-challenge pages do not restate it, so confirm which terms bind this release. A human should ask the organizers (Intuitive Surgical: Max Allan, Mahdi Azizian, per the sub-challenge Committee page; EndoVis contact stefanie.speidel@nct-dresden.de) for written permission covering model training and public release of trained weights, and record the exact terms shown on joining. Outward-facing actions (joining, signing, e-mailing) follow MMBU_PLAN.md section 7 WS0. Never download from the denylisted HF mirror tyluan/Endovis2017."
+  permission: null
+split:
+  official:
+    train: "first 225 frames of sequences 1-8 (8 x 225 = 1,800 labelled left-eye frames)"
+    test: "last 75 frames of sequences 1-8 (8 x 75) + 2 full 300-frame sequences; labels hidden - never use"
+  use: [train, val]
+  group_key: video_id
+  notes: "Report: 'We provided the first 225 frames of 8 sequences as training data and kept the last 75 frames of those 8 sequences as test data. 2 of the full 300 frame sequences were kept as test sequences. Test labels were kept hidden from the participants.' Each sequence comes from one porcine procedure ('10 sequences of abdominal porcine procedures'), so carve val by whole sequence (leave-one-sequence-out among 1-8). The test frames of sequences 1-8 directly follow their training frames (Data page: 'footage sampled immediately after each training sequence'), so never mix in any test-portion frames, and hash-dedup against them if a test archive is ever seen. Frame rate: the Data page says frames were sampled 'from 30 Hz video at 2 Hz'; the report says '300 frames at a rate of 1 Hz'. Either way, consecutive frames are near duplicates. Only left-eye frames are labelled ('We labelled only the left eye in the stereo pair'): never use right-eye frames as extra samples."
+tasks:
+  - {type: grounded_mask, label_source: "binary instrument mask = union of the da Vinci instrument instances' per-instance label images (Data page binary task: 'each instrument pixel should be labelled 255 and each background pixel should be labelled 0'). Objects labelled 'Other' are background (Submission page: 'other surgical objects that may be present (such as drop in probes which are labelled 'Other' in the training set) should be given the value 0'; report: the background class 'contained an ultrasound probe, surgical clips and porcine tissues')."}
+  - {type: grounded_box, label_source: "box of one da Vinci instrument instance, from its per-instance label image (report: 'Labels were provided on an instance level with separate annotated images per object')"}
+  - {type: detection, label_source: "one box per da Vinci instrument instance per frame (per-instance label images, 'Other' excluded; derived boxes; K<=10)"}
+  - {type: counting, label_source: "number of da Vinci instrument instances with non-empty masks per frame ('Other' excluded)"}
+labels:
+  - {native: "instrument", target: "instrument", renderings: ["instrument", "robotic instrument", "surgical instrument"], synonyms: ["robotic surgical instrument", "da Vinci instrument"], provenance: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ ('Compute binary instrument segmentations, where each instrument pixel should be labelled 255'); https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Submission/ ('the value 255 at each pixel where you predict a robotic instrument'); https://arxiv.org/abs/1902.06426 ('binary instrument segmentation, where each frame was separated into da Vinci Xi instruments and a background class')"}
+question:
+  options_name: "object"
+  context: "A color frame from the left camera of a robotic stereo laparoscope, recorded during robot-assisted abdominal surgery on a pig"
+metadata:
+  medical_domain: [surgery, urology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: sus scrofa
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "Data page ('stereo camera images acquired from a da Vinci Xi robot during several different porcine procedures') + arXiv 1902.06426 ('porcine robot assisted nephrectomy procedures' -> surgery, urology; '10 sequences of abdominal porcine procedures' -> abdomen) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); specimen is the pig species name in the registry's Latin-binomial style"
+adapter: custom
+adapter_args:
+  layout: "per training sequence: left-eye frames, right-eye frames (unlabelled), per-instance ground-truth label images (one image per instrument instance per frame), parts_mapping.json (part value -> name) and type_mapping.json (type value -> name), as described on the Data page. Code from a participating team (secondary evidence, see layout_evidence) reads instrument_dataset_<1..8>/left_frames/<frame>.png and, for each instance folder under instrument_dataset_<n>/ground_truth/ (folder names contain the instrument type, e.g. 'Prograsp_Forceps', or 'Other'), a label image with the same file name. Confirm on access."
+  crop: "Data page: 'To extract the 1280x1024 camera images from the video frames, crop the image from the pixel (320, 28)'; the participant code crops 1920x1080 frames to rows 28-1051 and columns 320-1599. Apply the same crop to frames and label images."
+  binary_from: "union (value > 0) of the per-instance label images of the da Vinci instruments; skip the 'Other' images, which are background in the binary task (Submission page)"
+  boxes: "tight box of each da Vinci instrument instance's mask -> [x, y, w, h] in the cropped frame"
+  group_from: "sequence id (1-8)"
+  layout_evidence: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ (crop, mapping JSONs) and .../Submission/ (binary values 255/0; 'Other' = background) + https://arxiv.org/abs/1902.06426 (instance-level label images, left eye only). Secondary: https://github.com/ternaus/robot-surgery-segmentation/blob/master/prepare_data.py (MIT-licensed code of a participating team, cited in the report's footnote 5; folder names and crop only, never label names). Data not inspected (gated)."
+size_gb: null
+notes: "Recorded in pigs (porcine nephrectomy), not humans: specimen is sus scrofa. Labelled by Intuitive Surgical's segmentation team with VIAME polygons. The report notes the polygon tool 'did not allow holes', so masks can fill gaps between the jaws. Instrument parts and instrument types are registered separately (endovis2017_ris_parts, endovis2017_ris_types; same download_group). EndoVis 2018 Robotic Scene Segmentation is a different challenge (different procedures, scene labels) and is not registered here. No registry entry shares these images. Dedup against the reference sets before use (compliance section 4)."

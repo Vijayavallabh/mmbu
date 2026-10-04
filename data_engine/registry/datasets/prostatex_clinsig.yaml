@@ -1,0 +1,171 @@
+id: prostatex_clinsig
+name: PROSTATEx (SPIE-AAPM-NCI PROSTATEx Challenge training cohort) with Cuocolo et al. lesion masks, clinical significance
+  of MRI findings
+version: TCIA PROSTATEx Version 2 (updated 2022/07/05); rcuocolo/PROSTATEx_masks commit 21b9dfde9da4f7b719c206fe1ca00ae31d6f5cf3
+  (last push 2022-07-26)
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/prostatex/
+  paper: https://doi.org/10.1016/j.ejrad.2021.109647
+  download_group: prostatex
+  download:
+  - method: http
+    ref: https://github.com/rcuocolo/PROSTATEx_masks/archive/21b9dfde9da4f7b719c206fe1ca00ae31d6f5cf3.zip
+    size_gb: 1.683
+    note: 'pinned commit archive of the annotation authors'' repository (1,682,910,093 bytes of files): Files/lesions/{Images,Masks}/{T2,ADC}
+      (201 T2 + 201 ADC NIfTI volumes, 299 + 299 lesion ROIs), PROSTATEx_Classes.csv, Image_list.csv, Original_coordinate_markers/,
+      Files/prostate/ (whole-gland and zonal masks). The NIfTI volumes are the authors'' dcm2niix conversions of the TCIA
+      PROSTATEx training cohort'
+  - method: tcia
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/PROSTATEx-train.tcia
+    size_gb: null
+    note: 'optional alternative: original DICOM of the 204-subject training cohort (NBIA manifest, 1,977 series; TCIA Data
+      Retriever). Not needed, because the repository says ''The masks are to be used exclusively after conversion of the DICOM
+      files in NIFTI using dcm2niix'' and ships those NIfTI files'
+license:
+  terms: CC BY 4.0 (lesion masks, class table and NIfTI conversions in rcuocolo/PROSTATEx_masks) on CC BY 3.0 images and findings
+    (TCIA PROSTATEx)
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://github.com/rcuocolo/PROSTATEx_masks README ''## License'' - ''Creative Commons Attribution 4.0 International
+    (CC-BY-4.0). See "LICENSE" file for full details.'' (LICENSE file: ''Attribution 4.0 International''); https://www.cancerimagingarchive.net/collection/prostatex/
+    - Data Access table (Version 2: Updated 2022/07/05): ''Download images | MR | DICOM | Download (16.18gb) | 346 | 349 |
+    18,321 | 309,251 | CC BY 3.0'', ''Ktrans images, Lesion Info and Thumbnails | Other | DOCX, MHD, BMP, and CSV | Download
+    (498mb) | 344 | ... | 6,690 | CC BY 3.0'' (licence cells link to creativecommons.org/licenses/by/3.0/); https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/
+    - ''Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as
+    outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International
+    License.'' (accessed 2026-10-04)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Cuocolo R, Stanzione A, Castaldo A, De Lucia DR, Imbriaco M. Quality control and whole-gland, zonal and lesion
+    annotations for the PROSTATEx challenge public dataset. Eur J Radiol 138:109647 (2021). doi:10.1016/j.ejrad.2021.109647;
+    Litjens G, Debats O, Barentsz J, Karssemeijer N, Huisman H. (2017). SPIE-AAPM PROSTATEx Challenge Data (Version 2) [dataset].
+    The Cancer Imaging Archive. doi:10.7937/K9TCIA.2017.MURS5CL; Litjens G, Debats O, Barentsz J, Karssemeijer N, Huisman
+    H. Computer-aided detection of prostate cancer in MRI. IEEE Trans Med Imaging 33(5):1083-1092 (2014). doi:10.1109/TMI.2014.2303821;
+    Clark K, Vendt B, Smith K, et al. The Cancer Imaging Archive (TCIA): Maintaining and Operating a Public Information Repository.
+    J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: 'PROSTATEx training cohort: 204 subjects ProstateX-0000 to ProstateX-0203 (TCIA PROSTATEx-train.tcia; ProstateX-Findings-Train).
+      Every mask in the repository belongs to this cohort'
+    test: 'PROSTATEx test cohort: 140 subjects from ProstateX-0204 upward (TCIA PROSTATEx-test.tcia); its reference standard
+      ProstateX-Findings-Test.csv was released in TCIA Version 2. Never used; the repository has no masks for it (''As the
+      ground truth was not available for the test sets, the same quality check was not performed on that data'')'
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: Group on the 4-digit ProstateX patient ID (findings of one patient, and both of its sequences, stay together). 190
+    of the 200 patients with lesion masks are also PI-CAI studies (picai_labels additional_resources/ProstateX-mapping.json).
+    PI-CAI asks users to use PI-CAI 'exclusively, and not in addition to the ProstateX dataset', and TCIA says ProstateX 'as
+    a benchmark has been deprecated and is superseded by the PI-CAI challenge'. If picai_* entries are also used, take the
+    PI-CAI patient_id from the mapping as the group for both and give both entries one shared split. Keep the same assignment
+    in prostatex_gleason_grade_group, prostatex_zones and prostatex_prostate_gland.
+tasks:
+- type: grounded_mask
+  label_source: Files/lesions/Masks/{T2,ADC}/<ProxID>-Finding<fid>-<series>_ROI.nii.gz (one binary ROI per finding) with class
+    from Files/lesions/PROSTATEx_Classes.csv column 'Clinically Significant' ('True' / 'False'); 299 findings in 200 patients
+- type: grounded_box
+  label_source: box around the finding's ROI on the rendered axial slice
+labels:
+- native: 'True'
+  target: clinically significant
+  renderings:
+  - clinically significant finding
+  - clinically significant lesion
+  - clinically significant prostate cancer
+  synonyms:
+  - biopsy Gleason score 7 or higher
+  - Gleason grade group 2 or higher
+  provenance: 'https://github.com/rcuocolo/PROSTATEx_masks README (''Clinically Significant column (i.e. Gleason Score > 3+3,
+    Gleason Grade Group/ISUP score > 1) = "True"/"False"''); Files/lesions/PROSTATEx_Classes.csv (76 ''True'' rows); https://www.cancerimagingarchive.net/collection/prostatex/
+    (Findings: ''ClinSig – Identifier available in training set that identifies whether this is a clinically significant finding.
+    Either the biopsy GleasonScore was 7 or higher.'')'
+- native: 'False'
+  target: not clinically significant
+  renderings:
+  - not clinically significant finding
+  - not clinically significant lesion
+  - clinically insignificant finding
+  synonyms:
+  - biopsy Gleason score 6 or lower
+  - not biopsied PI-RADS 2 finding
+  provenance: 'https://github.com/rcuocolo/PROSTATEx_masks README (''Patients who were classified as PI-RADS score = 2 did
+    not undergo biopsy and their lesions are always assumed to be not clinically significant''); Files/lesions/PROSTATEx_Classes.csv
+    (223 ''False'' rows: 36 biopsied grade group 1, 187 ''No biopsy information''); https://www.cancerimagingarchive.net/collection/prostatex/
+    (''Findings with a PIRADS score 2 were not biopsied and are not considered clinically significant.'')'
+question:
+  options_name: clinical significance
+  context: An axial T2-weighted magnetic resonance image or apparent diffusion coefficient map of the human prostate, acquired
+    at 3 tesla
+metadata:
+  medical_domain:
+  - urology
+  - oncology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: Axial T2-weighted images map to 'structural mri'. ADC maps from diffusion-weighted imaging are filed under
+    'structural mri' as well, because the paper taxonomy has no diffusion-MRI value (same choice as msd_task05_prostate and
+    isles2022).
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: https://www.cancerimagingarchive.net/collection/prostatex/ ('This retrospective prostate MR imaging study contains
+    multiparametric data including T2-weighted, proton density-weighted, dynamic contrast enhanced, and diffusion-weighted
+    imaging acquired on Siemens 3T scanners'; Location 'Prostate Gland', Species 'Human'); https://doi.org/10.1016/j.ejrad.2021.109647
+    (lesions segmented 'on T2-weighted and apparent diffusion coefficient images'); field values from the arXiv 2606.06696
+    taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: custom
+adapter_args:
+  labels_csv: '**/Files/lesions/PROSTATEx_Classes.csv'
+  id_col: ID
+  id_format: <ProxID>_Finding<fid>, e.g. 'ProstateX-0002_Finding2'
+  label_col: Clinically Significant
+  parts:
+  - sequence: T2
+    images: '**/Files/lesions/Images/T2/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
+    masks: '**/Files/lesions/Masks/T2/<ProxID>-Finding<fid>-*_ROI.nii.gz'
+    min_area: 20
+    context: An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla
+  - sequence: ADC
+    images: '**/Files/lesions/Images/ADC/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
+    masks: '**/Files/lesions/Masks/ADC/<ProxID>-Finding<fid>-*_ROI.nii.gz'
+    min_area: 4
+    context: An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate,
+      acquired at 3 tesla
+  pairing: 'Images/T2 and Images/ADC hold exactly one volume per patient (201 patients). Pair each finding''s ROI with its
+    patient''s volume by the 4-digit ProxID prefix, not by the full file name. Several names deviate from Image_list.csv:
+    ProstateX-0025_ep2d_diff_tra_7a, ProstateX-0191_Diffusion_Coefficient_6, a doubled name for the ProstateX-0203 ADC volume,
+    uncompressed ProstateX-0128_t2_tse_tra_5.nii, and masks of 0176 and 0199 ending ''_ROI.nii_ROI.nii.gz'''
+  mask_rule: each ROI file is one finding; any non-zero voxel = that finding (check np.unique on download). Several findings
+    of one patient can share a slice; either render one item per finding or merge the patient's ROIs into one label map with
+    per-finding classes
+  skip: ProstateX-0201 Finding1 T2 ROI was drawn on a coronal series ('t2_tse_cor0'); drop it on image/ROI shape mismatch
+    (its ADC ROI is axial). Do not use Original_coordinate_markers/ (3x3 placement markers, not lesion extents)
+  axes:
+  - axial
+  max_slices: 6
+  box_min_area: 9
+  group_from: re:ProstateX-(?P<g>\d{4})
+  layout_evidence: https://github.com/rcuocolo/PROSTATEx_masks README (Files section) and git tree at 21b9dfde read 2026-10-04
+    (Masks/T2 299, Masks/ADC 299, Images/T2 201, Images/ADC 201); PROSTATEx_Classes.csv read 2026-10-04 (header '"ID","Clinically
+    Significant","Gleason Grade Group"'; 299 rows; 'True' 76, 'False' 223; every ROI has a row and vice versa)
+size_gb: 1.683
+notes: '3D NIfTI volumes (dcm2niix conversions of DICOM): axial turbo spin echo T2-weighted volumes and ADC maps from Siemens
+  3 T scanners (JMRI 2021: ''A 3 T, TSE T2-weighted''). Slices are thick relative to the in-plane pixels, so render axial
+  slices only. The PROSTATEx findings list each reported MRI lesion with a single point coordinate. Cuocolo et al. checked
+  every point (''Of the 330 available lesion identifiers, 3 were duplicates ... Overall, 299 lesions were verified and segmented'')
+  and drew full lesion masks on T2 and ADC. Unlike PI-CAI, this label space includes non-significant findings (biopsied grade
+  group 1 and unbiopsied PI-RADS 2 lesions), so it suits region classification. It does not suit detection, because only reported
+  findings are outlined. Class balance 76 True : 223 False. Sibling entries in download_group prostatex_cuocolo: prostatex_gleason_grade_group,
+  prostatex_zones, prostatex_prostate_gland. Overlaps: picai_* (190 of these 200 patients) and msd_task05_prostate / promise12
+  (Radboud prostate MRI without source IDs): hash-dedup and keep matched patients in one split. Not registered: the TCIA Ktrans
+  maps (DCE-derived, no masks), the lesion zone column of the TCIA findings table, PROSTATEx-Seg-HiRes (66 whole-gland masks;
+  superseded here by the 204 Cuocolo whole-gland masks) and the BAMF AIMI AI segmentations (Zenodo 8345959; nnU-Net outputs,
+  about 10% radiologist-reviewed).'

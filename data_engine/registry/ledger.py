@@ -105,6 +105,22 @@ def write_ledger(rows: list[dict], path: Path = LEDGER) -> None:
         w.writerows(rows)
 
 
+def assert_dataset_approved(dataset_id: str, ledger: dict[str, dict] | None = None,
+                            entries: dict[str, dict] | None = None) -> None:
+    """Approval, unchanged terms and tier checks (tool-based fetchers add their own fixed service hosts)."""
+    ledger = load_ledger() if ledger is None else ledger
+    entries = load_entries() if entries is None else entries
+    row, entry = ledger.get(dataset_id), entries.get(dataset_id)
+    if row is None or entry is None:
+        raise ComplianceError(f"{dataset_id}: no ledger row / registry entry; downloads are blocked")
+    if row.get("status") != "approved" or not row.get("approved_by") or not row.get("approved_date"):
+        raise ComplianceError(f"{dataset_id}: ledger row is {row.get('status') or 'unapproved'}; a human must approve it")
+    if row.get("terms_hash") != terms_hash(entry):
+        raise ComplianceError(f"{dataset_id}: license fields changed since approval; re-approval required")
+    if entry["license"].get("tier") == "C" and not entry["license"].get("permission"):
+        raise ComplianceError(f"{dataset_id}: tier C without written permission")
+
+
 def assert_download_allowed(dataset_id: str, url: str, ledger: dict[str, dict] | None = None,
                             entries: dict[str, dict] | None = None) -> None:
     ledger = load_ledger() if ledger is None else ledger

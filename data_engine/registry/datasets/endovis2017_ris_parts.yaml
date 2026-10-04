@@ -1,0 +1,60 @@
+id: endovis2017_ris_parts
+name: "EndoVis 2017 Robotic Instrument Segmentation Sub-Challenge (official MICCAI 2017 release) - instrument parts"
+version: "2017 challenge release (8 x 225-frame training sequences); challenge report arXiv 1902.06426 v2 (2019-02-21)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/
+  paper: https://arxiv.org/abs/1902.06426
+  download_group: endovis2017_ris
+  download:
+    - {method: grand-challenge, ref: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Downloads/", size_gb: null, note: "Official release only. The Downloads page needs a grand-challenge.org account, challenge participation (HTTP 403 anonymously, rechecked 2026-10-04) and a signed copy of the EndoVis challenge rules sent to the sub-challenge organizers (https://endovis.grand-challenge.org/Registration_Rules/). Never use the denylisted HF mirror tyluan/Endovis2017 or any other re-host."}
+license:
+  terms: "EndoVis challenge rules (no named licence). Data access requires a signed copy of the rules. Rule 1 limits registered teams to use 'only in the scope of the challenge', with no passing to third parties, no publication and no commercial use, and says the data will afterwards be 'made publicly available for non-commercial use'. The 2017 sub-challenge pages, the challenge report and the 2017 Call for Data state no other terms."
+  url: https://endovis.grand-challenge.org/Registration_Rules/
+  evidence: "https://endovis.grand-challenge.org/Registration_Rules/ - 'To receive access to the data of the subchallenges you have to first send a signed version of the challenge rules to the subchallenge organizers.' The linked rules (https://www.dropbox.com/s/t2iimyrdg43qiio/EndoVis_Rules.pdf, PDF created 2019-05-28), rule 1 - 'By registering, each team agrees to use the provided data only in the scope of the challenge and neither pass it on to a third party nor use it for any publication or for commercial uses. After the challenge and the challenge paper submission the data will be made publicly available for non-commercial use.' Sub-challenge pages: Home ('To use the data in your publications, please cite this work'; no licence), Data (no terms), Downloads ('Forbidden' when not logged in); arXiv 1902.06426 has no licence statement; EndoVis 2017 Call for Data: 'All data used in the challenge will be made publically available' (no licence named). Data labelled by Intuitive Surgical. Full evidence in endovis2017_ris_binary. (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Allan M, Shvets A, Kurmann T, Zhang Z, Duggal R, Su Y-H, Rieke N, Laina I, Kalavakonda N, Bodenstedt S, Garcia-Peraza-Herrera L, Li W, Iglovikov V, Luo H, Yang J, Stoyanov D, Maier-Hein L, Speidel S, Azizian M. 2017 Robotic Instrument Segmentation Challenge. arXiv:1902.06426 (2019); data: EndoVis 2017 Robotic Instrument Segmentation Sub-Challenge, Intuitive Surgical, https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission: competition-only access under the signed EndoVis rules, and only 'non-commercial use' with no named licence after the challenge (details in endovis2017_ris_binary). A human should get written permission from the organizers (Intuitive Surgical: Max Allan, Mahdi Azizian) for model training and public release of weights (MMBU_PLAN.md section 7 WS0). On access, also check the native strings and mask values against parts_mapping.json: the Data page writes 'claspers', the Submission page 'clasper'."
+  permission: null
+split:
+  official:
+    train: "first 225 frames of sequences 1-8 (1,800 labelled left-eye frames)"
+    test: "last 75 frames of sequences 1-8 + 2 full 300-frame sequences; labels hidden - never use"
+  use: [train, val]
+  group_key: video_id
+  notes: "Same split policy as endovis2017_ris_binary: leave-one-sequence-out val among sequences 1-8; never touch test-portion frames; left-eye frames only."
+tasks:
+  - {type: grounded_mask, label_source: "part values in the per-instance label images of the da Vinci instruments, named by parts_mapping.json (Data page: 'This contains the mapping between the numerical value assigned to each part and the name of that part')"}
+  - {type: grounded_box, label_source: "box around one connected component of a single part value on the cropped frame (derived from the masks)"}
+labels:
+  - {native: "shaft", target: "shaft", renderings: ["shaft", "instrument shaft"], synonyms: ["rigid shaft"], provenance: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ ('we divide the instrument up into a rigid shaft, an articulated wrist and claspers'); https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Submission/ ('the value 30 for each shaft pixel'); arXiv 1902.06426 Fig. 3 (the Monopolar Curved Scissors sheath is labelled 'as shaft as there is no visible wrist for this instrument')"}
+  - {native: "wrist", target: "wrist", renderings: ["wrist", "instrument wrist"], synonyms: ["articulated wrist"], provenance: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ ('an articulated wrist'); https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Submission/ ('100 for each wrist pixel'); arXiv 1902.06426 Fig. 3"}
+  - {native: "claspers", target: "claspers", renderings: ["claspers", "clasper", "instrument claspers"], synonyms: ["jaws"], provenance: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ ('and claspers'); https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Submission/ ('255 for each clasper pixel'); arXiv 1902.06426 section IV-C ('divide the binary instrument labels into a shaft, wrist and jaws') and Fig. 3"}
+question:
+  options_name: "instrument part"
+  context: "A color frame from the left camera of a robotic stereo laparoscope, recorded during robot-assisted abdominal surgery on a pig"
+metadata:
+  medical_domain: [surgery, urology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: sus scrofa
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "Data page (da Vinci Xi stereo images from porcine procedures) + arXiv 1902.06426 ('porcine robot assisted nephrectomy procedures'; 'abdominal porcine procedures') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  layout: "per training sequence: left-eye frames, per-instance ground-truth label images (one image per instrument instance per frame) holding part values, parts_mapping.json and type_mapping.json (Data page). Participant code (secondary) reads instrument_dataset_<1..8>/left_frames/<frame>.png and instrument_dataset_<n>/ground_truth/<instance folder>/<same file name>. Confirm on access."
+  crop: "1280x1024 from pixel (320, 28) for frames and labels (Data page)"
+  mask_values: "Official submission values: shaft 30, wrist 100, clasper 255 (Submission page: 'these values should be clear from the parts_mappings.json file in the training set'). The participant code instead reads ground-truth label-image values 10 = shaft, 20 = wrist, 30 = claspers. Take the values from parts_mapping.json on access, and log each label image's unique values on first read."
+  merge: "merge the per-instance images of the da Vinci instruments into one part map per frame; skip the 'Other' images (Submission page: 0 'for other surgical devices that may be present (such as drop in probes which are labelled 'Other' in the training set)'). On overlaps between instances, keep the front one if documented, otherwise drop the overlap pixels."
+  boxes: "connected components of one part value -> [x, y, w, h]"
+  group_from: "sequence id (1-8)"
+  layout_evidence: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ and .../Submission/ (part names and submission values) + https://arxiv.org/abs/1902.06426 ('Labels were provided on an instance level with separate annotated images per object'). Secondary: https://github.com/ternaus/robot-surgery-segmentation/blob/master/prepare_data.py (MIT-licensed code of a participating team, cited in the report's footnote 5; folder names and label-image values only). Data not inspected (gated)."
+size_gb: null
+notes: "Same images as endovis2017_ris_binary (download_group endovis2017_ris). Parts are labelled only for robotic (da Vinci) instruments. The miscellaneous category 'Other' (drop-in ultrasound probe, laparoscopic and other non-robotic instruments) is not an instrument part, and the official parts task scores it as background (Submission page; report section IV-C: 'the drop-in US probe and other man-made devices as well as all anatomical objects were to be labelled as background'). It is therefore not a class here, even though some participants trained a fifth 'probe' class (report Fig. 9, SIAT text); it is registered in endovis2017_ris_types. Masks were drawn as hole-free polygons (report), so clasper masks can include the gap between open jaws."

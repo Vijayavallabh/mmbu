@@ -1,0 +1,64 @@
+id: camus_image_quality
+name: "CAMUS - Cardiac Acquisitions for Multi-structure Ultrasound Segmentation (2D echocardiography) - image quality grade"
+version: "CAMUS_public Girder collection 6373703d73e9f0047faa1bc8 (created 2022-11-15): database_nifti folder (created 2023-02-28; 500 patient folders, 3,833,307,886 bytes) + database_split folder and LICENSE_TERMS.md (added 2024-09-12)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.creatis.insa-lyon.fr/Challenge/camus/
+  paper: https://doi.org/10.1109/TMI.2019.2900516
+  download_group: camus
+  download:
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/63fde55f73e9f004868fb7ac/download", size_gb: 3.833, note: "same archive as camus_structures (download once): official CREATIS Girder 'database_nifti.zip', public, no login (HEAD 200 application/zip on 2026-10-04). Needs the ED/ES frames and Info_{2CH,4CH}.cfg of each patient (about 0.29 GB with masks if fetched per item)"}
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/66e27d12961576b1bad4e4e1/download", size_gb: 0.00001, note: "'database_split.zip': subgroup_training.txt (400 patients), subgroup_validation.txt (50), subgroup_testing.txt (50), information.txt, LICENSE_TERMS.md"}
+license:
+  terms: "CC BY-NC-SA 4.0, plus the dataset's own specific terms: free to use strictly only for non-commercial scientific research purposes; the Leclerc et al. (IEEE TMI 2019) citation is mandatory"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/item/66e2904d961576b1bad4ed75/download (LICENSE_TERMS.md in CAMUS_public/database_nifti; identical copies in database_split and jupyter) - 'The CAMUS dataset is free of charge under [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode) (Attribution-NonCommercial-ShareAlike). Participants must agree to comply with the terms of CC BY-NC-SA 4.0, and also agree to the specific terms: 1) The CAMUS dataset is available as free to use strictly only non-commercial scientific research purposes 2) Participants must use the following citation when referencing the CAMUS dataset.'; https://www.creatis.insa-lyon.fr/Challenge/camus/ - 'You must cite this paper for any use of the CAMUS database' (accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leclerc S, Smistad E, Pedrosa J, Ostvik A, Cervenansky F, Espinosa F, Espeland T, Rye Berg EA, Jodoin PM, Grenier T, Lartizien C, D'hooge J, Lovstakken L, Bernard O. Deep Learning for Segmentation Using an Open Large-Scale Dataset in 2D Echocardiography. IEEE Trans Med Imaging 38(9):2198-2210 (2019), doi:10.1109/TMI.2019.2900516 (mandatory citation for any use of the CAMUS database)"
+  generator: null                    # one expert's (O1) grade per patient and view
+  needs_human: "Advisory, not a block: CC BY-NC-SA 4.0 plus an explicit 'strictly only non-commercial scientific research purposes' clause (tier B, nc_hidden_only). The ledger approver should confirm that challenge training and any release of non-commercial weights count as non-commercial scientific research, and run the planned NC-SA ShareAlike check (MMBU_PLAN model-card item) before releasing weights. The licence file was added in 2024; the older challenge pages only demand the citation."
+  permission: null
+split:
+  official:
+    train: "database_split/subgroup_training.txt (400 patients)"
+    val: "database_split/subgroup_validation.txt (50 patients)"
+    test: "database_split/subgroup_testing.txt (50 patients; the 2019 challenge test set, paper fold 5): never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Same official split as camus_structures (see its notes for why subgroup_testing.txt is the 2019 challenge test set). The paper's folds were built to keep the image-quality and LVEF distributions equal ('Each fold contains 50 patients with the same distributions in terms of image quality and LVEF as the full dataset'). Group by patient folder."
+tasks:
+  - {type: ungrounded_classification, label_source: "'ImageQuality' line of Info_2CH.cfg / Info_4CH.cfg in each patient folder ('key: value' text, e.g. 'ImageQuality: Good'); one grade per patient and view, applied to that view's ED and ES frames. Grades reflect the opinion of one expert, O1 (TMI 2019 Sec. III-A)"}
+labels:
+  - {native: "Good", target: "good", renderings: ["Good", "good quality", "good image quality"], synonyms: [], provenance: "verbatim 'ImageQuality' value in CAMUS_public/database_nifti/patient0001/Info_2CH.cfg and Info_4CH.cfg (read 2026-10-04; e.g. 'ImageQuality: Good'); https://doi.org/10.1109/TMI.2019.2900516 Table I (image quality 'Good' 35% of the full dataset) and Fig. 1 ('(a) Good image quality')"}
+  - {native: "Medium", target: "medium", renderings: ["Medium", "medium quality", "medium image quality"], synonyms: [], provenance: "verbatim 'ImageQuality' value in Info_2CH.cfg / Info_4CH.cfg of the CAMUS validation patients (read through the Girder API; e.g. 19 of 50 two-chamber sequences); https://doi.org/10.1109/TMI.2019.2900516 Table I ('Medium' 46%) and Fig. 1 ('(b) Medium image quality')"}
+  - {native: "Poor", target: "poor", renderings: ["Poor", "poor quality", "poor image quality"], synonyms: [], provenance: "verbatim 'ImageQuality' value in Info_2CH.cfg / Info_4CH.cfg of the CAMUS validation patients (read through the Girder API; e.g. 8 of 50 two-chamber sequences); https://doi.org/10.1109/TMI.2019.2900516 Table I ('Poor' 19%; 'based on the opinion of one expert O1a') and Fig. 1 ('(c) Poor image quality'); https://www.creatis.insa-lyon.fr/Challenge/camus/databases.html ('19% of the images have a poor quality (based on the opinion of one expert)')"}
+question:
+  options_name: "image quality grade"
+  context: "A grayscale two-dimensional echocardiographic image of the human heart in an apical four-chamber or two-chamber view"
+metadata:
+  medical_domain: [cardiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.creatis.insa-lyon.fr/Challenge/camus/databases.html ('clinical exams from 500 patients, acquired at the University Hospital of St Etienne (France)'; GE Vivid E95 scanners with a GE M5S probe; 'Each exported sequence corresponds to a set of B-mode images') + TMI 2019 Sec. III-A + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  images: "database_nifti/patient*/patient*_[24]CH_E[DS].nii.gz"   # ED and ES frame of each view; never *_gt or *_half_sequence_gt
+  label_file: "Info_{view}.cfg in the image's patient folder, where {view} is the 2CH/4CH tag of the file name"
+  label_field: "ImageQuality"
+  cfg_format: "one 'key: value' pair per line (ED, ES, NbFrame, Sex, Age, ImageQuality, EF, FrameRate)"
+  optional_frames: "intermediate frames of patientXXXX_<view>_half_sequence.nii.gz (images only) share the sequence's grade and may be sampled sparsely (at most 2 extra frames per sequence)"
+  loader: "SimpleITK.ReadImage, then np.squeeze(sitk.GetArrayFromImage(img)) -> (H, W), as sitk_load in the official notebook CAMUS_public/jupyter/script_camus_ef.ipynb; keep that orientation (no RAS canonicalisation) and resample to square pixels with the header spacing"
+  split_lists: {train: "database_split/subgroup_training.txt", val: "database_split/subgroup_validation.txt", test: "database_split/subgroup_testing.txt"}
+  split_key: "patient folder name (patientXXXX). Patients in subgroup_testing.txt, or in no list, are never opened"
+  group_from: "patient folder name (patientXXXX)"
+  layout_evidence: "Girder API listing of CAMUS_public/database_nifti on 2026-10-04; patient0001/Info_2CH.cfg read in full ('ED: 1', 'ES: 18', 'NbFrame: 18', 'Sex: F', 'Age: 56', 'ImageQuality: Good', 'EF: 54', 'FrameRate: 48.4'); Info_*.cfg of the 50 validation patients and of patients 0451-0500 (training list) read through the API: values only 'Good' / 'Medium' / 'Poor'"
+size_gb: 3.833
+notes: "Three-grade image quality of each apical sequence (one expert's opinion), a quality-assessment label space rather than a diagnosis. Full-dataset shares: Good 35%, Medium 46%, Poor 19% (paper Table I); in the 450 training-page patients, 366 have good/medium and 84 poor image quality (databases page; patient-level counts). For the poor subgroup, 'the localization of the LVEndo and LVEpi as well as the estimation of clinical indices are not considered clinically accurate and workable' (paper). Grades are per view: the two views of one patient can differ. The paper's LVEF strata (<=45%, >=55%) and the cfg's EF/Sex/Age values are not registered as label spaces (derived or demographic, not image labels). Shares frames and the download with camus_structures, camus_view and camus_cardiac_phase. Not named in the MMBU paper (arXiv 2606.06696) or the Micro-Bench paper. No overlap with existing registry ids."

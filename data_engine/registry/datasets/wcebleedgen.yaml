@@ -1,0 +1,64 @@
+id: wcebleedgen
+name: "WCEBleedGen (wireless capsule endoscopy bleeding and non-bleeding frames)"
+version: "2023-11-19 update (Zenodo doi:10.5281/zenodo.10156571, 'Multiple bleeding frames have been reannotated. New XML and YOLO-TXT have been added.'); concept doi:10.5281/zenodo.7548319; first release doi:10.5281/zenodo.7548320 (2023-01-18)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.10156571
+  paper: https://arxiv.org/abs/2408.12466
+  download_group: wcebleedgen
+  download:
+    - {method: http, ref: "https://zenodo.org/records/10156571/files/WCEBleedGen%20(updated).zip?download=1", size_gb: 0.166, note: "WCEBleedGen (updated).zip, 166,027,409 bytes, md5 da2f7c1add1095679b6c45cba7f106bb. Supersedes WCEBleedGen.zip of record 7548320; do not ingest both."}
+license:
+  terms: "CC BY 4.0 on the Zenodo record, but the images are third-party frames (YouTube videos, the Gastrolab image library, Kvasir-Capsule, the KID atlas, Farah Deeba's research data, the Red Lesion Endoscopy dataset) that the WCEBleedGen authors cannot relicense; the upstream terms are missing, permission-gated or restrictive"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/10156571 - license 'cc-by-4.0' (accessed 2026-10-03); https://arxiv.org/abs/2408.12466 abstract - 'collected from various internet resources and existing WCE datasets', and Table III 'WCEBleedGen dataset details' (original source per image number) - bleeding: 'Set-2 data [25] 1-152', 'farah deeba data [26] 153-202', 'KID [27] 203-207', 'kvasir capsule (fresh blood) [28] 208-650', 'kvasir capsule (hematin blood) [28] 651-660', 'Self collected (YouTube video 1 and 2) 661-952', 'Gastrolab 953-1309'; non-bleeding: 'Set-1 data [25] 1-500', 'Set-2 data [25] 501-580', 'Self collected (YouTube video) 581-761', 'Gastrolab 762-1309' (accessed 2026-10-03); https://www.youtube.com/static?template=terms&hl=en&gl=US - 'You are not allowed to: access, reproduce, download, distribute ... any Content except: (a) as expressly authorized by the Service; or (b) with prior written permission from YouTube and, if applicable, the respective rights holders' (accessed 2026-10-03); http://www.gastrolab.net/ - no license or reuse terms on the gallery pages (accessed 2026-10-03); https://datasets.simula.no/kvasir-capsule/ - 'The use of the dataset for purposes such as competitions and commercial purposes needs prior written permission.' (accessed 2026-10-03); https://rdm.inesctec.pt/dataset/nis-2018-003 - Red Lesion Endoscopy Dataset license 'Creative Commons Attribution Share-Alike' (CKAN API, accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Handa P, Dhir M, Mahbod A, Schwarzhans F, Woitek R, Goel N, Gunjan D. WCEbleedGen: A wireless capsule endoscopy dataset and its benchmarking for automatic bleeding classification, detection, and segmentation. arXiv:2408.12466 (2024); data: Palak, Mangotra H, Nautiyal D, Dhatarwal J, Goel N. WCEbleedGen, Zenodo doi:10.5281/zenodo.10156571 (2023)"
+  generator: null
+  needs_human: "BLOCKED (tier C, third-party images). Per the paper's Table III, 473 of the 2,618 frames come from YouTube videos (YouTube's terms forbid downloading or reproducing content without permission of YouTube and the rights holders), 905 from the Gastrolab image library (no license stated), 453 from Kvasir-Capsule (whose terms require prior written permission for competitions; registry kvasir_capsule is tier C), 5 from the KID atlas (research use), 50 from Farah Deeba's research page (no license), and 732 from the Red Lesion Endoscopy dataset (CC BY-SA). The authors' CC BY 4.0 grant cannot cover images they do not own. Recommendation: do not use WCEBleedGen. If capsule bleeding supervision is wanted, register the Red Lesion Endoscopy dataset (CC BY-SA, INESC TEC) from its original source as its own entry, and use Kvasir-Capsule once its written permission arrives."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: case_id
+  notes: "No official split: the paper used a random 70/20/10 split with a fixed seed but published no ID lists, and the benchmarking repository (github.com/palaxydf/Benchmarking-Codes-of-the-WCEBleedGen-dataset) splits at runtime. There are no patient or video IDs (paper: 'it does not support per patient medical analysis as the actual source of the images is not known'). Define case_id by source using the paper's Table III image-number ranges, pooling both class folders so frames of one source never cross splits: red_lesion_set1 = non-bleeding 1-500; red_lesion_set2 = bleeding 1-152 + non-bleeding 501-580; farah_deeba = bleeding 153-202; kid = bleeding 203-207; kvasir_capsule = bleeding 208-660; youtube = bleeding 661-952 + non-bleeding 581-761; gastrolab = bleeding 953-1309 + non-bleeding 762-1309. The paper says this dataset was the training set of the Auto-WCEBleedGen V1 and V2 challenges; never use any challenge test release."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder names bleeding/ (1,309 images) and non-bleeding/ (1,309 images)"}
+  - {type: grounded_mask, label_source: "bleeding/Annotations/ann- (N).png binary bleeding masks for bleeding/Images/img- (N).png (non-bleeding/annotation/ann- (N).png are the non-bleeding masks; expected empty, verify)"}
+  - {type: detection, label_source: "bleeding/Bounding boxes/XML/img- (N).xml (Pascal VOC, object name 'bleeding'; re-annotated multi-site frames in the 2023-11-19 update); YOLO_TXT copies use class 0"}
+  - {type: grounded_box, label_source: "same VOC boxes"}
+  - {type: counting, label_source: "number of 'bleeding' objects per VOC file (646 of 1,309 XML files are larger than a single-object file in the update)"}
+labels:
+  - {native: "bleeding", target: "bleeding", renderings: ["bleeding", "bleeding frame"], synonyms: ["gastrointestinal bleeding", "active bleeding"], provenance: "https://zenodo.org/records/10156571 (title: 'A wireless capsule endoscopy dataset containing bleeding and non-bleeding frames'); archive folder 'WCEBleedGen (updated)/bleeding/' and VOC <name>bleeding</name> (read 2026-10-03); https://arxiv.org/abs/2408.12466 ('the two classes namely bleeding and non-bleeding')"}
+  - {native: "non-bleeding", target: "non-bleeding", renderings: ["non-bleeding", "non bleeding"], synonyms: ["no bleeding"], provenance: "https://zenodo.org/records/10156571 (title); archive folder 'WCEBleedGen (updated)/non-bleeding/' (read 2026-10-03); https://arxiv.org/abs/2408.12466 (Table III 'Non-bleeding')"}
+question:
+  options_name: "finding"
+  context: "A white-light video capsule endoscopy frame from the human gastrointestinal tract"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: gastrointestinal tract
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2408.12466 (2,618 'WCE bleeding and non-bleeding frames', resized to 224 x 224) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). The taxonomy has no capsule-endoscopy submodality; 'white-light endoscopy' is the closest entry, as in the kvasir_capsule entry."
+adapter: image_mask
+adapter_args:
+  root: "WCEBleedGen (updated)"
+  images: {bleeding: "bleeding/Images/img- (N).png", non-bleeding: "non-bleeding/images/img- (N).png"}
+  masks: {bleeding: "bleeding/Annotations/ann- (N).png", non-bleeding: "non-bleeding/annotation/ann- (N).png"}
+  label_from: "class folder name (bleeding | non-bleeding)"
+  boxes_voc: "bleeding/Bounding boxes/XML/img- (N).xml"
+  boxes_yolo: "bleeding/Bounding boxes/YOLO_TXT/img- (N).txt (class 0 = bleeding, normalized cx cy w h)"
+  boxes_txt: "bleeding/Bounding boxes/TXT/img- (N).txt (xmin ymin xmax ymax per line; file sizes unchanged from the first release, so prefer the re-annotated XML)"
+  image_size: "224 x 224 RGB PNG (VOC <size>)"
+  numbering: "N = 1..1309 in each class folder; the paper's Table III 'Image S.No.' ranges use the same per-class 1..1309 numbering (taken to be the file number; spot-check a few frames per source block on ingest)"
+  group_from: "Table III source blocks (see split.notes)"
+  layout_evidence: "central directory of WCEBleedGen (updated).zip read 2026-10-03 via HTTP range requests (9,174 entries); img- (5).xml and YOLO_TXT/img- (5).txt read from the updated zip, img- (1).xml/TXT/YOLO from the first release"
+size_gb: 0.166
+notes: "Registered for completeness and blocked (tier C). Overlap: 453 bleeding frames are Kvasir-Capsule 'Blood - fresh' / 'Blood - hematin' frames resized to 224 x 224 (registry kvasir_capsule), and the Set-1/Set-2 frames are the Red Lesion Endoscopy dataset; hash-dedup against kvasir_capsule if either is ever ingested. The first release (record 7548320, WCEBleedGen.zip) has single-object VOC files only; the update re-annotated multi-site frames. mmbu_source_risk is possible_source because the dataset's own record states CC BY 4.0."

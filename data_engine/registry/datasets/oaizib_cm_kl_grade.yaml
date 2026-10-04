@@ -1,0 +1,72 @@
+# OAIZIB-CM (OAI-ZIB knee MRI, CartiMorph release), label space: knee-level Kellgren-Lawrence grade (5 classes) from the
+# subject information files shipped with the release. Same sources as oaizib_cm_tissues, plus the OAI dataset descriptor
+# 'Central Reading of Knee X-rays for Kellgren & Lawrence Grade ...' (kXR_SQ_BU_Descrip.pdf, 4/29/2016, as mirrored in
+# GitHub YongchengYAO/CartiMorph @ b665cc1d). subInfo CSVs read for header, row counts and value counts only. No image data
+# or zip archive downloaded. Accessed 2026-10-04.
+id: oaizib_cm_kl_grade
+name: "OAIZIB-CM (OAI-ZIB knee MRI, CartiMorph release) - Kellgren-Lawrence grade"
+version: "v1.0 (Zenodo 14934086, published 2025-02-27; info.zip subInfo_train / subInfo_test; same rows as GitHub YongchengYAO/CMT-AMAI24paper @ deae58cf8b446559894aaa38af6a3a4c14839372 DataInfo/OAIZIB/subInfo_{train,test}.csv)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/14934086
+  paper: https://doi.org/10.1016/j.media.2023.103035
+  download_group: oaizib_cm
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/14934086/files/imagesTr.zip/content", size_gb: 10.03, note: "404 training volumes (shared with oaizib_cm_tissues). Contains OAI images redistributed by the CartiMorph authors: do not download while tier C"}
+    - {method: http, ref: "https://zenodo.org/api/records/14934086/files/info.zip/content", size_gb: 0.00005, note: "subInfo_train / subInfo_test with the KLGrade column; the same table is in GitHub YongchengYAO/CMT-AMAI24paper DataInfo/OAIZIB/subInfo_train.csv. Never use subInfo_test rows"}
+    - {method: http, ref: "https://zenodo.org/api/records/14934086/files/labelsTr.zip/content", size_gb: 0.058, note: "label maps, used only to choose slices through the femorotibial cartilage"}
+license:
+  terms: "CC BY-NC 4.0 for the OAIZIB-CM release, which bundles OAI MR images converted to NIfTI and OAI clinical variables (KLGrade, Gender, Age, BMI) in info.zip. Upstream: Osteoarthritis Initiative Data Use Agreement for Limited Data Set(s) (UCSF Coordinating Center; registration, human subjects research and educational use, third parties must obtain the data from the OAI Coordinating Center), now NIMH Data Archive Data Use Terms (no distribution of data to third parties)."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://zenodo.org/records/14934086 - license id 'cc-by-nc-4.0'; https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README - 'This dataset is released under the `CC BY-NC 4.0` license.'; https://github.com/YongchengYAO/CartiMorph Documents/prepareNonImageData.md - '1. Download the `OAICompleteData_SAS` from the OAI dataset' and '`kxr_sq_bu00.sas7bdat`: KL grade'; OAI Data Use Agreement for Limited Data Set(s), version 3-1-2017 (archived https://web.archive.org/web/20200222210306/https://oai.epi-ucsf.org/datarelease/docs/OAIDataUseAgreeClinical.pdf) - 'Individuals not working directly with the Recipient should obtain the Limited Data Set(s) directly from the OAI Coordinating Center at the University of California, San Francisco and complete a Data Use Agreement for Limited Data Set(s).'; NDA Data Use Terms (NDA CMS key data-use-terms) - 'Recipients agree to retain control over data and to not distribute, sell, or move data, with or without charge, in any form, to any other individual, entity, or third-party system except to authorized collaborators' (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Yao Y, Zhong J, Zhang L, Khan S, Chen W. CartiMorph: A framework for automated knee articular cartilage morphometrics. Medical Image Analysis 91:103035 (2024). doi:10.1016/j.media.2023.103035; Ambellan F, Tack A, Ehlke M, Zachow S. Medical Image Analysis 52:109-118 (2019). doi:10.1016/j.media.2018.11.009; KL grades: OAI central X-ray readings (Boston University readers, kXR_SQ_BU00), with the OAI acknowledgement required by the OAI Publication Guidelines (OAI Data Use Agreement section 4g)"
+  generator: null
+  needs_human: "BLOCKED (tier C); same block as oaizib_cm_tissues. The images are OAI MRIs re-hosted publicly without documented OAI permission, and the KLGrade values are OAI clinical data (Limited Data Set) re-hosted the same way. Under the OAI Data Use Agreement and the NDA Data Use Terms neither may be passed on to third parties, so use needs either OAI/NDA access obtained by a team member (credentialed; then take KL grades from the official kXR_SQ_BU00 file) plus a ruling that training and releasing a model is allowed, or written confirmation from the OAI/NDA that the copy is authorised. Contact only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "subInfo_train rows / imagesTr (404 subjects, CMT-ID 001-404; 383 with a KL grade)"
+    test: "subInfo_test rows / imagesTs (103 subjects, CMT-ID 405-507) - never download or use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One right knee per OAI participant (OAI-SubjectID unique, KneeSide = 1 on all rows), so patient_id = CMT-ID. Same split and holdout as oaizib_cm_tissues. KLGrade value counts in subInfo_train: 0: 82, 1: 46, 2: 86, 3: 111, 4: 58, empty: 21 (rows without a grade are skipped); these equal the CartiMorph paper's training subset ('dataset 2', 383 subjects, KL 82/46/86/111/58)."
+tasks:
+  - {type: ungrounded_classification, label_source: "info.zip subInfo_train.csv column 'KLGrade' (values 0-4; empty = no grade), joined to imagesTr/oaizib_<CMT-ID>_0000.nii.gz on column 'CMT-ID'; exam-level label rendered on sagittal slices through the femorotibial joint"}
+labels:
+  - {native: "0", target: "Kellgren-Lawrence grade 0", renderings: ["Kellgren-Lawrence grade 0", "KL grade 0"], synonyms: ["KL 0", "KLG 0"], provenance: "info.zip subInfo_train.csv column KLGrade (same rows: https://github.com/YongchengYAO/CMT-AMAI24paper/blob/deae58cf8b446559894aaa38af6a3a4c14839372/DataInfo/OAIZIB/subInfo_train.csv); https://github.com/YongchengYAO/CartiMorph README section 2.3 ('KLGrade: Kellgren-Lawrence grade'); OAI kXR_SQ_BU_Descrip.pdf section 1.2 ('KLG scores for each knee at each time point, with possible values 0, 1, 2, 3, 4')"}
+  - {native: "1", target: "Kellgren-Lawrence grade 1", renderings: ["Kellgren-Lawrence grade 1", "KL grade 1"], synonyms: ["KL 1", "KLG 1"], provenance: "info.zip subInfo_train.csv column KLGrade; CartiMorph README section 2.3; OAI kXR_SQ_BU_Descrip.pdf section 1.2"}
+  - {native: "2", target: "Kellgren-Lawrence grade 2", renderings: ["Kellgren-Lawrence grade 2", "KL grade 2"], synonyms: ["KL 2", "KLG 2"], provenance: "info.zip subInfo_train.csv column KLGrade; CartiMorph README section 2.3; OAI kXR_SQ_BU_Descrip.pdf section 1.2"}
+  - {native: "3", target: "Kellgren-Lawrence grade 3", renderings: ["Kellgren-Lawrence grade 3", "KL grade 3"], synonyms: ["KL 3", "KLG 3"], provenance: "info.zip subInfo_train.csv column KLGrade; CartiMorph README section 2.3; OAI kXR_SQ_BU_Descrip.pdf section 1.2"}
+  - {native: "4", target: "Kellgren-Lawrence grade 4", renderings: ["Kellgren-Lawrence grade 4", "KL grade 4"], synonyms: ["KL 4", "KLG 4"], provenance: "info.zip subInfo_train.csv column KLGrade; CartiMorph README section 2.3; OAI kXR_SQ_BU_Descrip.pdf section 1.2"}
+question:
+  options_name: "radiographic Kellgren-Lawrence grade"
+  context: "A sagittal slice from a three-dimensional fat-suppressed double-echo steady-state magnetic resonance image of the human knee"
+metadata:
+  medical_domain: [orthopedics, rheumatology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2308.01981 section 4.1 (fat-suppressed 3D DESS, right knees, KL grades 'retrieved from the OAI dataset'); NDA /oai/image-acquisitions ('Knee MRI (3T ...) Sagittal 3D DESS WE'); OAI kXR_SQ_BU_Descrip.pdf (KL grades are central readings of knee radiographs); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  labels_csv: "info.zip -> subInfo_train (CSV columns OAI-SubjectID, CMT-ID, OAI-Path, OAI-MRBarCode, KneeSide, KLGrade, Gender, Age, BMI; the GitHub copy starts with a UTF-8 byte-order mark, so read it as utf-8-sig)"
+  label_col: "KLGrade"
+  skip_empty_label: true
+  image: "imagesTr/oaizib_<CMT-ID>_0000.nii.gz (CMT-ID zero-padded to 3 digits)"
+  slice_mask: "labelsTr/oaizib_<CMT-ID>.nii.gz values 2/4/5 (cartilage): render sagittal slices that contain femoral and tibial cartilage"
+  axes: [sagittal]
+  max_slices: 6
+  intensity: mri
+  split_from: "info file membership (subInfo_train only; subInfo_test rows and imagesTs are never opened)"
+  group_from: "CMT-ID"
+  layout_evidence: "HF YongchengYAO/OAIZIB-CM README 'Files' ('subInfo_train: list of training data', 'subInfo_test: list of testing data', 'kneeSideInfo'); CMT-AMAI24paper README ('Data Information ... (link CMT-ID to OAI-SubjectID)'); header of DataInfo/OAIZIB/subInfo_train.csv"
+size_gb: 10.09
+notes: "The KL grade describes the baseline knee radiograph of the same knee (OAI central reading by two Boston University readers with adjudication, kXR_SQ_BU00), not the MRI. MRI slices show the joint-space and osteophyte changes behind KL grading, but this is a weak exam-level label: questions must not claim the grade was read on the MRI, and a single slice may not show the deciding feature. Which side-specific variable the CartiMorph authors took from kXR_SQ_BU00 is not documented beyond 'KL grade'; the per-knee match (KneeSide 1 = right) is theirs. Gender, Age and BMI in the same table are demographics, not image labels, and are not registered. Same images as oaizib_cm_tissues (size counted once)."

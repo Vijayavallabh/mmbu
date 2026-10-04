@@ -1,0 +1,84 @@
+# SKM-TEA (Stanford Knee MRI with Multi-Task Evaluation), label space: 16 pathology categories (3D bounding boxes).
+# Written from primary sources only: GitHub StanfordMIMI/skm-tea @ 6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a (DATASET.md,
+# VERSION.md, skm_tea/data/register.py SKMTEA_DETECTION_CATEGORIES, annotations/v1.0.0/{train,val}.json; test.json not
+# read), arXiv 2203.06823 (NeurIPS 2021 Datasets and Benchmarks), Stanford AIMI pages and Redivis metadata. Accessed 2026-10-04.
+id: skm_tea_pathology
+name: "SKM-TEA (Stanford Knee MRI with Multi-Task Evaluation) - pathology bounding boxes"
+version: "v1.0.0 (annotations and splits released 2021-08-23; GitHub StanfordMIMI/skm-tea @ 6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a; Stanford AIMI Redivis dataset 5r8z-achpw6q4f version 1.0; dataset DOI 10.71718/2ghb-nv62)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://aimi.stanford.edu/datasets/skm-tea-knee-mri
+  paper: https://arxiv.org/abs/2203.06823
+  download_group: skm_tea
+  download:
+    - {method: registration, ref: "https://stanford.redivis.com/datasets/5r8z-achpw6q4f", size_gb: 900, note: "Stanford AIMI data portal on Redivis; login plus access approval required (isAccessibleForFree false, requiresSubscription true). DATASET.md: '900GB in a compressed format and 1.6TB in the expanded format' (whole release). Images needed: image_files/ (DICOM track). Do not download while tier C."}
+    - {method: http, ref: "https://raw.githubusercontent.com/StanfordMIMI/skm-tea/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json", size_gb: 0.0001, note: "COCO-style boxes for the 86 training scans (242 boxes); val.json (33 scans, 104 boxes) at the same path; test.json must never be used for training"}
+license:
+  terms: "Stanford University School of Medicine Dataset Research Use Agreement (the paper names 'the terms listed for the Lower Extremity Radiographs dataset'): personal, non-commercial research use only; no distribution or reproduction without written permission; no derivative works; every user registers individually. Code in the GitHub repo is MIT."
+  url: https://aimi.stanford.edu/datasets/lera-lower-extremity-radiographs
+  evidence: "https://arxiv.org/abs/2203.06823 (Appendix A.5 and A.7) - 'All public data is distributed under the Stanford University School of Medicine (http://www.stanford.edu/site/terms/) license and the terms listed for the Lower Extremity Radiographs dataset (https://aimi.stanford.edu/lera-lower-extremity-radiographs-2)'; LERA terms now at https://aimi.stanford.edu/datasets/lera-lower-extremity-radiographs - '1. Permission is granted to view and use the LERA- Lower Extremity RAdiographs Dataset without charge for personal, non-commercial research purposes only. Any commercial use, sale, or other monetization is prohibited.'; '4. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or all of the LERA- Lower Extremity RAdiographs Dataset to others without specific prior written permission from the School of Medicine.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the LERA- Lower Extremity RAdiographs Dataset.'; https://aimi.stanford.edu/datasets-commercial-use - 'shared broadly under a license that is restricted to non-commercial purposes' and 'The annual fee is $70,000 USD per dataset for agreements contracted in FY25'; Redivis terms behind login (not read) (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Desai AD, Schmidt AM, Rubin EB, Sandino CM, Black MS, Mazzoli V, Stevens KJ, Boutin R, Re C, Gold GE, Hargreaves BA, Chaudhari AS. SKM-TEA: A Dataset for Accelerated MRI Reconstruction with Dense Image Labels for Quantitative Clinical Evaluation. NeurIPS 2021 Datasets and Benchmarks Track. arXiv:2203.06823; dataset doi:10.71718/2ghb-nv62 (Stanford AIMI)"
+  generator: null
+  needs_human: "BLOCKED (tier C); same agreement and block as skm_tea_tissues. The Stanford/LERA Research Use Agreement allows only 'personal, non-commercial research', forbids distribution and forbids 'derivative works'; Stanford AIMI sells commercial licences (USD 70,000 per dataset per year, FY25). Usable only with written permission from Stanford AIMI (aimicenter@stanford.edu) or the authors covering training a challenge model and releasing its weights, or with a commercial licence. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "annotations/v1.0.0/train.json (86 scans, 242 boxes)"
+    val: "annotations/v1.0.0/val.json (33 scans, 104 boxes)"
+    test: "annotations/v1.0.0/test.json (36 arthroscopy-confirmed scans, 130 boxes per VERSION.md) - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One scan per patient in train/val (distinct subject_id, timepoint 0); patient_id = 'subject_id'. Test patients 'received additional arthroscopic surgical intervention' (paper section 4.2) and VERSION.md says they 'were evaluated by 2 msk rads'; train/val boxes come from clinical reports only. Same scans and split as skm_tea_tissues and skm_tea_lesion_tissue."
+tasks:
+  - {type: grounded_box, label_source: "annotations/v1.0.0/{train,val}.json 'annotations' (category_id -> 'categories' name); 3D bbox [x, y, z, dx, dy, dz] projected onto the sagittal slices it spans"}
+  - {type: detection, label_source: "all boxes of one category on a sagittal slice (projection of the 3D boxes whose z-range covers the slice); K<=10"}
+labels:
+  - {native: "Meniscal Tear (Myxoid)", target: "meniscal tear (myxoid)", renderings: ["myxoid meniscal tear", "meniscal tear, myxoid"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'supercategory': 'Meniscal Tear', 'id': 1, 'name': 'Meniscal Tear (Myxoid)'}; DATASET.md Categories example; skm_tea/data/register.py SKMTEA_DETECTION_CATEGORIES"}
+  - {native: "Meniscal Tear (Horizontal)", target: "meniscal tear (horizontal)", renderings: ["horizontal meniscal tear", "horizontal meniscus tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 2, 'name': 'Meniscal Tear (Horizontal)'}; skm_tea/data/register.py"}
+  - {native: "Meniscal Tear (Radial)", target: "meniscal tear (radial)", renderings: ["radial meniscal tear", "radial meniscus tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 3, 'name': 'Meniscal Tear (Radial)'}; skm_tea/data/register.py"}
+  - {native: "Meniscal Tear (Vertical/Longitudinal)", target: "meniscal tear (vertical/longitudinal)", renderings: ["vertical longitudinal meniscal tear", "longitudinal meniscal tear", "vertical meniscal tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 4, 'name': 'Meniscal Tear (Vertical/Longitudinal)'}; skm_tea/data/register.py"}
+  - {native: "Meniscal Tear (Oblique)", target: "meniscal tear (oblique)", renderings: ["oblique meniscal tear", "oblique meniscus tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 5, 'name': 'Meniscal Tear (Oblique)'}; skm_tea/data/register.py"}
+  - {native: "Meniscal Tear (Complex)", target: "meniscal tear (complex)", renderings: ["complex meniscal tear", "complex meniscus tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 6, 'name': 'Meniscal Tear (Complex)'}; skm_tea/data/register.py"}
+  - {native: "Meniscal Tear (Flap)", target: "meniscal tear (flap)", renderings: ["flap meniscal tear", "meniscal flap tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 7, 'name': 'Meniscal Tear (Flap)'}; skm_tea/data/register.py"}
+  - {native: "Meniscal Tear (Extrusion)", target: "meniscal tear (extrusion)", renderings: ["meniscal tear with extrusion", "meniscal extrusion"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 8, 'name': 'Meniscal Tear (Extrusion)'}; skm_tea/data/register.py"}
+  - {native: "Ligament Tear (Low-Grade Sprain)", target: "ligament tear (low-grade sprain)", renderings: ["low-grade ligament sprain", "ligament tear, low-grade sprain"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'supercategory': 'Ligament Tear', 'id': 9, 'name': 'Ligament Tear (Low-Grade Sprain)'}; skm_tea/data/register.py"}
+  - {native: "Ligament Tear (Moderate Grade Sprain or Mucoid Degeneration)", target: "ligament tear (moderate grade sprain or mucoid degeneration)", renderings: ["moderate-grade ligament sprain or mucoid degeneration"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 10, 'name': 'Ligament Tear (Moderate Grade Sprain or Mucoid Degeneration)'}; skm_tea/data/register.py"}
+  - {native: "Ligament Tear (Full Thickness/Complete Tear)", target: "ligament tear (full thickness/complete tear)", renderings: ["full-thickness ligament tear", "complete ligament tear"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 11, 'name': 'Ligament Tear (Full Thickness/Complete Tear)'}; skm_tea/data/register.py"}
+  - {native: "Cartilage Lesion (1)", target: "cartilage lesion (grade 1)", renderings: ["grade 1 cartilage lesion", "cartilage lesion (1)"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'supercategory': 'Cartilage Lesion', 'id': 12, 'name': 'Cartilage Lesion (1)'}; DATASET.md ('the \"Cartilage Lesion\" categories, which are currently only separated by grade', 'Grade 2A cartilage lesions') documents the number as a grade"}
+  - {native: "Cartilage Lesion (2A)", target: "cartilage lesion (grade 2A)", renderings: ["grade 2A cartilage lesion", "cartilage lesion (2A)"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 13, 'name': 'Cartilage Lesion (2A)'}; DATASET.md ('if there are 10 Grade 2A cartilage lesions in a single scan')"}
+  - {native: "Cartilage Lesion (2B)", target: "cartilage lesion (grade 2B)", renderings: ["grade 2B cartilage lesion", "cartilage lesion (2B)"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 14, 'name': 'Cartilage Lesion (2B)'}; DATASET.md (grades)"}
+  - {native: "Cartilage Lesion (3)", target: "cartilage lesion (grade 3)", renderings: ["grade 3 cartilage lesion", "cartilage lesion (3)"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'id': 15, 'name': 'Cartilage Lesion (3)'}; DATASET.md (grades)"}
+  - {native: "Effusion", target: "effusion", renderings: ["effusion", "joint effusion"], synonyms: ["knee joint effusion"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json 'categories' {'supercategory': 'Effusion', 'id': 16, 'name': 'Effusion'}; https://arxiv.org/abs/2203.06823 section 4.1 ('sixteen pathological categories across joint effusion and meniscal, ligament, and cartilage lesions')"}
+question:
+  options_name: "finding"
+  context: "A sagittal slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2203.06823 section 4.1 (clinical knee qDESS on two 3T GE MR750 scanners at Stanford Healthcare; 'The DICOM images from all patients were reviewed alongside their radiology reports that described sixteen pathological categories ... These reports were subsequently translated into 3D bounding boxes'); no contrast agent is mentioned; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  images: "image_files/<scan_id>.h5 keys 'echo1' / 'echo2' (X x Y x Z = 512 x 512 x 152-168; rows SI, columns AP, depth LR or RL)"
+  boxes: "annotations/v1.0.0/{train,val}.json: 'images' (id, file_name '<scan_id>.h5', scan_id, subject_id, orientation, inspected) + 'annotations' (image_id, category_id, tissue_id, bbox, confidence, labeler)"
+  box_format: "3D [x, y, z, dx, dy, dz] in voxels: x = row (SI), y = column (AP), z = depth (LR/RL) (DATASET.md: 'The bounding box (bbox) format is [top left X position, top left Y position, top left Z position, deltaX, deltaY, deltaZ]. NOTE: X corresponds to row (SI), Y to column (AP), and Z (RL/LR) to depth.'). On sagittal slice k with z <= k < z+dz, the 2D box in image (col, row) coordinates is [y, x, y+dy, x+dx]"
+  slice_axis: 2
+  category_map: {1: "Meniscal Tear (Myxoid)", 2: "Meniscal Tear (Horizontal)", 3: "Meniscal Tear (Radial)", 4: "Meniscal Tear (Vertical/Longitudinal)", 5: "Meniscal Tear (Oblique)", 6: "Meniscal Tear (Complex)", 7: "Meniscal Tear (Flap)", 8: "Meniscal Tear (Extrusion)", 9: "Ligament Tear (Low-Grade Sprain)", 10: "Ligament Tear (Moderate Grade Sprain or Mucoid Degeneration)", 11: "Ligament Tear (Full Thickness/Complete Tear)", 12: "Cartilage Lesion (1)", 13: "Cartilage Lesion (2A)", 14: "Cartilage Lesion (2B)", 15: "Cartilage Lesion (3)", 16: "Effusion"}
+  filters: "skip scans with 'inspected': false (8 train, 2 val; DATASET.md: 'If True, at least one labeler has looked at the image for labeling detection annotations'), because their missing boxes are not negatives. 'confidence' is 0-5 ('Feel free to filter labels by this scale'); train has 7 boxes with confidence 0-1"
+  parts:
+    - {echo: echo1, context: "A sagittal first-echo slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"}
+    - {echo: echo2, context: "A sagittal second-echo slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"}
+  intensity: mri
+  group_from: "subject_id"
+  layout_evidence: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md (Annotations and Dataset Splits); annotations/v1.0.0/train.json and val.json read 2026-10-04 (keys info, categories, tissues, images, annotations; annotation keys bbox, category_id, confidence, id, image_id, labeler, tissue_id)"
+size_gb: 900
+notes: "Train counts (v1.0.0): Effusion 66, Cartilage Lesion (2A) 43, (1) 32, (2B) 27, (3) 9, Meniscal Tear (Complex) 15, (Extrusion) 10, (Horizontal) 9, (Radial) 4, (Vertical/Longitudinal) 4, (Oblique) 3, (Flap) 1, (Myxoid) 0, Ligament Tear (Moderate Grade Sprain or Mucoid Degeneration) 9, (Low-Grade Sprain) 6, (Full Thickness/Complete Tear) 4. 'Meniscal Tear (Myxoid)' has no box in train or val, so it can only appear as a distractor option. Boxes were drawn by two researchers from semi-structured radiology reports under two musculoskeletal radiologists, one annotator per scan (paper A.4); they are coarse, so prefer box-level tasks over tight localization. The ligament name (ACL or PCL) and the cartilage plate are stored in tissue_id (registered as skm_tea_lesion_tissue), not in the category. The supercategory (Meniscal Tear, Ligament Tear, Cartilage Lesion, Effusion) is the dataset's own coarser level and could become a separate label space; never merge subtypes into it inside this entry. The cartilage grading scale is not named in the docs; do not render it as ICRS or Outerbridge. size_gb is the whole compressed release."

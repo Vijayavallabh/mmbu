@@ -97,3 +97,13 @@ def test_plan_is_deterministic():
     import random
     cfg = MixConfig(per_class={"ungrounded_classification": 4})
     assert plan_dataset(entry, recs, cfg, random.Random(1)) == plan_dataset(entry, recs, cfg, random.Random(1))
+
+
+def test_dataset_scale_lowers_quota():
+    import random
+    entry = _entry({}, [{"type": "ungrounded_classification"}], ["a", "b"])
+    recs = [{"labels": ["a"]}] * 50 + [{"labels": ["b"]}] * 50
+    full = plan_dataset(entry, recs, MixConfig(per_class={"ungrounded_classification": 40}, metadata_frac=0), random.Random(0))
+    low = plan_dataset(entry, recs, MixConfig(per_class={"ungrounded_classification": 40}, metadata_frac=0,
+                                              dataset_scale={"toyset": 0.25}), random.Random(0))
+    assert len(full) == 80 and len(low) == 20

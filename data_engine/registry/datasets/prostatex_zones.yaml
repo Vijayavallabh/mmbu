@@ -1,0 +1,145 @@
+id: prostatex_zones
+name: PROSTATEx training cohort with Cuocolo et al. manual zonal masks (peripheral zone vs transition zone + central zone
+  + anterior stroma)
+version: TCIA PROSTATEx Version 2 (updated 2022/07/05); rcuocolo/PROSTATEx_masks commit 21b9dfde9da4f7b719c206fe1ca00ae31d6f5cf3
+  (last push 2022-07-26)
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/prostatex/
+  paper: https://doi.org/10.1002/jmri.27585
+  download_group: prostatex
+  download:
+  - method: http
+    ref: https://github.com/rcuocolo/PROSTATEx_masks/archive/21b9dfde9da4f7b719c206fe1ca00ae31d6f5cf3.zip
+    size_gb: 1.683
+    note: 'pinned commit archive of the annotation authors'' repository (1,682,910,093 bytes of files); labels for this entry:
+      Files/prostate/mask_pz and mask_tz, on the axial T2 NIfTI volumes in Files/prostate/Images (204 exams); shared with
+      prostatex_clinsig'
+  - method: tcia
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/PROSTATEx-train.tcia
+    size_gb: null
+    note: 'optional alternative: original DICOM of the 204-subject PROSTATEx training cohort (TCIA Data Retriever). Not needed:
+      the masks align only with the repository''s dcm2niix NIfTI volumes'
+license:
+  terms: CC BY 4.0 (zonal masks and NIfTI conversions in rcuocolo/PROSTATEx_masks) on CC BY 3.0 images (TCIA PROSTATEx)
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://github.com/rcuocolo/PROSTATEx_masks README ''## License'' - ''Creative Commons Attribution 4.0 International
+    (CC-BY-4.0). See "LICENSE" file for full details.'' (LICENSE file: ''Attribution 4.0 International''); https://www.cancerimagingarchive.net/collection/prostatex/
+    - Data Access table (Version 2: Updated 2022/07/05): ''Download images | MR | DICOM | Download (16.18gb) | 346 | 349 |
+    18,321 | 309,251 | CC BY 3.0''; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - ''Most data
+    are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the
+    Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.'' (accessed
+    2026-10-04)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: Cuocolo R, Comelli A, Stefano A, et al. Deep Learning Whole-Gland and Zonal Prostate Segmentation on a Public
+    MRI Dataset. J Magn Reson Imaging 54(2):452-459 (2021). doi:10.1002/jmri.27585; Cuocolo R, Stanzione A, Castaldo A, De
+    Lucia DR, Imbriaco M. Quality control and whole-gland, zonal and lesion annotations for the PROSTATEx challenge public
+    dataset. Eur J Radiol 138:109647 (2021). doi:10.1016/j.ejrad.2021.109647; Litjens G, Debats O, Barentsz J, Karssemeijer
+    N, Huisman H. (2017). SPIE-AAPM PROSTATEx Challenge Data (Version 2) [dataset]. The Cancer Imaging Archive. doi:10.7937/K9TCIA.2017.MURS5CL;
+    Litjens G, et al. Computer-aided detection of prostate cancer in MRI. IEEE Trans Med Imaging 33(5):1083-1092 (2014). doi:10.1109/TMI.2014.2303821;
+    Clark K, et al. The Cancer Imaging Archive (TCIA). J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: 'PROSTATEx training cohort: 204 subjects ProstateX-0000 to ProstateX-0203; the zonal masks cover all 204'
+    test: PROSTATEx test cohort (140 subjects from ProstateX-0204 upward); never used, and no zonal masks exist for it in
+      this repository
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: One T2 exam per patient. Group on the 4-digit ProstateX ID and use the same patient split as prostatex_clinsig (shared
+    split with picai_* via the PI-CAI ProstateX mapping; 193 of these 204 patients are PI-CAI studies). The JMRI study's own
+    99/105 train/test division is a model-evaluation split, not a dataset release split.
+tasks:
+- type: grounded_mask
+  label_source: Files/prostate/mask_pz/<ID>_pz.nii.gz (-> 'PZ') and Files/prostate/mask_tz/<ID>_tz.nii.gz (-> 'TZ'), binary
+    masks on the axial T2 grid, merged into one label map (1 = PZ, 2 = TZ)
+- type: grounded_box
+  label_source: box around one zone's 2D connected component on the rendered axial slice
+- type: detection
+  label_source: boxes of the 2D connected components of one zone on the rendered axial slice; K<=10
+labels:
+- native: PZ
+  target: peripheral zone
+  renderings:
+  - PZ
+  - prostate peripheral zone
+  - peripheral zone of the prostate
+  synonyms:
+  - peripheral zone (PZ)
+  provenance: 'https://doi.org/10.1002/jmri.27585 (abstract: ''Four operators performed manual segmentation of the whole-gland,
+    central zone + anterior stroma + transition zone (TZ), and peripheral zone (PZ)''); https://github.com/rcuocolo/PROSTATEx_masks
+    README (''Those included in "mask_pz" and "mask_tz" are limited respectively to the peripheral and rest (transition zone,
+    central zone, anterior stroma) of the gland, also binarized'')'
+- native: TZ
+  target: transition zone, central zone and anterior stroma
+  renderings:
+  - TZ
+  - transition zone
+  - central zone + anterior stroma + transition zone
+  - transition zone, central zone and anterior fibromuscular stroma
+  synonyms:
+  - central gland
+  provenance: 'https://doi.org/10.1002/jmri.27585 (abstract: ''central zone + anterior stroma + transition zone (TZ)''); https://github.com/rcuocolo/PROSTATEx_masks
+    README (''rest (transition zone, central zone, anterior stroma) of the gland''); rendering/synonym wording from PI-RADS
+    v2 (Weinreb JC et al., Eur Urol 69(1):16-40 (2016), doi:10.1016/j.eururo.2015.08.052; PMC6467207: ''The anterior fibromuscular
+    stroma (AS) ...'' and ''Use of the term "central gland" to refer to the combination of TZ and CZ is discouraged''), so
+    ''central gland'' is a matching synonym only, never a target'
+question:
+  options_name: prostate zone
+  context: An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla
+metadata:
+  medical_domain:
+  - urology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: 'https://doi.org/10.1002/jmri.27585 (''Field strength/sequence: A 3 T, TSE T2-weighted''; 204 patients from
+    PROSTATEx); https://www.cancerimagingarchive.net/collection/prostatex/ (Siemens 3T scanners; Location ''Prostate Gland'',
+    Species ''Human''); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). The labels are
+    zonal anatomy, so no oncology domain is assigned (same choice as msd_task05_prostate).'
+adapter: custom
+adapter_args:
+  images: '**/Files/prostate/Images/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
+  masks:
+    1: '**/Files/prostate/mask_pz/<ID>_pz.nii.gz'
+    2: '**/Files/prostate/mask_tz/<ID>_tz.nii.gz'
+  mask_values:
+    1: PZ
+    2: TZ
+  id_normalisation: 'parse the integer patient number from every file name and zero-pad it to 4 digits: 13 patients have 3-digit
+    IDs in mask_pz and mask_tz (ProstateX-080_pz.nii.gz ... ProstateX-098_tz.nii.gz), and patients 0202 and 0203 are named
+    ''VOLUME-0202_pz.nii.gz'', ''VOLUME-0203_tz.nii.gz'' etc.'
+  merge_rule: set 1 where mask_pz > 0 and 2 where mask_tz > 0; if both are set on a voxel, mark it as overlap and drop it
+    (count overlaps per case; the two masks should be disjoint)
+  intensity: mri
+  axes:
+  - axial
+  max_slices: 12
+  min_area: 30
+  box_min_area: 16
+  group_from: re:ProstateX-(?P<g>\d{4})
+  context: An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla
+  layout_evidence: 'https://github.com/rcuocolo/PROSTATEx_masks README (''Prostate and zonal anatomy masks'' section: ''All
+    segmentations have been performed on axial T2 images (n = 204 exams)''; ''The background always has a value of 0''); git
+    tree at 21b9dfde read 2026-10-04 (Images 204, mask_pz 204, mask_tz 204 files, including the ID-format exceptions listed
+    above); Files/prostate/modification_log.csv read 2026-10-04 (cleaning flags per case: perif_filtered 59, perif_patched
+    15, central_filtered 122, central_patched 24, strays_converted 112 cases)'
+size_gb: 1.683
+notes: 'Manual zonal anatomy on the axial T2 series of all 204 PROSTATEx training exams. The ''TZ'' mask is the whole non-peripheral
+  gland (transition zone, central zone and anterior stroma), so it is a coarser label than a strict transition-zone mask:
+  the target keeps that wording, and the class does not match the 4-class prostatex_seg_zones protocol or the ''TZ'' of msd_task05_prostate.
+  The whole-gland masks are registered separately as prostatex_prostate_gland. Overlaps: prostatex_seg_zones annotates 64
+  of these patients with a different protocol, and 193 are PI-CAI studies (the PI-CAI zonal maps are AI-generated and not
+  registered). Size is shared with prostatex_clinsig (download_group prostatex_cuocolo).'

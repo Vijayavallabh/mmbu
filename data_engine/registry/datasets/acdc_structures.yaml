@@ -1,0 +1,70 @@
+# ACDC (Automated Cardiac Diagnosis Challenge, MICCAI 2017): cardiac-structure segmentation label space.
+# Written from primary sources only: the challenge site (databases*.html, evaluation.html), the official Girder collection
+# (LICENSE_TERMS.md, MANDATORY_CITATION.md, folder/item listings and five 63-byte Info.cfg files read via the Girder REST API;
+# no image data downloaded) and Bernard et al., IEEE TMI 2018 (PDF linked from the challenge site). Accessed 2026-10-03.
+id: acdc_structures
+name: "ACDC: Automated Cardiac Diagnosis Challenge (cardiac structures)"
+version: "MICCAI 2017 release; Girder collection 637218c173e9f0047faa00fb (created 2022-11-14; LICENSE_TERMS.md added 2024-09-12)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html
+  paper: https://doi.org/10.1109/TMI.2018.2837502
+  download_group: acdc
+  download:
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/63721d7073e9f0047faa0525/download", size_gb: 1.64, note: "official Girder folder 'training' (100 patient folders, 1,643,086,789 bytes) streamed as training.zip (HEAD 2026-10-03: 200, Content-Disposition 'training.zip'); the challenge pages link the collection https://humanheart-project.creatis.insa-lyon.fr/database/#collection/637218c173e9f0047faa00fb; no login. Do NOT download the sibling 'testing' folder."}
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/file/66e290e0961576b1bad4ee3d/download", size_gb: 0.000001, note: "LICENSE_TERMS.md (758 bytes, collection folder 'database')"}
+license:
+  terms: "CC BY-NC-SA 4.0 plus the ACDC specific terms (strictly non-commercial scientific research use; mandatory citation)"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/file/66e290e0961576b1bad4ee3d/download (LICENSE_TERMS.md in the official ACDC Girder collection) - 'The ACDC dataset is free of charge under CC BY-NC-SA 4.0 license (Attribution-NonCommercial-ShareAlike).' ... '1) The ACDC dataset is available as free to use strictly only non-commercial scientific research purposes 2) Participants must use the following citation when referencing the ACDC dataset.'; https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html - 'You must refer to this citation for any use of the ACDC database.' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "O. Bernard, A. Lalande, C. Zotti, F. Cervenansky, et al. Deep Learning Techniques for Automatic MRI Cardiac Multi-structures Segmentation and Diagnosis: Is the Problem Solved? IEEE Transactions on Medical Imaging 37(11):2514-2525 (2018). doi:10.1109/TMI.2018.2837502"
+  generator: null
+  needs_human: "Advisory, not a block: ShareAlike (CC BY-NC-SA 4.0) - run the planned NC-SA check on whether trained weights count as Adapted Material before release, as for the other NC-SA entries. The discovery note 'no explicit license' is outdated: LICENSE_TERMS.md was added to the official Girder collection on 2024-09-12 (item 66e290e0961576b1bad4ee3c)."
+  permission: null
+split:
+  official:
+    train: "training/ (100 patients, patient001-patient100; 20 per diagnostic group; manual references for ED and ES frames)"
+    test: "testing/ (50 patients, patient101-patient150; 10 per group; ground truth now public) - never download or use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Every exam is a different patient ('The dataset is composed of 150 exams (all from different patients)', databases.html). Carve val from training/ by patient, stratified by Info.cfg Group (e.g. 2 patients per group). The testing/ ground truth was released after the challenge closed ('the data and the groundtruth are still publicly available'), but it is the official test split: download only the training folder and never use patient101-patient150."
+tasks:
+  - {type: grounded_mask, label_source: "patientNNN_frameXX_gt.nii.gz label maps at ED and ES (0 background, 1 RV cavity, 2 myocardium, 3 LV cavity), resliced to 2D short-axis slices"}
+  - {type: grounded_box, label_source: "box around one structure's connected component on the rendered slice, derived from the label map"}
+  - {type: detection, label_source: "structure boxes derived from the label map on the rendered slice (one instance per structure per slice in practice); K<=10"}
+labels:
+  - {native: "RV cavity", target: "right ventricular cavity", renderings: ["RV cavity", "right ventricle cavity"], synonyms: ["right ventricular blood pool", "right ventricle"], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/evaluation.html ('Groundtruth label field images were created where 0, 1, 2 and 3 represent voxels located in the background, in the RV cavity, in the myocardium, and in the LV cavity'); https://doi.org/10.1109/TMI.2018.2837502 Sec. III-B ('the background (0), the RV cavity (1), the myocardium (2) and the LV cavity (3)'; 'right ventricle (RV)')"}
+  - {native: "myocardium", target: "myocardium", renderings: ["myocardium"], synonyms: ["left ventricular myocardium", "left ventricular wall"], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/evaluation.html (label 2 'in the myocardium'); https://doi.org/10.1109/TMI.2018.2837502 Sec. III-B and Table III legend ('Myo: Epicardial contour of the left ventricle (myocardium)')"}
+  - {native: "LV cavity", target: "left ventricular cavity", renderings: ["LV cavity", "left ventricle cavity"], synonyms: ["left ventricular blood pool", "left ventricle"], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/evaluation.html (label 3 'in the LV cavity'; 'the papillary muscles are included into the left cavity'); https://doi.org/10.1109/TMI.2018.2837502 Sec. III-B ('left ventricle (LV) cavities')"}
+question:
+  options_name: "cardiac structure"
+  context: "A short-axis slice from a breath-hold cine steady-state free precession magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 or 3 tesla"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('Cine MR images were acquired in breath hold with a retrospective or prospective gating and with a SSFP sequence in short axis orientation'; 1.5 T Siemens Area and 3.0 T Siemens Trio Tim; slice thickness 5 mm or sometimes 8 mm; 1.37-1.68 mm2/pixel) + https://doi.org/10.1109/TMI.2018.2837502 (University Hospital of Dijon). The paper taxonomy (arXiv 2606.06696, data_engine/registry/taxonomy.yaml) has only 'structural mri' under mri; cine imaging is filed there."
+adapter: nifti_seg
+adapter_args:
+  root: "training"
+  images: "training/patientNNN/patientNNN_frameXX.nii.gz - only the two frames that have a matching _gt file (ED and ES; frame numbers also in Info.cfg ED/ES)"
+  label_pair: {from: ".nii.gz", to: "_gt.nii.gz"}
+  mask_values: {1: "RV cavity", 2: "myocardium", 3: "LV cavity"}
+  axes: "frames are 3D multi-slice short-axis stacks, expected array order (x, y, slice); render 2D slices along the last axis and never resample through-plane (5-10 mm slice spacing); confirm orientation from the NIfTI header"
+  intensity: "mri: per-volume percentile windowing"
+  info_file: "patientNNN/Info.cfg ('ED: 1', 'ES: 12', 'Group: DCM', 'Height: 184.0', 'NbFrame: 30', 'Weight: 95.0' for patient001)"
+  skip: "patientNNN_4d.nii.gz (full unlabeled cine) and MANDATORY_CITATION.md"
+  split_from: "folder (training only)"
+  group_from: "patient folder name"
+  layout_evidence: "Girder REST listing 2026-10-03 of training/patient001: Info.cfg, MANDATORY_CITATION.md, patient001_4d.nii.gz, patient001_frame01.nii.gz, patient001_frame01_gt.nii.gz, patient001_frame12.nii.gz, patient001_frame12_gt.nii.gz; https://doi.org/10.1109/TMI.2018.2837502 Sec. III-A3 ('converted to a general 4D image representation format (nifti)'; 'The ground truth label images were stored in nifti format')"
+size_gb: 1.64
+notes: "Label value order differs from M&Ms (ACDC 1 = RV cavity, 2 = myocardium, 3 = LV cavity; M&Ms 1 = LV, 2 = MYO, 3 = RV): never share a value map between the two. Each patient contributes only two labelled frames (ED, ES) of roughly 6-18 slices, so cap slices per patient; basal and apical slices can lack a structure, so emit only labels present on the rendered slice. Annotation SOP: papillary muscles included in the LV cavity, no interpolation of the myocardium at the base, RV infundibulum excluded; contours by one expert, validated by two experts (10 and 20 years of experience). Shares the training download with acdc_diagnosis (download_group acdc). No image overlap with msd_task02_heart (left atrium, King's College London). M&Ms (mnms_structures) reused the ACDC SOP but has different patients."

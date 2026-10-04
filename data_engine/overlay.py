@@ -1,8 +1,7 @@
 """Draw region prompts onto images for grounded tasks (MMBU shows the region as a drawn box or mask).
 
-Styles are randomized around what the MMBU examples show (thin green/red box outlines; red mask contours or
-translucent fills). Refine colour/thickness/alpha distributions with the aggregate dev design statistics
-(docs/compliance.md section 2 allows aggregate style statistics only).
+Styles are randomized around the aggregate dev design statistics (docs/compliance.md section 2 allows aggregate
+style statistics only): red/green box outlines, mostly translucent red mask fills.
 """
 from __future__ import annotations
 
@@ -12,9 +11,12 @@ from dataclasses import dataclass
 import numpy as np
 from PIL import Image, ImageDraw
 
-PALETTE = {"red": (255, 0, 0), "green": (0, 255, 0), "yellow": (255, 255, 0), "blue": (0, 128, 255), "cyan": (0, 255, 255)}
-BOX_COLOR_WEIGHTS = {"green": 0.45, "red": 0.35, "yellow": 0.1, "blue": 0.05, "cyan": 0.05}
-MASK_COLOR_WEIGHTS = {"red": 0.6, "green": 0.2, "yellow": 0.1, "blue": 0.05, "cyan": 0.05}
+PALETTE = {"red": (255, 0, 0), "green": (0, 255, 0), "yellow": (255, 255, 0), "blue": (0, 128, 255), "cyan": (0, 255, 255),
+           "magenta": (255, 0, 255)}
+# From aggregate dev overlay statistics (2026-10-04): box overlays ~54% red / ~45% green; mask overlays are red when a
+# saturated stroke is visible, and ~2/3 of mask items show no saturated stroke (translucent fills).
+BOX_COLOR_WEIGHTS = {"red": 0.52, "green": 0.45, "yellow": 0.01, "cyan": 0.01, "blue": 0.01}
+MASK_COLOR_WEIGHTS = {"red": 0.9, "yellow": 0.07, "magenta": 0.01, "green": 0.01, "blue": 0.01}
 
 
 @dataclass
@@ -35,8 +37,8 @@ def sample_box_style(rng: random.Random) -> OverlayStyle:
 
 
 def sample_mask_style(rng: random.Random) -> OverlayStyle:
-    mode = rng.choices(["contour", "fill", "contour+fill"], weights=[0.55, 0.25, 0.2])[0]
-    return OverlayStyle(PALETTE[_pick(MASK_COLOR_WEIGHTS, rng)], rng.choice([1, 2, 2, 3]), mode, rng.uniform(0.3, 0.6))
+    mode = rng.choices(["contour", "fill", "contour+fill"], weights=[0.3, 0.45, 0.25])[0]
+    return OverlayStyle(PALETTE[_pick(MASK_COLOR_WEIGHTS, rng)], rng.choice([1, 2, 2, 3]), mode, rng.uniform(0.25, 0.5))
 
 
 def draw_boxes(img: Image.Image, boxes: list[tuple[float, float, float, float]], style: OverlayStyle) -> Image.Image:

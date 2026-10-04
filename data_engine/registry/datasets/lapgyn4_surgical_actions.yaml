@@ -1,0 +1,61 @@
+id: lapgyn4_surgical_actions
+name: "LapGyn4 (surgical actions)"
+version: "v1.2 (LapGyn4_v1.2.zip, 11,377,957,151 bytes; ITEC server Last-Modified 2020-04-28; identical file on Zenodo record 4515650, md5 e6b5575d20dd45afb2225fbcd646e3d5); v1.0 published with the MMSys 2018 paper"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/LapGyn4/
+  paper: https://doi.org/10.1145/3204949.3208127
+  download_group: lapgyn4
+  download:
+    - {method: http, ref: "https://zenodo.org/records/4515650/files/LapGyn4_v1.2.zip", size_gb: 11.38, md5: "e6b5575d20dd45afb2225fbcd646e3d5", note: "Authors' Zenodo record (license cc-by-nc-4.0), same 11,377,957,151-byte archive as the ITEC download; top-level folder LapGyn4_v1.2/ with Readme.txt and four dataset folders (59,643 entries; central directory read 2026-10-04 via HTTP range requests)"}
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_2/LapGyn4_v1.2.zip", size_gb: 11.38, alternative: true, note: "alternative copy linked from the official ITEC page (plain http); do not download both"}
+license:
+  terms: "CC BY-NC 4.0, plus the dataset page's research-only clause ('exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose')"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/LapGyn4/ (Reference and Copyrights) - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose. If any other purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg Keckstein.' and 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, ) and is created as well as maintained by Distributed Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria Universität in Klagenfurt, Austria.'; LapGyn4_v1.2/Readme.txt in the archive (read via HTTP range request 2026-10-04) - 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/)'; https://zenodo.org/records/4515650 - license 'cc-by-nc-4.0' and the same research-only sentence (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leibetseder A, Petscharnig S, Primus MJ, Kletz S, Münzer B, Schoeffmann K, Keckstein J. LapGyn4: A Dataset for 4 Automatic Content Analysis Problems in the Domain of Laparoscopic Gynecology. Proc. 9th ACM Multimedia Systems Conference (MMSys 2018), pp. 357-362, doi:10.1145/3204949.3208127"
+  generator: null
+  needs_human: "Advisory, not a block: research-only CC BY-NC 4.0 terms (tier B, nc_hidden_only). Any purpose other than scientific research needs direct contact with the originator of the videos, Prof. Dr. Jörg Keckstein (joerg@keckstein.at, as linked on the dataset page); outward contact only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: case_id
+  notes: "No official test split. The only published split is the v1.0 5-fold cross-validation map (http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_0/LapGyn4_v1.0_xval_maps.zip): random image-level folds over the v1.0 file names, with frames of the same recording in every fold; the dataset page notes it cannot be applied to v1.2. Build our own split by case: v1.2 file names follow 'c_<case>_v_<video>_f_<frame>.jpg', where 'case: a patient treatment case, i.e. an entire operation (may contain several videos)' (Readme.txt), and the Readme recommends this for 'the separation of cases/videos for preventing overfitting'."
+tasks:
+  - {type: ungrounded_classification, label_source: "leaf folder name under LapGyn4_v1.2/Surgical_Actions/ (8 folders, 30,682 images per Readme.txt)"}
+labels:
+  - {native: "Coagulation", target: "coagulation", renderings: ["Coagulation"], synonyms: ["electrocoagulation"], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Coagulation/ (3,480 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Coagulation')"}
+  - {native: "Cutting_Cold", target: "cutting (cold)", renderings: ["Cutting_Cold", "cold cutting", "Cutting (C)"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Cutting_Cold/ (1,185 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Cutting (cold)'; sample-count table 'Cutting (C)')"}
+  - {native: "Cutting_HF", target: "cutting (high frequency)", renderings: ["Cutting_HF", "high-frequency cutting", "Cutting (HF)"], synonyms: ["electrosurgical cutting"], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Cutting_HF/ (3,752 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Cutting (high frequency)'; sample-count table 'Cutting (HF)')"}
+  - {native: "Dissection_Blunt", target: "dissection (blunt)", renderings: ["Dissection_Blunt", "blunt dissection"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Dissection_Blunt/ (1,444 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Dissection (blunt)')"}
+  - {native: "Injection", target: "injection", renderings: ["Injection"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Injection/ (2,119 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Injection')"}
+  - {native: "Sling_Hysterectomy", target: "sling (hysterectomy)", renderings: ["Sling_Hysterectomy", "Sling (Hyst.)", "hysterectomy sling"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Sling_Hysterectomy/ (2,752 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Sling (hysterectomy)'; sample-count table 'Sling (Hyst.)')"}
+  - {native: "Suction_Irrigation", target: "suction and irrigation", renderings: ["Suction_Irrigation", "Suction & Irrigation", "suction/irrigation"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Suction_Irrigation/ (3,036 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Suction and Irrigation'; sample-count table 'Suction & Irrigation')"}
+  - {native: "Suturing", target: "suturing", renderings: ["Suturing"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Surgical_Actions/Suturing/ (12,914 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Surgical Actions list 'Suturing')"}
+question:
+  options_name: "surgical action"
+  context: "A color laparoscopic image of the human pelvic cavity recorded during a gynecologic laparoscopic procedure"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/LapGyn4/ ('The dataset comprises four individual datasets taken from 500+ gynecologic laparoscopic surgeries'; 'Surgical Actions are general activities performed during surgery involving one or more instruments') + LapGyn4_v1.2/Readme.txt + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: imagefolder
+adapter_args:
+  root: "LapGyn4_v1.2/Surgical_Actions"
+  label_level: -1
+  group_from: "re:/c_(?P<g>\\d+)_v_\\d+_f_"
+  file_names: "c_<case>_v_<video>_f_<frame>.jpg (30,472 files); 210 files carry an extra suffix ('c_<case>_v_<video>_f_<frame>_<n>.jpg') and still match group_from"
+  layout_evidence: "LapGyn4_v1.2.zip central directory read 2026-10-04 via HTTP range requests (folder names and counts: Coagulation 3,480; Cutting_Cold 1,185; Cutting_HF 3,752; Dissection_Blunt 1,444; Injection 2,119; Sling_Hysterectomy 2,752; Suction_Irrigation 3,036; Suturing 12,914) plus LapGyn4_v1.2/Readme.txt"
+size_gb: 11.38
+notes: "Same archive as lapgyn4_anatomical_structures, lapgyn4_actions_on_anatomy and lapgyn4_instrument_count (download_group lapgyn4; size counted once). Videos are by Prof. Jörg Keckstein (gynecologic laparoscopy); images were extracted from short clips, so consecutive frames of one video are near-duplicates and case-level splitting matters. Strong imbalance: 'Suturing' is 42% of the subset (12,914 / 30,682). The subset covers 69 cases and 874 videos (v1.2 file names); cases per class: Coagulation 14, Cutting_Cold 11, Cutting_HF 13, Dissection_Blunt 6, Injection 36, Sling_Hysterectomy 17, Suction_Irrigation 13, Suturing 30, so choose validation cases per class (stratified by case) to keep every class in both splits. 'Sling (hysterectomy)' names a step of laparoscopic hysterectomy, not an instrument. Class strings keep the dataset's own parenthesised qualifiers ('cutting (cold)' vs 'cutting (high frequency)'); never merge the two cutting classes. No overlap with gynsurg_* (different centre: Medical University of Toronto videos) as far as documented; dedup by hash anyway since both come from the ITEC group. Cases recur across the v1.2 subsets (39 shared with Actions_on_Anatomy, 13 with Anatomical_Structures; no shared files or videos), so assign each case to the same split in every lapgyn4_* entry."

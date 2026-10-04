@@ -1,0 +1,70 @@
+id: atlas_stroke_lesion
+name: "ATLAS (Anatomical Tracings of Lesions After Stroke) R2.0 / R3.0 - stroke lesion masks on T1-weighted MRI"
+version: "R3.0 training release on INDI (n=1,453; S3 objects Last-Modified 2026-06-08), which 'expanded upon and replaced' the R2.0 public release (n=955; Sci Data 2022) and R2.1"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://fcon_1000.projects.nitrc.org/indi/retro/atlas.html
+  paper: https://doi.org/10.1038/s41597-022-01401-7
+  download_group: atlas_stroke
+  download:
+    - {method: form, ref: "https://fcp-indi.s3.us-east-1.amazonaws.com/data/Projects/INDI/ATLAS/R3.0/atlas3_training_raw.tar.gz", size_gb: 8.244, note: "Recommended. 8,244,197,870 bytes (HTTP HEAD 2026-10-03). Native-space, skull-stripped T1w images with lesion masks. The tarball is public but AES-256 encrypted (decrypt with 'openssl aes-256-cbc -md sha256 -d -a'); the password is e-mailed after the Google form https://goo.gl/forms/KwCljKSLWbbHWalD2 is reviewed. One application per individual; the code must not be shared. Linked from https://fcon_1000.projects.nitrc.org/indi/retro/atlas_download.html"}
+    - {method: form, ref: "https://fcp-indi.s3.us-east-1.amazonaws.com/data/Projects/INDI/ATLAS/R3.0/atlas3_training_preprocessed.tar.gz", size_gb: 14.824, note: "14,823,858,360 bytes. 'Fully normalized' (template-registered) version of the same 1,453 scans; same password and gating"}
+    - {method: form, ref: "https://fcp-indi.s3.us-east-1.amazonaws.com/data/Projects/INDI/ATLAS/R2.0/ATLAS_R2.0_encrypted.tar.gz", size_gb: 14.393, note: "Legacy R2.0 archive (14,393,499,795 bytes, 2022-04-28): still in the official INDI bucket but no longer linked from the download page. It holds R2.0 Training (n=655, with masks) and Testing (n=300, T1w only). The password may differ from R3.0's. Use only if the R3.0 archive cannot be obtained."}
+license:
+  terms: "ATLAS Terms of Use (University of Southern California, via INDI): research or statistical purposes only; no redistribution of data or other materials without USC's written agreement; individual application reviewed by the ATLAS team (no named open licence)"
+  url: http://fcon_1000.projects.nitrc.org/indi/retro/atlas_agreement.html
+  evidence: "http://fcon_1000.projects.nitrc.org/indi/retro/atlas_agreement.html (ATLAS Terms of Use, embedded in http://fcon_1000.projects.nitrc.org/indi/retro/atlas.html) - users agree 'To use these datasets solely for research or statistical purposes and not for investigation of specific RESEARCH SUBJECTS' and 'You agree not to redistribute data or other materials without the written agreement of USC.'; it defines 'authorized user' as 'A faculty member, staff member, or student at a member institution'. atlas.html - 'you must agree to the Terms of Use specified on this page and complete a brief Google form. After completing the Google Form, your completed application will be reviewed, and an encryption code to access the data will then be given to you. Please note that this process should be completed for each individual accessing the data, and the encryption code should not be shared with others.' Sci Data 9:320 (2022), Usage Notes - 'Data can be accessed under a standard Data Use Agreement, which requires users to agree to use the data only for research or statistical purposes, and not for the investigation of specific research subjects'; Data Records - raw native-space data on ADDEP/ICPSR (doi:10.3886/ICPSR36684.v4) 'has a more stringent restricted data use agreement'. No Creative Commons licence is stated for the data: the CC BY 4.0 notice in the paper covers the article only. (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Liew S-L et al. A large, curated, open-source stroke neuroimaging dataset to improve lesion segmentation algorithms. Sci Data 9, 320 (2022), doi:10.1038/s41597-022-01401-7; data citation: Liew S-L et al. Anatomical Tracings of Lesions After Stroke (ATLAS) R2.0. International Neuroimaging Data-Sharing Initiative, fcon_1000.projects.nitrc.org/indi/retro/atlas.html (2021). The terms require citing the recommended references and sending citations of published works to the ATLAS team (npnl@usc.edu). R3.0 adds N=169 cases from the Stroke Outcome Optimization Project (Absher J et al., Sci Data 11, 839 (2024)); the R3.0 data descriptor is still 'in preparation'."
+  generator: null
+  needs_human: "Tier C (blocked) until written permission. (1) The USC terms forbid redistributing 'data or other materials' without USC's written agreement. Whether released model weights count as 'other materials' is not defined, so take the stricter reading. (2) Use is limited to 'research or statistical purposes', and 'authorized user' is defined as 'a faculty member, staff member, or student at a member institution': confirm that company-affiliated team members are eligible. (3) Access needs a separate reviewed application and personal encryption code for each individual. Ask the ATLAS team (Sook-Lei Liew, sliew@usc.edu; npnl@usc.edu; README contact npnlusc@gmail.com) for written agreement covering model training and public release of trained weights; only the human contacts them (outward-facing action, MMBU_PLAN.md section 7 WS0). (4) Split ruling also needed: R3.0 and ISLES'26 re-designate the 300 former R2.0 'Testing' scans as training. This entry excludes them by default (see split.notes); a human decides whether to include them."
+  permission: null
+split:
+  official:
+    train: "R3.0 training dataset, n=1,453 (GitHub README: 'ATLAS v3.0 is comprised of a training dataset (n=1453), and a Generalizability Dataset with completely hidden test data (n=362). The training dataset (n=1453) has been released publicly.'). ISLES'26 describes it as ATLAS v2.0 Training + '(previously labelled as) Validation' sets (N=955) + SOOP cases (N=169) + newly added cases (N=329): 'ALL scans in this training set are intended for training.'"
+    test: "R3.0 Generalizability Dataset (n=362; hidden masks are 'only available to lesion segmentation challenges upon request') - not distributed; never request or use"
+    r2_legacy: "R2.0: Training n=655 (T1w + masks), Testing n=300 (T1w public, masks hidden at the time; masks released in R2.1/R3.0), Generalizability n=316 (completely hidden)"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Default policy: use the 655 R2.0 Training scans plus the 498 R3.0 additions (169 SOOP + 329 new); together they are 1,153 scans. Exclude the 300 former R2.0 Testing scans, which served as the ATLAS v2.0 (ISLES'22-ATLAS) challenge test set, until a human rules (license.needs_human item 4). The dataset owners now list them as training (README: R2.0 Training/Testing 'have been expanded upon and replaced by the ATLAS v3.0 dataset'; ISLES'26: 'this release includes lesion masks for the old validation set, making them available for your training pipelines'). Identify them with the per-scan R3.0 metadata CSV field 'ATLAS 2.0 dataset assignment (Training vs Testing vs New for ATLAS3)' (atlas.html). Group by BIDS subject (sub-r###s###; r### = cohort/site): R2.0 has one scan per subject ('each subject is only represented once'). Whether any R3.0 addition repeats an R2.0 subject is undocumented: check subject IDs and image hashes before splitting. Carve val by subject; holding out whole cohorts (r###) is a stricter option."
+tasks:
+  - {type: grounded_mask, label_source: "binary lesion mask NIfTI per scan ('1453 Corresponding binary masks, corresponding to stroke lesion'), traced manually in native space with ITK-SNAP and checked by two trained team members (Sci Data 2022); rendered on axial slices that contain lesion voxels"}
+  - {type: grounded_box, label_source: "box around one connected component of the lesion mask on the rendered axial slice (derived from the mask)"}
+  - {type: detection, label_source: "boxes of the connected components of the lesion mask on the rendered axial slice (derived; K<=10). Subjects 'could have multiple lesions' (Sci Data Table: 1,101 lesions in 655 training subjects)"}
+labels:
+  - {native: "stroke lesion", target: "stroke lesion", renderings: ["stroke lesion", "lesion"], synonyms: ["lesion after stroke", "post-stroke lesion"], provenance: "http://fcon_1000.projects.nitrc.org/indi/retro/atlas.html ('1453 Corresponding binary masks, corresponding to stroke lesion'); https://doi.org/10.1038/s41597-022-01401-7 (Sci Data 2022: manually segmented lesion masks, files '*_label-L_desc-T1lesion_mask.nii.gz'; dataset name 'Anatomical Tracings of Lesions After Stroke')"}
+question:
+  options_name: "finding"
+  context: "An axial T1-weighted magnetic resonance image of the human brain after skull stripping"
+metadata:
+  medical_domain: [neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "Sci Data 2022 (high-resolution T1-weighted MRIs collected on 1.5-Tesla and 3-Tesla scanners, mostly 1 mm3, from 44 research cohorts in 11 countries; acute to chronic stroke); ATLAS GitHub README and ISLES'26 dataset page (R3.0 'minimally preprocessed data in native space (brain extracted)', 'All images have already been skull-stripped'); contrast agent is not documented, so stain = null; vocabulary from arXiv 2606.06696 (data_engine/registry/taxonomy.yaml)"
+adapter: nifti_seg
+adapter_args:
+  archive: "atlas3_training_raw.tar.gz -> decrypt -> ATLAS_R3.0_raw.tar.gz (decrypted file name as written in atlas_download.html)"
+  images: "per-subject T1w NIfTI (*_T1w.nii.gz); R3.0 layout is not published - verify after decryption"
+  label_pair: {from: "_T1w.nii.gz", to: "_label-L_desc-T1lesion_mask.nii.gz"}
+  r2_naming: "R2.0 preprocessed files (Sci Data 2022): 'sub-r***s***_ses-1_space-MNI152NLin2009aSym_T1w.nii.gz' and 'sub-r***s***_ses-1_space-MNI152NLin2009aSym_label-L_desc-T1lesion_mask.nii.gz' (BIDS derivatives)"
+  native_naming: "native-space BIDS names given in Sci Data 2022 ('a lesion mask in native space would be named as such: sub-r***s***_ses-1_space-orig_label-L_desc-T1lesion_mask.nii.gz and the corresponding T1w MRI would be named as sub-r***s***_ses-1_space-orig_T1w.nii.gz'); the label_pair suffixes above match both the native and MNI names"
+  volume_format: "3D NIfTI-1 volumes (.nii.gz), one T1w image and one lesion mask per scan, BIDS-derivatives naming (Sci Data 2022). R3.0 file names are unverified until decryption."
+  mask_values: {1: "stroke lesion"}
+  mask_values_note: "atlas.html documents '1453 Corresponding binary masks, corresponding to stroke lesion'. Foreground value 1 is the binary convention and is not stated explicitly, so treat any non-zero voxel as lesion and log each mask's unique values on first read."
+  intensity: mri
+  axes: "reorient each volume to the closest canonical (RAS) orientation, then take axial slices along the third axis. Native-space scans vary in orientation and resolution (ISLES'26: 'handle varying orientations and resolutions inherent to native-space (RAW) clinical data'). Display in radiological convention; never flip left-right."
+  slices: "grounded tasks use slices with lesion voxels; skip slices with no brain voxels"
+  split_filter: "per-scan metadata CSV 'ATLAS 2.0 dataset assignment': keep Training and New; drop Testing (pending ruling)"
+  group_from: "BIDS subject id sub-r###s###"
+  preprocessed_alternative: "If atlas3_training_preprocessed.tar.gz is used instead, use the context 'An axial T1-weighted magnetic resonance image of the human brain, registered to a standard brain template'. R2.0 preprocessing (Sci Data): intensity non-uniformity correction, intensity standardisation, linear registration to MNI-152, defacing with FreeSurfer mri_deface."
+  layout_evidence: "https://doi.org/10.1038/s41597-022-01401-7 (PMC9203460: BIDS derivatives file names); https://github.com/npnl/ATLAS README (R3.0 composition); https://fcon_1000.projects.nitrc.org/indi/retro/atlas_download.html (archives, decryption command); https://isles-26.grand-challenge.org/dataset/ (native space, skull-stripped, masks for all 1,453). Archive contents not inspected (encrypted)."
+size_gb: 8.244
+notes: "Lesions are manually traced chronic-to-acute stroke lesions on T1w MRI only (no FLAIR/DWI). Sci Data 2022: 'The data range from acute (within the first 24 hours after stroke) to chronic (more than 180 days after stroke)'; tracers excluded white matter hyperintensities and perivascular spaces. Demographics are not shared. ISLES 2022 (Zenodo 7960856; multispectral DWI/ADC/FLAIR) is a different dataset: ATLAS v2.0 was a separate ISLES'22 track and shares no images with it. The 169 SOOP cases may also be public on their own (Absher et al. 2024): if SOOP is ever registered, dedup it against this entry. Use the raw archive (8.2 GB) by default; the preprocessed archive is 14.8 GB. Dedup against the reference sets before use (compliance section 4)."

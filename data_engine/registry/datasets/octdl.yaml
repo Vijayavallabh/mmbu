@@ -47,15 +47,12 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41597-024-03182-7 (abstract: 'acquired with an Optovue Avanti RTVue XR using raster scanning protocols with dynamic scan length and image resolution. Each retinal b-scan was acquired by centering on the fovea'; patients aged 20 to 93 in Yekaterinburg, Russia) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: csv
+adapter: imagefolder
 adapter_args:
   root: "OCTDL"
-  label_file: "OCTDL_labels.csv (separate download)"
-  image_path: "OCTDL/<disease>/<file_name>.jpg"
-  id_column: "file_name"
-  label_column: "disease"
-  group_column: "patient_id"
-  csv_header: "file_name,disease,subcategory,condition,patient_id,eye,sex,year,image_width,image_hight (the CSV spells 'image_hight'; the paper writes 'image_height')"
-  layout_evidence: "https://doi.org/10.1038/s41597-024-03182-7 Data Records: 'the file path looks like /OCTDL/[label]/[label]_[patient_id]_[n].jpg' and 'OCTDL_labels.csv consists of the following columns ...'; header and disease values read from OCTDL_labels.csv on Mendeley; folder-per-label read in https://github.com/MikhailKulyabin/OCTDL/blob/main/preprocessing.py"
+  label_level: -1
+  group_from: 're:/[a-z]+_(?P<g>\d+)_\d+\.jpg$'
+  label_table: "_downloads/OCTDL_labels.csv (columns file_name, disease, ..., patient_id; cross-check only, not read by the adapter)"
+  layout_verified: "2026-10-04: OCTDL/<DISEASE>/<disease>_<patient_id>_<n>.jpg, seven folders AMD 1231, DME 147, ERM 155, NO 332, RAO 22, RVO 101, VID 76 (= paper Table 2, 2,064 files). OCTDL_labels.csv (2,064 rows) checked row by row against the tree: every '<disease>/<file_name>.jpg' exists and no file is unlisted, the 'disease' value equals the folder name and the file-name prefix, and the CSV 'patient_id' equals the number in the file name for all rows. So label = leaf folder (verbatim 'disease' value) and group_from extracts the CSV patient_id (820 distinct; patient 4986761 is in both AMD and DME and stays in one split). 375 files are PNG data under a .jpg name (267 RGBA, all fully opaque) and open by content. No official split: holdout is the patient-hash slice."
 size_gb: 0.399
 notes: "2,064 B-scans (JPG) from 821 patients (paper Table 2). CSV disease counts match Table 2 (AMD 1231, DME 147, ERM 155, NO 332, RAO 22, RVO 101, VID 76). File names in the CSV are lowercase (e.g. 'amd_1047099_1') while folders use the uppercase label; match case-insensitively. The CSV also carries finer labels ('subcategory': early/intermediate/late AMD, emmetropia/myopia for NO, MH/LH/VMT for VID, ...; 'condition': MNV, drusen, DRIL, ME, ...) that are not registered here, so one option set never mixes granularities."

@@ -1,0 +1,61 @@
+id: sun_colonoscopy_pathology
+name: "SUN Colonoscopy Video Database (Showa University and Nagoya University) - pathological diagnosis per polyp"
+version: "Released 2020-10-07; site updates 2022-07-11 ('Revised notations of polyp location in Table 2') and 2022-10-08 (supplementary data)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://amed8k.sundatabase.org/
+  paper: https://doi.org/10.1016/j.gie.2020.07.060
+  download_group: sun_colonoscopy
+  download:
+    - {method: form, ref: "http://amed8k.sundatabase.org/", size_gb: 21.2, note: "Request by e-mail to 'hitoh (a t) mori.m.is.nagoya-u.ac.jp' after agreeing to the Terms of use; download path and zip password issued by e-mail. This label space needs only the positive part ('sundatabase_positive_part*', 11.5 + 9.7 GB unzipped per https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md)."}
+license:
+  terms: "SUN database Terms of use (Showa University Northern Yokohama Hospital and Mori Lab., Nagoya University): non-commercial research or educational use only; editing/processing allowed for those purposes; selling, transferring or distributing the database or any copied, edited or processed version, in whole or in part, is prohibited"
+  url: http://amed8k.sundatabase.org/
+  evidence: "http://amed8k.sundatabase.org/ ('Terms of use') - 'This database is available for only non-commercial use in research or educational purpose. As long as you use the database for these purposes, you can edit or process images and annotations in this database. Without permission from Mori Lab., commercial use of this dataset is prohibited even after copying, editing, processing or any operations of this database.'; 'It is prohibited to sell, transfer, lend, lease, resell, distribute, etc., as it is, or copy, edit, or process this database, in whole or in part.'; 'If you agree to all the terms of use, please send a request e-mail to hitoh (a t) mori.m.is.nagoya-u.ac.jp.' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Misawa M, Kudo S-E, Mori Y, Hotta K, Ohtsuka K, Matsuda T, Saito S, Kudo T, Baba T, Ishida F, Itoh H, Oda M, Mori K. Gastrointest Endosc 93(4):960-967.e3 (2021), doi:10.1016/j.gie.2020.07.060; SUN Colonoscopy Video Database. Itoh H, Misawa M, Mori Y, Oda M, Kudo S-E, Mori K, 2020, http://amed8k.sundatabase.org/"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission from Mori Lab., Nagoya University: the terms forbid distributing any copied/edited/processed form of the database 'in whole or in part' and allow only non-commercial research/education use. Confirm in writing that model training and public release of trained weights are allowed, and that a company-affiliated team is eligible. The database was built to validate a detector and has no official split. Same blockers as sun_colonoscopy_polyp; only a human sends the request (MMBU_PLAN.md section 7 WS0)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "One polyp per positive video, so the diagnosis is a per-video label copied to every frame of that video. Split by video only. Classes are very unbalanced at polyp level (Table 2): Low-grade adenoma 82 polyps / 39,834 frames; Hyperplastic polyp 7 / 1,644; High-grade adenoma 4 / 4,111; Sessile serrated lesion 4 / 1,288; Traditional serrated adenoma 2 / 1,627; Invasive cancer (T1b) 1 / 632 (case 63). Rare classes have 1-4 videos, so a val split will usually miss some classes: stratify by class when assigning videos. The 99-patient / 100-polyp caveat and the SUN-SEG split note are in sun_colonoscopy_polyp."
+tasks:
+  - {type: grounded_box, label_source: "the polyp box of a positive frame (text file class_id 0) + the case's 'Pathological diagnosis' from the site's Table 2 (Table 2 ID = case number; verify on receipt)"}
+  - {type: ungrounded_classification, label_source: "Table 2 'Pathological diagnosis' of the video's single polyp, applied to its frames"}
+labels:
+  - {native: "Low-grade adenoma", target: "low-grade adenoma", renderings: ["low-grade adenoma", "Low grade adenoma"], synonyms: ["adenoma with low-grade dysplasia"], provenance: "http://amed8k.sundatabase.org/ Table 2 'Pathological diagnosis' (82 polyps; Table 1 spells it 'Low grade adenoma'); SUN-SEG attribute table https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md ('LA | Low-grade adenoma | The polyp with low-grade dysplasia')"}
+  - {native: "High-grade adenoma", target: "high-grade adenoma", renderings: ["high-grade adenoma", "High grade adenoma"], synonyms: ["adenoma with high-grade dysplasia"], provenance: "http://amed8k.sundatabase.org/ Table 2 (4 polyps; Table 1 'High grade adenoma'); https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md ('HA | High-grade adenoma | The polyp with high-grade dysplasia')"}
+  - {native: "Hyperplastic polyp", target: "hyperplastic polyp", renderings: ["hyperplastic polyp"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Tables 1 and 2 ('Hyperplastic polyp', 7 polyps)"}
+  - {native: "Traditional serrated adenoma", target: "traditional serrated adenoma", renderings: ["traditional serrated adenoma"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Tables 1 and 2 ('Traditional serrated adenoma', 2 polyps)"}
+  - {native: "Sessile serrated lesion", target: "sessile serrated lesion", renderings: ["sessile serrated lesion"], synonyms: ["sessile serrated adenoma/polyp"], provenance: "http://amed8k.sundatabase.org/ Tables 1 and 2 ('Sessile serrated lesion', 4 polyps); synonym is the former name of this lesion type (generic medical usage)"}
+  - {native: "Invasive cancer (T1b)", target: "invasive cancer (T1b)", renderings: ["invasive cancer (T1b)", "Invasive carcinoma"], synonyms: ["T1b invasive carcinoma"], provenance: "http://amed8k.sundatabase.org/ Table 2 ('Invasive cancer (T1b)', case 63; Table 1 lists it as 'Invasive carcinoma'); https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md ('IC | Invasive cancer (T1b)'; Label-I uses 'Invasive carcinoma')"}
+question:
+  options_name: "pathological diagnosis"
+  context: "A colonoscopy video frame of the human large bowel"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://amed8k.sundatabase.org/ (colonoscopy videos from Showa University Northern Yokohama Hospital; Table 2 gives one 'Pathological diagnosis' per polyp) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). Light mode and dye use are not documented, so stain = null. Metadata are kept identical across the sun_colonoscopy_* entries. The 8 rectal cases (Table 2 ids 2, 12, 41, 53, 63, 68, 83, 100) may get body_part 'rectum' in the adapter."
+adapter: custom
+adapter_args:
+  root: "SUN-Positive (unzipped sundatabase_positive_part*)"
+  cases: "case1..case100 (assumed to equal Table 2 IDs - verify on receipt)"
+  label_table: "site Table 2 columns 'ID, Number of frames, Shape, Size, Location, Pathological diagnosis' (100 rows; total 49,136 frames); scrape once and store with a checksum, since the site may be revised (it was revised on 2022-07-11)"
+  boxes: "text file rows '<filename> x_min,y_min,x_max,y_max,class_id' -> [x, y, w, h] (class_id 0 only)"
+  check: "the frame count per case must equal Table 2 'Number of frames' (e.g. case 1: 527, case 2: 1,313) before labels are joined"
+  group_from: "case folder"
+  layout_evidence: "http://amed8k.sundatabase.org/ (Summary of database; Table 2) + https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md (case folders). Not inspected (gated)."
+size_gb: 21.2
+notes: "Same images as sun_colonoscopy_polyp (download_group sun_colonoscopy; size counted once). Per-class frame totals computed from Table 2 on 2026-10-03 match the SUN-SEG Label-I counts (39,834 / 4,111 / 1,644 / 1,627 / 1,288 / 632). SUN-SEG adds 'Non-Polyp' and 'Surgical Instruments' categories that are not SUN labels and are not used here. Diagnoses are per-lesion pathology labels, so frames where the polyp is barely visible still carry the label: prefer frames with a box (grounded_box) and treat the ungrounded variant as lower quality."

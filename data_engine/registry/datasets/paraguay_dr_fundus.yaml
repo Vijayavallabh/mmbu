@@ -1,0 +1,68 @@
+id: paraguay_dr_fundus
+name: "Dataset from fundus images for the study of diabetic retinopathy (Hospital de Clínicas, Universidad Nacional de Asunción, Paraguay)"
+version: "v0.3 (Zenodo doi:10.5281/zenodo.4891308; concept doi:10.5281/zenodo.4532360; 1,437 images). v0.2 (doi:10.5281/zenodo.4647952, 757 images) is the version described in the Data in Brief article."
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.4891308
+  paper: https://doi.org/10.1016/j.dib.2021.107068
+  download_group: paraguay_dr_fundus
+  download:
+    - {method: http, ref: "https://zenodo.org/records/4891308/files/Dataset%20from%20fundus%20images%20for%20the%20study%20of%20diabetic%20retinopathy_V03.zip?download=1", size_gb: 1.52, note: "Dataset from fundus images for the study of diabetic retinopathy_V03.zip, 1,523,619,607 bytes, md5 1d9109e010533c408ed362ac9b1bbc9d"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/4891308 - license 'cc-by-4.0', access_right 'open'; the record description asks users to cite the Data in Brief paper; https://doi.org/10.1016/j.dib.2021.107068 (PMC8257963) - article licence 'This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/)' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Castillo Benítez VE, Castro Matto I, Mello Román JC, Vázquez Noguera JL, García-Torres M, Ayala J, Pinto-Roa DP, Gardel-Sotomayor PE, Facon J, Grillo SA. Dataset from fundus images for the study of diabetic retinopathy. Data in Brief 36:107068 (2021). doi:10.1016/j.dib.2021.107068; data: Zenodo doi:10.5281/zenodo.4891308"
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: image
+  notes: "No official split. The xlsx gives only 'Image' (the number of the anonymized and renamed patient image), 'Format' and 'Status', so there are no patient or eye identifiers. The acquisition protocol captures 'a retinal image ... from each eye', so one patient can contribute two images (left and right eye) that a per-image split can separate; they are different eyes, not duplicates. Split by image after perceptual-hash clustering, and keep the 6-image 'Mild (or early) NPDR' class mostly in train."
+tasks:
+  - {type: ungrounded_classification, label_source: "7 class folders ('1. No DR signs' ... '7. Advanced PDR'); the same labels appear in the 'Status' column of 'Annotations of the classifications.xlsx' (1,437 rows: Image, Format, Status)"}
+labels:
+  - {native: "No DR signs", target: "no diabetic retinopathy signs", renderings: ["No DR signs", "no signs of diabetic retinopathy"], synonyms: ["no diabetic retinopathy", "no DR"], provenance: "https://zenodo.org/records/4891308 (description: '1. No DR signs (711 images)'); folder '1. No DR signs' and xlsx Status 'No DR signs' (711 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1 and Specifications ('Diabetic Retinopathy (DR)')"}
+  - {native: "Mild (or early) NPDR", target: "mild (or early) non-proliferative diabetic retinopathy", renderings: ["Mild (or early) NPDR", "mild NPDR", "early NPDR"], synonyms: ["mild nonproliferative diabetic retinopathy", "early non-proliferative diabetic retinopathy"], provenance: "https://zenodo.org/records/4891308 (description: '2. Mild (or early) NPDR (6 images)'; 'Non-Proliferative Diabetic Retinopathy (NPDR)'); folder '2. Mild (or early) NPDR' and xlsx Status (6 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1"}
+  - {native: "Moderate NPDR", target: "moderate non-proliferative diabetic retinopathy", renderings: ["Moderate NPDR", "moderate NPDR"], synonyms: ["moderate nonproliferative diabetic retinopathy"], provenance: "https://zenodo.org/records/4891308 (description: '3. Moderate NPDR (110 images)'); folder '3. Moderate NPDR' and xlsx Status (110 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1"}
+  - {native: "Severe NPDR", target: "severe non-proliferative diabetic retinopathy", renderings: ["Severe NPDR", "severe NPDR"], synonyms: ["severe nonproliferative diabetic retinopathy"], provenance: "https://zenodo.org/records/4891308 (description: '4. Severe NPDR (210 images)'); folder '4. Severe NPDR' and xlsx Status (210 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1"}
+  - {native: "Very Severe NPDR", target: "very severe non-proliferative diabetic retinopathy", renderings: ["Very Severe NPDR", "very severe NPDR"], synonyms: ["very severe nonproliferative diabetic retinopathy"], provenance: "https://zenodo.org/records/4891308 (description: '5. Very Severe NPDR (139 images)'); folder '5. Very Severe NPDR' and xlsx Status (139 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1 (ETDRS NPDR stages 'mild, moderate, severe, and very severe')"}
+  - {native: "PDR", target: "proliferative diabetic retinopathy", renderings: ["PDR", "proliferative DR"], synonyms: ["early proliferative diabetic retinopathy"], provenance: "https://zenodo.org/records/4891308 (description: '6. PDR (116 images)'; 'Proliferative Diabetic Retinopathy (PDR)'); folder '6. PDR' and xlsx Status (116 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1 ('PDR is the more advanced form of the disease and is additionally categorized into early and advanced')"}
+  - {native: "Advanced PDR", target: "advanced proliferative diabetic retinopathy", renderings: ["Advanced PDR", "advanced PDR"], synonyms: ["advanced proliferative DR"], provenance: "https://zenodo.org/records/4891308 (description: '7. Advanced PDR (145 images)'); folder '7. Advanced PDR' and xlsx Status (145 rows); https://doi.org/10.1016/j.dib.2021.107068 Table 1"}
+question:
+  options_name: "diabetic retinopathy severity grade"
+  context: "A macula-centered color fundus photograph of the human retina taken with a 45-degree field-of-view digital fundus camera after pharmacological pupil dilation"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.dib.2021.107068 (Specifications: 'captured with the VISUCAM 500 camera from ZEISS', 'The retinographies should be centered on the macula', 'Field angle: 45', 'Capture Mode: Color Image'; Methods: mydriatic drops of phenylephrine 5% and tropicamide 0.5% before imaging, patients over 18 years old) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: imagefolder
+adapter_args:
+  root: "."
+  label_level: -1
+  folder_to_native:
+    "1. No DR signs": "No DR signs"
+    "2. Mild (or early) NPDR": "Mild (or early) NPDR"
+    "3. Moderate NPDR": "Moderate NPDR"
+    "4. Severe NPDR": "Severe NPDR"
+    "5. Very Severe NPDR": "Very Severe NPDR"
+    "6. PDR": "PDR"
+    "7. Advanced PDR": "Advanced PDR"
+  images: "<class folder>/<N>.jpg, N = 1..1437 numbered contiguously by class: 1-711 No DR signs, 712-717 Mild (or early) NPDR, 718-827 Moderate NPDR, 828-1037 Severe NPDR, 1038-1176 Very Severe NPDR, 1177-1292 PDR, 1293-1437 Advanced PDR (central directory, 2026-10-03)"
+  label_table: "Annotations of the classifications.xlsx at the archive root (sheet 'Hoja1'; columns Image, Format, Status); Status strings equal the folder names without the 'k. ' prefix"
+  expected_counts: {"No DR signs": 711, "Mild (or early) NPDR": 6, "Moderate NPDR": 110, "Severe NPDR": 210, "Very Severe NPDR": 139, "PDR": 116, "Advanced PDR": 145}
+  layout_evidence: "Zip central directory read 2026-10-03 via HTTP range requests (1,445 entries: 7 class folders with 1,437 .jpg, plus the xlsx); xlsx read 2026-10-03 (1,437 rows; 7 distinct Status values); https://doi.org/10.1016/j.dib.2021.107068 ('The dataset is separated into 7 folders corresponding to the seven categories of the disease')"
+size_gb: 1.52
+notes: "Grading by expert ophthalmologists using ETDRS-based categories (paper: 'According to the Early Treatment Diabetic Retinopathy Study (ETDRS) ... NPDR ... subdivided into mild, moderate, severe, and very severe. Furthermore, PDR is ... categorized into early and advanced'). Images with poor focus, artefacts or media opacity, and patients with other retinal disease, were excluded. The v0.2 images are 2124 x 2056 JPEG per the paper; confirm v0.3 dimensions on ingest (median file size about 1 MB). v0.3 has at least as many images as v0.2 in every class, so it is probably a superset (the image numbering may differ); ingest v0.3 only, never v0.1 or v0.2 as well. Decontamination: the discovery notes list it as a GMAI-MMBench source (alias 'Fundus Images for the Study of Diabetic Retinopathy'; not verified here, and no GMAI-MMBench data was opened), so its images may be in the GMAI-MMBench VAL/TEST reference sets; it is also in the Med-MAT training mixture (#66). Hash-dedup every image against the reference hashes before use (docs/compliance.md section 4). It is not on the compliance 'GMAI-heavy' drop list. No known overlap with existing registry entries: idrid_* and rfmid_v2 come from Maharashtra, India, and ddr_* from China."

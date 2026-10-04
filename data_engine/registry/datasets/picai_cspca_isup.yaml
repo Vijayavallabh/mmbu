@@ -1,0 +1,198 @@
+id: picai_cspca_isup
+name: PI-CAI Public Training and Development Dataset (prostate biparametric MRI), ISUP grade group of delineated clinically
+  significant lesions
+version: Zenodo 6624726 v2.0 (published 2022-06-10; concept DOI 10.5281/zenodo.6517397); picai_labels commit ce4a4723d7c46d882a6cbaacb40ed6c4be86282f
+  (2026-07-13)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://pi-cai.grand-challenge.org/
+  paper: https://doi.org/10.1016/S1470-2045(24)00220-1
+  download_group: picai_c
+  download:
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold0.zip/content
+    size_gb: 5.369
+    note: 5,368,893,021 bytes; official cross-validation fold 0 (300 studies); shared with picai_cspca_lesion
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold1.zip/content
+    size_gb: 5.164
+    note: 5,164,062,415 bytes; 298 studies = official cross-validation fold 1 (zip central directory checked against ds-config-valid-fold-1.json
+      2026-10-04)
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold2.zip/content
+    size_gb: 5.27
+    note: 5,270,275,720 bytes; 302 studies = official cross-validation fold 2 (checked 2026-10-04)
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold3.zip/content
+    size_gb: 5.503
+    note: 5,502,916,242 bytes; 304 studies = official cross-validation fold 3 (checked 2026-10-04)
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold4.zip/content
+    size_gb: 5.563
+    note: 5,562,839,222 bytes; 296 studies = official cross-validation fold 4 (checked 2026-10-04)
+  - method: http
+    ref: https://github.com/DIAGNijmegen/picai_labels/archive/ce4a4723d7c46d882a6cbaacb40ed6c4be86282f.zip
+    size_gb: 0.124
+    note: 'pinned commit archive of the official annotation repository (labels for this entry: csPCa_lesion_delineations/human_expert/resampled/)'
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/README.md/content
+    size_gb: 4.0e-06
+    note: 4,349 bytes; dataset README
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/LICENSE/content
+    size_gb: 2.0e-05
+    note: 19,917 bytes; CC BY-NC 4.0 legal code
+license:
+  terms: CC BY-NC 4.0 (images and annotations)
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: https://zenodo.org/records/6624726 - licence id 'cc-by-nc-4.0'; README.md in that record - '## License [CC-BY-NC
+    4.0](https://creativecommons.org/licenses/by-nc/4.0/)'; LICENSE file in that record - 'Creative Commons Attribution-NonCommercial
+    4.0 International'; https://pi-cai.grand-challenge.org/DATA/ - 'All data is fully anonymized and made available under
+    a non-commercial CC BY-NC 4.0 license.'; https://github.com/DIAGNijmegen/picai_labels README - '### License [CC BY-NC
+    4.0](https://creativecommons.org/licenses/by-nc/4.0/)' (accessed 2026-10-04)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Saha A, Bosma JS, Twilt JJ, van Ginneken B, et al. Artificial intelligence and radiologists in prostate cancer
+    detection on MRI (PI-CAI): an international, paired, non-inferiority, confirmatory study. Lancet Oncol 25(7):879-887 (2024).
+    doi:10.1016/S1470-2045(24)00220-1; Saha A, Twilt JJ, Bosma JS, van Ginneken B, Yakar D, Elschot M, Veltman J, Fütterer
+    JJ, de Rooij M, Huisman H. Artificial Intelligence and Radiologists at Prostate Cancer Detection in MRI: The PI-CAI Challenge
+    (Study Protocol). doi:10.5281/zenodo.6522364; data doi:10.5281/zenodo.6624726'
+  generator: null
+  needs_human: 'Advisory, not a block (split policy): 134 of the 1,500 studies are ProstateX test-cohort cases (additional_resources/ProstateX-mapping.json,
+    ProstateX IDs 0204-0345). PI-CAI releases them as official training data and TCIA states that ProstateX as a benchmark
+    has been deprecated, so this entry keeps them. Confirm, or drop them through the mapping file if the stricter reading
+    is preferred.'
+  permission: null
+split:
+  official:
+    train: 'Public Training and Development Dataset: 1,500 studies of 1,476 patients in five official, patient-disjoint cross-validation
+      folds (picai_public_images_fold0-4.zip = picai_baseline ds-config-valid-fold-0..4.json)'
+    test: Hidden Tuning Cohort (100 cases) and Hidden Testing Cohort (1,000 cases); never released (https://pi-cai.grand-challenge.org/DATA/)
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'Same patient-level split as picai_cspca_lesion and picai_case_cspca (group on the 5-digit patient_id; a whole official
+    fold works as val). Only the 220 positive studies with expert maps carry granular values, so stratify val by ISUP value
+    if possible (ISUP 4 and 5 are rare). ProstateX overlap (328 studies, of which 134 come from the deprecated ProstateX test
+    cohort and are official PI-CAI training data) and the shared-split rule for prostatex_* entries: see picai_cspca_lesion
+    split.notes. prostatex_gleason_grade_group grades lesions of the same patients with ProstateX-2 biopsy labels; a lesion
+    can carry different grades in the two sources, so keep a patient in one split across both.'
+tasks:
+- type: grounded_mask
+  label_source: csPCa_lesion_delineations/human_expert/resampled/<patient_id>_<study_id>.nii.gz blob values 2, 3, 4, 5 = ISUP
+    2, 3, 4, 5 (picai_labels README Label Mapping table); 220 positive studies
+- type: grounded_box
+  label_source: box around one 2D connected component of a single ISUP value on the rendered axial slice
+labels:
+- native: ISUP 2
+  target: ISUP grade group 2
+  renderings:
+  - ISUP 2
+  - ISUP grade 2
+  - Gleason grade group 2
+  - grade group 2
+  synonyms:
+  - Gleason score 3+4=7
+  provenance: 'https://github.com/DIAGNijmegen/picai_labels README (Label Mapping of csPCa Annotations: ''| 2 | ISUP 2 | N/A
+    |''; ''All expert-derived csPCa annotations carry granular or multi-class labels (ISUP ≤ 1, 2, 3, 4, 5)''; ISUP link https://pubmed.ncbi.nlm.nih.gov/27150257/
+    = Egevad L et al., APMIS 2016, ISUP 2014 consensus: ''Gleason scores ≤6, 3 + 4 = 7, 4 + 3 = 7, 8 and 9-10, respectively,
+    be reported as five groups, i.e. ISUP grades 1-5'')'
+- native: ISUP 3
+  target: ISUP grade group 3
+  renderings:
+  - ISUP 3
+  - ISUP grade 3
+  - Gleason grade group 3
+  - grade group 3
+  synonyms:
+  - Gleason score 4+3=7
+  provenance: 'https://github.com/DIAGNijmegen/picai_labels README (Label Mapping table: ''| 3 | ISUP 3 | N/A |''); https://pubmed.ncbi.nlm.nih.gov/27150257/
+    (Egevad et al. 2016: ISUP grade 3 = Gleason score 4 + 3 = 7)'
+- native: ISUP 4
+  target: ISUP grade group 4
+  renderings:
+  - ISUP 4
+  - ISUP grade 4
+  - Gleason grade group 4
+  - grade group 4
+  synonyms:
+  - Gleason score 8
+  provenance: 'https://github.com/DIAGNijmegen/picai_labels README (Label Mapping table: ''| 4 | ISUP 4 | N/A |''); https://pubmed.ncbi.nlm.nih.gov/27150257/
+    (Egevad et al. 2016: ISUP grade 4 = Gleason score 8)'
+- native: ISUP 5
+  target: ISUP grade group 5
+  renderings:
+  - ISUP 5
+  - ISUP grade 5
+  - Gleason grade group 5
+  - grade group 5
+  synonyms:
+  - Gleason score 9-10
+  provenance: 'https://github.com/DIAGNijmegen/picai_labels README (Label Mapping table: ''| 5 | ISUP 5 | N/A |''); https://pubmed.ncbi.nlm.nih.gov/27150257/
+    (Egevad et al. 2016: ISUP grade 5 = Gleason scores 9-10)'
+question:
+  options_name: ISUP grade group
+  context: An axial T2-weighted magnetic resonance image, high b-value diffusion-weighted image or apparent diffusion coefficient
+    map of the human prostate
+metadata:
+  medical_domain:
+  - urology
+  - oncology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: Axial T2-weighted images map to 'structural mri'. The high b-value diffusion-weighted images and ADC maps
+    are filed under 'structural mri' as well, because the paper taxonomy has no diffusion-MRI value (same choice as msd_task05_prostate
+    and isles2022).
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: 'https://zenodo.org/records/6624726 README (biparametric prostate MRI: axial T2W, high b-value (≥ 1000 s/mm2)
+    DWI, ADC; three Dutch centres, 2012-2021); https://doi.org/10.1016/S1470-2045(24)00220-1 (1.5 T or 3 T Siemens and Philips
+    scanners); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)'
+adapter: custom
+adapter_args:
+  format: MetaImage .mha volumes read with SimpleITK; lesion maps are NIfTI .nii.gz (same reader as picai_cspca_lesion)
+  parts:
+  - sequence: t2w
+    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_t2w.mha'
+    min_area: 30
+    context: An axial T2-weighted magnetic resonance image of the human prostate
+  - sequence: adc
+    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_adc.mha'
+    min_area: 6
+    context: An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate
+  - sequence: hbv
+    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_hbv.mha'
+    min_area: 6
+    context: An axial high b-value diffusion-weighted magnetic resonance image of the human prostate
+  label_map: '**/csPCa_lesion_delineations/human_expert/resampled/<patient_id>_<study_id>.nii.gz only. Pooch25 maps are binary
+    (value 1 = ''ISUP ≥ 2'') and AI maps are binary, so neither is used here'
+  mask_values:
+    2: ISUP 2
+    3: ISUP 3
+    4: ISUP 4
+    5: ISUP 5
+  resample: resampled/ maps share the t2w grid; for adc and hbv, resample the map onto the target image with SimpleITK nearest-neighbour
+    interpolation in physical space
+  case_filter: marksheet.csv case_csPCa == 'YES' and the expert map holds at least one value in 2-5 (220 studies)
+  axes:
+  - axial
+  max_slices: 12
+  box_min_area: 16
+  group_from: re:(?P<g>\d{5})_\d{7}_
+  layout_evidence: 'picai_labels README (Label Mapping table) and git tree at ce4a4723 read 2026-10-04; marksheet.csv read
+    2026-10-04 (the 220 expert-annotated positive studies list lesion_ISUP values 2: 139, 3: 54, 4: 20, 5: 19 lesions, plus
+    28 lesions graded 0 and 16 graded 1 that are not delineated); blob counts per value are to be counted on download'
+  exclude_case_mapping: additional_resources/ProstateX-mapping.json
+  exclude_reason: 'ProstateX test-cohort cases (user decision 2026-10-04): never train on them'
+size_gb: 26.99
+notes: 'Lesion-level grade classification: each delineated blob carries the ISUP grade group of the matching histopathology
+  lesion (systematic or MR-guided biopsy, or radical prostatectomy; marksheet histopath_type). ISUP ≤ 1 tissue is background
+  (value 0), so the classes are ISUP 2-5 only. Expect strong imbalance (ISUP 2 dominates) and limited imaging learnability
+  for grade, which is a histological property. Weight accordingly. Use picai_cspca_lesion for detection. Size is shared with
+  picai_cspca_lesion and picai_case_cspca (download_group picai).'

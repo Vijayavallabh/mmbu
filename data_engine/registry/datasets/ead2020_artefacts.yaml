@@ -1,0 +1,66 @@
+id: ead2020_artefacts
+name: "Endoscopy Artefact Detection and Segmentation (EAD2019/EAD2020) training data (artefact classes)"
+version: "Mendeley Data c7fjbxcgj9 v4 (published 2021-03-01): EndoCV2020_Endoscopy_Artefact_Detection_Segmentation_training_data_v2.zip, 504,211,398 bytes; contains the EAD2019 training frames plus the EAD2020 additions"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://data.mendeley.com/datasets/c7fjbxcgj9
+  paper: https://doi.org/10.1016/j.media.2021.102002
+  download_group: ead2020
+  download:
+    - {method: http, ref: "https://data.mendeley.com/public-files/datasets/c7fjbxcgj9/files/ae438e2c-27a6-49a2-a8a9-05ca0113dfac/file_downloaded", filename: "EndoCV2020_Endoscopy_Artefact_Detection_Segmentation_training_data_v2.zip", size_gb: 0.504, sha256: "100885d49c2d047fad7b6a5102512824d1b21c6c3feac8134175665485dc0e5f", note: "Official Mendeley Data v4 file (sha256 from https://data.mendeley.com/public-api/datasets/c7fjbxcgj9). Redirects (302) to prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com. Top-level folder EndoCV2020_Endoscopy_Artefact_Detection_Segmentation_training_data_v2/ plus a __MACOSX/ folder."}
+license:
+  terms: "CC BY-NC-SA 4.0 according to the Readme.md and license.txt shipped inside the v4 archive; the Mendeley Data record lists CC BY NC 3.0. Registered under the stricter reading: non-commercial, share-alike."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "EndoCV2020_Endoscopy_Artefact_Detection_Segmentation_training_data_v2/Readme.md inside the v4 zip (read via HTTP range request 2026-10-04) - 'The data is released under licence: **Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).**'; license.txt in the same folder - full text of 'Attribution-NonCommercial-ShareAlike 4.0 International'; https://data.mendeley.com/public-api/datasets/c7fjbxcgj9 (v4) - data_licence 'CC BY NC 3.0': 'You are free to adapt, copy or redistribute the material, providing you attribute appropriately and do not use the material for commercial purposes.'; https://arxiv.org/abs/2010.06034v2 (= Med Image Anal 70, 102002) section 3.1 - 'Both challenge datasets are publicly available for research and education. EAD2020 challenge data is available at Mendeley Data (10.17632/c7fjbxcgj9.3)'; challenge-period rule https://ead2020.grand-challenge.org/Rules/ - 'Self-publication or any other sort of publication of results or data is not allowed and strictly forbidden unless mentioned on the website' (applied to the 2020 challenge period; superseded by the public release) (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Ali S, Dmitrieva M, Ghatwary N, et al. Deep learning for detection and segmentation of artefact and disease instances in gastrointestinal endoscopy. Med Image Anal 70, 102002 (2021), doi:10.1016/j.media.2021.102002; Ali S, Zhou F, Braden B, et al. An objective comparison of detection and segmentation algorithms for artefacts in clinical endoscopy. Sci Rep 10, 2748 (2020), doi:10.1038/s41598-020-59413-5; Ali S, Zhou F, Bailey A, et al. A deep learning framework for quality assessment and restoration in video endoscopy. Med Image Anal 68, 101900 (2021); Ali S, Zhou F, Daul C, et al. Endoscopy artifact detection (EAD 2019) challenge dataset. arXiv:1905.03209 (2019); data: Mendeley Data doi:10.17632/c7fjbxcgj9.4"
+  generator: null
+  needs_human: "Advisory, not a block. (1) The archive's own Readme.md and license.txt say CC BY-NC-SA 4.0, while the Mendeley record says CC BY NC 3.0; this entry uses the stricter NC-SA reading (tier B, nc_hidden_only). (2) The 2020 challenge rules forbade 'publication of results or data' without the organisers' acceptance. That rule covered the challenge period; it is superseded by the public Mendeley release and by the organisers' statement that the data are 'publicly available for research and education'. Ask the lead organiser (Sharib Ali) only if the approver wants written confirmation; outward contact only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "The public archive holds only the EAD2020 training data: detection 2,299 single frames + 232 sequence frames (2,531 in total, all copied into allDetection_training/bbox_images/) and segmentation 642 frames (Readme.md). The challenge test sets (237 single + 80 sequence detection frames, 162 segmentation frames and 99 out-of-sample generalization frames; MedIA 2021 Table 1) were never published and are not in the archive. The folder 'EAD2020-Phase-II-Detection_Segmentation-99Frames' is the second-phase training release (2,200 frameOnly + 99 = 2,299 single frames, matching the Readme), not the 99-frame generalization test set. No patient or video ids are released for the 2,200 'EAD2020_frameOnly_*' frames, so build our own train/val split by group: sequence frames by sequence (1445-*, EDD2020_SA1445* and EDD2020_M1445* -> '1445'; Pylseg2_* and Pylseg4_* -> 'Pylseg'; EAD2020_MP1* -> one group) and the remaining frames by perceptual-hash cluster, so near-identical frames of one video never cross splits."
+tasks:
+  - {type: detection, label_source: "allDetection_training/bbox_images/<name>.txt, YOLO lines 'class cx cy w h' (normalised) with class = 0-based line number in class_list.txt (0 specularity ... 7 blood); 2,531 frames, 31,069 boxes (MedIA 2021 Table 1)"}
+  - {type: grounded_box, label_source: "same boxes; the protocol allows overlapping boxes of different classes on one region ('For the same region, multiple boxes were annotated if the region belonged to more than 1 class', arXiv:1905.03209), so skip boxes that coincide with a box of another class"}
+  - {type: grounded_mask, label_source: "multi-channel binary TIFF masks with channel order from class_list_semantic.txt (Instrument, Specularity, Artefact, Bubbles, Saturation, then 'blood' as a sixth channel that is all zero in earlier annotations): EAD2020_dataType_framesOnly/segmentation/masks_ead2020/ (475) with images_ead2020/, EAD2020-Phase-II-Detection_Segmentation-99Frames/semanticMasks/ (99) with originalImages/, EAD2020-Phase-II_dataType_sequence/SemanticSegmentation_Sequence/<seq>_masks/ with <seq>/"}
+labels:
+  - {native: "specularity", target: "specularity", renderings: ["specular reflection", "specular highlight"], synonyms: ["specular reflections"], provenance: "class_list.txt line 1 in the v4 archive (read 2026-10-04) and https://github.com/sharibox/EAD2019/blob/master/class_list.txt; segmentation channel 'Specularity' (class_list_semantic.txt); arXiv:1905.03209 ('specular reflections')"}
+  - {native: "saturation", target: "saturation", renderings: ["pixel saturation"], synonyms: ["overexposure"], provenance: "class_list.txt line 2 (v4 archive; EAD2019 GitHub class_list.txt); segmentation channel 'Saturation'; https://github.com/sharibox/EAD2019 README ('pixel saturations')"}
+  - {native: "artifact", target: "artifact", renderings: ["artefact", "imaging artefact", "imaging artifact", "misc. artefacts"], synonyms: ["miscellaneous artefact"], provenance: "class_list.txt line 3 (v4 archive; EAD2019 GitHub class_list.txt); segmentation channel 'Artefact' (class_list_semantic.txt); arXiv:2010.06034 ('specularity, saturation, misc. artefacts, blur, contrast, bubbles, instrument and blood'; Fig. 1 'imaging artefact')"}
+  - {native: "blur", target: "blur", renderings: ["motion blur"], synonyms: ["blurring"], provenance: "class_list.txt line 4 (v4 archive; EAD2019 GitHub class_list.txt); https://github.com/sharibox/EAD2019 README ('motion blur'); detection only (not segmented)"}
+  - {native: "contrast", target: "contrast", renderings: ["low contrast"], synonyms: ["poor contrast"], provenance: "class_list.txt line 5 (v4 archive; EAD2019 GitHub class_list.txt); arXiv:1905.03209 ('low contrast'); detection only (not segmented)"}
+  - {native: "bubbles", target: "bubbles", renderings: ["bubble", "air bubbles"], synonyms: [], provenance: "class_list.txt line 6 (v4 archive; EAD2019 GitHub class_list.txt); segmentation channel 'Bubbles'"}
+  - {native: "instrument", target: "instrument", renderings: ["endoscopic instrument", "surgical instrument"], synonyms: ["tool"], provenance: "class_list.txt line 7 (v4 archive; EAD2019 GitHub class_list.txt); segmentation channel 'Instrument'"}
+  - {native: "blood", target: "blood", renderings: [], synonyms: ["bleeding"], provenance: "class_list.txt line 8 (v4 archive); Mendeley description ('This dataset has been updated with additional class instance (blood)'); segmentation channel 'blood' (class_list_semantic.txt, optional sixth channel)"}
+question:
+  options_name: "endoscopic image artefact"
+  context: "A clinical endoscopy video frame from inside a human hollow organ such as the gastrointestinal tract or the urinary bladder, acquired in white-light, narrow-band or fluorescence imaging"
+metadata:
+  medical_domain: [gastroenterology, urology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "Mixed and unlabelled per frame: gastroscopy, gastro-oesophageal endoscopy, colonoscopy and cystoscopy frames in white light, fluorescence and narrow-band imaging from 7 centres (arXiv:1905.03209 section 2; arXiv:2010.06034 section 3). No per-frame organ or modality metadata is released, and cystoscopy, narrow-band imaging and fluorescence endoscopy have no taxonomy entry, so no single submodality fits."
+  specimen: homo sapiens
+  body_part: "gastrointestinal tract and bladder"
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/datasets/c7fjbxcgj9 (v1 description: '6 different data centres ... multi-tissue (gastroscopy, cystoscopy, gastro-oesophageal, colonoscopy), multi-modal (white light, fluorescence, and narrow band imaging)'); arXiv:2010.06034 Table 2 (7 centres: John Radcliffe Hospital Oxford, Ambroise Pare Hospital Paris, Istituto Oncologico Veneto Padova, Centro Riferimento Oncologico Aviano, ICL Cancer Institute Nancy, University Hospital Vaudois (flexible cystoscopy), Botkin Clinical City Hospital Moscow) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: yolo
+adapter_args:
+  images_root: "EndoCV2020_Endoscopy_Artefact_Detection_Segmentation_training_data_v2/allDetection_training/bbox_images"
+  labels_root: "EndoCV2020_Endoscopy_Artefact_Detection_Segmentation_training_data_v2/allDetection_training/bbox_images"
+  names: [specularity, saturation, artifact, blur, contrast, bubbles, instrument, blood]
+  group_from: "re:/(?:EDD2020_(?:SA|M))?(?P<g>1445|Pylseg|EAD2020_MP1|EAD2020_frameOnly_\\d+)"
+  group_note: "single 'EAD2020_frameOnly_*' frames are their own group here; merge them by perceptual-hash cluster before the train/val assignment"
+  masks: "not handled by the yolo adapter: the segmentation part needs a custom multi-channel TIFF reader (channels Instrument, Specularity, Artefact, Bubbles, Saturation, blood -> natives instrument, specularity, artifact, bubbles, saturation, blood). Masks of different classes may overlap."
+  dedup: "the segmentation images (EAD2020_semantic_*.jpg, 99Frames/originalImages, sequence frames) are copies of detection frames under other names; hash-match them to their detection copy and keep both in one group"
+  ignore: ["__MACOSX/ and .DS_Store files", "EAD2020_dataType_framesOnly/frames + gt_bbox, sequence_onlyData_Detection/ and EAD2020-Phase-II_dataType_sequence/Detection/ (copies of allDetection_training)", "Readme.html"]
+  layout_evidence: "v4 zip central directory read 2026-10-04 via HTTP range requests (22,505 entries incl. __MACOSX) plus Readme.md, class_list.txt, class_list_bbox.txt, class_list_semantic.txt, license.txt and one YOLO label file; https://github.com/sharibox/EAD2019 (class_list.txt, YOLO examples in annotationImages_and_labels/)"
+size_gb: 0.504
+notes: "Artefact (image-quality) classes, not findings: specularity, saturation, imaging artefact, blur, low contrast, bubbles, instrument and blood, annotated by two postdoctoral fellows after reference labelling by two clinical experts and validated by two endoscopists (arXiv:1905.03209 section 2.1). Boxes are deliberately small and many ('if there are lots of specular reflections present in an image then instead of one large box we use multiple small boxes'), so counting questions about specularity or bubbles are ill-posed; no counting task is registered. 'blur' and 'contrast' are whole-frame, subjective classes with the largest inter-annotator variance; weight them low for grounded questions. EAD2019 class frequencies (7 classes, 2,147 frames): specularity 5,835, saturation 1,122, artifact 5,096, blur 675, contrast 1,558, bubbles 3,079, instrument 453 (EAD2019 GitHub README). Overlaps: 70 sequence frames are named EDD2020_SA*/EDD2020_M* (same organisers' disease-detection challenge); PolypGen (registry polypgen) shares the lead organiser and several centres (Oxford, Ambroise Pare, Padova, Aviano), so hash-dedup against polypgen and kvasir-family entries before use. The Moscow centre contributed frames of cancer patients only (Mendeley v1 description), which matters for any disease-related reuse but not for artefact labels."

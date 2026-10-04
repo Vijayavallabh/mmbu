@@ -1,0 +1,121 @@
+# NuInsSeg (Mahbod et al., Sci Data 11, 295, 2024) - tissue/organ-type label space (31 classes = the 31 tissue folders).
+# Same primary sources as nuinsseg_human (accessed 2026-10-04). One label space per YAML: the nuclei instance-segmentation
+# space lives in nuinsseg_human / nuinsseg_mouse. The dataset encodes species and organ jointly in one folder name per
+# slide ('human liver', 'mouse liver'), so the joint 31-class space is kept as is (no merging of human and mouse classes).
+id: nuinsseg_organ
+name: "NuInsSeg - organ/tissue type of H&E-stained human and mouse tissue sections (31 classes)"
+version: "Zenodo v1.0 (2024-01-16, doi:10.5281/zenodo.10518968; Kaggle ipateam/nuinsseg version 5 of 2023-06-12 holds the same data)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/masih4/NuInsSeg
+  paper: https://doi.org/10.1038/s41597-024-03117-2
+  download_group: nuinsseg
+  download:
+    - {method: http, ref: "https://zenodo.org/records/10518968/files/NuInsSeg.zip?download=1", size_gb: 1.627, bytes: 1627427342, note: "single archive; this entry needs only '<tissue folder>/tissue images/*.png' (665 PNGs, 0.28 GB uncompressed)"}
+    - {method: kaggle, ref: "ipateam/nuinsseg", size_gb: 1.796, note: "the authors' Kaggle copy named in the paper's Data Records (owner Amirreza Mahbod, CC BY 4.0); alternative to Zenodo"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/10518968 - licence 'Creative Commons Attribution 4.0 International' (API https://zenodo.org/api/records/10518968: license id 'cc-by-4.0'); https://www.kaggle.com/datasets/ipateam/nuinsseg (public API https://www.kaggle.com/api/v1/datasets/view/ipateam/nuinsseg) - licenseName 'Attribution 4.0 International (CC BY 4.0)', ownerName 'Amirreza Mahbod'; https://doi.org/10.1038/s41597-024-03117-2 (Data Records) - 'The NuInsSeg dataset is publicly available on Zenodo (10.5281/zenodo.10518968) and also on the Kaggle platform' (all accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Mahbod A, Polak C, Feldmann K, Khan R, Gelles K, Dorffner G, Woitek R, Hatamikia S, Ellinger I. NuInsSeg: A fully annotated dataset for nuclei instance segmentation in H&E-stained histological images. Sci Data 11, 295 (2024). doi:10.1038/s41597-024-03117-2; dataset doi:10.5281/zenodo.10518968"
+  generator: null                    # the label is the documented specimen of origin of each slide (paper Methods and Table 2), not an image annotation and not a model output
+  needs_human: "Advisory, not a block: each class is a single whole slide image (README: 'In total, we selected 31 whole slide images (WSI) to form our dataset'; one slide per tissue folder), with only 6 to 47 fields of view per class, and preparation differs by tissue (celloidin 15-20 um sections for ten human tissues, paraffin 4-5 um for the rest). A model can learn slide-specific staining, thickness or scanner cues instead of tissue morphology. Review whether this label space should be trained, and at what weight."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: slide_id
+  notes: "No official split for this label; the authors' 5-fold image-level folds are a segmentation benchmark. slide_id = tissue folder = class, so any held-out slide removes its class from training, and any image-level val shares the slide with train. All 665 images therefore go to train and no internal val is formed for this label space. If a val is ever needed, accept that it is slide-leaky and report it as such."
+tasks:
+  - {type: ungrounded_classification, label_source: "top-level tissue folder name of each '<tissue folder>/tissue images/*.png'. File stems carry a shortened form ('human_bladder_01.png', 'human_salivory_01.png', 'mouse_subscapula_01.png'), so take the label from the folder and never expose file names in prompts"}
+labels:
+  - {native: "human bladder", target: "human urinary bladder", renderings: ["human bladder", "urinary bladder"], synonyms: [], provenance: "NuInsSeg.zip folder 'human bladder' (12 images; zip central directory read 2026-10-04); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Urinary bladder human 12')"}
+  - {native: "human brain", target: "human brain", renderings: ["human brain", "human cerebrum"], synonyms: ["cerebrum"], provenance: "NuInsSeg.zip folder 'human brain' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Cerebrum human 12'); https://github.com/masih4/NuInsSeg README ('cerebrum (brain)')"}
+  - {native: "human cardia", target: "human stomach (cardia)", renderings: ["human cardia", "gastric cardia"], synonyms: [], provenance: "NuInsSeg.zip folder 'human cardia' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Stomach (cardia) human 12')"}
+  - {native: "human cerebellum", target: "human cerebellum", renderings: ["human cerebellum", "cerebellum"], synonyms: [], provenance: "NuInsSeg.zip folder 'human cerebellum' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Cerebellum human 12')"}
+  - {native: "human epiglottis", target: "human epiglottis", renderings: ["human epiglottis", "epiglottis"], synonyms: [], provenance: "NuInsSeg.zip folder 'human epiglottis' (11 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Epiglottis human 11')"}
+  - {native: "human jejunum", target: "human jejunum", renderings: ["human jejunum", "jejunum"], synonyms: [], provenance: "NuInsSeg.zip folder 'human jejunum' (10 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Jejunum human 10')"}
+  - {native: "human kidney", target: "human kidney", renderings: ["human kidney", "kidney"], synonyms: [], provenance: "NuInsSeg.zip folder 'human kidney' (11 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Kidney human 11')"}
+  - {native: "human liver", target: "human liver", renderings: ["human liver", "liver"], synonyms: [], provenance: "NuInsSeg.zip folder 'human liver' (40 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Liver human 40')"}
+  - {native: "human lung", target: "human lung", renderings: ["human lung", "lung"], synonyms: [], provenance: "NuInsSeg.zip folder 'human lung' (11 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Lung human 11')"}
+  - {native: "human melanoma", target: "human melanoma", renderings: ["human melanoma", "melanoma"], synonyms: [], provenance: "NuInsSeg.zip folder 'human melanoma' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Melanoma human 12') and Methods ('With one exception (human melanoma) all tissues in our dataset are healthy tissues')"}
+  - {native: "human muscle", target: "human muscle", renderings: ["human muscle", "muscle"], synonyms: [], provenance: "NuInsSeg.zip folder 'human muscle' (9 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Muscle human 9')"}
+  - {native: "human oesophagus", target: "human oesophagus", renderings: ["human oesophagus", "human esophagus"], synonyms: ["esophagus"], provenance: "NuInsSeg.zip folder 'human oesophagus' (47 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Oesophagus human 47')"}
+  - {native: "human pancreas", target: "human pancreas", renderings: ["human pancreas", "pancreas"], synonyms: [], provenance: "NuInsSeg.zip folder 'human pancreas' (44 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Pancreas human 44')"}
+  - {native: "human peritoneum", target: "human peritoneum", renderings: ["human peritoneum", "peritoneum"], synonyms: [], provenance: "NuInsSeg.zip folder 'human peritoneum' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Peritoneum human 12')"}
+  - {native: "human placenta", target: "human placenta", renderings: ["human placenta", "placenta"], synonyms: [], provenance: "NuInsSeg.zip folder 'human placenta' (40 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Placenta human 40')"}
+  - {native: "human pylorus", target: "human stomach (pylorus)", renderings: ["human pylorus", "gastric pylorus"], synonyms: [], provenance: "NuInsSeg.zip folder 'human pylorus' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Stomach (pylorus) human 12')"}
+  - {native: "human rectum", target: "human rectum", renderings: ["human rectum", "human colon (rectum)"], synonyms: ["human colon"], provenance: "NuInsSeg.zip folder 'human rectum' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Colon human 12'); https://github.com/masih4/NuInsSeg README ('colon (rectum)')"}
+  - {native: "human salivory gland", target: "human salivary gland", renderings: ["human salivory gland", "salivary gland"], synonyms: [], provenance: "NuInsSeg.zip folder 'human salivory gland' (44 images; authors' spelling); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Salivary gland human 44')"}
+  - {native: "human spleen", target: "human spleen", renderings: ["human spleen", "spleen"], synonyms: [], provenance: "NuInsSeg.zip folder 'human spleen' (34 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Spleen human 34')"}
+  - {native: "human testis", target: "human testis", renderings: ["human testis", "testis"], synonyms: [], provenance: "NuInsSeg.zip folder 'human testis' (12 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Testis human 12')"}
+  - {native: "human tongue", target: "human tongue", renderings: ["human tongue", "tongue"], synonyms: [], provenance: "NuInsSeg.zip folder 'human tongue' (40 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Tongue human 40')"}
+  - {native: "human tonsile", target: "human palatine tonsil", renderings: ["human tonsile", "human tonsil"], synonyms: ["palatine tonsil"], provenance: "NuInsSeg.zip folder 'human tonsile' (12 images; authors' spelling); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Palatine tonsil human 12')"}
+  - {native: "human umbilical cord", target: "human umbilical cord", renderings: ["human umbilical cord", "umbilical cord"], synonyms: [], provenance: "NuInsSeg.zip folder 'human umbilical cord' (11 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Umbilical cord human 11')"}
+  - {native: "mouse fat (white and brown)_subscapula", target: "mouse fat (white and brown), subscapula", renderings: ["mouse subscapular fat", "mouse fat (subscapularis)"], synonyms: ["mouse subscapular adipose tissue"], provenance: "NuInsSeg.zip folder 'mouse fat (white and brown)_subscapula' (42 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Fat (subscapularis) mouse 42') and Methods ('fat (subscapularis)')"}
+  - {native: "mouse femur", target: "mouse femur", renderings: ["mouse femur", "mouse bone (femur)"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse femur' (6 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Bone (femur) mouse 6')"}
+  - {native: "mouse heart", target: "mouse heart", renderings: ["mouse heart"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse heart' (28 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Heart mouse 28')"}
+  - {native: "mouse kidney", target: "mouse kidney", renderings: ["mouse kidney"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse kidney' (40 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Kidney mouse 40')"}
+  - {native: "mouse liver", target: "mouse liver", renderings: ["mouse liver"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse liver' (36 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Liver mouse 36')"}
+  - {native: "mouse muscle_tibia", target: "mouse muscle, tibia", renderings: ["mouse tibialis anterior muscle", "mouse muscle (tibialis anterior)"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse muscle_tibia' (28 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Muscle (tibialis anterior muscle) mouse 28')"}
+  - {native: "mouse spleen", target: "mouse spleen", renderings: ["mouse spleen"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse spleen' (7 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Spleen mouse 7')"}
+  - {native: "mouse thymus", target: "mouse thymus", renderings: ["mouse thymus"], synonyms: [], provenance: "NuInsSeg.zip folder 'mouse thymus' (6 images); https://doi.org/10.1038/s41597-024-03117-2 Table 2 ('Thymus mouse 6')"}
+question:
+  options_name: "organ or tissue type"
+  context: "A 512 x 512 pixel field of view of a hematoxylin and eosin stained human or mouse tissue section, acquired with a 40x objective on a brightfield whole slide scanning microscope"
+metadata:
+  medical_domain: [pathology, biology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: null                    # set per class below (the class is the organ); null for 'human melanoma' (site not documented)
+  stain: hematoxylin and eosin
+  per_class_overrides:
+    "human bladder": {body_part: urinary bladder}
+    "human brain": {body_part: brain}
+    "human cardia": {body_part: stomach}
+    "human cerebellum": {body_part: brain}
+    "human epiglottis": {body_part: epiglottis}
+    "human jejunum": {body_part: small intestine}
+    "human kidney": {body_part: kidney}
+    "human liver": {body_part: liver}
+    "human lung": {body_part: lung}
+    "human melanoma": {body_part: null, medical_domain: [pathology, oncology]}
+    "human muscle": {body_part: muscle}
+    "human oesophagus": {body_part: esophagus}
+    "human pancreas": {body_part: pancreas}
+    "human peritoneum": {body_part: peritoneum}
+    "human placenta": {body_part: placenta}
+    "human pylorus": {body_part: stomach}
+    "human rectum": {body_part: rectum}
+    "human salivory gland": {body_part: salivary gland}
+    "human spleen": {body_part: spleen}
+    "human testis": {body_part: testis}
+    "human tongue": {body_part: tongue}
+    "human tonsile": {body_part: palatine tonsil}
+    "human umbilical cord": {body_part: umbilical cord}
+    "mouse fat (white and brown)_subscapula": {specimen: mus musculus, body_part: adipose tissue}
+    "mouse femur": {specimen: mus musculus, body_part: femur}
+    "mouse heart": {specimen: mus musculus, body_part: heart}
+    "mouse kidney": {specimen: mus musculus, body_part: kidney}
+    "mouse liver": {specimen: mus musculus, body_part: liver}
+    "mouse muscle_tibia": {specimen: mus musculus, body_part: muscle}
+    "mouse spleen": {specimen: mus musculus, body_part: spleen}
+    "mouse thymus": {specimen: mus musculus, body_part: thymus}
+  provenance: "https://doi.org/10.1038/s41597-024-03117-2 Methods (23 human tissue sections from the teaching collection of the Medical University of Vienna; mouse tissues from 8-week-old male C57BL/6J mice; H&E; TissueFAXS scanner with a Plan-Neofluar 40x/0.75 objective; 512 x 512 central crops of 2,048 x 2,048 fields of view; all tissues healthy except human melanoma) and Table 2 (organ type and species per row). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: imagefolder
+adapter_args:
+  root: "."                          # the archive's top level holds the 31 tissue folders
+  label_level: 0
+  image_glob: "*/tissue images/*.png"
+  group_from: 're:^(?P<g>[^/]+)/'    # tissue folder = slide
+  holdout_frac: 0                    # split.use is [train]: a slide-grouped holdout would remove whole classes
+  never_read: "all mask, map, overlay and ImageJ sub-folders (not needed for this label); Thumbs.db"
+  layout_evidence: "Central directory of https://zenodo.org/api/records/10518968/files/NuInsSeg.zip/content read with HTTP range requests (2026-10-04): 31 top-level tissue folders, each with a 'tissue images' sub-folder of 512 x 512 PNGs (665 in total; per-folder counts match paper Table 2). The class is the top-level folder (label_level 0), not the immediate parent 'tissue images'."
+size_gb: 1.627
+notes: "31 classes, 665 images (472 human, 193 mouse). The README and Kaggle mouse-organ lists are wrong (they repeat the human list); the classes here follow the archive folders, which agree with the paper. Targets fix two misspellings ('salivory' -> salivary, 'tonsile' -> tonsil) and expand 'cardia', 'pylorus' and 'bladder' with the paper's own names; the folder strings stay as natives. The context deliberately names neither species nor organ, because both are part of the class. size_gb is the whole archive, shared with nuinsseg_human and nuinsseg_mouse: download once. Deduplicate against the reference sets (docs/compliance.md section 4) before use."

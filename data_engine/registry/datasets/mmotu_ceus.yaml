@@ -1,0 +1,81 @@
+# MMOTU (Multi-Modality Ovarian Tumor Ultrasound) image dataset, OTU_CEUS subset (contrast-enhanced ultrasound; released
+# in the folder 'OTU_3d'). Same sources as mmotu_otu2d: GitHub cv516Buaa/MMOTU_DS2Net @ be8455e7 (README, LICENSE,
+# mmseg/datasets/mmotu.py, issues #7/#8), the paper arXiv 2207.06799v4 (Fig. 1, Fig. 2, Table 1, Sec. 3), the official
+# Google Drive folder (listing only) and the small text files OTU_3d/train.txt and OTU_3d/train_cls.txt. No images or masks
+# downloaded; val.txt / val_cls.txt / trainval.txt not read. Accessed 2026-10-04.
+id: mmotu_ceus
+name: "MMOTU: Multi-Modality Ovarian Tumor Ultrasound image dataset (OTU_CEUS subset)"
+version: "official Google Drive release (OTU_3d folder modified 2022-07-20; train_cls.txt 2022-08-25); paper arXiv 2207.06799v4 (2023-11-30); code @ be8455e70d2f73bdc9143236eacce4b5b38b604c"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/cv516Buaa/MMOTU_DS2Net
+  paper: https://arxiv.org/abs/2207.06799
+  download_group: mmotu
+  download:                          # official link in the authors' README; blocked while tier C
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1c5n0fVKrM9-SZE1kacTXPt1pt844iAs1", size_gb: 0.14, note: "Same folder as mmotu_otu2d; this entry uses subfolder OTU_3d (id 1A_O6O6S325LUrsjDADZ-ZqbbTa1Wy6o_; README: 'Here, OTU_3d folder indicates OTU_CEUS in paper'): images/ (170 <id>.JPG), annotations/ (510 PNG = 170 x {<id>.PNG, <id>_binary.PNG, <id>_binary_binary.PNG}), train.txt, train_cls.txt, trainval.txt, val.txt, val_cls.txt. Size estimate covers the whole MMOTU folder. Third-party re-hosts are not official: never use."}
+license:
+  terms: "Unclear: no licence or terms of use for the MMOTU images and annotations at any primary source (README, paper, Google Drive folder). The repository LICENSE is MMSegmentation's Apache-2.0 code licence ('Copyright 2020 The MMSegmentation Authors'), and the authors have not answered a public question whether it covers the data."
+  url: https://github.com/cv516Buaa/MMOTU_DS2Net/blob/be8455e70d2f73bdc9143236eacce4b5b38b604c/README.md
+  evidence: "https://github.com/cv516Buaa/MMOTU_DS2Net README - dataset section gives only 'MMOTU : google drive' and thanks Beijing Shijitan Hospital 'on collecting and annotating the data', no licence; LICENSE - 'Copyright 2020 The MMSegmentation Authors. All rights reserved. Apache License Version 2.0'; https://arxiv.org/abs/2207.06799 (v4) - 'Our proposed dataset and code are all available at https://github.com/cv516Buaa/MMOTU_DS2Net' with no data licence; https://github.com/cv516Buaa/MMOTU_DS2Net/issues/8 (opened 2026-05-17, 0 replies) - 'Does the Apache license listed in the repo also apply to the datasets (OTU_2d and OTU_3d) ?'; not authoritative: figshare 25058690 (uploader Lang Li, 'CC BY 4.0') is a third-party re-host (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false           # unknown; conservative until written terms exist
+  derivatives_ok: false              # unknown; conservative until written terms exist
+  commercial_ok: false               # unknown; conservative until written terms exist
+  attribution: "Zhao Q, Lyu S, Bai W, Cai L, Liu B, Cheng G, Wu M, Sang X, Yang M, Chen L. MMOTU: A Multi-Modality Ovarian Tumor Ultrasound Image Dataset for Unsupervised Cross-Domain Semantic Segmentation. arXiv:2207.06799 (2022); journal version: Lyu S, Zhao Q, Bai W, Cai L, Cheng G, Cui G, Yang M, Chen L, Zhou H. Pattern Recognition 171, 112311 (2026), doi:10.1016/j.patcog.2025.112311; images from Beijing Shijitan Hospital, Capital Medical University"
+  generator: null                    # pixel masks and image categories by obstetrics & gynecology experts (one annotates, a second checks; pathology reports consulted)
+  needs_human: "Licence unclear - ask the authors (README contact lyushuchang@buaa.edu.cn; data owner Beijing Shijitan Hospital) for written terms that allow model training and release of derived weights; same request as mmotu_otu2d (one answer covers both). GitHub issue #8 on the data licence is unanswered; third-party CC BY 4.0 re-hosts do not grant rights; the Pattern Recognition data-availability statement could not be read (HTTP 403). Do not download until a ledger row is approved."
+  permission: null
+split:
+  official:
+    train: "OTU_3d/train.txt (70 bare ids) = OTU_3d/train_cls.txt ('<id>.JPG  <class>'): 70 images from 20 patients (paper Table 1)"
+    test: "OTU_3d/val.txt + val_cls.txt: 100 images from 27 patients (paper Table 1 'Testing set'; 'testing set contains more images than training set in OTU_CEUS, because we hope to guarantee the evaluation quality') - never use. OTU_3d/trainval.txt lists all 170 ids (train + test): never use it either"
+  use: [train, val]
+  group_key: image
+  notes: "Official train/test is patient-disjoint, but patient ids are not released (GitHub issue #7), so a val split carved from the 70 training images is image-level and optimistic. With only 70 training images (4 simple cyst, 2 mucinous cystadenoma), this subset suits few-shot or evaluation-style use; consider using all 70 for training and no val. Determine membership from train_cls.txt only; skip everything else unread."
+tasks:
+  - {type: ungrounded_classification, label_source: "OTU_3d/train_cls.txt, one line per image '<id>.JPG  <class>' (classes 0-4, 6, 7; 'Normal Ovary category has no sample in OTU_CEUS')"}
+  - {type: grounded_mask, label_source: "OTU_3d/annotations/<id>_binary.PNG lesion mask (0 background, 1 lesion, as in the official MMOTUDataset_forAdap loader with B_seg_map_suffix '_binary.PNG'), labelled with the image's train_cls.txt category; cross-check against the colour mask <id>.PNG"}
+  - {type: grounded_box, label_source: "box around one connected component of the lesion mask, labelled with the image category"}
+  - {type: detection, label_source: "boxes of the lesion-mask connected components (min area 16 px), labelled with the image category; K<=10"}
+labels:
+  - {native: "0", target: "chocolate cyst", renderings: ["chocolate cyst", "ovarian chocolate cyst"], synonyms: ["endometrioma", "ovarian endometrioma"], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 Task-3 panel 'Chocolate cyst'; Fig. 2 OTU_CEUS bars 18 training / 17 testing; Sec. 5.3 category 0); https://github.com/cv516Buaa/MMOTU_DS2Net/blob/be8455e70d2f73bdc9143236eacce4b5b38b604c/mmseg/datasets/mmotu.py (8-class CLASSES[0] 'Chocolate_Cyst'); OTU_3d/train_cls.txt (18 lines with class 0)"}
+  - {native: "1", target: "serous cystadenoma", renderings: ["serous cystadenoma", "ovarian serous cystadenoma"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Serous cystadenoma'; Fig. 2 OTU_CEUS 16 training / 24 testing); mmseg/datasets/mmotu.py CLASSES[1] 'SerousCystadenoma'; OTU_3d/train_cls.txt (16 lines with class 1)"}
+  - {native: "2", target: "teratoma", renderings: ["teratoma", "ovarian teratoma"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Teratoma'; Fig. 2 OTU_CEUS 11 training / 21 testing); mmseg/datasets/mmotu.py CLASSES[2] 'Teratoma'; OTU_3d/train_cls.txt (11 lines with class 2)"}
+  - {native: "3", target: "theca cell tumor", renderings: ["theca cell tumor", "theca cell tumour"], synonyms: ["thecoma"], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Theca cell tumor'; Fig. 2 OTU_CEUS 14 training / 17 testing; Sec. 5.3 category 3); mmseg/datasets/mmotu.py CLASSES[3] 'ThecaCellTumor'; OTU_3d/train_cls.txt (14 lines with class 3)"}
+  - {native: "4", target: "simple cyst", renderings: ["simple cyst", "simple ovarian cyst"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Simple cyst'; Fig. 2 OTU_CEUS 4 training / 14 testing); mmseg/datasets/mmotu.py CLASSES[4] 'SimpleCyst'; OTU_3d/train_cls.txt (4 lines with class 4)"}
+  - {native: "6", target: "mucinous cystadenoma", renderings: ["mucinous cystadenoma", "ovarian mucinous cystadenoma"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Mucinous cystadenoma'; Fig. 2 OTU_CEUS 2 training / 3 testing; Sec. 5.3 category 6); mmseg/datasets/mmotu.py CLASSES[6] 'MucinousCystadenoma'; OTU_3d/train_cls.txt (2 lines with class 6)"}
+  - {native: "7", target: "high grade serous cystadenocarcinoma", renderings: ["high grade serous cystadenocarcinoma", "high-grade serous cystadenocarcinoma", "high grade serous"], synonyms: ["high-grade serous carcinoma", "high-grade serous ovarian carcinoma"], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 Task-3 panel 'High grade serous cystadenocarcinoma'; Fig. 2 'High grade serous' OTU_CEUS 5 training / 4 testing; Sec. 5.3 category 7); mmseg/datasets/mmotu.py CLASSES[7] 'HighGradeSerousCystadenoma' (the code's name drops 'carcino', the paper figure gives the full name); OTU_3d/train_cls.txt (5 lines with class 7)"}
+question:
+  options_name: "diagnosis"
+  context: "A contrast-enhanced ultrasound image of the human ovary"
+metadata:
+  medical_domain: [obstetrics & gynecology, oncology]
+  modality: ultrasound
+  submodality: null
+  submodality_note: "Contrast-enhanced ultrasound has no entry in the paper taxonomy (ultrasound submodalities: b-mode, 3d ultrasound, color doppler); b-mode would mislabel the contrast-specific display, and the release folder name 'OTU_3d' does not mean 3D ultrasound (README: 'Here, OTU_3d folder indicates OTU_CEUS in paper'). No supervision is better than wrong supervision."
+  specimen: homo sapiens
+  body_part: ovary
+  stain: "ultrasound contrast agent (agent and dose not named in the paper)"
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/html/2207.06799v4 (Abstract: '170 contrast enhanced ultrasonography (CEUS) images'; Sec. 3.1: Beijing Shijitan Hospital, 'The scanner is Mindray Resona8'; Sec. 3.2: 'Images in OTU_CEUS sub-set are extracted from CEUS sequences'; 'CEUS technology is usually a further examination after 2d ultrasound examination'); vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  module_note: "no adapter yet (tier C, blocked); a future data_engine/adapters/custom/mmotu.py serves both mmotu entries"
+  root: "MMOTU/OTU_3d"
+  images: "images/{id}.JPG (170 files, ids 1-170)"
+  cls_file: "train_cls.txt"
+  cls_format: "whitespace-separated '<id>.JPG <class>' with no header; class = native label"
+  split_from: lists
+  split_lists: {train: "train_cls.txt"}   # only the training list is read; never read trainval.txt (contains test ids)
+  split_default: unknown
+  masks:
+    binary: "annotations/{id}_binary.PNG"
+    colour: "annotations/{id}.PNG"
+    visual: "annotations/{id}_binary_binary.PNG"
+  mask_values: {1: "<image category from cls_file>"}
+  colour_palette_hypothesis: {"64,0,0": "0", "0,64,0": "1", "0,0,64": "2", "64,0,64": "3", "64,64,0": "4", "0,128,0": "6", "0,0,128": "7"}   # from the commented-out PALETTE in mmseg/datasets/mmotu.py; NOT verified
+  group_from: image
+  min_area: 16
+  layout_evidence: "Official Google Drive folder listing (read 2026-10-04): OTU_3d = annotations/ (170 each of N.PNG, N_binary.PNG, N_binary_binary.PNG), images/ (170 N.JPG, ids 1-170), train.txt, train_cls.txt, trainval.txt (170 ids), val.txt, val_cls.txt. train.txt and train_cls.txt read: 70 ids each (same set); class counts 0:18 1:16 2:11 3:14 4:4 6:2 7:5, identical to the OTU_CEUS training bars of paper Fig. 2"
+size_gb: 0.14
+notes: "170 CEUS frames 'extracted from CEUS sequences' (Mindray Resona8, Beijing Shijitan Hospital), 7 categories (no normal ovary); width 330-888 px, height 218-657 px; doctors' burned-in marks present as in OTU_2d. Very small and imbalanced training split (70 images). Shares the download with mmotu_otu2d (download_group mmotu); the two subsets come from the same 294-patient cohort, so one patient may appear in both (not documented, and patient ids are unavailable): val numbers for either subset can be optimistic if the other subset's training images come from the same patients. Dedupe against reference sets before use (compliance section 4)."

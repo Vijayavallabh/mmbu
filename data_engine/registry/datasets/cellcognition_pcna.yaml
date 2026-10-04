@@ -1,0 +1,71 @@
+# CellCognition demo data (Held et al. 2010) - EGFP-PCNA (DNA replication factory) cell cycle phase classifier annotations.
+# Written from primary sources only: cellcognition-project.org (demo_data, about, how-to-cite-us, downloads, software pages),
+# Held et al. Nat Methods 2010 (Fig. 3c legend and panel labels, Supplementary Movie 9/10 legends, Supplementary Tables 5
+# and 6), and the classifier zip's own class_definition.txt plus its central directory (HTTP range requests, metadata and
+# text only, no images). Accessed 2026-10-04.
+# The Micro-Bench paper (arXiv 2407.01791) was checked ONLY for the source-risk fact: its dataset table links the H2B, GalT and
+# tubulin classifier zips but not this PCNA zip. No label string, prompt or metadata value was taken from it.
+id: cellcognition_pcna
+name: CellCognition demo data (Held et al. 2010) - EGFP-PCNA replication-factory cell cycle phase classes, live HeLa Kyoto time-lapse
+version: "classifier zip PCNA_10x_MD1_MO_exp090_shift.zip (Last-Modified 2014-07-03); demo-data page last modified 2017-09-18"
+mmbu_source_risk: possible_source
+source:
+  url: https://cellcognition-project.org/demo_data.html
+  paper: https://doi.org/10.1038/nmeth.1486
+  download_group: cellcognition_demo
+  download:
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_DNA_replication_factories/classifiers/PCNA_10x_MD1_MO_exp090_shift.zip", size_gb: 0.0051, bytes: 5057102, note: "demo page 'Classifier data - PCNA (ZIP, annotated feature, libSVM model, w/ sample visualization, 4.8 MB)' of the Chromatin + DNA replication factories set; the http:// link on the page redirects to https"}
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_DNA_replication_factories/images/H2b_PCNA_MD10x_MOexp90_classifier.zip", size_gb: 0.459, bytes: 458759326, note: "optional: raw two-channel frames T00001-T00240 of position P0015 (folder P0015__B10__S01) for re-cropping; the demo page lists it as '437.5 GB', a typo for the 437.5 MiB actually served"}
+license:
+  terms: "No licence or terms of use stated at any primary source (unclear)"
+  url: https://cellcognition-project.org/demo_data.html
+  evidence: "https://cellcognition-project.org/demo_data.html - the page says only 'Sample data from Held et al. (2010) shows Hela Kyoto cells stably expressing different combinations of fluorescent markers. Full documentation of reagents and experimental details provided in the paper.' plus download links; no licence or terms-of-use text there or on the site's other pages (how-to-cite-us.html: 'If you use Cellcognition for your work please cite: Held M, Schmitz MHA, ...'; about.html; downloads.html; software.html; the only copyright line on every page is the Plone theme credit '(c) 2005 - 2019 Quintagroup'). The data host https://gerlichlab.imba.oeaw.ac.at/data/ serves the zips without any README or licence file. The LGPL of the CellCognition software (https://github.com/CellCognition/cecog) covers code, not images (all accessed 2026-10-04)."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Held M, Schmitz MHA, Fischer B, Walter T, Neumann B, Olma MH, Peter M, Ellenberg J, Gerlich DW. CellCognition: time-resolved phenotype annotation in high-throughput live cell imaging. Nat Methods 7(9):747-754 (2010). doi:10.1038/nmeth.1486. Demo data: https://cellcognition-project.org/demo_data.html (exp090 data acquired by Michael Olma, Peter group, ETH Zurich)."
+  generator: null
+  needs_human: "BLOCKED - licence unclear after checking every primary page (see evidence); same block as cellcognition_h2b. Request written permission from the CellCognition project leader Daniel Gerlich (IMBA Vienna; listed on https://cellcognition-project.org/about.html), covering training on the demo images and classifier annotations, publicly releasing the trained weights, and generated derivatives (crops, VQA items). One request can cover all cellcognition_demo entries (h2b, tubulin, golgi, pcna); the exp090 data were acquired in the Peter group (ETH Zurich), so the permission should name this set explicitly. Record the reply in license.permission and docs/license_ledger.csv before any download for training. Until then the entry is documentation only."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "No official split. case_id := '<experiment>_P<position>' (exp090_P0015). All 1,266 PCNA crops come from a single movie, exp090 position P0015 (frames T00001-T00240; annotation file exp090_P0015_T00001_T00240.xml), so only one group exists and a position-level val split is impossible: every crop goes to train. The same cell recurs in consecutive frames, so never build a val split from single frames; if one is ever needed, hold out whole cell tracks (link crops by consecutive frames and nearby X/Y)."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder names samples/<class>/ inside PCNA_10x_MD1_MO_exp090_shift.zip (identical to column 2 of the zip's class_definition.txt: '1 G1, 2 earlyS, 3 midS, 4 lateS, 5 G2, 6 M'); one manually annotated cell per crop"}
+labels:
+  - {native: "G1", target: "G1 phase", renderings: ["G1", "G1 phase"], synonyms: [], provenance: "PCNA_10x_MD1_MO_exp090_shift.zip class_definition.txt ('1 G1 #E41A1C'); Held et al. 2010 Fig. 3c colour legend 'G1 phase' in the same red (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "earlyS", target: "early S phase", renderings: ["earlyS", "Early S phase", "early S"], synonyms: [], provenance: "class_definition.txt ('2 earlyS #377EB8'); Held et al. 2010 Fig. 3c colour legend 'Early S phase' in the same blue; Fig. 3f legend 'in silico synchronized to the G1-early S phase transition' (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "midS", target: "mid S phase", renderings: ["midS", "Mid S phase", "mid S"], synonyms: [], provenance: "class_definition.txt ('3 midS #4DAF4A'); Held et al. 2010 Fig. 3c colour legend 'Mid S phase' in the same green (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "lateS", target: "late S phase", renderings: ["lateS", "Late S phase", "late S"], synonyms: [], provenance: "class_definition.txt ('4 lateS #984EA3'); Held et al. 2010 Fig. 3c colour legend 'Late S phase' in the same purple (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "G2", target: "G2 phase", renderings: ["G2", "G2 phase"], synonyms: [], provenance: "class_definition.txt ('5 G2 #FF7F00'); Held et al. 2010 Fig. 3c colour legend 'G2 phase' in the same orange (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "M", target: "mitosis", renderings: ["M", "Mitosis", "M phase"], synonyms: [], provenance: "class_definition.txt ('6 M #FFFF33'); Held et al. 2010 Fig. 3c colour legend 'Mitosis' in the same yellow (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+question:
+  options_name: "cell cycle phase"
+  context: "A single-channel widefield epifluorescence image crop centred on one live cultured human cell that expresses a green fluorescent fusion of proliferating cell nuclear antigen, taken from an automated time-lapse recording"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: epifluorescence
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cells
+  stain: "EGFP-PCNA (genetically encoded replication-factory marker in live cells)"
+  per_class_overrides: {}
+  provenance: "Demo-data page (https://cellcognition-project.org/demo_data.html), Chromatin + DNA replication factories set: 'H2B-mCherry (red) + EGFP-PCNA (green)', 'Human Hela Kyoto cells stably expressing fluorescent markers of chromatin (histone-2b, H2B) and DNA replication factories (proliferation cell nuclear antigen, PCNA)', 'Widefield epifluorescence, 10x dry objective (0.645 um / pixel), 1392x1040 pixel, 482 frames x 5.9 min = 47.4 h'. Held et al. 2010 Fig. 3c legend: 'Live imaging of DNA replication factory dynamics in a cell line expressing H2B-mCherry (red) and PCNA-EGFP (green) (10x objective; 5.9 min time-lapse). Colors indicate automated hidden Markov model-corrected annotation of S-phase progression based on PCNA morphology'; Supplementary Movie 9 legend: 'widefield epifluorescence 10x dry objective'; Supplementary Tables 5 and 6: plasmid 'pEGFP-PCNA-IRES-puro2b' and stable line 'H2B-mCherry and EGFP-PCNA'. Field values come from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  classifier_zip: "PCNA_10x_MD1_MO_exp090_shift.zip (top folder PCNA_10x_MD1_MO_exp090_shift/)"
+  label_from: "folder name samples/<class>/ (must be one of labels[].native; folder names are case-sensitive: G1, earlyS, midS, lateS, G2, M)"
+  file_glob: "samples/*/P*_T*_X*_Y*__img.png"
+  skip: "*__msk.png (CellCognition segmentation-contour masks, not human labels), annotations/ (exp090_P0015_T00001_T00240.xml marker file), data/ (features.arff, features.model, features.samples.txt, features.confusion.txt), __MACOSX/"
+  record_key: "file name P<position>_T<frame>_X<x>_Y<y>__img.png gives position, frame and object centre"
+  channel_check: "PCNA is the secondary (GFP) marker of this set (Fig. 3c bottom row shows the grayscale PCNA channel with contours), so the gallery crops are expected to show EGFP-PCNA. Verify on a few crops at ingest by comparing with the Cgfp and Crfp raw frames at the same (T, X, Y); drop the entry rather than show the H2B channel under this label space"
+  recrop_option: "for uniform or larger crops, cut a window around (x, y) from H2b_PCNA_MD10x_MOexp90_classifier/P0015__B10__S01/B10__S01__P0015__T<frame>__Cgfp__Z1__1.tif (Cgfp = EGFP-PCNA; Crfp is the H2B channel and must not be shown in this entry)"
+  render: "single grayscale channel (PCNA); keep as is to match question.context"
+  counts: "G1 378, earlyS 259, midS 159, lateS 126, G2 233, M 111 (1,266 crops, all exp090 P0015); data/features.confusion.txt (cross-validated libSVM model) covers 1,269 annotated objects"
+  layout_evidence: "central directory of PCNA_10x_MD1_MO_exp090_shift.zip and class_definition.txt read via HTTP range requests on 2026-10-04 (metadata and text only; 2,557 entries: 1,266 __img.png + 1,266 __msk.png crops in six class folders, plus __MACOSX resource forks); raw-image zip central directory (240 Cgfp + 240 Crfp frames of P0015) read the same way"
+size_gb: 0.0051
+notes: "1,266 small single-cell crops (gallery-style export; exact pixel size varies, check at ingest) of manually annotated HeLa Kyoto cells, all from one movie position. Not linked in the Micro-Bench dataset table (only the H2B, GalT and tubulin zips are), so possible_source; still run perceptual-hash decontamination, since it shares the demo-data release with three confirmed sources. G1 versus G2 is read from PCNA texture alone in this channel and is hard; Held et al. report S-phase progression annotated with an HMM on top of these classes (Fig. 3f). Targets expand the documented codes of class_definition.txt to the paper's own Fig. 3c legend words (matched by class index and colour). The other demo sets are not registered: the Chromatin + Nuclear import substrate set and the PCNA set share one H2B classifier (H2b_10x_MD_exp665.zip), whose undocumented 9th class 'binuc' makes it a different label space (see cellcognition_h2b notes)."

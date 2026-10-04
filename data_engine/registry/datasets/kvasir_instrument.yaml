@@ -1,0 +1,67 @@
+id: kvasir_instrument
+name: Kvasir-Instrument
+version: "2020 (OSF node kp6my, created 2020-08-14, files dated 2020-08-14; kvasir-instrument.zip as served by datasets.simula.no; MMM 2021 paper)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://datasets.simula.no/kvasir-instrument/
+  paper: https://doi.org/10.1007/978-3-030-67835-7_19
+  download_group: kvasir_instrument
+  download:
+    - {method: http, ref: "https://datasets.simula.no/downloads/kvasir-instrument.zip", size_gb: 0.169, note: "169,489,844 bytes; kvasir-instrument/{images.tar.gz, masks.tar.gz, bboxes.json, train.txt, test.txt}"}
+    - {method: http, ref: "https://osf.io/download/j9dap/", size_gb: 0.168, note: "images.tar.gz (168,000,274 bytes) in the official OSF repository https://osf.io/kp6my/ named on the dataset page; alternative to the Simula zip; redirects to files.osf.io"}
+    - {method: http, ref: "https://osf.io/download/yrvtx/", size_gb: 0.0014, note: "masks.tar.gz (1,413,157 bytes, OSF)"}
+    - {method: http, ref: "https://osf.io/download/sdy4e/", size_gb: 0.0001, note: "bboxes.json (88,704 bytes, OSF)"}
+    - {method: http, ref: "https://osf.io/download/b3zrg/", size_gb: 0.00001, note: "files_used_for_training.txt (12,272 bytes, 472 ids; byte-identical to train.txt in the zip, checked 2026-10-03)"}
+    - {method: http, ref: "https://osf.io/download/n5f3g/", size_gb: 0.000003, note: "files_used_for_testing.txt (3,068 bytes, 118 ids; byte-identical to test.txt in the zip, checked 2026-10-03); needed only to exclude the test images"}
+license:
+  terms: "Conflicting statements; registered under the stricter one: Simula Kvasir-Instrument Terms of use - research and education purposes only, non-commercial (commercial use forbidden without prior written permission; other purposes require contacting the authors; the dataset paper must be cited). The official OSF node kp6my is licensed CC BY 4.0."
+  url: https://datasets.simula.no/kvasir-instrument/
+  evidence: "https://datasets.simula.no/kvasir-instrument/ (page 'Last updated Jun 2026') - 'The use of the Kvasir-instrument dataset is restricted to research and education purposes. The use of the dataset is forbidden for commercial use without prior written permission. For other purposes, contact us (see below).' and 'The open-access dataset can be easily downloaded for research and educational purposes.'; https://api.osf.io/v2/nodes/kp6my/?embed=license - node license 'CC-By Attribution 4.0 International' (year 2020) (all accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Jha D, Ali S, Emanuelsen K, Hicks SA, Thambawita V, Garcia-Ceja E, Riegler MA, de Lange T, Schmidt PT, Johansen HD, Johansen D, Halvorsen P. Kvasir-Instrument: Diagnostic and Therapeutic Tool Segmentation Dataset in Gastrointestinal Endoscopy. MultiMedia Modeling (MMM 2021), LNCS 12573, pp. 218-229. doi:10.1007/978-3-030-67835-7_19"
+  generator: null
+  needs_human: "Advisory, not a block: the OSF node says CC BY 4.0, while the current Simula page (updated Jun 2026) restricts use to research and education and asks other purposes to contact the authors. Registered under the stricter terms, like kvasir_seg. If the ledger approver wants written confirmation that training an MMBU challenge entry is a permitted research use (or that CC BY 4.0 governs), ask debesh@simula.no and bundle it with the HyperKvasir / Kvasir-Capsule request (paalh@simula.no, steven@simula.no, michael@simula.no). Outward email only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "train.txt = OSF files_used_for_training.txt (472 image ids)"
+    test: "test.txt = OSF files_used_for_testing.txt (118 image ids) - never use"
+  use: [train]
+  group_key: image
+  notes: "Official split: 472 train / 118 test ids, disjoint, all present in bboxes.json (checked 2026-10-03; page: 'we also provide a train-test split'). There is no validation list: carve validation from the 472 train ids only. No patient or video IDs are released (frames were picked from HyperKvasir's unlabeled images and Kvasir-SEG's polyp class), so near-duplicate frames from one procedure may sit on both sides of the official split: cluster by perceptual hash and drop any train image whose cluster contains a test image."
+tasks:
+  - {type: grounded_mask, label_source: "binary instrument masks in masks.tar.gz, one per image id (class-agnostic; foreground maps to native 'instrument')"}
+  - {type: detection, label_source: "bboxes.json: {id: {height, width, bbox: [{label: 'instrument', xmin, ymin, xmax, ymax}]}}, 620 boxes on 590 images"}
+  - {type: grounded_box, label_source: "bboxes.json instrument boxes"}
+  - {type: counting, label_source: "number of 'instrument' boxes per image in bboxes.json (565 images x1, 21 x2, 3 x3, 1 x4)"}
+labels:
+  - {native: "instrument", target: "instrument", renderings: ["instrument", "endoscopic instrument"], synonyms: ["endoscopic tool", "diagnostic and therapeutic tool"], provenance: "https://osf.io/download/sdy4e/ (bboxes.json: all 620 boxes have label 'instrument', read 2026-10-03); https://datasets.simula.no/kvasir-instrument/ ('590 annotated frames comprising of GI procedure tools such as snares, balloons, biopsy forceps, etc.'); https://arxiv.org/abs/2011.08065"}
+question:
+  options_name: "object"
+  context: "A white-light endoscopic image of the human gastrointestinal tract acquired during upper endoscopy or colonoscopy"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: gastrointestinal tract
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2011.08065 (Sec. 3: 'collected from endoscopic examinations performed at the Bærum Hospital in Norway' with 'standard endoscopy equipment from Olympus ... and Pentax'; Table 1 procedure 'Gastroscopy & colonoscopy') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); 'white-light endoscopy' follows the hyperkvasir entry because the set mixes upper and lower GI procedures"
+adapter: image_mask
+adapter_args:
+  root: "kvasir-instrument"
+  archives: "extract images.tar.gz and masks.tar.gz from the zip (tar member paths were not inspected; expected one image and one mask per id - verify names and the mask extension on ingest)"
+  images: "<id>.jpg (JPEG, 720x576 to 1280x1024)"
+  masks: "binary mask with the same <id> (white = instrument; threshold before use)"
+  boxes: "bboxes.json keyed by image id; corner keys xmin, ymin, xmax, ymax (the page's '(x, y, width, height)' wording does not match the file)"
+  mask_label: "instrument"
+  train_list: "train.txt (one id per line, 472)"
+  exclude_list: "test.txt (one id per line, 118)"
+  layout_evidence: "kvasir-instrument.zip central directory read 2026-10-03 via HTTP range requests (5 entries: bboxes.json 88,704 B; images.tar.gz 168,000,274 B; masks.tar.gz 1,413,157 B; test.txt 3,068 B; train.txt 12,272 B); OSF file listing of node kp6my; bboxes.json and both OSF split lists read 2026-10-03"
+size_gb: 0.169
+notes: "590 frames of GI procedure tools (paper: balloon dilation, biopsy forceps, snares, submucosal injection, radio-frequency ablation probes and others), annotated by two research assistants and verified by an expert gastroenterologist. Masks and boxes are class-agnostic ('instrument'), so tool types are not labeled. Overlap: the paper says 'The unlabelled images' frames are selected from the HyperKvasir dataset' and 'some images were extracted manually from the polyp class of the Kvasir-SEG dataset', so hash-dedup against hyperkvasir (its unlabeled pool, if ever ingested; its labeled 'polyps' and segmented-images) and kvasir_seg, and give any shared frame a single split. datasets.simula.no serves an incomplete TLS chain (the Sectigo Public Server Authentication CA DV R36 intermediate is missing): add that intermediate from http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt after verifying it against the system Sectigo R46 root, or download from OSF. Never disable TLS verification."

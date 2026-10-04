@@ -48,6 +48,8 @@ METADATA_INTRO = [
     "Describe this image by filling in these fields: {fields}.",
 ]
 CONTEXT_WRAPPERS = ["Context: {ctx} is provided. ", "{ctx} is provided. ", "Context: {ctx}. ", "{ctx}. "]
+# Aggregate dev statistic (2026-10-04): no dev question starts with "Context:"; keep 10% for robustness.
+CONTEXT_WRAPPER_WEIGHTS = [0.05, 0.3, 0.05, 0.6]
 RATIONALE_CLS = [
     "The visible features in this {sub} are most consistent with {label}.",
     "Based on the appearance of the image, the findings correspond to {label}.",

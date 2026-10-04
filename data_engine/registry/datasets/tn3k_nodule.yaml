@@ -1,0 +1,71 @@
+# TN3K (Thyroid Nodule 3K), label space: thyroid nodule masks. Written from primary sources only: GitHub
+# haifangong/TRFE-Net-for-thyroid-nodule-segmentation @ a2f11b4f (README, LICENSE, dataloaders/tn3k.py, git tree with the
+# dataset archives under picture/, tn3k-trainval-fold0/1.json, issues #14/#15), the TRFE+ paper abstract (PubMed 36812810,
+# Comput Biol Med 2023) and the first 4 KB of the trainval RAR archives (file-name header only). No images or masks
+# decoded; the test archives were not touched. Accessed 2026-10-04.
+id: tn3k_nodule
+name: "TN3K: Thyroid Nodule 3K ultrasound dataset (nodule segmentation)"
+version: "GitHub haifangong/TRFE-Net-for-thyroid-nodule-segmentation @ a2f11b4f3e5cb79b85d1472b6ba489499eef47e7 (archives under picture/ uploaded 2022-11-28 / 2022-12-01)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation
+  paper: https://doi.org/10.1016/j.compbiomed.2022.106389
+  download_group: tn3k
+  download:                          # README: 'The compressed dataset is also available under the picture folder'; trainval parts only, so the official test set is never downloaded; blocked while tier C
+    - {method: http, ref: "https://raw.githubusercontent.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/a2f11b4f3e5cb79b85d1472b6ba489499eef47e7/picture/trainval-image.part1.rar", size_gb: 0.0257, note: "multi-volume RAR5 set trainval-image.part1-part6.rar (parts 1-5: 25,690,112 B each; part6: 3,469,139 B; total 131,919,699 B; same URL pattern); members trainval-image/NNNN.jpg"}
+    - {method: http, ref: "https://raw.githubusercontent.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/a2f11b4f3e5cb79b85d1472b6ba489499eef47e7/picture/trainval-mask.rar", size_gb: 0.0126, note: "12,556,270 B; RAR5; members trainval-mask/NNNN.jpg (JPEG masks)"}
+    - {method: http, ref: "https://raw.githubusercontent.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/a2f11b4f3e5cb79b85d1472b6ba489499eef47e7/picture/tn3k-trainval-fold0.json", size_gb: 0.00002, note: "16,184 B; {'train': 2,303 indices, 'val': 576 indices} into the numerically sorted trainval file list; folds 1-4 have the same shape"}
+    # Other official copies hold the test set too, so do not use them: Google Drive 'Thyroid Dataset.zip' (https://drive.google.com/file/d/1reHyY5eTZ5uePXMVMzFOq5j3eFOSp50F, 394,984,103 B, contents not inspected) and Baidu pan (extract code in README). Never download picture/test-image.part1/2.rar or picture/test-mask.rar.
+license:
+  terms: "Unclear: the repository LICENSE is MIT ('this software and associated documentation files'), but the README scopes it to the code ('This code is released under the MIT License') and no licence is stated for the TN3K images and masks; the papers call TN3K 'an open-access dataset' without terms."
+  url: https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/blob/a2f11b4f3e5cb79b85d1472b6ba489499eef47e7/LICENSE
+  evidence: "https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation README - '### License This code is released under the MIT License (refer to the LICENSE file for details).' and 'The compressed dataset is also available under the picture folder'; LICENSE - 'MIT License Copyright (c) 2021 haifan gong Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\")'; https://pubmed.ncbi.nlm.nih.gov/36812810/ (Gong et al., Comput Biol Med 155:106389, 2023) - 'we have contributed TN3K: an open-access dataset containing 3493 thyroid nodule images with high-quality nodule masks labeling from various devices and views ... Code and data are available at https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation' (no data licence stated) (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false           # unknown; conservative until written terms exist
+  derivatives_ok: false              # unknown; conservative until written terms exist
+  commercial_ok: false               # unknown; conservative until written terms exist
+  attribution: "Gong H, Chen G, Wang R, Xie X, Mao M, Yu Y, Chen F, Li G. Multi-Task Learning for Thyroid Nodule Segmentation with Thyroid Region Prior. IEEE ISBI 2021, 257-261, doi:10.1109/ISBI48211.2021.9434087; Gong H, Chen J, Chen G, Li H, Li G, Chen F. Thyroid region prior guided attention for ultrasound segmentation of thyroid nodules. Comput Biol Med 155:106389 (2023), doi:10.1016/j.compbiomed.2022.106389"
+  generator: null                    # 'high-quality nodule masks' (human annotation; annotators not described in the accessible abstract)
+  needs_human: "Licence unclear - ask the authors (Haifan Gong, haifangong@outlook.com; corresponding author Guanbin Li, liguanbin@mail.sysu.edu.cn; clinical co-author Fei Chen, Zhujiang Hospital) whether the repository's MIT licence covers the TN3K images and masks, and for written permission to train models and release weights. The README limits MIT to 'This code'; the source hospital, ethics approval and annotator details could not be checked because the ISBI 2021 and CBM 2023 full texts were not readable (IEEE/ScienceDirect/ResearchGate blocked; neither is on arXiv per Semantic Scholar). Do not download until a ledger row is approved."
+  permission: null
+split:
+  official:
+    train: "trainval-image/ + trainval-mask/ (2,879 images); five predefined train/val folds (picture/tn3k-trainval-fold{0-4}.json: 2,303 train / 576 val indices each, disjoint, covering indices 0-2878)"
+    val: "the 'val' indices of a fold (use fold 0)"
+    test: "test-image/ + test-mask/ (3,493 - 2,879 = 614 images; separate archives picture/test-image.part1/2.rar and picture/test-mask.rar; 'We perform a thorough evaluation based on the TN3K test set') - never download or use"
+  use: [train, val]
+  group_key: image
+  notes: "Use fold 0 of the official trainval folds (train 2,303 / val 576). The fold indices refer to the trainval file names sorted by integer stem (dataloaders/tn3k.py: sorted(img_names, key=lambda i: int(i.split('.')[0])), then img_names[i]); names look zero-padded ('0000.jpg' is the first RAR member), so index i is probably '{i:04d}.jpg': verify that the 2,879 names are contiguous. Patient ids are not released and the accessible sources do not give a patient count, so images of one patient may sit on both sides of train/val (and of train/test); treat val scores as optimistic."
+tasks:
+  - {type: grounded_mask, label_source: "trainval-mask/NNNN.jpg binary nodule mask (same file name as the image); JPEG, 0/255 with lossy non-binary edge values (issue #15), binarize at 128"}
+  - {type: grounded_box, label_source: "box around one connected component of the binarized mask (min area 16 px)"}
+  - {type: detection, label_source: "boxes of all connected components of the binarized mask; K<=10"}
+labels:
+  - {native: "thyroid nodule", target: "thyroid nodule", renderings: ["thyroid nodule", "nodule"], synonyms: [], provenance: "https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation (README: 'TN3K: an open-access dataset containing 3493 thyroid nodule images with high-quality nodule masks labeling from various devices and views'); https://pubmed.ncbi.nlm.nih.gov/36812810/ (same sentence in the abstract); mask foreground = nodule (dataloaders/tn3k.py reads '<name>-mask/' with the image's file name)"}
+question:
+  options_name: "finding"
+  context: "A grayscale ultrasound image of the human thyroid gland"
+metadata:
+  medical_domain: [oncology, endocrinology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: thyroid
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://pubmed.ncbi.nlm.nih.gov/36812810/ ('thyroid nodule images ... from various devices and views'; 'thyroid ultrasound images are acquired from various devices in real-world situations'); grey-scale nodule images with no Doppler or elastography mentioned, so b-mode (verify on download); patient sex/age not given, so the context says 'human'; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: image_mask
+adapter_args:
+  images_root: "trainval-image"
+  masks_root: "trainval-mask"
+  mask_name: "{name}"
+  binarize: 128                      # the official loader keeps only pixels equal to the mask maximum (label / label.max() then uint8), which drops JPEG-softened edge and interior pixels
+  mask_values: {1: "thyroid nodule"}
+  split_default: train               # only trainval archives are downloaded; val = fold-0 'val' indices (custom step) or the adapter's hash holdout
+  fold_file: "tn3k-trainval-fold0.json"
+  group_from: image
+  min_area: 16
+  layout_evidence: "Git tree of a2f11b4f (picture/: trainval-image.part1-6.rar, trainval-mask.rar, test-image.part1-2.rar, test-mask.rar, tn3k-trainval-fold0-4.json); first RAR5 file headers read 2026-10-04 via 4 KB range requests: 'trainval-image/0000.jpg' and 'trainval-mask/0000.jpg'; https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/blob/a2f11b4f3e5cb79b85d1472b6ba489499eef47e7/dataloaders/tn3k.py (root/trainval-image/, root/trainval-mask/ with identical names, root/test-image/, fold JSON keys 'train'/'val'); issue #15 (non-0/255 mask edge values)"
+size_gb: 0.144
+notes: "3,493 thyroid ultrasound images with nodule masks 'from various devices and views' (2,879 trainval + 614 test); images and masks are JPEG. The benign/malignant labels for the same images come from a later release (ACL repository, MICCAI 2022) and are registered as tn3k_diagnosis (same download_group). Masks are assumed to delineate every nodule in the frame, which the accessible sources do not state, so counting is not offered. Distinct from the registered tn5000 (Cancer Hospital, Chinese Academy of Medical Sciences); no documented image overlap with tn5000 or other thyroid sets (e.g. TN-SCUI, DDTI), but hash-dedup across them before use. Dedupe against reference sets before use (compliance section 4)."

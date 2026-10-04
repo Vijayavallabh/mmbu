@@ -1,0 +1,83 @@
+# BBBC051v1 - human kidney cortex cell types from 3D DAPI nuclear staining (NephNuc libraries; Woloshuk et al., Cytometry A 2021).
+# Written from primary sources only: the BBBC051 page, its groundtruthlabels.txt, the Images.zip central directory (HTTP range
+# requests, entry names only; the per-class inner zips are deflate-compressed, so their contents were NOT read), and
+# Woloshuk et al. 2021 (PMC8382162: Methods 2.1-2.6, Results 3.1-3.4, Fig. 1/2/4 legends). Accessed 2026-10-04.
+# MedMNIST's TissueMNIST is derived from this set; no label string or metadata value was taken from MedMNIST.
+id: bbbc051
+name: "BBBC051 - Human kidney cortex cell types from 3D DAPI nuclear staining (NephNuc, Woloshuk et al.)"
+version: "BBBC051 Version 1 (Images.zip and groundtruthlabels.txt Last-Modified 2020-08-28)"
+mmbu_source_risk: possible_source
+source:
+  url: https://bbbc.broadinstitute.org/BBBC051
+  paper: https://doi.org/10.1002/cyto.a.24274
+  download_group: bbbc051
+  download:
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC051/Images.zip", size_gb: 3.146, bytes: 3146156051, note: "outer zip of 3 tissue-sample folders (F33, F44, F59), each holding one inner zip per class folder (36 inner zips; plus __MACOSX and .DS_Store junk)"}
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt", size_gb: 0.0000004, bytes: 388, note: "class-code legend (9 lines)"}
+license:
+  terms: "CC BY 3.0"
+  url: https://creativecommons.org/licenses/by/3.0/
+  evidence: "https://bbbc.broadinstitute.org/BBBC051 - 'Copyright: The images and ground truth are licensed under a Creative Commons Attribution 3.0 Unported License (Commercial use allowed) by Andre Woloshuk.' (accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "We used image set BBBC051, available from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature Methods 9:637 (2012), doi:10.1038/nmeth.2083]. Woloshuk A, Khochare S, Almulhim AF, McNutt AT, Dean D, Barwinska D, Ferkowicz MJ, Eadon MT, Kelly KJ, Dunn KW, Hasan MA, El-Achkar TM, Winfree S. In Situ Classification of Cell Types in Human Kidney Tissue Using 3D Nuclear Staining. Cytometry A 99(7):707-721 (2021), doi:10.1002/cyto.a.24274."
+  generator: "Labels come from 3D tissue cytometry, not per-image human annotation: VTEA (FIJI plugin) segmented every nucleus, and unsupervised X-means clustering (SMILE) of antibody-marker intensities in and around each nucleus assigned cell types (marker panels CD45/CD31/Nestin, AQP1/LRP2/THP, SLC12A3/KRT8); an expert validated the clusters by mapping gated cells back onto the image volumes (paper 2.4). Not a generative language model."
+  needs_human: "Advisory, not a block: (1) Labels are marker-derived cluster assignments (see generator), validated at cluster level; the paper's expert review covered 177 nuclei (2.5). (2) This entry follows groundtruthlabels.txt (9 classes): the folders CD + CNT (F33, F44) and CD_CNT (F59) all map to the documented class 'CD / CNT', and CD45.0/.1/.2 (unsupervised subgroups) map to 'CD 45'; S1S2 and S2S3 stay separate as documented, although the paper scored them as one proximal tubule class. Confirm this mapping. (3) The inner zips could not be listed without downloading image data: confirm the slice / projection / volume layout at ingest."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (the paper used random 70/15/15 nucleus-level splits, which mix specimens). patient_id := tissue-sample folder F33, F44 or F59: the paper used 'Three deceased donor kidney nephrectomy tissues' and the BBBC page says 'Data is organized by 3 tissue samples', so each folder is one donor. Hold out one whole specimen for val (F44 holds all nine classes; F59 has no DCT folder) and never split one nucleus's slice, projection and volume renderings across splits. Specimen-level shift is large (paper 3.5: a model trained on two specimens reached 58.3% balanced accuracy on the third before fine-tuning)."
+tasks:
+  - {type: ungrounded_classification, label_source: "inner-zip name = class folder per tissue sample (Images.zip: F33|F44|F59/<folder>.zip), mapped to the groundtruthlabels.txt classes as in adapter_args.folder_to_native; one segmented nucleus per image"}
+labels:
+  - {native: "S1S2", target: "proximal tubule segments S1S2", renderings: ["S1S2", "proximal tubule S1/S2 segments"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('S1S2 - Proximal Tubule Segments'); Images.zip folders F33/S1S2.zip, F44/S1S2.zip, F59/S1S2.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('Megalin (LRP2) and Aquaporin 1 (AQP1) for proximal tubular cells (PT)'; 'two separate proximal tubule classes are identified in the labels')"}
+  - {native: "S2S3", target: "proximal tubule segments S2S3", renderings: ["S2S3", "proximal tubule S2/S3 segments"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('S2S3 - Proximal Tubule Segments'); Images.zip folders F33/S2S3.zip, F44/S2S3.zip, F59/S2S3.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 (two proximal tubule classes in the labels)"}
+  - {native: "TAL", target: "thick ascending limb", renderings: ["TAL", "thick ascending limb cells"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('TAL - Thick Ascending Limb'); Images.zip folders F33/TAL.zip, F44/TAL.zip, F59/TAL.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('Tamm-Horsfall protein (THP) for thick ascending limb cells (TAL)')"}
+  - {native: "DCT", target: "distal convoluted tubule", renderings: ["DCT", "distal convoluted tubule cells"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('DCT - Distal Convoluted Tubule'); Images.zip folders F33/DCT.zip, F44/DCT.zip (none in F59); Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('SLC12A3 for cells of distal convoluted tubules (DCT)')"}
+  - {native: "CD / CNT", target: "collecting duct / connecting tubule", renderings: ["CD / CNT", "collecting duct or connecting tubule"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('CD / CNT - Collecting Duct, Connecting Tubule'); Images.zip folders F33/CD.zip + F33/CNT.zip, F44/CD.zip + F44/CNT.zip, F59/CD_CNT.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('Cytokeratin 8 (CYT8) for collecting duct cells (CD)')"}
+  - {native: "CD 45", target: "leukocytes", renderings: ["leukocyte", "CD45-positive leukocytes"], synonyms: ["white blood cells"], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('CD 45 - Leukocytes (broken into 3 subgroups based on unsupervised classification)'); Images.zip folders CD45.0.zip, CD45.1.zip, CD45.2.zip in F33, F44 and F59; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('CD45 for leukocytes')"}
+  - {native: "CD 31 glom", target: "glomerular endothelial cells", renderings: ["glomerular endothelium", "glomerular endothelial cell"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('CD 31 glom - Glomerular endothelial cells'); Images.zip folders F33/CD31_glom.zip, F44/CD31glom.zip, F59/CD31glom.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('CD31 for endothelial cells (subdivided into two subclasses based on association with glomeruli or tubules/interstitium)')"}
+  - {native: "CD31 inter", target: "interstitial endothelial cells", renderings: ["interstitial endothelium", "peritubular endothelial cells"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('CD31 inter - Interstitial endothelial cells'); Images.zip folders F33/CD31_inter.zip, F44/CD31int.zip, F59/CD31int.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 (CD31 endothelial subclass of 'tubules/interstitium'; Fig. 4 legend 'endothelial cells (Endo) in glomeruli (G) or in the peritubular (P) space')"}
+  - {native: "Nestin", target: "podocytes", renderings: ["podocyte"], synonyms: [], provenance: "https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt ('Nestin - Podocytes'); Images.zip folders F33/Nestin.zip, F44/Nestin.zip, F59/Nestin.zip; Woloshuk et al. 2021 doi:10.1002/cyto.a.24274 ('Nestin for podocytes (Podo)')"}
+question:
+  options_name: "kidney cell type"
+  context: "A single-channel confocal fluorescence microscopy image crop centred on one cell nucleus within a thick fixed tissue section of human kidney cortex, showing only a fluorescent nuclear stain"
+metadata:
+  medical_domain: [nephrology, biology]
+  modality: fluorescence microscopy
+  submodality: null
+  submodality_note: "Confocal fluorescence (BBBC051 page: 'Confocal single channel images of DAPI fluorescence cropped from tissue sections'; paper 2.3: 'upright Leica SP8 Confocal Microscope ... multi-immersion 20x NA 0.75 objective ... 1.0-um z-spacing and 0.5 x 0.5 um pixels'). The paper taxonomy lists 'confocal' only under light microscopy and has no confocal entry under fluorescence microscopy, so no submodality is asserted."
+  specimen: homo sapiens
+  body_part: kidney
+  stain: "DAPI (nuclear stain); the cell-type marker antibodies were used only to derive labels and are not in the images"
+  per_class_overrides: {}
+  provenance: "https://bbbc.broadinstitute.org/BBBC051 ('Confocal single channel images of DAPI fluorescence cropped from tissue sections', 'identify cell types in the human kidney cortex'); Woloshuk et al. 2021 (PMC8382162) 2.1-2.3 ('Three deceased donor kidney nephrectomy tissues', '50 um sections from OCT frozen kidney cortical specimen were fixed overnight with 4% paraformaldehyde or ... cut by vibratome from 4% paraformaldehyde fixed cortical tissue fragments', Leica SP8 confocal) and 2.6 ('Each grayscale image was 32 x 32 x 7 pixels representing in situ dimensions of 17.3 x 17.3 x 3.9 um and was centered on the centroid of a nucleus'). body_part 'kidney' (cortex) is free text per the taxonomy note. Field values come from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  outer_zip: "Images.zip -> <sample>/<folder>.zip for sample in F33, F44, F59; skip __MACOSX/ and .DS_Store"
+  folder_to_native:
+    S1S2: "S1S2"
+    S2S3: "S2S3"
+    TAL: "TAL"
+    DCT: "DCT"
+    CD: "CD / CNT"
+    CNT: "CD / CNT"
+    CD_CNT: "CD / CNT"
+    CD45.0: "CD 45"
+    CD45.1: "CD 45"
+    CD45.2: "CD 45"
+    CD31_glom: "CD 31 glom"
+    CD31glom: "CD 31 glom"
+    CD31_inter: "CD31 inter"
+    CD31int: "CD31 inter"
+    Nestin: "Nestin"
+  folders_per_sample: "F33: Nestin, S1S2, CD, S2S3, CD31_inter, TAL, CNT, CD31_glom, CD45.0, CD45.1, CD45.2, DCT; F44: Nestin, CD31int, S1S2, CD, CD31glom, S2S3, TAL, CNT, CD45.0, CD45.1, CD45.2, DCT; F59: Nestin, CD31int, S1S2, CD31glom, CD_CNT, S2S3, TAL, CD45.0, CD45.1, CD45.2 (no DCT)"
+  inner_layout: "not inspected (inner zips are compressed inside Images.zip). Per the BBBC page and paper, each class holds 2D median slices, 2D maximum z-projections and 3D volumes (32 x 32 x 7), each with or without surrounding nuclei ('context'); exported libraries NephNuc2D, NephNuc2D_Projection, NephNuc3D (paper Supporting Table S2). Use one 2D rendering per nucleus, preferably the maximum projection with context (best 2D result in the paper), and keep all renderings of a nucleus together"
+  render: "single grayscale channel, upsampled from 32 x 32 for display (nearest or bicubic); matches question.context"
+  layout_evidence: "Images.zip central directory (76 entries) read via HTTP range requests on 2026-10-04 (names and sizes only); https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt"
+size_gb: 3.146
+notes: "About 230,000 segmented nuclei from three donors (paper 3.2: '~230,000 cells were classified into eight different classes'; 2.6: 'Eleven kidney cell classes were identified', i.e. the groundtruthlabels.txt classes with the three CD45 subgroups counted separately). Tiny 32 x 32 px nuclear crops in grayscale: a hard, purely morphological task (the paper's best 2D model reached 66.55% balanced accuracy on 8 condensed classes). MedMNIST v2 TissueMNIST is derived from this set; if TissueMNIST is ever registered, treat it as the same images (dedup and keep donors in the same split). CytoImageNet also re-packages BBBC051 (not registered). Not a Micro-Bench source (absent from its dataset table)."

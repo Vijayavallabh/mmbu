@@ -1,0 +1,82 @@
+# OAIZIB-CM (OAI-ZIB knee MRI, CartiMorph release), label space: knee bone and cartilage segmentation (5 classes).
+# Written from primary sources only: Zenodo record 14934086 (API metadata), HF YongchengYAO/OAIZIB-CM (README @ main
+# d2af7abf; load_dataset-support @ 0df42ba5: OAIZIB-CM.py, LICENSE, train.csv/test.csv first rows and row counts),
+# GitHub YongchengYAO/CartiMorph @ b665cc1d (README, license, Documents/prepareNonImageData.md), GitHub
+# YongchengYAO/CMT-AMAI24paper @ deae58cf (DataInfo/OAIZIB/subInfo_{train,test}.csv: header, row counts and ID uniqueness
+# only), CartiMorph paper arXiv 2308.01981 (section 4.1), OAI-ZIB mask record doi:10.12752/4.ATEZ.1.0 (ZIB OPUS page and
+# DataCite), the OAI-ZIB paper abstract (Europe PMC, PMID 30529224), the OAI Data Use Agreement (UCSF, archived PDF) and the
+# NIMH Data Archive OAI pages and Data Use Terms (NDA CMS). No image data, zip archive or info.zip downloaded. Accessed 2026-10-04.
+id: oaizib_cm_tissues
+name: "OAIZIB-CM (OAI-ZIB knee MRI, CartiMorph release) - knee bone and cartilage segmentation"
+version: "v1.0 (Zenodo 14934086, published 2025-02-27; HF YongchengYAO/OAIZIB-CM main @ d2af7abff1e9bb85212bdd70e11d60bbb21939fa, last modified 2025-10-10)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/14934086
+  paper: https://doi.org/10.1016/j.media.2023.103035
+  download_group: oaizib_cm
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/14934086/files/imagesTr.zip/content", size_gb: 10.03, note: "10,032,464,145 B; 404 training volumes. Same files on HF YongchengYAO/OAIZIB-CM (main) and the authors' Google Drive folder. Contains OAI images redistributed by the CartiMorph authors: do not download while tier C"}
+    - {method: http, ref: "https://zenodo.org/api/records/14934086/files/labelsTr.zip/content", size_gb: 0.058, note: "57,538,129 B; 404 label maps"}
+    - {method: http, ref: "https://zenodo.org/api/records/14934086/files/info.zip/content", size_gb: 0.00005, note: "51,680 B; subInfo_train / subInfo_test / kneeSideInfo (HF README 'Files'). imagesTs.zip (2.54 GB) and labelsTs.zip are the official test split: never download"}
+    - {method: registration, ref: "https://nda.nih.gov/oai", size_gb: null, note: "Upstream route that avoids the third-party copy: OAI baseline 3D DESS DICOMs from the NIMH Data Archive (NDA account + approved 'Osteoarthritis Initiative' permission group + NDA Data Use Terms), image paths in the CartiMorph subject table; pair with the ZIB masks below and redo the medial/lateral tibial split (CartiMorph splitTC.m). Credentialed access: human-only step"}
+    - {method: http, ref: "https://www.zib.de/ext-data/2019_ATEZ_MEDIA-Supplementary-Material-OAI-ZIB.zip", size_gb: 0.090, note: "89,972,103 B (HEAD request, Last-Modified 2020-06-12); original OAI-ZIB manual masks (.mhd/.raw, femur / femoral cartilage / tibia / tibial cartilage) and experimental setup, no images; doi:10.12752/4.ATEZ.1.0"}
+license:
+  terms: "CC BY-NC 4.0 for the OAIZIB-CM release (Zenodo, HF and GitHub), which bundles OAI MR images converted to NIfTI. Upstream images: Osteoarthritis Initiative Data Use Agreement for Limited Data Set(s) (UCSF Coordinating Center; registration, human subjects research and educational use, third parties must obtain the data from the OAI Coordinating Center), now NIMH Data Archive Data Use Terms (no distribution of data to third parties). Upstream masks: OAI-ZIB manual segmentations, CC BY 4.0 (ZIB OPUS page; DataCite says CC BY 3.0 DE)."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://zenodo.org/records/14934086 - license id 'cc-by-nc-4.0' and 'OAIZIB-CM is based on the OAIZIB dataset'; https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README - 'This dataset is released under the `CC BY-NC 4.0` license.' and 'It is compulsory to cite the paper if you use the dataset'; load_dataset-support LICENSE - 'Data and code are released under CC-BY-NC 4.0'; https://github.com/YongchengYAO/CartiMorph README section 2.2 - 'MR images: Osteoarthritis Initiative (OAI) dataset' (https://nda.nih.gov/oai/) and 'Cartilage and bone segmentation masks: OAI-ZIB dataset'; upstream image terms: OAI Data Use Agreement for Limited Data Set(s), version 3-1-2017, OAI Coordinating Center UCSF (archived https://web.archive.org/web/20200222210306/https://oai.epi-ucsf.org/datarelease/docs/OAIDataUseAgreeClinical.pdf) - purposes '[X] Human subjects research [X] Educational activities' and 'Individuals not working directly with the Recipient should obtain the Limited Data Set(s) directly from the OAI Coordinating Center at the University of California, San Francisco and complete a Data Use Agreement for Limited Data Set(s).'; NDA OAI page /oai/query-download (NDA CMS) - 'After registering and obtaining a password, you may browse, download, and use the data for human subjects research for scientific and educational purposes.' and 'To obtain access to OAI data you will need an NDA user account.'; NDA Data Use Terms (NDA CMS key data-use-terms) - '3. No Distribution of Data Recipients agree to retain control over data and to not distribute, sell, or move data, with or without charge, in any form, to any other individual, entity, or third-party system except to authorized collaborators'; upstream masks: https://doi.org/10.12752/4.ATEZ.1.0 (ZIB OPUS docId 6995) - 'Licence (German): Creative Commons - CC BY - Namensnennung 4.0 International' (DataCite rightsList: 'CC BY 3.0 DE') (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Yao Y, Zhong J, Zhang L, Khan S, Chen W. CartiMorph: A framework for automated knee articular cartilage morphometrics. Medical Image Analysis 91:103035 (2024). doi:10.1016/j.media.2023.103035 (citation compulsory per the dataset card); Yao Y, Chen W. Quantifying Knee Cartilage Shape and Lesion: From Image to Metrics. AMAI 2024, LNCS, pp. 162-172 (2025). doi:10.1007/978-3-031-82007-6_16; Ambellan F, Tack A, Ehlke M, Zachow S. Automated segmentation of knee bone and cartilage combining statistical shape knowledge and convolutional neural networks: Data from the Osteoarthritis Initiative. Medical Image Analysis 52:109-118 (2019). doi:10.1016/j.media.2018.11.009; masks doi:10.12752/4.ATEZ.1.0 (Zuse Institute Berlin); plus the OAI acknowledgement required by the OAI Publication Guidelines (OAI Data Use Agreement section 4g)"
+  generator: null
+  needs_human: "BLOCKED (tier C): third-party images whose upstream terms forbid redistribution. OAIZIB-CM publicly re-hosts OAI baseline knee MRIs (Zenodo, HF, Google Drive) under CC BY-NC 4.0, but the OAI images were released under the OAI Data Use Agreement, which tells anyone not working with a recipient to 'obtain the Limited Data Set(s) directly from the OAI Coordinating Center ... and complete a Data Use Agreement', and their current host, the NIMH Data Archive, requires an NDA account, an approved 'Osteoarthritis Initiative' permission group and Data Use Terms that forbid distributing data 'to any other individual, entity, or third-party system'. No primary source shows OAI permission for the public copy, so the CC BY-NC grant can cover only the authors' own contribution (conversion, tibial split). Options: (a) a team member obtains OAI access via NDA (credentialed, NIH-controlled; institutional sponsorship and a security plan are required) and pairs official OAI DICOMs with the ZIB masks (CC BY 4.0) - this still needs a ruling on whether NDA terms permit training and releasing a model and a check of NDA item 5 ('not publish or distribute any derived data ... including structural MRI images ... reprocessed using data obtained from NDA'); or (b) written confirmation from the OAI/NDA (ndahelp@mail.nih.gov) that the OAIZIB-CM copy is authorised. derivatives_ok is false under that NDA item 5 reading. Contact anyone only as authorized in MMBU_PLAN.md section 7 WS0. The plan lists OAI-ZIB as usable only 'if their terms allow'."
+  permission: null
+split:
+  official:
+    train: "imagesTr/ + labelsTr/: 404 subjects, oaizib_001-oaizib_404 (info.zip subInfo_train; HF load_dataset-support train.csv, 404 rows; CMT-AMAI24paper subInfo_train.csv, CMT-ID 001-404)"
+    test: "imagesTs/ + labelsTs/: 103 subjects, oaizib_405-oaizib_507 (subInfo_test; test.csv, 103 rows) - never download or use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One right knee of one OAI participant per volume, all from the OAI baseline visit (arXiv 2308.01981 section 4.1: 'right knee MR images and manual segmentation ... for 507 subjects'; CartiMorph README: subject table 'Path: the path of MR image in the OAI dataset (baseline cohort)'). subInfo CSVs checked: 404 + 103 unique OAI-SubjectIDs with no subject in both splits, and KneeSide = 1 (right) on every row. So patient_id = OAI-SubjectID = file id; carve val from imagesTr by subject. The release split differs from the CartiMorph paper's (383 train / 98 test among the 481 subjects with a KL grade): its KL-grade counts match the paper's datasets 2 and 3 exactly, plus 21 train and 5 test subjects without a KL grade. Share the split with oaizib_cm_kl_grade."
+tasks:
+  - {type: grounded_mask, label_source: "labelsTr/oaizib_XXX.nii.gz label map (HF README labels_map: 1 Femur, 2 Femoral Cartilage, 3 Tibia, 4 Medial Tibial Cartilage, 5 Lateral Tibial Cartilage), resliced to sagittal or coronal 2D"}
+  - {type: grounded_box, label_source: "box around one connected component of a single structure on the rendered slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one structure on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - {native: "Femur", target: "femur", renderings: ["femur", "femoral bone"], synonyms: ["thigh bone"], provenance: "https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README 'Segmentation Labels' (labels_map {'1': 'Femur'}); https://github.com/YongchengYAO/CartiMorph README section 2.2 ('segmentation masks for the femur (ROI1)'); arXiv 2308.01981 section 4.1"}
+  - {native: "Femoral Cartilage", target: "femoral cartilage", renderings: ["femoral cartilage", "femoral articular cartilage"], synonyms: ["FC"], provenance: "https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README (labels_map {'2': 'Femoral Cartilage'}); CartiMorph README section 2.2 ('femoral cartilage (ROI2)'); arXiv 2308.01981 Fig. 9 ('femoral cartilage (FC)')"}
+  - {native: "Tibia", target: "tibia", renderings: ["tibia", "tibial bone"], synonyms: ["shin bone"], provenance: "https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README (labels_map {'3': 'Tibia'}); CartiMorph README section 2.2 ('tibia (ROI3)')"}
+  - {native: "Medial Tibial Cartilage", target: "medial tibial cartilage", renderings: ["medial tibial cartilage"], synonyms: ["MTC", "medial tibial plateau cartilage"], provenance: "https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README (labels_map {'4': 'Medial Tibial Cartilage'}; 'In OAIZIB-CM, tibial cartilage is split into medial and lateral tibial cartilages'); arXiv 2308.01981 Fig. 9 ('medial tibial cartilage (MTC)')"}
+  - {native: "Lateral Tibial Cartilage", target: "lateral tibial cartilage", renderings: ["lateral tibial cartilage"], synonyms: ["LTC", "lateral tibial plateau cartilage"], provenance: "https://huggingface.co/datasets/YongchengYAO/OAIZIB-CM README (labels_map {'5': 'Lateral Tibial Cartilage'}); arXiv 2308.01981 Fig. 9 ('lateral tibial cartilage (LTC)')"}
+question:
+  options_name: "anatomical structure"
+  context: "A sagittal or coronal slice from a three-dimensional fat-suppressed double-echo steady-state magnetic resonance image of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2308.01981 section 4.1 ('MR images were acquired from the fat-suppressed 3D dual-echo in steady state (DESS) sequence. The reconstructed image resolution is [0.7, 0.36, 0.36] mm'; OAI right knees); NDA /oai/image-acquisitions ('Knee MRI (3T ...) Sagittal 3D DESS WE'); no contrast agent is mentioned, so stain is null; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml, whose only MRI submodality is 'structural mri')"
+adapter: nifti_seg
+adapter_args:
+  images: "imagesTr/oaizib_*_0000.nii.gz"
+  label_pair: {from: "imagesTr", to: "labelsTr", strip_suffix: "_0000"}
+  mask_values: {1: "Femur", 2: "Femoral Cartilage", 3: "Tibia", 4: "Medial Tibial Cartilage", 5: "Lateral Tibial Cartilage"}
+  intensity: mri
+  max_slices: 12
+  split_from: dir
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image
+  parts:
+    - {axes: [sagittal], context: "A sagittal slice from a three-dimensional fat-suppressed double-echo steady-state magnetic resonance image of the human knee"}
+    - {axes: [coronal], context: "A coronal slice from a three-dimensional fat-suppressed double-echo steady-state magnetic resonance image of the human knee"}
+  volume_format: "NIfTI (.nii.gz) converted by the authors from OAI DICOM (CartiMorph README section 2.4: dcm2niix; mask affines copied from the images because 'the affine matrix is corrupt in .mhd files'); label maps with values 0-5"
+  laterality: "every knee is a right knee; in coronal renders (radiological display, patient right on the viewer's left) the lateral compartment sits on the viewer's left. Check one case visually before trusting medial/lateral labels in coronal renders"
+  layout_evidence: "HF YongchengYAO/OAIZIB-CM load_dataset-support @ 0df42ba58044ec336b1dcc9b409a8856287e3951: OAIZIB-CM.py (train: imagesTr + labelsTr; test: imagesTs + labelsTs) and train.csv rows 'oaizib_211_0000.nii.gz,oaizib_211.nii.gz' (404 rows), test.csv 'oaizib_497_0000.nii.gz,oaizib_497.nii.gz' (103 rows); main-branch zips imagesTr.zip / labelsTr.zip / imagesTs.zip / labelsTs.zip / info.zip / template_atlas.zip (HF README 'Files')"
+size_gb: 10.09
+notes: "507 baseline 3D DESS knee MRIs, one right knee per OAI participant (NDA /oai/image-acquisitions page, NDA CMS: 'Knee MRI (3T, Right and Left Knees separately) ... Sagittal 3D DESS WE (Coronal / Axial MPRs)'). Masks: OAI-ZIB '507 manual segmentations of bone and cartilage' (Ambellan et al. 2019 abstract, Europe PMC PMID 30529224); OAIZIB-CM split the tibial cartilage into medial and lateral parts with CartiMorph's 'in-house algorithm' (rule-based script splitTC.m, not a learned model), so classes 4/5 are algorithm-derived from manual masks. No patella, patellar cartilage or menisci ('lack of manual segmentation for patellar cartilage and patella in the OAI-ZIB dataset', arXiv 2308.01981). Cartilage is only a few voxels thick, so check after resampling that cartilage masks survive on the rendered slices. HF changelog: imagesTs case 454 was corrupted and replaced on 2025-02-15 (test split, unused). OAIZIB-CM is also integrated into the same author's MedVision benchmark (HF YongchengYAO/MedVision, changelog 10 Oct 2025); dedupe against it if it is ever used as a reference set. No registry overlap: SKM-TEA and MRNet are separate Stanford knee cohorts; OAI-derived X-ray sets (e.g. the Chen et al. KL-grade set in candidates.csv) share OAI participants but not images. size_gb covers imagesTr + labelsTr + info."

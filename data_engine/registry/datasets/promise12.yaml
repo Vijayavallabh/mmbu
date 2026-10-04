@@ -1,0 +1,63 @@
+id: promise12
+name: "PROMISE12: Prostate MR Image Segmentation 2012 challenge data"
+version: "Zenodo 8026660 (2023-06-07, version note 'Updated the zip files, fixed some issues.'; supersedes Zenodo 8014041)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://promise12.grand-challenge.org/
+  paper: https://doi.org/10.1016/j.media.2013.12.002
+  download_group: promise12
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/8026660/files/training_data.zip/content", size_gb: 0.324, note: "323,664,221 bytes; the 50 labelled training cases. Linked from https://promise12.grand-challenge.org/Download/ ('All training and test data with segmentation masks can be downloaded at https://zenodo.org/record/8026660')"}
+    - {method: http, ref: "https://zenodo.org/api/records/8026660/files/LICENSE.TXT/content", size_gb: 0.0000001, note: "129-byte terms file shipped with the record"}
+license:
+  terms: "PROMISE12 data terms (Zenodo LICENSE.TXT): use of the data for research is permitted and citing Litjens et al. 2014 is mandatory; Zenodo licence field 'Other (Attribution)'. No commercial-use or redistribution grant, so treated as research use only."
+  url: https://zenodo.org/api/records/8026660/files/LICENSE.TXT/content
+  evidence: "https://zenodo.org/api/records/8026660/files/LICENSE.TXT/content - 'You can use this data for your research. If you do that it is mandatory to cite https://doi.org/10.1016/j.media.2013.12.002.'; https://zenodo.org/api/records/8026660 - license id 'other-at'; https://promise12.grand-challenge.org/ - 'If you want to publish a paper using the PROMISE12-data, it is mandatory to also submit your results on the test set through the challenge website.' and 'This challenge is closed. You can no longer submit results.' (all accessed 2026-10-03 and re-verified 2026-10-04; the older record 8014041 ships the same 129-byte LICENSE.TXT)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Litjens G, Toth R, van de Ven W, Hoeks C, Kerkstra S, van Ginneken B, Vincent G, Guillard G, Birbeck N, Zhang J, Strand R, Malmberg F, Ou Y, Davatzikos C, Kirschner M, Jung F, Yuan J, Qiu W, Gao Q, Edwards PE, Maan B, van der Heijden F, Ghose S, Mitra J, Dowling J, Barratt D, Huisman H, Madabhushi A. Evaluation of prostate segmentation algorithms for MRI: the PROMISE12 challenge. Med Image Anal 18(2), 359-373 (2014). doi:10.1016/j.media.2013.12.002; data doi:10.5281/zenodo.8026660"
+  generator: null                    # manual slice-by-slice contours by an experienced reader per centre, checked and corrected by a second expert (paper sec. 2.2)
+  needs_human: "Advisory, not a block. (1) The only grant is 'You can use this data for your research' plus a mandatory citation, so this entry treats the data as research-only (tier B, nc_hidden_only). Weights trained on it should be released under non-commercial terms. (2) The challenge page says any paper using PROMISE12 data must also submit test-set results through the challenge website, but the challenge is now closed to submissions. Decide whether an MMBU technical report counts as such a paper, and if needed ask the organisers (Geert Litjens, Radboudumc) how to comply."
+  permission: null
+split:
+  official:
+    train: "training_data.zip: Case00-Case49 with CaseNN_segmentation (50 cases)"
+    test: "test_data.zip (30 cases, Case00-Case29) and livechallenge_test_data.zip (20 cases, Case00-Case19). The 2023 Zenodo release adds their segmentation masks. Never download, extract or use them."
+  use: [train, val]
+  group_key: case_id
+  notes: "Paper (PMC4137968, sec. 2.1): 100 transverse T2-weighted scans, 25 from each of four centres (HK, BIDMC, UCL, RUNMC), 'split randomly into 50 training cases, 30 test cases and 20 live challenge cases', stratified by centre. Each case is one scan; no patient identifiers are released. Carve val from the 50 training cases at case level (all slices of a case stay together). The three zips reuse the same file names (Case00.mhd, Case00_segmentation.mhd, ...), so extracting a test zip into the training folder would silently overwrite or mix cases. Fetch training_data.zip only. Checked 2026-10-03 from the zip central directories (file names only): test_data.zip has 120 members (30 images + 30 masks) and livechallenge_test_data.zip has 80 members (20 + 20)."
+tasks:
+  - {type: grounded_mask, label_source: "CaseNN_segmentation.mhd/.raw reference standard (CHAR); https://promise12.grand-challenge.org/Details/: 'The reference standard image only contains the values 1 for prostate and 0 for background.'"}
+  - {type: grounded_box, label_source: "box around the prostate mask component on the rendered axial slice, derived from the mask"}
+  - {type: detection, label_source: "box of the prostate (one instance) on the rendered axial slice, derived from the mask"}
+labels:
+  - {native: "prostate", target: "prostate", renderings: ["prostate", "prostate gland"], synonyms: ["whole prostate", "prostate capsule"], provenance: "https://promise12.grand-challenge.org/Details/ ('To segment the prostate in transversal T2-weighted MR images'; 'The reference standard image only contains the values 1 for prostate and 0 for background'); https://doi.org/10.1016/j.media.2013.12.002 (PMC4137968 sec. 2.2: 'Each center provided a reference segmentation of the prostate capsule performed by an experienced reader')"}
+question:
+  options_name: "organ"
+  context: "An axial T2-weighted magnetic resonance image of the adult human male pelvis centred on the prostate, acquired at 1.5 or 3 tesla with or without an endorectal coil"
+metadata:
+  medical_domain: [urology, radiology]
+  modality: mri
+  submodality: structural mri
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.media.2013.12.002 (PMC4137968: transverse T2-weighted MR of the prostate from four centres; Table 1: 1.5T or 3T, with or without endorectal coil, Siemens and GE scanners, in-plane 0.25-0.75 mm, slice thickness 2.2-4.0 mm); https://promise12.grand-challenge.org/Details/ ('The data includes both patients with benign disease (e.g. benign prostatic hyperplasia) and prostate cancer'). The labels are whole-gland anatomy, not lesions, so no oncology domain is assigned (same choice as msd_task05_prostate). Field values are from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'."
+adapter: nifti_seg
+adapter_args:
+  root: "."                          # training_data.zip extracted into the raw dir; all 200 members sit at the archive root (no folder)
+  format: "MetaImage: ASCII .mhd header plus .raw voxel data, readable with SimpleITK/ITK. T2 images are SHORT (16-bit signed); the reference standard is CHAR (8-bit signed)"
+  reader_note: "generic.py nifti_seg opens volumes with nibabel, which cannot read MetaImage. Either convert each CaseNN(.mhd|_segmentation.mhd) pair to NIfTI with SimpleITK first (keep spacing and direction) or add a SimpleITK reader (same need as spider_lumbar_spine_mri)"
+  images: "Case[0-9][0-9].mhd"        # the glob matches the 50 image headers only, never *_segmentation.mhd
+  label_pair: {from: ".mhd", to: "_segmentation.mhd"}   # Case00.mhd -> Case00_segmentation.mhd
+  mask_values: {1: "prostate"}
+  axes: [axial]
+  axes_note: "voxels are stored 'with index running first over x, then y, then z' (Details page). Render axial slices along z; through-plane spacing (2.2-4.0 mm) is much coarser than in-plane, so do not render sagittal or coronal reformats"
+  intensity: mri
+  group_from: image                  # one volume per case (CaseNN); every case in training_data.zip is train-pool data, holdout by case
+  layout_evidence: "Zenodo 8026660 training_data.zip central directory read 2026-10-03 and re-read 2026-10-04 (file names only, no member data): 200 members Case00.mhd, Case00.raw, Case00_segmentation.mhd, Case00_segmentation.raw ... Case49_segmentation.raw; https://promise12.grand-challenge.org/Details/ (Format section)"
+size_gb: 0.324
+notes: "Multi-centre, multi-vendor T2-weighted prostate MRI (1.5T and 3T, with and without endorectal coil), with whole-gland masks. Possible overlap: the RUNMC (Radboud) cases come from the same group (Litjens/Huisman) as msd_task05_prostate (Radboud T2+ADC, 48 studies), and MSD publishes no source ids. Hash-dedup this entry against msd_task05_prostate. Keep a matched case in one split only, and drop any case that matches an MSD imagesTs (test) case from training. The challenge front page still points to the older Zenodo record 8014041, while its Download page points to 8026660 (zip files 'updated ... fixed some issues'); use 8026660."

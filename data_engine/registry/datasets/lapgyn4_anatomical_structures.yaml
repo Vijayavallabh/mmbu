@@ -1,0 +1,58 @@
+id: lapgyn4_anatomical_structures
+name: "LapGyn4 (anatomical structures)"
+version: "v1.2 (LapGyn4_v1.2.zip, 11,377,957,151 bytes; ITEC server Last-Modified 2020-04-28; identical file on Zenodo record 4515650, md5 e6b5575d20dd45afb2225fbcd646e3d5); v1.0 published with the MMSys 2018 paper"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/LapGyn4/
+  paper: https://doi.org/10.1145/3204949.3208127
+  download_group: lapgyn4
+  download:
+    - {method: http, ref: "https://zenodo.org/records/4515650/files/LapGyn4_v1.2.zip", size_gb: 11.38, md5: "e6b5575d20dd45afb2225fbcd646e3d5", note: "Authors' Zenodo record (license cc-by-nc-4.0), same 11,377,957,151-byte archive as the ITEC download; top-level folder LapGyn4_v1.2/ with Readme.txt and four dataset folders (59,643 entries; central directory read 2026-10-04 via HTTP range requests)"}
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_2/LapGyn4_v1.2.zip", size_gb: 11.38, alternative: true, note: "alternative copy linked from the official ITEC page (plain http); do not download both"}
+license:
+  terms: "CC BY-NC 4.0, plus the dataset page's research-only clause ('exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose')"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/LapGyn4/ (Reference and Copyrights) - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose. If any other purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg Keckstein.' and 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, ) and is created as well as maintained by Distributed Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria Universität in Klagenfurt, Austria.'; LapGyn4_v1.2/Readme.txt in the archive (read via HTTP range request 2026-10-04) - 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/)'; https://zenodo.org/records/4515650 - license 'cc-by-nc-4.0' and the same research-only sentence (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leibetseder A, Petscharnig S, Primus MJ, Kletz S, Münzer B, Schoeffmann K, Keckstein J. LapGyn4: A Dataset for 4 Automatic Content Analysis Problems in the Domain of Laparoscopic Gynecology. Proc. 9th ACM Multimedia Systems Conference (MMSys 2018), pp. 357-362, doi:10.1145/3204949.3208127"
+  generator: null
+  needs_human: "Advisory, not a block: research-only CC BY-NC 4.0 terms (tier B, nc_hidden_only). Any purpose other than scientific research needs direct contact with the originator of the videos, Prof. Dr. Jörg Keckstein (joerg@keckstein.at, as linked on the dataset page); outward contact only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: case_id
+  notes: "No official test split. The only published split is the v1.0 5-fold cross-validation map (http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_0/LapGyn4_v1.0_xval_maps.zip): random image-level folds over the v1.0 file names, with frames of the same recording in every fold; the dataset page notes it cannot be applied to v1.2. Build our own split by case: v1.2 file names follow 'c_<case>_v_<video>_f_<frame>.jpg', where 'case: a patient treatment case, i.e. an entire operation (may contain several videos)' (Readme.txt), and the Readme recommends this for 'the separation of cases/videos for preventing overfitting'."
+tasks:
+  - {type: ungrounded_classification, label_source: "leaf folder name under LapGyn4_v1.2/Anatomical_Structures/ (5 folders, 2,728 images per Readme.txt)"}
+labels:
+  - {native: "Colon", target: "colon", renderings: ["Colon"], synonyms: ["large intestine", "large bowel"], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Anatomical_Structures/Colon/ (295 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Anatomical Structures list 'Colon')"}
+  - {native: "Liver", target: "liver", renderings: ["Liver"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Anatomical_Structures/Liver/ (138 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Anatomical Structures list 'Liver')"}
+  - {native: "Ovary", target: "ovary", renderings: ["Ovary"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Anatomical_Structures/Ovary/ (1,162 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Anatomical Structures list 'Ovary')"}
+  - {native: "Oviduct", target: "oviduct", renderings: ["Oviduct"], synonyms: ["fallopian tube", "uterine tube"], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Anatomical_Structures/Oviduct/ (195 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Anatomical Structures list 'Oviduct')"}
+  - {native: "Uterus", target: "uterus", renderings: ["Uterus"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Anatomical_Structures/Uterus/ (938 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Anatomical Structures list 'Uterus')"}
+question:
+  options_name: "anatomical structure"
+  context: "A color laparoscopic image of the human abdominal or pelvic cavity recorded during a gynecologic laparoscopic procedure"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {"Liver": {body_part: abdomen}}
+  provenance: "http://ftp.itec.aau.at/datasets/LapGyn4/ ('taken from 500+ gynecologic laparoscopic surgeries'; 'Anatomical Structures contains a collection of different inner bodily organs that are of significance for several laparoscopic procedures') + LapGyn4_v1.2/Readme.txt + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). The liver lies in the upper abdomen, hence the per-class override."
+adapter: imagefolder
+adapter_args:
+  root: "LapGyn4_v1.2/Anatomical_Structures"
+  label_level: -1
+  group_from: "re:/c_(?P<g>\\d+)_v_\\d+_f_"
+  file_names: "c_<case>_v_<video>_f_<frame>.jpg (all 2,728 files)"
+  layout_evidence: "LapGyn4_v1.2.zip central directory read 2026-10-04 via HTTP range requests (Colon 295, Liver 138, Ovary 1,162, Oviduct 195, Uterus 938) plus LapGyn4_v1.2/Readme.txt"
+size_gb: 11.38
+notes: "Same archive as lapgyn4_surgical_actions (download_group lapgyn4; size counted once). Image-level organ labels: each image shows the named organ, but other organs and instruments are usually visible too, so treat the label as the dominant structure. Few cases: the 2,728 images come from 13 cases and 116 videos (v1.2 file names; Colon 5, Liver 10, Ovary 11, Oviduct 5, Uterus 10 cases), so a case-level split leaves a small validation set, and colon and oviduct have only 5 cases each. The v1.0 xval maps list the same per-class counts, so v1.2 only renamed these files. All 13 cases also appear in Surgical_Actions (and 6 in Actions_on_Anatomy) with different videos, so assign each case to the same split in every lapgyn4_* entry."

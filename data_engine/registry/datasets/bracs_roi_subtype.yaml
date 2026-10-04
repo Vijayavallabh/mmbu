@@ -1,0 +1,178 @@
+id: bracs_roi_subtype
+name: BRACS - breast lesion subtype of H&E regions of interest (7 subtypes)
+version: latest version of the RoI set (Database 2022 paper; 4,539 RoIs from 387 WSIs of 151 patients); never the 'previous_versions'
+  archive
+mmbu_source_risk: possible_source
+source:
+  url: https://www.bracs.icar.cnr.it/
+  paper: https://doi.org/10.1093/database/baac093
+  download_group: bracs_roi
+  download:
+  - method: registration
+    ref: https://www.bracs.icar.cnr.it/registration/
+    size_gb: null
+    note: 'Create a BRACS website account (first and last name, e-mail; the rules forbid anonymous registration), then ''Data
+      Collection'' -> ''Download'' -> ''Regions of Interest Set'' (HACT-Net README); the data sit on an FTP server whose credentials
+      are shown after login (paper: ''Once registered, the user can access via File Transfer Protocol (FTP) to the server
+      containing all the data''). Take only the latest RoI set (train and val folders) and the summary .xlsx; skip ''Whole
+      Slide Image Set'' (.svs pyramids), the .qpdata annotations, the test folder and ''previous_versions''. Archive size
+      is not published.'
+license:
+  terms: CC0 1.0 (terms of use stated in the dataset paper); registration with real identity required; citation required for
+    publications
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: https://doi.org/10.1093/database/baac093 (Dataset organization, read via PMC9575967) - 'The BRACS dataset can
+    be publicly accessed and downloaded via the BRACS website. Anyone registering and agreeing with the terms of use (Creative
+    Commons CC0 license) can freely download it.'; https://www.bracs.icar.cnr.it/rules/ - 'The rules below apply to those
+    who register a person and download the data. All information entered when registering a person ... must be complete and
+    correct. In other words, anonymous registration is not allowed.' and 'Using the BRACS dataset for scientific publications
+    (journal publications, conference papers, technical reports, presentations at conferences and meetings) requires the reference
+    to this paper' (Brancati et al. 2022). The registration form (https://www.bracs.icar.cnr.it/registration/) has no further
+    terms (all accessed 2026-10-04).
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Brancati N, Anniciello AM, Pati P, Riccio D, Scognamiglio G, Jaume G, De Pietro G, Di Bonito M, Foncubierta
+    A, Botti G, Gabrani M, Feroce F, Frucci M. BRACS: A Dataset for BReAst Carcinoma Subtyping in H&E Histology Images. Database
+    (Oxford) 2022, baac093. doi:10.1093/database/baac093'
+  generator: null
+  needs_human: 'Registration: each user needs a BRACS website account under their real name and affiliation (anonymous registration
+    is not allowed), and the files come over FTP after login. Advisory: the paper states CC0 terms of use, but the website
+    itself shows no licence text, only the registration and citation rules; a ledger approver may want that confirmed by the
+    authors (contact page https://www.bracs.icar.cnr.it/contact/) before sending these images to external APIs.'
+  permission: null
+split:
+  official:
+    train: 'Region of Interest Set / train (3,657 RoIs from 106 patients: N 357, PB 714, UDH 389, FEA 624, ADH 387, DCIS 665,
+      IC 521)'
+    val: 'Region of Interest Set / val (312 RoIs from 15 patients: 46, 43, 46, 49, 41, 40, 47)'
+    test: Region of Interest Set / test (570 RoIs from 30 patients); never downloaded or used
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'Official splits are patient-level (paper: ''Data split was generated such that all the WSIs extracted from a patient
+    belong to the same set. Similarly, all the ROIs extracted in a given WSI are assigned to the same split''). patient_id
+    comes from the summary .xlsx (per WSI: label, reference set, patient ID, number of RoIs); the RoI file name gives the
+    WSI (''BRACS_1238_PB_32.png'' = RoI 32 of BRACS_1238.svs), so use the WSI id as group key until the .xlsx is joined. Keep
+    the official assignment. The ''previous_versions'' archive holds an earlier data release used in pre-publication papers;
+    its split may not match the latest one, so never mix it in.'
+tasks:
+- type: ungrounded_classification
+  label_source: subtype code in the RoI file name, third '_' field ('BRACS_<wsi>_<code>_<n>.png'; codes N, PB, UDH, FEA, ADH,
+    DCIS, IC as in HACT-Net TUMOR_TYPE_TO_LABEL and the website example 'BRACS_010_PB_32.png'); the containing subtype folder
+    must agree
+labels:
+- native: N
+  target: normal
+  renderings:
+  - N
+  - normal tissue
+  synonyms:
+  - normal breast tissue
+  provenance: https://www.bracs.icar.cnr.it/details/ ('Type_N, Type_PB, Type_UDH that include WSIs annotates as Normal (N),
+    Pathological Benign (PB), Usual Ductal Hyperplasia (UDH)'); https://doi.org/10.1093/database/baac093 (Introduction 'Normal
+    (N)'; section 'Normal Tissue'); https://github.com/histocartography/hact-net/blob/main/core/generate_hact_graphs.py (code
+    'N')
+- native: PB
+  target: pathological benign
+  renderings:
+  - PB
+  - pathological benign lesion
+  synonyms:
+  - benign breast lesion
+  provenance: 'https://www.bracs.icar.cnr.it/details/ (''Pathological Benign (PB)''); https://doi.org/10.1093/database/baac093
+    (section ''Pathological Benign'': ''PB includes cyst, apocrine metaplasia, ductal ectasia, squamous metaplasia, atrophy,
+    stromal fibrosis, mastitis, sclerosing adenosis, papilloma, radial scar and simple and complex fibroadenoma''); file-name
+    example ''BRACS_1238_PB_32.png'''
+- native: UDH
+  target: usual ductal hyperplasia
+  renderings:
+  - UDH
+  - usual ductal hyperplasia
+  synonyms: []
+  provenance: https://www.bracs.icar.cnr.it/details/ ('Usual Ductal Hyperplasia (UDH)'); https://doi.org/10.1093/database/baac093
+    (section 'Usual Ductal Hyperplasia'); https://github.com/histocartography/hact-net/blob/main/core/generate_hact_graphs.py
+    (code 'UDH')
+- native: FEA
+  target: flat epithelial atypia
+  renderings:
+  - FEA
+  - flat epithelial atypia
+  synonyms: []
+  provenance: https://www.bracs.icar.cnr.it/details/ ('Group_AT includes Type_FEA and Type_ADH subsets containing, respectively,
+    Flat Epithelial Atypia (FEA) and Atypical Ductal Hyperplasia (ADH) lesion subtypes'); https://doi.org/10.1093/database/baac093
+    (section 'Flat Epithelial Atypia')
+- native: ADH
+  target: atypical ductal hyperplasia
+  renderings:
+  - ADH
+  - atypical ductal hyperplasia
+  synonyms: []
+  provenance: https://www.bracs.icar.cnr.it/details/ ('Atypical Ductal Hyperplasia (ADH)'); https://doi.org/10.1093/database/baac093
+    (section 'Atypical Ductal Hyperplasia'); https://github.com/histocartography/hact-net/blob/main/core/generate_hact_graphs.py
+    (code 'ADH')
+- native: DCIS
+  target: ductal carcinoma in situ
+  renderings:
+  - DCIS
+  - ductal carcinoma in situ
+  synonyms:
+  - in situ ductal carcinoma
+  provenance: https://www.bracs.icar.cnr.it/details/ ('Group_MT is divided in two subsets Type_DCIS and Type_IC including
+    WSIs annotated as Ductal Carcinoma in Situ (DCIS) and Invasive Carcinoma (IC) lesion subtypes'); https://doi.org/10.1093/database/baac093
+    (section 'Ductal Carcinoma in Situ')
+- native: IC
+  target: invasive carcinoma
+  renderings:
+  - IC
+  - invasive carcinoma
+  synonyms:
+  - invasive breast carcinoma
+  provenance: https://www.bracs.icar.cnr.it/details/ ('Invasive Carcinoma (IC)'); https://doi.org/10.1093/database/baac093
+    (section 'Invasive Carcinoma'); https://github.com/histocartography/hact-net/blob/main/core/generate_hact_graphs.py (code
+    'IC')
+question:
+  options_name: lesion subtype
+  context: A region of interest cut from a whole slide image of a hematoxylin and eosin stained human breast tissue section,
+    scanned at 40x magnification (0.25 micrometres per pixel)
+metadata:
+  medical_domain:
+  - oncology
+  - pathology
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: 'https://doi.org/10.1093/database/baac093 (Methods: ''The samples were generated from H&E-stained breast tissue
+    biopsy slides'', patients of the National Cancer Institute IRCCS ''Fondazione G. Pascale'', Naples, 2019-2020; ''All slides
+    were scanned with an Aperio AT2 scanner at 0.25 um/pixel using a magnification factor of 40x''); https://www.bracs.icar.cnr.it/details/
+    (''The resolution of each RoI is 40x and its dimension can easily exceed 4,000 by 4,000 pixels''). Vocabulary from data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696); WSI-derived regions use ''light microscopy'' / ''whole slide imaging'' as in the other WSI entries.'
+adapter: custom
+adapter_args:
+  root: Region of Interest Set (latest version; exact top-level and split folder names to be verified on download)
+  split_from: dir
+  image_glob: '**/*.png'
+  label_from: re:BRACS_\d+_(?P<l>N|PB|UDH|FEA|ADH|DCIS|IC)_\d+\.png$
+  group_from: re:(?P<g>BRACS_\d+)_
+  never_read: the test folder of the RoI set, 'previous_versions', 'Whole Slide Image Set' (.svs) and 'The Whole Slide Image
+    Annotations' (.qpdata)
+  image_format: PNG RoIs of variable size at 40x (often > 4,000 x 4,000 px)
+  resize: the label covers the whole RoI ('Each extracted ROI corresponds to a unique category and can include single or multiple
+    glandular structures'), so downscale the full RoI (keep aspect ratio, pad) instead of cropping tiles that may miss the
+    lesion
+  layout_evidence: 'https://doi.org/10.1093/database/baac093 (Dataset organization: ''Each data split folder is further partitioned
+    in Benign (BT), Atypical (AT) and Malignant (MT) folders, each of which includes folders corresponding to lesion subtypes'';
+    file names ''BRACS_1238_PB_32.png''; summary .xlsx; Figure 4); https://www.bracs.icar.cnr.it/details/ (Group_BT/Type_N
+    ... folder naming); https://github.com/histocartography/hact-net (core/generate_hact_graphs.py reads the label as image_name.split(''_'')[2])'
+size_gb: null
+notes: '547 WSIs from 189 patients; 4,539 RoIs from 387 WSIs of 151 patients (paper Tables 1-2, 6-7). WSI-level labels (the
+  most aggressive subtype in each slide) are not registered: they do not localize the lesion and the .svs pyramids are very
+  large. RoI sizes vary widely, so small atypical lesions can be hard to see after downscaling to MMBU storage size. Similar
+  subtypes (UDH, ADH, DCIS) share an intraductal growth pattern and needed joint pathologist review (paper). Deduplicate against
+  the reference sets (docs/compliance.md section 4) before use.'

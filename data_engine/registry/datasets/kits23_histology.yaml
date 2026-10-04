@@ -1,0 +1,83 @@
+# KiTS23, label space: tumor histologic subtype (case-level surgical pathology from dataset/kits23.json).
+# Same download as kits23_segmentation. Written from primary sources only: GitHub neheller/kits23 (kits23.json at
+# commit c1088353, git tree), kits-challenge.org/kits23, the KiTS19 data paper (arXiv 1904.00445, Sec. 3 attribute list),
+# HF neheller/KiTS-Challenge-Imaging (card + file tree only). Accessed 2026-10-03.
+id: kits23_histology
+name: "KiTS23 - 2023 Kidney and Kidney Tumor Segmentation Challenge (tumor histologic subtype)"
+version: "kits23 dataset 0.1.4 (GitHub neheller/kits23 @ c1088353084c17b8882a11db71429e7c022b7785, 2026-05-13; kits23.json last changed 2025-08-23); imaging HF neheller/KiTS-Challenge-Imaging @ 65f1f295873a326230153c7e1de0c7dba10f0b29"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://kits-challenge.org/kits23/
+  paper: https://arxiv.org/abs/1904.00445
+  download_group: kits23
+  download:
+    - {method: hf, ref: "neheller/KiTS-Challenge-Imaging", revision: "65f1f295873a326230153c7e1de0c7dba10f0b29", size_gb: 42.26, files: "images/case_XXXXX.nii.gz (489 files) + segmentations/case_XXXXX.nii.gz (489 files); skip interpolated/"}
+    - {method: http, ref: "https://raw.githubusercontent.com/neheller/kits23/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json", size_gb: 0.0013, note: "1,310,350 B; 489 records keyed by case_id; field tumor_histologic_subtype"}
+license:
+  terms: "CC BY-NC-SA 4.0 (KiTS organizers, images, segmentations and clinical data). The TCIA copy of the 210 KiTS19 training cases (C4KC-KiTS) is listed as CC BY 3.0; the stricter organizer licence is applied to all cases."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://kits-challenge.org/kits23/ - 'The image and segmentation data are available under a CC BY-NC-SA 4.0 license. This license specifies noncommercial use (i.e., don't rebrand and sell our data), but we do not consider using the data to compete in this challenge to be a commercial use.'; https://github.com/neheller/kits23 README - 'The data that this code downloads is under a CC BY-NC-SA (Attribution-NonCommercial-ShareAlike) license. If you would like to use this data for commercial purposes, please contact Nicholas Heller at helle246@umn.edu. ... If you are an academic researcher interested in using this dataset in your work, you needn't ask for permission.'; https://huggingface.co/datasets/neheller/KiTS-Challenge-Imaging - card 'license: cc-by-nc-sa-4.0'; https://raw.githubusercontent.com/neheller/kits19/master/data/LICENSE - 'Attribution-NonCommercial-ShareAlike 4.0 International'; conflicting: https://www.cancerimagingarchive.net/collection/c4kc-kits/ - KiTS19 training set images, segmentations and 'Clinical Data ... CSV ... 210 CC BY 3.0' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Heller N, Sathianathen N, Kalapara A, et al. The KiTS19 Challenge Data: 300 Kidney Tumor Cases with Clinical Context, CT Semantic Segmentations, and Surgical Outcomes. arXiv:1904.00445 (2019); Heller N, Isensee F, Trofimova D, et al. The KiTS21 Challenge: Automatic segmentation of kidneys, renal tumors, and renal cysts in corticomedullary-phase CT. arXiv:2307.01984 (2023); KiTS23 challenge, https://kits-challenge.org/kits23/"
+  generator: null                    # subtype from the post-operative surgical pathology report (chart review), not model-generated
+  needs_human: "NC + ShareAlike (tier B, nc_hidden_only). The README waives permission only for academic researchers ('you needn't ask for permission') and asks commercial users to contact Nicholas Heller (helle246@umn.edu): confirm that the team's non-commercial MMBU research use fits, and run the MMBU_PLAN.md BY-SA/NC-SA model-card legal check before releasing weights. TCIA lists the 210-case KiTS19 subset as CC BY 3.0; the stricter organizer licence is applied; upgrade only with written confirmation from the organizers."
+  permission: null
+split:
+  official:
+    train: "489 cases case_00000-case_00299 + case_00400-case_00588 (kits23/__init__.py TRAINING_CASE_NUMBERS)"
+    test: "110 cases case_00589-case_00698 (TESTING_CASE_NUMBERS; never released publicly) - never use"
+  use: [train, val]
+  group_key: case_id
+  notes: "Same case-level split as kits23_segmentation (assign each case to the same side in both entries). One case = one patient. case_00210-case_00299 (KiTS19 test) and case_00400-case_00499 (KNIGHT classification test) are official KiTS23 training cases now; KNIGHT's task was risk classification from this clinical data, so flag for the reviewer if the earlier test status matters."
+tasks:
+  - {type: ungrounded_classification, label_source: "kits23.json tumor_histologic_subtype (one value per case, from surgical pathology), applied to axial slices that show the tumor (label 2 in the segmentation); only cases with exactly one tumor instance; 'other' and null are skipped"}
+  - {type: grounded_box, label_source: "box around the single tumor component (label 2) on the rendered axial slice; the question asks the histologic subtype of the boxed mass; class = kits23.json tumor_histologic_subtype"}
+labels:
+  - {native: "clear_cell_rcc", target: "clear cell RCC", renderings: ["clear cell RCC", "clear cell renal cell carcinoma"], synonyms: ["ccRCC"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'clear_cell_rcc', 310 cases); https://arxiv.org/abs/1904.00445 (Sec. 3: 'tumor histologic subtype (Categorical): The histologic subtype proved by surgical pathology' with value 'clear cell rcc')"}
+  - {native: "papillary_rcc", target: "papillary RCC", renderings: ["papillary RCC", "papillary renal cell carcinoma"], synonyms: ["pRCC"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'papillary_rcc', 45 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'papillary')"}
+  - {native: "chromophobe_rcc", target: "chromophobe RCC", renderings: ["chromophobe RCC", "chromophobe renal cell carcinoma"], synonyms: ["chRCC"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'chromophobe_rcc', 38 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'chromophobe')"}
+  - {native: "oncocytoma", target: "oncocytoma", renderings: ["oncocytoma", "renal oncocytoma"], synonyms: [], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'oncocytoma', 26 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'oncocytoma')"}
+  - {native: "transitional_cell_carcinoma", target: "transitional cell carcinoma", renderings: ["transitional cell carcinoma"], synonyms: ["urothelial carcinoma"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'transitional_cell_carcinoma', 17 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 lists this category as 'urothelial'; its reference list cites the classification of 'urothelial (transitional cell) neoplasms')"}
+  - {native: "clear_cell_papillary", target: "clear cell papillary RCC", renderings: ["clear cell papillary RCC", "clear cell papillary renal cell carcinoma"], synonyms: ["clear cell papillary renal cell tumor"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'clear_cell_papillary', 12 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'clear cell papillary rcc', which documents the 'RCC' in the target)"}
+  - {native: "angiomyolipoma", target: "angiomyolipoma", renderings: ["angiomyolipoma", "renal angiomyolipoma"], synonyms: [], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'angiomyolipoma', 8 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'angiomyolipoma')"}
+  - {native: "rcc_unclassified", target: "RCC unclassified", renderings: ["RCC unclassified", "unclassified renal cell carcinoma"], synonyms: ["unclassified RCC"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'rcc_unclassified', 4 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'rcc unclassified')"}
+  - {native: "wilms_tumor", target: "Wilms tumor", renderings: ["Wilms tumor", "Wilms tumour"], synonyms: ["nephroblastoma"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'wilms_tumor', 3 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'wilms')"}
+  - {native: "mest", target: "MEST", renderings: ["MEST", "mixed epithelial and stromal tumor"], synonyms: ["mixed epithelial and stromal tumour"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'mest', 3 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'mest'; the KiTS documents do not expand the code, the rendering uses the standard renal-pathology expansion)"}
+  - {native: "spindle_cell_neoplasm", target: "spindle cell neoplasm", renderings: ["spindle cell neoplasm"], synonyms: [], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'spindle_cell_neoplasm', 2 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'spindle cell neoplasm')"}
+  - {native: "multilocular_cystic_rcc", target: "multilocular cystic RCC", renderings: ["multilocular cystic RCC", "multilocular cystic renal cell carcinoma"], synonyms: ["multilocular cystic renal neoplasm of low malignant potential"], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'multilocular_cystic_rcc', 2 cases); https://arxiv.org/abs/1904.00445 (Sec. 3 value 'multilocular cystic rcc')"}
+  - {native: "cyst", target: "cyst", renderings: ["cyst", "renal cyst"], synonyms: [], provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'cyst', 1 case; not in the KiTS19 value list)"}
+  - {native: "other", target: "other", renderings: [], synonyms: [], use: false, provenance: "https://github.com/neheller/kits23/blob/c1088353084c17b8882a11db71429e7c022b7785/dataset/kits23.json (tumor_histologic_subtype 'other', 12 cases; catch-all, never offered as an option or used as a target)"}
+question:
+  options_name: "histologic subtype"
+  context: "An axial slice from a contrast-enhanced computed tomography scan of the human abdomen including the kidneys"
+metadata:
+  medical_domain: [oncology, urology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: kidney
+  stain: "intravenous contrast, corticomedullary (late arterial) or nephrogenic phase"
+  per_class_overrides: {}
+  provenance: "https://kits-challenge.org/kits23/ ('Each case's most recent contrast-enhanced preoperative scan (in either corticomedullary or nephrogenic phase)'; cohort 'underwent cryoablation, partial nephrectomy, or radical nephrectomy for suspected renal malignancy'); no helical or spiral acquisition stated, so 'conventional ct'; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  labels_json: "dataset/kits23.json (GitHub raw at commit c1088353)"
+  label_field: "tumor_histologic_subtype"
+  case_key: "case_id"
+  images: "images/case_XXXXX.nii.gz (HF)"
+  masks: "segmentations/case_XXXXX.nii.gz (HF); tumor = value 2"
+  volume_format: "NIfTI-1 (.nii.gz); imaging float32 HU, segmentation uint8"
+  axes: "(num_slices, height, width); slice along axis 0 (kits19 README)"
+  slice_axis: 0
+  single_tumor_filter: "keep only cases with exactly one tumor instance (438 of 489 cases: count distinct dataset/case_XXXXX/instances/tumor_instance-N names in the GitHub tree, or 3D connected components of label 2)"
+  slice_selection: "axial slices containing label 2; prefer the largest tumor cross-sections and cap slices per case"
+  exclude_values: ["other", null]
+  intensity: ct
+  ct_windows: [[40, 400], [50, 350]]
+  layout_evidence: "kits23.json read 2026-10-03 (489 records; keys include case_id, malignant, tumor_histologic_subtype, tumor_isup_grade, pathology_t_stage); GitHub git tree at c1088353 (instances/ file names); HF tree (images/ and segmentations/ case_00000-case_00588)"
+size_gb: 42.26
+notes: "Subtype counts over all 489 cases: clear_cell_rcc 310, papillary_rcc 45, chromophobe_rcc 38, oncocytoma 26, transitional_cell_carcinoma 17, other 12, clear_cell_papillary 12, angiomyolipoma 8, null 6, rcc_unclassified 4, wilms_tumor 3, mest 3, spindle_cell_neoplasm 2, multilocular_cystic_rcc 2, cyst 1. Among the 438 single-tumor cases: 280 / 40 / 37 / 24 / 12 / 11 / 10 / 5 (angiomyolipoma) / 4 / 3 / 2 / 2 / 2 / 1, plus 5 null. Strong imbalance: the generator should cap clear cell RCC repeats and hold the rarest subtypes (<5 cases) back from option sets. The subtype is a case-level pathology label: in multi-tumor cases the report does not say which tumor it describes, hence the single-tumor filter. Other kits23.json attributes (malignant, tumor_isup_grade, pathology T/N/M stage, aua_risk_score, demographics, outcomes) are not registered: they are derived from or coarser than this subtype, or not visible on CT. Dedupe against reference sets before use (compliance section 4)."

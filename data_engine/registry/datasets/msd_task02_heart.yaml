@@ -45,16 +45,26 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/1902.09063 (Task02: '30 MRI datasets covering the entire heart acquired during a single cardiac phase (free breathing with respiratory and ECG gating)', 1.5T Philips Achieva, voxel 1.25 x 1.25 x 2.7 mm3; Table 1 image series '3D'); https://doi.org/10.1038/s41467-022-30695-9; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task02_heart.py: header-corrected copy of each training volume + generic nifti_seg (true axial slices); duplicate scan dropped; one box per slice
 adapter_args:
-  images: "Task02_Heart/imagesTr/la_*.nii.gz"
+  images: "Task02_Heart/images*/la_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
   label_pair: {from: "imagesTr", to: "labelsTr"}
   mask_values: {1: "left atrium"}
   intensity: mri
+  voxel_axes: ASR                    # true directions of voxel axes i, j, k: anterior, superior, right (the header's diagonal affine claims R, A, S)
+  axes: [axial]
+  max_slices: 12
+  min_area: 150                      # px of left atrium for a slice to qualify: skips fringe slices that show only vein or appendage tips
+  box_min_area: 16
+  box_max_second_ratio: 0.5          # one box per slice (largest component); none when the second component has >= half its area
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  group_from: image
-  apple_double: "the tar carries macOS '._*' resource-fork members; the la_* glob skips them"
+  group_from: image                  # the source case volume (Task02_Heart/imagesTr/la_NNN.nii.gz); all its slices share one side of the split
+  exclude_cases: [la_026]
+  exclude_reason: "imagesTr/la_026.nii.gz is byte-identical to imagesTr/la_005.nii.gz (sha256 b7788f025ddce3b1d44c50f18f6fa7cc8299c507d46e251b7245e17b361864d0). The two label maps differ slightly (Dice 0.927). Keeping both would count one subject twice and could put the same scan in both train and holdout"
+  orientation_evidence: "Every header is qform = sform = diag(1.25, 1.25, 1.37) with zero offset, i.e. no real orientation. Slices across the third voxel axis show sagittal anatomy (head up, spine posterior, aortic arch in plane). Reslices across the second axis show axial anatomy: descending aorta left of the spine and apex pointing left at low third-axis index, ventricles 25 slices below the left-atrium centroid. Consistent in all 20 training volumes (renders reviewed 2026-10-04). arXiv 1902.09063 (Technical Validation) reports misformatted Task 2 headers"
+  inspected: "2026-10-04, imagesTr/labelsTr only: 20 volumes of 320 x 320 x 90-130 voxels, float32 intensities 0-2196, uint8 labels {0, 1}; 44-79 labelled axial slices per case (39-61 with >= 150 px); 15% of the selected slices show more than one left-atrium component, mostly small vein fragments near the roof. Default holdout_frac 0.08 puts 1 of 19 cases (la_019) in holdout"
+  apple_double: "the tar carries macOS '._*' resource-fork members (._dataset.json, ._imagesTr, ._la_029.nii.gz, ...); the la_* glob skips them"
   layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/la_007.nii.gz', 'label': './labelsTr/la_007.nii.gz'}, test entries './imagesTs/la_015.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
 size_gb: 0.456
 notes: "There are only 20 labelled volumes, so cap slices per case (adapter max_slices) to avoid overweighting a handful of subjects. Some Task 1 and Task 2 images were rotated by 180 degrees in the axial plane to fix misformatted headers (arXiv 1902.09063, Technical Validation). Magnitude images were min-max scaled to 0-1000. The source text says 'portal vein end points', which is presumably the pulmonary veins; it is quoted as published."

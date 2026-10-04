@@ -1,0 +1,80 @@
+# SKM-TEA (Stanford Knee MRI with Multi-Task Evaluation), label space: knee tissue segmentation (6 classes).
+# Written from primary sources only: GitHub StanfordMIMI/skm-tea @ 6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a (README.md,
+# DATASET.md, VERSION.md, LICENSE, skm_tea/data/register.py, skm_tea/data/dataset.py, annotations/v1.0.0/{train,val}.json;
+# test.json not read), meddlr ops/categorical.py (mask decoding used by the loader), the NeurIPS 2021 Datasets and
+# Benchmarks paper (arXiv 2203.06823 = openreview YDMFgD_qJuA), the Stanford AIMI pages (dataset page, LERA terms,
+# commercial-use page) and the Redivis dataset page metadata. No image data downloaded. Accessed 2026-10-04.
+id: skm_tea_tissues
+name: "SKM-TEA (Stanford Knee MRI with Multi-Task Evaluation) - knee tissue segmentation"
+version: "v1.0.0 (annotations and splits released 2021-08-23; GitHub StanfordMIMI/skm-tea @ 6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a; Stanford AIMI Redivis dataset 5r8z-achpw6q4f version 1.0; dataset DOI 10.71718/2ghb-nv62)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://aimi.stanford.edu/datasets/skm-tea-knee-mri
+  paper: https://arxiv.org/abs/2203.06823
+  download_group: skm_tea
+  download:
+    - {method: registration, ref: "https://stanford.redivis.com/datasets/5r8z-achpw6q4f", size_gb: 900, note: "Stanford AIMI data portal on Redivis ('Download here' on https://aimi.stanford.edu/datasets/skm-tea-knee-mri); login plus access approval required (page metadata isAccessibleForFree false, requiresSubscription true). DATASET.md: 'the dataset is 900GB in a compressed format and 1.6TB in the expanded format' (whole release incl. raw k-space). Redivis exposes folders image_files, segmentation_masks, dicom, annotations, application plus table all_metadata (155 rows x 44 variables), so the DICOM-track subset may be fetchable alone (size not published). The older host https://stanfordaimi.azurewebsites.net/datasets/4aaeafb9-c6e6-4e3c-9188-3aaaf0e0a9e7 is linked from the README. Do not download while tier C."}
+    - {method: http, ref: "https://raw.githubusercontent.com/StanfordMIMI/skm-tea/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/annotations/v1.0.0/train.json", size_gb: 0.0001, note: "official split + scan metadata (86 scans; also holds the detection boxes); val.json (33 scans) at the same path. test.json (36 scans) must never be used for training"}
+license:
+  terms: "Stanford University School of Medicine Dataset Research Use Agreement (the paper names 'the terms listed for the Lower Extremity Radiographs dataset'): personal, non-commercial research use only; no distribution or reproduction without written permission; no derivative works; every user registers individually. Code in the GitHub repo is MIT."
+  url: https://aimi.stanford.edu/datasets/lera-lower-extremity-radiographs
+  evidence: "https://arxiv.org/abs/2203.06823 (Appendix A.5 and A.7) - 'All public data is distributed under the Stanford University School of Medicine (http://www.stanford.edu/site/terms/) license and the terms listed for the Lower Extremity Radiographs dataset (https://aimi.stanford.edu/lera-lower-extremity-radiographs-2)'; that URL now 404s and the LERA terms are at https://aimi.stanford.edu/datasets/lera-lower-extremity-radiographs - '1. Permission is granted to view and use the LERA- Lower Extremity RAdiographs Dataset without charge for personal, non-commercial research purposes only. Any commercial use, sale, or other monetization is prohibited.'; '4. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or all of the LERA- Lower Extremity RAdiographs Dataset to others without specific prior written permission from the School of Medicine.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the LERA- Lower Extremity RAdiographs Dataset.'; https://aimi.stanford.edu/datasets-commercial-use - 'The datasets have been available for free and are shared broadly under a license that is restricted to non-commercial purposes.' and 'The annual fee is $70,000 USD per dataset for agreements contracted in FY25'; https://aimi.stanford.edu/datasets/skm-tea-knee-mri shows no license text of its own and the Redivis terms are behind login (not read); GitHub LICENSE is 'MIT License Copyright (c) 2021 Stanford MIMI Lab' for the software (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Desai AD, Schmidt AM, Rubin EB, Sandino CM, Black MS, Mazzoli V, Stevens KJ, Boutin R, Re C, Gold GE, Hargreaves BA, Chaudhari AS. SKM-TEA: A Dataset for Accelerated MRI Reconstruction with Dense Image Labels for Quantitative Clinical Evaluation. NeurIPS 2021 Datasets and Benchmarks Track. arXiv:2203.06823; dataset doi:10.71718/2ghb-nv62 (Stanford AIMI)"
+  generator: null
+  needs_human: "BLOCKED (tier C). The paper puts all SKM-TEA data under the Stanford School of Medicine terms and the LERA Research Use Agreement, which allows only 'personal, non-commercial research', forbids distribution and forbids creating 'derivative works' (rendered slices and VQA items are derivative works). Stanford AIMI sells commercial licences (USD 70,000 per dataset per year, FY25), and our team is a for-profit company. The Redivis terms are behind login: confirm they match the LERA text. Usable only with written permission from Stanford AIMI (aimicenter@stanford.edu) or the authors (arjundd@stanford.edu, akshaysc@stanford.edu) covering training a challenge model and releasing its weights, or with a commercial licence. Contact them only as authorized in MMBU_PLAN.md section 7 WS0. The MIT licence of the GitHub repo covers the code, not the data."
+  permission: null
+split:
+  official:
+    train: "annotations/v1.0.0/train.json 'images' (86 scans, 86 subjects)"
+    val: "annotations/v1.0.0/val.json 'images' (33 scans, 33 subjects)"
+    test: "annotations/v1.0.0/test.json (36 scans from patients who also had arthroscopic surgery; masks and data are public but reserved for benchmarking) - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Paper section 4.2: 'Of the 155 unique knee MRI scans, data from 36 patients who received additional arthroscopic surgical intervention were included in the test set. The remaining 119 scans were randomly split into 86 and 33 scans for training and validation' and 'all models should only be trained using data in the training and validation splits'. Every scan in train/val has timepoint 0 and a distinct subject_id (one scan per patient), so patient_id = 'subject_id' of the annotation JSON; keep all slices and both echoes of a scan together. VERSION.md: v1.0.0 is 'synonymous with v0.1.0'; test-set masks of 6 scans were corrected in v0.1.0. Same scans and split as skm_tea_pathology and skm_tea_lesion_tissue."
+tasks:
+  - {type: grounded_mask, label_source: "DICOM-track masks: image_files/<scan_id>.h5 key 'seg' (X x Y x Z x 6 one-hot, DATASET.md order) or segmentation_masks/dicom-track/<scan_id>.nii.gz (categorical), resliced to sagittal 2D"}
+  - {type: grounded_box, label_source: "box around one connected component of a single tissue on the rendered sagittal slice, derived from the mask"}
+  - {type: detection, label_source: "boxes of the connected components of one tissue on the rendered sagittal slice, derived from the mask; K<=10"}
+labels:
+  - {native: "Patellar Cartilage", target: "patellar cartilage", renderings: ["patellar cartilage"], synonyms: ["retropatellar cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md (Segmentations order: '1. Patellar Cartilage'); skm_tea/data/register.py SKMTEA_SEGMENTATION_CATEGORIES {'id': 0, 'name': 'Patellar Cartilage', 'abbrev': 'pc'}; https://arxiv.org/abs/2203.06823 section 4.1 ('(1) patellar cartilage')"}
+  - {native: "Femoral Cartilage", target: "femoral cartilage", renderings: ["femoral cartilage"], synonyms: ["femoral articular cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md ('2. Femoral Cartilage'); register.py {'id': 1, 'name': 'Femoral Cartilage', 'abbrev': 'fc'}; https://arxiv.org/abs/2203.06823 section 4.1 ('(2) femoral cartilage')"}
+  - {native: "Tibial Cartilage - Medial", target: "medial tibial cartilage", renderings: ["medial tibial cartilage", "tibial cartilage (medial)"], synonyms: ["medial tibial plateau cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md ('3. Tibial Cartilage - Medial'); register.py {'id': 2, 'name': 'Tibial Cartilage (Medial)', 'abbrev': 'tc-m'}; https://arxiv.org/abs/2203.06823 section 4.1 ('(3, 4) lateral and medial tibial cartilage')"}
+  - {native: "Tibial Cartilage - Lateral", target: "lateral tibial cartilage", renderings: ["lateral tibial cartilage", "tibial cartilage (lateral)"], synonyms: ["lateral tibial plateau cartilage"], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md ('4. Tibial Cartilage - Lateral'); register.py {'id': 3, 'name': 'Tibial Cartilage (Lateral)', 'abbrev': 'tc-l'}; https://arxiv.org/abs/2203.06823 section 4.1"}
+  - {native: "Meniscus - Medial", target: "medial meniscus", renderings: ["medial meniscus", "meniscus (medial)"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md ('5. Meniscus - Medial'); register.py {'id': 4, 'name': 'Meniscus Cartilage (Medial)', 'abbrev': 'men-m'}; https://arxiv.org/abs/2203.06823 section 4.1 ('(5, 6) lateral and medial meniscus')"}
+  - {native: "Meniscus - Lateral", target: "lateral meniscus", renderings: ["lateral meniscus", "meniscus (lateral)"], synonyms: [], provenance: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md ('6. Meniscus - Lateral'); register.py {'id': 5, 'name': 'Meniscus Cartilage (Lateral)', 'abbrev': 'men-l'}; https://arxiv.org/abs/2203.06823 section 4.1"}
+question:
+  options_name: "anatomical structure"
+  context: "A sagittal slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2203.06823 section 4.1 ('155 patients at Stanford Healthcare received a knee MRI with the qDESS sequence on one of two 3 Tesla (3T) GE MR750 scanners'; qDESS 'acquires 2 sets of inherently-registered 3D images (termed echoes - E1 and E2)'; Table 5: TE 5.7 / 30.1 ms, TR 17.9 ms, flip angle 20 degrees; segmentations 'performed slice-by-slice in the sagittal plane'); no contrast agent is mentioned, so stain is null; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml, whose only MRI submodality is 'structural mri')"
+adapter: custom
+adapter_args:
+  images: "image_files/<scan_id>.h5 (DICOM track), keys 'echo1' and 'echo2', each X x Y x Z = 512 x 512 x 152-168 (rows SI, columns AP, depth LR or RL per the JSON 'orientation'); voxel spacing 0.3125 x 0.3125 x 0.8 mm (annotation JSON 'voxel_spacing')"
+  masks: "same file, key 'seg' (X x Y x Z x 6 one-hot, channel order as DATASET.md); or segmentation_masks/dicom-track/<scan_id>.nii.gz, a categorical map decoded by the official loader with meddlr categorical_to_one_hot(background=0, num_categories=6)"
+  volume_format: "HDF5 (images and one-hot masks), NIfTI (.nii.gz masks), DICOM in dicoms/ ('for visualization purposes only'); skip files_recon_calib-24/ (raw k-space, Raw Data track) and segmentation_masks/raw-data-track/ (gradient-warp-corrected masks that align with SENSE reconstructions, not with the DICOM images)"
+  slice_axis: 2
+  axes: "sagittal slices = arr[:, :, z]; rows run superior to inferior, columns anterior to posterior (DATASET.md: 'X corresponds to row (SI), Y to column (AP), and Z (RL/LR) to depth')"
+  mask_values: {1: "Patellar Cartilage", 2: "Femoral Cartilage", 3: "Tibial Cartilage - Medial", 4: "Tibial Cartilage - Lateral", 5: "Meniscus - Medial", 6: "Meniscus - Lateral"}
+  mask_values_evidence: "NIfTI categorical values 1-6 = one-hot channels 0-5 (skm_tea/data/dataset.py: 'sem_seg = oF.categorical_to_one_hot(sem_seg, channel_dim=-1, background=0, num_categories=6)'; meddlr drops channel 0 = background); channel order from DATASET.md and register.py SKMTEA_SEGMENTATION_CATEGORIES. The loader applies this to the raw-data-track masks; confirm the dicom-track NIfTI uses the same encoding on download, or use the h5 'seg' key"
+  parts:
+    - {echo: echo1, context: "A sagittal first-echo slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"}
+    - {echo: echo2, context: "A sagittal second-echo slice from a three-dimensional quantitative double-echo steady-state magnetic resonance scan of the human knee"}
+  intensity: mri
+  case_id_from: "scan_id (MTR_###) in the annotation JSON 'images'"
+  split_from: "annotations/v1.0.0/{train,val}.json membership"
+  group_from: "subject_id"
+  layout_evidence: "https://github.com/StanfordMIMI/skm-tea/blob/6cb8460c8a0d3f29ce8db0cae7e4d774c2a2716a/DATASET.md (directories and HDF5 schema: '\"echo1\" (X x Y x Z): Echo 1 of the qDESS scan', '\"seg\" (X x Y x Z x 6): One-hot encoded segmentations for 6 classes'); skm_tea/data/register.py get_paths (dicom_masks = segmentation_masks/dicom-track/<scan_id>.nii.gz)"
+size_gb: 900
+notes: "155 clinical 3T qDESS knee scans (one per patient). Tissue masks were drawn by two researchers with 3-4 years of experience under two board-certified musculoskeletal radiologists, slice by slice in the sagittal plane and corrected in the axial and coronal planes (paper A.4). Each scan was annotated by a single annotator. The second echo has strong fluid signal (TE 30.1 ms) and the first echo more anatomical contrast; render both as separate parts. Each scan holds 80-88 acquired slices zero-padded to 152-168 (ZIP2), so neighbouring sagittal slices are interpolated; sample every second slice to avoid near-duplicates. size_gb is the whole compressed release (raw k-space included); the DICOM-track subset is much smaller (size not published). The SKM-TEA paper lists fastMRI/fastMRI+, OAI-based sets and MRNet as other public knee datasets; SKM-TEA scans are separate Stanford qDESS acquisitions, and no image overlap with registry entries (mrnet_*) is documented."

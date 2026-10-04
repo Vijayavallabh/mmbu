@@ -1,0 +1,66 @@
+id: ucsf_pdgm_tumor_subregion
+name: "UCSF-PDGM (University of California San Francisco Preoperative Diffuse Glioma MRI), tumor compartment segmentation"
+version: "TCIA Version 5 (updated 2025/05/30)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/ucsf-pdgm/
+  paper: https://doi.org/10.1148/ryai.220058
+  download_group: ucsf_pdgm
+  download:
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjEwNjUiLCJwYXNzY29kZSI6IjYxZmRlZDkzYzYzM2JhODIxNWYwZjBjMDU2YWRiNjk3Y2IwOTM4MDIiLCJwYWNrYWdlX2lkIjoiMTA2NSIsImVtYWlsIjoiaGVscEBjYW5jZXJpbWFnaW5nYXJjaGl2ZS5uZXQifQ==", size_gb: 142, note: "TCIA Data Access row 'Images and Annotations' (MR, NIfTI and BVEC; 495 subjects, 501 studies, 12,030 images); public IBM Aspera faspex package (id 1065), needs the Aspera client, no login; dataset DOI 10.7937/tcia.bdgf-8v37"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv", size_gb: 0.00006, note: "TCIA Data Access row 'Clinical data' (58,149 bytes; 501 rows incl. the six follow-up scans; includes the BraTS 2021 ID mapping)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv", size_gb: 0.000002, note: "metadata glossary (column meanings and value sets)"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ - Data Access table (Version 5: Updated 2025/05/30): 'Images and Annotations | MR | NIfTI and BVEC | Download (142gb) | 495 | 501 | | 12,030 | CC BY 4.0' and 'Clinical data | Demographic, Molecular Test, Diagnosis, Other, Follow-Up | CSV | Download (54.97kb) | 495 | CC BY 4.0' (license cells link to creativecommons.org/licenses/by/4.0/); 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions. Attribution must include the following citation, including the Digital Object Identifier'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'The corresponding license associated with each dataset hosted on TCIA can be seen in the Data Access table where download links are provided.' and 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.'; users must 'Not use the requested datasets ... to identify or contact individual participants' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Calabrese E, Villanueva-Meyer J, Rudie J, Rauschecker A, Baid U, Bakas S, Cha S, Mongan J, Hess C. (2022). The University of California San Francisco Preoperative Diffuse Glioma MRI (UCSF-PDGM) (Version 5) [dataset]. The Cancer Imaging Archive. https://doi.org/10.7937/tcia.bdgf-8v37; Calabrese E, Villanueva-Meyer JE, Rudie JD, Rauschecker AM, Baid U, Bakas S, Cha S, Mongan JT, Hess CP. The University of California San Francisco Preoperative Diffuse Glioma MRI Dataset. Radiol Artif Intell 4(6):e220058 (2022). doi:10.1148/ryai.220058"
+  generator: "Ensemble of prior BraTS challenge segmentation algorithms (model-assisted pre-segmentation, then manual correction; no text generator). TCIA: 'image data first underwent automated segmentation using an ensemble model consisting of prior BraTS challenge winning segmentation algorithms. Images were then manually corrected by trained radiologists and approved by 2 expert reviewers.'; paper (doi:10.1148/ryai.220058): 'Images were then manually corrected by a group of annotators with varying experience and approved by one of two neuroradiologists with more than 15 years of attending experience each.'"
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. 501 scans of 495 patients: TCIA 'it was discovered that some initial ID are followup imaging of others, therefore the true number of patients in this Collection is 495 not 501'; the six follow-up scans are named <ID>_FU<days>d (e.g. UCSF-PDGM-0433_FU007d, -0431_FU001d, -0396_FU175d, -0429_FU003d, -0409_FU001d, -0391_FU016d) and share the group of their base ID. ID zero-padding differs between the clinical CSV ('UCSF-PDGM-004') and the TCIA text ('UCSF-PDGM-0433'), so group on the integer patient number. BraTS 2021 overlap: the CSV columns 'BraTS21 ID' / 'BraTS21 Segmentation Cohort' (262 Training, 36 Validation) and TCIA's BraTS2021_MappingToTCIA.xlsx (299 'UCSF-PDGM' rows, from https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/) link cases to BraTS 2021. TCIA added the mapping 'to prevent any data leak when both datasets are used'. If a BraTS 2021/2023 entry is also used, keep each patient in one split across both entries. BraTS's hidden test cases are not identified in either file."
+tasks:
+  - {type: grounded_mask, label_source: "per-case *_tumor_segmentation.nii.gz label maps (three tumor compartments; voxel values per adapter_args.mask_values, to be verified on download)"}
+  - {type: grounded_box, label_source: "box around one connected component of a single compartment on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one compartment on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - {native: "enhancing tumor", target: "enhancing tumor", renderings: ["enhancing tumor", "enhancing tumour"], synonyms: ["contrast-enhancing tumor", "gadolinium-enhancing tumor"], provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (Tumor Segmentation: 'Segmentation included three major tumor compartments: enhancing tumor, non-enhancing/necrotic tumor, and surrounding FLAIR abnormality (sometimes referred to as edema).'); https://doi.org/10.1148/ryai.220058 (Figure 2 legend 'yellow = enhancing tumor')"}
+  - {native: "non-enhancing/necrotic tumor", target: "non-enhancing/necrotic tumor", renderings: ["non-enhancing or necrotic tumor", "central non-enhancing/necrotic tumor", "necrotic core"], synonyms: ["necrotic tumor core", "non-enhancing tumor core"], provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (Tumor Segmentation, as above); https://doi.org/10.1148/ryai.220058 ('central nonenhancing and/or necrotic tumor'; Figure 2 legend 'red = necrotic core')"}
+  - {native: "surrounding FLAIR abnormality", target: "surrounding FLAIR abnormality", renderings: ["FLAIR abnormality", "peritumoral FLAIR abnormality"], synonyms: ["edema", "peritumoral edema", "FLAIR hyperintensity"], provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ ('surrounding FLAIR abnormality (sometimes referred to as edema)'); https://doi.org/10.1148/ryai.220058 ('surrounding FLAIR abnormality (consisting of nonenhancing tumor and associated edema)'; Figure 2 legend 'green = FLAIR abnormality')"}
+question:
+  options_name: "finding"
+  context: "An axial magnetic resonance image of the human brain after skull stripping and co-registration at 1 mm isotropic resolution, from a T2-weighted fluid-attenuated inversion recovery, T1-weighted, gadolinium contrast-enhanced T1-weighted or T2-weighted sequence"
+metadata:
+  medical_domain: [oncology, neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (standardized 3 tesla preoperative brain tumor MRI; 'Each image contrast was registered and resampled to the 3D space defined by the T2/FLAIR image (1 mm isotropic resolution)'; data are 'skull stripped'; Location 'Brain', Species 'Human'); https://doi.org/10.1148/ryai.220058; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). stain is null because only the post-contrast T1-weighted series is gadolinium-enhanced; the per-part contexts name the contrast."
+adapter: nifti_seg
+adapter_args:
+  intensity: mri
+  axes: [axial]
+  mask_values: {1: "non-enhancing/necrotic tumor", 2: "surrounding FLAIR abnormality", 4: "enhancing tumor"}
+  mask_values_evidence: "The UCSF-PDGM pages and paper name the three compartments but not their voxel values. The segmentations were made in the BraTS 2021 annotation process (paper: 'undertaken as part of the 2021 BraTS challenge'), whose labels have 'values of 1 for NCR, 2 for ED, 4 for ET, and 0 for everything else' (Baid et al., arXiv 2107.02314; same sentence on https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/). Run np.unique on several cases before use. Paper Figure 2 also colours 'brain' in the segmentation panel; if a brain value is present, leave it out of mask_values. TCIA Version 2 fixed 'integer rounding errors in *tumor_segmentation.nii.gz files', so read labels with rounding, not truncation."
+  group_from: "re:UCSF-PDGM-0*(?P<g>\\d+)"
+  parts:
+    - {images: "**/*_FLAIR.nii.gz", label_pair: {from: "_FLAIR.nii.gz", to: "_tumor_segmentation.nii.gz"}, sequence: "FLAIR", context: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping"}
+    - {images: "**/*_T1.nii.gz", label_pair: {from: "_T1.nii.gz", to: "_tumor_segmentation.nii.gz"}, sequence: "T1", context: "An axial T1-weighted magnetic resonance image of the human brain after skull stripping"}
+    - {images: "**/*_T1c.nii.gz", label_pair: {from: "_T1c.nii.gz", to: "_tumor_segmentation.nii.gz"}, sequence: "T1c", context: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
+    - {images: "**/*_T2.nii.gz", label_pair: {from: "_T2.nii.gz", to: "_tumor_segmentation.nii.gz"}, sequence: "T2", context: "An axial T2-weighted magnetic resonance image of the human brain after skull stripping"}
+  naming_note: "UNVERIFIED file names: TCIA publishes no file listing. Only the '*tumor_segmentation.nii.gz' suffix, the 'T1c_bias' suffix (renamed from 'T1gad_bias' in Version 2) and 'DTI_eddy_noreg' (Version 5) are documented. Confirm the per-sequence suffixes and folder layout from the Aspera package listing and edit the four globs before use. The globs must not pick up the bias-corrected '*_bias.nii.gz' copies, DWI/SWI/ASL/HARDI-derived maps or brain masks."
+  layout_evidence: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (Version 2 notes 'Fixes to integer rounding errors in *tumor_segmentation.nii.gz files' and 'Correction of name suffix for bias corrected T1 postcontrast images from “T1gad_bias” to “T1c_bias”'; Version 5 'DTI_eddy_noreg' files and per-case rotated bvecs 'within each case ID’s folder')"
+size_gb: 142
+notes: "3D NIfTI volumes (no DICOM: TCIA 'We cannot provide original DICOM data'). All contrasts were co-registered to the 1 mm isotropic T2/FLAIR space and skull stripped (brain_mask, https://www.github.com/ecalabr/brain_mask/). Eleven contrasts per case (T1, T1 post-contrast, T2, T2/FLAIR, SWI, DWI, ASL, HARDI-derived maps). Only the four BraTS-style structural sequences are used for overlays. 3 T GE Discovery 750 scanner, single centre (UCSF, 2015-2021), adults with grade 2-4 diffuse gliomas. Sibling entries in download_group ucsf_pdgm: ucsf_pdgm_diagnosis, ucsf_pdgm_who_grade, ucsf_pdgm_mgmt (same images; size counted once). No existing registry id overlaps. msd_task01_braintumour uses BraTS 2016/2017 cases, which predate the UCSF contribution to BraTS 2021."

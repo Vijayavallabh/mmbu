@@ -44,7 +44,19 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "ISIC 2016 Part 2B task page ('807 lesion images', dermoscopic features, https://challenge.isic-archive.com/landing/2016/40/) + arXiv 2606.06696 taxonomy"
-adapter: image_mask
-adapter_args: {image_root: "ISBI2016_ISIC_Part2B_Training_Data (zip root; verify on extraction)", mask_root: "ISBI2016_ISIC_Part2B_Training_GroundTruth (zip root; verify on extraction)", image_pattern: "{image}.jpg", mask_pattern: "{image}_{label}.png", label_from: "mask filename suffix (globules | streaks)", mask_foreground: 255, skip_empty_masks: true, layout_evidence: "https://challenge.isic-archive.com/landing/2016/40/"}
+adapter: custom                     # data_engine/adapters/custom/isic2016_task2b.py: one record per image, one RLE segment per present feature (globules and streaks overlap), shared ISIC holdout hash
+adapter_args:
+  images: "ISBI2016_ISIC_Part2B_*_Data/ISIC_???????.jpg"   # a Part2B Test_Data folder would match only to be skipped by path (split_map -> test); it is never downloaded
+  masks_root: ISBI2016_ISIC_Part2B_Training_GroundTruth
+  mask_name: "{stem}_{feature}.png"
+  features: [globules, streaks]      # mask file-name tokens, verbatim registry natives
+  mask_threshold: 128                # masks are 0/255
+  split_from: dir
+  split_map: {ISBI2016_ISIC_Part2B_Training_Data: train, ISBI2016_ISIC_Part2B_Test_Data: test}
+  group_from: 're:(?P<g>ISIC_\d{7})'   # group_key image = the ISIC image id
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<ISIC id>', so every ISIC entry with this namespace and holdout_frac agrees per image
+  holdout_frac: 0.08
+  inspected: "2026-10-04, training zips only: 807 RGB JPEGs (ISIC_0000000-ISIC_0011402 range, all among the 900 isic2016_task1_3 training ids) and 1,614 8-bit masks ISIC_<id>_{globules,streaks}.png, values {0, 255}, every mask the size of its image. 291 images have globules only, 16 streaks only, 46 both, 454 neither (skipped). The two masks overlap in 14 images (up to 100% of the smaller mask), so the record carries per-feature RLE segments, not one label map. Smallest positive mask is 950 px (0.12% of its image)"
+  layout_evidence: "https://challenge.isic-archive.com/landing/2016/40/ ('<feature_name> is one of globules or streaks') + extracted zip layout 2026-10-04"
 size_gb: 0.57
 notes: "Masks come from expert superpixel-level annotations (a superpixel is positive if the feature occurs anywhere inside it), so mask boundaries are coarse; use contour/fill overlays rather than tight boxes. The superpixel JSON variant (Part 2) carries the same annotations and is not needed."

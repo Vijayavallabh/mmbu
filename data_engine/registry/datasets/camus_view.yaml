@@ -1,0 +1,61 @@
+id: camus_view
+name: "CAMUS - Cardiac Acquisitions for Multi-structure Ultrasound Segmentation (2D echocardiography) - apical view"
+version: "CAMUS_public Girder collection 6373703d73e9f0047faa1bc8 (created 2022-11-15): database_nifti folder (created 2023-02-28; 500 patient folders, 3,833,307,886 bytes) + database_split folder and LICENSE_TERMS.md (added 2024-09-12)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.creatis.insa-lyon.fr/Challenge/camus/
+  paper: https://doi.org/10.1109/TMI.2019.2900516
+  download_group: camus
+  download:
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/63fde55f73e9f004868fb7ac/download", size_gb: 3.833, note: "same archive as camus_structures (download once): official CREATIS Girder 'database_nifti.zip', public, no login (HEAD 200 application/zip on 2026-10-04). Only the ED/ES frames are needed for this label space (about 0.29 GB with masks and cfg if fetched per item)"}
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/66e27d12961576b1bad4e4e1/download", size_gb: 0.00001, note: "'database_split.zip': subgroup_training.txt (400 patients), subgroup_validation.txt (50), subgroup_testing.txt (50), information.txt, LICENSE_TERMS.md"}
+license:
+  terms: "CC BY-NC-SA 4.0, plus the dataset's own specific terms: free to use strictly only for non-commercial scientific research purposes; the Leclerc et al. (IEEE TMI 2019) citation is mandatory"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/item/66e2904d961576b1bad4ed75/download (LICENSE_TERMS.md in CAMUS_public/database_nifti; identical copies in database_split and jupyter) - 'The CAMUS dataset is free of charge under [CC BY-NC-SA 4.0 license](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode) (Attribution-NonCommercial-ShareAlike). Participants must agree to comply with the terms of CC BY-NC-SA 4.0, and also agree to the specific terms: 1) The CAMUS dataset is available as free to use strictly only non-commercial scientific research purposes 2) Participants must use the following citation when referencing the CAMUS dataset.'; https://www.creatis.insa-lyon.fr/Challenge/camus/ - 'You must cite this paper for any use of the CAMUS database' (accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leclerc S, Smistad E, Pedrosa J, Ostvik A, Cervenansky F, Espinosa F, Espeland T, Rye Berg EA, Jodoin PM, Grenier T, Lartizien C, D'hooge J, Lovstakken L, Bernard O. Deep Learning for Segmentation Using an Open Large-Scale Dataset in 2D Echocardiography. IEEE Trans Med Imaging 38(9):2198-2210 (2019), doi:10.1109/TMI.2019.2900516 (mandatory citation for any use of the CAMUS database)"
+  generator: null                    # view of each exported clinical sequence (acquisition metadata, encoded in the file names)
+  needs_human: "Advisory, not a block: CC BY-NC-SA 4.0 plus an explicit 'strictly only non-commercial scientific research purposes' clause (tier B, nc_hidden_only). The ledger approver should confirm that challenge training and any release of non-commercial weights count as non-commercial scientific research, and run the planned NC-SA ShareAlike check (MMBU_PLAN model-card item) before releasing weights. The licence file was added in 2024; the older challenge pages only demand the citation."
+  permission: null
+split:
+  official:
+    train: "database_split/subgroup_training.txt (400 patients)"
+    val: "database_split/subgroup_validation.txt (50 patients)"
+    test: "database_split/subgroup_testing.txt (50 patients; the 2019 challenge test set, paper fold 5): never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Same official split as camus_structures (see its notes for why subgroup_testing.txt is the 2019 challenge test set). Both views of a patient stay on the same side; group by patient folder."
+tasks:
+  - {type: ungrounded_classification, label_source: "view tag in the file name (patientXXXX_2CH_* / patientXXXX_4CH_*): one exported clinical sequence per view and patient, from which the ED and ES frames are taken"}
+labels:
+  - {native: "2CH", target: "apical two-chamber view", renderings: ["2CH", "A2C", "apical 2-chamber view", "two-chamber view"], synonyms: [], provenance: "file-name tag '2CH' in the Girder listing of CAMUS_public/database_nifti/patient0001 (e.g. patient0001_2CH_ED.nii.gz, read 2026-10-04); https://www.creatis.insa-lyon.fr/Challenge/camus/ ('2D apical four-chamber and two-chamber view sequences'); official notebook CAMUS_public/jupyter/script_camus_ef.ipynb (view = \"2CH\"; '2-chamber apical view (A2C)'); https://github.com/vitalab/vital/blob/1fc1b25edaa2f9f13977f33d5576df361aa6d21b/vital/data/camus/config.py ('A2C: Tag referring to the apical two-chamber view', A2C = \"2CH\")"}
+  - {native: "4CH", target: "apical four-chamber view", renderings: ["4CH", "A4C", "apical 4-chamber view", "four-chamber view"], synonyms: [], provenance: "file-name tag '4CH' in the Girder listing of CAMUS_public/database_nifti/patient0001 (e.g. patient0001_4CH_ED.nii.gz, read 2026-10-04); https://www.creatis.insa-lyon.fr/Challenge/camus/ ('2D apical four-chamber and two-chamber view sequences'); official notebook ('4-chamber apical view (A4C)'); https://github.com/vitalab/vital/blob/1fc1b25edaa2f9f13977f33d5576df361aa6d21b/vital/data/camus/config.py ('A4C: Tag referring to the apical four-chamber view', A4C = \"4CH\")"}
+question:
+  options_name: "echocardiographic view"
+  context: "A grayscale two-dimensional echocardiographic image of the human heart in an apical view"
+metadata:
+  medical_domain: [cardiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.creatis.insa-lyon.fr/Challenge/camus/databases.html ('clinical exams from 500 patients, acquired at the University Hospital of St Etienne (France)'; GE Vivid E95 scanners with a GE M5S probe; 'Each exported sequence corresponds to a set of B-mode images') + TMI 2019 Sec. III-A + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  images: "database_nifti/patient*/patient*_[24]CH_E[DS].nii.gz"   # ED and ES frame of each view; never *_gt or *_half_sequence_gt
+  label_from: "re:_(?P<l>[24]CH)_E[DS]\\.nii\\.gz$ on the file name"
+  optional_frames: "intermediate frames of patientXXXX_<view>_half_sequence.nii.gz (images only) share the view label and may be sampled sparsely (at most 2 extra frames per sequence); their *_half_sequence_gt masks are never used"
+  loader: "SimpleITK.ReadImage, then np.squeeze(sitk.GetArrayFromImage(img)) -> (H, W) for ED/ES frames or (N, H, W) for half sequences, as sitk_load in the official notebook CAMUS_public/jupyter/script_camus_ef.ipynb; keep that orientation (no RAS canonicalisation) and resample to square pixels with the header spacing"
+  split_lists: {train: "database_split/subgroup_training.txt", val: "database_split/subgroup_validation.txt", test: "database_split/subgroup_testing.txt"}
+  split_key: "patient folder name (patientXXXX). Patients in subgroup_testing.txt, or in no list, are never opened"
+  group_from: "patient folder name (patientXXXX)"
+  layout_evidence: "Girder API listing of CAMUS_public/database_nifti on 2026-10-04 (patient0001-patient0500; per-patient files patientXXXX_{2CH,4CH}_{ED,ES}.nii.gz, _gt.nii.gz, _half_sequence.nii.gz, Info_{2CH,4CH}.cfg); zip root folder 'database_nifti/' expected from the Girder folder download, so confirm on ingest"
+size_gb: 3.833
+notes: "Binary view classification: apical two-chamber vs apical four-chamber (500 patients x 2 views; 900 sequences / 1,800 ED+ES frames in train + val). Targets expand the documented file-name codes. Label noise: 'for some cases, the probe orientation recommendation to acquire a rigorous four-chambers view was simply impossible to follow and a five-chambers view was acquired instead' (databases page), so some 4CH images show five chambers. The context gives no chamber count because that is the answer. Shares frames and the download with camus_structures, camus_cardiac_phase and camus_image_quality. Not named in the MMBU paper (arXiv 2606.06696) or the Micro-Bench paper. No overlap with existing registry ids."

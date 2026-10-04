@@ -1,0 +1,67 @@
+id: fetal_planes_db_plane
+name: "FETAL_PLANES_DB - common maternal-fetal ultrasound planes (BCNatal, Barcelona) - anatomical plane"
+version: "Zenodo record 3904280, version 1.0 (published 2020-06-23; the only version); FETAL_PLANES_ZENODO.zip md5 2a5fcc2cefb789bcc0f6c1f73e0ea43f"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/3904280
+  paper: https://doi.org/10.1038/s41598-020-67076-5
+  download_group: fetal_planes_db
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/3904280/files/FETAL_PLANES_ZENODO.zip/content", size_gb: 2.089, md5: "2a5fcc2cefb789bcc0f6c1f73e0ea43f", note: "official Zenodo record (2,088,522,169 bytes, open access), linked from the paper's corrected Data availability statement. One archive for both FETAL_PLANES_DB label spaces (plane / brain plane): FETAL_PLANES_DB_data.csv (+ the same table as .xlsx), README.md and Images/ with 12,400 PNGs. Zenodo answered range requests from a curl User-Agent on 2026-10-04"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/3904280 - license 'Creative Commons Attribution 4.0 International' (API https://zenodo.org/api/records/3904280: license id 'cc-by-4.0', access_right 'open'); https://doi.org/10.1038/s41598-020-67076-5 (Data availability, as corrected 2022) - 'the entire ultrasound dataset will be made publicly available upon publication from a dedicated website, https://zenodo.org/record/3904280' (accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Burgos-Artizzu XP, Coronado-Gutierrez D, Valenzuela-Alcaraz B, Bonet-Carne E, Eixarch E, Crispi F, Gratacos E. Evaluation of deep convolutional neural networks for automatic classification of common maternal fetal ultrasound planes. Sci Rep 10, 10200 (2020), doi:10.1038/s41598-020-67076-5; data: FETAL_PLANES_DB: Common maternal-fetal ultrasound images, Zenodo (2020), doi:10.5281/zenodo.3904280"
+  generator: null                    # one senior maternal-fetal clinician labelled every image (paper Methods)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "FETAL_PLANES_DB_data.csv rows whose 'Train ' column is '1 ' (7,129 images from 896 patients: the first half of patients in chronological order of first visit)"
+    test: "rows whose 'Train ' column is '0 ' (5,271 images from the other 896 patients): never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Official patient-level split from the paper ('we ordered patients chronologically by the date of their first visit, and used all images from the first half of patients to train ... and images from the second half of patients to evaluate'). Verified on the released CSV: 1,792 patients, none in both partitions. Carve validation from the training rows by Patient_num. Some patients had longitudinal follow-up (2,087 studies from 1,792 patients); their studies share one Patient_num, so grouping by patient keeps follow-up visits together."
+tasks:
+  - {type: ungrounded_classification, label_source: "'Plane' column of FETAL_PLANES_DB_data.csv, one label per image, assigned by a senior maternal-fetal clinician (B. Valenzuela-Alcaraz) in a custom labelling GUI; only images meeting minimal quality requirements (no cropped planes, no calipers) were selected for the five main planes (paper Methods)"}
+labels:
+  - {native: "Fetal abdomen", target: "fetal abdomen", renderings: ["Fetal abdomen", "fetal abdomen plane"], synonyms: ["fetal abdominal plane"], provenance: "verbatim 'Plane' value in FETAL_PLANES_DB_data.csv (zip member read 2026-10-04; 711 images, 353 in the train partition); https://doi.org/10.1038/s41598-020-67076-5 Table 1 ('Fetal abdomen', clinical use 'Morphology, fetal weight', 595 patients / 711 images); README.md in the Zenodo archive ('four of the most widely used fetal anatomical planes (Abdomen, Brain, Femur and Thorax)')"}
+  - {native: "Fetal brain", target: "fetal brain", renderings: ["Fetal brain", "fetal brain plane"], synonyms: [], provenance: "verbatim 'Plane' value in FETAL_PLANES_DB_data.csv (3,092 images, 1,620 in the train partition); Sci Rep 10, 10200 (2020) Table 1 ('Fetal brain', 1,082 patients / 3,092 images); README.md in the Zenodo archive"}
+  - {native: "Fetal femur", target: "fetal femur", renderings: ["Fetal femur", "fetal femur plane"], synonyms: [], provenance: "verbatim 'Plane' value in FETAL_PLANES_DB_data.csv (1,040 images, 516 in the train partition); Sci Rep 10, 10200 (2020) Table 1 ('Fetal femur', clinical use 'Fetal weight', 754 patients / 1,040 images); README.md in the Zenodo archive"}
+  - {native: "Fetal thorax", target: "fetal thorax", renderings: ["Fetal thorax", "fetal thorax plane"], synonyms: ["fetal chest"], provenance: "verbatim 'Plane' value in FETAL_PLANES_DB_data.csv (1,718 images, 1,058 in the train partition); Sci Rep 10, 10200 (2020) Table 1 ('Fetal thorax', clinical use 'Heart and lung development', 755 patients / 1,718 images); README.md in the Zenodo archive"}
+  - {native: "Maternal cervix", target: "maternal cervix", renderings: ["Maternal cervix", "maternal cervix plane"], synonyms: ["uterine cervix"], provenance: "verbatim 'Plane' value in FETAL_PLANES_DB_data.csv (1,626 images, 981 in the train partition); Sci Rep 10, 10200 (2020) Table 1 ('Maternal cervix', clinical use 'Prematurity', 917 patients / 1,626 images); README.md in the Zenodo archive ('the mother's cervix (widely used for prematurity screening)')"}
+  - {native: "Other", target: "other", renderings: ["Other"], synonyms: [], use: false, provenance: "verbatim 'Plane' value in FETAL_PLANES_DB_data.csv (4,213 images, 2,601 in the train partition); Sci Rep 10, 10200 (2020) Methods ('an additional category called \"Other\" was created. This category contains a random subset of images not previously selected by the expert clinician'). Catch-all of less common planes: never offered as an option or used as a target (dropped by adapter_args.label_values)"}
+question:
+  options_name: "maternal-fetal ultrasound plane"
+  context: "A two-dimensional grayscale ultrasound image from a routine prenatal screening examination of a pregnant woman at 18 to 40 weeks of gestation"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetus
+  stain: null
+  per_class_overrides: {"Fetal abdomen": {body_part: abdomen}, "Fetal brain": {body_part: brain}, "Fetal femur": {body_part: femur}, "Fetal thorax": {body_part: chest}, "Maternal cervix": {body_part: cervix}}
+  provenance: "Sci Rep 10, 10200 (2020) Methods (BCNatal: Hospital Clinic and Hospital Sant Joan de Deu, Barcelona; routine second- and third-trimester screening, October 2018 to April 2019; gestational age 18 to 40 weeks; three Voluson E6, one Voluson S8, one Voluson S10 and one Aloka machine; curved 3-7.5 MHz abdominal transducer or 2-10 MHz vaginal probe for the cervix; DICOM headers removed and images stored as uncompressed grayscale PNG, 'Since US images do not convey color information'); 2D grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696). body_part 'fetus' is the default for the unused 'Other' class; per-class overrides name the imaged region of each plane"
+adapter: csv
+adapter_args:
+  table: "FETAL_PLANES_DB_data.csv"
+  sep: ";"
+  encoding: "utf-8-sig"
+  image_col: "Image_name"
+  image_root: "Images"
+  image_suffix: ".png"
+  label_col: "Plane"
+  label_values: {"Other": null}          # drop the catch-all class (use: false); its rows then carry no label and are skipped
+  split_from: "col:Train "               # the header really is 'Train ' with a trailing space, and its values are '1 ' / '0 '
+  split_map: {"1 ": train, "1": train, "0 ": test, "0": test}
+  group_from: "col:Patient_num"
+  layout_evidence: "zip central directory of FETAL_PLANES_ZENODO.zip read with HTTP range requests on 2026-10-04 (12,404 entries: FETAL_PLANES_DB_data.csv, FETAL_PLANES_DB_data.xlsx, README.md, Images/ and 12,400 PNGs such as Images/Patient00001_Plane1_1_of_15.png); README.md and the CSV (909,943 bytes, LF line endings, no BOM) extracted and read in full: header 'Image_name;Patient_num;Plane;Brain_plane;Operator;US_Machine;Train ', 12,400 rows, every Image_name matches exactly one PNG"
+size_gb: 2.089
+notes: "Six-way plane classification (five standard maternal-fetal planes plus the unused 'Other' catch-all). The same images carry the fine-grained brain-plane label space registered as fetal_planes_db_brain_plane (same download). Plane counts over all 12,400 images: Fetal brain 3,092, Fetal thorax 1,718, Maternal cervix 1,626, Fetal femur 1,040, Fetal abdomen 711, Other 4,213. Image file names encode the class (Plane1 = Other, Plane2 = Fetal abdomen, Plane3 = Fetal brain, Plane4 = Maternal cervix, Plane5 = Fetal femur, Plane6 = Fetal thorax), so file names must never reach prompts or metadata seen by the model. The context names no anatomical site because the site is the answer in this label space. The CSV's US_Machine counts (Aloka 5,114, Other 342) differ from paper Table 1 (Aloka 3,560, Others 1,896); these columns are not used. The paper says the release includes the two research technicians' re-classifications of the test images, but the CSV has no such columns (the .xlsx was not inspected; test-partition labels are never used anyway). Consent: 'All patients provided written informed consent to use US images for research purposes' (IRB HCB 2018/0031); the dataset licence itself is CC BY 4.0. Not named in the MMBU paper (arXiv 2606.06696) or the Micro-Bench paper. No overlap with existing registry ids."

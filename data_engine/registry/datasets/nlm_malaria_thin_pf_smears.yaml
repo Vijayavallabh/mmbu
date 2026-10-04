@@ -50,6 +50,31 @@ metadata:
   per_class_overrides: {}
   provenance: "https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf ('acquired at Chittagong Medical College Hospital in Bangladesh, where Giemsa-stained, thin-blood smear images were photographed from P. falciparum-infected patients and healthy controls using a smartphone camera'; 'image dimensions of 5312 × 2988 pixels. Because images have been captured through the eyepiece of the microscope, the visual region is circular'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
-adapter_args: {root: "zip root (no top-level folder): 'Polygon Set/<patient>/Img/*.jpg' + 'Polygon Set/<patient>/GT/*.txt', and the same under 'Point Set/'", gt_format: "line 1 = '<n entries>,<width>,<height>'; then '<patient-cell no>,<Uninfected|Parasitized|White_Blood_Cell>,<comment>,<Polygon|Point>,<n points>,x1,y1,x2,y2,...' (comment column e.g. No_comment / No_Comment)", checks: "fail on any cell-type string outside the three labels (the datasheet also lists categories such as Gametocyte, Dead_Parasite, Platelet; if they appear, register them before use); verify header width/height against the decoded image; skip Thumbs.db", layout_evidence: "central directory of the zip via HTTP range requests (965 JPG + 965 GT txt; path patterns 'Point Set/<n>C<n>P<n>ThinF/...', 'Polygon Set/...'); https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf; sample GT files 'Polygon Set/142C38P3thinF_original/GT/IMG_20150621_112023.txt' (187 Uninfected polygons) and 'Point Set/149C48P9thinF/GT/IMG_20150721_160406.txt' (57 Parasitized + 229 Uninfected points)"}
+adapter_args:
+  group_from: 're:(?:Polygon|Point) Set/\d+(?P<g>C\d+A?(?:P\d+)?)'
+  point_box: {Uninfected: 128, Parasitized: 137, White_Blood_Cell: 212}
+  hull_margin: 96
+  blob_delta: 22
+  blob_min_area: 3600
+  point_hit_radius: 32
+  rare_in: 0.95
+  rare_out: 0.05
+  uninfected_in: 0.5
+  max_per_class: 10
+  seed_sides: [448, 1152]
+  bg_sides: [384, 768]
+  max_seeded_per_image: 8
+  bg_windows_per_image: 3
+  max_point_windows_per_image: 3
+  tries_per_seed: 40
+  max_overlap_iou: 0.25
+  jpeg_quality: 95
+  mask_min_px: 50
+  root: "verified 2026-10-04: the zip extracted into the raw root without a top-level folder: 'Polygon Set/<patient>/{Img/<stem>.jpg, GT/<stem>.txt}' (33 patients, 165 images) and 'Point Set/<patient>/...' (160 patients, 800 images), plus Thumbs.db files (ignored), ReadMe.pdf, Dataset_statistics.xlsx and Data License Agreement.docx. All 965 JPGs are 5312x2988 with EXIF orientation 1; every GT has its image and vice versa"
+  gt_format: "line 1 = '<n entries>,<width>,<height>' (n equals the line count in all 965 files); then '<id>,<Uninfected|Parasitized|White_Blood_Cell>,<No_comment|No_Comment>,<Polygon|Point>,<k>,x1,y1,...'. Polygon Set: polygons only (7-63 vertices); Point Set: one point per cell. Label counts Uninfected 188,711 / Parasitized 7,952 / White_Blood_Cell 271, exactly Dataset_statistics.xlsx; no other cell type occurs (the adapter raises on one). Three Point Set headers give height 29888 for 2988 (152C51AP12thinF/IMG_20150724_155557, 249C101P62ThinF/IMG_20150918_151149, 344C161P122ThinF/IMG_20151116_100724); all their points lie inside 5312x2988, so they are kept (stat header_size_typo)"
+  groups: "group_from takes the patient token after the leading counter of the patient folder: 193 folders -> 192 tokens; only C47P8 spans two folders (146C47P8thin_Original_Motic, 148C47P8thinOriginalOlympusCX21), as split.notes requires. No official split: all items are train (split_default) and the MSV holdout is the group-hash slice"
+  crops: "fields hold ~200 cells (RBC box median 128 px) and stored images are <= 512 px, so data_engine/adapters/custom/nlm_malaria_thin_pf_smears.py emits crops to <raw>/_derived/{polygon,point}/<patient>/ (JPEG q95 4:4:4 + label-map PNG). Overlays show annotators skipped the vignetted rim of the circular field and missed a few interior RBCs (e.g. ~6 in Polygon Set 323C231ThinF/IMG_20151112_153041 and 244C7NthinF/IMG_20150611_104510): a crop must lie hull_margin px inside the convex hull of the annotated cell centres and must not overlap a cell-like blob (>= blob_min_area native px, darker than the field background by blob_delta, central-pallor holes filled) that no annotation covers. Parasitized / White_Blood_Cell cells are fully inside (box visible fraction >= rare_in) or fully outside (<= rare_out) every crop, so counts and detection answers are unambiguous, and a crop holds <= max_per_class of each; Uninfected cells count when >= uninfected_in of their box is visible"
+  records: "Polygon Set crops (seeded on Parasitized / White_Blood_Cell cells, side seed_sides; plus bg_windows_per_image unseeded crops with 1-10 Uninfected, side bg_sides): boxes = clipped polygon extents of the rare classes, plus Uninfected boxes only when a crop holds <= max_per_class of them (detection answers stay complete); label map 1 Uninfected / 2 Parasitized / 3 White_Blood_Cell of the counted cells (rare classes drawn on top); count = number of Parasitized cells (record field count_label), counts per class in 'counts'. Point Set crops (seeded on Parasitized points, <= max_point_windows_per_image per image; a point is a point_box-sized box) carry labels, count and counts only (counting; points give no boxes or masks)"
+  layout_evidence: "raw dir inspected 2026-10-04 + https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/ReadMe.pdf; overlays of polygons/points on full fields and full-resolution zooms confirm the GT pixel frame equals the JPEG frame"
 size_gb: 0.69
 notes: "965 smartphone field images (5312 x 2988) from 193 patients (148 P. falciparum-infected + 45 uninfected; Chittagong Medical College Hospital; IRB#12972). Polygon Set: 33 patients, 165 images, 34,264 outlined cells; Point Set: 160 patients, 800 images, 162,670 point-marked cells (Dataset_statistics.xlsx). Parasitized cells are rare (~3-4% of RBCs), so sample crops around them for detection/counting items. Redistributing derived data requires keeping the NLM Informational Notice. The datasheet lists a further thin-smear P. vivax set (171 patients, Bangkok) as 'TBD' (not released)."

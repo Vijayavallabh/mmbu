@@ -1,0 +1,116 @@
+id: prostatex_prostate_gland
+name: PROSTATEx training cohort with Cuocolo et al. manual whole-gland prostate masks
+version: TCIA PROSTATEx Version 2 (updated 2022/07/05); rcuocolo/PROSTATEx_masks commit 21b9dfde9da4f7b719c206fe1ca00ae31d6f5cf3
+  (last push 2022-07-26)
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/prostatex/
+  paper: https://doi.org/10.1002/jmri.27585
+  download_group: prostatex
+  download:
+  - method: http
+    ref: https://github.com/rcuocolo/PROSTATEx_masks/archive/21b9dfde9da4f7b719c206fe1ca00ae31d6f5cf3.zip
+    size_gb: 1.683
+    note: 'pinned commit archive of the annotation authors'' repository (1,682,910,093 bytes of files); labels for this entry:
+      Files/prostate/mask_prostate (204 binary whole-gland masks) on the axial T2 NIfTI volumes in Files/prostate/Images;
+      shared with prostatex_clinsig'
+  - method: tcia
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/PROSTATEx-train.tcia
+    size_gb: null
+    note: 'optional alternative: original DICOM of the 204-subject PROSTATEx training cohort (TCIA Data Retriever). Not needed:
+      the masks align only with the repository''s dcm2niix NIfTI volumes'
+license:
+  terms: CC BY 4.0 (whole-gland masks and NIfTI conversions in rcuocolo/PROSTATEx_masks) on CC BY 3.0 images (TCIA PROSTATEx)
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://github.com/rcuocolo/PROSTATEx_masks README ''## License'' - ''Creative Commons Attribution 4.0 International
+    (CC-BY-4.0). See "LICENSE" file for full details.'' (LICENSE file: ''Attribution 4.0 International''); https://www.cancerimagingarchive.net/collection/prostatex/
+    - Data Access table (Version 2: Updated 2022/07/05): ''Download images | MR | DICOM | Download (16.18gb) | 346 | 349 |
+    18,321 | 309,251 | CC BY 3.0''; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - ''Most data
+    are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the
+    Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.'' (accessed
+    2026-10-04)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: Cuocolo R, Comelli A, Stefano A, et al. Deep Learning Whole-Gland and Zonal Prostate Segmentation on a Public
+    MRI Dataset. J Magn Reson Imaging 54(2):452-459 (2021). doi:10.1002/jmri.27585; Cuocolo R, Stanzione A, Castaldo A, De
+    Lucia DR, Imbriaco M. Quality control and whole-gland, zonal and lesion annotations for the PROSTATEx challenge public
+    dataset. Eur J Radiol 138:109647 (2021). doi:10.1016/j.ejrad.2021.109647; Litjens G, Debats O, Barentsz J, Karssemeijer
+    N, Huisman H. (2017). SPIE-AAPM PROSTATEx Challenge Data (Version 2) [dataset]. The Cancer Imaging Archive. doi:10.7937/K9TCIA.2017.MURS5CL;
+    Litjens G, et al. Computer-aided detection of prostate cancer in MRI. IEEE Trans Med Imaging 33(5):1083-1092 (2014). doi:10.1109/TMI.2014.2303821;
+    Clark K, et al. The Cancer Imaging Archive (TCIA). J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: 'PROSTATEx training cohort: 204 subjects ProstateX-0000 to ProstateX-0203; the whole-gland masks cover all 204'
+    test: PROSTATEx test cohort (140 subjects from ProstateX-0204 upward); never used, and no masks exist for it in this repository
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: One T2 exam per patient. Group on the 4-digit ProstateX ID and use the same patient split as prostatex_clinsig and
+    prostatex_zones (shared split with picai_* via the PI-CAI ProstateX mapping).
+tasks:
+- type: grounded_mask
+  label_source: Files/prostate/mask_prostate/<ID>.nii.gz (binary whole-gland mask on the axial T2 grid; non-zero = prostate)
+- type: grounded_box
+  label_source: box around the gland's 2D connected component on the rendered axial slice
+- type: detection
+  label_source: box of the gland on the rendered axial slice (one instance; drop stray components below box_min_area)
+labels:
+- native: prostate
+  target: prostate
+  renderings:
+  - prostate gland
+  - whole prostate gland
+  - whole gland
+  synonyms:
+  - whole-gland prostate
+  provenance: 'https://github.com/rcuocolo/PROSTATEx_masks README (''The masks included in the "mask_prostate" directory represent
+    whole-gland masks (binarized)''; folder name mask_prostate); https://doi.org/10.1002/jmri.27585 (abstract: ''Four operators
+    performed manual segmentation of the whole-gland'')'
+question:
+  options_name: organ
+  context: An axial T2-weighted magnetic resonance image of the human male pelvis centred on the prostate, acquired at 3 tesla
+metadata:
+  medical_domain:
+  - urology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: 'https://doi.org/10.1002/jmri.27585 (''Field strength/sequence: A 3 T, TSE T2-weighted''; 204 PROSTATEx patients);
+    https://www.cancerimagingarchive.net/collection/prostatex/ (Siemens 3T scanners; Location ''Prostate Gland'', Species
+    ''Human''); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). Whole-gland anatomy,
+    so no oncology domain is assigned (same choice as promise12).'
+adapter: custom
+adapter_args:
+  images: '**/Files/prostate/Images/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
+  masks: '**/Files/prostate/mask_prostate/<ID>.nii.gz'
+  mask_values:
+    1: prostate
+  binarize: 'treat every non-zero voxel as ''prostate'' (README: masks are ''binarized''; check np.unique on download)'
+  id_normalisation: 'parse the integer patient number and zero-pad to 4 digits: 15 masks use 3-digit IDs (ProstateX-080 ...
+    ProstateX-098, ProstateX-125, ProstateX-127)'
+  intensity: mri
+  axes:
+  - axial
+  max_slices: 12
+  min_area: 30
+  box_min_area: 16
+  group_from: re:ProstateX-(?P<g>\d{4})
+  layout_evidence: git tree at 21b9dfde read 2026-10-04 (Files/prostate/Images 204 and mask_prostate 204 files); Files/prostate/modification_log.csv
+    read 2026-10-04 (whole_filtered 19, whole_patched 37 and whole_mismatch 44 cases flagged; 'whole_mismatch' is undocumented,
+    so check those 44 cases, e.g. ProstateX-0122 and 0126, against the union of mask_pz and mask_tz before use)
+size_gb: 1.683
+notes: 'Manual whole-gland prostate masks on the axial T2 series of all 204 PROSTATEx training exams. The same task exists
+  in promise12 (multi-centre T2) and msd_task05_prostate (zones), and this entry adds 204 Siemens 3 T exams. Not registered:
+  PROSTATEx-Seg-HiRes (TCIA analysis result, 66 isotropic whole-gland masks fused from axial, sagittal and coronal delineations),
+  which overlaps these patients with another protocol. Size is shared with prostatex_clinsig (download_group prostatex_cuocolo).'

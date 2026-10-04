@@ -1,0 +1,71 @@
+# RxRx1 (Recursion) - cell-type label space (which of the four human cell types is imaged).
+# Written from primary sources only: https://www.rxrx.ai/rxrx1 (dataset page incl. LICENSE and DOWNLOAD sections), the official
+# README https://github.com/recursionpharma/rxrx-datasets/blob/trunk/rxrx1/README.md, the LICENSE and metadata.csv inside
+# rxrx1-metadata.zip (small text files read via HTTP range requests), the first central-directory entries of rxrx1-images.zip
+# (names only, no images), Sypetkowski et al. arXiv:2301.05768 (Sections 2-2.3, Fig. 1/2 captions), and the official
+# visualisation code https://github.com/recursionpharma/rxrx1-utils (rxrx/io.py). Accessed 2026-10-04.
+# One label space per YAML. The siRNA label space (1,139 values: 1,108 treatment siRNAs, 30 positive controls, 'EMPTY')
+# is deliberately NOT registered: see notes.
+id: rxrx1_cell_type
+name: "RxRx1 - cell type of six-channel Cell Painting-style fluorescence images (4 human cell types)"
+version: "RxRx1 release of August 2020 (rxrx1-images.zip and rxrx1-metadata.zip Last-Modified 2020-08-04; README changelog 'August 2020: file organization updated and license changed to CC-BY-NC-SA')"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.rxrx.ai/rxrx1
+  paper: https://arxiv.org/abs/2301.05768
+  download_group: rxrx1
+  download:
+    - {method: http, ref: "https://storage.googleapis.com/rxrx/rxrx1/rxrx1-metadata.zip", size_gb: 0.0013, bytes: 1333687, note: "rxrx1/metadata.csv (125,510 site rows; columns site_id, well_id, cell_type, dataset, experiment, plate, well, site, well_type, sirna, sirna_id), rxrx1/README.md, rxrx1/LICENSE"}
+    - {method: http, ref: "https://storage.googleapis.com/rxrx/rxrx1/rxrx1-images.zip", size_gb: 49.04, bytes: 49039640485, note: "753,319 entries: rxrx1/images/<experiment>/Plate<plate>/<well>_s<site>_w<channel>.png (6 PNGs per site). Holds the 18 official test experiments too: extract only the 33 experiments whose metadata.csv rows have dataset == 'train'"}
+license:
+  terms: "CC BY-NC-SA 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://www.rxrx.ai/rxrx1 (LICENSE section) - 'This work is licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.'; the page's dataset comparison table lists RxRx1 as 'CC-BY-NC-SA'; https://github.com/recursionpharma/rxrx-datasets/blob/trunk/rxrx1/README.md - 'This work is licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License' and changelog 'August 2020: file organization updated and license changed to CC-BY-NC-SA'; rxrx1-metadata.zip member rxrx1/LICENSE begins 'Attribution-NonCommercial-ShareAlike 4.0 International' (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Sypetkowski M, Rezanejad M, Saberian S, Kraus O, Urbanik J, Taylor J, Mabey B, Victors M, Yosinski J, Sereshkeh AR, Haque I, Earnshaw B. RxRx1: A Dataset for Evaluating Experimental Batch Correction Methods. arXiv:2301.05768 (2023). Data: RxRx1, Recursion, https://www.rxrx.ai/rxrx1 (CC BY-NC-SA 4.0)."
+  generator: null                    # labels are the experimental cell type of each batch (metadata), not model output
+  needs_human: "Advisory, not a block: (1) ShareAlike: run the planned BY-SA/NC-SA legal check (MMBU_PLAN.md model-card item) on whether released weights are Adapted Material. (2) The cell-type label is experimental metadata (each experimental batch uses one cell type; rxrx.ai: 'Each batch represents a single cell type'), not a visual annotation, and batch effects are strong (rxrx.ai: 'the batch effects are more visually salient than the relevant biological variation'); validate only on held-out experiments. (3) Rendering choice: the six channels are composited with Recursion's own colour map (rxrx1-utils); confirm this matches the intended harness view."
+  permission: null
+split:
+  official:
+    train: "metadata.csv rows with dataset == 'train': 33 experiments (HEPG2-01..07, HUVEC-01..16, RPE-01..07, U2OS-01..03), 81,224 sites"
+    test: "metadata.csv rows with dataset == 'test': 18 experiments (HEPG2-08..11, HUVEC-17..24, RPE-08..11, U2OS-04..05), 44,286 sites; never extracted or read"
+  use: [train]
+  group_key: case_id
+  notes: "case_id := experiment (one experimental batch = 4 plates of one cell type, run at least a week apart from all others; paper Section 2). The official split is batch-separated (paper Section 4: 'the experimental batches that make up the test set are different from those in the training set'); the paper's text gives 7 RPE/7 HepG2 train and 5/5 test, but metadata.csv (authoritative) has 7/7 train and 4/4 test. For an internal val, hold out whole train experiments, e.g. one per cell type (U2OS has only three train experiments). Never split sites, wells or plates of one experiment across train and val: the label is constant within an experiment and batch cues would leak."
+tasks:
+  - {type: ungrounded_classification, label_source: "metadata.csv column cell_type (README: 'Cell type tested'), joined to images on experiment/plate/well/site; one label per site"}
+labels:
+  - {native: "HEPG2", target: "HepG2", renderings: ["HepG2", "HEPG2", "Hep G2"], synonyms: [], provenance: "rxrx1-metadata.zip metadata.csv cell_type value 'HEPG2' (27,094 sites; 17,244 train); https://www.rxrx.ai/rxrx1 ('Each batch represents a single cell type: 24 in HUVEC, 11 in RPE, 11 in HepG2, and 5 in U2OS'); arXiv:2301.05768 Section 2 ('HepG2: nontumorigenic cells with high proliferation rates and an epithelial-like morphology important for hepatic functions')"}
+  - {native: "HUVEC", target: "HUVEC", renderings: ["HUVEC", "HUVECs"], synonyms: ["human umbilical vein endothelial cells"], provenance: "metadata.csv cell_type value 'HUVEC' (59,050 sites; 39,342 train); https://www.rxrx.ai/rxrx1 (cell-type sentence above); arXiv:2301.05768 Section 2 ('HUVEC: primary endothelial cells derived from the umbilical vein')"}
+  - {native: "RPE", target: "RPE", renderings: ["RPE", "RPE cells"], synonyms: ["retinal pigment epithelial cells"], provenance: "metadata.csv cell_type value 'RPE' (27,070 sites; 17,246 train); https://www.rxrx.ai/rxrx1 (cell-type sentence above); arXiv:2301.05768 Section 2 ('RPE: epithelial cells from the outermost layer of the retina')"}
+  - {native: "U2OS", target: "U2OS", renderings: ["U2OS", "U-2 OS"], synonyms: [], provenance: "metadata.csv cell_type value 'U2OS' (12,296 sites; 7,392 train); https://www.rxrx.ai/rxrx1 (cell-type sentence above); arXiv:2301.05768 Section 2 ('U2OS: immortalized epithelial cells derived in 1964 from an osteosarcoma patient')"}
+question:
+  options_name: "cell type"
+  context: "A false-colour composite of six fluorescence microscopy channels showing cultured human cells grown in a 384-well plate and stained with a six-dye Cell Painting panel that labels nuclei, endoplasmic reticulum, actin, nucleoli, mitochondria and Golgi apparatus"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: null
+  submodality_note: "The primary sources say only 'fluorescence microscopy' generated on 'Recursion's high-throughput screening platform' with 'a proprietary implementation of the Cell Painting imaging protocol' (arXiv:2301.05768 Section 2); whether the optics are widefield or confocal is not documented, so no paper-taxonomy submodality is asserted."
+  specimen: homo sapiens
+  body_part: cells
+  stain: "Cell Painting-style six-dye panel: Hoechst 33342 (w1, nuclei), Alexa Fluor 488 concanavalin A (w2, endoplasmic reticulum), Alexa Fluor 568 phalloidin (w3, actin), SYTO 14 (w4, nucleoli and cytoplasmic RNA), MitoTracker Deep Red FM (w5, mitochondria), Alexa Fluor 555 agglutinin (w6, Golgi)"
+  per_class_overrides: {}
+  provenance: "https://www.rxrx.ai/rxrx1 ('6-channel fluorescent microscopy images that comprise the RxRx1 dataset illuminate different organelles of the cell - the nucleus, endoplasmic reticulum, actin cytoskeleton, nucleolus, mitochondria, and golgi apparatus', 'modified Cell Painting staining protocol', '384-well plates', 'Each well in each plate contains two 512 x 512 x 6 images'); arXiv:2301.05768 Section 2 ('fluorescence microscopy images of human cells of four different types') and Fig. 1/2 captions (stain per channel: 'Hoechst 33342 (channel 1, blue), Alexa Fluor 488 Concanavalin A (channel 2, green), Alexa Fluor 568 Phalloidin (channel 3, red), Syto14 (channel 4, cyan), MitoTracker Deep Red FM (channel 5, magenta), and Alexa Fluor 555 ... Agglutinin (channel 6, yellow)'; 'nuclei (blue), endoplasmic reticuli (green), actin (red), nucleoli and cytoplasmic RNA (cyan), mitochondria (magenta), and Golgi (yellow)'); README ('Physical resolution: 0.65 micron/pixel'). The arXiv PDF prints two overlapping caption versions, so the w6 agglutinin wording is reconstructed (likely wheat germ agglutinin). Field values come from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  images_root: "rxrx1/images"
+  membership: "rxrx1/metadata.csv rows with dataset == 'train' (never open rows or image folders of experiments with dataset == 'test')"
+  path_template: "rxrx1/images/{experiment}/Plate{plate}/{well}_s{site}_w{channel}.png, channel 1-6 (README: 'All six channels (w1 - w6) make up a single image of a given site')"
+  label_from: "metadata.csv column cell_type"
+  image_format: "8-bit grayscale PNG per channel, 512 x 512 (downsampled 2x and centre-cropped from 2048 x 2048 16-bit originals; paper Section 2.2)"
+  render: "false-colour RGB composite of all six channels with the official rxrx1-utils colour map (rxrx/io.py RGB_MAP: w1 [19,0,249] range [0,51]; w2 [42,255,31] range [0,107]; w3 [255,0,25] range [0,64]; w4 [45,255,252] range [0,191]; w5 [250,0,253] range [0,89]; w6 [254,255,40] range [0,191]; function convert_tensor_to_rgb), matching question.context"
+  record_key: "site_id = <experiment>_<plate>_<well>_<site> (e.g. HEPG2-08_1_B02_1); two non-overlapping sites per well"
+  never_use: "metadata.csv columns sirna, sirna_id and well_type as labels in this entry; file paths in prompts (the experiment folder name contains the cell type)"
+  layout_evidence: "rxrx1-metadata.zip central directory and metadata.csv read via HTTP range requests on 2026-10-04 (rxrx1/LICENSE, rxrx1/README.md, rxrx1/metadata.csv 10,094,584 bytes); first entries of the rxrx1-images.zip central directory (753,319 entries; e.g. 'rxrx1/images/HUVEC-09/Plate3/M17_s2_w5.png') read the same way; README 'Images' section"
+size_gb: 49.04
+notes: "125,510 six-channel sites from 51 experiments (24 HUVEC, 11 RPE, 11 HepG2, 5 U2OS); 81,224 train sites are usable here. Class balance follows the number of experiments per cell type (HUVEC about half of the train sites); balance or cap per class when sampling. Not a Micro-Bench source (not in its dataset table). Overlaps: CytoImageNet re-packages RxRx1 images (not registered; see the tier1b report), and the 2019 Kaggle competition 'recursion-cellular-image-classification' distributed an earlier version under competition rules; use only this official rxrx.ai release. The siRNA label space is not registered because its classes are reagent IDs (e.g. 'EMPTY' and ThermoFisher siRNA IDs; README: 'The siRNA (ThermoFisher ID) that was introduced into the well'), rxrx.ai warns the phenotype is 'often ... subtle and hard to detect by the human eye' and that the data 'should not be used to try to identify gene-specific knockdown effects', so a 1,139-way VQA over opaque IDs would not teach visual concepts. Register it separately only if a human decides otherwise."

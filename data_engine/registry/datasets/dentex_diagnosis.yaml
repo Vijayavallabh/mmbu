@@ -1,0 +1,68 @@
+id: dentex_diagnosis
+name: "DENTEX (Dental Enumeration and Diagnosis on Panoramic X-rays, MICCAI 2023) - abnormal tooth diagnosis"
+version: "Zenodo record 7812323 (2023-04-09; only version) + organizer Hugging Face repo ibrahimhamamci/DENTEX at commit 7b27ccc8e342dcb774f69adc6ca5e6c09fefce93 (validation labels)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://dentex.grand-challenge.org/
+  paper: https://arxiv.org/abs/2305.19112
+  download_group: dentex
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/7812323/files/training_data.zip/content", size_gb: 10.927, md5: "eba0c44fa4c6e8ec221db3009eccc1f9", note: "official Zenodo record (10,927,391,529 bytes); the organizer's HF repo hosts the same file (DENTEX/training_data.zip, same size). Zenodo answered 403 to a browser-like User-Agent and 206 to curl on 2026-10-03"}
+    - {method: http, ref: "https://zenodo.org/api/records/7812323/files/validation_data.zip/content", size_gb: 0.150, md5: "b2a13267740185e42cb59e968bc3ce83", note: "50 validation X-rays without labels (149,512,256 bytes; same size on HF)"}
+    - {method: http, ref: "https://huggingface.co/datasets/ibrahimhamamci/DENTEX/resolve/7b27ccc8e342dcb774f69adc6ca5e6c09fefce93/DENTEX/validation_triple.json", size_gb: 0.00007, note: "validation ground truth (50 images, 182 abnormal-tooth annotations; 64,409 bytes), released later on the organizer's HF repo only. NEVER download DENTEX/test_data.zip from that repo (official test images and labels)"}
+license:
+  terms: "CC BY-NC-SA 4.0, applied as the strictest of the conflicting primary statements: DENTEX GitHub README and the organizer's Hugging Face dataset card say CC BY-NC-SA 4.0; Zenodo record 7812323 says CC BY 4.0; the DENTEX paper (arXiv 2305.19112v2) says 'Creative Commons Attribution (CC-BY)'; the HierarchicalDet README says CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/ibrahimethemhamamci/DENTEX (README 'License') - 'The data is provided under the CC BY-NC-SA 4.0 License, allowing non-commercial use, sharing, and adaptation with attribution and the same license for derivative works.'; https://huggingface.co/datasets/ibrahimhamamci/DENTEX (dataset card, license: cc-by-nc-sa-4.0) - 'all elements of the DENTEX dataset are released under a Creative Commons Attribution (CC-BY-NC-SA) license'; https://zenodo.org/records/7812323 - license id 'cc-by-4.0'; https://arxiv.org/abs/2305.19112v2 Sec. II-A - 'The data is available under a Creative Commons Attribution (CC-BY) license'; https://github.com/ibrahimethemhamamci/HierarchicalDet (README 'License') - 'The data is provided under the CC BY-SA 4.0 License' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Hamamci IE, Er S, Simsar E, Yuksel AE, Gultekin S, Ozdemir SD, Yang K, Li HB, Pati S, Stadlinger B, et al. DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic X-rays. arXiv:2305.19112 (2023); Hamamci IE, Er S, Simsar E, Sekuboyina A, Gundogar M, Stadlinger B, Mehl A, Menze B. Diffusion-Based Hierarchical Multi-Label Object Detection to Analyze Panoramic Dental X-rays. MICCAI 2023, pp. 389-399; data doi:10.5281/zenodo.7812323"
+  generator: null                    # dental-student annotations verified and corrected by one of two expert dentists
+  needs_human: "Ledger approver: the primary sources conflict. Zenodo (CC BY 4.0) and the paper ('CC-BY') are permissive; the DENTEX GitHub README and the organizer's HF card say CC BY-NC-SA 4.0; the HierarchicalDet README says CC BY-SA 4.0. This entry applies the most restrictive reading, CC BY-NC-SA 4.0 (tier B, nc_hidden_only). Upgrade only with written confirmation from the organizers (Ibrahim Ethem Hamamci). ShareAlike: confirm the MMBU_PLAN model-card legal check on NC-SA before releasing weights trained on this set."
+  permission: null
+split:
+  official:
+    train: "training_data/quadrant-enumeration-disease/ (705 fully labelled X-rays; train_quadrant_enumeration_disease.json)"
+    val: "validation_data/quadrant_enumeration_disease/xrays/ (50 X-rays) with labels from validation_triple.json"
+    test: "250 fully labelled X-rays (DENTEX/test_data.zip on the organizer's HF repo): never downloaded or used"
+  use: [train, val]
+  group_key: image
+  notes: "Official 705 / 50 / 250 split of the 1,005 fully annotated X-rays (Zenodo description; arXiv 2305.19112 Sec. II-B). No patient identifier is released (X-rays were 'randomly selected from the hospital's database'), so group_key is image. Keep the official partition and never re-split across it. The quadrant-only, quadrant-enumeration and unlabelled subsets are separate image pools, but file names restart at train_0.png in every subfolder and cross-subset duplicates are not documented. Before use, perceptual-hash dedup all DENTEX subsets against each other and against the reference sets."
+tasks:
+  - {type: detection, label_source: "COCO boxes of abnormal teeth with 'category_id_3' -> 'categories_3' in train_quadrant_enumeration_disease.json and validation_triple.json"}
+  - {type: grounded_box, label_source: "one abnormal-tooth box with its diagnosis (one box, one label)"}
+  - {type: grounded_mask, label_source: "COCO polygon 'segmentation' of the abnormal tooth (present on all 3,529 training and 182 validation annotations, checked 2026-10-03), labelled with its diagnosis"}
+labels:
+  - {native: "Caries", target: "caries", renderings: ["Caries", "dental caries"], synonyms: ["tooth decay"], provenance: "verbatim 'categories_3' name in train_quadrant_enumeration_disease.json (training_data.zip, read 2026-10-03; 2,189 train annotations) and validation_triple.json (101); https://github.com/ibrahimethemhamamci/DENTEX README ('four specific categories: caries, deep caries, periapical lesions, and impacted teeth'); arXiv 2305.19112 Sec. II-A; the synonym is the lay term for dental caries"}
+  - {native: "Deep Caries", target: "deep caries", renderings: ["Deep Caries"], synonyms: [], provenance: "verbatim 'categories_3' name in train_quadrant_enumeration_disease.json (578 train annotations) and validation_triple.json (32); https://github.com/ibrahimethemhamamci/DENTEX README; arXiv 2305.19112 Sec. II-A ('Caries, Deep caries, Periapical lesion, or Impacted')"}
+  - {native: "Periapical Lesion", target: "periapical lesion", renderings: ["Periapical Lesion", "periapical lesions"], synonyms: [], provenance: "verbatim 'categories_3' name in train_quadrant_enumeration_disease.json (158 train annotations) and validation_triple.json (9); https://github.com/ibrahimethemhamamci/DENTEX README ('periapical lesions'); arXiv 2305.19112 Sec. II-A"}
+  - {native: "Impacted", target: "impacted", renderings: ["Impacted", "impacted tooth", "impacted teeth"], synonyms: [], provenance: "verbatim 'categories_3' name in train_quadrant_enumeration_disease.json (604 train annotations) and validation_triple.json (40); https://github.com/ibrahimethemhamamci/DENTEX README ('impacted teeth'); arXiv 2305.19112 Sec. II-A"}
+question:
+  options_name: "diagnosis"
+  context: "A panoramic dental radiograph showing the upper and lower jaws and teeth of a human patient aged 12 years or older"
+metadata:
+  medical_domain: [radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Panoramic dental radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray). Left null so Pass-2 training never supervises a wrong value. Revisit if the official metadata vocabulary is published."
+  specimen: homo sapiens
+  body_part: teeth
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2305.19112v2 Sec. II-A (panoramic dental X-rays from a VistaPano S unit (Duerr Dental), patients aged 12 years and older, three hospitals in Turkiye) + Zenodo 7812323 description + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). Dentistry is not a domain in the paper taxonomy (Fig. 3c), so radiology is the only domain given."
+adapter: coco
+adapter_args:
+  annotations: {train: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", val: "validation_triple.json"}
+  images: {train: "training_data/quadrant-enumeration-disease/xrays/<file_name>", val: "validation_data/quadrant_enumeration_disease/xrays/<file_name>"}
+  label_field: "category_id_3 -> categories_3 by NAME (ids 0 Impacted, 1 Caries, 2 Periapical Lesion, 3 Deep Caries in both JSONs); the same annotations also carry category_id_1 (quadrant) and category_id_2 (tooth number), registered as dentex_quadrant / dentex_enumeration"
+  bbox_format: "COCO [x, y, w, h] in pixels (floats)"
+  segmentation: "COCO polygon lists (one polygon per annotation)"
+  exclude: ["validation_data/quadrant_enumeration_disease/xrays/.ipynb_checkpoints/ (stray val_0-checkpoint.png)"]
+  image_key: "(subfolder, file_name): file names restart at train_0.png in every training subfolder"
+  expected_counts: {train_images: 705, train_annotations: 3529, val_images: 50, val_annotations: 182, train_per_class: {"Caries": 2189, "Impacted": 604, "Deep Caries": 578, "Periapical Lesion": 158}}
+  image_size: "8-bit PNG, height 1316 / 1504 / 976 px, width 1976-3139 px (training JSON 'images' entries)"
+  layout_evidence: "central directories of training_data.zip (3,615 entries) and validation_data.zip (55 entries) read via HTTP range requests on 2026-10-03; train_quadrant_enumeration_disease.json extracted from the zip by range request; validation_triple.json from the pinned HF commit"
+size_gb: 11.077
+notes: "Abnormal-tooth detection with four diagnoses. Each abnormal tooth has one box, one polygon and one diagnosis, plus its FDI quadrant and tooth number. No ungrounded task is registered: most images contain several abnormal teeth with different diagnoses (training: 73 images have one annotation, the rest 2 to 11+). Annotation protocol (paper Sec. II-A): final-year dental students annotated, then one of two expert dentists (more than 15 years of experience) verified and corrected each image. The Zenodo/README text says the X-rays come from three institutions with varying equipment, while paper v2 says all were captured on one VistaPano S unit; the context omits the device. Test and validation labels were withheld during the challenge; validation labels were later released on HF only, and the test archive on HF must never be fetched. Not named in the MMBU or Micro-Bench papers. Shares images with dentex_quadrant / dentex_enumeration (same download). No overlap with existing registry ids."

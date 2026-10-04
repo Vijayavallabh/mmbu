@@ -47,7 +47,19 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "ISIC 2016 task pages ('900 dermoscopic lesion images', https://challenge.isic-archive.com/landing/2016/41/) + arXiv 2606.06696 taxonomy"
-adapter: csv
-adapter_args: {csv: "ISBI2016_ISIC_Part3B_Training_GroundTruth.csv", header: false, image_col: 0, label_col: 1, image_root: "ISBI2016_ISIC_Part3B_Training_Data (zip root; verify on extraction)", image_pattern: "{image}.jpg", mask_pattern: "{image}_Segmentation.png", mask_foreground: 255, layout_evidence: "https://challenge.isic-archive.com/landing/2016/41/ (file naming: ISIC_<image_id>.jpg, ISIC_<image_id>_Segmentation.png; CSV 2 columns x 900 rows)"}
+adapter: custom                     # data_engine/adapters/custom/isic2016_task1_3.py: headerless diagnosis CSV + lesion mask per image (mask and one box, both labelled with the diagnosis), shared ISIC holdout hash
+adapter_args:
+  images: "ISBI2016_ISIC_Part3B_*_Data/ISIC_???????.jpg"   # a Part3B Test_Data folder would match only to be skipped by path (split_map -> test); it is never downloaded
+  table: _downloads/ISBI2016_ISIC_Part3B_Training_GroundTruth.csv   # no header, CRLF: 'ISIC_<id>,benign|malignant'
+  mask_name: "{stem}_Segmentation.png"
+  mask_foreground: 255
+  box_min_area: 16                   # one box per image: the largest lesion component
+  split_from: dir
+  split_map: {ISBI2016_ISIC_Part3B_Training_Data: train, ISBI2016_ISIC_Part3B_Test_Data: test}
+  group_from: 're:(?P<g>ISIC_\d{7})'   # group_key image = the ISIC image id
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<ISIC id>', shared with isic2016_task2b (same holdout_frac)
+  holdout_frac: 0.08
+  inspected: "2026-10-04, training files only: 900 RGB JPEGs ISIC_0000000-ISIC_0011402 (74 sizes, 767x576 to 4288x2848; 450 at 1024x768) + 900 lesion masks ISIC_<id>_Segmentation.png (8-bit, values {0, 255}, each the size of its image, none empty; lesion area 1.2-99.5% of the image, median 21%; 38 touch the border). 894 masks are one component; 6 have a second fragment under 0.7% of the lesion area. The CSV (in _downloads/, as the fetcher keeps non-archive files) has 900 rows naming exactly the 900 images, verbatim 'benign' 727 / 'malignant' 173. The 807 isic2016_task2b ids are a subset of these"
+  layout_evidence: "https://challenge.isic-archive.com/landing/2016/41/ (file naming ISIC_<image_id>.jpg, ISIC_<image_id>_Segmentation.png; CSV 2 columns x 900 rows) + extracted zip and CSV 2026-10-04"
 size_gb: 0.61
 notes: "Part 3 and Part 3B training ground-truth CSVs are identical (diffed 2026-10-03 after line-ending normalisation). Malignant = melanoma per the Part 3 goal statement. Masks were made by an expert clinician (semi-automated flood fill or manual polyline). Dermoscopic feature masks of the same challenge (globules/streaks, Part 2B) are in isic2016_task2b. Images are EXIF-stripped JPEGs from the ISIC Archive."

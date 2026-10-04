@@ -1,0 +1,57 @@
+id: lapgyn4_actions_on_anatomy
+name: "LapGyn4 (actions on anatomy: suturing site)"
+version: "v1.2 (LapGyn4_v1.2.zip, 11,377,957,151 bytes; ITEC server Last-Modified 2020-04-28; identical file on Zenodo record 4515650, md5 e6b5575d20dd45afb2225fbcd646e3d5); v1.0 published with the MMSys 2018 paper"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/LapGyn4/
+  paper: https://doi.org/10.1145/3204949.3208127
+  download_group: lapgyn4
+  download:
+    - {method: http, ref: "https://zenodo.org/records/4515650/files/LapGyn4_v1.2.zip", size_gb: 11.38, md5: "e6b5575d20dd45afb2225fbcd646e3d5", note: "Authors' Zenodo record (license cc-by-nc-4.0), same 11,377,957,151-byte archive as the ITEC download; top-level folder LapGyn4_v1.2/ with Readme.txt and four dataset folders (59,643 entries; central directory read 2026-10-04 via HTTP range requests)"}
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_2/LapGyn4_v1.2.zip", size_gb: 11.38, alternative: true, note: "alternative copy linked from the official ITEC page (plain http); do not download both"}
+license:
+  terms: "CC BY-NC 4.0, plus the dataset page's research-only clause ('exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose')"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/LapGyn4/ (Reference and Copyrights) - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose. If any other purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg Keckstein.' and 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, ) and is created as well as maintained by Distributed Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria Universität in Klagenfurt, Austria.'; LapGyn4_v1.2/Readme.txt in the archive (read via HTTP range request 2026-10-04) - 'LapGyn4 is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/)'; https://zenodo.org/records/4515650 - license 'cc-by-nc-4.0' and the same research-only sentence (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leibetseder A, Petscharnig S, Primus MJ, Kletz S, Münzer B, Schoeffmann K, Keckstein J. LapGyn4: A Dataset for 4 Automatic Content Analysis Problems in the Domain of Laparoscopic Gynecology. Proc. 9th ACM Multimedia Systems Conference (MMSys 2018), pp. 357-362, doi:10.1145/3204949.3208127"
+  generator: null
+  needs_human: "Advisory, not a block: research-only CC BY-NC 4.0 terms (tier B, nc_hidden_only). Any purpose other than scientific research needs direct contact with the originator of the videos, Prof. Dr. Jörg Keckstein (joerg@keckstein.at, as linked on the dataset page); outward contact only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: case_id
+  notes: "No official test split. The only published split is the v1.0 5-fold cross-validation map (http://ftp.itec.aau.at/datasets/LapGyn4/downloads/v1_0/LapGyn4_v1.0_xval_maps.zip): random image-level folds over the v1.0 file names, with frames of the same recording in every fold; the dataset page notes it cannot be applied to v1.2. Build our own split by case: v1.2 file names follow 'c_<case>_v_<video>_f_<frame>.jpg', where 'case: a patient treatment case, i.e. an entire operation (may contain several videos)' (Readme.txt), and the Readme recommends this for 'the separation of cases/videos for preventing overfitting'."
+tasks:
+  - {type: ungrounded_classification, label_source: "leaf folder name under LapGyn4_v1.2/Actions_on_Anatomy/ (4 folders; Readme.txt counts 4,787 images, the archive holds 4,782 JPEGs)"}
+labels:
+  - {native: "Suturing_Other", target: "suturing (other)", renderings: ["Suturing_Other", "suturing on other anatomy"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Actions_on_Anatomy/Suturing_Other/ (2,110 images per Readme.txt); http://ftp.itec.aau.at/datasets/LapGyn4/ (Actions on Anatomy list 'Suturing (other)')"}
+  - {native: "Suturing_Ovary", target: "suturing (ovary)", renderings: ["Suturing_Ovary", "suturing on the ovary", "ovarian suturing"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Actions_on_Anatomy/Suturing_Ovary/ (715 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Actions on Anatomy list 'Suturing (ovary)')"}
+  - {native: "Suturing_Uterus", target: "suturing (uterus)", renderings: ["Suturing_Uterus", "suturing on the uterus", "uterine suturing"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Actions_on_Anatomy/Suturing_Uterus/ (940 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Actions on Anatomy list 'Suturing (uterus)')"}
+  - {native: "Suturing_Vagina", target: "suturing (vagina)", renderings: ["Suturing_Vagina", "suturing on the vagina", "vaginal suturing"], synonyms: [], provenance: "LapGyn4_v1.2/Readme.txt and folder LapGyn4_v1.2/Actions_on_Anatomy/Suturing_Vagina/ (1,022 images); http://ftp.itec.aau.at/datasets/LapGyn4/ (Actions on Anatomy list 'Suturing (vagina)')"}
+question:
+  options_name: "action on anatomy"
+  context: "A color laparoscopic image of the human pelvic cavity recorded during a gynecologic laparoscopic procedure"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/LapGyn4/ ('Actions on Anatomy comprises specific actions on particular anatomy and it at this point includes suturing on different organs'; '500+ gynecologic laparoscopic surgeries') + LapGyn4_v1.2/Readme.txt + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: imagefolder
+adapter_args:
+  root: "LapGyn4_v1.2/Actions_on_Anatomy"
+  label_level: -1
+  group_from: "re:/c_(?P<g>\\d+)_v_\\d+_f_"
+  file_names: "c_<case>_v_<video>_f_<frame>.jpg (all 4,782 files)"
+  layout_evidence: "LapGyn4_v1.2.zip central directory read 2026-10-04 via HTTP range requests (Suturing_Other 2,108, Suturing_Ovary 714, Suturing_Uterus 940, Suturing_Vagina 1,020 JPEGs) plus LapGyn4_v1.2/Readme.txt"
+size_gb: 11.38
+notes: "Same archive as lapgyn4_surgical_actions (download_group lapgyn4; size counted once). v1.2 enlarged this subset from 1,029 to 4,787 images and renamed the files, so the v1.0 xval maps do not apply. Covers 213 cases and 546 videos (v1.2 file names; Suturing_Other 97, Suturing_Ovary 84, Suturing_Uterus 86, Suturing_Vagina 62 cases); a case can contribute to several classes. Every class is suturing; the label is the organ being sutured, so the question is effectively about the anatomical site. 'suturing (other)' is a catch-all for any other site: do not use it as a distractor for questions whose answer is one of the named organs. No file or video is shared with the other v1.2 subsets, but cases are (39 cases shared with Surgical_Actions, 6 with Anatomical_Structures; file names checked 2026-10-04), so assign each case to the same split in every lapgyn4_* entry."

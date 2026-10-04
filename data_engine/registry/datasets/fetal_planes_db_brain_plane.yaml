@@ -1,0 +1,65 @@
+id: fetal_planes_db_brain_plane
+name: "FETAL_PLANES_DB - common maternal-fetal ultrasound planes (BCNatal, Barcelona) - fetal brain plane"
+version: "Zenodo record 3904280, version 1.0 (published 2020-06-23; the only version); FETAL_PLANES_ZENODO.zip md5 2a5fcc2cefb789bcc0f6c1f73e0ea43f"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/3904280
+  paper: https://doi.org/10.1038/s41598-020-67076-5
+  download_group: fetal_planes_db
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/3904280/files/FETAL_PLANES_ZENODO.zip/content", size_gb: 2.089, md5: "2a5fcc2cefb789bcc0f6c1f73e0ea43f", note: "same archive as fetal_planes_db_plane (download once). Official Zenodo record (2,088,522,169 bytes, open access) with FETAL_PLANES_DB_data.csv, README.md and Images/ (12,400 PNGs)"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/3904280 - license 'Creative Commons Attribution 4.0 International' (API https://zenodo.org/api/records/3904280: license id 'cc-by-4.0', access_right 'open'); https://doi.org/10.1038/s41598-020-67076-5 (Data availability, as corrected 2022) - 'the entire ultrasound dataset will be made publicly available upon publication from a dedicated website, https://zenodo.org/record/3904280' (accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Burgos-Artizzu XP, Coronado-Gutierrez D, Valenzuela-Alcaraz B, Bonet-Carne E, Eixarch E, Crispi F, Gratacos E. Evaluation of deep convolutional neural networks for automatic classification of common maternal fetal ultrasound planes. Sci Rep 10, 10200 (2020), doi:10.1038/s41598-020-67076-5; data: FETAL_PLANES_DB: Common maternal-fetal ultrasound images, Zenodo (2020), doi:10.5281/zenodo.3904280"
+  generator: null                    # the same senior clinician extended the brain labels (paper Methods)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "FETAL_PLANES_DB_data.csv rows whose 'Train ' column is '1 ' (7,129 images from 896 patients; 1,620 of them are fetal brain images)"
+    test: "rows whose 'Train ' column is '0 ' (5,271 images from the other 896 patients): never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Official chronological, patient-level split from the paper (first half of patients by date of first visit = train, second half = test). Verified on the released CSV: 1,792 patients, none in both partitions. Carve validation from the training rows by Patient_num; follow-up visits of one patient share a Patient_num."
+tasks:
+  - {type: ungrounded_classification, label_source: "'Brain_plane' column of FETAL_PLANES_DB_data.csv for the fetal brain images (Plane == 'Fetal brain'): after the plane labelling, 'we further asked our clinical expert to extend labels of brain images with the specific brain plane' (paper Methods). Rows whose Brain_plane is 'Not A Brain' (all non-brain images) are outside this label space and are dropped"}
+labels:
+  - {native: "Trans-thalamic", target: "trans-thalamic", renderings: ["Trans-thalamic", "trans-thalamic plane", "transthalamic"], synonyms: ["transthalamic plane"], provenance: "verbatim 'Brain_plane' value in FETAL_PLANES_DB_data.csv (zip member read 2026-10-04; 1,638 images, 873 in the train partition); https://doi.org/10.1038/s41598-020-67076-5 Table 1 ('Trans-thalamic', 909 patients / 1,638 images) and Methods; README.md in the Zenodo archive ('the 3 most common fetal brain planes (Trans-thalamic, Trans-cerebellum, Trans-ventricular)')"}
+  - {native: "Trans-cerebellum", target: "trans-cerebellum", renderings: ["Trans-cerebellum", "trans-cerebellum plane"], synonyms: ["trans-cerebellar", "transcerebellar plane"], provenance: "verbatim 'Brain_plane' value in FETAL_PLANES_DB_data.csv (714 images, 375 in the train partition); Sci Rep 10, 10200 (2020) Table 1 ('Trans-cerebellum', 575 patients / 714 images); README.md in the Zenodo archive; the synonym is the paper's own Methods wording ('Trans-ventricular, Trans-thalamic, and Trans-cerebellar')"}
+  - {native: "Trans-ventricular", target: "trans-ventricular", renderings: ["Trans-ventricular", "trans-ventricular plane", "transventricular"], synonyms: ["transventricular plane"], provenance: "verbatim 'Brain_plane' value in FETAL_PLANES_DB_data.csv (597 images, 295 in the train partition); Sci Rep 10, 10200 (2020) Table 1 ('Trans-ventricular', 446 patients / 597 images) and Methods; README.md in the Zenodo archive"}
+  - {native: "Other", target: "other", renderings: ["Other"], synonyms: [], use: false, provenance: "verbatim 'Brain_plane' value in FETAL_PLANES_DB_data.csv, only on fetal brain images (143 images, 77 in the train partition); Sci Rep 10, 10200 (2020) Methods ('These three planes together account for 95% of all brain images'). Catch-all for brain images outside the three planes: never offered as an option or used as a target (dropped by adapter_args.label_values)"}
+question:
+  options_name: "fetal brain ultrasound plane"
+  context: "A two-dimensional grayscale ultrasound image of the fetal brain from a routine prenatal screening examination of a pregnant woman at 18 to 40 weeks of gestation"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "Sci Rep 10, 10200 (2020) Methods (BCNatal: Hospital Clinic and Hospital Sant Joan de Deu, Barcelona; routine second- and third-trimester screening, October 2018 to April 2019; gestational age 18 to 40 weeks; Voluson E6 / S8 / S10 and Aloka machines with a curved 3-7.5 MHz abdominal transducer; images stored as uncompressed grayscale PNG); 2D grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696). body_part is the fetal brain (anatomical site named in the context, as the full-context rule requires)"
+adapter: csv
+adapter_args:
+  table: "FETAL_PLANES_DB_data.csv"
+  sep: ";"
+  encoding: "utf-8-sig"
+  image_col: "Image_name"
+  image_root: "Images"
+  image_suffix: ".png"
+  label_col: "Brain_plane"
+  label_values: {"Not A Brain": null, "Other": null}   # non-brain images and the brain catch-all carry no label and are skipped
+  split_from: "col:Train "               # the header really is 'Train ' with a trailing space, and its values are '1 ' / '0 '
+  split_map: {"1 ": train, "1": train, "0 ": test, "0": test}
+  group_from: "col:Patient_num"
+  layout_evidence: "zip central directory of FETAL_PLANES_ZENODO.zip read with HTTP range requests on 2026-10-04 (Images/Patient<5 digits>_Plane<k>_<i>_of_<n>.png); FETAL_PLANES_DB_data.csv extracted and read in full: Brain_plane values 'Not A Brain' 9,308, 'Trans-thalamic' 1,638, 'Trans-cerebellum' 714, 'Trans-ventricular' 597, 'Other' 143; every non-'Not A Brain' row has Plane == 'Fetal brain' and every 'Fetal brain' row has a brain-plane value"
+size_gb: 2.089
+notes: "Fine-grained classification of fetal brain images into 'the three most common fetal brain planes' (README). 'Not A Brain' is a not-applicable marker for the 9,308 non-brain images, not a class, so it is not registered as a label. The brain 'Other' catch-all (143 images) is registered with use: false. Shares images and the download with fetal_planes_db_plane; the brain images are the 'Fetal brain' class there, so a sample generated from one space must not mix in the other space's options. For brain planes the paper reports that 'computational models are still far from human technicians on this (much harder) task'. Image file names encode the coarse plane (Plane3 = Fetal brain) but not the brain plane; still keep file names out of prompts. Not named in the MMBU paper (arXiv 2606.06696) or the Micro-Bench paper. No overlap with existing registry ids."

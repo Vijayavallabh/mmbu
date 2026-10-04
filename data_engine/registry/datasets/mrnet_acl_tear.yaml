@@ -1,0 +1,63 @@
+id: mrnet_acl_tear
+name: "MRNet knee MRI dataset (Stanford), exam-level ACL tear label"
+version: "v1.0 (MRNet-v1.0; Stanford AIMI Redivis dataset 4a2c-4cpkzrn2c, version 1.0, page created 2026-03-07)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://stanfordmlgroup.github.io/competitions/mrnet/
+  paper: https://doi.org/10.1371/journal.pmed.1002699
+  download_group: mrnet
+  download:
+    - {method: registration, ref: "https://stanford.redivis.com/datasets/4a2c-4cpkzrn2c", size_gb: null, note: "Stanford AIMI data portal on Redivis, linked from the official page section 'Downloading the Dataset (v1.0)'; needs login plus access approval (page metadata isAccessibleForFree false, requiresSubscription true); dataset DOI 10.71718/rcbp-8c35; archive size not shown publicly. Do not download while tier C."}
+license:
+  terms: "Stanford University School of Medicine MRNet Dataset Research Use Agreement: personal, non-commercial research use only; no distribution or reproduction without written permission; no derivative works; every user registers individually"
+  url: https://stanfordmlgroup.github.io/competitions/mrnet/agreement.html
+  evidence: "https://stanfordmlgroup.github.io/competitions/mrnet/agreement.html (official page source: github.com/stanfordmlgroup/stanfordmlgroup.github.io, competitions/mrnet/agreement.html) - '1. Permission is granted to view and use the MRNet Dataset without charge for personal, non-commercial research purposes only. Any commercial use, sale, or other monetization is prohibited.'; '4. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or all of the MRNet Dataset to others without specific prior written permission from the School of Medicine.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the MRNet Dataset.'; https://doi.org/10.1371/journal.pmed.1002699 (Data Availability, read via PMC6258509) - 'available at https://stanfordmlgroup.github.io/projects/MRNet to users who accept a Dataset Research Use Agreement'; https://aimi.stanford.edu/datasets-commercial-use - 'The datasets have been available for free and are shared broadly under a license that is restricted to non-commercial purposes.' and 'commercial entities can now also license AIMI datasets. Approved companies gain access to datasets for an annual fee' (USD 70,000 per dataset for FY25 agreements). The terms shown on the Redivis page are behind login and were not read; the AIMI page https://aimi.stanford.edu/datasets/mrnet-knee-mris has empty 'Terms & Conditions' and 'License' headings (all accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Bien N, Rajpurkar P, Ball RL, Irvin J, Park A, Jones E, Bereket M, Patel BN, Yeom KW, Shpanskaya K, Halabi S, Zucker E, Fanton G, Amanatullah DF, Beaulieu CF, Riley GM, Stewart RJ, Blankenberg FG, Larson DB, Jones RH, Langlotz CP, Ng AY, Lungren MP. Deep-learning-assisted diagnosis for knee magnetic resonance imaging: Development and retrospective validation of MRNet. PLoS Med 15(11): e1002699 (2018). doi:10.1371/journal.pmed.1002699; dataset doi:10.71718/rcbp-8c35 (Stanford AIMI)"
+  generator: null
+  needs_human: "BLOCKED (tier C); same agreement and block as mrnet_abnormal. The MRNet Research Use Agreement allows only 'personal, non-commercial research', forbids distribution, and forbids creating 'derivative works from the MRNet Dataset'. Stanford AIMI requires companies to buy a commercial license (USD 70,000 per dataset per year for FY25 agreements). Usable only with written permission from Stanford AIMI (aimicenter@stanford.edu) that covers training a challenge model and releasing its weights, or with a commercial license. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "MRNet-v1.0/train (1,130 exams, 1,088 patients); labels train-acl.csv"
+    val: "MRNet-v1.0/valid (120 exams, 111 patients; the paper's 'tuning set'); labels valid-acl.csv"
+    test: "hidden test set (120 exams, 113 patients; the paper's 'validation set'); never released, CodaLab evaluation only"
+  use: [train, val]
+  group_key: case_id
+  notes: "Patient-disjoint official splits, but no patient IDs are released (1,130 training exams from 1,088 patients), so use the official valid split as val and do not re-split. case_id = 4-digit exam id. Same exams and split as mrnet_abnormal and mrnet_meniscal_tear."
+tasks:
+  - {type: ungrounded_classification, label_source: "train-acl.csv / valid-acl.csv: one '<exam id>,<0|1>' row per exam (header-less per the Redivis row count of 1,129 for 1,130 exams - verify on download)"}
+labels:
+  - {native: "tear", target: "ACL tear", renderings: ["ACL tear", "anterior cruciate ligament tear"], synonyms: ["torn ACL", "torn anterior cruciate ligament"], provenance: "https://doi.org/10.1371/journal.pmed.1002699 (Methods, label definitions read via PMC6258509: 'ACL: intact (normal, mucoid degeneration, ganglion cyst, sprain) or tear (low-grade partial tear with <50% of fibers torn, high-grade partial tear with >50% of fibers torn, complete tear)'; abbreviation list 'ACL, anterior cruciate ligament'); encoded as 1 in train-acl.csv / valid-acl.csv; https://stanfordmlgroup.github.io/competitions/mrnet/ ('319 (23.3%) ACL tears')"}
+  - {native: "intact", target: "intact ACL", renderings: ["intact ACL", "intact anterior cruciate ligament"], synonyms: ["no ACL tear"], provenance: "https://doi.org/10.1371/journal.pmed.1002699 (Methods: 'ACL: intact (normal, mucoid degeneration, ganglion cyst, sprain) or tear'); encoded as 0 in train-acl.csv / valid-acl.csv"}
+question:
+  options_name: "anterior cruciate ligament status"
+  context: "A sagittal T2-weighted, coronal T1-weighted or axial proton density-weighted magnetic resonance image of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1371/journal.pmed.1002699 (knee MRI exams at Stanford University Medical Center, 2001-2012, GE scanners, 'routine non-contrast knee MRI protocol'; released series: sagittal T2-weighted, coronal T1-weighted, axial PD-weighted) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  root: "MRNet-v1.0"
+  images: "{train,valid}/{axial,coronal,sagittal}/<4-digit exam id>.npy, one array per exam and plane (slices x 256 x 256)"
+  labels: "{train,valid}-acl.csv rows '<exam id>,<0|1>' (header-less per the Redivis row count; verify on download)"
+  value_map: {1: "tear", 0: "intact"}
+  parts:
+    - {plane: sagittal, sequence: "T2-weighted", context: "A sagittal T2-weighted magnetic resonance image of the human knee"}
+    - {plane: coronal, sequence: "T1-weighted", context: "A coronal T1-weighted magnetic resonance image of the human knee"}
+    - {plane: axial, sequence: "proton density-weighted", context: "An axial proton density-weighted magnetic resonance image of the human knee"}
+  render: "prefer sagittal slices through the intercondylar notch, where the ACL lies; the label is exam-level"
+  intensity: "already standardized by the authors (histogram-based, clipped to 0-255); render as 8-bit grayscale"
+  layout_evidence: "CodaLab submission tutorial (worksheet 0xcaf785cb84564239b240400fbea93ec5) - 'MRNet-v1.0/{valid,test}/{axial,coronal,sagittal}/{4-digit id}.npy'; Redivis tables train-acl / valid-acl (2 variables each)"
+size_gb: null
+notes: "Exam-level labels from 'manual extraction from clinical reports'. 'Tear' includes low-grade and high-grade partial tears as well as complete tears, while sprain and mucoid degeneration count as intact. Keep the qualifier and never render 'complete rupture'. ACL tears are 23.3% of all 1,370 exams, so expect class imbalance. Shares images with mrnet_abnormal and mrnet_meniscal_tear (size counted once)."

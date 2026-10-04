@@ -1,0 +1,58 @@
+id: sun_colonoscopy_polyp
+name: "SUN Colonoscopy Video Database (Showa University and Nagoya University) - polyp boxes and polyp / non-polyp frames"
+version: "Released 2020-10-07; site updates 2022-07-11 ('Revised notations of polyp location in Table 2') and 2022-10-08 (supplementary data)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://amed8k.sundatabase.org/
+  paper: https://doi.org/10.1016/j.gie.2020.07.060
+  download_group: sun_colonoscopy
+  download:
+    - {method: form, ref: "http://amed8k.sundatabase.org/", size_gb: 65.5, note: "Request by e-mail to 'hitoh (a t) mori.m.is.nagoya-u.ac.jp' after agreeing to the site's Terms of use. The download path and zip password are issued by e-mail. Archive names and unzipped sizes are from the SUN-SEG preparation guide (https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md): 'sundatabase_positive_part*' (11.5 + 9.7 GB) and the negative parts (11.6 + 10.7 + 11.5 + 10.5 GB). Verify on receipt."}
+license:
+  terms: "SUN database Terms of use (Showa University Northern Yokohama Hospital and Mori Lab., Nagoya University): non-commercial research or educational use only; editing/processing allowed for those purposes; selling, transferring or distributing the database or any copied, edited or processed version, in whole or in part, is prohibited"
+  url: http://amed8k.sundatabase.org/
+  evidence: "http://amed8k.sundatabase.org/ ('Terms of use') - Intended use: 'This database is available for only non-commercial use in research or educational purpose. As long as you use the database for these purposes, you can edit or process images and annotations in this database. Without permission from Mori Lab., commercial use of this dataset is prohibited even after copying, editing, processing or any operations of this database.'; Distribution: 'It is prohibited to sell, transfer, lend, lease, resell, distribute, etc., as it is, or copy, edit, or process this database, in whole or in part.'; Contact: 'If you agree to all the terms of use, please send a request e-mail to hitoh (a t) mori.m.is.nagoya-u.ac.jp.' Copyright: 'All intellectual property rights, including copyrights, relating to the information contained in this database are held by Showa University Northern Yokohama Hospital and Mori Lab., Graduate School of Informatics, Nagoya University.' The SUN-SEG authors (https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md) say they 'could not distribute the video data due to the strict license' and ask applicants to 'use your educational email to apply for it and claim it without any commercial purpose'. (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Misawa M, Kudo S-E, Mori Y, Hotta K, Ohtsuka K, Matsuda T, Saito S, Kudo T, Baba T, Ishida F, Itoh H, Oda M, Mori K. Development of a computer-aided detection system for colonoscopy and a publicly accessible large colonoscopy video database (with video). Gastrointest Endosc 93(4):960-967.e3 (2021), doi:10.1016/j.gie.2020.07.060; SUN Colonoscopy Video Database. Itoh H, Misawa M, Mori Y, Oda M, Kudo S-E, Mori K, 2020, http://amed8k.sundatabase.org/ (both citations required by the terms)"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission from Mori Lab., Nagoya University. (1) The terms prohibit distributing the database or any 'copy, edit, or process' of it 'in whole or in part', so whether publicly released trained weights are allowed must be confirmed in writing. (2) Use is limited to 'non-commercial use in research or educational purpose', so confirm that a company-affiliated team entering a challenge qualifies (the SUN-SEG guide asks applicants to use an educational e-mail). (3) Access is by e-mail request (download path + password). (4) Purpose: the database was built to validate the authors' detector (GIE 2021: 'To validate the trained AI system ... to construct a database'). It has no official split, so a human should confirm that training on it is acceptable. Only a human sends the request (outward-facing action, MMBU_PLAN.md section 7 WS0)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "SUN publishes no train/test split. Group by video: each of the 100 positive videos (cases) contains one polyp ('49,136 polyp frames taken from different 100 polyps'), and the 13 negative videos hold the 109,554 non-polyp frames. Frames are consecutive video frames, so never split within a video. The 100 polyps come from 99 patients (Table 1), so one patient contributed two polyp videos. Patient ids are not released, so that pair can cross splits: accept it, or hash-cluster. SUN-SEG (Ji et al., arXiv 2203.14291; https://github.com/GewelsJI/VPS) re-cuts the same frames into clips with its own TrainDataset / TestEasyDataset / TestHardDataset split, which cuts within cases (e.g. case1_1 train, case1_2 TestHard). If SUN-SEG labels are ever added, exclude its test clips and record the within-case overlap."
+tasks:
+  - {type: detection, label_source: "per-frame text file rows 'Fielename min_Xcoordinate,min_Ycoordinate,max_Xcorrdinate,max_Ycoordinate,class_id' (sic, site text), class_id 0 = polyp; boxes drawn by expert endoscopists at Showa University ('Every frame in the database was annotated by the expert endoscopists'). One polyp per positive video, so at most one box per frame is expected."}
+  - {type: grounded_box, label_source: "the polyp box of a positive frame (class_id 0)"}
+  - {type: ungrounded_classification, label_source: "frame class from class_id ('class_id of 0 and 1 represent polyp and non-polyp frames, respectively'); positive frames come from the 100 polyp videos, negative frames from the 13 non-polyp videos"}
+labels:
+  - {native: "polyp", target: "polyp", renderings: ["polyp", "colorectal polyp"], synonyms: ["colon polyp", "colonic polyp"], provenance: "http://amed8k.sundatabase.org/ (Summary of database: 'class_id of 0 and 1 represent polyp and non-polyp frames, respectively'; 'each polyp is annotated with a bounding box'); https://doi.org/10.1016/j.gie.2020.07.060 (abstract: 'All images were annotated by endoscopists according to the presence or absence of polyps and the polyps' locations with bounding boxes')"}
+  - {native: "non-polyp", target: "non-polyp", renderings: ["non-polyp", "no polyp"], synonyms: ["polyp-free frame"], provenance: "http://amed8k.sundatabase.org/ ('Non-polyp scenes of 109,554 frames are also included in this database'; 'class_id of 0 and 1 represent polyp and non-polyp frames, respectively'). Frame-level label only: never a detection or grounded_box target."}
+question:
+  options_name: "finding"
+  context: "A colonoscopy video frame of the human large bowel"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://amed8k.sundatabase.org/ ('colonoscopy-video database ... collected at the Showa University Northern Yokohama Hospital'; Table 1: 99 patients, 100 lesions) + GIE 2021 abstract (consecutive colonoscopy videos, October 2018 - January 2019) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). The light mode (white light vs image-enhanced) and any dye use are not stated on the site or in the abstract, so the context does not say 'white-light' and stain = null. 8 of the 100 polyps are in the rectum (Table 2): the adapter may set body_part 'rectum' for those case ids."
+adapter: custom
+adapter_args:
+  root: "SUN-Positive (unzipped sundatabase_positive_part*) and SUN-Negative (negative parts), as in the SUN-SEG preparation guide"
+  cases: "positive cases case1..case100 (folder names per the SUN-SEG guide; the case number is assumed to equal the Table 2 ID - verify on receipt); 13 negative videos"
+  images: "JPEG frames ('The file formats of images, and bounding boxes are jpeg and a text file')"
+  boxes: "text file rows '<filename> x_min,y_min,x_max,y_max,class_id' (site example: 'polyp1_00001.jpg 50,100,150,200,0') -> [x, y, w, h]; class_id 0 = polyp, 1 = non-polyp frame. How negative frames appear in the text files is not documented: check on receipt."
+  group_from: "case / video folder"
+  sampling: "negatives outnumber positives about 2.2:1 (109,554 vs 49,136); subsample negatives per video for the ungrounded task"
+  layout_evidence: "http://amed8k.sundatabase.org/ (Summary of database: file formats and box line format) + https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md ('unzip -P sun_password -d ./SUN-Positive sundatabase_positive_part*'; case folders). Not inspected (gated)."
+size_gb: 65.5
+notes: "Per-polyp attributes from the site's Table 2 are registered separately with the same download_group: sun_colonoscopy_pathology (pathological diagnosis), sun_colonoscopy_shape (shape codes) and sun_colonoscopy_location (location). Polyp size (Table 2 'Size', e.g. '3mm', '15mm-') is a measurement, not a categorical label space, and is not registered. The site's frame counts differ from the paper's (GIE 2021 abstract: '152,560 frames (49,799 positive frames and 102,761 negative frames)'). The site says 'the database was released with the removal of inappropriate frames after the paper publication' (Table 4 footnote), which explains the lower positive count (49,136). The released negative count (109,554, Table 3: 13 videos) is higher than the paper's, and the site does not explain why (rechecked 2026-10-04). Frames are highly redundant (30 fps video): subsample, and run near-duplicate hashing within a video. SUN overlaps no existing registry entry (kvasir_seg, polypgen, hyperkvasir are other centres), but run cross-dataset hash dedup anyway. Dedup against the reference sets before use (compliance section 4)."

@@ -1,0 +1,60 @@
+id: sun_colonoscopy_location
+name: "SUN Colonoscopy Video Database (Showa University and Nagoya University) - polyp location per polyp"
+version: "Released 2020-10-07; site updates 2022-07-11 ('Revised notations of polyp location in Table 2') and 2022-10-08 (supplementary data)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://amed8k.sundatabase.org/
+  paper: https://doi.org/10.1016/j.gie.2020.07.060
+  download_group: sun_colonoscopy
+  download:
+    - {method: form, ref: "http://amed8k.sundatabase.org/", size_gb: 21.2, note: "Request by e-mail to 'hitoh (a t) mori.m.is.nagoya-u.ac.jp' after agreeing to the Terms of use; download path and zip password issued by e-mail. This label space needs only the positive part ('sundatabase_positive_part*', 11.5 + 9.7 GB unzipped per https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md)."}
+license:
+  terms: "SUN database Terms of use (Showa University Northern Yokohama Hospital and Mori Lab., Nagoya University): non-commercial research or educational use only; editing/processing allowed for those purposes; selling, transferring or distributing the database or any copied, edited or processed version, in whole or in part, is prohibited"
+  url: http://amed8k.sundatabase.org/
+  evidence: "http://amed8k.sundatabase.org/ ('Terms of use') - 'This database is available for only non-commercial use in research or educational purpose. As long as you use the database for these purposes, you can edit or process images and annotations in this database. Without permission from Mori Lab., commercial use of this dataset is prohibited even after copying, editing, processing or any operations of this database.'; 'It is prohibited to sell, transfer, lend, lease, resell, distribute, etc., as it is, or copy, edit, or process this database, in whole or in part.' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Misawa M, Kudo S-E, Mori Y, Hotta K, Ohtsuka K, Matsuda T, Saito S, Kudo T, Baba T, Ishida F, Itoh H, Oda M, Mori K. Gastrointest Endosc 93(4):960-967.e3 (2021), doi:10.1016/j.gie.2020.07.060; SUN Colonoscopy Video Database. Itoh H, Misawa M, Mori Y, Oda M, Kudo S-E, Mori K, 2020, http://amed8k.sundatabase.org/"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission from Mori Lab., Nagoya University (no redistribution of copied/edited/processed versions 'in whole or in part'; non-commercial research/education only; e-mail request; validation-purpose database without official split). Same blockers as sun_colonoscopy_polyp."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "One polyp per positive video, so the location is a per-video label copied to every frame. Split by video only and stratify by class. Polyp counts (Table 2, as revised 2022-07-11): Sigmoid colon 34 / 16,021 frames; Ascending colon 21 / 14,209; Transverse colon 20 / 6,372; Descending colon 10 / 2,397; Rectum 8 / 5,138; Cecum 7 / 4,999. Table 1 still shows the older grouping 'Location (Right / Left / Rectum) 47 / 44 / 8', which sums to 99. Use Table 2. The 99-patient / 100-polyp caveat and the SUN-SEG split note are in sun_colonoscopy_polyp."
+tasks:
+  - {type: ungrounded_classification, label_source: "Table 2 'Location' of the video's single polyp, applied to its frames (Table 2 ID = case number; verify on receipt)"}
+labels:
+  - {native: "Cecum", target: "cecum", renderings: ["cecum", "caecum"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Table 2 'Location' (7 polyps: ids 1, 51, 65, 73, 76, 87, 97)"}
+  - {native: "Ascending colon", target: "ascending colon", renderings: ["ascending colon"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Table 2 'Location' (21 polyps)"}
+  - {native: "Transverse colon", target: "transverse colon", renderings: ["transverse colon"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Table 2 'Location' (20 polyps)"}
+  - {native: "Descending colon", target: "descending colon", renderings: ["descending colon"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Table 2 'Location' (10 polyps)"}
+  - {native: "Sigmoid colon", target: "sigmoid colon", renderings: ["sigmoid colon", "sigmoid"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Table 2 'Location' (34 polyps)"}
+  - {native: "Rectum", target: "rectum", renderings: ["rectum"], synonyms: [], provenance: "http://amed8k.sundatabase.org/ Table 2 'Location' (8 polyps: ids 2, 12, 41, 53, 63, 68, 83, 100); Table 1 'Location (Right / Left / Rectum)'"}
+question:
+  options_name: "location in the large bowel"
+  context: "A colonoscopy video frame of the human large bowel"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides:
+    "Rectum": {body_part: rectum}
+  provenance: "http://amed8k.sundatabase.org/ (colonoscopy videos from Showa University Northern Yokohama Hospital; Table 2 locations) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). Light mode and dye use are not documented, so stain = null. The rectum is not part of the colon, so rectal cases get body_part 'rectum'."
+adapter: custom
+adapter_args:
+  root: "SUN-Positive (unzipped sundatabase_positive_part*)"
+  cases: "case1..case100 (assumed to equal Table 2 IDs - verify on receipt)"
+  label_table: "site Table 2 column 'Location' (100 rows); scrape once and store with a checksum (the site revised this column on 2022-07-11)"
+  check: "the frame count per case must equal Table 2 'Number of frames' before labels are joined"
+  group_from: "case folder"
+  layout_evidence: "http://amed8k.sundatabase.org/ (Summary of database; Table 2) + https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md (case folders). Not inspected (gated)."
+size_gb: 21.2
+notes: "Same images as sun_colonoscopy_polyp (download_group sun_colonoscopy; size counted once). Location is a per-polyp attribute recorded by the endoscopists, not something every frame shows. Expect weak visual signal: many frames are close-ups of the polyp. Weight this entry low."

@@ -13,3 +13,10 @@ counting_max_frac: 0.02 # counting is folded into ungrounded and capped at 2%
 shard_size: 5000
 workers: 16             # the node is shared with perturb-id; keep CPU use modest
 seed: 0
+# Low-weight sets (multiplier on per-class quotas): model-generated masks (CheXmask, user decision 2026-10-04) and
+# molecular labels with weak imaging correlates (MGMT status), per the registry notes.
+dataset_scale:
+  chexmask_chestxray8: 0.25
+  brats2021_mgmt: 0.25
+  ucsf_pdgm_mgmt: 0.25
+  upenn_gbm_mgmt: 0.25

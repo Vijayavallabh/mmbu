@@ -1,0 +1,61 @@
+id: sun_colonoscopy_shape
+name: "SUN Colonoscopy Video Database (Showa University and Nagoya University) - polyp shape per polyp"
+version: "Released 2020-10-07; site updates 2022-07-11 ('Revised notations of polyp location in Table 2') and 2022-10-08 (supplementary data)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://amed8k.sundatabase.org/
+  paper: https://doi.org/10.1016/j.gie.2020.07.060
+  download_group: sun_colonoscopy
+  download:
+    - {method: form, ref: "http://amed8k.sundatabase.org/", size_gb: 21.2, note: "Request by e-mail to 'hitoh (a t) mori.m.is.nagoya-u.ac.jp' after agreeing to the Terms of use; download path and zip password issued by e-mail. This label space needs only the positive part ('sundatabase_positive_part*', 11.5 + 9.7 GB unzipped per https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md)."}
+license:
+  terms: "SUN database Terms of use (Showa University Northern Yokohama Hospital and Mori Lab., Nagoya University): non-commercial research or educational use only; editing/processing allowed for those purposes; selling, transferring or distributing the database or any copied, edited or processed version, in whole or in part, is prohibited"
+  url: http://amed8k.sundatabase.org/
+  evidence: "http://amed8k.sundatabase.org/ ('Terms of use') - 'This database is available for only non-commercial use in research or educational purpose. As long as you use the database for these purposes, you can edit or process images and annotations in this database. Without permission from Mori Lab., commercial use of this dataset is prohibited even after copying, editing, processing or any operations of this database.'; 'It is prohibited to sell, transfer, lend, lease, resell, distribute, etc., as it is, or copy, edit, or process this database, in whole or in part.' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Misawa M, Kudo S-E, Mori Y, Hotta K, Ohtsuka K, Matsuda T, Saito S, Kudo T, Baba T, Ishida F, Itoh H, Oda M, Mori K. Gastrointest Endosc 93(4):960-967.e3 (2021), doi:10.1016/j.gie.2020.07.060; SUN Colonoscopy Video Database. Itoh H, Misawa M, Mori Y, Oda M, Kudo S-E, Mori K, 2020, http://amed8k.sundatabase.org/"
+  generator: null
+  needs_human: "Tier C (blocked) until written permission from Mori Lab., Nagoya University (no redistribution of copied/edited/processed versions 'in whole or in part'; non-commercial research/education only; e-mail request; validation-purpose database without official split). Same blockers as sun_colonoscopy_polyp. Also review the target expansions: the codes come from SUN Table 2, but their names ('Sessile', 'Subpedunculated', 'Pedunculated', 'Slightly elevated') come from the SUN-SEG attribute table, a derived release by other authors."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: video_id
+  notes: "One polyp per positive video, so the shape is a per-video label copied to every frame. Split by video only and stratify by class. Polyp counts (Table 2): Is 49 / 23,154 frames; IIa 33 / 15,399; Isp 9 / 4,162; Ip 8 / 4,684; IIa(LST-NG) 1 / 1,737 (case 51). The single IIa(LST-NG) video falls entirely in train or val. The 99-patient / 100-polyp caveat and the SUN-SEG split note are in sun_colonoscopy_polyp."
+tasks:
+  - {type: grounded_box, label_source: "the polyp box of a positive frame (text file class_id 0) + the case's 'Shape' from the site's Table 2 (Table 2 ID = case number; verify on receipt)"}
+  - {type: ungrounded_classification, label_source: "Table 2 'Shape' of the video's single polyp, applied to its frames"}
+labels:
+  - {native: "Is", target: "Is (sessile)", renderings: ["Is", "sessile", "0-Is"], synonyms: ["sessile polyp"], provenance: "http://amed8k.sundatabase.org/ Table 2 'Shape' (49 polyps; Table 1 counts Is/Isp/Ip as 'protruded', 66 of 100); expansion from https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md Shape table ('Is | Sessile | Base and top of the lesion have the same diameter.'; the Isp row writes '(0-Is) sessile polyps')"}
+  - {native: "IIa", target: "IIa (slightly elevated)", renderings: ["IIa", "slightly elevated", "0-IIa"], synonyms: ["slightly elevated lesion"], provenance: "http://amed8k.sundatabase.org/ Table 2 'Shape' (33 polyps; Table 1 counts IIa as 'flat', 34 of 100 with IIa(LST-NG)); expansion from https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md ('IIa | Slightly elevated | Lesion is slightly higher than adjacent mucosa.')"}
+  - {native: "Isp", target: "Isp (subpedunculated)", renderings: ["Isp", "subpedunculated", "0-Isp"], synonyms: ["semipedunculated polyp"], provenance: "http://amed8k.sundatabase.org/ Table 2 'Shape' (9 polyps); expansion from https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md ('Isp | Subpedunculated | Intermediate and broad-based. Same management as (0-Is) sessile polyps.')"}
+  - {native: "Ip", target: "Ip (pedunculated)", renderings: ["Ip", "pedunculated", "0-Ip"], synonyms: ["pedunculated polyp"], provenance: "http://amed8k.sundatabase.org/ Table 2 'Shape' (8 polyps); expansion from https://github.com/GewelsJI/VPS/blob/main/docs/DATA_DESCRIPTION.md ('Ip | Pedunculated | Base is more narrow than the top of the lesion.')"}
+  - {native: "IIa(LST-NG)", target: "IIa (LST-NG)", renderings: ["IIa(LST-NG)", "IIa LST-NG"], synonyms: ["slightly elevated laterally spreading tumor, non-granular type"], provenance: "http://amed8k.sundatabase.org/ Table 2 'Shape' (1 polyp, case 51). LST-NG is not defined on the SUN site or in the SUN-SEG table: the synonym is the standard expansion of the abbreviation (laterally spreading tumour, non-granular type)."}
+question:
+  options_name: "polyp shape"
+  context: "A colonoscopy video frame of the human large bowel"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://amed8k.sundatabase.org/ (colonoscopy videos from Showa University Northern Yokohama Hospital; Tables 1-2) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). Light mode and dye use are not documented, so stain = null. Metadata are kept identical across the sun_colonoscopy_* entries; the 8 rectal cases (Table 2 ids 2, 12, 41, 53, 63, 68, 83, 100) may get body_part 'rectum' in the adapter."
+adapter: custom
+adapter_args:
+  root: "SUN-Positive (unzipped sundatabase_positive_part*)"
+  cases: "case1..case100 (assumed to equal Table 2 IDs - verify on receipt)"
+  label_table: "site Table 2 column 'Shape' (100 rows); scrape once and store with a checksum (the site was revised on 2022-07-11)"
+  label_map: {"Is": "Is", "IIa": "IIa", "Isp": "Isp", "Ip": "Ip", "IIa(LST-NG)": "IIa(LST-NG)"}
+  boxes: "text file rows '<filename> x_min,y_min,x_max,y_max,class_id' -> [x, y, w, h] (class_id 0 only)"
+  check: "the frame count per case must equal Table 2 'Number of frames' before labels are joined"
+  group_from: "case folder"
+  layout_evidence: "http://amed8k.sundatabase.org/ (Summary of database; Table 2) + https://github.com/GewelsJI/VPS/blob/main/docs/DATA_PREPARATION.md (case folders). Not inspected (gated)."
+size_gb: 21.2
+notes: "Same images as sun_colonoscopy_polyp (download_group sun_colonoscopy; size counted once). Shape codes are verbatim from Table 2. The site does not name the classification system: Table 1 only groups them as 'Morphology (protruded / flat)'. The SUN-SEG table attributes the shapes to the NICE classification, but NICE is a narrow-band-imaging vascular/surface scheme, so that attribution looks wrong and is not used here. The codes match the Paris endoscopic classification of superficial lesions (0-Ip/0-Isp/0-Is/0-IIa), which is why '0-' renderings are listed."

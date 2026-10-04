@@ -1,0 +1,200 @@
+id: duke_breast_mri_molecular_subtype
+name: Duke-Breast-Cancer-MRI (molecular subtype)
+version: TCIA Version 3 (2022/08/01); DOI 10.7937/TCIA.e3sv-re93
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/
+  paper: https://doi.org/10.1038/s41416-018-0185-8
+  download_group: duke_breast_mri
+  download:
+  - method: tcia
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Duke-Breast-Cancer-MRI_v2_20220609.tcia
+    size_gb: 368.41
+    note: Data Access row 'Images' (MR, SEG; 922 subjects, 5,161 series); NBIA Data Retriever, no login; same download as
+      duke_breast_mri_tumor. Only the fat-saturated pre-contrast and first post-contrast series are needed.
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Clinical_and_Other_Features.xlsx
+    size_gb: 0.0006
+    note: 'Data Access row ''Clinical and Other Features'' (595,608 bytes): the label source'
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Annotation_Boxes.xlsx
+    size_gb: 5.0e-05
+    note: 'Data Access row ''Annotation Boxes'': tumor slice range used to pick slices'
+  - method: http
+    ref: https://www.cancerimagingarchive.net/wp-content/uploads/Breast-Cancer-MRI-filepath_filename-mapping.xlsx
+    size_gb: 0.05
+    note: Data Access row 'File Path mapping tables' (DICOM path to sequence mapping)
+license:
+  terms: CC BY-NC 4.0 (every Data Access row of the collection), plus the TCIA data usage policy (no re-identification; dataset
+    citation required)
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: 'https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ - Data Access table, License column ''CC
+    BY-NC 4.0'' for Images (MR, SEG), File Path mapping tables, Clinical and Other Features and Annotation Boxes; ''Data Citation
+    Required: Users must abide by the TCIA Data Usage Policy and Restrictions. Attribution must include the following citation,
+    including the Digital Object Identifier'' (accessed 2026-10-04)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Saha A, Harowicz MR, Grimm LJ, Weng J, Cain EH, Kim CE, Ghate SV, Walsh R, Mazurowski MA. Dynamic contrast-enhanced
+    magnetic resonance images of breast cancer patients with tumor locations [Data set]. The Cancer Imaging Archive (2021).
+    doi:10.7937/TCIA.e3sv-re93; Saha A, et al. A machine learning approach to radiogenomics of breast cancer: a study of 922
+    subjects and 529 DCE-MRI features. Br J Cancer 119(4):508-516 (2018). doi:10.1038/s41416-018-0185-8'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'No official split (Saha et al. 2018 trained on 461 and tested on 461 patients; the IDs are not published). One MRI
+    study per patient (Breast_MRI_001-Breast_MRI_922); split by patient and keep the same patient-level split for every Duke
+    label space (download_group duke_breast_cancer_mri). Same conservative exclusion as duke_breast_mri_tumor: drop the 50
+    patients that the collection uses as evaluation subjects of its supplemental label spaces (27 in test_ids.csv of the 2D
+    breast/FGT segmentations + 23 density-only subjects of Breast_Radiologist_Density_Assessments.xlsx); list in adapter_args.exclude_patients.'
+tasks:
+- type: ungrounded_classification
+  label_source: Clinical_and_Other_Features.xlsx sheet 'Data', column AA 'Mol Subtype' (receptor-status surrogate from the
+    pathology biopsy report); one label per patient, shared by all rendered slices of that patient
+labels:
+- native: luminal-like
+  target: luminal-like
+  renderings:
+  - luminal like
+  - ER/PR positive, HER2 negative
+  synonyms:
+  - luminal A
+  provenance: 'https://www.cancerimagingarchive.net/wp-content/uploads/Clinical_and_Other_Features.xlsx (sheet ''Data'', column
+    ''Mol Subtype'', legend ''{0 = luminal-like, 1 = ER/PR pos, HER2 pos, 2 = her2, 3 = trip neg}''; code 0, 595 patients);
+    https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (''Molecular subtype (luminal-like, ER/PR positive
+    and HER2 positive, HER2, triple negative)''); https://doi.org/10.1038/s41416-018-0185-8 (PMC6134102: ''Luminal A (ER and/or
+    PR positive, HER2 negative)'', 595 patients)'
+- native: ER/PR pos, HER2 pos
+  target: ER/PR positive and HER2 positive
+  renderings:
+  - ER/PR pos, HER2 pos
+  - ER/PR positive, HER2 positive
+  synonyms:
+  - luminal B
+  provenance: 'https://www.cancerimagingarchive.net/wp-content/uploads/Clinical_and_Other_Features.xlsx (column ''Mol Subtype''
+    legend; code 1, 104 patients); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (''ER/PR positive
+    and HER2 positive''); https://doi.org/10.1038/s41416-018-0185-8 (PMC6134102: ''Luminal B (ER and/or PR positive, HER2
+    positive)'', 104 patients)'
+- native: her2
+  target: HER2
+  renderings:
+  - her2
+  - HER2 subtype
+  synonyms:
+  - HER2-enriched
+  - ER and PR negative, HER2 positive
+  provenance: 'https://www.cancerimagingarchive.net/wp-content/uploads/Clinical_and_Other_Features.xlsx (column ''Mol Subtype''
+    legend; code 2, 59 patients); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (''HER2''); https://doi.org/10.1038/s41416-018-0185-8
+    (PMC6134102: ''HER2 (ER and PR negative, HER2 positive)'', 59 patients)'
+- native: trip neg
+  target: triple negative
+  renderings:
+  - trip neg
+  - triple-negative
+  synonyms:
+  - triple-negative breast cancer
+  - TNBC
+  - ER, PR and HER2 negative
+  provenance: 'https://www.cancerimagingarchive.net/wp-content/uploads/Clinical_and_Other_Features.xlsx (column ''Mol Subtype''
+    legend; code 3, 164 patients); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (''triple negative'');
+    https://doi.org/10.1038/s41416-018-0185-8 (PMC6134102: ''triple-negative (ER, PR, and HER2 negative)'', TNBC 164 patients)'
+question:
+  options_name: molecular subtype
+  context: An axial slice from a fat-saturated T1-weighted dynamic contrast-enhanced magnetic resonance image of the human
+    breast after intravenous gadolinium administration, acquired in the prone position at 1.5 or 3 tesla
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ ('axial breast MRI images acquired by
+    1.5T or 3T scanners in the prone positions ... a non-fat saturated T1-weighted sequence, a fat-saturated gradient echo
+    T1-weighted pre-contrast sequence, and mostly three to four post-contrast sequences'); https://doi.org/10.1038/s41416-018-0185-8
+    (gadolinium agents); DCE breast MRI filed under 'structural mri' per the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: custom
+adapter_args:
+  label_from: 'Clinical_and_Other_Features.xlsx sheet ''Data'' (3 header rows; patient ID in column A): column AA ''Mol Subtype''
+    codes 0 luminal-like, 1 ER/PR pos, HER2 pos, 2 her2, 3 trip neg (legend in the header cell)'
+  exclude_rule: drop patients with 'Bilateral breast cancer?' == 1 (column AM; 28 patients, 2 with different receptor status
+    on the other side), because the subtype may differ between the imaged lesions; keep 'NC' (not collected)
+  images: fat-saturated first post-contrast series (or post-minus-pre subtraction), axial slices inside the Annotation_Boxes.xlsx
+    [Start Slice, End Slice] range, preferring the central part; optionally crop around the box; 1-3 slices per patient; same
+    series selection, slice-order rule and windowing as duke_breast_mri_tumor
+  exclude_patients:
+  - Breast_MRI_010
+  - Breast_MRI_014
+  - Breast_MRI_026
+  - Breast_MRI_029
+  - Breast_MRI_038
+  - Breast_MRI_082
+  - Breast_MRI_109
+  - Breast_MRI_114
+  - Breast_MRI_131
+  - Breast_MRI_139
+  - Breast_MRI_142
+  - Breast_MRI_187
+  - Breast_MRI_197
+  - Breast_MRI_230
+  - Breast_MRI_231
+  - Breast_MRI_287
+  - Breast_MRI_288
+  - Breast_MRI_331
+  - Breast_MRI_350
+  - Breast_MRI_386
+  - Breast_MRI_389
+  - Breast_MRI_427
+  - Breast_MRI_453
+  - Breast_MRI_463
+  - Breast_MRI_468
+  - Breast_MRI_489
+  - Breast_MRI_490
+  - Breast_MRI_503
+  - Breast_MRI_515
+  - Breast_MRI_523
+  - Breast_MRI_536
+  - Breast_MRI_569
+  - Breast_MRI_595
+  - Breast_MRI_598
+  - Breast_MRI_615
+  - Breast_MRI_628
+  - Breast_MRI_629
+  - Breast_MRI_644
+  - Breast_MRI_708
+  - Breast_MRI_711
+  - Breast_MRI_751
+  - Breast_MRI_793
+  - Breast_MRI_806
+  - Breast_MRI_815
+  - Breast_MRI_820
+  - Breast_MRI_825
+  - Breast_MRI_827
+  - Breast_MRI_842
+  - Breast_MRI_849
+  - Breast_MRI_916
+  layout_evidence: Clinical_and_Other_Features.xlsx read 2026-10-04 (sheets Data, Legend, Column Explanations; 922 patient
+    rows, 99 columns; 'Mol Subtype' counts 595 / 104 / 59 / 164 for codes 0-3); after the bilateral and 50-patient exclusions
+    845 patients remain (539 / 99 / 54 / 153)
+size_gb: 368.5
+notes: 'Patient-level label derived from the pathology biopsy report (ER/PR by Allred score >= 3, HER2 by IHC 3+ or 2+ with
+  FISH amplification; Saha et al. 2018), not visible as such on MRI: Saha et al. reached only AUC 0.697 (luminal A vs rest)
+  and 0.654 (triple negative vs rest) with 529 hand-crafted DCE-MRI features, so a single slice is weakly informative. Keep
+  training weight low, always offer all four classes, and report this label space separately. Classes are imbalanced (64.5%
+  luminal-like). Saha et al. name the groups Luminal A / Luminal B / HER2 / triple-negative (surrogate definitions); those
+  names are recorded as synonyms, while the targets follow the dataset''s own legend. Other clinical attributes of the same
+  spreadsheet (ER, PR, HER2 status, Nottingham grade, histologic type, staging, mammography and ultrasound report fields,
+  treatment response) are not registered: they are report-derived and mostly not image-observable. Shares images and the patient-level
+  split with duke_breast_mri_tumor, duke_breast_mri_breast_fgt_2d and duke_breast_mri_breast_fgt_vessels_3d (download_group
+  duke_breast_cancer_mri).'

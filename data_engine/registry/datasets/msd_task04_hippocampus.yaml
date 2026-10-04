@@ -46,19 +46,22 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/1902.09063 (Task04: 'Structural images were acquired with a 3D T1-weighted MPRAGE sequence (TI/TR/TE, 860/8.0/3.7 ms; 170 sagittal slices; voxel size, 1.0 mm3)' on a Philips Achieva scanner); dataset.json 'Left and right hippocampus segmentation' (cropped volumes; the whole archive is 28 MB for 390 volumes); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task04_hippocampus.py: generic nifti_seg, then integer upsampling of every slice + label map
 adapter_args:
-  images: "Task04_Hippocampus/imagesTr/hippocampus_*.nii.gz"
+  images: "Task04_Hippocampus/images*/hippocampus_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
   label_pair: {from: "imagesTr", to: "labelsTr"}
   mask_values: {1: "Anterior", 2: "Posterior"}
   intensity: mri
   axes: [sagittal, axial, coronal]
-  min_area: 10
-  box_min_area: 4
+  min_area: 10                       # labelled voxels for a slice to qualify (kept low: a whole crop's label covers only ~2,000-4,700 voxels)
+  box_min_area: 4                    # px per component at native resolution, before upsampling
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  group_from: image
-  apple_double: "the tar carries macOS '._*' resource-fork members (Task04_Hippocampus/._dataset.json, ._imagesTr, ._labelsTr, ._.DS_Store); the hippocampus_* glob skips them"
+  group_from: image                  # the case volume (hippocampus_NNN, one hippocampus crop); all slices and axes of a case stay on one side of train/holdout
+  upsample_min_side: 224             # registry notes: upsample the tiny slices (>= 224 px short side) before overlays; image bicubic, label map nearest
+  upsample_max_side: 512             # integer factor capped so the long side stays <= 512 (MMBU storage geometry); factors 5-10 here (x7 for 72%)
+  inspected: "2026-10-04, imagesTr/labelsTr only: 260 volumes, every label map {0, 1, 2}; 1 mm isotropic, identity affine (reads RAS), 31-43 x 40-59 x 24-47 voxels (205 float32, 55 uint8); image and label shapes and affines match. Orientation checked anatomically: in all 260 cases the Anterior centroid is 13.6-22.7 voxels anterior (axis 1) and 1-12 voxels inferior (axis 2) to the Posterior centroid (the tail rises), so nifti_seg's radiological display is right (sagittal: head anterior-inferior, body/tail rising posteriorly). Native slices are 24-59 px a side, hence the upsampling. 260 cases x 3 axes x 12 slices = 9,360 records; ~2.5% of label/slice pairs have 2-4 components."
+  apple_double: "the tar carries macOS '._*' resource-fork members (Task04_Hippocampus/._dataset.json, ._imagesTr, ._imagesTs, ._labelsTr, ._.DS_Store, imagesTr/._hippocampus_001.nii.gz, imagesTs/._hippocampus_002.nii.gz, labelsTr/._hippocampus_003.nii.gz, labelsTr/._hippocampus_243.nii.gz); the hippocampus_* glob skips them"
   layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/hippocampus_367.nii.gz', 'label': './labelsTr/hippocampus_367.nii.gz'}, test entries './imagesTs/hippocampus_267.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records, Fig. 2 shows this task's JSON as the example)"
 size_gb: 0.028
 notes: "The crops are tiny (the whole tar is 28 MB for 390 volumes). Upsample rendered slices (for example to at least 224 px on the short side, nearest-neighbour for masks) before overlaying contours or boxes. Sagittal slices show the head-to-tail axis best. The hippocampus label covers 'the hippocampus proper (CA1-4 and dentate gyrus) and parts of the subiculum' (arXiv 1902.09063). Magnitude images were min-max scaled to 0-1000."

@@ -1,0 +1,64 @@
+# ACDC (Automated Cardiac Diagnosis Challenge, MICCAI 2017): exam-level diagnostic-group label space.
+# Written from primary sources only: the challenge site (databases*.html incl. Classification rules), the official Girder
+# collection (LICENSE_TERMS.md and five 63-byte Info.cfg files read via the Girder REST API; no image data downloaded) and
+# Bernard et al., IEEE TMI 2018. Accessed 2026-10-03.
+id: acdc_diagnosis
+name: "ACDC: Automated Cardiac Diagnosis Challenge (diagnostic group)"
+version: "MICCAI 2017 release; Girder collection 637218c173e9f0047faa00fb (created 2022-11-14; LICENSE_TERMS.md added 2024-09-12)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html
+  paper: https://doi.org/10.1109/TMI.2018.2837502
+  download_group: acdc
+  download:
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/folder/63721d7073e9f0047faa0525/download", size_gb: 1.64, note: "official Girder folder 'training' streamed as training.zip (same download as acdc_structures); no login. Do NOT download the sibling 'testing' folder."}
+    - {method: http, ref: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/file/66e290e0961576b1bad4ee3d/download", size_gb: 0.000001, note: "LICENSE_TERMS.md (758 bytes)"}
+license:
+  terms: "CC BY-NC-SA 4.0 plus the ACDC specific terms (strictly non-commercial scientific research use; mandatory citation)"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://humanheart-project.creatis.insa-lyon.fr/database/api/v1/file/66e290e0961576b1bad4ee3d/download (LICENSE_TERMS.md in the official ACDC Girder collection) - 'The ACDC dataset is free of charge under CC BY-NC-SA 4.0 license (Attribution-NonCommercial-ShareAlike).' ... '1) The ACDC dataset is available as free to use strictly only non-commercial scientific research purposes 2) Participants must use the following citation when referencing the ACDC dataset.'; https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html - 'You must refer to this citation for any use of the ACDC database.' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "O. Bernard, A. Lalande, C. Zotti, F. Cervenansky, et al. Deep Learning Techniques for Automatic MRI Cardiac Multi-structures Segmentation and Diagnosis: Is the Problem Solved? IEEE Transactions on Medical Imaging 37(11):2514-2525 (2018). doi:10.1109/TMI.2018.2837502"
+  generator: null
+  needs_human: "Advisory, not a block: ShareAlike (CC BY-NC-SA 4.0) - run the planned NC-SA check on whether trained weights count as Adapted Material before release. The discovery note 'no explicit license' is outdated: LICENSE_TERMS.md was added to the official Girder collection on 2024-09-12."
+  permission: null
+split:
+  official:
+    train: "training/ (100 patients, patient001-patient100; 20 per group, Group in Info.cfg)"
+    test: "testing/ (50 patients, patient101-patient150; 10 per group; labels now public) - never download or use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One exam per patient. Carve val from training/ by patient, stratified by Group (e.g. 2 per group). In training/ the groups are ordered by patient number (spot-checked Info.cfg: patient001 DCM, patient021 HCM, patient041 MINF, patient061 NOR, patient081 RV), so never split by contiguous ID ranges. Never use testing/."
+tasks:
+  - {type: ungrounded_classification, label_source: "Info.cfg 'Group' field, one label per patient (exam level); all slices/frames of a patient share it"}
+labels:
+  - {native: "NOR", target: "normal", renderings: ["NOR", "normal cardiac anatomy and function"], synonyms: ["normal subject", "healthy subject", "no cardiac disease"], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('30 normal subjects - NOR'); Info.cfg 'Group: NOR' (training/patient061, read 2026-10-03); https://doi.org/10.1109/TMI.2018.2837502 Sec. III-A1 ('NOR: Examination with normal cardiac anatomy and function')"}
+  - {native: "MINF", target: "previous myocardial infarction", renderings: ["MINF", "myocardial infarction"], synonyms: ["myocardial infarction with altered left ventricular ejection fraction", "heart failure with infarction", "systolic heart failure with infarction"], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('30 patients with previous myocardial infarction (ejection fraction of the left ventricle lower than 40% and several myocardial segments with abnormal contraction) - MINF'); Info.cfg 'Group: MINF' (training/patient041); https://doi.org/10.1109/TMI.2018.2837502 ('myocardial infarction with altered left ventricular ejection fraction (MINF)')"}
+  - {native: "DCM", target: "dilated cardiomyopathy", renderings: ["DCM"], synonyms: [], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('30 patients with dilated cardiomyopathy (diastolic left ventricular volume >100 mL/m2 and an ejection fraction of the left ventricle lower than 40%) - DCM'); Info.cfg 'Group: DCM' (training/patient001); https://doi.org/10.1109/TMI.2018.2837502 Sec. III-A1"}
+  - {native: "HCM", target: "hypertrophic cardiomyopathy", renderings: ["HCM"], synonyms: [], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('30 patients with hypertrophic cardiomyopathy (...) - HCM'); Info.cfg 'Group: HCM' (training/patient021); https://doi.org/10.1109/TMI.2018.2837502 Sec. III-A1"}
+  - {native: "RV", target: "abnormal right ventricle", renderings: ["RV", "ARV"], synonyms: ["abnormal right ventricular volume or function"], provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('30 patients with abnormal right ventricle (volume of the right ventricular cavity higher than 110 mL/m2 or ejection fraction of the rigth ventricle lower than 40%) - RV'); Info.cfg 'Group: RV' (training/patient081); https://doi.org/10.1109/TMI.2018.2837502 ('abnormal right ventricle (ARV)')"}
+question:
+  options_name: "cardiac diagnosis"
+  context: "A short-axis slice from a breath-hold cine steady-state free precession magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 or 3 tesla"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html (cine SSFP short-axis breath-hold acquisitions at 1.5 T and 3.0 T, University Hospital of Dijon) + https://doi.org/10.1109/TMI.2018.2837502; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), cine imaging filed under 'structural mri'"
+adapter: custom
+adapter_args:
+  root: "training"
+  label_from: "patientNNN/Info.cfg line 'Group: <code>' (codes NOR, MINF, DCM, HCM, RV)"
+  images: "patientNNN_frameXX.nii.gz at the ED frame (Info.cfg ED; optionally also ES); render mid-ventricular short-axis slices (slices where the label map has LV cavity, myocardium and RV cavity together) along the last array axis"
+  per_patient_cap: "1-3 slices per patient per frame; all items of a patient go to the same split"
+  layout_evidence: "Girder REST listing 2026-10-03 of training/patient001 (Info.cfg, patient001_4d.nii.gz, patient001_frame01(_gt).nii.gz, patient001_frame12(_gt).nii.gz) and five Info.cfg files (fields ED, ES, Group, Height, NbFrame, Weight)"
+size_gb: 1.64
+notes: "Exam-level label from clinical criteria computed over ED and ES volumes (LV/RV volumes, ejection fractions, LV mass, wall thickness; see databasesClassification.html, e.g. 'Patients with hypertrophic cardiomyopathy have a left ventricular ejection fraction higher than 55 %'), so a single slice is only weakly informative: prefer mid-ventricular ED slices, keep training weight low, and report this label space separately. Always offer all five classes. Classes are balanced (20 per group in training). Shares the training download with acdc_structures (download_group acdc). M&Ms (mnms_pathology) uses a different, partly overlapping diagnosis vocabulary (its abnormal-right-ventricle code is 'ARV', not 'RV')."

@@ -1,0 +1,176 @@
+id: picai_case_cspca
+name: PI-CAI Public Training and Development Dataset (prostate biparametric MRI), study-level clinically significant prostate
+  cancer outcome
+version: Zenodo 6624726 v2.0 (published 2022-06-10; concept DOI 10.5281/zenodo.6517397); picai_labels commit ce4a4723d7c46d882a6cbaacb40ed6c4be86282f
+  (2026-07-13)
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://pi-cai.grand-challenge.org/
+  paper: https://doi.org/10.1016/S1470-2045(24)00220-1
+  download_group: picai_c
+  download:
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold0.zip/content
+    size_gb: 5.369
+    note: 5,368,893,021 bytes; official cross-validation fold 0 (300 studies); shared with picai_cspca_lesion
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold1.zip/content
+    size_gb: 5.164
+    note: 5,164,062,415 bytes; 298 studies = official cross-validation fold 1 (zip central directory checked against ds-config-valid-fold-1.json
+      2026-10-04)
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold2.zip/content
+    size_gb: 5.27
+    note: 5,270,275,720 bytes; 302 studies = official cross-validation fold 2 (checked 2026-10-04)
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold3.zip/content
+    size_gb: 5.503
+    note: 5,502,916,242 bytes; 304 studies = official cross-validation fold 3 (checked 2026-10-04)
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/picai_public_images_fold4.zip/content
+    size_gb: 5.563
+    note: 5,562,839,222 bytes; 296 studies = official cross-validation fold 4 (checked 2026-10-04)
+  - method: http
+    ref: https://github.com/DIAGNijmegen/picai_labels/archive/ce4a4723d7c46d882a6cbaacb40ed6c4be86282f.zip
+    size_gb: 0.124
+    note: 'pinned commit archive of the official annotation repository (labels for this entry: clinical_information/marksheet.csv
+      column case_csPCa; lesion maps only pick slices)'
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/README.md/content
+    size_gb: 4.0e-06
+    note: 4,349 bytes; dataset README
+  - method: http
+    ref: https://zenodo.org/api/records/6624726/files/LICENSE/content
+    size_gb: 2.0e-05
+    note: 19,917 bytes; CC BY-NC 4.0 legal code
+license:
+  terms: CC BY-NC 4.0 (images and annotations)
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: https://zenodo.org/records/6624726 - licence id 'cc-by-nc-4.0'; README.md in that record - '## License [CC-BY-NC
+    4.0](https://creativecommons.org/licenses/by-nc/4.0/)'; LICENSE file in that record - 'Creative Commons Attribution-NonCommercial
+    4.0 International'; https://pi-cai.grand-challenge.org/DATA/ - 'All data is fully anonymized and made available under
+    a non-commercial CC BY-NC 4.0 license.'; https://github.com/DIAGNijmegen/picai_labels README - '### License [CC BY-NC
+    4.0](https://creativecommons.org/licenses/by-nc/4.0/)' (accessed 2026-10-04)
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Saha A, Bosma JS, Twilt JJ, van Ginneken B, et al. Artificial intelligence and radiologists in prostate cancer
+    detection on MRI (PI-CAI): an international, paired, non-inferiority, confirmatory study. Lancet Oncol 25(7):879-887 (2024).
+    doi:10.1016/S1470-2045(24)00220-1; Saha A, Twilt JJ, Bosma JS, van Ginneken B, Yakar D, Elschot M, Veltman J, Fütterer
+    JJ, de Rooij M, Huisman H. Artificial Intelligence and Radiologists at Prostate Cancer Detection in MRI: The PI-CAI Challenge
+    (Study Protocol). doi:10.5281/zenodo.6522364; data doi:10.5281/zenodo.6624726; Pooch EHP et al. medRxiv 2025.05.13.25327456
+    (Pooch25 lesion maps, used here only to pick slices)'
+  generator: null
+  needs_human: 'Advisory, not a block (split policy): 134 of the 1,500 studies are ProstateX test-cohort cases (additional_resources/ProstateX-mapping.json,
+    ProstateX IDs 0204-0345). PI-CAI releases them as official training data and TCIA states that ProstateX as a benchmark
+    has been deprecated, so this entry keeps them. Confirm, or drop them through the mapping file if the stricter reading
+    is preferred.'
+  permission: null
+split:
+  official:
+    train: 'Public Training and Development Dataset: 1,500 studies of 1,476 patients in five official, patient-disjoint cross-validation
+      folds (picai_public_images_fold0-4.zip = picai_baseline ds-config-valid-fold-0..4.json)'
+    test: Hidden Tuning Cohort (100 cases) and Hidden Testing Cohort (1,000 cases); never released (https://pi-cai.grand-challenge.org/DATA/)
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'Same patient-level split as picai_cspca_lesion (group on the 5-digit patient_id; a whole official fold works as
+    val). Labels are per study: a patient with two studies can have one negative and one positive study (picai_labels README
+    example 11054), so keep both in one split. ProstateX overlap and the shared-split rule for prostatex_* entries: see picai_cspca_lesion
+    split.notes.'
+tasks:
+- type: ungrounded_classification
+  label_source: 'clinical_information/marksheet.csv column case_csPCa: ''NO'' -> ''Benign or indolent PCa'' (1,075 studies),
+    ''YES'' -> ''csPCa (ISUP ≥ 2)'' (425 studies); one label per study, rendered on axial slices chosen per adapter_args.slice_selection'
+labels:
+- native: Benign or indolent PCa
+  target: benign or indolent prostate cancer
+  renderings:
+  - benign or indolent PCa
+  - benign tissue or indolent prostate cancer
+  - no clinically significant prostate cancer
+  synonyms:
+  - ISUP ≤ 1
+  - non-clinically significant prostate cancer
+  provenance: 'https://zenodo.org/records/6624726 README (Dataset Characteristics row ''— Benign or indolent PCa | 1075'';
+    abbreviation ''PCa: prostate cancer''); https://github.com/DIAGNijmegen/picai_labels README (''1075 cases have benign
+    tissue or indolent PCa''; marksheet.csv column case_csPCa = ''NO'' for these 1,075 studies); https://zenodo.org/records/8042132
+    (AUC23 restructure of the same 1,500 studies by DIAG authors: ''Classification labels: 0: Benign or indolent prostate
+    cancer'')'
+- native: csPCa (ISUP ≥ 2)
+  target: clinically significant prostate cancer (ISUP ≥ 2)
+  renderings:
+  - clinically significant prostate cancer
+  - csPCa
+  - clinically significant prostate cancer (ISUP >= 2)
+  synonyms:
+  - ISUP grade group 2-5 prostate cancer
+  - Gleason grade group 2-5 prostate cancer
+  provenance: 'https://zenodo.org/records/6624726 README (Dataset Characteristics row ''— csPCa (ISUP ≥ 2) | 425''; abbreviation
+    ''csPCa: clinically significant prostate cancer''); https://github.com/DIAGNijmegen/picai_labels README (''425 cases have
+    csPCa''; marksheet.csv column case_csPCa = ''YES''); https://zenodo.org/records/8042132 (''1: Clinically significant prostate
+    cancer (csPCa)'')'
+question:
+  options_name: diagnosis
+  context: An axial T2-weighted magnetic resonance image, high b-value diffusion-weighted image or apparent diffusion coefficient
+    map of the human prostate
+metadata:
+  medical_domain:
+  - urology
+  - oncology
+  - radiology
+  modality: mri
+  submodality: structural mri
+  submodality_note: Axial T2-weighted images map to 'structural mri'. The high b-value diffusion-weighted images and ADC maps
+    are filed under 'structural mri' as well, because the paper taxonomy has no diffusion-MRI value (same choice as msd_task05_prostate
+    and isles2022).
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: 'https://zenodo.org/records/6624726 README (biparametric prostate MRI: axial T2W, high b-value (≥ 1000 s/mm2)
+    DWI, ADC; three Dutch centres, 2012-2021); https://doi.org/10.1016/S1470-2045(24)00220-1 (1.5 T or 3 T Siemens and Philips
+    scanners); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)'
+adapter: custom
+adapter_args:
+  format: MetaImage .mha volumes read with SimpleITK; label maps are NIfTI .nii.gz (same reader as picai_cspca_lesion)
+  labels_csv: '**/clinical_information/marksheet.csv'
+  id_cols:
+  - patient_id
+  - study_id
+  label_col: case_csPCa
+  value_map:
+    'NO': Benign or indolent PCa
+    'YES': csPCa (ISUP ≥ 2)
+  parts:
+  - sequence: t2w
+    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_t2w.mha'
+    context: An axial T2-weighted magnetic resonance image of the human prostate
+  - sequence: adc
+    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_adc.mha'
+    context: An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate
+  - sequence: hbv
+    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_hbv.mha'
+    context: An axial high b-value diffusion-weighted magnetic resonance image of the human prostate
+  slice_selection: 'positive studies: axial slices where the study''s human lesion map (human_expert/Pooch25 if present, else
+    human_expert/resampled; values 1-5) covers >= 30 t2w-grid voxels, so the lesion is in view. Negative studies: axial slices
+    inside the prostate, chosen with the AI whole-gland map anatomical_delineations/whole_gland/AI/Bosma22b/<patient_id>_<study_id>.nii.gz
+    (>= 30 voxels; slice choice only), or the central 50% of slices if that map is missing or empty. Resample maps to the
+    adc/hbv grid with SimpleITK nearest-neighbour in physical space. At most 6 slices per study and sequence'
+  group_from: re:(?P<g>\d{5})_\d{7}_
+  layout_evidence: 'marksheet.csv read 2026-10-04 (1,500 rows; case_csPCa NO 1,075 / YES 425; case_ISUP 0: 847, 1: 228, 2:
+    234, 3: 99, 4: 40, 5: 52; center RUMC 800, PCNN 350, ZGT 350); picai_labels git tree at ce4a4723 (anatomical_delineations/whole_gland/AI/Bosma22b:
+    1,500 maps + README)'
+  exclude_case_mapping: additional_resources/ProstateX-mapping.json
+  exclude_reason: 'ProstateX test-cohort cases (user decision 2026-10-04): never train on them'
+size_gb: 26.99
+notes: 'Study-level outcome under the PI-CAI training reference standard: ''histologically-confirmed (ISUP ≥ 2) positives,
+  and histologically- (ISUP ≤ 1) or MRI- (PI-RADS ≤ 2) confirmed negatives, without follow-up''. 468 negative studies had
+  no tissue sampling (marksheet histopath_type empty). Class balance 1,075 : 425; positive rate by centre RUMC 236/800, PCNN
+  109/350, ZGT 80/350, so balance by centre when sampling. Single axial slices carry only part of the 3D evidence, so expect
+  lower accuracy than the volumetric PI-CAI task. Positive slices always show the lesion, while negative slices sample the
+  gland. The marksheet case_ISUP column (0-5) is not registered as a separate label space: values 0 and 1 are both ''Benign
+  or indolent PCa'', and lesion-level grade is covered by picai_cspca_isup. Size is shared with picai_cspca_lesion and picai_cspca_isup
+  (download_group picai).'

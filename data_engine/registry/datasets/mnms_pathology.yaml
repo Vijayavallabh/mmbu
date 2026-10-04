@@ -1,0 +1,67 @@
+# M&Ms (Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Image Segmentation Challenge, STACOM-MICCAI 2020):
+# study-level pathology label space. Written from primary sources only: https://www.ub.edu/mnms/ pages, the M&Ms Dataset
+# Research Use Agreement PDF, and Campello et al., IEEE TMI 2021 (open-access PDF; Table II read from the rendered page).
+# The data sit behind a request form; nothing was requested or downloaded. Accessed 2026-10-03.
+id: mnms_pathology
+name: "M&Ms: Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation Challenge (pathology)"
+version: "STACOM-MICCAI 2020 challenge release (open dataset; 345 studies downloadable via form)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.ub.edu/mnms/
+  paper: https://doi.org/10.1109/TMI.2021.3090082
+  download_group: mnms
+  download:
+    - {method: form, ref: "https://www.ub.edu/mnms/ (Download tab = download.php: contact form plus acceptance of https://www.ub.edu/mnms/documents/data_use_agreement.pdf; a download link is emailed)", size_gb: null, note: "same request as mnms_structures; outward-facing action (MMBU_PLAN.md section 7 WS0)"}
+license:
+  terms: "M&Ms Dataset Research Use Agreement (custom): research purposes only; non-academic research use needs case-by-case written approval; no redistribution; no derivative works except computational models (clause 2)"
+  url: https://www.ub.edu/mnms/documents/data_use_agreement.pdf
+  evidence: "https://www.ub.edu/mnms/documents/data_use_agreement.pdf - '1. Permission is granted to view and use the M&Ms Dataset without charge for research purposes only. Its sale is prohibited. Any non-academic research use need to be evaluated case by case by M&Ms organizers.'; '5. YOU MAY NOT DISTRIBUTE, PUBLISH, OR REPRODUCE A COPY of any portion or all of the M&Ms Dataset to others without specific prior written permission from M&Ms organizers.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the M&Ms Dataset with the exception of works in agreement with the clause number 2.' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "V. M. Campello et al. Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation: The M&Ms Challenge. IEEE Transactions on Medical Imaging 40(12):3543-3554 (2021). doi:10.1109/TMI.2021.3090082"
+  generator: null
+  needs_human: "Blocked (tier C), same agreement as mnms_structures: research use only, organizer approval for any non-academic research use (clause 1), no redistribution (clause 5), no derivative works except computational models (clause 6). Written approval from the organizers (victor.campello@ub.edu, karim.lekadir@ub.edu) for training, rendered slice intermediates and public weight release is needed before use. After access, also confirm the exact pathology strings in the shipped information spreadsheet (see notes)."
+  permission: null
+split:
+  official:
+    train: "Training: 175 studies (150 annotated: centre 1 vendor A 75, centres 2 + 3 vendor B 50 + 25; 25 unannotated vendor C centre 4)"
+    val: "Validation: 40 studies (5 from Canadian centre 6 not downloadable)"
+    test: "Testing: 160 studies - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Split counts from paper Table IV; one study per subject. The pathology mix differs strongly by centre (Table II), and the training centres (1-3) hold only healthy volunteers, HCM, DCM, HHD (centre 2) and ARV (centre 1), so most rare classes (AHS, IHD, LVNC) exist only in centres 4-6, i.e. mainly in validation/test. Drop official test studies before any processing; split internally by study."
+tasks:
+  - {type: ungrounded_classification, label_source: "study-level pathology from the dataset information spreadsheet shipped with the data (categories of paper Table II); one label per study"}
+labels:
+  - {native: "Healthy vol.", target: "healthy volunteer", renderings: ["Healthy vol.", "healthy"], synonyms: ["healthy subject", "normal"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'Healthy vol.'; caption 'DISTRIBUTION OF THE MOST FREQUENT PATHOLOGIES AND HEALTHY VOLUNTEERS BETWEEN CENTRES'); https://www.ub.edu/mnms/data.html ('375 patients with hypertrophic and dilated cardiomyopathies as well as healthy subjects')"}
+  - {native: "HCM", target: "hypertrophic cardiomyopathy", renderings: ["HCM"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'HCM'; caption 'THE ABBREVIATIONS CORRESPOND TO HYPERTROPHIC CARDIOMYOPATHY (HCM)')"}
+  - {native: "DCM", target: "dilated cardiomyopathy", renderings: ["DCM"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'DCM'; caption 'DILATED CARDIOMYOPATHY (DCM)')"}
+  - {native: "HHD", target: "hypertensive heart disease", renderings: ["HHD"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'HHD'; caption 'HYPERTENSIVE HEART DISEASE (HHD)')"}
+  - {native: "ARV", target: "abnormal right ventricle", renderings: ["ARV"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'ARV'; caption 'ABNORMAL RIGHT VENTRICLE (ARV)')"}
+  - {native: "AHS", target: "athlete heart syndrome", renderings: ["AHS"], synonyms: ["athlete's heart"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'AHS'; caption 'ATHLETE HEART SYNDROME (AHS)')"}
+  - {native: "IHD", target: "ischemic heart disease", renderings: ["IHD"], synonyms: ["ischaemic heart disease"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'IHD'; caption 'ISCHEMIC HEART DISEASE (IHD)')"}
+  - {native: "LVNC", target: "left ventricle non-compaction", renderings: ["LVNC"], synonyms: ["left ventricular non-compaction", "non-compaction cardiomyopathy"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'LVNC'; caption 'LEFT VENTRICLE NON-COMPACTION (LVNC)')"}
+  - {native: "Other", target: "other", renderings: ["Other"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'Other')"}
+question:
+  options_name: "cardiac diagnosis"
+  context: "A short-axis slice from a cine magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 tesla on scanners from four different vendors"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1109/TMI.2021.3090082 Tables II-IV (pathologies per centre; downloadable centres 1-5 scanned at 1.5 T on Siemens, Philips, GE and Canon systems) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  label_from: "pathology column of the dataset information spreadsheet shipped with the download (exact column name and value strings unverified; map them to the Table II natives and record any differing spelling as a rendering after review)"
+  images: "ED (optionally ES) frame of the 4D short-axis NIfTI; mid-ventricular slices only; 1-3 slices per study"
+  exclude: "studies whose pathology is 'Other' as answer options (keep them out of option sets); all official test studies"
+  layout_evidence: "https://www.ub.edu/mnms/faq.html (4D short-axis studies, ED/ES annotations, 'This information is provided along with images in an Excel file'); file names unverified (data behind the request form)"
+size_gb: null
+notes: "Table II counts over all 375 studies (centres 1-6): healthy volunteers 125, HCM 103, DCM 51, HHD 25, ARV 16, AHS 3, IHD 8, LVNC 4, Other 40. The paper also lists coronary heart disease, myocarditis and ischemic cardiomyopathy among the recruited groups; these are not separate Table II rows (likely inside IHD/Other) and are not added as classes. 'Other' is a catch-all, not a diagnosis: never offer it as an option. The study-level diagnosis is derived from clinical work-up, so single short-axis slices are only weakly informative (as for acdc_diagnosis); keep weight low. ACDC uses different codes for overlapping concepts (ACDC 'RV' vs M&Ms 'ARV'; ACDC 'NOR' vs 'Healthy vol.'). Shares the download with mnms_structures (download_group mnms)."

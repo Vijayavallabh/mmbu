@@ -56,10 +56,14 @@ metadata:
   provenance: "README 2024.txt acquisition protocol (T1-weighted contrast-enhanced MRI after Gd-DTPA injection, 0.1 mmol/kg; 512x512, 0.49x0.49 mm pixels; 6 mm slices, 1 mm gap; Nanfang Hospital and General Hospital of Tianjin Medical University, 2005-2010) + Cheng et al. PLoS ONE 2015 + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  format: "one MATLAB .mat file per slice holding struct cjdata; files numbered 1-3064 across the four zips (per the zip names); .mat version (v7.3/HDF5 vs older) to verify after download"
+  cv_index_file: _downloads/cvind.mat
+  fold_split: {1: train, 2: train, 3: train, 4: val, 5: test}
+  min_area: 16
+  format: "verified 2026-10-04: the four zips extract to <raw>/1.mat ... <raw>/3064.mat (all 3,064 present, no subfolders), each a MATLAB v7.3 (HDF5) file holding struct cjdata; read by the minimal HDF5 reader in data_engine/adapters/custom/figshare_brain_tumor_cheng.py (h5py is not a project dependency), arrays transposed back to MATLAB orientation. Folds 1-4: 2,406 slices 512x512 + 15 slices 256x256, image int16, tumorMask the same size, no empty masks"
   fields: {image: "cjdata.image", label: "cjdata.label", patient: "cjdata.PID", mask: "cjdata.tumorMask", border: "cjdata.tumorBorder"}
-  intensity: "README converts with im = uint8(255*(im - min)/(max - min)) per slice"
-  cv_index_file: "cvind.mat"
-  layout_evidence: "https://ndownloader.figshare.com/files/51340418 (README 2024.txt, data structure section)"
+  group: "cjdata.PID, set per record by the adapter (group_override); a slice without a PID is skipped (skip:no_pid), never grouped per slice"
+  intensity: "README conversion per slice, im = uint8(255/(max-min)*(im-min)), written to <raw>/_derived/<n>.png next to the 0/1 tumorMask label map <n>_mask.png; one box around the whole tumorMask per slice"
+  split_evidence: "cvind.mat (also v7.3) is a 1x3064 fold-id vector in file-number order (index i -> (i+1).mat); fold sizes 1:542, 2:679, 3:572, 4:628, 5:643. Over folds 1-4 each of the 186 PIDs lies in exactly one fold and carries one label, which confirms the alignment; fold-5 slice files are skipped by index and never opened"
+  layout_evidence: "https://ndownloader.figshare.com/files/51340418 (README 2024.txt, data structure section) + raw dir listing 2026-10-04"
 size_gb: 0.88
 notes: "3,064 slices from 233 patients: meningioma 708, glioma 1,426, pituitary tumor 930 (README; PLoS ONE 2015). Contrast agent is gadolinium (Gd-DTPA); the metadata stain field is null because this is radiology. Downstream Kaggle compilations (e.g. ones merging this set with other brain sets) are not official sources and must not be used."

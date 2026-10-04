@@ -1,0 +1,189 @@
+id: cholec80_cvs_cystic_plate
+name: 'Cholec80-CVS (criterion score: cystic plate)'
+version: 'annotations v1: figshare doi:10.6084/m9.figshare.22183885.v1 (cholec80-CVS.xlsx, 24,816 bytes, published 2023-04-05;
+  Sci Data 10, 194 (2023)); videos: Cholec80 (cholec80.zip on the CAMMA S3, 74,916,858,781 bytes, Last-Modified 2022-09-13)'
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://doi.org/10.6084/m9.figshare.22183885
+  paper: https://doi.org/10.1038/s41597-023-02073-7
+  download_group: cholec80_cvs
+  download:
+  - method: http
+    ref: https://ndownloader.figshare.com/files/39419062
+    filename: cholec80-CVS.xlsx
+    size_gb: 2.5e-05
+    md5: 724d3f4449a3bedca6a5c6dfd7b2752d
+    note: Cholec80-CVS annotation table (CC0), 572 segment rows over the 80 Cholec80 videos
+  - method: http
+    ref: https://s3.unistra.fr/camma_public/datasets/cholec80/cholec80.zip
+    size_gb: 74.92
+    note: 'Cholec80 videos and phase/tool annotations, linked directly from https://camma.unistra.fr/datasets/ (CC BY-NC-SA
+      4.0). Top level: videos/videoNN.mp4 (+ videoNN-timestamp.txt), phase_annotations/, tool_annotations/, README.txt (324
+      entries; central directory read 2026-10-04 via HTTP range requests). Holds all 80 videos: only the videos listed in
+      adapter_args may ever be decoded. Shared with any future Cholec80 entry (download_group cholec80).'
+license:
+  terms: 'Annotations: CC0 1.0 (figshare record). Images: Cholec80 videos, CC BY-NC-SA 4.0 (CAMMA, University of Strasbourg).
+    The combined data follow the stricter video licence: non-commercial, share-alike.'
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: 'https://api.figshare.com/v2/articles/22183885 - license {name: ''CC0'', url: ''https://creativecommons.org/publicdomain/zero/1.0/''};
+    https://camma.unistra.fr/datasets/ - Cholec80 ''This dataset has been released under license CC-BY-NC-SA 4.0 and can be
+    downloaded here'' (link https://s3.unistra.fr/camma_public/datasets/cholec80/cholec80.zip); README.txt inside cholec80.zip
+    (read via HTTP range request 2026-10-04) - ''The cholec80 dataset is publicly released under the Creative Commons licence
+    CC-BY-NC-SA 4.0. This implies that: - the dataset cannot be used for commercial purposes, - the dataset can be transformed
+    (additional annotations, etc.), - the dataset can be redistributed as long as it is redistributed under the same license
+    with the obligation to cite the contributing work which led to the generation of the cholec80 dataset''; https://doi.org/10.1038/s41597-023-02073-7
+    (Data Records) - ''Cholec80 Videos can be obtained from the University of Strasbourg''s research group CAMMA official
+    web site http://camma.u-strasbg.fr/datasets . On the other hand, our annotations are publicly available as a XLSX file''
+    (all accessed 2026-10-04)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Ríos MS, Molina-Rodriguez MA, Londoño D, Guillén CA, Sierra S, Zapata F, Giraldo LF. Cholec80-CVS: An open
+    dataset with an evaluation of Strasberg''s critical view of safety for AI. Sci Data 10, 194 (2023), doi:10.1038/s41597-023-02073-7;
+    data: figshare doi:10.6084/m9.figshare.22183885; Twinanda AP, Shehata S, Mutter D, Marescaux J, de Mathelin M, Padoy N.
+    EndoNet: A Deep Architecture for Recognition Tasks on Laparoscopic Videos. IEEE TMI 36(1):86-97 (2017) (Cholec80)'
+  generator: null
+  needs_human: 'Licence: not a block (tier B, nc_hidden_only; the Cholec80 download is a direct public link, no form). Split
+    ruling requested (advisory): this entry uses only Cholec80 videos 1-40 (the ''finetuning subset'' in the Cholec80 README;
+    41-80 are the EndoNet evaluation subset and 49-80 the CAMMA test split) and also drops the Cholec80-CVS baseline test
+    videos (5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35, 39) and the CholecT50 test overlaps (6, 10, 14, 32). 26 videos remain;
+    confirm or relax. Related inconsistency for the approver: the approved cholecseg8k entry uses Cholec80 videos 43 and 48
+    as val (inside the EndoNet evaluation subset) and videos 9, 24, 26 and 35 for training (Cholec80-CVS baseline test videos);
+    harmonise one Cholec80 video policy across entries.'
+  permission: null
+split:
+  official:
+    cholec80: 'README.txt in cholec80.zip: ''The first forty videos are the finetuning subset from [1] and the rest is the
+      evaluation subset from [1]'' (1-40 / 41-80). CAMMA''s later convention: train 1-40, val 41-48, test 49-80 (https://github.com/CAMMA-public/camma_dataset_overlaps/blob/main/resources/Cholec80_splits.json)'
+    cholec80_cvs_baseline: test videos 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35, 39, 53, 55, 61; val 1, 2, 10, 16, 17, 28, 32,
+      46, 47, 57, 59, 63, 65, 67, 70; train = the rest (https://github.com/ManuelRios18/CHOLEC80-CVS-PUBLIC/blob/main/data_preprocessing/get_training_sets.py,
+      the authors' code named in the paper's Code availability). The paper's k-fold runs use data/folds.json (16 folds of
+      5 videos)
+    test: union of the test definitions above plus CholecT50 test overlaps - never decode
+  use:
+  - train
+  - val
+  group_key: video_id
+  notes: 'Usable videos (1-40 minus every test definition): train 3, 4, 8, 11, 12, 13, 15, 18, 19, 20, 21, 23, 25, 27, 30,
+    31, 34, 36, 37, 38, 40; val 1, 2, 16, 17, 28 (the Cholec80-CVS baseline val videos that survive). One video = one patient
+    (Cholec80: ''all videos were recorded for different patients'', paper). These 26 videos carry 194 of the 572 annotated
+    segments. Endoscapes overlaps only Cholec80 videos 66-72, which are excluded anyway.'
+tasks:
+- type: ungrounded_classification
+  label_source: cholec80-CVS.xlsx column cystic_plate (Sanford-Strasberg score 0, 1 or 2) assigned to every frame of the annotated
+    segment [initial_minute:initial_second, final_minute:final_second] of each video; frames before the first ClippingCutting
+    frame that lie outside every segment score 0
+labels:
+- native: 0 Points
+  target: 0 points
+  renderings:
+  - '0'
+  - score 0
+  - zero points
+  synonyms: []
+  provenance: 'https://doi.org/10.1038/s41597-023-02073-7 (Table 2, cystic plate criteria: ''0 Points'' - ''Cystic plate not
+    visible due to positioning, light, obstruction of view by instruments, or coverage with clot.''); cholec80-CVS.xlsx column
+    cystic_plate value 0'
+- native: 1 Point
+  target: 1 point
+  renderings:
+  - '1'
+  - score 1
+  - one point
+  synonyms: []
+  provenance: 'https://doi.org/10.1038/s41597-023-02073-7 (Table 2, cystic plate criteria: ''1 Point'' - ''Cystic plate is
+    visible but overlapped by other structures so that it is not optimally seen or an insufficient amount of the plate is
+    shown.''); cholec80-CVS.xlsx column cystic_plate value 1'
+- native: 2 Points
+  target: 2 points
+  renderings:
+  - '2'
+  - score 2
+  - two points
+  synonyms: []
+  provenance: 'https://doi.org/10.1038/s41597-023-02073-7 (Table 2, cystic plate criteria: ''2 Points'' - ''Cystic plate is
+    immediately clearly visible to approximately its bottom one third.''); cholec80-CVS.xlsx column cystic_plate value 2'
+question:
+  options_name: cystic plate criterion score of the critical view of safety
+  context: A color laparoscopic video frame of the human abdominal cavity recorded before the clipping and cutting phase of
+    a cholecystectomy
+metadata:
+  medical_domain:
+  - surgery
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: README.txt in cholec80.zip ('80 videos of cholecystectomy procedures from University Hospital of Strasbourg/IRCAD
+    (Strasbourg, France)', 25 fps) + https://doi.org/10.1038/s41597-023-02073-7 (annotators analysed 'the preparation and
+    Calot's triangle dissection phases') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: custom
+adapter_args:
+  module: data_engine.adapters.custom.cholec80 (default module for download_group cholec80; not written yet)
+  videos: videos/videoNN.mp4 (25 fps; NN zero-padded)
+  phase_file: phase_annotations/videoNN-phase.txt (tab-separated, header 'Frame<TAB>Phase', 0-based frame index at 25 fps;
+    phase names such as Preparation, CalotTriangleDissection, ClippingCutting)
+  labels_table: _downloads/cholec80-CVS.xlsx, Sheet1, columns video, critical_view, initial_minute, initial_second, final_minute,
+    final_second, two_structures, cystic_plate, hepatocystic_triangle, Total
+  label_column: cystic_plate
+  label_values:
+    '0': 0 Points
+    '1': 1 Point
+    '2': 2 Points
+  frame_window: frames 0 .. (first ClippingCutting frame - 1), as in the authors' get_valid_frames.py; frame f (t = f / 25
+    s) takes the cystic_plate value of the segment whose [initial, final] time range contains t, otherwise 0 ('All video segments
+    that are not in the provided dataset are considered to have a 0 score for all criteria', paper)
+  sampling: 1 fps or lower; the authors' annotations_2_labels.py keeps only the last 15% of the pre-clipping window (truncation_ratio
+    0.85) to cut the flood of zero-score frames, a reasonable default
+  train_videos:
+  - 3
+  - 4
+  - 8
+  - 11
+  - 12
+  - 13
+  - 15
+  - 18
+  - 19
+  - 20
+  - 21
+  - 23
+  - 25
+  - 27
+  - 30
+  - 31
+  - 34
+  - 36
+  - 37
+  - 38
+  - 40
+  val_videos:
+  - 1
+  - 2
+  - 16
+  - 17
+  - 28
+  never_decode: 'every other video: 41-80 (Cholec80 evaluation subset / CAMMA test), 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35,
+    39 (Cholec80-CVS baseline test), 10 and 32 (CholecT50 test overlaps). Decide from the video number before opening the
+    mp4.'
+  group_from: re:video(?P<g>\d+)
+  layout_evidence: cholec80.zip central directory read 2026-10-04 via HTTP range requests (324 entries) plus README.txt and
+    the first bytes of phase_annotations/video01-phase.txt; cholec80-CVS.xlsx (24.8 KB annotation table, header and value
+    ranges inspected); https://github.com/ManuelRios18/CHOLEC80-CVS-PUBLIC (get_valid_frames.py, annotations_2_labels.py,
+    get_training_sets.py)
+size_gb: 74.92
+notes: 'Score of Strasberg''s cystic plate criterion on the Sanford-Strasberg 0-2 scale, extended by the annotators'' complementary
+  rules (paper Table 2). Annotated by two experienced surgeons (about 700 and 470 cholecystectomies), each paired with a surgical
+  resident; segments were kept only when the criterion was consistent for at least 3 s, and every frame of a segment inherits
+  its score, so brief occlusions or blur inside a segment carry the segment label (paper Limitations). Segment counts by score
+  in the 26 usable videos: 0: 168, 1: 19, 2: 7; annotated duration score 1 about 582 s and score 2 about 205 s, while most
+  pre-clipping frames score 0, so the space is heavily imbalanced (subsample score 0). The other criteria are separate label
+  spaces (cholec80_cvs_two_structures, cholec80_cvs_hepatocystic_triangle) and so is the binary flag (cholec80_cvs_critical_view).
+  Same download as the other cholec80_cvs_* entries (download_group cholec80; size counted once). Endoscapes (endoscapes_cvs_cystic_plate)
+  assesses a similar criterion as binary on different videos; the scales differ, so never merge them. Overlaps: the usable
+  videos 1, 12, 17, 18, 20, 25, 27, 28 and 37 are also Cholec80 sources of cholecseg8k, and lapgyn4_instrument_count contains
+  unidentified Cholec80 frames; hash-dedup across Cholec80-derived entries.'

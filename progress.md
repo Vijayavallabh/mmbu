@@ -67,3 +67,16 @@
 - SSCD weights: `/home/prachh/work/mmbu/cache/models/sscd_disc_mixup.torchscript.pt` (sha256 pinned in embed.py).
 - Smoke-test checkpoint `/home/prachh/work/mmbu/ckpt/smoke_0p8b` (14 GB incl. optimizer states) is kept at the user's request; do not delete it.
 - Benchmarks and caches live under /home/prachh/work/mmbu/{logs,cache,ckpt}.
+
+## Stopped at usage limit (2026-10-03 ~20:45)
+
+- Tier-1b registry workflow wf_2479c64f-829 and adapter-config workflow wf_3b23293a-f49 were STOPPED mid-run; resume with
+  Workflow({scriptPath: <script>, resumeFromRunId: <run id>}) (completed agents replay from cache). Re-validate all YAMLs and
+  re-run `data_engine.adapters.check` for the adapter groups before trusting partial edits.
+- Still running as plain shells (no model usage): ledger-gated downloads (logs/download_tier1.log), MicroVQA/uBench
+  reference-hash rebuild (logs/refhash_build2.log), T2 format probe on GPU 7 (scratch/t2probe/probe_summary.txt).
+- After downloads finish: rerun failed groups (kvasir_seg TLS, bbbc048 zip root, empiar_11759/11831 index crawl) and the
+  fetcher groups (hyperkvasir osf, opencell s3, ddr gdrive; CBIS/LIDC via TCIA manifests once raw budget allows).
+- New today: train/rewards.py + grpo_plugin.py + grpo.sh (GRPO smoke passed), data_engine/fetchers.py, adapters/custom/
+  {pannuke,cbis_ddsm}.py, adapters/check.py, msv/{question_bank.yaml (draft for user review), check_bank.py, build_msv.py},
+  eval/panel/run_panel.py, tasks/paraphrase.py + stems_paraphrased.json. Not yet committed (branch registry-v1).

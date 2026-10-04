@@ -1,0 +1,89 @@
+# NuInsSeg (Mahbod et al., Sci Data 11, 295, 2024) - manual nuclei instance segmentation in H&E fields of view, HUMAN tissues.
+# Primary sources (accessed 2026-10-04): Zenodo record 10518968 (API metadata + record page licence), the authors' Kaggle
+# dataset ipateam/nuinsseg (public API metadata), the GitHub README (masih4/NuInsSeg) and the paper (PMC10940572 full text via
+# Europe PMC). The folder layout comes from the central directory of NuInsSeg.zip, read with HTTP range requests (6 MB of
+# metadata; no image or mask was downloaded). Split by specimen: the 8 mouse tissues are nuinsseg_mouse; the tissue-type label
+# space is nuinsseg_organ. All three share download_group nuinsseg.
+id: nuinsseg_human
+name: "NuInsSeg - nuclei instance segmentation in H&E-stained human tissue sections (23 human tissues)"
+version: "Zenodo v1.0 (2024-01-16, doi:10.5281/zenodo.10518968; Kaggle ipateam/nuinsseg version 5 of 2023-06-12 holds the same data)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/masih4/NuInsSeg
+  paper: https://doi.org/10.1038/s41597-024-03117-2
+  download_group: nuinsseg
+  download:
+    - {method: http, ref: "https://zenodo.org/records/10518968/files/NuInsSeg.zip?download=1", size_gb: 1.627, bytes: 1627427342, note: "single archive with all 31 tissue folders (48,399 entries; 1.80 GB uncompressed); this entry reads only the 23 'human *' folders"}
+    - {method: kaggle, ref: "ipateam/nuinsseg", size_gb: 1.796, note: "the authors' Kaggle copy named in the paper's Data Records (owner Amirreza Mahbod, CC BY 4.0); alternative to Zenodo"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/10518968 - licence 'Creative Commons Attribution 4.0 International' (API https://zenodo.org/api/records/10518968: license id 'cc-by-4.0'); https://www.kaggle.com/datasets/ipateam/nuinsseg (public API https://www.kaggle.com/api/v1/datasets/view/ipateam/nuinsseg) - licenseName 'Attribution 4.0 International (CC BY 4.0)', ownerName 'Amirreza Mahbod'; https://doi.org/10.1038/s41597-024-03117-2 (Data Records) - 'The NuInsSeg dataset is publicly available on Zenodo (10.5281/zenodo.10518968) and also on the Kaggle platform' (all accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Mahbod A, Polak C, Feldmann K, Khan R, Gelles K, Dorffner G, Woitek R, Hatamikia S, Ellinger I. NuInsSeg: A fully annotated dataset for nuclei instance segmentation in H&E-stained histological images. Sci Data 11, 295 (2024). doi:10.1038/s41597-024-03117-2; dataset doi:10.5281/zenodo.10518968"
+  generator: null                    # fully manual ImageJ freehand outlines by three cell-biology students, checked and corrected by a senior cell biologist; the paper avoided semi-automatic tools on purpose
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: slide_id
+  notes: "No official test set. The authors recommend 5-fold cross-validation over images for benchmarking (README and Kaggle page: KFold(n_splits=5, random_state=19, shuffle=True); paper: 'we randomly split the dataset into five folds with an equal number of images per fold'). Those folds are image-level, and every tissue folder comes from a single whole slide image (README: 'In total, we selected 31 whole slide images (WSI) to form our dataset'), so FOVs of one slide sit in several folds. slide_id = the tissue folder name (e.g. 'human liver'). For a leakage-free internal val, hold out whole folders. Each 512 x 512 image is a central crop of a different 2,048 x 2,048 scanner field of view, so crops of one slide do not overlap each other."
+tasks:
+  - {type: grounded_mask, label_source: "'<tissue folder>/label masks modify/<name>.tif' instance-labelled masks (overlaps resolved; README: 'the labelled masks in this folder should be used for evaluation'); single class 'nucleus'. One class, so only informative with distractor classes pooled from other datasets"}
+  - {type: detection, label_source: "per-nucleus boxes from the instance ids in 'label masks modify'. 49.3 nuclei per image on average for human tissues (paper Table 2; 106 to 3,286 nuclei per tissue), so crop tiles to keep <= K=10 true boxes per item (docs/compliance.md section 7)"}
+  - {type: counting, label_source: "number of instance ids per image or crop in 'label masks modify'"}
+labels:
+  - {native: "nucleus", target: "nucleus", renderings: ["nucleus", "nuclei"], synonyms: ["cell nucleus"], provenance: "https://doi.org/10.1038/s41597-024-03117-2 (Methods: 'We manually draw the nuclei border for each instance until all nuclei were segmented for a given image patch'; Table 2 '# Nuclei'); https://github.com/masih4/NuInsSeg (README 'label masks: show the labelled masks of the nuclei where each instance is labelled with a unique number')"}
+question:
+  options_name: "cellular structure"
+  context: "A 512 x 512 pixel field of view of a hematoxylin and eosin stained human tissue section, acquired with a 40x objective on a brightfield whole slide scanning microscope"
+metadata:
+  medical_domain: [pathology, biology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: null                    # varies by tissue folder; per-image value in adapter_args.folders
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-024-03117-2 Methods: 'The H&E-stained sections of 23 different human tissues were provided by ... the specimen collection of the Department of Cell Biology and Ultrastructural Research, Center for Anatomy and Cell Biology, Medical University of Vienna'; 'WSIs were generated with a TissueFAXS (TissueGnostics, Austria) scanning system composed of an Axio Imager Z1 (Zeiss ...), equipped with a Plan-Neofluar 40x/0.75 objective'; 'From each FOV, a 512 x 512 pixel image was extracted by central cropping'; 'With one exception (human melanoma) all tissues in our dataset are healthy tissues' (so no oncology domain). body_part is null at file level on purpose: every image takes the body part of its tissue folder (adapter_args.folders), and the melanoma folder has no documented anatomical site. The paper calls the images 'brightfield images'; they are fields of view of a whole slide scanner, so 'whole slide imaging' is used as for the other WSI-tile entries (brightfield is the alternative). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  root: "."                          # the archive's top level holds one folder per tissue
+  image_glob: "human */tissue images/*.png"   # 512 x 512 RGB PNG; names '<species>_<tissue>_<NN>.png', e.g. 'human_bladder_01.png'
+  group_from: 're:^(?P<g>[^/]+)/'    # tissue folder = one whole slide image
+  instance_masks: "<tissue folder>/label masks modify/<same stem>.tif"
+  ignore_masks: "<tissue folder>/vague areas/mask binary/<same stem>.png (ambiguous regions where 'accurate and reliable manual annotation is impossible'; exclude boxes and counts that fall inside them, and do not treat unlabelled pixels there as background)"
+  never_read: "label masks (overlapping-region variant), nuclei border, overlay_save_path, Imagj_zips (raw ImageJ ROI files), Thumbs.db"
+  context_template: "A 512 x 512 pixel field of view of a hematoxylin and eosin stained section of {site}, acquired with a 40x objective on a brightfield whole slide scanning microscope"
+  folders:
+    "human bladder": {site: "human urinary bladder", body_part: "urinary bladder", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human brain": {site: "human cerebrum", body_part: "brain", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human cardia": {site: "the human stomach (cardia)", body_part: "stomach", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human cerebellum": {site: "human cerebellum", body_part: "brain", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human epiglottis": {site: "human epiglottis", body_part: "epiglottis", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 11}
+    "human jejunum": {site: "human jejunum", body_part: "small intestine", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 10}
+    "human kidney": {site: "human kidney", body_part: "kidney", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 11}
+    "human liver": {site: "human liver", body_part: "liver", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 40}
+    "human lung": {site: "human lung", body_part: "lung", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 11}
+    "human melanoma": {site: "a human tissue sample", body_part: null, preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12, note: "the only non-healthy tissue (paper); anatomical site not documented; never name the class in the context"}
+    "human muscle": {site: "human muscle", body_part: "muscle", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 9}
+    "human oesophagus": {site: "human oesophagus", body_part: "esophagus", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 47}
+    "human pancreas": {site: "human pancreas", body_part: "pancreas", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 44}
+    "human peritoneum": {site: "human peritoneum", body_part: "peritoneum", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human placenta": {site: "human placenta", body_part: "placenta", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 40}
+    "human pylorus": {site: "the human stomach (pylorus)", body_part: "stomach", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human rectum": {site: "human rectum", body_part: "rectum", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12, note: "listed as 'Colon human' in paper Table 2 and 'colon (rectum)' in the README"}
+    "human salivory gland": {site: "human salivary gland", body_part: "salivary gland", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 44}
+    "human spleen": {site: "human spleen", body_part: "spleen", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 34}
+    "human testis": {site: "human testis", body_part: "testis", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 12}
+    "human tongue": {site: "human tongue", body_part: "tongue", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 40}
+    "human tonsile": {site: "human palatine tonsil", body_part: "palatine tonsil", preparation: "formaldehyde-fixed, celloidin-embedded, 15-20 um", images: 12}
+    "human umbilical cord": {site: "human umbilical cord", body_part: "umbilical cord", preparation: "formaldehyde-fixed, paraffin-embedded, 4-5 um", images: 11}
+  layout_evidence: "Central directory of https://zenodo.org/api/records/10518968/files/NuInsSeg.zip/content read with HTTP range requests (2026-10-04): 31 top-level tissue folders, each with 'tissue images', 'label masks', 'label masks modify', 'mask binary', 'mask binary without border', 'mask binary without border erode', 'distance maps', 'weighted_maps', 'weighted_maps_erode', 'stacked mask', 'nuclei border', 'overlay_save_path', 'Imagj_zips' and 'vague areas/{mask binary,overlay_save_path,Imagj_zips}'; per-folder 'tissue images' counts match paper Table 2 (472 human images). Preparation per tissue from the paper's Sample preparation section."
+size_gb: 1.627
+notes: "472 images and 23,247 manually segmented nuclei from 23 human tissues (paper Table 2). Folder names keep the authors' spellings ('human salivory gland', 'human tonsile'). The README's mouse-organ list repeats the human list by mistake; the paper and the archive agree on the eight mouse tissues (see nuinsseg_mouse). size_gb is the whole archive, shared with nuinsseg_mouse and nuinsseg_organ: download once. Celloidin sections (15-20 um) look thicker and more crowded than the 4-5 um paraffin sections. Deduplicate against the reference sets (docs/compliance.md section 4) before use."

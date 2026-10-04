@@ -1,0 +1,66 @@
+id: prostatex_seg_zones
+name: "PROSTATEx-Seg-Zones (PROSTATEx Zone Segmentations, TCIA analysis result), four-class prostate zonal anatomy"
+version: "TCIA analysis result Version 1 (updated 2020/11/25); DOI 10.7937/TCIA.NBB4-4655"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/
+  paper: https://doi.org/10.1109/isbi.2019.8759572
+  download_group: prostatex_seg_zones
+  download:
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/ProstateX-Zone-Segmentations-manifest_20201125.tcia", size_gb: 0.149, note: "NBIA manifest (5,665 bytes) listing the 98 DICOM SEG series (149.44 MB); TCIA Data Retriever / NBIA REST"}
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/ProstateX-Zone-Segmentations-Corresponding-Orignial-files-manifest_20201125.tcia", size_gb: 0.585, note: "NBIA manifest (6,586 bytes) listing the 98 axial T2-weighted PROSTATEx series the SEGs reference (2,020 images, 585.25 MB)"}
+license:
+  terms: "CC BY 3.0"
+  url: https://creativecommons.org/licenses/by/3.0/
+  evidence: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ - Data Access table (Version 1: Updated 2020/11/25): 'Segmentations | SEG | DICOM | Download (149.44mb) | 98 | 98 | 98 | 98 | CC BY 3.0' and 'Corresponding Original MR Images from PROSTATEx | MR | DICOM | Download (585.25mb) | 98 | 98 | 98 | 2,020 | CC BY 3.0' (licence cells link to creativecommons.org/licenses/by/3.0/); 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions'; NBIA digest ProstateX-Zone-Segmentations-manifest_20201125-nbia-digest.xlsx - License Name 'Creative Commons Attribution 3.0 Unported License'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.' (accessed 2026-10-04)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Meyer A, Schindele D, von Reibnitz D, Rak M, Schostak M, Hansen C. (2020). PROSTATEx Zone Segmentations [Data set]. The Cancer Imaging Archive. doi:10.7937/TCIA.NBB4-4655; Meyer A, Rak M, Schindele D, Blaschke S, Schostak M, Fedorov A, Hansen C. Towards Patient-Individual PI-Rads v2 Sector Map: CNN for Automatic Segmentation of Prostatic Zones From T2-Weighted MRI. IEEE ISBI 2019. doi:10.1109/isbi.2019.8759572; Litjens G, Debats O, Barentsz J, Karssemeijer N, Huisman H. (2017). SPIE-AAPM PROSTATEx Challenge Data (Version 2) [dataset]. The Cancer Imaging Archive. doi:10.7937/K9TCIA.2017.MURS5CL; Clark K, et al. The Cancer Imaging Archive (TCIA). J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7"
+  generator: null                    # manual: 'Segmentations were created by a medical student with experience in prostate segmentation and an expert urologist who instructed the student and double-checked the segmentations in the end'; DICOM SEG encoding by dcmqi (format conversion only)
+  needs_human: "Advisory, not a block (split policy): the 28 PROSTATEx test-cohort patients (adapter_args.exclude_patients) are left out by default although the zonal masks are not challenge labels and the same images are official PI-CAI training data. Re-include them only on a human decision."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: 98 cases 'randomly selected from the SPIE-AAPM-NCI PROSTATEx Challenges (PROSTATEx)', one T2 series per patient. 70 come from the PROSTATEx training cohort (IDs below 0204) and 28 from its test cohort (adapter_args.exclude_patients). The zonal masks are not challenge labels, these 28 patients are official PI-CAI training data, and TCIA calls ProstateX deprecated as a benchmark. Even so, this entry leaves them out by default under the strict reading of the no-test-split rule. Group on the 4-digit ProstateX ID and use the same patient split as the prostatex_* entries (64 patients overlap prostatex_zones) and, via the PI-CAI ProstateX mapping, the picai_* entries (95 of the 98 patients are PI-CAI studies)."
+tasks:
+  - {type: grounded_mask, label_source: "per-patient DICOM SEG (four segments: peripheral zone, transition zone, fibromuscular stroma, distal prostatic urethra) decoded onto the referenced axial T2 series"}
+  - {type: grounded_box, label_source: "box around one zone's 2D connected component on the rendered axial slice"}
+  - {type: detection, label_source: "boxes of the 2D connected components of one zone on the rendered axial slice; K<=10"}
+labels:
+  - {native: "peripheral zone", target: "peripheral zone", renderings: ["PZ", "prostate peripheral zone"], synonyms: ["peripheral zone of the prostate"], provenance: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ ('The four-class segmentation encompasses the peripheral zone, transition zone, fibromuscular stroma and the distal prostatic urethra.')"}
+  - {native: "transition zone", target: "transition zone", renderings: ["TZ", "prostate transition zone"], synonyms: ["transition zone of the prostate"], provenance: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ (four-class segmentation sentence, as above)"}
+  - {native: "fibromuscular stroma", target: "fibromuscular stroma", renderings: ["anterior fibromuscular stroma", "fibromuscular stroma of the prostate"], synonyms: ["anterior stroma"], provenance: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ (four-class segmentation sentence); renderings follow the PI-RADS v2 sector map that the source paper targets (doi:10.1109/isbi.2019.8759572, title 'Towards Patient-Individual PI-Rads v2 Sector Map'): Weinreb JC et al. PI-RADS Prostate Imaging - Reporting and Data System: 2015, Version 2. Eur Urol 69(1):16-40 (2016), doi:10.1016/j.eururo.2015.08.052 (PMC6467207: 'The anterior fibromuscular stroma (AS) is divided into right/left at the prostate base, midgland, and apex.')"}
+  - {native: "distal prostatic urethra", target: "distal prostatic urethra", renderings: ["DPU", "distal part of the prostatic urethra"], synonyms: ["distal urethra"], provenance: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ (four-class segmentation sentence)"}
+question:
+  options_name: "prostate zone"
+  context: "An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla"
+metadata:
+  medical_domain: [urology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ ('As underlying images, we used transversal T2w scans'; Location 'Prostate Gland'); https://www.cancerimagingarchive.net/collection/prostatex/ (Siemens 3T scanners; Species 'Human'); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). Zonal anatomy, so no oncology domain is assigned (same choice as msd_task05_prostate)."
+adapter: custom
+adapter_args:
+  format: "DICOM SEG (one dcmqi-generated multi-segment SEG per patient, Manufacturer 'QIICR') referencing an axial T2-weighted DICOM series. Decode with highdicom or pydicom-seg into a label map on the referenced T2 grid (match by ReferencedSeriesSequence / SOP Instance UIDs, not by file order)"
+  segment_map: "TO FILL ON DOWNLOAD: the TCIA page names the four classes but not their segment numbers or SegmentLabel strings. Print the segment table (SegmentNumber, SegmentLabel, SegmentDescription, coded SegmentedPropertyType) of several SEGs, map each segment to one of 'peripheral zone', 'transition zone', 'fibromuscular stroma', 'distal prostatic urethra', and keep the native strings above unchanged"
+  exclude_patients: [ProstateX-0209, ProstateX-0217, ProstateX-0219, ProstateX-0227, ProstateX-0234, ProstateX-0238, ProstateX-0239, ProstateX-0241, ProstateX-0244, ProstateX-0249, ProstateX-0251, ProstateX-0254, ProstateX-0265, ProstateX-0275, ProstateX-0283, ProstateX-0288, ProstateX-0293, ProstateX-0296, ProstateX-0297, ProstateX-0304, ProstateX-0309, ProstateX-0311, ProstateX-0320, ProstateX-0323, ProstateX-0331, ProstateX-0332, ProstateX-0334, ProstateX-0340]
+  exclude_reason: "PROSTATEx test cohort (IDs from 0204 upward); default exclusion, see split.notes"
+  intensity: mri
+  axes: [axial]
+  max_slices: 12
+  min_area: 10
+  box_min_area: 9
+  group_from: "re:ProstateX-(?P<g>\\d{4})"
+  context: "An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla"
+  layout_evidence: "https://www.cancerimagingarchive.net/analysis-result/prostatex-seg-zones/ (98 subjects; SEG DICOM; 'The DICOM representation of these segmentations were generated with dcmqi'); both NBIA manifests read 2026-10-04 (98 series each); ProstateX-Zone-Segmentations-manifest_20201125-nbia-digest.xlsx read 2026-10-04 (Modality 'SEG', Series Description 'Segmentation', Software 'https://github.com/qiicr/dcmqi.git' '1e82977'; 98 patient IDs: 70 below 0204, 28 from 0204 upward)"
+size_gb: 0.735
+notes: "Manual four-class zonal anatomy on transversal T2-weighted PROSTATEx scans (Magdeburg group, Meyer et al.), made for patient-specific PI-RADS v2 sector maps. It adds the fibromuscular stroma and distal prostatic urethra classes, which no other registered prostate set has. 'Transition zone' here excludes the stroma and urethra, so it is a narrower class than the 'TZ' of prostatex_zones (transition zone + central zone + anterior stroma). The two are kept as separate label spaces. The urethra and stroma are small structures, so min_area and box_min_area are set low; review the boxes visually. Overlaps: prostatex_zones (64 patients, different protocol) and picai_* (95 of 98 patients)."

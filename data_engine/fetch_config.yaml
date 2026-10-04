@@ -1,0 +1,15 @@
+# Fetch scopes for tool-based downloads (data_engine/fetchers.py). Keyed by download group, then method.
+# Kept outside the registry so that narrowing what is fetched never changes a dataset's license terms hash.
+hyperkvasir:
+  osf:
+    include: ["labeled-images", "segmented-images", "license.txt"]    # not labeled-videos / unlabeled-images
+opencell:
+  s3:
+    exclude: ["*_stack.tif"]                                             # z-stacks (~1 TB); keep the z-projections
+cbis_ddsm:
+  tcia:
+    collection: "CBIS-DDSM"          # metadata only; series come from the registry's TRAINING manifests
+lidc_idri:
+  tcia:
+    collection: "LIDC-IDRI"
+    modality: "CT"                   # the manifest mixes CT with DX/CR

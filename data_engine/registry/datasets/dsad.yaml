@@ -1,0 +1,76 @@
+id: dsad
+name: "Dresden Surgical Anatomy Dataset (DSAD)"
+version: "v1 (figshare doi:10.6084/m9.figshare.21702600.v1, published 2022-12-12, record modified 2023-05-30; Sci Data 10, 3 (2023))"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://doi.org/10.6084/m9.figshare.21702600
+  paper: https://doi.org/10.1038/s41597-022-01719-2
+  download_group: dsad
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/38494425", size_gb: 20.88, note: "DSAD.zip, 20,884,637,683 bytes, md5 18e3514b651c572c9e421fe26cf5adbc (figshare computed_md5); redirects to a 10-second signed s3-eu-west-1.amazonaws.com URL (figshare storage bucket pstorage-npg-968563215). Single archive, no registration ('Users can access the dataset without prior registration')."}
+license:
+  terms: "Conflicting statements; registered under the stricter one: the data descriptor's Usage Notes say the dataset is 'publicly available for non-commercial usage under the Creative Commons Attribution CC-BY'; the figshare record itself is CC BY 4.0 with no non-commercial clause."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://doi.org/10.1038/s41597-022-01719-2 (Usage Notes) - 'The provided dataset is publicly available for non-commercial usage under the Creative Commons Attribution CC-BY. If readers wish to use or reference this dataset, they should cite this paper.'; https://api.figshare.com/v2/articles/21702600 - license {name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/'}; same paper, Data Records - 'Users can access the dataset without prior registration.' (all accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Carstens M, Rinner FM, Bodenstedt S, Jenke AC, Weitz J, Distler M, Speidel S, Kolbinger FR. The Dresden Surgical Anatomy Dataset for abdominal organ segmentation in surgical data science. Sci Data 10, 3 (2023). doi:10.1038/s41597-022-01719-2; data: figshare doi:10.6084/m9.figshare.21702600"
+  generator: null
+  needs_human: "Advisory, not a block: the figshare record says CC BY 4.0, but the paper's Usage Notes restrict use to 'non-commercial usage', so the entry is registered under the stricter reading (tier B, nc_hidden_only, commercial_ok false). If the team wants it treated as plain CC BY 4.0, ask the corresponding authors (Stefanie Speidel / Fiona R. Kolbinger, NCT/UCC Dresden) which statement governs; outward contact only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "surgeries 01, 04, 05, 06, 08, 09, 10, 12, 15, 16, 17, 19, 22, 23, 24, 25, 27, 28, 29, 30, 31 (7,889 single-structure images + 863 multilabel frames)"
+    val: "surgeries 03, 21, 26 (1,978 single-structure images + 202 multilabel frames)"
+    test: "surgeries 02, 07, 11, 13, 14, 18, 20, 32 (3,328 single-structure images + 365 multilabel frames) - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Split proposed by the dataset authors in Kolbinger FR et al., Int J Surg 109(10):2962-2974 (2023), doi:10.1097/JS9.0000000000000595 (PMC10583931): 'Training set (at least 12 surgeries per anatomical structure): surgeries 1, 4, 5, 6, 8, 9, 10, 12, 15, 16, 17, 19, 22, 23, 24, 25, 27, 28, 29, 30, 31. Validation set (3 surgeries per anatomical structure): surgeries 3, 21, 26. Test set (5 surgeries per anatomical structure): surgeries 2, 7, 11, 13, 14, 18, 20, 32' and 'This split is proposed for future works using the Dresden Surgical Anatomy Dataset'. The data descriptor points to that paper ('Proposed training-validation-test splits ... are reported in a separate publication'). Each surgery is one patient (32 robot-assisted rectal resections or extirpations, 32 patients), and the second path component is the zero-padded surgery index, identical across all 12 top-level folders, so the split is patient-disjoint everywhere. Image counts per split were computed from the DSAD.zip central directory on 2026-10-03. The same frame can sit in several folders of one surgery (multilabel/ repeats the stomach/ frames), which is safe because every copy follows its surgery."
+tasks:
+  - {type: grounded_mask, label_source: "<structure>/<surgery>/maskNN.png expert-reviewed binary masks (black = background, white = segmentation); exactly one structure is segmented per image, named by the top-level folder (11 folders, 13,195 images). multilabel/<surgery>/maskNN_<structure>.png gives masks of 7 structures (abdominal_wall, colon, liver, pancreas, small_intestine, spleen, stomach) on the 1,430 multi-organ frames"}
+  - {type: grounded_box, label_source: "axis-aligned box around the expert mask of one structure (derived from the masks; no boxes are released)"}
+labels:
+  - {native: "abdominal_wall", target: "abdominal wall", renderings: ["abdominal_wall", "abdominal wall"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records: first-level subfolders 'abdominal_wall, colon, inferior_mesenteric_artery, intestinal_veins, liver, pancreas, small_intestine, spleen, stomach, ureter and vesicular_glands'); DSAD.zip folder abdominal_wall/ (1,206 images, 21 surgeries) and multilabel mask suffix _abdominal_wall (central directory read 2026-10-03)"}
+  - {native: "colon", target: "colon", renderings: ["colon"], synonyms: ["large intestine", "large bowel"], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list); DSAD.zip folder colon/ (1,374 images, 23 surgeries) and multilabel mask suffix _colon"}
+  - {native: "inferior_mesenteric_artery", target: "inferior mesenteric artery", renderings: ["inferior_mesenteric_artery", "inferior mesenteric artery"], synonyms: ["IMA"], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list; Methods: 'intestinal vessels (inferior mesenteric artery and inferior mesenteric vein with their subsidiary vessels)'); DSAD.zip folder inferior_mesenteric_artery/ (1,090 images, 20 surgeries)"}
+  - {native: "intestinal_veins", target: "intestinal veins", renderings: ["intestinal_veins", "intestinal veins"], synonyms: ["inferior mesenteric vein"], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list; abstract 'two vessel structures (inferior mesenteric artery, intestinal veins)'; Methods: 'inferior mesenteric vein with their subsidiary vessels'); DSAD.zip folder intestinal_veins/ (1,067 images, 20 surgeries); the authors' https://gitlab.com/nct_tso_public/dsad/-/blob/main/Staple_multi.py uses the class name 'inferior mesenteric vein' for the vein structure in the multi-organ annotations"}
+  - {native: "liver", target: "liver", renderings: ["liver"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list); DSAD.zip folder liver/ (1,023 images, 20 surgeries) and multilabel mask suffix _liver"}
+  - {native: "pancreas", target: "pancreas", renderings: ["pancreas"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list); DSAD.zip folder pancreas/ (1,173 images, 20 surgeries) and multilabel mask suffix _pancreas"}
+  - {native: "small_intestine", target: "small intestine", renderings: ["small_intestine", "small intestine"], synonyms: ["small bowel"], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list); DSAD.zip folder small_intestine/ (1,168 images, 21 surgeries) and multilabel mask suffix _small_intestine"}
+  - {native: "spleen", target: "spleen", renderings: ["spleen"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list); DSAD.zip folder spleen/ (1,191 images, 20 surgeries) and multilabel mask suffix _spleen"}
+  - {native: "stomach", target: "stomach", renderings: ["stomach"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list; 'one multi-organ-segmentation dataset was created out of the 1430 stomach frames'); DSAD.zip folder stomach/ (1,430 images, 23 surgeries) and multilabel mask suffix _stomach"}
+  - {native: "ureter", target: "ureter", renderings: ["ureter"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list); DSAD.zip folder ureter/ (1,275 images, 20 surgeries)"}
+  - {native: "vesicular_glands", target: "vesicular glands", renderings: ["vesicular_glands", "vesicular glands"], synonyms: ["seminal vesicles", "seminal glands"], provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Data Records folder list; abstract lists 'vesicular glands' among the eight organs); DSAD.zip folder vesicular_glands/ (1,198 images, 20 surgeries)"}
+question:
+  options_name: "anatomical structure"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during robot-assisted rectal surgery"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Methods: 32 robot-assisted anterior rectal resections or rectal extirpations at University Hospital Carl Gustav Carus Dresden, Da Vinci Xi/X endoscope 8 mm 30 degree, 1920 x 1080 frames stored as PNG; descriptor metadata 'Technology Type(s) Laparoscopy', 'Organism Homo sapiens', 'Environment abdomen', 'Location abdominal cavity') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: image_mask
+adapter_args:
+  root: "."
+  images: "<structure>/<surgery>/imageNN.png (1920x1080 PNG; NN is a 2-digit index, e.g. image08.png)"
+  masks: "<structure>/<surgery>/maskNN.png (same NN; black = background, white = the folder's structure)"
+  label_from: "top-level folder name = native label (11 single-structure folders)"
+  multilabel: "multilabel/<surgery>/imageNN.png + maskNN_<native>.png for abdominal_wall, colon, liver, pancreas, small_intestine, spleen, stomach; all 7 masks exist for every frame (1,430 each), so an empty mask means the structure is absent"
+  dedup: "multilabel/<surgery>/imageNN.png are the same 1,430 frames as stomach/<surgery>/imageNN.png (same surgeries and counts): keep one copy per frame"
+  ignore: ["<structure>/<surgery>/anno_1/, anno_2/, anno_3/ (single-annotator masks)", "<structure>/<surgery>/merged/ (automatic STAPLE merge before expert review)", "multilabel/.directory, multilabel/18/.directory, multilabel/25/.directory, stomach/.directory (desktop metadata files)"]
+  weak_labels: "<structure>/<surgery>/weak_labels.csv (227 files; spleen/14 has none): no header row; rows look like 'images000.png,1,0,0,0,0,0,1,0,0,0,0,0,' (3-digit index while the image files are imageNN.png) with 12 binary values, although the paper documents 11 alphabetical columns (abdominal wall ... vesicular glands). Multi-label presence only; not used for single-label tasks."
+  unlabeled_caution: "In single-structure folders only the folder's structure is masked; other visible structures are unannotated, so never treat unmasked pixels as negatives for other classes."
+  group_from: "second path component (2-digit surgery index = patient)"
+  train_surgeries: ["01", "04", "05", "06", "08", "09", "10", "12", "15", "16", "17", "19", "22", "23", "24", "25", "27", "28", "29", "30", "31"]
+  val_surgeries: ["03", "21", "26"]
+  exclude_surgeries: ["02", "07", "11", "13", "14", "18", "20", "32"]
+  layout_evidence: "DSAD.zip central directory read 2026-10-03 via HTTP range requests (132,148 entries; no member data downloaded) + one weak_labels.csv (abdominal_wall/24, 2,028 bytes) + https://doi.org/10.1038/s41597-022-01719-2 Data Records"
+size_gb: 20.88
+notes: "13,195 unique images from 32 patients (paper); the zip has 14,625 imageNN.png because multilabel/ repeats the 1,430 stomach frames. Per-folder image counts (central directory): abdominal_wall 1,206; colon 1,374; inferior_mesenteric_artery 1,090; intestinal_veins 1,067; liver 1,023; pancreas 1,173; small_intestine 1,168; spleen 1,191; stomach 1,430; ureter 1,275; vesicular_glands 1,198. The paper says the multi-organ set covers 'all eleven anatomical structures', but the released multilabel masks cover only 7; there are no inferior_mesenteric_artery, intestinal_veins, ureter or vesicular_glands masks in multilabel/. The authors' Staple_multi.py lists 8 classes, including 'inferior mesenteric vein', which has no released mask. Final masks are expert-reviewed merges of three medical-student annotations (STAPLE, then review in CVAT). Frames were sampled per structure from the same videos, so near-identical frames can appear in several folders of one surgery; dedup within each split by perceptual hash. No overlap with existing registry entries (cholecseg8k, m2caiseg and gynsurg_* come from other procedures and centres)."

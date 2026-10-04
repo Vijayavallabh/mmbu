@@ -83,19 +83,22 @@ metadata:
     microscopy of mainly cultured cells''; groups ''small fluorescent'' and ''large fluorescent''); arXiv 2606.06696 taxonomy'
 adapter: custom
 adapter_args:
-  root: stage1_train
+  part: fluorescence
+  label: nucleus
+  train_list: _downloads/stage1_train_labels.csv
   image_path: '{ImageId}/images/{ImageId}.png'
   instance_masks: '{ImageId}/masks/*.png'
-  partition: 'fluorescence part = the dark-background images (Caicedo et al. 2019 groups ''small fluorescent'' and ''large
-    fluorescent''). BBBC038 has no per-image modality field, so assign each ImageId with one deterministic rule shared with
-    bbbc038_brightfield (e.g. median gray level of the RGB-converted image below mid-range => fluorescence, else brightfield),
-    freeze the ImageId list in the manifest and confirm it on a contact sheet. Expected size: 546 images (metadata.xlsx ''training''
-    rows with image_group ''Default''; the other 124 are Purple 104 + PinkAndPurple 4 + TissueBW 16). The ''Default'' group
-    includes p_15Stachler_bw (4 human esophagus tissue images), so check those on the contact sheet. This YAML and bbbc038_brightfield
-    are exact complements.'
-  convert: PNG to RGB (drop any alpha channel)
-  layout_evidence: 'https://bbbc.broadinstitute.org/BBBC038 (folder layout: images/ and masks/ per ImageId) + stage1_train.zip
-    directory listing: 670 ImageId folders, 29,461 mask PNGs'
+  group_from: image
+  partition: 'data_engine/adapters/custom/bbbc038.py: fluorescence = single-channel image (R == G == B at every pixel) with
+    median gray level < 128; everything else (any colour, or a bright background) = brightfield. Shared with bbbc038_brightfield
+    (exact complements) and frozen in <raw>/_derived/partition.json. Verified 2026-10-04: 546 fluorescence images, all grayscale,
+    medians 0-44 (metadata.xlsx ''Default'' 546), including the 4 grayscale 320x256 p_15Stachler_bw crops (medians 4-27,
+    dark background). Contact sheet checked.'
+  convert: none needed; PNGs are RGBA with alpha 255 everywhere, so the renderer's RGBA flattening equals dropping alpha
+  layout_evidence: 'raw dir inspected 2026-10-04: stage1_train.zip extracted into the raw root (no stage1_train/ folder):
+    670 <ImageId>/images/<ImageId>.png + 29,461 <ImageId>/masks/*.png (mode L 0/255, same size as image, no overlaps, min
+    area 21 px); _downloads/stage1_train_labels.csv lists the 670 train ImageIds (official train list); metadata.xlsx was
+    extracted as xl/ docProps/ _rels/. No test-stage files are present.'
 size_gb: 0.09
 notes: 'Shares its download with bbbc038_brightfield; split the 670 stage1_train images between the two YAMLs by the partition
   rule (expected 546 here). Caicedo et al. 2019: the largest (small fluorescent) group holds 80% of the training examples;

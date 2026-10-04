@@ -1,0 +1,59 @@
+id: mhist
+name: "MHIST - Minimalist Histopathology Image Analysis Dataset (colorectal polyps, HP vs SSA)"
+version: "2021 release described in arXiv 2101.12355v2 (AIME 2021); annotations.csv + images.zip (333 MB) + MD5SUMs.txt sent by emailed links"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://bmirds.github.io/MHIST/
+  paper: https://doi.org/10.1007/978-3-030-77211-6_2
+  download_group: mhist
+  download:
+    - {method: form, ref: "https://bmirds.github.io/MHIST/", size_gb: 0.333, note: "Google form on the official page; download links for annotations.csv, images.zip (333 MB) and MD5SUMs.txt arrive by email and expire after 4 hours (page FAQ). Every user must register individually (RUA clauses 3 and 5). Do NOT submit the form: the entry is tier C, and accepting a gated-dataset agreement is an outward-facing action that needs approval"}
+license:
+  terms: "MHIST Dataset Research Use Agreement (custom; Dr. Hassanpour's laboratory, Dartmouth, as data publisher): non-commercial research only; no distribution, publication or reproduction of any portion without prior written permission; no modification or derivative works; each user registers individually"
+  url: "https://bmirds.github.io/MHIST/Dataset%20Research%20Use%20Agreement.pdf"
+  evidence: "https://bmirds.github.io/MHIST/Dataset%20Research%20Use%20Agreement.pdf - '1. Permission is granted to view and use the MHIST without charge for non-commercial research purposes only. Any commercial use, sale, or other monetization is prohibited.'; '4. You may not distribute, publish, or reproduce a copy of any portion or all of the MHIST to others without specific prior written permission from the data publisher.'; '6. You must not modify, reverse engineer, decompile, or create derivative works from the MHIST.'; https://bmirds.github.io/MHIST/ - 'Before downloading our dataset, please read the Dataset Research Use Agreement. Please fill out the form below to receive the links to download the dataset by email.' (accessed 2026-10-03)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Wei J, Suriawinata A, Ren B, Liu X, Lisovsky M, Vaickus L, Brown C, Baker M, Tomita N, Torresani L, Wei J, Hassanpour S. A Petri Dish for Histopathology Image Analysis. International Conference on Artificial Intelligence in Medicine (AIME 2021), LNCS 12721:11-24, doi:10.1007/978-3-030-77211-6_2"
+  generator: null                    # majority vote of seven board-certified gastrointestinal pathologists
+  needs_human: "Tier C (no-derivatives, no-redistribution research use agreement). RUA clause 6 forbids creating derivative works and clause 4 forbids distributing or publishing any portion without prior written permission. Training and publicly releasing model weights, and generating overlay or question samples from the images, would plausibly count as derivative works, so the set is blocked. To unblock: ask BMIRDS (data.bmirds@gmail.com; PI Saeed Hassanpour) for written permission covering model training, derived training samples and release of non-commercial weights, plus organizer clearance. Any permission must cover every team member, because each user has to register individually (clauses 3 and 5)."
+  permission: null
+split:
+  official:
+    train: "annotations.csv rows with Partition == 'train' (2,175 images: HP 1,545 / SSA 630; arXiv 2101.12355 Table 1)"
+    test: "annotations.csv rows with Partition == 'test' (977 images: HP 617 / SSA 360); never used"
+  use: [train, val]
+  group_key: image
+  notes: "The 3,152 tiles were cut from 328 whole-slide images and then 'shuffled and anonymized by removing all metadata' (paper Sec. 3.2), so no slide or patient ID is released. group_key falls back to image. Tiles from one slide can sit on both sides of any validation split carved from 'train', so expect optimistic validation scores. The paper does not say whether the official train/test partition is slide-disjoint, so never train on Partition == 'test'."
+tasks:
+  - {type: ungrounded_classification, label_source: "'Majority Vote Label' column of annotations.csv ('HP' / 'SSA'): majority vote of seven board-certified gastrointestinal pathologists who classified each tile independently (WHO 2019 criteria; paper Sec. 3.3)"}
+labels:
+  - {native: "HP", target: "hyperplastic polyp", renderings: ["HP", "Hyperplastic Polyp"], synonyms: [], provenance: "https://bmirds.github.io/MHIST/ (class list 'Hyperplastic Polyp (HP)'); https://arxiv.org/abs/2101.12355 Table 1 ('HP: hyperplastic polyp (benign)'; train 1,545 / test 617); 'HP' value of the 'Majority Vote Label' column in annotations.csv as read by public loaders (e.g. https://github.com/kaiko-ai/eva/blob/main/src/eva/vision/data/datasets/classification/mhist.py)"}
+  - {native: "SSA", target: "sessile serrated adenoma", renderings: ["SSA", "Sessile Serrated Adenoma"], synonyms: ["sessile serrated lesion"], provenance: "https://bmirds.github.io/MHIST/ (class list 'Sessile Serrated Adenoma (SSA)'); https://arxiv.org/abs/2101.12355 Table 1 ('SSA: sessile serrated adenoma (precancerous)'; train 630 / test 360) and Sec. 3.3 (labels assigned with the WHO 2019 criteria, whose term for this lesion is 'sessile serrated lesion'); 'SSA' value of the 'Majority Vote Label' column in annotations.csv as read by public loaders"}
+question:
+  options_name: "colorectal polyp type"
+  context: "A 224 x 224 pixel tile from a whole-slide image of a hematoxylin and eosin stained, formalin-fixed, paraffin-embedded section of human colorectal mucosa"
+metadata:
+  medical_domain: [gastroenterology, pathology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  specimen: homo sapiens
+  body_part: colon
+  stain: "hematoxylin and eosin"
+  per_class_overrides: {}
+  provenance: "https://bmirds.github.io/MHIST/ ('3,152 hematoxylin and eosin (H&E)-stained Formalin Fixed Paraffin-Embedded (FFPE) fixed-size images (224 by 224 pixels) of colorectal polyps'); arXiv 2101.12355 Sec. 3.2 (328 FFPE whole-slide images scanned by an Aperio AT2 scanner at 40x, tiles of diagnostically relevant regions); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696). taxonomy.yaml lists no submodality under 'digital pathology', so light microscopy / whole slide imaging is used, as in the other whole-slide tile entries."
+adapter: csv
+adapter_args:
+  root: "."
+  image_path: "images/<Image Name>  (images.zip extracts to images/)"
+  label_file: "annotations.csv"
+  id_column: "Image Name"
+  label_column: "Majority Vote Label"
+  split_column: "Partition"
+  split_allowlist: ["train"]
+  agreement_column: "Number of Annotators who Selected SSA (Out of 7)  (name as used by public loaders; confirm on ingest). Values 0-7, e.g. 6 = 6/7 agreement with SSA and 2 = 5/7 agreement with HP (official page)"
+  layout_evidence: "https://bmirds.github.io/MHIST/ (Dataset Description: annotations.csv, images.zip, MD5SUMs.txt; per-image majority-vote label and annotator-agreement count); column names 'Image Name' / 'Majority Vote Label' / 'Partition' as read by public loaders (kaiko-ai/eva, SBU-BMI/champkit data/task6_precancer_vs_benign_polyps/split-data.py); not verified against the file, because the files are only sent through the form"
+size_gb: 0.333
+notes: "TIER C - registered as blocked (see license.needs_human). Binary task: hyperplastic polyp vs sessile serrated adenoma. Inter-pathologist agreement is moderate (mean per-pathologist Cohen's kappa 0.450; about 16.7% of tiles have only 4/7 agreement). If permission is ever granted, consider weighting by or filtering on the agreement column (paper Table 4). Pixel size is not stated: the paper says the slides were scanned at 40x and 'compress[ed] ... with 8x magnification' to widen the field of view, which is ambiguous, so the context omits magnification. Not named in the MMBU paper (arXiv 2606.06696) or the Micro-Bench paper (arXiv 2407.01791). MHIST is widely used in public pathology benchmarks, so perceptual-hash decontamination is mandatory before any use. No overlap with existing registry ids."

@@ -1,0 +1,69 @@
+# LIVECell (Edlund et al., Nat Methods 2021) - cell-line label space (which of the eight cell lines is imaged).
+# Same primary sources as livecell_human_cells (accessed 2026-10-03). One label space per YAML: the instance-segmentation
+# space ('cell') lives in livecell_human_cells / livecell_mouse_cells. Shares download_group livecell.
+id: livecell_cell_line
+name: "LIVECell - cell line identity of label-free phase-contrast images (8 cell lines)"
+version: "LIVECell_dataset_2021 (COCO info version 1.0, date_created 2021/01/19; images.zip Last-Modified 2022-01-20)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://sartorius-research.github.io/LIVECell/
+  paper: https://doi.org/10.1038/s41592-021-01249-6
+  download_group: livecell
+  download:
+    - {method: http, ref: "https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/images.zip", size_gb: 1.242, bytes: 1241715651, note: "all 5,239 TIFF images; extract only images/livecell_train_val_images/ (3,727 files). images/livecell_test_images/ (1,512 files) is the official test set: never extract or read it"}
+    - {method: http, ref: "https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/annotations/LIVECell/livecell_coco_train.json", size_gb: 0.551, bytes: 551131789, note: "official training membership (images[].file_name)"}
+    - {method: http, ref: "https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/annotations/LIVECell/livecell_coco_val.json", size_gb: 0.097, bytes: 97272542, note: "official validation membership (images[].file_name)"}
+license:
+  terms: "CC BY-NC 4.0"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://github.com/sartorius-research/LIVECell (README 'LICENSE'; same text on https://sartorius-research.github.io/LIVECell/) - 'All images, annotations and models associated with LIVECell are published under Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) license.'; https://livecell-dataset.s3.eu-central-1.amazonaws.com/LICENSE (root of the official bucket) - 'Creative Commons Attribution - NonCommercial 4.0 International Public License'; livecell_coco_val.json 'licenses' - [{id: 1, name: 'Attribution-NonCommercial 4.0 International License', url: 'https://creativecommons.org/licenses/by-nc/4.0/'}] (accessed 2026-10-03). Conflicting: https://api.figshare.com/v2/articles/14931555 (link-only figshare record named in the paper's Data availability statement, doi:10.6084/m9.figshare.14931555) - license 'CC BY 4.0'. The stricter CC BY-NC 4.0 reading is applied."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Edlund C, Jackson TR, Khalid N, Bevan N, Dale T, Dengel A, Ahmed S, Trygg J, Sjogren R. LIVECell - A large-scale dataset for label-free live cell segmentation. Nat Methods 18(9), 1038-1045 (2021). doi:10.1038/s41592-021-01249-6"
+  generator: null                    # labels are the experimental cell-line identity (cell lines bought from ATCC, CLS and ICLC; paper Methods)
+  needs_human: "Advisory, not a block: (1) the figshare record cited in the paper's data availability statement carries figshare's 'CC BY 4.0' tag while the GitHub README, the bucket LICENSE file and the COCO 'licenses' field all say CC BY-NC 4.0; this entry applies CC BY-NC 4.0 (tier B, nc_hidden_only). (2) The label is the cell line seeded in each well (experimental metadata), not a visual annotation. Each line has only 2-3 train/val wells, so a model can learn well- or plate-specific cues; review whether this label space should be trained at all."
+  permission: null
+split:
+  official:
+    train: "images listed in annotations/LIVECell/livecell_coco_train.json"
+    val: "images listed in annotations/LIVECell/livecell_coco_val.json"
+    test: "images/livecell_test_images/ + livecell_coco_test.json (one held-out well per cell line); never downloaded or used"
+  use: [train, val]
+  group_key: well_id
+  notes: "Test wells (one per line, chosen before annotation; paper Methods) never appear in livecell_train_val_images/. The official train/val split is image-level: val shares wells and time series with train (e.g. BT474 val images come from all three train/val wells A3, B3, C3), so internal validation on it is optimistic for this label in particular. well_id = '<CellType>_<Well>' from the file name. For an honest internal val, hold out whole wells (Huh7 and SKOV3 have only two train/val wells each)."
+tasks:
+  - {type: ungrounded_classification, label_source: "cell-line prefix of the image file name '<CellType>_Phase_<Well>_<Location>_<Timestamp>_<Crop>.tif' (README 'File structure'); train/val membership from the official COCO files"}
+labels:
+  - {native: "A172", target: "A172", renderings: ["A172", "A-172"], synonyms: [], provenance: "https://github.com/sartorius-research/LIVECell (README: 'the eight cell-types in LIVECell (A172, BT474, BV2, Huh7, MCF7, SHSY5Y, SkBr3, SKOV3)'); file-name prefix 'A172_' (456 train/val images, images.zip listing); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('A172 Human')"}
+  - {native: "BT474", target: "BT-474", renderings: ["BT474", "BT-474"], synonyms: [], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'BT474'); file-name prefix 'BT474_' (504 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('BT-474 Human')"}
+  - {native: "BV2", target: "BV-2", renderings: ["BV2", "BV-2"], synonyms: [], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'BV2'); file-name prefix 'BV2_' (456 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('BV-2 Mouse')"}
+  - {native: "Huh7", target: "Huh7", renderings: ["Huh7", "Huh-7"], synonyms: ["HuH-7"], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'Huh7'); file-name prefix 'Huh7_' (400 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('Huh7 Human')"}
+  - {native: "MCF7", target: "MCF7", renderings: ["MCF7", "MCF-7"], synonyms: [], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'MCF7'); file-name prefix 'MCF7_' (551 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('MCF7 Human')"}
+  - {native: "SHSY5Y", target: "SH-SY5Y", renderings: ["SHSY5Y", "SH-SY5Y"], synonyms: [], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'SHSY5Y'; its annotation table misspells it 'SH-SHY5Y'); file-name prefix 'SHSY5Y_' (528 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('SH-SY5Y Human')"}
+  - {native: "SkBr3", target: "SkBr3", renderings: ["SkBr3", "SK-BR-3"], synonyms: ["SKBR3"], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'SkBr3'); file-name prefix 'SkBr3_' (528 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('SkBr3 Human')"}
+  - {native: "SKOV3", target: "SK-OV-3", renderings: ["SKOV3", "SK-OV-3"], synonyms: ["SKOV-3"], provenance: "https://github.com/sartorius-research/LIVECell (README cell-type list 'SKOV3'); file-name prefix 'SKOV3_' (304 train/val images); https://doi.org/10.1038/s41592-021-01249-6 Table 1 ('SK-OV-3 Human')"}
+question:
+  options_name: "cell line"
+  context: "A label-free phase-contrast microscopy image of a living cultured cell line growing in a 96-well plate, acquired with a 10x objective on an automated incubator microscope"
+metadata:
+  medical_domain: [biology]
+  modality: light microscopy
+  submodality: phase contrast
+  specimen: homo sapiens
+  body_part: cells
+  stain: null                        # label-free, unstained
+  per_class_overrides:
+    "BV2": {specimen: mus musculus}
+  provenance: "https://doi.org/10.1038/s41592-021-01249-6 (PMC8440198) Methods (96-well plates, Incucyte S3 Live-Cell Analysis system, x10 objective, 704 x 520 crops) and Table 1 species column (seven 'Human' lines, 'BV-2 Mouse'). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  images_root: "images/livecell_train_val_images"
+  membership: {train: "annotations/LIVECell/livecell_coco_train.json images[].file_name", val: "annotations/LIVECell/livecell_coco_val.json images[].file_name"}
+  label_from: "file-name prefix before the first '_' (A172, BT474, BV2, Huh7, MCF7, SHSY5Y, SkBr3, SKOV3)"
+  never_read: "images/livecell_test_images/, annotations/LIVECell/livecell_coco_test.json, annotations/LIVECell_single_cells/*/test.json"
+  image_format: "8-bit grayscale TIFF, 704 x 520"
+  layout_evidence: "images.zip central directory read via HTTP range requests (2026-10-03): 3,727 flat files in images/livecell_train_val_images/ named '<CellType>_Phase_<Well>_<Location>_<Timestamp>_<Crop>.tif' (README example 'A172_Phase_C7_1_02d16h00m_2.tif'); per-prefix counts A172 456, BT474 504, BV2 456, Huh7 400, MCF7 551, SHSY5Y 528, SkBr3 528, SKOV3 304"
+size_gb: 1.89
+notes: "Eight classes, 3,727 train/val images. size_gb is shared with livecell_human_cells and livecell_mouse_cells: download once. The file name contains the label, so the adapter must never expose file names in prompts. Paper Table 1 swaps the cancer types of SkBr3 and SK-OV-3, but only the cell-line names are used here."

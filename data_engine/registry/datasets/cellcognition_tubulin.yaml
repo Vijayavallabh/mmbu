@@ -1,0 +1,72 @@
+# CellCognition demo data (Held et al. 2010) - mEGFP-alpha-tubulin (microtubule) morphology classifier annotations.
+# Written from primary sources only: cellcognition-project.org (demo_data, about, how-to-cite-us, downloads, software pages),
+# Held et al. Nat Methods 2010 (Fig. 3a legend and panel labels, Supplementary Fig. 7, Supplementary Movie 5/6 legends,
+# Supplementary Table 6), the classifier zip's own class_definition.txt plus its central directory (HTTP range requests,
+# metadata and text only, no images), and the CellCognition/battery_package GitHub repo (classifier/aTubulin/class_definition.txt,
+# settings/demo_settings.conf). Accessed 2026-10-04.
+# The Micro-Bench paper (arXiv 2407.01791) was consulted ONLY for the source-risk fact (its dataset table links this
+# classifier zip); no label string, prompt or metadata value was taken from it.
+id: cellcognition_tubulin
+name: CellCognition demo data (Held et al. 2010) - mEGFP-alpha-tubulin microtubule morphology classes, live HeLa Kyoto time-lapse
+version: "classifier zip Tub_20x_MD_exp911.zip (Last-Modified 2014-07-03); demo-data page last modified 2017-09-18"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://cellcognition-project.org/demo_data.html
+  paper: https://doi.org/10.1038/nmeth.1486
+  download_group: cellcognition_demo
+  download:
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_microtubles/classifiers/Tub_20x_MD_exp911.zip", size_gb: 0.0029, bytes: 2878838, note: "demo page 'Classifier data - a-Tubulin (ZIP, annotated feature, libSVM model, w/ sample visualization, 2.7 MB)' of the Chromatin + Microtubles set; the http:// link on the page redirects to https"}
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_microtubles/images/H2b_aTub_MD20x_exp911_classifier.zip", size_gb: 0.943, bytes: 943303471, note: "optional: raw two-channel frames of positions 0013, 0037 and 0046 (206 frames each) for re-cropping; only position 0037 carries tubulin annotations; shared with cellcognition_h2b"}
+license:
+  terms: "No licence or terms of use stated at any primary source (unclear)"
+  url: https://cellcognition-project.org/demo_data.html
+  evidence: "https://cellcognition-project.org/demo_data.html - the page says only 'Sample data from Held et al. (2010) shows Hela Kyoto cells stably expressing different combinations of fluorescent markers. Full documentation of reagents and experimental details provided in the paper.' plus download links; no licence or terms-of-use text there or on the site's other pages (how-to-cite-us.html: 'If you use Cellcognition for your work please cite: Held M, Schmitz MHA, ...'; about.html; downloads.html; software.html; the only copyright line on every page is the Plone theme credit '(c) 2005 - 2019 Quintagroup'). The data host https://gerlichlab.imba.oeaw.ac.at/data/ serves the zips without any README or licence file. The demo-data repo https://github.com/CellCognition/battery_package has no licence file (GitHub API license: null). The LGPL of the CellCognition software (https://github.com/CellCognition/cecog) covers code, not images. Secondary only: the Micro-Bench dataset table (arXiv 2407.01791) labels the licence 'Attribution' without citing a primary source (all accessed 2026-10-04)."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Held M, Schmitz MHA, Fischer B, Walter T, Neumann B, Olma MH, Peter M, Ellenberg J, Gerlich DW. CellCognition: time-resolved phenotype annotation in high-throughput live cell imaging. Nat Methods 7(9):747-754 (2010). doi:10.1038/nmeth.1486. Demo data: https://cellcognition-project.org/demo_data.html (exp911 data acquired by Katja Beck, Kutay group, and Michael Held, Gerlich group, ETH Zurich)."
+  generator: null
+  needs_human: "BLOCKED - licence unclear after checking every primary page (see evidence); same block as cellcognition_h2b. Request written permission from the CellCognition project leader Daniel Gerlich (IMBA Vienna; listed on https://cellcognition-project.org/about.html), covering training on the demo images and classifier annotations, publicly releasing the trained weights, and generated derivatives (crops, VQA items). One request can cover all cellcognition_demo entries (h2b, tubulin, golgi, pcna). Record the reply in license.permission and docs/license_ledger.csv before any download for training. Until then the entry is documentation only."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "No official split. case_id := '<experiment>_P<position>' parsed from the crop file name. All 699 tubulin crops come from a single movie, exp911 position P0037 (frames T00001-T00148), so only one group exists and a position-level val split is impossible: every crop goes to train. The same cell recurs in consecutive frames, so never build a val split from single frames; if one is ever needed, hold out whole cell tracks (link crops by consecutive frames and nearby X/Y). The same cells, imaged in the H2B channel, are in cellcognition_h2b (exp911 P0037): keep each position in the same split across all CellCognition entries."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder names samples/<class>/ inside Tub_20x_MD_exp911.zip (identical to column 2 of the zip's class_definition.txt: '1 inter, 2 aster, 3 prometa, 4 bipolar, 5 ana, 6 midbody'); one manually annotated cell per crop"}
+labels:
+  - {native: "inter", target: "interphase", renderings: ["inter", "Interphase"], synonyms: [], provenance: "Tub_20x_MD_exp911.zip class_definition.txt ('1 inter #E41A1C'; identical file at https://github.com/CellCognition/battery_package/blob/master/classifier/aTubulin/class_definition.txt); Held et al. 2010 Fig. 3a colour legend 'Interphase' in the same red (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "aster", target: "aster", renderings: ["Aster"], synonyms: [], provenance: "class_definition.txt ('2 aster #377EB8'); Held et al. 2010 Fig. 3a colour legend 'Aster' in the same blue (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "prometa", target: "prometaphase", renderings: ["prometa", "Prometaphase"], synonyms: [], provenance: "class_definition.txt ('3 prometa #4DAF4A'); Held et al. 2010 Fig. 3a colour legend 'Prometaphase' in the same green (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "bipolar", target: "bipolar", renderings: ["Bipolar"], synonyms: ["bipolar spindle"], provenance: "class_definition.txt ('4 bipolar #984EA3'); Held et al. 2010 Fig. 3a colour legend 'Bipolar' in the same purple; legend text 'Automated hidden Markov model-corrected classification of spindle morphology' (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "ana", target: "anaphase", renderings: ["ana", "Anaphase"], synonyms: [], provenance: "class_definition.txt ('5 ana #FF7F00'); Held et al. 2010 Fig. 3a colour legend 'Anaphase' in the same orange (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+  - {native: "midbody", target: "midbody", renderings: ["Midbody"], synonyms: [], provenance: "class_definition.txt ('6 midbody #FFFF33'); Held et al. 2010 Fig. 3a colour legend 'Midbody' in the same yellow (https://www.nature.com/articles/nmeth.1486/figures/3)"}
+question:
+  options_name: "microtubule morphology class"
+  context: "A single-channel widefield epifluorescence image crop centred on one live cultured human cell that expresses a green fluorescent alpha-tubulin fusion protein labelling microtubules, taken from an automated time-lapse recording"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: epifluorescence
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cells
+  stain: "mEGFP-alpha-tubulin (genetically encoded microtubule marker in live cells)"
+  per_class_overrides: {}
+  provenance: "Demo-data page (https://cellcognition-project.org/demo_data.html), Chromatin + Microtubles set: 'H2B-mCherry (red) + mEGFP-a-Tubulin (green)', 'Human Hela Kyoto cells stably expressing fluorescent markers of chromatin (histone-2b, H2B) and alpha-Tubulin', 'Widefield epifluorescence, 20x dry objective (0.3225 um / pixel), 1392x1040 pixel, 206 frames x 4.6 min = 15.8 h'. Held et al. 2010 Fig. 3a legend: 'Live imaging of mitotic spindle dynamics of a cell expressing H2B-mCherry (red) and mEGFP-alpha-tubulin (green) (20x objective; 4.6 min time lapse)'; Supplementary Movie 5 legend: 'widefield epifluorescence 20x dry objective'; Supplementary Table 6 stable line 'H2B-mCherry and mEGFP-a-tubulin'. battery_package settings/demo_settings.conf: 'secondary_channelid = gfp', 'secondary_classification_envpath = $BATTERY_PACKAGE/classifier/aTubulin', 'secondary_classification_regionname = expanded' (the tubulin classifier works on the GFP channel inside the dilated nuclear region; Supplementary Fig. 7b). Field values come from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  classifier_zip: "Tub_20x_MD_exp911.zip (top folder Tub_20x_MD_exp911/)"
+  label_from: "folder name samples/<class>/ (must be one of labels[].native)"
+  file_glob: "samples/*/P*_T*_X*_Y*__img.png"
+  skip: "*__msk.png (CellCognition segmentation-contour masks, not human labels), annotations/ (ImageJ CellCounter file PLH2b_aTub_MD20x_exp911___P0037___T00001___Cgfp.xml), data/ (features.arff, features.model, features.samples.txt, features.confusion.txt)"
+  record_key: "file name P<position>_T<frame>_X<x>_Y<y>__img.png gives position, frame and object centre"
+  channel_check: "the classifier and its annotations are on the GFP (tubulin) channel (annotation file suffix ___Cgfp; demo_settings.conf secondary_channelid = gfp), so the gallery crops are expected to show tubulin. Verify on a few crops at ingest by comparing with the Cgfp and Crfp raw frames at the same (T, X, Y); drop the entry rather than show the H2B channel under this label space"
+  recrop_option: "for uniform or larger crops, cut a window around (x, y) from H2b_aTub_MD20x_exp911_classifier/0037/tubulin_P0037_T<frame>_Cgfp_Z1_S1.tif (Cgfp = mEGFP-alpha-tubulin; Crfp is the H2B channel and must not be shown in this entry)"
+  render: "single grayscale channel (tubulin); keep as is to match question.context"
+  counts: "inter 171, aster 85, prometa 73, bipolar 117, ana 78, midbody 175 (699 crops, all exp911 P0037); data/features.confusion.txt (5-fold cross-validation of the libSVM model) covers 509 annotated objects"
+  layout_evidence: "central directory of Tub_20x_MD_exp911.zip and class_definition.txt read via HTTP range requests on 2026-10-04 (metadata and text only; 1,416 entries: 699 __img.png + 699 __msk.png crops in six class folders); https://github.com/CellCognition/battery_package (classifier/aTubulin/class_definition.txt identical, annotations file name identical)"
+size_gb: 0.0029
+notes: "699 small single-cell crops (gallery-style export; exact pixel size varies, check at ingest) of manually annotated HeLa Kyoto cells, all from one movie position. Named as a Micro-Bench source (its dataset table links Tub_20x_MD_exp911.zip as 'CellCognition (Mt)'): confirmed source, so run perceptual-hash decontamination before use. The class space mixes one interphase class with five mitotic microtubule configurations; per the legend of Held et al. Fig. 3a it is a 'spindle morphology' classification. Targets expand the documented abbreviations of class_definition.txt to the paper's own Fig. 3a legend words (matched by class index and colour)."

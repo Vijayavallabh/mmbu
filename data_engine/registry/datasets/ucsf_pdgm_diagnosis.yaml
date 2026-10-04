@@ -1,0 +1,62 @@
+id: ucsf_pdgm_diagnosis
+name: "UCSF-PDGM (University of California San Francisco Preoperative Diffuse Glioma MRI), WHO 2021 integrated diagnosis"
+version: "TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM-metadata_v5.csv"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/ucsf-pdgm/
+  paper: https://doi.org/10.1148/ryai.220058
+  download_group: ucsf_pdgm
+  download:
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjEwNjUiLCJwYXNzY29kZSI6IjYxZmRlZDkzYzYzM2JhODIxNWYwZjBjMDU2YWRiNjk3Y2IwOTM4MDIiLCJwYWNrYWdlX2lkIjoiMTA2NSIsImVtYWlsIjoiaGVscEBjYW5jZXJpbWFnaW5nYXJjaGl2ZS5uZXQifQ==", size_gb: 142, note: "TCIA Data Access row 'Images and Annotations' (MR, NIfTI and BVEC; 495 subjects, 501 studies); public IBM Aspera faspex package (id 1065), needs the Aspera client, no login; shared with ucsf_pdgm_tumor_subregion"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv", size_gb: 0.00006, note: "TCIA Data Access row 'Clinical data' (labels for this entry)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv", size_gb: 0.000002, note: "metadata glossary (value sets)"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ - Data Access table (Version 5: Updated 2025/05/30): 'Images and Annotations | MR | NIfTI and BVEC | Download (142gb) | 495 | 501 | | 12,030 | CC BY 4.0' and 'Clinical data | Demographic, Molecular Test, Diagnosis, Other, Follow-Up | CSV | Download (54.97kb) | 495 | CC BY 4.0'; 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Calabrese E, Villanueva-Meyer J, Rudie J, Rauschecker A, Baid U, Bakas S, Cha S, Mongan J, Hess C. (2022). The University of California San Francisco Preoperative Diffuse Glioma MRI (UCSF-PDGM) (Version 5) [dataset]. The Cancer Imaging Archive. https://doi.org/10.7937/tcia.bdgf-8v37; Calabrese E et al. The University of California San Francisco Preoperative Diffuse Glioma MRI Dataset. Radiol Artif Intell 4(6):e220058 (2022). doi:10.1148/ryai.220058"
+  generator: null                    # histopathologic + molecular diagnosis from the medical record; no model-generated labels
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. One label per patient: all slices and sequences of a patient, including its follow-up scan <ID>_FU<days>d (six cases), stay in one split. Group on the integer patient number (CSV 'UCSF-PDGM-004' vs TCIA text 'UCSF-PDGM-0433' padding). Use the same patient-level split assignment as ucsf_pdgm_tumor_subregion. BraTS 2021 overlap (CSV 'BraTS21 ID', 298 cases with a BraTS21 cohort): keep patients in one split across a BraTS entry if one is also used."
+tasks:
+  - {type: ungrounded_classification, label_source: "UCSF-PDGM-metadata_v5.csv column 'Final pathologic diagnosis (WHO 2021)' (one label per patient); render axial slices that contain tumor (selected from the case's *_tumor_segmentation.nii.gz) so that the lesion is in view"}
+labels:
+  - {native: "Glioblastoma, IDH-wildtype", target: "Glioblastoma, IDH-wildtype", renderings: ["glioblastoma, IDH-wildtype", "IDH-wildtype glioblastoma"], synonyms: ["glioblastoma", "glioblastoma, isocitrate dehydrogenase-wildtype"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (column 'Final pathologic diagnosis (WHO 2021)', 374 of 501 rows); https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv (values 'Glioblastoma, Isocitrate dehydrogenase (IDH) -wildtype ; Astrocytoma, IDH-mutant ; Astrocytoma, IDH-wildtype ; Oligodendroglioma, IDH-mutant, 1p/19q-codeleted'); WHO CNS 2021 reference cited there: https://doi.org/10.1093/neuonc/noab106"}
+  - {native: "Astrocytoma, IDH-mutant", target: "Astrocytoma, IDH-mutant", renderings: ["astrocytoma, IDH-mutant", "IDH-mutant astrocytoma"], synonyms: ["astrocytoma, isocitrate dehydrogenase-mutant"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (90 rows); https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv"}
+  - {native: "Astrocytoma, IDH-wildtype", target: "Astrocytoma, IDH-wildtype", renderings: ["astrocytoma, IDH-wildtype", "IDH-wildtype astrocytoma"], synonyms: ["astrocytoma, isocitrate dehydrogenase-wildtype"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (24 rows); https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv"}
+  - {native: "Oligodendroglioma, IDH-mutant, 1p/19q-codeleted", target: "Oligodendroglioma, IDH-mutant, 1p/19q-codeleted", renderings: ["oligodendroglioma, IDH-mutant, 1p/19q-codeleted", "IDH-mutant and 1p/19q-codeleted oligodendroglioma"], synonyms: ["oligodendroglioma"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (13 rows); https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv"}
+question:
+  options_name: "diagnosis"
+  context: "An axial magnetic resonance image of the human brain after skull stripping and co-registration at 1 mm isotropic resolution, from a T2-weighted fluid-attenuated inversion recovery or gadolinium contrast-enhanced T1-weighted sequence"
+metadata:
+  medical_domain: [oncology, neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (3 tesla preoperative brain MRI, co-registered to the 1 mm isotropic T2/FLAIR space, skull stripped; Location 'Brain', Species 'Human') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). stain is null at entry level; post-contrast T1 slices carry 'gadolinium contrast-enhanced' in their per-sequence context."
+adapter: custom
+adapter_args:
+  labels_csv: "UCSF-PDGM-metadata_v5.csv"
+  id_col: "ID"
+  label_col: "Final pathologic diagnosis (WHO 2021)"
+  join: "normalise CSV IDs ('UCSF-PDGM-004', 'UCSF-PDGM-0433_FU007d') and image folder IDs to the integer patient number; follow-up scans take their base patient's row"
+  images: "per-case FLAIR and post-contrast T1 NIfTI volumes (file suffixes unverified; see ucsf_pdgm_tumor_subregion adapter_args.naming_note)"
+  slice_selection: "axial slices whose *_tumor_segmentation.nii.gz has >= 30 non-zero voxels; at most 12 evenly spaced slices per case and sequence"
+  sequence_contexts: {FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping", T1c: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
+  group_from: "integer patient number (see join)"
+  layout_evidence: "CSV header read 2026-10-03: 'ID,Sex,Age at MRI,WHO CNS Grade,Final pathologic diagnosis (WHO 2021),MGMT status,MGMT index,1p/19q,IDH,1-dead 0-alive,OS,EOR,Biopsy prior to imaging,BraTS21 ID,BraTS21 Segmentation Cohort,BraTS21 MGMT Cohort'"
+size_gb: 142
+notes: "Class balance (501 scans incl. 6 follow-ups): Glioblastoma, IDH-wildtype 374; Astrocytoma, IDH-mutant 90; Astrocytoma, IDH-wildtype 24; Oligodendroglioma, IDH-mutant, 1p/19q-codeleted 13. Labels are integrated histomolecular diagnoses (IDH by targeted sequencing, 1p/19q by FISH), so imaging cues are only partial; weight accordingly and keep the label out of the context. The CSV columns 'IDH' (mutation subtypes such as 'IDH1 p.R132H', 'mutated (NOS)', 'wildtype') and '1p/19q' are not registered as separate label spaces: the WHO 2021 integrated diagnosis already encodes IDH status and 1p/19q codeletion, and imaging cannot separate the IDH mutation subtypes. 69 patients had a burr-hole biopsy before imaging ('Biopsy prior to imaging' = Yes), so post-biopsy changes can appear. Size is shared with the other ucsf_pdgm_* entries (download_group ucsf_pdgm)."

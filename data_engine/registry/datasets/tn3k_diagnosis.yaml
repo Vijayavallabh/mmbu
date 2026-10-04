@@ -1,0 +1,72 @@
+# TN3K (Thyroid Nodule 3K), label space: benign / malignant (image-level labels released with the ACL code, MICCAI 2022).
+# Same images and masks as tn3k_nodule. Written from primary sources only: GitHub
+# haifangong/TRFE-Net-for-thyroid-nodule-segmentation @ a2f11b4f (README, LICENSE, issue #14), GitHub chenghui-666/ACL
+# @ 370dd24a (README, LICENSE, dataloaders/tn3k_dataset.py), the ACL Google Drive folder listing and the datasets.rar size
+# (1-byte range request), and the TRFE+ abstract (PubMed 36812810). The label CSVs were not read (they sit inside
+# datasets.rar). Accessed 2026-10-04.
+id: tn3k_diagnosis
+name: "TN3K: Thyroid Nodule 3K ultrasound dataset (benign / malignant)"
+version: "labels: chenghui-666/ACL release (Google Drive datasets.rar, 2022-07-17; code @ 370dd24a897e4f2fa67112150e6b5628040f6077); images/masks: haifangong/TRFE-Net-for-thyroid-nodule-segmentation @ a2f11b4f3e5cb79b85d1472b6ba489499eef47e7"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/chenghui-666/ACL
+  paper: https://doi.org/10.1007/978-3-031-16440-8_24
+  download_group: tn3k
+  download:                          # blocked while tier C
+    - {method: gdrive, ref: "https://drive.google.com/file/d/1_BR-XfxQmJK1dPMu4F1tpJHn4syNR-i1", size_gb: 0.184, note: "ACL 'datasets.rar' (184,398,942 B) in the official ACL Google Drive folder https://drive.google.com/drive/folders/1YtZGTb-AOmVk_uRZGWsT-pjK8hOAUix6 (README: 'The processed data should be downloaded via Baidu Drive ... Or you can download the data from Google Drive'; Baidu extract code in README). Per dataloaders/tn3k_dataset.py it holds tn3k/{label4trainval.csv, label4test.csv, trainval-image/, trainval-mask/, test-image/, test-mask/, tn3k-trainval-fold*.json}; contents not inspected. Extract only label4trainval.csv (and trainval-* if the GitHub archives are not used); never read label4test.csv or test-*."}
+    - {method: http, ref: "https://raw.githubusercontent.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/a2f11b4f3e5cb79b85d1472b6ba489499eef47e7/picture/trainval-image.part1.rar", size_gb: 0.132, note: "images and masks as in tn3k_nodule (trainval-image.part1-6.rar = 131,919,699 B, trainval-mask.rar = 12,556,270 B, tn3k-trainval-fold0.json); shared download, fetch once"}
+license:
+  terms: "Unclear: both repositories carry MIT licences for code (TRFE README: 'This code is released under the MIT License'; ACL README: 'License MIT License'), but neither states a licence for the TN3K images, masks or the benign/malignant labels."
+  url: https://github.com/chenghui-666/ACL/blob/370dd24a897e4f2fa67112150e6b5628040f6077/LICENSE
+  evidence: "https://github.com/chenghui-666/ACL README - 'we contribute TNCD: a Thyroid Nodule Classification Dataset to facilitate future related research on the thyroid nodules' and '### License MIT License'; LICENSE - 'MIT License Copyright (c) 2022 chenghui-666 Permission is hereby granted ... to any person obtaining a copy of this software and associated documentation files'; https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation README - 'This code is released under the MIT License' and 'For classification, 0 indicate benign, while 1 denotes malignant cases. (https://github.com/chenghui-666/ACL)'; https://pubmed.ncbi.nlm.nih.gov/36812810/ - 'TN3K: an open-access dataset' (no data licence stated) (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false           # unknown; conservative until written terms exist
+  derivatives_ok: false              # unknown; conservative until written terms exist
+  commercial_ok: false               # unknown; conservative until written terms exist
+  attribution: "Gong H, Cheng H, Xie Y, Tan S, Chen G, Chen F, Li G. Less is More: Adaptive Curriculum Learning for Thyroid Nodule Diagnosis. MICCAI 2022 (LNCS), 248-257, doi:10.1007/978-3-031-16440-8_24 (label source named by the TRFE README); Gong H, Chen J, Chen G, Li H, Li G, Chen F. Comput Biol Med 155:106389 (2023), doi:10.1016/j.compbiomed.2022.106389 (TN3K images and masks)"
+  generator: null                    # human benign/malignant labels; how they were confirmed (pathology, FNA) is not stated in the accessible sources
+  needs_human: "Licence unclear - ask the authors (Haifan Gong, haifangong@outlook.com; Hui Cheng, chenghui_123@foxmail.com; corresponding author Guanbin Li) whether the MIT licences of the TRFE and ACL repositories cover the TN3K images, masks and labels, and for written permission to train models and release weights. Also ask how the labels were confirmed (pathology or cytology) and whether 'TNCD' in the ACL README is exactly TN3K: the MICCAI 2022 full text was not readable (Springer login redirect) and the ACL README's arXiv link (2109.05159) points to an unrelated paper. Do not download until a ledger row is approved."
+  permission: null
+split:
+  official:
+    train: "trainval (2,879 images) with label4trainval.csv; five predefined folds picture/tn3k-trainval-fold{0-4}.json (2,303 train / 576 val indices each); ACL dataloaders/tn3k_dataset.py uses the same fold files"
+    val: "the 'val' indices of a fold (use fold 0, as in tn3k_nodule)"
+    test: "test-image/ (614 images) with label4test.csv - never read or use"
+  use: [train, val]
+  group_key: image
+  notes: "Use the same fold-0 assignment as tn3k_nodule so an image never changes side between the two label spaces. Map fold indices with TRFE's numeric sort of the trainval names (dataloaders/tn3k.py); ACL's loader indexes an unsorted os.listdir(), so its exact fold membership is not reproducible, but both stay inside trainval. Patient ids are not released: train/val (and train/test) may share patients; val scores are optimistic."
+tasks:
+  - {type: ungrounded_classification, label_source: "label4trainval.csv lines '<image name>,<label>' with label 0 or 1 (ACL dataloaders/tn3k_dataset.py: name, label = line.strip().split(','); no header row is skipped), one label per image"}
+  - {type: grounded_mask, label_source: "trainval-mask/NNNN.jpg nodule mask (binarize at 128) labelled with the image's label4trainval.csv class; only images whose mask has exactly one connected component"}
+  - {type: grounded_box, label_source: "box around the single mask component, labelled with the image class (images with several components skipped, since the image-level label may describe only one nodule)"}
+labels:
+  - {native: "0", target: "benign", renderings: ["benign", "benign nodule", "benign thyroid nodule"], synonyms: [], provenance: "https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation (README: 'For classification, 0 indicate benign, while 1 denotes malignant cases. (https://github.com/chenghui-666/ACL)'; 'The label for this dataset could refer to the following article, where 0 denotes for benign while 1 denotes for malignant'); https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation/issues/14 (author, 2025-03-18: TN3K classification labels 'plz refer to https://github.com/chenghui-666/ACL'); https://github.com/chenghui-666/ACL/blob/370dd24a897e4f2fa67112150e6b5628040f6077/dataloaders/tn3k_dataset.py (label4trainval.csv)"}
+  - {native: "1", target: "malignant", renderings: ["malignant", "malignant nodule", "malignant thyroid nodule"], synonyms: [], provenance: "https://github.com/haifangong/TRFE-Net-for-thyroid-nodule-segmentation (README: '1 denotes malignant cases'); https://github.com/chenghui-666/ACL/blob/370dd24a897e4f2fa67112150e6b5628040f6077/dataloaders/tn3k_dataset.py (label4trainval.csv; malignant training images are appended twice, i.e. oversampled, in make_dataset)"}
+question:
+  options_name: "diagnosis"
+  context: "A grayscale ultrasound image of the human thyroid gland"
+metadata:
+  medical_domain: [oncology, endocrinology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: thyroid
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://pubmed.ncbi.nlm.nih.gov/36812810/ ('thyroid nodule images ... from various devices and views'); grey-scale nodule images with no Doppler or elastography mentioned, so b-mode (verify on download); vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  module_note: "no adapter yet (tier C, blocked); a future data_engine/adapters/custom/tn3k.py can serve both tn3k entries"
+  labels_csv: "tn3k/label4trainval.csv (inside ACL datasets.rar)"
+  labels_format: "'<name>,<label>' per line, no header; name matches trainval-image/<name>"
+  images: "trainval-image/NNNN.jpg"
+  masks: "trainval-mask/NNNN.jpg (JPEG; binarize at 128)"
+  label_values: {"0": "0", "1": "1"}
+  fold_file: "tn3k-trainval-fold0.json"
+  never_read: ["label4test.csv", "test-image/", "test-mask/"]
+  single_component_filter: "grounded tasks only for masks with exactly one connected component (min area 16 px)"
+  group_from: image
+  layout_evidence: "https://github.com/chenghui-666/ACL/blob/370dd24a897e4f2fa67112150e6b5628040f6077/dataloaders/tn3k_dataset.py (root './datasets/tn3k/': label4trainval.csv, label4test.csv, trainval-image/, trainval-mask/, test-image/, test-mask/, tn3k-trainval-fold{N}.json); ACL Google Drive folder listing 2026-10-04 (datasets.rar + paths/ with model outputs only); TRFE git tree and RAR headers as in tn3k_nodule"
+size_gb: 0.184
+notes: "Image-level benign/malignant labels for the TN3K images (the ACL README calls its dataset 'TNCD: a Thyroid Nodule Classification Dataset'; the TRFE README and author reply in issue #14 point to it for TN3K classification). Class counts are unknown until label4trainval.csv is read. The ACL paper is about 'samples with inconsistent labels' that it 'adaptively discovers and discards', so some labels may disagree with the visible appearance: expect label noise. Shares images and masks with tn3k_nodule (download_group tn3k). Distinct from the registered tn5000. Dedupe against reference sets before use (compliance section 4)."

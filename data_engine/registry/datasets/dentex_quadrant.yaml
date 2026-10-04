@@ -1,0 +1,67 @@
+id: dentex_quadrant
+name: "DENTEX (Dental Enumeration and Diagnosis on Panoramic X-rays, MICCAI 2023) - FDI quadrant"
+version: "Zenodo record 7812323 (2023-04-09; only version) + organizer Hugging Face repo ibrahimhamamci/DENTEX at commit 7b27ccc8e342dcb774f69adc6ca5e6c09fefce93 (validation labels)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://dentex.grand-challenge.org/
+  paper: https://arxiv.org/abs/2305.19112
+  download_group: dentex
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/7812323/files/training_data.zip/content", size_gb: 10.927, md5: "eba0c44fa4c6e8ec221db3009eccc1f9", note: "same archive as dentex_diagnosis (download once); the organizer's HF repo hosts the same file. Zenodo answered 403 to a browser-like User-Agent and 206 to curl on 2026-10-03"}
+    - {method: http, ref: "https://zenodo.org/api/records/7812323/files/validation_data.zip/content", size_gb: 0.150, md5: "b2a13267740185e42cb59e968bc3ce83", note: "only needed for tooth-level quadrant labels of the 50 validation X-rays"}
+    - {method: http, ref: "https://huggingface.co/datasets/ibrahimhamamci/DENTEX/resolve/7b27ccc8e342dcb774f69adc6ca5e6c09fefce93/DENTEX/validation_triple.json", size_gb: 0.00007, note: "validation labels (category_id_1 = quadrant). NEVER download DENTEX/test_data.zip from that repo"}
+license:
+  terms: "CC BY-NC-SA 4.0, applied as the strictest of the conflicting primary statements: DENTEX GitHub README and the organizer's Hugging Face dataset card say CC BY-NC-SA 4.0; Zenodo record 7812323 says CC BY 4.0; the DENTEX paper (arXiv 2305.19112v2) says 'Creative Commons Attribution (CC-BY)'; the HierarchicalDet README says CC BY-SA 4.0"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/ibrahimethemhamamci/DENTEX (README 'License') - 'The data is provided under the CC BY-NC-SA 4.0 License, allowing non-commercial use, sharing, and adaptation with attribution and the same license for derivative works.'; https://huggingface.co/datasets/ibrahimhamamci/DENTEX (dataset card, license: cc-by-nc-sa-4.0) - 'all elements of the DENTEX dataset are released under a Creative Commons Attribution (CC-BY-NC-SA) license'; https://zenodo.org/records/7812323 - license id 'cc-by-4.0'; https://arxiv.org/abs/2305.19112v2 Sec. II-A - 'The data is available under a Creative Commons Attribution (CC-BY) license'; https://github.com/ibrahimethemhamamci/HierarchicalDet (README 'License') - 'The data is provided under the CC BY-SA 4.0 License' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Hamamci IE, Er S, Simsar E, Yuksel AE, Gultekin S, Ozdemir SD, Yang K, Li HB, Pati S, Stadlinger B, et al. DENTEX: An Abnormal Tooth Detection with Dental Enumeration and Diagnosis Benchmark for Panoramic X-rays. arXiv:2305.19112 (2023); Hamamci IE, Er S, Simsar E, Sekuboyina A, Gundogar M, Stadlinger B, Mehl A, Menze B. Diffusion-Based Hierarchical Multi-Label Object Detection to Analyze Panoramic Dental X-rays. MICCAI 2023, pp. 389-399; data doi:10.5281/zenodo.7812323"
+  generator: null                    # dental-student annotations verified and corrected by one of two expert dentists
+  needs_human: "Ledger approver: the primary sources conflict. Zenodo (CC BY 4.0) and the paper ('CC-BY') are permissive; the DENTEX GitHub README and the organizer's HF card say CC BY-NC-SA 4.0; the HierarchicalDet README says CC BY-SA 4.0. This entry applies the most restrictive reading, CC BY-NC-SA 4.0 (tier B, nc_hidden_only). Upgrade only with written confirmation from the organizers (Ibrahim Ethem Hamamci). ShareAlike: confirm the MMBU_PLAN model-card legal check on NC-SA before releasing weights trained on this set."
+  permission: null
+split:
+  official:
+    train: "training_data/quadrant/ (693 X-rays; train_quadrant.json, four quadrant-region annotations per image); tooth-level quadrant labels also in training_data/quadrant_enumeration/ (634) and training_data/quadrant-enumeration-disease/ (705)"
+    val: "validation_data/quadrant_enumeration_disease/xrays/ (50 X-rays) with tooth-level quadrant labels from validation_triple.json"
+    test: "250 fully labelled X-rays (DENTEX/test_data.zip on the organizer's HF repo): never downloaded or used"
+  use: [train, val]
+  group_key: image
+  notes: "No patient identifier is released, so group_key is image. Keep the official partition. The three labelled training subsets and the unlabelled pool are separate image sets in the documentation, but file names restart at train_0.png in every subfolder and cross-subset duplicates are not documented. Perceptual-hash dedup all DENTEX subsets against each other and against the reference sets before use."
+tasks:
+  - {type: detection, label_source: "train_quadrant.json only: one COCO box per quadrant region (exactly 4 per image, 2,772 annotations on 693 images); 'category_id' -> 'categories' mapped by NAME"}
+  - {type: grounded_box, label_source: "one quadrant-region box from train_quadrant.json with its quadrant label. Optionally a single tooth box from the other subsets with its 'category_id_1' quadrant, with the question phrased about the tooth"}
+  - {type: grounded_mask, label_source: "COCO polygon 'segmentation' of a quadrant region (train_quadrant.json), or of a tooth with its 'category_id_1' quadrant"}
+labels:
+  - {native: "1", target: "quadrant 1", renderings: ["1", "Q1"], synonyms: ["upper right quadrant", "maxillary right quadrant"], provenance: "verbatim category name '1' in train_quadrant.json ('categories', id 1) and 'categories_1' of the other DENTEX JSONs (read 2026-10-03); https://github.com/ibrahimethemhamamci/DENTEX README ('The top right is 1, the top left is 2, the bottom left is 3, and the bottom right is 4'); arXiv 2305.19112 Sec. II-A (first FDI digit: upper-right, upper-left, lower-left, lower-right); FDI / ISO 3950 notation https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation. Sides are the patient's: quadrant 1 boxes sit in the image top-left in 677 of 693 training images"}
+  - {native: "2", target: "quadrant 2", renderings: ["2", "Q2"], synonyms: ["upper left quadrant", "maxillary left quadrant"], provenance: "verbatim category name '2' in train_quadrant.json ('categories', id 0) and 'categories_1' of the other DENTEX JSONs; DENTEX README (top left is 2); arXiv 2305.19112 Sec. II-A; https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation. Patient's upper left, shown in the image top-right"}
+  - {native: "3", target: "quadrant 3", renderings: ["3", "Q3"], synonyms: ["lower left quadrant", "mandibular left quadrant"], provenance: "verbatim category name '3' in train_quadrant.json ('categories', id 2) and 'categories_1' of the other DENTEX JSONs; DENTEX README (bottom left is 3); arXiv 2305.19112 Sec. II-A; https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation. Patient's lower left, shown in the image bottom-right"}
+  - {native: "4", target: "quadrant 4", renderings: ["4", "Q4"], synonyms: ["lower right quadrant", "mandibular right quadrant"], provenance: "verbatim category name '4' in train_quadrant.json ('categories', id 3) and 'categories_1' of the other DENTEX JSONs; DENTEX README (bottom right is 4); arXiv 2305.19112 Sec. II-A; https://en.wikipedia.org/wiki/FDI_World_Dental_Federation_notation. Patient's lower right, shown in the image bottom-left"}
+question:
+  options_name: "dental quadrant (FDI numbering)"
+  context: "A panoramic dental radiograph showing the upper and lower jaws and teeth of a human patient aged 12 years or older"
+metadata:
+  medical_domain: [radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Panoramic dental radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray). Left null so Pass-2 training never supervises a wrong value. Revisit if the official metadata vocabulary is published."
+  specimen: homo sapiens
+  body_part: teeth
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2305.19112v2 Sec. II-A (panoramic dental X-rays from a VistaPano S unit (Duerr Dental), patients aged 12 years and older, three hospitals in Turkiye) + Zenodo 7812323 description + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). Dentistry is not a domain in the paper taxonomy (Fig. 3c), so radiology is the only domain given."
+adapter: coco
+adapter_args:
+  annotations: {train_regions: "training_data/quadrant/train_quadrant.json", train_teeth: ["training_data/quadrant_enumeration/train_quadrant_enumeration.json", "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json"], val_teeth: "validation_triple.json"}
+  images: {train_regions: "training_data/quadrant/xrays/<file_name>", train_teeth: "training_data/<subfolder>/xrays/<file_name>", val_teeth: "validation_data/quadrant_enumeration_disease/xrays/<file_name>"}
+  label_field: "train_quadrant.json: 'category_id' -> 'categories'; other JSONs: 'category_id_1' -> 'categories_1'. ALWAYS map by category name: the ids differ between files (train_quadrant.json id 0 = '2', id 1 = '1', id 2 = '3', id 3 = '4'; elsewhere id k = str(k + 1))"
+  bbox_format: "COCO [x, y, w, h] in pixels (floats)"
+  segmentation: "COCO polygon lists (one polygon per annotation)"
+  exclude: ["validation_data/quadrant_enumeration_disease/xrays/.ipynb_checkpoints/ (stray val_0-checkpoint.png)"]
+  image_key: "(subfolder, file_name): file names restart at train_0.png in every training subfolder"
+  expected_counts: {train_region_images: 693, train_region_annotations: 2772, per_class_regions: 693, abnormal_tooth_quadrants_train: {"1": 823, "2": 799, "3": 965, "4": 942}}
+  layout_evidence: "central directory of training_data.zip read via HTTP range requests on 2026-10-03; train_quadrant.json and train_quadrant_enumeration_disease.json extracted by range request (quadrant boxes: median 786 x 445 px); key names of train_quadrant_enumeration.json from its first 265 kB ('category_id_1', 'category_id_2')"
+size_gb: 11.077
+notes: "FDI quadrant label space (first digit of the FDI tooth number). Targets keep the numeric code ('quadrant N') because the descriptive names carry the patient's laterality, which is mirrored on the radiograph. Patient-right quadrants (1, 4) are displayed on the image left, as the training boxes confirm. The descriptive names are kept as synonyms. Two object types carry this label: whole-quadrant regions (subset a, used for detection) and individual teeth (subsets b and c plus validation, usable only for grounded classification of a tooth's quadrant). Never mix them inside one detection target. The quadrant-only subset has no diagnosis or tooth-number labels. Shares images and the download with dentex_diagnosis / dentex_enumeration. Not named in the MMBU or Micro-Bench papers. No overlap with existing registry ids."

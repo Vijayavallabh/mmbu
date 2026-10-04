@@ -54,10 +54,12 @@ metadata:
   provenance: "http://ftp.itec.aau.at/datasets/ovid/cat-101/index.html ('The entire surgery is performed under microscopy, but co-mounted cameras allow to record and archive the procedure') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: coco
 adapter_args:
-  root: "insegcat-1-v2 (archive layout not inspected; verify on ingest)"
-  annotation_format: "COCO (instances)"
-  category_codes: {i1: "slit knife", i2: "angled incision knife", i3: "katena forceps", i7: "27 gauge cannula", i8: "capsulorhexis forceps", i9: "cannula", i10: "phaco tip", i11: "spatula", i12: "I/A handpiece", i16: "cartridge", i20: "eye retractors"}
-  label_from: "COCO category name; map either the code (i<k>) or the descriptive name via category_codes"
+  annotations: coco-annotations.json
+  images_root: "."
+  segmentation: true
+  label_values: {i1: "slit knife", i2: "angled incision knife", i3: "katena forceps", i7: "27 gauge cannula", i8: "capsulorhexis forceps", i9: "cannula", i10: "phaco tip", i11: "spatula", i12: "I/A handpiece", i16: "cartridge", i20: "eye retractors"}
+  group_from: 're:^(?P<g>.+)[_ ]\d+\.(?:jpg|png)$'
   layout_evidence: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html"
+  layout_verified: "2026-10-04: insegcat-1-v2.zip extracted flat into the raw root: 843 frames (552 JPG 1280x720 + 291 PNG 720x540, all RGB, no EXIF orientation) and ONE coco-annotations.json (COCO-annotator export, info.version 2.0, 2020/10/29; 843 images, 1,878 annotations, 11 categories) plus a stray __MACOSX/._coco-annotations.json (ignored). No split is shipped: no split folders or lists, a single COCO-annotator dataset (dataset_id 1, path /datasets/neu) and no split field, so every frame is official 'train' (registry fallback) and the internal holdout is the per-video group hash. The JSON category names are the page's class codes (i1, i2, i3, i7, i8, i9, i10, i11, i12, i16, i20), mapped to the registry natives (the page's verbatim class-mapping names) via label_values. Video = file name minus the trailing frame number: 53 videos = 26 'V<k> <frame>.jpg' recordings (V1-V27; V3 absent), 8 'YYYY-MM-DD_hh-mm-ss_V.mp4_<frame>.jpg' recordings and 19 Cataract-101 'case<id>_<frame>.png' videos. Annotations: polygons only (1-7 parts per instance; iscrowd and isbbox all false), bbox = polygon extent within 6 px, all inside the image; every image has 1-4 instances (only one image has two instances of one class). Image-level category_ids / num_annotations fields are stale COCO-annotator bookkeeping and are not used."
 size_gb: 0.177
 notes: "Taxonomy choice: the paper taxonomy has no 'surgical microscope' submodality. These frames come from a camera co-mounted on the ophthalmic operating microscope (visible-light photographs of the external eye), so 'optical imaging / clinical photography' is the closest fit. Rejected: light microscopy (specimen/slide microscopy) and endoscopy (no endoscope). The v1.0 publication version (393 images, 9 classes; insegcat-1.zip) is superseded by v2.0, so do not ingest both. Frames come from Cataract-101 videos, so dedup against any Cataract-101/Cataract-21-derived entries."

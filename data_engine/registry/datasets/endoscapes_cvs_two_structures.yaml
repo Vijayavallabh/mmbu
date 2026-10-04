@@ -1,0 +1,63 @@
+id: endoscapes_cvs_two_structures
+name: "Endoscapes2023 (critical view of safety criterion C1: two structures)"
+version: "2023 release: S3 endoscapes.zip (Last-Modified 2023-12-20, 6,285,499,749 bytes); technical report arXiv:2312.12429v3; data descriptor Sci Data 12, 331 (2025)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/Endoscapes
+  paper: https://doi.org/10.1038/s41597-025-04642-4
+  download_group: endoscapes
+  download:
+    - {method: http, ref: "https://s3.unistra.fr/camma_public/datasets/endoscapes/endoscapes.zip", size_gb: 6.29, note: "Official CAMMA release, linked from the GitHub README download badge and from https://camma.unistra.fr/datasets/. One zip with top-level folder endoscapes/ (160,001 entries; central directory read 2026-10-04 via HTTP range requests, no member images fetched). The PhysioNet copy (https://physionet.org/content/endoscapes-2023/1.0.0/, restricted DUA) is deliberately not used."}
+license:
+  terms: "CC BY-NC-SA 4.0 for the CAMMA GitHub/S3 release ('available for non-commercial scientific research purposes'). The PhysioNet copy of the same data (v1.0.0, 2024-12-11) is distributed under the PhysioNet Restricted Health Data License 1.5.0 (research use only, no sharing of the data). Registered under the stricter combined reading: non-commercial research use, no redistribution of the raw data."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/Endoscapes (README 'License'; identical text in endoscapes/README.md inside endoscapes.zip) - 'The data released here are available for non-commercial scientific research purposes as defined in the CC BY-NC-SA 4.0'; endoscapes/LICENSE in the zip and LICENSE in the repo - full text of 'Attribution-NonCommercial-ShareAlike 4.0 International'; https://arxiv.org/abs/2312.12429v3 - 'License: CC BY-NC-SA 4.0'; https://physionet.org/content/endoscapes-2023/1.0.0/ - 'Only registered users who sign the specified data use agreement can access the files. License PhysioNet Restricted Health Data License 1.5.0'; https://physionet.org/content/endoscapes-2023/view-license/1.0.0/ - 'The LICENSEE will not share access to PhysioNet restricted data with anyone else.' and 'The LICENSEE will use the data for the sole purpose of lawful use in scientific research and no other.'; https://doi.org/10.1038/s41597-025-04642-4 (Data Records) - 'Data can be accessed at PhysioNet. The data are also available at https://github.com/CAMMA-public/Endoscapes' (all accessed 2026-10-04)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Murali A, Alapatt D, Mascagni P, Vardazaryan A, Garcia A, Okamoto N, Costamagna G, Mutter D, Marescaux J, Dallemagne B, Padoy N. The Endoscapes Dataset for Surgical Scene Segmentation, Object Detection, and Critical View of Safety Assessment: Official Splits and Benchmark. arXiv:2312.12429 (2023); Mascagni P, Alapatt D, Murali A, Vardazaryan A, Garcia A, Okamoto N, Costamagna G, Mutter D, Marescaux J, Dallemagne B, Padoy N. Endoscapes, a critical view of safety and surgical scene segmentation dataset for laparoscopic cholecystectomy. Sci Data 12, 331 (2025), doi:10.1038/s41597-025-04642-4; Endoscapes-CVS201: also Murali et al., IEEE TMI 2023, doi:10.1109/TMI.2023.3333034"
+  generator: null
+  needs_human: "Advisory, not a licence block. (1) The two official distributions carry different terms: the CAMMA GitHub/S3 copy is CC BY-NC-SA 4.0 (LICENSE file shipped in the zip), while the PhysioNet copy uses the PhysioNet Restricted Health Data License 1.5.0 (no sharing, research only, contribute publication code to an open repository). This entry is registered under the stricter combined reading (tier B, nc_hidden_only, redistribution_ok false), and only the S3 copy is downloaded. If the approver wants plain CC BY-NC-SA 4.0, ask CAMMA which terms govern, through a GitHub issue on CAMMA-public/Endoscapes as the README requests; outward contact only as authorized in MMBU_PLAN.md section 7 WS0. (2) Split ruling: public videos 1, 2, 3, 4, 7 (train) and 121 (val) are Cholec80 videos 67, 68, 70, 71, 72 and 66, which sit in the Cholec80 evaluation/test subset (https://github.com/CAMMA-public/camma_dataset_overlaps). They are excluded here, consistent with the 2026-10-03 rejection of m2caiseg (frames from Cholec80 test videos). Confirm or relax."
+  permission: null
+split:
+  official:
+    train: "120 videos, public ids 1-120 (endoscapes/train_vids.txt; frames and train/annotation_ds_coco.json in endoscapes/train/)"
+    val: "41 videos, ids 121-161 (val_vids.txt; val/annotation_ds_coco.json)"
+    test: "40 videos, ids 162-201 (test_vids.txt; test/) - never use"
+  use: [train, val]
+  group_key: video_id
+  notes: "Official video-level split (arXiv:2312.12429 section 3: 6,960 train / 2,331 val / 1,799 test CVS-annotated frames), also published as Endoscapes_splits.json in https://github.com/CAMMA-public/camma_dataset_overlaps. File names start with the public video id; one video is one patient. Excluded from use (Cholec80 test overlap, see license.needs_human): train videos 1, 2, 3, 4, 7 and val video 121."
+tasks:
+  - {type: ungrounded_classification, label_source: "endoscapes/{train,val}/annotation_ds_coco.json images[].ds[0] = C1 (two structures) averaged over the 3 annotators (0, 1/3, 2/3 or 1), on frames with is_ds_keyframe true (1 frame every 5 s). Consensus = majority of the 3 binary votes ('the most common assessment', data descriptor): ds[0] >= 0.5 -> 'achieved', else 'not achieved'. Per-annotator votes: all_metadata.csv columns cvs_annotator_1..3 ('[c1, c2, c3]')"}
+labels:
+  - {native: "achieved", target: "achieved", renderings: ["criterion achieved", "two-structure criterion achieved"], synonyms: ["criterion met"], provenance: "https://doi.org/10.1038/s41597-025-04642-4 (CVS Annotation: 'each of these 3 CVS criteria was assessed as either achieved or not in a binary fashion'; 'the most common assessment of each of the CVS criteria in each image was defined as the consensus ground truth'); arXiv:2312.12429 section 3 ('three binary image-level annotations indicating achievement of each of the three CVS criteria: namely, C1 - Two Structures, ...'); file value: consensus mean >= 0.5"}
+  - {native: "not achieved", target: "not achieved", renderings: ["criterion not achieved", "two-structure criterion not achieved"], synonyms: ["criterion not met"], provenance: "https://doi.org/10.1038/s41597-025-04642-4 (CVS Annotation: 'assessed as either achieved or not in a binary fashion'); arXiv:2312.12429 section 3; file value: consensus mean < 0.5 (0 or 1/3)"}
+question:
+  options_name: "assessment of the two-structure criterion of the critical view of safety"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during the dissection phase of a cholecystectomy, before the first clip or cut"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-025-04642-4 (Methods: 201 laparoscopic cholecystectomy videos recorded at IHU-Strasbourg, France, 2015-2019, re-encoded at 480 x 854; CVS frames sampled every 5 s from the dissection phase) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  module: "data_engine.adapters.custom.endoscapes (default module for download_group endoscapes; not written yet)"
+  root: "endoscapes"
+  annotations: "{train,val}/annotation_ds_coco.json (images[] carry file_name '<vid>_<frame>.jpg', video_id, is_ds_keyframe and ds = [C1, C2, C3] consensus means); images in the same folder"
+  criterion_index: 0
+  label_rule: "ds[0] >= 0.5 -> 'achieved'; ds[0] < 0.5 -> 'not achieved' (3 annotators, so 0.5 never occurs)"
+  keyframes_only: "use only images with is_ds_keyframe true; all_metadata.csv copies the last label onto non-keyframes ('for frames where is_ds_keyframe is False, we include the label from the last labeled frame', SurgLatentGraph README), which must not be used as labels"
+  split_rule: "split from the leading video id BEFORE opening any file: 1-120 train, 121-161 val, 162-201 test (never read)"
+  exclude_videos: [1, 2, 3, 4, 7, 121]
+  group_from: "re:/(?P<g>\\d+)_\\d+\\.jpg$"
+  quirks: "annotation_ds_coco.json swaps width/height (854 x 480) for many non-detection keyframes; all frames are 480 x 854 JPEGs."
+  layout_evidence: "endoscapes.zip central directory read 2026-10-04 via HTTP range requests plus the first bytes of all_metadata.csv (columns vid, frame, avg_cvs, C1, C2, C3, is_ds_keyframe, cvs_annotator_1, cvs_annotator_2, cvs_annotator_3, mask_path, label_path) and val/annotation_ds_coco.json; https://github.com/CAMMA-public/SurgLatentGraph README"
+size_gb: 6.29
+notes: "C1 (Strasberg): 'the view of 2 and only 2 tubular structures, the cystic duct and the cystic artery, connected to the gallbladder' (data descriptor). Consensus C1 is achieved in 1,899 of 11,090 annotated frames (17.1%), so the label space is imbalanced; inter-rater Cohen's kappa for C1 is only 0.33 (descriptor), the lowest of the three criteria, so frames with a 2-1 split vote are noisy (consider keeping only unanimous frames, ds[0] in {0, 1}, for training). The other two criteria are separate label spaces (endoscapes_cvs_hepatocystic_triangle, endoscapes_cvs_cystic_plate); overall CVS (all three achieved, 6.1% of frames) is derived and not registered. Same download as endoscapes_anatomy (download_group endoscapes). Cholec80-CVS (cholec80_cvs_two_structures) grades a similar criterion on a 0-2 scale on different videos; the scales differ, so never merge the two label spaces."

@@ -1,0 +1,65 @@
+id: isles2022
+name: "ISLES 2022: A multi-center magnetic resonance imaging stroke lesion segmentation dataset (ISLES'22 public training set)"
+version: "Zenodo 7960856 (v2.3.1, files created 2023-05-23; concept DOI 10.5281/zenodo.6695024)"
+mmbu_source_risk: possible_source
+source:
+  url: https://isles22.grand-challenge.org/
+  paper: https://doi.org/10.1038/s41597-022-01875-5
+  download_group: isles2022
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/7960856/files/ISLES-2022.zip/content", size_gb: 1.69, note: "1,692,717,470 bytes; BIDS layout rawdata/ + derivatives/, 250 training cases"}
+    - {method: http, ref: "https://zenodo.org/api/records/7960856/files/center_ids.xlsx/content", size_gb: 0.00001, note: "9,713 bytes; case -> center (1.0 or 2.0) for the 250 training cases"}
+license:
+  terms: "CC BY-SA 4.0 (applied; the Zenodo record and the Sci Data paper say CC BY 4.0)"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "https://zenodo.org/records/7960856 - license id 'cc-by-4.0' (all open versions 7153326 and 7960856); https://doi.org/10.1038/s41597-022-01875-5 (Data Records) - 'All training data (n = 250) has been made publicly available under the creative commons license CC-BY-4.0 in the preprocessed format on Zenodo'; https://github.com/ezequieldlrosa/isles22 (organizers' repository, named in the paper's Code availability) README '## License' - 'The ISLES'22 dataset is provided under the CC BY-SA 4.0 License. The ISLES'22 repository is under the MIT License.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Hernandez Petzsche MR, de la Rosa E, Hanning U, Wiest R, Valenzuela W, Reyes M, et al. ISLES 2022: A multi-center magnetic resonance imaging stroke lesion segmentation dataset. Sci Data 9, 762 (2022). doi:10.1038/s41597-022-01875-5; data doi:10.5281/zenodo.7960856; de la Rosa E et al. DeepISLES: a clinically validated ischemic stroke segmentation model from the ISLES'22 challenge. Nat Commun 16, 7357 (2025) (both requested on the Zenodo record)."
+  generator: "In-house 3D U-Net pre-segmentation on b=1000 DWI (hybrid human-algorithm annotation; no text generator). Paper: 'A hybrid human-algorithm annotation scheme was applied to segment all cases from Center #1 and #3'; 'a pre-segmentation algorithm (3D UNet) was trained on DWI data'; 'These algorithmic segmentations were then checked and edited by medical students with special stroke lesion segmentation training ... All medical-student edited annotations were critically revised and further edited by the neuroradiologist in training and the final data sets were reviewed and approved by one out of three attending neuroradiologists'. The public set holds Center #1 (198 cases) and Center #2 (52 cases). The paper text read here does not describe a separate workflow for Center #2."
+  needs_human: "Advisory, not a block: the primary sources conflict (Zenodo record and Sci Data paper: CC BY 4.0; organizers' GitHub README: CC BY-SA 4.0). This entry applies the stricter ShareAlike reading. That stays tier A, as for the CC BY-SA MSD entries. Before releasing weights, include ISLES'22 in the planned BY-SA legal check (MMBU_PLAN.md model-card item) on whether trained weights count as Adapted Material."
+  permission: null
+split:
+  official:
+    train: "ISLES-2022.zip on Zenodo: 250 cases sub-strokecase0001-0250 (center_ids.xlsx: 198 Center #1 University Hospital TUM Munich, 52 Center #2 University Hospital Bern)"
+    test: "150 hidden cases from Centers #1-#3, never released ('Test-set will not be released in order to allow continuous evaluation of methods', https://isles22.grand-challenge.org/)"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One subject per case folder (sub-strokecaseXXXX, single session ses-0001; paper: 'training dataset (250 subjects)'). Group on the case number and carve val at case level, stratified by center (center_ids.xlsx). The zip holds only training data, so every item is official train. Per the paper, 3 training cases had no infarct ('In n = 3 patients in the training dataset ... no infarct was found'), so their masks are empty: use them only as negatives."
+tasks:
+  - {type: grounded_mask, label_source: "derivatives/sub-strokecaseXXXX/ses-0001/sub-strokecaseXXXX_ses-0001_msk.nii.gz (single-class lesion mask on the DWI/ADC grid; any non-zero voxel = lesion, as in the official eval_utils.py, which casts masks to bool)"}
+  - {type: grounded_box, label_source: "box around one 2D connected component of the mask on the rendered axial slice"}
+  - {type: detection, label_source: "boxes of the 2D connected components of the mask on the rendered slice; K<=10 (embolic cases can have many punctate lesions)"}
+  - {type: counting, label_source: "number of 2D connected components of the mask on the rendered slice (the challenge ranks the absolute lesion-count difference, computed in 3D with cc3d)"}
+labels:
+  - {native: "stroke lesion", target: "stroke lesion", renderings: ["stroke lesion", "ischemic stroke lesion", "infarct"], synonyms: ["ischemic infarct", "acute ischemic stroke lesion", "infarct lesion"], provenance: "https://zenodo.org/records/7960856 ('For each case, an expert level annotation of the stroke lesions is included along with the following three imaging sequences'); https://doi.org/10.1038/s41597-022-01875-5 (section 'Ground truth stroke lesion segmentation'; 'This dataset is provided to train and benchmark DWI infarct segmentation in acute and sub-acute stroke')"}
+question:
+  options_name: "finding"
+  context: "An axial diffusion-weighted magnetic resonance image or apparent diffusion coefficient map of the human brain after skull stripping"
+metadata:
+  medical_domain: [neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: "Diffusion-weighted (b=1000) images and ADC maps are mapped to 'structural mri', the only MRI submodality in the paper taxonomy (same choice as msd_task05_prostate for ADC). The taxonomy has no separate diffusion-MRI value."
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://zenodo.org/records/7960856 (FLAIR, DWI b=1000 and ADC; 'Prior to release, skull-stripping was performed to de-identify patients'; 3T Philips Achieva/Ingenia, 3T Siemens Verio, 1.5T Siemens Avanto/Aera); https://doi.org/10.1038/s41597-022-01875-5; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: nifti_seg
+adapter_args:
+  intensity: mri
+  axes: [axial]
+  mask_values: {1: "stroke lesion"}
+  binarize: "treat every non-zero mask voxel as 'stroke lesion' (official evaluation: np.asarray(...).astype(np.bool)); check np.unique on download"
+  group_from: "re:sub-strokecase(?P<g>\\d{4})"
+  parts:
+    - {images: "**/rawdata/sub-strokecase*/ses-0001/*_ses-0001_dwi.nii.gz", label_pair: {from: "rawdata", to: "derivatives"}, label_suffix: {from: "_dwi.nii.gz", to: "_msk.nii.gz"}, sequence: "DWI", context: "An axial diffusion-weighted magnetic resonance image (b=1000) of the human brain after skull stripping"}
+    - {images: "**/rawdata/sub-strokecase*/ses-0001/*_ses-0001_adc.nii.gz", label_pair: {from: "rawdata", to: "derivatives"}, label_suffix: {from: "_adc.nii.gz", to: "_msk.nii.gz"}, sequence: "ADC", context: "An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human brain after skull stripping"}
+  label_pair_note: "the mask path needs two substitutions (rawdata -> derivatives and _dwi/_adc -> _msk). generic.py _pair_path does one replace plus strip_suffix, so extend it (label_suffix) or link masks into a mirrored tree before running"
+  flair: "not used for overlays: FLAIR stays in its own native space ('After skull stripping for de-identification, all imaging sequences were returned to their native space before data release'), and nifti_seg skips image/mask shape mismatches. Register FLAIR to DWI first if FLAIR overlays are wanted"
+  layout_evidence: "https://github.com/ezequieldlrosa/isles22 README (case structure: rawdata/sub-strokecase0009/ses-0001/sub-strokecase0009_ses-0001_{adc,dwi,flair}.nii.gz + .json; derivatives/sub-strokecase0009/ses-0001/sub-strokecase0009_ses-0001_msk.nii.gz and _snp.png); confirm the top-level folder inside ISLES-2022.zip on download"
+size_gb: 1.69
+notes: "3D NIfTI in BIDS layout, native acquisition space (not registered, not resampled to a common grid; Center #1 DWI/ADC resliced to 2 x 2 mm in-plane). DICOM-header JSON sidecars are included when available. The cases span hyper-acute to sub-acute ischemic stroke. The paper's per-center description (given for the test set) is: 'Acute to early sub-acute stroke data from centers #1 and #3 (MRIs acquired after revascularization therapy)' and 'Hyper-acute to acute stroke data from center #2 (MRIs acquired before revascularization therapy)'. Posterior-circulation infarcts are over-represented, and embolic cases have many punctate lesions. Inter-rater Dice is reported in paper Table 3. Not the same data as ISLES 2015/2016/2017/2018 or ISLES'24, nor ATLAS R2.0 (chronic T1). No existing registry id overlaps."

@@ -1,0 +1,90 @@
+# LLD-MMRI (Liver Lesion Diagnosis on Multi-phase MRI), label space: liver lesion type (7 classes).
+# Written from primary sources only: GitHub LMMMEng/LLD-MMRI-Dataset @ 8ca3e50c (README: links, Agreement, License),
+# GitHub LMMMEng/LLD-MMRI2023 @ e6809b0b (challenge README, main/README.md label mapping and data layout,
+# main/preprocess/crop_roi.py, gene_cross_val.py), the SDR-Former paper (arXiv 2402.17246, section 4.1, ethics, data
+# availability), and the HF release wanglab/LLD-MMRI-MedSAM2 @ b7e8da56 (card, full file tree with sizes, first 3.5 kB of
+# LLD_MMRI_Annotation.json). No image or mask data downloaded. Accessed 2026-10-04.
+id: lld_mmri_lesion_type
+name: "LLD-MMRI: Liver Lesion Diagnosis on Multi-phase MRI - lesion type"
+version: "LLD-MMRI-Dataset README @ 8ca3e50c8795a2a2cf1932cb29080d14fcfbdbb7 (2025-04-07); HF wanglab/LLD-MMRI-MedSAM2 @ b7e8da56b267587689d8440e8298205f3fc4914e (2025-07-07); challenge repo LMMMEng/LLD-MMRI2023 @ e6809b0b3c95a33c0f979a59fe19916c0ff34e67"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/LMMMEng/LLD-MMRI-Dataset
+  paper: https://arxiv.org/abs/2402.17246
+  download_group: lld_mmri
+  download:
+    - {method: hf, ref: "wanglab/LLD-MMRI-MedSAM2", revision: "b7e8da56b267587689d8440e8298205f3fc4914e", size_gb: 18.75, files: "images/ (3,984 NIfTI = 498 patients x 8 phases, 18.59 GB), labels/ (3,984 lesion masks, 0.135 GB), LLD_MMRI_Annotation.json (18,957,961 B)", note: "first download link of the LLD-MMRI-Dataset README ('Hugging Face: Download'); the HF card has no licence field, so the LLD-MMRI terms apply. Do not download while tier C"}
+    - {method: manual, ref: "https://connecthkuhk-my.sharepoint.com/:f:/g/personal/loumeng_connect_hku_hk/Ev1W6Br6uLNFnqaZxyfe7jcBh_V_DLapq4qKv-HyZ0qGnA?e=sblTlk", size_gb: null, note: "official OneDrive folder of the original release (README 'OneDrive: Download'); browser download; the place to look for the official split label files"}
+    - {method: baidu, ref: "https://pan.baidu.com/s/1Adt1VXsbo1lUE6queXCUdA?pwd=xl28", size_gb: null, note: "official Baidu Netdisk copy of the original release (README 'Baidu Netdisk: Download')"}
+license:
+  terms: "CC BY-NC 4.0 per the README 'License' section, plus the README 'Agreement': noncommercial research purposes only; no commercial exploitation of images or derived data (annotations, cropped image parts); no further copying, publishing or distribution of any part of the dataset except internal use at a single site within the same organization; access can be terminated. The two statements conflict on redistribution; the stricter Agreement is applied."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://github.com/LMMMEng/LLD-MMRI-Dataset README (commit 8ca3e50c) - 'The LLD-MMRI dataset is provided solely for noncommercial research purposes.'; 'You agree not to reproduce, duplicate, copy, sell, trade, resell, or exploit any portion of the images or derived data, including annotations and cropped image parts, for commercial purposes.'; 'You agree not to further copy, publish, or distribute any part of the LLD-MMRI dataset, except for internal use at a single site within the same organization, where making copies is permitted.'; 'Our group reserves the right to terminate your access to the LLD-MMRI dataset at any time.'; 'The LLD-MMRI dataset is licensed under CC BY-NC 4.0'; https://github.com/LMMMEng/LLD-MMRI2023 README - 'The dataset is restricted to research use only, you can not use this data for commercial purposes.'; https://huggingface.co/datasets/wanglab/LLD-MMRI-MedSAM2 - no licence field on the card (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lou M, Ying H, Liu X, Zhou H-Y, Zhang Y, Yu Y. SDR-Former: A Siamese Dual-Resolution Transformer for Liver Lesion Classification Using 3D Multi-Phase Imaging. Neural Networks 107228 (2025). arXiv:2402.17246 (citation requested by the dataset README); masks: Ma J, Yang Z, Kim S, Chen B, Baharoon M, Fallahpour A, Asakereh R, Lyu H, Wang B. MedSAM2: Segment Anything in 3D Medical Images and Videos. arXiv:2504.03600 (2025) (the HF card asks to cite both); data provided by Ningbo Medical Center Lihuili Hospital"
+  generator: "MedSAM2 (bowang-lab) in a human-in-the-loop pipeline, for the lesion masks in labels/ of the HF release (HF card: 'We annotated all the 3984 lesions with MedSAM2 in a human-in-the-loop pipeline'); the lesion categories and bounding boxes come from the original LLD-MMRI annotation"
+  needs_human: "BLOCKED (tier C): no-redistribution clause. The README Agreement says 'You agree not to further copy, publish, or distribute any part of the LLD-MMRI dataset, except for internal use at a single site within the same organization', which overrides the CC BY-NC 4.0 sharing grant in the same README under the stricter reading. docs/compliance.md section 5 places no-redistribution terms in tier C (same treatment as PadChest and rsna2024_lumbar_*). Use is also 'solely for noncommercial research purposes', and commercial exploitation of 'derived data' is forbidden. To unblock: (a) a ledger ruling that training on the data and releasing non-commercially licensed weights is neither distribution of 'any part' of the dataset nor commercial exploitation (then tier B, nc_hidden_only), or (b) written permission from the organizers (lld_mmri@yeah.net) covering training an MMBU model and releasing its weights. The 'single site within the same organization' wording also limits where copies may live: keep one copy on our server. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  permission: null
+split:
+  official:
+    train: "316 cases: LLD-MMRI2023 challenge training set (challenge release classification_dataset/labels/labels.txt)"
+    val: "78 cases: challenge validation set (labels_val_inaccessible.txt list; annotations released on 2023-07-08)"
+    test: "104 cases: challenge test set, whose annotations were published later with the public dataset ('We provide annotations for an additional 104 cases (i.e., test set), which is not incorporated within this challenge') - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "SDR-Former section 4.1: '498 annotated multi-phase liver lesions from an equal number of patients' and 'Pre-partitioned for research purposes, the dataset is divided into training (316 lesions), validation (78 lesions), and testing sets (104 lesions)'. One lesion per patient, so patient_id = the 'MR-<id>' key; all 8 phases of a patient stay in one split. The HF MedSAM2 copy holds all 498 cases with labels and no split marker, so the official train/val/test membership must come from the original release's label files (OneDrive/Baidu; confirm their names on download). If test membership cannot be established from official files, do not use the dataset. Share the split with lld_mmri_phase."
+tasks:
+  - {type: ungrounded_classification, label_source: "LLD_MMRI_Annotation.json 'Annotation_info' -> 'MR-<id>' -> per-phase item -> annotation.lesion.'0'.category (0-6), mapped to names by the LLD-MMRI2023 main/README.md table"}
+  - {type: grounded_box, label_source: "per-slice lesion boxes in LLD_MMRI_Annotation.json (annotation.lesion.<n>.bbox.2D_box: slice_idx, x_min, y_min, x_max, y_max; 3D_box gives x/y/z ranges), drawn per phase in that phase's pixel grid"}
+  - {type: grounded_mask, label_source: "HF labels/<case>_<phase>.nii.gz lesion masks (MedSAM2 with human review; see license.generator); the foreground takes the case's lesion category. Confirm mask values on download"}
+  - {type: detection, label_source: "the lesion's per-slice box from 2D_box on the rendered slice (one lesion per patient; K<=10)"}
+labels:
+  - {native: "Hepatic_hemangioma", target: "hepatic hemangioma", renderings: ["hepatic hemangioma", "liver hemangioma"], synonyms: ["HH", "hepatic haemangioma"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md (Annotation.json labels: '\"Hepatic_hemangioma\": 0'); arXiv 2402.17246 section 4.1 ('hepatic hemangioma (HH)')"}
+  - {native: "Intrahepatic_cholangiocarcinoma", target: "intrahepatic cholangiocarcinoma", renderings: ["intrahepatic cholangiocarcinoma"], synonyms: ["ICC", "intrahepatic bile duct carcinoma"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md ('\"Intrahepatic_cholangiocarcinoma\": 1'); arXiv 2402.17246 section 4.1 ('intrahepatic cholangiocarcinoma (ICC)')"}
+  - {native: "Hepatic_abscess", target: "hepatic abscess", renderings: ["hepatic abscess", "liver abscess"], synonyms: ["HA"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md ('\"Hepatic_abscess\": 2'); arXiv 2402.17246 section 4.1 ('hepatic abscess (HA)')"}
+  - {native: "Hepatic_metastasis", target: "hepatic metastasis", renderings: ["hepatic metastasis", "liver metastasis"], synonyms: ["HM", "liver metastases"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md ('\"Hepatic_metastasis\": 3'); arXiv 2402.17246 section 4.1 ('liver metastases (HM)')"}
+  - {native: "Hepatic_cyst", target: "hepatic cyst", renderings: ["hepatic cyst", "liver cyst"], synonyms: ["HC"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md ('\"Hepatic_cyst\": 4'); arXiv 2402.17246 section 4.1 ('hepatic cysts (HC)')"}
+  - {native: "FOCAL_NODULAR_HYPERPLASIA", target: "focal nodular hyperplasia", renderings: ["focal nodular hyperplasia"], synonyms: ["FNH"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md ('\"FOCAL_NODULAR_HYPERPLASIA\": 5'); arXiv 2402.17246 section 4.1 ('focal nodular hyperplasia (FNH)')"}
+  - {native: "Hepatocellular_carcinoma", target: "hepatocellular carcinoma", renderings: ["hepatocellular carcinoma"], synonyms: ["HCC"], provenance: "https://github.com/LMMMEng/LLD-MMRI2023/blob/e6809b0b3c95a33c0f979a59fe19916c0ff34e67/main/README.md ('\"Hepatocellular_carcinoma\": 6'); arXiv 2402.17246 section 4.1 ('hepatocellular carcinoma (HCC)')"}
+question:
+  options_name: "liver lesion type"
+  context: "A slice from a multi-phase magnetic resonance examination of the human liver"
+metadata:
+  medical_domain: [oncology, gastroenterology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: liver
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2402.17246 section 4.1 (MR dataset 'Sourced from Ningbo Medical Center Lihuili Hospital'; eight phases 'non-contrast, arterial, venous, delay, T2-weighted imaging, diffusion-weighted imaging, T1 in-phase, and T1 out-of-phase'); LLD-MMRI2023 README ('3 malignant types' among the 7, hence oncology); the contrast agent is not named, so stain is null and contrast is stated per phase in adapter_args.parts; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  images: "images/<case>_<k>_<phase>_0000.nii.gz (HF); <case> is 'MR<digits>' for 482 patients and 'MR-<digits>' for 16; <phase> in {C-pre, C+A, C+V, C+Delay, T2WI, DWI, InPhase, OutPhase}"
+  masks: "labels/<case>_<k>_<phase>.nii.gz (HF, same stem without _0000)"
+  annotation: "LLD_MMRI_Annotation.json: {'Annotation_info': {'MR-<digits>': [ {studyUID, seriesUID, pixel_spacing, slice_spacing, slice_thickness, origin, phase, annotation: {num_targets, lesion: {'0': {category, bbox: {2D_box: [...], 3D_box: {...}}}}}} per phase ]}} (structure from the file head and crop_roi.py)"
+  case_id_from: "the digits of 'MR-<digits>' (JSON keys keep the hyphen, most HF file names drop it)"
+  label_from: "annotation.lesion.<n>.category (authoritative). The HF file-name field <k> takes values 0-6 and matched the JSON category for the case checked (MR-398189: k = 1, category 1); never read labels from file names without confirming the match on download"
+  label_values: {0: "Hepatic_hemangioma", 1: "Intrahepatic_cholangiocarcinoma", 2: "Hepatic_abscess", 3: "Hepatic_metastasis", 4: "Hepatic_cyst", 5: "FOCAL_NODULAR_HYPERPLASIA", 6: "Hepatocellular_carcinoma"}
+  box_axes: "SimpleITK array order [z, y, x]: slice_idx indexes z, x is the column and y the row (crop_roi.py: roi = image_array[z_min:z_max, y_min:y_max, x_min:x_max]); the acquisition plane is not named in the sources read, so render along z and keep 'slice' (not 'axial') in contexts until verified"
+  phase_name_map: {"InPhase": "In Phase", "OutPhase": "Out Phase"}
+  parts:
+    - {phase: "C-pre", context: "A pre-contrast magnetic resonance image of the human liver from a multi-phase examination"}
+    - {phase: "C+A", context: "An arterial-phase contrast-enhanced magnetic resonance image of the human liver"}
+    - {phase: "C+V", context: "A venous-phase contrast-enhanced magnetic resonance image of the human liver"}
+    - {phase: "C+Delay", context: "A delayed-phase contrast-enhanced magnetic resonance image of the human liver"}
+    - {phase: "T2WI", context: "A T2-weighted magnetic resonance image of the human liver"}
+    - {phase: "DWI", context: "A diffusion-weighted magnetic resonance image of the human liver"}
+    - {phase: "InPhase", context: "A T1-weighted in-phase magnetic resonance image of the human liver"}
+    - {phase: "OutPhase", context: "A T1-weighted out-of-phase magnetic resonance image of the human liver"}
+  intensity: mri
+  max_slices: 6
+  split_from: "official label files of the original release (train 316 / val 78; every other case is test and is skipped before any image is opened)"
+  group_from: "case_id"
+  layout_evidence: "HF tree API read 2026-10-04 (8 pages: images/ 3,984 files, labels/ 3,984, LLD_MMRI_Annotation.json, README.md; 498 case ids x 8 phases); LLD-MMRI2023 main/README.md ('Each folder with MR at the beginning represents a patient case, and each case contains eight whole MRI volumes'; phase file names 'T2WI.nii.gz', 'In Phase.nii.gz', 'Out Phase.nii.gz', 'C+Delay.nii.gz', 'C+V.nii.gz', 'C-pre.nii.gz', 'C+A.nii.gz', 'DWI.nii.gz')"
+size_gb: 18.75
+notes: "498 patients from Ningbo Medical Center Lihuili Hospital (IRB KY2022SL446-01), one lesion each, imaged in 8 phases. The lesion-type label is case-level and applies to every phase. HF file-name <k> counts (likely the class counts; confirm from the JSON): 0 HH 79, 1 ICC 58, 2 HA 54, 3 HM 51, 4 HC 53, 5 FNH 46, 6 HCC 157 - HCC dominates. Who drew the boxes is not stated in the sources read. Masks came later (March 2025) from MedSAM2 with human review (see license.generator). Slices are thick in at least some phases (T2WI example in the JSON: 8 mm thickness, 9 mm spacing, 0.74 mm pixels). The organizers document a grouping 'Benign': [0, 2, 4, 5], 'Malignant': [1, 3, 6]; it is not registered as a separate label space because it would merge these classes. The same images carry the MRI phase label space (lld_mmri_phase). No registry overlap: the other liver entries (msd_task03_liver, chaos_mri, amos22_mri) are CT or abdominal-organ sets from other centres."

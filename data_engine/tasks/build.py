@@ -11,6 +11,9 @@ from __future__ import annotations
 
 import json
 import random
+import re
+from functools import lru_cache
+from pathlib import Path
 
 from data_engine.tasks import templates as T
 from eval.harness_replica.prompts import DEV_CARD_SYSTEM, JSON_CONTAINERS, SUFFIX_DETECTION, SUFFIX_MULTI, SUFFIX_SINGLE
@@ -19,12 +22,25 @@ K_MAX_BOXES = 10
 CONTAINER_WEIGHTS = {"tags": 0.35, "json": 0.45, "plain": 0.20}
 CONTEXT_WEIGHTS = {"full": 0.88, "modality": 0.07, "none": 0.05}
 THINKING_BRANCH_PROB = 0.2
+PARAPHRASE_PROB = 0.5          # share of questions drawn from the linted Qwen paraphrase bank (stems_paraphrased.json)
 META_FIELDS = ["body_part", "medical_domain", "modality", "specimen", "stain", "submodality"]
 
 
 def _choice_weighted(d: dict, rng: random.Random):
     k = list(d)
     return rng.choices(k, weights=[d[x] for x in k])[0]
+
+
+@lru_cache(maxsize=1)
+def _paraphrases() -> dict:
+    p = Path(__file__).with_name("stems_paraphrased.json")
+    return json.loads(p.read_text())["banks"] if p.exists() else {}
+
+
+def _stem(bank: str, rng: random.Random) -> str:
+    extra = _paraphrases().get(bank) or []
+    s = rng.choice(extra) if extra and rng.random() < PARAPHRASE_PROB else rng.choice(getattr(T, bank))
+    return re.sub(r"(?<!the )(?<!The )\bregion \{region\}", "the region {region}", s)
 
 
 def _sub(entry: dict) -> str:
@@ -48,7 +64,8 @@ def build_context(entry: dict, level: str, rng: random.Random) -> str:
         ctx = f"A {entry['metadata']['modality']} image"
     else:
         ctx = entry["question"]["context"]
-    return rng.choice(T.CONTEXT_WRAPPERS).format(ctx=ctx.rstrip(". "))
+    wrapper = rng.choices(T.CONTEXT_WRAPPERS, weights=T.CONTEXT_WRAPPER_WEIGHTS)[0]
+    return wrapper.format(ctx=ctx.rstrip(". "))
 
 
 def _assistant(rationale: str, answer: str, container: str, rng: random.Random, answer_is_json_value=None) -> str:
@@ -104,7 +121,7 @@ def ungrounded(entry, rec, rng) -> dict:
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     q = entry["question"]
     sub = _sub(entry)
-    question = build_context(entry, level, rng) + rng.choice(T.CLASSIFICATION_STEMS).format(opt=q["options_name"], sub=sub)
+    question = build_context(entry, level, rng) + _stem("CLASSIFICATION_STEMS", rng).format(opt=q["options_name"], sub=sub)
     label = label_target(entry, rec["labels"][0])
     rationale = rng.choice(T.RATIONALE_CLS).format(sub=sub, label=label)
     s = _finalize(entry, rec, "ungrounded_classification", question, rationale, label, rng)
@@ -117,7 +134,7 @@ def grounded(entry, rec, rng, kind: str) -> dict:
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     q = entry["question"]
     phrases = T.REGION_PHRASES_BOX if kind == "grounded_box" else T.REGION_PHRASES_MASK
-    question = build_context(entry, level, rng) + rng.choice(T.GROUNDED_STEMS).format(opt=q["options_name"], region=rng.choice(phrases))
+    question = build_context(entry, level, rng) + _stem("GROUNDED_STEMS", rng).format(opt=q["options_name"], region=rng.choice(phrases))
     natives = rec["box_labels"][:1] if kind == "grounded_box" else sorted(set(rec["mask_labels"]))
     labels = [label_target(entry, n) for n in natives]
     answer = ", ".join(labels)
@@ -135,7 +152,7 @@ def detection(entry, rec, rng, target_native: str) -> dict:
     boxes = sorted(boxes, key=lambda b: (-(b[2] * b[3]), b[1], b[0]))[:K_MAX_BOXES]   # area-desc, raster ties
     boxes = [[int(round(v)) for v in b] for b in boxes]
     answer = json.dumps(boxes[0] if len(boxes) == 1 else boxes).replace(",", ", ").replace(",  ", ", ")
-    question = build_context(entry, level, rng) + rng.choice(T.DETECTION_STEMS).format(target=target)
+    question = build_context(entry, level, rng) + _stem("DETECTION_STEMS", rng).format(target=target)
     rationale = rng.choice(T.RATIONALE_DET).format(target=target)
     s = _finalize(entry, rec, "detection", question, rationale, answer, rng,
                   json_value=boxes[0] if len(boxes) == 1 else boxes)
@@ -146,7 +163,7 @@ def detection(entry, rec, rng, target_native: str) -> dict:
 def counting(entry, rec, rng, objects: str, singular: str) -> dict:
     level = _choice_weighted(CONTEXT_WEIGHTS, rng)
     n = int(rec["count"])
-    question = build_context(entry, level, rng) + rng.choice(T.COUNTING_STEMS).format(objects=objects)
+    question = build_context(entry, level, rng) + _stem("COUNTING_STEMS", rng).format(objects=objects)
     rationale = rng.choice(T.RATIONALE_COUNT).format(obj_singular=singular, objects=objects, n=n)
     s = _finalize(entry, rec, "counting", question, rationale, str(n), rng, json_value=n)
     s["context_level"] = level
@@ -161,7 +178,7 @@ def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
     available = [f for f in META_FIELDS if meta.get(f) not in (None, "", [])]
     k = rng.randint(max(1, len(available) - 2), len(available))
     fields = sorted(rng.sample(available, k))
-    intro = rng.choice(T.METADATA_INTRO).format(fields=", ".join(fields))
+    intro = _stem("METADATA_INTRO", rng).format(fields=", ".join(fields))
     if vocab and rng.random() < 0.28:  # candidate-value lists, in case the official prompt provides vocabularies
         intro += " " + " ".join(f"Allowed {f} values: {', '.join(vocab[f])}." for f in fields if f in vocab)
     values = {f: (", ".join(meta[f]) if isinstance(meta[f], list) else meta[f]) for f in fields}

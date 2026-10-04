@@ -1,0 +1,67 @@
+id: chexmask_chestxray8
+name: "CheXmask - lung and heart segmentation masks, ChestX-ray8 (NIH ChestX-ray14) subset"
+version: "PhysioNet v1.0.0 (published 2025-01-22; DOI 10.13026/3705-zg36); file OriginalResolution/ChestX-Ray8.csv (2,192,460,565 bytes, Last-Modified 2023-06-15)"
+mmbu_source_risk: possible_source
+source:
+  url: https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/
+  paper: https://doi.org/10.1038/s41597-024-03358-1
+  download_group: chexmask
+  download:
+    - {method: http, ref: "https://physionet.org/files/chexmask-cxr-segmentation-data/1.0.0/OriginalResolution/ChestX-Ray8.csv", size_gb: 2.192, sha256: "48766ab0268235d63666bb2bacbd9f642b33fce7c1be40b9e1ecb381605545fa", note: "open-access PhysioNet file (HTTP 200 without login, checked 2026-10-03; SHA-256 from SHA256SUMS.txt). Masks only, no images. There is no Preprocessed/ChestX-Ray8.csv: the NIH images are already 1024x1024, so original resolution equals preprocessed"}
+    - {method: http, ref: "https://physionet.org/files/chexmask-cxr-segmentation-data/1.0.0/LICENSE.txt", size_gb: 0.000015, sha256: "9a78e7f22742dde9f66ae235ec793ba2212019dc4d0ced75c4da09ced0b35fb2"}
+    - {method: http, ref: "https://physionet.org/files/chexmask-cxr-segmentation-data/1.0.0/SHA256SUMS.txt", size_gb: 0.000001}
+license:
+  terms: "CC BY 4.0 (CheXmask masks; PhysioNet open access). Images are not included: the ChestX-ray8 images come from the NIH Clinical Center under its own terms ('The usage of the data set is unrestricted', with link, acknowledgement and CVPR 2017 citation), as recorded in nih_chestxray14.yaml"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/ - Access Policy 'Anyone can access the files, as long as they conform to the terms of the specified license.'; License 'Creative Commons Attribution 4.0 International Public License'; https://physionet.org/files/chexmask-cxr-segmentation-data/1.0.0/LICENSE.txt - 'Creative Commons Attribution 4.0 International Public License'; image terms: https://nihcc.app.box.com/v/ChestXray-NIHCC (FAQ_CHESTXRAY.pdf Q04) - 'The usage of the data set is unrestricted. But you should provide the link to our original download site, acknowledge the NIH Clinical Center and provide a citation to our CVPR 2017 paper.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Gaggion N, Mosquera C, Mansilla L, Saidman JM, Aineseder M, Milone DH, Ferrante E. CheXmask: a large-scale dataset of anatomical segmentation masks for multi-center chest x-ray images. Sci Data 11, 511 (2024), doi:10.1038/s41597-024-03358-1; Gaggion N, Mosquera C, Aineseder M, Mansilla L, Milone D, Ferrante E. CheXmask Database: a large-scale dataset of anatomical segmentation masks for chest x-ray images (version 1.0.0). PhysioNet (2025), doi:10.13026/3705-zg36; plus the standard PhysioNet citation. Images: Wang X, Peng Y, Lu L, Lu Z, Bagheri M, Summers RM. ChestX-ray8, IEEE CVPR 2017, doi:10.1109/CVPR.2017.369; acknowledge the NIH Clinical Center and link https://nihcc.app.box.com/v/ChestXray-NIHCC"
+  generator: "HybridGNet (Gaggion et al., IEEE TMI 2022, doi:10.1109/TMI.2022.3224660), a landmark-based graph-convolutional segmentation model trained on the 911-image Chest-Xray-Landmark dataset (JSRT, Montgomery, Shenzhen and a small Padchest subset). Every mask is a model prediction. Per-image quality is estimated by Reverse Classification Accuracy (columns 'Dice RCA (Mean)' / 'Dice RCA (Max)'), and two physicians reviewed only a 50-image gold-standard subset per source dataset (Sci Data 2024, Technical Validation). Not a generative language model."
+  needs_human: "Not a license block, a policy decision: the masks are model-generated (HybridGNet), not human annotations. MMBU's inclusion criterion (iii) asks for 'human-generated labels' (arXiv 2606.06696 Sec. 3.1), so decide whether model-generated anatomy masks are acceptable as training targets (the plan lists 'CheXmask (NIH images only)'). For awareness: HybridGNet's training landmarks included a small Padchest subset (PadChest is excluded in configs/denylist.yaml). No PadChest image or label is used here, only HybridGNet outputs on NIH images. Register and use ONLY the ChestX-ray8 file. The other CheXmask CSVs are not registered: MIMIC-CXR-JPG and VinDr-CXR images are credentialed (both excluded), Padchest is excluded, and CheXpert images need Stanford's research use agreement."
+  permission: null
+split:
+  official:
+    train: "NIH train_val_list.txt (86,524 images from 28,008 patients), the same allowlist as nih_chestxray14.yaml"
+    test: "NIH test_list.txt (25,596 images from 2,797 patients): their CheXmask rows are dropped and never used"
+  use: [train, val]
+  group_key: patient_id
+  notes: "CheXmask has rows for all 112,120 ChestX-ray8 images (Sci Data 2024: 'ChestX-ray8, and VinDr-CXR datasets contain only frontal images, so all images were included'; RCA table n = 112120), so the NIH patient-level split applies to the masks. Keep only rows whose 'Image Index' is listed in train_val_list.txt, and carve validation by 'Patient ID' from Data_Entry_2017_v2020.csv (also the 8-digit prefix of Image Index). Also apply the nih_chestxray14 rule: drop NIH train_val images that hash-match a ChestX-Det test image (chestx_det.yaml), because ChestX-Det re-annotates NIH images under new file names."
+tasks:
+  - {type: grounded_mask, label_source: "RLE masks in the 'Right Lung', 'Left Lung' and 'Heart' columns of ChestX-Ray8.csv (HybridGNet predictions; one binary mask per structure)"}
+  - {type: grounded_box, label_source: "box around one decoded structure mask (one box, one label)"}
+  - {type: detection, label_source: "box derived from each structure mask; exactly one instance of each structure per image"}
+labels:
+  - {native: "Right Lung", target: "right lung", renderings: ["Right Lung"], synonyms: [], provenance: "https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/ (Data Description: 'Right Lung: Contains the segmentation masks of the right lung, also in RLE format'); verbatim column name in the ChestX-Ray8.csv header (read 2026-10-03); Sci Data 11, 511 (2024) Table 1. 'Right' is the patient's right: the official Example.ipynb (https://github.com/ngaggion/CheXmask-Database) takes landmarks[:44] as the right lung, and those points lie in the image-left half of the NIH sample row"}
+  - {native: "Left Lung", target: "left lung", renderings: ["Left Lung"], synonyms: [], provenance: "https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/ (Data Description: 'Left Lung: Contains the segmentation masks of the left lung, formatted in run-length encoding (RLE)'); verbatim column name in the ChestX-Ray8.csv header (read 2026-10-03); Sci Data 11, 511 (2024) Table 1. Patient's left (image right in posteroanterior display)"}
+  - {native: "Heart", target: "heart", renderings: ["Heart"], synonyms: ["cardiac silhouette"], provenance: "https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/ (Data Description: 'Heart: Contains the segmentation masks of the heart, formatted in RLE'); verbatim column name in the ChestX-Ray8.csv header (read 2026-10-03); Sci Data 11, 511 (2024) Table 1; the synonym is the generic radiographic term for the heart outline on a chest radiograph"}
+question:
+  options_name: "anatomical structure"
+  context: "A frontal-view plain chest radiograph of the human thorax, acquired in posteroanterior or anteroposterior projection"
+metadata:
+  medical_domain: [radiology, pulmonology]
+  modality: x-ray
+  submodality: chest x-ray
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "Sci Data 11, 511 (2024) Methods ('The ChestX-ray8 dataset contains 112,120 frontal-view X-ray images from 30,805 unique patients'; only PA or AP frontal views included) + NIH README_CHESTXRAY.pdf (frontal-view images, View Position PA/AP; see nih_chestxray14.yaml) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  annotation_csv: "OriginalResolution/ChestX-Ray8.csv"
+  csv_header: "Image Index,Dice RCA (Mean),Dice RCA (Max),Landmarks,Left Lung,Right Lung,Heart,Height,Width"
+  id_column: "Image Index"
+  image_source: "images/<Image Index> from the nih_chestxray14 registry download (1024x1024 PNG). Never download the NIH archives under this id; reuse that copy"
+  mask_columns: {"Right Lung": "right lung", "Left Lung": "left lung", "Heart": "heart"}
+  rle_format: "space-separated 'start length' pairs; 1-indexed starts; row-major (C-order) flattening of a Height x Width mask. Decode as in DataPostprocessing/utils.py get_mask_from_RLE of https://github.com/ngaggion/CheXmask-Database"
+  landmarks: "'Landmarks' column: flattened x,y pixel coordinates; points 0-43 right lung, 44-93 left lung, 94-119 heart (official Example.ipynb). Not needed for mask tasks"
+  quality_filter: "keep rows with 'Dice RCA (Mean)' >= 0.7 (README 'Usage Guidelines' and DATA_DICTIONARY.md recommended threshold; the paper reports that RCA-estimated Dice below 0.7 tends to mark out-of-distribution cases)"
+  split_allowlist: "NIH train_val_list.txt (from the nih_chestxray14 download)"
+  group_column: "Patient ID (Data_Entry_2017_v2020.csv) = first 8 digits of Image Index"
+  mask_overlap: "structures are stored as three independent binary masks; decode each column separately"
+  layout_evidence: "https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/ (file listing; README.md and DATA_DICTIONARY.md v1.0.0); first bytes of ChestX-Ray8.csv read with a 1.5 kB range request on 2026-10-03 (header above; first data row starts '00025787_047.png,0.8264...,0.8701...,\"488,115,449,118,...'; Height/Width values not inspected)"
+size_gb: 2.192
+notes: "Registers only the ChestX-ray8 (NIH) part of CheXmask, per the plan ('CheXmask (NIH images only)'). The images are the same 112,120 NIH ChestX-ray14 images registered in nih_chestxray14.yaml (shared images, so hash-dedup and split rules must match that entry), and 3,578 of them are re-annotated by ChestX-Det (chestx_det.yaml). size_gb counts only the CheXmask CSV; images are counted in nih_chestxray14. The paper reports lower RCA-estimated quality for NIH patients under 18 (absent from HybridGNet's training set), so the quality filter matters. The PhysioNet README heading says 'v1.0.1' while the project version is 1.0.0. The GitHub README describes a later six-database release (adds CANDID-PTX, 676,803 masks) that is not on PhysioNet v1.0.0, so use only the PhysioNet file. The code repository is GPL-3.0 (code only; not needed, as decoding is reimplemented). Labels are model predictions (see license.generator): keep them out of any human-label-only mixture and disclose them as model-generated."

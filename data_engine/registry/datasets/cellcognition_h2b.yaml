@@ -1,0 +1,74 @@
+# CellCognition demo data (Held et al. 2010) - H2B-mCherry chromatin morphology classifier annotations.
+# Written from primary sources only: cellcognition-project.org (demo_data, about, how-to-cite-us, downloads pages),
+# Held et al. Nat Methods 2010 (Fig. 1b legend, Supplementary Fig. 1, Supplementary Tables 3, 4 and 6, Supplementary Movie
+# legends), the classifier zips' own class_definition.txt plus central directories (HTTP range requests, metadata only, no
+# images), and the CellCognition/battery_package GitHub repo (settings/demo_settings.conf). Accessed 2026-10-03.
+# The Micro-Bench paper (arXiv 2407.01791) was consulted ONLY for the source-risk fact (its dataset table links these
+# classifier zips); no label string, prompt or metadata value was taken from it.
+id: cellcognition_h2b
+name: CellCognition demo data (Held et al. 2010) - H2B-mCherry chromatin morphology classes, live HeLa Kyoto time-lapse
+version: "classifier zips H2b_20x_MD_exp911.zip and H2b_10x_MD_exp835.zip (Last-Modified 2014-07-03); demo-data page last modified 2017-09-18"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://cellcognition-project.org/demo_data.html
+  paper: https://doi.org/10.1038/nmeth.1486
+  download_group: cellcognition_demo
+  download:
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_microtubles/classifiers/H2b_20x_MD_exp911.zip", size_gb: 0.0043, bytes: 4323906, note: "demo page 'Classifier data - H2B (ZIP, annotated feature, libSVM model, w/ sample visualization, 4.1 MB)' of the Chromatin + Microtubules set; the http:// link on the page redirects to https"}
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_golgi_aparatus/classifiers/H2b_10x_MD_exp835.zip", size_gb: 0.003, bytes: 2972615, note: "H2B classifier of the Chromatin + Golgi set (same movie exp835 as cellcognition_golgi)"}
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_microtubles/images/H2b_aTub_MD20x_exp911_classifier.zip", size_gb: 0.943, bytes: 943303471, note: "optional: raw two-channel frames of the 3 annotated positions (0013, 0037, 0046) for re-cropping; shared with cellcognition_tubulin"}
+    - {method: http, ref: "https://gerlichlab.imba.oeaw.ac.at/data/chromatin_golgi_aparatus/images/H2b_GalT_MD10x_exp835_classifier.zip", size_gb: 0.758, bytes: 758219788, note: "optional: raw two-channel frames of position 0055 for re-cropping; shared with cellcognition_golgi"}
+license:
+  terms: "No licence or terms of use stated at any primary source (unclear)"
+  url: https://cellcognition-project.org/demo_data.html
+  evidence: "https://cellcognition-project.org/demo_data.html - the page says only 'Sample data from Held et al. (2010) shows Hela Kyoto cells stably expressing different combinations of fluorescent markers. Full documentation of reagents and experimental details provided in the paper.' plus download links; no licence or terms-of-use text there or on the site's other pages (how-to-cite-us.html: 'If you use Cellcognition for your work please cite: Held M, Schmitz MHA, ...'; about.html; downloads.html; software.html). The data host https://gerlichlab.imba.oeaw.ac.at/data/ answers 403 to directory listings (no README or licence file readable). The demo-data repo https://github.com/CellCognition/battery_package has no licence file (GitHub API license: null). The LGPL in https://github.com/CellCognition/cecog/blob/master/LICENSE.txt ('CellCognition is distributed under the LGPL License') covers the software, not the images. Secondary only: the Micro-Bench dataset table (arXiv 2407.01791) labels the licence 'Attribution' without citing a primary source (all accessed 2026-10-03)."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Held M, Schmitz MHA, Fischer B, Walter T, Neumann B, Olma MH, Peter M, Ellenberg J, Gerlich DW. CellCognition: time-resolved phenotype annotation in high-throughput live cell imaging. Nat Methods 7(9):747-754 (2010). doi:10.1038/nmeth.1486. Demo data: https://cellcognition-project.org/demo_data.html (exp911 data acquired by Katja Beck and Michael Held; exp835 by Michael Schmitz)."
+  generator: null
+  needs_human: "BLOCKED - licence unclear after checking every primary page (see evidence). Request written permission from the CellCognition project leader Daniel Gerlich (IMBA Vienna; listed on https://cellcognition-project.org/about.html). The permission must cover training on the demo images and classifier annotations, publicly releasing the trained weights, and generated derivatives (crops, VQA items). Record the reply in license.permission and in docs/license_ledger.csv before any download for training. Until then the entry is documentation only."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "No official split. case_id := '<experiment>_P<position>' parsed from the crop file name (exp911_P0013, exp911_P0037, exp911_P0046, exp835_P0055). All crops of one position come from one time-lapse movie, and the same cell recurs in consecutive frames (e.g. P0055_T00076_X1098_Y1012 and P0055_T00077_X1097_Y1013, both 'apo'). Position is confounded with class: exp911 P0013 (113 crops) and P0046 (86) hold only 'apo', and P0037 holds the seven other classes. A position-level val split would therefore be single-class, so every crop goes to train. If a val split is ever needed, hold out whole cell tracks (link crops by position, consecutive frames and nearby X/Y), never single frames. The same cells, imaged in the second channel, appear in cellcognition_tubulin (exp911 P0037) and cellcognition_golgi (exp835 P0055): keep each position in the same split across all CellCognition entries."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder names samples/<class>/ inside H2b_20x_MD_exp911.zip and H2b_10x_MD_exp835.zip (identical to column 2 of each zip's class_definition.txt: '1 inter, 2 pro, 3 prometa, 4 meta, 5 earlyana, 6 lateana, 7 telo, 8 apo'); one manually annotated cell per crop"}
+labels:
+  - {native: "inter", target: "interphase", renderings: ["inter", "Interphase", "Inter"], synonyms: [], provenance: "class_definition.txt in both H2B classifier zips ('1 inter #00ff00'); Held et al. 2010 Fig. 1b legend 'Interphase' with the same colour (https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 legend 'Inter' and Supplementary Table 3 'interphase' (https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.1486/MediaObjects/41592_2010_BFnmeth1486_MOESM162_ESM.pdf)"}
+  - {native: "pro", target: "prophase", renderings: ["pro", "Prophase", "Pro"], synonyms: [], provenance: "class_definition.txt ('2 pro #fff643'); Held et al. 2010 Fig. 1b legend 'Prophase' (same colour, https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 'Pro' and Supplementary Table 3 'prophase' (MOESM162_ESM.pdf)"}
+  - {native: "prometa", target: "prometaphase", renderings: ["prometa", "Prometaphase", "Prometa"], synonyms: [], provenance: "class_definition.txt ('3 prometa #ff8000'); Held et al. 2010 Fig. 1b legend 'Prometa-phase' (same colour, https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 and Supplementary Table 4 'Prometa' (MOESM162_ESM.pdf)"}
+  - {native: "meta", target: "metaphase", renderings: ["meta", "Metaphase", "Meta"], synonyms: [], provenance: "class_definition.txt ('4 meta #d28dce'); Held et al. 2010 Fig. 1b legend 'Metaphase' (same colour, https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 'Meta' and Supplementary Table 3 'metaphase' (MOESM162_ESM.pdf)"}
+  - {native: "earlyana", target: "early anaphase", renderings: ["earlyana", "Early anaphase", "Early ana"], synonyms: [], provenance: "class_definition.txt ('5 earlyana #8931ea'); Held et al. 2010 Fig. 1b legend 'Early anaphase' (same colour, https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 and Supplementary Table 4 'Early ana' (MOESM162_ESM.pdf)"}
+  - {native: "lateana", target: "late anaphase", renderings: ["lateana", "Late anaphase", "Late ana"], synonyms: [], provenance: "class_definition.txt ('6 lateana #5871f1'); Held et al. 2010 Fig. 1b legend 'Late anaphase' (same colour, https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 and Supplementary Table 4 'Late ana' (MOESM162_ESM.pdf)"}
+  - {native: "telo", target: "telophase", renderings: ["telo", "Telophase", "Telo"], synonyms: [], provenance: "class_definition.txt ('7 telo #94b22d'); Held et al. 2010 Fig. 1b legend 'Telophase' (same colour, https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 and Supplementary Table 4 'Telo' (MOESM162_ESM.pdf)"}
+  - {native: "apo", target: "apoptosis", renderings: ["apo", "Apoptosis", "Apopt"], synonyms: ["apoptotic cell"], provenance: "class_definition.txt ('8 apo #FF0000'); Held et al. 2010 Fig. 1b legend 'Apoptosis' (same colour; legend text 'at different cell cycle stages or apoptosis', https://www.nature.com/articles/nmeth.1486/figures/1); Supplementary Fig. 1 legend 'Apopt' and Supplementary Fig. 4 ('apoptosis was defined as terminal state') (MOESM162_ESM.pdf)"}
+question:
+  options_name: "cell cycle stage"
+  context: "A single-channel widefield epifluorescence image crop centred on one live cultured human cell that expresses a red fluorescent histone fusion protein labelling chromatin, taken from an automated time-lapse recording"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: epifluorescence
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cells
+  stain: "H2B-mCherry (genetically encoded chromatin marker in live cells)"
+  per_class_overrides: {}
+  provenance: "Demo-data page (https://cellcognition-project.org/demo_data.html): 'Human Hela Kyoto cells stably expressing fluorescent markers of chromatin (histone-2b, H2B) and alpha-Tubulin', 'Widefield epifluorescence, 20x dry objective (0.3225 um / pixel), 1392x1040 pixel, 206 frames x 4.6 min' (exp911) and 'Widefield epifluorescence, 10x dry objective (0.645 um / pixel), 1392x1040 pixel, 482 frames x 2.8 min' (exp835, Chromatin + Golgi set). Held et al. 2010 Fig. 1b legend: 'Live imaging of HeLa cells expressing H2B-mCherry at different cell cycle stages or apoptosis (two-dimensional time series imaged with widefield epifluorescence 20x dry objective)'. Supplementary Table 6 lists the stable lines 'H2B-mCherry and mEGFP-a-tubulin' and 'H2B-mCherry and GalT-GFP'. battery_package settings/demo_settings.conf: 'primary_channelid = rfp' with the H2B classifier on region 'primary'. Field values come from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom
+adapter_args:
+  classifier_zips: "H2b_20x_MD_exp911.zip (top folder H2b_20x_MD_exp911/) and H2b_10x_MD_exp835.zip (top folder H2b_10x_MD_exp835/)"
+  label_from: "folder name samples/<class>/ (must be one of labels[].native)"
+  file_glob: "samples/*/P*_T*_X*_Y*__img.png"
+  skip: "*__msk.png (CellCognition segmentation-contour masks, not human labels), annotations/ (ImageJ CellCounter marker files: Type = class index, MarkerX/MarkerY, MarkerZ = frame), data/ (features.arff, libSVM model), __MACOSX/"
+  record_key: "file name P<position>_T<frame>_X<x>_Y<y>__img.png gives position, frame and object centre"
+  recrop_option: "for uniform or larger crops, cut a window around (x, y) from the raw frame in the classifier-retraining image zip: H2b_aTub_MD20x_exp911_classifier/<pos>/tubulin_P<pos>_T<frame>_Crfp_Z1_S1.tif or H2b_GalT_MD10x_exp835_classifier/0055/PPase13_GalT_RTHP_01_P0055_T<frame>_Crfp_Z1_S1.tif (Crfp = primary H2B-mCherry channel per demo_settings.conf; Cgfp is the second marker and must not be shown in this entry)"
+  render: "single grayscale channel (H2B); keep as is to match question.context"
+  counts: "exp911: inter 251, pro 112, prometa 80, meta 110, earlyana 40, lateana 83, telo 136, apo 199; exp835: inter 249, pro 53, prometa 62, meta 51, earlyana 53, lateana 78, telo 75, apo 74 (1,706 crops)"
+  layout_evidence: "central directories of H2b_20x_MD_exp911.zip, H2b_10x_MD_exp835.zip and both raw-image zips, plus each class_definition.txt, read via HTTP range requests on 2026-10-03 (metadata and text only); https://github.com/CellCognition/battery_package (classifier/H2B/class_definition.txt identical)"
+size_gb: 0.0073
+notes: "1,706 small single-cell crops (gallery-style export; exact pixel size varies, check at ingest) of manually annotated HeLa Kyoto cells. Held et al. 2010 Supplementary Fig. 1 reports 689 manually annotated objects for the exp911 H2B classifier; the zip's samples/ folder holds 1,011 exp911 crops, so use samples/ as the record list. Named as a Micro-Bench source (its dataset table links H2b_20x_MD_exp911.zip): confirmed source, so run perceptual-hash decontamination before use. exp835 crops show the same cells as the Micro-Bench Golgi source in the other channel. Not registered: H2b_10x_MD_exp665.zip (identical copies under the PCNA and nuclear-import sets) has a 9th folder 'binuc', which no primary source documents, and a truncated class_definition.tsv, so it is a different and undocumented label space. Apoptosis is a terminal state, not a cell cycle stage (Supplementary Fig. 4); it is kept as a class because the dataset defines it."

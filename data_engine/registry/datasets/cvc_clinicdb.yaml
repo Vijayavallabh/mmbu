@@ -1,0 +1,61 @@
+id: cvc_clinicdb
+name: "CVC-ClinicDB (CVC-612) colonoscopy polyp segmentation database"
+version: "2015 release (CVC-ClinicDB.rar; training database of the MICCAI 2015 Endoscopic Vision automatic polyp detection sub-challenge)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://polyp.grand-challenge.org/CVCClinicDB/
+  paper: https://doi.org/10.1016/j.compmedimag.2015.02.007
+  download_group: cvc_clinicdb
+  download:
+    - {method: http, ref: "https://www.dropbox.com/s/p5qe9eotetjnbmq/CVC-ClinicDB.rar?dl=0", size_gb: null, note: "The only official link, as published in the 'Download link' paragraph of https://polyp.grand-challenge.org/CVCClinicDB/ (Wayback snapshots 2019-08-24 through 2025-11-11). The live page has shown that paragraph without a link since at least the 2026-03-08 snapshot. On 2026-10-03 and again on 2026-10-04 the URL still redirected to a Dropbox share (HEAD requests only; nothing downloaded). Use ?dl=1 for a direct download. The RAR archive needs unrar or 7z; its size was not checked."}
+license:
+  terms: "CVC-ClinicDB terms on the official challenge page: use restricted to research and educational purposes; commercial use forbidden; experiments must cite Bernal et al. 2015. Original frames are property of Hospital Clinic, Barcelona; ground truth is property of the Computer Vision Center, Barcelona."
+  url: https://polyp.grand-challenge.org/CVCClinicDB/
+  evidence: "https://polyp.grand-challenge.org/CVCClinicDB/ - 'The use of this database is completely restricted for research and educational purposes. The use of this database is forbidden for commercial purposes.'; 'Images from folder ‘Original’ are property of Hospital Clinic, Barcelona, Spain'; 'Images from folder ‘Ground Truth’ are propery of Computer Vision Center, Barcelona, Spain'; 'If you use this database for your experiments please include the following reference: Bernal, J., Sánchez, F. J., Fernández-Esparrach, G., Gil, D., Rodríguez, C., & Vilariño, F. (2015) ...' (accessed 2026-10-03, re-verified 2026-10-04; same wording in the 2019-08-24 Wayback snapshot); https://polyp.grand-challenge.org/Databases/ - 'Please cite the following paper when using this data in your publications: Bernal, J., Tajkbaksh, N., ... \"Comparative Validation of Polyp Detection Methods in Video Colonoscopy: Results from the MICCAI 2015 Endoscopic Vision Challenge\"' (accessed 2026-10-03)"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Bernal J, Sánchez FJ, Fernández-Esparrach G, Gil D, Rodríguez C, Vilariño F. WM-DOVA maps for accurate polyp highlighting in colonoscopy: Validation vs. saliency maps from physicians. Comput Med Imaging Graph 43, 99-111 (2015). doi:10.1016/j.compmedimag.2015.02.007; Bernal J, Tajbakhsh N, Sánchez FJ, et al. Comparative Validation of Polyp Detection Methods in Video Colonoscopy: Results from the MICCAI 2015 Endoscopic Vision Challenge. IEEE Trans Med Imaging (2017). Original images: Hospital Clinic, Barcelona; ground truth: Computer Vision Center, Barcelona."
+  generator: null                    # manual polyp masks ('Each image has its associated manually annotated ground truth covering the polyp', Databases page)
+  needs_human: "Advisory, not a licence block. The research/education-only, no-commercial-use terms match tier B (nc_hidden_only), and weights must be released under non-commercial terms. Access question: the live official page dropped its download link between the 2025-11-11 and 2026-03-08 Wayback snapshots, although the published Dropbox share still resolves. Before downloading, confirm with the organisers (Jorge Bernal, Computer Vision Center, Barcelona) that the database is still distributed on the same terms."
+  permission: null
+split:
+  official:
+    train: "all 612 frames. CVC-ClinicDB is the 'Training database' of the MICCAI 2015 polyp detection sub-challenge (https://polyp.grand-challenge.org/Databases/); the challenge test data were other databases (ETIS-Larib, ASU-Mayo)"
+  use: [train, val]
+  group_key: video_id
+  notes: "612 still frames from 29 colonoscopy sequences ('612 still images from 29 different sequences', Databases page). Split by sequence using the frame-number ranges in Table 1 of the CVCClinicDB page (see adapter_args.sequence_ranges): consecutive frames of one sequence show the same polyp, so a frame-level random split leaks. Patient identities are not published, and two sequences could come from one patient. Some secondary sources say '31 sequences'; this entry follows the official page."
+tasks:
+  - {type: grounded_mask, label_source: "Ground Truth/<frame_number>.tif(f) binary polyp masks, same number as the Original frame ('a mask corresponding to the region covered by the polyp in the image')"}
+  - {type: grounded_box, label_source: "box around one connected component of the polyp mask, derived from the mask"}
+  - {type: detection, label_source: "boxes of the connected components of the polyp mask on each frame, derived from the mask; K<=10. Merge fragments of one polyp before counting instances"}
+labels:
+  - {native: "polyp", target: "polyp", renderings: ["polyp", "colorectal polyp"], synonyms: ["colonic polyp", "colon polyp"], provenance: "https://polyp.grand-challenge.org/CVCClinicDB/ ('These frames contain several examples of polyps. In addition to the frames, we provide the ground truth for the polyps. This ground truth consists of a mask corresponding to the region covered by the polyp in the image'); https://polyp.grand-challenge.org/Databases/ ('Each image has its associated manually annotated ground truth covering the polyp')"}
+question:
+  options_name: "finding"
+  context: "A colonoscopy video frame showing the mucosa of the human large intestine"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: colonoscopy
+  specimen: homo sapiens
+  body_part: colon
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://polyp.grand-challenge.org/CVCClinicDB/ ('CVC-ClinicDB is a database of frames extracted from colonoscopy videos'; frames from Hospital Clinic, Barcelona); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                     # image_mask + sequence grouping (see adapter_args.custom_reason)
+adapter_args:
+  custom_reason: "generic image_mask behaviour (args below) plus sequence grouping: core group_from has no frame-number-range lookup, so a small custom module must set group_override = sequence id from sequence_ranges"
+  root_note: "extracted CVC-ClinicDB.rar; the top-level folder name inside the RAR is unknown (member list not inspected), so prefix images_root/masks_root with it on extraction"
+  images_root: "Original"            # page: 'Original images: original/frame_number.tiff'
+  masks_root: "Ground Truth"         # page: 'Polyp mask: ground truth/frame_number.tiff'
+  mask_name: "{name}"                # mask has the same file name (frame number) as the image
+  folder_note: "the page writes the folders as 'Original' and 'Ground Truth' in its copyright notice but in lower case in its layout list; confirm capitalisation and the .tif/.tiff extension on extraction"
+  mask_values: {1: "polyp"}
+  binarize: 128                      # polyp masks are binary images; threshold to value 1 before deriving components
+  sequence_ranges: {1: "1-25", 2: "26-50", 3: "51-67", 4: "68-78", 5: "79-103", 6: "104-126", 7: "127-151", 8: "152-177", 9: "178-199", 10: "200-205", 11: "206-227", 12: "228-252", 13: "253-277", 14: "278-297", 15: "298-317", 16: "318-342", 17: "343-363", 18: "364-383", 19: "384-408", 20: "409-428", 21: "429-447", 22: "448-466", 23: "467-478", 24: "479-503", 25: "504-528", 26: "529-546", 27: "547-571", 28: "572-591", 29: "592-612"}
+  group_note: "group = sequence id looked up from the frame number in sequence_ranges (29 sequences), so consecutive frames of one polyp never straddle train and holdout"
+  layout_evidence: "https://polyp.grand-challenge.org/CVCClinicDB/ (layout list and Table 1 'Correspondence between number of frames and sequences in CVC-ClinicDB', an image at https://public.grand-challenge-user-content.org/f/challenge/57/afe5bde7-f8f9-4f51-9167-f7007363d1f8/cvc-clinicdbgt2.png, transcribed 2026-10-03 and re-checked against the image 2026-10-04). The RAR member list was not inspected"
+size_gb: null
+notes: "Also called CVC-612 (HyperKvasir paper Table 1, https://doi.org/10.1038/s41597-020-00622-y, which lists it as 'open academic'). The original paper (Bernal et al. 2015) could not be retrieved: the UAB repository copy https://ddd.uab.cat/record/326494 did not respond on 2026-10-03 and returned HTTP 403 on 2026-10-04. Frame resolution and acquisition details therefore come from no primary source here; read them from the files. Popular polyp-segmentation benchmarks re-split CVC-ClinicDB at frame level; do not reuse those splits. Group by sequence instead. No existing registry entry is documented as containing these frames (kvasir_seg and hyperkvasir come from Bærum Hospital, Norway). Still hash-dedup against every polyp set (kvasir_seg, hyperkvasir, polypgen), since frames circulate in compilations."

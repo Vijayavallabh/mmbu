@@ -1,0 +1,60 @@
+id: ucsf_pdgm_who_grade
+name: "UCSF-PDGM (University of California San Francisco Preoperative Diffuse Glioma MRI), WHO CNS grade"
+version: "TCIA Version 5 (updated 2025/05/30); clinical CSV UCSF-PDGM-metadata_v5.csv"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/ucsf-pdgm/
+  paper: https://doi.org/10.1148/ryai.220058
+  download_group: ucsf_pdgm
+  download:
+    - {method: tcia, ref: "https://faspex.cancerimagingarchive.net/aspera/faspex?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjEwNjUiLCJwYXNzY29kZSI6IjYxZmRlZDkzYzYzM2JhODIxNWYwZjBjMDU2YWRiNjk3Y2IwOTM4MDIiLCJwYWNrYWdlX2lkIjoiMTA2NSIsImVtYWlsIjoiaGVscEBjYW5jZXJpbWFnaW5nYXJjaGl2ZS5uZXQifQ==", size_gb: 142, note: "TCIA Data Access row 'Images and Annotations' (MR, NIfTI and BVEC; 495 subjects, 501 studies); public IBM Aspera faspex package (id 1065), needs the Aspera client, no login; shared with ucsf_pdgm_tumor_subregion"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv", size_gb: 0.00006, note: "TCIA Data Access row 'Clinical data' (labels for this entry)"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv", size_gb: 0.000002, note: "metadata glossary (value sets)"}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ - Data Access table (Version 5: Updated 2025/05/30): 'Images and Annotations | MR | NIfTI and BVEC | Download (142gb) | 495 | 501 | | 12,030 | CC BY 4.0' and 'Clinical data | Demographic, Molecular Test, Diagnosis, Other, Follow-Up | CSV | Download (54.97kb) | 495 | CC BY 4.0'; 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.' (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Calabrese E, Villanueva-Meyer J, Rudie J, Rauschecker A, Baid U, Bakas S, Cha S, Mongan J, Hess C. (2022). The University of California San Francisco Preoperative Diffuse Glioma MRI (UCSF-PDGM) (Version 5) [dataset]. The Cancer Imaging Archive. https://doi.org/10.7937/tcia.bdgf-8v37; Calabrese E et al. The University of California San Francisco Preoperative Diffuse Glioma MRI Dataset. Radiol Artif Intell 4(6):e220058 (2022). doi:10.1148/ryai.220058"
+  generator: null                    # WHO CNS 2021 grade from the pathology record; no model-generated labels
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. One label per patient: all slices and sequences of a patient, including its follow-up scan <ID>_FU<days>d (six cases), stay in one split. Group on the integer patient number. Use the same patient-level split assignment as the other ucsf_pdgm_* entries. Keep patients in one split across a BraTS 2021 entry if one is also used (CSV 'BraTS21 ID')."
+tasks:
+  - {type: ungrounded_classification, label_source: "UCSF-PDGM-metadata_v5.csv column 'WHO CNS Grade' (values 2, 3, 4; one label per patient); render axial slices that contain tumor (selected from the case's *_tumor_segmentation.nii.gz)"}
+labels:
+  - {native: "2", target: "WHO CNS grade 2", renderings: ["CNS WHO grade 2", "WHO grade 2", "grade 2"], synonyms: ["WHO grade II"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv ('WHO CNS Grade, Grade per the 2021 World Health Organization Classification of Tumors of the Central Nervous System (WHO CNS 2021) (https://doi.org/10.1093/neuonc/noab106), \"2,3,4\"'); https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (column 'WHO CNS Grade', 56 rows with '2')"}
+  - {native: "3", target: "WHO CNS grade 3", renderings: ["CNS WHO grade 3", "WHO grade 3", "grade 3"], synonyms: ["WHO grade III"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv; https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (43 rows with '3')"}
+  - {native: "4", target: "WHO CNS grade 4", renderings: ["CNS WHO grade 4", "WHO grade 4", "grade 4"], synonyms: ["WHO grade IV"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_glossary.csv; https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv (402 rows with '4')"}
+question:
+  options_name: "WHO CNS grade"
+  context: "An axial magnetic resonance image of the human brain after skull stripping and co-registration at 1 mm isotropic resolution, from a T2-weighted fluid-attenuated inversion recovery or gadolinium contrast-enhanced T1-weighted sequence"
+metadata:
+  medical_domain: [oncology, neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (3 tesla preoperative brain MRI, co-registered to the 1 mm isotropic T2/FLAIR space, skull stripped; Location 'Brain', Species 'Human') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  labels_csv: "UCSF-PDGM-metadata_v5.csv"
+  id_col: "ID"
+  label_col: "WHO CNS Grade"
+  join: "normalise CSV IDs ('UCSF-PDGM-004', 'UCSF-PDGM-0433_FU007d') and image folder IDs to the integer patient number; follow-up scans take their base patient's row"
+  images: "per-case FLAIR and post-contrast T1 NIfTI volumes (file suffixes unverified; see ucsf_pdgm_tumor_subregion adapter_args.naming_note)"
+  slice_selection: "axial slices whose *_tumor_segmentation.nii.gz has >= 30 non-zero voxels; at most 12 evenly spaced slices per case and sequence"
+  sequence_contexts: {FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping", T1c: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
+  layout_evidence: "CSV header and value counts read 2026-10-03 (WHO CNS Grade: '4' 402, '2' 56, '3' 43)"
+size_gb: 142
+notes: "Strong imbalance (grade 4 = 80%). Grades follow WHO CNS 2021, so IDH-mutant astrocytomas can be grade 4 (28 cases) and grade is not a pure imaging finding; weight accordingly. Paper Table 1 (500 cases) reports 55/43/400 for grades 2/3/4; the v5 CSV (501 rows incl. follow-ups) has 56/43/402. Size is shared with the other ucsf_pdgm_* entries (download_group ucsf_pdgm)."

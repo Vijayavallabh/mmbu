@@ -1,0 +1,64 @@
+# LIVECell (Edlund et al., Nat Methods 2021) - label-free phase-contrast cell instance segmentation, MOUSE BV-2 line.
+# Same primary sources as livecell_human_cells (accessed 2026-10-03). Split by specimen so that the specimen metadata stays
+# correct: BV-2 is the only non-human line (paper Table 1 'BV-2 Mouse Microglia'). Shares download_group livecell.
+id: livecell_mouse_cells
+name: "LIVECell - label-free live-cell instance segmentation (mouse cell line BV2)"
+version: "LIVECell_dataset_2021 (COCO info version 1.0, date_created 2021/01/19; images.zip Last-Modified 2022-01-20)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://sartorius-research.github.io/LIVECell/
+  paper: https://doi.org/10.1038/s41592-021-01249-6
+  download_group: livecell
+  download:
+    - {method: http, ref: "https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/images.zip", size_gb: 1.242, bytes: 1241715651, note: "all 5,239 TIFF images; extract only images/livecell_train_val_images/ (3,727 files). images/livecell_test_images/ (1,512 files) is the official test set: never extract or read it"}
+    - {method: http, ref: "https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/annotations/LIVECell/livecell_coco_train.json", size_gb: 0.551, bytes: 551131789, note: "official LIVECell-wide training annotations (COCO)"}
+    - {method: http, ref: "https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/annotations/LIVECell/livecell_coco_val.json", size_gb: 0.097, bytes: 97272542, note: "official LIVECell-wide validation annotations (COCO)"}
+license:
+  terms: "CC BY-NC 4.0"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://github.com/sartorius-research/LIVECell (README 'LICENSE'; same text on https://sartorius-research.github.io/LIVECell/) - 'All images, annotations and models associated with LIVECell are published under Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) license.'; https://livecell-dataset.s3.eu-central-1.amazonaws.com/LICENSE (root of the official bucket) - 'Creative Commons Attribution - NonCommercial 4.0 International Public License'; livecell_coco_val.json 'licenses' - [{id: 1, name: 'Attribution-NonCommercial 4.0 International License', url: 'https://creativecommons.org/licenses/by-nc/4.0/'}] (accessed 2026-10-03). Conflicting: https://api.figshare.com/v2/articles/14931555 (link-only figshare record named in the paper's Data availability statement, doi:10.6084/m9.figshare.14931555) - license 'CC BY 4.0'. The stricter CC BY-NC 4.0 reading is applied."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Edlund C, Jackson TR, Khalid N, Bevan N, Dale T, Dengel A, Ahmed S, Trygg J, Sjogren R. LIVECell - A large-scale dataset for label-free live cell segmentation. Nat Methods 18(9), 1038-1045 (2021). doi:10.1038/s41592-021-01249-6"
+  generator: null                    # polygons drawn manually by trained annotators (CloudFactory), two QA rounds incl. a cell biologist
+  needs_human: "Advisory, not a block: the figshare record cited in the paper's data availability statement (a link-only record that points to the GitHub page) carries figshare's 'CC BY 4.0' tag, while the GitHub README, the bucket LICENSE file and the COCO 'licenses' field all say CC BY-NC 4.0. This entry applies CC BY-NC 4.0 (tier B, nc_hidden_only). Upgrade to tier A only with written confirmation from the authors (Sartorius)."
+  permission: null
+split:
+  official:
+    train: "annotations/LIVECell/livecell_coco_train.json (BV2 images in images/livecell_train_val_images/)"
+    val: "annotations/LIVECell/livecell_coco_val.json (BV2 images in images/livecell_train_val_images/)"
+    test: "annotations/LIVECell/livecell_coco_test.json + images/livecell_test_images/ (BV2 held-out well BV2_A4); never downloaded or used"
+  use: [train, val]
+  group_key: well_id
+  notes: "Paper Methods: one well per cell type was held out as the test set before annotation. BV2 train/val images come from wells B4, C4 and D4 (152 images each; images.zip listing) and the test well is A4. The official train/val split is image-level (val shares wells with train; see livecell_human_cells), so internal validation on it is optimistic. well_id = '<CellType>_<Well>' parsed from the file name (e.g. 'BV2_Phase_B4_1_00d00h00m_1.tif' -> BV2_B4). For a leakage-free internal val, hold out a whole well. Use only the LIVECell-wide annotation files; the single-cell-type test.json files are official test data."
+tasks:
+  - {type: grounded_mask, label_source: "COCO polygon 'segmentation' of every annotation (single category id 1 'cell'). One class, so only informative with distractor classes pooled from other datasets"}
+  - {type: detection, label_source: "COCO 'bbox' [x, y, w, h] of each 'cell' annotation. BV-2 cells are small and dense, so crop tiles so that each item has <= K=10 true boxes (docs/compliance.md section 7)"}
+  - {type: counting, label_source: "number of 'cell' annotations per image or per crop. Full-image counts run into the hundreds, so count on crops"}
+labels:
+  - {native: "cell", target: "cell", renderings: ["cell", "cells"], synonyms: ["single cell"], provenance: "livecell_coco_val.json 'categories' - [{supercategory: 'cell', id: 1, name: 'cell'}] (tail of https://livecell-dataset.s3.eu-central-1.amazonaws.com/LIVECell_dataset_2021/annotations/LIVECell/livecell_coco_val.json read via HTTP range request); https://doi.org/10.1038/s41592-021-01249-6 ('All cells in all images that could be unambiguously identified by an experienced cell biologist were then annotated by outlining them with polygons')"}
+question:
+  options_name: "cellular structure"
+  context: "A label-free phase-contrast microscopy image of living cultured mouse cells growing in a 96-well plate, acquired with a 10x objective on an automated incubator microscope"
+metadata:
+  medical_domain: [biology]
+  modality: light microscopy
+  submodality: phase contrast
+  specimen: mus musculus
+  body_part: cells
+  stain: null                        # label-free, unstained
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41592-021-01249-6 (PMC8440198) Methods: 96-well plates, Incucyte S3 Live-Cell Analysis system, 'Phase-contrast images were acquired using a x10 objective', 704 x 520 crops; Table 1 'BV-2 Mouse Microglia' ('BV-2 (Interlab Cell Line Collection)'). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: coco
+adapter_args:
+  images_root: "images/livecell_train_val_images"
+  annotations: {train: "annotations/LIVECell/livecell_coco_train.json", val: "annotations/LIVECell/livecell_coco_val.json"}
+  category_map: {"1": "cell"}
+  image_filter: "keep images whose file-name prefix (text before the first '_') is BV2"
+  never_read: "images/livecell_test_images/, annotations/LIVECell/livecell_coco_test.json, annotations/LIVECell_single_cells/*/test.json"
+  image_format: "8-bit grayscale TIFF, 704 x 520 (COCO images[].width/height)"
+  layout_evidence: "images.zip central directory read via HTTP range requests (2026-10-03): images/livecell_train_val_images/BV2_Phase_<Well>_<Location>_<Timestamp>_<Crop>.tif (456 files, wells B4/C4/D4); README 'File structure' section; COCO head/tail of livecell_coco_val.json"
+size_gb: 1.89
+notes: "456 BV-2 train/val images. size_gb (images.zip + train/val JSON) is shared by livecell_human_cells, livecell_mouse_cells and livecell_cell_line: download once. The cell-line name is never put into prompts. Deduplicate against the reference sets (docs/compliance.md section 4) before use."

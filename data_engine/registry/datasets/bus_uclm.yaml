@@ -1,0 +1,75 @@
+# BUS-UCLM breast ultrasound lesion segmentation dataset. Written from primary sources only: Mendeley Data record
+# 7fvgj4jsp7 (public API metadata for V1/V2/V3, INFO.csv, V3 zip central directory read via HTTP range requests; no
+# images downloaded), the Sci Data 2025 data descriptor (Europe PMC full text PMC11814256) and the authors' GitHub
+# repository noeliavallez/BUS-UCLM-Dataset (README, LICENSE.md history, scripts). Accessed 2026-10-03.
+id: bus_uclm
+name: "BUS-UCLM: Breast ultrasound lesion segmentation dataset"
+version: "3 (Mendeley Data doi:10.17632/7fvgj4jsp7.3, published 2025-01-27)"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/7fvgj4jsp7/3
+  paper: https://doi.org/10.1038/s41597-025-04562-3
+  download_group: bus_uclm
+  download:                          # official Mendeley Data record; V3 only (V1/V2 carried non-commercial licences)
+    - {method: http, ref: "https://data.mendeley.com/public-api/zip/7fvgj4jsp7/download/3", size_gb: 0.337, bytes: 336713241, note: "Mendeley Data V3 'Download All' zip (302 redirect to Mendeley's S3 zip cache, filename 'BUS-UCLM Breast ultrasound lesion segmentation dataset.zip'); 1,367 members: BUS-UCLM/images (683 PNG), BUS-UCLM/masks (683 PNG), BUS-UCLM/INFO.csv. Per-file URLs and sha256 in https://data.mendeley.com/public-api/datasets/7fvgj4jsp7. Do NOT use the GitHub README's 7fvgj4jsp7-1.zip (that is V1, CC BY-NC 3.0)."}
+license:
+  terms: "CC BY 4.0 (Mendeley Data V3, the version cited by the Sci Data paper); only V3 files are registered (V1 and V2 of the record carried other licences, see evidence)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/7fvgj4jsp7 (current version 3, record https://data.mendeley.com/datasets/7fvgj4jsp7/3) - 'data_licence: short_name CC BY 4.0, full_name Creative Commons Attribution 4.0 International'; https://doi.org/10.1038/s41597-025-04562-3 (Data Records; PMC11814256) - 'The dataset is publicly available and free to use for research purposes, fostering collaboration and innovation in the field of breast ultrasound analysis. The dataset is licensed under CC-BY 4.0.' and reference 6 'Mendeley Data V3, 10.17632/7fvgj4jsp7.3 (2025)'. Superseded versions: public-api ?version=1 'CC BY NC 3.0', ?version=2 'CC BY-NC 4.0'. Authors' code repository https://github.com/noeliavallez/BUS-UCLM-Dataset: LICENSE.md 'Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)' (changed from CC BY 4.0 on 2024-11-11, the day before V2) while its README says 'This project is licensed under the CC-BY-4.0 License'; the repository holds scripts only, no data. (accessed 2026-10-03)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Vallez N, Bueno G, Deniz O, Rienda MA, Pastor C. BUS-UCLM: Breast ultrasound lesion segmentation dataset. Sci Data 12, 242 (2025), doi:10.1038/s41597-025-04562-3; data: Mendeley Data V3, doi:10.17632/7fvgj4jsp7.3"
+  generator: null                    # lesion contours by one radiologist, reviewed by a second (consensus); malignancy biopsy-verified. A YOLOv8 text detector only blacked out burned-in text (anonymisation), it made no labels
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "all patient codes except the five below (authors' partition in https://github.com/noeliavallez/BUS-UCLM-Dataset prepare_partitions.py / extract_coco_annotations.py): 33 patients, 620 images"
+    test: "patient codes COPE, ANFO, ELCO, CRCI, FLKA ('test_cases' in the authors' scripts; 63 images = 37 normal / 7 benign / 19 malignant) - never use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Patient id = the four-letter filename prefix (paper: 'folders and DICOM files were renamed using random four-letter sequences, with each sequence uniquely identifying images from the same patient. This approach enables subject-based cross-validation partitions'); INFO.csv has 38 prefixes = 38 patients, 3-39 images each. The Mendeley record itself defines no split; the authors' GitHub scripts hold out the five 'test_cases' patients, so they are treated as an official test split and never used. Suggested val = the authors' commented-out val_cases MENE, COVA, SIBA, FLBA, PAGY (76 images: 48 normal / 2 benign / 26 malignant), or a seeded patient-level split of the 33 training patients. Most patients mix normal and lesion images (paper Table 1), so splits must be by patient, never by image."
+tasks:
+  - {type: ungrounded_classification, label_source: "INFO.csv column 'Label' (Benign / Malignant / Normal), one label per image"}
+  - {type: grounded_mask, label_source: "masks/<image>.png RGB masks: green (0,255,0) = benign lesion, red (255,0,0) = malignant lesion, black (0,0,0) = normal tissue/background; normal images have all-black masks"}
+  - {type: grounded_box, label_source: "boxes around connected components of one mask colour (the authors' extract_coco_annotations.py does the same: green -> category 'Benign', red -> 'Malignant')"}
+  - {type: detection, label_source: "mask-derived boxes, one per connected component per colour; K<=10"}
+  - {type: counting, label_source: "number of lesions (connected components of non-black mask pixels) per image; valid because every lesion in an image was annotated (paper: 'all lesions appearing in an image were labeled'); drop tiny components and images whose lesions touch"}
+labels:
+  - {native: "Benign", target: "benign", renderings: ["benign", "benign lesion"], synonyms: [], provenance: "https://data.mendeley.com/datasets/7fvgj4jsp7/3 (INFO.csv column 'Label' value 'Benign', 174 images; record description 'green denotes benign lesions'); https://doi.org/10.1038/s41597-025-04562-3 ('The images can be classified into three categories based on their findings: 419 are normal, 174 are benign, and 90 are malignant')"}
+  - {native: "Malignant", target: "malignant", renderings: ["malignant", "malignant lesion"], synonyms: [], provenance: "https://data.mendeley.com/datasets/7fvgj4jsp7/3 (INFO.csv column 'Label' value 'Malignant', 90 images; record description 'red denotes malignant lesions'); https://doi.org/10.1038/s41597-025-04562-3 (Data Records: 'red (255,0,0) for malignant lesions'; 'The malignancy status of each lesion was verified through biopsy procedures')"}
+  - {native: "Normal", target: "normal", renderings: ["normal", "normal breast tissue"], synonyms: [], provenance: "https://data.mendeley.com/datasets/7fvgj4jsp7/3 (INFO.csv column 'Label' value 'Normal', 419 images; record description 'black denotes the background or normal breast tissue'); https://doi.org/10.1038/s41597-025-04562-3 (Abstract: 'black indicating normal breast tissue')"}
+question:
+  options_name: "diagnosis"
+  context: "A grayscale ultrasound image of the human breast"
+metadata:
+  medical_domain: [oncology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: "INFO.csv column 'Doppler' marks 37 Doppler images (17 benign / 19 malignant / 1 normal; one row has the value 'Y'): for those the adapter overrides submodality to 'color doppler' (taxonomy synonym 'doppler ultrasound') and uses the context 'A Doppler ultrasound image of the human breast'"
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-025-04562-3 (Methods: 'Images were acquired using the Siemens Acuson S2000 ultrasound system, with the 18L6 HD probe, and using the standard beamforming method'; Fig. 2: 'these images are 2D cross-sectional views'; Ciudad Real General University Hospital, 2022-2023; Identification of Biases: 'some images are Doppler ultrasound images, and others are combined images'); patient sex and age are not stated, so the context says 'human breast'; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: csv
+adapter_args:
+  root: "BUS-UCLM Breast ultrasound lesion segmentation dataset/BUS-UCLM"
+  csv: "INFO.csv"
+  csv_format: {sep: ";", encoding: "utf-8-sig", line_terminator: "CRLF"}
+  columns: ["Image", "Resolution", "Label", "Doppler", "Marks", "Combined"]
+  id_col: "Image"
+  label_col: "Label"
+  image_path: "images/{Image}"
+  mask_path: "masks/{Image}"
+  mask_colors: {"0,255,0": "Benign", "255,0,0": "Malignant"}
+  group_from: "Image[:4] (four-letter patient code)"
+  split_map: {test: ["COPE", "ANFO", "ELCO", "CRCI", "FLKA"]}
+  exclude_if: {Combined: ["Yes"]}          # 6 composite images holding several scans in one frame (STSP_015/016/017/021/022 normal, STSP_026 benign)
+  per_image_metadata: {Doppler: {"Yes": {submodality: "color doppler"}, "Y": {submodality: "color doppler"}}}
+  marks_policy: "Marks == Yes (154 images: 90 benign / 54 malignant / 10 normal; arrows, yellow crosses and drawn boxes overlapping the mass): keep for classification and masks but exclude from grounded_box and detection, and audit as a shortcut subset"
+  layout_evidence: "https://doi.org/10.1038/s41597-025-04562-3 (Data Records: 'a main folder that includes two subfolders and a CSV file with image information'; names 'XXXX_YYY.png') + V3 zip central directory read 2026-10-03 via HTTP range requests (BUS-UCLM/images 683 PNG, BUS-UCLM/masks 683 PNG with identical names, BUS-UCLM/INFO.csv) + INFO.csv header 'Image;Resolution;Label;Doppler;Marks;Combined' (683 rows)"
+size_gb: 0.337
+notes: "683 images from 38 patients (174 benign / 90 malignant / 419 normal), Siemens ACUSON S2000, 2022-2023, Ciudad Real (Spain); biopsy-verified malignancy; masks by expert radiologists, all lesions in an image annotated (multi-lesion images exist). INFO.csv gives 856x606 for every image while the paper says 'The dimensions of each image were 768 x 1024 pixels': check the real size on download. Burned-in text was masked with black rectangles during anonymisation. Licence history: the record moved from CC BY-NC 3.0 (V1) and CC BY-NC 4.0 (V2) to CC BY 4.0 (V3); the Sci Data paper confirms CC BY 4.0 for V3, so tier A applies to V3 files only. The authors' GitHub LICENSE.md (CC BY-NC 4.0) covers their scripts, not the data, and contradicts their own README. The paper's 'free to use for research purposes' reads as descriptive; flag for the daily licence review if read strictly (our use is research either way). A Kaggle mirror (orvile/bus-uclm-breast-ultrasound-dataset) exists; never use it. Distinct from the registered busi and bus_bra sets (different hospitals); dedupe against reference sets before use (compliance section 4)."

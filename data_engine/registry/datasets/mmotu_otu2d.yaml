@@ -1,0 +1,84 @@
+# MMOTU (Multi-Modality Ovarian Tumor Ultrasound) image dataset, OTU_2d subset (2D ultrasound incl. colour Doppler).
+# Written from primary sources only: GitHub cv516Buaa/MMOTU_DS2Net @ be8455e7 (README, LICENSE, mmseg/datasets/mmotu.py,
+# configs/_base_/datasets/mmotu.py, issues #5/#7/#8), the paper arXiv 2207.06799v4 (HTML full text, Fig. 1 Task-3 panel,
+# Fig. 2, Table 1, Sec. 3 and 5.3), the official Google Drive folder (folder listing only) and its small training split /
+# label text files OTU_2d/train.txt and OTU_2d/train_cls.txt. No images or masks downloaded; val.txt / val_cls.txt (the
+# official test set) not read. Accessed 2026-10-04.
+id: mmotu_otu2d
+name: "MMOTU: Multi-Modality Ovarian Tumor Ultrasound image dataset (OTU_2d subset)"
+version: "official Google Drive release (OTU_2d folder modified 2022-07-20; train_cls.txt 2022-07-01); paper arXiv 2207.06799v4 (2023-11-30); code @ be8455e70d2f73bdc9143236eacce4b5b38b604c"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/cv516Buaa/MMOTU_DS2Net
+  paper: https://arxiv.org/abs/2207.06799
+  download_group: mmotu
+  download:                          # official link in the authors' README ('MMOTU : google drive (move OTU_2d and OTU_3d to data folder ...)'); blocked while tier C
+    - {method: gdrive, ref: "https://drive.google.com/drive/folders/1c5n0fVKrM9-SZE1kacTXPt1pt844iAs1", size_gb: 0.14, note: "Folder 'MMOTU' with subfolders OTU_2d (id 1HdCzP1zCtivI9AEbs8WtQcadzkdPtK_L; this entry) and OTU_3d (= OTU_CEUS, registry mmotu_ceus). OTU_2d holds images/ (1,469 <id>.JPG), annotations/ (4,407 PNG = 1,469 x {<id>.PNG, <id>_binary.PNG, <id>_binary_binary.PNG}), train.txt, train_cls.txt, val.txt, val_cls.txt. Size is an estimate: Drive shows no folder size; third-party re-zips of the same files are 126-136 MB. Do not download val.txt / val_cls.txt contents into training (official test). Third-party re-hosts (figshare 10.6084/m9.figshare.25058690, Zenodo 10.5281/zenodo.21128657) are not official: never use."}
+license:
+  terms: "Unclear: no licence or terms of use for the MMOTU images and annotations at any primary source (README, paper, Google Drive folder). The repository LICENSE is MMSegmentation's Apache-2.0 code licence ('Copyright 2020 The MMSegmentation Authors'), and the authors have not answered a public question whether it covers the data."
+  url: https://github.com/cv516Buaa/MMOTU_DS2Net/blob/be8455e70d2f73bdc9143236eacce4b5b38b604c/README.md
+  evidence: "https://github.com/cv516Buaa/MMOTU_DS2Net README - dataset section gives only 'MMOTU : google drive' and the data acknowledgement ('Many thanks to Department of Gynecology and Obstetrics, Beijing Shijitan Hospital, Capital Medical University and their excellent works on collecting and annotating the data'), no licence; LICENSE - 'Copyright 2020 The MMSegmentation Authors. All rights reserved. Apache License Version 2.0' (code inherited from MMSegmentation); https://arxiv.org/abs/2207.06799 (v4, arXiv perpetual non-exclusive licence for the article) - 'Our proposed dataset and code are all available at https://github.com/cv516Buaa/MMOTU_DS2Net' with no data licence; https://github.com/cv516Buaa/MMOTU_DS2Net/issues/8 (opened 2026-05-17, 0 replies) - 'Does the Apache license listed in the repo also apply to the datasets (OTU_2d and OTU_3d) ?'; not authoritative: figshare 25058690 (uploader Lang Li, 'CC BY 4.0', 'The MMOTU ovarian tumor ultrasound dataset used in the paper titled PMFFNet ... is stored here') and Zenodo 21128657 (Universidad de La Rioja, 'cc-by-4.0', 'a curated version of the original Multi-Modality Ovarian Tumor Ultrasound (MMOTU)') are third-party re-hosts whose uploaders cannot license the data (accessed 2026-10-04)"
+  tier: C
+  redistribution_ok: false           # unknown; conservative until written terms exist
+  derivatives_ok: false              # unknown; conservative until written terms exist
+  commercial_ok: false               # unknown; conservative until written terms exist
+  attribution: "Zhao Q, Lyu S, Bai W, Cai L, Liu B, Cheng G, Wu M, Sang X, Yang M, Chen L. MMOTU: A Multi-Modality Ovarian Tumor Ultrasound Image Dataset for Unsupervised Cross-Domain Semantic Segmentation. arXiv:2207.06799 (2022); journal version: Lyu S, Zhao Q, Bai W, Cai L, Cheng G, Cui G, Yang M, Chen L, Zhou H. Unsupervised cross-domain semantic segmentation on multi-modality ovarian tumor ultrasound data. Pattern Recognition 171, 112311 (2026), doi:10.1016/j.patcog.2025.112311; images from Beijing Shijitan Hospital, Capital Medical University"
+  generator: null                    # pixel masks and image categories by 27 obstetrics & gynecology experts (one annotates, a second checks; pathology reports consulted)
+  needs_human: "Licence unclear - ask the authors (README contact lyushuchang@buaa.edu.cn; data owner Beijing Shijitan Hospital) for written terms that allow model training on OTU_2d/OTU_CEUS and public release of derived weights. No primary source states a data licence; the repo's Apache-2.0 LICENSE is MMSegmentation's code licence and GitHub issue #8 asking whether it covers the data is unanswered. Third-party CC BY 4.0 re-hosts (figshare 25058690, Zenodo 21128657) do not grant rights. The journal version's data-availability statement (Pattern Recognition, doi:10.1016/j.patcog.2025.112311) could not be read (ScienceDirect HTTP 403): check it. Do not download until a ledger row is approved."
+  permission: null
+split:
+  official:
+    train: "OTU_2d/train.txt (1,000 bare ids, e.g. '658') = OTU_2d/train_cls.txt ('<id>.JPG  <class>'): 1,000 images from 171 patients (paper Table 1)"
+    test: "OTU_2d/val.txt + val_cls.txt: 469 images from 76 patients. The release names it 'val', but paper Table 1 calls it the testing set and the official config evaluates on it (configs/_base_/datasets/mmotu.py: test=dict(... split='OTU_2d/val.txt')) - never use"
+  use: [train, val]
+  group_key: image
+  notes: "Official train/test is patient-disjoint (paper Sec. 3.1: 'we carefully deal with all samples during splitting dataset to make sure that no patient-overlapping between training and testing sets'), but per-image patient ids are not released (GitHub issue #7, 2025-10-03: request for 'Patient-level image grouping', unanswered). Each patient contributes several views of the same lesion ('multiple scans are extracted from different view angles'), so a val split carved from train.txt at image level can put one patient on both sides: val scores are optimistic. Determine membership from train_cls.txt only and skip every image not listed there; never read val.txt / val_cls.txt."
+tasks:
+  - {type: ungrounded_classification, label_source: "OTU_2d/train_cls.txt, one line per image '<id>.JPG  <class 0-7>' (two spaces); one category per image ('For almost every images, only one type of tumor appears')"}
+  - {type: grounded_mask, label_source: "OTU_2d/annotations/<id>_binary.PNG lesion mask (official MMOTUDataset: seg_map_suffix '_binary.PNG', CLASSES ('background', 'OvarianTumor')), labelled with the image's train_cls.txt category; cross-check against the 8-colour mask <id>.PNG (palette hypothesis in adapter_args) and drop images whose mask colour disagrees with train_cls.txt"}
+  - {type: grounded_box, label_source: "box around one connected component of the lesion mask, labelled with the image category"}
+  - {type: detection, label_source: "boxes of the lesion-mask connected components (min area 16 px), all labelled with the image category; K<=10"}
+labels:
+  - {native: "0", target: "chocolate cyst", renderings: ["chocolate cyst", "ovarian chocolate cyst"], synonyms: ["endometrioma", "ovarian endometrioma"], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 Task-3 panel 'Chocolate cyst'; Fig. 2 OTU_2d bars 226 training / 110 testing; Sec. 5.3 'Chocolate cyst, Serous cystadenoma, Teratoma and Normal ovary (category 0, 1, 2, 5)'); https://github.com/cv516Buaa/MMOTU_DS2Net/blob/be8455e70d2f73bdc9143236eacce4b5b38b604c/mmseg/datasets/mmotu.py (8-class CLASSES[0] 'Chocolate_Cyst'); OTU_2d/train_cls.txt (226 lines with class 0)"}
+  - {native: "1", target: "serous cystadenoma", renderings: ["serous cystadenoma", "ovarian serous cystadenoma"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Serous cystadenoma'; Fig. 2 153 training / 66 testing; Sec. 5.3 category 1); mmseg/datasets/mmotu.py CLASSES[1] 'SerousCystadenoma'; OTU_2d/train_cls.txt (153 lines with class 1)"}
+  - {native: "2", target: "teratoma", renderings: ["teratoma", "ovarian teratoma"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Teratoma'; Fig. 2 228 training / 108 testing; Sec. 5.3 category 2); mmseg/datasets/mmotu.py CLASSES[2] 'Teratoma'; OTU_2d/train_cls.txt (228 lines with class 2)"}
+  - {native: "3", target: "theca cell tumor", renderings: ["theca cell tumor", "theca cell tumour"], synonyms: ["thecoma"], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Theca cell tumor'; Fig. 2 57 training / 31 testing; Sec. 5.3 'Theca cell tumor, Simple cyst, Mucinous cystadenoma and High grade serous (category 3, 4, 6, 7)'); mmseg/datasets/mmotu.py CLASSES[3] 'ThecaCellTumor'; OTU_2d/train_cls.txt (57 lines with class 3)"}
+  - {native: "4", target: "simple cyst", renderings: ["simple cyst", "simple ovarian cyst"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Simple cyst'; Fig. 2 47 training / 19 testing; Sec. 5.3 category 4); mmseg/datasets/mmotu.py CLASSES[4] 'SimpleCyst'; OTU_2d/train_cls.txt (47 lines with class 4)"}
+  - {native: "5", target: "normal ovary", renderings: ["normal ovary"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Normal ovary'; Fig. 2 180 training / 87 testing; Sec. 3.1 'The segmentation and recognition tasks on OTU_2d are eight-category tasks including Normal Ovary category'); mmseg/datasets/mmotu.py CLASSES[5] 'NormalOvary'; OTU_2d/train_cls.txt (180 lines with class 5)"}
+  - {native: "6", target: "mucinous cystadenoma", renderings: ["mucinous cystadenoma", "ovarian mucinous cystadenoma"], synonyms: [], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 'Mucinous cystadenoma'; Fig. 2 71 training / 33 testing; Sec. 5.3 category 6); mmseg/datasets/mmotu.py CLASSES[6] 'MucinousCystadenoma'; OTU_2d/train_cls.txt (71 lines with class 6)"}
+  - {native: "7", target: "high grade serous cystadenocarcinoma", renderings: ["high grade serous cystadenocarcinoma", "high-grade serous cystadenocarcinoma", "high grade serous"], synonyms: ["high-grade serous carcinoma", "high-grade serous ovarian carcinoma"], provenance: "https://arxiv.org/html/2207.06799v4 (Fig. 1 Task-3 panel 'High grade serous cystadenocarcinoma'; Fig. 2 'High grade serous' 38 training / 15 testing; Sec. 5.3 'High grade serous (category ... 7)'); mmseg/datasets/mmotu.py CLASSES[7] 'HighGradeSerousCystadenoma' (the code's name drops 'carcino', the paper figure gives the full name); OTU_2d/train_cls.txt (38 lines with class 7)"}
+question:
+  options_name: "diagnosis"
+  context: "A two-dimensional ultrasound image of the human ovary"
+metadata:
+  medical_domain: [obstetrics & gynecology, oncology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: "Default for the 1,253 'traditional 2d ultrasound images'. The other 216 OTU_2d images are 'Color Doppler Flow Images (CDFI)' (paper Sec. 3.2) but no file flags them: the adapter must detect them (red/blue flow pixels inside the scan sector, distinct from the doctors' yellow/green marks; target count 216) and override submodality to 'color doppler' with the context 'A color Doppler ultrasound image of the human ovary'."
+  specimen: homo sapiens
+  body_part: ovary
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/html/2207.06799v4 (Sec. 3.1: 'All images are obtained from Beijing Shijitan Hospital, Capital Medical University. Our dataset contains 1639 ovarian ultrasound images collected from 294 patients. The scanner is Mindray Resona8 ultrasonic diagnostic instrument'; 'Transvaginal ultrasound scanning is a dynamic process, so multiple scans are extracted from different view angles'; Sec. 3.2: 'OTU_2d sub-set contains 216 Color Doppler Flow Images (CDFI), where the rest 1253 images are traditional 2d ultrasound images'); the probe route is not given per image (some images look endocavitary, others convex), so the context names no route; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  module_note: "no adapter yet (tier C, blocked); a future data_engine/adapters/custom/mmotu.py serves both mmotu entries"
+  root: "MMOTU/OTU_2d"
+  images: "images/{id}.JPG (1,469 files, ids 1-1469)"
+  cls_file: "train_cls.txt"
+  cls_format: "whitespace-separated '<id>.JPG <class>' with no header; class = native label '0'-'7'"
+  split_from: lists
+  split_lists: {train: "train_cls.txt"}   # only the training list is read; anything not in it is 'unknown' and skipped unread
+  split_default: unknown
+  masks:
+    binary: "annotations/{id}_binary.PNG"            # index mask used by the official code; expected values 0 = background, 1 = lesion (verify on download)
+    colour: "annotations/{id}.PNG"                   # per-category colour mask (expected; verify)
+    visual: "annotations/{id}_binary_binary.PNG"     # probably a 0/255 rendering of the binary mask; not needed
+  mask_values: {1: "<image category from cls_file>"}
+  colour_palette_hypothesis: {"64,0,0": "0", "0,64,0": "1", "0,0,64": "2", "64,0,64": "3", "64,64,0": "4", "64,64,64": "5", "0,128,0": "6", "0,0,128": "7"}   # commented-out 8-class PALETTE in mmseg/datasets/mmotu.py, in CLASSES order; NOT verified against the PNGs
+  normal_ovary_mask_check: "verify on download what the lesion mask covers for class 5 (normal ovary): presumably the ovary; if empty, use those images for ungrounded classification only"
+  group_from: image
+  min_area: 16
+  layout_evidence: "Official Google Drive folder listing (embeddedfolderview, read 2026-10-04): MMOTU/{OTU_2d, OTU_3d}; OTU_2d = annotations/ (1,469 each of N.PNG, N_binary.PNG, N_binary_binary.PNG), images/ (1,469 N.JPG), train.txt, train_cls.txt, val.txt, val_cls.txt. train.txt and train_cls.txt read: 1,000 ids each (same set, ids 1-1465); class counts 0:226 1:153 2:228 3:57 4:47 5:180 6:71 7:38, identical to the training bars of paper Fig. 2. https://github.com/cv516Buaa/MMOTU_DS2Net/blob/be8455e70d2f73bdc9143236eacce4b5b38b604c/mmseg/datasets/mmotu.py (img_suffix '.JPG', seg_map_suffix '_binary.PNG')"
+size_gb: 0.14
+notes: "1,469 2D ultrasound images (1,253 grey-scale + 216 colour Doppler) of 8 ovarian categories, Mindray Resona8, Beijing Shijitan Hospital; masks and categories by 27 obstetrics & gynecology experts with pathology reports. Images were manually cropped to remove patient data and vary in size (302-1,135 x 226-794 px). Most images carry the doctors' burned-in marks ('lines', 'hands', 'characters', 'arrows'; issue #5 mentions letters such as 'M', 'CY', 'UT'): possible shortcut cues, so audit them and consider mark-aware augmentation. Strong imbalance (38 training images of high grade serous cystadenocarcinoma vs 228 teratoma). The CEUS subset is registered separately (mmotu_ceus, same download_group). The paper's binary task merges all categories into 'OvarianTumor'; that merged label space is not registered (it would merge classes). Third-party re-hosts (figshare 25058690 'dataset.zip', Zenodo 21128657 'MMOTU.zip', Kaggle mirrors) must not be used. Discovery notes say public benchmarks reuse MMOTU (not verified; benchmark data not consulted): dedupe against reference sets before use (compliance section 4)."

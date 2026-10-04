@@ -27,6 +27,13 @@ from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantine
 from data_engine.harness_view import ViewConfig
 
 ROOT = Path("/home/prachh/work/mmbu")
+
+
+def required_reference_sets() -> set[str]:
+    """docs/compliance.md section 4: every training image is deduplicated against ALL reference sets before first use.
+    The set names live in the quarantine-allowed builder module, the only code allowed to name the benchmarks."""
+    from data_engine.decontam.build_reference_hashes import DEV_SET, REFERENCE_SETS
+    return set(REFERENCE_SETS) | {DEV_SET}
 REGISTRY = Path(__file__).resolve().parent / "registry" / "datasets"
 
 
@@ -40,6 +47,7 @@ class MixConfig:
     shard_size: int = 5000
     workers: int = 16
     seed: int = 0
+    dataset_scale: dict = field(default_factory=dict)   # registry id -> multiplier on per-class quotas (low-weight sets)
 
     @classmethod
     def load(cls, path: Path | None) -> "MixConfig":
@@ -81,7 +89,7 @@ def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.R
         by_class = defaultdict(list)
         for i in idx:
             by_class[class_key(records[i], kind)].append(i)
-        quota = int(cfg.per_class.get(kind, 0))
+        quota = int(round(cfg.per_class.get(kind, 0) * float(cfg.dataset_scale.get(entry["id"], 1.0))))
         spec = {k: task[k] for k in ("objects", "singular", "target") if k in task}
         for cls in sorted(by_class):
             pool = by_class[cls]
@@ -167,13 +175,16 @@ def main(argv=None) -> int:
     ap.add_argument("--out-root", default=str(ROOT))
     ap.add_argument("--config")
     ap.add_argument("--ref-hashes", nargs="*", default=None, help="reference .npz files (default: all in reference_hashes/)")
+    ap.add_argument("--allow-partial-refs", action="store_true", help="tests only: never for shards used in training")
     a = ap.parse_args(argv)
     from data_engine.decontam.index import Deduper, RefIndex
     from data_engine.registry.ledger import load_entries, load_ledger
     cfg = MixConfig.load(Path(a.config) if a.config else None)
     refs = [Path(p) for p in a.ref_hashes] if a.ref_hashes is not None else sorted((ROOT / "reference_hashes").glob("*.npz"))
-    if not refs:
-        raise SystemExit("no reference hashes found: build them first (feat-012); refusing to build unchecked shards")
+    missing = sorted(required_reference_sets() - {p.stem for p in refs})
+    if missing and not a.allow_partial_refs:
+        raise SystemExit(f"reference hashes missing for {missing}: refusing to build training shards before full "
+                         "decontamination (docs/compliance.md section 4)")
     deduper = Deduper(RefIndex.load(refs))
     entries, ledger = load_entries(), load_ledger()
     for ds in a.datasets:

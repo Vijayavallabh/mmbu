@@ -160,7 +160,7 @@ class Context:
         return sorted(self.raw.glob(pattern))
 
     def record(self, image: Path, relpath: str, official_split: str, row: dict | None = None, **fields) -> dict:
-        g = self.group(relpath, row)
+        g = fields.pop("group_override", None) or self.group(relpath, row)    # custom adapters may set the group
         rec = {"dataset_id": self.entry["id"], "image": str(image), "relpath": relpath,
                "official_split": official_split, "group": g, "split": self.assign(g),
                "labels": [], "boxes": [], "box_labels": [], "mask": None, "mask_values": None, "mask_labels": [],
@@ -180,10 +180,11 @@ def register(name: str):
     return deco
 
 
-def get_adapter(name: str, args: dict) -> AdapterFn:
+def get_adapter(name: str, args: dict, entry: dict | None = None) -> AdapterFn:
     import data_engine.adapters.generic  # noqa: F401  (registers the generic adapters)
     if name == "custom":
-        mod = importlib.import_module(args["module"])
+        group = (entry or {}).get("source", {}).get("download_group") or (entry or {}).get("id", "")
+        mod = importlib.import_module(args.get("module") or f"data_engine.adapters.custom.{group}")
         return mod.iter_records
     if name not in _REGISTRY:
         raise AdapterError(f"unknown adapter {name!r}; known: {sorted(_REGISTRY)}")
@@ -223,7 +224,7 @@ def iter_dataset(entry: dict, raw_dir, work_dir=None, stats: Counter | None = No
     for part in parts:
         args = {**base, **part}
         ctx = Context(entry, raw, work, args, stats)
-        fn = get_adapter(args.get("adapter", entry["adapter"]), args)
+        fn = get_adapter(args.get("adapter", entry["adapter"]), args, entry)
         for rec in fn(ctx):
             errs = check_record(rec, natives)
             if errs:
