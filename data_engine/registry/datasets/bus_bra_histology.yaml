@@ -1,0 +1,284 @@
+id: bus_bra_histology
+name: BUS-BRA (Brazilian Breast Ultrasound dataset) (histopathological diagnosis)
+version: 1.0 (Zenodo record 8231412, 2023-03-13)
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/8231412
+  paper: https://doi.org/10.1002/mp.16812
+  download:
+  - method: http
+    ref: https://zenodo.org/records/8231412/files/BUSBRA.zip?download=1
+    size_gb: 0.134
+  download_group: bus_bra
+license:
+  terms: CC BY 4.0 (Zenodo record); the bundled BUSBRA/LICENSE.txt is an MIT-style permission notice that requires citation
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: https://zenodo.org/records/8231412 - license field 'cc-by-4.0'; BUSBRA.zip/BUSBRA/LICENSE.txt - 'Permission is
+    hereby granted, free of charge, to any person obtaining a copy of this dataset and associated documentation files (the
+    "Dataset"), to deal in the Dataset without restriction, including without limitation the rights to use, copy, modify,
+    merge, publish, and/or distribute copies of the Dataset' (accessed 2026-10-03)
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Gómez-Flores W, Gregorio-Calas MJ, Coelho de Albuquerque Pereira W. BUS-BRA: A Breast Ultrasound Dataset for
+    Assessing Computer-aided Diagnosis Systems. Medical Physics 51(4):3110-3123 (2024), doi:10.1002/mp.16812 (citation required
+    by LICENSE.txt and the Zenodo record)'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    cv_5fold: BUSBRA/5-fold-cv.csv - columns ID, Pathology, kFold (held-out fold 1-5), valid_1..valid_5 (1 = train, 0 = validation,
+      NaN = held-out fold)
+    cv_10fold: BUSBRA/10-fold-cv.csv - same layout with 10 folds
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'No fixed held-out test split: the official partitions are cross-validation folds, and each fold is the test fold
+    once. We checked the CSVs: kFold groups images by patient (no Case spans two folds in either file), but the inner valid_k
+    flags are image-level (about 210 two-image cases are split between train and validation per fold). Group by the bus_data.csv
+    ''Case'' column (1,064 cases = 1,064 patients); never split on valid_k. Suggested internal val = images with kFold ==
+    1 in 5-fold-cv.csv.'
+tasks:
+- type: ungrounded_classification
+  label_source: bus_data.csv column 'Histology' (28 histopathology types)
+- type: grounded_mask
+  label_source: Masks/mask_<NNNN-x>.png binary lesion mask (one lesion per image); class from Pathology, Histology or BIRADS
+- type: grounded_box
+  label_source: bus_data.csv column 'BBOX' ([x,y,w,h], to be checked against the mask-derived box); class from Pathology,
+    Histology or BIRADS
+labels:
+- native: fibroadenoma
+  target: fibroadenoma
+  renderings:
+  - fibroadenoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [835]'
+- native: invasive ductal carcinoma
+  target: invasive ductal carcinoma
+  renderings:
+  - invasive ductal carcinoma
+  synonyms:
+  - IDC
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [520]'
+- native: cyst
+  target: cyst
+  renderings:
+  - cyst
+  - breast cyst
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [142]'
+- native: fibrocystic changes
+  target: fibrocystic changes
+  renderings:
+  - fibrocystic changes
+  synonyms:
+  - fibrocystic change
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [106]'
+- native: invasive lobular carcinoma
+  target: invasive lobular carcinoma
+  renderings:
+  - invasive lobular carcinoma
+  synonyms:
+  - ILC
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [42]'
+- native: intraductal papilloma
+  target: intraductal papilloma
+  renderings:
+  - intraductal papilloma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [41]'
+- native: sclerosing adenosis
+  target: sclerosing adenosis
+  renderings:
+  - sclerosing adenosis
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [37]'
+- native: hyperplasia
+  target: hyperplasia
+  renderings:
+  - hyperplasia
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [31]'
+- native: lipoma
+  target: lipoma
+  renderings:
+  - lipoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [17]'
+- native: phyllodes tumor
+  target: phyllodes tumor
+  renderings:
+  - phyllodes tumor
+  synonyms:
+  - phyllodes tumour
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [13]'
+- native: papillary carcinoma
+  target: papillary carcinoma
+  renderings:
+  - papillary carcinoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [11]'
+- native: mastitis
+  target: mastitis
+  renderings:
+  - mastitis
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [10]'
+- native: mucinous carcinoma
+  target: mucinous carcinoma
+  renderings:
+  - mucinous carcinoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [8]'
+- native: fat necrosis
+  target: fat necrosis
+  renderings:
+  - fat necrosis
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [8]'
+- native: hamartoma
+  target: hamartoma
+  renderings:
+  - hamartoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [7]'
+- native: proliferative lesions
+  target: proliferative lesions
+  renderings:
+  - proliferative lesions
+  synonyms:
+  - proliferative lesion
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [6]'
+- native: lymphoma
+  target: lymphoma
+  renderings:
+  - lymphoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [6]'
+- native: metaplasia apocrina
+  target: metaplasia apocrina
+  renderings:
+  - apocrine metaplasia
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [6]'
+- native: adenocarcinoma
+  target: adenocarcinoma
+  renderings:
+  - adenocarcinoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [5]'
+- native: lobular carcinoma in situ
+  target: lobular carcinoma in situ
+  renderings:
+  - lobular carcinoma in situ
+  synonyms:
+  - LCIS
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [4]'
+- native: ductal carcinoma in situ
+  target: ductal carcinoma in situ
+  renderings:
+  - ductal carcinoma in situ
+  synonyms:
+  - DCIS
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [4]'
+- native: medullary carcinoma
+  target: medullary carcinoma
+  renderings:
+  - medullary carcinoma
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [4]'
+- native: galactocele
+  target: galactocele
+  renderings:
+  - galactocele
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [2]'
+- native: ductal hyperplasia
+  target: ductal hyperplasia
+  renderings:
+  - ductal hyperplasia
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [2]'
+- native: lymph node
+  target: lymph node
+  renderings:
+  - lymph node
+  - intramammary lymph node
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [2]'
+- native: fibrosis
+  target: fibrosis
+  renderings:
+  - fibrosis
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [2]'
+- native: lobular atrophy
+  target: lobular atrophy
+  renderings:
+  - lobular atrophy
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [2]'
+- native: duct ectasia
+  target: duct ectasia
+  renderings:
+  - duct ectasia
+  synonyms: []
+  provenance: 'https://zenodo.org/records/8231412 (BUSBRA.zip: BUSBRA/bus_data.csv, column Histology) [2]'
+question:
+  options_name: histopathological diagnosis
+  context: A grayscale ultrasound image of the breast of a female patient
+metadata:
+  medical_domain:
+  - oncology
+  - radiology
+  modality: ultrasound
+  submodality: b-mode
+  specimen: homo sapiens
+  body_part: breast
+  stain: null
+  per_class_overrides: {}
+  provenance: BUS-BRA Zenodo record + Medical Physics 2024 abstract ('1875 anonymized images from 1064 female patients acquired
+    via four ultrasound scanners ... National Institute of Cancer (Rio de Janeiro, Brazil)'); bus_data.csv Device column;
+    arXiv 2606.06696 taxonomy
+adapter: custom
+adapter_args:
+  root: BUSBRA
+  table: bus_data.csv
+  id_col: ID
+  images_dir: Images
+  masks_dir: Masks
+  image_prefix: bus_
+  mask_prefix: mask_
+  group_from: col:Case
+  min_area: 16
+  layout_evidence: 'https://github.com/wgomezf/BUS-BRA (root.png directory figure; BUSBRA-Codes.zip cls_busdataset.m / seg_busdataset.m)
+    + BUSBRA.zip central-directory listing: BUSBRA/Images/bus_0001-l.png ... and BUSBRA/Masks/mask_0001-l.png ... (1,875 PNG
+    each), bus_data.csv, 5-fold-cv.csv, 10-fold-cv.csv, LICENSE.txt'
+  layout_verified: '2026-10-04 (data_engine/adapters/custom/bus_bra.py): BUSBRA.zip extracted to <raw>/BUSBRA with Images/
+    (1,875 8-bit grayscale PNGs), Masks/ (1,875 1-bit PNGs, 0/255, same size as the image, exactly one 8-connected lesion
+    per mask), bus_data.csv (1,875 rows, 1,064 Cases; 811 two-image Cases + 253 single-image Cases), 5-fold-cv.csv, 10-fold-cv.csv,
+    LICENSE.txt. Every Pathology / BIRADS / Histology value equals a registry native verbatim (2 / 4 / 28 values). No fixed
+    official split exists, so all images are official ''train'' and the internal holdout is the Case-group hash; the CV tables
+    are not read. The CSV BBOX column equals the mask box in 1-based [x+1, y+1, w-1, h-1] form on 1,874 images and is wrong
+    on bus_0845-s ([214,77,164,100] vs mask box [291,107,87,70]), so boxes come from the mask. The Width/Height columns disagree
+    with the PNG height for bus_0856-l, bus_0857-r, bus_0912-l and bus_0990-l (mask and image agree, so they are kept). The
+    1-bit masks are rewritten once as 0/1 8-bit PNGs to <raw>/_derived/masks/<ID>.png.'
+  field: Histology
+  boxes: true
+size_gb: 0.134
+notes: 'bus_data.csv columns: ID, Case, Histology, Pathology, BIRADS, Device, Width, Height, Side, BBOX (1,875 rows). Devices:
+  GE Logiq 7 (902), GE Logiq 5 (809), Toshiba Aplio 300 (139), U-Systems (25). Side = left/right/single: paired ''-l''/''-r''
+  images of one Case share histology and lesion (likely the two panels of a dual-view screen), so Side is NOT breast laterality
+  and must not become a metadata value. Pathology and Histology are constant within each Case (checked); BIRADS differs between
+  the two images of Case 856, so take BIRADS per image. ''phyllodes tumor'' occurs with both Pathology values (benign and
+  malignant phyllodes). Histology has a long tail (13 types with <=6 images); the generator should cap per-class repeats and
+  may hold the rarest types back from option sets. The paper abstract says the data are ''publicly available for academic
+  and research purposes''; the actual grant on Zenodo and in LICENSE.txt is CC BY 4.0 / MIT-style, so tier A (our use is research
+  either way). LICENSE.txt omits the MIT words ''sublicense'' and ''sell'', and the Zenodo record adds that PEB/COPPE-UFRJ
+  ''has a copyright on the data and is the principal distributor''; the CC BY 4.0 record license governs. Age is not given
+  in the abstract or record, so the context says ''female patient'', not ''adult''. The GPL-3.0 on the GitHub repo covers
+  the MATLAB code only. A Kaggle mirror exists; never use it. | Split from bus_bra (one label space per YAML): histopathological
+  diagnosis.'

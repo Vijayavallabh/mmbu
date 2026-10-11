@@ -1,109 +1,451 @@
 id: rfmid_v2
-name: "Retinal Fundus Multi-Disease Image Dataset (RFMiD) 2.0"
-version: "2.0 (Zenodo doi:10.5281/zenodo.7505822, published 2023-01-05)"
+name: Retinal Fundus Multi-Disease Image Dataset (RFMiD) 2.0
+version: 2.0 (Zenodo doi:10.5281/zenodo.7505822, published 2023-01-05)
 mmbu_source_risk: possible_source
 source:
   url: https://zenodo.org/records/7505822
   paper: https://doi.org/10.3390/data8020029
   download:
-    - {method: http, ref: "https://zenodo.org/api/records/7505822/files/RFMiD2_0.zip/content", size_gb: 0.064, filename: "RFMiD2_0.zip", md5: "f9fe268dd74825fd89a9e212c1e48624", note: "63,658,404 bytes; contains Training_set.zip (37.2 MB), Validation_set.zip (13.3 MB) and Test_set.zip (13.2 MB) per the Zenodo preview"}
+  - method: http
+    ref: https://zenodo.org/api/records/7505822/files/RFMiD2_0.zip/content
+    size_gb: 0.064
+    filename: RFMiD2_0.zip
+    md5: f9fe268dd74825fd89a9e212c1e48624
+    note: 63,658,404 bytes; contains Training_set.zip (37.2 MB), Validation_set.zip (13.3 MB) and Test_set.zip (13.2 MB) per
+      the Zenodo preview
 license:
-  terms: "CC BY 4.0"
+  terms: CC BY 4.0
   url: https://creativecommons.org/licenses/by/4.0/
-  evidence: "https://zenodo.org/records/7505822 (record API https://zenodo.org/api/records/7505822: license id 'cc-by-4.0', access_right 'open'); dataset paper https://doi.org/10.3390/data8020029 - 'Dataset: https://zenodo.org/record/7505822 . Dataset License: CC BY 4.0' (accessed 2026-10-03)"
+  evidence: 'https://zenodo.org/records/7505822 (record API https://zenodo.org/api/records/7505822: license id ''cc-by-4.0'',
+    access_right ''open''); dataset paper https://doi.org/10.3390/data8020029 - ''Dataset: https://zenodo.org/record/7505822
+    . Dataset License: CC BY 4.0'' (accessed 2026-10-03)'
   tier: A
   redistribution_ok: true
   derivatives_ok: true
   commercial_ok: true
-  attribution: "Panchal S, Naik A, Kokare M, Pachade S, Naigaonkar R, Phadnis P, Bhange A. Retinal Fundus Multi-Disease Image Dataset (RFMiD) 2.0: A Dataset of Frequently and Rarely Identified Diseases. Data 8(2):29 (2023). doi:10.3390/data8020029. Data: Zenodo doi:10.5281/zenodo.7505822"
+  attribution: 'Panchal S, Naik A, Kokare M, Pachade S, Naigaonkar R, Phadnis P, Bhange A. Retinal Fundus Multi-Disease Image
+    Dataset (RFMiD) 2.0: A Dataset of Frequently and Rarely Identified Diseases. Data 8(2):29 (2023). doi:10.3390/data8020029.
+    Data: Zenodo doi:10.5281/zenodo.7505822'
   generator: null
   needs_human: null
   permission: null
 split:
   official:
-    train: "Training_set.zip + RFMiD_2_Training_labels.CSV (about 60% of 860 images)"
-    val: "Validation_set.zip + RFMiD_2_Validation_labels.CSV (about 20%)"
-    test: "Test_set.zip + RFMiD_2_Testing_labels.CSV (about 20%; never used)"
-  use: [train, val]
+    train: Training_set.zip + RFMiD_2_Training_labels.CSV (about 60% of 860 images)
+    val: Validation_set.zip + RFMiD_2_Validation_labels.CSV (about 20%)
+    test: Test_set.zip + RFMiD_2_Testing_labels.CSV (about 20%; never used)
+  use:
+  - train
+  - val
   group_key: image
-  notes: "group_key is 'image' because the dataset has no patient identifier field; the official split is used as-is. Paper Sec. 2: 'The entire dataset was split into approximately three sets - a training set, a validation set, and a testing set - in a ratio of 60:20:20', label files 'RFMiD_2_Training_labels.CSV, RFMiD_2_Validation_labels.CSV, RFMiD_2_Testing_labels.CSV'. No patient identifiers are documented and both eyes of a subject may be present, so keep the official split and never re-split."
+  notes: 'group_key is ''image'' because the dataset has no patient identifier field; the official split is used as-is. Paper
+    Sec. 2: ''The entire dataset was split into approximately three sets - a training set, a validation set, and a testing
+    set - in a ratio of 60:20:20'', label files ''RFMiD_2_Training_labels.CSV, RFMiD_2_Validation_labels.CSV, RFMiD_2_Testing_labels.CSV''.
+    No patient identifiers are documented and both eyes of a subject may be present, so keep the official split and never
+    re-split.'
 tasks:
-  - {type: ungrounded_classification, label_source: "per-image disease columns of the split label CSVs (multi-label; labels assigned by three eye specialists per the paper abstract)"}
+- type: ungrounded_classification
+  label_source: per-image disease columns of the split label CSVs (multi-label; labels assigned by three eye specialists per
+    the paper abstract)
 labels:
-  - {native: "WNL", target: "within normal limits", renderings: ["WNL", "within normal limit", "normal fundus"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'WNL', 262 images; Sec. 2 'Within Normal Limit (WNL)')"}
-  - {native: "AH", target: "asteroid hyalosis", renderings: ["AH"], synonyms: ["asteroid hyalinosis"], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'AH', 2 images; Sec. 2 'Asteroid Hyalosis (AH)' and 'Asteroid hyalinosis (AH)')"}
-  - {native: "AION", target: "anterior ischemic optic neuropathy", renderings: ["AION"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'AION', 4 images; Sec. 2 'Anterior Ischemic Optic Neuropathy (AION)')"}
-  - {native: "ARMD", target: "age-related macular degeneration", renderings: ["ARMD", "age related macular degeneration"], synonyms: ["AMD"], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ARMD', 10 images; Sec. 2 'Age-Related Macular Degeneration (ARMD)')"}
-  - {native: "BRVO", target: "branch retinal vein occlusion", renderings: ["BRVO"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'BRVO', 22 images; Sec. 2 'Branch Retinal Vein Occlusion (BRVO)')"}
-  - {native: "CB", target: "coloboma", renderings: ["CB"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CB', 4 images; Sec. 2 'Coloboma (CB)')"}
-  - {native: "CF", target: "choroidal folds", renderings: ["CF"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CF', 7 images; Sec. 2 'Choroidal Folds (CF)')"}
-  - {native: "CL", target: "collateral", renderings: ["CL", "collateral vessels"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CL', 6 images; Sec. 2 'Collateral (CL): These are vessels that grow inside the framework of the retinal vascular network')"}
-  - {native: "CNV", target: "neovascularization", renderings: ["CNV", "NV"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CNV', 2 images; Sec. 2 and Fig. 4 caption use 'Neovascularization (NV)')"}
-  - {native: "CRAO", target: "central retinal artery occlusion", renderings: ["CRAO"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CRAO', 1 image; Sec. 2 'Central Retinal Artery Occlusion (CRAO)')"}
-  - {native: "CRS", target: "chorioretinitis", renderings: ["CRS"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CRS', 41 images; Sec. 2 'Chorioretinitis (CRS)')"}
-  - {native: "CRVO", target: "central retinal vein occlusion", renderings: ["CRVO"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CRVO', 12 images; Sec. 2 'Central retinal vein occlusion (CRVO)')"}
-  - {native: "CSR", target: "central serous retinopathy", renderings: ["CSR"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CSR', 16 images; Sec. 2 'Central Serous Retinopathy (CSR)')"}
-  - {native: "CWS", target: "cotton wool spots", renderings: ["CWS", "cotton-wool spots"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CWS', 31 images; Sec. 2 'Cotton Wool Spots (CWS)')"}
-  - {native: "CSC", target: "cysticercosis", renderings: ["CSC"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'CSC', 1 image; Sec. 2 'Cysticercosis (CSC)')"}
-  - {native: "DN", target: "drusen", renderings: ["DN", "drusens"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'DN', 6 images; Sec. 2 'Drusens (DN)')"}
-  - {native: "DR", target: "diabetic retinopathy", renderings: ["DR"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'DR', 70 images; Sec. 2 'Diabetic Retinopathy (DR)')"}
-  - {native: "EDN", target: "exudation", renderings: ["EDN", "EX"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'EDN', 70 images; Sec. 2 and Fig. 7 caption use 'Exudation (EX)')"}
-  - {native: "ERM", target: "epiretinal membrane", renderings: ["ERM"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ERM', 5 images; Sec. 2 'Epiretinal Membrane (ERM)')"}
-  - {native: "GRT", target: "giant retinal tear", renderings: ["GRT"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'GRT', 1 image; Sec. 2 'Giant Retinal Tear (GRT)')"}
-  - {native: "HPED", target: "hemorrhagic pigment epithelial detachment", renderings: ["HPED", "haemorrhagic pigment epithelial detachment"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'HPED', 3 images; Sec. 2 'Hemorrhagic Pigment Epithelial Detachment (HPED)')"}
-  - {native: "HR", target: "hemorrhagic retinopathy", renderings: ["HR", "haemorrhagic retinopathy"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'HR', 86 images; Sec. 2 'Haemorrhagic Retinopathy (HR)')"}
-  - {native: "LS", target: "laser scars", renderings: ["LS", "laser scar"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'LS', 16 images; Sec. 2 'Laser Scar (LS)')"}
-  - {native: "MCA", target: "microaneurysms", renderings: ["MCA", "microaneurysm"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'MCA', 8 images; Sec. 2 'Microaneurysm (MCA)')"}
-  - {native: "ME", target: "macular edema", renderings: ["ME", "macular oedema"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ME', 41 images; Sec. 2 'Macular Edema (ME)')"}
-  - {native: "MH", target: "media haze", renderings: ["MH"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'MH', 41 images; Sec. 2 'Media Haze (MH)')"}
-  - {native: "MHL", target: "macular hole", renderings: ["MHL"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'MHL', 7 images; Sec. 2 'Macular Hole (MHL)')"}
-  - {native: "MS", target: "macular scar", renderings: ["MS"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'MS', 31 images; Sec. 2 'Macular Scar (MS)')"}
-  - {native: "MYA", target: "myopia", renderings: ["MYA"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'MYA', 43 images; Sec. 2 'Myopia (MYA)')"}
-  - {native: "ODC", target: "optic disc cupping", renderings: ["ODC", "optic disk cupping"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ODC', 37 images; Sec. 2 'Optic Disc Cupping (ODC)')"}
-  - {native: "ODE", target: "optic disc edema", renderings: ["ODE", "optic disk edema"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ODE', 20 images; Sec. 2 'Optic Disc Edema (ODE)')"}
-  - {native: "ODP", target: "optic disc pallor", renderings: ["ODP", "optic disk pallor"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ODP', 18 images; Sec. 2 'Optic Disc Pallor (ODP)')"}
-  - {native: "ON", target: "optic neuritis", renderings: ["ON"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ON', 2 images; Sec. 2 'Optic Neuritis (ON)')"}
-  - {native: "OPDM", target: "optic disc pit maculopathy", renderings: ["OPDM", "ODPM"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'OPDM', 1 image; Sec. 2 and Fig. 14 caption use 'Optic Disc Pit Maculopathy (ODPM)')"}
-  - {native: "PRH", target: "preretinal hemorrhage", renderings: ["PRH", "preretinal haemorrhage"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'PRH', 12 images; Sec. 2 'Preretinal Hemorrhage (PRH)')"}
-  - {native: "RD", target: "retinal detachment", renderings: ["RD"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RD', 16 images; Sec. 2 'Retinal Detachment (RD)')"}
-  - {native: "RHL", target: "retinal hole", renderings: ["RHL", "retinal holes"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RHL', 1 image; Sec. 2 'Retinal Holes and tears (RHL and RTR)')"}
-  - {native: "RTR", target: "retinal tear", renderings: ["RTR", "retinal tears"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RTR', 2 images; Sec. 2 'Retinal Holes and tears (RHL and RTR)')"}
-  - {native: "RP", target: "retinitis pigmentosa", renderings: ["RP"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RP', 4 images; Sec. 2 'Retinitis Pigmentosa (RP)')"}
-  - {native: "RPEC", target: "retinal pigment epithelium changes", renderings: ["RPEC"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RPEC', 4 images; Fig. 16 caption 'Retinal pigment epithelium changes (RPEC)')"}
-  - {native: "RS", target: "retinitis", renderings: ["RS"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RS', 8 images; Fig. 16 caption 'Retinitis (RS)')"}
-  - {native: "RT", target: "retinal traction", renderings: ["RT"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'RT', 41 images; Fig. 16 caption 'Retinal Traction (RT)')"}
-  - {native: "SOFE", target: "silicone oil-filled eye", renderings: ["SOFE", "silicone oil filled eye"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'SOFE', 4 images; Sec. 2 'Silicone Oil-Filled Eye (SOFE)'; Fig. 17 caption writes 'SOFT')"}
-  - {native: "ST", target: "optociliary shunt", renderings: ["ST", "optociliary shunt vessels"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'ST', 4 images; Sec. 2 'Optociliary Shunt (ST)')"}
-  - {native: "TD", target: "tilted disc", renderings: ["TD"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'TD', 16 images; Sec. 2 'Tilted Disc (TD)')"}
-  - {native: "TSLN", target: "tessellation", renderings: ["TSLN", "fundus tessellation"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'TSLN', 37 images; Sec. 2 'Tessellation (TSLN)')"}
-  - {native: "TV", target: "tortuous vessels", renderings: ["TV"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'TV', 18 images; Fig. 18 caption 'Tortuous Vessels (TV)')"}
-  - {native: "VS", target: "vasculitis", renderings: ["VS"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'VS', 7 images; Fig. 18 caption 'Vasculitis (VS)')"}
-  - {native: "HTN", target: "hypertensive retinopathy", renderings: ["HTN", "HTR"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'HTN', 11 images; Sec. 2 and Fig. 9 caption use 'Hypertensive Retinopathy (HTR)')"}
-  - {native: "IIH", target: "idiopathic intracranial hypertension", renderings: ["IIH"], synonyms: [], provenance: "https://doi.org/10.3390/data8020029 (Table 1 'IIH', 6 images; Sec. 2 'Idiopathic Intracranial Hypertension (IIH)')"}
+- native: WNL
+  target: within normal limits
+  renderings:
+  - WNL
+  - within normal limit
+  - normal fundus
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'WNL', 262 images; Sec. 2 'Within Normal Limit (WNL)')
+- native: AH
+  target: asteroid hyalosis
+  renderings:
+  - AH
+  synonyms:
+  - asteroid hyalinosis
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'AH', 2 images; Sec. 2 'Asteroid Hyalosis (AH)' and 'Asteroid hyalinosis
+    (AH)')
+- native: AION
+  target: anterior ischemic optic neuropathy
+  renderings:
+  - AION
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'AION', 4 images; Sec. 2 'Anterior Ischemic Optic Neuropathy (AION)')
+- native: ARMD
+  target: age-related macular degeneration
+  renderings:
+  - ARMD
+  - age related macular degeneration
+  synonyms:
+  - AMD
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ARMD', 10 images; Sec. 2 'Age-Related Macular Degeneration (ARMD)')
+- native: BRVO
+  target: branch retinal vein occlusion
+  renderings:
+  - BRVO
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'BRVO', 22 images; Sec. 2 'Branch Retinal Vein Occlusion (BRVO)')
+- native: CB
+  target: coloboma
+  renderings:
+  - CB
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CB', 4 images; Sec. 2 'Coloboma (CB)')
+- native: CF
+  target: choroidal folds
+  renderings:
+  - CF
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CF', 7 images; Sec. 2 'Choroidal Folds (CF)')
+- native: CL
+  target: collateral
+  renderings:
+  - CL
+  - collateral vessels
+  synonyms: []
+  provenance: 'https://doi.org/10.3390/data8020029 (Table 1 ''CL'', 6 images; Sec. 2 ''Collateral (CL): These are vessels
+    that grow inside the framework of the retinal vascular network'')'
+- native: CNV
+  target: neovascularization
+  renderings:
+  - CNV
+  - NV
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CNV', 2 images; Sec. 2 and Fig. 4 caption use 'Neovascularization
+    (NV)')
+- native: CRAO
+  target: central retinal artery occlusion
+  renderings:
+  - CRAO
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CRAO', 1 image; Sec. 2 'Central Retinal Artery Occlusion (CRAO)')
+- native: CRS
+  target: chorioretinitis
+  renderings:
+  - CRS
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CRS', 41 images; Sec. 2 'Chorioretinitis (CRS)')
+- native: CRVO
+  target: central retinal vein occlusion
+  renderings:
+  - CRVO
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CRVO', 12 images; Sec. 2 'Central retinal vein occlusion (CRVO)')
+- native: CSR
+  target: central serous retinopathy
+  renderings:
+  - CSR
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CSR', 16 images; Sec. 2 'Central Serous Retinopathy (CSR)')
+- native: CWS
+  target: cotton wool spots
+  renderings:
+  - CWS
+  - cotton-wool spots
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CWS', 31 images; Sec. 2 'Cotton Wool Spots (CWS)')
+- native: CSC
+  target: cysticercosis
+  renderings:
+  - CSC
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'CSC', 1 image; Sec. 2 'Cysticercosis (CSC)')
+- native: DN
+  target: drusen
+  renderings:
+  - DN
+  - drusens
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'DN', 6 images; Sec. 2 'Drusens (DN)')
+- native: DR
+  target: diabetic retinopathy
+  renderings:
+  - DR
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'DR', 70 images; Sec. 2 'Diabetic Retinopathy (DR)')
+- native: EDN
+  target: exudation
+  renderings:
+  - EDN
+  - EX
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'EDN', 70 images; Sec. 2 and Fig. 7 caption use 'Exudation (EX)')
+- native: ERM
+  target: epiretinal membrane
+  renderings:
+  - ERM
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ERM', 5 images; Sec. 2 'Epiretinal Membrane (ERM)')
+- native: GRT
+  target: giant retinal tear
+  renderings:
+  - GRT
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'GRT', 1 image; Sec. 2 'Giant Retinal Tear (GRT)')
+- native: HPED
+  target: hemorrhagic pigment epithelial detachment
+  renderings:
+  - HPED
+  - haemorrhagic pigment epithelial detachment
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'HPED', 3 images; Sec. 2 'Hemorrhagic Pigment Epithelial Detachment
+    (HPED)')
+- native: HR
+  target: hemorrhagic retinopathy
+  renderings:
+  - HR
+  - haemorrhagic retinopathy
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'HR', 86 images; Sec. 2 'Haemorrhagic Retinopathy (HR)')
+- native: LS
+  target: laser scars
+  renderings:
+  - LS
+  - laser scar
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'LS', 16 images; Sec. 2 'Laser Scar (LS)')
+- native: MCA
+  target: microaneurysms
+  renderings:
+  - MCA
+  - microaneurysm
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'MCA', 8 images; Sec. 2 'Microaneurysm (MCA)')
+- native: ME
+  target: macular edema
+  renderings:
+  - ME
+  - macular oedema
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ME', 41 images; Sec. 2 'Macular Edema (ME)')
+- native: MH
+  target: media haze
+  renderings:
+  - MH
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'MH', 41 images; Sec. 2 'Media Haze (MH)')
+- native: MHL
+  target: macular hole
+  renderings:
+  - MHL
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'MHL', 7 images; Sec. 2 'Macular Hole (MHL)')
+- native: MS
+  target: macular scar
+  renderings:
+  - MS
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'MS', 31 images; Sec. 2 'Macular Scar (MS)')
+- native: MYA
+  target: myopia
+  renderings:
+  - MYA
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'MYA', 43 images; Sec. 2 'Myopia (MYA)')
+- native: ODC
+  target: optic disc cupping
+  renderings:
+  - ODC
+  - optic disk cupping
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ODC', 37 images; Sec. 2 'Optic Disc Cupping (ODC)')
+- native: ODE
+  target: optic disc edema
+  renderings:
+  - ODE
+  - optic disk edema
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ODE', 20 images; Sec. 2 'Optic Disc Edema (ODE)')
+- native: ODP
+  target: optic disc pallor
+  renderings:
+  - ODP
+  - optic disk pallor
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ODP', 18 images; Sec. 2 'Optic Disc Pallor (ODP)')
+- native: 'ON'
+  target: optic neuritis
+  renderings:
+  - 'ON'
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ON', 2 images; Sec. 2 'Optic Neuritis (ON)')
+- native: OPDM
+  target: optic disc pit maculopathy
+  renderings:
+  - OPDM
+  - ODPM
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'OPDM', 1 image; Sec. 2 and Fig. 14 caption use 'Optic Disc Pit
+    Maculopathy (ODPM)')
+- native: PRH
+  target: preretinal hemorrhage
+  renderings:
+  - PRH
+  - preretinal haemorrhage
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'PRH', 12 images; Sec. 2 'Preretinal Hemorrhage (PRH)')
+- native: RD
+  target: retinal detachment
+  renderings:
+  - RD
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RD', 16 images; Sec. 2 'Retinal Detachment (RD)')
+- native: RHL
+  target: retinal hole
+  renderings:
+  - RHL
+  - retinal holes
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RHL', 1 image; Sec. 2 'Retinal Holes and tears (RHL and RTR)')
+- native: RTR
+  target: retinal tear
+  renderings:
+  - RTR
+  - retinal tears
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RTR', 2 images; Sec. 2 'Retinal Holes and tears (RHL and RTR)')
+- native: RP
+  target: retinitis pigmentosa
+  renderings:
+  - RP
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RP', 4 images; Sec. 2 'Retinitis Pigmentosa (RP)')
+- native: RPEC
+  target: retinal pigment epithelium changes
+  renderings:
+  - RPEC
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RPEC', 4 images; Fig. 16 caption 'Retinal pigment epithelium changes
+    (RPEC)')
+- native: RS
+  target: retinitis
+  renderings:
+  - RS
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RS', 8 images; Fig. 16 caption 'Retinitis (RS)')
+- native: RT
+  target: retinal traction
+  renderings:
+  - RT
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'RT', 41 images; Fig. 16 caption 'Retinal Traction (RT)')
+- native: SOFE
+  target: silicone oil-filled eye
+  renderings:
+  - SOFE
+  - silicone oil filled eye
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'SOFE', 4 images; Sec. 2 'Silicone Oil-Filled Eye (SOFE)'; Fig.
+    17 caption writes 'SOFT')
+- native: ST
+  target: optociliary shunt
+  renderings:
+  - ST
+  - optociliary shunt vessels
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'ST', 4 images; Sec. 2 'Optociliary Shunt (ST)')
+- native: TD
+  target: tilted disc
+  renderings:
+  - TD
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'TD', 16 images; Sec. 2 'Tilted Disc (TD)')
+- native: TSLN
+  target: tessellation
+  renderings:
+  - TSLN
+  - fundus tessellation
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'TSLN', 37 images; Sec. 2 'Tessellation (TSLN)')
+- native: TV
+  target: tortuous vessels
+  renderings:
+  - TV
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'TV', 18 images; Fig. 18 caption 'Tortuous Vessels (TV)')
+- native: VS
+  target: vasculitis
+  renderings:
+  - VS
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'VS', 7 images; Fig. 18 caption 'Vasculitis (VS)')
+- native: HTN
+  target: hypertensive retinopathy
+  renderings:
+  - HTN
+  - HTR
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'HTN', 11 images; Sec. 2 and Fig. 9 caption use 'Hypertensive Retinopathy
+    (HTR)')
+- native: IIH
+  target: idiopathic intracranial hypertension
+  renderings:
+  - IIH
+  synonyms: []
+  provenance: https://doi.org/10.3390/data8020029 (Table 1 'IIH', 6 images; Sec. 2 'Idiopathic Intracranial Hypertension (IIH)')
+- native: CME
+  target: cystoid macular edema
+  renderings:
+  - CME
+  - cystoid macular oedema
+  synonyms:
+  - cystoid macular oedema
+  provenance: RFMiD 2.0 label CSV header column 'CME' (Training_set/Validation_set label files); https://doi.org/10.3390/data8020029
+    (Table 1 'ME', 41 images; Sec. 2 'Macular Edema (ME)')
 question:
-  options_name: "retinal condition"
-  context: "A color fundus photograph of the human retina taken with a digital fundus camera, in most cases after pharmacological pupil dilation"
+  options_name: retinal condition
+  context: A color fundus photograph of the human retina taken with a digital fundus camera, in most cases after pharmacological
+    pupil dilation
 metadata:
-  medical_domain: [ophthalmology]
+  medical_domain:
+  - ophthalmology
   modality: optical imaging
   submodality: fundus photography
   specimen: homo sapiens
   body_part: eye
   stain: null
   per_class_overrides: {}
-  provenance: "https://doi.org/10.3390/data8020029 (specifications table: TOPCON TRC-NW300 and CARL ZEISS FF450 fundus cameras, JPEG/PNG images; 'Most of the patients were subjected to mydriasis with one drop of tropicamide at 0.5% Concentration'; Jalna and Nanded, Maharashtra, India) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                     # data_engine/adapters/custom/rfmid_v2.py: reads the inner split archives (never Test_set.zip), extracts usable images to <raw>/_derived/<split>/
+  provenance: 'https://doi.org/10.3390/data8020029 (specifications table: TOPCON TRC-NW300 and CARL ZEISS FF450 fundus cameras,
+    JPEG/PNG images; ''Most of the patients were subjected to mydriasis with one drop of tropicamide at 0.5% Concentration'';
+    Jalna and Nanded, Maharashtra, India) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
+adapter: custom
 adapter_args:
-  archives: {train: "Training_set.zip", val: "Validation_set.zip", test: "Test_set.zip"}   # official split = archive; the test archive is skipped by name and never opened
-  label_csv: {train: "RFMiD_2_Training_labels.csv", val: "RFMiD_2_Validation_labels.csv"}  # member inside the split's archive (lower-case .csv in the zips)
-  encoding: latin-1                  # single-byte text: the header cell after ODP is 'ON' + 0xA0 (no-break space), invalid as UTF-8
-  id_col: ID                         # image member '<ID>.jpg' or '<ID>.JPG' (matched case-insensitively)
-  ignore_cols: [""]                  # trailing unnamed column = the row's positive count on 19 rows (values 1, 2, 4), not a label
-  label_values: {CME: ME}
-  label_values_evidence: "The CSV header has 51 condition columns: the 50 registry codes (codes as in Table 1, not the alternates NV/EX/ODPM/HTR/SOFT) plus CME, which Table 1 does not list (the Zenodo text says '51 diseases'). CSV ME has only 2 train+val positives (1 + 1) and CME 29 (23 + 6), while Table 1 gives ME 41 images in total: ME + CME = 31 = 76% of 41, matching the ~80% train+val share of the other classes (WNL 210/262, DR 56/70, HR 68/86, EDN 52/70), so the paper's ME count includes the CME column. Cystoid macular edema is a form of macular edema, so CME -> ME keeps every label true (11 CME-only images become single-label ME). Dropping just the CME label instead would leave 'ME' as a wrong-looking distractor on CME images. Add a separate CME label only with a source citation."
-  header_normalization: "column names are stripped before mapping, so the verbatim header 'ON ' (trailing no-break space) gives the registry native 'ON'; all other headers equal the registry natives verbatim"
-  group_from: image                  # no patient identifier exists (registry split.group_key image); holdout = per-image hash slice of official train+val
-  inspected: "2026-10-04, Training_set.zip and Validation_set.zip only (Test_set.zip never opened): flat zips; train 509 images (457 .jpg + 52 .JPG) + 509 CSV rows, val 177 images + 177 rows; IDs unique, no ID in both splits. Train rows 89 (WNL) and 216 (TD) have no image and train images 79.jpg and 222.jpg have no row: all four are skipped (no pairing guessed). Label cells are 0/1 only; every row has 1-4 positives; WNL never co-occurs with another label. Images 512x512 (418), 2048x1536 (195) and 1504x1000 (73), RGB JPEG. Every registry class has >= 1 official-train image. Records: train 507 + val 177 = 684, 534 single-label. With the default 8% image-hash holdout (51 images) the only GRT image is holdout-only, and CF, CNV, CRAO, ERM, GRT, ON, OPDM and RHL occur only in multi-label images, so they are never ungrounded answers in training."
-  layout_evidence: "Zenodo record notes ('The training set, validation set, and test set are three subfolders consisting of multi-labeled images. Each folder includes images and a .csv file containing labels') and preview of RFMiD2_0.zip (Test_set.zip, Training_set.zip, Validation_set.zip); label file names from https://doi.org/10.3390/data8020029 Sec. 2"
+  archives:
+    train: Training_set.zip
+    val: Validation_set.zip
+    test: Test_set.zip
+  label_csv:
+    train: RFMiD_2_Training_labels.csv
+    val: RFMiD_2_Validation_labels.csv
+  encoding: latin-1
+  id_col: ID
+  ignore_cols:
+  - ''
+  label_values_evidence: 'The CSV header has 51 condition columns: the 50 registry codes (codes as in Table 1, not the alternates
+    NV/EX/ODPM/HTR/SOFT) plus CME, which Table 1 does not list (the Zenodo text says ''51 diseases''). CSV ME has only 2 train+val
+    positives (1 + 1) and CME 29 (23 + 6), while Table 1 gives ME 41 images in total: ME + CME = 31 = 76% of 41, matching
+    the ~80% train+val share of the other classes (WNL 210/262, DR 56/70, HR 68/86, EDN 52/70), so the paper''s ME count includes
+    the CME column. Cystoid macular edema is a form of macular edema, so CME -> ME keeps every label true (11 CME-only images
+    become single-label ME). Dropping just the CME label instead would leave ''ME'' as a wrong-looking distractor on CME images.
+    Add a separate CME label only with a source citation.'
+  header_normalization: column names are stripped before mapping, so the verbatim header 'ON ' (trailing no-break space) gives
+    the registry native 'ON'; all other headers equal the registry natives verbatim
+  group_from: image
+  inspected: '2026-10-04, Training_set.zip and Validation_set.zip only (Test_set.zip never opened): flat zips; train 509 images
+    (457 .jpg + 52 .JPG) + 509 CSV rows, val 177 images + 177 rows; IDs unique, no ID in both splits. Train rows 89 (WNL)
+    and 216 (TD) have no image and train images 79.jpg and 222.jpg have no row: all four are skipped (no pairing guessed).
+    Label cells are 0/1 only; every row has 1-4 positives; WNL never co-occurs with another label. Images 512x512 (418), 2048x1536
+    (195) and 1504x1000 (73), RGB JPEG. Every registry class has >= 1 official-train image. Records: train 507 + val 177 =
+    684, 534 single-label. With the default 8% image-hash holdout (51 images) the only GRT image is holdout-only, and CF,
+    CNV, CRAO, ERM, GRT, ON, OPDM and RHL occur only in multi-label images, so they are never ungrounded answers in training.'
+  layout_evidence: Zenodo record notes ('The training set, validation set, and test set are three subfolders consisting of
+    multi-labeled images. Each folder includes images and a .csv file containing labels') and preview of RFMiD2_0.zip (Test_set.zip,
+    Training_set.zip, Validation_set.zip); label file names from https://doi.org/10.3390/data8020029 Sec. 2
 size_gb: 0.064
-notes: "860 multi-labelled images. Paper Table 1 lists 50 codes (WNL plus 49 conditions; the text says '49 frequently and rarely observed diseases, within normal-range images'), while the Zenodo description says '51 diseases': reconcile against the CSV header after download and add any extra column only with a source citation. For single-answer ungrounded questions use images with exactly one positive label, or build option sets that contain no other positive label of that image. Several classes have 1-2 images (CRAO, CSC, GRT, OPDM, RHL, AH, CNV, ON, RTR): cap repeats. RFMiD 2.0 is auxiliary to RFMiD 1.0 (IEEE DataPort, separate registry entry). Paper full text was read via the Internet Archive capture of mdpi.com/2306-5729/8/2/29 (20250523) because mdpi.com blocks scripted access."
+notes: '860 multi-labelled images. Paper Table 1 lists 50 codes (WNL plus 49 conditions; the text says ''49 frequently and
+  rarely observed diseases, within normal-range images''), while the Zenodo description says ''51 diseases'': reconcile against
+  the CSV header after download and add any extra column only with a source citation. For single-answer ungrounded questions
+  use images with exactly one positive label, or build option sets that contain no other positive label of that image. Several
+  classes have 1-2 images (CRAO, CSC, GRT, OPDM, RHL, AH, CNV, ON, RTR): cap repeats. RFMiD 2.0 is auxiliary to RFMiD 1.0
+  (IEEE DataPort, separate registry entry). Paper full text was read via the Internet Archive capture of mdpi.com/2306-5729/8/2/29
+  (20250523) because mdpi.com blocks scripted access. | 2026-10-04: CME registered as its own class (verbatim CSV column)
+  instead of being merged into ME; the registry never merges classes.'

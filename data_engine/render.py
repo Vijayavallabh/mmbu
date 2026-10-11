@@ -96,7 +96,9 @@ def render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: 
         target = task_spec.get("target") or rng.choice(sorted(set(view["box_labels"])))
         sample = B.detection(entry, view, rng, target)
     elif kind == "counting":
-        sample = B.counting(entry, view, rng, task_spec["objects"], task_spec["singular"])
+        objects, singular = (task_spec["objects"], task_spec["singular"]) if "objects" in task_spec \
+            else B.counting_objects(entry, view)
+        sample = B.counting(entry, view, rng, objects, singular)
     elif kind == "metadata":
         sample = B.metadata(entry, view, rng, task_spec.get("vocab"))
     else:

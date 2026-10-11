@@ -136,16 +136,32 @@ metadata:
   per_class_overrides: {}
   provenance: ISIC 2018 Task 1/2 pages ('dermoscopic lesion images ... from all anatomic sites (excluding mucosa and nails)',
     https://challenge.isic-archive.com/landing/2018/45/) + arXiv 2606.06696 taxonomy
-adapter: image_mask
+adapter: custom
 adapter_args:
-  image_root: ISIC2018_Task1-2_Training_Input / ISIC2018_Task1-2_Validation_Input (zip roots; verify on extraction)
-  image_pattern: ISIC_{image_id}.jpg
-  task1_mask_pattern: ISIC_{image_id}_segmentation.png
-  task2_mask_pattern: ISIC_{image_id}_attribute_{label}.png
-  label_from: Task 2 mask filename token; Task 1 masks -> label 'lesion' (detection only)
-  mask_foreground: 255
-  skip_empty_masks: true
-  layout_evidence: https://challenge.isic-archive.com/landing/2018/45/ and https://challenge.isic-archive.com/landing/2018/46/
+  images: ISIC2018_Task1-2_*_Input/ISIC_???????.jpg
+  split_from: dir
+  split_map:
+    ISIC2018_Task1-2_Training_Input: train
+    ISIC2018_Task1-2_Validation_Input: val
+    ISIC2018_Task1-2_Test_Input: test
+  lesion_masks:
+    ISIC2018_Task1-2_Training_Input: ISIC2018_Task1_Training_GroundTruth
+    ISIC2018_Task1-2_Validation_Input: ISIC2018_Task1_Validation_GroundTruth
+  lesion_mask_name: '{stem}_segmentation.png'
+  lesion_label: lesion
+  attribute_masks:
+    ISIC2018_Task1-2_Training_Input: ISIC2018_Task2_Training_GroundTruth_v3
+    ISIC2018_Task1-2_Validation_Input: ISIC2018_Task2_Validation_GroundTruth
+  attribute_mask_name: '{stem}_attribute_{feature}.png'
+  attributes: [pigment_network, negative_network, streaks, milia_like_cyst, globules]
+  mask_threshold: 128
+  box_min_area: 16
+  group_from: re:(?P<g>ISIC_\d{7})
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<ISIC id>', shared with isic2016_task1_3 / isic2016_task2b / isic2019 (same holdout_frac)
+  holdout_frac: 0.08
+  exclude_id_files: []               # TODO before shard build: list of ISIC ids in other ISIC challenges' official test splits (split.notes); none exists locally yet
+  inspected: '2026-10-04, training and validation files only: 2,594 / 100 RGB JPEGs (206 / 21 sizes, 640x480 to 6748x4499, no EXIF orientation; train ids ISIC_0000000-ISIC_0016072, val ISIC_0012255-ISIC_0036333, disjoint) with all six masks each (8-bit L, values {0, 255}, image-sized). Task 1: one component per lesion mask (0.3-98.7% of the image). Task 2 attribute images train/val: pigment_network 1,523/73, milia_like_cyst 682/6, globules 603/19, negative_network 190/9, streaks 100/6; no attribute 514/17; 1-4 attributes per image; overlaps in 453/13 images (up to 100% of the smaller mask), hence per-attribute compressed-RLE segments. Mask tokens equal the registry natives verbatim. 806 train ids are isic2016_task1_3 training images and 2,593 are ISIC 2019 training images (1,885 with empty lesion_id, 708 MSK4; 27 images form 12 multi-image MSK4 lesions there)'
+  layout_evidence: https://challenge.isic-archive.com/landing/2018/45/ and https://challenge.isic-archive.com/landing/2018/46/ + extracted zips 2026-10-04
 size_gb: 10.69
 notes: Task 1 ground truth was produced by expert-reviewed automated segmentation, semi-automated flood fill, or manual polygon
   tracing; Task 2 masks come from manual SLIC-superpixel selection by dermatology research fellows supervised by a dermoscopy

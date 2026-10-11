@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import re
@@ -54,8 +55,12 @@ def raw_dir(entry: dict, raw_root: Path = RAW) -> Path:
 def _du_gb(path: Path) -> float:
     if not path.exists():
         return 0.0
-    out = subprocess.run(["du", "-sb", str(path)], capture_output=True, text=True, check=True).stdout.split()[0]
-    return int(out) / 1e9
+    # du exits 1 when files vanish mid-scan (other jobs writing); its total is still usable
+    r = subprocess.run(["du", "-sb", str(path)], capture_output=True, text=True)
+    fields = r.stdout.split()
+    if not fields:
+        raise RuntimeError(f"du failed for {path}: {r.stderr.strip()[:200]}")
+    return int(fields[0]) / 1e9
 
 
 def check_budget(expected_gb: float, raw_root: Path = RAW, home: Path = Path("/home")) -> None:
@@ -139,8 +144,10 @@ def is_index_page(path: Path) -> bool:
     return b"index of" in head and b"<a href" in head
 
 
-def crawl_index(url: str, dest: Path, max_bytes: float, fetch=None) -> list[Path]:
-    """Download every file below a web directory listing ('Index of ...'), staying inside the listed path."""
+def crawl_index(url: str, dest: Path, max_bytes: float, fetch=None, exclude=()) -> list[Path]:
+    """Download every file below a web directory listing ('Index of ...'), staying inside the listed path.
+
+    `exclude`: fnmatch globs matched against the path relative to `url` and against the file name."""
     import html as _html
     import urllib.request
     fetch = fetch or (lambda u: urllib.request.urlopen(u, timeout=60).read().decode("utf-8", "replace"))
@@ -158,7 +165,10 @@ def crawl_index(url: str, dest: Path, max_bytes: float, fetch=None) -> list[Path
             if href.endswith("/"):
                 stack.append(nxt)
                 continue
-            out = dest / nxt[len(base):]
+            rel = nxt[len(base):]
+            if any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(Path(rel).name, pat) for pat in exclude):
+                continue
+            out = dest / rel
             if not out.exists():
                 fetch_http(nxt, out)
             total += out.stat().st_size
@@ -192,59 +202,80 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
     entry = entries[ds_id]
     assert_dataset_not_excluded(entry["name"])
     dest = raw_dir(entry, raw_root)
-    log = {"dataset_id": ds_id, "group": dest.name, "files": [], "human_actions": [], "skipped": [], "flags": []}
-    for ref in entry["source"].get("download", []):
+    log = {"dataset_id": ds_id, "group": dest.name, "files": [], "human_actions": [], "skipped": [], "flags": [], "deferred": []}
+    refs = sorted(entry["source"].get("download", []), key=lambda r: float(r.get("size_gb") or 0))   # metadata first
+    for ref in refs:
+        try:
+            _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log)
+        except BudgetError as e:                         # does not fit now: keep going with the other refs
+            log["deferred"].append(f"{ref.get('ref')}: {e}")
+    if not dry_run:
+        dest.mkdir(parents=True, exist_ok=True)
+        with open(dest / "download_log.jsonl", "a") as f:
+            f.write(json.dumps(log) + "\n")
+    return log
+
+
+def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log) -> None:
+    if True:
         method, target = str(ref.get("method", "http")).lower(), str(ref.get("ref", ""))
         if method in HUMAN_METHODS or ref.get("needs_human"):
             log["human_actions"].append(f"{method}: {target} ({ref.get('needs_human') or entry['license'].get('needs_human') or 'login/gate'})")
-            continue
+            return
         reason = _skip_reason(ref)
         if reason:
             log["skipped"].append(f"{reason}: {target}")
-            continue
+            return
         if method == "hf":
             assert_allowed_hf_repo(target, purpose="train")
             assert_download_allowed(ds_id, f"https://huggingface.co/datasets/{target}", ledger, entries)
             if dry_run:
                 log["files"].append({"ref": target, "dry_run": True})
-                continue
+                return
             from huggingface_hub import snapshot_download
             check_budget(float(ref.get("size_gb") or 1.0), raw_root)
             path = snapshot_download(target, repo_type="dataset", local_dir=dest / "_hf" / target.replace("/", "__"),
                                      revision=ref.get("revision"))
             log["files"].append({"ref": target, "path": str(path), "method": "hf"})
-            continue
+            return
         if method in FETCHER_METHODS:
             assert_dataset_approved(ds_id, ledger, entries)
             if dry_run:
                 log["files"].append({"ref": target, "method": method, "dry_run": True})
-                continue
+                return
             from data_engine.fetchers import run_fetcher
             size_gb = float(ref.get("size_gb") or entry.get("size_gb") or 1.0)
-            check_budget(size_gb, raw_root)
-            log["files"].append(run_fetcher(method, target, dest.name, dest / "_fetch" / method, size_gb))
-            continue
+            budget = lambda gb: check_budget(gb, raw_root)                       # noqa: E731
+            if method != "tcia_manifest":                # TCIA checks the bytes still missing, so resumes fit
+                budget(size_gb)
+            log["files"].append(run_fetcher(method, target, dest.name, dest / "_fetch" / method, size_gb, budget))
+            return
         if method in TOOL_METHODS:
             log["skipped"].append(f"needs {method} client (not automated): {target}")
-            continue
+            return
         if method not in ("http", "https", "wget", "curl"):
             log["skipped"].append(f"unsupported method {method}: {target}")
-            continue
+            return
         assert_download_allowed(ds_id, target, ledger, entries)
         out = dest / "_downloads" / _filename(ref)
         if dry_run:
             log["files"].append({"ref": target, "out": str(out), "dry_run": True})
-            continue
+            return
         done_marker = out.with_name(out.name + ".done")
         if done_marker.exists():
             log["files"].append(json.loads(done_marker.read_text()))
-            continue
+            return
         size_gb = float(ref.get("size_gb") or (ref.get("bytes") or 0) / 1e9 or 1.0)
         dir_cap = max(5.0, float(entry.get("size_gb") or size_gb) * 2.0) * 1e9
-        if out.is_dir():                                 # a web directory crawled earlier: resume it
-            files = crawl_index(target, out, max_bytes=dir_cap)
+        crawl_dir = dest / "_downloads" / re.sub(r"[^A-Za-z0-9_.-]+", "_", urlparse(target).path.strip("/"))
+        from data_engine.fetchers import load_config
+        exclude = ((load_config().get(dest.name) or {}).get("crawl") or {}).get("exclude") or ()
+        if out.is_dir() and not crawl_dir.is_dir():      # crawled earlier under the old basename naming
+            crawl_dir = out
+        if crawl_dir.is_dir():                           # a web directory crawled earlier: resume it
+            files = crawl_index(target, crawl_dir, max_bytes=dir_cap, exclude=exclude)
             log["files"].append({"ref": target, "directory_files": len(files), "bytes": sum(f.stat().st_size for f in files)})
-            continue
+            return
         check_budget(size_gb, raw_root)
         for attempt in (1, 2):
             if not out.exists():
@@ -253,7 +284,7 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
                 index = is_index_page(out)
                 out.unlink()
                 if index:
-                    files = crawl_index(target, dest / "_downloads" / _filename(ref), max_bytes=dir_cap)
+                    files = crawl_index(target, crawl_dir, max_bytes=dir_cap, exclude=exclude)   # unique per URL path
                     log["files"].append({"ref": target, "directory_files": len(files),
                                          "bytes": sum(f.stat().st_size for f in files)})
                 else:
@@ -267,7 +298,7 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
                 log["flags"].append(f"{', '.join(bad)} mismatch after retry for {out.name} (kept; review)")
             break
         if not out.exists():
-            continue
+            return
         rec = {"ref": target, "file": out.name, "bytes": out.stat().st_size, "sha256": _hash(out, "sha256"),
                "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
         if extract(out, dest):
@@ -278,11 +309,6 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
         done_marker.parent.mkdir(parents=True, exist_ok=True)
         done_marker.write_text(json.dumps(rec))
         log["files"].append(rec)
-    if not dry_run:
-        dest.mkdir(parents=True, exist_ok=True)
-        with open(dest / "download_log.jsonl", "a") as f:
-            f.write(json.dumps(log) + "\n")
-    return log
 
 
 def approved_groups(ledger=None, entries=None) -> list[str]:
@@ -322,7 +348,7 @@ def main(argv: list[str]) -> int:
 
     with ThreadPoolExecutor(max(1, workers)) as ex:
         for log in ex.map(run, ids):
-            print(json.dumps({k: log.get(k) for k in ("dataset_id", "error", "human_actions", "skipped", "flags")}
+            print(json.dumps({k: log.get(k) for k in ("dataset_id", "error", "human_actions", "skipped", "flags", "deferred")}
                              | {"files": len(log.get("files", []))}), flush=True)
     return 0
 

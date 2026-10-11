@@ -113,3 +113,21 @@ def test_zip_root_entry_and_directory_index_crawl(tmp_path, monkeypatch):
     monkeypatch.setattr(DL, "fetch_http", lambda url, out: (out.parent.mkdir(parents=True, exist_ok=True), out.write_bytes(b"tif")))
     got = DL.crawl_index("https://h.org/d/", tmp_path / "dl", max_bytes=1e6, fetch=pages.__getitem__)
     assert sorted(p.relative_to(tmp_path / "dl").as_posix() for p in got) == ["f1.tif", "sub/f2.tif"]
+    pages["https://h.org/d/"] = pages["https://h.org/d/"].replace("</html>", '<a href="vol.am">am</a></html>')
+    got = DL.crawl_index("https://h.org/d/", tmp_path / "dl2", max_bytes=1e6, fetch=pages.__getitem__, exclude=["*.am"])
+    assert sorted(p.relative_to(tmp_path / "dl2").as_posix() for p in got) == ["f1.tif", "sub/f2.tif"]
+
+
+def test_small_refs_first_and_over_budget_ref_deferred(tmp_path, monkeypatch):
+    e = copy.deepcopy(GOOD)
+    e["source"]["download"] = [{"method": "http", "ref": "https://example.org/huge.zip", "size_gb": 500},
+                               {"method": "http", "ref": "https://example.org/meta.csv", "size_gb": 0.001}]
+    order = []
+    monkeypatch.setattr(DL, "fetch_http", lambda url, out: (order.append(url), out.parent.mkdir(parents=True, exist_ok=True), out.write_bytes(b"a,b\n")))
+
+    def budget(gb, root):
+        if gb > 100:
+            raise DL.BudgetError("raw staging budget exceeded")
+    monkeypatch.setattr(DL, "check_budget", budget)
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert order == ["https://example.org/meta.csv"] and len(log["deferred"]) == 1 and "huge.zip" in log["deferred"][0]

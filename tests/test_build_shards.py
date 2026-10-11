@@ -58,6 +58,10 @@ def test_class_balance_holdout_dedup_and_manifest(tmp_path):
     assert cls["class_a"] == 10 and cls["class_b"] <= 10 and cls["class_c"] <= 6 and cls["class_c"] >= 1
     assert all(r["source"]["relpath"] != "train/class_a/class_a_3.png" for r in rows)             # dedup hit dropped
     assert m["dedup"]["groups_dropped"] == 1
+    dd = Deduper(index)
+    dd.stats["records_in"] = 1000                                                                   # earlier dataset
+    m2 = build_dataset(entry, raw, tmp_path / "out2", cfg, dd, PLAIN)
+    assert m2["dedup"]["records_in"] == m["dedup"]["records_in"] and m2["dedup"]["groups_dropped"] == 1
     n_un = sum(r["task"] == "ungrounded_classification" for r in rows)
     assert sum(r["task"] == "metadata" for r in rows) == round(0.15 * n_un)
     per_image = Counter((r["task"], r["source"]["relpath"]) for r in rows)
@@ -107,3 +111,22 @@ def test_dataset_scale_lowers_quota():
     low = plan_dataset(entry, recs, MixConfig(per_class={"ungrounded_classification": 40}, metadata_frac=0,
                                               dataset_scale={"toyset": 0.25}), random.Random(0))
     assert len(full) == 80 and len(low) == 20
+
+
+def test_prepare_data_refuses_partially_decontaminated_shards(tmp_path):
+    import pytest
+    from data_engine.build_shards import required_reference_sets
+    from train.prepare_data import prepare
+    img = tmp_path / "a.png"
+    Image.new("RGB", (8, 8)).save(img)
+    d = tmp_path / "shards" / "toyset"
+    d.mkdir(parents=True)
+    row = {"messages": [{"role": "user", "content": "q"}], "images": [str(img)], "task": "metadata", "dataset_id": "toyset"}
+    (d / "part-00000.jsonl").write_text(json.dumps(row) + "\n")
+    need = sorted(required_reference_sets())
+    (d / "manifest.json").write_text(json.dumps({"reference_sets": need[:-1]}))
+    with pytest.raises(SystemExit):
+        prepare([d], tmp_path / "out.jsonl")
+    assert prepare([d], tmp_path / "out.jsonl", allow_partial_refs=True)["_rows"] == 1
+    (d / "manifest.json").write_text(json.dumps({"reference_sets": need}))
+    assert prepare([d], tmp_path / "out.jsonl")["_rows"] == 1

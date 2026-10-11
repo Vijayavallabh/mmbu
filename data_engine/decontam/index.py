@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable
@@ -84,32 +85,60 @@ class RefIndex:
         return out
 
 
+def open_image(path: str) -> Image.Image:
+    return Image.open(path)
+
+
+def _hash_one(args) -> tuple | None:
+    load, path = args
+    try:
+        return hash_image(load(path), reference=False)[0]
+    except Exception:                    # truncated / corrupt file: it cannot be verified clean, so it is dropped
+        return None
+
+
 @dataclass
 class Deduper:
     index: RefIndex
-    load: Callable[[str], Image.Image] = field(default=lambda p: Image.open(p))
+    load: Callable[[str], Image.Image] = open_image     # module-level so that it pickles for worker processes
     embed_hits: Callable[[list[dict]], set[int]] | None = None     # optional DINOv2 stage (Env A)
     stats: Counter = field(default_factory=Counter)
+    workers: int = 1
 
-    def hits(self, records: list[dict]) -> set[int]:
-        """Indices of records whose image matches any reference image."""
+    def _hashes(self, records: list[dict]) -> list[tuple | None]:
+        jobs = [(self.load, r["image"]) for r in records]
+        if self.workers > 1 and len(jobs) > 256:
+            with ProcessPoolExecutor(self.workers) as ex:
+                return list(ex.map(_hash_one, jobs, chunksize=64))
+        return [_hash_one(j) for j in jobs]
+
+    def hits(self, records: list[dict], hashes: list[tuple | None] | None = None) -> set[int]:
+        """Indices of records whose image matches any reference image (unreadable images are not hits)."""
         if not records or len(self.index) == 0:
             return set()
-        hs = [hash_image(self.load(r["image"]), reference=False)[0] for r in records]
-        ph = np.array([h[1] for h in hs], dtype=np.uint64)
-        dh = np.array([h[2] for h in hs], dtype=np.uint64)
-        lh = np.stack([h[3] for h in hs])
-        found = {i for i, m in enumerate(self.index.match(ph, dh, lh)) if m}
+        hs = self._hashes(records) if hashes is None else hashes
+        ok = [i for i, h in enumerate(hs) if h is not None]
+        found = set()
+        if ok:
+            ph = np.array([hs[i][1] for i in ok], dtype=np.uint64)
+            dh = np.array([hs[i][2] for i in ok], dtype=np.uint64)
+            lh = np.stack([hs[i][3] for i in ok])
+            found = {ok[j] for j, m in enumerate(self.index.match(ph, dh, lh)) if m}
         if self.embed_hits is not None:
             found |= self.embed_hits(records)
         return found
 
     def filter(self, records: list[dict]) -> list[dict]:
-        hit = self.hits(records)
+        """Drop every record of a group with a reference hit, and every record whose image cannot be read."""
+        hs = self._hashes(records) if records else []
+        hit = self.hits(records, hs)
+        unreadable = {i for i, h in enumerate(hs) if h is None}
         bad_groups = {(records[i]["dataset_id"], records[i]["group"]) for i in hit}
-        kept = [r for r in records if (r["dataset_id"], r["group"]) not in bad_groups]
+        kept = [r for i, r in enumerate(records)
+                if (r["dataset_id"], r["group"]) not in bad_groups and i not in unreadable]
         self.stats["records_in"] += len(records)
         self.stats["image_hits"] += len(hit)
         self.stats["groups_dropped"] += len(bad_groups)
+        self.stats["unreadable_dropped"] += len(unreadable)
         self.stats["records_dropped"] += len(records) - len(kept)
         return kept

@@ -81,12 +81,20 @@ metadata:
     'chest' from Fig. 3d)
 adapter: imagefolder
 adapter_args:
-  root: chest X-ray train directory inside ZhangLabData.zip (exact path, e.g. CellData/chest_xray/train, to verify on extraction)
-  label_from: leaf folder name
-  group_from: patient token in file name where present (verify pattern), else image
-  exclude: test directory
+  root: CellData/chest_xray          # chest X-ray part only (kermany2018_oct reads CellData/OCT); test/ files are listed by name and skipped unread
+  label_level: -1                    # leaf folder NORMAL / PNEUMONIA = verbatim registry natives
+  split_from: dir
+  split_map: {train: train, test: test}
+  group_from: 're:/[A-Z]+-(?P<g>\d+)-\d+\.jpeg$'   # split.group_key patient_id = 2nd '-' token (every train file has one; no image-level fallback needed)
+  holdout_frac: 0.08
   layout_evidence: https://data.mendeley.com/datasets/rscbjbr9sj/3 (train/test split of independent patients; class-directory
     layout documented for OCT, assumed for chest X-ray - verify on extraction)
+  layout_verified: '2026-10-04, train files only: CellData/chest_xray/train/ holds NORMAL 1,349 and PNEUMONIA 3,883 JPEGs (5,232)
+    plus .DS_Store files. Names follow the OCT scheme <TOKEN>-<patient id>-<n>.jpeg, not the person<id>_ form of third-party
+    re-hosts: NORMAL-* in NORMAL/, BACTERIA-* (2,538) and VIRUS-* (1,345) in PNEUMONIA/. 2,650 patient ids, none in both class
+    folders; 808 pneumonia patients have both BACTERIA and VIRUS images, and the class token is not part of the group. Sampled
+    images are mostly 8-bit grayscale (a few RGB), sizes vary (about 1000-2000 px a side). CellData/chest_xray/test/ (NORMAL,
+    PNEUMONIA; 624 images by name) is skipped by split_from: dir before any file is opened.'
 size_gb: 8.44
 notes: size_gb is the whole v3 archive shared with kermany2018_oct. Pneumonia file names are expected to encode the etiology
   ('bacteria' / 'virus' tokens); the paper reports normal-vs-pneumonia and bacterial-vs-viral experiments, so a finer 3-way

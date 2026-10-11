@@ -9,10 +9,13 @@ Participants listed in adapter_args.exclude_participants (images shared with the
 Per mammogram one record: an 8-bit PNG (<=1280 px long side, 0.5-99.5 percentile window) and a label map whose
 pixel value i marks abnormality i; mask_values map i to that abnormality's label in this entry's label space.
 Descriptor spaces keep single-valued rows only ('IRREGULAR-ARCHITECTURAL_DISTORTION' is skipped).
+A sidecar <key>_abn.json records which abnormality ROI series were on disk when the label map was made (and the full
+mammogram's shape); the map is rebuilt when that set changes, e.g. after a deferred ROI manifest is fetched.
 """
 from __future__ import annotations
 
 import csv
+import json
 from collections import defaultdict
 from pathlib import Path
 from typing import Iterator
@@ -97,20 +100,24 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             ctx.stats["skip:missing_full_image"] += 1
             continue
         participant = "P_" + rows[0]["patient_id"].split("P_")[-1]
-        ipath, mpath = out / f"{key}.png", out / f"{key}_abn.png"
-        if not ipath.exists() or not mpath.exists():
+        ipath, mpath, side = out / f"{key}.png", out / f"{key}_abn.png", out / f"{key}_abn.json"
+        rois = {r["abnormality id"]: _series_files(tcia, f"{key}_{r['abnormality id']}") for r in rows}
+        avail = sorted(int(a) for a, files in rois.items() if files)
+        meta = json.loads(side.read_text()) if side.exists() else None
+        if not ipath.exists() or not mpath.exists() or meta is None or meta["rois"] != avail:
             arr = _read_dicom(full[0])
             img = _to_png8(arr)
             img.save(ipath)
             labelmap = np.zeros((img.height, img.width), np.uint8)
             for r in rows:
-                roi = [p for p in _series_files(tcia, f"{key}_{r['abnormality id']}")]
-                masks = [m for m in (_read_dicom(p) for p in roi) if m.shape == arr.shape and len(np.unique(m)) <= 2]
+                masks = [m for m in (_read_dicom(p) for p in rois[r["abnormality id"]])
+                         if m.shape == arr.shape and len(np.unique(m)) <= 2]
                 if not masks:
                     continue
                 m = Image.fromarray((masks[0] > 0).astype(np.uint8) * 255).resize(img.size, Image.NEAREST)
                 labelmap[np.asarray(m) > 127] = int(r["abnormality id"])
             Image.fromarray(labelmap).save(mpath)
+            side.write_text(json.dumps({"rois": avail, "shape": list(arr.shape)}))
         labelmap = np.asarray(Image.open(mpath)).astype(np.int32)
         w, h = Image.open(ipath).size
         if per_image:

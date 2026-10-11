@@ -13,3 +13,7 @@ lidc_idri:
   tcia:
     collection: "LIDC-IDRI"
     modality: "CT"                   # the manifest mixes CT with DX/CR
+# Web directory crawls (download.crawl_index): globs to skip, matched on the relative path and the file name.
+empiar_10994:
+  crawl:
+    exclude: ["*.am"]                  # Amira duplicates of the TIF stacks (registry download note: skip *.am)

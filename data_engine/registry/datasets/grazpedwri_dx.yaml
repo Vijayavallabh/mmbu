@@ -164,17 +164,24 @@ metadata:
   submodality_note: Plain radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy
     and mammography under x-ray); left null so Pass-2 training never supervises a wrong value. Revisit if the official metadata
     vocabulary is published.
-adapter: yolo
+adapter: custom
 adapter_args:
-  images: images/ (16-bit PNG, from images_part1.zip .. images_part4.zip)
-  labels: yolov5/ (TXT labels, one per image basename) with yolov5/meta.yaml for class index -> name
-  alt_labels: pascalvoc/ (XML boxes); supervisely/meta.json + supervisely/wrist/ann/*.json (boxes, polygons, axis lines, tags)
-  tags_csv: dataset.csv (filestem, patient_id, study_number, ..., osteopenia, fracture_visible, metal, ...)
-  exclude_labels:
-  - text
-  - axis
-  bit_depth: 16
-  layout_evidence: 'https://doi.org/10.1038/s41597-022-01328-z (Data Records: Folder structure)'
+  images_root: .
+  annotations: supervisely/wrist/ann
+  meta: supervisely/meta.json
+  table: _downloads/b07f6cd4f1_35026432
+  group_from: col:patient_id
+  label_values:
+    text: null
+    axis: null
+  tag_label_col: osteopenia
+  drop_diagnosis_uncertain: true
+  layout_evidence: 'Verified 2026-10-04: the 20,327 16-bit PNGs sit flat in <raw>/ (images_part*.zip extracted to the
+    root); dataset.csv is <raw>/_downloads/b07f6cd4f1_35026432 (figshare file 35026432). data_engine/adapters/custom/grazpedwri_dx.py
+    reads supervisely/wrist/ann/<stem>.json (rectangles, bonelesion/periostealreaction polygons, axis lines; boxes equal
+    the YOLO export on 20,326/20,327 images, the exception being a whole-image metal box missing from YOLO) plus the dataset.csv
+    patient_id (group), osteopenia (image label) and diagnosis_uncertain (dropped) columns. text and axis map to null.
+    https://doi.org/10.1038/s41597-022-01328-z (Data Records: Folder structure)'
 size_gb: 16.25
 notes: '20,327 pediatric wrist radiographs (Graz, 2008-2018; Siemens 20,215 / Agfa 112) annotated on Supervisely and validated
   by board-certified pediatric radiologists. The `field` key on labels names the annotation source. Images are 16-bit PNG

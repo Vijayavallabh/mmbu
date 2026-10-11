@@ -66,14 +66,45 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41597-024-03090-w (sagittal T1, T2 and T2 SPACE lumbar spine MRI from four Dutch hospitals) + arXiv 2606.06696 taxonomy"
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/spider_lumbar_spine_mri.py: numpy MetaImage reader, header-based reorientation, sagittal slices around the spinal canal, one box per label value
 adapter_args:
-  root: "images/ and masks/ (from images.zip, masks.zip)"
-  format: "MetaImage .mha (read with SimpleITK); image and mask share the file name '<study>_<t1|t2|t2_SPACE>.mha'"
-  label_from: "mask values: 1-25 vertebra, 100 spinal canal, 201-225 intervertebral disc"
-  gradings: "join radiological_gradings.csv on Patient == study number and IVD label k -> mask value 200 + k (mapping inferred from the shared bottom-up numbering; confirm each graded level exists in the mask); drop the 2 rows with IVD label 0"
-  split_from: "overview.csv column 'subset' (training / validation)"
-  render: "sagittal slices (mid-sagittal plus neighbours that contain the structure); sequence name can be added to the context per image (T1-weighted, T2-weighted, high-resolution T2-weighted)"
-  layout_evidence: "https://doi.org/10.1038/s41597-024-03090-w (Data Records: 'stored in MHA format in separate directories. Both files have the same name')"
+  mode: anatomy                      # vertebrae / spinal canal / intervertebral discs only; gradings are a separate label space (see the module docstring)
+  images_root: images
+  masks_root: masks
+  overview_csv: _downloads/e6505c7654_content      # overview.csv, stored under the downloader's name sha1(ref)[:10] + '_content'
+  split_from: col:subset             # overview.csv 'subset': training -> train, validation -> val (core SPLIT_ALIASES)
+  group_from: 're:^images/(?P<g>\d+)_'             # patient_id = study number, shared by the t1 / t2 / t2_SPACE series of a study
+  label_ranges: {vertebrae: [1, 25], spinal canal: [100, 100], intervertebral discs: [201, 225]}
+  canal_label: spinal canal
+  count_labels: [vertebrae, intervertebral discs]
+  max_slices: 5                      # per series
+  canal_frac: 0.5                    # candidate slices: spinal canal area >= 50% of the series maximum (near-midline views)
+  min_component_mm2: 5.0             # specks below this are erased from the label map
+  min_instance_mm2: 30.0             # a vertebra / disc / canal needs this much visible area on a slice
+  max_side_px: 1024                  # square-pixel slices are capped at 1024 px (some series were upsampled to 0.08 mm along S)
+  partial_frac: 0.3                  # an instance showing < 30% of its largest sagittal cross-section is partial: no count on that slice
+  layout: 'verified 2026-10-04: images/ and masks/ hold 447 MetaImage volumes each with identical names <study>_<t1|t2|t2_SPACE>.mha
+    (196 t1, 210 t2, 41 t2_SPACE; 218 studies = patients); zlib-compressed, images MET_SHORT (402) or MET_USHORT (45), masks
+    MET_SHORT; image and mask headers agree in size, spacing and offset for every series. SimpleITK is not a project dependency,
+    so the module parses MetaImage with numpy + zlib'
+  split: 'overview.csv lists exactly the 447 released series (no other files): subset training 360 series / 179 studies,
+    validation 87 / 39, no study in both; the hidden challenge test set is not in the release. The split is looked up by file
+    name before any file of the series is opened; a series missing from the table would be skipped as unknown'
+  orientation: '374 series carry an identity TransformMatrix (AnatomicalOrientation RAI: voxel axes -> L, P, S), 73 a permutation
+    (ASL: -> P, I, R); the thick (slice) axis is L-R in all. Volumes are reordered to (L, P, S) from the header and sagittal slices
+    are shown superior up, anterior left. Checked on all 447 masks: vertebra and disc values ascend caudal -> cranial along +S;
+    disc 200+k lies between vertebrae k-1 and k (disc 201 below vertebra 1), except for 13 series whose topmost vertebra and
+    disc are cut by the field of view; every disc lies anterior of the spinal canal at its own level (canal voxels within the
+    disc''s S range); per-series label counts equal overview.csv num_vertebrae / num_discs; the highest vertebra label reaches
+    the top of the field of view (median gap 0 mm, max 27 mm), so visible vertebrae above the sacrum are labelled'
+  mask: 'values present: 1-9 (vertebrae), 100 (spinal canal), 201-209 (discs), nothing else; vertebra masks cover the whole bone
+    (body and posterior elements), so a vertebra box spans both. Boxes are per label value (instance), counts = instances of the
+    more frequent of vertebrae / discs on the slice, withheld (None) when that label has a partial instance (scoliotic or
+    rotated spines: a lamina without its body, a disc rim; 78 of 1,986 slices); the sacrum is not segmented. Checked
+    2026-10-04: 1,986 slice records (official train 1,596 / val 390), counts 3-9 verified visually against the anatomy'
+  gradings: 'radiological_gradings.csv (_downloads/0aed0afe74_content): 1,520 rows for all 218 released studies; IVD label k
+    -> mask value 200 + k holds for 3,135 of 3,143 graded (study, disc, series) triples, the 8 misses are series whose field of
+    view ends below that disc; 2 rows have IVD label 0. Not emitted in mode anatomy'
+  layout_evidence: "https://doi.org/10.1038/s41597-024-03090-w (Data Records: 'stored in MHA format in separate directories. Both files have the same name') + raw dir and headers inspected 2026-10-04"
 size_gb: 3.76
 notes: "Vertebra and disc labels are ordinal positions, not anatomical levels ('this label should not be interpreted as an anatomical label as this vertebra is not necessarily L5'), so never emit level names such as L4 or L5/S1. Grading questions use their own option sets: Pfirrmann grade (5-way), Modic change type (4-way incl. none), or one positive binary finding with the remaining options verified negative at that disc (binary columns: 1 = present, 0 = absent). Rare classes: Modic type 1 (4 discs) and type 3 (7 discs) over 1,520 graded discs. Gradings by one musculoskeletal radiologist (26 years of experience). Sacrum is not segmented. Musculoskeletal spine MRI fills a coverage gap."

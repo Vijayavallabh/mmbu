@@ -80,3 +80,24 @@
 - New today: train/rewards.py + grpo_plugin.py + grpo.sh (GRPO smoke passed), data_engine/fetchers.py, adapters/custom/
   {pannuke,cbis_ddsm}.py, adapters/check.py, msv/{question_bank.yaml (draft for user review), check_bank.py, build_msv.py},
   eval/panel/run_panel.py, tasks/paraphrase.py + stems_paraphrased.json. Not yet committed (branch registry-v1).
+
+## 2026-10-04 update
+
+- Dev set accessed via eval/harness_replica/sanity/dev_access.py; aggregate design stats applied (feat-011 done); dev hashes built.
+  Incident (disclosed to user): one ad-hoc snippet read dev metadata field names/types outside the sanity module.
+- Reference hashes: biomedica_eval, microvqa (3,955), ubench (17,315), mmbu_dev (3,147). GMAI-MMBench gate still NOT accepted:
+  shard builds are refused until gmai_val/gmai_test hashes exist (build_shards.required_reference_sets()).
+- Tier-1b registry done (111 entries) and approved by the user as recommended: ledger 173 approved / 4 held (KiTS23 x2,
+  Duke FGT x2) / 47 blocked / 3 rejected. BUS-BRA split into 3 label-space entries (approval carried over). RFMiD CME added
+  as its own class. Holdout hashing now keyed by download_group (consistent across label spaces).
+- Committed bd1e7ca on registry-v1. Uncommitted since: counting-object fallback, bus_bra split, rfmid CME, holdout keying,
+  downloader deferral/crawl naming, adapter batch-1 custom modules (msd_task04/05/02, rfmid_v2, bbbc038/039, tn5000, fracatlas,
+  isic2016 x2, nlm_malaria_thin, figshare, chaos, bus_bra, insegcat ...).
+- Downloads: raw ~365 GB (budget 400). CBIS-DDSM 3/4 manifests (Calc ROI deferred for budget). NOT downloaded for budget:
+  NIH CXR14 (45 GB), TotalSegmentator CT (37 GB), LIDC (133 GB), the 70 new Tier-1b datasets. Needs shard builds (after the
+  GMAI gate) to free raw space. Human-only: IDRiD (IEEE login), CholecSeg8k (Kaggle), Aspera client (BMC, AML, C-NMC).
+- Adapter batch 1 (18 groups) verified with contact sheets; batch 2 (34 groups) running as workflow wf_ec948ae7-8a0.
+- STOPPED at usage limit: adapter batch-2 workflow wf_ec948ae7-8a0 (resume with Workflow({scriptPath:
+  .../workflows/scripts/mmbu-adapter-config-b2.js, resumeFromRunId: "wf_ec948ae7-8a0"}); re-run data_engine.adapters.check on
+  its groups before trusting partial edits). Still running as plain shells: CBIS-DDSM real-data check
+  (logs/check_cbis_pathology.log), EMPIAR 10994 re-fetch, HyperKvasir/OpenCell verification (logs/download_retry3.log).

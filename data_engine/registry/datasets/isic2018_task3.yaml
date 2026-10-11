@@ -57,7 +57,26 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "ISIC 2018 Task 3 page ('dermoscopic lesion images ... from the HAM10000 Dataset', https://challenge.isic-archive.com/landing/2018/47/); HAM10000 paper ('dermatoscopic images of common pigmented skin lesions') + arXiv 2606.06696 taxonomy"
-adapter: csv
-adapter_args: {csv: "ISIC2018_Task3_Training_GroundTruth.csv (inside ISIC2018_Task3_Training_GroundTruth.zip; validation CSV inside ISIC2018_Task3_Validation_GroundTruth.zip)", image_col: "image", label_from: "one-hot columns MEL,NV,BCC,AKIEC,BKL,DF,VASC (column with value 1.0)", image_root: "ISIC2018_Task3_Training_Input (zip root; verify on extraction)", image_pattern: "{image}.jpg", group_csv: "ISIC2018_Task3_Training_LesionGroupings.csv", group_col: "lesion_id", optional_mask_zip: "HAM10000_segmentations_lesion_tschandl.zip (mask file naming to verify on extraction)", layout_evidence: "https://challenge.isic-archive.com/landing/2018/47/ (CSV columns image, MEL, NV, BCC, AKIEC, BKL, DF, VASC) and https://challenge.isic-archive.com/data/#2018 (LesionGroupings: '10015 entries grouping each lesion by image and diagnosis confirm type')"}
+adapter: custom
+adapter_args:
+  parts:
+    - {table: ISIC2018_Task3_Training_GroundTruth/ISIC2018_Task3_Training_GroundTruth.csv, image_root: ISIC2018_Task3_Training_Input, masks_root: HAM10000_segmentations_lesion_tschandl}
+    - {table: ISIC2018_Task3_Validation_GroundTruth/ISIC2018_Task3_Validation_GroundTruth.csv, image_root: ISIC2018_Task3_Validation_Input}
+  image_col: image
+  image_suffix: .jpg
+  label_cols: [MEL, NV, BCC, AKIEC, BKL, DF, VASC]
+  split_from: dir
+  split_map: {ISIC2018_Task3_Training_Input: train, ISIC2018_Task3_Validation_Input: val, ISIC2018_Task3_Test_Input: test}
+  group_table: _downloads/ISIC2018_Task3_Training_LesionGroupings.csv
+  group_col: lesion_id
+  mask_name: "{stem}_segmentation.png"
+  mask_threshold: 128
+  max_mask_frac: 0.99
+  box_min_area: 16
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<lesion_id>' (validation: '<ISIC id>'), the key isic2019 uses for the same HAM_ lesions
+  holdout_frac: 0.08
+  exclude_id_files: []               # same ISIC test-split id list as the other ISIC entries, once it exists
+  inspected: "2026-10-04, training and validation files only: 10,015 / 193 RGB JPEGs, all 600x450, no EXIF orientation; train ids ISIC_0024306-ISIC_0034320, val ISIC_0034321-ISIC_0034523. GroundTruth CSVs (CRLF, header image,MEL,NV,BCC,AKIEC,BKL,DF,VASC) name exactly the images of their folder, one '1.0' per row: train NV 6,705, MEL 1,113, BKL 1,099, BCC 514, AKIEC 327, VASC 142, DF 115; val NV 123, BKL 22, MEL 21, BCC 15, AKIEC 8, VASC 3, DF 1. Column names equal the registry natives verbatim. LesionGroupings (in _downloads/, as the fetcher keeps non-archive files) covers the 10,015 training images: 7,470 HAM_ lesions (5,514 with one image, up to 6), no lesion with two diagnoses, lesion_ids identical to ISIC 2019 metadata. Masks (Dataverse 3838943, extracted to HAM10000_segmentations_lesion_tschandl/; a stray __MACOSX/ copy is ignored): exactly one per training image, image-sized; 9,613 'L' {0, 255} with lesion 255 and 402 'P' with an inverted palette (lesion = index 0 shown white), which are rewritten to _derived/ham10000_masks/. 9,930 masks are one component; 32 have further components of 16+ px (the box takes the largest). Lesion area 0.4-100% of the image: 2 full-frame masks and 1 at 99.1% (close-ups) get no mask/box (max_mask_frac). Validation has no masks"
+  layout_evidence: "https://challenge.isic-archive.com/landing/2018/47/ (CSV columns image, MEL, NV, BCC, AKIEC, BKL, DF, VASC), https://challenge.isic-archive.com/data/#2018 (LesionGroupings) and https://doi.org/10.7910/DVN/DBW86T (lesion masks) + extracted files 2026-10-04"
 size_gb: 2.66
 notes: "HAM10000 class counts (Sci Data 2018 Table): akiec 327, bcc 514, bkl 1099, df 115, mel 1113, nv 6705, vasc 142 - heavy nv imbalance, sample uniformly per class. Diagnosis ground truth: histopathology (5,340 images), serial imaging (3,704), single-image expert consensus (902), confocal microscopy (69) per LesionGroupings.csv. The HAM10000 Dataverse description says the images 'can serve as a training set for academic machine learning purposes'; the binding terms are CC BY-NC 4.0 (non-commercial use only)."

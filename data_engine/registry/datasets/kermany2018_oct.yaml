@@ -98,12 +98,19 @@ metadata:
     + arXiv 2606.06696 taxonomy (body part 'eye' from Fig. 3d)
 adapter: imagefolder
 adapter_args:
-  root: OCT train directory inside ZhangLabData.zip (exact path, e.g. CellData/OCT/train, to verify on extraction)
-  label_from: leaf folder name
-  group_from: file name '<disease>-<patient_id>-<image_no>.<ext>' -> patient_id
-  exclude: test directory
+  root: CellData/OCT                 # OCT part only (kermany2018_cxr reads CellData/chest_xray); test/ files are listed by name and skipped unread
+  label_level: -1                    # leaf folder CNV / DME / DRUSEN / NORMAL = verbatim registry natives
+  split_from: dir
+  split_map: {train: train, test: test}
+  group_from: 're:/[A-Z]+-(?P<g>\d+)-\d+\.jpeg$'   # split.group_key patient_id = 2nd '-' token; class token excluded (741 patients span several class folders)
+  holdout_frac: 0.08
   layout_evidence: 'https://data.mendeley.com/datasets/rscbjbr9sj/3 (''Images are labeled as (disease)-(randomized patient
     ID)-(image number by this patient) and split into 4 directories: CNV, DME, DRUSEN, and NORMAL'')'
+  layout_verified: '2026-10-04, train files only: the v3 archive extracts to CellData/{OCT,chest_xray,code}. CellData/OCT/train/<class>/
+    holds CNV 37,205, DME 11,348, DRUSEN 8,616, NORMAL 51,140 JPEGs (108,309), every name <CLASS>-<patient id>-<n>.jpeg with the
+    class token equal to its folder. Images are 8-bit grayscale B-scans (sampled sizes 512x496, 768x496, 512x512, 1536x496).
+    4,785 patient ids; 741 of them have images in 2-4 class folders, so the group is the id alone. CellData/OCT/test/ (4 class
+    folders; 1,000 images by name) is skipped by split_from: dir before any file is opened.'
 size_gb: 8.44
 notes: size_gb is the whole v3 archive shared with kermany2018_cxr. The Mendeley page asks users to take the most recent version
   (v3, 2018-06-01). The Cell full text was bot-blocked during drafting (cell.com/sciencedirect 403), so per-class counts and

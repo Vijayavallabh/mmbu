@@ -17,11 +17,17 @@ Adapter args (registry `adapter_args`, finalized when the dataset is downloaded 
   split_map: {raw name: train|val|test}    split_lists: {train: <file>, val: <file>, test: <file>}
   split_default: train                     group_from: image | parent | col:<name> | re:<regex with (?P<g>...)>
   holdout_frac: 0.08                       parts: [ {...arg overrides...}, ... ]  (run the adapter once per part)
+
+Compact cache (data_engine/compact.py): iter_dataset reads <compact root>/<entry id>/ instead of running the adapter
+when that cache's manifest matches the entry's adapter configuration (compact_config_hash). While the raw files are
+still on disk, the adapter runs on them instead if the adapter CODE changed or the raw files changed (raw_fingerprint:
+e.g. a deferred download completed) since the cache was built.
 """
 from __future__ import annotations
 
 import hashlib
 import importlib
+import json
 import os
 import re
 from collections import Counter
@@ -37,6 +43,8 @@ IMG_EXTS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".gif", ".webp"}
 SPLIT_ALIASES = {"train": "train", "training": "train", "trn": "train", "val": "val", "valid": "val",
                  "validation": "val", "dev": "val", "test": "test", "testing": "test", "tst": "test"}
 DEFAULT_HOLDOUT_FRAC = 0.08
+COMPACT_VERSION = 1
+RAW_RELEASED = "RAW_RELEASED"            # marker left in a raw dir whose files were deleted after compaction
 
 
 class AdapterError(RuntimeError):
@@ -136,8 +144,11 @@ class Context:
         raise AdapterError(f"unknown group_from {spec!r}")
 
     def assign(self, group: str) -> str:
+        """Holdout by group hash, keyed by the shared download group so that every label space / part of one
+        dataset holds out the SAME patients/cases (an image never trains under one label and validates under another)."""
         frac = float(self.args.get("holdout_frac", DEFAULT_HOLDOUT_FRAC))
-        h = int(hashlib.sha1(f"{self.entry['id']}::{group}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+        key = (self.entry.get("source") or {}).get("download_group") or self.entry["id"]
+        h = int(hashlib.sha1(f"{key}::{group}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
         return "holdout" if h < frac else "train"
 
     # ---- labels ------------------------------------------------------------------------------------
@@ -213,10 +224,103 @@ def check_record(rec: dict, natives: set[str]) -> list[str]:
     return errs
 
 
-def iter_dataset(entry: dict, raw_dir, work_dir=None, stats: Counter | None = None) -> Iterator[dict]:
-    """Yield validated canonical records for one registry entry. `stats` collects skip/error counts."""
+def compact_root() -> Path:
+    return Path(os.environ.get("MMBU_COMPACT_ROOT", "/home/prachh/work/mmbu/compact"))
+
+
+def compact_config_hash(entry: dict) -> str:
+    """Everything in the registry entry that changes which records the adapter yields."""
+    payload = {"version": COMPACT_VERSION, "adapter": entry.get("adapter"), "adapter_args": entry.get("adapter_args"),
+               "natives": sorted(lab["native"] for lab in entry["labels"]),
+               "split_use": (entry.get("split") or {}).get("use"),
+               "download_group": (entry.get("source") or {}).get("download_group"),
+               "holdout_default": DEFAULT_HOLDOUT_FRAC}
+    return hashlib.sha1(json.dumps(payload, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def compact_code_hash(entry: dict) -> str:
+    """Adapter code the records depend on: this module, the generic adapters, mask helpers and any custom module."""
+    here = Path(__file__).resolve().parent
+    files = [here / "core.py", here / "generic.py", here / "masks.py"]
+    args = entry.get("adapter_args") or {}
+    names = {args.get("adapter", entry.get("adapter"))} | {p.get("adapter") for p in args.get("parts") or []}
+    if "custom" in names:
+        group = (entry.get("source") or {}).get("download_group") or entry.get("id", "")
+        mods = {args.get("module") or f"data_engine.adapters.custom.{group}"} | \
+               {p["module"] for p in args.get("parts") or [] if p.get("module")}
+        files += [here.parent.parent / (m.replace(".", "/") + ".py") for m in sorted(mods)]
+    h = hashlib.sha1()
+    for f in files:
+        h.update(f.read_bytes() if f.exists() else b"missing:" + f.name.encode())
+    return h.hexdigest()
+
+
+def raw_fingerprint(raw: Path) -> list[int]:
+    """[files, bytes] of the downloaded content (adapter outputs in _derived/, partial files and logs excluded)."""
+    n = size = 0
+    for dirpath, dirnames, filenames in os.walk(raw):
+        if Path(dirpath) == raw and "_derived" in dirnames:
+            dirnames.remove("_derived")
+        for name in filenames:
+            if name == "download_log.jsonl" or name.endswith(".part"):
+                continue
+            try:
+                size += os.stat(os.path.join(dirpath, name)).st_size
+                n += 1
+            except FileNotFoundError:
+                continue
+    return [n, size]
+
+
+def raw_available(raw: Path) -> bool:
+    return raw.is_dir() and not (raw / RAW_RELEASED).exists() and \
+        any(p.name != "download_log.jsonl" for p in raw.iterdir())
+
+
+def _iter_compact(entry: dict, cache: Path, manifest: dict, stats: Counter) -> Iterator[dict]:
+    natives = {lab["native"] for lab in entry["labels"]}
+    stats.update({k: v for k, v in (manifest.get("adapter_stats") or {}).items()
+                  if k != "records" and not k.startswith("split:")})
+    stats["compact_cache"] += 1
+    with open(cache / "records.jsonl") as f:
+        for line in f:
+            rec = json.loads(line)
+            rec["image"] = str(cache / rec["image"])
+            if rec.get("mask"):
+                rec["mask"] = str(cache / rec["mask"])
+            errs = check_record(rec, natives)
+            if errs:
+                stats["invalid_records"] += 1
+                stats.update(sorted(set(errs)))
+                continue
+            stats["records"] += 1
+            stats[f"split:{rec['split']}"] += 1
+            yield rec
+
+
+def iter_dataset(entry: dict, raw_dir, work_dir=None, stats: Counter | None = None, source: str = "auto") -> Iterator[dict]:
+    """Yield validated canonical records for one registry entry. `stats` collects skip/error counts.
+    source: "auto" (valid compact cache, else the adapter on raw files), "raw" (always the adapter) or "compact"."""
     stats = stats if stats is not None else Counter()
     raw = Path(raw_dir)
+    if source != "raw":
+        cache = compact_root() / entry["id"]
+        mf = cache / "manifest.json"
+        manifest = json.loads(mf.read_text()) if mf.exists() else None
+        if manifest and manifest.get("config_hash") == compact_config_hash(entry):
+            code_ok = manifest.get("code_hash") == compact_code_hash(entry)
+            have_raw = raw_available(raw)
+            raw_ok = not have_raw or manifest.get("raw_fingerprint") == raw_fingerprint(raw)
+            if (code_ok and raw_ok) or source == "compact" or not have_raw:
+                if not code_ok:
+                    stats["compact_cache_code_changed"] += 1
+                yield from _iter_compact(entry, cache, manifest, stats)
+                return
+            stats["compact_cache_code_changed_used_raw" if not code_ok else "compact_cache_raw_changed_used_raw"] += 1
+        elif source == "compact":
+            raise AdapterError(f"{entry['id']}: no compact cache matching the current adapter config in {cache}")
+        elif manifest:
+            stats["compact_cache_stale"] += 1
     work = Path(work_dir) if work_dir else raw.parent / f"{raw.name}__work"
     base = dict(entry.get("adapter_args") or {})
     parts = base.pop("parts", None) or [{}]

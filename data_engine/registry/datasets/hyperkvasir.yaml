@@ -95,13 +95,17 @@ metadata:
     "dyed-lifted-polyps": {submodality: colonoscopy, body_part: colon}
     "dyed-resection-margins": {submodality: colonoscopy, body_part: colon}
   provenance: "https://doi.org/10.1038/s41597-020-00622-y ('collected during real gastro- and colonoscopy examinations at Baerum Hospital'; upper GI = esophagus, stomach, duodenum; lower GI = terminal ileum, colon, rectum). The per-class upper/lower GI assignment comes from labeled-images/image-labels.csv column 'Organ' (Upper GI 3,452 / Lower GI 7,210; https://osf.io/download/67y5h/). Field values are from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: imagefolder
+adapter: custom
 adapter_args:
   root: "labeled-images"
-  label_from: "leaf folder name (labeled-images/<tract>/<category>/<class>/*.jpg)"
-  label_csv: "labeled-images/image-labels.csv (columns: Video file, Organ, Finding, Classification; 'Video file' = image file stem)"
-  split_csv: "official_splits/2_fold_split.csv (';'-delimited; join on file-name)"
-  segmentation: "segmented-images/images/<id>.jpg + segmented-images/masks/<id>.jpg (same file name) + segmented-images/bounding-boxes.json (+ license.txt in the Simula zip); handle with the image_mask adapter using label_values {polyp: polyps} for boxes and mask foreground -> 'polyps' (threshold the JPEG masks), so the 1-class segmentation space reuses the classification native"
+  split_csv: "_downloads/2_fold_split.csv"
+  split_map: {"0": train, "1": val}
+  seg_root: "segmented-images"
+  seg_class: "polyps"
+  mask_threshold: 128
+  label_values: {polyp: polyps}
+  label_from: "leaf folder name (labeled-images/<tract>/<category>/<class>/*.jpg), verbatim registry natives"
+  segmentation: "Verified 2026-10-04: the 1,000 segmented-images/images/<uuid>.jpg are byte-identical to labeled-images polyps files of the same name, so data_engine/adapters/custom/hyperkvasir.py attaches each segmented-images/masks/<uuid>.jpg (RGB JPEG, thresholded at 128, written as a 0/1 PNG to <raw>/_derived/masks/) and its bounding-boxes.json boxes ('polyp' -> 'polyps') to that single polyps record. 2_fold_split.csv is ';'-delimited and covers all 10,662 labeled images (fold 0: 5,324 -> train, fold 1: 5,338 -> val); <raw>/_fetch/osf/ is a partial OSF mirror and is not read"
   layout_evidence: "https://osf.io/mh9sj/ (OSF folder tree: labeled-images/{upper-gi-tract,lower-gi-tract}/{anatomical-landmarks,pathological-findings,quality-of-mucosal-views,therapeutic-interventions}/<class>/, image-labels.csv, segmented-images/{images,masks,bounding-boxes.json}); https://github.com/simula/hyper-kvasir"
 size_gb: 3.95
 notes: "Use only the labeled-images and segmented-images parts. The 99,417 unlabeled images and 373 videos give no class labels, and GastroVision relabeled part of the unlabeled pool, so hash-dedup against gastrovision if unlabeled data is ever used. Some images carry a green Olympus ScopeGuide picture-in-picture in the lower-left corner (paper Data Records); consider masking it so the model does not learn it as a lower-GI cue. Class sizes are very unbalanced (ileum 9, hemorrhoids 6, ulcerative-colitis-grade-1-2 11). The segmentation part duplicates Kvasir-SEG, which the Simula Kvasir-SEG page licenses for research/education only. Use this CC BY 4.0 HyperKvasir copy and drop kvasir_seg duplicates by hash. The bounding-boxes.json label 'polyp' and the mask foreground are mapped to the classification native 'polyps' (same concept, one native, target 'polyp'), so no duplicate target exists. datasets.simula.no serves an incomplete TLS chain (the Sectigo Public Server Authentication CA DV R36 intermediate is missing): add that intermediate from the certificate's AIA URL (http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt), verified against the system Sectigo R46 root, or download from OSF. Never disable TLS verification."

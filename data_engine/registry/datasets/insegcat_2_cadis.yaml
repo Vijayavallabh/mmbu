@@ -29,21 +29,21 @@ tasks:
   - {type: grounded_box, label_source: "COCO instance bboxes"}
   - {type: grounded_mask, label_source: "COCO instance masks extracted from CaDIS semantic masks"}
 labels:
-  - {native: "A/I handpiece", target: "irrigation/aspiration handpiece", renderings: ["A/I handpiece", "I/A handpiece", "irrigation/aspiration handpiece"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); expansion: CaDIS Table II 'Irrigation/Aspiration (I/A) Handpiece' https://arxiv.org/abs/1906.11586"}
-  - {native: "Bonn forceps", target: "Bonn forceps", renderings: ["Bonn forceps"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Bonn Forceps'"}
-  - {native: "Cap. cystotome", target: "capsulorhexis cystotome", renderings: ["Cap. cystotome", "capsulorhexis cystotome", "cystotome"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Capsulorhexis Cystotome'"}
-  - {native: "Cap. forceps", target: "capsulorhexis forceps", renderings: ["Cap. forceps", "capsulorhexis forceps"], synonyms: ["rhexis forceps"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Capsulorhexis Forceps'"}
-  - {native: "Charleux cannula", target: "Charleux cannula", renderings: ["Charleux cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Charleux Cannula'"}
-  - {native: "Hydro. cannula", target: "hydrodissection cannula", renderings: ["Hydro. cannula", "hydrodissection cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Hydrosdissection Cannula' (sic)"}
-  - {native: "Lens injector", target: "lens injector", renderings: ["lens injector"], synonyms: ["intraocular lens injector"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Lens Injector'"}
+  - {native: "A/I Handpiece", target: "irrigation/aspiration handpiece", renderings: ["A/I handpiece", "I/A handpiece", "irrigation/aspiration handpiece"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); expansion: CaDIS Table II 'Irrigation/Aspiration (I/A) Handpiece' https://arxiv.org/abs/1906.11586"}
+  - {native: "Bonn Forceps", target: "Bonn forceps", renderings: ["Bonn forceps"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Bonn Forceps'"}
+  - {native: "Cap. Cystotome", target: "capsulorhexis cystotome", renderings: ["Cap. cystotome", "capsulorhexis cystotome", "cystotome"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Capsulorhexis Cystotome'"}
+  - {native: "Cap. Forceps", target: "capsulorhexis forceps", renderings: ["Cap. forceps", "capsulorhexis forceps"], synonyms: ["rhexis forceps"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Capsulorhexis Forceps'"}
+  - {native: "Charleux Cannula", target: "Charleux cannula", renderings: ["Charleux cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Charleux Cannula'"}
+  - {native: "Hydro. Cannula", target: "hydrodissection cannula", renderings: ["Hydro. cannula", "hydrodissection cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Hydrosdissection Cannula' (sic)"}
+  - {native: "Lens Injector", target: "lens injector", renderings: ["lens injector"], synonyms: ["intraocular lens injector"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Lens Injector'"}
   - {native: "Micromanipulator", target: "micromanipulator", renderings: ["micromanipulator"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Micromanipulator'"}
-  - {native: "Phaco. handpiece", target: "phacoemulsifier handpiece", renderings: ["Phaco. handpiece", "phaco handpiece", "phacoemulsifier handpiece"], synonyms: ["phacoemulsification handpiece"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Phacoemulsifier Handpiece'"}
-  - {native: "Primary knife", target: "primary knife", renderings: ["primary knife"], synonyms: ["primary incision knife"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Primary Knife'"}
-  - {native: "Rycroft cannula", target: "Rycroft cannula", renderings: ["Rycroft cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Rycroft Cannula'"}
-  - {native: "Secondary knife", target: "secondary knife", renderings: ["secondary knife"], synonyms: ["secondary incision knife"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Secondary Knife'"}
-  - {native: "Suture needle", target: "suture needle", renderings: ["suture needle"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Suture Needle'"}
-  - {native: "Visco. cannula", target: "viscoelastic cannula", renderings: ["Visco. cannula", "viscoelastic cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Viscoelastic Cannula'"}
-  - {native: "Viter. handpiece", target: "vitrectomy handpiece", renderings: ["Viter. handpiece", "vitrectomy handpiece"], synonyms: ["vitrector handpiece"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Vitrectomy Handpiece'"}
+  - {native: "Phaco. Handpiece", target: "phacoemulsifier handpiece", renderings: ["Phaco. handpiece", "phaco handpiece", "phacoemulsifier handpiece"], synonyms: ["phacoemulsification handpiece"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Phacoemulsifier Handpiece'"}
+  - {native: "Primary Knife", target: "primary knife", renderings: ["primary knife"], synonyms: ["primary incision knife"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Primary Knife'"}
+  - {native: "Rycroft Cannula", target: "Rycroft cannula", renderings: ["Rycroft cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Rycroft Cannula'"}
+  - {native: "Secondary Knife", target: "secondary knife", renderings: ["secondary knife"], synonyms: ["secondary incision knife"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Secondary Knife'"}
+  - {native: "Suture Needle", target: "suture needle", renderings: ["suture needle"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Suture Needle'"}
+  - {native: "Visco. Cannula", target: "viscoelastic cannula", renderings: ["Visco. cannula", "viscoelastic cannula"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Viscoelastic Cannula'"}
+  - {native: "Viter. Handpiece", target: "vitrectomy handpiece", renderings: ["Viter. handpiece", "vitrectomy handpiece"], synonyms: ["vitrector handpiece"], provenance: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html (dataset 2 class list); CaDIS Table II 'Vitrectomy Handpiece'"}
 question:
   options_name: "surgical instrument"
   context: "A color video frame captured through an operating microscope during anterior-segment eye surgery on a human patient"
@@ -56,12 +56,21 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "CaDIS paper arXiv:1906.11586 ('4670 surgical microscope images' from CATARACTS videos) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: coco
+adapter: custom
 adapter_args:
-  root: "insegcat-2 (archive layout not inspected; verify on ingest)"
-  annotation_format: "COCO (instances), one JSON per split expected"
-  label_from: "COCO category name (abbreviated CaDIS names as listed on the page)"
-  exclude_split: test
-  layout_evidence: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html"
+  annotations: [cadis/training.json, cadis/validation.json, cadis/test.json]
+  images_dir: "{stem}"
+  split_from: 're:^cadis/(?P<s>training|validation|test)\.json$'
+  test_videos: [2, 12, 22]
+  video_regex: '^Video(?P<v>\d+)_frame\d+\.png$'
+  group_from: 're:(?P<g>Video\d+)_frame'
+  holdout_frac: 0.12                 # 21 usable videos: the default 0.08 holds out none (lowest video hash 0.100); 0.12 holds out Video25 (159 frames)
+  segmentation: true
+  label_values: {"Eye Retractors": null, "Marker": null, "Mendez Ring": null, "Needle Holder": null, "Biomarker": null, "Water Sprayer": null, "Vannas Scissors": null}
+  drop_instances:                    # annotation errors seen in the 2026-10-04 visual review (largest instances per class)
+    - {frames: '^Video7_frame000(790|8\d0)\.png$', label: "Primary Knife"}   # all 11 Video7 'Primary Knife' polygons outline the surgeon's gloved finger; the knife is unannotated
+  min_box_side: 4                    # drops 4 tool-tip slivers (e.g. a 29 x 1 px box) that give no visible region
+  inspected: "2026-10-04, training/validation files only (test.json and cadis/test/ never opened; the test folder's video ids come from file names). cadis/ holds training.json (3,584 images, 6,920 instances), validation.json (540 / 1,126), test.json, unused *_binary.json twins ('instrument' / 'Eye Retractors' relabelling) and PNG folders training/ 3,584, validation/ 540, test/ 614. All train/val frames are 960x540 RGB; every json image is on disk and every PNG is in its json. Videos: training 1, 3, 4, 6, 8, 9, 10, 11, 13, 14, 15, 17, 18, 20, 21, 22, 23, 24, 25; validation 5, 7, 16; test folder 2, 12, 19. The registry's CaDIS test split is 2, 12, 22, so test_videos skips video 22 (200 training frames) as well. Polygons only (1-8 parts), iscrowd 0, bbox = polygon extent, each class at most once per frame. Instances train/val per registry class: Lens Injector 606/112, Micromanipulator 469/81, Visco. Cannula 464/58, Hydro. Cannula 362/52, Phaco. Handpiece 352/59, Cap. Cystotome 342/56, Rycroft Cannula 323/54, A/I Handpiece 301/55, Bonn Forceps 290/29, Secondary Knife 223/35, Primary Knife 222/32, Cap. Forceps 101/8, Suture Needle 19/0, Charleux Cannula 11/0, Viter. Handpiece 0/0 (category defined, never used). Unlisted categories dropped via label_values: Eye Retractors 2,617/495, Marker 179/0, Mendez Ring 14/0, Needle Holder 12/0, Biomarker 8/0, Water Sprayer 4/0, Vannas Scissors 1/0."
+  layout_evidence: "http://ftp.itec.aau.at/datasets/ovid/InSegCat/index.html + extracted insegcat-2.zip (cadis/training.json, cadis/validation.json, folder listing) 2026-10-04"
 size_gb: 3.03
-notes: "Same images as CaDIS (instance-level re-annotation of CaDIS instrument classes); if CaDIS is also registered, merge or dedup and keep CaDIS's test videos (2, 12, 22) out of all training. Taxonomy choice as in insegcat_1: no 'surgical microscope' submodality exists, so microscope-camera frames of the external eye map to 'optical imaging / clinical photography'."
+notes: "Same images as CaDIS (instance-level re-annotation of CaDIS instrument classes); if CaDIS is also registered, merge or dedup and keep CaDIS's test videos (2, 12, 22) out of all training. Taxonomy choice as in insegcat_1: no 'surgical microscope' submodality exists, so microscope-camera frames of the external eye map to 'optical imaging / clinical photography'. Natives set to the verbatim COCO category names of cadis/training.json and validation.json (title case, e.g. 'A/I Handpiece', 'Cap. Cystotome'); targets, renderings and provenance unchanged (adapter configuration 2026-10-04)."

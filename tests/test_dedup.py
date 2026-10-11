@@ -179,3 +179,16 @@ def test_intensity_remapped_and_inverted_copies_match(setup):
     copies = [src ** 0.6, np.clip((src - 0.25) / 0.5, 0, 1), 1 - src]
     hashes = [hash_image(Image.fromarray((c * 255).round().astype(np.uint8)))[0] for c in copies]
     assert all("ref5" in m for m in _matched_refs(index, hashes))
+
+
+def test_unreadable_image_is_dropped_not_fatal(tmp_path):
+    good = tmp_path / "good.jpg"
+    scan(7, size=(96, 96)).convert("RGB").save(good)
+    bad = tmp_path / "bad.jpg"
+    bad.write_bytes(good.read_bytes()[:400])                      # truncated JPEG
+    other = scan(8, size=(96, 96))
+    index = RefIndex.from_rows([("bench", "r0", v, p, d, lh) for v, p, d, lh in hash_image(other, reference=True)])
+    dd = Deduper(index)
+    recs = [{"dataset_id": "x", "group": "g1", "image": str(good)}, {"dataset_id": "x", "group": "g2", "image": str(bad)}]
+    kept = dd.filter(recs)
+    assert [r["group"] for r in kept] == ["g1"] and dd.stats["unreadable_dropped"] == 1 and dd.stats["groups_dropped"] == 0

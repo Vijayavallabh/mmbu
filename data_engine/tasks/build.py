@@ -49,6 +49,29 @@ def _sub(entry: dict) -> str:
     return m.get("submodality") or m["modality"]
 
 
+def pluralize(noun: str) -> str:
+    """Plural for counting questions ('nucleus' -> 'nuclei', 'polyp' -> 'polyps', 'body' -> 'bodies')."""
+    words = noun.split()
+    w = words[-1]
+    if w.endswith("us") and len(w) > 3:
+        w = w[:-2] + "i"
+    elif w.endswith("y") and len(w) > 1 and w[-2] not in "aeiou":
+        w = w[:-1] + "ies"
+    elif w.endswith(("s", "x", "z", "ch", "sh")):
+        w = w + "es"
+    else:
+        w = w + "s"
+    return " ".join(words[:-1] + [w])
+
+
+def counting_objects(entry: dict, rec: dict) -> tuple[str, str]:
+    """(objects, singular) for a counting question: registry task keys if given, else the record's box label."""
+    from collections import Counter
+    native = Counter(rec.get("box_labels") or rec.get("labels") or []).most_common(1)[0][0]
+    singular = label_target(entry, native)
+    return pluralize(singular), singular
+
+
 def label_target(entry: dict, native: str) -> str:
     """Primary training target = the registry 'target' for this native label (cosmetic cleanup only)."""
     for lab in entry["labels"]:

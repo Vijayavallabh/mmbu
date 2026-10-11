@@ -123,12 +123,13 @@ def _render_one(args):
 
 
 def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, deduper=None,
-                  view: ViewConfig | None = None) -> dict:
+                  view: ViewConfig | None = None, reference_sets: list[str] | None = None) -> dict:
     assert_dataset_not_excluded(entry["name"])
     assert_not_quarantined(raw_dir)
     stats = Counter()
     records = [r for r in iter_dataset(entry, raw_dir, out_root / "work" / entry["id"], stats) if r["split"] == "train"]
     n_adapted = len(records)
+    dedup_before = Counter(deduper.stats) if deduper is not None else None
     if deduper is not None:
         records = deduper.filter(records)
     rng = random.Random(f"{cfg.seed}:{entry['id']}")
@@ -156,7 +157,8 @@ def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, de
     manifest = {
         "dataset_id": entry["id"], "mmbu_source_risk": entry["mmbu_source_risk"], "license_tier": entry["license"]["tier"],
         "records_adapted_train": n_adapted, "records_after_dedup": len(records),
-        "dedup": dict(deduper.stats) if deduper is not None else None,
+        "dedup": dict(deduper.stats - dedup_before) if deduper is not None else None,     # this dataset only
+        "reference_sets": sorted(reference_sets or []),     # train.prepare_data refuses shards missing any required set
         "adapter_stats": dict(stats), "samples": len(samples), "render_errors": dict(errors),
         "by_task": dict(Counter(s["task"] for s in samples)),
         "by_task_class": {f"{k}|{c}": n for (k, c), n in Counter(
@@ -185,14 +187,15 @@ def main(argv=None) -> int:
     if missing and not a.allow_partial_refs:
         raise SystemExit(f"reference hashes missing for {missing}: refusing to build training shards before full "
                          "decontamination (docs/compliance.md section 4)")
-    deduper = Deduper(RefIndex.load(refs))
+    deduper = Deduper(RefIndex.load(refs), workers=cfg.workers)
     entries, ledger = load_entries(), load_ledger()
     for ds in a.datasets:
         row = ledger.get(ds)
         if not row or row.get("status") != "approved":
             raise SystemExit(f"{ds}: ledger row not approved")
         from data_engine.download import raw_dir
-        m = build_dataset(entries[ds], raw_dir(entries[ds], Path(a.raw_root)), Path(a.out_root), cfg, deduper)
+        m = build_dataset(entries[ds], raw_dir(entries[ds], Path(a.raw_root)), Path(a.out_root), cfg, deduper,
+                          reference_sets=[p.stem for p in refs])
         print(json.dumps({k: m[k] for k in ("dataset_id", "records_adapted_train", "records_after_dedup", "samples", "by_task")}))
     return 0
 

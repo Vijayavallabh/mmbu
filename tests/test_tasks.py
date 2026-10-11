@@ -110,3 +110,10 @@ def test_paraphrase_bank_is_mixed_in_and_placeholders_filled():
     from_bank = [q for q in qs if not any(o in q for o in originals)]
     assert 40 < len(from_bank) < 160                                        # ~50% paraphrases
     assert not any(" of region " in g or " with region " in g for g in gs)  # article restored
+
+
+def test_pluralize_and_counting_objects_fallback():
+    assert [B.pluralize(w) for w in ("nucleus", "polyp", "body", "box", "white blood cell")] == \
+        ["nuclei", "polyps", "bodies", "boxes", "white blood cells"]
+    rec = dict(REC, box_labels=["polyp", "polyp", "barretts"])
+    assert B.counting_objects(ENTRY, rec) == ("polyps", "polyp")

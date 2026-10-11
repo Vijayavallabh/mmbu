@@ -62,3 +62,25 @@ def test_tcia_manifest_only_listed_series_modality_filter_and_resume(tmp_path):
     n = len(calls)
     F.tcia_fetch("https://www.cancerimagingarchive.net/x/LIDC.tcia", tmp_path, "LIDC-IDRI", "CT", get=get, curl=curl)
     assert len(calls) == n                                                              # resume
+
+
+def test_tcia_budget_charges_only_missing_series(tmp_path):
+    manifest = "ListOfSeriesToDownload=\n1.1\n2.2\n"
+    series = [{"SeriesInstanceUID": "1.1", "PatientID": "P1", "FileSize": "3e9"},
+              {"SeriesInstanceUID": "2.2", "PatientID": "P2", "FileSize": "5e9"}]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("000001.dcm", b"DICM")
+
+    def curl(url, out):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(manifest.encode() if url.endswith(".tcia") else buf.getvalue())
+    get = lambda u: json.dumps(series).encode()                                       # noqa: E731
+    (tmp_path / "P1" / "1.1").mkdir(parents=True)
+    (tmp_path / "P1" / "1.1" / ".done").write_text("{}")                              # already on disk
+    asked = []
+    F.tcia_fetch("https://www.cancerimagingarchive.net/x/C.tcia", tmp_path, "C", get=get, curl=curl, budget=asked.append)
+    assert asked == [5.0]
+    asked.clear()
+    F.tcia_fetch("https://www.cancerimagingarchive.net/x/C.tcia", tmp_path, "C", get=get, curl=curl, budget=asked.append)
+    assert asked == [0.0]                                                               # complete: needs no headroom

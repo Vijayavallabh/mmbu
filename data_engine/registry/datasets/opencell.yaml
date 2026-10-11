@@ -246,19 +246,32 @@ metadata:
     (epi-illuminated fluorescence) is used; alternative is modality light microscopy / submodality confocal - human to confirm.'
 adapter: custom
 adapter_args:
-  images: 's3://czb-opencell/microscopy/raw/<gene-name>_<ensg-id>/OC-FOV_<gene-name>_<ensg-id>_<cell-line-id>_<fov-id>_proj.tif
-    (16-bit, 2 channels: [0] Hoechst, [1] tagged protein)'
-  labels_csv: opencell-localization-annotations.csv (columns target_name, ensg_id, annotations_grade_3, annotations_grade_2,
-    annotations_grade_1; multiple categories joined by ';')
-  join_key: ensg_id (filename field 3; gene names are not stable/unique per the portal)
+  images_root: _fetch/s3
+  images: '<images_root>/<gene-name>_<ensg-id>/OC-FOV_<gene-name>_<ensg-id>_<cell-line-id>_<fov-id>_proj.tif (mirror of
+    s3://czb-opencell/microscopy/raw/; ImageJ hyperstack written by tifffile, axes CYX: 2 pages of 600x600 uint16, page
+    0 Hoechst, page 1 tagged protein; 1,311 target folders, 6,301 FOVs)'
+  labels_csv: _downloads/opencell-localization-annotations.csv
+  join_key: 'ensg_id (filename field 3). 37 target folders carry an ENSG ID absent from the table (alternate-haplotype or
+    patch-scaffold gene IDs, e.g. HLA-A ENSG00000206505 vs ENSG00000206503); each is joined by its gene name, which matches
+    exactly one table row whose own ENSG has no folder. HSP90B1_ENSG00000166598 has no annotation row and is skipped.'
   label_from: annotations_grade_3
-  allowed_natives: labels[].native only (portal public categories); drop any other string
-  render: 'two-colour composite: tagged-protein channel green, Hoechst channel blue (must match question.context)'
+  exclude_if_nonempty: [annotations_grade_2]
+  single_label_rule: 'records only for targets with exactly one annotations_grade_3 category and an empty annotations_grade_2
+    (registry task label_source); grade 1 is ignored; other targets are skipped and counted by reason'
+  allowed_natives: labels[].native only (portal public categories); the table holds exactly these 17 categories (verified
+    2026-10-04)
+  group_from: col:ensg_id
+  protein_page: 1
+  nuclear_page: 0
+  contrast_percentiles: [1.0, 99.9]
+  render: 'two-colour composite written once to <raw>/_derived/rgb/<stem>.png: tagged-protein page green, Hoechst page blue,
+    red empty (matches question.context); each page linearly windowed to its own 1st-99.9th percentile'
   layout_evidence: 'https://opencell.sf.czbiohub.org/download (page text in the portal bundle): ''The TIFF files are organized
     into target-specific subdirectories with names of the form <gene-name>_<ensg-id>'', filename format ''OC-FOV_<gene-name>_<ensg-id>_<cell-line-id>_<fov-id>_<stack|proj>.tif''
     (example ''OC-FOV_ATL3_ENSG00000184743_CID000367_FID00030311_proj.tif''), ''There are two TIFF files associated with each
     image: a two-dimensional maximum-intensity z-projection and the original three-dimensional confocal z-stack'', ''only
-    the ENSG ID can be used to unambiguously identify each'' target'
+    the ENSG ID can be used to unambiguously identify each'' target. Verified on the download 2026-10-04: layout as documented
+    under <raw>/_fetch/s3 (only *_proj.tif fetched), annotation tables under <raw>/_downloads; custom module data_engine/adapters/custom/opencell.py'
 size_gb: 8.8
 notes: '1,310 tagged HEK293T lines, 6,301 FOVs (portal: ''There are between four and six images for each of the 1,310 targets;
   the entire dataset contains 6,301 images''). Annotation grades per portal: ''grade 3 indicates a very prominent localization,

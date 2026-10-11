@@ -157,7 +157,7 @@ def parse_tcia_manifest(text: str) -> list[str]:
 
 
 def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, modality: str | None = None,
-               max_bytes: float = 200e9, get=_get, curl=_curl, workers: int = 6) -> list[Path]:
+               max_bytes: float = 200e9, get=_get, curl=_curl, workers: int = 6, budget=None) -> list[Path]:
     """Download exactly the series a manifest lists (so official test series are never fetched for collections whose
     registry refs point at training manifests), one zip per series, extracted to dest/<PatientID>/<UID>/."""
     from data_engine.download import extract
@@ -175,6 +175,8 @@ def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, mod
     declared = sum(float(r.get("FileSize") or 0) for _, r, _ in todo)
     if declared > max_bytes:
         raise FetchError(f"TCIA manifest {man.name} declares {declared / 1e9:.1f} GB, above the byte cap")
+    if budget is not None:                       # resume: only series without a .done marker still need space
+        budget(sum(float(r.get("FileSize") or 0) for _, r, sdir in todo if not (sdir / ".done").exists()) / 1e9)
 
     def one(job):
         uid, row, sdir = job
@@ -199,7 +201,8 @@ def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, mod
     return [sdir for _, _, sdir in todo]
 
 
-def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float) -> dict:
+def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, budget=None) -> dict:
+    """`budget(gb)` raises when gb more would not fit; TCIA charges only the series not yet on disk."""
     cfg = (load_config().get(group) or {}).get(method) or {}
     cap = max(2.0, size_gb * 1.5) * 1e9
     if method == "osf":
@@ -213,7 +216,7 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float) -
         files = gdrive_fetch(ref if ref.startswith("http") else f"https://drive.google.com/drive/folders/{ref}", dest)
     elif method in ("tcia", "tcia_manifest"):
         cfg = cfg or (load_config().get(group) or {}).get("tcia") or {}
-        files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap)
+        files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap, budget=budget)
     else:
         raise FetchError(f"no fetcher for method {method!r}")
     return {"ref": ref, "method": method, "items": len(files)}

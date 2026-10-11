@@ -52,14 +52,19 @@ metadata:
 adapter: custom
 adapter_args:
   root: "SICAPv2"
-  images: "images/<image_name>.jpg"
-  masks: "masks/<image_name>.jpg"
+  images_dir: "images"          # images/<image_name>; image_name already ends in .jpg
+  masks_dir: "masks"            # masks/<image stem>.png (8-bit grayscale PNG, not JPEG)
   label_files: {train: "partition/Validation/Val1/Train.xlsx", val: "partition/Validation/Val1/Test.xlsx"}
   id_column: "image_name"
   label_columns: ["NC", "G3", "G4", "G5"]
   aux_flag_columns: ["G4C"]
-  label_from: "argmax over the one-hot NC/G3/G4/G5 columns; G4C marks cribriform glands inside G4 patches"
-  slide_labels: "wsi_labels.xlsx (biopsy-level primary/secondary Gleason grades; not used for patch labels)"
-  layout_evidence: "https://github.com/jusiro/FCA/blob/main/local_data/datasets/README.md (layout documented by the dataset author: images/, masks/, partition/, readme.txt, wsi_labels.xlsx); https://github.com/vipgugr/CrowdGleason/blob/main/code/config/config_data.py (partition/Validation/Val1 and partition/Test xlsx paths)"
+  label_from: "the single 1 among the one-hot NC/G3/G4/G5 columns (verified one-hot on all 9,959 train/val rows); G4C (set only on G4 rows) is emitted as record aux_flags, never as a label"
+  slide_table: "wsi_labels.xlsx"   # slide_id -> patient_id (155 slides, 95 patients); Gleason_primary/secondary not used
+  group_from: "col:patient_id"     # patient_id joined from slide_table via the image_name prefix before the first '_'
+  split_rule: "listed in label_files.train/val -> train/val; slide with no patch in train/val (the 31 test-group slides) -> test; unlisted patch of a train/val slide -> unknown (outside the official partition); test and unknown are skipped before any file is read; partition/Test/Test.xlsx and TestCribfriform.xlsx are never opened"
+  mask_values: {3: "G3", 4: "G4", 5: "G5"}   # 0 = unannotated tissue/background (no region)
+  min_region_area: 256          # px; per grade, smaller components are dropped and smaller enclosed holes filled
+  mask_evidence: "readme.txt says '0 --> non cancerous, 1 --> GG3, 2 --> GG4, 3 --> GG5', but the masks store the grade number: only values {0,3,4,5} occur on the 9,959 train/val masks, every NC mask is all 0, and the majority non-zero value equals the table label on 600/600 sampled cancerous patches (verified 2026-10-04; re-checked on 800 more: 485/485 cancerous match, 315/315 NC all 0). Minority values are mostly 8-connected specks < 16 px along region borders (label-map noise). Components of 256-1023 px are real annotation (884 on the 6,186 train/val cancerous masks, 795 of them slide-level polygons cut by the patch border, the rest small glands or G5 nests), so the threshold is 256 px, not 1024: 1024 dropped them and shrank 60 mask label sets; at 256 the table label is still in every cancerous patch's mask label set. Cleaned maps go to <raw>/_derived/masks_min<min_region_area>/<stem>.png"
+  layout_evidence: "verified on the download 2026-10-04: SICAPv2/{images (18,783 jpg + Thumbs.db), masks (18,783 png), partition/Validation/Val1..Val4 and partition/Test/{Train,Test,TrainCribfriform,TestCribfriform}.xlsx, readme.txt, wsi_labels.xlsx}; Val1/Train.xlsx (7,472 rows, 95 slides, 56 patients) and Val1/Test.xlsx (2,487 rows, 29 slides, 18 patients) are disjoint and their union equals partition/Test/Train.xlsx; custom module data_engine/adapters/custom/sicapv2.py; author layout reference https://github.com/jusiro/FCA/blob/main/local_data/datasets/README.md"
 size_gb: 2.16
 notes: "10,340 patches (512x512 at 10x) from 182 annotated whole slide images of 155 biopsies from 95 patients (paper Table 1; Sec. 2). Patch counts: NC 4417, G3 1636, G4 3622 (763 with cribriform glands), G5 665. G4C is not an exclusive class: never offer G4 and G4C as competing options; use it only for a separate cribriform-present question restricted to G4 patches. Mendeley v1 (2020-07-20) also exists; pin v2. The excel column semantics (one-hot, G4C co-labelled with G4) and the mask encoding come from third-party loaders and must be re-checked against readme.txt inside the archive after download."

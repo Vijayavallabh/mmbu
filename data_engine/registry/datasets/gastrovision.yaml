@@ -98,11 +98,13 @@ metadata:
     "Dyed-lifted-polyps": {submodality: colonoscopy, body_part: colon}
     "Dyed-resection-margins": {submodality: colonoscopy, body_part: colon}
   provenance: "https://arxiv.org/abs/2307.08140 Sec. 3.1-3.2 ('Most images are obtained through White Light Imaging (WLI), while a few samples are acquired using Narrow Band Imaging (NBI)'; Bærum Hospital and Karolinska University Hospital, Olympus and Pentax equipment). Upper/lower GI assignment follows the paper's 'Upper GI Tract' and 'Lower GI Tract' paragraphs. 'Accessory tools' and 'Blood in lumen' keep the generic default because the paper places tools in both tracts. Field values are from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: imagefolder
+adapter: custom
 adapter_args:
   root: "Gastrovision"
-  label_from: "class folder name (equals GastroVision_metadata.csv 'Class'); confirm the top-level folder name inside Gastrovision.zip when extracting"
-  split_csvs: "Split/train.csv, Split/validate.csv (columns Filename,Class); do not fetch Split/test.csv"
-  layout_evidence: "https://arxiv.org/abs/2307.08140 Sec. 3.1 ('GastroVision is provided as a structured directory, with each class having a specific folder. For example, the Accessory tools folder'); https://github.com/DebeshJha/GastroVision (README: metadata CSV and Split folder)"
+  split_csvs: {train: "_downloads/train.csv", val: "_downloads/validate.csv"}
+  unsplit_classes: ["Angiectasia", "Erythema", "Esophageal varices", "Resection margins", "Ulcer"]
+  unsplit_split: train
+  label_from: "class folder name, verbatim registry native (equals the split CSVs' Class column for every listed pair)"
+  layout_evidence: "Verified 2026-10-04: <raw>/Gastrovision/<Class>/<name>.jpg (27 folders, 8,000 JPEGs, 3 stray .DS_Store) and the GitHub split lists at <raw>/_downloads/{train,validate}.csv (Filename,Class; 4,757 / 1,587 rows; test.csv never fetched). File names repeat across class folders (27 JPEG names, e.g. 100H0001.jpg; distinct images, since no two train/val copies are byte-identical), so data_engine/adapters/custom/gastrovision.py matches splits on (Class, Filename) pairs; basename matching would mark 7 official-test images as train/val. The other 1,586 images of the 22 split classes are the official test split and are skipped unread; the 70 images of the 5 unsplit_classes are in no split and go to train. Sources: https://arxiv.org/abs/2307.08140 Sec. 3.1; https://github.com/DebeshJha/GastroVision"
 size_gb: 1.79
 notes: "The 8,000 images in 27 classes come from the OSF repository description, the GitHub README, the metadata CSV and the paper. The Simula page text ('36 such classes, with 6,169 images') conflicts and looks stale; the 36 refers to the full category diagram, of which only 27 classes have images. Classes are heavily unbalanced (Ulcer 6, Esophageal varices 7 vs Normal mucosa 1,467). There are no masks or boxes ('without ground truth or bounding box information', README). Images come from Olympus and Pentax endoscopes at two centres; filenames are random UUIDs."

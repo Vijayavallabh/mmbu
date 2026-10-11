@@ -195,3 +195,16 @@ def test_nifti_seg_orientation_spacing_and_masks(tmp_path):
     assert cimg.shape == (Z * 3, X)                                      # 3 mm slices resampled to square pixels
     m = np.asarray(Image.open(co[0]["mask"]))
     assert set(np.unique(m)) == {0, 1} and m.shape == cimg.shape
+
+
+def test_holdout_shared_across_label_spaces_of_one_download(tmp_path):
+    for cls in ("a", "b"):
+        for i in range(40):
+            _img(tmp_path / cls / f"{cls}{i}.png")
+    e1 = _entry(["a", "b"], "imagefolder", {"holdout_frac": 0.3})
+    e2 = dict(_entry(["a", "b"], "imagefolder", {"holdout_frac": 0.3}), id="toy_other_space")
+    for e in (e1, e2):
+        e["source"] = {"download_group": "toygroup"}
+    h1 = {r["relpath"] for r in iter_dataset(e1, tmp_path) if r["split"] == "holdout"}
+    h2 = {r["relpath"] for r in iter_dataset(e2, tmp_path) if r["split"] == "holdout"}
+    assert h1 and h1 == h2
