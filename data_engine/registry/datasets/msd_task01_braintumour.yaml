@@ -47,15 +47,56 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/1902.09063 (Task01: multi-parametric MRI with native T1, post-gadolinium T1-weighted, native T2-weighted and T2-FLAIR volumes from 19 institutions, co-registered to the SRI24 atlas, resampled to 1 mm3 and skull-stripped); https://doi.org/10.1038/s41467-022-30695-9; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). stain is null because only channel 2 (t1gd) is contrast-enhanced."
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task01_braintumour.py: generic nifti_seg per channel part (per-part output dir + relpath tag); duplicate scans dropped; subject-level groups
 adapter_args:
-  images: "Task01_BrainTumour/imagesTr/BRATS_*.nii.gz"
+  images: "Task01_BrainTumour/images*/BRATS_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
   label_pair: {from: "imagesTr", to: "labelsTr"}
   mask_values: {1: "edema", 2: "non-enhancing tumor", 3: "enhancing tumour"}
   intensity: mri
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the slices with >= min_area px of any tumour label; the same slices in all four channels
+  min_area: 30
+  box_min_area: 16
+  speck_area: 16                     # a component under 16 px takes the most common label of its 1-px ring (background if mostly background), so every listed label is visible and boxed without holes (13% of slices listed a sub-region for 1-15 px only)
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  group_from: image
+  group_from: image                  # the case volume (BRATS_NNN = one multi-sequence scan), unless the case is in subject_groups; all four channel parts share it
+  min_signal_frac: 0.5               # guard: keep a rendered slice only if >= 50% of its label pixels are non-zero (a series cut short over the labels shows black under the mask; the two such cases, BRATS_096 and BRATS_114 with a cut-short T1w, are excluded as duplicates)
+  exclude_cases: [BRATS_001, BRATS_002, BRATS_003, BRATS_004, BRATS_005, BRATS_006, BRATS_007, BRATS_008, BRATS_009, BRATS_010,
+    BRATS_011, BRATS_012, BRATS_013, BRATS_014, BRATS_015, BRATS_016, BRATS_017, BRATS_018, BRATS_019, BRATS_020,
+    BRATS_033, BRATS_035, BRATS_036, BRATS_037, BRATS_038, BRATS_040, BRATS_043, BRATS_044, BRATS_045, BRATS_046,
+    BRATS_048, BRATS_049, BRATS_050, BRATS_051, BRATS_061, BRATS_063, BRATS_064, BRATS_065, BRATS_067, BRATS_079,
+    BRATS_080, BRATS_082, BRATS_083, BRATS_084, BRATS_085, BRATS_087, BRATS_089, BRATS_091, BRATS_093, BRATS_094,
+    BRATS_095, BRATS_096, BRATS_098, BRATS_099, BRATS_102, BRATS_109, BRATS_110, BRATS_111, BRATS_113, BRATS_114,
+    BRATS_118, BRATS_127, BRATS_129, BRATS_131, BRATS_132, BRATS_133, BRATS_136, BRATS_137, BRATS_142, BRATS_145,
+    BRATS_147, BRATS_154, BRATS_158, BRATS_159, BRATS_160, BRATS_162, BRATS_164, BRATS_165, BRATS_166, BRATS_167,
+    BRATS_168, BRATS_172, BRATS_173, BRATS_174, BRATS_181, BRATS_182, BRATS_190, BRATS_191, BRATS_193, BRATS_195,
+    BRATS_199, BRATS_200, BRATS_217, BRATS_220, BRATS_222, BRATS_224, BRATS_225, BRATS_229, BRATS_232, BRATS_234,
+    BRATS_235, BRATS_237, BRATS_238, BRATS_244, BRATS_252, BRATS_255, BRATS_256, BRATS_261, BRATS_263, BRATS_264,
+    BRATS_265, BRATS_266, BRATS_267, BRATS_271, BRATS_273, BRATS_274]
+  subject_groups:
+    - [BRATS_053, BRATS_054, BRATS_055, BRATS_056, BRATS_057, BRATS_058]
+    - [BRATS_068, BRATS_069, BRATS_070, BRATS_071, BRATS_072, BRATS_073, BRATS_074, BRATS_401]
+    - [BRATS_088, BRATS_408]
+    - [BRATS_100, BRATS_101]
+    - [BRATS_103, BRATS_418]
+    - [BRATS_104, BRATS_105, BRATS_106, BRATS_107, BRATS_108]
+    - [BRATS_120, BRATS_121, BRATS_122, BRATS_123, BRATS_124, BRATS_125]
+    - [BRATS_134, BRATS_429]
+    - [BRATS_138, BRATS_139, BRATS_140, BRATS_141, BRATS_431]
+    - [BRATS_148, BRATS_149, BRATS_150, BRATS_151, BRATS_152, BRATS_434]
+    - [BRATS_155, BRATS_156, BRATS_157, BRATS_435]
+    - [BRATS_175, BRATS_176, BRATS_177, BRATS_178, BRATS_179, BRATS_180, BRATS_447]
+    - [BRATS_183, BRATS_184, BRATS_185, BRATS_186, BRATS_187, BRATS_188, BRATS_189, BRATS_449]
+    - [BRATS_192, BRATS_451]
+    - [BRATS_201, BRATS_202, BRATS_203, BRATS_204, BRATS_205, BRATS_206, BRATS_455]
+    - [BRATS_207, BRATS_208, BRATS_209, BRATS_210, BRATS_211, BRATS_212, BRATS_213, BRATS_214, BRATS_215, BRATS_216]
+    - [BRATS_227, BRATS_228]
+    - [BRATS_239, BRATS_240, BRATS_241, BRATS_242]
+    - [BRATS_245, BRATS_246, BRATS_247, BRATS_248, BRATS_467]
+    - [BRATS_249, BRATS_250, BRATS_251]
+  exclude_reason: "Each listed case is the same scan as exactly one case in BRATS_275-484 (Pearson r > 0.9999 in all four channels on the voxels non-zero in both; only the intensity scale differs), with an older label map: 6 identical, 110 different (foreground Dice 0.65-1.00, median 0.93). The numbering fits the BraTS release history: 001-274 = the 274 BraTS 2015 training cases (BraTS 2013 + TCIA, with longitudinal series); 275-484 = the 210 BraTS 2017 HGG cases (275-294 twin 001-020 = BraTS 2013; 295-382 have no twin = new CBICA cases; 383-484 hold 96 twins of TCIA cases), whose labels were expert-revised for BraTS 2017. Keeping both would count one scan twice under two label maps. The 2017 twin is kept. Re-verified 2026-10-11 (FLAIR match of every 001-274 case against all of 275-484, then all four channels for the 116 matches; non-twins reach at most r 0.81): this added BRATS_096 (= BRATS_414) and BRATS_114 (= BRATS_423), whose 2015 copies carry a cut-short T1w field of view (the likely reason the 2026-10-04 comparison missed them); they had been neither excluded nor grouped with their twin, so one scan could fall on both sides of train/holdout under two label maps (foreground Dice 0.65 and 0.85)"
+  subject_rule: "subject_groups = union-find over case pairs whose full-resolution T1 brain masks (T1 > 0) reach Dice >= 0.98, computed over all 484 training cases (different subjects reach at most 0.965 in these atlas-registered data; 0.97-0.98 is empty), minus exclude_cases; only groups with more than one remaining case are listed (20 groups, 96 cases: BraTS 2015 longitudinal series and their 2017 twin; re-derived 2026-10-11 from 2x-subsampled T1 masks with the 116-case exclude_cases: identical groups, highest Dice between kept cases of different groups 0.9646). All records of a group share the volume relpath of its first case as group key, so a subject never straddles train/holdout and a decontamination hit drops all its scans"
   parts:
     - {channel: 0, sequence: "FLAIR", context: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
     - {channel: 1, sequence: "T1w", context: "An axial T1-weighted magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
@@ -63,6 +104,8 @@ adapter_args:
     - {channel: 3, sequence: "T2w", context: "An axial T2-weighted magnetic resonance image of the human brain after skull stripping and registration to a common atlas"}
   channel_map: "dataset.json 'modality': {0: FLAIR, 1: T1w, 2: t1gd, 3: T2w}; images are 4D (tensorImageSize '4D')"
   apple_double: "the tar carries macOS '._*' resource-fork members (e.g. Task01_BrainTumour/._dataset.json); the BRATS_* glob skips them; never glob '*.nii.gz' in imagesTr/labelsTr"
+  orientation_evidence: "Headers are identity affines (RAS, qform/sform code 1) in all 484 training volumes. In every case the inferior 15% of the brain (cerebellum) lies 12-35 voxels posterior to the brain centroid, and every brain mask matches the across-case mean mask far better than its 180-degree in-plane rotation (Dice margin >= 0.11), so no residual axial rotation; nifti_seg shows axial slices anterior up, patient right on the viewer's left (left-right is not checkable on these near-symmetric atlas-space brains and rests on the header). Checked 2026-10-04"
+  inspected: "2026-10-04, imagesTr/labelsTr only: 484 volumes of 240 x 240 x 155 x 4 float32 (1 mm, identity affine), labels uint8 {0, 1, 2, 3} (12 cases without enhancing tumour: BRATS_023-030 except 028, 175-178, 226); 24-112 axial slices per case with >= 30 tumour px (median 68). No two files are byte-identical, but 116 scans are repeated (see exclude_reason) and 96 of the 368 kept cases share a subject with another case (see subject_rule). Per channel, label pixels with zero signal: FLAIR <= 1% (9 cases have a cut-short FLAIR field of view outside the tumour), t1gd and T2w 0%, T1w > 50% on 41 labelled slices of BRATS_096 and BRATS_114 (both excluded since 2026-10-11 as twins of BRATS_414 and BRATS_423, whose T1w covers the labels). Re-checked 2026-10-11 with speck_area 16: 4,404 slices x 4 channels = 17,616 records (train 16,328 / holdout 1,288; 1,064 imagesTs part-volumes skipped unread); per slice, a class present only as sub-16 px specks left the label set on 473 slices (non-enhancing tumor), 293 (enhancing tumour) and 59 (edema); 12 slices held only specks and are dropped; no slice failed min_signal_frac"
   layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/BRATS_457.nii.gz', 'label': './labelsTr/BRATS_457.nii.gz'}, test entries './imagesTs/BRATS_557.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records: TAR file with a JSON descriptor plus imagesTr, labelsTr and imagesTs directories in NIfTI)"
 size_gb: 7.61
 notes: "Gold-standard sub-region labels were 'approved by expert board-certified neuroradiologists' (arXiv 1902.09063). Volumes are in RAS orientation, and 'some images in the Task 1 and Task 2 datasets required a further rotation by 180 degrees within the axial plane'; non-quantitative magnitude images were min-max scaled to 0-1000. Use the per-part contexts when rendering a single channel. The entry-level context covers all four sequences."

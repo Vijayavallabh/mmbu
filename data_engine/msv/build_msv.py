@@ -25,12 +25,12 @@ import numpy as np
 import yaml
 
 from data_engine.adapters.core import iter_dataset
-from data_engine.build_shards import class_key, eligible
+from data_engine.build_shards import class_key, eligible, task_labels
 from data_engine.decontam.hashing import hash_image
 from data_engine.decontam.index import Deduper, RefIndex
 from data_engine.harness_view import ViewConfig, storage_resize
 from data_engine.overlay import draw_boxes, draw_mask, sample_box_style, sample_mask_style
-from data_engine.render import _region_mask, _resize_mask, load_image
+from data_engine.render import MASK_ALL_CLASSES_PROB, MASK_ALL_MAX_COVERAGE, _region_mask, _resize_mask, load_image
 
 BANK = Path(__file__).resolve().parent / "question_bank.yaml"
 TASK_STRINGS = {"ungrounded_classification": "classification", "grounded_box": "fine-grained classification (from detection)",
@@ -60,14 +60,18 @@ def label_set(entry: dict, answers: list[str], rng: random.Random, k: int | None
     return [f"{chr(65 + i)}) {o}" for i, o in enumerate(opts + ["None of the above"])]
 
 
-def train_index(entry: dict, raw_dir: Path, work_dir: Path) -> RefIndex:
+def train_index(entry: dict, raw_dir: Path, work_dir: Path, workers: int = 1) -> RefIndex:
     """Hashes of the dataset's TRAINING images, to drop near-duplicates that crossed the group split."""
-    rows = []
-    for r in iter_dataset(entry, raw_dir, work_dir):
-        if r["split"] == "train":
-            (_, p, d, lh), = hash_image(load_image(r["image"]), reference=False)
-            rows.append(("train", r["relpath"], "raw", p, d, lh))
-    return RefIndex.from_rows(rows)
+    from concurrent.futures import ProcessPoolExecutor
+    from data_engine.decontam.index import _hash_one
+    recs = [r for r in iter_dataset(entry, raw_dir, work_dir) if r["split"] == "train"]
+    jobs = [(load_image, r["image"]) for r in recs]
+    if workers > 1 and len(jobs) > 256:
+        with ProcessPoolExecutor(workers) as ex:
+            hashes = list(ex.map(_hash_one, jobs, chunksize=64))
+    else:
+        hashes = [_hash_one(j) for j in jobs]
+    return RefIndex.from_rows([("train", r["relpath"], "raw", h[1], h[2], h[3]) for r, h in zip(recs, hashes) if h])
 
 
 def _store(img, out_dir: Path, key: str, rng: random.Random) -> str:
@@ -96,9 +100,10 @@ def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, r
         if kind not in TASK_STRINGS:
             continue
         by_class = defaultdict(list)
-        for r in recs:
-            if eligible(r, kind):
-                by_class[class_key(r, kind)].append(r)
+        elig = [r for r in recs if eligible(r, kind)]
+        freq = Counter(l for r in elig for l in task_labels(r, kind))
+        for r in elig:
+            by_class[class_key(r, kind, freq)].append(r)
         chosen = []
         for c in sorted(by_class):
             pool = by_class[c][:]
@@ -129,7 +134,12 @@ def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, r
                                                            region=rng.choice(bank["region_phrases_box"]))
                 else:
                     present = sorted(set(r.get("mask_labels") or [s["label"] for s in r.get("segments") or []]))
+                    if len(present) > 1 and rng.random() >= MASK_ALL_CLASSES_PROB:     # same mix as training shards
+                        present = [rng.choice(present)]
                     mask = _resize_mask(_region_mask(r, set(present), raw_size), img.size)
+                    if len(present) > 1 and mask.mean() > MASK_ALL_MAX_COVERAGE:      # whole-scene maps: one class
+                        present = [rng.choice(present)]
+                        mask = _resize_mask(_region_mask(r, set(present), raw_size), img.size)
                     if not mask.any():
                         stats["skip:empty_mask"] += 1
                         continue
@@ -164,12 +174,19 @@ def main(argv=None) -> int:
     ap.add_argument("--raw-root", default="/home/prachh/work/mmbu/raw")
     ap.add_argument("--per-class", type=int, default=10)
     ap.add_argument("--max-items", type=int, default=100)
+    ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--allow-partial-refs", action="store_true", help="tests only: never for an MSV used in decisions")
     a = ap.parse_args(argv)
+    from data_engine.build_shards import required_reference_sets
     from data_engine.download import raw_dir
     from data_engine.registry.ledger import load_entries, load_ledger
     bank = yaml.safe_load(BANK.read_text())
     refs = sorted(Path("/home/prachh/work/mmbu/reference_hashes").glob("*.npz"))
-    ref_dedup = Deduper(RefIndex.load(refs)) if refs else None
+    missing = sorted(required_reference_sets() - {p.stem for p in refs})
+    if missing and not a.allow_partial_refs:
+        raise SystemExit(f"reference hashes missing for {missing}: every MSV item must be deduplicated against all "
+                         "reference sets (docs/compliance.md section 4)")
+    ref_dedup = Deduper(RefIndex.load(refs), workers=a.workers) if refs else None
     entries, ledger = load_entries(), load_ledger()
     out = Path(a.out)
     all_items, all_meta, comp = [], [], Counter()
@@ -179,7 +196,8 @@ def main(argv=None) -> int:
         rd = raw_dir(entries[ds], Path(a.raw_root))
         rng = random.Random(f"msv-v0:{ds}")
         items, meta, stats = build_dataset_items(entries[ds], rd, out, bank, rng, a.per_class, a.max_items,
-                                                 ref_dedup=ref_dedup, train_idx=train_index(entries[ds], rd, out / "work" / ds))
+                                                 ref_dedup=ref_dedup,
+                                                 train_idx=train_index(entries[ds], rd, out / "work" / ds, a.workers))
         all_items += items
         all_meta += meta
         comp.update({f"{ds}|{k}": v for k, v in stats.items()})
@@ -187,6 +205,7 @@ def main(argv=None) -> int:
     (out / "items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in all_items))
     (out / "metadata_items.jsonl").write_text("".join(json.dumps(i) + "\n" for i in all_meta))
     (out / "manifest.json").write_text(json.dumps({"bank_status": bank.get("status"), "composition": dict(comp),
+                                                   "reference_sets": sorted(p.stem for p in refs),
                                                    "n_items": len(all_items), "n_metadata_items": len(all_meta)}, indent=1))
     print(f"MSV v0: {len(all_items)} items, {len(all_meta)} metadata items -> {out}")
     return 0

@@ -126,20 +126,29 @@ metadata:
     + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
 adapter: custom
 adapter_args:
-  root: DR_grading (inside the extracted DDR-dataset.zip)
+  archive_parts: _fetch/gdrive/DDR-dataset.zip.0*
+  split_from: dir
+  split_map:
+    train: train
+    valid: val
+    test: test
+  group_from: 're:(?P<g>[^/]+)\.jpg$'
   label_codes:
     0: no DR
     1: mild DR
     2: moderate DR
     3: severe DR
     4: proliferative DR
-    5: ungradable
-  label_from: per-split label list (image file name + integer grade); exact folder and list-file names to be confirmed after
-    download
-  code_check: 'codes 0-4 = No/Mild/Moderate/Severe/Proliferative DR per CABNet Fig. 7; code 5 = ungradable is inferred (sixth
-    class); confirm by counts: 515/230/346 images with code 5 in train/valid/test'
-  layout_evidence: https://github.com/nkicsl/DDR-dataset/issues/2 (after extraction the folders 'DR_grading', 'lesion_detection'
-    and 'lesion_segmentation' are present); split sizes in https://github.com/nkicsl/CABnet/blob/master/CABNet.pdf
+    5: null
+  label_from: DDR-dataset/DR_grading/{train,valid}.txt ('<file name> <grade>' per line, one row per image of the split folder);
+    test.txt is never opened
+  code_check: 'verified 2026-10-04 from train.txt/valid.txt: codes 0/1/2/3/4/5 = 3133/315/2238/118/456/575 (train) and 1253/126/895/47/182/230
+    (valid), the same class proportions in both splits; valid code 5 = 230 matches CABNet''s ungradable count (2,733 - 2,503),
+    train code 5 = 575 where CABNet implies 515. Code 5 is mapped to null (dropped): the entry notes keep ungradable out of the
+    DR-grade answer space unless a separate image-quality question exists'
+  layout_evidence: 'verified 2026-10-04: one zip split into 10 byte-parts under _fetch/gdrive/, read in place (stored members);
+    DDR-dataset/DR_grading/{train,valid,test}/<name>.jpg (6835/2733/4105) + DR_grading/{train,valid,test}.txt; usable members
+    copied to <raw>/_derived/; https://github.com/nkicsl/DDR-dataset/issues/2'
 size_gb: 14.1
 notes: 'Six classes: five ICDR-style DR levels plus an image-quality class ''ungradable''. CABNet and most benchmarks drop
   ''ungradable'' for 5-class grading; keep it out of DR-grade option sets unless a separate image-quality question is generated.

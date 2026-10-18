@@ -136,14 +136,18 @@ metadata:
     image shows light scattered from the cells within a cone centred at a 90° angle''); Hennig et al. Methods 112:201 (2017),
     PMC5231320 (''dark-field, also referred to as side scatter channel (SSC)''); sample: BBBC048 page + Blasi 2016 Methods
     (''fixed in 70% ethanol''); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
-adapter: imagefolder
+adapter: custom
 adapter_args:
   archive_member: CellCycle.zip inside BBBC048v1.zip (stored, bytes 1238263214-1419087746)
+  archive: CellCycle.zip   # left zipped by the downloader; members are listed from its central directory and usable ones extracted to _derived/
   root: CellCycle
-  label_from: leaf folder name
-  file_glob: '*_Ch6.ome.jpg'
-  skip: '*_Ch3.ome.jpg, *_Ch4.ome.jpg (other entries), *_merged.jpg, CellCycle/66.lst~'
-  split_lists: deepflow records/train_fold_1.lst (keep) and records/test_fold_1.lst (exclude); key = class folder + cell id
+  channel: Ch6
+  label_from: leaf folder name (CellCycle/<Class>/<cellid>_Ch6.ome.jpg)
+  skip: '*_Ch3.ome.jpg, *_Ch4.ome.jpg (other entries), *_merged.jpg, CellCycle/img.lst, img.lst~, 66.lst~'
+  split_lists: {train: _downloads/train_fold_1.lst, test: _downloads/test_fold_1.lst}   # key = class folder + cell id; test cells are never read
+  group_from: 're:/(?P<g>\d+)_Ch\d+\.ome\.jpg$'   # case_id = numeric cell id
+  holdout: class-stratified by cell id (max(1, round(holdout_frac * n)) train cells per class, sha1 order), identical in the three bbbc048_* entries
+  inspected: '2026-10-04, zip central directory, fold lists and train members only: CellCycle.zip holds 32,266 cells x Ch3/Ch4/Ch6 .ome.jpg + _merged.jpg in 7 class folders, plus img.lst / img.lst~ / 66.lst~; train_fold_1.lst = 33,070 rows / 29,039 distinct cells, test_fold_1.lst = 3,227 cells, disjoint, together covering every cell with matching class folders; cell ids unique across classes; sampled train members are 66x66 8-bit grayscale JPEG in every channel. Adapter: data_engine/adapters/custom/bbbc048.py'
   layout_evidence: 'central directory of CellCycle.zip read via HTTP range requests on https://data.broadinstitute.org/bbbc/BBBC048/BBBC048v1.zip:
     CellCycle/<Class>/<cellid>_Ch3|Ch4|Ch6.ome.jpg (32,266 each) + <cellid>_merged.jpg'
 size_gb: 0.18

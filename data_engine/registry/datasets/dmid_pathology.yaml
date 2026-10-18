@@ -111,17 +111,29 @@ metadata:
     + arXiv 2606.06696 taxonomy'
 adapter: custom
 adapter_args:
-  images: TIFF Images.zip (IMG001-IMG510; DICOM Images.zip holds the same images as DCM)
-  masks: ROI Masks.zip (one or more masks per abnormal image; mask-to-row mapping for multi-abnormality images must be verified
-    at ingest)
-  metadata: 'Metadata.xlsx, Sheet1: legend in rows 1-30, data from row 32; columns = image ref, view (CCRT/CCLT/MLORT/MLOLT),
-    background tissue, abnormality type, class, x, y, radius'
-  reports: Reports.zip (per-image radiology reports with BI-RADS category and breast composition)
-  value_cleanup: strip whitespace; split combined types on '+' (e.g. 'SPIC+ARCH', 'MISC + CALC'); fix typo 'CLAC' -> 'CALC';
-    view 'CCLRT' (3 rows) is not in the legend
-  circle_to_box: '[x - r, y - r, 2r, 2r] (radius is approximate)'
-  layout_evidence: 'https://doi.org/10.1007/s13534-023-00339-y (Dataset availability: five folders + Metadata) and the Metadata.xlsx
-    legend'
+  label_space: pathology
+  undefined_class: N
+  images_dir: TIFF Images
+  masks_dir: ROI Masks
+  reports_dir: Reports
+  sheet: xl/worksheets/sheet1.xml
+  shared_strings: xl/sharedStrings.xml
+  first_data_row: 32
+  columns: {image: A, view: B, tissue: C, type: D, class: E, x: F, y: G, radius: H}
+  min_component_area: 100
+  max_side: 1280
+  group_from: reports
+  report_jaccard: 0.6
+  view_join: true
+  case_groups: 'case_id = union of IMG numbers joined when adjacent with identical/near-identical reports (same ACR, same
+    BI-RADS categories, word Jaccard >= report_jaccard) or the CC and MLO views of one side, and when two apart (interleaved
+    LCC/RCC/LMLO/RMLO exams) the CC and MLO of one side with the same abnormality type+class or both normal with the same tissue
+    code; identical for all dmid entries (156 groups, largest 21; verified 2026-10-11, see data_engine/adapters/custom/dmid.py)'
+  circle_to_box: '[x - r, y - r, 2r, 2r] for rows of images without an ROI mask, and clipped to the ROI component when several
+    rows share one merged component; otherwise the box is the matched ROI component (see data_engine/adapters/custom/dmid.py)'
+  layout_evidence: 'verified 2026-10-04: TIFF Images/IMG###.tif (510 + a stale ''IMG279 - Copy.tif''), ROI Masks/IMG###.tif
+    (269 binary masks, malformed SampleFormat tag repaired in memory), Reports/Img###.txt, Metadata.xlsx unpacked in place
+    by the downloader (xl/worksheets/sheet1.xml, data from row 32); https://doi.org/10.1007/s13534-023-00339-y'
 size_gb: 4.65
 notes: '510 mammograms (IMG001-IMG510) from Samved Hospital, Ahmedabad (Siemens MAMMOMAT 3000 Nova; about 4743x6000 or 3520x4784
   px). Metadata.xlsx has 647 rows: 200 normal images (''NORM''), and 310 images with abnormalities (B only 145, M only 110,

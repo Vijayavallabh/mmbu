@@ -56,17 +56,16 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "arXiv 2305.19112v2 Sec. II-A (panoramic dental X-rays from a VistaPano S unit (Duerr Dental), patients aged 12 years and older, three hospitals in Turkiye) + Zenodo 7812323 description + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). Dentistry is not a domain in the paper taxonomy (Fig. 3c), so radiology is the only domain given."
-adapter: coco
+adapter: custom
 adapter_args:
-  annotations: {train_all_teeth: "training_data/quadrant_enumeration/train_quadrant_enumeration.json", train_abnormal_teeth: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", val_abnormal_teeth: "validation_triple.json"}
-  images: {train_all_teeth: "training_data/quadrant_enumeration/xrays/<file_name>", train_abnormal_teeth: "training_data/quadrant-enumeration-disease/xrays/<file_name>", val_abnormal_teeth: "validation_data/quadrant_enumeration_disease/xrays/<file_name>"}
-  label_field: "'category_id_2' -> 'categories_2', mapped by NAME (ids 0-7 = names '1'-'8' in the files inspected; the categories list of train_quadrant_enumeration.json sits at the end of the 6 MB file and was not read, so confirm on ingest)"
-  detection_source: "train_all_teeth only: subset c and validation box abnormal teeth only, so they cannot supply complete detection targets"
-  bbox_format: "COCO [x, y, w, h] in pixels (floats)"
-  segmentation: "COCO polygon lists (one polygon per annotation)"
-  exclude: ["validation_data/quadrant_enumeration_disease/xrays/.ipynb_checkpoints/ (stray val_0-checkpoint.png)"]
-  image_key: "(subfolder, file_name): file names restart at train_0.png in every training subfolder"
-  expected_counts: {train_all_teeth_images: 634, train_abnormal_teeth_images: 705, train_abnormal_teeth_per_number: {"1": 78, "2": 97, "3": 81, "4": 249, "5": 430, "6": 894, "7": 768, "8": 932}}
-  layout_evidence: "central directory of training_data.zip read via HTTP range requests on 2026-10-03 (train_quadrant_enumeration.json is 6,019,593 bytes; its first 265 kB show per-tooth annotations with 'category_id_1' / 'category_id_2' and polygons); train_quadrant_enumeration_disease.json and validation_triple.json read in full"
+  split_from: dir
+  split_map: {training_data: train, validation_data: val}
+  sources:
+    - {annotations: "training_data/quadrant_enumeration/train_quadrant_enumeration.json", images: "training_data/quadrant_enumeration/xrays", label_field: category_id_2, categories: categories_2, object: tooth, exhaustive: true}
+    - {annotations: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", images: "training_data/quadrant-enumeration-disease/xrays", label_field: category_id_2, categories: categories_2, object: tooth, exhaustive: false}
+    - {annotations: "_downloads/validation_triple.json", images: "validation_data/quadrant_enumeration_disease/xrays", label_field: category_id_2, categories: categories_2, object: tooth, exhaustive: false}
+  multi_label_objects: false
+  overlap_iou: 0.5
+  layout_evidence: "data_engine/adapters/custom/dentex.py (verified on disk 2026-10-11): categories_2 = names '1'-'8' (ids 0-7) in all three JSONs. Subset b (634 X-rays, 18,095 teeth, every tooth) gives boxes + polygons; 5 b images where one tooth carries two numbers (polygon IoU >= 0.5: train_466, train_247, train_506, train_492, train_539) are dropped. Subset c and validation label abnormal teeth only, so they give polygon segments without boxes (grounded_mask only; with boxes the shard builder would make them incomplete detection targets), and only for X-rays not already covered by a b copy. Group = md5 of the X-ray file."
 size_gb: 11.077
 notes: "Tooth-number label space: the second digit of the FDI tooth number, the same for all four quadrants. Targets expand the documented FDI code (dataset docs: FDI system, 1 = front middle tooth up to 8 = third molar) into the tooth name, which needs no laterality. The bare digit is kept as a rendering. 'tooth 1' is avoided as a rendering because the Universal numbering system uses it for a different tooth. Patients are 12 or older, so the permanent-dentition reading applies (DENTEX uses only quadrants 1-4, never the deciduous 5-8). The full two-digit FDI number (e.g. 36) combines dentex_quadrant and this space; it is not registered as its own label space. Shares images and the download with dentex_diagnosis / dentex_quadrant. Not named in the MMBU or Micro-Bench papers. No overlap with existing registry ids."

@@ -84,3 +84,67 @@ def test_tcia_budget_charges_only_missing_series(tmp_path):
     asked.clear()
     F.tcia_fetch("https://www.cancerimagingarchive.net/x/C.tcia", tmp_path, "C", get=get, curl=curl, budget=asked.append)
     assert asked == [0.0]                                                               # complete: needs no headroom
+
+
+def test_kaggle_dataset_fetch_token_handling_and_resume(tmp_path):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("video01/frame_1_endo.png", b"png")
+    seen = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout=0):
+        seen.append(req)
+        return Resp(buf.getvalue())
+    got = F.kaggle_fetch("newslab/cholecseg8k", tmp_path, token="KGAT_test", opener=opener)
+    assert got == [tmp_path] and (tmp_path / "video01" / "frame_1_endo.png").exists()
+    req = seen[0]
+    assert req.full_url == "https://www.kaggle.com/api/v1/datasets/download/newslab/cholecseg8k"
+    assert req.unredirected_hdrs.get("Authorization") == "Bearer KGAT_test" and "Authorization" not in req.headers
+    assert not list(tmp_path.glob("*.zip"))                                            # archive removed
+    F.kaggle_fetch("newslab/cholecseg8k", tmp_path, token="KGAT_test", opener=opener)
+    assert len(seen) == 1                                                              # resume via marker
+    import pytest
+    with pytest.raises(F.FetchError):
+        F.kaggle_fetch("competitions/rsna-2024-lumbar", tmp_path, token="KGAT_test", opener=opener)
+
+
+def test_kaggle_without_token_is_a_human_action(tmp_path, monkeypatch):
+    import copy
+    from tests.test_download import GOOD, _approved
+    import data_engine.download as DL
+    monkeypatch.setattr(F, "kaggle_token", lambda: None)
+    e = copy.deepcopy(GOOD)
+    e["source"]["download"] = [{"method": "kaggle", "ref": "owner/slug", "size_gb": 0.1}]
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert log["human_actions"] and not log["files"]
+
+
+def test_tcia_series_of_one_patient_get_distinct_zips(tmp_path):
+    manifest = "ListOfSeriesToDownload=\n1.2.840.5.111\n1.2.840.5.222\n"
+    series = [{"SeriesInstanceUID": "1.2.840.5.111", "PatientID": "P1"},
+              {"SeriesInstanceUID": "1.2.840.5.222", "PatientID": "P1"}]          # same patient, same UID prefix
+    zips = []
+
+    def curl(url, out):
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if url.endswith(".tcia"):
+            out.write_text(manifest)
+            return
+        zips.append(out.name)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("1.dcm", url.encode())
+        out.write_bytes(buf.getvalue())
+    get = lambda u: json.dumps(series).encode()                                       # noqa: E731
+    F.tcia_fetch("https://www.cancerimagingarchive.net/x/P.tcia", tmp_path, "C", get=get, curl=curl, workers=1)
+    assert sorted(zips) == ["1.2.840.5.111.zip", "1.2.840.5.222.zip"]
+    a = (tmp_path / "P1" / "1.2.840.5.111" / "1.dcm").read_bytes()
+    b = (tmp_path / "P1" / "1.2.840.5.222" / "1.dcm").read_bytes()
+    assert a.endswith(b"1.2.840.5.111") and b.endswith(b"1.2.840.5.222")

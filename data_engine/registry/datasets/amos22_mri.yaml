@@ -76,7 +76,7 @@ labels:
   synonyms:
   - kidney, left
   provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
-- native: gallbladder
+- native: gall bladder
   target: gallbladder
   renderings:
   - gallbladder
@@ -102,14 +102,14 @@ labels:
   - stomach
   synonyms: []
   provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
-- native: aorta
+- native: arota
   target: aorta
   renderings:
   - aorta
   - abdominal aorta
   synonyms: []
   provenance: https://arxiv.org/abs/2206.08023 (Sec. 3.1 organ list)
-- native: inferior vena cava
+- native: postcava
   target: inferior vena cava
   renderings:
   - inferior vena cava
@@ -176,23 +176,40 @@ metadata:
       body_part: pelvis
   provenance: 'https://arxiv.org/abs/2206.08023 (Sec. 3.1, Table 2: abdominal MRI from Ingenia, Prisma and Signa HDe scanners)
     + arXiv 2606.06696 taxonomy'
-adapter: nifti_seg
+adapter: custom                      # data_engine/adapters/custom/amos22.py, shared with amos22_ct; adapter_args.modality picks the cases
 adapter_args:
   root: amos22
-  images: imagesTr/amos_XXXX.nii.gz, imagesVa/amos_XXXX.nii.gz
-  labels: labelsTr/amos_XXXX.nii.gz, labelsVa/amos_XXXX.nii.gz
-  label_map: dataset.json 'labels' (index -> name); check its strings against the natives above before use and record any
-    spelling differences as renderings
-  case_filter: amos_id > 500 (MRI)
-  prostate_uterus_rendering: render 'prostate' when Patient's Sex == M and 'uterus' when F (labeled_data_meta_0000_0599.csv);
-    otherwise keep 'prostate/uterus'
+  modality: mri                      # cases with amos_id >= mri_from_id (readme.md: 'id numbers less than 500 belong to CT data, otherwise they belong to MRI data')
+  mri_from_id: 500                   # amos_0500 (listed twice in the meta CSV) is an imagesTs case, so the registry's '> 500' and the readme's '>= 500' select the same usable cases
+  split_json: {file: dataset.json, train: training, val: validation, test: test}
+  split_dirs: {imagesTr: train, imagesVa: val, imagesTs: test}     # list and folder must agree; decided from the file name, imagesTs volumes are never opened
+  label_dirs: {imagesTr: labelsTr, imagesVa: labelsVa}
+  mask_values: {1: "spleen", 2: "right kidney", 3: "left kidney", 4: "gall bladder", 5: "esophagus", 6: "liver", 7: "stomach", 8: "arota", 9: "postcava", 10: "pancreas", 11: "right adrenal gland", 12: "left adrenal gland", 13: "duodenum", 14: "bladder", 15: "prostate/uterus"}
+  mask_values_evidence: "dataset.json 'labels', verbatim (the adapter refuses to run if mask_values and dataset.json differ)"
+  meta_csv: _downloads/de984dc7e6_content          # labeled_data_meta_0000_0599.csv, stored by the downloader under its hashed name
+  group_cols: ["Patient's Birth Date", "Patient's Sex", "Site"]   # split.group_key patient_id = short hash of these, built from train/val rows only (same key as amos22_ct); amos_0600 has no row and is its own group
+  sex_col: "Patient's Sex"
+  prostate_uterus_rendering: "registry request: render 'prostate' when Patient's Sex == M and 'uterus' when F, otherwise keep 'prostate/uterus'. Records carry patient_sex (M/F from meta_csv), but the renderer has no per-record rendering hook yet, so the trained answer is still the target 'prostate/uterus'"
   label_presence: the paper says every scan has 15-organ annotations, but an abdominal MRI field of view may not reach the
     pelvis; derive the label set per slice from the mask values actually present
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]     # one window per volume: lo/hi percentiles drawn once per case, over voxels above the volume minimum
+  axes: [axial]
+  max_slices: 20                     # per case (60 train/val cases), evenly spaced over the axial slices with >= min_area labelled voxels
+  min_area: 300                      # labelled voxels for a slice to qualify (MRI voxels are 0.7-1.95 mm, coarser than CT)
+  speck_area: 10                     # px; smaller components are erased from the slice label map, so every listed label is visible (sampled MRI slices: drops the label on 7/129 right-adrenal and 2/389 esophagus slices; 20 px would drop 16 and 12)
+  box_min_area: 25                   # px per connected component for a box; MRI adrenal and esophagus components have medians of 54-71 px, so 50 px would leave about 40% of them without a box
+  superior_limit_values: [1, 6, 7]   # spleen, liver, stomach: axial slices above their highest voxel (the diaphragm dome) are thoracic, labelled only with esophagus/aorta, and show heart and lungs, contradicting the context "... of the human abdomen"; they are not used
+  lateral_pairs: [[2, 3], [11, 12]]  # right/left kidney, right/left adrenal gland: on a slice showing both sides, a component smaller than lateral_speck_area (default box_min_area) lying at or beyond the other side's main component is a wrong-side source speck and is erased (2026-10-11 slice scan: amos_0550 axial 49 had 10 px of 'left adrenal gland' beside the right adrenal gland)
+  workers: 8                         # cases sliced in parallel, yielded in sorted order
   render: reorient to a canonical orientation before slicing; axial slices in radiological convention with per-volume percentile
     intensity windowing; never flip left-right (laterality labels)
+  inspected: "2026-10-04, train/val volumes only (imagesTs listed by name, never opened): dataset.json 'training'/'validation'/'test' = the files of imagesTr / imagesVa / imagesTs. MRI (id >= 500): Tr 40, Va 20 (Ts 41 by this rule, amos_0500 included). Volumes int16 with RAS headers: 33 axial acquisitions (e.g. 320x260x72 at 1.19x1.19x3 mm), 18 near-isotropic or thin coronal ones (e.g. 512x168x512 at 0.82x1.1x0.82 mm) and 9 thick-slab coronal ones (320x60x320 at 1.19x3x1.19 mm), whose axial slices are resampled to square pixels and cover a limited anterior-posterior extent; label maps uint8/uint16 with values 0-15 and the image's shape and affine. dataset.json labels: 4 'gall bladder', 8 'arota', 9 'postcava' (natives set to these verbatim strings). Label presence over the 60 cases: bladder and prostate/uterus in only 2 (the field of view rarely reaches the pelvis), gall bladder absent in 5, spleen in 1, every other organ in all 60. amos_0600 has no meta-CSV row (own group). Rendered slices (amos_0507, amos_0508): liver, right kidney and IVC on the viewer's left, spleen and left kidney on the right, anterior up; centroid laterality check (liver/spleen, kidneys, adrenals, IVC/aorta) passes in all 60 cases"
   layout_evidence: https://github.com/MIC-DKFZ/nnUNet/blob/master/nnunetv2/dataset_conversion/Dataset219_Amos2022_task2.py
     (reads amos22/dataset.json, imagesTr/labelsTr/imagesVa/labelsVa/imagesTs from https://zenodo.org/record/7262581)
 size_gb: 24.23
 notes: 'Shares amos22.zip with amos22_ct; size counted once. MRI sequence and phase are not documented per case in the paper,
   so the context names only the modality and site. Paper Appendix B.4: 55 male / 45 female MRI patients, ages 22-85; patients
-  ''diagnosed with abdominal tumors/abnormalities'', but only organ masks are released.'
+  ''diagnosed with abdominal tumors/abnormalities'', but only organ masks are released. Natives ''gall bladder'', ''arota''
+  (sic) and ''postcava'' are the verbatim dataset.json ''labels'' strings for mask values 4, 8 and 9 (set 2026-10-04 when the
+  adapter was configured; previously ''gallbladder'', ''aorta'' and ''inferior vena cava''); targets, renderings and provenance
+  are unchanged.'

@@ -3,35 +3,43 @@
 ## Current Objective
 
 - Goal: Win MMBU Challenge Track 3 (primary) and Track 2 (MMBU_PLAN.md).
-- Immediate goal: registry v1 (feat-010) reviewed, license batch approved by the user, committed; then dev access (feat-011) and the Tier-1 build (feat-014).
-- Branch / commit: `main`, no commits yet (commit only when the user asks; branch first).
+- Immediate goal (2026-10-11): GMAI reference hashes -> Tier-1 shards (feat-014) -> MSV v0 + MSV-Hard panel (feat-016)
+  -> pilot SFT (feat-018) on the 8 GPUs allocated to MMBU this week.
+- Branch / commit: `registry-v1`, last commit `8ebdb8c` (commit only when the user asks; never on main).
 
-## Completed This Session
+## Completed Recently
 
-- [x] Plan approved (`MMBU_PLAN.md`); harness via harness-creator; compliance firewall in docs + code
-- [x] Env A + correctness tests; throughput; harness replica; dress rehearsal 0 (feat-001/005/006/007/008)
-- [x] Candidate universe (feat-009)
-- [x] Data engine core (feat-013): adapters, renderer, task generators, harness_view, contact sheets
-- [x] Ledger download gate, registry QA tool, dedup library, Sonnet judge runner + calibration (offline-tested)
+- [x] Registry v1 + Tier-1b (227 YAMLs; ledger 173 approved / 4 held / 47 blocked / 3 rejected); dev design stats
+  (feat-011); reference hashes for biomedica_eval, microvqa, ubench, mmbu_dev.
+- [x] Adapter batch 1 (18 groups) and batch 2 (13 of 34 groups verified; 21 re-running in workflow wf_ec948ae7-8a0).
+- [x] Compact record cache `data_engine/compact.py` (build / `--report` / `--verify` / `--release-raw`).
+- [x] Dedup robustness (unreadable images dropped and counted; per-dataset stats); prepare_data decontamination gate;
+  MSV builder refuses partial reference sets; question bank locked as v0 (user, 2026-10-11).
+- [x] MSV-Hard driver `eval/panel/msv_hard.py` (one panel model per GPU, local v3 judge, panel aggregation); five
+  panel models cached (Qwen2.5-VL-7B, Qwen3-VL-4B/8B, InternVL3.5-8B, LLaVA-1.5-7B).
 
 ## Verification Evidence
 
 | Check | Command | Result | Notes |
 |---|---|---|---|
-| Full verification | `./init.sh` | pass | 0 findings; harness full score |
-| Data engine | `uv run pytest -q tests/test_{adapters,render,tasks,harness_view,dedup,ledger,registry_qa,judges}.py` | pass | |
-| Env A (CPU) | `source envs/train/env.sh && CUDA_VISIBLE_DEVICES='' uv run --project envs/train --no-sync pytest -q tests/gpu/test_view_tensors.py tests/gpu/test_sample_encoding.py` | 3 passed | |
-| Env A (GPU) | `... CUDA_VISIBLE_DEVICES=<free> ... pytest -q tests/gpu` | pass | pick a free GPU (perturb-id/scgpt jobs use some) |
+| Full verification | `./init.sh` | pass | 171 passed, 6 skipped; 0 scanner findings; harness full score |
+| Registry | `uv run python -m data_engine.registry.validate` | 227 files, 0 errors | |
+| Compact caches | `uv run python -m data_engine.compact --report` / `--verify` | see logs/compact_verify_*.log | |
 
 ## Decisions Made
 
-- See `progress.md` -> Decisions Made (JPEG at storage geometry; long-hash dedup; tier C registered but blocked).
+- 2026-10-11 (user): standing OK to release raw of download groups whose caches verify (memory
+  mmbu-raw-release-authorized); commit approved; bank v0; GMAI gate accepted.
+- See `progress.md` -> Decisions Made for earlier decisions.
 
 ## Blockers / Risks
 
-- Human: organizer email (feat-002), compute allocation (feat-003), track approval (feat-004), license batch approval, gated registrations, GMAI-MMBench gate.
-- No ANTHROPIC_API_KEY (Sonnet calibration).
-- Compliance-doc wording for dedup (DINOv2 -> long DCT hash + calibrated copy-detection embedding) awaits user approval.
+- Human-only downloads: IDRiD (IEEE login), CholecSeg8k (Kaggle token), Aspera client (Bone-Marrow MLL, AML-LMU,
+  C-NMC), registration-gated sets (BRACS, Lizard, CAMUS, ...).
+- No ANTHROPIC_API_KEY (Sonnet calibration, anchor gate).
+- /home free space falling (1.1 TB on 2026-10-11; floor 300 GB).
+- empiar_10994.yaml holds three label spaces (specimen / condition / organelle): split it (split_spaces.py) before
+  writing its adapter.
 
 ## Next Session Startup
 
@@ -42,4 +50,8 @@
 
 ## Recommended Next Step
 
-- Finish the feat-010 review: `uv run python -m data_engine.registry.validate`, `uv run python -m data_engine.registry.qa`, fix flagged YAMLs, `uv run python -m data_engine.registry.ledger`, then present the license batch (`--pending`) to the user and ask for approval + permission to commit registry v1.
+- If `reference_hashes/gmai_{val,test}.npz` exist: build Tier-1 shards for all adapter-verified entries
+  (`uv run python -m data_engine.build_shards --datasets ...`), spot-check contact sheets, build MSV v0
+  (`uv run python -m data_engine.msv.build_msv --datasets ...`), run `eval.panel.msv_hard`, then the pilot SFT.
+- Release raw of verified groups (`uv run python -m data_engine.compact --release-raw --dry-run`, then without
+  `--dry-run`), then stream the deferred downloads (CBIS Calc ROI first).

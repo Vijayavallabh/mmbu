@@ -91,34 +91,24 @@ metadata:
     <1.5 mm; 120 kVp; ... helical pitch, 0.9-1.0; and a sharp reconstruction kernel''; Table 1 image series ''Non-contrast'');
     the helical acquisition maps to ''spiral ct'' (taxonomy synonym ''helical ct''); field values from the arXiv 2606.06696
     taxonomy (data_engine/registry/taxonomy.yaml)'
-adapter: nifti_seg
+adapter: nifti_seg                  # generic: axial slices of the training volumes, lung-window rendering only, cancer mask + component boxes
 adapter_args:
-  images: Task06_Lung/imagesTr/lung_*.nii.gz
-  label_pair:
-    from: imagesTr
-    to: labelsTr
-  mask_values:
-    1: cancer
+  images: "Task06_Lung/images*/lung_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "cancer"}
   intensity: ct
-  ct_windows:
-  - - -600
-    - 1500
-  - - -500
-    - 1400
-  - - -550
-    - 1600
-  - - 40
-    - 400
+  ct_windows: [[-600, 1500], [-500, 1400], [-550, 1600]]    # lung windows only (entry notes), drawn per slice. No mediastinal window: the selected tumour sections are often ground-glass (mean HU median -300; >50% of tumour px below -300 HU on 323 of 712 slices), and [40, 400] rendered >50% of the tumour air-black on 107 of the 176 slices it was drawn on, i.e. a mask/box on empty-looking lung (checked 2026-10-11)
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the case's labelled slices; 14 of 63 cases have fewer than 12
+  min_area: 30                       # px of cancer for a slice to qualify
+  box_min_area: 16
   split_from: dir
-  split_map:
-    imagesTr: train
-    imagesTs: test
-  group_from: image
-  apple_double: the tar carries macOS '._*' resource-fork members (e.g. Task06_Lung/._dataset.json); the lung_* glob skips
-    them
-  layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (training entries {''image'': ''./imagesTr/lung_053.nii.gz'',
-    ''label'': ''./labelsTr/lung_053.nii.gz''}, test entries ''./imagesTs/lung_030.nii.gz''); https://arxiv.org/abs/1902.09063
-    (Data Records)'
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image                  # the case volume (Task06_Lung/imagesTr/lung_NNN.nii.gz = one patient's preoperative CT); all its slices share one side of train/holdout
+  inspected: "2026-10-04, imagesTr/labelsTr only: 63 volumes (= dataset.json 'training'), 512 x 512 x 112-636 voxels, in-plane 0.60-0.98 mm, slices 0.625-2.5 mm; float32 HU, uint8 labels {0, 1} in every case; image and label shapes and affines match. The labels are volumetric, not a single representative section: 6-79 labelled axial slices per case (median 19), mostly one tumour component (max 13 3D fragments, lung_074). Unlabelled slices never become records (no negatives)"
+  orientation_evidence: "Headers are diagonal LAS (qform/sform code 1); nibabel's as_closest_canonical flips x to RAS. Rendered axial slices (lung_001, lung_026, lung_053, lung_074) show sternum up, spine and table down, the trachea central and the aortic arch on the viewer's right, i.e. radiological display (checked 2026-10-04)"
+  apple_double: "the tar carries macOS '._*' resource-fork members (Task06_Lung/._dataset.json, ._imagesTr, ._imagesTs, ._labelsTr and a '._lung_NNN.nii.gz' twin of every volume); the lung_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/lung_053.nii.gz', 'label': './labelsTr/lung_053.nii.gz'}, test entries './imagesTs/lung_030.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records). Extracted tree 2026-10-04: imagesTr 63, labelsTr 63, imagesTs 32 volumes, matching dataset.json 'training'/'test'"
 size_gb: 9.16
 notes: 'The source paper says ''The tumour region was denoted by an expert thoracic radiologist on a representative CT cross
   section using OsiriX'' (arXiv 1902.09063). After download, check how many slices per volume carry labels: if only a few

@@ -54,22 +54,28 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41597-025-04562-3 (Methods: 'Images were acquired using the Siemens Acuson S2000 ultrasound system, with the 18L6 HD probe, and using the standard beamforming method'; Fig. 2: 'these images are 2D cross-sectional views'; Ciudad Real General University Hospital, 2022-2023; Identification of Biases: 'some images are Doppler ultrasound images, and others are combined images'); patient sex and age are not stated, so the context says 'human breast'; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: csv
-adapter_args:
+adapter: custom
+adapter_args:                        # data_engine/adapters/custom/bus_uclm.py
   root: "BUS-UCLM Breast ultrasound lesion segmentation dataset/BUS-UCLM"
-  csv: "INFO.csv"
-  csv_format: {sep: ";", encoding: "utf-8-sig", line_terminator: "CRLF"}
-  columns: ["Image", "Resolution", "Label", "Doppler", "Marks", "Combined"]
-  id_col: "Image"
+  table: "INFO.csv"                  # ';'-separated, BOM, CRLF; one row per image
+  sep: ";"
+  encoding: "utf-8-sig"
+  image_col: "Image"
+  images_dir: "images"
+  masks_dir: "masks"
   label_col: "Label"
-  image_path: "images/{Image}"
-  mask_path: "masks/{Image}"
-  mask_colors: {"0,255,0": "Benign", "255,0,0": "Malignant"}
-  group_from: "Image[:4] (four-letter patient code)"
-  split_map: {test: ["COPE", "ANFO", "ELCO", "CRCI", "FLKA"]}
-  exclude_if: {Combined: ["Yes"]}          # 6 composite images holding several scans in one frame (STSP_015/016/017/021/022 normal, STSP_026 benign)
-  per_image_metadata: {Doppler: {"Yes": {submodality: "color doppler"}, "Y": {submodality: "color doppler"}}}
-  marks_policy: "Marks == Yes (154 images: 90 benign / 54 malignant / 10 normal; arrows, yellow crosses and drawn boxes overlapping the mass): keep for classification and masks but exclude from grounded_box and detection, and audit as a shortcut subset"
-  layout_evidence: "https://doi.org/10.1038/s41597-025-04562-3 (Data Records: 'a main folder that includes two subfolders and a CSV file with image information'; names 'XXXX_YYY.png') + V3 zip central directory read 2026-10-03 via HTTP range requests (BUS-UCLM/images 683 PNG, BUS-UCLM/masks 683 PNG with identical names, BUS-UCLM/INFO.csv) + INFO.csv header 'Image;Resolution;Label;Doppler;Marks;Combined' (683 rows)"
+  mask_colors: {"0,255,0": "Benign", "255,0,0": "Malignant"}      # derived label map: 1 = Benign, 2 = Malignant
+  split_from: "re:/(?P<s>[A-Z]{4})_\\d{3}\\.png$"                # patient code in the file name, decided before any file is opened
+  split_map: {COPE: test, ANFO: test, ELCO: test, CRCI: test, FLKA: test}   # the authors' five 'test_cases' patients: never read
+  split_default: train
+  group_from: "re:/(?P<g>[A-Z]{4})_\\d{3}\\.png$"                # four-letter patient code (split.group_key patient_id)
+  exclude_if: {Combined: ["Yes"]}    # 6 composite images holding several scans in one frame (STSP_015/016/017/021/022 normal, STSP_026 benign)
+  marks_col: "Marks"
+  marks_values: ["Yes"]
+  marks_keep_count: false            # marked images also get no count (the marks point at the lesions); true would restore it
+  min_area: 100                     # drop tiny mask components from boxes/counts (smallest non-test lesion component: 837 px)
+  per_image_metadata: {Doppler: {"Yes": {submodality: "color doppler", context: "A Doppler ultrasound image of the human breast"}, "Y": {submodality: "color doppler", context: "A Doppler ultrasound image of the human breast"}}}
+  marks_policy: "Marks == Yes (154 images: 90 benign / 54 malignant / 10 normal; arrows, yellow crosses and drawn boxes overlapping the mass): keep for classification and masks but exclude from grounded_box and detection, and audit as a shortcut subset. Implemented: such records keep labels + mask, get no boxes and (marks_keep_count false) no count, and carry marks: true"
+  layout_evidence: "https://doi.org/10.1038/s41597-025-04562-3 (Data Records: 'a main folder that includes two subfolders and a CSV file with image information'; names 'XXXX_YYY.png') + V3 zip central directory read 2026-10-03 via HTTP range requests (BUS-UCLM/images 683 PNG, BUS-UCLM/masks 683 PNG with identical names, BUS-UCLM/INFO.csv) + INFO.csv header 'Image;Resolution;Label;Doppler;Marks;Combined' (683 rows). Download inspected 2026-10-11 (non-test items only): 620 non-test images = 607 RGB 856x606 + 13 RGBA (alpha 255) of patient HESN at 608-792 x 468-489; all masks RGB 856x606 with only black / pure green / pure red, colour always matching 'Label'; HESN masks fit the image only after NEAREST resizing to the image size (the adapter does that)"
 size_gb: 0.337
 notes: "683 images from 38 patients (174 benign / 90 malignant / 419 normal), Siemens ACUSON S2000, 2022-2023, Ciudad Real (Spain); biopsy-verified malignancy; masks by expert radiologists, all lesions in an image annotated (multi-lesion images exist). INFO.csv gives 856x606 for every image while the paper says 'The dimensions of each image were 768 x 1024 pixels': check the real size on download. Burned-in text was masked with black rectangles during anonymisation. Licence history: the record moved from CC BY-NC 3.0 (V1) and CC BY-NC 4.0 (V2) to CC BY 4.0 (V3); the Sci Data paper confirms CC BY 4.0 for V3, so tier A applies to V3 files only. The authors' GitHub LICENSE.md (CC BY-NC 4.0) covers their scripts, not the data, and contradicts their own README. The paper's 'free to use for research purposes' reads as descriptive; flag for the daily licence review if read strictly (our use is research either way). A Kaggle mirror (orvile/bus-uclm-breast-ultrasound-dataset) exists; never use it. Distinct from the registered busi and bus_bra sets (different hospitals); dedupe against reference sets before use (compliance section 4)."

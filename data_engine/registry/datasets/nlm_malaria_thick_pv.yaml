@@ -46,6 +46,30 @@ metadata:
   per_class_overrides: {}
   provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('Giemsa-stained thick blood smear slides from 150 P. vivax-infected patients and 50 uninfected patients were collected and photographed at Chittagong Medical College Hospital, Bangladesh'); Kassim et al. Diagnostics 11:1994 (2021), PMC8621537 ('photographed ... through the eyepiece of a microscope with 100× magnification, using a smartphone camera, and manually annotated by an experienced expert'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
-adapter_args: {root: "NIH-NLM-ThickBloodSmearsPV", images: "All_PvTk/<PvTkN>/<image>.jpg (3,014)", annotations: "All_annotations/<PvTkN>/<image>.txt (3,014)", gt_format: "line 1 = '<n parasites>,<height>,<width>' (per ReadMe); then '<id>,Parasitized,<comment>,Circle,2,x_centre,y_centre,x_edge,y_edge'", rules: "read images WITHOUT applying the EXIF orientation flag (ReadMe: annotations match the un-rotated pixel array); verify header dims against the decoded image; fail on any label other than 'Parasitized'; skip Thumbs.db", layout_evidence: "central directory of the zip read via HTTP range requests (3,014 JPG, 3,014 txt, 150 Thumbs.db, ReadMe.docx) + https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsPV/ReadMe.docx path description"}
+adapter_args:
+  images: "NIH-NLM-ThickBloodSmearsPV/All_PvTk/*/*.jpg"
+  annotations: "NIH-NLM-ThickBloodSmearsPV/All_annotations/{patient}"
+  patient_from: 'All_PvTk/(?P<p>[^/]+)/'
+  group_from: 're:All_PvTk/(?P<g>[^/]+)/'
+  shapes: {Parasitized: [Circle, Polygon]}
+  crops:
+    - {count_label: Parasitized, boxes: true, sides: [512, 1280], max_per_image: 3}
+  blob_label: null
+  disc_frac: 0.35
+  disc_margin: 128
+  disc_min_radius: 900
+  min_radius: 6
+  in_frac: 0.95
+  out_frac: 0.05
+  max_per_class: 10
+  max_overlap_iou: 0.25
+  tries_per_seed: 40
+  jpeg_quality: 95
+  root: "verified 2026-10-04: 'NIH-NLM-ThickBloodSmearsPV/All_PvTk/PvTk<k>/<stem>.jpg' (150 folders, 3,014 JPG; 150 Thumbs.db ignored), 'All_annotations/PvTk<k>/<stem>.txt' (3,014) and ReadMe.docx. All 3,014 image/GT pairs resolve, but the GT names of PvTk21-80 drop the underscore (20190502_110341.jpg -> 20190502110341.txt), so names are matched on their alphanumerics. Every JPG decodes (PIL; EXIF orientation 8 (one 6) ignored) to 4032x3024"
+  gt_format: "line 1 = '<n>,4032,3024', the decoded (width, height) (the ReadMe says height, width); n equals the entry count in every file; 1-98 parasites per field (mean 14.3). The only label is 'Parasitized', as a Circle (k=2: centre + end point on the circumference; 43,042; radius median 40 px, p95 69, max 144) or a Polygon (k=8-23 vertices; 59 in 45 fields of PvTk101-150; they outline elongated parasites, and the box is the vertex extent). Comments are No_Comment/No_comment. Coordinates lie inside 4032x3024 (circle centres x up to 3,670, circumference/vertex points up to 3,721): the un-rotated frame. WBCs are visible in the fields but never annotated (all 3,014 files)"
+  groups: "PvTk folder (group_from): 150 groups. No official split: all items are train (split_default) and the MSV holdout is the group-hash slice"
+  selection: "fields show a circular field of view (radius ~1,300-1,400 px) with 1-98 parasites, while stored images are <= 512 px, so data_engine/adapters/custom/nlm_malaria_thick_pf.py (re-exported by nlm_malaria_thick_pv.py) emits crops (JPEG q95 4:4:4 under <raw>/_derived/crops/<folder>/) that obey these rules: the crop lies inside the field disc shrunk by disc_margin; no parasite is cut by the crop edge (extent visible fraction >= in_frac or <= out_frac); circles with radius < min_radius block crops (none here); each crop holds 1..max_per_class parasites; crops of one field overlap by IoU <= max_overlap_iou. No blob check (blob_label null): WBCs are not a class of this entry"
+  records: "Parasitized crops (seeded on parasites, side 512-1280, <= 3 per field) carry boxes = circle extents (centre +/- radius) or polygon extents of the parasites inside and count = number of parasites (detection + counting), plus labels, count_label, counts, crop [x, y, w, h] and source_image (the full field, for field-level decontamination)"
+  layout_evidence: "raw dir inspected 2026-10-04 + NIH-NLM-ThickBloodSmearsPV/ReadMe.docx; overlays of circles/polygons on full fields and full-resolution zooms confirm that the GT frame equals the decoded (un-rotated) JPEG frame; crop QA montages and the check contact sheet (/home/prachh/work/mmbu/scratch/qa/nlm_malaria_thick_pv/sheet.png) show boxes on parasites"
 size_gb: 4.98
 notes: "Thick-smear fields from 150 P. vivax patients, about 20 images per patient (Kassim 2021: 3,013 images, 43,042 parasites, radii 6-144 px). Only parasites are annotated in the sampled files, although the datasheet lists 'Parasites, White blood cells' for this set. The ReadMe's description sentence wrongly says 'Plasmodium falciparum' (copied from the falciparum set); the datasheet, the folder names (PV, PvTk) and the paper all say P. vivax. Images are large (3024 x 4032): tile before resizing."

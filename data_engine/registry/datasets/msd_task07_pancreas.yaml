@@ -95,26 +95,24 @@ metadata:
     scan delay 80-85 s, axial slices reconstructed at 2.5 mm); http://medicaldecathlon.com/ (''Modality: Portal venous phase
     CT''); ''conventional ct'' matches the flare22 entry for the same scans; field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)'
-adapter: nifti_seg
+adapter: nifti_seg                  # generic: axial slices of the training volumes, abdominal windows, pancreas/cancer label map + component boxes
 adapter_args:
-  images: Task07_Pancreas/imagesTr/pancreas_*.nii.gz
-  label_pair:
-    from: imagesTr
-    to: labelsTr
-  mask_values:
-    1: pancreas
-    2: cancer
+  images: "Task07_Pancreas/images*/pancreas_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "pancreas", 2: "cancer"}
   intensity: ct
+  ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]     # abdominal soft-tissue windows (the generic default, listed explicitly), drawn per slice
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the slices with >= min_area px of pancreas or cancer
+  min_area: 30
+  box_min_area: 50                   # px per component: no boxes on thin parenchyma slivers along a mass edge or small detached specks (181 of 3,928 pancreas components >= 16 px on the selected slices, 4.6%); they stay in the mask
   split_from: dir
-  split_map:
-    imagesTr: train
-    imagesTs: test
-  group_from: image
-  apple_double: the tar carries macOS '._*' resource-fork members (./._Task07_Pancreas, Task07_Pancreas/._dataset.json, ._imagesTr,
-    ._labelsTr, ._.DS_Store); the pancreas_* glob skips them
-  layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (members Task07_Pancreas/labelsTr/, imagesTr/,
-    imagesTs/, dataset.json; training entries {''image'': ''./imagesTr/pancreas_290.nii.gz'', ''label'': ''./labelsTr/pancreas_290.nii.gz''},
-    test entries ''./imagesTs/pancreas_044.nii.gz''); https://arxiv.org/abs/1902.09063 (Data Records)'
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image                  # the case volume (Task07_Pancreas/imagesTr/pancreas_NNN.nii.gz = one scan); all its slices share one side of train/holdout
+  inspected: "2026-10-04, imagesTr/labelsTr only: 281 volumes (= dataset.json 'training'), 512 x 512 x 37-751 voxels, in-plane 0.61-0.98 mm, slices 0.7-7.5 mm; float32 HU, uint8 labels {0, 1, 2} in every case; image and label shapes and affines match. Pancreas spans 12-147 labelled axial slices per case (median 31), cancer 2-103 (median 8). On a slice the pancreas is mostly one component; 14% of selected slices show 2-6 parenchyma pieces >= 16 px (head/body split, or slivers around a large mass, e.g. pancreas_415)"
+  orientation_evidence: "Headers are diagonal RAS with positive spacing (qform/sform code 1). Rendered axial slices (pancreas_001, pancreas_100, pancreas_290, pancreas_415) show the liver on the viewer's left, stomach up, spine down and the pancreatic tail running toward the spleen on the viewer's right, i.e. radiological display (checked 2026-10-04)"
+  apple_double: "the tar carries macOS '._*' resource-fork members and Finder files (./._Task07_Pancreas, Task07_Pancreas/._dataset.json, ._imagesTr, ._imagesTs, ._labelsTr, .DS_Store + ._.DS_Store at the top and in imagesTr/labelsTr, imagesTr/._pancreas_001.nii.gz, imagesTr/._pancreas_004.nii.gz, labelsTr/._pancreas_004.nii.gz); the pancreas_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (members Task07_Pancreas/labelsTr/, imagesTr/, imagesTs/, dataset.json; training entries {'image': './imagesTr/pancreas_290.nii.gz', 'label': './labelsTr/pancreas_290.nii.gz'}, test entries './imagesTs/pancreas_044.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records). Extracted tree 2026-10-04: imagesTr 281, labelsTr 281, imagesTs 139 volumes, matching dataset.json 'training'/'test'"
 size_gb: 12.29
 notes: Label 2 'cancer' covers every pancreatic mass, including cystic lesions (intraductal papillary mucinous neoplasms)
   and neuroendocrine tumours, not only adenocarcinoma. The target keeps the native 'cancer', and 'pancreatic mass' and 'pancreatic

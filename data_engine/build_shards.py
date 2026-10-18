@@ -66,14 +66,27 @@ def eligible(rec: dict, kind: str) -> bool:
     return kind == "metadata"
 
 
-def class_key(rec: dict, kind: str) -> str:
-    """The class a (record, task) pair is balanced on."""
+def task_labels(rec: dict, kind: str) -> set[str]:
+    if kind in ("grounded_box", "detection"):
+        return set(rec.get("box_labels") or [])
+    if kind == "grounded_mask":
+        return set(rec.get("mask_labels") or [s["label"] for s in rec.get("segments") or []])
+    return set()
+
+
+def class_key(rec: dict, kind: str, freq: Counter | None = None) -> str:
+    """The class a (record, task) pair is balanced on. A record with several box/mask labels is balanced on its RAREST
+    label in the dataset (`freq`: records per label), so a dataset's quota scales with its number of classes rather than
+    with the number of label combinations (multi-organ CT/MRI slices have hundreds)."""
     if kind == "ungrounded_classification":
         return rec["labels"][0]
-    if kind in ("grounded_box", "detection"):
-        return sorted(set(rec["box_labels"]))[0] if len(set(rec["box_labels"])) == 1 else "|".join(sorted(set(rec["box_labels"])))
-    if kind == "grounded_mask":
-        return "|".join(sorted(set(rec.get("mask_labels") or [s["label"] for s in rec.get("segments") or []])))
+    if kind in ("grounded_box", "detection", "grounded_mask"):
+        labs = task_labels(rec, kind)
+        if len(labs) == 1:
+            return next(iter(labs))
+        if freq is not None:
+            return min(labs, key=lambda l: (freq[l], l))
+        return "|".join(sorted(labs))
     if kind == "counting":
         return str(min(int(rec["count"]), 10))
     return "all"
@@ -86,9 +99,10 @@ def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.R
     for task in entry["tasks"]:
         kind = task["type"]
         idx = [i for i, r in enumerate(records) if eligible(r, kind)]
+        freq = Counter(l for i in idx for l in task_labels(records[i], kind))
         by_class = defaultdict(list)
         for i in idx:
-            by_class[class_key(records[i], kind)].append(i)
+            by_class[class_key(records[i], kind, freq)].append(i)
         quota = int(round(cfg.per_class.get(kind, 0) * float(cfg.dataset_scale.get(entry["id"], 1.0))))
         spec = {k: task[k] for k in ("objects", "singular", "target") if k in task}
         for cls in sorted(by_class):
@@ -99,7 +113,9 @@ def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.R
                 chunk = pool[:]
                 rng.shuffle(chunk)
                 order += chunk
-            plan += [(i, kind, spec) for i in order[:n]]
+            # the record is rendered for the class it was sampled for (its box / mask / detection target)
+            cls_spec = {**spec, "target": cls} if kind in ("grounded_box", "detection", "grounded_mask") and "target" not in spec else spec
+            plan += [(i, kind, cls_spec) for i in order[:n]]
     perception = len(plan)
     counting = [p for p in plan if p[1] == "counting"]
     cap = int(cfg.counting_max_frac * perception)

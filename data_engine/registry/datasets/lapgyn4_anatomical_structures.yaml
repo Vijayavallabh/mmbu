@@ -47,12 +47,16 @@ metadata:
   stain: null
   per_class_overrides: {"Liver": {body_part: abdomen}}
   provenance: "http://ftp.itec.aau.at/datasets/LapGyn4/ ('taken from 500+ gynecologic laparoscopic surgeries'; 'Anatomical Structures contains a collection of different inner bodily organs that are of significance for several laparoscopic procedures') + LapGyn4_v1.2/Readme.txt + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). The liver lies in the upper abdomen, hence the per-class override."
-adapter: imagefolder
+adapter: custom
 adapter_args:
   root: "LapGyn4_v1.2/Anatomical_Structures"
   label_level: -1
   group_from: "re:/c_(?P<g>\\d+)_v_\\d+_f_"
+  holdout_subsets: ["LapGyn4_v1.2/Actions_on_Anatomy", "LapGyn4_v1.2/Anatomical_Structures", "LapGyn4_v1.2/Surgical_Actions"]
+  holdout_max_share: 0.2
+  case_namespace: {"LapGyn4_v1.2/Actions_on_Anatomy": aoa}
+  merge_cases: [["aoa:10", "aoa:11"], ["aoa:15", "aoa:16", "case:286"], ["aoa:80", "aoa:81"], ["aoa:86", "aoa:87"], ["aoa:121", "aoa:122"], ["aoa:129", "aoa:130"], ["aoa:199", "case:104"], ["aoa:200", "aoa:331"], ["aoa:210", "case:211"], ["aoa:215", "aoa:340"], ["aoa:222", "aoa:341"], ["aoa:227", "case:131"], ["aoa:230", "aoa:346"], ["aoa:245", "aoa:362"], ["aoa:246", "aoa:363"], ["aoa:261", "aoa:375"], ["aoa:283", "aoa:392"], ["aoa:285", "aoa:393"], ["aoa:294", "aoa:396"], ["aoa:319", "aoa:320"], ["aoa:357", "aoa:368"], ["aoa:376", "case:202"]]
   file_names: "c_<case>_v_<video>_f_<frame>.jpg (all 2,728 files)"
-  layout_evidence: "LapGyn4_v1.2.zip central directory read 2026-10-04 via HTTP range requests (Colon 295, Liver 138, Ovary 1,162, Oviduct 195, Uterus 938) plus LapGyn4_v1.2/Readme.txt"
+  layout_evidence: "data_engine/adapters/custom/lapgyn4.py (verified on disk 2026-10-11): Colon 295, Liver 138, Ovary 1,162, Oviduct 195, Uterus 938 JPEGs (1080x1080); 13 cases. Groups are '<namespace>:<case>' (case_namespace: Actions_on_Anatomy numbers cases on its own; Surgical_Actions and Anatomical_Structures share one numbering, shown by near-identical frames 103/103 and 106/106) joined over the visually verified merge_cases: AoA frames reappear in Surgical_Actions under other numbers (AoA 210 = SA 211, 15/16 = 286, 199 = 104, 376 = 202, 227 = 131; the 39 shared numbers are about chance) and some operations carry two AoA numbers (consecutive, or a renumbered re-cut of ~200-300 as ~330-410). Holdout over the three case-named subsets with identical args in all three entries: groups in hash order up to 8% of 259 groups, then class coverage, every cell <= 20% held out (22 groups; audited for look-alike training groups). Undetected aliases may remain. Held-out image share in this subset: Colon 8.5%, Liver 7.2%, Ovary 18.5%, Oviduct 19.5%, Uterus 14.5%."
 size_gb: 11.38
 notes: "Same archive as lapgyn4_surgical_actions (download_group lapgyn4; size counted once). Image-level organ labels: each image shows the named organ, but other organs and instruments are usually visible too, so treat the label as the dominant structure. Few cases: the 2,728 images come from 13 cases and 116 videos (v1.2 file names; Colon 5, Liver 10, Ovary 11, Oviduct 5, Uterus 10 cases), so a case-level split leaves a small validation set, and colon and oviduct have only 5 cases each. The v1.0 xval maps list the same per-class counts, so v1.2 only renamed these files. All 13 cases also appear in Surgical_Actions (and 6 in Actions_on_Anatomy) with different videos, so assign each case to the same split in every lapgyn4_* entry."

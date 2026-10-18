@@ -1,0 +1,191 @@
+id: empiar_10994_organelle
+name: EMPIAR-10994 - SBF-SEM of control and REEP3/4 knockdown HeLa cells in metaphase (cellular structure)
+version: EMPIAR release 2024-01-16
+mmbu_source_risk: confirmed_source
+source:
+  url: https://www.ebi.ac.uk/empiar/EMPIAR-10994/
+  paper: https://doi.org/10.1091/mbc.e18-11-0698
+  download:
+  - method: http
+    ref: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/02_processed_dataset/
+    size_gb: 1.16
+  - method: http
+    ref: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/
+    size_gb: 0.07
+  - method: http
+    ref: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/161107_HeLa_REEP3-4_KD_LBR/02_processed_dataset/
+    size_gb: 1.13
+  - method: http
+    ref: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/161107_HeLa_REEP3-4_KD_LBR/03_models/
+    size_gb: 0.05
+  download_group: empiar_10994
+license:
+  terms: CC0 1.0 (all EMPIAR data)
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: https://www.ebi.ac.uk/empiar/policies/ - 'All data in EMPIAR is freely and publicly available to the global community
+    under the CC0 licence'; https://www.ebi.ac.uk/empiar/about/ - 'All data archived in EMPIAR can be re-used freely without
+    any conditions or restrictions' (accessed 2026-10-03)
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Kumar D, Golchoubian B, Belevich I, Jokitalo E, Schlaitz AL. REEP3 and REEP4 determine the tubular morphology
+    of the endoplasmic reticulum during mitosis. Mol Biol Cell 30(12):1377-1389 (2019), doi:10.1091/mbc.e18-11-0698; data:
+    EMPIAR-10994, doi:10.6019/EMPIAR-10994 (Belevich I, Jokitalo E)'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official: none
+  use:
+  - train
+  group_key: case_id
+  notes: 'case = one cell volume (two volumes: control and REEP3/4 knockdown). There is no official split, and holding out
+    a volume would remove a class, so all used slices go to train and nothing goes to val. Neighbouring slices (30 nm apart)
+    are near-duplicates: subsample every Nth slice. Confirmed Micro-Bench perception source: per compliance section 4, any
+    perceptual-hash hit against the reference sets drops the whole case (volume), so expect this entry to shrink or vanish
+    after decontamination.'
+tasks:
+- type: grounded_mask
+  field: organelle
+  label_source: 03_models label TIFF stacks; material indices from each 03_models/readme.txt (index maps differ between the
+    two cells); organelles are modelled only in one quadrant of each cell plus the spindle interior, so crop to the modelled
+    region
+labels:
+- field: organelle
+  native: Mitochondria
+  target: mitochondria
+  renderings:
+  - mitochondria
+  - mitochondrion
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('1 -> Mitochondria');
+    KD readme.txt ('1 -> Mitochondria')
+- field: organelle
+  native: ER
+  target: endoplasmic reticulum
+  renderings:
+  - endoplasmic reticulum
+  - ER
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('2 -> ER');
+    https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/161107_HeLa_REEP3-4_KD_LBR/03_models/readme.txt ('3 -> ER')
+- field: organelle
+  native: ER at the close proximity to chromosomes (at 320 nm distance)
+  target: endoplasmic reticulum in close proximity to chromosomes
+  renderings:
+  - chromosome-proximal endoplasmic reticulum
+  - ER close to chromosomes
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('3 -> ER
+    at the close proximity to chromosomes (at 320 nm distance)')
+- field: organelle
+  native: Chromosomes
+  target: chromosomes
+  renderings:
+  - chromosomes
+  - metaphase chromosomes
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('4 -> Chromosomes');
+    KD readme.txt ('4 -> Chromosomes')
+- field: organelle
+  native: Centrioles
+  target: centrioles
+  renderings:
+  - centrioles
+  - centriole
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('5 -> Centrioles')
+- field: organelle
+  native: Peripheral ER
+  target: peripheral endoplasmic reticulum
+  renderings:
+  - peripheral ER
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('6 -> Peripheral
+    ER')
+- field: organelle
+  native: Lipid Droplets
+  target: lipid droplets
+  renderings:
+  - lipid droplets
+  - lipid droplet
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/161107_HeLa_REEP3-4_KD_LBR/03_models/readme.txt ('2
+    -> Lipid Droplets')
+- field: organelle
+  native: segmented cell outline
+  target: cell
+  renderings:
+  - cell
+  - metaphase cell
+  synonyms: []
+  provenance: https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/160621_HeLa_Control/03_models/readme.txt ('Labels_cell_outlines.mask
+    -> model mask file of segmented cell outline'; control cell only)
+question:
+  options_name: cellular structure
+  options_name_by_field:
+    specimen: specimen
+    condition: experimental condition
+    organelle: cellular structure
+  context: A serial block-face scanning electron microscopy section of chemically fixed, heavy-metal stained, resin-embedded
+    cultured cells, imaged with backscattered electrons
+metadata:
+  medical_domain:
+  - biology
+  modality: electron microscopy
+  submodality: scanning em
+  specimen: homo sapiens
+  body_part: cells
+  stain: osmium tetroxide, thiocarbohydrazide and osmium tetroxide (en bloc; Deerinck et al. 2010 protocol as modified by
+    Puhka et al. 2012)
+  per_class_overrides: {}
+  provenance: EMPIAR-10994 entry/API (experiment_type 'SBF-SEM', scale 'cell'; ~15 nm xy pixels, 30 nm z steps) + Kumar et
+    al. 2019 methods, PMC6724692 ('Samples for SB-EM were prepared as described previously (Puhka et al., 2012). SB-EM data
+    sets were acquired with an FEG-SEM Quanta 250 ... using a backscattered electron detector') + Puhka et al. 2012 methods,
+    PMC3386207, doi:10.1091/mbc.e10-12-0950 (cells grown on coverslips, fixed and cytochemically stained; protocol modified
+    from Deerinck et al. 2010 with thiocarbohydrazide and a second 1% OsO4 incubation; flat-embedded in Durcupan ACM resin)
+    + arXiv 2606.06696 taxonomy
+adapter: custom                      # data_engine/adapters/custom/empiar_10994.py (one module for empiar_10994_organelle / _condition / _specimen)
+adapter_args:
+  mode: organelle                   # grounded_mask records: per-view label map of the volume's material indices; 'segmented cell outline' (control cell only) only decides which views lie inside the cell and is never a label
+  volumes:
+    control:
+      images: "_downloads/empiar_world_availability_10994_data_160621_HeLa_Control_02_processed_dataset/160621_HeLa_R01_[0-9][0-9][0-9].tif"
+      organelle_labels: "_downloads/empiar_world_availability_10994_data_160621_HeLa_Control_03_models/OrganelleModel_TIF/Labels_160621_HeLa_R01_combined3_[0-9][0-9][0-9].tif"
+      cell_outline_labels: "_downloads/empiar_world_availability_10994_data_160621_HeLa_Control_03_models/CellOutlineModel_TIF/Labels_cell_outlines_[0-9][0-9][0-9].tif"   # whole-cell mask {0, 1}: bounds the modelled region (views stay inside the cell), never a label
+      slices: 578                    # images, label maps and outlines 001-578 (counts and sizes checked on read)
+      slice_size: [1453, 1477]       # width, height; 8-bit L, ~15.3 nm/px (TIFF resolution)
+      material_index: {1: Mitochondria, 2: ER, 3: "ER at the close proximity to chromosomes (at 320 nm distance)", 4: Chromosomes, 5: Centrioles, 6: Peripheral ER}   # control 03_models/readme.txt (0 = Exterior)
+      condition: HeLa Control metaphase cell
+    knockdown:
+      images: "_downloads/empiar_world_availability_10994_data_161107_HeLa_REEP3-4_KD_LBR_02_processed_dataset/161107_HeLa_REEP3-4_KD_LBR_[0-9][0-9][0-9].tif"
+      organelle_labels: "_downloads/empiar_world_availability_10994_data_161107_HeLa_REEP3-4_KD_LBR_03_models/Model_TIF/Labels_161107_HeLa_REEP3-4_KD_LBR_[0-9][0-9][0-9].tif"
+      slices: 471                    # images and label maps 001-471; no cell outline model (the label hull alone bounds the modelled region)
+      slice_size: [1600, 1586]       # width, height; 8-bit L, ~14.8 nm/px
+      material_index: {1: Mitochondria, 2: Lipid Droplets, 3: ER, 4: Chromosomes}   # knockdown 03_models/readme.txt (0 = Exterior); index 2 differs from the control model
+      condition: HeLa REEP3/4 KD metaphase cell
+  views:                             # sections are 30 nm apart: subsample slices; z = 1-based slice number
+    - {kind: tile, size: 512, step: 256, slice_start: 1, slice_step: 3, round_robin: 3}                    # 5 x 5 grid (~7.7 um field); each xy position recurs every 9 sections
+    - {kind: tile, size: 1024, step: 512, slice_start: 2, slice_step: 6, round_robin: 2, min_inside: 0.6}  # 2 x 2 grid (~15 um field)
+    - {kind: region, slice_start: 3, slice_step: 12, margin: 32}                                           # bounding box of the modelled region
+    - {kind: around, materials: [Centrioles], size: 512, slice_start: 268, slice_step: 2, modes: [organelle]}   # the centrioles sit on slices 268-296 only (median 199 px)
+  min_inside: 0.75                   # tiles: >= 75 % inside the modelled region = convex hull of the slice's organelle labels (intersected with the cell outline when the volume has one); organelles in the cell's outer rim are not modelled
+  min_region_px: 65536               # region views: modelled region of at least 256 x 256 px
+  mask_min_px: 50                    # organelle mode: a material is present in a view with >= max(50 px, mask_min_frac x view area); smaller fragments are erased from the stored map
+  mask_min_frac: 0.0002
+  group_from: "re:(?P<g>160621_HeLa_Control|161107_HeLa_REEP3-4_KD_LBR)"   # case = cell volume (split.group_key case_id)
+  holdout_frac: 0                    # split.use is [train]; holding out one of the two volumes would remove a class
+  exclude: ["*.am", "01_original_images/", "04_snapshots/", "03_models/*.model and *.mask (MIB copies of the TIF models)"]
+  inspected: "2026-10-11: control 578 + knockdown 471 processed slices (8-bit L TIFF, raw), label maps (LZW) and the control cell outlines match in count and size; control label values 0-6 (Centrioles only on slices 268-296, median 199 px per slice; ER on 239-559), knockdown 0-4 (Lipid Droplets on 225 slices, median 2,084 px). Both models cover the spindle and the inner cytoplasm only (the label hull): mitochondria and ER sheets in the outer rim of the cell are unlabelled, and the control 'ER' material covers one quadrant, so unlabelled pixels are not negatives. The control cell's label hull lies 99-100 % inside its outline."
+  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/10994/data/ (directory listings) + both 03_models/readme.txt files + https://www.ebi.ac.uk/empiar/api/entry/10994/ (image sets, segmentation descriptions); crawled tree checked 2026-10-11"
+size_gb: 2.4
+notes: 'Full entry is 8.7 GB (raw DM4 slices, processed TIFF slices, Amira .am copies, models, snapshots); only processed
+  TIFFs and models (~2.4 GB) are needed. The label index maps differ between the two cells (index 2 = ER in the control model,
+  Lipid Droplets in the knockdown model), so the adapter must use the per-volume map. The organelle classes overlap spatially
+  by definition (three ER subsets in the control model), and the generator must keep the native classes separate (never merge).
+  Condition classification has one cell per class, so the model can learn cell identity rather than phenotype; keep its sampling
+  weight low. Context deliberately does not name the cell line or species, because ''specimen'' is one of this entry''s label
+  fields. The ''segmented cell outline'' class is a whole-cell mask (control cell only): use it to pick crops inside the cell,
+  not as a grounded-mask question (the answer ''cell'' would be trivial given the context). | Split from empiar_10994 (one
+  label space per YAML): cellular structure.'

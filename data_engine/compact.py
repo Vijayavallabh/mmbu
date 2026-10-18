@@ -3,6 +3,8 @@
   uv run python -m data_engine.compact <entry_id> [...] [--max-side 1280] [--workers 8] [--force]
   uv run python -m data_engine.compact --all-approved          # every approved entry whose raw files are on disk
   uv run python -m data_engine.compact --report                # per download group: cache coverage vs raw size
+  uv run python -m data_engine.compact --verify [<entry_id> ...] # check caches against a fresh adapter run on raw
+  uv run python -m data_engine.compact --release-raw [<group> ...] [--dry-run]   # delete raw of verified groups
 
 For one registry entry, every record its adapter yields (usable splits only: official TEST items are never read) is
 stored under /home/prachh/work/mmbu/compact/<entry_id>/ (MMBU_COMPACT_ROOT overrides):
@@ -17,7 +19,8 @@ stored under /home/prachh/work/mmbu/compact/<entry_id>/ (MMBU_COMPACT_ROOT overr
   manifest.json          config hash, code hash, counts per split, adapter stats, errors, bytes
 The cache is built in <entry_id>.building/ and renamed into place when complete, so a manifest means a whole cache.
 data_engine.adapters.core.iter_dataset reads it instead of running the adapter (see its docstring for staleness rules).
-Deleting raw files is a separate, human-approved step: --report lists the download groups whose entries are all cached.
+Raw release (standing user OK, 2026-10-11): a group's raw files are deleted only when every approved entry of the group
+has a current cache that passed --verify, no entry is pending approval and the last download deferred nothing.
 """
 from __future__ import annotations
 
@@ -52,9 +55,19 @@ def _save_mask(lm: np.ndarray, path: Path) -> None:
     Image.fromarray(lm.astype(np.uint8 if lm.max(initial=0) <= 255 else np.uint16)).save(path)
 
 
-def compact_record(rec: dict, cache: Path, max_side: int = MAX_SIDE) -> dict:
+def scale_boxes(boxes, sx: float, sy: float, width: int, height: int) -> list[list[float]]:
+    """Boxes in the stored frame. A box that shrinks below 1 px (a 1-px object in a downscaled slice) is kept at 1 x 1 px
+    inside the image, so the record stays valid for check_record."""
+    out = []
+    for x, y, bw, bh in boxes or []:
+        w, h = max(1.0, bw * sx), max(1.0, bh * sy)
+        out.append([min(x * sx, width - w), min(y * sy, height - h), w, h])
+    return out
+
+
+def compact_record(rec: dict, cache: Path, max_side: int = MAX_SIDE, key: str | None = None) -> dict:
     """Store one record's image (and mask) under `cache`; return the record with cache-relative paths."""
-    key = hashlib.sha1(rec["relpath"].encode()).hexdigest()[:20]
+    key = key or hashlib.sha1(rec["relpath"].encode()).hexdigest()[:20]
     src = Path(rec["image"])
     with Image.open(src) as probe:
         fmt, mode = probe.format, probe.mode
@@ -79,7 +92,7 @@ def compact_record(rec: dict, cache: Path, max_side: int = MAX_SIDE) -> dict:
     out = dict(rec)
     out.update(image=rel, image_source=str(src), size=[nw, nh])
     sx, sy = nw / w0, nh / h0
-    out["boxes"] = [[x * sx, y * sy, bw * sx, bh * sy] for x, y, bw, bh in rec.get("boxes") or []]
+    out["boxes"] = scale_boxes(rec.get("boxes"), sx, sy, nw, nh)
     lm, values = None, rec.get("mask_values")
     if rec.get("mask"):
         lm = np.asarray(Image.open(rec["mask"]))
@@ -105,9 +118,9 @@ def compact_record(rec: dict, cache: Path, max_side: int = MAX_SIDE) -> dict:
 
 
 def _job(args) -> tuple[dict | None, str | None]:
-    rec, cache, max_side = args
+    rec, cache, max_side, key = args
     try:
-        return compact_record(rec, Path(cache), max_side), None
+        return compact_record(rec, Path(cache), max_side, key), None
     except Exception as e:                         # one unreadable file must not kill a dataset; it is counted
         return None, f"{type(e).__name__}: {str(e)[:160]} [{rec.get('relpath')}]"
 
@@ -143,7 +156,14 @@ def _build(entry, raw_dir, max_side, workers, final, tmp, config_hash, code_hash
     stats, errors, splits = Counter(), [], Counter()
     t0 = time.time()
     recs = iter_dataset(entry, raw_dir, tmp / "work", stats, source="raw")
-    jobs = ((r, str(tmp), max_side) for r in recs)
+    seen = Counter()
+
+    def keyed(rs):                                 # a relpath repeated (e.g. by adapter parts) gets its own files
+        for r in rs:
+            seen[r["relpath"]] += 1
+            n = seen[r["relpath"]] - 1
+            yield r, hashlib.sha1((r["relpath"] + (f"#{n}" if n else "")).encode()).hexdigest()[:20]
+    jobs = ((r, str(tmp), max_side, k) for r, k in keyed(recs))
     n = 0
     with open(tmp / "records.jsonl", "w") as f:
         if workers > 1:
@@ -178,34 +198,162 @@ def _build(entry, raw_dir, max_side, workers, final, tmp, config_hash, code_hash
     return {k: manifest[k] for k in ("dataset_id", "records", "splits", "n_errors", "bytes", "seconds")}
 
 
-def report(entries: dict, raw_root: Path) -> list[dict]:
-    """Per download group with raw files on disk: are all its entries cached with current hashes?"""
+def _mask_labels(rec: dict) -> list[str]:
+    return sorted(set(rec.get("mask_labels") or [sg["label"] for sg in rec.get("segments") or []]))
+
+
+def _write_manifest(cache: Path, manifest: dict) -> None:
+    tmp = cache / "manifest.json.tmp"
+    tmp.write_text(json.dumps(manifest, indent=1))
+    tmp.rename(cache / "manifest.json")
+
+
+def verify(entry: dict, raw_dir: Path, sample: int = 64, seed: int = 0) -> dict:
+    """Re-run the adapter on the raw files and check the cache against it: same records (minus the counted unreadable
+    files), same split/group/labels, sizes and boxes in the expected scale, and on a sample the pixels (mean abs
+    difference) and the mask regions (IoU). The result is stored in the manifest; raw release requires ok == True."""
+    import random
+    import tempfile
+    from data_engine.render import _region_mask, _resize_mask
+    cache = compact_root() / entry["id"]
+    manifest = json.loads((cache / "manifest.json").read_text())
+    problems, examples = Counter(), []
+    max_side = manifest.get("max_side", MAX_SIDE)
+
+    def bad(kind: str, rel: str) -> None:
+        problems[kind] += 1
+        if len(examples) < 10:
+            examples.append(f"{kind}: {rel}")
+    with tempfile.TemporaryDirectory(dir=compact_root(), prefix=f".verify_{entry['id']}_") as work:
+        raw = {r["relpath"]: r for r in iter_dataset(entry, raw_dir, Path(work), Counter(), source="raw")}
+        got = {r["relpath"]: r for r in iter_dataset(entry, raw_dir, None, Counter(), source="compact")}
+        common = sorted(set(raw) & set(got))
+        for rel in common:
+            r, c = raw[rel], got[rel]
+            for k in ("dataset_id", "split", "group", "official_split", "labels", "box_labels", "count"):
+                if r.get(k) != c.get(k):
+                    bad(f"field:{k}", rel)
+            if _mask_labels(r) != (c.get("mask_labels") or []) and (r.get("mask") or r.get("segments")):
+                bad("field:mask_labels", rel)
+            with Image.open(r["image"]) as im:
+                w0, h0 = im.size
+            sc = min(1.0, max_side / max(w0, h0))
+            expect = [max(1, round(w0 * sc)), max(1, round(h0 * sc))] if sc < 1.0 else [w0, h0]
+            if c["size"] != expect:
+                bad("size", rel)
+                continue
+            sx, sy = expect[0] / w0, expect[1] / h0
+            rb = np.array(scale_boxes(r.get("boxes"), sx, sy, expect[0], expect[1]), float).reshape(-1, 4)
+            if rb.shape != np.array(c.get("boxes") or [], float).reshape(-1, 4).shape or \
+                    not np.allclose(rb, np.array(c.get("boxes") or [], float).reshape(-1, 4), atol=1e-3):
+                bad("boxes", rel)
+        for rel in random.Random(seed).sample(common, min(sample, len(common))):
+            r, c = raw[rel], got[rel]
+            a = load_image(c["image"])
+            b = load_image(r["image"])
+            if b.size != a.size:
+                b = b.resize(a.size, Image.LANCZOS)
+            if float(np.abs(np.asarray(a, np.float32) - np.asarray(b, np.float32)).mean()) > 3.0:
+                bad("pixels", rel)
+            labels = set(_mask_labels(r))
+            if labels and (r.get("mask") or r.get("segments")):
+                with Image.open(r["image"]) as im:
+                    raw_size = im.size
+                r0 = _resize_mask(_region_mask(r, labels, raw_size), a.size)
+                r1 = _region_mask(c, labels, a.size)
+                union = (r0 | r1).sum()
+                if union and (r0 & r1).sum() / union < 0.98:
+                    bad("mask_iou", rel)
+    missing, extra = len(set(raw) - set(got)), len(set(got) - set(raw))
+    result = {"ok": not problems and extra == 0 and missing == manifest.get("n_errors", 0),
+              "raw_records": len(raw), "cache_records": len(got), "missing_in_cache": missing, "extra_in_cache": extra,
+              "n_errors": manifest.get("n_errors", 0), "problems": dict(problems), "examples": examples,
+              "sampled": min(sample, len(common)), "raw_fingerprint": raw_fingerprint(Path(raw_dir)),
+              "code_hash": compact_code_hash(entry), "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    manifest["verified"] = result
+    _write_manifest(cache, manifest)
+    return result
+
+
+def _group_entries(entries: dict, raw_root: Path) -> dict[str, list[str]]:
     from data_engine.download import raw_dir
     groups: dict[str, list[str]] = {}
     for eid, e in entries.items():
         groups.setdefault(raw_dir(e, raw_root).name, []).append(eid)
+    return groups
+
+
+def cache_state(entry: dict, raw: Path) -> str:
+    mf = compact_root() / entry["id"] / "manifest.json"
+    m = json.loads(mf.read_text()) if mf.exists() else None
+    if m is None:
+        return "missing"
+    if m.get("config_hash") != compact_config_hash(entry):
+        return "stale-config"
+    if m.get("code_hash") != compact_code_hash(entry):
+        return "stale-code"
+    fp = raw_fingerprint(raw) if raw_available(raw) else None
+    if fp is not None and m.get("raw_fingerprint") != fp:
+        return "stale-raw"
+    v = m.get("verified") or {}
+    verified = v.get("ok") and v.get("code_hash") == m.get("code_hash") and (fp is None or v.get("raw_fingerprint") == fp)
+    return f"{'verified' if verified else 'ok'} ({m['records']} records, {m['n_errors']} errors, {m['bytes'] / 1e9:.2f} GB)"
+
+
+def report(entries: dict, raw_root: Path, ledger: dict | None = None) -> list[dict]:
+    """Per download group with raw files on disk: are all its approved entries cached (and verified)?"""
     rows = []
-    for g, ids in sorted(groups.items()):
+    for g, ids in sorted(_group_entries(entries, raw_root).items()):
         rd = raw_root / g
         if not raw_available(rd):
             continue
-        state = {}
-        for eid in sorted(ids):
-            mf = compact_root() / eid / "manifest.json"
-            m = json.loads(mf.read_text()) if mf.exists() else None
-            if m is None:
-                state[eid] = "missing"
-            elif m.get("config_hash") != compact_config_hash(entries[eid]):
-                state[eid] = "stale-config"
-            elif m.get("code_hash") != compact_code_hash(entries[eid]):
-                state[eid] = "stale-code"
-            elif m.get("raw_fingerprint") != raw_fingerprint(rd):
-                state[eid] = "stale-raw"
-            else:
-                state[eid] = f"ok ({m['records']} records, {m['n_errors']} errors, {m['bytes'] / 1e9:.2f} GB)"
+        use = [eid for eid in sorted(ids) if ledger is None or (ledger.get(eid) or {}).get("status") == "approved"]
+        state = {eid: cache_state(entries[eid], rd) for eid in use}
         rows.append({"group": g, "raw_gb": round(_du(rd) / 1e9, 2), "entries": state,
-                     "all_cached": all(v.startswith("ok") for v in state.values())})
+                     "all_cached": bool(state) and all(v.startswith(("ok", "verified")) for v in state.values()),
+                     "all_verified": bool(state) and all(v.startswith("verified") for v in state.values())})
     return rows
+
+
+def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run: bool = False) -> dict:
+    """Delete a download group's raw files (standing user OK, 2026-10-11) when every approved entry of the group has a
+    current, verified cache, no entry is pending approval, and the last download left nothing deferred or human-only.
+    download_log.jsonl stays; a RAW_RELEASED marker records what was released."""
+    from data_engine.adapters.core import RAW_RELEASED
+    ids = _group_entries(entries, raw_root).get(group, [])
+    status = {eid: (ledger.get(eid) or {}).get("status") for eid in ids}
+    rd = raw_root / group
+    refuse = []
+    if not raw_available(rd):
+        refuse.append("raw not available (already released or empty)")
+    if any(v == "pending" for v in status.values()):
+        refuse.append("an entry of the group is pending approval")
+    approved = sorted(eid for eid, v in status.items() if v == "approved")
+    if not approved:
+        refuse.append("no approved entry")
+    log = rd / "download_log.jsonl"
+    last = json.loads(log.read_text().strip().splitlines()[-1]) if log.exists() and log.read_text().strip() else {}
+    if last.get("deferred") or last.get("human_actions") or last.get("error"):
+        refuse.append("last download has deferred refs, human actions or an error")
+    if not refuse:
+        for eid in approved:
+            state = cache_state(entries[eid], rd)
+            if not state.startswith("verified"):
+                refuse.append(f"{eid}: {state}")
+    info = {"group": group, "entries": approved, "refused": refuse}
+    if refuse:
+        return info
+    freed = _du(rd)
+    info.update(freed_gb=round(freed / 1e9, 2), dry_run=dry_run)
+    if dry_run:
+        return info
+    for p in sorted(rd.iterdir()):
+        if p.name == "download_log.jsonl":
+            continue
+        shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+    (rd / RAW_RELEASED).write_text(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "entries": approved,
+                                               "freed_bytes": freed, "authorization": "user standing OK 2026-10-11"}))
+    return info
 
 
 def main(argv=None) -> int:
@@ -213,6 +361,9 @@ def main(argv=None) -> int:
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--all-approved", action="store_true")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--verify", action="store_true", help="verify the given (or all current) caches against raw")
+    ap.add_argument("--release-raw", nargs="*", metavar="GROUP", help="release raw of these groups (none: all verified)")
+    ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--raw-root", default="/home/prachh/work/mmbu/raw")
     ap.add_argument("--max-side", type=int, default=MAX_SIDE)
     ap.add_argument("--workers", type=int, default=8)
@@ -223,8 +374,25 @@ def main(argv=None) -> int:
     entries, ledger = load_entries(), load_ledger()
     raw_root = Path(a.raw_root)
     if a.report:
-        for row in report(entries, raw_root):
+        for row in report(entries, raw_root, ledger):
             print(json.dumps(row))
+        return 0
+    if a.verify:
+        ids = a.ids or [eid for eid in sorted(entries) if (compact_root() / eid / "manifest.json").exists()
+                        and raw_available(raw_dir(entries[eid], raw_root))
+                        and cache_state(entries[eid], raw_dir(entries[eid], raw_root)).startswith("ok")]
+        for eid in ids:
+            try:
+                res = verify(entries[eid], raw_dir(entries[eid], raw_root))
+                print(json.dumps({"dataset_id": eid, **{k: res[k] for k in ("ok", "raw_records", "cache_records",
+                                  "missing_in_cache", "n_errors", "problems", "examples")}}), flush=True)
+            except Exception as e:
+                print(json.dumps({"dataset_id": eid, "error": f"{type(e).__name__}: {str(e)[:300]}"}), flush=True)
+        return 0
+    if a.release_raw is not None:
+        groups = a.release_raw or [row["group"] for row in report(entries, raw_root, ledger) if row["all_verified"]]
+        for g in groups:
+            print(json.dumps(release_raw(g, entries, ledger, raw_root, a.dry_run)), flush=True)
         return 0
     ids = list(a.ids)
     if a.all_approved:

@@ -71,7 +71,16 @@ Is it acceptable to train on CC-BY-NC / NC-SA data and release the model ungated
 **9. RadImageNet**
 We have requested permission from RadImageNet LLC. If they grant written permission, may we train on RadImageNet with disclosure? Should we exclude its test split or specific image IDs?
 
-**10. FYI**
+**11. Benchmarking subset**
+On Discord you mentioned that participants will receive a subset of MMBU for benchmarking. Is that the existing public dev set (`mmbu/mmbu-public`) or a new release? Which uses are permitted (decontamination hashing, aggregate statistics, judge-scored reporting, checkpoint selection)? We will keep it out of training either way.
+
+**12. Paperclip and training data**
+Paperclip's Terms of Service prohibit using its Output to train AI models. If we use Paperclip (the sponsored Pro plan) only to *discover* datasets and then download them from their original sources under their own licences, is that acceptable for the challenge? Is there a challenge-specific waiver or clarification from GXL?
+
+**13. Paperclip Data Curation access**
+Our accounts show the Data Curation feature disabled (per-account flag) even with the challenge code redeemed. Can it be enabled for our team's accounts once the Dataset Builder is live?
+
+**14. FYI**
 We noticed that `eval/cls_eval.sh`, `det_eval.sh` and `seg_eval.sh` in the public `dcunhrya/MMBU-vlm-eval` repo appear to contain a hardcoded Hugging Face token. You may want to revoke it. We have not used it.
 
 Thank you. We are happy to discuss any of these at office hours.

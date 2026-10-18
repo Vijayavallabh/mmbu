@@ -42,8 +42,15 @@ metadata:
   provenance: "EMPIAR-11831 entry/API (experiment_type 'SBF-SEM', scale 'cell'; directory 'SBF-SEM_3View_Tobacco_OTO') + Wickramanayake & Czymmek 2023 abstract (paraformaldehyde/glutaraldehyde with malachite green; osmium tetroxide, potassium ferrocyanide, thiocarbohydrazide, osmium tetroxide, uranyl acetate, lead aspartate; Quetol 651 resin; SBF-SEM with focal charge compensation) and Europe PMC keywords ('Tobacco', 'Nicotiana benthamiana') + arXiv 2606.06696 taxonomy"
 adapter: custom
 adapter_args:
-  volume: "data/SBF-SEM_3View_Tobacco_OTO/Aligned 190 Extract 1 of Prefix_OnPoint_roi_00_slice_16bit0000001.tiff ... (130 slices, unsigned 16-bit, 1259x1742 px)"
-  read: "read 16-bit TIFF slices (file names contain spaces) -> intensity-normalise to 8-bit; tile into crops"
-  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11831/data/SBF-SEM_3View_Tobacco_OTO/ (directory listing) + https://www.ebi.ac.uk/empiar/api/entry/11831/"
+  slices_glob: "_downloads/SBF-SEM_3View_Tobacco_OTO/*_slice_16bit*.tiff"
+  slice_size: [1259, 1742]           # width, height of every slice (checked on read)
+  window_percentiles: [0.5, 99.5]    # per-slice linear window, uint16 -> uint8
+  full: {start: 1, step: 4}          # whole slices z = 1, 5, ..., 129 (33)
+  tiles:                             # 1024 px crops (x centred, top and bottom) from the interleaved slices z = 3, 7, ..., 127 (64)
+    - {size: 1024, step: 1024, slice_start: 3, slice_step: 4}
+  group_from: "re:(?P<g>SBF-SEM_3View_Tobacco_OTO)"   # case = the single aligned stack
+  holdout_frac: 0                    # split.use is [train] and the entry is one case: a case-level holdout would remove everything
+  inspected: "2026-10-04: <raw>/_downloads/SBF-SEM_3View_Tobacco_OTO/ holds 130 single-page uint16 TIFFs 'Aligned%20190%20Extract%201%20of%20Prefix_OnPoint_roi_00_slice_16bit0000001-0000130.tiff' (the crawl kept the URL escapes, so the names contain literal '%20', not spaces), 1259 x 1742 px, full 0-65535 range; the <= 0.3 % zero pixels are scattered clipped-dark stain, not alignment borders. TIFF XResolution/YResolution = 2721779 px/cm (unit cm), i.e. 3.67 nm/px. Content changes substantially through z, so slices are subsampled (full and crop views on interleaved slices). Views written to <raw>/_derived/."
+  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11831/data/SBF-SEM_3View_Tobacco_OTO/ (directory listing) + https://www.ebi.ac.uk/empiar/api/entry/11831/; downloaded tree checked 2026-10-04"
 size_gb: 0.544
 notes: "The EMPIAR pixel-size field reads 3.6 (Angstrom), which is implausibly small for SBF-SEM; treat the physical scale as unknown. The species (Nicotiana benthamiana) comes from the linked chapter's keyword list, not from the entry; downgrade specimen to 'nicotiana' if a contact-sheet or author check disagrees. Context deliberately does not name the plant or organelle, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata."

@@ -52,16 +52,21 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/2011.08065 (Sec. 3: 'collected from endoscopic examinations performed at the Bærum Hospital in Norway' with 'standard endoscopy equipment from Olympus ... and Pentax'; Table 1 procedure 'Gastroscopy & colonoscopy') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); 'white-light endoscopy' follows the hyperkvasir entry because the set mixes upper and lower GI procedures"
-adapter: image_mask
+adapter: custom                     # data_engine/adapters/custom/kvasir_instrument.py: id-list split, masks + bboxes.json boxes, duplicate/near-duplicate groups, holdout mirrored from hyperkvasir/kvasir_seg copies
 adapter_args:
-  root: "kvasir-instrument"
-  archives: "extract images.tar.gz and masks.tar.gz from the zip (tar member paths were not inspected; expected one image and one mask per id - verify names and the mask extension on ingest)"
-  images: "<id>.jpg (JPEG, 720x576 to 1280x1024)"
-  masks: "binary mask with the same <id> (white = instrument; threshold before use)"
-  boxes: "bboxes.json keyed by image id; corner keys xmin, ymin, xmax, ymax (the page's '(x, y, width, height)' wording does not match the file)"
-  mask_label: "instrument"
-  train_list: "train.txt (one id per line, 472)"
-  exclude_list: "test.txt (one id per line, 118)"
-  layout_evidence: "kvasir-instrument.zip central directory read 2026-10-03 via HTTP range requests (5 entries: bboxes.json 88,704 B; images.tar.gz 168,000,274 B; masks.tar.gz 1,413,157 B; test.txt 3,068 B; train.txt 12,272 B); OSF file listing of node kp6my; bboxes.json and both OSF split lists read 2026-10-03"
+  custom_reason: "the split lists hold bare ids (core split_from 'lists' matches file names with extensions), boxes come from bboxes.json rather than mask components, and frames shared with hyperkvasir/kvasir_seg must take their copies' holdout side (they are re-exported crops, so not byte- or hash-identical)"
+  images_root: "images"             # 590 jpg extracted from the OSF images.tar.gz (all ids; test ids are skipped unread)
+  masks_root: "masks"               # 590 RGB png, values {0, 255}, same id and size as the image
+  mask_name: "{stem}.png"
+  mask_threshold: 128
+  label: instrument                 # verbatim registry native = the only 'label' value in bboxes.json and the mask foreground
+  boxes_json: "kvasir-instrument/bboxes.json"   # {id: {height, width, bbox: [{label, xmin, ymin, xmax, ymax}]}}; reduced to usable ids on load
+  split_lists: {train: "kvasir-instrument/train.txt", test: "kvasir-instrument/test.txt"}   # bare ids, one per line (472 / 118, disjoint); byte-identical to OSF files_used_for_training/testing.txt
+  match_k: 10                       # candidate pairs: each frame's 10 nearest neighbours under two long-hash variants (whole frame, central half of the border-cropped frame)
+  near_dup_min_ncc: 0.6             # train-internal links: verified pairs score >= 0.98 (4 byte-identical pairs + a frame and its crop), unrelated pairs <= 0.46
+  holdout_mirror: [hyperkvasir, kvasir_seg]   # registry notes: frames were taken from HyperKvasir and Kvasir-SEG; a matched frame takes its copy's train/holdout side
+  mirror_min_ncc: 0.6               # cross-entry matches score 0.81-0.98 (23 pairs, 18 frames), every other candidate <= 0.36 (2026-10-11)
+  group_note: "group = near-duplicate cluster (smallest id) within the train split; byte-identical train duplicates (4 pairs) keep only the smallest id. Matches against hyperkvasir/kvasir_seg are stored by mirror relpath in <raw>/_derived/holdout_mirror_map.json (survives the mirrors' raw release: they are read from their compact caches); 17 matched frames sit on train and 1 (ckcu8v7pr00013b5ymfi2z7uf) on holdout, as their copies do. kvasir_v2 is not a mirror: the same test found one train frame with a kvasir_v2 copy (ckcua11xd000r3b5y2tlf255p = kvasir-dataset/polyps/efc4c1a2-b096-47ba-a0e4-35668c870175.jpg, NCC 1.0), and all its copies are on train (2026-10-11). The split.notes request to drop train frames whose cluster contains a test frame is NOT applied: it would need test images to be read, which adapters never do"
+  layout_evidence: "kvasir-instrument.zip central directory read 2026-10-03 via HTTP range requests (5 entries: bboxes.json 88,704 B; images.tar.gz 168,000,274 B; masks.tar.gz 1,413,157 B; test.txt 3,068 B; train.txt 12,272 B); OSF file listing of node kp6my; bboxes.json and both OSF split lists read 2026-10-03. Downloaded layout verified 2026-10-11 (train split only): <raw>/images and <raw>/masks hold 590 files each with the list ids as stems; zip lists and bboxes.json byte-identical to the OSF files in _downloads/; train masks RGB {0,255} of the image size; train boxes all labelled 'instrument', inside the image, width/height in the json equal to the image size; per-image mask component count equals the box count"
 size_gb: 0.169
 notes: "590 frames of GI procedure tools (paper: balloon dilation, biopsy forceps, snares, submucosal injection, radio-frequency ablation probes and others), annotated by two research assistants and verified by an expert gastroenterologist. Masks and boxes are class-agnostic ('instrument'), so tool types are not labeled. Overlap: the paper says 'The unlabelled images' frames are selected from the HyperKvasir dataset' and 'some images were extracted manually from the polyp class of the Kvasir-SEG dataset', so hash-dedup against hyperkvasir (its unlabeled pool, if ever ingested; its labeled 'polyps' and segmented-images) and kvasir_seg, and give any shared frame a single split. datasets.simula.no serves an incomplete TLS chain (the Sectigo Public Server Authentication CA DV R36 intermediate is missing): add that intermediate from http://crt.sectigo.com/SectigoPublicServerAuthenticationCADVR36.crt after verifying it against the system Sectigo R46 root, or download from OSF. Never disable TLS verification."

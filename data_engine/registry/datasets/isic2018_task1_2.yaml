@@ -157,7 +157,23 @@ adapter_args:
   mask_threshold: 128
   box_min_area: 16
   group_from: re:(?P<g>ISIC_\d{7})
-  holdout_namespace: isic            # train/holdout = core hash of 'isic::<ISIC id>', shared with isic2016_task1_3 / isic2016_task2b / isic2019 (same holdout_frac)
+  lesion_groups:                     # group = lesion id for the 30 training images that isic2019's ISIC_2019_Training_Metadata.csv puts in 15 multi-image MSK4 lesions (isic2019 hashes these by lesion id; ISIC-id keying put 4 on train against isic2019's holdout and split MSK4_0010006 within this entry; 2026-10-11)
+    MSK4_0010006: [ISIC_0013492, ISIC_0013498, ISIC_0014178]
+    MSK4_0010011: [ISIC_0013274, ISIC_0013432]
+    MSK4_0010014: [ISIC_0013762, ISIC_0013861]
+    MSK4_0010015: [ISIC_0013472, ISIC_0013969]
+    MSK4_0010016: [ISIC_0013712, ISIC_0013935]
+    MSK4_0010018: [ISIC_0013815, ISIC_0014092]
+    MSK4_0010019: [ISIC_0013813]
+    MSK4_0010021: [ISIC_0014187, ISIC_0014423]
+    MSK4_0010022: [ISIC_0014103, ISIC_0014171]
+    MSK4_0010023: [ISIC_0014480, ISIC_0014507]
+    MSK4_0010026: [ISIC_0012930, ISIC_0013232]
+    MSK4_0010027: [ISIC_0013626, ISIC_0014077]
+    MSK4_0010028: [ISIC_0014222]
+    MSK4_0010029: [ISIC_0012756, ISIC_0013184, ISIC_0013874, ISIC_0014289]
+    MSK4_0010031: [ISIC_0014238]
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<group>', shared with isic2016_task1_3 / isic2016_task2b / isic2019 (same holdout_frac)
   holdout_frac: 0.08
   exclude_id_files: []               # TODO before shard build: list of ISIC ids in other ISIC challenges' official test splits (split.notes); none exists locally yet
   inspected: '2026-10-04, training and validation files only: 2,594 / 100 RGB JPEGs (206 / 21 sizes, 640x480 to 6748x4499, no EXIF orientation; train ids ISIC_0000000-ISIC_0016072, val ISIC_0012255-ISIC_0036333, disjoint) with all six masks each (8-bit L, values {0, 255}, image-sized). Task 1: one component per lesion mask (0.3-98.7% of the image). Task 2 attribute images train/val: pigment_network 1,523/73, milia_like_cyst 682/6, globules 603/19, negative_network 190/9, streaks 100/6; no attribute 514/17; 1-4 attributes per image; overlaps in 453/13 images (up to 100% of the smaller mask), hence per-attribute compressed-RLE segments. Mask tokens equal the registry natives verbatim. 806 train ids are isic2016_task1_3 training images and 2,593 are ISIC 2019 training images (1,885 with empty lesion_id, 708 MSK4; 27 images form 12 multi-image MSK4 lesions there)'

@@ -18,7 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 DEFAULT_PANEL = ["Qwen/Qwen2.5-VL-7B-Instruct", "Qwen/Qwen3-VL-8B-Instruct", "OpenGVLab/InternVL3_5-8B-HF",
-                 "Qwen/Qwen3-VL-4B-Instruct", "llava-hf/llava-1.5-7b-hf"]
+                 "Qwen/Qwen3-VL-4B-Instruct", "llava-hf/llava-1.5-7b-hf", "OctoMed/OctoMed-7B"]
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -49,7 +49,8 @@ def correct_map(items: Path, preds: Path, judge_verdicts: dict[str, int]) -> dic
             continue
         norm = lambda s: " ".join(str(s).lower().replace("_", " ").split()).strip(" .")   # noqa: E731
         accepted = {norm(g["answer"])} | {norm(s) for s in g.get("synonyms", [])}
-        out[p["id"]] = norm(ans) in accepted or judge_verdicts.get(f"{_slug(preds.stem)}::{p['id']}") == 1
+        model_slug = preds.stem.removeprefix("preds_")                # verdict ids are '<model_slug>::<item>'
+        out[p["id"]] = norm(ans) in accepted or judge_verdicts.get(f"{model_slug}::{p['id']}") == 1
     return out
 
 

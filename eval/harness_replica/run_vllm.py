@@ -35,7 +35,17 @@ def main():
     from vllm import LLM, SamplingParams
 
     rows = [json.loads(l) for l in open(a.items)]
-    base = dict(model=a.model, dtype=a.dtype, max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_mem,
+    max_len = a.max_model_len
+    try:                                   # never ask for more context than the model supports (e.g. LLaVA-1.5: 4096)
+        from transformers import AutoConfig
+        cfg = AutoConfig.from_pretrained(a.model)
+        native = getattr(getattr(cfg, "text_config", None), "max_position_embeddings", None) or \
+            getattr(cfg, "max_position_embeddings", None)
+        if native:
+            max_len = min(max_len, int(native))
+    except Exception:
+        pass
+    base = dict(model=a.model, dtype=a.dtype, max_model_len=max_len, gpu_memory_utilization=a.gpu_mem,
                 limit_mm_per_prompt={"image": 1})
     if a.gdn_prefill_backend == "auto":
         llm = LLM(**base)

@@ -45,16 +45,25 @@ metadata:
   stain: "intravenous contrast, portal venous phase"
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/1902.09063 (Task10 text: 'One hundred and ninety portal venous phase CT scans were obtained with different scanner manufacturers and different contrast agents', slice thickness 1-7.5 mm); https://doi.org/10.1038/s41467-022-30695-9 ('190 portal-venous phase CT scans'). Table 1 of arXiv 1902.09063 lists 'Non-contrast' for this task, which contradicts both texts; the two portal venous statements are followed. No helical or spiral acquisition is stated, so 'conventional ct'. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task10_colon.py: generic nifti_seg (axial slices to <raw>/_derived/slices), then one union box per slice (one primary tumour per patient)
 adapter_args:
-  images: "Task10_Colon/imagesTr/colon_*.nii.gz"
+  images: "Task10_Colon/images*/colon_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
   label_pair: {from: "imagesTr", to: "labelsTr"}
   mask_values: {1: "colon cancer primaries"}
   intensity: ct
+  ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]     # abdominal soft-tissue windows (the generic default, listed explicitly), drawn per slice
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the case's slices with >= min_area px of tumour; 81 of 126 cases have fewer (2-11)
+  min_area: 30
+  box_min_area: 16
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  group_from: image
-  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task10_Colon, ._imagesTr, ._labelsTr, ._dataset.json); the colon_* glob skips them"
-  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/colon_219.nii.gz', 'label': './labelsTr/colon_219.nii.gz'}, test entries './imagesTs/colon_198.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
+  group_from: image                  # the case volume (Task10_Colon/imagesTr/colon_NNN.nii.gz = one scan, split.group_key case_id); all its slices share one side of train/holdout
+  inspected: "2026-10-04, imagesTr/labelsTr only: 126 volumes (= dataset.json 'training'), 512 x 512 x 37-729 voxels, in-plane 0.54-0.98 mm, slices 1.25-7.5 mm; float32 HU; label maps are float32 holding exactly {0.0, 1.0} in every case (no scaling), so the int cast is lossless; image and label shapes and affines match. The tumour spans 3-35 labelled axial slices per case (median 10; 2-35 with >= 30 px). It is one 3D component in 119 cases with 26-connectivity (116 with 6-connectivity); the other 7 add a second component of 1-281 voxels (colon_005, 006, 022, 074, 129, 140, 162). On the qualifying slices it is one 2D component >= 16 px on 1,122 of 1,277 slices (143 show 2, 12 show 3). On the 1,128 selected slices 141 show 2-3 pieces 2-62 px from the largest; on 140 all pieces belong to one 3D lesion, and the other is colon_162 slice 28 (a 66-voxel second component 6 px from the tumour). The default holdout_frac 0.08 hashes 5 of 126 cases into holdout (colon_032, 050, 054, 148, 208). Re-checked 2026-10-11 (same counts)"
+  box_merge: "one box per record = union of the slice's tumour component boxes (>= box_min_area px), count 1. Merges those 141 split sections (flecks beside the mass, the wall on both sides of an annular tumour's lumen, a few looping limbs such as colon_012 and colon_027), so that one primary tumour is never boxed as 2-3 objects (docs/compliance.md section 7: boxes <= true instance count) and no grounded box sits on a 22-px fleck"
+  orientation_evidence: "Headers are diagonal RAS (qform/sform code 1), so nibabel's as_closest_canonical leaves them unchanged. Rendered axial slices (contact sheet 2026-10-11 and the merged slices of colon_012, 027, 046, 111, 162, 205) show the liver on the viewer's left, the spine and sacrum down and the bladder anterior in the pelvis, i.e. radiological display"
+  shared_scans: "2026-10-11, imagesTr only: no MSD Task03/07/08/09 training volume shares a colon volume's shape and affine (the affines are generic: z origin 0, x/y from the pixel spacing), so no colon scan is duplicated there; no two colon volumes share one either"
+  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task10_Colon, ._dataset.json, ._imagesTr, ._imagesTs, ._labelsTr and a '._colon_NNN.nii.gz' twin of every volume); the colon_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/colon_219.nii.gz', 'label': './labelsTr/colon_219.nii.gz'}, test entries './imagesTs/colon_198.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records). Extracted tree 2026-10-04: imagesTr 126, labelsTr 126, imagesTs 64 volumes, matching dataset.json 'training'/'test'"
 size_gb: 6.24
 notes: "Many scans came from outside institutions ('the scan protocols varied widely'), so expect heterogeneous noise, slice thickness and contrast timing. The tumour was 'manually segmented using ITK Snap ... by an expert radiologist in body imaging'. The challenge paper calls this task hard because of 'heterogeneous appearance, and the annotation difficulties'. CT values are in Hounsfield units (unscaled)."

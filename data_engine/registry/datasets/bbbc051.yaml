@@ -56,9 +56,9 @@ metadata:
   stain: "DAPI (nuclear stain); the cell-type marker antibodies were used only to derive labels and are not in the images"
   per_class_overrides: {}
   provenance: "https://bbbc.broadinstitute.org/BBBC051 ('Confocal single channel images of DAPI fluorescence cropped from tissue sections', 'identify cell types in the human kidney cortex'); Woloshuk et al. 2021 (PMC8382162) 2.1-2.3 ('Three deceased donor kidney nephrectomy tissues', '50 um sections from OCT frozen kidney cortical specimen were fixed overnight with 4% paraformaldehyde or ... cut by vibratome from 4% paraformaldehyde fixed cortical tissue fragments', Leica SP8 confocal) and 2.6 ('Each grayscale image was 32 x 32 x 7 pixels representing in situ dimensions of 17.3 x 17.3 x 3.9 um and was centered on the centroid of a nucleus'). body_part 'kidney' (cortex) is free text per the taxonomy note. Field values come from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/bbbc051.py
 adapter_args:
-  outer_zip: "Images.zip -> <sample>/<folder>.zip for sample in F33, F44, F59; skip __MACOSX/ and .DS_Store"
+  outer_zip: "Images.zip was extracted into the raw root as <sample>/<folder>.zip for sample in F33, F44, F59; the inner zips are read in place; __MACOSX/ and .DS_Store are never read"
   folder_to_native:
     S1S2: "S1S2"
     S2S3: "S2S3"
@@ -76,8 +76,15 @@ adapter_args:
     CD31int: "CD31 inter"
     Nestin: "Nestin"
   folders_per_sample: "F33: Nestin, S1S2, CD, S2S3, CD31_inter, TAL, CNT, CD31_glom, CD45.0, CD45.1, CD45.2, DCT; F44: Nestin, CD31int, S1S2, CD, CD31glom, S2S3, TAL, CNT, CD45.0, CD45.1, CD45.2, DCT; F59: Nestin, CD31int, S1S2, CD31glom, CD_CNT, S2S3, TAL, CD45.0, CD45.1, CD45.2 (no DCT)"
-  inner_layout: "not inspected (inner zips are compressed inside Images.zip). Per the BBBC page and paper, each class holds 2D median slices, 2D maximum z-projections and 3D volumes (32 x 32 x 7), each with or without surrounding nuclei ('context'); exported libraries NephNuc2D, NephNuc2D_Projection, NephNuc3D (paper Supporting Table S2). Use one 2D rendering per nucleus, preferably the maximum projection with context (best 2D result in the paper), and keep all renderings of a nucleus together"
+  inner_layout: "verified 2026-10-11: <folder>.zip holds <folder>/All_3D/object_<id>_<x>__<y>__<z>_1.tif (7 x 32 x 32 uint8 volume centred on one nucleus, with surrounding nuclei = 'context'), <folder>/Mask_3D/ and <folder>/Mask_2D_Maximum/ (the same nuclei masked to the central one, no context; ~2% fewer files), flattened-voxel CSVs and a few gating-plot PNGs. 236,386 nuclei in All_3D (F33 99,137, F44 78,167, F59 59,082); no nucleus sits in two class folders"
+  view: All_3D                       # one 2D rendering per nucleus: the maximum projection WITH context (registry preference; best 2D input in the paper)
+  projection: max                    # z maximum projection of the 7-slice volume
+  upsample_min_side: 224             # integer factor, bicubic: 32 -> 224 px (a raw 32 px crop would be a speck after MMBU's pad to 512)
+  upsample_max_side: 512
+  max_per_class_per_donor: 2500      # nuclei per (donor, class), sha1 order of the relative path (names only, before any read); null keeps all 236,386
+  group_from: 're:^(?P<g>F\d+)/'     # donor folder = patient_id (split.group_key)
+  holdout_frac: 0.03                 # core group hash (key bbbc051): F44 0.0195, F59 0.0567, F33 0.3408, so exactly F44 (all nine classes) is held out, as split.notes asks; the default 0.08 would hold out F44 and F59
   render: "single grayscale channel, upsampled from 32 x 32 for display (nearest or bicubic); matches question.context"
-  layout_evidence: "Images.zip central directory (76 entries) read via HTTP range requests on 2026-10-04 (names and sizes only); https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt"
+  layout_evidence: "Images.zip central directory (76 entries) read via HTTP range requests on 2026-10-04 (names and sizes only); https://data.broadinstitute.org/bbbc/BBBC051/groundtruthlabels.txt; extracted files and inner-zip listings inspected 2026-10-11"
 size_gb: 3.146
 notes: "About 230,000 segmented nuclei from three donors (paper 3.2: '~230,000 cells were classified into eight different classes'; 2.6: 'Eleven kidney cell classes were identified', i.e. the groundtruthlabels.txt classes with the three CD45 subgroups counted separately). Tiny 32 x 32 px nuclear crops in grayscale: a hard, purely morphological task (the paper's best 2D model reached 66.55% balanced accuracy on 8 condensed classes). MedMNIST v2 TissueMNIST is derived from this set; if TissueMNIST is ever registered, treat it as the same images (dedup and keep donors in the same split). CytoImageNet also re-packages BBBC051 (not registered). Not a Micro-Bench source (absent from its dataset table)."

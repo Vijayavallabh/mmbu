@@ -144,36 +144,33 @@ metadata:
     (data_engine/registry/taxonomy.yaml)
 adapter: custom
 adapter_args:
-  labels_csv: '**/Files/lesions/PROSTATEx_Classes.csv'
+  mode: lesion
+  labels_csv: PROSTATEx_masks-*/Files/lesions/PROSTATEx_Classes.csv
   id_col: ID
-  id_format: <ProxID>_Finding<fid>, e.g. 'ProstateX-0000_Finding1'
   label_col: Gleason Grade Group
   skip_values:
   - No biopsy information
   parts:
   - sequence: T2
-    images: '**/Files/lesions/Images/T2/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
-    masks: '**/Files/lesions/Masks/T2/<ProxID>-Finding<fid>-*_ROI.nii.gz'
+    images: PROSTATEx_masks-*/Files/lesions/Images/T2/ProstateX-*.nii*
+    masks: PROSTATEx_masks-*/Files/lesions/Masks/T2/ProstateX-*-Finding*.nii*
     min_area: 20
-    context: An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla
+    box_min_area: 9
   - sequence: ADC
-    images: '**/Files/lesions/Images/ADC/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
-    masks: '**/Files/lesions/Masks/ADC/<ProxID>-Finding<fid>-*_ROI.nii.gz'
+    images: PROSTATEx_masks-*/Files/lesions/Images/ADC/ProstateX-*.nii*
+    masks: PROSTATEx_masks-*/Files/lesions/Masks/ADC/ProstateX-*-Finding*.nii*
     min_area: 4
-    context: An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate,
-      acquired at 3 tesla
-  pairing: 'same reader as prostatex_clinsig: one T2 and one ADC volume per patient, paired by the 4-digit ProxID prefix (several
-    file names deviate from Image_list.csv; see prostatex_clinsig adapter_args.pairing)'
-  mask_rule: each ROI file is one finding; any non-zero voxel = that finding (check np.unique on download)
-  skip: ProstateX-0201 Finding1 T2 ROI is on a coronal series; drop it on shape mismatch
-  axes:
-  - axial
+    box_min_area: 4
   max_slices: 6
-  box_min_area: 9
+  display_min_side: 384
+  display_max_side: 512
+  test_from: 204
   group_from: re:ProstateX-(?P<g>\d{4})
-  layout_evidence: 'PROSTATEx_Classes.csv read 2026-10-04 (column ''Gleason Grade Group'': ''No biopsy information'' 187,
-    1: 36, 2: 41, 3: 20, 4: 8, 5: 7; the 112 graded rows match the PROSTATEx-2 training set size); git tree at 21b9dfde read
-    2026-10-04'
+  group_map_source: picai_c/picai_labels-*/additional_resources/ProstateX-mapping.json
+  holdout_namespace: picai_c
+  layout_evidence: 'raw layout read 2026-10-11 (data_engine/adapters/custom/prostatex.py docstring): same ROIs and volumes
+    as prostatex_clinsig; PROSTATEx_Classes.csv column ''Gleason Grade Group'': ''No biopsy information'' 187 (skipped), 1:
+    36, 2: 41, 3: 20, 4: 8, 5: 7 (112 graded findings)'
 size_gb: 1.683
 notes: 'Lesion-level grade classification on the PROSTATEx-2 training findings. Unlike picai_cspca_isup, grade group 1 lesions
   are delineated here. Grades are ''truth'' labels from the PROSTATEx-2 challenge (''the lesion truth label (Gleason Grade

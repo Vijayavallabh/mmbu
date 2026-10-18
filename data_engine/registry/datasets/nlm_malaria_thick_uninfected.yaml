@@ -45,6 +45,36 @@ metadata:
   per_class_overrides: {}
   provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('Giemsa-stained thick blood smear slides from 150 P. vivax-infected patients and 50 uninfected patients were collected and photographed at Chittagong Medical College Hospital, Bangladesh'); Kassim et al. Diagnostics 11:1994 (2021), PMC8621537 ('through the eyepiece of a microscope with 100× magnification, using a smartphone camera'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
-adapter_args: {root: "NIH-NLM-ThickBloodSmearsU", images: "Uninfected Patients/<patient>/tiled/<image>.tiff (1,141)", annotations: "Annotations/<patient>/<image>.txt (1,241; 100 have no matching image and are skipped)", gt_format: "line 1 = '<n WBCs>,<height>,<width>' (per ReadMe); then '<id>,White_Blood_Cell,<comment>,Point,1,x,y'", rules: "read images WITHOUT applying any EXIF orientation flag; verify header dims against the decoded image; ignore Annotations/<patient>/results.zip (undocumented) and Thumbs.db", layout_evidence: "central directory of the zip read via HTTP range requests (1,141 TIFF, 1,241 txt, 50 results.zip, ReadMe.docx; 50 patient folders with 11-33 images each) + https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThickBloodSmearsU/ReadMe.docx"}
+adapter_args:
+  images: "NIH-NLM-ThickBloodSmearsU/Uninfected Patients/*/tiled/*.tiff"
+  annotations: "NIH-NLM-ThickBloodSmearsU/Annotations/{patient}"
+  patient_from: 'Uninfected Patients/(?P<p>[^/]+)/tiled/'
+  group_from: 're:Uninfected Patients/TF\d+N?_?(?P<g>[^/]+)/'
+  group_normalize: true
+  shapes: {White_Blood_Cell: [Point]}
+  crops:
+    - {count_label: White_Blood_Cell, boxes: false, sides: [512, 1280], max_per_image: 3}
+  blob_label: White_Blood_Cell
+  disc_frac: 0.35
+  disc_margin: 128
+  disc_min_radius: 900
+  blob_frac: 0.5
+  blob_min_area: 1500
+  blob_rim: 32
+  blob_pad: 16
+  point_hit_radius: 32
+  point_box: 128
+  in_frac: 0.95
+  out_frac: 0.05
+  max_per_class: 10
+  max_overlap_iou: 0.25
+  tries_per_seed: 40
+  jpeg_quality: 95
+  root: "verified 2026-10-04: 'NIH-NLM-ThickBloodSmearsU/Uninfected Patients/<folder>/tiled/<stem>.tiff' (50 folders 'TF<k>_<token>', 1,141 TIFF: RGB, 4032x3024, EXIF orientation 1; Thumbs.db ignored), 'Annotations/<folder>/<stem>.txt' (1,241) and ReadMe.docx. All 1,141 images have a GT file with the same name. The other 100 GT files (2 per folder) are header-only and have no image (stat annotation_without_image). Annotations/<folder>/results.zip holds older copies of the txt files (1,240 identical, 1 with 2 fewer points) under '../<id>/' member paths, so it is ignored and must never be extracted"
+  gt_format: "line 1 = '<n>,4032,3024', the decoded (width, height) (the ReadMe says height, width); then '<id>,White_Blood_Cell,No_Comment,Point,1,x,y' (27,340 points; 0-72 per paired field, median 22; coordinates inside 4032x3024). 7 paired files have n = 0 although their fields show ~20 WBCs (TF205_HT16/20170807_112647, TF218_15_55/20170816_204817, TF233_15_70/20170823_143828 and 20170823_144302, TF237_15_76/20170823_210302, TF246_W14B52/20170825_200748, TF250_W9B55/20170826_103955): unannotated, so they are skipped (stat skip:empty_annotation) and never used as negatives"
+  groups: "patient token after the 'TF<k>_' imaging counter (group_from), normalized by group_normalize as in nlm_malaria_thick_pf: 50 folders -> 49 groups (TF239_15_78 + TF243_15_78R). No official split: all items are train (split_default) and the MSV holdout is the group-hash slice"
+  selection: "fields show a circular field of view with ~22 WBCs, while stored images are <= 512 px, so data_engine/adapters/custom/nlm_malaria_thick_pf.py (re-exported by nlm_malaria_thick_uninfected.py) emits crops (JPEG q95 4:4:4 under <raw>/_derived/crops/<folder>/) that obey these rules: the crop lies inside the field disc shrunk by disc_margin; no WBC is cut by the crop edge (its extent = a point_box square grown to the dark nucleus blob its point marks; visible fraction >= in_frac or <= out_frac); no unannotated dark blob overlaps the crop (>= blob_min_area px, darker than blob_frac x the field median, no WBC point within point_hit_radius; the rule flags all ~20 WBCs of the zero-header field TF233_15_70/20170823_143828); each crop holds 1..max_per_class WBCs; crops of one field overlap by IoU <= max_overlap_iou"
+  records: "White_Blood_Cell crops (seeded on WBC points, side 512-1280, <= 3 per field) carry no boxes (points give none) and count = number of WBCs inside, with labels = [White_Blood_Cell], count_label, counts, crop [x, y, w, h] and source_image (the full field, for field-level decontamination): counting only, as the registry tasks say"
+  layout_evidence: "raw dir inspected 2026-10-04 + NIH-NLM-ThickBloodSmearsU/ReadMe.docx; overlays of WBC points on full fields confirm that the GT frame equals the decoded TIFF frame; crop QA montages and the check contact sheet (/home/prachh/work/mmbu/scratch/qa/nlm_malaria_thick_uninfected/sheet.png) show WBC counts matching the image"
 size_gb: 2.45
 notes: "1,141 thick-smear fields from 50 malaria-negative patients; only white blood cells are marked (points). Useful for white-blood-cell counting, and as parasite-free fields to pair with nlm_malaria_thick_pv / nlm_malaria_thick_pf if a human approves using them as negatives for parasite detection. Images are large: tile before resizing."

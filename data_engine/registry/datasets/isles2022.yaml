@@ -48,18 +48,22 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://zenodo.org/records/7960856 (FLAIR, DWI b=1000 and ADC; 'Prior to release, skull-stripping was performed to de-identify patients'; 3T Philips Achieva/Ingenia, 3T Siemens Verio, 1.5T Siemens Avanto/Aera); https://doi.org/10.1038/s41597-022-01875-5; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: nifti_seg
+adapter: custom
 adapter_args:
-  intensity: mri
-  axes: [axial]
-  mask_values: {1: "stroke lesion"}
-  binarize: "treat every non-zero mask voxel as 'stroke lesion' (official evaluation: np.asarray(...).astype(np.bool)); check np.unique on download"
-  group_from: "re:sub-strokecase(?P<g>\\d{4})"
+  label: "stroke lesion"
+  masks: "ISLES-2022/derivatives/{case}/ses-0001/{case}_ses-0001_msk.nii.gz"
+  centers_strings: "xl/sharedStrings.xml"
+  centers_sheet: "xl/worksheets/sheet1.xml"
   parts:
-    - {images: "**/rawdata/sub-strokecase*/ses-0001/*_ses-0001_dwi.nii.gz", label_pair: {from: "rawdata", to: "derivatives"}, label_suffix: {from: "_dwi.nii.gz", to: "_msk.nii.gz"}, sequence: "DWI", context: "An axial diffusion-weighted magnetic resonance image (b=1000) of the human brain after skull stripping"}
-    - {images: "**/rawdata/sub-strokecase*/ses-0001/*_ses-0001_adc.nii.gz", label_pair: {from: "rawdata", to: "derivatives"}, label_suffix: {from: "_adc.nii.gz", to: "_msk.nii.gz"}, sequence: "ADC", context: "An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human brain after skull stripping"}
-  label_pair_note: "the mask path needs two substitutions (rawdata -> derivatives and _dwi/_adc -> _msk). generic.py _pair_path does one replace plus strip_suffix, so extend it (label_suffix) or link masks into a mirrored tree before running"
-  flair: "not used for overlays: FLAIR stays in its own native space ('After skull stripping for de-identification, all imaging sequences were returned to their native space before data release'), and nifti_seg skips image/mask shape mismatches. Register FLAIR to DWI first if FLAIR overlays are wanted"
-  layout_evidence: "https://github.com/ezequieldlrosa/isles22 README (case structure: rawdata/sub-strokecase0009/ses-0001/sub-strokecase0009_ses-0001_{adc,dwi,flair}.nii.gz + .json; derivatives/sub-strokecase0009/ses-0001/sub-strokecase0009_ses-0001_msk.nii.gz and _snp.png); confirm the top-level folder inside ISLES-2022.zip on download"
+    - {sequence: DWI, images: "ISLES-2022/sub-strokecase[0-9][0-9][0-9][0-9]/ses-0001/dwi/sub-strokecase*_ses-0001_dwi.nii.gz"}
+    - {sequence: ADC, images: "ISLES-2022/sub-strokecase[0-9][0-9][0-9][0-9]/ses-0001/dwi/sub-strokecase*_ses-0001_adc.nii.gz"}
+  max_slices: 12
+  min_area_mm2: 40
+  fallback_min_mm2: 12
+  box_min_mm2: 12
+  display_min_side: 384
+  display_max_side: 512
+  group_from: "re:sub-strokecase(?P<g>\\d{4})"
+  layout_evidence: "raw layout read 2026-10-11 (data_engine/adapters/custom/isles2022.py docstring): ISLES-2022/sub-strokecaseNNNN/ses-0001/{dwi,anat}/ and ISLES-2022/derivatives/sub-strokecaseNNNN/ses-0001/*_msk.nii.gz for 250 cases (no 'rawdata' level, so the mask path is built from the case id); DWI/ADC/mask share one grid (LAS); masks uint16 {0, 1} or float {0, ~1}, empty for 0150, 0151, 0170; center_ids.xlsx unpacked by the downloader to xl/ (198 Center 1, 52 Center 2). FLAIR (native space) is not used."
 size_gb: 1.69
 notes: "3D NIfTI in BIDS layout, native acquisition space (not registered, not resampled to a common grid; Center #1 DWI/ADC resliced to 2 x 2 mm in-plane). DICOM-header JSON sidecars are included when available. The cases span hyper-acute to sub-acute ischemic stroke. The paper's per-center description (given for the test set) is: 'Acute to early sub-acute stroke data from centers #1 and #3 (MRIs acquired after revascularization therapy)' and 'Hyper-acute to acute stroke data from center #2 (MRIs acquired before revascularization therapy)'. Posterior-circulation infarcts are over-represented, and embolic cases have many punctate lesions. Inter-rater Dice is reported in paper Table 3. Not the same data as ISLES 2015/2016/2017/2018 or ISLES'24, nor ATLAS R2.0 (chronic T1). No existing registry id overlaps."

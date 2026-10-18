@@ -45,16 +45,25 @@ metadata:
   stain: "intravenous contrast, portal venous phase"
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/1902.09063 (Task09: 'Sixty-one portal venous phase CT scans were included with CT acquisition and reconstruction parameters similar to the Task08_HepaticVessel dataset'); no helical or spiral acquisition is stated, so 'conventional ct'; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task09_spleen.py: generic nifti_seg (axial slices to <raw>/_derived/slices), then one union box per slice (the spleen is one organ)
 adapter_args:
-  images: "Task09_Spleen/imagesTr/spleen_*.nii.gz"
+  images: "Task09_Spleen/images*/spleen_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
   label_pair: {from: "imagesTr", to: "labelsTr"}
   mask_values: {1: "spleen"}
   intensity: ct
+  ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]     # abdominal soft-tissue windows (the generic default, listed explicitly), drawn per slice
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the case's slices with >= min_area px of spleen; 4 of 41 cases have fewer (9-11)
+  min_area: 30
+  box_min_area: 16
   split_from: dir
   split_map: {imagesTr: train, imagesTs: test}
-  group_from: image
-  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task09_Spleen, ._imagesTr, ._labelsTr, ._dataset.json); the spleen_* glob skips them"
-  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/spleen_19.nii.gz', 'label': './labelsTr/spleen_19.nii.gz'}, test entries './imagesTs/spleen_15.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records)"
+  group_from: image                  # the case volume (Task09_Spleen/imagesTr/spleen_N.nii.gz = one scan, split.group_key case_id); all its slices share one side of train/holdout
+  inspected: "2026-10-04, imagesTr/labelsTr only: 41 volumes (= dataset.json 'training'), 512 x 512 x 31-168 voxels, in-plane 0.61-0.98 mm, slices 1.5-8 mm; float32 HU, uint8 labels {0, 1} in every case; image and label shapes and affines match. The spleen spans 9-80 labelled axial slices per case (median 21) and is one 3D component in every case (spleen_17 adds a 3-voxel speck on unselected slice 79). On the qualifying slices it is one 2D component >= 16 px on 1,037 of 1,048 slices (10 slices show 2, one slice of spleen_14 shows 5); on the 485 selected slices 6 show 2-5 pieces 1-7 px apart (lobule behind a cleft, or a pole tip fragmented by partial volume: spleen_8, 14, 16, 18, 25, 45). The default holdout_frac 0.08 hashes 7 of 41 cases into holdout (spleen_9, 10, 22, 27, 28, 41, 46). Re-checked 2026-10-11: same counts, and the six merged union boxes were viewed (tight, spleen only)"
+  shared_scans: "2026-10-11, imagesTr only: spleen_19 = hepaticvessel_265 and spleen_12 = hepaticvessel_294 (voxel-identical MSD Task08 training volumes); both are 'train' under both entries' holdout hashes, so no scan sits on opposite sides. No other Task03/07/08/10 training volume shares a spleen volume's shape and affine (the affines are generic: z origin 0, x/y from the pixel spacing), and no two spleen volumes share one"
+  box_merge: "one box per record = union of the slice's spleen component boxes (>= box_min_area px), count 1; merges those 6 split sections so that one organ is never boxed as several objects (registry tasks: 'box around the spleen component', 'spleen box')"
+  orientation_evidence: "Headers are diagonal RAS (qform/sform code 1), so nibabel's as_closest_canonical leaves them unchanged. Rendered axial slices (contact sheet 2026-10-04 and spleen_8, 14, 16, 18, 25, 45) show the liver on the viewer's left, the spleen posterolateral on the right, stomach anterior and the spine down, i.e. radiological display"
+  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task09_Spleen, ._dataset.json, ._imagesTr, ._imagesTs, ._labelsTr and a '._spleen_N.nii.gz' twin of every volume); the spleen_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/spleen_19.nii.gz', 'label': './labelsTr/spleen_19.nii.gz'}, test entries './imagesTs/spleen_15.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records). Extracted tree 2026-10-04: imagesTr 41, labelsTr 41, imagesTs 20 volumes, matching dataset.json 'training'/'test'"
 size_gb: 1.61
 notes: "This is a single-label task, so grounded rows are trivial (always 'spleen'). Its value is in detection and box localisation and in metadata rows. Mix it with multi-organ sets (amos22_ct, totalsegmentator_ct) so that 'organ' questions have real alternatives. The challenge chose it for 'large variations in the field-of-view'. CT values are in Hounsfield units (unscaled)."

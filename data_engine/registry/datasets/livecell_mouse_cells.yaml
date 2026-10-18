@@ -51,14 +51,17 @@ metadata:
   stain: null                        # label-free, unstained
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41592-021-01249-6 (PMC8440198) Methods: 96-well plates, Incucyte S3 Live-Cell Analysis system, 'Phase-contrast images were acquired using a x10 objective', 704 x 520 crops; Table 1 'BV-2 Mouse Microglia' ('BV-2 (Interlab Cell Line Collection)'). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
-adapter: coco
+adapter: custom                      # data_engine/adapters/custom/livecell.py (shared by the three livecell_* entries)
 adapter_args:
+  task: instances                    # COCO category 1 'cell': one box per annotation (COCO bbox), class map from the polygons, count
+  label: cell
   images_root: "images/livecell_train_val_images"
-  annotations: {train: "annotations/LIVECell/livecell_coco_train.json", val: "annotations/LIVECell/livecell_coco_val.json"}
-  category_map: {"1": "cell"}
-  image_filter: "keep images whose file-name prefix (text before the first '_') is BV2"
-  never_read: "images/livecell_test_images/, annotations/LIVECell/livecell_coco_test.json, annotations/LIVECell_single_cells/*/test.json"
-  image_format: "8-bit grayscale TIFF, 704 x 520 (COCO images[].width/height)"
+  annotations: {train: "_downloads/livecell_coco_train.json", val: "_downloads/livecell_coco_val.json"}   # official train/val files; a file in the train list is 'train', else 'val'
+  cell_types: [BV2]                  # file-name prefix
+  group_from: well_id                # '<CellType>_<Well>' from the file name (split.group_key); a group rule of the livecell module
+  duplicates: "files listed twice with different annotation sets are skipped (none among the BV2 files)"
+  never_read: "images/livecell_test_images/ (official test wells; on disk only because the downloader extracted the whole images.zip), livecell_coco_test.json and LIVECell_single_cells/*/test.json (not downloaded)"
+  image_format: "8-bit grayscale TIFF (PIL mode L), 704 x 520 (COCO images[].width/height)"
   layout_evidence: "images.zip central directory read via HTTP range requests (2026-10-03): images/livecell_train_val_images/BV2_Phase_<Well>_<Location>_<Timestamp>_<Crop>.tif (456 files, wells B4/C4/D4); README 'File structure' section; COCO head/tail of livecell_coco_val.json"
 size_gb: 1.89
 notes: "456 BV-2 train/val images. size_gb (images.zip + train/val JSON) is shared by livecell_human_cells, livecell_mouse_cells and livecell_cell_line: download once. The cell-line name is never put into prompts. Deduplicate against the reference sets (docs/compliance.md section 4) before use."

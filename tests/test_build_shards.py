@@ -130,3 +130,17 @@ def test_prepare_data_refuses_partially_decontaminated_shards(tmp_path):
     assert prepare([d], tmp_path / "out.jsonl", allow_partial_refs=True)["_rows"] == 1
     (d / "manifest.json").write_text(json.dumps({"reference_sets": need}))
     assert prepare([d], tmp_path / "out.jsonl")["_rows"] == 1
+
+
+def test_multilabel_records_balance_on_rarest_label():
+    import random
+    entry = _entry({}, [{"type": "grounded_box"}], ["liver", "spleen", "kidney", "pancreas"])
+    recs = []
+    for i in range(200):                       # many label combinations; pancreas is rare
+        labs = ["liver", "spleen"] + (["kidney"] if i % 2 else []) + (["pancreas"] if i % 25 == 0 else [])
+        recs.append({"labels": labs, "box_labels": labs, "boxes": [[0, 0, 5, 5]] * len(labs)})
+    plan = plan_dataset(entry, recs, MixConfig(per_class={"grounded_box": 20}, metadata_frac=0), random.Random(0))
+    targets = Counter(spec["target"] for _, _, spec in plan)
+    assert len(plan) <= 4 * 20                                                  # quota per label, not per combination
+    assert targets["pancreas"] == min(20, 8 * 3) and set(targets) <= {"liver", "spleen", "kidney", "pancreas"}
+    assert all(spec["target"] in recs[i]["box_labels"] for i, _, spec in plan)  # rendered for the sampled class

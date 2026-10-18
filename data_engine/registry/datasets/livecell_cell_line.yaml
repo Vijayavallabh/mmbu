@@ -57,13 +57,15 @@ metadata:
   per_class_overrides:
     "BV2": {specimen: mus musculus}
   provenance: "https://doi.org/10.1038/s41592-021-01249-6 (PMC8440198) Methods (96-well plates, Incucyte S3 Live-Cell Analysis system, x10 objective, 704 x 520 crops) and Table 1 species column (seven 'Human' lines, 'BV-2 Mouse'). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/livecell.py (shared by the three livecell_* entries)
 adapter_args:
+  task: cell_line                    # image-level label = file-name prefix before the first '_'
   images_root: "images/livecell_train_val_images"
-  membership: {train: "annotations/LIVECell/livecell_coco_train.json images[].file_name", val: "annotations/LIVECell/livecell_coco_val.json images[].file_name"}
-  label_from: "file-name prefix before the first '_' (A172, BT474, BV2, Huh7, MCF7, SHSY5Y, SkBr3, SKOV3)"
-  never_read: "images/livecell_test_images/, annotations/LIVECell/livecell_coco_test.json, annotations/LIVECell_single_cells/*/test.json"
-  image_format: "8-bit grayscale TIFF, 704 x 520"
-  layout_evidence: "images.zip central directory read via HTTP range requests (2026-10-03): 3,727 flat files in images/livecell_train_val_images/ named '<CellType>_Phase_<Well>_<Location>_<Timestamp>_<Crop>.tif' (README example 'A172_Phase_C7_1_02d16h00m_2.tif'); per-prefix counts A172 456, BT474 504, BV2 456, Huh7 400, MCF7 551, SHSY5Y 528, SkBr3 528, SKOV3 304"
+  annotations: {train: "_downloads/livecell_coco_train.json", val: "_downloads/livecell_coco_val.json"}   # official membership (images[].file_name); a file in the train list is 'train', else 'val'
+  cell_types: [A172, BT474, BV2, Huh7, MCF7, SHSY5Y, SkBr3, SKOV3]
+  group_from: well_id                # '<CellType>_<Well>' from the file name (split.group_key); a group rule of the livecell module
+  never_read: "images/livecell_test_images/ (official test wells; on disk only because the downloader extracted the whole images.zip), livecell_coco_test.json and LIVECell_single_cells/*/test.json (not downloaded)"
+  image_format: "8-bit grayscale TIFF (PIL mode L), 704 x 520"
+  layout_evidence: "downloaded files inspected 2026-10-11: 3,727 flat TIFFs in images/livecell_train_val_images/ named '<CellType>_Phase_<Well>_<Location>_<Timestamp>_<Crop>.tif' (A172 456, BT474 504, BV2 456, Huh7 400, MCF7 551, SHSY5Y 528, SkBr3 528, SKOV3 304; 22 wells); the COCO files in _downloads/ list 3,253 train + 570 val entries = 3,727 unique files (96 Huh7/SKOV3 files listed twice with different annotations, 30 of them in both train and val)"
 size_gb: 1.89
 notes: "Eight classes, 3,727 train/val images. size_gb is shared with livecell_human_cells and livecell_mouse_cells: download once. The file name contains the label, so the adapter must never expose file names in prompts. Paper Table 1 swaps the cancer types of SkBr3 and SK-OV-3, but only the cell-line names are used here."

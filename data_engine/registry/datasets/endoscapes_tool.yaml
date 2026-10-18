@@ -48,18 +48,24 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41597-025-04642-4 (Methods: 201 laparoscopic cholecystectomy videos recorded at IHU-Strasbourg, France, 2015-2019, re-encoded at 480 x 854) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/endoscapes.py, mode boxes: BBox201 COCO 'tool' boxes (count = boxes) + Seg50 semseg value 6
 adapter_args:
-  module: "data_engine.adapters.custom.endoscapes (default module for download_group endoscapes; not written yet)"
+  mode: boxes
   root: "endoscapes"
+  folders: {train: train, val: val}  # official split folders read (<folder>/annotation_coco.json, frames beside it); test/ is never read
+  video_lists: {train: train_vids.txt, val: val_vids.txt, test: test_vids.txt}   # official split per video id: an item is read only when its video is in its folder's split (162-201 = test)
   boxes: "{train,val}/annotation_coco.json; images[].file_name '<vid>_<frame>.jpg' lives in the same folder; map categories by name"
   label_values: {tool: tool, cystic_plate: null, calot_triangle: null, cystic_artery: null, cystic_duct: null, gallbladder: null}
-  masks: "semseg/<vid>_<frame>.png paired with train/<vid>_<frame>.jpg or val/<vid>_<frame>.jpg"
+  fragment_labels: [tool]            # COCO tool instances are connected mask components (all 668 Seg50 tool instances are one component), so an instrument cut by tissue or another tool yields extra small boxes (hook tips, grasper jaws/shafts; checked visually)
+  fragment_max_area: 2500            # px of instance mask: a tool box smaller than this ...
+  fragment_max_gap: 15               # ... within this many px of a larger tool box is folded into it (union box); count = boxes after folding
+  masks_dir: semseg                  # <stem>.png for Seg50 frames, looked up only by the name of a train/val item
   mask_values: {"6": tool}
   split_rule: "Take the split from the leading video id of the file name BEFORE opening any file: 1-120 train, 121-161 val, 162-201 test (never read); filter semseg/, insseg/ and all/ by id too."
   exclude_videos: [1, 2, 3, 4, 7, 121]
   group_from: "re:/(?P<g>\\d+)_\\d+\\.(?:jpg|png|npy|csv)$"
   quirks: "See endoscapes_anatomy: train_seg / train_seg_vids.txt are zip symlinks to 25/train_2/ and 25/train_vids_2.txt; *_vids.txt hold floats; read image sizes from the JPEGs."
   layout_evidence: "endoscapes.zip central directory read 2026-10-04 via HTTP range requests (160,001 entries) plus seg_label_map.txt; https://github.com/CAMMA-public/Endoscapes README file tree"
+  layout_verified: "2026-10-11 (train/val only; see endoscapes_anatomy for the shared layout checks): COCO 'tool' has 1,946 train / 647 val boxes, 0-3 per frame; every Seg50 tool instance is one connected mask component, so 117 tool boxes have a mask area < 500 px and most of them are tips, jaws or shaft pieces of an adjacent instrument (checked visually); fragment_* folds 83 of them into their neighbour. A random 24-frame sample showed 1 frame with an unboxed instrument (32_68460), and 64_41700 boxes only a 14 px speck beside two clear instruments: tool boxes are not always complete. Result: 1,444 records (official train 1,101 / val 343; holdout 139), 2,427 tool boxes, count 1: 563 / 2: 779 / 3: 102, Seg50 masks (value 6) on 374 frames; skipped 50 keyframes of exclude_videos and 127 keyframes without a tool box. Adapter: data_engine/adapters/custom/endoscapes.py (mode boxes)"
 size_gb: 6.29
 notes: "Same download as endoscapes_anatomy (download_group endoscapes; size counted once). 'tool' is one class covering every surgical instrument; instrument types are not distinguished. Tools appear in 91.6% of the 1,933 box frames and 91.3% of the 493 Seg50 frames (data descriptor). Registered separately from the anatomy classes (one label space per YAML: organs vs instruments). Boxes come from connected instance masks, so an instrument split by occlusion can yield two boxes; treat counts as approximate and cap counting answers accordingly. Overlaps and exclusions as in endoscapes_anatomy."

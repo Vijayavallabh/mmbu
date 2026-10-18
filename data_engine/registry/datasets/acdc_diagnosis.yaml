@@ -55,10 +55,16 @@ metadata:
   provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html (cine SSFP short-axis breath-hold acquisitions at 1.5 T and 3.0 T, University Hospital of Dijon) + https://doi.org/10.1109/TMI.2018.2837502; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), cine imaging filed under 'structural mri'"
 adapter: custom
 adapter_args:
-  root: "training"
-  label_from: "patientNNN/Info.cfg line 'Group: <code>' (codes NOR, MINF, DCM, HCM, RV)"
-  images: "patientNNN_frameXX.nii.gz at the ED frame (Info.cfg ED; optionally also ES); render mid-ventricular short-axis slices (slices where the label map has LV cavity, myocardium and RV cavity together) along the last array axis"
-  per_patient_cap: "1-3 slices per patient per frame; all items of a patient go to the same split"
-  layout_evidence: "Girder REST listing 2026-10-03 of training/patient001 (Info.cfg, patient001_4d.nii.gz, patient001_frame01(_gt).nii.gz, patient001_frame12(_gt).nii.gz) and five Info.cfg files (fields ED, ES, Group, Height, NbFrame, Weight)"
+  mode: diagnosis
+  info: "training/patient[0-9][0-9][0-9]/Info.cfg"
+  frames: [ED, ES]
+  mask_values: {1: "RV cavity", 2: "myocardium", 3: "LV cavity"}   # only selects mid-ventricular slices; no mask is emitted
+  slices_per_frame: 3
+  min_area: 30
+  display_min_side: 384
+  display_max_side: 512
+  split_from: dir
+  group_from: "re:(?P<g>patient\\d{3})"
+  layout_evidence: "raw layout read 2026-10-11 (data_engine/adapters/custom/acdc.py docstring): training/patient001-patient100 only; Info.cfg 'Group' values NOR, MINF, DCM, HCM, RV (20 patients each, the registry natives verbatim); ED/ES frame numbers match the two frame files of every patient"
 size_gb: 1.64
 notes: "Exam-level label from clinical criteria computed over ED and ES volumes (LV/RV volumes, ejection fractions, LV mass, wall thickness; see databasesClassification.html, e.g. 'Patients with hypertrophic cardiomyopathy have a left ventricular ejection fraction higher than 55 %'), so a single slice is only weakly informative: prefer mid-ventricular ED slices, keep training weight low, and report this label space separately. Always offer all five classes. Classes are balanced (20 per group in training). Shares the training download with acdc_structures (download_group acdc). M&Ms (mnms_pathology) uses a different, partly overlapping diagnosis vocabulary (its abnormal-right-ventricle code is 'ARV', not 'RV')."

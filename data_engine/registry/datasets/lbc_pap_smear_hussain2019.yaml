@@ -43,7 +43,14 @@ metadata:
   stain: "hematoxylin and eosin"
   per_class_overrides: {}
   provenance: "Data in Brief 30:105589 (2020): liquid-based cytology (SurePath) cervical samples from the transformation zone, 'slides were stained using Haemotoxylin and Eosin (H&E) staining protocol', Leica DM 750 with ICC50 HD camera at 400x (40x objective x 10x eyepiece), 2048x1536 JPG + arXiv 2606.06696 taxonomy"
-adapter: imagefolder
-adapter_args: {root: "extract root of the V4 'Download All' zip (top-level folder name to confirm at ingest)", label_from: "leaf folder name", group_from: "file-name stem before the ' (k)' counter, trailing underscores stripped", skip: "non-image files (Results.csv in the NILM folder is an ImageJ measurement table, not labels)", layout_evidence: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (four folder names) + file listing at https://data.mendeley.com/public-api/datasets/zddtpgzv63 (folder_id per file)"}
+adapter: custom
+adapter_args:
+  root: "."                 # the zip extracts the four class folders directly into <raw>/
+  label_level: -1           # leaf folder name = registry native, verbatim
+  group_from: 're:/(?P<g>[^/]+?)_* \(\d+\)\.jpg$'   # case_id = stem before ' (k).jpg', trailing underscores stripped ('NL_14_ (2).jpg' -> 'NL_14')
+  holdout: "class-stratified by stem, per split.notes: within each class, max(1, round(holdout_frac * n)) stems in sha1('<download_group>::<stem>') order (3 NILM, 1 HSIL, 1 LSIL, 1 SCC at 0.08); the plain group hash would hold out no HSIL, LSIL or SCC stem"
+  skip: "non-image files (Results.csv in the NILM folder is a 5-row ImageJ ROI measurement table, not labels)"
+  inspected: "2026-10-04, file names and image headers: four class folders under <raw>/ (NILM 612 JPG + Results.csv, HSIL 163, LSIL 113, SCC 74 = 962 JPG; the 'Download All' zip lacks 10 of the 173 HSIL files in the Mendeley file listing), all 2048 x 1536 RGB, no byte-identical files; 61 stems (43 NILM, 10 HSIL, 4 LSIL, 4 SCC), none shared between folders. Adapter: data_engine/adapters/custom/lbc_pap_smear_hussain2019.py. Re-checked 2026-10-11: near-duplicate scan (1024-bit dHash + 64x48 grey correlation) finds one near-identical pair, NL_21_ (2)/(5), within one stem (so in one group), and none across stems"
+  layout_evidence: "https://data.mendeley.com/public-api/datasets/zddtpgzv63/folders/4 (four folder names) + file listing at https://data.mendeley.com/public-api/datasets/zddtpgzv63 (folder_id per file)"
 size_gb: 2.25
 notes: "Mendeley V4 holds 972 JPG (NILM 612, LSIL 113, HSIL 173, SCC 74), while the Data in Brief paper reports 963 images (613 NILM, 350 abnormal); check for near-duplicates at ingest. Whole-field images (2048x1536) from slides of 460 patients at three centres in north-east India, categorized from the patient report and confirmed by a pathologist. The stain is reported as hematoxylin and eosin, not Papanicolaou. The Data in Brief article itself is CC BY-NC-ND, but that covers the article text only; the image data are CC BY 4.0 on Mendeley. Named as an MMBU source (confirmed source): run perceptual-hash decontamination before use."

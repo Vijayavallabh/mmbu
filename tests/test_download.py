@@ -131,3 +131,23 @@ def test_small_refs_first_and_over_budget_ref_deferred(tmp_path, monkeypatch):
     monkeypatch.setattr(DL, "check_budget", budget)
     log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
     assert order == ["https://example.org/meta.csv"] and len(log["deferred"]) == 1 and "huge.zip" in log["deferred"][0]
+
+
+def test_released_group_is_not_refetched(tmp_path, monkeypatch):
+    e = copy.deepcopy(GOOD)
+    calls = []
+    monkeypatch.setattr(DL, "fetch_http", lambda url, out: calls.append(url))
+    (tmp_path / e["id"]).mkdir(parents=True)
+    (tmp_path / e["id"] / "RAW_RELEASED").write_text("{}")
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert not calls and log["skipped"] and "released" in log["skipped"][0]
+
+
+def test_extract_skips_excluded_members(tmp_path):
+    zp = tmp_path / "images.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("images/livecell_train_val_images/a.tif", b"train")
+        z.writestr("images/livecell_test_images/b.tif", b"test")
+    assert DL.extract(zp, tmp_path / "ex", exclude=["images/livecell_test_images/"])
+    assert (tmp_path / "ex" / "images" / "livecell_train_val_images" / "a.tif").exists()
+    assert not (tmp_path / "ex" / "images" / "livecell_test_images").exists()

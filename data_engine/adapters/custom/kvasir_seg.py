@@ -35,8 +35,14 @@ also follows any later change to the mirror's grouping. Then:
   - A near-dup cluster takes the side its mirrored members share.
   - If the mirror puts members of one cluster on different sides, the cluster is split into single images, so that no
     image differs from its copy. This is counted as near_dup_cluster_split_by_mirror.
-  - Images with no copy fall back to core's group hash.
+  - Images with no copy fall back to core's group hash, or raise an error when holdout_mirror_require_all is set.
   - A missing mirror entry or raw dir raises an error instead of falling back silently.
+A mirror served from its compact cache (data_engine/compact.py) is compared through each record's image_source, the raw
+file, while it exists. The cache re-encodes every image with a longest side over 1,280 px, so on 2026-10-11, after the
+hyperkvasir cache was built, hashing the cached copies matched only 981 images: the 19 larger ones fell back to the hash,
+and 2 of them (cju1dfeupuzlw0835gnxip369, cju2oi8sq0i2y0801mektzvw8) landed on train while their copies were on
+holdout. Matches are therefore stored by mirror relpath in <raw>/_derived/holdout_mirror_map.json (see mirror_sides),
+which keeps working after the mirror's raw files are released.
 """
 from __future__ import annotations
 
@@ -116,10 +122,24 @@ def near_dup_groups(paths: dict[str, Path], max_dist: float, cache: Path) -> dic
     return groups
 
 
+def _mirror_file(rec: dict) -> Path:
+    """The file to compare for a mirror record: its raw source while that still exists (a compact-cache record keeps it
+    as image_source; the cached copy is re-encoded when the source is resized), else the record's image."""
+    src = rec.get("image_source")
+    return Path(src) if src and Path(src).exists() else Path(rec["image"])
+
+
 def mirror_sides(ctx: Context, images: dict[str, Path]) -> dict[str, str]:
     """{stem: 'train' | 'holdout'} copied from the records of registry entry `holdout_mirror` whose image file is
     byte-identical to ours ({} when no mirror is set). Only mirror files with the size of one of ours are hashed. An image
-    the mirror itself puts on both sides stays 'train' here: it is already trained on through the mirror."""
+    the mirror itself puts on both sides stays 'train' here: it is already trained on through the mirror.
+
+    Matches are kept in <raw>/_derived/holdout_mirror_map.json as {stem: {md5, mirror: [mirror relpaths]}}. Later runs
+    look a stem up by relpath while its md5 is unchanged and its relpaths are still among the mirror's records, so the
+    match survives the mirror being served from its compact cache after its raw files are released (the cache stores
+    images with a longest side over 1,280 px re-encoded, which no longer hash equal). Stems without a valid entry are
+    matched by md5 again. With holdout_mirror_require_all, an image left without a copy is an error instead of falling
+    back to core's hash."""
     name = ctx.args.get("holdout_mirror")
     if not name:
         return {}
@@ -134,18 +154,44 @@ def mirror_sides(ctx: Context, images: dict[str, Path]) -> dict[str, str]:
     assert_not_quarantined(mraw)
     if not mraw.is_dir():
         raise AdapterError(f"{ctx.entry['id']}: holdout_mirror raw dir {mraw} is missing (download {name} first)")
-    ours: dict[str, list[str]] = defaultdict(list)
-    for stem, p in images.items():
-        ours[_md5(p)].append(stem)
-    sizes = {p.stat().st_size for p in images.values()}
-    seen: dict[str, set[str]] = defaultdict(set)
-    for r in iter_dataset(entry, mraw, None, Counter()):
-        p = Path(r["image"])
-        if p.stat().st_size in sizes:
-            for stem in ours.get(_md5(p), []):
-                seen[stem].add(r["split"])
+    our_md5 = {stem: _md5(p) for stem, p in images.items()}
+    recs = list(iter_dataset(entry, mraw, None, Counter()))
+    sides_by_rel: dict[str, set[str]] = defaultdict(set)
+    for r in recs:
+        sides_by_rel[r["relpath"]].add(r["split"])
+    cache = ctx.raw / "_derived" / "holdout_mirror_map.json"
+    saved = {}
+    if cache.exists():
+        c = json.loads(cache.read_text())
+        if c.get("mirror") == name:
+            saved = c.get("map") or {}
+    mapping: dict[str, list[str]] = {}
+    for stem, h in our_md5.items():
+        s = saved.get(stem)
+        if s and s.get("md5") == h and s.get("mirror") and all(rel in sides_by_rel for rel in s["mirror"]):
+            mapping[stem] = list(s["mirror"])
+    todo: dict[str, list[str]] = defaultdict(list)
+    for stem, h in our_md5.items():
+        if stem not in mapping:
+            todo[h].append(stem)
+    if todo:
+        sizes = {images[s].stat().st_size for stems in todo.values() for s in stems}
+        for r in recs:
+            p = _mirror_file(r)
+            if p.stat().st_size in sizes:
+                for stem in todo.get(_md5(p), []):
+                    mapping.setdefault(stem, []).append(r["relpath"])
+        payload = {"mirror": name, "map": {s: {"md5": our_md5[s], "mirror": sorted(set(v))} for s, v in sorted(mapping.items())}}
+        if payload["map"] != saved:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            _atomic_write(cache, lambda p: p.write_text(json.dumps(payload, indent=0)))
+    missing = sorted(set(images) - set(mapping))
+    if missing and ctx.args.get("holdout_mirror_require_all"):
+        raise AdapterError(f"{ctx.entry['id']}: {len(missing)} images have no byte-identical copy among the {name} records "
+                           f"(e.g. {missing[:3]}); refusing to fall back to an independent holdout hash")
     out = {}
-    for stem, sides in seen.items():
+    for stem, rels in mapping.items():
+        sides = set().union(*(sides_by_rel[rel] for rel in rels))
         if len(sides) > 1:
             ctx.stats["holdout_mirror:copy_on_both_sides"] += 1
         out[stem] = sides.pop() if len(sides) == 1 else "train"

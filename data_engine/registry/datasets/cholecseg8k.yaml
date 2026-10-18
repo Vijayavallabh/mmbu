@@ -153,7 +153,20 @@ metadata:
     in Cholec80') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
 adapter: image_mask
 adapter_args:
-  root: .
+  # Operational args (verified 2026-10-11 against the Kaggle download; test videos 52/55 are never read)
+  images_root: _fetch/kaggle
+  image_glob: 'video*/video*_*/frame_*0_endo.png'     # every 10th frame: the 80-frame clips are near-duplicates
+  mask_name: '{stem}_watershed_mask.png'
+  mask_values: {5: Liver Ligament, 11: Abdominal Wall, 12: Fat, 13: Gastrointestinal Tract, 21: Liver, 22: Gallbladder,
+    23: Connective Tissue, 24: Blood, 25: Cystic Duct, 31: Grasper, 32: L-hook Electrocautery, 33: Hepatic Vein,
+    50: null, 255: null}
+  min_area: 400                                         # derived boxes: components of at least 0.1% of the frame
+  split_from: 're:(?P<s>video\d+)/'
+  split_map: {video01: train, video09: train, video12: train, video17: train, video18: train, video20: train, video24: train, video25: train, video26: train, video27: train, video28: train, video35: train, video37: train, video43: val, video48: val, video52: test, video55: test}
+  group_from: 're:(?P<g>video\d+)/'
+  mask_value_reading: 'decimal. Measured on train/val videos: watershed values {5,11,12,13,21,22,23,24,25,31,32,33,50}
+    match the decimal reading of Kaggle Table I exactly (the hex reading matches none of 11-33); 255 marks watershed
+    boundary lines (about 0.8% of pixels) and maps to no label; 50 = Black Background, never an answer option.'
   images: videoNN/videoNN_<startframe>/frame_<k>_endo.png
   masks: videoNN/videoNN_<startframe>/frame_<k>_endo_watershed_mask.png
   other_masks:

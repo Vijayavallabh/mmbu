@@ -98,33 +98,26 @@ metadata:
   provenance: 'https://arxiv.org/abs/1902.09063 (Task08: ''Four hundred and forty-three portal venous phase CT scans'', 120
     kVp, section thickness 2.5-5 mm, ''Iodinated contrast material (150 mL, Omnipaque 300 ...) was administered intravenously'');
     no helical or spiral acquisition is stated, so ''conventional ct''; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)'
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task08_hepaticvessel.py: generic nifti_seg (axial slices to <raw>/_derived/slices), boxes kept for Tumour only, classes under mask_min_px px dropped from the slice's label set
 adapter_args:
-  images: Task08_HepaticVessel/imagesTr/hepaticvessel_*.nii.gz
-  label_pair:
-    from: imagesTr
-    to: labelsTr
-  mask_values:
-    1: Vessel
-    2: Tumour
+  images: "Task08_HepaticVessel/images*/hepaticvessel_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
+  label_pair: {from: "imagesTr", to: "labelsTr"}
+  mask_values: {1: "Vessel", 2: "Tumour"}
   intensity: ct
-  ct_windows:
-  - - 60
-    - 150
-  - - 50
-    - 350
-  - - 40
-    - 400
+  ct_windows: [[90, 150], [50, 350], [40, 400]]     # portal-venous liver window plus two abdominal soft-tissue windows, drawn per slice. Level 90, not 60: on the selected slices (enhanced liver around the vessels median 119 HU) [60, 150] left the liver >50% white-saturated on 30% of Vessel slices (vessel/liver contrast < 0.05 on 21%) and hid tumours in a white liver; [90, 150] cuts these to 3% / 2% with equal or better Tumour contrast (median 0.106 vs 0.101 grey levels) (checked 2026-10-11)
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the slices with >= min_area px of vessel or tumour
+  min_area: 30
+  box_min_area: 16
+  box_classes: [Tumour]              # entry notes/tasks: detection and box rows use the Tumour label; Vessel stays in the label map for mask-grounded rows only
+  mask_min_px: 16                    # a class counts as present on a slice (mask_values / mask_labels) only with >= 16 px (= box_min_area): Vessel covers 1-15 px on 51 of 3,633 selected slices (1.4%), Tumour on 1, invisible in a mask overlay
   split_from: dir
-  split_map:
-    imagesTr: train
-    imagesTs: test
-  group_from: image
-  apple_double: the tar carries macOS '._*' resource-fork members (./._Task08_HepaticVessel, ._imagesTr, ._labelsTr, ._dataset.json);
-    the hepaticvessel_* glob skips them
-  layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (training entries {''image'': ''./imagesTr/hepaticvessel_001.nii.gz'',
-    ''label'': ''./labelsTr/hepaticvessel_001.nii.gz''}, test entries ''./imagesTs/hepaticvessel_003.nii.gz''); https://arxiv.org/abs/1902.09063
-    (Data Records)'
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image                  # the case volume (Task08_HepaticVessel/imagesTr/hepaticvessel_NNN.nii.gz = one scan); all its slices share one side of train/holdout
+  inspected: "2026-10-04, imagesTr/labelsTr only: 303 volumes (= dataset.json 'training'), 512 x 512 x 24-181 voxels, in-plane 0.57-0.98 mm, slices 0.8-8 mm; float32 HU, uint8 labels {0, 1, 2} in every case; image and label shapes and affines match. Vessel spans 8-134 labelled axial slices per case (median 30) and breaks into a median of 4 components >= 16 px per selected slice (more than 10 on 5% of slices), so vessel boxes are not object boxes; Tumour spans 2-81 slices (median 11), with 1 component on 91% of the selected slices that contain it"
+  orientation_evidence: "Headers are diagonal RAS with positive spacing (qform/sform code 1). Rendered axial slices (hepaticvessel_001, hepaticvessel_100, hepaticvessel_200) show the liver on the viewer's left, stomach and spleen on the right and the spine down, i.e. radiological display (checked 2026-10-04)"
+  apple_double: "the tar carries macOS '._*' resource-fork members (./._Task08_HepaticVessel, ._imagesTr, ._imagesTs, ._labelsTr, ._dataset.json and a '._hepaticvessel_NNN.nii.gz' twin of every volume); the hepaticvessel_* glob skips them"
+  layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/hepaticvessel_001.nii.gz', 'label': './labelsTr/hepaticvessel_001.nii.gz'}, test entries './imagesTs/hepaticvessel_003.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records). Extracted tree 2026-10-04: imagesTr 303, labelsTr 303, imagesTs 140 volumes (dataset.json 'test' lists 139, numTest 140; the whole folder maps to test)"
 size_gb: 9.35
 notes: The vessel labels are thin tubular trees. For detection and box tasks, use the Tumour label. Use Vessel mainly in mask-grounded
   rows (the mask overlay shows the structure), and skip vessel boxes from tiny fragments (box_min_area). CT values are in

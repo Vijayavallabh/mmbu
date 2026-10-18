@@ -56,21 +56,24 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41597-022-01719-2 (Methods: 32 robot-assisted anterior rectal resections or rectal extirpations at University Hospital Carl Gustav Carus Dresden, Da Vinci Xi/X endoscope 8 mm 30 degree, 1920 x 1080 frames stored as PNG; descriptor metadata 'Technology Type(s) Laparoscopy', 'Organism Homo sapiens', 'Environment abdomen', 'Location abdominal cavity') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: image_mask
+adapter: custom                      # data_engine/adapters/custom/dsad.py
 adapter_args:
-  root: "."
-  images: "<structure>/<surgery>/imageNN.png (1920x1080 PNG; NN is a 2-digit index, e.g. image08.png)"
-  masks: "<structure>/<surgery>/maskNN.png (same NN; black = background, white = the folder's structure)"
-  label_from: "top-level folder name = native label (11 single-structure folders)"
-  multilabel: "multilabel/<surgery>/imageNN.png + maskNN_<native>.png for abdominal_wall, colon, liver, pancreas, small_intestine, spleen, stomach; all 7 masks exist for every frame (1,430 each), so an empty mask means the structure is absent"
-  dedup: "multilabel/<surgery>/imageNN.png are the same 1,430 frames as stomach/<surgery>/imageNN.png (same surgeries and counts): keep one copy per frame"
-  ignore: ["<structure>/<surgery>/anno_1/, anno_2/, anno_3/ (single-annotator masks)", "<structure>/<surgery>/merged/ (automatic STAPLE merge before expert review)", "multilabel/.directory, multilabel/18/.directory, multilabel/25/.directory, stomach/.directory (desktop metadata files)"]
-  weak_labels: "<structure>/<surgery>/weak_labels.csv (227 files; spleen/14 has none): no header row; rows look like 'images000.png,1,0,0,0,0,0,1,0,0,0,0,0,' (3-digit index while the image files are imageNN.png) with 12 binary values, although the paper documents 11 alphabetical columns (abdominal wall ... vesicular glands). Multi-label presence only; not used for single-label tasks."
-  unlabeled_caution: "In single-structure folders only the folder's structure is masked; other visible structures are unannotated, so never treat unmasked pixels as negatives for other classes."
-  group_from: "second path component (2-digit surgery index = patient)"
-  train_surgeries: ["01", "04", "05", "06", "08", "09", "10", "12", "15", "16", "17", "19", "22", "23", "24", "25", "27", "28", "29", "30", "31"]
-  val_surgeries: ["03", "21", "26"]
-  exclude_surgeries: ["02", "07", "11", "13", "14", "18", "20", "32"]
-  layout_evidence: "DSAD.zip central directory read 2026-10-03 via HTTP range requests (132,148 entries; no member data downloaded) + one weak_labels.csv (abdominal_wall/24, 2,028 bytes) + https://doi.org/10.1038/s41597-022-01719-2 Data Records"
+  structure_folders: [abdominal_wall, colon, inferior_mesenteric_artery, intestinal_veins, liver, pancreas, small_intestine, spleen, stomach, ureter, vesicular_glands]   # <folder>/<surgery>/imageNN.png + maskNN.png; folder name = native label
+  multilabel_folder: multilabel      # multilabel/<surgery>/imageNN.png + maskNN_<structure>.png
+  multilabel_structures: [abdominal_wall, colon, liver, pancreas, small_intestine, spleen, stomach]   # all 7 masks exist for every frame; an empty mask = structure absent
+  split_from: "re:^[^/]+/(?P<s>\\d{2})/"   # second path component = 2-digit surgery index (one patient each)
+  split_map: {"01": train, "04": train, "05": train, "06": train, "08": train, "09": train, "10": train, "12": train, "15": train, "16": train, "17": train, "19": train, "22": train, "23": train, "24": train, "25": train, "27": train, "28": train, "29": train, "30": train, "31": train,
+              "03": val, "21": val, "26": val,
+              "02": test, "07": test, "11": test, "13": test, "14": test, "18": test, "20": test, "32": test}   # Kolbinger et al. 2023 split (split.official); test surgery folders are never opened
+  group_from: "re:^[^/]+/(?P<g>\\d{2})/"   # surgery = patient (split.group_key patient_id)
+  mask_threshold: 128                # binarize every mask (L {0, 255}; 22 palette and 2 RGB multilabel masks; 7 masks carry 20 anti-aliased grey px in all)
+  mask_min_px: 16                    # a structure counts as present with >= 16 px (smallest present multilabel structure: 496 px)
+  box_min_area: 400                  # px per 8-connected component for a box (0.03 % of the frame; 5th percentile of component areas is ~1,190 px), smaller pieces stay in the mask
+  dedup: "one record per unique frame of a surgery: byte-identical copies (same size, then same SHA-1) are merged. A frame with a multilabel copy uses the 7 multilabel masks and skips its single-structure copies of those structures (stomach/: all 1,065 train/val frames; liver/: 29; pancreas/: 1); other identical copies (abdominal_wall + colon, inferior_mesenteric_artery + small_intestine: 1 frame each) merge their masks"
+  overlap: "one uint8 label map per record in <raw>/_derived/masks/ (value = 1-based index of the native in the registry label list); multilabel structures overlap at borders in 278 of 1,065 frames (median 59 px, max 2,539 px): the smaller structure keeps those pixels; boxes come from each structure's own mask"
+  ignore: ["<structure>/<surgery>/anno_1/, anno_2/, anno_3/ (single-annotator masks)", "<structure>/<surgery>/merged/ (STAPLE merge before expert review)", "weak_labels.csv (multi-label presence only)", ".directory files (desktop metadata)"]
+  unlabeled_caution: "In single-structure folders only the folder's structure is masked; other visible structures are unannotated, so never treat unmasked pixels as negatives for other classes (no detection task is registered)."
+  inspected: "2026-10-11 (train/val surgeries only; the 8 test surgery folders were not opened): 9,867 single-structure images and 1,065 multilabel frames, every one a 1280 x 1024 RGB PNG (not 1920 x 1080), each with its mask(s) at the same size; single-structure masks are never empty; 9,835 unique frames; adapter output = 8,770 single-structure records + 1,065 multilabel records (1-5 of the 7 structures per frame; stomach in all)."
+  layout_evidence: "DSAD.zip central directory read 2026-10-03 via HTTP range requests (132,148 entries; no member data downloaded) + one weak_labels.csv (abdominal_wall/24, 2,028 bytes) + https://doi.org/10.1038/s41597-022-01719-2 Data Records; extracted tree checked 2026-10-11"
 size_gb: 20.88
 notes: "13,195 unique images from 32 patients (paper); the zip has 14,625 imageNN.png because multilabel/ repeats the 1,430 stomach frames. Per-folder image counts (central directory): abdominal_wall 1,206; colon 1,374; inferior_mesenteric_artery 1,090; intestinal_veins 1,067; liver 1,023; pancreas 1,173; small_intestine 1,168; spleen 1,191; stomach 1,430; ureter 1,275; vesicular_glands 1,198. The paper says the multi-organ set covers 'all eleven anatomical structures', but the released multilabel masks cover only 7; there are no inferior_mesenteric_artery, intestinal_veins, ureter or vesicular_glands masks in multilabel/. The authors' Staple_multi.py lists 8 classes, including 'inferior mesenteric vein', which has no released mask. Final masks are expert-reviewed merges of three medical-student annotations (STAPLE, then review in CVAT). Frames were sampled per structure from the same videos, so near-identical frames can appear in several folders of one surgery; dedup within each split by perceptual hash. No overlap with existing registry entries (cholecseg8k, m2caiseg and gynsurg_* come from other procedures and centres)."

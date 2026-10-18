@@ -52,16 +52,17 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "arXiv 2305.19112v2 Sec. II-A (panoramic dental X-rays from a VistaPano S unit (Duerr Dental), patients aged 12 years and older, three hospitals in Turkiye) + Zenodo 7812323 description + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). Dentistry is not a domain in the paper taxonomy (Fig. 3c), so radiology is the only domain given."
-adapter: coco
+adapter: custom
 adapter_args:
-  annotations: {train_regions: "training_data/quadrant/train_quadrant.json", train_teeth: ["training_data/quadrant_enumeration/train_quadrant_enumeration.json", "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json"], val_teeth: "validation_triple.json"}
-  images: {train_regions: "training_data/quadrant/xrays/<file_name>", train_teeth: "training_data/<subfolder>/xrays/<file_name>", val_teeth: "validation_data/quadrant_enumeration_disease/xrays/<file_name>"}
-  label_field: "train_quadrant.json: 'category_id' -> 'categories'; other JSONs: 'category_id_1' -> 'categories_1'. ALWAYS map by category name: the ids differ between files (train_quadrant.json id 0 = '2', id 1 = '1', id 2 = '3', id 3 = '4'; elsewhere id k = str(k + 1))"
-  bbox_format: "COCO [x, y, w, h] in pixels (floats)"
-  segmentation: "COCO polygon lists (one polygon per annotation)"
-  exclude: ["validation_data/quadrant_enumeration_disease/xrays/.ipynb_checkpoints/ (stray val_0-checkpoint.png)"]
-  image_key: "(subfolder, file_name): file names restart at train_0.png in every training subfolder"
-  expected_counts: {train_region_images: 693, train_region_annotations: 2772, per_class_regions: 693, abnormal_tooth_quadrants_train: {"1": 823, "2": 799, "3": 965, "4": 942}}
-  layout_evidence: "central directory of training_data.zip read via HTTP range requests on 2026-10-03; train_quadrant.json and train_quadrant_enumeration_disease.json extracted by range request (quadrant boxes: median 786 x 445 px); key names of train_quadrant_enumeration.json from its first 265 kB ('category_id_1', 'category_id_2')"
+  split_from: dir
+  split_map: {training_data: train, validation_data: val}
+  sources:
+    - {annotations: "training_data/quadrant/train_quadrant.json", images: "training_data/quadrant/xrays", label_field: category_id, categories: categories, object: region, exhaustive: true}
+    - {annotations: "training_data/quadrant_enumeration/train_quadrant_enumeration.json", images: "training_data/quadrant_enumeration/xrays", label_field: category_id_1, categories: categories_1, object: tooth, exhaustive: false}
+    - {annotations: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", images: "training_data/quadrant-enumeration-disease/xrays", label_field: category_id_1, categories: categories_1, object: tooth, exhaustive: false}
+    - {annotations: "_downloads/validation_triple.json", images: "validation_data/quadrant_enumeration_disease/xrays", label_field: category_id_1, categories: categories_1, object: tooth, exhaustive: false}
+  multi_label_objects: false
+  overlap_iou: 0.5
+  layout_evidence: "data_engine/adapters/custom/dentex.py (verified on disk 2026-10-11): train_quadrant.json has exactly 4 region annotations per image (one per quadrant; in all 693 images quadrant 1 lies left of 2 and above 4, and 4 left of 3, i.e. patient right on the image left; by absolute image halves 677 quadrant-1 boxes are top-left) with category names '1'-'4' under shuffled ids, mapped by name. Region records give boxes + polygons (detection, grounded_box, grounded_mask). Tooth-level quadrant labels (categories_1; JSON integers 1-4 in train_quadrant_enumeration.json, strings elsewhere) give polygon segments only (grounded_mask), so region and tooth boxes never share a detection target; the b copy of an X-ray is preferred over its c / validation copy. Group = md5 of the X-ray file."
 size_gb: 11.077
 notes: "FDI quadrant label space (first digit of the FDI tooth number). Targets keep the numeric code ('quadrant N') because the descriptive names carry the patient's laterality, which is mirrored on the radiograph. Patient-right quadrants (1, 4) are displayed on the image left, as the training boxes confirm. The descriptive names are kept as synonyms. Two object types carry this label: whole-quadrant regions (subset a, used for detection) and individual teeth (subsets b and c plus validation, usable only for grounded classification of a tooth's quadrant). Never mix them inside one detection target. The quadrant-only subset has no diagnosis or tooth-number labels. Shares images and the download with dentex_diagnosis / dentex_enumeration. Not named in the MMBU or Micro-Bench papers. No overlap with existing registry ids."

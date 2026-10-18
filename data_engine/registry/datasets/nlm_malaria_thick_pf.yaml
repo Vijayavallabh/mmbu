@@ -47,6 +47,40 @@ metadata:
   per_class_overrides: {}
   provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('Giemsa-stained thick blood smear slides from 150 P. falciparum-infected patients were collected and photographed at Chittagong Medical College Hospital, Bangladesh'); Kassim et al. Diagnostics 11:1994 (2021), PMC8621537 ('photographed ... through the eyepiece of a microscope with 100× magnification, using a smartphone camera'); 3024 x 4032 JPEG per datasheet; vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
-adapter_args: {root: "zip root: '<patient>/<image>.jpg' (150 patient folders, 1,883 JPG) and 'GT_updated/<patient>/<image>.txt' (1,830 txt)", gt_format: "line 1 = '<n objects>,<height>,<width>' (per ReadMe); then '<id>,<Parasite|White_Blood_Cell>,<comment>,<Circle|Point>,<n>,x_centre,y_centre[,x_edge,y_edge]'", rules: "read images WITHOUT applying the EXIF orientation flag (ReadMe: annotations match the un-rotated pixel array; PIL without exif_transpose is correct, OpenCV imread is not); verify header dims against the decoded image; images with no GT file are unannotated (annotation stopped after 200 white blood cells), never treat them as negatives; skip Thumbs.db", layout_evidence: "central directory of https://data.lhncbc.nlm.nih.gov/public/Malaria/Thick_Smears_150/ThickBloodSmears_150.zip read via HTTP range requests (4,036 entries: 1,883 JPG, 1,830 txt, 21 Thumbs.db, ReadMe_new_2021.docx) + the ReadMe's path description"}
+adapter_args:
+  images: "TF*/*.jpg"
+  annotations: "GT_updated/{patient}"
+  patient_from: '^(?P<p>TF[^/]+)/'
+  group_from: 're:^TF\d+N?_?(?P<g>[^/]+)/'
+  holdout_namespace: nlm_malaria_thin_pf_smears      # 17 patient tokens are shared with the thin-smear entry (C49P10,
+                                                    # C58P19, ...): one hash key puts each shared patient on the same side
+  group_normalize: true
+  shapes: {Parasite: [Circle], White_Blood_Cell: [Point]}
+  crops:
+    - {count_label: Parasite, boxes: true, sides: [448, 1024], max_per_image: 3}
+    - {count_label: White_Blood_Cell, boxes: false, sides: [512, 1280], max_per_image: 1}
+  blob_label: White_Blood_Cell
+  disc_frac: 0.35
+  disc_margin: 128
+  disc_min_radius: 900
+  blob_frac: 0.5
+  blob_min_area: 1500
+  blob_rim: 32
+  blob_pad: 16
+  point_hit_radius: 32
+  point_box: 128
+  min_radius: 6
+  in_frac: 0.95
+  out_frac: 0.05
+  max_per_class: 10
+  max_overlap_iou: 0.25
+  tries_per_seed: 40
+  jpeg_quality: 95
+  root: "verified 2026-10-04: the zip extracted into the raw root: 150 patient folders 'TF<k>[N][_]<token>/<stem>.jpg' (1,883 JPG; 21 Thumbs.db ignored), 'GT_updated/<folder>/<stem>.txt' (1,830, each with its image) and ReadMe_new_2021.docx. The 53 images without a GT file come after annotation stopped once ~200 WBCs were counted for the patient (per-patient WBC totals 184-526, median 230; the last annotated field holds a typical WBC count, so annotation stops between fields): they are skipped, never used as negatives. Every JPG decodes (PIL, EXIF orientation 6 ignored) to 4032x3024"
+  gt_format: "line 1 = '<n>,4032,3024' in all 1,830 files. Those numbers are the decoded (width, height), although the ReadMe calls them (height, width). Every coordinate lies inside 4032x3024 (x up to 3,877), so annotations live in the un-rotated frame, as the ReadMe says. Lines '<id>,<label>,<comment>,<shape>,<k>,coords': Parasite = Circle (k=2: centre + circumference point; 84,509; radius median 21 px, p95 29, max 96), White_Blood_Cell = Point (k=1; 35,449). Comments are No_Comment or a stage note (troph, schizont, gam; ignored). No other label/shape occurs (the adapter raises on one). 20 headers count more entries than their file holds (18 by one, one by two, one by three; re-checked 2026-10-11); entry ids also have gaps in 700+ consistent files, so these files are kept (stat header_count_mismatch). 17 annotated fields hold WBCs only"
+  groups: "patient token after the 'TF<k>[N][_]' imaging counter (group_from), normalized by group_normalize (upper case, alphanumerics only, S/Sc/Scr prefix before digits and N/R suffix after digits dropped): 150 folders -> 131 groups. The merged folders were imaged on different days and look like re-imagings of one slide or patient: TF100_CS39 + TF66_CS39, TF135/TF145/TF67_US14, TF141/TF146/TF98_CT12, TF138/TF147_R3, TF140/TF42_UT6, TF142/TF96_US27, TF115_SC566 + TF32_Sc566, TF130_S521 + TF35_Sc521, TF31_Sc440 + TF70_Scr440, TF3N_536 + TF126_S536, TF5N_535 + TF129_S535, TF6N_527 + TF132_S527, TF4N_1542 + TF123_1542, TF2N_159R + TF59_159, TF12_C67P28N + TF24_C67P28, TF79_15_36 + TF119_1536, TF26_15_33 + TF122_1533R. No official split: all items are train (split_default) and the MSV holdout is the group-hash slice"
+  selection: "a field shows a circular field of view (radius 1,290-1,400 px) with ~46 parasites (up to 341) and ~19 WBCs, while stored images are <= 512 px. data_engine/adapters/custom/nlm_malaria_thick_pf.py therefore emits crops (JPEG q95 4:4:4 under <raw>/_derived/crops/<folder>/) that obey these rules: the crop lies inside the field disc shrunk by disc_margin; no Parasite or White_Blood_Cell is cut by the crop edge (extent visible fraction >= in_frac or <= out_frac; a WBC extent is a point_box square grown to the dark nucleus blob its point marks); no unannotated dark blob overlaps the crop (>= blob_min_area px, darker than blob_frac x the field median, no WBC point within point_hit_radius, not under a parasite circle; overlays show these are missed WBCs, mostly near the rim, or dark debris); circles with radius < min_radius block crops; each crop holds 1..max_per_class counted objects; crops of one field overlap by IoU <= max_overlap_iou"
+  records: "Parasite crops (seeded on parasites, side 448-1024, <= 3 per field) carry boxes = circle extents (centre +/- radius) of the parasites inside and count = number of parasites (detection + counting). White_Blood_Cell crops (seeded on WBC points, side 512-1280, <= 1 per field) carry no boxes (points) and count = number of WBCs, with labels[0] = White_Blood_Cell (counting). Every record carries labels = [count_label] + other classes inside, count_label, counts per class, crop [x, y, w, h] and source_image (the full field, for field-level decontamination)"
+  layout_evidence: "raw dir inspected 2026-10-04 + ReadMe_new_2021.docx; overlays of circles/points on full fields and full-resolution zooms confirm that the GT frame equals the decoded (un-rotated) JPEG frame; crop QA montages and the check contact sheet (/home/prachh/work/mmbu/scratch/qa/nlm_malaria_thick_pf/sheet.png) show boxes on parasites and WBC counts matching the image"
 size_gb: 3.92
 notes: "Thick-smear fields (3024 x 4032) from 150 P. falciparum patients, about 12 images per patient; the ReadMe says annotation stopped once 200 white blood cells were counted (parasitemia protocol), so 53 images have no annotation file. Thick smears lyse red cells, so objects are free parasites and white blood cells. Images are large: tile before resizing to the model's input size."

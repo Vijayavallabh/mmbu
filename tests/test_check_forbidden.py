@@ -32,8 +32,9 @@ def test_secret_flagged_everywhere(tmp_path, monkeypatch):
         _write(tmp_path, "docs/leak.md", f"token {token}"),
         _write(tmp_path, "train/run.sh", f"export HF_TOKEN={token}"),
     ]
+    files.append(_write(tmp_path, "data_engine/x.py", "KAGGLE = 'KGAT_" + "0f" * 16 + "'"))
     findings = cf.scan(files, [])
-    assert len(findings) == 2 and all(f.startswith("SECRET") for f in findings)
+    assert len(findings) == 3 and all(f.startswith("SECRET") for f in findings)
 
 
 def test_repo_is_clean():

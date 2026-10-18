@@ -7,7 +7,7 @@ from PIL import Image
 
 import data_engine.adapters.core as core
 from data_engine.adapters.core import RAW_RELEASED, AdapterError, iter_dataset
-from data_engine.compact import build, compact_record, report
+from data_engine.compact import build, compact_record, release_raw, report, verify
 from data_engine.render import _region_mask, load_image
 
 
@@ -152,3 +152,76 @@ def test_raw_change_and_empty_adapter(tmp_path, croot):
     with pytest.raises(RuntimeError):
         build(_entry(["a"], "imagefolder", {}, eid="nothing"), empty, workers=1)
     assert not (croot / "nothing").exists() and not (croot / "nothing.building").exists()
+
+
+def test_verify_detects_tampering_and_release_needs_verification(tmp_path, croot, monkeypatch):
+    raw_root = tmp_path / "raw"
+    raw = raw_root / "toy"
+    raw.mkdir(parents=True)
+    lm = np.zeros((1200, 1800), np.uint8)
+    lm[100:400, 200:700] = 1
+    for i in range(3):
+        _photo(raw / "img" / f"s{i}.png", (1800, 1200))
+        (raw / "msk").mkdir(exist_ok=True)
+        Image.fromarray(lm).save(raw / "msk" / f"s{i}.png")
+    (raw / "download_log.jsonl").write_text(json.dumps({"deferred": [], "human_actions": []}) + "\n")
+    e = _entry(["liver"], "image_mask", {"images_root": "img", "masks_root": "msk", "mask_values": {1: "liver"}})
+    import data_engine.download as dl
+    monkeypatch.setattr(dl, "raw_dir", lambda entry, root=None: raw_root / entry["source"]["download_group"])
+    entries, ledger = {"toy": e}, {"toy": {"status": "approved"}}
+    build(e, raw, workers=1)
+    assert release_raw("toy", entries, ledger, raw_root)["refused"]                   # not verified yet
+    res = verify(e, raw, sample=3)
+    assert res["ok"] and res["raw_records"] == res["cache_records"] == 3
+    rows = (croot / "toy" / "records.jsonl").read_text().splitlines()
+    rec = json.loads(rows[0])
+    rec["boxes"] = [[0, 0, 1, 1]]
+    (croot / "toy" / "records.jsonl").write_text("\n".join([json.dumps(rec)] + rows[1:]) + "\n")
+    bad = verify(e, raw, sample=3)
+    assert not bad["ok"] and bad["problems"].get("boxes") == 1
+    (croot / "toy" / "records.jsonl").write_text("\n".join(rows) + "\n")
+    assert verify(e, raw, sample=3)["ok"]
+    info = release_raw("toy", entries, ledger, raw_root)
+    assert not info["refused"] and sorted(p.name for p in raw.iterdir()) == ["RAW_RELEASED", "download_log.jsonl"]
+    stats = Counter()
+    assert len(list(iter_dataset(e, raw, stats=stats))) == 3 and stats["compact_cache"] == 1
+
+
+def test_release_refuses_deferred_downloads(tmp_path, croot, monkeypatch):
+    raw_root = tmp_path / "raw"
+    _photo(raw_root / "toy" / "a" / "x.jpg", (64, 48))
+    (raw_root / "toy" / "download_log.jsonl").write_text(json.dumps({"deferred": ["big.tcia: budget"]}) + "\n")
+    e = _entry(["a"], "imagefolder", {})
+    import data_engine.download as dl
+    monkeypatch.setattr(dl, "raw_dir", lambda entry, root=None: raw_root / entry["source"]["download_group"])
+    build(e, raw_root / "toy", workers=1)
+    verify(e, raw_root / "toy")
+    info = release_raw("toy", {"toy": e}, {"toy": {"status": "approved"}}, raw_root)
+    assert any("deferred" in r for r in info["refused"]) and (raw_root / "toy" / "a" / "x.jpg").exists()
+
+
+def test_code_hash_tracks_only_the_adapter_code_used(tmp_path, monkeypatch):
+    import data_engine.adapters.core as C
+    pkg = tmp_path / "data_engine" / "adapters"
+    (pkg / "custom").mkdir(parents=True)
+    for name in ("core.py", "masks.py", "generic.py"):
+        (pkg / name).write_text(f"# {name}\n")
+    (pkg / "custom" / "toyset.py").write_text("from data_engine.adapters.core import Context\n")
+    (pkg / "custom" / "uses_generic.py").write_text("from data_engine.adapters.generic import walk\n")
+    monkeypatch.setattr(C, "__file__", str(pkg / "core.py"))
+    custom = {"id": "toyset", "adapter": "custom", "adapter_args": {}, "source": {}}
+    custom_g = {"id": "uses_generic", "adapter": "custom", "adapter_args": {}, "source": {}}
+    generic = {"id": "g", "adapter": "imagefolder", "adapter_args": {}, "source": {}}
+    before = [C.compact_code_hash(e) for e in (custom, custom_g, generic)]
+    (pkg / "generic.py").write_text("# generic fix\n")
+    after = [C.compact_code_hash(e) for e in (custom, custom_g, generic)]
+    assert before[0] == after[0] and before[1] != after[1] and before[2] != after[2]
+    (pkg / "custom" / "toyset.py").write_text("from data_engine.adapters.core import Context  # fix\n")
+    assert C.compact_code_hash(custom) != after[0]
+
+
+def test_tiny_boxes_stay_valid_after_downscaling():
+    from data_engine.compact import scale_boxes
+    out = scale_boxes([[1990.0, 10.0, 1.0, 1.0], [0.0, 0.0, 400.0, 200.0]], 0.64, 0.64, 1280, 640)
+    assert out[0][2] == 1.0 and out[0][3] == 1.0 and out[0][0] + out[0][2] <= 1280      # clamped, inside the image
+    assert out[1] == [0.0, 0.0, 256.0, 128.0]

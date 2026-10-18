@@ -5,7 +5,7 @@
 - Registry YAMLs (data_engine/registry/datasets/) are scanned on their machine-actionable fields only
   (source, download refs, adapter, adapter_args, split); free-text notes may name benchmarks, e.g. to
   record that a dataset is a benchmark source and must be decontaminated.
-- Secrets (HF/OpenAI/Anthropic/AWS/GitHub tokens) may appear nowhere.
+- Secrets (HF/OpenAI/Anthropic/AWS/GitHub/Kaggle tokens) may appear nowhere.
 """
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ SECRET_PATTERNS = [
     re.compile(r"\bsk-[A-Za-z0-9]{32,}\b"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"),
+    re.compile(r"\bKGAT_[A-Za-z0-9]{24,}\b"),              # Kaggle API token
 ]
 
 

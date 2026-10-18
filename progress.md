@@ -101,3 +101,69 @@
   .../workflows/scripts/mmbu-adapter-config-b2.js, resumeFromRunId: "wf_ec948ae7-8a0"}); re-run data_engine.adapters.check on
   its groups before trusting partial edits). Still running as plain shells: CBIS-DDSM real-data check
   (logs/check_cbis_pathology.log), EMPIAR 10994 re-fetch, HyperKvasir/OpenCell verification (logs/download_retry3.log).
+
+## 2026-10-11 update
+
+- User decisions (2026-10-11): standing OK to delete raw of download groups whose compact caches verify; commit approved
+  (8ebdb8c on registry-v1); question bank draft locked as v0; GMAI-MMBench gate accepted (access confirmed).
+- GMAI reference hashes building (logs/refhash_gmai.log). Once both .npz files exist, shard builds are unblocked.
+- Compact cache (data_engine/compact.py): `--report`, `--verify`, `--release-raw`. 43 batch-1 entries cached; rebuild
+  with raw fingerprints running (logs/compact_b1_rebuild.log). Next: verify, release raw of verified groups, then fetch
+  deferred data (CBIS Calc ROI, NIH CXR14, TotalSegmentator CT, LIDC, Tier-1b) as a stream: download -> adapter -> cache ->
+  verify -> release.
+- Adapter batch 2: 13 groups verified and committed; 21 groups re-running in workflow wf_ec948ae7-8a0 (their YAMLs and
+  custom modules are uncommitted until the agents finish). Unconfigured: empiar_10994 (needs a custom adapter);
+  aml_cytomorphology_lmu, c_nmc_2019, idrid_* (data needs human downloads: Aspera / IEEE login).
+- All 8 GPUs are free this week (user allocation). Planned: Tier-1 shards -> MSV v0 + MSV-Hard panel (Qwen2.5-VL-7B,
+  Qwen3-VL-8B, InternVL3.5-8B cached) -> pilot SFT (feat-018).
+- 2026-10-11 09:40: GMAI hashes done (feat-012 DONE). Tier-1 shards: 64 entries, 147,887 samples (logs/build_shards_tier1.log).
+  MSV v0: 4,252 items + 1,261 metadata items (msv/v0). Pilot SFT A (2B-Base, full) and B (2B-instruct, full) training on
+  GPUs 2-7 (0-1 used by the user's MD jobs); eval with eval/eval_checkpoint.sh + eval/pilot_report.py; pilot C (clean
+  mixture, 69,596 samples) and the MSV-Hard panel (eval/panel/msv_hard.py) follow when GPUs free up.
+- Raw released for 34 verified groups (247 GB). Kaggle fetcher live (token in ~/.config/mmbu/secrets, 0600). Fixed: TCIA
+  zip-name collisions (series UIDs with dots), alternative refs, re-download of released groups, RGB grey masks,
+  whole-frame all-class mask questions, per-dataset dedup stats, torchrun port collisions.
+- Workflows: adapter batch 2 (wf_ec948ae7-8a0) only batch 7 left (lbc_pap_smear, msd01, msd03); adapter batch 3
+  (wf_569f7c03-97f, 24 groups incl. the split empiar_10994_*) running. Batch-3 downloads: TotalSegmentator CT, NIH CXR14,
+  CheXmask still downloading (detached; log logs/download_batch3.log).
+- Open decisions for the user: per-dataset image-level dedup for independent 2D tiles (Kather 2016 is fully dropped by
+  whole-group dedup); further commits (8ebdb8c is the last one); organizer email (user sends 2026-10-12).
+- STOPPED at usage limit (2026-10-11 ~10:40). Resume workflows (completed agents replay from cache; re-run
+  data_engine.adapters.check on touched groups before trusting partial edits):
+  Workflow({scriptPath: ".../workflows/scripts/mmbu-adapter-config-b2.js", resumeFromRunId: "wf_ec948ae7-8a0", args: {n: 34}})
+  (only batch 7 left: lbc_pap_smear, msd01, msd03) and
+  Workflow({scriptPath: ".../workflows/scripts/mmbu-adapter-config-b3.js", resumeFromRunId: "wf_569f7c03-97f", args: {n: 24}}).
+- Pilot A (2B-Base full) trained; its log was truncated because sft.sh was edited while running (never edit a running
+  script); FP32 masters recovered; MSV eval in /home/prachh/work/mmbu/eval/pilot_2b_base_full. Pilot B (2B-instruct)
+  trained (final loss 0.133), eval running on GPU 3. Pilot C (2B-Base clean) training on GPUs 4-6.
+- Projection sampling (A'): train/projection_sampling.py works; smoke (198 chains, 5 steps): 108/423 initial proposals
+  valid, 66 accepted refinements. Next: full projection of pilot/full.jsonl sharded over free GPUs, train A' with the
+  same recipe as A, compare A/B/A'/C with eval/pilot_report.py on MSV v0 + an unseen-dataset MSV built from the 18
+  batch-2 groups compacted after the shard build (compact_b2rest).
+- Still running without model usage: compaction+verify of 18 groups (logs/compact_b2rest*.log; then --release-raw),
+  batch-3 downloads (TotalSegmentator CT, NIH CXR14, CheXmask; logs/download_batch3.log).
+- 2026-10-11 14:15 pilot results (MSV v0, 4,252 ID items): A 2B-Base 0.731, B 2B-instruct 0.744 (B-A +0.013 [+0.003,
+  +0.022]), C 2B-Base clean 0.358 (possible_source items 0.669 vs 0.680 n.s.; nc_hidden_only 0.039 vs 0.770). Untrained
+  datasets score ~4% -> the organizer ruling on training with source datasets (email Q1) decides most of the score.
+  Running: unseen-dataset MSV (msv/v0_unseen), projection sampling for A' (detached, GPUs 6-7, logs/projection_part*.log;
+  resumable via <out>.progress.jsonl), compaction of the last 8 batch-2 entries (logs/compact_b2rest_part2.log).
+- STOPPED at usage limit (2026-10-11 ~17:00). Adapter batch 3 DONE (48 entries, all checks pass; journal wf_569f7c03-97f).
+  Batch 2's last batch (lbc_pap_smear, msd01, msd03) paused: resume Workflow({scriptPath: .../mmbu-adapter-config-b2.js,
+  resumeFromRunId: "wf_ec948ae7-8a0", args: {n: 34}}). Fixed today: prostatex_seg_zones now groups by PI-CAI id under
+  holdout_namespace picai_c (70/70 shared patients agree); LIVECell official test images deleted (were extracted, never
+  opened) + download.extract exclude globs (fetch_config livecell.extract.exclude).
+- Running without model usage: projection sampling for A' (detached, GPUs 6-7, resumable; then run with --retry-failed
+  to retry template-kept chains with quotes allowed); verification of 25 batch-2 caches (detached,
+  logs/compact_verify_b2rest.log ends with DONE -> then --release-raw); unseen-set evals of A/B/C on GPU 0
+  (eval/<run>/unseen/; A done, B and C running).
+- Next: pilot_report on msv/v0_unseen (A vs B vs C), merge projected shards -> train A' -> evaluate; compact + verify +
+  release batch-3 groups; build shards v2 with all verified entries.
+- Unseen-dataset eval done (msv/v0_unseen, 1,815 items): see eval/<run>/unseen/; numbers in the session summary.
+- 2026-10-11 19:40: strategy update approved (docs/strategy_update_2026-10-11.md, MMBU_PLAN.md section 11); email Q11-Q13
+  added; Paperclip latest = 0.7.106 (Oct 5), Data Curation per-account flag, 1,000-row default, Pro = quotas only, ToS bans
+  training on Output. OctoMed-7B added to the MSV-Hard panel (downloaded).
+- Unseen-dataset pilot eval: base 0.122, instruct 0.149 (+0.028 [+0.018,+0.037]), clean 0.056 -> Track 3 base = 2B instruct.
+- Raw released for 18 batch-2 groups (133.6 GB) and 18 batch-3 groups (89.3 GB); raw 181 GiB, /home 902 GB free.
+  Batch-3 job 1 (dsad, pcam, totalsegmentator_mri, cvc_clinicdb, ...) still compacting (logs/compact_b3_1.log).
+- Running: projection retry (GPUs 0-1, logs/projection_retry_part*.log), shards v2 for 63 new verified entries
+  (logs/build_shards_v2.log ends with DONE). MSV-Hard panel postponed: GPUs 3-7 taken by the user's TNF AF2 jobs.

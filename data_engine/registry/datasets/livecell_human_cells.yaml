@@ -54,14 +54,17 @@ metadata:
   stain: null                        # label-free, unstained
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41592-021-01249-6 (PMC8440198) Methods: 'Several wells for each cell type were seeded in 96-well plates (Corning) and imaged over the course of 3-5 d, every 4 h using an Incucyte S3 Live-Cell Analysis system'; 'Phase-contrast images were acquired using a x10 objective ... 1,408 x 1,040 pixels ... each cropped into four equally sized images (704 x 520 pixels)'; Table 1 species: A172, BT-474, Huh7, MCF7, SH-SY5Y, SkBr3 and SK-OV-3 'Human', BV-2 'Mouse' (BV-2 is in livecell_mouse_cells). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
-adapter: coco
+adapter: custom                      # data_engine/adapters/custom/livecell.py (shared by the three livecell_* entries)
 adapter_args:
+  task: instances                    # COCO category 1 'cell': one box per annotation (COCO bbox), class map from the polygons, count
+  label: cell
   images_root: "images/livecell_train_val_images"
-  annotations: {train: "annotations/LIVECell/livecell_coco_train.json", val: "annotations/LIVECell/livecell_coco_val.json"}
-  category_map: {"1": "cell"}
-  image_filter: "keep images whose file-name prefix (text before the first '_') is one of A172, BT474, Huh7, MCF7, SHSY5Y, SkBr3, SKOV3; BV2 images belong to livecell_mouse_cells"
-  never_read: "images/livecell_test_images/, annotations/LIVECell/livecell_coco_test.json, annotations/LIVECell_single_cells/*/test.json"
-  image_format: "8-bit grayscale TIFF, 704 x 520 (COCO images[].width/height)"
+  annotations: {train: "_downloads/livecell_coco_train.json", val: "_downloads/livecell_coco_val.json"}   # official train/val files; a file in the train list is 'train', else 'val'
+  cell_types: [A172, BT474, Huh7, MCF7, SHSY5Y, SkBr3, SKOV3]   # file-name prefixes; BV2 images belong to livecell_mouse_cells
+  group_from: well_id                # '<CellType>_<Well>' from the file name (split.group_key); a group rule of the livecell module
+  duplicates: "files listed twice with different annotation sets (56 Huh7 and 40 SKOV3 files) are skipped: their boxes, masks and counts are ambiguous"
+  never_read: "images/livecell_test_images/ (official test wells; on disk only because the downloader extracted the whole images.zip), livecell_coco_test.json and LIVECell_single_cells/*/test.json (not downloaded)"
+  image_format: "8-bit grayscale TIFF (PIL mode L), 704 x 520 (COCO images[].width/height)"
   layout_evidence: "images.zip central directory read via HTTP range requests (2026-10-03): images/livecell_train_val_images/<file>.tif (3,727 files, flat; the README's per-cell-type subfolders do not exist) and images/livecell_test_images/<file>.tif (1,512). Train/val images per prefix: A172 456, BT474 504, BV2 456, Huh7 400, MCF7 551, SHSY5Y 528, SkBr3 528, SKOV3 304. COCO head of livecell_coco_val.json: images[] {id, width: 704, height: 520, file_name: 'BT474_Phase_B3_1_00d12h00m_1.tif', original_filename, url}; README 'File structure' section"
 size_gb: 1.89
 notes: "5,239 manually annotated, expert-validated Incucyte HD phase-contrast images with 1,686,352 cells from eight cell lines (paper). This entry keeps the seven human lines (3,271 train/val images). size_gb (images.zip + train/val JSON) is shared by livecell_human_cells, livecell_mouse_cells and livecell_cell_line: download once. The cell-line names in the file names are never put into prompts. nuclear_count_benchmark/ (A549 and A172 phase images with counts from fluorescent nuclei measured by the Incucyte Basic Analyzer) is an instrument-derived count, not a manual label, and is not used. The models/ folder (detectron2 weights, also CC BY-NC 4.0) is not data and is not used. Deduplicate against the reference sets (docs/compliance.md section 4) before use."

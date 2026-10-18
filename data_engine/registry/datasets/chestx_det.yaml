@@ -60,12 +60,11 @@ metadata:
   provenance: "ChestX-Det README (3,578 frontal chest X-rays from NIH ChestX-14) + NIH README_CHESTXRAY.pdf ('frontal-view X-ray images') + arXiv 2606.06696 taxonomy"
 adapter: custom
 adapter_args:
-  annotations: "ChestX_Det_train.json (list of {file_name, syms, boxes, polygons})"
-  images: "train_data.zip (PNG files named by file_name; inner folder name not verified)"
-  label_field: syms
-  box_field: boxes
-  box_format: "xyxy (left-top, right-bottom)"
-  polygon_field: "polygons ([[x, y], ...] contour per instance)"
-  layout_evidence: "https://github.com/Deepwise-AILab/ChestX-Det-Dataset#annotation"
+  annotations:
+    train: _downloads/ChestX_Det_train.json
+  images_root: train
+  group_from: image
+  box_format: xyxy_inclusive
+  layout_evidence: "verified 2026-10-04: <raw>/train/<file_name> (3,025 PNGs, 1024x1024, from train_data.zip) + _downloads/ChestX_Det_train.json (list of {file_name, syms, boxes [x1, y1, x2, y2] = extents of the paired 'polygons' contour [[x, y], ...]}); official test JSON/zip never downloaded; https://github.com/Deepwise-AILab/ChestX-Det-Dataset#annotation"
 size_gb: 1.22
 notes: "Labels by three board-certified radiologists (README). The `field` key on labels names the source annotation field. Train class instances: Consolidation 2110, Effusion 1734, Nodule 816, Fibrosis 619, Fracture 546, Pleural Thickening 526, Atelectasis 289, Calcification 281, Emphysema 232, Diffuse Nodule 227, Cardiomegaly 223, Pneumothorax 169, Mass 133. 547 train images have empty syms: never invent a 'no finding' label from them; use them only as empty-answer detection negatives if the generator supports that. ChestX-Det may appear in public benchmark compilations, so perceptual-hash dedup against the reference sets is mandatory before use (compliance section 4). Predecessor ChestX-Det10 (10 classes) is superseded by this release. Third-party copies (e.g. Kaggle) are not official sources and their license tags are ignored; download only from the URLs above."

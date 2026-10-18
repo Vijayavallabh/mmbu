@@ -53,8 +53,11 @@ adapter_args:
   root: "."                          # the archive's top level holds one folder per tissue
   image_glob: "mouse */tissue images/*.png"   # 512 x 512 RGB PNG, e.g. 'mouse_heart_01.png'
   group_from: 're:^(?P<g>[^/]+)/'    # tissue folder = one whole slide image
+  label: nucleus                     # data_engine/adapters/custom/nuinsseg.py (shared with nuinsseg_human)
   instance_masks: "<tissue folder>/label masks modify/<same stem>.tif"
   ignore_masks: "<tissue folder>/vague areas/mask binary/<same stem>.png (ambiguous regions; exclude boxes and counts inside them and do not treat unlabelled pixels there as background)"
+  vague_max_frac: 0.5                # an instance with more than half of its pixels in a vague area gets no box and no count; label map value 255 (ignore) like the vague area itself
+  min_area: 16                       # instances under 16 px (specks) are dropped the same way
   never_read: "label masks (overlapping-region variant), nuclei border, overlay_save_path, Imagj_zips (raw ImageJ ROI files), Thumbs.db"
   context_template: "A 512 x 512 pixel field of view of a hematoxylin and eosin stained, formaldehyde-fixed paraffin-embedded section of {site}, acquired with a 40x objective on a brightfield whole slide scanning microscope"
   folders:

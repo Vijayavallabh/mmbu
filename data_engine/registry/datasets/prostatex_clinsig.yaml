@@ -123,39 +123,34 @@ metadata:
     taxonomy (data_engine/registry/taxonomy.yaml)
 adapter: custom
 adapter_args:
-  labels_csv: '**/Files/lesions/PROSTATEx_Classes.csv'
+  mode: lesion
+  labels_csv: PROSTATEx_masks-*/Files/lesions/PROSTATEx_Classes.csv
   id_col: ID
-  id_format: <ProxID>_Finding<fid>, e.g. 'ProstateX-0002_Finding2'
   label_col: Clinically Significant
   parts:
   - sequence: T2
-    images: '**/Files/lesions/Images/T2/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
-    masks: '**/Files/lesions/Masks/T2/<ProxID>-Finding<fid>-*_ROI.nii.gz'
+    images: PROSTATEx_masks-*/Files/lesions/Images/T2/ProstateX-*.nii*
+    masks: PROSTATEx_masks-*/Files/lesions/Masks/T2/ProstateX-*-Finding*.nii*
     min_area: 20
-    context: An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla
+    box_min_area: 9
   - sequence: ADC
-    images: '**/Files/lesions/Images/ADC/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
-    masks: '**/Files/lesions/Masks/ADC/<ProxID>-Finding<fid>-*_ROI.nii.gz'
+    images: PROSTATEx_masks-*/Files/lesions/Images/ADC/ProstateX-*.nii*
+    masks: PROSTATEx_masks-*/Files/lesions/Masks/ADC/ProstateX-*-Finding*.nii*
     min_area: 4
-    context: An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate,
-      acquired at 3 tesla
-  pairing: 'Images/T2 and Images/ADC hold exactly one volume per patient (201 patients). Pair each finding''s ROI with its
-    patient''s volume by the 4-digit ProxID prefix, not by the full file name. Several names deviate from Image_list.csv:
-    ProstateX-0025_ep2d_diff_tra_7a, ProstateX-0191_Diffusion_Coefficient_6, a doubled name for the ProstateX-0203 ADC volume,
-    uncompressed ProstateX-0128_t2_tse_tra_5.nii, and masks of 0176 and 0199 ending ''_ROI.nii_ROI.nii.gz'''
-  mask_rule: each ROI file is one finding; any non-zero voxel = that finding (check np.unique on download). Several findings
-    of one patient can share a slice; either render one item per finding or merge the patient's ROIs into one label map with
-    per-finding classes
-  skip: ProstateX-0201 Finding1 T2 ROI was drawn on a coronal series ('t2_tse_cor0'); drop it on image/ROI shape mismatch
-    (its ADC ROI is axial). Do not use Original_coordinate_markers/ (3x3 placement markers, not lesion extents)
-  axes:
-  - axial
+    box_min_area: 4
   max_slices: 6
-  box_min_area: 9
+  display_min_side: 384
+  display_max_side: 512
+  test_from: 204
   group_from: re:ProstateX-(?P<g>\d{4})
-  layout_evidence: https://github.com/rcuocolo/PROSTATEx_masks README (Files section) and git tree at 21b9dfde read 2026-10-04
-    (Masks/T2 299, Masks/ADC 299, Images/T2 201, Images/ADC 201); PROSTATEx_Classes.csv read 2026-10-04 (header '"ID","Clinically
-    Significant","Gleason Grade Group"'; 299 rows; 'True' 76, 'False' 223; every ROI has a row and vice versa)
+  group_map_source: picai_c/picai_labels-*/additional_resources/ProstateX-mapping.json
+  holdout_namespace: picai_c
+  layout_evidence: 'raw layout read 2026-10-11 (data_engine/adapters/custom/prostatex.py docstring): lesions/Images/{T2,ADC}
+    201 + 201 volumes (one per patient, paired by the 4-digit number), lesions/Masks/{T2,ADC} 299 + 299 binary uint16 ROIs,
+    each on its patient''s volume grid; ROI name endings vary, so ROIs match on ''<ProxID>-Finding<f>-''. PROSTATEx_Classes.csv
+    299 rows (''True'' 76, ''False'' 223), one row per ROI and vice versa. The 0201 Finding1 T2 ROI (''t2_tse_cor0'') lies
+    on the axial grid (99% inside the gland, 5.3 mm from its ADC ROI) and is kept. PI-CAI mapping: 190 of the 200 lesion
+    patients are PI-CAI studies'
 size_gb: 1.683
 notes: '3D NIfTI volumes (dcm2niix conversions of DICOM): axial turbo spin echo T2-weighted volumes and ADC maps from Siemens
   3 T scanners (JMRI 2021: ''A 3 T, TSE T2-weighted''). Slices are thick relative to the in-plane pixels, so render axial

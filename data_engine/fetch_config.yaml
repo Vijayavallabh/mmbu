@@ -17,3 +17,13 @@ lidc_idri:
 empiar_10994:
   crawl:
     exclude: ["*.am"]                  # Amira duplicates of the TIF stacks (registry download note: skip *.am)
+prostatex_seg_zones:
+  tcia:
+    collection: "PROSTATEx"            # the manifest lists original PROSTATEx series; collection metadata gives PatientID
+# Archive members never written to disk (download.extract): official test material packed with the training files.
+livecell:
+  extract:
+    exclude: ["images/livecell_test_images/"]   # official test wells (registry split.official.test); train/val only
+cholec80_cvs:
+  extract:
+    exclude: ["*video4[1-9]*", "*video[5-7][0-9]*", "*video80*"]   # Cholec80 videos 41-80 = EndoNet evaluation subset (approved: videos 1-40 only)

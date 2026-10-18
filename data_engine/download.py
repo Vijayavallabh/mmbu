@@ -37,11 +37,11 @@ from data_engine.registry.ledger import assert_dataset_approved, assert_download
 RAW = Path("/home/prachh/work/mmbu/raw")
 RAW_BUDGET_GB = 400
 MIN_FREE_GB = 300
-HUMAN_METHODS = {"kaggle", "synapse", "grand-challenge", "form", "manual", "email", "registration"}
+HUMAN_METHODS = {"synapse", "grand-challenge", "form", "manual", "email", "registration"}
 TOOL_METHODS = {"aspera", "tcia", "tcia_manifest", "gdrive", "baidu", "osf", "s3"}
-FETCHER_METHODS = {"osf", "s3", "gdrive", "tcia", "tcia_manifest"}          # data_engine/fetchers.py
+FETCHER_METHODS = {"osf", "s3", "gdrive", "tcia", "tcia_manifest", "kaggle"}          # data_engine/fetchers.py
 GENERIC_NAMES = {"content", "file_downloaded", "download", "index.php"}
-OPTIONAL_NOTE = re.compile(r"\b(optional alternative|alternative named|alternative copy)\b", re.I)
+OPTIONAL_NOTE = re.compile(r"\b(optional alternative|alternative named|alternative copy|alternative to)\b", re.I)
 
 
 class BudgetError(RuntimeError):
@@ -87,19 +87,29 @@ def looks_like_html(path: Path) -> bool:
     return head.startswith((b"<!doctype html", b"<html")) or (head.startswith(b"<?xml") and b"<html" in head)
 
 
-def extract(archive: Path, dest: Path) -> bool:
-    """Extract a zip/tar (detected by content). Returns False if the file is not an archive."""
+def _excluded(name: str, exclude) -> bool:
+    name = name.lstrip("/")
+    return any(fnmatch.fnmatch(name, pat) or fnmatch.fnmatch(name, pat.rstrip("/") + "/*") for pat in exclude)
+
+
+def extract(archive: Path, dest: Path, exclude=()) -> bool:
+    """Extract a zip/tar (detected by content). Returns False if the file is not an archive.
+    `exclude`: fnmatch globs (a pattern also covers everything below it) for members never written to disk, e.g. an
+    official test folder packed into the same archive as the training images (fetch_config.yaml: <group>.extract.exclude)."""
     if zipfile.is_zipfile(archive):
         with zipfile.ZipFile(archive) as z:
+            members = []
             for m in z.infolist():                       # refuse traversal; '/'-rooted names are relativized by extractall
                 rel = Path(m.filename.lstrip("/"))
                 if ".." in rel.parts:
                     raise ComplianceError(f"unsafe path in {archive.name}: {m.filename}")
-            z.extractall(dest)
+                if not _excluded(m.filename, exclude):
+                    members.append(m)
+            z.extractall(dest, members=members)
         return True
     if tarfile.is_tarfile(archive):
         with tarfile.open(archive) as t:
-            t.extractall(dest, filter="data")
+            t.extractall(dest, members=[m for m in t.getmembers() if not _excluded(m.name, exclude)], filter="data")
         return True
     return False
 
@@ -196,13 +206,17 @@ def _skip_reason(ref: dict) -> str | None:
 
 
 def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, dry_run: bool = False,
-                     keep_archives: bool = False) -> dict:
+                     keep_archives: bool = False, force_released: bool = False) -> dict:
+    from data_engine.adapters.core import RAW_RELEASED
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
     entry = entries[ds_id]
     assert_dataset_not_excluded(entry["name"])
     dest = raw_dir(entry, raw_root)
     log = {"dataset_id": ds_id, "group": dest.name, "files": [], "human_actions": [], "skipped": [], "flags": [], "deferred": []}
+    if (dest / RAW_RELEASED).exists() and not force_released:     # compacted, verified and released: never refetch
+        log["skipped"].append("raw released after compaction (data_engine/compact.py); use --force-released to refetch")
+        return log
     refs = sorted(entry["source"].get("download", []), key=lambda r: float(r.get("size_gb") or 0))   # metadata first
     for ref in refs:
         try:
@@ -238,6 +252,12 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
                                      revision=ref.get("revision"))
             log["files"].append({"ref": target, "path": str(path), "method": "hf"})
             return
+        if method == "kaggle":                         # needs the team's API token; competitions need rules acceptance
+            from data_engine.fetchers import kaggle_token
+            if target.startswith("competitions/") or not kaggle_token():
+                log["human_actions"].append(f"kaggle: {target} (competition rules or API token needed)")
+                return
+            assert_download_allowed(ds_id, f"https://www.kaggle.com/datasets/{target}", ledger, entries)
         if method in FETCHER_METHODS:
             assert_dataset_approved(ds_id, ledger, entries)
             if dry_run:
@@ -246,7 +266,7 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             from data_engine.fetchers import run_fetcher
             size_gb = float(ref.get("size_gb") or entry.get("size_gb") or 1.0)
             budget = lambda gb: check_budget(gb, raw_root)                       # noqa: E731
-            if method != "tcia_manifest":                # TCIA checks the bytes still missing, so resumes fit
+            if method not in ("tcia", "tcia_manifest"):  # TCIA checks the bytes still missing, so resumes fit
                 budget(size_gb)
             log["files"].append(run_fetcher(method, target, dest.name, dest / "_fetch" / method, size_gb, budget))
             return
@@ -301,7 +321,8 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             return
         rec = {"ref": target, "file": out.name, "bytes": out.stat().st_size, "sha256": _hash(out, "sha256"),
                "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
-        if extract(out, dest):
+        from data_engine.fetchers import load_config as _cfg
+        if extract(out, dest, ((_cfg().get(dest.name) or {}).get("extract") or {}).get("exclude") or ()):
             rec["extracted"] = True
             if not keep_archives:
                 out.unlink()
@@ -340,9 +361,11 @@ def main(argv: list[str]) -> int:
             ids.append(ds)
             total += size
 
+    force = "--force-released" in argv
+
     def run(ds):
         try:
-            return download_dataset(ds, dry_run=dry)
+            return download_dataset(ds, dry_run=dry, force_released=force)
         except Exception as e:                       # one dataset's failure must not stop the others
             return {"dataset_id": ds, "error": f"{type(e).__name__}: {e}"}
 

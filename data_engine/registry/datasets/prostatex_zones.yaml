@@ -111,31 +111,27 @@ metadata:
     zonal anatomy, so no oncology domain is assigned (same choice as msd_task05_prostate).'
 adapter: custom
 adapter_args:
-  images: '**/Files/prostate/Images/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
+  mode: zones
+  images: PROSTATEx_masks-*/Files/prostate/Images/ProstateX-*.nii*
   masks:
-    1: '**/Files/prostate/mask_pz/<ID>_pz.nii.gz'
-    2: '**/Files/prostate/mask_tz/<ID>_tz.nii.gz'
+    1: PROSTATEx_masks-*/Files/prostate/mask_pz/*.nii*
+    2: PROSTATEx_masks-*/Files/prostate/mask_tz/*.nii*
   mask_values:
     1: PZ
     2: TZ
-  id_normalisation: 'parse the integer patient number from every file name and zero-pad it to 4 digits: 13 patients have 3-digit
-    IDs in mask_pz and mask_tz (ProstateX-080_pz.nii.gz ... ProstateX-098_tz.nii.gz), and patients 0202 and 0203 are named
-    ''VOLUME-0202_pz.nii.gz'', ''VOLUME-0203_tz.nii.gz'' etc.'
-  merge_rule: set 1 where mask_pz > 0 and 2 where mask_tz > 0; if both are set on a voxel, mark it as overlap and drop it
-    (count overlaps per case; the two masks should be disjoint)
-  intensity: mri
-  axes:
-  - axial
   max_slices: 12
   min_area: 30
   box_min_area: 16
+  display_min_side: 384
+  display_max_side: 512
+  test_from: 204
   group_from: re:ProstateX-(?P<g>\d{4})
-  context: An axial T2-weighted magnetic resonance image of the human prostate, acquired at 3 tesla
-  layout_evidence: 'https://github.com/rcuocolo/PROSTATEx_masks README (''Prostate and zonal anatomy masks'' section: ''All
-    segmentations have been performed on axial T2 images (n = 204 exams)''; ''The background always has a value of 0''); git
-    tree at 21b9dfde read 2026-10-04 (Images 204, mask_pz 204, mask_tz 204 files, including the ID-format exceptions listed
-    above); Files/prostate/modification_log.csv read 2026-10-04 (cleaning flags per case: perif_filtered 59, perif_patched
-    15, central_filtered 122, central_patched 24, strays_converted 112 cases)'
+  group_map_source: picai_c/picai_labels-*/additional_resources/ProstateX-mapping.json
+  holdout_namespace: picai_c
+  layout_evidence: 'raw layout read 2026-10-11 (data_engine/adapters/custom/prostatex.py docstring): prostate/Images 204 T2
+    volumes, mask_pz and mask_tz 204 each on the same grids (13 patients with 3-digit IDs, 0202/0203 named VOLUME-*); values
+    0/1, one PZ voxel of ProstateX-086 is 2.0 (any non-zero voxel = foreground); PZ and TZ never overlap. 193 of the 204
+    patients are PI-CAI studies'
 size_gb: 1.683
 notes: 'Manual zonal anatomy on the axial T2 series of all 204 PROSTATEx training exams. The ''TZ'' mask is the whole non-peripheral
   gland (transition zone, central zone and anterior stroma), so it is a coarser label than a strict transition-zone mask:

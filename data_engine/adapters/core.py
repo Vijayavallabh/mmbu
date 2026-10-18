@@ -239,19 +239,35 @@ def compact_config_hash(entry: dict) -> str:
 
 
 def compact_code_hash(entry: dict) -> str:
-    """Adapter code the records depend on: this module, the generic adapters, mask helpers and any custom module."""
+    """Adapter code the records depend on: this module and the mask helpers, the generic adapters when a generic
+    adapter is used, and each custom module plus the data_engine.adapters modules it imports (recursively). A fix in
+    one adapter therefore does not invalidate the caches of datasets that never run it."""
     here = Path(__file__).resolve().parent
-    files = [here / "core.py", here / "generic.py", here / "masks.py"]
+    files = {here / "core.py", here / "masks.py"}
     args = entry.get("adapter_args") or {}
-    names = {args.get("adapter", entry.get("adapter"))} | {p.get("adapter") for p in args.get("parts") or []}
+    parts = args.get("parts") or []
+    names = {args.get("adapter", entry.get("adapter"))} | {pa["adapter"] for pa in parts if pa.get("adapter")}
+    if names - {"custom"}:
+        files.add(here / "generic.py")
     if "custom" in names:
         group = (entry.get("source") or {}).get("download_group") or entry.get("id", "")
-        mods = {args.get("module") or f"data_engine.adapters.custom.{group}"} | \
-               {p["module"] for p in args.get("parts") or [] if p.get("module")}
-        files += [here.parent.parent / (m.replace(".", "/") + ".py") for m in sorted(mods)]
+        stack = [args.get("module") or f"data_engine.adapters.custom.{group}"] + \
+                [pa["module"] for pa in parts if pa.get("module")]
+        seen = set()
+        while stack:
+            mod = stack.pop()
+            if mod in seen:
+                continue
+            seen.add(mod)
+            f = here.parent.parent / (mod.replace(".", "/") + ".py")
+            files.add(f)
+            if f.exists():
+                stack += [d for d in re.findall(r"^\s*(?:from|import)\s+(data_engine\.adapters\.[\w.]+)", f.read_text(), re.M)
+                          if d not in ("data_engine.adapters.core", "data_engine.adapters.masks")]
     h = hashlib.sha1()
-    for f in files:
-        h.update(f.read_bytes() if f.exists() else b"missing:" + f.name.encode())
+    for f in sorted(files):
+        h.update(f.name.encode())
+        h.update(f.read_bytes() if f.exists() else b"missing")
     return h.hexdigest()
 
 

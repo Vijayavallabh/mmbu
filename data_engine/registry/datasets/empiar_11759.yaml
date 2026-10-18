@@ -42,8 +42,17 @@ metadata:
   provenance: "EMPIAR-11759 entry/API (experiment_type 'SBF-SEM', scale 'tissue'; 'The resolution is 8nm/px in xy and 50nm per section (z)'; FEI Magellan400 SEM with Gatan 3ViewXP, 1.9 kV) + slice file names '..._3VBSED_slice_NNNN.dm3' (3View backscattered electron detector) + arXiv 2606.06696 taxonomy"
 adapter: custom
 adapter_args:
-  volume: "data/F57-8_test1_3VBSED_slice_0000.dm3 ... _0015.dm3 (16 slices, unsigned 8-bit, 5628x5632 px)"
-  read: "read DM3 (e.g. with a DM3 reader) -> 8-bit slices; tile into crops; ignore the trakem2.* project folder and F57-8_test1.xml.gz (alignment metadata)"
-  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11759/data/ (directory listing) + https://www.ebi.ac.uk/empiar/api/entry/11759/"
+  slices_glob: "_downloads/data/F57-8_test1_3VBSED_slice_*.dm3"
+  slice_size: [5496, 5500]           # width, height of every DM3 image (checked on read)
+  window_percentiles: [0.5, 99.5]    # per-slice linear window of the low-contrast uint8 data (about 35-135)
+  tiles:                             # each grid position is cut from one slice, round-robin over the 16 slices
+    - {size: 1024, step: 768}        # 7 x 7 crops, ~8.2 um field of view
+    - {size: 2048, step: 1152}       # 4 x 4 crops, ~16.4 um field of view
+  overview_slices: [0, 15]           # whole slice (~44 um field of view), downsampled
+  overview_max_side: 2048
+  group_from: "re:(?P<g>F57-8_test1)"   # case = the single volume
+  holdout_frac: 0                    # split.use is [train] and the entry is one case: a case-level holdout would remove everything
+  inspected: "2026-10-04: <raw>/_downloads/data/ holds the 16 DM3 slices F57-8_test1_3VBSED_slice_0000-0015.dm3 (DM version 3, one 5496 x 5500 uint8 image each, not 5628 x 5632; ImageList calibration 0.007998 um/px = 8 nm/px), F57-8_test1.xml.gz and the trakem2.* folder (TrakEM2 alignment features, point matches and mipmaps; ignored). Tissue fills every slice (no background). Read with the DM3 tag parser in data_engine/adapters/custom/empiar_11759.py; crops written to <raw>/_derived/."
+  layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11759/data/ (directory listing) + https://www.ebi.ac.uk/empiar/api/entry/11759/; downloaded tree checked 2026-10-04"
 size_gb: 1.2
 notes: "The EMPIAR-registered size is 1.2 GB; the DM3 slices alone are about 0.47 GB. 'hpf' = hours post fertilization, part of the verbatim native label only. Context deliberately does not name the organism or organ, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata."

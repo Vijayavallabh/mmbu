@@ -53,18 +53,19 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://www.creatis.insa-lyon.fr/Challenge/acdc/databases.html ('Cine MR images were acquired in breath hold with a retrospective or prospective gating and with a SSFP sequence in short axis orientation'; 1.5 T Siemens Area and 3.0 T Siemens Trio Tim; slice thickness 5 mm or sometimes 8 mm; 1.37-1.68 mm2/pixel) + https://doi.org/10.1109/TMI.2018.2837502 (University Hospital of Dijon). The paper taxonomy (arXiv 2606.06696, data_engine/registry/taxonomy.yaml) has only 'structural mri' under mri; cine imaging is filed there."
-adapter: nifti_seg
+adapter: custom
 adapter_args:
-  root: "training"
-  images: "training/patientNNN/patientNNN_frameXX.nii.gz - only the two frames that have a matching _gt file (ED and ES; frame numbers also in Info.cfg ED/ES)"
-  label_pair: {from: ".nii.gz", to: "_gt.nii.gz"}
+  mode: structures
+  info: "training/patient[0-9][0-9][0-9]/Info.cfg"
+  frames: [ED, ES]
   mask_values: {1: "RV cavity", 2: "myocardium", 3: "LV cavity"}
-  axes: "frames are 3D multi-slice short-axis stacks, expected array order (x, y, slice); render 2D slices along the last axis and never resample through-plane (5-10 mm slice spacing); confirm orientation from the NIfTI header"
-  intensity: "mri: per-volume percentile windowing"
-  info_file: "patientNNN/Info.cfg ('ED: 1', 'ES: 12', 'Group: DCM', 'Height: 184.0', 'NbFrame: 30', 'Weight: 95.0' for patient001)"
-  skip: "patientNNN_4d.nii.gz (full unlabeled cine) and MANDATORY_CITATION.md"
-  split_from: "folder (training only)"
-  group_from: "patient folder name"
-  layout_evidence: "Girder REST listing 2026-10-03 of training/patient001: Info.cfg, MANDATORY_CITATION.md, patient001_4d.nii.gz, patient001_frame01.nii.gz, patient001_frame01_gt.nii.gz, patient001_frame12.nii.gz, patient001_frame12_gt.nii.gz; https://doi.org/10.1109/TMI.2018.2837502 Sec. III-A3 ('converted to a general 4D image representation format (nifti)'; 'The ground truth label images were stored in nifti format')"
+  max_slices: 6
+  min_area: 30
+  box_min_area: 16
+  display_min_side: 384
+  display_max_side: 512
+  split_from: dir
+  group_from: "re:(?P<g>patient\\d{3})"
+  layout_evidence: "raw layout read 2026-10-11 (data_engine/adapters/custom/acdc.py docstring): training/patient001-patient100 only, each with Info.cfg and patientNNN_frameXX(_gt).nii.gz for exactly its Info.cfg ED and ES frames; labels uint8 {0, 1, 2, 3} on the frame grid; 20 patients per Group; sform diag(-1, -1, 1) without anatomical meaning, slices cut along the last axis and displayed as data[:, :, z].T (RV left of LV on 1,508 of 1,511 slices)"
 size_gb: 1.64
 notes: "Label value order differs from M&Ms (ACDC 1 = RV cavity, 2 = myocardium, 3 = LV cavity; M&Ms 1 = LV, 2 = MYO, 3 = RV): never share a value map between the two. Each patient contributes only two labelled frames (ED, ES) of roughly 6-18 slices, so cap slices per patient; basal and apical slices can lack a structure, so emit only labels present on the rendered slice. Annotation SOP: papillary muscles included in the LV cavity, no interpolation of the myocardium at the base, RV infundibulum excluded; contours by one expert, validated by two experts (10 and 20 years of experience). Shares the training download with acdc_diagnosis (download_group acdc). No image overlap with msd_task02_heart (left atrium, King's College London). M&Ms (mnms_structures) reused the ACDC SOP but has different patients."

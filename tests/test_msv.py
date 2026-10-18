@@ -64,4 +64,5 @@ def test_msv_detection_and_mask_items(tmp_path):
     det = [i for i in items if route_task(i["task"]) == TaskKind.DETECTION]
     seg = [i for i in items if route_task(i["task"]) == TaskKind.SEG_MULTI]
     assert det and all(i["gt_boxes"] in ([[30, 20, 60, 40]], [[120, 100, 80, 50]]) for i in det)
-    assert seg and all(sorted(i["answer"].split(", ")) == ["lesion x", "liver"] for i in seg)
+    answers = [frozenset(i["answer"].split(", ")) for i in seg]                     # all classes or one class
+    assert seg and all(a and a <= {"lesion x", "liver"} for a in answers)

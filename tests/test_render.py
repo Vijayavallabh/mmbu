@@ -120,3 +120,13 @@ def test_contact_sheet(tmp_path):
                for i, k in enumerate(kinds)]
     out = make_sheet(samples, tmp_path / "sheet.png", cols=2)
     assert Image.open(out).size == (512, 2 * (256 + 64))
+
+
+def test_whole_scene_masks_never_outline_every_class(tmp_path):
+    rec = _rec(tmp_path, size=(64, 48))
+    full = np.ones((48, 64), np.uint8)
+    full[:, 32:] = 2                                              # two classes tile the whole frame
+    Image.fromarray(full).save(tmp_path / "mask.png")
+    seen = {_label_set(_answer(render(ENTRY, rec, "grounded_mask", random.Random(seed), tmp_path / "out", PLAIN)))
+            for seed in range(20)}
+    assert seen == {frozenset({"polyp"}), frozenset({"instrument"})}

@@ -24,9 +24,14 @@ or wrongly sized yields no attribute record, because its label set could be inco
 Splits: the input folder decides (split_map). A Task1-2 Test_Input folder would match the image glob and be skipped
 before any of its files is opened.
 
-Groups and holdout: the group is the ISIC id (registry group_key image; the package has no lesion ids). The
-train/holdout slice is hashed under holdout_namespace (holdout_split from isic2016_task2b), so every ISIC entry keyed
-by the same id under that namespace puts the image on the same side.
+Groups and holdout: the group is the ISIC id (registry group_key image; the package has no lesion ids), except for
+the images listed in lesion_groups ({lesion_id: [ISIC ids]}), which take that lesion id. The list holds the 30
+training images that ISIC 2019's metadata places in 15 multi-image MSK4 lesions (lesion_id column of
+ISIC_2019_Training_Metadata.csv), the lesions isic2019 groups by lesion id. Keying them by ISIC id here put 4 of them
+on train while isic2019 holds out their lesion, and split lesion MSK4_0010006 across train and holdout within this
+entry (measured 2026-10-11). A lesion group is coarser than an image group, so no image is ever split. The train/holdout
+slice is hashed under holdout_namespace (holdout_split from isic2016_task2b), so every ISIC entry keyed by the same
+id under that namespace puts the image on the same side.
 
 exclude_id_files (optional): text files listing one ISIC id per line, given as absolute paths or relative to the raw
 dir. Listed ids are skipped before any of their files is opened. The registry's split.notes ask for this for ids that
@@ -97,6 +102,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     lesion_label = a.get("lesion_label", "lesion")
     attributes = list(a["attributes"])
     lesion_dirs, attr_dirs = a.get("lesion_masks") or {}, a.get("attribute_masks") or {}
+    lesion_of = {str(i): str(les) for les, ids in (a.get("lesion_groups") or {}).items() for i in ids}
     exclude = excluded_ids(ctx)
     for img in ctx.glob(a["images"]):
         rel = img.relative_to(ctx.raw).as_posix()
@@ -111,7 +117,10 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             ctx.stats["skip:no_mask_folder"] += 1
             continue
         size = image_size(img)
-        group = ctx.group(rel)
+        own = ctx.group(rel)
+        group = lesion_of.get(isic_id(img.stem), own)
+        if group != own:
+            ctx.stats["group:lesion_id"] += 1
         side = holdout_split(ctx, group)
 
         lpath = ctx.raw / lesion_dirs[folder] / a.get("lesion_mask_name", "{stem}_segmentation.png").format(stem=img.stem)
@@ -124,8 +133,8 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         elif not comps:
             ctx.stats["lesion:empty_mask"] += 1
         else:
-            rec = ctx.record(img, rel, split, labels=[lesion_label], boxes=[[float(v) for v in comps[0]]],
-                             box_labels=[lesion_label], count=1, size=list(size))
+            rec = ctx.record(img, rel, split, group_override=group, labels=[lesion_label],
+                             boxes=[[float(v) for v in comps[0]]], box_labels=[lesion_label], count=1, size=list(size))
             rec["split"] = side
             yield rec
 
@@ -147,6 +156,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             ctx.stats["attributes:none_present"] += 1
             continue
         labels = sorted({s["label"] for s in segments})
-        rec = ctx.record(img, rel, split, labels=labels, mask_labels=labels, segments=segments, size=list(size))
+        rec = ctx.record(img, rel, split, group_override=group, labels=labels, mask_labels=labels, segments=segments,
+                         size=list(size))
         rec["split"] = side
         yield rec

@@ -1,11 +1,12 @@
-# Held-out MSV question bank (feat-016). STATUS: DRAFT, awaiting human review (user asked for a draft on 2026-10-03).
+# Held-out MSV question bank (feat-016). STATUS: v0 (draft of 2026-10-03 locked as v0 by the user on 2026-10-11;
+# edits after this point create v1 and require rebuilding MSV items).
 # Never used for training. Checked against the training templates and the Qwen paraphrase bank by
 # `uv run python -m data_engine.msv.check_bank` (no normalized duplicates, low word-overlap).
 # Placeholders: {context} full-context sentence (registry question.context, MMBU rules); {opt} options name;
 # {region} region phrase for grounded items; {target} detection target; {fields} requested metadata fields.
 # Every item is rendered at 100% full context. A different model family (Gemma-4-31B-it) paraphrases these after
 # review; paraphrases are also never used for training.
-status: draft
+status: v0
 classification:
   - "{context} Which {opt} would you assign to this image?"
   - "{context} Name the {opt} that this image represents."

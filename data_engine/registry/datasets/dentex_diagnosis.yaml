@@ -52,17 +52,15 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "arXiv 2305.19112v2 Sec. II-A (panoramic dental X-rays from a VistaPano S unit (Duerr Dental), patients aged 12 years and older, three hospitals in Turkiye) + Zenodo 7812323 description + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). Dentistry is not a domain in the paper taxonomy (Fig. 3c), so radiology is the only domain given."
-adapter: coco
+adapter: custom
 adapter_args:
-  annotations: {train: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", val: "validation_triple.json"}
-  images: {train: "training_data/quadrant-enumeration-disease/xrays/<file_name>", val: "validation_data/quadrant_enumeration_disease/xrays/<file_name>"}
-  label_field: "category_id_3 -> categories_3 by NAME (ids 0 Impacted, 1 Caries, 2 Periapical Lesion, 3 Deep Caries in both JSONs); the same annotations also carry category_id_1 (quadrant) and category_id_2 (tooth number), registered as dentex_quadrant / dentex_enumeration"
-  bbox_format: "COCO [x, y, w, h] in pixels (floats)"
-  segmentation: "COCO polygon lists (one polygon per annotation)"
-  exclude: ["validation_data/quadrant_enumeration_disease/xrays/.ipynb_checkpoints/ (stray val_0-checkpoint.png)"]
-  image_key: "(subfolder, file_name): file names restart at train_0.png in every training subfolder"
-  expected_counts: {train_images: 705, train_annotations: 3529, val_images: 50, val_annotations: 182, train_per_class: {"Caries": 2189, "Impacted": 604, "Deep Caries": 578, "Periapical Lesion": 158}}
-  image_size: "8-bit PNG, height 1316 / 1504 / 976 px, width 1976-3139 px (training JSON 'images' entries)"
-  layout_evidence: "central directories of training_data.zip (3,615 entries) and validation_data.zip (55 entries) read via HTTP range requests on 2026-10-03; train_quadrant_enumeration_disease.json extracted from the zip by range request; validation_triple.json from the pinned HF commit"
+  split_from: dir
+  split_map: {training_data: train, validation_data: val}
+  sources:
+    - {annotations: "training_data/quadrant-enumeration-disease/train_quadrant_enumeration_disease.json", images: "training_data/quadrant-enumeration-disease/xrays", label_field: category_id_3, categories: categories_3, object: tooth, exhaustive: true}
+    - {annotations: "_downloads/validation_triple.json", images: "validation_data/quadrant_enumeration_disease/xrays", label_field: category_id_3, categories: categories_3, object: tooth, exhaustive: true}
+  multi_label_objects: true
+  overlap_iou: 0.5
+  layout_evidence: "data_engine/adapters/custom/dentex.py (verified on disk 2026-10-11): 705 train X-rays (27 without abnormal teeth) and 50 val X-rays (4 without) as COCO JSONs with category_id_3 -> categories_3 names verbatim = natives; validation labels at _downloads/validation_triple.json. A tooth can carry two diagnoses (65 train + 3 val teeth, mostly Periapical Lesion with Deep Caries / Caries): both boxes stay, both polygons are left out of the segments. 5 same-label double annotations (polygon IoU >= 0.5) are dropped. Group = md5 of the X-ray file (byte-identical copies across DENTEX pools share a group)."
 size_gb: 11.077
 notes: "Abnormal-tooth detection with four diagnoses. Each abnormal tooth has one box, one polygon and one diagnosis, plus its FDI quadrant and tooth number. No ungrounded task is registered: most images contain several abnormal teeth with different diagnoses (training: 73 images have one annotation, the rest 2 to 11+). Annotation protocol (paper Sec. II-A): final-year dental students annotated, then one of two expert dentists (more than 15 years of experience) verified and corrected each image. The Zenodo/README text says the X-rays come from three institutions with varying equipment, while paper v2 says all were captured on one VistaPano S unit; the context omits the device. Test and validation labels were withheld during the challenge; validation labels were later released on HF only, and the test archive on HF must never be fetched. Not named in the MMBU or Micro-Bench papers. Shares images with dentex_quadrant / dentex_enumeration (same download). No overlap with existing registry ids."

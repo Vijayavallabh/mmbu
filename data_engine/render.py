@@ -21,6 +21,8 @@ from data_engine.overlay import draw_boxes, draw_mask, sample_box_style, sample_
 from data_engine.tasks import build as B
 
 MASK_ALL_CLASSES_PROB = 0.6     # mask-grounded: outline every annotated class (label-set answer) vs one class
+MASK_ALL_MAX_COVERAGE = 0.5     # ...but never when those classes cover most of the image (whole-scene label maps,
+                                # e.g. surgical scenes): a label list for the whole frame is not a grounded question
 
 
 def load_image(path) -> Image.Image:
@@ -70,13 +72,19 @@ def render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: 
     img, sboxes = storage_resize(img, boxes, cfg, rng)
     view = dict(rec)
     if kind == "grounded_box":
-        i = rng.randrange(len(sboxes))
+        want = [j for j, lab in enumerate(rec["box_labels"]) if lab == task_spec.get("target")]
+        i = rng.choice(want) if want else rng.randrange(len(sboxes))
         img = draw_boxes(img, [sboxes[i]], sample_box_style(rng))
         view.update(boxes=[list(sboxes[i])], box_labels=[rec["box_labels"][i]])
     elif kind == "grounded_mask":
         present = sorted(set(rec.get("mask_labels") or [s["label"] for s in rec.get("segments") or []]))
-        chosen = present if (len(present) == 1 or rng.random() < MASK_ALL_CLASSES_PROB) else [rng.choice(present)]
+        target = task_spec.get("target") if task_spec.get("target") in present else None
+        single = [target] if target else [rng.choice(present)]
+        chosen = present if (len(present) == 1 or rng.random() < MASK_ALL_CLASSES_PROB) else single
         mask = _resize_mask(_region_mask(rec, set(chosen), raw_size), img.size)
+        if len(chosen) > 1 and mask.mean() > MASK_ALL_MAX_COVERAGE:
+            chosen = single
+            mask = _resize_mask(_region_mask(rec, set(chosen), raw_size), img.size)
         if not mask.any():
             raise ValueError(f"empty region mask for {rec['relpath']}")
         img = draw_mask(img, mask, sample_mask_style(rng))

@@ -92,23 +92,25 @@ metadata:
     so no oncology domain is assigned (same choice as promise12).'
 adapter: custom
 adapter_args:
-  images: '**/Files/prostate/Images/ProstateX-[0-9][0-9][0-9][0-9]_*.nii*'
-  masks: '**/Files/prostate/mask_prostate/<ID>.nii.gz'
+  mode: gland
+  images: PROSTATEx_masks-*/Files/prostate/Images/ProstateX-*.nii*
+  masks: PROSTATEx_masks-*/Files/prostate/mask_prostate/*.nii*
   mask_values:
     1: prostate
-  binarize: 'treat every non-zero voxel as ''prostate'' (README: masks are ''binarized''; check np.unique on download)'
-  id_normalisation: 'parse the integer patient number and zero-pad to 4 digits: 15 masks use 3-digit IDs (ProstateX-080 ...
-    ProstateX-098, ProstateX-125, ProstateX-127)'
-  intensity: mri
-  axes:
-  - axial
   max_slices: 12
   min_area: 30
   box_min_area: 16
+  display_min_side: 384
+  display_max_side: 512
+  test_from: 204
   group_from: re:ProstateX-(?P<g>\d{4})
-  layout_evidence: git tree at 21b9dfde read 2026-10-04 (Files/prostate/Images 204 and mask_prostate 204 files); Files/prostate/modification_log.csv
-    read 2026-10-04 (whole_filtered 19, whole_patched 37 and whole_mismatch 44 cases flagged; 'whole_mismatch' is undocumented,
-    so check those 44 cases, e.g. ProstateX-0122 and 0126, against the union of mask_pz and mask_tz before use)
+  group_map_source: picai_c/picai_labels-*/additional_resources/ProstateX-mapping.json
+  holdout_namespace: picai_c
+  layout_evidence: 'raw layout read 2026-10-11 (data_engine/adapters/custom/prostatex.py docstring): prostate/Images 204 T2
+    volumes and mask_prostate 204 masks (15 with 3-digit IDs), same grids; values 0/1 (uint16 or float), any non-zero voxel
+    = prostate. The whole-gland mask matches the union of mask_pz and mask_tz in all 204 exams, including the 44 ''whole_mismatch''
+    cases of modification_log.csv: exactly in 146, and with 1-39 extra gland voxels (Dice >= 0.9997) in the other 58. 193
+    of the 204 patients are PI-CAI studies'
 size_gb: 1.683
 notes: 'Manual whole-gland prostate masks on the axial T2 series of all 204 PROSTATEx training exams. The same task exists
   in promise12 (multi-centre T2) and msd_task05_prostate (zones), and this entry adds 204 Siemens 3 T exams. Not registered:

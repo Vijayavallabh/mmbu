@@ -46,18 +46,31 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1016/j.media.2013.12.002 (PMC4137968: transverse T2-weighted MR of the prostate from four centres; Table 1: 1.5T or 3T, with or without endorectal coil, Siemens and GE scanners, in-plane 0.25-0.75 mm, slice thickness 2.2-4.0 mm); https://promise12.grand-challenge.org/Details/ ('The data includes both patients with benign disease (e.g. benign prostatic hyperplasia) and prostate cancer'). The labels are whole-gland anatomy, not lesions, so no oncology domain is assigned (same choice as msd_task05_prostate). Field values are from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'."
-adapter: nifti_seg
+adapter: custom                      # data_engine/adapters/custom/promise12.py: numpy MetaImage reader + the generic nifti_seg slice recipe (nibabel cannot read MetaImage; SimpleITK is not a dependency)
 adapter_args:
-  root: "."                          # training_data.zip extracted into the raw dir; all 200 members sit at the archive root (no folder)
-  format: "MetaImage: ASCII .mhd header plus .raw voxel data, readable with SimpleITK/ITK. T2 images are SHORT (16-bit signed); the reference standard is CHAR (8-bit signed)"
-  reader_note: "generic.py nifti_seg opens volumes with nibabel, which cannot read MetaImage. Either convert each CaseNN(.mhd|_segmentation.mhd) pair to NIfTI with SimpleITK first (keep spacing and direction) or add a SimpleITK reader (same need as spider_lumbar_spine_mri)"
-  images: "Case[0-9][0-9].mhd"        # the glob matches the 50 image headers only, never *_segmentation.mhd
+  format: "MetaImage: ASCII .mhd header plus detached, uncompressed little-endian .raw voxel data. T2 images are MET_SHORT; the reference standard is MET_CHAR with values {0, 1} only (all 50 cases checked 2026-10-11)"
+  images: "Case[0-9][0-9].mhd"        # the glob matches the 50 image headers only, never *_segmentation.mhd; no split_from: every file is official training data
   label_pair: {from: ".mhd", to: "_segmentation.mhd"}   # Case00.mhd -> Case00_segmentation.mhd
   mask_values: {1: "prostate"}
-  axes: [axial]
-  axes_note: "voxels are stored 'with index running first over x, then y, then z' (Details page). Render axial slices along z; through-plane spacing (2.2-4.0 mm) is much coarser than in-plane, so do not render sagittal or coronal reformats"
+  header_tol: 0.0001                 # image and mask headers must agree (shape, spacing, direction; origin within 0.01 mm), else the case is skipped
+  axes: [axial]                      # the adapter renders only the acquired (oblique-)axial plane: slices are 2.2-4.0 mm thick against 0.27-0.75 mm in plane
+  axes_note: "TransformMatrix rows are the voxel axes' direction cosines (ITK, LPS). All 50 cases have voxel axes -> patient left, posterior, superior (AnatomicalOrientation RAI), 37 of them oblique by up to 31 degrees; slices are shown in the acquired plane in radiological view (anterior up, patient right on the viewer's left)"
   intensity: mri
-  group_from: image                  # one volume per case (CaseNN); every case in training_data.zip is train-pool data, holdout by case
-  layout_evidence: "Zenodo 8026660 training_data.zip central directory read 2026-10-03 and re-read 2026-10-04 (file names only, no member data): 200 members Case00.mhd, Case00.raw, Case00_segmentation.mhd, Case00_segmentation.raw ... Case49_segmentation.raw; https://promise12.grand-challenge.org/Details/ (Format section)"
+  max_slices: 12                     # per case, evenly spaced among the labelled slices (8-29 labelled slices per case, 778 in all)
+  min_area: 30                       # prostate voxels for a slice to qualify (the smallest labelled slice has 21 mm^2 = 286 voxels, so every labelled slice qualifies)
+  box_min_area: 16
+  group_from: "re:^(?P<g>Case\\d{2})"  # one scan per case (no patient ids released); all slices of a case share the group
+  holdout_namespace: msd_task05_prostate   # cases in holdout_groups take core's hash of '<namespace>::<MSD group>', the side msd_task05_prostate's own records take
+  holdout_groups:                    # same scans as MSD Task05 training cases: identical T2 slices (NCC 1.000, same slice index) vs the msd_task05_prostate compact cache, 2026-10-11
+    Case13: "Task05_Prostate/imagesTr/prostate_00.nii.gz"
+    Case14: "Task05_Prostate/imagesTr/prostate_01.nii.gz"
+    Case17: "Task05_Prostate/imagesTr/prostate_07.nii.gz"
+    Case20: "Task05_Prostate/imagesTr/prostate_13.nii.gz"
+    Case21: "Task05_Prostate/imagesTr/prostate_14.nii.gz"
+    Case23: "Task05_Prostate/imagesTr/prostate_16.nii.gz"
+    Case24: "Task05_Prostate/imagesTr/prostate_17.nii.gz"
+  exclude_cases: [Case15, Case16, Case18, Case19, Case22]
+  exclude_reason: "RUNMC-centre training cases (same 320x320 / 0.6-0.625 mm / 3.6-4.0 mm protocol as the seven MSD-matched cases 13, 14, 17, 20, 21, 23, 24) that match none of the 30 MSD Task05 training cases in the compact cache. They may be MSD imagesTs (official test) scans, which no adapter may open, and the entry notes ask to drop MSD-test matches from training. Skipped by file name before any read; re-include only after a human verifies them (e.g. hashes of MSD imagesTs, if allowed)"
+  layout_evidence: "Raw dir listed 2026-10-11: exactly the 200 training_data.zip members Case00..Case49 (.mhd/.raw, _segmentation.mhd/.raw) at its root, no test material. Headers: 512x512 (cases 00-12, 26-33, 36), 384x384 (34), 320x320 (13-24, 37-49) or 256x256 (25, 35) in plane, 15-54 slices. Every labelled slice holds one 8-connected prostate component"
 size_gb: 0.324
 notes: "Multi-centre, multi-vendor T2-weighted prostate MRI (1.5T and 3T, with and without endorectal coil), with whole-gland masks. Possible overlap: the RUNMC (Radboud) cases come from the same group (Litjens/Huisman) as msd_task05_prostate (Radboud T2+ADC, 48 studies), and MSD publishes no source ids. Hash-dedup this entry against msd_task05_prostate. Keep a matched case in one split only, and drop any case that matches an MSD imagesTs (test) case from training. The challenge front page still points to the older Zenodo record 8014041, while its Download page points to 8026660 (zip files 'updated ... fixed some issues'); use 8026660."

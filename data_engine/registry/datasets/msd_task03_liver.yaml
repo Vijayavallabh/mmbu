@@ -99,29 +99,35 @@ metadata:
     LiTS; in-plane 0.5-1.0 mm, slice thickness 0.45-6.0 mm; Table 1 image series ''Portal venous phase''); http://medicaldecathlon.com/
     (''Modality: Portal venous phase CT''); no helical or spiral acquisition is stated, so ''conventional ct''; field values
     from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)'
-adapter: nifti_seg
+adapter: custom                     # data_engine/adapters/custom/msd_task03_liver.py: generic nifti_seg (axial slices to <raw>/_derived/slices), one liver box per slice, every cancer component boxed
 adapter_args:
-  images: Task03_Liver/imagesTr/liver_*.nii.gz
-  label_pair:
-    from: imagesTr
-    to: labelsTr
-  mask_values:
-    1: liver
-    2: cancer
+  images: "Task03_Liver/images*/liver_*.nii.gz"     # imagesTs volumes match only to be skipped by path (split_map -> test), never opened
+  label_pair: {from: imagesTr, to: labelsTr}
+  mask_values: {1: liver, 2: cancer}
   intensity: ct
-  ct_windows:
-  - - 60
-    - 150
-  - - 50
-    - 350
-  - - 40
-    - 400
+  ct_windows: [[60, 150], [50, 350], [40, 400]]     # liver window plus two abdominal soft-tissue windows, drawn per slice
+  axes: [axial]
+  max_slices: 12                     # evenly spaced over the slices with >= min_area px of liver or cancer
+  min_area: 30
+  box_min_area: 16
+  speck_area: 16                     # a component under 16 px takes the most common label of its 1-px ring (background if mostly background), so every listed label is visible and boxed without holes (8 slices listed 'cancer' for 4-13 px)
+  single_box_classes: [liver]        # registry boxes are 'tumour components or the liver': at most one liver box per slice (largest component), every cancer component boxed
+  liver_max_outside_frac: 0.1        # no liver box when more than 10% of the slice's liver px lie outside the largest component's box (replaces liver_max_second_ratio 0.5, which let boxes leave out up to 41% of the liver)
   split_from: dir
-  split_map:
-    imagesTr: train
-    imagesTs: test
-  group_from: image
-  apple_double: the tar carries macOS '._*' resource-fork members (e.g. Task03_Liver/._dataset.json); the liver_* glob skips
+  split_map: {imagesTr: train, imagesTs: test}
+  group_from: image                  # the case volume (Task03_Liver/imagesTr/liver_N.nii.gz = one scan), unless the case is in subject_groups; all its slices share one side of train/holdout
+  subject_groups:                    # repeat scans of one patient (see subject_rule); group key = volume relpath of the first case
+    - [liver_0, liver_1]
+    - [liver_6, liver_7, liver_8, liver_9, liver_10]
+    - [liver_14, liver_15]
+    - [liver_17, liver_18]
+    - [liver_19, liver_20]
+    - [liver_22, liver_23]
+    - [liver_26, liver_27]
+  subject_rule: "LiTS mixes pre- and post-therapy scans, and MSD renamed the files without patient ids. Found 2026-10-11 by screening all 8,515 pairs of the 131 training volumes with three anatomy fingerprints: skeleton bone MIPs aligned in 2D, 3 mm body-restricted bone masks aligned in 3D (CT couch excluded), and body-centred 8 mm axial thumbnails. Each score was z-scored per volume to cancel site and scanner effects. Candidate pairs were then compared side by side at four liver levels (body habitus, skeleton, bowel contrast, lesion sites). All 7 groups (17 cases) lie in liver_0-27, where repeat scans have adjacent numbers. Every confirmed pair except liver_26/27 reaches a combined z >= 2.33. No other pair exceeds 1.43, except pairs inside liver_28-47, the 3D-IRCADb-01 batch (unit header spacing, zero origin), which clusters by scanner but holds 20 different patients. 24 other top candidates of the screens were checked by eye and rejected. liver_26/27 escaped the rigid scores because one of their headers misstates the slice spacing: both say 0.7 mm, but liver_27's anatomy is stretched about 1.22x in z relative to liver_26. After liver_27 is compressed by 0.82 in z, their skeleton MIPs match closely (pelvis, rib cage, lumbar spine), and both show the same bilateral lung-metastasis pattern, habitus, stomach contrast and liver lesions. A rescan with a z-scale search (0.75-1.35x) found no further pair (next candidates checked by eye: liver_17/35, 8/12, 0/13, 19/23, all different patients). Repeat scans with very different positioning could still escape the screen. Under volume groups, liver_8 sat in holdout while liver_6/7/9/10 trained, and liver_19/20 straddled train/holdout"
+  orientation_evidence: "Headers are diagonal RAS affines with positive spacing in all 131 training volumes; image and label shapes and affines agree. On the mid-liver axial slice of every case, the liver centroid lies 29-111 px toward +x (patient right) of the body centroid, and the midline bone lies 19-164 px posterior to it. So nifti_seg shows axial slices with the liver on the viewer's left and the spine down. Checked 2026-10-04, re-checked 2026-10-11"
+  inspected: "2026-10-11, imagesTr/labelsTr only (imagesTs never opened): 131 CT volumes of 512 x 512 x 74-987 float32 HU, labels uint8 {0, 1, 2}. Header spacing is in-plane 0.56-0.98 mm with slices 0.7-5.0 mm, except liver_28-47, which carry unit spacing and zero origin (in-plane pixels stay square, so axial slices are unaffected). 13 cases have no cancer label (liver_32, 34, 38, 41, 47, 87, 89, 91, 105, 106, 114, 115, 119). No two volumes are the same scan: no informative axial slice is shared between volumes, and the two same-shape pairs liver_35/46 and liver_37/40 are different scans (voxel r < 0.15). 12 evenly spaced slices per case give 1,572 records, 502 of them with cancer pixels. The sampling misses the tumour of 7 small-tumour cases entirely (liver_24, 25, 42, 59, 83, 112, 127). Several volumes are repeat scans of one patient (see subject_rule)"
+  apple_double: the tar carries macOS '._*' resource-fork members (e.g. Task03_Liver/._dataset.json and a '._liver_N.nii.gz' twin of every volume); the liver_* glob skips
     them
   layout_evidence: 'Official tar member headers and dataset.json read 2026-10-03 (training entries {''image'': ''./imagesTr/liver_14.nii.gz'',
     ''label'': ''./labelsTr/liver_14.nii.gz''}, test entries ''./imagesTs/liver_132.nii.gz''); https://arxiv.org/abs/1902.09063

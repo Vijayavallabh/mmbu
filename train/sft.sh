@@ -15,6 +15,7 @@ LOG=/home/prachh/work/mmbu/logs/sft_$RUN.log
 SAVE_STEPS=${SAVE_STEPS:-1000}
 mkdir -p "$OUT" "$(dirname "$LOG")"
 source envs/train/env.sh
+export MASTER_PORT=${MASTER_PORT:-$((29500 + RANDOM % 1000))}   # concurrent runs must not share torchrun's port
 uv run --project envs/train --no-sync python -c "
 from data_engine.guard import assert_allowed_hf_repo, assert_not_quarantined
 assert_allowed_hf_repo('$MODEL', purpose='train'); assert_not_quarantined('$DATA')"

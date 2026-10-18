@@ -1,5 +1,5 @@
 """Tool-based fetchers for approved datasets that plain HTTP cannot reach (feat-014): OSF, public S3, Google
-Drive and TCIA (NBIA REST). Called by data_engine.download for refs with these methods.
+Drive, TCIA (NBIA REST) and Kaggle datasets. Called by data_engine.download for refs with these methods.
 
 What to fetch from each source (e.g. HyperKvasir's labeled/segmented images but not its videos) lives in
 data_engine/fetch_config.yaml, kept apart from the registry download list so a scope change never touches the
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import fnmatch
 import json
+import os
 import re
 import subprocess
 import urllib.parse
@@ -22,8 +23,13 @@ CONFIG = Path(__file__).resolve().parent / "fetch_config.yaml"
 SERVICE_HOSTS = {"osf": {"osf.io", "api.osf.io", "files.osf.io", "files.de-1.osf.io", "files.us.osf.io"},
                  "s3": None,                                   # bucket host, checked per bucket below
                  "gdrive": {"drive.google.com", "drive.usercontent.google.com"},
-                 "tcia": {"services.cancerimagingarchive.net"}}
+                 "tcia": {"services.cancerimagingarchive.net"},
+                 "kaggle": {"www.kaggle.com"}}
 TCIA_API = "https://services.cancerimagingarchive.net/nbia-api/services/v1"
+KAGGLE_API = "https://www.kaggle.com/api/v1"
+# Kaggle API token: a 0600 file in a 0700 directory outside the repo (never in argv, logs or git).
+KAGGLE_TOKEN_FILE = Path(os.environ.get("MMBU_KAGGLE_TOKEN_FILE",
+                                        str(Path.home() / ".config" / "mmbu" / "secrets" / "kaggle_api_token")))
 
 
 class FetchError(RuntimeError):
@@ -184,7 +190,7 @@ def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, mod
         if marker.exists():
             return None
         try:
-            z = sdir.with_suffix(".zip")
+            z = sdir.parent / f"{sdir.name}.zip"         # not with_suffix: UIDs contain dots (series of one patient collide)
             curl(f"{TCIA_API}/getImage?SeriesInstanceUID={uid}", z)
             extract(z, sdir)
             z.unlink()
@@ -201,6 +207,54 @@ def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, mod
     return [sdir for _, _, sdir in todo]
 
 
+# ---- Kaggle ---------------------------------------------------------------------------------------------
+def kaggle_token() -> str | None:
+    try:
+        return KAGGLE_TOKEN_FILE.read_text().strip() or None
+    except OSError:
+        return None
+
+
+def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | None = None, opener=None) -> list[Path]:
+    """Download a Kaggle DATASET ('owner/slug' or 'owner/slug/<version>') as one archive and extract it to dest.
+    The token goes only into an unredirected Authorization header, so it is never forwarded to the storage host Kaggle
+    redirects to. Competition data needs the rules accepted on kaggle.com (a human step) and is refused here."""
+    from data_engine.download import extract
+    if ref.startswith("competitions/"):
+        raise FetchError(f"{ref}: competition data needs rules acceptance on kaggle.com (human action)")
+    parts = ref.strip("/").split("/")
+    if len(parts) not in (2, 3):
+        raise FetchError(f"bad Kaggle dataset ref {ref!r} (expected owner/slug[/version])")
+    token = token or kaggle_token()
+    if not token:
+        raise FetchError(f"no Kaggle API token in {KAGGLE_TOKEN_FILE}")
+    owner, slug = parts[:2]
+    url = f"{KAGGLE_API}/datasets/download/{owner}/{slug}" + (f"?datasetVersionNumber={parts[2]}" if len(parts) == 3 else "")
+    dest.mkdir(parents=True, exist_ok=True)
+    marker = dest / f"{owner}__{slug}.done"
+    if marker.exists():
+        return [dest]
+    out, tmp = dest / f"{owner}__{slug}.zip", dest / f"{owner}__{slug}.zip.part"
+    req = urllib.request.Request(url, headers={"User-Agent": "mmbu-data-engine"})
+    req.add_unredirected_header("Authorization", f"Bearer {token}")
+    total = 0
+    with (opener or urllib.request.urlopen)(req, timeout=120) as r, open(tmp, "wb") as f:
+        while True:
+            chunk = r.read(1 << 22)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > max_bytes:
+                raise FetchError(f"Kaggle dataset {ref} exceeds its byte cap ({max_bytes / 1e9:.1f} GB)")
+            f.write(chunk)
+    tmp.rename(out)
+    if not extract(out, dest):
+        raise FetchError(f"Kaggle download for {ref} is not an archive")
+    out.unlink()
+    marker.write_text(json.dumps({"ref": ref, "bytes": total}))
+    return [dest]
+
+
 def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, budget=None) -> dict:
     """`budget(gb)` raises when gb more would not fit; TCIA charges only the series not yet on disk."""
     cfg = (load_config().get(group) or {}).get(method) or {}
@@ -214,6 +268,8 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
         files = s3_fetch(m.group(1), cfg.get("prefix", m.group(2)), dest, cfg.get("include"), cfg.get("exclude"), cap)
     elif method == "gdrive":
         files = gdrive_fetch(ref if ref.startswith("http") else f"https://drive.google.com/drive/folders/{ref}", dest)
+    elif method == "kaggle":
+        files = kaggle_fetch(ref, dest, max_bytes=cap)
     elif method in ("tcia", "tcia_manifest"):
         cfg = cfg or (load_config().get(group) or {}).get("tcia") or {}
         files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap, budget=budget)

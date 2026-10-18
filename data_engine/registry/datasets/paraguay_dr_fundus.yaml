@@ -48,11 +48,9 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1016/j.dib.2021.107068 (Specifications: 'captured with the VISUCAM 500 camera from ZEISS', 'The retinographies should be centered on the macula', 'Field angle: 45', 'Capture Mode: Color Image'; Methods: mydriatic drops of phenylephrine 5% and tropicamide 0.5% before imaging, patients over 18 years old) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: imagefolder
+adapter: custom                      # data_engine/adapters/custom/paraguay_dr_fundus.py: grade folders; identical copies removed (all copies dropped when their grades conflict); groups = same-eye clusters of a vessel hash
 adapter_args:
-  root: "."
-  label_level: -1
-  folder_to_native:
+  label_values:                      # verbatim folder name -> registry native (= the xlsx Status string)
     "1. No DR signs": "No DR signs"
     "2. Mild (or early) NPDR": "Mild (or early) NPDR"
     "3. Moderate NPDR": "Moderate NPDR"
@@ -60,9 +58,13 @@ adapter_args:
     "5. Very Severe NPDR": "Very Severe NPDR"
     "6. PDR": "PDR"
     "7. Advanced PDR": "Advanced PDR"
+  identical_max_dist: 0.03           # long-hash distance for 'one photograph stored twice': 75 pairs at <= 0.020 (grey MAD <= 0.07); the next pair (0.039, MAD 1.74) is a second shot of the same eye
+  same_eye_max_dist: 0.30            # vessel-hash distance linking repeat shots of one eye (confirmed pairs 0.05-0.16, consecutive-number repeats up to ~0.30; different eyes >= 0.29); largest cluster 6 images, a 27-image chain appears at 0.32
+  holdout_frac: 0.08
   images: "<class folder>/<N>.jpg, N = 1..1437 numbered contiguously by class: 1-711 No DR signs, 712-717 Mild (or early) NPDR, 718-827 Moderate NPDR, 828-1037 Severe NPDR, 1038-1176 Very Severe NPDR, 1177-1292 PDR, 1293-1437 Advanced PDR (central directory, 2026-10-03)"
   label_table: "Annotations of the classifications.xlsx at the archive root (sheet 'Hoja1'; columns Image, Format, Status); Status strings equal the folder names without the 'k. ' prefix"
   expected_counts: {"No DR signs": 711, "Mild (or early) NPDR": 6, "Moderate NPDR": 110, "Severe NPDR": 210, "Very Severe NPDR": 139, "PDR": 116, "Advanced PDR": 145}
   layout_evidence: "Zip central directory read 2026-10-03 via HTTP range requests (1,445 entries: 7 class folders with 1,437 .jpg, plus the xlsx); xlsx read 2026-10-03 (1,437 rows; 7 distinct Status values); https://doi.org/10.1016/j.dib.2021.107068 ('The dataset is separated into 7 folders corresponding to the seven categories of the disease')"
+  layout_verified: "2026-10-11 on the extracted v0.3 zip: <raw>/<k>. <grade>/<N>.jpg, folder counts equal expected_counts; 1,437 RGB JPEGs (1,412 at 2124 x 2056, 20 at 1444 x 1444, 3 at 4288 x 2848 (1023-1025), 2 near 1050 x 1028); the xlsx (parsed as XML) gives every image its folder's grade (0 mismatches) and its Status strings equal the natives. No byte-identical files, but 75 pairs are one photograph stored twice (long hash <= 0.020): 72 clusters, of which 22 span two grades (e.g. 621 No DR signs = 822 Moderate NPDR, 702 No DR signs = 1288 PDR, 613 No DR signs = 1423 Advanced PDR, 816-821/823/824 Moderate NPDR = 1091/1092/1210-1215; checked visually), so all 44 of their copies are dropped, and 53 redundant same-grade copies (e.g. 736-753 duplicate 718-735) are dropped: 1,340 records (No DR signs 682, Mild 6, Moderate 79, Severe 203, Very Severe 132, PDR 99, Advanced PDR 139). Groups: 1,223 same-eye clusters (88 pairs, 9 triples, 2 of 4, 1 of 6); holdout 97 records / 87 groups, all 6 Mild images in train. Adapter: data_engine/adapters/custom/paraguay_dr_fundus.py"
 size_gb: 1.52
 notes: "Grading by expert ophthalmologists using ETDRS-based categories (paper: 'According to the Early Treatment Diabetic Retinopathy Study (ETDRS) ... NPDR ... subdivided into mild, moderate, severe, and very severe. Furthermore, PDR is ... categorized into early and advanced'). Images with poor focus, artefacts or media opacity, and patients with other retinal disease, were excluded. The v0.2 images are 2124 x 2056 JPEG per the paper; confirm v0.3 dimensions on ingest (median file size about 1 MB). v0.3 has at least as many images as v0.2 in every class, so it is probably a superset (the image numbering may differ); ingest v0.3 only, never v0.1 or v0.2 as well. Decontamination: the discovery notes list it as a GMAI-MMBench source (alias 'Fundus Images for the Study of Diabetic Retinopathy'; not verified here, and no GMAI-MMBench data was opened), so its images may be in the GMAI-MMBench VAL/TEST reference sets; it is also in the Med-MAT training mixture (#66). Hash-dedup every image against the reference hashes before use (docs/compliance.md section 4). It is not on the compliance 'GMAI-heavy' drop list. No known overlap with existing registry entries: idrid_* and rfmid_v2 come from Maharashtra, India, and ddr_* from China."

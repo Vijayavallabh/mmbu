@@ -208,3 +208,18 @@ def test_holdout_shared_across_label_spaces_of_one_download(tmp_path):
     h1 = {r["relpath"] for r in iter_dataset(e1, tmp_path) if r["split"] == "holdout"}
     h2 = {r["relpath"] for r in iter_dataset(e2, tmp_path) if r["split"] == "holdout"}
     assert h1 and h1 == h2
+
+
+def test_image_mask_rgb_grey_label_mask_is_stored_single_channel(tmp_path):
+    _img(tmp_path / "img" / "f.png", size=(16, 12))
+    lab = np.zeros((12, 16, 3), np.uint8)
+    lab[0:6, 0:8] = 21                                   # class id repeated in all three channels
+    lab[6:12, 8:16] = 255                                # boundary value mapped to no label
+    (tmp_path / "msk").mkdir()
+    Image.fromarray(lab).save(tmp_path / "msk" / "f_watershed_mask.png")
+    args = {"images_root": "img", "masks_root": "msk", "mask_name": "{stem}_watershed_mask.png",
+            "mask_values": {21: "liver", 255: None}, "min_area": 1}
+    (r,) = list(iter_dataset(_entry(["liver"], "image_mask", args), tmp_path, work_dir=tmp_path / "work"))
+    m = np.asarray(Image.open(r["mask"]))
+    assert m.ndim == 2 and set(np.unique(m)) == {0, 21, 255} and r["mask_labels"] == ["liver"]
+    assert r["boxes"] == [[0.0, 0.0, 8.0, 6.0]]

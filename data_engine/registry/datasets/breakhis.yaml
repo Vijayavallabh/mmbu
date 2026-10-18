@@ -55,11 +55,12 @@ adapter: custom
 adapter_args:
   root: "BreaKHis_v1/histology_slides/breast"
   path_pattern: "{benign|malignant}/SOB/<class_folder>/SOB_<B|M>_<TYPE>_<YEAR>-<SLIDE_ID>/<MAG>X/<file>.png"
-  label_from: "<TYPE> code in file name SOB_<CLASS>_<TYPE>-<YEAR>-<SLIDE_ID>-<MAG>-<SEQ>.png"
-  group_from: "<YEAR>-<SLIDE_ID>"
-  magnification_from: "<MAG> (40, 100, 200 or 400); may be appended to the context as 'at <MAG>x magnification'"
-  split_file: "dsfold1.txt from mkfold.tar.gz (columns: image|magnification|fold|train-or-test)"
+  label_from: "<TYPE> code in file name SOB_<CLASS>_<TYPE>-<YEAR>-<SLIDE_ID>-<MAG>-<SEQ>.png; class folder and <CLASS> field must agree with mkfold.py srcfiles (else skipped)"
+  group_from: 're:SOB_[BM]_[A-Z]+-(?P<g>\d+-[A-Za-z0-9]+)-\d+-\d+\.png$'   # <YEAR>-<SLIDE_ID>, e.g. 14-22549AB
+  magnification_from: "<MAG> (40, 100, 200 or 400), stored as record field 'magnification'; may be appended to the context as 'at <MAG>x magnification'"
+  split_file: "dsfold1.txt"   # from mkfold.tar.gz, header-less 'image|magnification|fold|train-or-test'; test rows are skipped unread
   exclude_slides: ["14-13412"]
+  inspected: "2026-10-04, file names / fold lists / train images only: 7,909 PNGs under BreaKHis_v1/histology_slides/breast, every one on exactly one dsfold1.txt row (5,005 train / 2,904 test, fold column all '1'); all names match the BNF and their class / slide / <MAG>X folders; 81 slide ids (54 train, 28 test; only 14-13412 is on both sides, as DC train and LC test, and is excluded); train images 700x460 RGB (a few 700x456). Adapter: data_engine/adapters/custom/breakhis.py"
   layout_evidence: "mkfold.py srcfiles paths in https://www.inf.ufpr.br/lesoliveira/download/mkfold.tar.gz; file name BNF on https://web.inf.ufpr.br/vri/databases/breast-cancer-histopathological-database-breakhis/"
 size_gb: 4.27
 notes: "7,909 images from 82 patients (24 benign, 58 malignant) at four magnifications of the same regions of interest, so all magnifications of a slide must stay in one split. A binary benign/malignant label is derivable (A, F, PT, TA = benign; DC, LC, MC, PC = malignant; <CLASS> field B|M) but is not listed as separate labels, to avoid mixing granularities in one option set. mmbu_source_risk is nc_hidden_only because of the page's non-commercial usage statement; switch to possible_source if a human decides the CC BY 4.0 line governs."

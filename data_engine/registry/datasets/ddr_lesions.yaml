@@ -112,20 +112,36 @@ metadata:
     types of fundus cameras with a 45° FOV') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)
 adapter: custom
 adapter_args:
-  segmentation_root: lesion_segmentation (inside the extracted DDR-dataset.zip)
-  detection_root: lesion_detection (inside the extracted DDR-dataset.zip)
+  archive_parts: _fetch/gdrive/DDR-dataset.zip.0*
+  split_from: dir
+  split_map:
+    train: train
+    valid: val
+    test: test
+  group_from: 're:(?P<g>[^/]+)\.jpg$'
   mask_classes:
   - EX
   - HE
   - MA
   - SE
+  mask_priority:
+  - MA
+  - SE
+  - HE
+  - EX
+  label_dirs:
+  - label
+  - segmentation label
+  mask_min_area: 1
   xml_object_names:
     ma: MA
     he: HE
     ex: EX
     se: SE
-  label_from: 'segmentation: one binary mask per lesion type and image (mask folder/file naming to be confirmed after download);
-    detection: <object><name> in each VOC XML'
+  xml_origin: 1
+  dedupe_iou: 0.9
+  min_box_side_frac: 0.004
+  min_mask_area_frac: 0.00006
   dedupe_boxes: 'repo issue #11 reports duplicated objects in the train XMLs: drop exact or near-duplicate (IoU > 0.9, same
     class) boxes before building detection targets'
   empty_masks: 'repo issue #4 reports all-black masks on images with visible lesions; only use a lesion class for grounded_mask

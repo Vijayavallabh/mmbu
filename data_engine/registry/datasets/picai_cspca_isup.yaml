@@ -154,42 +154,31 @@ metadata:
   provenance: 'https://zenodo.org/records/6624726 README (biparametric prostate MRI: axial T2W, high b-value (≥ 1000 s/mm2)
     DWI, ADC; three Dutch centres, 2012-2021); https://doi.org/10.1016/S1470-2045(24)00220-1 (1.5 T or 3 T Siemens and Philips
     scanners); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)'
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/picai_c.py (one module for picai_case_cspca / picai_cspca_isup / picai_cspca_lesion)
 adapter_args:
-  format: MetaImage .mha volumes read with SimpleITK; lesion maps are NIfTI .nii.gz (same reader as picai_cspca_lesion)
-  parts:
-  - sequence: t2w
-    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_t2w.mha'
-    min_area: 30
-    context: An axial T2-weighted magnetic resonance image of the human prostate
-  - sequence: adc
-    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_adc.mha'
-    min_area: 6
-    context: An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate
-  - sequence: hbv
-    images: '**/[0-9][0-9][0-9][0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9][0-9]_hbv.mha'
-    min_area: 6
-    context: An axial high b-value diffusion-weighted magnetic resonance image of the human prostate
-  label_map: '**/csPCa_lesion_delineations/human_expert/resampled/<patient_id>_<study_id>.nii.gz only. Pooch25 maps are binary
-    (value 1 = ''ISUP ≥ 2'') and AI maps are binary, so neither is used here'
-  mask_values:
-    2: ISUP 2
-    3: ISUP 3
-    4: ISUP 4
-    5: ISUP 5
-  resample: resampled/ maps share the t2w grid; for adc and hbv, resample the map onto the target image with SimpleITK nearest-neighbour
-    interpolation in physical space
-  case_filter: marksheet.csv case_csPCa == 'YES' and the expert map holds at least one value in 2-5 (220 studies)
-  axes:
-  - axial
-  max_slices: 12
-  box_min_area: 16
-  group_from: re:(?P<g>\d{5})_\d{7}_
-  layout_evidence: 'picai_labels README (Label Mapping table) and git tree at ce4a4723 read 2026-10-04; marksheet.csv read
-    2026-10-04 (the 220 expert-annotated positive studies list lesion_ISUP values 2: 139, 3: 54, 4: 20, 5: 19 lesions, plus
-    28 lesions graded 0 and 16 graded 1 that are not delineated); blob counts per value are to be counted on download'
-  exclude_case_mapping: additional_resources/ProstateX-mapping.json
-  exclude_reason: 'ProstateX test-cohort cases (user decision 2026-10-04): never train on them'
+  mode: isup                         # case_csPCa YES studies with an expert map holding a value 2-5 (220; Pooch25 maps are binary and never read here)
+  labels_root: picai_labels-ce4a4723d7c46d882a6cbaacb40ed6c4be86282f
+  marksheet: clinical_information/marksheet.csv
+  label_maps: {expert: csPCa_lesion_delineations/human_expert/resampled}
+  parts:                             # one adapter run per sequence: <patient_id>/<patient_id>_<study_id>_<sequence>.mha
+    - {sequence: t2w, min_area: 30, box_min_area: 16, context: "An axial T2-weighted magnetic resonance image of the human prostate"}
+    - {sequence: adc, min_area: 6, box_min_area: 6, context: "An axial apparent diffusion coefficient map from diffusion-weighted magnetic resonance imaging of the human prostate"}
+    - {sequence: hbv, min_area: 6, box_min_area: 6, context: "An axial high b-value diffusion-weighted magnetic resonance image of the human prostate"}
+  # min_area: px of values 2-5 on the target grid for a slice to qualify, and (mask_min_px default) px for one value to count on that slice (smaller fragments are erased from the stored map); box_min_area: px per component of one value
+  mask_values: {2: ISUP 2, 3: ISUP 3, 4: ISUP 4, 5: ISUP 5}   # expert-map values (picai_labels README Label Mapping); 0 = ISUP <= 1 / background
+  max_slices: 12                     # per study and sequence, evenly spaced over the qualifying slices
+  upsample_min_side: 224             # stored slices: one integer factor (image bicubic, label nearest) so the short side reaches 224 px without the long side passing 512 px (adc/hbv 84-128 px a side: x2-x3; t2w 320-1024 px: x1)
+  upsample_max_side: 512
+  group_from: "re:(?P<g>\\d{5})_\\d{7}_"   # 5-digit patient_id (split.group_key); relpath <patient_id>/<patient_id>_<study_id>_<seq>.mha#axial<k>
+  holdout_namespace: picai_c         # train/holdout = core hash of 'picai_c::<patient_id>' (the download-group default, written out): the three PI-CAI entries agree per patient, and prostatex_* entries that group ProstateX-mapped patients by PI-CAI patient_id must use this namespace for the shared split (registry split.notes)
+  exclude_case_mapping: picai_labels-ce4a4723d7c46d882a6cbaacb40ed6c4be86282f/additional_resources/ProstateX-mapping.json
+  exclude_prostatex_from: 204        # ProstateX IDs 0204-0345 = ProstateX test cohort (134 studies of 134 patients)
+  exclude_reason: "ProstateX test-cohort cases (user decision 2026-10-04): never train on them. Applied per patient: all studies of those 134 patients are dropped (patient 10576 has a second, 2014 study 1000589), decided from the mapping before any study file is read"
+  official_split: "every released study is official PI-CAI training data (the Hidden Tuning and Testing Cohorts were never released), so no split_from; the five cross-validation folds are not distinguished"
+  never_read: ["csPCa_lesion_delineations/AI/** (Bosma22a AI lesion maps)", "csPCa_lesion_delineations/human_expert/original/ (pre-resampling copies)", "anatomical_delineations/zonal_pz_tz/** (AI zonal maps)", "*_sag.mha and *_cor.mha (no maps drawn on them)"]
+  reader: "MetaImage .mha (zlib, MET_USHORT; 27 t2w MET_FLOAT) read by the numpy reader in the module (SimpleITK is not a project dependency); NIfTI maps via nibabel. Maps are sampled onto each target grid by nearest neighbour in LPS physical space (identical grids are copied); volumes are reordered to canonical LPS (all t2w already are) and axial slices shown radiologically; 8-bit window at random 0-1 / 99-99.9 percentiles of the slice's non-zero voxels"
+  inspected: "2026-10-11: human_expert/resampled holds 220 positive maps with values 2-5 (131 {2}, 48 {3}, 19 {4}, 17 {5}, 3 {2, 3}, 1 {3, 5}, 1 {2, 4}) and 1,075 empty negative maps; 7 of them are offset <= 0.35 mm from the t2w grid (physical resampling). See picai_cspca_lesion adapter_args.inspected for the image layout"
+  layout_evidence: "picai_labels README (Label Mapping table) and git tree at ce4a4723 read 2026-10-04; marksheet.csv read 2026-10-04; extracted tree checked 2026-10-11"
 size_gb: 26.99
 notes: 'Lesion-level grade classification: each delineated blob carries the ISUP grade group of the matching histopathology
   lesion (systematic or MR-guided biopsy, or radical prostatectomy; marksheet histopath_type). ISUP ≤ 1 tissue is background

@@ -262,6 +262,12 @@ def image_mask(ctx: Context) -> Iterator[dict]:
             mpath = ctx.work / "masks" / (re.sub(r"[^A-Za-z0-9_.-]+", "_", rel) + ".png")
             mpath.parent.mkdir(parents=True, exist_ok=True)
             Image.fromarray(norm).save(mpath)
+        elif Image.open(mpath).mode not in ("1", "L", "P", "I", "I;16", "I;16B", "I;16L"):
+            # multi-channel grey label mask (e.g. the class id repeated in R, G and B): store it as one channel so
+            # that every consumer reads an HxW label map
+            mpath = ctx.work / "masks" / (re.sub(r"[^A-Za-z0-9_.-]+", "_", rel) + ".png")
+            mpath.parent.mkdir(parents=True, exist_ok=True)
+            Image.fromarray(lm.astype(np.uint8 if lm.max(initial=0) <= 255 else np.uint16)).save(mpath)
         fields = _mask_record_fields(lm, vals, int(a.get("min_area", 16)))
         if not fields["mask_labels"] and not a.get("keep_empty"):
             ctx.stats["skip:empty_mask"] += 1
