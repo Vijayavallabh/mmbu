@@ -1,0 +1,182 @@
+id: firat_lumbar_mri_anatomy
+name: "Medical Lumbar Spine 3D Axial MRI Dataset, Fırat University Hospital (axial anatomical segmentation)"
+version: "Mendeley Data v1 (doi:10.17632/wjxkrkxhb8.1, published 2026-07-14; the only version): 'Medical_Lumbar_Spine_3D_Axial_MRI_Dataset
+  V0.1.zip', 2,867,638,203 bytes, sha256 b7d2119046f8a8e16d759edf54015b267857ff8d7fb0d3d153efef30d0dcd924"
+role: msv_ood                        # evaluation only (first released 2026-07-14, after MMBU curation); build_shards refuses it
+mmbu_source_risk: none
+source:
+  url: https://data.mendeley.com/datasets/wjxkrkxhb8/1
+  paper: https://doi.org/10.1038/s41597-026-07138-x
+  download_group: firat_lumbar_axial_mri
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/wjxkrkxhb8/files/27809dc1-31e0-4fd1-b091-a2dc3c67ad40/file_downloaded
+      size_gb: 2.87
+      filename: "Medical_Lumbar_Spine_3D_Axial_MRI_Dataset V0.1.zip"
+      sha256: b7d2119046f8a8e16d759edf54015b267857ff8d7fb0d3d153efef30d0dcd924
+      note: "The only file of the record (Mendeley public API files[0]: size 2,867,638,203, sha256 above, created 2026-07-12).
+        The URL redirects to the publisher's S3 bucket (prod-dcd-datasets-public-files-eu-west-1). Shared by the three
+        firat_lumbar_mri_* entries (download_group firat_lumbar_axial_mri). Not downloaded; only the zip central directory was
+        read (2026-10-18, HTTP range requests on the last 5.3 MB, no member data)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), as set on the Mendeley Data record"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/wjxkrkxhb8/1 (record JSON https://data.mendeley.com/public-api/datasets/wjxkrkxhb8)
+    - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', description 'You can
+    share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate
+    if changes were made, but you may not do so in a way that suggests the rights holder has endorsed you or your use of the
+    dataset. Note that further permission may be required for any content within the dataset that is identified as belonging
+    to a third party.'; https://api.datacite.org/dois/10.17632/wjxkrkxhb8.1 - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0', rightsUri https://creativecommons.org/licenses/by/4.0/legalcode). The archive
+    contains no licence or README file (central directory: only DICOM/, Localization_and_Severity_Classification/ and
+    Segmentation/ with .dcm, .png and .xml members). All accessed 2026-10-18."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kwon H, Abdulmahmod OF, Habib A, Raza M, Bütün E, Talo M, Kaplan M, Ertuğrul B, Al-antari MA. Medical Lumbar Spine
+    3D Axial MRI Dataset for Stenosis Detection, Severity Classification, and Anatomical Segmentation. Mendeley Data V1 (2026),
+    doi:10.17632/wjxkrkxhb8.1. The record asks users to cite: Abdulmahmod OF, Al-antari MA, Kwon H, Habib A, Raza M, Kaplan M,
+    Ertuğrul B, Akçin İ, Bütün E, Gu YH. Medical Spine Sagittal MRI Dataset for Segmentation and Foraminal Stenosis Detection.
+    Sci Data 13, 809 (2026), doi:10.1038/s41597-026-07138-x; and Al-Antari MA et al. Evaluating AI-powered predictive solutions
+    for MRI in lumbar spinal stenosis: a systematic review. Artif Intell Rev 58, 221 (2025), doi:10.1007/s10462-025-11185-y"
+  generator: null
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A). (1) OPEN, decision for the user. Patient overlap with a
+    training candidate: the sagittal LSS MRI AISSLab set (Mendeley rgb77xm3jf, v1 2025-12-09, pre-cutoff; Sci Data 13:809) comes
+    from the same group and hospital. It has the same 500-patient count, the same scanner list and the same folder ids 0001-0500,
+    and its paper announces 'axial MRI-based segmentation and detection' as future work, so the two sets very likely share
+    patients. It is listed as a training candidate (data_engine/registry/candidates.csv: lssmriaisslabdataset). Decide: keep the
+    sagittal set out of training while this entry is in MSV-OOD, or accept a cross-plane patient overlap. Checked on download
+    (2026-10-25): the axial DICOM headers keep StudyInstanceUID (one per folder), OtherPatientIDs (402 folders) and birth date
+    and sex, so the link can be tested in memory once the sagittal set is downloaded; it is not downloaded (candidate only), so
+    the overlap is still unverified. (2) OPEN, advisory: per the record, the masks 'were generated using AI and refined
+    through manual correction and expert neuroradiologists' validation', so they are AI-assisted reference masks, not fully
+    manual ones. On download every map holds only the legend values, matches its image in size, and every map reviewed (20
+    zoomed overlays of 224-512 px slices, including the 0283 and 0497 quirks, plus the contact sheet) outlines the right
+    structures with clean edges. Accept for MSV-OOD (the default here) or drop this label space. (3) RESOLVED as far as the
+    files allow: the record does not define 'Area of Anterior–Posterior (AAP)'; on the maps, value 150 marks the regions on
+    both sides of the central canal between the disc in front and the posterior elements behind (the lateral recess and
+    foraminal zone), usually two large lateral parts (2,473 of 2,499 maps have 2 or more components) plus small specks next to
+    the canal. The native name is kept unchanged (no renaming or merging)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: none on the record or in the archive (verified on download: no split, list or table file).
+    One examination per patient ('500 anonymized axial lumbar spine MRI examinations from 500 patients'). Patient = the 4-digit
+    folder id 0001-0500, which is identical under DICOM/, Localization_and_Severity_Classification/ and Segmentation/ (500 folders
+    each); every record is official 'train'. The DICOM headers agree: one study and one series per folder, none shared between
+    folders (firat_lumbar_mri_stenosis_grade adapter_args.groups). Evaluation only (role msv_ood): build_msv uses every
+    record whatever its group-hash side, and build_shards refuses the entry. The proposed holdout_frac 1.0 was dropped, as
+    in firat_lumbar_mri_stenosis_grade: the side does not matter here, and at the default 0.08 data_engine.adapters.check,
+    which samples its contact sheet from the train side, can render it. The group hash is keyed on download_group, so the
+    three firat_lumbar_mri_* entries treat each patient the same way. The probable patient overlap with the sagittal LSS MRI
+    AISSLab set is described in license.needs_human."
+tasks:
+  - type: grounded_mask
+    label_source: "Segmentation/<patient>/IM<NNNNNN>_M.png pixel values on Segmentation/<patient>/IM<NNNNNN>.png; record legend
+      'Mask labels are encoded for visualization as: 0 (Background), 50(PE), 100(CC), 150(AAP), and 200(IVD)'. Verified on
+      download: every one of the 2,499 maps is 8-bit L with values within exactly {0, 50, 100, 150, 200} and the size of its
+      image; a class covering fewer than adapter_args.min_region_area pixels is left out of that record"
+labels:
+  - native: Posterior Elements
+    target: posterior elements
+    renderings: [Posterior Elements, PE, posterior vertebral elements]
+    synonyms: [posterior spinal elements]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 3: 'Axial MRI slices with pixel-wise
+      masks for Posterior Elements (PE), Central Canal (CC), Area of Anterior–Posterior (AAP), and Intervertebral Disc (IVD)';
+      legend '50(PE)'); verified on download 2026-10-25: value 50 in all 2,499 maps (median 1,978 px), the laminae, facets
+      and spinous process behind the canal; abbreviation dropped as cosmetic cleanup; synonym is a generic medical expansion"
+  - native: Central Canal
+    target: central canal
+    renderings: [Central Canal, CC, spinal canal]
+    synonyms: [central spinal canal]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 3: '... Central Canal (CC) ...';
+      legend '100(CC)'); verified on download 2026-10-25: value 100 in 2,498 maps (median 328 px; absent from 0029/IM000011,
+      under 32 px in 5), the thecal sac behind the disc; abbreviation dropped as cosmetic cleanup; synonym is a generic
+      medical expansion"
+  - native: Area of Anterior-Posterior
+    target: area of anterior-posterior
+    renderings: [Area of Anterior–Posterior, AAP]
+    synonyms: []
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 3: '... Area of Anterior–Posterior
+      (AAP) ...'; legend '150(AAP)'); verified on download 2026-10-25: value 150 in all 2,499 maps (median 989 px; only a
+      20 px speck in 0419/IM000011); en dash written as a hyphen and abbreviation dropped (cosmetic cleanup). The record does
+      not define the structure; on the maps it is the zone on both sides of the canal between disc and posterior elements
+      (license.needs_human item 3)"
+  - native: Intervertebral Disc
+    target: intervertebral disc
+    renderings: [Intervertebral Disc, IVD, disc]
+    synonyms: [intervertebral disk]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 3: '... and Intervertebral Disc
+      (IVD)'; legend '200(IVD)'); verified on download 2026-10-25: value 200 in all 2,499 maps (median 3,985 px), the disc
+      in front of the canal; abbreviation dropped as cosmetic cleanup; synonym is a spelling variant"
+question:
+  options_name: anatomical structure
+  context: An axial T2-weighted magnetic resonance image of the human lumbar spine at one disc level
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: lumbar spine
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description: '500 anonymized axial lumbar spine MRI examinations
+    from 500 patients acquired at Fırat University Hospital (FUH)'; 'routine T2-weighted axial sequences on Philips Ingenia
+    (1.5T/3T), GE Signa HDxt (1.5T), and GE Signa Excite (1.5T) scanners'; component 3 'Axial MRI slices with pixel-wise masks').
+    Patient ages are not stated for this set, so the context says 'human', not 'adult'. Field values from the arXiv 2606.06696
+    taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/firat_lumbar_axial_mri.py, mode anatomy (shared with firat_lumbar_mri_stenosis_grade and firat_lumbar_mri_stenosis_region)
+adapter_args:
+  status: "VERIFIED 2026-10-25 on the download of 2026-10-24 (see firat_lumbar_mri_stenosis_grade adapter_args.status): every
+    label map and image was read; uv run python -m data_engine.adapters.check firat_lumbar_mri_anatomy --sheet (records
+    below) and its contact sheet were reviewed, plus 20 zoomed per-class overlays; data_engine.compact cache built and
+    verified"
+  # Operational args (module data_engine.adapters.custom.firat_lumbar_axial_mri; its docstring states the layout and rules).
+  mode: anatomy
+  root: "Medical_Lumbar_Spine_3D_Axial_MRI_Dataset V0.1"
+  patient_range: [1, 500]            # patient folders 0001-0500; a missing one raises, any other folder is counted and never opened
+  expected_masks: 2499               # IM<NNNNNN>_M.png label maps under Segmentation/, counted from names before any is opened
+  mask_values: {"50": Posterior Elements, "100": Central Canal, "150": Area of Anterior-Posterior, "200": Intervertebral Disc}   # 0 = background (record legend); any other value raises
+  min_region_area: 32                # px: a class covering fewer pixels of a map is left out of that record's mask_labels/mask_values
+  group_from: 're:/(?P<g>\d{4})/IM\d{6}\.'
+  # Documentation
+  layout_evidence: "On disk 2026-10-25: Segmentation/ holds the 500 patient folders 0001-0500 with 2,499 IM<NNNNNN>.png +
+    IM<NNNNNN>_M.png pairs (5 per patient, 4 for 0152) and nothing else; the other folders are described in
+    firat_lumbar_mri_stenosis_grade adapter_args.layout_evidence"
+  images: "8-bit L PNG, square: 224 px 885, 512 px 835, 288 px 504, 256 px 165, 352 px 70, 336 px 20, 384 px 10, 320 px 5, 240
+    px 5. The image of a pair is the DICOM slice of the same name (correlation with the Localization PNG of that name >= 0.99
+    for 2,483 pairs; 1,409 pixel-identical, the rest rescaled differently), mostly a neighbour of a graded slice (15 coincide).
+    Exceptions: Segmentation/0283 holds five 352 x 352 slices of another axial series of that patient, for which the release
+    has no DICOM, and Segmentation/0497 is numbered 5 above its DICOM slices (low correlation with the same-named PNG; one name
+    has no DICOM). Neither matters here: each map is aligned with its own image, which is the record's image"
+  mask_checks: "Every map: mode L, the size of its image, values within exactly {0, 50, 100, 150, 200} (no anti-aliasing;
+    the adapter raises on any other value). Areas (px): Posterior Elements 541-14,753 (median 1,978), Central Canal 1-2,359
+    (328), Area of Anterior-Posterior 20-7,623 (989), Intervertebral Disc 1,260-22,862 (3,985). Value 100 is absent from
+    0029/IM000011 (no visible canal) and covers under 32 px in 0148/IM000007 (18), 0172/IM000007 (30), 0239/IM000007 (8),
+    0329/IM000008 (25) and 0479/IM000007 (1); value 150 covers only a 20 px speck in 0419/IM000011. Those classes are left out
+    of their records (min_region_area), so no item draws them. One map (0001/IM000001_M.png) carries a 'Software' text
+    chunk (ignored); no other PNG of the release has metadata"
+  records: "data_engine.adapters.check 2026-10-25: 2,499 records (one per label map; 500 patients; all official 'train'),
+    mask = the _M.png file unchanged with mask_values of the present classes: Intervertebral Disc 2,499, Posterior Elements
+    2,499, Area of Anterior-Posterior 2,498, Central Canal 2,493 (each on all 500 patients); 2,492 records carry all four
+    classes, 6 lack Central Canal and 1 lacks Area of Anterior-Posterior. Stats: absent:Central Canal 1, drop_class:small
+    Central Canal 5 and Area of Anterior-Posterior 1; no map skipped, no unknown value. Records carry class_area_px, patient
+    and slice. Group-hash sides at the default 0.08: train 2,309 / holdout 190 records, irrelevant for msv_ood"
+  sampling: "One patient gives up to 5 slices: build MSV-OOD items with build_msv --max-per-group 1 (at most one item per
+    patient and task). The four classes together cover 4-15% of a slice (median 9%), under the 50% coverage cap, so items
+    may outline all classes (label-set answer) or one"
+size_gb: 2.87
+notes: "First public 2026-07-14. Evidence: DataCite created/registered 2026-07-14T03:55:26Z for 10.17632/wjxkrkxhb8.1; Mendeley
+  publish_date 2026-07-14T03:55:24Z; v1 is the only version; zip member timestamps 2026-06-19 to 2026-07-12. The axial images
+  were not in the earlier sagittal release: the central directories of rgb77xm3jf v1 and v4 hold only sagittal folders (read 2026-10-18).
+  MMBU (arXiv 2606.06696) was assembled before 2026-06-04, so this set cannot be an MMBU source. Four foreground classes per
+  the record legend, all present on all 500 patients (counts in adapter_args.records). 'Central Canal' here is a mask class
+  and is a different label space from the 'Central Canal Stenosis' box class of firat_lumbar_mri_stenosis_region. The mask
+  slices are mostly neighbours of the graded slices, so the two label spaces rarely share an image (15 slices). Same
+  download as firat_lumbar_mri_stenosis_grade and
+  firat_lumbar_mri_stenosis_region (size counted once). Perceptual-hash decontamination against the reference sets is required
+  before use (docs/compliance.md section 4)."

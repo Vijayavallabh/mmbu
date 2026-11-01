@@ -1,0 +1,640 @@
+# Pediatric-CT-SEG (TCIA collection, DOI 10.7937/TCIA.X0H0-1706), label space: 29 expert-contoured anatomical structures
+# (organs at risk, skin and bones) on pediatric chest-abdomen-pelvis and abdomen-pelvis CT. Written from primary sources
+# only: the TCIA collection page and its archived wiki versions (Wayback Machine), the TCIA Data Usage Policy, the NBIA
+# REST metadata API (getSeries / getPatient), the .tcia manifest (series UIDs only) and the NBIA digest xlsx, the DataCite
+# record of the DOI, the Medical Physics data paper (NIH author manuscript PMC9090951, read through NCBI E-utilities), the
+# authors' V-Net technical note (PMC9007850), and the NCI Imaging Data Commons metadata indices (idc-index-data 25.0.1:
+# collections_index, rtstruct_index, ct_index, contrast_index; DICOM attribute values and ROI names only). No image,
+# RTSTRUCT or archive bytes were downloaded. Accessed 2026-10-18.
+id: pediatric_ct_seg
+name: "Pediatric-CT-SEG (Pediatric Chest/Abdomen/Pelvic CT Exams with Expert Organ Contours): 29 anatomical structures on
+  pediatric CT"
+version: "TCIA Version 2 (Updated 2022/03/31: corrected RTSTRUCTs, one file per RTSTRUCT series); data DOI
+  10.7937/TCIA.X0H0-1706 (DataCite version 2); manifest Pediatric-CT-SEG-Mar-22-2022-manifest.tcia (databasketId
+  manifest-1647979711903.tcia, 46,083 bytes, Last-Modified 2023-09-13, 718 series)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/pediatric-ct-seg/
+  paper: https://doi.org/10.1002/mp.15485
+  download_group: pediatric_ct_seg
+  download:
+    - method: tcia
+      ref: https://www.cancerimagingarchive.net/wp-content/uploads/Pediatric-CT-SEG-Mar-22-2022-manifest.tcia
+      size_gb: 65.69
+      note: "NBIA manifest linked from the TCIA Data Access table (Version 2: 'Images and Radiation Therapy Structures |
+        CT, RTSTRUCT | DICOM | Download (65.69gb)'). 718 series UIDs = 359 CT + 359 RTSTRUCT, one study per patient (read
+        2026-10-18; identical to NBIA getSeries?Collection=Pediatric-CT-SEG). data_engine.fetchers.tcia_fetch pulls each
+        series through the NBIA REST getImage endpoint (no login; equivalent to the TCIA Data Retriever). NBIA FileSize sum
+        65,690,509,190 bytes (CT 57,989,654,600; RTSTRUCT 7,700,854,590), under the byte cap that run_fetcher passes to
+        tcia_fetch (1.5 x size_gb = 98.5 GB). There is no
+        official test material, so no series is filtered out. Not used: the superseded Version 1 manifest
+        (Pediatric-CT-SEG-Nov-30-2021-manifest.tcia, 615 series; TCIA: '103 RTSTRUCT series incorrectly contained 2 files,
+        where one file had skin contours with errors'), and the Imaging Data Commons copy (collection_id pediatric_ct_seg),
+        which serves the same DICOM through the NCI CRDC."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the CT images and RTSTRUCT contours, under the
+    TCIA Data Usage Policy: cite the data DOI, and never use the data to identify or contact participants"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/pediatric-ct-seg/ - Data Access table (Version 2: Updated
+    2022/03/31): 'Images and Radiation Therapy Structures | CT, RTSTRUCT | DICOM | Download (65.69gb) | 359 | 359 | 718 |
+    110,442 | CC BY 4.0' (licence cell links to https://creativecommons.org/licenses/by/4.0/); header 'DOI:
+    10.7937/TCIA.X0H0-1706 | Data Citation Required'; 'Data Citation Required: Users must abide by the TCIA Data Usage
+    Policy and Restrictions. Attribution must include the following citation, including the Digital Object Identifier'.
+    Archived TCIA wiki page of the collection, https://web.archive.org/web/20220112215255/https://wiki.cancerimagingarchive.net/pages/viewpage.action?pageId=89096588
+    (Version 1 era; same text on 2022-03-09) - 'Users of this data must abide by the TCIA Data Usage Policy and the Creative
+    Commons Attribution 4.0 International License under which it has been published.'; later wiki snapshots (2023-01 to
+    2025-10) and new-site snapshots (2024-02 to 2025-10) show 'CC BY 4.0' in the Data Access table. NBIA REST
+    https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=Pediatric-CT-SEG - all 718 series
+    'LicenseName': 'Creative Commons Attribution 4.0 International License', 'LicenseURI':
+    'https://creativecommons.org/licenses/by/4.0/'. DataCite https://api.datacite.org/dois/10.7937/TCIA.X0H0-1706 -
+    rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'). IDC collections_index
+    (https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.1/collections_index.parquet) -
+    pediatric_ct_seg license_short_name 'CC BY 4.0', Access 'Public'. DISSENTING METADATA FIELD (see needs_human): the NBIA
+    digest that the same Data Access row links under 'Metadata'
+    (https://www.cancerimagingarchive.net/wp-content/uploads/Pediatric-CT-SEG-Mar-22-2022-manifes-nbia-digest.xlsx, 145,551
+    bytes, Last-Modified 2025-02-16) gives 'License Name: Creative Commons Attribution-NonCommercial 4.0 International
+    License' (https://creativecommons.org/licenses/by-nc/4.0/) for all 718 series; its Date Released values (2021-11-22,
+    2022-03-16) predate the API's (2021-11-30, 2022-03-31), and the manifest it was exported with carries databasketId
+    manifest-1647979711903.tcia (epoch ms = 2022-03-22T20:08:31Z, nine days before the official Version 2 date
+    2022/03/31). TCIA policy
+    https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'The corresponding license associated
+    with each dataset hosted on TCIA can be seen in the Data Access table where download links are provided.'; 'Most data are freely available to browse,
+    download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution
+    3.0 Unported License or the Creative Commons Attribution 4.0 International License.' and 'Any user accessing TCIA data
+    must agree to: Not use the requested datasets, either alone or in concert with any other information, to identify or
+    contact individual participants from whom data and/or samples were collected'. The data paper (doi:10.1002/mp.15485,
+    NIH author manuscript PMC9090951) states no separate data licence ('The data are available on TCIA ... under the
+    collection Pediatric-CT-SEG'). All accessed 2026-10-18; independently re-checked by the registry reviewer 2026-10-19
+    (TCIA page, NBIA getSeries, DataCite, IDC collections_index, digest xlsx, Wayback snapshots 2022-01-12 and 2022-03-09)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jordan P, Adamson PM, Bhattbhatt V, Beriwal S, Shen S, Radermecker O, Bose S, Strain LS, Offe M, Fraley D,
+    Principi S, Ye DH, Wang AS, Van Heteren J, Vo N-J, Schmidt TG. (2021). Pediatric Chest/Abdomen/Pelvic CT Exams with
+    Expert Organ Contours (Pediatric-CT-SEG) (Version 2) [Data set]. The Cancer Imaging Archive.
+    https://doi.org/10.7937/TCIA.X0H0-1706 (TCIA 'Data Citation'); Jordan P, Adamson PM, Bhattbhatt V, et al. Pediatric
+    chest-abdomen-pelvis and abdomen-pelvis CT images with expert organ contours. Medical Physics 49(5):3523-3528 (2022).
+    doi:10.1002/mp.15485; Clark K, et al. The Cancer Imaging Archive (TCIA): Maintaining and Operating a Public Information
+    Repository. J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7"
+  generator: null                    # expert contours: 25 structures drawn manually by four expert medical analysts in ProKnow; lung, skin and bone semi-automatic in Varian Eclipse SmartSegmentation with expert correction; QA by a board-certified radiation oncologist (paper, Data Curation). No text generator
+  needs_human: "Advisory; registered as tier A. (1) Licence metadata conflict. The TCIA Data Access table ('CC BY 4.0'), the
+    collection page's own wording since its first archived copy of 2022-01-12 ('the Creative Commons Attribution 4.0
+    International License under which it has been published'), the live NBIA REST metadata for all 718 series, the DataCite
+    DOI record and the IDC collections index all give CC BY 4.0, and the TCIA policy page names the Data Access table as the
+    place where each dataset's licence is stated. The only dissenting source is the NBIA digest spreadsheet linked under
+    'Metadata' on the same page (Pediatric-CT-SEG-Mar-22-2022-manifes-nbia-digest.xlsx). It lists 'Creative Commons
+    Attribution-NonCommercial 4.0 International License' for all 718 series, its release dates (2021-11-22, 2022-03-16)
+    predate the API's (2021-11-30, 2022-03-31), and its manifest basket was created on 2022-03-22, nine days before the
+    official Version 2 release, so it looks like a stale pre-publication export (every source re-checked by the registry
+    reviewer on 2026-10-19). Decide: approve as tier A (commercial use allowed; no academic-only waiver is involved, so the
+    team's for-profit affiliation raises no extra issue), or ask the TCIA helpdesk for written confirmation first (outward
+    contact only as MMBU_PLAN.md section 7 WS0 authorizes). If the non-commercial reading is taken instead, set tier B,
+    commercial_ok false and mmbu_source_risk nc_hidden_only. (2) Possible patient overlap with totalsegmentator_ct. Its
+    v3.0.0 Zenodo record (https://zenodo.org/records/22688904) says only 'We added 291 pediatric CT images to improve the
+    segmentation performance on children' and names no source (the GitHub README is silent too), so some of these 359
+    CC BY 4.0 scans may be among them. Run adapter_args.overlap_check before any MSV item is cut from either entry; on a
+    match, put the shared patients under holdout_namespace totalsegmentator_ct. Decide whether the hash check suffices or
+    whether to ask the TotalSegmentator authors for the source of the pediatric cases (outward contact only as WS0
+    authorizes)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: neither the TCIA collection page nor the data paper (doi:10.1002/mp.15485) defines one. The
+    authors' V-Net technical note (doi:10.1002/mp.15521, PMC9007850) withheld 60 patients ('Of the 359 pediatric CTs, 60
+    were withheld entirely from training and hyperparameter tuning for independent validation') and used further
+    scanner and age subsets, but it published no patient list, and TCIA marks no test series. So no test material exists
+    to exclude. 359 patients ('Pediatric-CT-SEG-' + 8 hex digits for 323 patients, or + 3 digits, 354-404 with gaps, for
+    36). Each has exactly one study holding one CT series and one RTSTRUCT (one file), per NBIA getSeries 2026-10-18.
+    Patient = case = group; our val is a seeded patient-level holdout by group hash. The IDC rtstruct_index confirms that
+    every RTSTRUCT references its own patient's CT series (359 of 359). No other registry entry is known to contain these
+    patients; see notes for the TotalSegmentator v3 check that must run before training."
+tasks:
+  - {type: grounded_mask, label_source: "per-patient RTSTRUCT (one file, Varian ARIA RTM): CLOSED_PLANAR contours of the 29 ROIs (StructureSetROISequence ROIName = the registry natives), rasterised on the axial slices of the CT series the structure set references; implausible ROIs are dropped per patient and the femoral heads below their label band and the lungs on their tracheal run stay unlabelled (adapter_args roi_review). ROI strings: paper Table 2 (PMC9090951, 'the contour names as stored in the DICOM RTSTRUCT file'), IDC rtstruct_index 25.0.1 (https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.1/rtstruct_index.parquet), and two public readers of these files: https://github.com/constantinpape/torch-em/blob/721442ea387336e9218cf28fc4933a79c1becf05/torch_em/data/datasets/medical/pediatric_ct_seg.py (ROI_NAMES) and https://github.com/FraunhoferMEVIS/PedSegGIN/blob/339fbdbb5346750cb54a66bde6a7f2a3a8472c03/pedseggin/label_mappings.py"}
+  - {type: grounded_box, label_source: "box around one structure's 2D connected component on the rendered axial slice, derived from the rasterised mask; not for Skin, Bones, Small Intestine or Large Intestine (adapter_args.mask_only_labels: a body-surface shell, the whole skeleton and bowel loops are not single objects)"}
+  - {type: detection, label_source: "boxes of the 2D connected components of one structure on the rendered axial slice, derived from the rasterised mask; K<=10; same exclusions as grounded_box"}
+labels:
+  - native: Bladder
+    target: urinary bladder
+    renderings: [Bladder, bladder]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 ('This table displays the contour names as stored
+      in the DICOM RTSTRUCT file': Pelvis | Bladder | 348 CT scans); ROIName 'Bladder' in 358 of 359 structure sets (IDC
+      rtstruct_index 25.0.1); same string in the torch-em ROI_NAMES and PedSegGIN label_mappings (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Bladder' defined
+      in 358 and contoured in 348 sets"
+  - native: Rectum
+    target: rectum
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Pelvis | Rectum | 349 CT scans); ROIName
+      'Rectum' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Rectum' defined
+      in 358 and contoured in 349 sets"
+  - native: Gonads
+    target: gonads
+    renderings: [gonad]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Pelvis | Gonads | 185 CT scans); ROIName
+      'Gonads' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]). One structure for
+      either sex (testes or ovaries); not split by sex.
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Gonads' defined
+      in 358 and contoured in 185 sets"
+  - native: Prostate
+    target: prostate
+    renderings: [prostate gland]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Pelvis | Prostate | 163 CT scans); ROIName
+      'Prostate' in 357 of 359 structure sets, so the ROI is defined but empty in most female sets (IDC rtstruct_index
+      25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Prostate'
+      defined in 357 and contoured in 163 sets; contoured in 2 sets whose CT header PatientSex is F
+      (Pediatric-CT-SEG-5E12AC25: two round structures beside the uterus, the ovaries under this name, while its
+      Gonads ROI is empty; -C76E3114), dropped there by adapter_args.sex_rules"
+  - native: UteroCervix
+    target: uterus and cervix
+    renderings: [UteroCervix, uterocervix]
+    synonyms: [uterus with cervix]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Pelvis | UteroCervix | 146 CT scans); ROIName
+      'UteroCervix' in 357 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]). One
+      structure covering uterus and cervix (reviewed rename, no split).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'UteroCervix'
+      defined in 357 and contoured in 146 sets; contoured in 5 sets whose CT header PatientSex is M
+      (Pediatric-CT-SEG-05F65878, -7FF0293F, -DB982328, -B9DA30EF, -D2DA28FC), dropped there by adapter_args.sex_rules"
+  - native: Femoral Head Lef
+    target: left femoral head
+    renderings: [Femoral Head Left, femoral head left, left femur head]
+    synonyms: [head of the left femur]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Pelvis | Femoral Head Lef | 348 CT scans): the
+      stored name is cut at 16 characters; ROIName 'Femoral Head Lef' in 358 of 359 structure sets (IDC rtstruct_index
+      25.0.1); torch-em ROI_NAMES maps 'Femoral Head Lef' to femoral_head_left (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Femoral Head
+      Lef' defined in 358 and contoured in 348 sets. The ROI runs from the head down to the proximal shaft (planning
+      convention), so it is labelled on the top half of its z extent only (head and neck; adapter_args.label_band_frac)"
+  - native: Femoral Head Rig
+    target: right femoral head
+    renderings: [Femoral Head Right, femoral head right, right femur head]
+    synonyms: [head of the right femur]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Pelvis | Femoral Head Rig | 350 CT scans): the
+      stored name is cut at 16 characters; ROIName 'Femoral Head Rig' in all 359 structure sets (IDC rtstruct_index 25.0.1);
+      torch-em ROI_NAMES maps 'Femoral Head Rig' to femoral_head_right (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Femoral Head
+      Rig' defined in 359 and contoured in 350 sets. Labelled on the top half of its z extent only, as Femoral Head Lef"
+  - native: Small Intestine
+    target: small intestine
+    renderings: [Small Intestine]
+    synonyms: [small bowel]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Small Intestine | 351 CT scans);
+      ROIName 'Small Intestine' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      The Duodenum is a separate structure.
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Small Intestine'
+      defined in 359 and contoured in 351 sets"
+  - native: Large Intestine
+    target: large intestine
+    renderings: [Large Intestine]
+    synonyms: [large bowel]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Large Intestine | 350 CT scans);
+      ROIName 'Large Intestine' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      The Rectum is a separate structure.
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Large Intestine'
+      defined in 359 and contoured in 350 sets"
+  - native: Spinal Canal
+    target: spinal canal
+    renderings: [Spinal Canal]
+    synonyms: [vertebral canal]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Spinal Canal | 352 CT scans); ROIName
+      'Spinal Canal' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Spinal Canal'
+      defined in 359 and contoured in 352 sets"
+  - native: Gall Bladder
+    target: gallbladder
+    renderings: [Gall Bladder, gall bladder]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Gall Bladder | 337 CT scans); ROIName
+      'Gall Bladder' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Gall Bladder'
+      defined in 358 and contoured in 336 sets"
+  - native: Kidney Left
+    target: left kidney
+    renderings: [Kidney Left, kidney left]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Kidney Left | 346 CT scans); ROIName
+      'Kidney Left' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]). Not used for
+      Pediatric-CT-SEG-0C49C1B7 (adapter_args.exclude_structures).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Kidney Left'
+      defined in 359 and contoured in 346 sets; defined without contours in Pediatric-CT-SEG-0C49C1B7, whose fused
+      kidney is contoured only as the ignored 'Horseshoe Kidney' ROI"
+  - native: Kidney Right
+    target: right kidney
+    renderings: [Kidney Right, kidney right]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Kidney Right | 340 CT scans); ROIName
+      'Kidney Right' in 357 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Kidney Right'
+      defined in 357 and contoured in 339 sets"
+  - native: Spleen
+    target: spleen
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Spleen | 352 CT scans); ROIName
+      'Spleen' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Spleen' defined
+      in 359 and contoured in 353 sets"
+  - native: Liver
+    target: liver
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Liver | 357 CT scans); ROIName 'Liver'
+      in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Liver' defined
+      in 359 and contoured in 357 sets"
+  - native: Stomach
+    target: stomach
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Stomach | 355 CT scans); ROIName
+      'Stomach' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Stomach' defined
+      in 359 and contoured in 355 sets"
+  - native: Pancreas
+    target: pancreas
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Pancreas | 352 CT scans); ROIName
+      'Pancreas' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Pancreas'
+      defined in 358 and contoured in 352 sets"
+  - native: Duodenum
+    target: duodenum
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Duodenum | 351 CT scans); ROIName
+      'Duodenum' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Duodenum'
+      defined in 358 and contoured in 351 sets"
+  - native: Adrenal Left
+    target: left adrenal gland
+    renderings: [Adrenal Left, left adrenal]
+    synonyms: [left suprarenal gland]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Adrenal Left | 334 CT scans); ROIName
+      'Adrenal Left' in 358 of 359 structure sets and 'Lt Adrenal' in the remaining one, Pediatric-CT-SEG-2D905107 (IDC
+      rtstruct_index 25.0.1; adapter_args.roi_aliases); torch-em ROI_NAMES lists both spellings for adrenal_left (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Adrenal Left'
+      defined in 358 and contoured in 334 sets; the alias 'Lt Adrenal' carries the left adrenal of the 17-ROI set
+      Pediatric-CT-SEG-2D905107 (adapter_args.roi_aliases)"
+  - native: Adrenal Right
+    target: right adrenal gland
+    renderings: [Adrenal Right, right adrenal]
+    synonyms: [right suprarenal gland]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Abdomen | Adrenal Right | 326 CT scans); ROIName
+      'Adrenal Right' in 358 of 359 structure sets and 'Rt Adrenal' in Pediatric-CT-SEG-2D905107 (IDC rtstruct_index 25.0.1;
+      adapter_args.roi_aliases); torch-em ROI_NAMES lists both spellings for adrenal_right (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Adrenal Right'
+      defined in 358 and contoured in 325 sets; the alias 'Rt Adrenal' carries the right adrenal of
+      Pediatric-CT-SEG-2D905107 (adapter_args.roi_aliases)"
+  - native: Heart
+    target: heart
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Heart | 356 CT scans); ROIName 'Heart'
+      in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Heart' defined
+      in 359 and contoured in 356 sets"
+  - native: Esophagus
+    target: esophagus
+    renderings: [oesophagus]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Esophagus | 353 CT scans); ROIName
+      'Esophagus' in all 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Esophagus'
+      defined in 359 and contoured in 353 sets"
+  - native: Lung_L
+    target: left lung
+    renderings: [Lung_L, lung left]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Lung_L | 355 CT scans); ROIName 'Lung_L'
+      in 357 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em ROI_NAMES maps 'Lung_L' to lung_left (tasks[0]).
+      Semi-automatic (patient-specific threshold seed growing in Eclipse SmartSegmentation, paper Data Curation).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Lung_L' defined
+      in 357 and contoured in 353 sets; the second version 'Lung_L1' (4 sets) carries no contours. Dropped for a patient
+      when it grew into stomach or bowel gas or carries the other side; unlabelled on its tracheal run (adapter_args
+      roi_review)"
+  - native: Lung_R
+    target: right lung
+    renderings: [Lung_R, lung right]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Lung_R | 357 CT scans); ROIName 'Lung_R'
+      in 357 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em ROI_NAMES maps 'Lung_R' to lung_right (tasks[0]).
+      Semi-automatic like Lung_L.
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Lung_R' defined
+      in 357 and contoured in 355 sets; the second version 'Lung_R1' (4 sets) carries no contours. Dropped and unlabelled
+      as Lung_L (adapter_args roi_review)"
+  - native: Breast Left
+    target: left breast
+    renderings: [Breast Left, breast left]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Breast Left | 125 CT scans); ROIName
+      'Breast Left' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Breast Left'
+      defined in 358 and contoured in 123 sets"
+  - native: Breast Right
+    target: right breast
+    renderings: [Breast Right, breast right]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Breast Right | 126 CT scans); ROIName
+      'Breast Right' in 357 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Breast Right'
+      defined in 357 and contoured in 124 sets"
+  - native: Thymus
+    target: thymus
+    renderings: [thymus gland]
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (Thorax | Thymus | 169 CT scans); ROIName
+      'Thymus' in 358 of 359 structure sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Thymus' defined
+      in 358 and contoured in 167 sets"
+  - native: Skin
+    target: skin
+    renderings: []
+    synonyms: []
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (All | Skin | 359 CT scans) and Data Curation ('The
+      skin contour was obtained as the 2-mm inner margin of the automatically-determined body contour, with additional expert
+      manual correction as needed'); ROIName 'Skin' in all 359 structure sets (IDC rtstruct_index 25.0.1); TCIA Version 2
+      note (the corrected skin contours are the only ones kept).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Skin' defined in
+      359 and contoured in 358 sets; the second version 'Skin1' (1 set) carries no contours; defined without contours
+      in Pediatric-CT-SEG-668656C1"
+  - native: Bones
+    target: bones
+    renderings: [bone]
+    synonyms: [skeleton]
+    provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9090951/ Table 2 (All | Bones | 359 CT scans) and Data Curation
+      ('Manual correction of all bone contours was then performed by anatomical experts'; 'The bone contours represent the
+      outer boundary of cortical bone, therefore include both bone and bone marrow'); ROIName 'Bones' in 358 of 359 structure
+      sets (IDC rtstruct_index 25.0.1); torch-em and PedSegGIN (tasks[0]).
+      Verified on the download of 2026-10-19 (StructureSetROISequence of all 359 RTSTRUCTs): ROIName 'Bones' defined
+      in 358 and contoured in 358 sets; the second version 'Bones1' (4 sets) carries no contours;
+      Pediatric-CT-SEG-34ECBB32 has no 'Bones' ROI"
+question:
+  options_name: anatomical structure
+  context: "An axial slice from a routine clinical computed tomography scan of a pediatric human patient, acquired with or
+    without intravenous or oral contrast; the field of view covers the chest, abdomen and pelvis, or the abdomen and pelvis"
+metadata:
+  medical_domain: [radiology]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides:              # paper Table 2 'Anatomical Region' column (Pelvis / Abdomen / Thorax); 'All' (Skin, Bones) has no override
+    "Bladder": {body_part: pelvis}
+    "Rectum": {body_part: pelvis}
+    "Gonads": {body_part: pelvis}
+    "Prostate": {body_part: pelvis}
+    "UteroCervix": {body_part: pelvis}
+    "Femoral Head Lef": {body_part: pelvis}
+    "Femoral Head Rig": {body_part: pelvis}
+    "Small Intestine": {body_part: abdomen}
+    "Large Intestine": {body_part: abdomen}
+    "Spinal Canal": {body_part: abdomen}
+    "Gall Bladder": {body_part: abdomen}
+    "Kidney Left": {body_part: abdomen}
+    "Kidney Right": {body_part: abdomen}
+    "Spleen": {body_part: abdomen}
+    "Liver": {body_part: abdomen}
+    "Stomach": {body_part: abdomen}
+    "Pancreas": {body_part: abdomen}
+    "Duodenum": {body_part: abdomen}
+    "Adrenal Left": {body_part: abdomen}
+    "Adrenal Right": {body_part: abdomen}
+    "Heart": {body_part: chest}
+    "Esophagus": {body_part: chest}
+    "Lung_L": {body_part: chest}
+    "Lung_R": {body_part: chest}
+    "Breast Left": {body_part: chest}
+    "Breast Right": {body_part: chest}
+    "Thymus": {body_part: chest}
+  provenance: "https://www.cancerimagingarchive.net/collection/pediatric-ct-seg/ (Location 'Chest, Abdomen, and Pelvis',
+    Species 'Human', Data Types 'CT, RTSTRUCT', Cancer Types 'Non-Cancer'; 'The datasets represent random pediatric cases
+    based upon routine clinical indications'; 'Patient ages range from 5 days to 16 years'); paper doi:10.1002/mp.15485
+    (PMC9090951) Table 1 (helical pitch on all three scanners: 1.375; 0.8 [120] / 1.0 [11]; 0.99; contrast 'IV', 'IV and
+    Oral', 'IV and Bladder', 'Bladder', 'No Contrast') and Table 2 (region per structure, used for per_class_overrides);
+    IDC ct_index 25.0.1 for the 359 CT series (ScanOptions 'HELICAL MODE' on 227 GE series, Siemens ImageType ending
+    'CT_SOM5 SPI' on 131, 'AXIAL MODE' on 1; 512 x 512; SliceThickness 2.0 mm on 297 and 0.625 mm on 62; GantryDetectorTilt
+    0) -> 'spiral ct' (taxonomy synonym 'helical ct'); IDC contrast_index (ContrastBolusRoute 'Oral & IV' 111, 'IV' 101,
+    empty 120 of 332 tagged series) -> contrast varies per scan, so stain = null; NBIA getPatient (SpeciesDescription 'Homo
+    sapiens'; PatientSex M 180 / F 179). body_part defaults to abdomen, the region in every exam (chest-abdomen-pelvis or
+    abdomen-pelvis). Domain radiology as for totalsegmentator_ct and amos22_ct (TCIA 'Non-Cancer'; 'Tumors or other
+    pathologies were not contoured'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml);
+    body_part is free text"
+adapter: custom                      # data_engine/adapters/custom/pediatric_ct_seg.py (docstring: layout, pairing, ROI resolution, rasterisation, checks, slice sampling); pydicom RTSTRUCT reader
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.pediatric_ct_seg; see its docstring).
+  root: "_fetch/tcia"                # tcia_fetch layout: <root>/<PatientID>/<SeriesInstanceUID>/*.dcm with the fetcher's .done marker; _manifests/ is never read
+  patient_glob: "Pediatric-CT-SEG-*"
+  roi_aliases: {"Lt Adrenal": "Adrenal Left", "Rt Adrenal": "Adrenal Right"}   # only in Pediatric-CT-SEG-2D905107 (a 17-ROI set); the same structure under another spelling, not a merge
+  ignore_rois: ["BODY", "Horseshoe Kidney"]   # reviewed non-natives, counted and never used: the EXTERNAL body outline and the fused kidney of Pediatric-CT-SEG-0C49C1B7
+  duplicate_rois: {"Bones1": "Bones", "Lung_L1": "Lung_L", "Lung_R1": "Lung_R", "Skin1": "Skin"}   # never mapped (duplicate_rule)
+  exclude_structures: {"Pediatric-CT-SEG-0C49C1B7": ["Kidney Left"], "Pediatric-CT-SEG-DF1F8F21": ["Lung_L", "Lung_R"]}   # exclude_reason; DF1F8F21 lungs: coordinator decision 2026-10-25 (audit 2026-10-24: contours are aerated lung + trachea + ET tube + pneumomediastinum air)
+  sex_rules: {Prostate: M, UteroCervix: F}   # a contoured structure that contradicts the CT header PatientSex is dropped for the patient
+  laterality_pairs: [[Kidney Left, Kidney Right], [Adrenal Left, Adrenal Right], [Lung_L, Lung_R], [Breast Left, Breast Right], [Femoral Head Lef, Femoral Head Rig]]   # [left, right]: LPS centroid x of the left one must be larger, else both are dropped for the patient
+  midline_labels: [Spinal Canal, Skin]   # per-slice midline reference (first one contoured on the slice): each laterality_pairs member must lie on its own side of it, else that structure is dropped for the patient (catches a mislabelled side whose partner is absent)
+  max_wrong_side_frac: 0.04          # a laterality_pairs member is dropped when > 4% of its pixels lie in 8-connected pieces whose centroid is > wrong_side_margin_mm beyond the midline on the other side (roi_review: both lungs, both adrenals or a horseshoe kidney under one name 0.083-0.554; correct structures <= 0.013 in all 359 patients)
+  wrong_side_margin_mm: 5            # 272B6C5D's misnamed right adrenal lies only 10-15 mm right of the spinal canal
+  nested_ok: [[Femoral Head Lef, Bones], [Femoral Head Rig, Bones]]   # [inner, outer]: the femoral heads lie inside the Bones contour (100% in every patient), not counted by promiscuous
+  promiscuous: {frac: 0.5, n: 2, min_ml: 1.0}   # a structure covering >= 50% of >= 2 others (>= 1 mL each) is dropped for the patient (roi_review: 2 filled body outlines stored as Skin, 1 broken Spleen)
+  leak_labels: [Lung_L, Lung_R]      # semi-automatic threshold seed growing (paper Data Curation)
+  leak_into: [Stomach, Large Intestine, Small Intestine, Duodenum]   # gas-holding structures; not the Esophagus: a lung touching its air lumen (<= 3.7 mL) stays local, and the esophagus is painted over it
+  leak_min_ml: 1.0                   # roi_review: 10 lungs share 1.9-539 mL with stomach or bowel gas; every other lung <= 0.21 mL (partial volume at the diaphragm)
+  z_gap_mm: 20                       # a structure whose slices (>= speck_area px) leave a gap >= 20 mm holds a stray piece (roi_review); the largest other gap is 18.1 mm (968A78B3 Small Intestine: uncontoured slices of one pelvic loop)
+  z_gap_ok: [Gonads]                 # one ROI for two organs: an undescended or inguinal testis, or ovaries at different heights (gaps up to 52 mm)
+  order_reference: [Lung_L, Lung_R]  # a pelvic structure must lie wholly below the lungs' lowest slice, an abdominal structure's centroid below the lungs' centroid (lungs dropped above do not count)
+  label_band_frac: {Femoral Head Lef: 0.5, Femoral Head Rig: 0.5}   # the femoral-head ROIs follow the planning convention (head, neck and trochanteric region down to the proximal shaft): labelled only on the top half of the ROI's z extent (head and neck), as the coordinator's label_band_mm 50 for prostate_aec_anatomy (about 55% of the adult median extent), scaled to pediatric sizes (roi_review)
+  label_band_groups: [[Femoral Head Lef, Femoral Head Rig]]   # the two femoral heads lie at one height: both are labelled down to the higher of their two limits (per-ROI limits left 67 slices with one head labelled and the other not)
+  airway_labels: [Lung_L, Lung_R]    # the threshold-grown lungs run up the trachea into the neck in about 50 sets: the top slices on which every piece lies within airway_midline_mm of the midline stay unlabelled (trachea, not lung)
+  airway_midline_mm: 15
+  z_tol_frac: 0.1                    # a contour lies within 0.1 x the slice spacing of its CT slice plane, else the patient is skipped
+  speck_area: 16                     # px: per structure and slice, 8-connected pieces smaller than this are removed and enclosed holes smaller than this filled
+  label_min_px: 16                   # px: a structure with fewer visible label-map pixels on a slice is not labelled there (map repainted without it)
+  paint_first: [Skin, Bones]         # then the other structures from the largest to the smallest volume of the patient
+  envelope_labels: [Skin, Bones]     # present on almost every slice: not counted when choosing candidate slices
+  region_free_labels: [Spinal Canal, Esophagus]   # contoured from the neck down: labelled, but never decide a slice's body part and never make a slice a candidate (a neck slice showing only them took 'abdomen' from the Spinal Canal override)
+  mask_only_labels: [Skin, Bones, Small Intestine, Large Intestine]   # never boxed (a body-surface shell, the whole skeleton, bowel loops)
+  box_instances: {Gonads: 2}         # one ROI holds both testes or both ovaries: up to two boxes; every other structure is one object (one box)
+  box_min_area: 16
+  max_outside_frac: 0.1              # the boxed pieces hold >= 90% of the structure's pixels on the slice, otherwise the structure is mask-only there
+  edge_slices_skip: 2                # TCIA/paper: cubic-spline reformatting to 2.0 mm 'caused artifacts in the most inferior or superior slices'
+  min_area: 30                       # candidate slices show >= 30 px of the regional structures (per_class_overrides region; not envelope or region-free)
+  max_slices: 16                     # base slices per patient, evenly spaced over the candidates
+  cover_area: 50
+  min_class_slices: 2                # coverage slices until every present structure is seen on >= 2 chosen slices with >= cover_area px
+  max_extra: 8
+  max_side: 512                      # CT matrix 512 x 512 (no reduction)
+  ct_windows: [[40, 400], [50, 350], [60, 300]]   # [center, width] HU soft-tissue windows
+  region_windows: {chest: [[-600, 1500], [-550, 1600]]}   # lung windows, drawn on half of the chest slices (totalsegmentator_ct pattern)
+  region_window_prob: 0.5
+  group_from: 're:(?P<g>Pediatric-CT-SEG-[0-9A-F]+)/'   # documentation: the adapter sets group = PatientID itself (one CT per patient, patient = case)
+  holdout_namespace: null            # totalsegmentator_ct plus holdout_groups only if overlap_check finds shared scans
+  workers: 6                         # patients processed in parallel (capped at 6: shared node)
+  # Documentation
+  status: "VERIFIED 2026-10-24 on the download of 2026-10-19 (all 718 manifest series of the 359 patients; download_log
+    files 1, nothing deferred or skipped). Layout, ROI names, contour geometry and every per-patient drop were checked on
+    all 359 patients (format, roi_review); records and counts in sampling"
+  fetch_config: "data_engine/fetch_config.yaml pediatric_ct_seg.tcia.collection 'Pediatric-CT-SEG' (metadata only: tcia_fetch
+    files each series under its PatientID); all 718 manifest series are fetched, no modality filter (there is no official
+    test material)"
+  format: "TCIA NBIA DICOM, one study per patient holding one axial CT series and one RTSTRUCT (one file). CT (all 359):
+    512 x 512, ImageOrientationPatient [1,0,0,0,1,0], so a stored slice is already in radiological display (adapter stats
+    display:as_stored 359) and is never flipped; square pixels of 0.352-0.977 mm (median 0.488); slices 2.0 mm apart in
+    297 series and 0.625 mm in 62; 42-1,105 slices per series (median 201; 110,083 in all); header PatientSex M 180 / F 179.
+    RTSTRUCT: ReferencedFrameOfReferenceSequence names the patient's CT series and frame of reference in all 359; every
+    contour of the native ROIs is CLOSED_PLANAR and lies on a CT slice plane: 2,036,476 placed by their
+    ContourImageSequence SOP, 3,829 (no usable reference) by their z (contours_placed_by)"
+  series_per_patient: "exactly one CT series (SeriesDescription 'CT') and one RTSTRUCT series with one file per patient,
+    in one study (NBIA getSeries: 359 + 359). CT: GE LightSpeed VCT 159, Siemens SOMATOM Definition AS+ 131, GE Revolution
+    CT 69; 42-1,105 slices (0.625 mm series: mean 806; 2.0 mm series: mean 202)"
+  pairing: "the RTSTRUCT's ReferencedFrameOfReferenceSequence > RTReferencedStudySequence > RTReferencedSeriesSequence
+    SeriesInstanceUID must be the patient's CT series (IDC rtstruct_index referenced_SeriesInstanceUID: 359 of 359);
+    otherwise skip the patient"
+  duplicate_rule: "A '<name>1' ROI is a second version of a structure in the same set: Bones1 in Pediatric-CT-SEG-37058120,
+    -4934405E, -8E692531 and -F77ACFBB; Lung_L1 in -52AA7DB5, -D9417C24, -F77ACFBB and -C9494BA3; Lung_R1 in -52AA7DB5,
+    -2744A45D, -F77ACFBB and -C9494BA3; Skin1 in -C9494BA3 (IDC rtstruct_index). Which version is final is not documented,
+    so when both versions carry contours, drop the structure for that patient (13 patient-structure pairs). Never map a
+    '<name>1' ROI. If one version has no contours, use the other only if it is the plain '<name>'; check these 8 patients on
+    the contact sheet. Verified on the download (2026-10-24): none of the 13 '<name>1' ROIs carries a contour (adapter stats
+    roi_duplicate only, no roi_dropped_duplicate_versions), so the plain ROI is used in all 8 patients"
+  exclude_reason: "Pediatric-CT-SEG-0C49C1B7 holds a 'Horseshoe Kidney' ROI (not in the label space, never mapped) next to
+    'Kidney Left' and no 'Kidney Right' (IDC rtstruct_index). The fused kidney means its 'Kidney Left' may not be a left
+    kidney in the sense of the other 358 patients, so it is skipped for this patient. Verified on the download: that
+    'Kidney Left' carries no contours (the fused kidney is contoured only as 'Horseshoe Kidney'), so the rule is a guard"
+  unknown_rois: "list every ROIName of all 359 RTSTRUCTs before mapping. The IDC rtstruct_index shows 37 distinct names: the
+    29 natives, the two aliases, BODY, the four '<name>1' duplicates and 'Horseshoe Kidney'. Any other name fails the
+    adapter check until it is reviewed; never map by guess"
+  empty_rois: "an ROI defined in StructureSetROISequence without contours is absent. Most sets define all 29 names, while the
+    paper counts fewer contoured scans (for example 'Prostate' is defined in 357 sets and contoured in 163). A structure
+    missing from a scan ('not in the scan range' or not reliably identifiable in younger patients) is simply absent"
+  contours: "ContourGeometricType CLOSED_PLANAR only. Map each contour to its CT slice by ContourImageSequence
+    ReferencedSOPInstanceUID, else by its z within 0.1 slice spacing of an ImagePositionPatient plane; otherwise skip the
+    patient. Fill each contour on the CT pixel grid; several contours of one ROI on one slice combine even-odd (XOR) so that
+    holes stay open"
+  display: "radiological convention from ImageOrientationPatient (anterior up, patient right on the viewer's left)"
+  intensity: ct                      # HU = stored value * RescaleSlope + RescaleIntercept
+  axes: [axial]
+  body_part_rule: "as totalsegmentator_ct: the record's body_part is the per_class_overrides region shared by the most
+    present structures (Skin and Bones have no override; ties go to the larger total area); labels[0] = the largest
+    structure of that region, so build.metadata reads that region's override"
+  overlap_check: "Before training, test whether totalsegmentator_ct v3.0.0 reuses any of these scans (see notes): read the
+    institute column of the TotalSegmentator v3 meta.csv for ids s1430-s2140 aged < 18, and perceptual-hash a few axial
+    slices per Pediatric-CT-SEG patient against the totalsegmentator_ct compact images of v3-new cases with an empty
+    study_type. On any match, map the patient to that entry's sNNNN group under holdout_namespace totalsegmentator_ct
+    (promise12 holdout_groups pattern)"
+  roi_name_evidence: "https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.1/rtstruct_index.parquet
+    (ROINames of all 359 RTSTRUCT series); https://github.com/constantinpape/torch-em/blob/721442ea387336e9218cf28fc4933a79c1becf05/torch_em/data/datasets/medical/pediatric_ct_seg.py
+    (ROI_NAMES with 'Lt Adrenal' / 'Rt Adrenal'; 'Additional contours that do not belong to the 29 organs (e.g. BODY or a
+    Horseshoe Kidney in one patient) are not included'); https://github.com/FraunhoferMEVIS/PedSegGIN/blob/339fbdbb5346750cb54a66bde6a7f2a3a8472c03/pedseggin/label_mappings.py
+    (the 29 names); https://github.com/bhklab/public_image_data_curation/blob/00b20f95c889505171f668a927a3801d3d4f77ca/notebooks/process_TCIA_ROI_name_scrape.ipynb
+    (summary row 'Pediatric-CT-SEG | RTSTRUCT | 359 files | 33 ROIs')"
+  layout_evidence: "NBIA REST 2026-10-18: 359 patients, 359 studies, 718 series (359 CT, 359 RTSTRUCT with ImageCount 1),
+    CT ImageCount total 110,083, BodyPartExamined 'ABDOMEN' on 200 CT series and empty on 159; RTSTRUCT Manufacturer
+    'Varian Medical Systems', model 'ARIA RTM' 4.2.7.0; 103 RTSTRUCT series released 2022-03-31 (the Version 2
+    corrections). The .tcia manifest lists the same 718 series UIDs. TCIA page 'Subjects 359 | Studies 359 | Series 718 |
+    Images 110,442'. Paper 'Data format and usage notes': 'The collection consists of a directory for each subject. Each
+    subject directory contains axial CT image slices in DICOM format. The directory also includes a DICOM RTSTRUCT file for
+    each subject, which contains all expert contours'. Download of 2026-10-19 (raw dir listed 2026-10-24):
+    _fetch/tcia/<PatientID>/<SeriesInstanceUID>/ for all 359 patients, exactly one CT and one RTSTRUCT series each, every
+    series with a .done marker whose ImageCount equals its .dcm files (CT 110,083 files, RTSTRUCT 359)"
+  roi_review: "per-patient drops (adapter stats roi_dropped; records carry rois_dropped), each reviewed 2026-10-24 on renders
+    of the ROI over its CT slices (soft-tissue and lung windows), with per-patient volumes, overlaps and z extents of every
+    structure. promiscuous (3): the Skin of 2D905107 and 378 is the filled external body contour (no inner 2-mm shell
+    contour) and covers every organ; the Spleen of 66065C99 spans all 187 slices as fragments along the vertebral bodies
+    and bowel walls (637 mL, covering 89% of Bones and 61% of Stomach). leak (10 lungs): the threshold-grown region followed
+    stomach or bowel gas: Lung_L of FC1AE8BA (368 mL inside the stomach), C60A79C6 (226 mL, transverse-colon gas),
+    AE15BE14 (79 mL, stomach), AED6A08B (43 mL, distended small bowel; its Lung_R 1.9 mL), 322E479E (9.9 mL, fundus gas),
+    382 (6.3 mL) and 018B687C (4.6 mL); Lung_R of 40210ED4 (524 mL, gas-distended colon interposed under the right
+    hemidiaphragm, down to kidney level) and 0E3FF02E (6.0 mL, hepatic-flexure gas). Every other lung shares <= 0.21 mL with
+    them (partial volume at the diaphragm dome). z_gap (5): the femoral-head ROIs of 23DB510F also outline both kidneys
+    (its kidney ROIs are empty); the Gall Bladder of C9494BA3 also outlines both testes in the scrotum, 234 mm lower; the
+    UteroCervix of A79D004C has a 2-slice piece at perineal level 32 mm below the cervix; the Adrenal Left of 37105B7A has
+    a 3-slice piece at the medial edge of the right kidney. region_order (3, D1572D48, a chest CT): Femoral Head Rig
+    outlines the right shoulder, Large Intestine and Small Intestine the upper arms and axillae. laterality (4 pairs): both
+    femoral heads of 08305CA0, both breasts of 32C20E78 and both lungs of 355 and 92891A2F carry the other side's name.
+    wrong_side (9): Lung_R of 380 and 0B387FB5 outlines both lungs (Lung_L empty; the area-weighted centroid of 380's lies
+    only 2.3 mm right of the midline, so the mean-offset midline check passed it); Kidney Left of A1FF5A26 is a horseshoe
+    kidney (both kidneys and the isthmus; Kidney Right empty); one adrenal ROI holds both adrenals, the other being empty,
+    in 52AA7DB5, 272B6C5D, 392 (Adrenal Left) and 5E12AC25, CA967BD7, F9EBCC69 (Adrenal Right). Their wrong-side fraction
+    is 0.083-0.554, against <= 0.013 for every kept lateral structure (right lungs crossing the anterior junction line,
+    rotated patients; renders of the highest, CF28F28B, FD1B2AC2, 404, A975CECD and BB8C3187, show correct structures,
+    and 885F9D36's are its tracheal run, unlabelled as airway slices). sex rules (7, as registered): Prostate of 5E12AC25 and C76E3114 (F); UteroCervix of 05F65878, 7FF0293F,
+    B9DA30EF, D2DA28FC and DB982328 (M). Reviewed and kept: 40210ED4 (liver pushed left by the colon interposition, normal
+    situs), 4C1A38AE (heart right of the midline, normal abdominal situs), 39A80196 (near-midline infant gallbladder),
+    BB8C3187 (heart apex below short lung contours), 968A78B3 (18 mm gap: skipped slices of one pelvic small-bowel loop),
+    Gonads gaps up to 52 mm (one ROI for two organs), lung pieces in the posteromedial costophrenic recess next to the
+    spine, and lungs touching the air of the esophageal lumen (<= 3.7 mL; the esophagus is painted over them). Unlabelled
+    slices (records rois_unlabelled): airway: Lung_R of 43 patients and Lung_L of 1 (6A2228AD) run up the trachea into the
+    neck (412 contoured slices; 3BA68088 45, B55D30B3 37); renders of the lowest run slice and the slice below it in 8
+    patients show the tracheal lumen, then the lung apex. Residual, left as contoured: below the apex a tracheal or
+    main-bronchus piece can stay a separate small piece of a lung ROI (2026-10-24: 223 lung masks, 3% of the records, had a
+    separate piece within 15 mm anterior of the spinal canal beside the lung; in a sample of 16 about half were tracheal
+    or bronchial and the rest posteromedial or azygoesophageal recess lung, which a midline filter would remove too); a
+    lung is boxed only when its largest piece holds >= 90% of it on the slice, so no box includes such a piece. label
+    band: renders of the femoral-head ROI at 30/45/60/75% of its z extent in 5 patients of different sizes show the head,
+    the neck, the intertrochanteric region and the proximal shaft, so the top half (head and neck) is labelled; the two
+    heads share the higher of their limits (label_band_groups), since per-ROI limits left 67 chosen slices with one head
+    labelled and the other not"
+  sampling: "result of 2026-10-24 (adapter check / compact): 7,253 axial slices from all 359 patients (16-24 each, median 20;
+    train 6,659 slices of 330 patients, holdout 594 of 29; no patient on both sides), every one official 'train' (no
+    official split); 0 unknown labels, 0 invalid records; all 29 natives present. Slices showing each structure (mask /
+    with a box): Bladder 1,300/1,287, Rectum 1,621/1,621, Gonads 379/379 (568 boxes), Prostate 325/325, UteroCervix
+    367/363, Femoral Head Lef 770/733, Femoral Head Rig 792/749, Small Intestine 2,837 (mask only), Large Intestine 3,388
+    (mask only), Spinal Canal 3,728/3,728, Gall Bladder 816/813, Kidney Left 1,758/1,757, Kidney Right 1,502/1,502, Spleen
+    1,814/1,806, Liver 2,780/2,698, Stomach 1,811/1,760, Pancreas 1,268/1,089, Duodenum 1,127/908, Adrenal Left 772/771,
+    Adrenal Right 673/670, Heart 1,135/1,133, Esophagus 1,887/1,887, Lung_L 2,023/1,825, Lung_R 1,972/1,777, Breast Left
+    316/316, Breast Right 308/308, Thymus 358/344, Skin 7,192 and Bones 7,233 (mask only). 30,738 boxes on 6,308 slices
+    (grounded_box / detection eligible); body_part abdomen 3,873, pelvis 1,728, chest 1,652; windows 40/400 2,195,
+    50/350 2,079, 60/300 2,151 and lung windows -600/1500 437, -550/1600 391. Both femoral heads labelled on 739 slices,
+    both below their shared band on 388, never one of a contoured pair alone. Slices are written once to
+    <raw>/_derived/slices/<PatientID>/ (8-bit PNG, 512 x 512), label maps on every run to
+    <raw>/_derived/masks/pediatric_ct_seg/<PatientID>/"
+size_gb: 65.69
+notes: "359 pediatric chest-abdomen-pelvis or abdomen-pelvis CT exams (5 days to 16 years, mean 7; 180 male, 179 female)
+  collected retrospectively at Children's Wisconsin on three scanners (GE LightSpeed VCT 159, Siemens SOMATOM Definition AS+
+  131, GE Revolution 69) for an NIBIB project on patient-specific CT organ dose estimation (U01EB023822). Contours of up to 29
+  structures per patient: four expert medical analysts drew 25 structures manually in ProKnow; lungs, skin and bones were
+  semi-automatic in Varian Eclipse SmartSegmentation, then corrected by experts; a board-certified radiation oncologist
+  reviewed them (paper, Data Curation). 'Tumors or other pathologies were not contoured', and no diagnostic information is
+  released. Images are new single-institution scans, not derived from another public dataset. Slice thickness: 62 GE
+  LightSpeed series were contoured at the native 0.625 mm (noisy thin slices), and the other 297 were reformatted to 2.0 mm
+  by cubic-spline interpolation before contouring, which can corrupt the most superior or inferior slices
+  (adapter_args.edge_slices_skip). Structure availability is uneven (paper Table 2): the trunk organs are present in
+  326-357 scans, but Prostate in 163 (males), UteroCervix in 146 (females), Gonads in 185, Thymus in 169 and the breasts in
+  125-126. The paper notes 'Central lines, feeding tubes, electrodes, wires, shunts, and diapers' in some images and that
+  'some of the organs may have unusual shape or volume'. The authors' V-Net note dropped gonads, prostate, uterocervix,
+  thymus and adrenals from its models because training 'failed to converge' (small, variable, low-contrast structures), so
+  expect those masks to be the least reliable; check them on the contact sheet. ROI-name deviations (IDC rtstruct_index): 339
+  of 359 structure sets hold exactly the 29 names; the rest carry aliases, duplicates, BODY or a horseshoe kidney, handled in
+  adapter_args. OVERLAP CHECK: totalsegmentator_ct v3.0.0 'added 291 pediatric CT images' (Zenodo 22688904) without naming
+  their source. In our compact cache 246 of the 605 v3-new cases have an empty study_type, unlike Basel's own cases (German
+  RIS strings such as 'ct gesichtshead'), so an external source is possible, and Pediatric-CT-SEG (CC BY 4.0) is a
+  plausible one. Run adapter_args.overlap_check before any MSV item is cut from either entry. Public lists (searched
+  2026-10-18): absent from the SA-Med2D-20M dataset list (arXiv 2311.11969 HTML), IMed-361M (arXiv 2411.12814), GMAI-MMBench
+  Table 4 (arXiv 2408.03361), OmniMedVQA (arXiv 2402.09181), the Med-MAT dataset card (its only pediatric entry is the
+  pneumonia chest X-ray set), MedSegBench info.py and the GMAI-VL-5.5M paper text (arXiv 2411.14522, no per-dataset list);
+  not named in the MMBU paper text (arXiv 2606.06696 v2). It has been public on TCIA since 2021-11-30 under CC BY 4.0,
+  before MMBU was assembled from '410 datasets' that are 'publicly accessible datasets with clear licensing', so it is
+  possible_source, as for amd_sd and octdl (pre-cutoff, open licence, on no public list). The Project-Imaging-X survey
+  (arXiv 2603.27460) catalogues it, but that is a dataset catalogue, not a training corpus. Not registered: PatientAge and
+  PatientSex from the DICOM headers (not published labels). Reviewed renames (registry qa): Femoral Head Lef / Femoral Head
+  Rig -> left / right femoral head (names stored cut at 16 characters); Lung_L / Lung_R -> left / right lung; UteroCervix
+  -> uterus and cervix (one structure). Each is one structure: no merge or split. Hash-dedup every slice against the
+  reference sets before use and drop the whole patient on a hit (docs/compliance.md section 4). AUDIT 2026-10-24
+  (independent): 35 records re-derived from the raw CT and RTSTRUCT (contours placed by z, a separate even-odd fill,
+  boxes, windows, split hash, label band) match the compact cache (mask precision >= 0.998 on 229 masks, identical
+  images); compact --verify ok. Open label-noise finding (human decision pending): the threshold-grown lung ROIs can
+  hold the trachea (air < -900 HU just anterior of the esophagus) on upper-chest slices, in 90 lung masks of 58
+  patients as a separate piece (the roi_review residual, never boxed) and in 27 Lung_R masks of 20 patients joined to
+  the box-defining piece, so 26 Lung_R boxes extend over the trachea; the roi_review sentence 'no box includes such a
+  piece' holds for separate pieces only. Worst case Pediatric-CT-SEG-DF1F8F21 (ventilated, consolidated lungs): its
+  Lung_R on slice 296 also holds the endotracheal tube and pneumomediastinum air (box [152, 200, 120, 145])."

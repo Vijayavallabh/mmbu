@@ -2,56 +2,98 @@
 
 ## Current Objective
 
-- Goal: Win MMBU Challenge Track 3 (primary) and Track 2 (MMBU_PLAN.md).
-- Immediate goal (2026-10-11): GMAI reference hashes -> Tier-1 shards (feat-014) -> MSV v0 + MSV-Hard panel (feat-016)
-  -> pilot SFT (feat-018) on the 8 GPUs allocated to MMBU this week.
-- Branch / commit: `registry-v1`, last commit `8ebdb8c` (commit only when the user asks; never on main).
+- Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31, freeze ~Dec 15.
+- Immediate goal (2026-10-18): coverage to shards v3, GRPO pilot, Track 2 SFT-MVP (9B instruct), 4B teacher SFT,
+  MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
+- Branch / commit: `registry-v1`, last commit `5f79836` (commit only when the user asks; never on main).
 
-## Completed Recently
+## State on 2026-10-18 (afternoon)
 
-- [x] Registry v1 + Tier-1b (227 YAMLs; ledger 173 approved / 4 held / 47 blocked / 3 rejected); dev design stats
-  (feat-011); reference hashes for biomedica_eval, microvqa, ubench, mmbu_dev.
-- [x] Adapter batch 1 (18 groups) and batch 2 (13 of 34 groups verified; 21 re-running in workflow wf_ec948ae7-8a0).
-- [x] Compact record cache `data_engine/compact.py` (build / `--report` / `--verify` / `--release-raw`).
-- [x] Dedup robustness (unreadable images dropped and counted; per-dataset stats); prepare_data decontamination gate;
-  MSV builder refuses partial reference sets; question bank locked as v0 (user, 2026-10-11).
-- [x] MSV-Hard driver `eval/panel/msv_hard.py` (one panel model per GPU, local v3 judge, panel aggregation); five
-  panel models cached (Qwen2.5-VL-7B, Qwen3-VL-4B/8B, InternVL3.5-8B, LLaVA-1.5-7B).
+- Evaluation sets: MSV v1-cu (7,539 items, primary ID set); MSV-Hard v1-cu = `msv/v1cu/items_hard.jsonl` (4,588 label
+  items solved by <=1 of 6 panel models + 1,569 detection items; panel acc 0.073-0.148). Extra item sets:
+  msv/v1cu_cholec80 (CVS), msv/v1cu_cholec80_pt (phase/tool), msv/v1cu_tsct (when built).
+- Scores (v1-cu / Hard): MVP-2B full 0.703 / 0.693, MVP-2B clean 0.310 / 0.281; Track 2 T_base 9B: Base packaged
+  0.153 / 0.079, instruct packaged 0.157 / 0.082, Base stock 0.153 / 0.085, instruct stock (thinking) 0.131 / 0.069.
+  -> Track 2 base = Qwen3.5-9B instruct.
+- Running jobs (detached; logs under /home/prachh/work/mmbu/logs):
+  - `sft_sft_t3_4b_v2b.log`: Qwen3.5-4B instruct SFT on sft/v2b/full.jsonl (274,467 samples), GPUs 1,2,7, 2 epochs.
+  - `sft_sft_t2_9b_v2b.log`: Qwen3.5-9B instruct SFT (ZeRO-3), GPUs 0,5,6, 2 epochs, checkpoints every 500 steps.
+  - `grpo_grpo_t3_2b_v1.log` (outer: grpo_pilot_v1b.outer.log): GRPO pilot on the 2B MVP, GPUs 3,4, 300 steps,
+    rl/rl_v1.jsonl (4,292 prompts, pass band 1..6/8). First attempt crashed at step 58 (vLLM mm cache assert) ->
+    train/grpo.sh now passes --vllm_mm_processor_cache_gb 0.
+  - `download_lidc.log` (LIDC-IDRI, 133 GB, TCIA); `tsct_pipeline.log` (TotalSegmentator CT with +1,139 cases);
+    `check_b2rest.log` (MSD Task01 / Task03 adapter checks).
+- Data held: NIH CXR14 + CheXmask caches verified but OUT of training (and NIH raw held) pending the user's decision
+  on reference-only hashing of ChestX-Det test + NIH official test images. Duke breast MRI allowlist ready (149.8 GB)
+  -> download after TS-CT / MSD raw releases (400 GB raw cap).
+- Ledger: 14 pending rows: 10 MSV-OOD entries (recommend approve 8; reject par_prostate_wsi_* x2), KiTS23 x2
+  (academic waiver vs for-profit affiliation: user), Duke 2D/3D FGT (documentation / split holds).
 
-## Verification Evidence
+## Decisions Made (2026-10-18)
 
-| Check | Command | Result | Notes |
-|---|---|---|---|
-| Full verification | `./init.sh` | pass | 171 passed, 6 skipped; 0 scanner findings; harness full score |
-| Registry | `uv run python -m data_engine.registry.validate` | 227 files, 0 errors | |
-| Compact caches | `uv run python -m data_engine.compact --report` / `--verify` | see logs/compact_verify_*.log | |
-
-## Decisions Made
-
-- 2026-10-11 (user): standing OK to release raw of download groups whose caches verify (memory
-  mmbu-raw-release-authorized); commit approved; bank v0; GMAI gate accepted.
-- See `progress.md` -> Decisions Made for earlier decisions.
+- cholec80_phase / cholec80_tool approved (26-video Cholec80 policy); cholecseg8k keeps the CAMMA split.
+- Kather 2016 stays excluded; whole-group dedup kept everywhere (hit statistics never drive data decisions).
+- TS-CT v2.0.1 test ids confirmed from the v2.0.1 meta.csv (range read, logged).
+- León NCCT registered tier B (stricter research-only reading); PAR prostate WSIs not worth MSV-OOD.
+- Metadata reward fixed: multi-valued medical_domain compared as a set (Jaccard); it caused 1,367 of 1,372
+  "never perfect" metadata prompts.
 
 ## Blockers / Risks
 
-- Human-only downloads: IDRiD (IEEE login), CholecSeg8k (Kaggle token), Aspera client (Bone-Marrow MLL, AML-LMU,
-  C-NMC), registration-gated sets (BRACS, Lizard, CAMUS, ...).
-- No ANTHROPIC_API_KEY (Sonnet calibration, anchor gate).
-- /home free space falling (1.1 TB on 2026-10-11; floor 300 GB).
-- empiar_10994.yaml holds three label spaces (specimen / condition / organelle): split it (split_spaces.py) before
-  writing its adapter.
+- Organizer Q1 (training on datasets that overlap MMBU sources) decides full vs clean (0.70 vs 0.31 on MSV v1-cu);
+  the email is unsent; office hours Thursdays.
+- Human-only downloads: UCSF-PDGM, UPENN-GBM (Aspera), BraTS 2021 (Synapse), IDRiD, BRACS, Lizard.
+- No ANTHROPIC_API_KEY use until ~mid-November (anchor gate, Sonnet calibration, Paperclip deferred).
 
 ## Next Session Startup
 
 1. Read `CLAUDE.md` and `docs/compliance.md`.
 2. Read `feature_list.json` and `progress.md`.
-3. Review this handoff.
+3. Review this handoff; check the running jobs above (logs end with DONE markers).
 4. Run `./init.sh` before editing.
+
+## Update 2026-10-19 01:30
+- Running: sft_t3_4b_v4 (GPUs 2,3, ~03:45), sft_t2_9b_v4 (4,5,6, ~04:15); 2B v4 eval chain (logs/chain_eval_2b_v4.log);
+  registry workflows mmbu-register-batch1 / -batch1b; agents: KiTS23 adapter, Lung-PET-CT-Dx adapter, 4B prune + KD.
+- Next: compare sft_t3_2b_v4 vs sft_t3_2b_v3a / MVP on msv/v1cu/items_f.jsonl, items_hard_f.jsonl, msv/new_v2 and
+  Pass-2 metadata (fields + rationale instructions); evaluate 4B v4 and 9B v4 the same way; regenerate the ledger
+  for the new registry batch and ask the user to approve it; KiTS23 / Lung-PET-CT-Dx / SAR-RARP50 compaction +
+  shards -> v5; GRPO (v1 recipe) on the best 2B SFT.
+
+## Update 2026-10-19 (organizer clarification)
+- Source datasets allowed with disclosure (official TRAINING splits). Submission data = shards v5 built with
+  train_official_splits [train] (excludes official-val records) after workflow mmbu-data-batch6 finishes; regenerate
+  docs/training_data_inventory.{csv,md} from the v5 manifests with tools/training_inventory.py; retrain 2B / 4B
+  (+ prune/KD) / 9B on v5; v4 checkpoints are research only.
 
 ## Recommended Next Step
 
-- If `reference_hashes/gmai_{val,test}.npz` exist: build Tier-1 shards for all adapter-verified entries
-  (`uv run python -m data_engine.build_shards --datasets ...`), spot-check contact sheets, build MSV v0
-  (`uv run python -m data_engine.msv.build_msv --datasets ...`), run `eval.panel.msv_hard`, then the pilot SFT.
-- Release raw of verified groups (`uv run python -m data_engine.compact --release-raw --dry-run`, then without
-  `--dry-run`), then stream the deferred downloads (CBIS Calc ROI first).
+- GRPO pilot done -> `package.fp32_from_zero` ran in the pilot script -> export + `eval/eval_checkpoint.sh
+  grpo_t3_2b_v1 <gpu> /home/prachh/work/mmbu/msv/v1cu/items.jsonl Qwen/Qwen3.5-2B v1cu` and the Hard subset; compare
+  with mvp_t3_2b_full via `eval.pilot_report` (paired bootstrap).
+- Rollouts for rl/parts_b (pool remainder, 16,052 prompts; pass_rate.py now stores completions and the fixed
+  metadata reward) -> GRPO v2 on the full pool.
+- 4B SFT done -> export WITHOUT --track (4.54B > Track 3 limit) and evaluate as the KD teacher / T3-L2 reference.
+- Shards v3 = v2 + TS-CT (expanded) + MSD01/03 + LIDC + Duke (+ NIH/CheXmask if approved) -> SFT v2 2B.
+
+## Update 2026-10-31 (after the weekly usage limit, 2026-10-25 -> 10-31)
+- Data: shards v6 = 206 datasets (official TRAINING splits only; /home/prachh/work/mmbu/v6, SFT rows
+  /home/prachh/work/mmbu/sft/v6/full.jsonl, inventory docs/training_data_inventory.*). Shard rounds now select datasets
+  with data_engine.compact.usable_cache() (not 'verified': stale-code caches of released groups are what every round
+  reads). New since v5: deepdrid x6, prostate_aec, puma x3, olives x8 (diagnosis entries at 0.5), ribfrac x2, migs x3,
+  bcss, nucls, tcga_ut, pediatric_ct_seg, msd_task03_liver, deeplesion_lesion.
+- Models on v6 (MSV v1-cu_f / Hard_f): 2B SFT 0.716 / 0.703; 9B 0.733 / 0.720 (Track 2 candidate); 0.8B SFT 0.690 /
+  0.673. KD with the 9B v5 teacher hurt datasets new in v6 by 23-27 points -> re-running KD for 4B (pruned), 0.8B and
+  2B with the 9B v6 teacher (scratchpad v6jobs/chain_kd96.sh, logs/chain_kd96.log), then MSV-OOD v1 evals of all
+  candidates + stock bases (v6jobs/chain_ood.sh -> logs/chain_ood.log OOD-DONE; items msv/ood_v1, 328 + 200 meta).
+- Track 3 decision depends on alpha AND on MSV-OOD: on MSV the 0.8B wins for alpha > ~0.037, the 2B for 0.026-0.037, the
+  pruned 4B below. Compare kd96_t3_{08b,2b,4b_6912}_v6 on ood_v1 + v1cu_f + new_v5 (paired bootstrap).
+- Running workflows: mmbu-data-aspera (MLL, RHUH-GBM, BraTS 2021 + crosswalk, UCSF-PDGM, UPENN-GBM; downloads for the
+  first three done), mmbu-register-verify3 (8 registry groups). Then: regenerate the ledger
+  (uv run python -m data_engine.registry.ledger) and ask the user to approve registry batch 3 (~40 entries; recommend
+  rejecting bcn20000 and luna16_lungs) + download-route re-approvals (AML-LMU / Osteosarcoma via TCIA PathDB, CATCH via
+  IDC/PathDB) + optional DeepDRiD fundus dedup calibration.
+- Known: init.sh fails on tests/test_bone_marrow_cytomorphology_mll_adapter.py until the aspera workflow finishes the
+  MLL adapter (partial work from the interrupted run).
+- Tools: IBM aspera-cli 4.28.0 at /home/prachh/work/tools/aspera-cli (sha256 checked); data_engine.fetchers.aspera_fetch
+  (TCIA Faspex host only, approved refs only; 'tcia'-labelled Faspex refs are routed to it).

@@ -1,0 +1,206 @@
+# OLIVES (Ophthalmic Labels for Investigating Visual Eye Semantics). Written from primary sources only: Zenodo record API
+# JSON for 7105232 and 6622145, DataCite 10.5281/zenodo.7105232, arXiv 2209.11195v1 (PDF, incl. the label-CSV screenshots of
+# Appendix D.3), https://github.com/olivesgatech/OLIVES_Dataset @ 30f239ae (README, LICENSE, loader code), the authors' Hugging
+# Face card gOLIVES/OLIVES_Dataset (card text plus datasets-server aggregate column statistics of a train split; no rows, no
+# parquet files), the lab pages https://alregib.ece.gatech.edu/olives-dataset/ and .../competitions/2023-vip-cup/, the VIP Cup
+# Zenodo records 8040573 / 8289533 (metadata only), and the central directories of both Zenodo zips (HTTP range requests, no
+# member data). No image, label file or archive was downloaded. Accessed 2026-10-18.
+# Independent review 2026-10-19 re-checked these against the primary sources: Zenodo API (7105232, 6622145, 8040573, 8289533),
+# DataCite, both zip central directories (range reads, identical listings), arXiv 2209.11195 PDF incl. Figs. 12-13, GitHub tree
+# @ 30f239ae (no split files), HF card and aggregate statistics, VIP Cup page, NeurIPS BibTeX, MMBU v1/v2, OmniMedVQA, GMAI-MMBench.
+id: olives_oct_diagnosis
+name: 'OLIVES (Ophthalmic Labels for Investigating Visual Eye Semantics): diagnosis on OCT B-scans, DR vs DME'
+version: 'Zenodo record 7105232 (doi:10.5281/zenodo.7105232, a version of concept doi:10.5281/zenodo.6622144; record created
+  2022-09-22, publication_date 2022-06-09): OLIVES.zip (33,913,178,281 bytes, md5 e08f4198aa919d6900bd30525c137933, the same
+  file as in the v1 record 6622145) and OLIVES_Dataset_Labels.zip (6,324,881 bytes, md5 e0b14b14f457e4abcafafdd60b8d3952);
+  paper arXiv:2209.11195v1 (NeurIPS 2022 Datasets and Benchmarks Track)'
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7105232
+  paper: https://arxiv.org/abs/2209.11195
+  download_group: olives
+  download:
+  - method: http
+    ref: https://zenodo.org/api/records/7105232/files/OLIVES_Dataset_Labels.zip/content
+    filename: OLIVES_Dataset_Labels.zip
+    size_gb: 0.0063
+    md5: e0b14b14f457e4abcafafdd60b8d3952
+    note: 'Label archive of the record (CC BY 4.0). Central directory read 2026-10-18 via HTTP range requests (1,109 bytes
+      from the end of the archive, no member data): 10 stored entries. OLIVES_Dataset_Labels/ml_centric_labels/ holds Biomarker_Clinical_Data_Images.csv
+      (854,905 B) and Clinical_Data_Images.xlsx (2,064,181 B; the paper calls it a csv). OLIVES_Dataset_Labels/full_labels/
+      holds the same two files (identical sizes), OCT-DR.xlsx (152,981 B), OCT-DME.xlsx (291,097 B) and ''Summaries _DR_DME_Studies.docx''
+      (40,523 B).'
+  - method: http
+    ref: https://zenodo.org/api/records/7105232/files/OLIVES.zip/content
+    filename: OLIVES.zip
+    size_gb: 33.91
+    md5: e08f4198aa919d6900bd30525c137933
+    note: 'Image archive of the record (CC BY 4.0). Central directory read 2026-10-18 via HTTP range requests (427 bytes from
+      the end, no member data): 3 entries, OLIVES/, OLIVES/TREX_DME.zip (19,549,520,242 B, deflated) and OLIVES/Prime_FULL.zip
+      (14,408,556,388 B, deflated). Nested zips: the inner listings cannot be read remotely, and download.py extracts one
+      level only, so the inner zips need a second extraction step (adapter_args.extract_plan). The record contains no test
+      split.'
+license:
+  terms: 'CC BY 4.0 (Creative Commons Attribution 4.0 International) for the OLIVES images and labels on Zenodo: the licence
+    field of both record versions and the DataCite rights. The paper (Appendix A.2) names ''a Creative Commons International
+    4 license'' for the dataset and the MIT License for the code. The authors'' 2025 Hugging Face re-packaging (gOLIVES/OLIVES_Dataset,
+    not used here) is tagged MIT. None of these sources adds a clause that restricts commercial use, derivatives or redistribution;
+    attribution is required.'
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: 'https://zenodo.org/api/records/7105232 - metadata.license.id ''cc-by-4.0'' (vocabulary https://zenodo.org/api/vocabularies/licenses/cc-by-4.0:
+    ''Creative Commons Attribution 4.0 International'', legal code https://creativecommons.org/licenses/by/4.0/legalcode);
+    https://zenodo.org/api/records/6622145 (v1, OLIVES.zip only) - license.id ''cc-by-4.0''; https://api.datacite.org/dois/10.5281/zenodo.7105232
+    - rightsList ''Creative Commons Attribution 4.0 International'' (rightsIdentifier ''cc-by-4.0''); https://arxiv.org/abs/2209.11195
+    (Appendix A.2 ''Licenses and DOI'') - ''The code is associated with an MIT License. The DOI of the dataset is 10.5281/zenodo.6622145.
+    The associated license with the dataset is a Creative Commons International 4 license.''; https://github.com/olivesgatech/OLIVES_Dataset
+    @ 30f239ae - README ''Images and Labels: https://doi.org/10.5281/zenodo.7105232'', LICENSE ''MIT License ... Copyright
+    (c) 2022 OLIVES @GATech'' (code); https://huggingface.co/datasets/gOLIVES/OLIVES_Dataset - card front matter ''license:
+    mit'' (the authors'' copy, linked from the GitHub README and from https://alregib.ece.gatech.edu/olives-dataset/ as ''Update
+    (2/10/2025)''); https://alregib.ece.gatech.edu/olives-dataset/ - links the Zenodo DOI and states no other terms (all accessed
+    2026-10-18)'
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: 'Prabhushankar M, Kokilepersaud K, Logan Y, Trejo Corona S, AlRegib G, Wykoff C. OLIVES Dataset: Ophthalmic
+    Labels for Investigating Visual Eye Semantics. Advances in Neural Information Processing Systems 35 (NeurIPS 2022) Datasets
+    and Benchmarks Track, pp. 9201-9216; arXiv:2209.11195. Data: Zenodo, doi:10.5281/zenodo.7105232 (CC BY 4.0); images and
+    labels from the PRIME and TREX-DME trials, Retina Consultants of Texas (Houston, TX, USA)'
+  generator: null
+  needs_human: null
+  permission: null
+split:
+  official:
+    olives: 'none: Zenodo record 7105232 ships no split files and the README and paper Appendix A describe none. The paper''s
+      experiment partitions are random by eye and were not published (DR/DME: 66 train / 10 val / 20 test eyes, Appendix C.1;
+      biomarkers: 76 train / 20 test eyes, Appendix C.2).'
+    test: 'not in this download and never used: the VIP Cup 2023 test sets built on the OLIVES biomarker task. Phase 1 = 3,871
+      B-scans from a separate trial and cohort (Zenodo 8040573; also the ''test'' split of config biomarker_detection in the
+      authors'' Hugging Face copy). Phase 2 = 250 Kermany 2018 B-scans relabelled with the six biomarkers (Zenodo 8289533).'
+  use:
+  - train
+  - val
+  group_key: patient_id
+  notes: 'No official split, so every usable item is official train and val is the group-hash holdout by Patient_ID (core
+    assign is keyed by download_group ''olives'', so every OLIVES entry holds out the same patients). Group = the Patient_ID
+    column, never the eye: 87 patients with 96 eyes (paper Table 8: PRIME 40 patients / 40 eyes, TREX-DME 47 patients / 56
+    eyes), so both eyes of a TREX-DME patient stay on one side. Keep the bare Patient_ID as the group string in every OLIVES
+    entry (no trial prefix), so a patient enrolled in both trials could never be split. Normalise it to an integer string
+    (''61'', never ''61.0''): the biomarker cells in the paper''s CSV screenshots mix 0 and 0.0, and the authors'' Hugging Face
+    copy types Patient_ID as int64 in one config and float64 in the other, so the CSV-based OCT entries and the xlsx-based
+    olives_nir_diagnosis could otherwise hash one patient into two groups.'
+tasks:
+- type: ungrounded_classification
+  label_source: 'trial folder of the B-scan path in OLIVES_Dataset_Labels/ml_centric_labels/Biomarker_Clinical_Data_Images.csv:
+    ''/Prime_FULL/...'' -> DR, ''/TREX DME/...'' -> DME (paper Appendix A.4; README ''Disease Classification Labels on Zenodo'');
+    one eye-level label for every slice of every visit'
+labels:
+- native: DR
+  target: diabetic retinopathy
+  renderings:
+  - DR
+  - diabetic retinopathy (DR)
+  synonyms: []
+  provenance: 'https://arxiv.org/abs/2209.11195 (abstract: ''a disease diagnosis of DR or DME''; Appendix A.4: ''These studies
+    also act as labels for images with diabetic retinopathy (within PRIME folder) and DME (within TREX-DME folder)''; Table
+    7: ''DR | Diabetic Retinopathy''); https://github.com/olivesgatech/OLIVES_Dataset README (''All images within the PRIME
+    directory within Zenodo have DR, while images within TREX-DME directory have DME''); https://huggingface.co/datasets/gOLIVES/OLIVES_Dataset
+    card (''Disease Label: A value of 0 for DR (Diabetic Retinopathy) and 1 for DME (Diabetic Macular Edema)''); trial folder
+    ''/Prime_FULL/'' in the CSV paths (paper Figs. 12-13)'
+- native: DME
+  target: diabetic macular edema
+  renderings:
+  - DME
+  - diabetic macular edema (DME)
+  synonyms:
+  - diabetic macular oedema
+  provenance: 'https://arxiv.org/abs/2209.11195 (abstract: ''a disease diagnosis of DR or DME''; Appendix A.4: ''... and DME
+    (within TREX-DME folder)''; Table 7: ''DME | Diabetic Macular Edema''; Appendix D.1: TREX-DME eyes had ''center-involving
+    diabetic macular edema (CI-DME, n = 56)''); https://github.com/olivesgatech/OLIVES_Dataset README (''images within TREX-DME
+    directory have DME''); https://huggingface.co/datasets/gOLIVES/OLIVES_Dataset card (''1 for DME (Diabetic Macular Edema)'');
+    trial folder ''/TREX DME/'' in the CSV paths (paper Figs. 12-13)'
+question:
+  options_name: diagnosis
+  context: A horizontal cross-sectional spectral-domain optical coherence tomography B-scan through the human macula, one
+    of 49 parallel slices of a volume scan
+metadata:
+  medical_domain:
+  - ophthalmology
+  modality: optical imaging
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  submodality: oct
+  submodality_note: null
+  provenance: 'https://arxiv.org/abs/2209.11195 (Section 3.1: the grader assessed ''each of 49 horizontal OCT B-scans of both
+    the first and last study visit for each individual eye''; Appendix D.1: ''All SD-OCT images were obtained using the Heidelberg
+    Spectralis HRA+OCT (Heidelberg Engineering, Heidelberg, Germany) with a volume-per-cube acquisition protocol (20 x 20,
+    49 lines, 768 A-scans per line) with 9-times image averaging''; trials run at Retina Consultants of Texas, Houston) +
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
+adapter: custom                      # data_engine/adapters/custom/olives.py (mode oct_diagnosis), shared by the eight olives_* entries
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.olives, mode 'oct_diagnosis'; see its docstring). label_table,
+  # all_scans_table, path_depth, archives and group_from must stay identical in all eight olives_* entries.
+  mode: oct_diagnosis
+  label_table: OLIVES_Dataset_Labels/ml_centric_labels/Biomarker_Clinical_Data_Images.csv   # the graded volumes: eye, first graded visit and 'Scan (n/49)' of each B-scan
+  all_scans_table: OLIVES_Dataset_Labels/ml_centric_labels/Clinical_Data_Images.xlsx   # the trial study eyes; a graded eye it does not list is skipped (skip:not_study_eye)
+  label_values: {Prime_FULL: DR, 'TREX DME': DME}   # trial folder (first path component) -> native (README: 'All images within the PRIME directory within Zenodo have DR, while images within TREX-DME directory have DME')
+  visits: first                      # the earlier graded visit: V1 for all 56 TREX-DME eyes and W0 for all 40 PRIME eyes, i.e. the baseline before treatment; later TREX-DME visits may show a dried macula under the DME label
+  slices: [13, 37]                   # 'Scan (n/49)' 13-37, the central half of the 49-line cube: Scan 25 is the foveal slice (foveal pit or central cysts on the 4 volumes checked 2026-10-19), and the peripheral slices may miss the macula where the cohorts differ
+  path_depth: {'TREX DME': 6, Prime_FULL: 5}   # components of a table path: TREX DME/<arm>/<folder>/<Vn>/<eye>/<file>, Prime_FULL/<folder>/<Wn>/<eye>/<file>
+  archives:                          # inner zips of OLIVES.zip (download.py extracts one level); members are read in place, never extracted whole
+    'TREX DME': {zip: OLIVES/TREX_DME.zip, root: 'TREX DME/'}     # 19.5 GB, 96,051 files
+    Prime_FULL: {zip: OLIVES/Prime_FULL.zip, root: Prime_FULL/}   # 14.4 GB, 66,813 files
+  group_from: col:Patient_ID         # bare integer string ('61', never '61.0'); core group hash keyed by download_group olives, so every olives_* entry holds out the same 7 of 87 patients
+  holdout_namespace: null            # no other registry entry holds OLIVES patients (PRIME and TREX-DME trial participants of Retina Consultants of Texas; kermany2018_oct and octdl come from other centres)
+  images: 'Each graded path is a member of its trial''s inner zip (all 9,408 exist: 9,114 TIFF, 245 JPEG, 49 PNG). The member is read in place (zipfile checks the CRC) and written once, by atomic rename, to <raw>/_derived/images/<relpath>, a TIFF as the lossless PNG ''<relpath>.png'' (JPEG and PNG members keep their bytes); every olives_* entry shares these files and the record''s relpath stays the archive member path. B-scans are 504 x 496 8-bit grey with a burned-in 200 um scale bar; one (Prime_FULL/01-013/W0/OD/34.tif) is RGB with 0.05% coloured pixels and is kept.'
+  table_evidence: 'Read on disk 2026-10-19: 9,408 rows = 192 volumes (96 eyes x 2 graded visits: V1 and the last visit for all 56 TREX-DME eyes, W0 and the last visit for all 40 PRIME eyes) x ''Scan (n/49)'' 1-49 once each; the image index in the file name is Scan - 1; 87 Patient_IDs, one per eye (9 TREX-DME patients with both eyes); no biomarker cell holds 0.0 or 1.0. The all-scans table lists the same 96 eyes except for PRIME patient 79 (folder 02-016): the biomarker table grades its fellow eye OD (W0, W52), the all-scans table and full_labels/OCT-DR.xlsx (Study Eye column) name OS. The cohort label belongs to the study eye, so the 98 OD rows are skipped here; the patient stays in olives_nir_diagnosis with the OS images (adapter docstring, Study eyes).'
+  result: 'Result 2026-10-19: 2,375 B-scans = 95 study eyes x 25 slices of their first visit (skip:not_study_eye 98, skip:not_first_visit 4,655, skip:outside_slices 2,280); train 1,275 DME (42 patients) / 925 DR (37 patients), holdout 125 DME (5 patients) / 50 DR (2 patients). Both classes in both splits.'
+size_gb: 33.92
+notes: 'The DR/DME label is the trial cohort of the eye, constant over every visit and slice: TREX-DME eyes had center-involving
+  DME at enrolment, PRIME eyes DR without center-involved DME (PRIME exclusion: ''CST greater than 320 µm in the study eye;
+  central DME causing vision loss'', Appendix D.2). DME eyes also have DR, so the two options are cohort labels rather than
+  mutually exclusive clinical diagnoses; keep them inside this label space. The paper''s OCT baseline reached 70.15% balanced
+  accuracy over all slices of the first and last visits (Table 2), hence the proposed restriction to first-visit central slices;
+  olives_drt_me and olives_irf carry the slice-level evidence. Sizes: 9,408 rows in the biomarker table (two visits per eye),
+  2,375 B-scans after the filters (95 study eyes x 25 slices; adapter_args.result). OLIVES: macular OCT volumes and near-infrared fundus
+  images of 96 eyes of 87 patients from two prospective randomized trials run at Retina Consultants of Texas (Houston, TX,
+  USA) between December 2013 and April 2021 (paper Section 1 and Appendix D). PRIME (NCT03531294): 40 eyes with NPDR or PDR
+  without center-involved DME, intravitreal aflibercept. TREX-DME (NCT01934556): 56 eyes with center-involving DME, ranibizumab,
+  in three arms (GILA, Monthly, TREX folders). Every visit has a Heidelberg Spectralis macular volume (protocol: 49 horizontal
+  B-scans over 20 x 20 degrees, 768 A-scans per line, 9x averaging) and a near-infrared fundus image: 78,189 B-scans and 1,268
+  fundus images, about 16 visits per patient (paper Table 1). These totals do not reconcile exactly (abstract: ''each with
+  at least 49 OCT scans''; 78,189 / 49 is about 1,596; Appendix A.4 and Tables 5-6 say 78185; the authors'' Hugging Face
+  copy has 78,822 B-scan rows), which matters for the all-visits table only, not for the 9,408 labelled rows (96 eyes x
+  2 visits x 49 slices). The images are new, not derived from another public dataset, and no registry
+  entry shares these patients, so no holdout_namespace is needed. Biomarkers were graded per B-scan on the first and last
+  visit of every eye (9,408 scans) by a trained grader (one year of experience) blinded to clinical data, with open adjudication
+  by an experienced retina specialist for difficult cases; a retina specialist with 16 years of experience identified the
+  biomarkers (Section 3.1, Appendix B.3). Registered label spaces (download_group olives, size counted once): olives_oct_diagnosis
+  and olives_nir_diagnosis (eye-level DR vs DME), plus six per-scan presence spaces, olives_irhrf, olives_pavf, olives_favf,
+  olives_irf, olives_drt_me and olives_vitreous_debris. These six are the biomarkers the authors chose as balanced enough
+  for detection (VIP Cup 2023 B1-B6; the paper used five, Section 4.2: ''Not all of these biomarkers exist in sufficiently
+  balanced quantities to train a model to identify their presence or absence within an image''). Not registered: the other
+  ten biomarker columns, ''Atrophy / thinning of retinal layers'', ''Disruption of EZ'', ''DRIL'', ''IR hemorrhages'', ''Preretinal
+  tissue/hemorrhage'', ''VMT'', ''Fluid (SRF)'', ''Disruption of RPE'', ''PED (serous)'' and ''SHRM''. They are rare: in the
+  Hugging Face datasets-server statistics, which are partial (first 24,636 rows of config disease_classification, split train;
+  PRIME patients 57-83 only), 0 to 5.8% of labelled rows are positive and three of them are never positive. Register any of
+  them as its own binary YAML only after download-time counts show enough positive scans and patients. Also not registered:
+  BCVA, CST, the full clinical sheets (OCT-DR.xlsx, whose DRSS was graded on colour fundus photographs that OLIVES does not
+  contain, and OCT-DME.xlsx) and the paper''s BCVA-change treatment labels, none of which is an image label. Known issue (Hugging
+  Face card): ''Certain visits for patients seem to have the exact same scans as a previous visit. For instance Patient ID
+  #61 has identical images in W8 and their next visit in W12''. These duplicates stay within one patient group, so the holdout
+  is unaffected; within-entry dedup removes them. Public lists: OLIVES is not named in the MMBU paper (arXiv 2606.06696 v1
+  and v2 HTML: no match for OLIVES, PRIME, TREX or biomarker). It is an OmniMedVQA source (arXiv 2402.09181 Table 8: ''OLIVES
+  [95] FP 534 593 Open Access'', i.e. 534 images and 593 QA items) and a GMAI-MMBench source (arXiv 2408.03361 Table 4: ''OLIVES
+  [203] 1 Fundus Photography 2D Cls 60'', i.e. 60 cases); both list the near-infrared fundus images as fundus photography.
+  Hence possible_source for every OLIVES entry, as for deepdrid_* and octdl. Hash-dedup against the reference sets before
+  use (docs/compliance.md section 4). Related releases, not used: the authors'' Hugging Face copy (gOLIVES/OLIVES_Dataset,
+  MIT, 2025) holds the B-scans as parquet image columns without paths, visits or fundus images; its config biomarker_detection
+  has a ''test'' split. The VIP Cup 2023 used OLIVES as its training set. Its Phase 1 test set comes from a separate trial
+  (Zenodo 8040573), and its Phase 2 test set (Zenodo 8289533) is 250 Kermany 2018 B-scans that the organizers'' medical
+  partners relabelled with the six biomarkers (record description: ''asking our medical partners to provide fine-grained biomarker
+  labels''). Those 250 images may sit in the kermany2018_oct training folder; consider hashing Zenodo
+  8289533 as a reference set under the 2026-10-18 cross-dataset rule (decision for the kermany2018_oct owner, not a block
+  for OLIVES).'

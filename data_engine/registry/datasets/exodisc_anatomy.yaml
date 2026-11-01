@@ -1,0 +1,145 @@
+# ExoDisc (open lumbar microdiscectomy, exoscope video frames), label space: anatomical structure (4 classes).
+# MSV-OOD part (a): first released after MMBU curation, so evaluation only (role msv_ood; build_shards refuses it).
+# Same primary sources as exodisc_instruments: Zenodo record 21621053 (REST, InvenioRDM and DataCite JSON), the authors' code
+# repository https://github.com/ingridto9/ExoDisc_project at commit 7f551f62a4b6a9d1478b3a403630ca9a185acfc2, and the ExoDisc.zip
+# central directory read with HTTP range requests (accessed 2026-10-18). Verified on the downloaded release 2026-10-24/25: the
+# category table of all four instances_default.json files and the legend ExoDisc/classes_semantic.txt carry exactly the class
+# names below. The COCO files carry a fifth anatomy category, 'lamina', which the authors exclude from their benchmark and
+# masks_semantic never paints; it is not registered (license.needs_human (1)). Adapter data_engine/adapters/custom/exodisc.py.
+# Compact cache (2026-10-25): uv run python -m data_engine.compact exodisc_anatomy --workers 12 (5,262 records, 0 errors,
+# 5.82 GB at max_side 1280), then --verify: ok (5,262 raw = 5,262 cache, 0 missing, 0 problems). Resumed run 2026-10-25: every
+# count in adapter_args.records and filters re-derived from the cache and the COCO files by a separate script (all equal);
+# data_engine.adapters.check --sheet clean; per-class review sheets (4 random cached records per class, one per procedure
+# where present) show dura, ligament, herniation and disc regions where expected. Anatomy polygons outline only the visible
+# tissue: in the 5,086 frames holding both label spaces, 0.08% of the anatomy-polygon pixels lie under a later (on-top)
+# instrument polygon and none of the 6,107 anatomy polygons is >= 30% covered (6 are >= 10%), so drawing a whole anatomy
+# polygon matches masks_semantic.
+id: exodisc_anatomy
+name: "ExoDisc: open lumbar microdiscectomy exoscope frames (anatomical structure instances)"
+version: "Zenodo record 21621053, version v1.0 (concept 10.5281/zenodo.21621052, single version; created 2026-09-04, publication_date 2026-07-27); ExoDisc.zip 17,626,322,135 bytes, md5 03bae36f871a636c9af7daa516412f77"
+role: msv_ood
+mmbu_source_risk: none
+source:
+  url: https://zenodo.org/records/21621053
+  paper: https://doi.org/10.5281/zenodo.21621053   # data record; the descriptor is 'Scientific Data (submitted)' (repo README), not yet published
+  download_group: exodisc
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/21621053/files/ExoDisc.zip/content", size_gb: 17.63, md5: "03bae36f871a636c9af7daa516412f77", note: "Same download as exodisc_instruments (download_group exodisc; size counted once). ZIP64 with top-level folder ExoDisc/ (17,590 entries; central directory read 2026-10-18 via HTTP range requests, no member data fetched)."}
+license:
+  terms: "CC BY 4.0"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/21621053 - record licence 'Creative Commons Attribution 4.0 International' (InvenioRDM metadata.rights id 'cc-by-4.0', legalcode https://creativecommons.org/licenses/by/4.0/legalcode; DataCite rightsList for 10.5281/zenodo.21621053 the same); https://github.com/ingridto9/ExoDisc_project README section 'License' - '**Code:** MIT License.' and '**Dataset:** Creative Commons Attribution 4.0 International (CC BY 4.0).' (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Tombini I. ExoDisc: An annotated dataset for surgical instrument and anatomy segmentation in open lumbar microdiscectomy (v1.0) [Data set]. Zenodo (2026), doi:10.5281/zenodo.21621053. Data descriptor submitted to Scientific Data: Tombini I, Pachioli D, Magro M, Schoepp H, Pfeil A, Fritzenschaft J, Innocenti N, Costa F, De Momi E (repo README: 'Citation to be added after publication')"
+  generator: null                    # masks drawn by annotators 'following a standardized protocol and reviewed by experienced spine surgeons' (record)
+  needs_human: "No licence block (CC BY 4.0, tier A). Decisions, measured on the download 2026-10-25: (1) 'lamina' (COCO
+    category 4; 2,253 polygons in 2,166 frames: op1 11 / op2 436 / op3 1,373 / op4 346) stays unregistered, matching the
+    record's 'four anatomical structures' and the authors' 12-class benchmark (yolo11/README.md: 'The `lamina` class is
+    excluded'; no masks_semantic value). Inspected on overlays of 12 random lamina frames (3 per procedure) and of burr
+    frames: mostly drilled bone (op1, op3 while drilling), but in op2 also dark, glossy regions that do not look like bone
+    (op2_0376, op2_0402), and the release puts
+    'lamina' on an instrument in op2_0362 (the forceps of op2_0361/0363) and swaps 'lamina'/'forceps' on one region in
+    op3_1478/1479, 1513/1514 and 1528/1529. Recommendation: keep it out (confirm). (2) MSV-OOD sampling: only 4 procedures
+    (one patient each) and consecutive frames are near-duplicates; the adapter yields every usable frame (5,262 records),
+    so the per-class and per-procedure cap (proposed 25) and the frame spacing are set when the MSV-OOD items are built.
+    disc has only 101 records (op1 55 / op2 7 / op3 9 / op4 30) and ligament none in op1. Keeping only records >= 25 frame
+    numbers apart (greedy, per class and procedure) leaves op1 / op2 / op3 / op4: dura 35 / 25 / 82 / 105, ligament 0 / 7 /
+    18 / 7, herniation 7 / 5 / 2 / 4, disc 5 / 1 / 1 / 3 (measured 2026-10-25 on the cache). The group is the procedure, so
+    build_msv --max-per-group N allows at most 4N items per task (N = 1 gives 4). (3) Replace the attribution with
+    the Scientific Data citation once the descriptor is published."
+  permission: null
+split:
+  official:
+    cv_4fold: "Patient-wise four-fold leave-one-operation-out cross-validation: fold k validates on op k and trains on the other three (README 'Evaluation protocol': 'one complete surgical procedure is held out for testing in each fold'; FOLDS in mask2former/train_mask2former.py and yolo11/README.md). No fixed held-out test split exists."
+  use: [train, val]
+  group_key: procedure_id
+  notes: "No fixed official test split: every procedure is the held-out fold once, so all four are usable and every record is
+    official 'train' (no split_from; each record carries cv_val_fold 'fold<k>', the authors' fold that validates on op<k>).
+    Group = procedure folder op1-op4 (one procedure = one patient). role msv_ood: the whole entry is evaluation-only and
+    never trained on; the group hash (keyed by download group exodisc) puts all four procedures on the 'train' side, which
+    does not matter here: build_msv uses every record of an msv_ood entry. Same groups as exodisc_instruments
+    (holdout_namespace exodisc)."
+tasks:
+  - {type: grounded_mask, label_source: "the COCO polygons ('segmentation') of one anatomy class (dura, ligament, herniation or disc) in a frame (ExoDisc/<op>/annotations/instances_default.json; label = the category name); a structure seen through two windows is two polygons. masks_semantic values 9-12 only cross-check the polygon class (adapter_args.semantic_check)"}
+  - {type: grounded_box, label_source: "the COCO 'bbox' of one anatomy polygon (equal to the polygon's extent in all 25,557 annotations), clipped to the frame; only for polygons with >= box_min_area px whose class holds >= box_min_purity of the anatomy pixels inside the box (adapter_args)"}
+  - {type: detection, label_source: "all boxes of the asked structure in a frame in which every anatomy class has exactly one polygon with a box (detection_ok; per class: detection_labels); K<=10"}
+labels:
+  - {native: "dura", target: "dura mater", renderings: ["dura", "Dura"], synonyms: [], provenance: "https://github.com/ingridto9/ExoDisc_project/blob/7f551f62a4b6a9d1478b3a403630ca9a185acfc2/qualitative_results/inference_medsam.py (COCO_CLASS_NAMES, commented 'COCO IDs originali del dataset': 2 'dura'; canonical mask value 9 in CLASSES of mask2former/train_mask2former.py); https://zenodo.org/records/21621053 ('four anatomical structures relevant to lumbar microdiscectomy'). Verified 2026-10-25: COCO category 2 'dura' in all four instances_default.json files, value 9 in ExoDisc/classes_semantic.txt"}
+  - {native: "ligament", target: "ligament", renderings: ["Ligament"], synonyms: [], provenance: "https://github.com/ingridto9/ExoDisc_project/blob/7f551f62a4b6a9d1478b3a403630ca9a185acfc2/qualitative_results/inference_medsam.py (COCO_CLASS_NAMES 3 'ligament'; canonical mask value 10 in mask2former/train_mask2former.py CLASSES); which ligament is not stated (unpublished descriptor), so no more specific target (the outlined tissue lies against the drilled lamina, as the ligamentum flavum does, but that is an inference). Verified 2026-10-25: COCO category 3 'ligament' in all four files, legend value 10"}
+  - {native: "herniation", target: "disc herniation", renderings: ["herniation", "Herniation"], synonyms: [], provenance: "https://github.com/ingridto9/ExoDisc_project/blob/7f551f62a4b6a9d1478b3a403630ca9a185acfc2/qualitative_results/inference_medsam.py (COCO_CLASS_NAMES 13 'herniation'; canonical mask value 11 in mask2former/train_mask2former.py CLASSES); the record lists it among the 'four anatomical structures relevant to lumbar microdiscectomy'. Verified 2026-10-25: COCO category 13 'herniation' in all four files, legend value 11"}
+  - {native: "disc", target: "intervertebral disc", renderings: ["disc", "Disc"], synonyms: [], provenance: "https://github.com/ingridto9/ExoDisc_project/blob/7f551f62a4b6a9d1478b3a403630ca9a185acfc2/qualitative_results/inference_medsam.py (COCO_CLASS_NAMES 1 'disc'; canonical mask value 12 in mask2former/train_mask2former.py CLASSES). Verified 2026-10-25: COCO category 1 'disc' in all four files, legend value 12"}
+question:
+  options_name: "anatomical structure"
+  context: "A color video frame captured through an exoscope during open lumbar spine surgery on a human patient"
+metadata:
+  medical_domain: [surgery, orthopedics]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Exoscope frames (4K ORBEYE, Olympus): an external video microscope held above the open surgical field, not a scope inserted into the body. Mapped like the operating-microscope frames of insegcat_1 and insegcat_2_cadis; the paper taxonomy has no surgical-microscope or exoscope entry, and its endoscopy submodalities all denote inserted scopes."
+  specimen: homo sapiens
+  body_part: lumbar spine
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://zenodo.org/records/21621053 ('high-resolution intraoperative images acquired during four open lumbar microdiscectomy procedures performed with a 4K ORBEYE (Olympus) exoscope at Fondazione IRCCS Istituto Neurologico Carlo Besta (Milan, Italy)') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.exodisc, the default module of download_group exodisc; mode
+  # 'anatomy'; see its docstring). Same layout guards, groups, quality filters and thresholds as exodisc_instruments; this
+  # entry keeps only the four registered structures (label_values maps lamina and the instruments to null).
+  mode: anatomy
+  root: ExoDisc
+  procedures: [op1, op2, op3, op4]   # the only folders opened (one procedure = one patient)
+  group_from: 're:^ExoDisc/(?P<g>op\d+)/'
+  holdout_namespace: exodisc
+  coco_categories: {"1": disc, "2": dura, "3": ligament, "4": lamina, "5": aspirator, "6": burr, "7": retractor, "8": spatula, "9": forceps, "10": scalpel, "11": curettes, "12": electrocautery, "13": herniation}   # must equal the category table of every instances_default.json (mapping by name)
+  label_values: {dura: dura, ligament: ligament, herniation: herniation, disc: disc, lamina: null, aspirator: null, burr: null, retractor: null, spatula: null, forceps: null, scalpel: null, curettes: null, electrocautery: null}
+  semantic_legend: {"0": background, "1": aspirator, "2": burr, "3": retractor, "4": spatula, "5": forceps, "6": scalpel, "7": curettes, "8": electrocautery, "9": dura, "10": ligament, "11": herniation, "12": disc}   # must equal ExoDisc/classes_semantic.txt (read on every run)
+  mask_values: {"9": dura, "10": ligament, "11": herniation, "12": disc}   # this entry's legend values, for the semantic cross-check only
+  masks_dir: masks_semantic
+  semantic_check: {enabled: true, min_agreement: 0.9, min_checked_px: 200, erode_px: 2}
+  dup_iou: 0.5                       # one region outlined twice: same category -> earlier copy dropped; another category -> frame dropped
+  flip_iou: 0.5                      # one region under another category in an adjacent frame -> both frames dropped
+  min_area: 2000                     # px of a class in the record's instance map for it to be present (0.1% of 1920 x 1080)
+  box_min_area: 2000                 # px of a polygon for its COCO box
+  box_min_purity: 0.5                # share of the box's class among this entry's labelled pixels inside the box
+  detection_exclude: []
+  workers: 12                        # process pool over frames (capped at 12: shared node)
+  status: "VERIFIED 2026-10-25 on the downloaded release (ExoDisc.zip fetched and md5-checked by data_engine.download
+    2026-10-24, extracted to raw/exodisc). Counts below are from the adapter run of 2026-10-25 with exactly these args (26 s,
+    12 workers)."
+  records: "5,262 records (op1 463 / op2 613 / op3 1,902 / op4 2,284), all official 'train', all on the group-hash 'train'
+    side. Records with the class, op1 / op2 / op3 / op4 = all (records with a box; polygons kept): dura 368 / 468 / 1,504 /
+    2,245 = 4,585 (4,585; 5,450 polygons, 5,418 boxes), ligament 0 / 94 / 387 / 51 = 532 (532; 542), herniation 76 / 47 / 26
+    / 27 = 176 (176; 176), disc 55 / 7 / 9 / 30 = 101 (101; 101). Classes per record: 1 in 5,130, 2 in 132 (dura with
+    herniation 64, with disc 47, with ligament 21). detection_ok in 4,423 records (dura 3,756, ligament 522, herniation 163,
+    disc 81); detection_labels: dura 3,756, ligament 522, herniation 176, disc 101 (829 records hold several dura polygons).
+    Frames per class in the COCO files (op1 / op2 / op3 / op4): dura 375 / 468 / 1,515 / 2,245, ligament 0 / 97 / 387 / 51,
+    herniation 76 / 47 / 26 / 27, disc 55 / 8 / 9 / 35."
+  filters: "Of the 8,784 frames: 288 carry no annotation (skip:unannotated_frame), 3,215 only instrument or lamina polygons
+    (skip:no_instance_of_entry), 3 are dropped by the temporal label check (skip:temporal_flip: op2_0170-0172, where one
+    region is 'disc' in op2_0171 and 'lamina' in its neighbours; the ligament of these frames goes with them) and 16 lose
+    every class to min_area (drop_class:small: dura 18, disc 5). 10 same-category duplicate dura polygons (all op4, IoU
+    0.96-1.0) lose their earlier copy (dedup). No double outline under two categories touches an anatomy class. The semantic
+    cross-check confirmed every checked polygon (6,290 checked, 2 too thin to check, 0 conflicts). Boxes withheld: 32 small
+    dura polygons, none impure; counting the unregistered lamina pixels in the purity would change no decision (lowest
+    purity 0.51 over the 6,237 boxes). Instruments covering part of an anatomy box do not count against purity (they are no
+    option of this label space): the own class covers a median 58-63% of the box per class."
+  semantic_rule: "masks_semantic/<stem>.png are 8-bit L maps (0 background, 1-8 instruments, 9-12 anatomy, lamina never
+    painted) of the COCO polygons painted in annotation-id order (checked on all 8,784 maps 2026-10-25; see
+    exodisc_instruments.adapter_args.semantic_rule)."
+  sampling: "Not applied in the adapter: every usable frame is a record. Consecutive frames are near-duplicates, so MSV-OOD
+    sampling caps items per class and procedure (proposed 25) and spaces the frames it takes (records carry procedure and
+    frame); see license.needs_human."
+  quirks: "Frames carry the exoscope's on-screen display (zoom factor and working distance at the top left; green focus
+    brackets in some frames). op3 numbering skips op3_0546. Anatomy polygons are mostly small (the dura is seen through the
+    gap left by the instruments) and rarely overlap each other; where an instrument polygon overlaps an anatomy polygon the
+    later one wins in masks_semantic, while a record of this entry keeps the whole anatomy polygon (no instrument in its
+    segments)."
+  layout_evidence: "raw/exodisc inspected 2026-10-24/25 (see exodisc_instruments.adapter_args.layout_evidence); category ids
+    from qualitative_results/inference_medsam.py and yolo11/train_yolo11m_fold.py CLASS_MAP ('Class 3 (lamina) is excluded
+    from the benchmark') at commit 7f551f6."
+size_gb: 17.63
+notes: "Anatomy label space of ExoDisc (8,784 exoscope frames from four open lumbar microdiscectomies, Istituto Neurologico Carlo Besta, Milan; 8,496 annotated). The four structures are those the record names ('four anatomical structures relevant to lumbar microdiscectomy'); 'herniation' is the herniated disc material, a pathological structure, and the target spells that out. 'lamina' is annotated in COCO but excluded by the authors and not registered (license.needs_human (1)). Measured 2026-10-25 (adapter_args.records): 5,262 records with every class present; dura dominates (4,585 records), disc is thin (101) and ligament is absent from op1. Same download and groups as exodisc_instruments (size counted once). First public date: Zenodo record created 2026-09-04T12:35:14Z (uploader publication_date 2026-07-27), the only version of concept 21621052; code repo created 2026-07-27, media GIFs committed 2026-07-29; descriptor unpublished. No earlier public copy found, so mmbu_source_risk none. Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

@@ -7,9 +7,12 @@
   own allowlist); HF refs pass guard.assert_allowed_hf_repo(purpose="train").
 - Entries sharing `source.download_group` share one raw directory and are downloaded once.
 - Disk budget: raw staging <= RAW_BUDGET_GB in total and >= MIN_FREE_GB free on /home before each file.
-- Files land in raw/<group>/_downloads/; zip/tar archives (recognised by content, not name) are extracted into
+- Files land in raw/<group>/_downloads/; zip/tar/rar archives (recognised by content, not name) are extracted into
   raw/<group>/ and then deleted (sha256 and size are logged first). Declared md5/sha256 are verified; a mismatch
   is retried once and then flagged without aborting the dataset.
+- fetch_config.yaml <group>.extract.include_from names a JSON list of exact archive member names: only those members
+  are written (for archives whose wanted members are too scattered for exclude globs). Until that list is built, refs
+  with an archive file name are deferred; an archive that matches none of its names is kept and stops the dataset.
 - Never attempted: refs needing a login / form / gate (reported as human actions), refs marked optional or as an
   alternative to another ref (e.g. a second copy of the same slides), and tool-based methods not supported here
   (aspera, tcia, gdrive, baidu, osf, s3), which are listed for their own fetchers. A response that turns out to
@@ -39,7 +42,7 @@ RAW_BUDGET_GB = 400
 MIN_FREE_GB = 300
 HUMAN_METHODS = {"synapse", "grand-challenge", "form", "manual", "email", "registration"}
 TOOL_METHODS = {"aspera", "tcia", "tcia_manifest", "gdrive", "baidu", "osf", "s3"}
-FETCHER_METHODS = {"osf", "s3", "gdrive", "tcia", "tcia_manifest", "kaggle"}          # data_engine/fetchers.py
+FETCHER_METHODS = {"osf", "s3", "gdrive", "tcia", "tcia_manifest", "kaggle", "aspera"}   # data_engine/fetchers.py
 GENERIC_NAMES = {"content", "file_downloaded", "download", "index.php"}
 OPTIONAL_NOTE = re.compile(r"\b(optional alternative|alternative named|alternative copy|alternative to)\b", re.I)
 
@@ -92,24 +95,97 @@ def _excluded(name: str, exclude) -> bool:
     return any(fnmatch.fnmatch(name, pat) or fnmatch.fnmatch(name, pat.rstrip("/") + "/*") for pat in exclude)
 
 
-def extract(archive: Path, dest: Path, exclude=()) -> bool:
-    """Extract a zip/tar (detected by content). Returns False if the file is not an archive.
+# Zip-based DATA formats: zip containers that must stay whole (spreadsheets, documents, numpy archives, ...).
+ZIP_DATA_SUFFIXES = {".xlsx", ".xlsm", ".docx", ".pptx", ".odt", ".ods", ".npz", ".jar", ".apk", ".whl", ".epub"}
+RAR_SIGNATURES = (b"Rar!\x1a\x07\x00", b"Rar!\x1a\x07\x01\x00")      # RAR 1.5-4.x and RAR 5.0 marker blocks
+
+
+def is_rar(path: Path) -> bool:
+    with open(path, "rb") as f:
+        return f.read(8).startswith(RAR_SIGNATURES)
+
+
+def extract_rar(archive: Path, dest: Path, exclude=(), include=None, counts: dict | None = None) -> None:
+    """RAR 4/5 through libarchive (libarchive-c on the system libarchive.so; no unrar binary needed). As for zip/tar,
+    excluded members are never written and '/'-rooted names are relativized. A first pass over the headers (non-solid
+    member data is skipped, not decompressed) refuses the whole archive before anything is written if a member path
+    contains '..' or a member is a link or device."""
+    import libarchive
+
+    def safe(name: str) -> Path:
+        rel = Path(name.lstrip("/"))
+        if ".." in rel.parts or not rel.parts:
+            raise ComplianceError(f"unsafe path in {archive.name}: {name!r}")
+        return rel
+    with libarchive.file_reader(str(archive)) as arc:
+        for e in arc:
+            safe(e.pathname)
+            if e.islnk or not (e.isdir or e.isreg):
+                raise ComplianceError(f"unsupported member in {archive.name}: {e.pathname!r} (link or device)")
+    listed = written = 0
+    with libarchive.file_reader(str(archive)) as arc:
+        for e in arc:
+            listed += 0 if e.isdir else 1
+            if not _wanted(e.pathname, e.isdir, exclude, include):
+                continue
+            written += 0 if e.isdir else 1
+            out = dest / safe(e.pathname)
+            if e.isdir:
+                out.mkdir(parents=True, exist_ok=True)
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with open(out, "wb") as f:
+                for block in e.get_blocks():
+                    f.write(block)
+    _count(counts, listed, written)
+
+
+def _wanted(name: str, is_dir: bool, exclude, include) -> bool:
+    """A member is written unless an exclude glob covers it; with an include set, only its listed FILE members are
+    written (directory entries are skipped; the files' parent folders are created as they are extracted)."""
+    if _excluded(name, exclude):
+        return False
+    return include is None or (not is_dir and name.lstrip("/") in include)
+
+
+def _count(counts: dict | None, listed: int, written: int) -> None:
+    if counts is not None:
+        counts.update(members=listed, written=written)
+
+
+def extract(archive: Path, dest: Path, exclude=(), include=None, counts: dict | None = None) -> bool:
+    """Extract a zip/tar/rar (detected by content). Returns False if the file is not an archive, including zip-based
+    data files (Office documents, .npz, ...), which are kept whole.
     `exclude`: fnmatch globs (a pattern also covers everything below it) for members never written to disk, e.g. an
-    official test folder packed into the same archive as the training images (fetch_config.yaml: <group>.extract.exclude)."""
+    official test folder packed into the same archive as the training images (fetch_config.yaml: <group>.extract.exclude).
+    `include`: a set of exact member names (a leading '/' is ignored); when given, ONLY these file members are written
+    (fetch_config.yaml: <group>.extract.include_from), e.g. the key slices of training patients in zips that mix the
+    folders of all splits. `counts` (a dict) receives the archive's file members and how many were written."""
+    if archive.suffix.lower() in ZIP_DATA_SUFFIXES:
+        return False
+    if is_rar(archive):
+        extract_rar(archive, dest, exclude, include, counts)
+        return True
     if zipfile.is_zipfile(archive):
         with zipfile.ZipFile(archive) as z:
+            if "[Content_Types].xml" in z.namelist():         # an Office Open XML document, whatever its name
+                return False
             members = []
             for m in z.infolist():                       # refuse traversal; '/'-rooted names are relativized by extractall
                 rel = Path(m.filename.lstrip("/"))
                 if ".." in rel.parts:
                     raise ComplianceError(f"unsafe path in {archive.name}: {m.filename}")
-                if not _excluded(m.filename, exclude):
+                if _wanted(m.filename, m.is_dir(), exclude, include):
                     members.append(m)
             z.extractall(dest, members=members)
+            _count(counts, sum(not m.is_dir() for m in z.infolist()), sum(not m.is_dir() for m in members))
         return True
     if tarfile.is_tarfile(archive):
         with tarfile.open(archive) as t:
-            t.extractall(dest, members=[m for m in t.getmembers() if not _excluded(m.name, exclude)], filter="data")
+            listed = t.getmembers()
+            keep = [m for m in listed if _wanted(m.name, m.isdir(), exclude, include)]
+            t.extractall(dest, members=keep, filter="data")
+            _count(counts, sum(not m.isdir() for m in listed), sum(not m.isdir() for m in keep))
         return True
     return False
 
@@ -218,11 +294,14 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
         log["skipped"].append("raw released after compaction (data_engine/compact.py); use --force-released to refetch")
         return log
     refs = sorted(entry["source"].get("download", []), key=lambda r: float(r.get("size_gb") or 0))   # metadata first
-    for ref in refs:
+    for i, ref in enumerate(refs):
         try:
             _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log)
         except BudgetError as e:                         # does not fit now: keep going with the other refs
             log["deferred"].append(f"{ref.get('ref')}: {e}")
+        except ExtractStop as e:                         # a member list that matches nothing: stop, keep the archive
+            log["deferred"] += [f"{r.get('ref')}: not attempted ({e})" for r in refs[i + 1:]]
+            break
     if not dry_run:
         dest.mkdir(parents=True, exist_ok=True)
         with open(dest / "download_log.jsonl", "a") as f:
@@ -230,10 +309,65 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
     return log
 
 
+def _extract_cfg(group: str) -> dict:
+    from data_engine.fetchers import load_config
+    return (load_config().get(group) or {}).get("extract") or {}
+
+
+ARCHIVE_SUFFIXES = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz2", ".tar.xz", ".txz", ".rar")
+
+
+class ExtractStop(RuntimeError):
+    """An archive none of whose members is on the group's include list (wrong member naming?): the archive is kept for
+    review and the dataset's remaining refs are deferred, so a naming mismatch cannot pile up unextracted archives."""
+
+
+def include_path(cfg: dict) -> Path | None:
+    """The JSON member list of fetch_config <group>.extract.include_from (relative to data_engine/), or None."""
+    rel = cfg.get("include_from")
+    return Path(__file__).resolve().parent / rel if rel else None
+
+
+def include_names(cfg: dict) -> frozenset[str] | None:
+    """Exact member names to extract (a JSON list, or an object whose 'members' is that list), or None when the group
+    extracts every member not excluded. A configured list that does not exist raises: never fall back to everything."""
+    path = include_path(cfg)
+    if path is None:
+        return None
+    data = json.loads(path.read_text())
+    names = data["members"] if isinstance(data, dict) else data
+    if not isinstance(names, list) or not all(isinstance(n, str) and n.strip("/") for n in names):
+        raise ValueError(f"{path}: include list must be a list of member names")
+    return frozenset(n.lstrip("/") for n in names)
+
+
+def needs_human_resolved(note: str | None, cfg: dict) -> bool:
+    """A download ref's needs_human note that fetch_config <group>.extract.resolves handles in code (e.g. archives
+    without a top-level folder, extracted per archive with into_stem); login walls and forms are never resolvable."""
+    return bool(note) and any(s and s in note for s in cfg.get("resolves") or ())
+
+
+def extract_dest(dest: Path, archive_name: str, cfg: dict) -> Path:
+    """Where an archive is extracted: the group dir, or <group>/<archive stem>/ with into_stem (per-video zips whose
+    members all sit at the archive root would otherwise overwrite each other)."""
+    if not cfg.get("into_stem"):
+        return dest
+    stem = archive_name
+    for suf in (".tar.gz", ".tgz", ".tar", ".zip", ".rar"):
+        if stem.lower().endswith(suf):
+            stem = stem[: -len(suf)]
+            break
+    return dest / stem
+
+
 def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log) -> None:
     if True:
         method, target = str(ref.get("method", "http")).lower(), str(ref.get("ref", ""))
-        if method in HUMAN_METHODS or ref.get("needs_human"):
+        if method == "tcia" and urlparse(target).netloc.lower() == "faspex.cancerimagingarchive.net":
+            method = "aspera"                          # early entries label TCIA's Faspex public links 'tcia' (approved as
+            #                                            "public IBM Aspera faspex package, needs the Aspera client")
+        resolved = method not in HUMAN_METHODS and needs_human_resolved(ref.get("needs_human"), _extract_cfg(dest.name))
+        if method in HUMAN_METHODS or (ref.get("needs_human") and not resolved):
             log["human_actions"].append(f"{method}: {target} ({ref.get('needs_human') or entry['license'].get('needs_human') or 'login/gate'})")
             return
         reason = _skip_reason(ref)
@@ -258,6 +392,11 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
                 log["human_actions"].append(f"kaggle: {target} (competition rules or API token needed)")
                 return
             assert_download_allowed(ds_id, f"https://www.kaggle.com/datasets/{target}", ledger, entries)
+        if method == "aspera":                         # only TCIA's Faspex public links, and only with aspera-cli installed
+            from data_engine.fetchers import ASCLI, SERVICE_HOSTS
+            if urlparse(target).netloc.lower() not in SERVICE_HOSTS["aspera"] or not Path(ASCLI).exists():
+                log["skipped"].append(f"needs aspera client (not automated for this host): {target}")
+                return
         if method in FETCHER_METHODS:
             assert_dataset_approved(ds_id, ledger, entries)
             if dry_run:
@@ -284,6 +423,31 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
         done_marker = out.with_name(out.name + ".done")
         if done_marker.exists():
             log["files"].append(json.loads(done_marker.read_text()))
+            return
+        xcfg = _extract_cfg(dest.name)
+        inc = include_path(xcfg)
+        if inc is not None and not inc.exists() and out.name.lower().endswith(ARCHIVE_SUFFIXES):
+            log["deferred"].append(f"{target}: extract.include_from {xcfg['include_from']} is not built yet "
+                                   "(this group's archives are extracted only by that member list)")
+            return
+        if inc is not None and xcfg.get("range_members") and out.name.lower().endswith(".zip"):
+            # <group>.extract.range_members: only this zip's include_from members are requested, by HTTP range requests
+            # (fetchers.remote_zip_members); the archive and its other members (e.g. official test videos) are never
+            # downloaded. extract.max_gb_per_run bounds one run's new bytes; the remaining members are deferred.
+            from data_engine.fetchers import remote_zip_members
+            left = float(xcfg.get("max_gb_per_run") or 1e6) * 1e9 - log.setdefault("range_bytes", 0)
+            rec = remote_zip_members(target, include_names(xcfg), extract_dest(dest, out.name, xcfg),
+                                     out.with_name(out.name + ".members.json"), lambda gb: check_budget(gb, raw_root),
+                                     max_bytes=left, workers=int(xcfg.get("range_workers") or 2))
+            log["range_bytes"] += rec["bytes"]
+            if not rec["selected"]:
+                log["flags"].append(f"{out.name}: none of its members is on {xcfg['include_from']}")
+                raise ExtractStop(f"{out.name} matched no listed member")
+            log["files"].append(rec)
+            if rec["deferred"]:
+                raise BudgetError(f"{rec['deferred']} listed member(s) left for the next run (extract.max_gb_per_run)")
+            done_marker.parent.mkdir(parents=True, exist_ok=True)
+            done_marker.write_text(json.dumps(rec))
             return
         size_gb = float(ref.get("size_gb") or (ref.get("bytes") or 0) / 1e9 or 1.0)
         dir_cap = max(5.0, float(entry.get("size_gb") or size_gb) * 2.0) * 1e9
@@ -321,9 +485,16 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             return
         rec = {"ref": target, "file": out.name, "bytes": out.stat().st_size, "sha256": _hash(out, "sha256"),
                "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
-        from data_engine.fetchers import load_config as _cfg
-        if extract(out, dest, ((_cfg().get(dest.name) or {}).get("extract") or {}).get("exclude") or ()):
+        # list not built yet (a file whose name did not look like an archive): an archive found by content extracts nothing
+        include, counts = (None if inc is None else include_names(xcfg) if inc.exists() else frozenset()), {}
+        if extract(out, extract_dest(dest, out.name, xcfg), xcfg.get("exclude") or (), include, counts):
             rec["extracted"] = True
+            if include is not None:
+                rec.update(include_from=xcfg["include_from"], members=counts.get("members"), written=counts.get("written"))
+                if counts.get("members") and not counts.get("written"):
+                    log["flags"].append(f"{out.name}: none of its {counts['members']} members is on "
+                                        f"{xcfg['include_from']}; archive kept for review")
+                    raise ExtractStop(f"{out.name} matched no listed member")
             if not keep_archives:
                 out.unlink()
                 rec["archive_deleted"] = True

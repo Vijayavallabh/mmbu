@@ -51,17 +51,17 @@ metadata:
   provenance: "Sci Data 11, 511 (2024) Methods ('The ChestX-ray8 dataset contains 112,120 frontal-view X-ray images from 30,805 unique patients'; only PA or AP frontal views included) + NIH README_CHESTXRAY.pdf (frontal-view images, View Position PA/AP; see nih_chestxray14.yaml) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  annotation_csv: "OriginalResolution/ChestX-Ray8.csv"
-  csv_header: "Image Index,Dice RCA (Mean),Dice RCA (Max),Landmarks,Left Lung,Right Lung,Heart,Height,Width"
-  id_column: "Image Index"
-  image_source: "images/<Image Index> from the nih_chestxray14 registry download (1024x1024 PNG). Never download the NIH archives under this id; reuse that copy"
-  mask_columns: {"Right Lung": "right lung", "Left Lung": "left lung", "Heart": "heart"}
-  rle_format: "space-separated 'start length' pairs; 1-indexed starts; row-major (C-order) flattening of a Height x Width mask. Decode as in DataPostprocessing/utils.py get_mask_from_RLE of https://github.com/ngaggion/CheXmask-Database"
-  landmarks: "'Landmarks' column: flattened x,y pixel coordinates; points 0-43 right lung, 44-93 left lung, 94-119 heart (official Example.ipynb). Not needed for mask tasks"
-  quality_filter: "keep rows with 'Dice RCA (Mean)' >= 0.7 (README 'Usage Guidelines' and DATA_DICTIONARY.md recommended threshold; the paper reports that RCA-estimated Dice below 0.7 tends to mark out-of-distribution cases)"
-  split_allowlist: "NIH train_val_list.txt (from the nih_chestxray14 download)"
-  group_column: "Patient ID (Data_Entry_2017_v2020.csv) = first 8 digits of Image Index"
-  mask_overlap: "structures are stored as three independent binary masks; decode each column separately"
-  layout_evidence: "https://physionet.org/content/chexmask-cxr-segmentation-data/1.0.0/ (file listing; README.md and DATA_DICTIONARY.md v1.0.0); first bytes of ChestX-Ray8.csv read with a 1.5 kB range request on 2026-10-03 (header above; first data row starts '00025787_047.png,0.8264...,0.8701...,\"488,115,449,118,...'; Height/Width values not inspected)"
+  annotation_csv: "_downloads/ChestX-Ray8.csv"
+  images_entry: nih_chestxray14           # DEPENDENCY: images are read from <raw root>/nih_chestxray14/images (never downloaded under this id); after that raw dir is released, from the nih_chestxray14 compact cache
+  images_dir: "images"
+  split_list: "_downloads/train_val_list.txt"   # official NIH train+val list in the nih_chestxray14 raw dir; copied to <raw>/_derived/nih_train_val_list.txt on first read
+  split_list_sha256: "61fbe896321c1c1c8b75f3e4f3a08e4fef6486d95ef8a667c31d4d60dca6cb81"   # nih_chestxray14 download_log.jsonl
+  mask_columns: {"Right Lung": "Right Lung", "Left Lung": "Left Lung", "Heart": "Heart"}   # CSV column -> native, painted in this order (heart on top)
+  rca_column: "Dice RCA (Mean)"
+  min_rca: 0.7                             # README 'Usage Guidelines' / DATA_DICTIONARY.md recommended threshold
+  lateral_check: true
+  holdout_namespace: nih_chestxray14       # all images and patients are shared with nih_chestxray14: same train/holdout side
+  workers: 16
+  layout_evidence: "data_engine/adapters/custom/chexmask.py (verified on disk 2026-10-18): _downloads/ChestX-Ray8.csv (2,192,460,565 bytes) has header 'Image Index,Dice RCA (Mean),Dice RCA (Max),Landmarks,Left Lung,Right Lung,Heart,Height,Width' and 112,120 single-line rows, one per NIH image (no duplicates; all 86,524 train_val_list.txt images have a row; Height = Width = 1024). RLE = 'start length' pairs, 1-indexed, row-major: on 508 sampled train rows the decoded 'Right Lung' matches the polygon of landmarks 0-43 with IoU >= 0.997 (column-major ~0.3), the right lung lies on the image-left in 508/508, the lungs never overlap, and the heart overlaps each lung by ~1% of its area (max 19%); 1% of rows have 'Dice RCA (Mean)' < 0.7. Group = Patient ID = int(Image Index[:8]), equal to Data_Entry_2017_v2020.csv 'Patient ID' on every train/val row. Official test rows (images not in train_val_list.txt) are dropped from their first field before parsing."
 size_gb: 2.192
 notes: "Registers only the ChestX-ray8 (NIH) part of CheXmask, per the plan ('CheXmask (NIH images only)'). The images are the same 112,120 NIH ChestX-ray14 images registered in nih_chestxray14.yaml (shared images, so hash-dedup and split rules must match that entry), and 3,578 of them are re-annotated by ChestX-Det (chestx_det.yaml). size_gb counts only the CheXmask CSV; images are counted in nih_chestxray14. The paper reports lower RCA-estimated quality for NIH patients under 18 (absent from HybridGNet's training set), so the quality filter matters. The PhysioNet README heading says 'v1.0.1' while the project version is 1.0.0. The GitHub README describes a later six-database release (adds CANDID-PTX, 676,803 masks) that is not on PhysioNet v1.0.0, so use only the PhysioNet file. The code repository is GPL-3.0 (code only; not needed, as decoding is reimplemented). Labels are model predictions (see license.generator): keep them out of any human-label-only mixture and disclose them as model-generated."

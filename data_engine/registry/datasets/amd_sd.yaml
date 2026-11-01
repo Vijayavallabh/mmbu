@@ -1,0 +1,177 @@
+# AMD-SD (OCT B-scans with five-class lesion/structure masks). Written from primary sources only: figshare article
+# 25513435 and collection 7157554 (figshare API JSON), DataCite 10.6084/m9.figshare.25513435, the data descriptor
+# doi:10.1038/s41597-024-03844-6 (Europe PMC full text PMC11410981), the authors' code repo
+# https://github.com/AI-thpremed/Basic-Seg-Experiment @ 0297b723 (formerly tsinghuamedgao20/Basic-Seg-Experiment) and the
+# AMD-SD.zip central directory (HTTP range requests, no member data). No image, mask, split list or the demographics table
+# was downloaded. Accessed 2026-10-18.
+id: amd_sd
+name: "AMD-SD: An Optical Coherence Tomography Image Dataset for wet AMD Lesions Segmentation"
+version: "figshare article 25513435 v1 (doi:10.6084/m9.figshare.25513435.v1, published 2024-09-17, the only version), file
+  AMD-SD.zip (1,401,011,984 bytes, md5 0e391f57f76526f86e8b431bbf5b1157); collection doi:10.6084/m9.figshare.c.7157554.v1;
+  data descriptor Sci Data 11, 1014 (2024)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.25513435
+  paper: https://doi.org/10.1038/s41597-024-03844-6
+  download_group: amd_sd
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/48777037", size_gb: 1.401, filename: "AMD-SD.zip", md5: "0e391f57f76526f86e8b431bbf5b1157", note: "The only file of the figshare record (file id 48777037; supplied and computed md5 as given; redirects to the figshare S3 bucket). Zip layout from its central directory (read 2026-10-18 via HTTP range requests, 3,210 entries): AMD-SD/Demographics of the participants.xlsx (14,995 B), AMD-SD/images/<eye>/<eye>_<x>.png (156 eye folders 1-156, 3,049 PNGs, 1.62 GB uncompressed), AMD-SD/training.txt (25,253 B) and AMD-SD/validation.txt (8,134 B, the official TEST list). Test images sit in the same eye folders as training images, so extraction needs an exclude list generated from validation.txt (adapter_args.extract_plan)."}
+license:
+  terms: "CC0 1.0 Universal public domain dedication for the AMD-SD data (figshare licence field and DataCite rights). The data
+    descriptor's Usage Notes ask users to cite the paper; under CC0 that is a courtesy request, honoured by the attribution below.
+    The journal article carries its own Creative Commons licence, which covers only the article text and figures (see notes)."
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://api.figshare.com/v2/articles/25513435 (record 'An Optical Coherence Tomography Image Dataset for wet AMD
+    Lesions Segmentation', doi:10.6084/m9.figshare.25513435.v1, published 2024-09-17; landing page
+    https://springernature.figshare.com/articles/dataset/An_Optical_Coherence_Tomography_Image_Dataset_for_wet_AMD_Lesions_Segmentation/25513435)
+    - license {'name': 'CC0', 'url': 'https://creativecommons.org/publicdomain/zero/1.0/'}; description 'It contains the original
+    OCT images of AMD and the segmented images, as well as the basic information of the patients and the grouping situation';
+    https://api.datacite.org/dois/10.6084/m9.figshare.25513435 - rightsList 'Creative Commons Zero v1.0 Universal'
+    (rightsIdentifier 'cc0-1.0', https://creativecommons.org/publicdomain/zero/1.0/legalcode); https://api.figshare.com/v2/collections/7157554
+    - collection doi:10.6084/m9.figshare.c.7157554.v1 (the paper's data citation), resource_doi 10.1038/s41597-024-03844-6,
+    articles_count 1 (this record); https://doi.org/10.1038/s41597-024-03844-6 (PMC11410981) Data Records - 'The AMD-SD is
+    uploaded to the Figshare platform as a compressed file'; Usage Notes - 'The complete dataset is available for download via
+    the provided link. Users have the flexibility to divide the dataset based on their specific study designs. It is expected
+    that users will reference this paper in their research and recognize the dataset's contribution to their studies.';
+    Methods - 'All patients included in the study were informed prior to their OCT examination that the images might be used
+    for clinical research and released as public datasets. Informed consent was obtained from each patient.'; article licence,
+    covering the Sci Data article text and figures only, not the figshare data (PMC11410981 permissions; Crossref
+    https://api.crossref.org/works/10.1038/s41597-024-03844-6 license URL https://creativecommons.org/licenses/by-nc-nd/4.0, no
+    correction or update notice) - 'This article is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0
+    International License' (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Hu Y, Gao Y, Gao W, Luo W, Yang Z, Xiong F, Chen Z, Lin Y, Xia X, Yin X, Deng Y, Ma L, Li G. AMD-SD: An Optical
+    Coherence Tomography Image Dataset for wet AMD Lesions Segmentation. Sci Data 11, 1014 (2024), doi:10.1038/s41597-024-03844-6;
+    data: figshare (2024), doi:10.6084/m9.figshare.25513435.v1 (collection doi:10.6084/m9.figshare.c.7157554.v1); images from the
+    Ophthalmic Center, The Second Affiliated Hospital of Nanchang University"
+  generator: null                    # masks drawn in Labelme by three junior ophthalmologists, every image reviewed by an expert ophthalmologist
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "AMD-SD/training.txt: image names of the training partition (paper Data Records: 'The “training” and “validation”
+      txt files store the specific image names for training and testing, respectively, following an 80:20 split of the dataset')"
+    test: "AMD-SD/validation.txt: despite its name, the paper's TEST partition (Technical Validation: 'We randomly divided the OCT
+      examination studies into 80% for training and 20% for testing'; 'the data partitioning used for training is included in our
+      publicly available dataset') - never extract or read its images"
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official val split. Our val is the group-hash holdout carved from training.txt by patient: eye ID (the folder name
+    and the 'n' of 'n_x.png') -> patient ID from 'Demographics of the participants.xlsx' (paper: 'The first column represents
+    the patient ID. The second column represents the eye ID'), so both eyes of a patient (156 eyes, 138 patients) stay on one
+    side. Verified on download (2026-10-19): the lists split by eye (no eye has images in both; 125 training eyes with 2,346
+    images, 31 test eyes with 703 images: eyes 10, 11 and 100-128), every image of the archive is in exactly one list, and no
+    patient has eyes in both lists (109 training patients, 29 test patients). Test images share the images/ tree with training
+    images: their 31 eye folders were never extracted (fetch_config amd_sd.extract.exclude, generated from validation.txt after
+    a first download pass that wrote only the lists and the table; adapter_args.download), and the adapter decides each image's
+    split from its name before any read and refuses a validation.txt image found on disk. The Usage Notes allow re-splitting
+    ('Users have the flexibility to divide the dataset based on their specific study designs'); the published test partition
+    stays excluded anyway (docs/compliance.md section 4)."
+tasks:
+  - {type: grounded_mask, label_source: "right half of each AMD-SD/images/<eye>/<eye>_<x>.png, the expert six-colour mask (paper Data Records: 'Each image consists of two parts, with the original OCT B-scan image on the left and the expert segmentation mask on the right'; 'red pixels representing SRF, pink pixels representing IS/OS, blue pixels representing PED, green pixels representing IRF, yellow pixels representing SHRM, and black pixels representing the background of the OCT'); true label set = the palette colours present"}
+  - {type: grounded_box, label_source: "derived, not native: box around one connected component of the SRF, IRF, PED or SHRM mask; IS/OS is never boxed (a thin band running across the scan)"}
+  - {type: detection, label_source: "derived, not native: boxes of the SRF / IRF / PED / SHRM mask components (min area 16 px; an item asks for one class and keeps that class's largest K<=10 boxes, docs/compliance.md section 7); IS/OS excluded"}
+labels:
+  - {native: "SRF", target: "subretinal fluid", renderings: ["SRF", "subretinal fluid (SRF)"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03844-6 (Data Records: 'red pixels representing SRF'; Abstract: 'subretinal fluid'; Background: 'subretinal fluid (SRF)'; Image annotation: '(2)SRF: Denotes low-reflective exudates located between the neurosensory retina and the retinal pigment epithelium (RPE)'); red (255, 0, 0) in the right-half mask of images/<eye>/<eye>_<x>.png (verified 2026-10-19 on the 2,346 training masks)"}
+  - {native: "IRF", target: "intraretinal fluid", renderings: ["IRF", "intraretinal fluid (IRF)"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-024-03844-6 (Data Records: 'green pixels representing IRF'; Abstract: 'intraretinal fluid'; Background: 'intraretinal fluid (IRF)'; Image annotation: '(1)IRF: Refers to low-reflective exudates situated within the inner layers of the neurosensory retina'); green (0, 255, 0) in the right-half mask (verified 2026-10-19)"}
+  - {native: "PED", target: "pigment epithelial detachment", renderings: ["PED", "pigment epithelial detachment (PED)"], synonyms: ["pigment epithelium detachment", "retinal pigment epithelial detachment", "retinal pigment epithelium detachment"], provenance: "https://doi.org/10.1038/s41597-024-03844-6 (Data Records: 'blue pixels representing PED'; Abstract: 'pigment epithelial detachment'; Background: 'pigment epithelial detachment (PED)'; Image annotation: '(5)PED: ... PED was considered as the separation of the RPE from the collagen within Bruch’s membrane due to sub-RPE fluid accumulation, including serous PED, vitelliform PED, and fibrovascular/hemorrhagic PED'); blue (0, 0, 255) in the right-half mask (verified 2026-10-19)"}
+  - {native: "SHRM", target: "subretinal hyperreflective material", renderings: ["SHRM", "subretinal hyperreflective material (SHRM)"], synonyms: ["subretinal hyper-reflective material"], provenance: "https://doi.org/10.1038/s41597-024-03844-6 (Data Records: 'yellow pixels representing SHRM'; Abstract: 'subretinal hyperreflective material'; Background: 'subretinal hyperreflective material (SHRM)'; Image annotation: '(4)SHRM: Signifies high-reflective material situated between the retinal neuroepithelium and the RPE, possibly comprising various constituents such as exudates, fibrosis, blood, scars, or choroidal neovascularization'); yellow (255, 255, 0) in the right-half mask (verified 2026-10-19)"}
+  - {native: "IS/OS", target: "ellipsoid zone", renderings: ["IS/OS", "ellipsoid zone (IS/OS)", "IS/OS junction"], synonyms: ["photoreceptor inner segment/outer segment junction", "EZ"], provenance: "https://doi.org/10.1038/s41597-024-03844-6 (Data Records: 'pink pixels representing IS/OS'; Abstract: 'ellipsoid zone continuity'; Background: 'Ellipsoid zone (IS/OS) junction disruption'; Image annotation: '(3)Ellipsoid zone (IS/OS): This represents a normal anatomical structure rich in mitochondria, demarcating the junction between the inner and outer segments of photoreceptors'); the paper's 'pink' is magenta (255, 0, 255) in the right-half mask (verified 2026-10-19: the band follows the ellipsoid-zone line of the B-scan). Reviewed rename: the paper names this one annotated band both 'Ellipsoid zone' and 'IS/OS', so the target spells out the native abbreviation (no merge or split)"}
+question:
+  options_name: "retinal lesion or structure"
+  context: "A cross-sectional optical coherence tomography B-scan through the human macula, one slice of a volume scan"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-024-03844-6 (Methods, Data collection: '3049 OCT B-scan images were collected from
+    138 patients (156 eyes) diagnosed with AMD from September 2023 to January 2024'; 'All patients underwent macular OCT scanning
+    using the Zeiss Cirrus-HD-5000'; Image annotation: '10 random B-scan slices from 10 different volumes'; Data Records: 'All
+    participants are of Asian descent') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/amd_sd.py: split each composite PNG, colour mask -> label map
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.amd_sd; see its docstring). Verified on the download of 2026-10-19:
+  # the 2,346 training composites are on disk, and the 703 test images of validation.txt were never extracted.
+  root: "AMD-SD"
+  split_lists: {train: "training.txt", test: "validation.txt"}   # relative to root; validation.txt is the official TEST list, never aliased to val
+  patient_table: {file: "Demographics of the participants.xlsx", eye_column: "Eye ID", patient_column: "Patient ID"}   # group = 'patient_<Patient ID>'
+  seam_x: 570                        # composites are 1140 x 380: B-scan in columns 0-569, mask in columns 570-1139
+  mask_colors: {"255,0,0": SRF, "0,255,0": IRF, "0,0,255": PED, "255,255,0": SHRM, "255,0,255": "IS/OS"}   # paper legend red/green/blue/yellow/pink; observed pure colours, 'pink' = magenta
+  speck_area: 4                      # components under 4 px take the majority value of their one-pixel ring
+  sliver_ring_frac: 0.25             # components at most 2 px wide with >= 25 % of their ring on another class take the ring majority
+  box_exclude_labels: ["IS/OS"]      # band across the scan: mask only, never grounded_box or detection
+  min_area: 16                       # px per boxed component; a detection item keeps the asked class's largest K <= 10 (data_engine/tasks/build.py K_MAX_BOXES)
+  off_palette_max_frac: 0.02         # skip a mask with more than 2 % of its pixels farther than 96 from every palette colour (max seen: 0.47 %)
+  # Documentation (not read by the module)
+  status: "VERIFIED 2026-10-19 on the downloaded data (layout, lists, table, image size, palette, seam, decoding and cleanup);
+    contact sheet reviewed"
+  download: "Two passes of 'uv run python -m data_engine.download amd_sd' (md5 verified both times; sha256
+    16793aac36d814e2858362b4a3b9608e6f57120cf2227a81220407571b8fb359). Pass 1 used fetch_config amd_sd.extract.exclude
+    ['AMD-SD/images/'], so only the xlsx and the two lists were written. Pass 2 (done marker removed) re-fetched the archive and
+    extracted it with the 31 test-eye folders of validation.txt excluded (fetch_config amd_sd.extract.exclude). Both times the
+    archive was deleted after extraction. On disk: exactly the 2,346 training.txt images in 125 eye folders, no validation.txt
+    image and no unlisted image"
+  lists: "training.txt 2,346 and validation.txt 703 names ('<eye>_<x>.png', ASCII, CRLF), 3,049 in total = every PNG of the
+    archive. No name is in both lists; each eye's images are all in one list (125 training eyes, 31 test eyes: 10, 11,
+    100-128); every eye 1-156 is listed. validation.txt is exactly the first 703 names in string order (a cut, not the 'random'
+    division the paper describes); it is still the official test partition and stays excluded. Slice numbers have gaps
+    (eye 144 has no x=19, eye 122 no x=28/29): numbering only"
+  patients: "Demographics table: 156 rows, header 'Patient ID', 'Eye ID', 'Eye category' (OD 83 / OS 73: laterality),
+    'Age(years)', 'Sex' (61 female / 77 male patients, as in the paper), 'time acquired' (148 naive, 8 post-treatment). Eye IDs
+    1-156 map to 138 patients; 18 patients have two eyes (patient 17: eyes 18 and 59, both marked OS). No patient has eyes in
+    both lists (109 training patients, 29 test patients). Laterality, age, sex and treatment status are not used"
+  composite: "Every composite is RGB 1140 x 380 (2,346 of 2,346), no ancillary PNG chunks. Left half: exactly grey (R = G = B)
+    up to column 558 on every image; on 1,830 images columns 559-569 carry chroma bled from the mask (channel spread up to 73;
+    the compression blocks straddle the seam). The derived image is the left half as 8-bit grey (luma). The mask is
+    pixel-aligned with the B-scan (the IS/OS band overlays the ellipsoid-zone line on the contact sheet)"
+  mask_decoding: "The right halves are resampled (soft 4-6 px edge ramps, e.g. 3, 28, 73, 189, 227, 247 across the IS/OS band)
+    and lossy-compressed with subsampled chroma: 137,599 distinct RGB values over the 2,346 masks; bright pixels cluster on the
+    five pure colours. Each pixel takes the nearest of black and the five mask_colors (max-abs RGB distance, ties to black):
+    about the midpoint of an edge ramp. Blend artifacts (red/blue junction -> magenta, red-tinted yellow edge -> red, green edge
+    with red bleed -> yellow) are removed by the speck and edge-sliver rules, which change 94 image label sets (SRF 46, PED 17,
+    IS/OS 14, SHRM 10, IRF 7; one class each, present only as artifacts: 91 under 5 px, the other three 5, 5 and 27 px, the
+    largest a red sliver along a magenta/yellow junction; recounted 2026-10-19 with the current code). Small isolated regions
+    (tiny IRF cysts, PED tips) are kept. The Labelme default (VOC) colormap is rejected: no such colours occur (at most 0.47 %
+    of an image's pixels lie farther than 96 from every palette colour)"
+  derived: "<raw>/_derived/<tag>/images/<eye>/<name> (grey B-scan, the record image) and .../masks/<eye>/<name> (label map 0 =
+    background, 1 IRF, 2 IS/OS, 3 PED, 4 SHRM, 5 SRF: sorted natives), written once by atomic rename; <tag> hashes seam_x,
+    palette and cleanup args. relpath stays the raw composite path"
+  records: "Verified 2026-10-19 (data_engine.adapters.check amd_sd --sheet): 2,346 records, all official 'train', no skip, no
+    unknown label. Holdout (core group hash on 'patient_<id>'): 5 of the 109 training patients, 160 records; train: 104 patients,
+    2,186 records. Images per mask class, train / holdout: IRF 494 / 84, IS/OS 2,027 / 143, PED 1,550 / 122, SHRM 1,168 / 89,
+    SRF 1,306 / 80, so every class is on both sides. Box tasks: 2,252 records carry boxes (the 94 IS/OS-only images carry none;
+    one image's IRF is under min_area); boxes per class, train / holdout: IRF 1,529 / 258, PED 2,317 / 183, SHRM 1,342 / 100,
+    SRF 1,938 / 128; 40 records have more than 10 boxes in all but only 10 have more than 10 of one class (a detection item
+    asks for one class and keeps its largest 10, so only those 10 are capped). 176 images have no IS/OS mask (not annotated,
+    see notes)"
+size_gb: 1.401
+notes: "3,049 B-scans (Zeiss Cirrus HD-OCT 5000) from 156 eyes of 138 patients with wet AMD (61 female, 77 male, mean age 66.7
+  years, all of Asian descent) at the Ophthalmic Center, The Second Affiliated Hospital of Nanchang University, September 2023 to
+  January 2024; mostly before treatment, some after. The images are new, not derived from another public dataset, and no registry
+  entry shares these patients, so no holdout_namespace is needed. Annotation: three junior ophthalmologists drew the five classes
+  in Labelme and one expert (8 years) reviewed every image (pass / modify / re-annotate); inter-annotator Dice from 0.90 (PED)
+  to 0.98 (IS/OS). Per eye, the paper says 20 to 60 nonconsecutive B-scans with representative lesions were chosen (fewer,
+  consecutive slices for small lesions); the archive holds 7 to 40 per eye (median 20), so treat 20-60 as the selection target,
+  not the released count. Slices showing mostly normal retina were left out, so lesion prevalence is far above that of a full
+  volume. The IS/OS (ellipsoid zone) mask is left empty 'When the Ellipsoid zone was damaged or could not be annotated due to
+  image quality': a missing IS/OS mask means not annotated, not absent. IS/OS is a normal structure, not a lesion: include it
+  in mask label sets but never present it as a sign of disease. Single device and single centre. No classification space is
+  registered: every eye has the same diagnosis, so an image-level label would be constant; the demographics column 'eye
+  category' is laterality (OD 83 / OS 73, verified 2026-10-19; not a training label). mmbu_source_risk possible_source: public since 2024-09-17,
+  before MMBU was assembled (2026-06-04), under CC0; not named in the MMBU paper text (arXiv 2606.06696 HTML: no OCT or AMD
+  dataset named; v2 of 2026-10-02 re-checked by the reviewer), absent from the Med-MAT dataset card, from MedSegBench (its only OCT set is the Intraretinal Cystoid Fluid
+  dataset) and from the GMAI-VL-5.5M paper text, and GMAI-MMBench (2024-08), OmniMedVQA (2024-02) and SA-Med2D-20M (2023)
+  predate it; tagged like octdl (2024, on no public list). Perceptual-hash decontamination against the reference sets is
+  required before use (docs/compliance.md section 4). The Sci Data article is licensed separately from the data (its licence
+  statement: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 for the article text and figures); nothing from the
+  article is used as training data. The authors' code (https://github.com/AI-thpremed/Basic-Seg-Experiment, no licence file)
+  is a generic segmentation framework whose loaders point at other datasets, so it gives no AMD-SD palette; one loader uses
+  the split names 'training' / 'validation'."

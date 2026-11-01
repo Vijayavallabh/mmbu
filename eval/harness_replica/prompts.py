@@ -90,6 +90,13 @@ JSON_CONTAINERS = [
 ]
 
 
+def size_line(width: int, height: int) -> str:
+    """The original-image-size statement our chat processor may add (organizer reply, Discord 2026-10-27: the original
+    size is not in the official prompt, and our chat processor may add it). W and H are the dimensions of the image as
+    the harness loads it, before any pad / resize / crop / tile. One fixed wording for training and inference."""
+    return f"Original image size: width={int(width)} pixels, height={int(height)} pixels."
+
+
 def build_messages(question: str, task: str, container: str = "tags", system: bool = True) -> list[dict]:
     """Chat messages (text part only; the image is attached by the runner).
 

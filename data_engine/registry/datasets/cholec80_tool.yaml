@@ -1,0 +1,142 @@
+id: cholec80_tool
+name: 'Cholec80 (surgical tool presence)'
+version: 'Cholec80 (cholec80.zip on the CAMMA S3, 74,916,858,781 bytes, Last-Modified 2022-09-13); tool annotations
+  tool_annotations/videoNN-tool.txt as shipped in that zip'
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://camma.unistra.fr/datasets/
+  paper: https://doi.org/10.1109/TMI.2016.2593957
+  download_group: cholec80_cvs
+  download:
+  - method: http
+    ref: https://s3.unistra.fr/camma_public/datasets/cholec80/cholec80.zip
+    size_gb: 74.92
+    note: 'Same download as the cholec80_cvs_* entries (download_group cholec80_cvs; raw held, not released). Only videos
+      01-40 and their annotation files were extracted (fetch_config.yaml cholec80_cvs.extract.exclude); videos 41-80 were
+      never written to disk.'
+license:
+  terms: 'Cholec80 videos and annotations: CC BY-NC-SA 4.0 (CAMMA, University of Strasbourg): non-commercial,
+    transformations allowed, redistribution under the same licence with citation.'
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: 'https://camma.unistra.fr/datasets/ - Cholec80 ''This dataset has been released under license CC-BY-NC-SA 4.0
+    and can be downloaded here'' (link https://s3.unistra.fr/camma_public/datasets/cholec80/cholec80.zip); README.txt inside
+    cholec80.zip (read on disk 2026-10-18, raw/cholec80_cvs/README.txt) - ''The cholec80 dataset is publicly released under
+    the Creative Commons licence CC-BY-NC-SA 4.0. This implies that: - the dataset cannot be used for commercial purposes,
+    - the dataset can be transformed (additional annotations, etc.), - the dataset can be redistributed as long as it is
+    redistributed under the same license with the obligation to cite the contributing work which led to the generation
+    of the cholec80 dataset'' (accessed 2026-10-04 and 2026-10-18)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Twinanda AP, Shehata S, Mutter D, Marescaux J, de Mathelin M, Padoy N. EndoNet: A Deep Architecture for
+    Recognition Tasks on Laparoscopic Videos. IEEE TMI 36(1):86-97 (2017), doi:10.1109/TMI.2016.2593957 (Cholec80)'
+  generator: null
+  needs_human: 'Resolved 2026-10-18 (user): licence approved; split kept at the 26-video Cholec80 policy shared with
+    the cholec80_cvs_* entries (videos 1-40 minus the Cholec80-CVS baseline test videos and the CholecT50 test overlaps).
+    cholecseg8k keeps the CAMMA Cholec80 split (train 1-40, val 41-48, test 49-80 never used); no Cholec80-derived entry
+    ever uses videos 49-80.'
+  permission: null
+split:
+  official:
+    cholec80: 'README.txt in cholec80.zip: ''The first forty videos are the finetuning subset from [1] and the rest is the
+      evaluation subset from [1]'' (1-40 / 41-80). CAMMA''s later convention: train 1-40, val 41-48, test 49-80
+      (https://github.com/CAMMA-public/camma_dataset_overlaps/blob/main/resources/Cholec80_splits.json). m2cai16-tool
+      holds Cholec80 videos 61-76 except 63 (README), all outside 1-40'
+    test: '41-80, plus the test videos of Cholec80-derived datasets inside 1-40 (Cholec80-CVS baseline test 5, 6, 7, 9, 14,
+      22, 24, 26, 29, 33, 35, 39; CholecT50 test overlaps 6, 10, 14, 32) - never decode'
+  use:
+  - train
+  - val
+  group_key: video_id
+  notes: 'Usable videos (identical to cholec80_phase and the cholec80_cvs_* entries): 3, 4, 8, 11, 12, 13, 15, 18, 19, 20,
+    21, 23, 25, 27, 30, 31, 34, 36, 37, 38, 40, 1, 2, 16, 17, 28. One video = one patient. Holdout by group hash under
+    holdout_namespace cholecseg8k.'
+tasks:
+- type: ungrounded_classification
+  label_source: tool_annotations/videoNN-tool.txt (header 'Frame Grasper Bipolar Hook Scissors Clipper Irrigator SpecimenBag';
+    one row per second at frames 0, 25, 50, ...; binary presence, 1 = present); only rows with exactly one tool present are
+    used
+labels:
+- native: Grasper
+  target: grasper
+  renderings: [Grasper]
+  synonyms: []
+  provenance: "README.txt in cholec80.zip ('The seven tools are: grasper, bipolar, hook, scissors, clipper, irrigator, and
+    specimen bag'); column header of tool_annotations/videoNN-tool.txt (26 usable videos at 1 fps - present in 37,279 rows,
+    the only tool in 7,495)"
+- native: Bipolar
+  target: bipolar
+  renderings: [Bipolar]
+  synonyms: []
+  provenance: README.txt in cholec80.zip (tool list); column header of tool_annotations (present in 2,478 rows, the only
+    tool in 732)
+- native: Hook
+  target: hook
+  renderings: [Hook]
+  synonyms: []
+  provenance: README.txt in cholec80.zip (tool list); column header of tool_annotations (present in 32,847 rows, the only
+    tool in 9,974)
+- native: Scissors
+  target: scissors
+  renderings: [Scissors]
+  synonyms: []
+  provenance: README.txt in cholec80.zip (tool list); column header of tool_annotations (present in 1,194 rows, the only
+    tool in 401)
+- native: Clipper
+  target: clipper
+  renderings: [Clipper]
+  synonyms: []
+  provenance: README.txt in cholec80.zip (tool list); column header of tool_annotations (present in 2,022 rows, the only
+    tool in 606)
+- native: Irrigator
+  target: irrigator
+  renderings: [Irrigator]
+  synonyms: []
+  provenance: README.txt in cholec80.zip (tool list); column header of tool_annotations (present in 2,582 rows, the only
+    tool in 637)
+- native: SpecimenBag
+  target: specimen bag
+  renderings: [SpecimenBag, Specimen bag]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('specimen bag' in the tool list); column header of tool_annotations (present in
+    3,879 rows, the only tool in 488)
+question:
+  options_name: surgical tool
+  context: A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy
+metadata:
+  medical_domain:
+  - surgery
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: README.txt in cholec80.zip ('80 videos of cholecystectomy procedures from University Hospital of Strasbourg/IRCAD
+    (Strasbourg, France)', 25 fps) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: custom
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.cholec80_cvs, mode 'tool'; see its docstring). Same video
+  # lists, guards, frame cache and content filter as the cholec80_cvs_* entries.
+  mode: tool
+  train_videos: [3, 4, 8, 11, 12, 13, 15, 18, 19, 20, 21, 23, 25, 27, 30, 31, 34, 36, 37, 38, 40]
+  val_videos: [1, 2, 16, 17, 28]
+  test_videos: [5, 6, 7, 9, 10, 14, 22, 24, 26, 29, 32, 33, 35, 39]   # guard; every video not in train/val_videos is test
+  max_video: 40
+  group_from: 're:(?P<g>video\d{2})\.mp4#'
+  holdout_namespace: cholecseg8k
+  tool_stride_s: {Grasper: 5, Hook: 7}   # single-tool rows at second s kept when s % stride == 0; other tools: every row
+  jpeg_quality: 95
+  content_filter: {ref_rgb: [110.3, 68.4, 66.2], min_red: 0.18, blue_max_red: 0.40, max_blue: 0.45, min_edge: 3.5}
+  sampling: 'about 6,300 single-tool frames over the 26 videos (about 400-1,500 per tool before the content filter);
+    frames shared with cholec80_phase and the cholec80_cvs_* entries under _derived/frames/'
+  never_decode: 'every video not in train_videos/val_videos, decided from the video number before any tool file or mp4 of
+    that video is read'
+size_gb: 74.92
+notes: 'Binary presence of seven instruments, annotated at 1 fps (README: ''tool annotations (generated at 1 fps)''). In the
+  26 usable videos 56,285 rows: 5,407 with no tool, 30,545 with two or more, 20,333 with exactly one. Shares raw and
+  frames with cholec80_phase and the cholec80_cvs_* entries (download_group cholec80_cvs; size counted once). Overlaps:
+  cholecseg8k (videos 1, 12, 17, 18, 20, 25, 27, 28, 37), lapgyn4_instrument_count (unidentified Cholec80 frames) and
+  endoscapes_tool (different videos; single class ''tool''); hash-dedup across Cholec80-derived entries.'

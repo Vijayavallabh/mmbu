@@ -63,4 +63,16 @@ RATIONALE_DET = ["The {target} is visible at the reported location.", "The boxed
 RATIONALE_COUNT = ["Counting each distinct {obj_singular} in the image gives {n}.", "There are {n} {objects} visible."]
 RATIONALE_META = ["The image characteristics indicate the reported acquisition and specimen properties.",
                   "These properties follow from the visual appearance of the image."]
+# Pass-2 answer containers (the official schema is unknown): fields-only JSON and a rationale + <answer>JSON</answer> tag
+# form, besides the JSON-with-rationale container. Placeholders: {keys} = quoted comma-separated field names.
+METADATA_FIELDS_ONLY_INSTR = [
+    "Respond with a single JSON object containing exactly these keys: {keys}. Output only the JSON object.",
+    "Respond with a single JSON object whose keys are exactly the requested fields (snake_case) and whose values are concise strings. Output only the JSON object.",
+    "Return only a JSON object with the keys {keys} and short string values, nothing else.",
+    "Answer with one JSON object mapping each requested field ({keys}) to its value. Output only the JSON object.",
+]
+METADATA_TAGS_INSTR = [
+    "Give a one-sentence rationale, then put a JSON object with the keys {keys} inside <answer>...</answer>.",
+    "Briefly justify your answer in one sentence, then write the JSON object of the requested fields between <answer> and </answer>.",
+]
 THINK_SENTENCES = ["The image is a {sub}; I will answer directly.", "I will give a concise answer based on the visible features."]

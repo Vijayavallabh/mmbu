@@ -1,0 +1,88 @@
+# PUMA (Panoptic segmentation of nUclei and tissue in advanced MelanomA; Schuiveling et al., GigaScience 2025): H&E regions
+# of interest from primary and metastatic melanoma. This entry is the TISSUE-TYPE label space (semantic tissue polygons).
+# Siblings: puma_nuclei (nucleus type) and puma_specimen_type (primary vs metastatic). All three share download_group puma.
+# Sources are the same as puma_nuclei (accessed 2026-10-18): Zenodo API metadata of concept 10940193, the zip central
+# directories of Zenodo 15050523 (names only, via HTTP range requests), the paper (PMC11837757), the PUMA challenge pages,
+# the organisers' MIT-licensed evaluation code (tueimage/PUMA-challenge-eval-track2: README.md, evaluate_tissue.py) and the
+# authors' QuPath script export_tissue_as_mask.groovy (Zenodo 14651631). No dataset file was downloaded.
+id: puma_tissue
+name: "PUMA - melanoma H&E tissue segmentation (tumor, stroma, epidermis, necrosis, blood vessel)"
+version: "Zenodo record 15050523, the authors' 'Version 5' (published 2025-03-19, CC0 1.0; concept DOI 10.5281/zenodo.10940193): 206 ROIs (103 primary + 103 metastatic), one tissue GeoJSON per ROI. The candidate row's record 13859989 (Version 2) has an older metastatic_roi_002 tissue file (see puma_nuclei notes)."
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/15050523
+  paper: https://doi.org/10.1093/gigascience/giaf011
+  download_group: puma
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/15050523/files/01_training_dataset_tif_ROIs.zip/content", filename: "01_training_dataset_tif_ROIs.zip", md5: "1e16d440f0f94156fd5c0ea3f082bd90", size_gb: 0.647, note: "646,953,540 bytes. 01_training_dataset_tif_ROIs/training_set_{primary,metastatic}_roi_NNN.tif (206 ROIs; metastatic_roi_103 is .tiff). Shared by the three puma_* entries (see puma_nuclei)."}
+    - {method: http, ref: "https://zenodo.org/api/records/15050523/files/01_training_dataset_geojson_nuclei.zip/content", filename: "01_training_dataset_geojson_nuclei.zip", md5: "1f695c66db9461251c581e850f73c044", size_gb: 0.016, note: "15,975,301 bytes. Nuclei GeoJSONs (used by puma_nuclei). Shared download."}
+    - {method: http, ref: "https://zenodo.org/api/records/15050523/files/01_training_dataset_geojson_tissue.zip/content", filename: "01_training_dataset_geojson_tissue.zip", md5: "d9a1d94f078068ed26687cca28b24baf", size_gb: 0.003, note: "3,070,756 bytes. 01_training_dataset_geojson_tissue/<stem>_tissue.geojson, one per ROI (206). Central directory read 2026-10-18."}
+    - {method: http, ref: "https://zenodo.org/api/records/15050523/files/01_training_dataset_tif_context_ROIs.zip/content", filename: "01_training_dataset_tif_context_ROIs.zip", md5: "bb7e6dbea1bde6b4e5221d0eebc2b378", size_gb: 14.21, optional: true, note: "Optional; not used by any puma_* entry. 14,207,180,919 bytes of unannotated 5120 x 5120 px context TIFFs centred on the ROIs."}
+license:
+  terms: "CC0 1.0 Universal (public domain dedication) for the release used here (Zenodo 15050523, the authors' Version 5; Versions 3 and 4 are also CC0). The authors' Versions 1 and 2 (Zenodo 10940194 and 13859989) were released under CC BY 4.0."
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://zenodo.org/records/15050523 (record page) - 'Creative Commons Zero v1.0 Universal', 'Version 5'; Zenodo API https://zenodo.org/api/records/15050523 - license id 'cc-zero', access_right 'open'. https://doi.org/10.1093/gigascience/giaf011 (full text PMC11837757): (a) section 'Availability of Source Code and Requirements' - 'License: The PUMA codebase is licensed with a CC0 1.0 license (dataset) and the MIT license.' and 'Restrictions to use by nonacademics: Both the CC0 1.0 license (dataset) and the MIT license (codebase) allow for non-commercial use. License terms can be reviewed for details.'; (b) Data Availability - 'The PUMA training dataset is available on Zenodo [31].' (ref. 31 = 'Version 3', doi:10.5281/zenodo.14213079, API license id 'cc-zero'); (c) Declaration - 'The Biobank Research Ethics Committee (TCBio) UMC Utrecht ... hereby issues an approval of the aforementioned dataset (reference number TCBio 23-270/U-B).' https://puma.grand-challenge.org/dataset/ links Zenodo 14869398 (Version 4, cc-zero) and states no licence. https://puma.grand-challenge.org/rules/ - 'Any publication using this dataset must cite the PUMA challenge paper.' Zenodo API license id of 10940194 and 13859989 (the candidate row's record): 'cc-by-4.0'. (All accessed 2026-10-18.)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Schuiveling M, Liu H, Eek D, Breimer GE, Suijkerbuijk KPM, Blokx WAM, Veta M. A novel dataset for nuclei and tissue segmentation in melanoma with baseline nuclei segmentation and tissue segmentation benchmarks. GigaScience 14, giaf011 (2025), doi:10.1093/gigascience/giaf011. Data: Schuiveling M, Blokx WAM, Breimer GE. Melanoma Histopathology Dataset with Tissue and Nuclei Annotations (Version 5). Zenodo (2025), doi:10.5281/zenodo.15050523 (all versions: doi:10.5281/zenodo.10940193). Challenge: Panoptic segmentation of nUclei and tissue in advanced MelanomA (PUMA), https://puma.grand-challenge.org/ (the challenge rules ask publications to cite the PUMA challenge paper)."
+  generator: null
+  needs_human: "Same as puma_nuclei (one ledger decision covers the three puma_* entries); advisory only, tier A. (1) VERSION: pinned to Zenodo 15050523 (Version 5, CC0 1.0) instead of the candidate row's 13859989 (Version 2, CC BY 4.0), because Version 5 carries the later annotation fixes. (2) COMMERCIAL USE (for-profit team): the paper's form line says the CC0 dataset licence 'allow[s] for non-commercial use'. CC0 itself has no commercial restriction, so commercial_ok is true; confirm that this sentence is descriptive, not an added condition. (3) CITATION: cite the PUMA challenge paper (challenge rule) and the GigaScience paper."
+  permission: null
+split:
+  official:
+    train: "The public PUMA training set: every file of Zenodo 15050523 (206 ROIs: 103 primary + 103 metastatic)."
+    test: "PUMA preliminary test set (10 ROIs) and final test set (94 ROIs), held by the organisers on grand-challenge.org and 'hidden until 10 October 2029' (paper, Data Availability). They are not in the Zenodo record; never requested or used."
+  use: [train]
+  group_key: case_roi
+  notes: "Same split and groups as puma_nuclei. There is no official validation split (the paper used unpublished 5-fold cross-validation). Every Zenodo file is training data, and test material is absent from the record. Internal validation is core's group-hash holdout keyed by download_group puma, so the same ROIs are held out in all puma_* entries. Group = ROI stem 'training_set_<primary|metastatic>_roi_<NNN>' (one ROI per specimen/slide; patient IDs not released)."
+tasks:
+  - {type: grounded_mask, label_source: "01_training_dataset_geojson_tissue/<stem>_tissue.geojson: tissue polygons with a QuPath classification name (tissue_*), rasterized into one label map per ROI (larger polygons first, so nested ones win); the item's label set is the classes covering >= min_area_px. tissue_white_background is not a tissue class and is painted 0. ROIs whose only class fills >= 95% of the image are skipped (33 of 206), so every record has a region boundary to outline."}
+labels:
+  - {native: "tissue_tumor", target: "tumor", renderings: ["tumor tissue", "tumor region", "tumor area"], synonyms: ["tumour"], provenance: "https://zenodo.org/records/14651631 export_tissue_as_mask.groovy (authors' QuPath mask-export script: addLabel('tissue_tumor', 1)); https://github.com/tueimage/PUMA-challenge-eval-track2 evaluate_tissue.py (class_map 3: 'tissue_tumor'); https://doi.org/10.1093/gigascience/giaf011 Methods ('the following categories: tumor, stroma, epidermis, necrosis, blood vessel, and background'); verbatim in the downloaded GeoJSONs (2026-10-19): 637 polygons in 206 ROIs"}
+  - {native: "tissue_stroma", target: "stroma", renderings: ["stroma", "stromal tissue", "tumoral stroma"], synonyms: [], provenance: "https://zenodo.org/records/14651631 export_tissue_as_mask.groovy (addLabel('tissue_stroma', 2)); https://github.com/tueimage/PUMA-challenge-eval-track2 evaluate_tissue.py (class_map 1: 'tissue_stroma'); https://doi.org/10.1093/gigascience/giaf011 Methods ('stroma'; Data Description: 'In primary samples, more tumoral stroma is present compared to metastatic samples'); verbatim in the downloaded GeoJSONs (2026-10-19): 294 polygons in 143 ROIs"}
+  - {native: "tissue_epidermis", target: "epidermis", renderings: ["epidermis", "epidermal tissue"], synonyms: [], provenance: "https://zenodo.org/records/14651631 export_tissue_as_mask.groovy (addLabel('tissue_epidermis', 3)); https://github.com/tueimage/PUMA-challenge-eval-track2 evaluate_tissue.py (class_map 4: 'tissue_epidermis'); https://doi.org/10.1093/gigascience/giaf011 Methods ('epidermis'); verbatim in the downloaded GeoJSONs (2026-10-19): 48 polygons in 28 ROIs"}
+  - {native: "tissue_necrosis", target: "necrosis", renderings: ["necrosis", "necrotic tissue", "necrotic area"], synonyms: [], provenance: "https://zenodo.org/records/14651631 export_tissue_as_mask.groovy (addLabel('tissue_necrosis', 4)); https://github.com/tueimage/PUMA-challenge-eval-track2 evaluate_tissue.py (class_map 5: 'tissue_necrosis'); https://doi.org/10.1093/gigascience/giaf011 Methods ('necrosis'); verbatim in the downloaded GeoJSONs (2026-10-19): 12 polygons in 9 ROIs"}
+  - {native: "tissue_blood_vessel", target: "blood vessel", renderings: ["blood vessel", "blood vessels", "vessel"], synonyms: [], provenance: "https://zenodo.org/records/14651631 export_tissue_as_mask.groovy (addLabel('tissue_blood_vessel', 5)); https://github.com/tueimage/PUMA-challenge-eval-track2 evaluate_tissue.py (class_map 2: 'tissue_blood_vessel'); https://doi.org/10.1093/gigascience/giaf011 Methods ('blood vessel'); verbatim in the downloaded GeoJSONs (2026-10-19): 286 polygons in 117 ROIs"}
+question:
+  options_name: "tissue type"
+  context: "A 1024 x 1024 pixel region of interest of a hematoxylin and eosin stained human tissue section from a routine diagnostic slide, scanned on a whole slide scanner at 40x magnification (about 0.23 micrometres per pixel)"
+metadata:
+  medical_domain: [pathology, oncology, dermatology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: null                    # varies by ROI: primary ROIs are skin, metastatic ROIs come from unreleased sites (adapter_args.sample_types)
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1093/gigascience/giaf011 Methods: 'digitized melanoma whole-slide H&E-stained images generated through regular diagnostic procedures were used from the archive of the UMC Utrecht. All slides were scanned with a Nanozoomer XR C12000-21/-22 (Hamamatsu Photonics; Hamamatsu) at 40x magnification with a resolution of 0.23 um per pixel'; 'From each slide, a 40x magnified ROI of 1,024 x 1,024 pixels was selected for annotation'. Data Description: 'The most common metastatic lesion sites are lymph nodes and skin metastases' (so body_part is null at file level; primary ROIs are skin: 'advanced cutaneous melanoma', Conclusion). Domains as pannuke_skin. Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696); WSI-derived ROIs use 'light microscopy' / 'whole slide imaging' as pannuke_* and lizard do."
+adapter: custom                      # data_engine/adapters/custom/puma.py (mode tissue; one module for the three puma_* entries)
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.puma, mode 'tissue'; see its docstring). Layout verified on the
+  # downloaded Zenodo 15050523 files 2026-10-19.
+  mode: tissue
+  root: "."
+  images_dir: 01_training_dataset_tif_ROIs                     # <stem>.tif (training_set_metastatic_roi_103: .tiff); 1024 x 1024 RGBA, alpha 255 everywhere; channels 0-2 = the image (organisers' baseline)
+  annotations: "01_training_dataset_geojson_tissue/{stem}_tissue.geojson"
+  stem_pattern: '^training_set_(?P<type>primary|metastatic)_roi_(?P<n>\d{3})$'
+  class_field: properties.classification.name
+  mask_values: {"1": tissue_tumor, "2": tissue_stroma, "3": tissue_epidermis, "4": tissue_necrosis, "5": tissue_blood_vessel}   # = export_tissue_as_mask.groovy; 0 = unannotated or glass
+  ignore_classes: [tissue_white_background]                    # glass (15 polygons in 9 ROIs, verbatim string); painted 0, never a class (the authors' export script leaves it out)
+  min_area_px: 2000                                            # a class enters the record (mask_values / mask_labels) with >= 2,000 px (0.2% of the ROI); smaller classes are zeroed in the stored map. Drops only the 1,501 px blood vessel of one ROI
+  max_fill_frac: 0.95                                          # an ROI whose only class covers >= 95% of it is skipped: its 'region' is the whole image, which a contour cannot outline (32 tumor-only ROIs at 100%, one at 98.2%)
+  group_from: 're:(?P<g>training_set_(?:primary|metastatic)_roi_\d{3})'
+  split_default: train
+  # Documentation
+  challenge_mask_values_note: "The challenge's submission masks use another order ('Background': 0, 'Stroma': 1, 'Blood Vessel': 2, 'Tumor': 3, 'Epidermis': 4, and 'Necrosis': 5; PUMA-challenge-eval-track2 README / evaluate_tissue.py). Never mix the two encodings; the adapter rasterizes the GeoJSON itself."
+  raster_rule: "even-odd fill at pixel centres of every Polygon / MultiPolygon part (holes respected) into one 1024 x 1024 label map, painted in decreasing polygon area so that a polygon lying inside a larger one wins: a blood vessel wholly inside a later stroma polygon (metastatic_roi_092, primary_roi_051) and a tumor nest wholly inside a later epidermis polygon (primary_roi_026) would be erased in file order. Other overlaps between classes are border slivers (1-1,000 px per pair). Two zero-area polygons are skipped. The polygons leave at most 0.2% of an ROI unannotated"
+  split_rule: "Only image files whose stem matches stem_pattern are opened ('training_set_*'); their GeoJSONs are derived from the stem. Every file of the record is official training data; the record holds no test material and no file name contains 'test'"
+  sample_types:
+    primary: {site: "human skin", body_part: skin, rois: 103}
+    metastatic: {site: "a human tissue sample", body_part: null, rois: 103, note: "metastasis site not released per ROI; lymph node and skin are the most common (paper Fig. 2)"}
+  context_template: "A 1024 x 1024 pixel region of interest of a hematoxylin and eosin stained section of {site} from a routine diagnostic slide, scanned on a whole slide scanner at 40x magnification (about 0.23 micrometres per pixel)"   # per-record site (records carry specimen_type); not used by the task builder yet
+  never_read: "01_training_dataset_tif_context_ROIs/ (optional ref, not downloaded); the nuclei GeoJSONs (puma_nuclei)"
+  layout_evidence: "downloaded 2026-10-19 (md5 and sizes as the refs): 206 TIFFs + 206 tissue GeoJSONs, 1,292 features: tissue_tumor 637 (in 206 ROIs), tissue_stroma 294 (143), tissue_blood_vessel 286 (117), tissue_epidermis 48 (28), tissue_white_background 15 (9), tissue_necrosis 12 (9)"
+size_gb: 0.67
+notes: "Tissue semantic segmentation of the 206 PUMA training ROIs: tumor, stroma, epidermis, necrosis, blood vessel, plus white background (ignored). Annotations were drawn manually in QuPath by M.S. and reviewed by a dermatopathologist (W.B.), following Hwang et al. and the International Immuno-Oncology Biomarker Working Group guidelines (paper Methods). Intra- and interobserver Dice on 12 ROIs: 0.90 / 0.90 (Zenodo description). Class balance: 'The epidermis and necrotic area are underrepresented in both datasets' (paper; Fig. 3 shows class areas). The authors' Version 2 added '5 additional ROIs containing necrosis and epidermis tissue categories'. The nnU-Net baseline 'could not recognize necrosis', and Dice was low for stroma, epidermis, blood vessel and necrosis, so expect the rare classes to be hard. Same images, groups and download as puma_nuclei (size counted once). Version history, duplicate candidate rows and image provenance: see puma_nuclei. Metastatic_roi_002_tissue.geojson changed between 13859989 and 14213079 (163,854 -> 15,236 bytes); Version 5 keeps the corrected file. QA RENAMES REVIEWED: each target only drops the QuPath layer prefix 'tissue_' (and the underscore); no class is merged or split. ADAPTER OUTPUT (data_engine/adapters/custom/puma.py, 2026-10-19; unchanged when re-cached 2026-10-24): 173 records, one per ROI with its 1024 x 1024 label map; 33 ROIs are skipped because their only class (tumor) fills >= 95% of the image (max_fill_frac). Holdout = 14 ROIs, none with necrosis (all 9 necrosis ROIs hash to train), so the holdout cannot score necrosis; the holdout is kept as is (coordinator decision 2026-10-24). Run perceptual-hash decontamination (docs/compliance.md section 4) before use."

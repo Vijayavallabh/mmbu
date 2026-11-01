@@ -1,0 +1,355 @@
+# MultiBypass140 (CAMMA: IHU Strasbourg / University of Strasbourg with Inselspital Bern), label space: surgical PHASE.
+# Sibling entries multibypass140_step (surgical step) and multibypass140_adverse_event (IAE category) share
+# download_group multibypass140. Written from primary sources only, accessed 2026-10-25: GitHub CAMMA-public/MultiBypass140
+# (README.md, LICENSE, the class tables tables/phase.csv and tables/step.csv, util/data_reader.py, util/extract_frames.py,
+# loaders/data_loader_cnn.py, visualise_labels.ipynb, the 27 hparams configs and a job script, the commit history and the
+# git tree with file sizes and blob ids, and the README figures static/hierarchy.jpg and static/bleeding_progression.png);
+# HTTP HEAD of the eight S3 archives and their zip central directories (HTTP range requests on the end-of-central-directory
+# records and the central directories only, no member data), plus the documentation members README_dataset.md and LICENSE
+# of multibypass03.zip; the paper (arXiv:2312.11250v1 PDF with Table 1 and Appendices A-C; IJCARS 19(11):2249-2257 full text
+# via Europe PMC PMC11541311), the ontology paper (Surg Endosc 2023, PMC10017621), the Bypass40 paper (IJCARS 2021,
+# PMC8260406) and the IAE paper (arXiv:2504.16749v1); https://camma.unistra.fr/datasets/. No video, frame, fold pickle,
+# per-video JSON or IAE pickle was downloaded, so the per-frame values must be verified on download.
+id: multibypass140_phase
+name: "MultiBypass140 (surgical phase of laparoscopic Roux-en-Y gastric bypass)"
+version: "GitHub CAMMA-public/MultiBypass140 at commit d394824b1326eb206397927813b4788273bc9ab9 (2025-09-19). The fold pickles
+  (labels/<centre>/labels_by70_splits/labels/{train,val,test}/), the per-video JSONs (labels/<centre>/labels_by70/) and
+  tables/phase.csv / tables/step.csv are unchanged since the release commit f8a3aca749f7a121a3ff7cbe8a0e661135f5ab13
+  (2023-12-20). Videos on the CAMMA S3: multibypass01_corrected.zip (91,651,078,910 bytes, Last-Modified 2025-09-19; it
+  supersedes multibypass01.zip of 2023-12-19 and carries a replaced BBP04.mp4 dated 2025-09-09, README news 19.09.2025 'A
+  discrepancy in the frame vs. label numbers of one video (BBP04) was identified, and has now been corrected'), multibypass02.zip,
+  multibypass04.zip and multibypass05.zip (Last-Modified 2023-12-19). Paper: arXiv:2312.11250v1 (2023-12-18) = IJCARS
+  19(11):2249-2257 (published 2024-05-18)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/MultiBypass140
+  paper: https://doi.org/10.1007/s11548-024-03166-3
+  download_group: multibypass140
+  download:
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/labels/strasbourg/labels_by70_splits/labels/train/1fps_100_0.pickle
+      filename: strasbourg_train_1fps_100_0.pickle
+      size_gb: 0.0109
+      note: "Fold-0 (official) training labels of StrasBypass70: 10,867,854 bytes, git blob b0b6be07c05f7d0c8b97384ef49d619cbca0c32f
+        (GitHub tree API 2026-10-25; not read). A pickled dict {video id: [{'Frame_id', 'Phase_gt', 'Step_gt'}, ...]}, one row
+        per second of video (util/data_reader.py read_pkl_data). Its keys are the 40 fold-0 training videos (paper Table C.7:
+        40 videos, 253,913 frames). Fetched as a single pinned file: the repository is never cloned, because it also holds the
+        validation and test pickles of all five folds and the per-video JSON labels of all 140 videos."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/labels/bern/labels_by70_splits/labels/train/1fps_100_0.pickle
+      filename: bern_train_1fps_100_0.pickle
+      size_gb: 0.0075
+      note: "Fold-0 (official) training labels of BernBypass70: 7,519,492 bytes, git blob 0db38b541125b81a0f411ea04a9b7e8ee9bbe664
+        (not read); same format; keys = the 40 fold-0 training videos (Table C.7: 40 videos, 166,431 frames)."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/tables/phase.csv
+      filename: phase.csv
+      size_gb: 0.0000003
+      md5: 6484d48e70b12285817b95323645a4f0
+      note: "Phase class table, 322 bytes (git blob 35843d38198d9a159e37cdbd5c10961eed87da79), read 2026-10-25: header 'id, name',
+        rows 0 preparation ... 11 other_intervention, 12 out_of_body, 13 severe_index. Not an archive: stays in _downloads/."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/tables/step.csv
+      filename: step.csv
+      size_gb: 0.0000013
+      md5: 7ecc8f21c22e2a1f763a82dad7c63224
+      note: "Step class table, 1,337 bytes (git blob db870091d0f8a0774e398177791664c1462d5c45), read 2026-10-25: 46 rows 0
+        s0_null_step ... 45 s45_specimen_retrieval (used here only for the step-in-phase consistency counts)."
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass01_corrected.zip
+      filename: multibypass01_corrected.zip
+      size_gb: 91.651
+      note: "BBP01-BBP39. 42 entries: multibypass01_corrected/, multibypass01_corrected/BernBypass70/, .../videos/ and
+        multibypass01_corrected/BernBypass70/videos/BBP01.mp4 ... BBP39.mp4 (1.07-5.11 GB each, deflate; BBP04.mp4 dated
+        2025-09-09, the others 2023-12-11); ZIP64; central directory read 2026-10-25 by HTTP range requests (5,690 bytes at the
+        end of the archive, no member data). ETag b272356bfa691241e2422aef0e4dca0d-5463 (multipart upload, not an md5). The
+        superseded multibypass01.zip (91,640,975,303 bytes, 2023-12-19) is not used."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass02.zip
+      filename: multibypass02.zip
+      size_gb: 72.783
+      note: "BBP40-BBP70. 31 entries BernBypass70/videos/BBP40.mp4 ... BBP70.mp4 (1.40-5.28 GB each, deflate, no directory
+        entries); ZIP64; central directory read 2026-10-25 (3,531 bytes, no member data). ETag d82ba6fbc9516d6e7a261a315b0a26b3-8677."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass04.zip
+      filename: multibypass04.zip
+      size_gb: 89.041
+      note: "SBP01-SBP29. 29 entries StrasBypass70/videos/SBP01.mp4 ... SBP29.mp4 (0.87-6.65 GB each, deflate); ZIP64; central
+        directory read 2026-10-25 (3,406 bytes, no member data). ETag 47841b154893608f1c5915568cd7e37b-5308."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass05.zip
+      filename: multibypass05.zip
+      size_gb: 138.223
+      note: "SBP30-SBP70. 41 entries StrasBypass70/videos/SBP30.mp4 ... SBP70.mp4 (0.93-7.59 GB each, deflate); ZIP64; central
+        directory read 2026-10-25 (4,778 bytes, no member data). ETag a0e3e0920615a29c216303ee8a7e4a44-8239. The fifth archive,
+        multibypass03.zip (1,156,292 bytes), holds only LICENSE, README_dataset.md, camma_logo_tr.png and hierarchy.jpg
+        (documentation, read for the licence evidence) and is not a download ref."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International) for the MultiBypass140 code,
+    models and datasets, granted 'for non-commercial scientific research purposes as defined in the CC BY-NC-SA 4.0'. The full
+    legal code is the LICENSE file of the GitHub repository and of the dataset documentation archive (byte-identical)."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/MultiBypass140 (README.md at commit d394824b13, section 'License') - 'This code, models,
+    and datasets are available for non-commercial scientific research purposes as defined in the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+    By downloading and using this code you agree to the terms in the [LICENSE](LICENSE). Third-party codes are subject to their
+    respective licenses.'; LICENSE in the repository (20,844 bytes, git blob 8f65f5df4ba3666950192e1e4bb59f13cca39b96, added in the
+    release commit of 2023-12-20) - full text of 'Attribution-NonCommercial-ShareAlike 4.0 International', byte-identical to the
+    LICENSE member of the dataset archive https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass03.zip (CRC-32
+    b687904a; member read by HTTP range requests); README_dataset.md in the same archive (4,712 bytes, CRC-32 10b27514) carries the
+    same 'License' paragraph. The GitHub API licence field is 'other' (NOASSERTION: GitHub does not classify CC licences).
+    https://camma.unistra.fr/datasets/ lists 'MultiBypass140 Dataset' and links the GitHub page without other terms. Paper
+    licences (not data licences): IJCARS article CC BY 4.0 ('Open Access This article is licensed under a Creative Commons
+    Attribution 4.0 International License', PMC11541311); arXiv:2312.11250 under CC BY-NC-SA 4.0. All accessed 2026-10-25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lavanchy JL, Ramesh S, Dall'Alba D, Gonzalez C, Fiorini P, Müller-Stich BP, Nett PC, Marescaux J, Mutter D,
+    Padoy N. Challenges in multi-centric generalization: phase and step recognition in Roux-en-Y gastric bypass surgery. Int J
+    Comput Assist Radiol Surg 19(11):2249-2257 (2024), doi:10.1007/s11548-024-03166-3 (arXiv:2312.11250); ontology: Lavanchy JL,
+    Gonzalez C, Kassem H, Nett PC, Mutter D, Padoy N. Proposal and multicentric validation of a laparoscopic Roux-en-Y gastric
+    bypass surgery ontology. Surg Endosc 37(3):2070-2077 (2023), doi:10.1007/s00464-022-09745-2 (both cited by the README)"
+  generator: null                    # phases annotated by two board-certified surgeons in MOSaiC (paper Section 2)
+  needs_human: "(1) Non-commercial licence with ShareAlike and a research-purpose clause. The README grants the data 'for
+    non-commercial scientific research purposes as defined in the CC BY-NC-SA 4.0', and the LICENSE file is the CC BY-NC-SA 4.0
+    legal code (tier B). The team has a for-profit affiliation, so this data may feed only NC/hidden checkpoints (nc_hidden_only),
+    and the approver must accept that training the challenge model is non-commercial scientific research. ShareAlike: frames or
+    label files adapted from the data and shared must carry CC BY-NC-SA 4.0; whether trained weights count as adapted material is
+    not settled, so decide the release terms of any checkpoint trained on it, as for the other CAMMA CC BY-NC-SA entries
+    (cholec80_*, endoscapes_*). There is no academic-only or institutional clause to waive, and no form or account ('By
+    downloading and using this code you agree to the terms in the LICENSE'). Consent: Strasbourg patients consented under local
+    IRB rules; the Bern videos were recorded for quality assurance and their use was approved with a consent waiver (Ethics
+    Committee of the Canton of Bern, 2021-01666). (2) Official split. The README calls its '5 fold cross-validation metadata
+    (train, validation, and test sets)' the official splits. Proposed: fold 0 only, which is the paper's benchmark split (all 27
+    published configs set id_split: 0, and the fold-0 pickle sizes reproduce the paper's Table C.7 frame counts within 0.4%, while
+    folds 1-4 deviate by 1-9%). Train only on the 40 + 40 fold-0 training videos and ignore folds 1-4, as breakhis (fold 1) and
+    pannuke_* (rotation 1) do. The test pickles differ in size between folds, so folds 1-4 put some fold-0 training videos in their
+    test sets. The strict alternative (only videos that are in no fold's test set) can be computed from the train and val pickles
+    of folds 0-4 without opening a test pickle, but it may leave few or no videos. Confirm fold 0. (3) Test material. The four video
+    archives mix the fold-0 train, val and test videos, the repository holds every fold's test pickle and the per-video JSONs, and
+    multibypass06_corrected.zip holds every fold's test IAE pickle. Proposed: fetch only the two fold-0 train pickles as pinned single
+    files (never a git clone or the JSONs), and write only fold-0 train members of the archives (fetch_config include_from, as for
+    deeplesion_lesion; cholec80_cvs keeps its test videos out with extract.exclude). A whole-archive download still carries the
+    test videos' bytes. Fetching the train members by HTTP range requests would keep the test videos from being downloaded at all,
+    but it needs a streaming member fetcher; the current remote_zip_member reads a whole member into memory (fine for the two
+    fold-0 train IAE pickles of multibypass06_corrected.zip, 24.8 and 36.9 MB, see multibypass140_adverse_event; not for 1-8 GB
+    videos).
+    (4) Size. The video archives total 391.7 GB (largest 138.2 GB), against RAW_BUDGET_GB 400 and the 300 GB free-space floor; the
+    80 fold-0 training videos are about 215 GB. Approve a sequential per-archive (or per-video) fetch with frame extraction and an
+    immediate raw release, or defer this group."
+  permission: null
+split:
+  official:
+    train: "Fold 0 training set: the keys of labels/strasbourg/labels_by70_splits/labels/train/1fps_100_0.pickle (40 SBPnn videos)
+      and labels/bern/labels_by70_splits/labels/train/1fps_100_0.pickle (40 BBPnn videos). These are the paper's 80 training
+      videos ('StrasBypass70 and BernBypass70 were split into training (40 videos), validation (10 videos), and test set (20
+      videos)', 'According to video duration'; Table C.7: 253,913 + 166,431 frames at 1 fps). Fold 0 is the benchmark split: every
+      published config (hparams/{bern_by70,stras_by70,multi_by140}/series_01/*/h00[1-3].yaml) sets id_split: 0, and the fold-0
+      pickle sizes give the Table C.7 frame counts of all three sets within 0.4% (folds 1-4: 1-9% off)"
+    val: "Fold 0 validation set: 10 + 10 videos keyed in labels/<centre>/labels_by70_splits/labels/val/1fps_0.pickle (Table C.7:
+      72,555 + 46,497 frames). Evaluation only (docs/compliance.md section 4). Not a download ref, and its videos are never written"
+    test: "Fold 0 test set: 20 + 20 videos keyed in labels/<centre>/labels_by70_splits/labels/test/1fps_0.pickle (Table C.7:
+      138,326 + 92,979 frames). Never extracted, read or decoded: no test pickle and no per-video JSON
+      (labels/<centre>/labels_by70/*.mp4.json covers all 140 videos) is a download ref, and any BBPnn/SBPnn video that is not a key
+      of its centre's fold-0 train pickle is never written to disk or opened. The test videos sit inside the four video archives,
+      so a whole-archive download carries their bytes (never written); only a range-request member fetch avoids downloading them
+      (license.needs_human (3))"
+    cv_folds: "Folds 1-4 (train/1fps_100_{1..4}.pickle, val/1fps_{1..4}.pickle, test/1fps_{1..4}.pickle per centre) are further
+      40/10/20 rotations over the same 70 videos per centre (equal byte totals per fold). Their test pickles differ in size from
+      fold 0, so they test some fold-0 training videos. Not used"
+  use: [train]
+  group_key: video_id
+  notes: "One video = one LRYGB operation on one patient (IAE paper: '140 patient cases'). Group = the video ID, BBPnn (Bern) or
+    SBPnn (Strasbourg): the stem of the mp4 and the key of the fold pickles. Organizer scope (2026-10-19): only the fold-0 official
+    training split is trained on, and the fold-0 validation and test videos are never written to disk (nor downloaded, if the train
+    members are fetched by range requests; license.needs_human (3)). MSV items come from the core
+    group-hash holdout over the 80 training videos. The holdout is keyed by download_group multibypass140, which the three
+    entries share, so all of them hold out the same videos. The two train pickles must have 40 keys each with no ID in both,
+    else stop for review."
+tasks:
+  - type: ungrounded_classification
+    label_source: "Phase_gt of the frame's row in its centre's fold-0 train pickle (one row per second of video; util/data_reader.py),
+      mapped through tables/phase.csv (adapter_args.label_values). Rows with Phase_gt 12 (out_of_body, blacked-out frames) are never
+      sampled"
+labels:
+  - native: "preparation"
+    target: "preparation"
+    renderings: ["Preparation"]
+    synonyms: []
+    provenance: "tables/phase.csv id 0 ('0, preparation'); arXiv:2312.11250 Table 1 'P1 Preparation' and Table A.5 ('Access to the
+      abdominal cavity, installation of the ports and exposure of the operating field'); README hierarchy figure (static/hierarchy.jpg,
+      identical to hierarchy.jpg in multibypass03.zip) 'P1 preparation'. Phase_gt values: verify on download"
+  - native: "gastric_pouch_creation"
+    target: "gastric pouch creation"
+    renderings: ["Gastric pouch creation"]
+    synonyms: []
+    provenance: "tables/phase.csv id 1; arXiv:2312.11250 Table 1 'P2 Gastric pouch creation' and Table A.5 ('The proximal part of the
+      stomach is separated from the rest to create a gastric pouch'); README hierarchy figure 'P2 gastric pouch creation'"
+  - native: "omentum_division"
+    target: "omentum division"
+    renderings: ["Omentum division"]
+    synonyms: ["omental division"]
+    provenance: "tables/phase.csv id 2; arXiv:2312.11250 Table 1 'P3 Omentum division' and Table A.5 ('Vertical transection of the
+      omentum majus to facilitate the ascent of the small bowel to the gastric pouch'); README hierarchy figure 'P3 omentum division'
+      (dashed: facultative). Routine in Strasbourg, not in Bern (paper Section 3)"
+  - native: "gastrojejunal_anastomosis"
+    target: "gastrojejunal anastomosis"
+    renderings: ["Gastrojejunal anastomosis"]
+    synonyms: ["gastrojejunostomy"]
+    provenance: "tables/phase.csv id 3; arXiv:2312.11250 Table 1 'P4 Gastrojejunal anastomosis' and Table A.5 ('Anastomosis of the
+      small bowel with the gastric pouch'); README hierarchy figure 'P4 gastrojejunal anastomosis'"
+  - native: "anastomosis_test"
+    target: "anastomosis test"
+    renderings: ["Anastomosis test"]
+    synonyms: ["anastomotic leak test"]
+    provenance: "tables/phase.csv id 4; arXiv:2312.11250 Table 1 'P5 Anastomosis test' and Table A.5 ('Verification that the
+      gastrojejunostomy does not leak'); README hierarchy figure 'P5 anastomosis test'"
+  - native: "jejunal_separation"
+    target: "jejunal separation"
+    renderings: ["Jejunal separation"]
+    synonyms: []
+    provenance: "tables/phase.csv id 5; arXiv:2312.11250 Table 1 'P6 Jejunal separation' and Table A.5 ('Separation of the proximal
+      alimentary limb and the biliary limb by transection of the jejunum'); README hierarchy figure 'P6 jejunal separation'"
+  - native: "closure_petersen_space"
+    target: "Petersen space closure"
+    renderings: ["closure of the Petersen space"]
+    synonyms: ["closure of Petersen's space"]
+    provenance: "tables/phase.csv id 6 ('6, closure_petersen_space'); arXiv:2312.11250 Table 1 'P7 Petersen space closure' and
+      Table A.5 ('Closure of the Petersen space between the alimentary limb and the transverse mesocolon'); README hierarchy figure
+      'P7 Petersen space closure' (dashed: facultative; routine in Strasbourg only)"
+  - native: "jejunojejunal_anastomosis"
+    target: "jejunojejunal anastomosis"
+    renderings: ["Jejunojejunal anastomosis"]
+    synonyms: ["jejunojejunostomy"]
+    provenance: "tables/phase.csv id 7; arXiv:2312.11250 Table 1 'P8 Jejunojejunal anastomosis' and Table A.5 ('Anastomosis of the
+      distal alimentary limb with the biliary limb'); README hierarchy figure 'P8 Jejunojejunal anastomosis'"
+  - native: "closure_mesenteric_defect"
+    target: "mesenteric defect closure"
+    renderings: ["closure of the mesenteric defect"]
+    synonyms: []
+    provenance: "tables/phase.csv id 8 ('8, closure_mesenteric_defect'); arXiv:2312.11250 Table 1 'P9 Mesenteric defect closure' and
+      Table A.5 ('Closure of the mesenteric defect at the jejunojejunostomy'); README hierarchy figure 'P9 Mesenteric defect closure'
+      (dashed: facultative; routine in Strasbourg only)"
+  - native: "cleaning_coagulation"
+    target: "cleaning and coagulation"
+    renderings: ["Cleaning & coagulation"]
+    synonyms: []
+    provenance: "tables/phase.csv id 9 ('9, cleaning_coagulation'); arXiv:2312.11250 Table 1 'P10 Cleaning & coagulation' and Table
+      A.5 ('Irrigation and aspiration of liquid/blood in the abdominal cavity, hemostasis'); README hierarchy figure 'P10 Cleaning &
+      Coagulation'"
+  - native: "disassembling"
+    target: "disassembling"
+    renderings: ["Disassembling"]
+    synonyms: []
+    provenance: "tables/phase.csv id 10; arXiv:2312.11250 Table 1 'P11 Disassembling' and Table A.5 ('Removal of the surgical
+      instruments, retractor, ports, and camera'); README hierarchy figure 'P11 Disassembling'"
+  - native: "other_intervention"
+    target: "other intervention"
+    renderings: ["Other intervention"]
+    synonyms: []
+    provenance: "tables/phase.csv id 11; arXiv:2312.11250 Table 1 'P12 Other intervention' and Table A.5 ('If any additional
+      intervention is performed (e.g. liver biopsy, cholecystectomy)'); README hierarchy figure 'P12 Other intervention' (dashed:
+      facultative, no steps). Rare; its frames can show a different operation"
+  - native: "out_of_body"
+    target: "out of body"
+    renderings: []
+    synonyms: []
+    use: false
+    provenance: "tables/phase.csv id 12 ('12, out_of_body'); hparams n_phases: 13 (ids 0-12 are Phase_gt values); paper Section 2:
+      'All videos have been anonymized by blacking out the out-of-body frames', detected with OoBNet and 'verified by manual review'.
+      Blacked-out frames: never sampled and never offered as an option (adapter_args.label_values maps 12 to null)"
+question:
+  options_name: "surgical phase"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during a Roux-en-Y gastric bypass operation"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:2312.11250 Section 2 and IJCARS full text (PMC11541311) 'Datasets and annotations': BernBypass70 = 70 LRYGB
+    videos at Inselspital, Bern University Hospital, operated by three surgeons, recorded at 720 x 576 and 25 fps; StrasBypass70 = 70
+    videos at the University Hospital of Strasbourg, recorded at 854 x 480 or 1920 x 1080 and 25 fps and 'uniformly edited to 854 x
+    480'; 'All videos have been anonymized by blacking out the out-of-body frames'; README 'endoscopic video of laparoscopic
+    Roux-en-Y gastric bypass surgery' + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/multibypass140.py (modes phase, step, adverse_event); not written yet
+adapter_args:
+  # PROPOSED: verify on download. No fold pickle, video or IAE pickle has been read. Layout from the zip central directories and
+  # the GitHub tree (2026-10-25); label format from util/data_reader.py and visualise_labels.ipynb; class strings from tables/*.csv.
+  mode: phase
+  status: "PROPOSED: verify on download"
+  label_files:
+    strasbourg: "_downloads/strasbourg_train_1fps_100_0.pickle"
+    bern: "_downloads/bern_train_1fps_100_0.pickle"
+  label_format: "pickle.load -> dict {video id: list of row dicts with 'Frame_id', 'Phase_gt', 'Step_gt'} (read_pkl_data in
+    util/data_reader.py; visualise_labels.ipynb casts int(f['Frame_id'])); Phase_gt and Step_gt are ids of tables/phase.csv and
+    tables/step.csv. Pickles can execute code when loaded: use a restricted Unpickler that allows only builtins (dict, list, str,
+    int, float) and numpy scalar reconstruction, never a plain pickle.load (all three multibypass140 entries)"
+  train_videos: null                 # set on download = the keys of the two label_files (40 SBPnn + 40 BBPnn expected), before any archive is fetched; the same list builds fetch_config multibypass140.extract.include_from
+  split_rule: "A video is official train if and only if its ID is a key of its centre's fold-0 train pickle. Every other ID (fold-0
+    val or test, or unknown) is never written, extracted or decoded (and never downloaded with a range-request member fetch); no
+    val or test pickle is ever downloaded"
+  group_from: 're:(?P<g>[BS]BP\d{2})'
+  holdout_namespace: multibypass140  # = the download group; the step and adverse_event entries hash the same video groups
+  label_values: {"0": "preparation", "1": "gastric_pouch_creation", "2": "omentum_division", "3": "gastrojejunal_anastomosis", "4": "anastomosis_test", "5": "jejunal_separation", "6": "closure_petersen_space", "7": "jejunojejunal_anastomosis", "8": "closure_mesenteric_defect", "9": "cleaning_coagulation", "10": "disassembling", "11": "other_intervention", "12": null}   # 12 out_of_body: never sampled. 13 severe_index (a phase.csv row that is no phase, outside n_phases 13) is deliberately unmapped, so it surfaces as unknown label "13" in data_engine.adapters.check, like any other unexpected value
+  videos:
+    bern: "BBP01-BBP39 in multibypass01_corrected.zip (multibypass01_corrected/BernBypass70/videos/BBPnn.mp4); BBP40-BBP70 in
+      multibypass02.zip (BernBypass70/videos/BBPnn.mp4)"
+    strasbourg: "SBP01-SBP29 in multibypass04.zip and SBP30-SBP70 in multibypass05.zip (StrasBypass70/videos/SBPnn.mp4)"
+  fetch: "PROPOSED: process one archive at a time: write only its fold-0 train members (include_from), decode the sampled frames,
+    then delete the mp4s before the next archive (raw release). Better, if a streaming fetcher is added: fetch each fold-0 train
+    member by HTTP range requests (local header offset from the central directory), so test videos are never downloaded"
+  fps: 25                            # paper: both centres recorded at 25 fps; VERIFY with ffprobe per video
+  frame_base: "VERIFY: the base and timing of Frame_id are not documented. util/extract_frames.py writes ffmpeg -vf fps=1 frames
+    named <video>_%08d.jpg (1-based), read_pkl_data builds <video>/<Frame_id>.jpg, and the notebook casts Frame_id to int. Per
+    video, check that the row count matches the stream duration in whole seconds (ffprobe) within 2 rows and that Frame_id runs
+    consecutively, then decode frame 25 x (Frame_id - base). Paper totals over all 70 videos per centre: 464,794 (Strasbourg) and
+    305,907 (Bern) rows. BBP04 was re-cut on 2025-09-09 to fix a frame/label mismatch: use only multibypass01_corrected.zip"
+  phase_stride_s: null               # set on download from per-phase durations in the train pickles, aiming at about 600-1,500 frames per phase before the content filter (as cholec80_phase)
+  boundary_margin_s: 2               # the phase must be constant within 2 s of the sampled second
+  content_filter: "label-independent: drop near-black frames (mean luminance below 10 of 255: the out-of-body anonymisation
+    blacks frames out, and the classifier can miss some) and calibrate an in-body check on the contact sheet, as cholec80_phase"
+  frames: "decoded once per video (PyAV), JPEG q95 at native size (Strasbourg 854 x 480, Bern 720 x 576), written to
+    _derived/frames/<video>/<video>_tTTTTT.jpg (T = second) and shared by the three multibypass140 entries"
+  never_decode: "fold-0 val and test videos are never written, so they cannot be decoded; inside a written train video only the
+    sampled seconds are decoded"
+size_gb: 391.72
+notes: "140 untrimmed laparoscopic Roux-en-Y gastric bypass (LRYGB) videos from two centres: 70 from the University Hospital of
+  Strasbourg (StrasBypass70, which extends Bypass40 of Ramesh et al. 2021; Bypass40 itself was never released, its paper shares
+  code only) and 70 from Inselspital, Bern University Hospital (BernBypass70). Two board-certified surgeons annotated every frame
+  with the LRYGB ontology of 12 phases and 46 steps (Lavanchy et al. 2023; Cohen's kappa 96% for phases and 81% for steps). Mean
+  duration is 110 min (Strasbourg) and 72 min (Bern), with 464,794 and 305,907 frames at 1 fps. The centres differ in technique:
+  Bern does not routinely perform omentum division (P3) or close Petersen's space (P7) and the mesenteric defect (P9), so those
+  phases come mostly from Strasbourg videos (paper Section 3 and Fig. 3). Images are new, and no registry entry shares these
+  patients. Related releases: (a) a third-party Hugging Face copy of the repository (introvoyz041/multibypass140, tagged MIT) is an
+  unlicensed re-host and is never used; (b) the same group's 2026 MultiBypassTriplets2026 (MultiSAT) challenge (organizers at the
+  University of Strasbourg/ICube, IHU Strasbourg and Clarunis Basel; starter kit on the publisher's GitHub,
+  github.com/CAMMA-public/multibypasstriplets2026_starter_kit, created 2026-04-27, LICENSE.txt CC BY-NC-SA 4.0; README.md,
+  dataset/README.md and dataset/utils.py read 2026-10-25, reviewer) uses a dataset 'MultiBypass-4C-T40' (four centres, 40 videos renamed C<c>V<v>,
+  distributed only through the challenge, with a hidden test set) that may reuse some of these operations. It is not registered;
+  if it ever is (probably msv_ood, depending on its release date), hash-dedup its frames against these and treat any shared
+  operation under the cross-dataset test-overlap rule. Public lists: the MMBU paper (arXiv 2606.06696 v2) names neither
+  MultiBypass140 nor any gastric-bypass dataset (Cholec80 appears only as the source of the compared Cholec80-VQA benchmark in its
+  Table 1), and MultiBypass140 is absent from the source lists of GMAI-MMBench (arXiv
+  2408.03361), GMAI-VL-5.5M (arXiv 2411.14522), SA-Med2D-20M (arXiv 2311.11969), Med-MAT (arXiv 2412.20070) and OmniMedVQA (arXiv
+  2402.09181). mmbu_source_risk is nc_hidden_only because of the CC BY-NC-SA 4.0 licence. Released 2023-12-20 (before 2026-06-04),
+  so role train. Candidate row corrections: the 12 classes are the phases only (the release also has 46 steps and IAE labels,
+  registered as multibypass140_step and multibypass140_adverse_event); the 'official splits' are five cross-validation folds, of which
+  fold 0 is the paper's split; the size is 391.7 GB in four video archives (the row gives none); the IAE labels were added in 2025
+  (multibypass06.zip of 2025-04-28, corrected 2025-09-02). size_gb counts the four video archives plus the small label files once
+  for the group. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."

@@ -1,0 +1,295 @@
+# Colocalization Benchmark Source (CBS): computer-simulated two-channel fluorescence images with pre-defined degrees of
+# colocalization (0% to 90%). Written from primary sources only, accessed 2026-10-24/25: the CBS site pages (home, downloads,
+# about, faq, contribute, privacy; all Last-Modified 2025-09-09), Internet Archive captures of the earlier site (homepage
+# 2013-05-16; Downloads page 2014-09-07, 2016-03-25, 2024-08-19), HTTP HEAD responses of all 33 download links, the central
+# directories of the three set zips and of cbs001rgm.tiff.zip (HTTP range requests: the end-of-central-directory record, then
+# exactly the central-directory bytes; no local headers or member data), Crossref metadata of doi:10.1038/srep01365 and
+# doi:10.1016/j.bpj.2009.10.037, the Sci Rep 2013 article (nature.com) and Wu et al. 2010 (PMC2814199). No image, TIFF or
+# archive member bytes were downloaded. The Micro-Bench paper (arXiv 2407.01791) was consulted ONLY for the source-risk fact
+# (its Table 3 row 'Colocalization benchmark' and its task list); no label string, prompt or metadata value was taken from it.
+# Independent review 2026-10-25: re-read the six live pages, the Wayback captures (CDX digests show the 2016-03-25 and
+# 2024-08-19 Downloads captures are identical) and the 2014/2015 homepages. Re-ran HEAD on all 33 links: all HTTP 200 to curl,
+# 403 to a bare 'Mozilla/5.0' agent. Re-read the three set-zip central directories (EOCD, then exact CD bytes only). Checked
+# the Sci Rep 2013 licence and Methods, the Wu et al. 2010 'Computer simulation' text and Micro-Bench Table 3 with its link
+# targets. Every claim matched; edits were limited to needs_human, split.notes, adapter_args.decontam and notes.
+id: cbs_colocalization
+name: "Colocalization Benchmark Source (CBS): computer-simulated dual-color fluorescence images with pre-defined degrees of
+  colocalization"
+version: "CBS image sets 1-3 as offered on https://colocalization-benchmark.com/downloads/ (page Last-Modified 2025-09-09):
+  three set zips with HTTP Last-Modified 2025-08-20, whose TIFF members are dated 2012-10-19 to 2012-10-22 inside the zips.
+  No version number or checksums are published (byte counts in source.download)"
+mmbu_source_risk: confirmed_source
+source:
+  url: https://colocalization-benchmark.com/
+  paper: https://doi.org/10.1038/srep01365
+  download_group: cbs_colocalization
+  download:
+    - method: http
+      ref: https://colocalization-benchmark.com/download/cbs001rgm-cbs010rgm.zip
+      filename: cbs001rgm-cbs010rgm.zip
+      size_gb: 0.0157
+      bytes: 15684057
+      note: "Set 1 'Red-Green pair' (Downloads page row 'CBS001RGM-CBS010RGM 0-90% Merged images Lossless TIFFs 15.7 MB').
+        Central directory (read 2026-10-25 by HTTP range requests, 1,337 bytes): 15 entries = CBS001RGM-CBS010RGM/CBS001RGM.tiff
+        ... CBS010RGM.tiff (10 deflated members, 3,146,098 bytes each uncompressed), plus CBS001RGM-CBS010RGM/.DS_Store and
+        __MACOSX/ resource forks (never read). The per-image links download/cbs0NNrgm.tiff.zip hold the same members
+        (cbs001rgm.tiff.zip = one entry CBS001RGM.tiff with the same compressed size, 1,731,314 bytes) and are not needed.
+        The host answers HTTP 200 to curl's default user agent (data_engine.download) and to python-urllib, but 403 to a bare
+        'Mozilla/5.0' user agent (checked 2026-10-25); no login, cookie or form"
+    - method: http
+      ref: https://colocalization-benchmark.com/download/cbs001rbm-cbs010rbm.zip
+      filename: cbs001rbm-cbs010rbm.zip
+      size_gb: 0.0157
+      bytes: 15702070
+      note: "Set 2 'Red-Blue pair' ('CBS001RBM-CBS010RBM 0-90% Merged images Lossless TIFFs 15.7 MB'). Central directory (read
+        2026-10-25): CBS001RBM-CBS010RBM/CBS001RBM.tiff ... CBS010RBM.tiff (10 x 3,146,098 bytes uncompressed) + .DS_Store +
+        __MACOSX/ (never read)"
+    - method: http
+      ref: https://colocalization-benchmark.com/download/cbs001gbm-cbs010gbm.zip
+      filename: cbs001gbm-cbs010gbm.zip
+      size_gb: 0.0157
+      bytes: 15693934
+      note: "Set 3 'Green-Blue pair' ('CBS001GBM-CBS010GBM 0-90% Merged images Lossless TIFFs 15.7 MB'). Central directory (read
+        2026-10-25): CBS001GBM-CBS010GBM/CBS001GBM.tiff ... CBS010GBM.tiff (10 x 3,146,098 bytes uncompressed) + .DS_Store +
+        __MACOSX/ (never read)"
+license:
+  terms: "CC BY-NC-SA (Creative Commons Attribution-NonCommercial-ShareAlike) for the CBS images. The live Downloads page
+    names version 4.0 ('4.0 Unported', linking the Creative Commons 'What's New in 4.0' page); from 2014 to at least
+    2024-08-19 the same page named the Attribution-NonCommercial-ShareAlike 3.0 Unported licence and linked its deed.
+    Attribution required (the page gives a recommended citation); non-commercial use only; adaptations allowed and shared
+    under the same licence."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://colocalization-benchmark.com/downloads/ (Last-Modified 2025-09-09; read 2026-10-24) - 'License The
+    images are licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 Unported License.' (link
+    https://creativecommons.org/version4/, a page titled 'What's New in 4.0 - Creative Commons') and 'Recommended citation
+    \"Image set CBS001RGM-CBS010RGM from the Colocalization Benchmark Source (www.colocalization-benchmark.com) was used to
+    validate colocalization\"'. https://colocalization-benchmark.com/ - 'The Colocalization Benchmark Source (CBS) is a free
+    collection of downloadable images designed to test and validate the degree of colocalization of markers in fluorescence
+    microscopy studies.' (footer 'Copyright © 2025 CoLocalization Benchmark Source'). Internet Archive captures of the earlier
+    Downloads page, https://web.archive.org/web/20140907011811/http://colocalization-benchmark.com/downloads.html ,
+    https://web.archive.org/web/20160325182220/http://www.colocalization-benchmark.com/downloads.html and
+    https://web.archive.org/web/20240819190222/https://www.colocalization-benchmark.com/downloads.html (the last two
+    byte-identical) - 'The images are licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported
+    License' (link http://creativecommons.org/licenses/by-nc-sa/3.0/). No other terms of use, registration or click-through on
+    any CBS page (home, downloads, about, faq, contribute, privacy); the 2013 homepage footer read 'Copyright © 2012-2013
+    Colocalization Benchmark Source. All rights reserved.' (site copyright; the image licence is the Downloads page
+    statement). Secondary only: the Micro-Bench dataset table (arXiv 2407.01791 Table 3) lists 'Colocalization benchmark'
+    as 'CC-BY-NC-SA-3.0'. All accessed 2026-10-24/25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Image sets CBS001RGM-CBS010RGM, CBS001RBM-CBS010RBM and CBS001GBM-CBS010GBM from the Colocalization Benchmark
+    Source (www.colocalization-benchmark.com), created by Vadym Zinchuk, Yong Wu and Olga Grossenbacher-Zinchuk, licensed
+    CC BY-NC-SA (adapted from the site's recommended citation). Zinchuk V, Wu Y, Grossenbacher-Zinchuk O. Bridging the gap
+    between qualitative and quantitative colocalization results in fluorescence microscopy studies. Sci Rep 3:1365 (2013),
+    doi:10.1038/srep01365; Wu Y, Eghbali M, Ou J, Lu R, Toro L, Stefani E. Quantitative determination of spatial
+    protein-protein correlations in fluorescence confocal microscopy. Biophys J 98(3):493-504 (2010),
+    doi:10.1016/j.bpj.2009.10.037."
+  generator: "Images and labels come from a computer simulation, not from human annotation: BioSim (MATLAB) placed virtual
+    labelled molecules as point sources blurred by a Gaussian point spread function, with the number of colocalized molecules
+    set by the software (Zinchuk et al. 2013 Methods; Wu et al. 2010 'Computer simulation'). Not a generative language model."
+  needs_human: "(1) Non-commercial ShareAlike licence: CC BY-NC-SA (tier B). The team has a for-profit affiliation, so this
+    data may feed only NC/hidden checkpoints, and the approver must accept that training the challenge model is non-commercial
+    use. ShareAlike: confirm that releasing our checkpoint under the team's NC licence is acceptable for NC-SA training data
+    (the same check as bbbc048_* and acdc_*). No academic-only, institutional or registration condition, so no waiver to note.
+    The source-risk tag is confirmed_source (as bbbc048_*), not nc_hidden_only, so any NC-only filter must key on licence
+    tier B / commercial_ok false, not on the tag (train/prepare_data.py --exclude-risk nc_hidden_only alone would keep it).
+    (2) Licence version: the live Downloads page (site redesigned in 2025) says 'Attribution-NonCommercial-ShareAlike 4.0
+    Unported' and links the Creative Commons 'What's New in 4.0' page, while the 2014, 2016 and 2024 captures of the same page
+    said '3.0 Unported' and linked the BY-NC-SA 3.0 deed (Micro-Bench also lists CC-BY-NC-SA-3.0). No Creative Commons licence
+    is called '4.0 Unported' (the 4.0 licences are 'International'), and the live link is not a deed, so the statement is read
+    as BY-NC-SA 4.0 International. Registered as BY-NC-SA 4.0,
+    the current offer; both versions carry the same BY, NC and SA conditions. Confirm. (3) Second copy: Zinchuk et al. 2013
+    says the simulated images 'are available for download as Supplementary Information to this article', and that article
+    is licensed CC BY-NC-ND 3.0. The Supplementary Information is not a download ref and must not be used; only the CBS site
+    copy, under the site's own licence. (4) Contamination, the main decision: confirmed Micro-Bench source with only 30
+    images. Micro-Bench's 'Colocalization patterns' task has 96 images, which is exactly 20% of 30 images cut into 16 tiles
+    each, so its items are most likely 256-px tiles of these very images (an inference: the paper does not describe the
+    preprocessing). 96 is equally 80% of 30 images cut into 2 x 2 tiles (512 px), so the crop geometry is unknown.
+    MMBU's 'synthetic fluorescent' submodality may draw on them too. A global perceptual hash cannot see a
+    tile inside a full image. Options: (a) approve with the tile-level decontamination in adapter_args.decontam, expecting
+    most or all cases to be dropped; (b) leave the row unapproved, as documentation only. Using the images without tile-level
+    decontamination is not proposed. Reviewer note (2026-10-25): grid tiles miss offset, random or 3 x 3 crops, so the check
+    should also hash dense multi-scale sliding-window crops (adapter_args.decontam). A run with zero hits would be
+    inconclusive, not proof of cleanliness, because Micro-Bench names this source. Hits on some cases would show that the
+    check finds Micro-Bench's crops. With 3 images per class and disqualification-level risk, (b) is the safe default
+    unless the check finds such hits. (5) The site asks users to tell the authors about publications that used CBS ('please
+    let us know about it'). This is a courtesy request, not a licence condition, and contacting the authors is an
+    outward-facing action that needs the user's approval."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "No official split: the site offers three colour-pair sets of the same ten colocalization levels and no train/test
+    partition. case_id := the simulation number CBS<NNN> (001-010) parsed from the file name and shared by the RGM, RBM and
+    GBM versions, because the three sets most likely render the same ten BioSim simulations in different channel pairs (same
+    numbering and levels; verify on download, adapter_args.checks). Supporting evidence (reviewer, 2026-10-25): the
+    2014-2024 Downloads page also offered 'Set 4 (single channels)' with ONE red, ONE green and ONE blue image per level
+    (CBS001R/G/B ... CBS010R/G/B, 'Use this set if you analyze colocalization on pairs of single channel images'; Wayback
+    20140907011811 and 20240819190222). Zinchuk et al. 2013 (Fig. 2 legend) says the merged images were made 'by merging
+    pairs of single-channel red and single-channel green computer-simulated images for the respective pair of channels'. So
+    the RGM, RBM and GBM images of one level most likely share single-channel planes. Each colocalization level then has exactly one case, so
+    any group-hash holdout would remove a whole class from training. holdout_frac is therefore 0: every image that survives
+    decontamination goes to train and this entry yields no MSV-ID items (as for single-case entries such as
+    cellcognition_golgi). If the check shows the three sets are independent simulations, group_from may become the image and
+    a small holdout becomes possible. Organizer scope (2026-10-19, docs/compliance.md section 4): only official training splits
+    are trained on; with no official split, only the decontaminated images are used, all as training material."
+tasks:
+  - type: ungrounded_classification
+    label_source: "degree of colocalization encoded in the file name CBS<NNN><pair>M.tiff: NNN 001-010 = 0%, 10%, ..., 90%
+      exactly as the Downloads page tables list them (CBS001RGM 0% ... CBS010RGM 90%; likewise RBM and GBM); one whole merged
+      image per record"
+labels:
+  - native: "0%"
+    target: "0% colocalization"
+    renderings: ["0%", "0% colocalization", "0 percent colocalization"]
+    synonyms: ["no colocalization"]
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables, column 'Colocalization': CBS001RGM,
+      CBS001RBM and CBS001GBM '0%'); homepage ('computer-simulated images with exactly known (pre-defined) values of
+      colocalization, ranging from 0% to 90%'); members CBS001RGM.tiff, CBS001RBM.tiff and CBS001GBM.tiff in the set zips'
+      central directories"
+  - native: "10%"
+    target: "10% colocalization"
+    renderings: ["10%", "10% colocalization", "10 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS002RGM, CBS002RBM and CBS002GBM '10%');
+      members CBS002RGM.tiff, CBS002RBM.tiff and CBS002GBM.tiff in the set zips' central directories"
+  - native: "20%"
+    target: "20% colocalization"
+    renderings: ["20%", "20% colocalization", "20 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS003RGM, CBS003RBM and CBS003GBM '20%');
+      members CBS003RGM.tiff, CBS003RBM.tiff and CBS003GBM.tiff in the set zips' central directories"
+  - native: "30%"
+    target: "30% colocalization"
+    renderings: ["30%", "30% colocalization", "30 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS004RGM, CBS004RBM and CBS004GBM '30%');
+      members CBS004RGM.tiff, CBS004RBM.tiff and CBS004GBM.tiff in the set zips' central directories"
+  - native: "40%"
+    target: "40% colocalization"
+    renderings: ["40%", "40% colocalization", "40 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS005RGM, CBS005RBM and CBS005GBM '40%');
+      members CBS005RGM.tiff, CBS005RBM.tiff and CBS005GBM.tiff in the set zips' central directories"
+  - native: "50%"
+    target: "50% colocalization"
+    renderings: ["50%", "50% colocalization", "50 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS006RGM, CBS006RBM and CBS006GBM '50%');
+      members CBS006RGM.tiff, CBS006RBM.tiff and CBS006GBM.tiff in the set zips' central directories"
+  - native: "60%"
+    target: "60% colocalization"
+    renderings: ["60%", "60% colocalization", "60 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS007RGM, CBS007RBM and CBS007GBM '60%');
+      members CBS007RGM.tiff, CBS007RBM.tiff and CBS007GBM.tiff in the set zips' central directories"
+  - native: "70%"
+    target: "70% colocalization"
+    renderings: ["70%", "70% colocalization", "70 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS008RGM, CBS008RBM and CBS008GBM '70%');
+      members CBS008RGM.tiff, CBS008RBM.tiff and CBS008GBM.tiff in the set zips' central directories"
+  - native: "80%"
+    target: "80% colocalization"
+    renderings: ["80%", "80% colocalization", "80 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS009RGM, CBS009RBM and CBS009GBM '80%');
+      members CBS009RGM.tiff, CBS009RBM.tiff and CBS009GBM.tiff in the set zips' central directories"
+  - native: "90%"
+    target: "90% colocalization"
+    renderings: ["90%", "90% colocalization", "90 percent colocalization"]
+    synonyms: []
+    provenance: "https://colocalization-benchmark.com/downloads/ (Set 1-3 tables: CBS010RGM, CBS010RBM and CBS010GBM '90%');
+      homepage ('ranging from 0% to 90%'); members CBS010RGM.tiff, CBS010RBM.tiff and CBS010GBM.tiff in the set zips' central
+      directories"
+question:
+  options_name: "degree of colocalization"
+  context: "A computer-simulated two-color fluorescence microscopy image of fluorescently labeled molecules rendered as point
+    sources blurred by the microscope's point spread function, free of background noise and out-of-focus fluorescence, with
+    the two channels merged into one color image"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: synthetic fluorescent
+  submodality_note: null
+  specimen: none
+  body_part: none
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://colocalization-benchmark.com/ ('computer-simulated images with exactly known (pre-defined) values of
+    colocalization'; 'The images were created using BioSim software'; 'They simulate fluorescence microscopy mages [sic] with a
+    sampling rate of 4 pixels per resolution element. If the optical resolution is 200 nm, the corresponding pixel size in the
+    benchmark images is 50 nm. All images are completely free of background noise and out-of-focus fluorescence. Each image
+    is 1024×1024 pixels in size.'); https://colocalization-benchmark.com/faq/ ('fluorescently labeled molecules A and B are
+    located within a distance of one pixel. These signals are then convolved with the point spread function (PSF) of the
+    fluorescence microscope'); Downloads page ('Red-Green pair', 'Red-Blue pair', 'Green-Blue pair', 'Merged image');
+    Zinchuk et al. 2013 Methods ('Images with predefined values of colocalization were generated by merging pairs of green
+    and red computer-simulated images'; 'virtual \"molecules\" were placed in a synthetic image'; 'The images were free of
+    background noise'). Submodality 'synthetic fluorescent' (fluorescence microscopy) from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml). specimen and body_part 'none': simulated images of no organism and no anatomical
+    site (taxonomy specimen example 'none'). stain null: no physical stain; the two channels are simulated fluorescent
+    labels in the colour pair named by the file (RG, RB or GB). medical_domain biology: a cell-biology colocalization
+    reference set ('to help with fluorescence microscopy experiments')"
+adapter: custom                      # proposed data_engine/adapters/custom/cbs_colocalization.py (labels come from file-name numbers, which no generic adapter maps)
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the zip central directories (source.download notes); no pixel data
+    inspected"
+  archives: [cbs001rgm-cbs010rgm.zip, cbs001rbm-cbs010rbm.zip, cbs001gbm-cbs010gbm.zip]
+  extract_include: "CBS001??M-CBS010??M/CBS0????M.tiff"
+  skip: "*/.DS_Store and __MACOSX/ (macOS metadata; never read)"
+  file_regex: '^CBS001(?P<pair>RG|RB|GB)M-CBS010(?P=pair)M/CBS(?P<n>\d{3})(?P=pair)M\.tiff$'   # anything else is skipped
+  label_values:                      # simulation number -> native label (Downloads page tables)
+    "001": "0%"
+    "002": "10%"
+    "003": "20%"
+    "004": "30%"
+    "005": "40%"
+    "006": "50%"
+    "007": "60%"
+    "008": "70%"
+    "009": "80%"
+    "010": "90%"
+  group_from: 're:CBS(?P<g>\d{3})(?:RG|RB|GB)M\.tiff$'   # case_id = simulation number, shared by the three colour versions
+  holdout_frac: 0.0                  # one case per class: any holdout would remove a class (split.notes)
+  pair_planes: {RG: [red, green], RB: [red, blue], GB: [green, blue]}   # the third RGB plane is expected to be empty
+  image_format: "expected 1024 x 1024 uncompressed 8-bit RGB TIFF (3,146,098 bytes = 1024 x 1024 x 3 + 370 header bytes);
+    verify on download: dimensions, bit depth, photometric interpretation, and that the plane outside the pair is empty"
+  render: "the whole merged image as an 8-bit RGB PNG (the colour overlap of the two channels carries the label); no tiling,
+    because a crop's local colocalization deviates from the pre-defined value of the whole simulation"
+  checks: "(a) ten members per set numbered 001-010 and nothing else usable; (b) whether CBS<NNN>RGM, RBM and GBM share
+    molecule positions (red plane of RGM vs RBM, green plane of RGM vs GBM, blue plane of RBM vs GBM) - if not, group_from
+    may become the image; (c) background-free pixels as the site states"
+  decontam: "before any use, hash each record's full image AND its 2 x 2 (512 px) and 4 x 4 (256 px) grid tiles against
+    every reference set (docs/compliance.md section 4), at native resolution and after the render's resize; any hit drops
+    the whole case (all three colour versions of that simulation number). A global hash cannot see a tile inside a full
+    image, and the Micro-Bench colocalization items are most likely 256-px tiles of these images, so expect most or all
+    cases to be dropped. Because the crop geometry is unknown (96 also fits 2 x 2 tiles at an 80% fraction), add dense
+    multi-scale sliding-window crops: square crops of 128, 192, 256, 384, 512 and 768 px at a stride of at most 1/8 of the
+    crop, which is about 5,400 crops per image and about 162,000 for all 30. Treat zero hits as inconclusive
+    (license.needs_human item 4)"
+  layout_evidence: "central directories of the three set zips and of cbs001rgm.tiff.zip read 2026-10-25 via HTTP range
+    requests (end-of-central-directory record, then exactly the central-directory bytes; no local headers or member data):
+    15 entries per set zip (folder, ten CBS<NNN><pair>M.tiff members of 3,146,098 bytes, .DS_Store, __MACOSX/ forks)"
+size_gb: 0.0471
+notes: "30 computer-simulated 1024 x 1024 merged two-channel fluorescence images: ten pre-defined degrees of colocalization
+  (0% to 90% in steps of 10%) in each of three channel pairs (Set 1 red-green, Set 2 red-blue, Set 3 green-blue), so 3 images
+  per class. Made with BioSim (Wu et al. 2010, 'Computer simulation': protein clusters 'thrown in as point sources, each
+  generating an intensity distribution according to a Gaussian PSF', the number of proteins 'precisely controlled'); 'a sampling
+  rate of 4 pixels per resolution element', 'completely free of background noise and out-of-focus fluorescence' (homepage).
+  Labels are exact by construction, not human annotations. Created by the CoLocalizer authors (Vadym Zinchuk, Yong Wu, Olga
+  Grossenbacher-Zinchuk; site run by CoLocalization Research Software). First offered in 2012 (zip members dated October 2012;
+  the 2013-05-16 homepage capture shows 'Copyright © 2012-2013'), so role train. The earlier site also offered a single-channel
+  set (CBS001R/G/B ... CBS010R/G/B, no longer listed) and showed user-submitted real example images; neither is part of this
+  entry. Source risk: named in the Micro-Bench dataset table (arXiv 2407.01791 Table 3, 'Colocalization benchmark',
+  'CC-BY-NC-SA-3.0', reference 51 = Wu et al. 2010, linked by its DOI 10.1016/j.bpj.2009.10.037; licence string identical
+  to this site's 2014-2024 statement, and the 2014-2015 CBS pages linked 'described previously' to Yong Wu's PPI page
+  www.anes.ucla.edu/~wuyong/PPI/, the Wu et al. 2010 method, which explains that citation) and used for
+  its 'Colocalization patterns' task (96 images): confirmed source, as for the other Micro-Bench sources (bbbc048_*, empiar_*,
+  cellcognition_*, pbc_acevedo2020). The licence is also NC (otherwise nc_hidden_only); confirmed_source is kept as for
+  bbbc048_* (an NC-SA Micro-Bench source), and the clean mixture excludes both tags. The MMBU taxonomy lists a 'synthetic
+  fluorescent' submodality (arXiv 2606.06696 Fig. 3b and 10); the MMBU paper names no source datasets. New simulated images,
+  not derived from another public dataset; no registry entry shares them. Very small (3 images per class) and probably
+  emptied by decontamination (license.needs_human item 4); its value, if any survives, is 'synthetic fluorescent' coverage."

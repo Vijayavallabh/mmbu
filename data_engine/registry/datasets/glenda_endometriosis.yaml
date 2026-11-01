@@ -1,0 +1,364 @@
+# GLENDA v1.5 (Gynecologic Laparoscopy ENdometriosis DAtaset; ITEC, Alpen-Adria-Universitaet Klagenfurt): one label space, the
+# dataset's own five classes (four endometriosis lesion categories with region annotations + 'no pathology' counter-example
+# frames). Written from primary sources only, accessed 2026-10-25: the ITEC v1.5 page http://ftp.itec.aau.at/datasets/GLENDA/ and
+# the v1.0 page .../GLENDA/v1_0/index.html (HTML source), the ENID page .../datasets/ENID/index.html, the Apache index of
+# .../GLENDA/downloads/, HEAD requests on all four archives (ITEC) and the Zenodo API records 4570965 (GLENDA), 4570969 (ENID)
+# and 4515650 (LapGyn4); the central directories of Glenda_v1.5_classes.zip, GLENDA_v1.5_no_pathology.zip, GLENDA_v1.0.zip and
+# GLENDA_v1.0_no_segments_multicolor.zip (HTTP range requests, no member data), the same two v1.5 central directories on Zenodo
+# (compared entry by entry: names, sizes and CRC-32 identical), and the one README member Readme.txt of GLENDA_v1.0.zip (3,967
+# bytes by range request); the paper doi:10.1007/978-3-030-37734-2_36 (closed access: Springer abstract, Crossref, OpenAlex and
+# Unpaywall metadata only) and the open-access follow-up doi:10.1007/s11042-021-11730-1 (Springer HTML, read through a
+# summarizing fetch tool, so its two quoted phrases below are to be re-checked against the article). No image, mask, COCO
+# JSON, labels/colors/config/statistics file or other archive member bytes were downloaded, and no form was used.
+# Independent review 2026-10-25: the pages, Zenodo records (md5, sizes, owner), all four central directories (ITEC and
+# Zenodo v1.5 copies identical), Readme.txt, the label strings, the case/video tables and the merge table were re-read and
+# reproduced. The two MTAP phrases were found again, also through a fetch tool, because Springer blocks scripted access.
+# New findings: LapGyn4's Actions_on_Anatomy subset uses GLENDA's case numbering (license.needs_human item 4). Only 10 of
+# ENID's 160 frames are GLENDA v1.5 frames (item 3). Sources: the central directory of ENID_v1.0_dataset.zip and the
+# lapgyn4_* compact records.
+id: glenda_endometriosis
+name: "GLENDA v1.5 (Gynecologic Laparoscopy Endometriosis Dataset): endometriosis lesion category"
+version: "v1.5 (ITEC page title 'GLENDA: The ITEC Gynecologic Laparoscopy Endometriosis Dataset (v1.5)', page Last-Modified
+  2022-05-05): Glenda_v1.5_classes.zip (28,009,709 bytes) and GLENDA_v1.5_no_pathology.zip (867,544,435 bytes), both
+  Last-Modified 2021-03-17 on the ITEC server and the only files in its downloads/ folder; byte-identical sizes and identical
+  central directories (names, sizes, CRC-32) on the authors' Zenodo record 4570965 (version '1.5', created 2021-03-17; md5s in
+  source.download). v1.0 (GLENDA_v1.0.zip, Last-Modified 2019-09-30, released with the MMM 2020 paper) is not used"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/GLENDA/
+  paper: https://doi.org/10.1007/978-3-030-37734-2_36
+  download_group: glenda
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/4570965/files/Glenda_v1.5_classes.zip/content
+      filename: Glenda_v1.5_classes.zip
+      size_gb: 0.028
+      md5: 52a1f31264cf67ea02c0ce07e7338dc2
+      note: "Annotated frames: 'Revised annotated files in MS COCO format, i.e. multi-colored annotation masks one per frame'
+        (Zenodo description). 28,009,709 bytes; 757 entries under Glenda_v1.5_classes/: frames/ (373 JPEGs
+        c_<case>_v_(video_<vid>.mp4)_f_<frame>.jpg, 33-97 KB), annots/ (373 PNG masks with the same stems), coco.json (943,933
+        bytes), labels.txt (95), colors.txt (55), config.json (219), label_colors.html, split_vis/coco.html (a single preview
+        page) and statistics_overall.csv (central directory read 2026-10-25 via HTTP range requests, no member data; identical on
+        the ITEC copy). Authors' own upload: owner account 45020 also holds the LapGyn4 v1.2 (4515650) and ENID (4570969)
+        records, the creators are the five GLENDA authors and the record points to the ITEC homepage. No official test
+        material exists, so no extract exclude is needed."
+    - method: http
+      ref: https://zenodo.org/api/records/4570965/files/GLENDA_v1.5_no_pathology.zip/content
+      filename: GLENDA_v1.5_no_pathology.zip
+      size_gb: 0.8675
+      md5: 7810e51a990b09b466187d4a420be582
+      note: "'Separated archive containing only frames of non pathological content' (Zenodo description). 867,544,435 bytes;
+        13,467 entries: no_pathology/, no_pathology/frames/ and 27 sequence folders v_<vid>_s_<FROM>-<TO>/ from 20 videos
+        holding 13,438 JPEGs f_<frame>.jpg (frames FROM..TO-1; 16-99 KB) (central directory read 2026-10-25, identical on the
+        ITEC copy and to DS/no_pathology/ of GLENDA_v1.0.zip)."
+    - method: http
+      ref: https://ftp.itec.aau.at/datasets/GLENDA/downloads/Glenda_v1.5_classes.zip
+      size_gb: 0.028
+      alternative: true
+      note: "alternative copy linked from the official ITEC page (relative ./downloads//Glenda_v1.5_classes.zip; also served
+        over http); same 28,009,709 bytes and central directory as the Zenodo file; do not download both"
+    - method: http
+      ref: https://ftp.itec.aau.at/datasets/GLENDA/downloads/GLENDA_v1.5_no_pathology.zip
+      size_gb: 0.8675
+      alternative: true
+      note: "alternative copy linked from the official ITEC page; same 867,544,435 bytes and central directory as the Zenodo
+        file; do not download both"
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International), plus the dataset's research-only clause
+    ('exclusively provided for scientific research purposes and as such cannot be used commercially or for any other
+    purpose'). This is the strictest of the published statements: the ITEC v1.0 page and Readme.txt in GLENDA_v1.0.zip license
+    GLENDA under CC BY-NC 4.0; the v1.5 page shows the same CC BY-NC 4.0 block but names 'ENID' (copied template text); the
+    authors' Zenodo record 4570965 (v1.5 and v1.0 files) carries the licence field cc-by-4.0 and repeats the research-only
+    clause. The paper and the follow-up article state no data licence."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/GLENDA/v1_0/index.html (v1.0 page, Last-Modified 2022-05-05) - 'GLENDA is licensed
+    under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, ) and is created as well as maintained by
+    Distributed Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria Universität in
+    Klagenfurt, Austria.' (link https://creativecommons.org/licenses/by-nc/4.0/), 'This license allows users of this dataset to
+    copy, distribute and transmit the work under the following conditions:' with 'Non-Commercial: You may not use the material
+    for commercial purposes.', and 'If you agree to above conditions, you are free to download GLENDA (~1.7GB).'. Readme.txt in
+    GLENDA_v1.0.zip (read 2026-10-25 by HTTP range request), section License - 'GLENDA is licensed under Creative Commons
+    Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/) and is created as
+    well as maintained by Distributed Multimedia Systems Group of the Institute of Information Technology (ITEC) at Alpen-Adria
+    Universität in Klagenfurt, Austria. You are requested to cite the work that led to the creation of this dataset'.
+    http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 page, Last-Modified 2022-05-05), Disclaimer - 'The dataset is exclusively
+    provided for scientific research purposes and as such cannot be used commercially or for any other purpose. If any other
+    purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg Keckstein.' and 'In addition,
+    reference must be made to the following publication when this dataset is used in any academic and research reports'; then
+    'ENID is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0, ) and is created as well
+    as maintained by Distributed Multimedia Systems Group ...' (the same block as on the ENID page) and 'IMPORTANT: By
+    downloading, you agree to and adhere to above conditions.' (plain download links, no form or checkbox). The v1.0 page has
+    the same Disclaimer. https://zenodo.org/records/4570965 (API https://zenodo.org/api/records/4570965) - metadata.license.id
+    'cc-by-4.0', access_right 'open', version '1.5', creators Andreas Leibetseder, Sabrina Kletz, Klaus Schoeffmann (Klagenfurt
+    University), Simon Keckstein (Ludwig-Maximilians-University Munich), Jörg Keckstein (Ulm University); description 'The
+    dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other
+    purpose. If any other purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg
+    Keckstein.', 'You are kindly requested to cite the original work that led to the creation of the dataset:
+    https://doi.org/10.1007/978-3-030-37734-2_36.' and 'For the latest updates, please visit the dataset's homepage:
+    http://ftp.itec.aau.at/datasets/GLENDA'. doi:10.1007/978-3-030-37734-2_36: Crossref licence only the Springer TDM link
+    (closed access; OpenAlex/Unpaywall oa_status 'closed'). All accessed 2026-10-25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Leibetseder A, Kletz S, Schoeffmann K, Keckstein S, Keckstein J. GLENDA: Gynecologic Laparoscopy Endometriosis
+    Dataset. In: MultiMedia Modeling, 26th International Conference, MMM 2020, Daejeon, South Korea, Proceedings Part II, Lecture
+    Notes in Computer Science 11962, pp. 439-450, Springer, Cham (2020), doi:10.1007/978-3-030-37734-2_36 (citation requested by
+    the dataset pages, Readme.txt and the Zenodo record); dataset: GLENDA v1.5, Zenodo doi:10.5281/zenodo.4570965, created and
+    maintained by the Distributed Multimedia Systems Group, Institute of Information Technology (ITEC), Alpen-Adria-Universität
+    Klagenfurt; videos by Prof. Dr. Jörg Keckstein; licensed CC BY-NC 4.0"
+  generator: null
+  needs_human: "(1) Non-commercial, research-only terms: CC BY-NC 4.0 plus 'exclusively provided for scientific research
+    purposes and as such cannot be used commercially or for any other purpose' (tier B, nc_hidden_only). This is the same
+    clause, the same publisher (ITEC) and the same originator of the videos as the approved lapgyn4_* entries (2026-10-04). The
+    team has a for-profit affiliation, so the approver must accept that training the challenge model (NC/hidden checkpoints
+    only) is non-commercial scientific research. The terms contain no academic-only or institution-only condition, so there is
+    no waiver to note. The page says 'By downloading, you agree to and adhere to above conditions' (plain links, no form, no
+    account), so the ledger approval stands for accepting the terms. Any other purpose needs Prof. Dr. Jörg Keckstein
+    (joerg@keckstein.at, as given on the page); outward contact only as authorized in MMBU_PLAN.md section 7 WS0. (2) Conflicting
+    licence statements: the authors' Zenodo record 4570965 (identical archives) carries the licence field cc-by-4.0, while the
+    v1.0 page and Readme.txt say CC BY-NC 4.0 for GLENDA, the v1.5 page's CC BY-NC 4.0 block names 'ENID' (template text, as on
+    the GynSurg page), and the v1.5 page, the v1.0 page and the Zenodo description all carry the research-only clause
+    (Readme.txt gives only the CC BY-NC 4.0 licence). Proposed: apply the stricter CC BY-NC 4.0 +
+    research-only reading (tier B, as for leon_ncct_stroke's CC BY record with a research-only statement); tier B also keeps
+    these images out of external-API runs (docs/compliance.md section 6). Confirm. (3) Related dataset with a test split
+    (advisory): ENID (ITEC page .../datasets/ENID, Zenodo 4570969, CC BY-NC 4.0 on its page, cc-by-4.0 on Zenodo) 'is the
+    result of experiments on reorganizing previously published dataset GLENDA in terms of visual similarity' (160 frames, 108
+    cases, 'dark endometrial implants' only). It reuses GLENDA's file naming and case/video numbering, but by file name only 10
+    of its 160 frames are GLENDA v1.5 frames: 131 come from GLENDA-numbered videos (79 cases and 126 videos, 33 of them GLENDA
+    v1.5 videos) and 29 from a separate 'c_412_v_(<name>.mp4)' set (central directory of ENID_v1.0_dataset.zip, read
+    2026-10-25 by the reviewer). Its official 60/20/20 and 80/10/10 splits are by case ('patient cases, i.e. full surgery
+    recordings, can only be part of a single split portion', MTAP 2022 section 3.2). Their test parts (20 cases / 32 frames
+    and 13 cases / 16 frames) therefore hold at most those 10 GLENDA frames, plus other frames of patients who may also be
+    GLENDA cases. Telling which ones needs ENID's split files (test.csv and coco_test.json in the split zips; not read). ENID
+    is not registered and GLENDA has no split of its own, so under the 2026-10-19 organizer clarification all of GLENDA is
+    training material, and the 2026-10-18 cross-dataset rule (test images of a training dataset that also appear in another
+    training dataset are hashed as reference sets) does not apply. If ENID is ever registered, or if a stricter policy is
+    wanted, drop ENID's test frames or test cases from GLENDA training (that needs ENID's split archives, i.e. its own ledger
+    row). (4) Same patients as lapgyn4_actions_on_anatomy (decision needed; reviewer finding 2026-10-25, replacing the
+    earlier reading that GLENDA and LapGyn4 ids do not correspond): LapGyn4's Actions_on_Anatomy (AoA) subset uses GLENDA's
+    own case/video numbering. Evidence (GLENDA central directory against the lapgyn4_* compact records):
+    (a) ordered by case, the 262 case numbers of the two sets have strictly ascending, non-overlapping video-id ranges (0
+    violations);
+    (b) video 451 is case 15 in both;
+    (c) all 401 AoA videos that fall between GLENDA cases carry a case number inside GLENDA's bracket (0 inconsistent);
+    (d) by contrast, Surgical_Actions/Anatomical_Structures ids are unrelated (0 of 44 consistent; e.g. LapGyn4 SA case 12 =
+    video 56696, GLENDA case 12 = videos 364-370).
+    So GLENDA case n is lapgyn4 group key 'aoa:n'. 53 of GLENDA's 102 cases are AoA cases. lapgyn4's visually verified AoA
+    merges make GLENDA 15+16 (with SA case 286) and 86+87 one operation each. GLENDA cases 34, 61, 86, 87 and 173 lie in
+    lapgyn4 MSV-ID held-out groups (aoa:34, aoa:61, aoa:86, aoa:173). No frame is shared by name (video 451: GLENDA frame
+    251, AoA frames 1497 and 3951). A GLENDA-only group hash would therefore train on lapgyn4 held-out patients and hold out
+    lapgyn4 training patients (docs/dataset_spec.md section 6). Proposed rule: adapter_args.holdout_follow. Simulated on the
+    listings, it gives 87 groups: 4 pinned to holdout (11 annotated frames), 45 pinned to train, 38 hashed, 0 conflicts.
+    Approve it or choose another rule. GLENDA frames come from Prof. Keckstein's 'laparoscopic video archive of over 500
+    individual surgery recordings' (MTAP 2022). LapGyn4's Surgical_Actions and Anatomical_Structures subsets and
+    SurgicalActions160 come from that archive too, but they cannot be linked by id (adapter_args.cross_entry_check)."
+  permission: null
+split:
+  official: "none - the ITEC v1.5 and v1.0 pages, Readme.txt (v1.0) and the Zenodo record define no train/val/test partition,
+    and no archive holds a split list (central directories read 2026-10-25: Glenda_v1.5_classes.zip = frames/, annots/,
+    coco.json, colors.txt, config.json, labels.txt, label_colors.html, split_vis/coco.html (one preview page, 175,605 bytes, like
+    the page's preview link visualizations/GLENDA_COCO/coco.html, 174,485 bytes) and statistics_overall.csv;
+    GLENDA_v1.5_no_pathology.zip = frames only; GLENDA_v1.0.zip = DS/pathology, DS/no_pathology, Readme.txt and two statistics
+    CSVs). The MMM 2020 paper is closed access (abstract read only), so any experiment split it used is unpublished. ENID's
+    splits are splits of a different, derived dataset (license.needs_human item 3). No test material exists, so nothing has to
+    be skipped."
+  use: [train]
+  group_key: case_id
+  notes: "Every frame is official train (adapter_args.split_default). Organizer scope (2026-10-19, docs/compliance.md section 4):
+    without an official split the whole release is training material, with a group-hash holdout for MSV-ID. Group = case (the
+    v1.5 page counts 'cases' per class; ITEC's LapGyn4 Readme defines a case as 'a patient treatment case, i.e. an entire
+    operation (may contain several videos)'), read from the annotated file names c_<case>_v_(video_<vid>.mp4)_f_<frame>: 102
+    cases (ids 1-295) and 205 videos, every video in one case. Case and video numbering are monotonic (sorted by case, each
+    case's videos form a non-overlapping, ascending id range), and v1.0 uses the same video ids (296 of its 302 annotated
+    (video, frame) pairs are v1.5 frames). The no-pathology frames carry only video ids (v_<vid>_s_<FROM>-<TO>; the v1.5 page's no-pathology
+    'cases' value 27 counts these sequences): 5 of their 20 videos belong to annotated cases (2507 = case 82, 2607 = 85, 3312 = 108, 3598 = 120, 4770 = 159), so the same patients
+    appear with lesion and no-pathology frames. The other 15 videos have no case id; each lies between two annotated cases' id
+    ranges, so it belongs to one of those two cases or to an unannotated case between them. Each such video is therefore joined
+    with both bracketing cases (union-find), which yields adapter_args.merge_cases: 9 merged groups covering 22 cases, 89 groups
+    in all (10 of them hold no-pathology frames). The group string is 'case:<smallest case of its merged set>'. Holdout = core's
+    group hash under download_group glenda at the default 0.08. The exception is groups that share a case with
+    lapgyn4_actions_on_anatomy (same case numbering, 53 GLENDA cases): they follow lapgyn4's split (adapter_args.holdout_follow,
+    license.needs_human item 4). Small classes (uterus: 17 frames, 11 cases) may have no held-out
+    group; optionally use lapgyn4's class-coverage rule (adapter_args.holdout_cover)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "(a) annotated frames of Glenda_v1.5_classes/ whose coco.json annotations all carry one category: the frame
+      takes that category (frames with 2-3 categories - 'GLENDA includes region-based annotations of up to three classes per
+      image', paper - are not ungrounded items); (b) sampled frames of no_pathology/frames/: 'no pathology' ('Video sequences
+      containing no visible pathology in relation to endometriosis', v1.5 page)"
+  - type: grounded_mask
+    label_source: "coco.json segmentations of the frame's annotations (v1.5: 'Merged and color-coded all annotations of
+      individual frames in the style of MS COCO format'), cross-checked against the merged colour mask annots/<stem>.png; the
+      outlined regions' categories form the true label set"
+  - type: grounded_box
+    label_source: "one annotation's coco.json bbox with its category (one label)"
+  - type: detection
+    label_source: "all coco.json boxes of one category on the frame, K <= 10 sorted by area ('Frames can contain multiple
+      annotations, potentially of different categories', v1.5 page; v1.0 statistics: at most 9 annotations per frame)"
+labels:
+  - native: "peritoneum"
+    target: "peritoneal endometriosis"
+    renderings: ["peritoneum", "Peritoneum", "endometriosis (peritoneum)"]
+    synonyms: ["superficial peritoneal endometriosis", "peritoneal endometriotic lesion"]
+    provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'Peritoneum: As one of the most frequently diagnosed
+      types, peritoneal endometriosis is found on the peritoneum, i.e. the lining of the abdominal cavity, which occurs in a
+      mixture of red, yellow and white colors.'; statistics row 'peritoneum': 84 cases, 257 frames, 489 annotations); verbatim
+      class string of the annotation files GLENDA_v1.0/DS/pathology/annotations/v_<vid>_s_<FROM>-<TO>/f_<fid>/peritoneum_a_<aid>.png
+      (402 files; central directory of GLENDA_v1.0.zip read 2026-10-25; Readme.txt 'CLASS_a_aID.png'); Zenodo 4570965
+      description. The target names the lesion category the class denotes (reviewed rename: the class is the endometriosis
+      found on the peritoneum, not the anatomical structure); v1.5 coco.json category name: verify on download"
+  - native: "ovary"
+    target: "ovarian endometriosis"
+    renderings: ["ovary", "Ovary", "endometriosis (ovary)"]
+    synonyms: ["ovarian endometriotic lesion"]
+    provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'Ovary: Endometriosis is as well very frequently found
+      on ovaries, the outer capsule of which appears in a shade of white.'; statistics row 'ovary': 27 cases, 53 frames, 54
+      annotations); annotation files .../ovary_a_<aid>.png in GLENDA_v1.0.zip (51 files; central directory read 2026-10-25);
+      Zenodo 4570965 description. Reviewed rename as for peritoneum; v1.5 coco.json category name: verify on download"
+  - native: "uterus"
+    target: "uterine endometriosis"
+    renderings: ["uterus", "Uterus", "endometriosis (uterus)"]
+    synonyms: ["adenomyosis"]
+    provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'Uterus: Uterine endometriosis or adenomyosis
+      thickens the organ, which typically is colored in a red-tint.'; statistics row 'uterus': 11 cases, 17 frames, 25
+      annotations); annotation files .../uterus_a_<aid>.png in GLENDA_v1.0.zip (14 files; central directory read 2026-10-25);
+      Zenodo 4570965 description. Reviewed rename as for peritoneum; 'adenomyosis' is the page's own alternative name; v1.5
+      coco.json category name: verify on download"
+  - native: "die"
+    target: "deep infiltrating endometriosis"
+    renderings: ["die", "DIE", "Deep infiltrating endometriosis (DIE)"]
+    synonyms: ["deep endometriosis", "deeply infiltrating endometriosis"]
+    provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'Deep infiltrating endometriosis (DIE): Non-shallow
+      endometriosis that is found on specific locations such as the rectum, the rectovaginal space or uterine ligaments is
+      described as Deep Infil- trating Endometriosis (DIE).'; statistics row 'die': 29 cases, 55 frames, 59 annotations; v1.0
+      page statistics row 'DIE'); annotation files .../die_a_<aid>.png in GLENDA_v1.0.zip (53 files; central directory read
+      2026-10-25); Zenodo 4570965 description. The target expands the published abbreviation; v1.5 coco.json category name:
+      verify on download"
+  - native: "no pathology"
+    target: "no pathology"
+    renderings: ["no pathology", "No pathology", "no_pathology"]
+    synonyms: ["no visible endometriosis"]
+    provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'No pathology: Video sequences containing no visible
+      pathology in relation to endometriosis are included in the dataset, providing counter examples to above categories.';
+      unannotated-class table row 'no pathology': 13 438 frames; archive GLENDA_v1.5_no_pathology.zip, folder no_pathology/
+      (central directory read 2026-10-25); GLENDA_v1.0.zip folder DS/no_pathology/); Zenodo 4570965 description. Ungrounded
+      items only (no regions)"
+question:
+  options_name: "finding"
+  context: "A color laparoscopic video frame of the human pelvic cavity recorded during a gynecologic laparoscopic procedure"
+metadata:
+  medical_domain: [obstetrics & gynecology, surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ ('comprises over 350 annotated endometriosis lesion images taken from
+    100+ gynecologic laparoscopy surgeries as well as over 13K unannotated non pathological images of 20+ surgeries'; 'No
+    pathology ... it includes images covering most areas of the pelvic region'); paper abstract doi:10.1007/978-3-030-37734-2_36
+    ('Gynecologic laparoscopy as a type of minimally invasive surgery (MIS) is performed via a live feed of a patient's abdomen');
+    follow-up doi:10.1007/s11042-021-11730-1 (GLENDA frames are 'a selection of frames belonging to a laparoscopic video archive
+    of over 500 individual surgery recordings') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml). body_part
+    'pelvis' as in lapgyn4_* and surgicalactions160 (gynecologic laparoscopy; the four lesion sites - pelvic peritoneum, ovary,
+    uterus, rectovaginal space and uterine ligaments - are pelvic). Recording site, years, equipment and frame size are not
+    reported"
+adapter: custom                      # data_engine/adapters/custom/glenda.py (not written yet): COCO lesion frames + sampled no-pathology frames, merged case groups
+adapter_args:
+  # PROPOSED: verify on download. The layout comes from the archives' central directories (2026-10-25), not from extracted files.
+  layout: "Glenda_v1.5_classes.zip extracts to <raw>/Glenda_v1.5_classes/: frames/c_<case>_v_(video_<vid>.mp4)_f_<frame>.jpg
+    (373), annots/<same stem>.png (373, one merged multi-colour mask per frame; every frame has exactly one mask), coco.json,
+    labels.txt, colors.txt, config.json, label_colors.html, split_vis/coco.html, statistics_overall.csv.
+    GLENDA_v1.5_no_pathology.zip extracts to <raw>/no_pathology/frames/v_<vid>_s_<FROM>-<TO>/f_<frame>.jpg (27 sequences, 20
+    videos, 13,438 frames; each sequence holds frames FROM..TO-1)"
+  annotations: "Glenda_v1.5_classes/coco.json"
+  images_root: "Glenda_v1.5_classes/frames"     # coco file_name form: verify on download
+  label_values:                       # coco.json category name -> registry native; verify on download (labels.txt / coco.json categories); any other category stops the adapter
+    peritoneum: "peritoneum"
+    ovary: "ovary"
+    uterus: "uterus"
+    die: "die"
+  segmentation: true                  # keep polygons/RLE for grounded_mask; boxes from coco bbox
+  mask_check: "decode annots/<stem>.png with colors.txt/labels.txt and check that every coco annotation's region falls on its
+    category's colour; report frames that disagree (the mask is the published v1.5 annotation, coco.json its export)"
+  min_area: 16                        # px; smaller annotations give no box/detection item
+  ungrounded_rule: "an annotated frame is an ungrounded item only if all its annotations share one category (one label per
+    ungrounded row, docs/compliance.md section 7); multi-category frames give grounded_mask (true label set), grounded_box and
+    detection items only"
+  nopath_glob: "no_pathology/frames/v_*_s_*-*/f_*.jpg"
+  nopath_label: "no pathology"
+  nopath_stride: 30                   # frames f with (f - FROM) % 30 == 0 in each sequence: 461 of 13,438 frames (25 -> 552, 50 -> 282)
+  content_filter: "drop near-uniform no-pathology frames (black, fully blurred, smoke-filled or out-of-body) by a mean/edge test
+    set on the contact sheet; report sequences that lose every frame"
+  split_default: train                # no official split, no test material
+  group_rule: "annotated frames: case from 're:c_(?P<g>\\d+)_v_\\(video_\\d+\\.mp4\\)_f_\\d+'; no-pathology frames: video id from
+    're:/v_(?P<v>\\d+)_s_\\d+-\\d+/' mapped to its case through the annotated file names (video_case); every group then follows
+    merge_cases, and the group string is 'case:<smallest case of its merged set>'. The adapter recomputes the brackets and the
+    merge from the extracted names and stops if they differ from the lists below"
+  video_case: {2507: 82, 2607: 85, 3312: 108, 3598: 120, 4770: 159}   # no-pathology videos that also hold annotated frames
+  unresolved_video_brackets: {2506: [79, 82], 2690: [88, 92], 2736: [88, 92], 3315: [108, 113], 3528: [114, 117], 3570: [117, 120],
+    3712: [123, 125], 3750: [125, 127], 4044: [127, 135], 4466: [146, 149], 4581: [150, 157], 4761: [157, 159], 4763: [157, 159],
+    5280: [170, 172], 5675: [178, 188]}   # [last annotated case before, first annotated case after] by video id
+  merge_cases: [[79, 82], [88, 92], [108, 113], [114, 117, 120], [123, 125, 127, 135], [146, 149], [150, 157, 159], [170, 172], [178, 188]]
+  holdout_frac: 0.08
+  holdout_namespace: null             # lapgyn4_actions_on_anatomy shares GLENDA's case ids, but lapgyn4's holdout is hash order + class coverage, not a namespace hash: see holdout_follow
+  holdout_follow: "PROPOSED (license.needs_human item 4): GLENDA case n is lapgyn4_actions_on_anatomy group key 'aoa:n' (one
+    numbering). Groups come from a union-find over GLENDA cases and lapgyn4 keys ('aoa:<n>'; 'case:<n>' = the
+    Surgical_Actions/Anatomical_Structures numbering). Union:
+    (a) GLENDA case n with 'aoa:n' when lapgyn4 has it;
+    (b) all keys of one lapgyn4 group (its merge_cases, e.g. aoa:15 + aoa:16 + case:286, and aoa:86 + aoa:87);
+    (c) GLENDA's merge_cases;
+    (d) each unresolved no-pathology video with every GLENDA case and AoA case of its bracket over the combined GLENDA + AoA
+    numbering (e.g. video 2506 lies between AoA case 81 and GLENDA case 82).
+    Assignment: a group touching a lapgyn4 held-out group is GLENDA holdout (never trained). A group touching only lapgyn4
+    training groups is train. The other groups take core's hash under download_group glenda. A group touching both stops the
+    adapter. lapgyn4's groups and splits are read from its compact records (or <raw lapgyn4>/_derived/holdout_groups.json);
+    stop if they are missing or differ from the expected values below. Expected from the 2026-10-25 listings: 87 groups;
+    holdout pinned for cases [34], [61], [86, 87] and [173] (11 annotated frames); 45 groups pinned to train; 38 hashed; 0
+    conflicts"
+  holdout_cover: "optional: lapgyn4's rule (groups in hash order to holdout_frac, then add groups until every class has a held-out
+    group, each class's held-out share <= 0.2); decide when the adapter is written"
+  cross_entry_check: "before first use: 32x32 thumbnail correlation (the lapgyn4 adapter's method) of every GLENDA frame, as the
+    full frame and as its centre square crop (LapGyn4 Surgical_Actions and Anatomical_Structures frames are 1080x1080 squares),
+    against the lapgyn4_* compact-cache records (and surgicalactions160 once cached). Surgical_Actions and Anatomical_Structures
+    use another numbering, so this check is the only link to them. Actions_on_Anatomy is linked by case id (holdout_follow), so
+    matches there should confirm that link. A same-scene match with a LapGyn4 held-out group joins that group in
+    holdout_follow: the whole GLENDA group is held out, or dropped on a conflict, so it never leaks that MSV-ID group. Matches
+    with LapGyn4 training groups are counted and reported only"
+  verify_on_download: "(a) md5 of both archives; entries as listed in source.download; (b) labels.txt / coco.json categories are
+    exactly peritoneum, ovary, uterus, die (plus background/ignore entries), else stop; (c) coco.json covers all 373 frames with
+    628 annotations (v1.5 page total; its class rows sum to 627) and class counts near the page table (peritoneum 489, ovary
+    54, uterus 25, die 59). The page's per-class frame counts (257, 53, 17, 55) sum to 382, not 373, so they are not a strict
+    largest-area partition. (d) frame size of frames/ and no_pathology/ (not published). (e) contact sheet per class with mask
+    outlines and boxes. Loose regions are expected: 'All of these annotations fully enclose the lesions, albeit mostly do not
+    mark their exact boundaries' (MTAP 2022, on GLENDA). The same article says regions were 'annotated using rectangular
+    bounding boxes or polygon shapes' (fetch-tool reading), so some masks may be plain rectangles; decide whether those give
+    grounded_mask items. The no-pathology rows should show pelvic anatomy without lesions"
+size_gb: 0.896
+notes: "GLENDA v1.5: 373 annotated frames (102 cases, 205 videos; 628 region annotations of four endometriosis lesion
+  categories: peritoneum 257 frames / 84 cases, ovary 53 / 27, uterus 17 / 11, die 55 / 29 per the page table, which says each
+  frame is counted for its largest-area class, although these rows sum to 382 frames, not 373) plus 13,438 'no pathology' frames in 27 sequences of 20 videos. Frames come from gynecologic laparoscopy
+  recordings of Prof. Jörg Keckstein, annotated 'in collaboration with leading medical experts in the field' (paper abstract;
+  the medical co-authors are Simon Keckstein, LMU Munich, and Jörg Keckstein, Ulm University). New images, not derived from
+  another public dataset. No registry entry holds these frames, but 53 of the 102 cases are patients of
+  lapgyn4_actions_on_anatomy, which uses GLENDA's case numbering. Their holdout follows lapgyn4 (license.needs_human item 4,
+  adapter_args.holdout_follow). ENID (160 frames, only 10 of them GLENDA v1.5 frames) is not registered (item 3). LapGyn4's
+  Surgical_Actions/Anatomical_Structures subsets and SurgicalActions160 come from the same video archive but cannot be linked
+  by identifier (adapter_args.cross_entry_check). One label space with the dataset's five published classes, kept as
+  published (never merged); 'no pathology' has no regions and appears in ungrounded items only. Targets rename the location
+  class names to the lesion categories they denote (peritoneum -> peritoneal endometriosis, ovary -> ovarian endometriosis,
+  uterus -> uterine endometriosis) and expand die; reviewed renames, the native strings stay as renderings. Patients overlap
+  between lesion and no-pathology frames (5 shared videos), so groups merge cases conservatively (split.notes). Classes are
+  small and unbalanced (uterus 17 frames), and annotations are loose region outlines, so boxes mark lesion regions rather than
+  tight outlines. v1.5 replaced v1.0 (2019-09-30): 296 of v1.0's 302 annotated frames are kept, 77 added; v1.0's unannotated
+  neighbour frames of lesion sequences are not used. Public-list status (checked 2026-10-25 in the full texts): GLENDA, ENID
+  and endometriosis do not appear in GMAI-MMBench (arXiv 2408.03361), GMAI-VL-5.5M (arXiv 2411.14522 and its HF dataset card; the card was not readable anonymously on the 2026-10-25 re-check, the paper was),
+  OmniMedVQA (2402.09181), Med-MAT (2412.20070 and its GitHub README), SA-Med2D-20M (2311.11969), MedSegBench (info.py),
+  IMed-361M (2411.12814), MedTrinity-25M (2408.02900) or the MMBU paper (arXiv 2606.06696). Tagged nc_hidden_only because of the
+  NC licence (as lapgyn4_*). Released 2019-09-30 (v1.0) and 2021-03-17 (v1.5), before the 2026-06-04 cutoff, so role train.
+  Candidate-row corrections (candidates.csv 'glenda'): the licence is named for GLENDA on the v1.0 page and in Readme.txt (the
+  v1.5 block's 'ENID' is template text), the authors' Zenodo copy (4570965) is labelled cc-by-4.0, and the size is 0.896 GB for
+  v1.5. Hash-dedup every frame against the reference sets before use and drop the whole group on a hit (docs/compliance.md
+  section 4)."

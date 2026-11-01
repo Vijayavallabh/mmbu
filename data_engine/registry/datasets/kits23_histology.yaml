@@ -63,21 +63,38 @@ metadata:
   stain: "intravenous contrast, corticomedullary (late arterial) or nephrogenic phase"
   per_class_overrides: {}
   provenance: "https://kits-challenge.org/kits23/ ('Each case's most recent contrast-enhanced preoperative scan (in either corticomedullary or nephrogenic phase)'; cohort 'underwent cryoablation, partial nephrectomy, or radical nephrectomy for suspected renal malignancy'); no helical or spiral acquisition stated, so 'conventional ct'; vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/kits23.py (mode histology), shared with kits23_segmentation
 adapter_args:
-  labels_json: "dataset/kits23.json (GitHub raw at commit c1088353)"
-  label_field: "tumor_histologic_subtype"
-  case_key: "case_id"
-  images: "images/case_XXXXX.nii.gz (HF)"
-  masks: "segmentations/case_XXXXX.nii.gz (HF); tumor = value 2"
-  volume_format: "NIfTI-1 (.nii.gz); imaging float32 HU, segmentation uint8"
-  axes: "(num_slices, height, width); slice along axis 0 (kits19 README)"
-  slice_axis: 0
-  single_tumor_filter: "keep only cases with exactly one tumor instance (438 of 489 cases: count distinct dataset/case_XXXXX/instances/tumor_instance-N names in the GitHub tree, or 3D connected components of label 2)"
-  slice_selection: "axial slices containing label 2; prefer the largest tumor cross-sections and cap slices per case"
-  exclude_values: ["other", null]
-  intensity: ct
-  ct_windows: [[40, 400], [50, 350]]
-  layout_evidence: "kits23.json read 2026-10-03 (489 records; keys include case_id, malignant, tumor_histologic_subtype, tumor_isup_grade, pathology_t_stage); GitHub git tree at c1088353 (instances/ file names); HF tree (images/ and segmentations/ case_00000-case_00588)"
+  # Operational args (module data_engine.adapters.custom.kits23, mode 'histology'; see its docstring). The case split,
+  # the cleanup args (instance_min_mm3, speck_area, box_min_area, max_outside_frac) and ct_windows must stay identical in
+  # kits23_segmentation, so a slice used by both entries is cleaned and rendered identically (one PNG).
+  mode: histology
+  root: _hf/neheller__KiTS-Challenge-Imaging
+  images: images                     # case_NNNNN.nii.gz (HF neheller/KiTS-Challenge-Imaging)
+  labels: segmentations              # same file name; tumor = value 2 (mask_values)
+  labels_json: _downloads/kits23.json   # GitHub raw dataset/kits23.json at commit c1088353 (1,310,350 B, sha256 c747c720...e9924b in download_log.jsonl)
+  label_field: tumor_histologic_subtype
+  case_key: case_id
+  exclude_values: [other, null]      # 'other' (catch-all, registry use: false; 12 cases) and null (6 cases) are skipped before any volume is opened
+  label_values_evidence: "kits23.json read on disk 2026-10-18: 489 records, case_id case_00000-case_00299 + case_00400-case_00588 (all training numbers); tumor_histologic_subtype values are exactly the 14 registry natives plus null, with the registry's counts (clear_cell_rcc 310, papillary_rcc 45, chromophobe_rcc 38, oncocytoma 26, transitional_cell_carcinoma 17, clear_cell_papillary 12, other 12, angiomyolipoma 8, null 6, rcc_unclassified 4, mest 3, wilms_tumor 3, spindle_cell_neoplasm 2, multilocular_cystic_rcc 2, cyst 1); values are used verbatim (an unlisted value would be counted as unknown_label, never renamed)"
+  training_cases: [[0, 299], [400, 588]]   # inclusive; kits23/__init__.py TRAINING_CASE_NUMBERS; any other case number is 'test' and neither its volumes nor its kits23.json record are used
+  test_cases: [589, 698]             # kits23/__init__.py TESTING_CASE_NUMBERS (never released, absent from the download); the adapter refuses training_cases that overlap it
+  holdout_namespace: null            # same as kits23_segmentation: no other registry entry holds KiTS patients; the holdout is hashed under download_group kits23, so both entries hold out the same cases
+  mask_values: {1: "kidney", 2: "tumor", 3: "cyst"}   # label-map values (kits23_segmentation natives); used for the cleanup and the tumor box, never emitted as labels here
+  volume_format: "NIfTI-1 (.nii.gz), read on disk 2026-10-18: imaging float64 (integral HU), segmentation uint8; identical shape and sform per case"
+  orientation: "sform axis codes I, P, L in all 489 cases: a stored axial slice is already in radiological display (anterior up, patient right on the viewer's left), never flipped (see kits23_segmentation adapter_args.orientation)"
+  ct_windows: [[40, 400], [50, 350]]   # abdominal soft-tissue windows [center, width] HU; one per slice, seeded by (download group, case, slice index)
+  instance_min_mm3: {kidney: 50, tumor: 50, cyst: 20}   # 3D components smaller than this are stray voxels and take their surroundings before counting tumors and slicing (see kits23_segmentation)
+  speck_area: 16                     # px on the rendered slice (2D specks and enclosed pinholes take their surroundings)
+  box_min_area: 50                   # px; the tumor box needs a main 2D component at least this big (same value as kits23_segmentation)
+  max_outside_frac: 0.1              # the tumor box is drawn around its largest 2D component only when that component holds >= 90% of the slice's tumor pixels; other slices are not used
+  single_tumor_filter: components    # exactly one 26-connected 3D tumor component after the instance_min_mm3 cleanup (every second-largest component is <= 34 mm3 or >= 85 mm3 over the 489 cases): 440 of 489 cases (423 of the 471 with a usable subtype; 48 multi-tumor cases skipped); the registry's 438 came from the GitHub instances/ file names (not downloaded), so up to 2 cases with touching tumors may pass as single
+  max_slices: 5                      # per case
+  largest_frac: 0.5                  # candidate slices show >= max(tumor_min_mm2, 0.5 x the largest tumor cross-section of the case)
+  tumor_min_mm2: 50
+  min_gap_mm: 5.0
+  slice_selection: "axial slices whose tumor cross-section is >= max(tumor_min_mm2, largest_frac x the case's largest) and forms one box (max_outside_frac); max_slices of them at the centres of equal parts of that list, then thinned so no two are closer than min_gap_mm. Each record: labels [subtype] (ungrounded_classification) and the tumor box labelled with the subtype (grounded_box). Result 2026-10-19: 1,776 slices from 423 cases (1-5 per case; holdout 176 slices of 43 cases), slices / cases per subtype: clear_cell_rcc 1,198 / 279, chromophobe_rcc 161 / 37, papillary_rcc 158 / 41, oncocytoma 91 / 24, transitional_cell_carcinoma 58 / 13, clear_cell_papillary 36 / 10, rcc_unclassified 17 / 4, angiomyolipoma 16 / 5, mest 15 / 3, wilms_tumor 10 / 2, multilocular_cystic_rcc 8 / 2, spindle_cell_neoplasm 4 / 2, cyst 4 / 1. Slice PNGs are shared with kits23_segmentation (<raw>/_derived/slices/<case>/)"
+  workers: 10                        # cases in parallel (capped at 12 in code: shared node), yielded in case order
+  layout_evidence: "kits23.json read 2026-10-03 (489 records; keys include case_id, malignant, tumor_histologic_subtype, tumor_isup_grade, pathology_t_stage); GitHub git tree at c1088353 (instances/ file names); HF tree (images/ and segmentations/ case_00000-case_00588). On disk 2026-10-18: images/ and segmentations/ hold the same 489 names; interpolated/ deleted after download"
 size_gb: 42.26
 notes: "Subtype counts over all 489 cases: clear_cell_rcc 310, papillary_rcc 45, chromophobe_rcc 38, oncocytoma 26, transitional_cell_carcinoma 17, other 12, clear_cell_papillary 12, angiomyolipoma 8, null 6, rcc_unclassified 4, wilms_tumor 3, mest 3, spindle_cell_neoplasm 2, multilocular_cystic_rcc 2, cyst 1. Among the 438 single-tumor cases: 280 / 40 / 37 / 24 / 12 / 11 / 10 / 5 (angiomyolipoma) / 4 / 3 / 2 / 2 / 2 / 1, plus 5 null. Strong imbalance: the generator should cap clear cell RCC repeats and hold the rarest subtypes (<5 cases) back from option sets. The subtype is a case-level pathology label: in multi-tumor cases the report does not say which tumor it describes, hence the single-tumor filter. Other kits23.json attributes (malignant, tumor_isup_grade, pathology T/N/M stage, aua_risk_score, demographics, outcomes) are not registered: they are derived from or coarser than this subtype, or not visible on CT. Dedupe against reference sets before use (compliance section 4)."

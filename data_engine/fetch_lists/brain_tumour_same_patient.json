@@ -1,0 +1,326 @@
+{
+ "description": "BraTS 2021 Task 1 training cases that are scans of one patient under two BraTS2021 IDs; evidence for brain_tumour_crosswalk.json (see brain_tumour_crosswalk.py)",
+ "method": {
+  "sequences": [
+   "t1",
+   "flair",
+   "t2"
+  ],
+  "block": 3,
+  "same_r": 0.65,
+  "margin": 0.25,
+  "volume": "RAS (nibabel io_orientation), 240 x 240 x 153 voxels, block means over the brain (non-zero) voxels, z-scored within the brain, unit vectors; r = dot product; rmin = minimum over the sequences; one patient = mutual best match with rmin >= same_r and a margin >= margin over each case's runner-up"
+ },
+ "sources": {
+  "brats2021_cases": 1251
+ },
+ "counts": {
+  "pairs": 781875,
+  "links": 1,
+  "rmin_quantiles": {
+   "0.5": 0.0455,
+   "0.99": 0.3076,
+   "0.999": 0.4039,
+   "0.9999": 0.4726
+  },
+  "best_rmin_quantiles": {
+   "0.5": 0.3676,
+   "0.9": 0.4625,
+   "0.99": 0.528
+  },
+  "brain_dice_max": 0.9718
+ },
+ "links": [
+  {
+   "ids": [
+    "BraTS2021_00626",
+    "BraTS2021_00758"
+   ],
+   "rmin": 0.7016,
+   "r": {
+    "t1": 0.7016,
+    "flair": 0.7322,
+    "t2": 0.8036
+   },
+   "runner_up_rmin": [
+    0.2681,
+    0.3077
+   ],
+   "brain_dice": 0.9666,
+   "xlsx": [
+    {
+     "collection": "UCSF-PDGM",
+     "patient_id": "433",
+     "task1_cohort": "Training"
+    },
+    {
+     "collection": "UCSF-PDGM",
+     "patient_id": "315",
+     "task1_cohort": "Training"
+    }
+   ]
+  }
+ ],
+ "top_pairs": [
+  {
+   "ids": [
+    "BraTS2021_00626",
+    "BraTS2021_00758"
+   ],
+   "rmin": 0.7016,
+   "r": {
+    "t1": 0.7016,
+    "flair": 0.7322,
+    "t2": 0.8036
+   },
+   "brain_dice": 0.9666
+  },
+  {
+   "ids": [
+    "BraTS2021_01061",
+    "BraTS2021_01401"
+   ],
+   "rmin": 0.6083,
+   "r": {
+    "t1": 0.6083,
+    "flair": 0.6394,
+    "t2": 0.6095
+   },
+   "brain_dice": 0.9393
+  },
+  {
+   "ids": [
+    "BraTS2021_00416",
+    "BraTS2021_01401"
+   ],
+   "rmin": 0.5866,
+   "r": {
+    "t1": 0.5866,
+    "flair": 0.6087,
+    "t2": 0.5876
+   },
+   "brain_dice": 0.9405
+  },
+  {
+   "ids": [
+    "BraTS2021_01061",
+    "BraTS2021_01202"
+   ],
+   "rmin": 0.5706,
+   "r": {
+    "t1": 0.5706,
+    "flair": 0.5783,
+    "t2": 0.5888
+   },
+   "brain_dice": 0.9372
+  },
+  {
+   "ids": [
+    "BraTS2021_01060",
+    "BraTS2021_01061"
+   ],
+   "rmin": 0.5649,
+   "r": {
+    "t1": 0.5844,
+    "flair": 0.5649,
+    "t2": 0.5902
+   },
+   "brain_dice": 0.9517
+  },
+  {
+   "ids": [
+    "BraTS2021_00159",
+    "BraTS2021_01410"
+   ],
+   "rmin": 0.5556,
+   "r": {
+    "t1": 0.5668,
+    "flair": 0.5556,
+    "t2": 0.5928
+   },
+   "brain_dice": 0.9546
+  },
+  {
+   "ids": [
+    "BraTS2021_01202",
+    "BraTS2021_01401"
+   ],
+   "rmin": 0.5399,
+   "r": {
+    "t1": 0.5399,
+    "flair": 0.5743,
+    "t2": 0.5771
+   },
+   "brain_dice": 0.9137
+  },
+  {
+   "ids": [
+    "BraTS2021_01063",
+    "BraTS2021_01401"
+   ],
+   "rmin": 0.5384,
+   "r": {
+    "t1": 0.5595,
+    "flair": 0.5584,
+    "t2": 0.5384
+   },
+   "brain_dice": 0.9426
+  },
+  {
+   "ids": [
+    "BraTS2021_00172",
+    "BraTS2021_00249"
+   ],
+   "rmin": 0.533,
+   "r": {
+    "t1": 0.5607,
+    "flair": 0.5677,
+    "t2": 0.533
+   },
+   "brain_dice": 0.9575
+  },
+  {
+   "ids": [
+    "BraTS2021_00177",
+    "BraTS2021_01401"
+   ],
+   "rmin": 0.5283,
+   "r": {
+    "t1": 0.5283,
+    "flair": 0.6519,
+    "t2": 0.5569
+   },
+   "brain_dice": 0.9283
+  },
+  {
+   "ids": [
+    "BraTS2021_01060",
+    "BraTS2021_01134"
+   ],
+   "rmin": 0.5276,
+   "r": {
+    "t1": 0.5598,
+    "flair": 0.5723,
+    "t2": 0.5276
+   },
+   "brain_dice": 0.9548
+  },
+  {
+   "ids": [
+    "BraTS2021_01061",
+    "BraTS2021_01063"
+   ],
+   "rmin": 0.5275,
+   "r": {
+    "t1": 0.5682,
+    "flair": 0.5722,
+    "t2": 0.5275
+   },
+   "brain_dice": 0.9572
+  },
+  {
+   "ids": [
+    "BraTS2021_00201",
+    "BraTS2021_00211"
+   ],
+   "rmin": 0.5265,
+   "r": {
+    "t1": 0.5695,
+    "flair": 0.6524,
+    "t2": 0.5265
+   },
+   "brain_dice": 0.9618
+  },
+  {
+   "ids": [
+    "BraTS2021_01270",
+    "BraTS2021_01410"
+   ],
+   "rmin": 0.5157,
+   "r": {
+    "t1": 0.5334,
+    "flair": 0.5161,
+    "t2": 0.5157
+   },
+   "brain_dice": 0.9445
+  },
+  {
+   "ids": [
+    "BraTS2021_00300",
+    "BraTS2021_01401"
+   ],
+   "rmin": 0.5144,
+   "r": {
+    "t1": 0.5155,
+    "flair": 0.6441,
+    "t2": 0.5144
+   },
+   "brain_dice": 0.9323
+  },
+  {
+   "ids": [
+    "BraTS2021_01061",
+    "BraTS2021_01089"
+   ],
+   "rmin": 0.5133,
+   "r": {
+    "t1": 0.5133,
+    "flair": 0.6439,
+    "t2": 0.5851
+   },
+   "brain_dice": 0.941
+  },
+  {
+   "ids": [
+    "BraTS2021_01053",
+    "BraTS2021_01061"
+   ],
+   "rmin": 0.5128,
+   "r": {
+    "t1": 0.5592,
+    "flair": 0.5128,
+    "t2": 0.5952
+   },
+   "brain_dice": 0.933
+  },
+  {
+   "ids": [
+    "BraTS2021_01401",
+    "BraTS2021_01569"
+   ],
+   "rmin": 0.5122,
+   "r": {
+    "t1": 0.5122,
+    "flair": 0.6507,
+    "t2": 0.585
+   },
+   "brain_dice": 0.9297
+  },
+  {
+   "ids": [
+    "BraTS2021_01042",
+    "BraTS2021_01061"
+   ],
+   "rmin": 0.5116,
+   "r": {
+    "t1": 0.5116,
+    "flair": 0.6702,
+    "t2": 0.5517
+   },
+   "brain_dice": 0.9365
+  },
+  {
+   "ids": [
+    "BraTS2021_01113",
+    "BraTS2021_01242"
+   ],
+   "rmin": 0.5113,
+   "r": {
+    "t1": 0.5162,
+    "flair": 0.5518,
+    "t2": 0.5113
+   },
+   "brain_dice": 0.9431
+  }
+ ]
+}

@@ -125,22 +125,13 @@ metadata:
     Calot's triangle dissection phases') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
 adapter: custom
 adapter_args:
-  module: data_engine.adapters.custom.cholec80 (default module for download_group cholec80; not written yet)
-  videos: videos/videoNN.mp4 (25 fps; NN zero-padded)
-  phase_file: phase_annotations/videoNN-phase.txt (tab-separated, header 'Frame<TAB>Phase', 0-based frame index at 25 fps;
-    phase names such as Preparation, CalotTriangleDissection, ClippingCutting)
-  labels_table: _downloads/cholec80-CVS.xlsx, Sheet1, columns video, critical_view, initial_minute, initial_second, final_minute,
-    final_second, two_structures, cystic_plate, hepatocystic_triangle, Total
+  # Operational args (verified 2026-10-18 against the raw dir; module data_engine.adapters.custom.cholec80_cvs)
   label_column: hepatocystic_triangle
   label_values:
     '0': 0 Points
     '1': 1 Point
     '2': 2 Points
-  frame_window: frames 0 .. (first ClippingCutting frame - 1), as in the authors' get_valid_frames.py; frame f (t = f / 25
-    s) takes the hepatocystic_triangle value of the segment whose [initial, final] time range contains t, otherwise 0 ('All
-    video segments that are not in the provided dataset are considered to have a 0 score for all criteria', paper)
-  sampling: 1 fps or lower; the authors' annotations_2_labels.py keeps only the last 15% of the pre-clipping window (truncation_ratio
-    0.85) to cut the flood of zero-score frames, a reasonable default
+  labels_table: _downloads/cholec80-CVS.xlsx
   train_videos:
   - 3
   - 4
@@ -169,14 +160,37 @@ adapter_args:
   - 16
   - 17
   - 28
-  never_decode: 'every other video: 41-80 (Cholec80 evaluation subset / CAMMA test), 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35,
-    39 (Cholec80-CVS baseline test), 10 and 32 (CholecT50 test overlaps). Decide from the video number before opening the
-    mp4.'
-  group_from: re:video(?P<g>\d+)
-  layout_evidence: cholec80.zip central directory read 2026-10-04 via HTTP range requests (324 entries) plus README.txt and
-    the first bytes of phase_annotations/video01-phase.txt; cholec80-CVS.xlsx (24.8 KB annotation table, header and value
-    ranges inspected); https://github.com/ManuelRios18/CHOLEC80-CVS-PUBLIC (get_valid_frames.py, annotations_2_labels.py,
-    get_training_sets.py)
+  test_videos: [5, 6, 7, 9, 10, 14, 22, 24, 26, 29, 32, 33, 35, 39]   # guard; every video not in train/val_videos is test
+  max_video: 40                       # videos 41-80 (EndoNet evaluation subset) were never extracted and are never used
+  group_from: 're:(?P<g>video\d{2})\.mp4#'
+  holdout_namespace: cholecseg8k      # CholecSeg8k shares videos 01, 12, 17, 18, 20, 25, 27, 28, 37 (same 'videoNN' groups)
+  zero_stride_s: 10
+  jpeg_quality: 95
+  clipping_phase: ClippingCutting
+  content_filter: {ref_rgb: [110.3, 68.4, 66.2], min_red: 0.18, blue_max_red: 0.40, max_blue: 0.45, min_edge: 3.5}   # drops out-of-body / blank frames (module docstring)
+  # Documentation
+  videos: videos/videoNN.mp4 (Cholec80 videos 01-40 only on disk; H.264 854 x 480, constant 25 fps, time base 1/90000,
+    pts = frame index x 3600; frame counts equal the phase-file rows)
+  phase_file: phase_annotations/videoNN-phase.txt ('Frame<TAB>Phase', one row per 0-based frame at 25 fps)
+  table_columns: 'Sheet1 (numeric cells): video, critical_view, initial_minute, initial_second, final_minute, final_second,
+    two_structures, cystic_plate, hepatocystic_triangle, Total; on the 194 rows of the 26 usable videos Total = the sum of
+    the three criteria and critical_view = (Total >= 5) without exception'
+  frame_window: whole seconds s whose frame 25*s lies before the first ClippingCutting frame (authors' get_valid_frames.py);
+    a row covers the seconds [initial, final] (both inclusive); frames outside every annotated segment are not sampled
+  sampling: 'one frame set shared by the four cholec80_cvs entries (7,298 frames): 1 fps on seconds where a covering segment
+    scores any criterion above 0, otherwise only seconds divisible by zero_stride_s. A frame is skipped for an entry when
+    overlapping segments disagree on label_column (video04 holds two overlapping annotation passes; videos 03, 16, 23 and
+    38 have 1-5 s overlaps between consecutive segments). The video03 row 61:46-60:00 (final before initial, all zero) is
+    skipped. Frames are written once as JPEG q95 to _derived/frames/videoNN/videoNN_fFFFFFF.jpg. content_filter drops
+    50 of the 7,298 frames, all inside all-zero segments: operating room, staff, hands, gauze, trocar interior, fogged
+    or tissue-covered lens (reviewed visually 2026-10-18)'
+  never_decode: 'every video not in train_videos/val_videos: 41-80 (never extracted), 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35,
+    39 (Cholec80-CVS baseline test) and 10, 32 (CholecT50 test overlaps). Decided from the video number before any label
+    cell, phase file or mp4 of the video is read.'
+  layout_evidence: raw dir listed 2026-10-18 (videos/video01-40.mp4 + videoNN-timestamp.txt, phase_annotations/ and
+    tool_annotations/ for 01-40, README.txt, _downloads/cholec80-CVS.xlsx); PyAV stream headers of the 26 usable videos;
+    the xlsx header and the usable videos' rows; cholec80.zip central directory (read 2026-10-04); https://github.com/ManuelRios18/CHOLEC80-CVS-PUBLIC
+    (get_valid_frames.py, annotations_2_labels.py, get_training_sets.py)
 size_gb: 74.92
 notes: 'Score of Strasberg''s hepatocystic triangle criterion on the Sanford-Strasberg 0-2 scale, extended by the annotators''
   complementary rules (paper Table 3). Annotated by two experienced surgeons (about 700 and 470 cholecystectomies), each paired

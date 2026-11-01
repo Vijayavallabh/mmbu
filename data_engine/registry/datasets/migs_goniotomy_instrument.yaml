@@ -1,0 +1,186 @@
+# MIGS surgical navigation dataset (120-degree goniotomy operating-microscope frames), label space: surgical instrument (Task II).
+# Written from primary sources only: Zenodo records 19438128 (v2) and 18231909 (v1) (REST and InvenioRDM JSON, record page),
+# DataCite 10.5281/zenodo.19438128, the data descriptor doi:10.1038/s41597-026-07535-2 (Europe PMC full text PMC13529777), the
+# author's repository https://github.com/wdm2573611350/MIGS-surgical-navigation-dataset (README, LICENSE, file list and commit
+# history only) and the central directories of 'Task II Raw Data.zip' and 'Task II Annotated Data.zip' (HTTP range requests on
+# the end-of-central-directory record and the central directory only; no frame, mask or JSON bytes). The masks carry no class
+# names and no legend is published: class names come from the descriptor, pixel values must be established on download.
+# Accessed 2026-10-18. Shares download_group migs_goniotomy with migs_goniotomy_phase and migs_goniotomy_anatomy.
+id: migs_goniotomy_instrument
+name: "MIGS surgical navigation dataset: 120-degree goniotomy frames (Task II surgical instrument masks)"
+version: "Zenodo record 19438128 = version v2 of concept 10.5281/zenodo.18231908 (published 2026-04-06). 'Task II Annotated
+  Data.zip' (the masks) exists only in v2; 'Task II Raw Data.zip' is identical in v1 (record 18231909, 2026-01-23). Data descriptor:
+  Sci Data 13, 1257 (2026), doi:10.1038/s41597-026-07535-2 (published 2026-06-02)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/19438128
+  paper: https://doi.org/10.1038/s41597-026-07535-2
+  download_group: migs_goniotomy
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/Task%20I%20annotation.json/content", filename: "Task I annotation.json", size_gb: 0.0006, md5: "e35b6960179e057e3bf4f1895d911687", note: "Task I phase annotation (569,542 bytes), needed here only for the per-case split or centre that decides which Task II cases are external test material (adapter_args.split_rule). Same file as in migs_goniotomy_phase; not an archive, it stays in raw/migs_goniotomy/_downloads/."}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/Task%20II%20Annotated%20Data.zip/content", filename: "Task II Annotated Data.zip", size_gb: 0.0238, md5: "2e48bb192af408ba01ef505d5f3dbafb", note: "The masks: 4,117 entries = 55 folders + 4,062 grayscale PNGs (35,686,936 bytes uncompressed, dated 2026-01-13) at 'Grayscale Images/<F|S|T> frame <N>/<case>_<F|S|T>_<O|C>/<case>_<F|S|T>_<O|C>_frame_NNNNN.png' (F frame 50: 200, S frame 30: 3,415, T frame 50: 447); 39 cases. Central directory read 2026-10-18. Same download as migs_goniotomy_anatomy."}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/Task%20II%20Raw%20Data.zip/content", filename: "Task II Raw Data.zip", size_gb: 1.7989, md5: "065c7b0186b8dee14df0ed8a952cf394", note: "The frames: 13,365 entries = 129 folders + 13,236 JPGs (1,820,472,697 bytes uncompressed, dated 2026-01-13) at '<F|S|T> frame <N>/<case>_<F|S|T>_<O|C>/<case>_<F|S|T>_<O|C>_frame_NNNNN.jpg' (F frame 50: 3,843, S frame 30: 5,593, T frame 50: 3,800); 42 cases, each in all three stage folders. Valid and invalid screened frames together; only frames with a mask are used. Central directory read 2026-10-18. Same download as migs_goniotomy_anatomy."}
+license:
+  terms: "CC BY 4.0 (the Zenodo record licence of both versions, restated in the author's README)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/19438128 - record page 'Published April 6, 2026 | Version v2' and 'Rights License Creative
+    Commons Attribution 4.0 International The Creative Commons Attribution license allows re-distribution and re-use of a licensed
+    work on the condition that the creator is appropriately credited.' (InvenioRDM metadata.rights id 'cc-by-4.0', legalcode
+    https://creativecommons.org/licenses/by/4.0/legalcode); https://zenodo.org/api/records/18231909 (v1) - license id 'cc-by-4.0';
+    https://api.datacite.org/dois/10.5281/zenodo.19438128 and https://api.datacite.org/dois/10.5281/zenodo.18231909 - rightsList
+    'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'); https://github.com/wdm2573611350/MIGS-surgical-navigation-dataset
+    README (commit 65b8b948, 2026-04-06), section 'License' - '**Dataset**: Creative Commons Attribution 4.0 International (CC BY
+    4.0)', '**Code**: Please refer to the LICENSE file in this repository' (that LICENSE is the MIT License) and 'Users are free
+    to use, share, and adapt the data for research purposes, provided appropriate attribution is given.'; https://doi.org/10.1038/s41597-026-07535-2
+    (PMC13529777) Data Records - 'All datasets and annotations generated in this study are publicly available on Zenodo for
+    research use43 (DOI: 10.5281/zenodo.18231909).'; Usage Notes - 'All data are fully anonymized and released for research
+    purposes.' (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wang D, Zhang Y, Li Y, Zhou K, Yang Z, You Z, Xiaokaiti D, Zhou F, Chen Y, Li X, Yan X, Xu G, Wang Z, Jiang J, Xie L,
+    Zhu X, Jin L, Wang Z, Han Y, Tang G, Fan S, Li F, Tan M, Zhang X. Multicenter fine annotated surgical video dataset for
+    minimally invasive glaucoma surgery. Sci Data 13, 1257 (2026), doi:10.1038/s41597-026-07535-2; data: Wang D. MIGS surgical
+    navigation dataset (v2). Zenodo (2026), doi:10.5281/zenodo.19438128 (concept doi:10.5281/zenodo.18231908); videos from
+    Zhongshan Ophthalmic Center (Sun Yat-sen University), Handan City Eye Hospital and Shijiazhuang People's Hospital"
+  generator: null                    # polygon masks drawn by trained ophthalmologists on the Rosetta platform, iterative proofreading (descriptor Methods)
+  needs_human: "Advisory, not a licence block (tier A). (1) Purpose wording: CC BY 4.0 is the only licence on the Zenodo record
+    (both versions, DataCite rightsList) and in the author's README. The descriptor says the data are available 'for research
+    use' and 'released for research purposes', and the README adds 'Users are free to use, share, and adapt the data for research
+    purposes, provided appropriate attribution is given.' These state a purpose and add no academic-only or non-commercial
+    clause, so the for-profit affiliation needs no waiver; confirm. (2) Split gate: the descriptor's Task II external test set
+    (8 videos, 1,241 valid frames) is not released as a list and the folder names do not encode it. Approve on the condition
+    that a case is used only after 'Task I annotation.json' shows it is not an external (HCEH or SPH) case; otherwise the entry
+    stays unused (asking the authors is an outward action: MMBU_PLAN.md section 7 WS0). fetch_config.yaml has no migs_goniotomy
+    section yet: the temporary extract.exclude ['*.mp4', '* frame */'] (migs_goniotomy_phase adapter_args.extract_plan) must be
+    in place before the first download of any migs_goniotomy entry, or external test frames are extracted. (3) The
+    pixel-value-to-class map of the grayscale masks is not published; it is fixed on download and checked on a contact sheet
+    before any use."
+  permission: null
+split:
+  official:
+    train: "24 ZOC videos, 5,378 valid frames (descriptor Methods: 'From ZOC, 34 cases were split into a training set of 24 videos
+      (5,378 valid frames) and a validation set of 10 videos (1,176 valid frames)'; Table 1)"
+    val: "10 ZOC videos, 1,176 valid frames"
+    test: "external test set: 8 multicenter videos, 1,241 valid frames ('The external test set comprised 8 multicenter videos
+      (1,241 valid frames)') - never read"
+    membership: "Not released: both Task II zips hold only '<stage> frame <N>/<case>_<stage>_<O|C>/' folders for 42 case numbers
+      (the descriptor's 42 Task II videos) and no split list; the O/C suffix splits the cases 20/22, not 34/8. Taken from the
+      per-case split or centre in 'Task I annotation.json' (read 2026-10-19: per-video 'subset'; adapter_args.split_rule)."
+  use: [train, val]
+  group_key: case_id
+  notes: "Group = the case number of the folder name ('84_S_O' -> 84); the descriptor's Task II videos 'are a subset of those
+    included in Task I', so the number is the Task I case (one eye of one patient) and all three migs_goniotomy entries hold out
+    the same cases (download-group hash; 84, 95, 134 and 139 are the holdout cases among the 19). Test exclusion:
+    adapter_args.train_cases / val_cases list only the 19 cases that 'Task I annotation.json' shows as training / validation
+    (ZOC) videos; every other case is 'test' (test_cases) or 'unknown' and is skipped from its folder name before any JPG or
+    mask is read, and the extract plan kept those cases off disk. official_split = the Task I subset of the case (14 train,
+    5 val cases): the Task II train/val membership is not released, and the Task I split keeps a Task I validation case out
+    of training in all three entries; whether the descriptor's 10 Task II validation videos are these cases cannot be
+    checked."
+tasks:
+  - {type: grounded_mask, label_source: "pixels of one instrument class value in 'Grayscale Images/<stage> frame <N>/<case>_<stage>_<O|C>/<stem>.png' (grayscale PNG; value-to-class map fixed on download, adapter_args.mask_value_rule) over the same-stem JPG of 'Task II Raw Data.zip'; true label set = the instrument classes present in the mask"}
+  - {type: grounded_box, label_source: "derived, not native: box around the largest 8-connected component of one instrument class value (at most one box per class and frame), kept when it has >= box_min_area px and the class holds >= box_min_purity of this entry's class pixels inside the box (adapter_args); an instrument split by the prism rim gets a box around its larger part (for KDB and TMH often the shaft outside the prism; checked on box review sheets 2026-10-19)"}
+labels:
+  - {native: "Toothed microforceps", target: "toothed microforceps", renderings: ["Toothed Microforceps", "ophthalmic toothed forceps"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 (Task II 'Instrument' row 'Toothed microforceps': 1,135 train / 421 val / 313 test frames), Table 5 ('Toothed Microforceps'), Table 2 ('Ophthalmic toothed forceps'). Mask value 2 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+  - {native: "Keratome", target: "keratome", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 ('Keratome': 223 / 74 / 113 frames), Table 5, Table 2 ('15-degree side keratome', 'Straight 3.2-mm keratome', both in this class). Mask value 3 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+  - {native: "Irrigation cannula", target: "irrigation cannula", renderings: [], synonyms: [], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 ('Irrigation cannula': 665 / 317 / 353 frames), Table 5, Table 2. Mask value 4 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+  - {native: "I/A handpiece", target: "irrigation/aspiration handpiece", renderings: ["I/A handpiece", "irrigation/aspiration handpiece", "irrigation-aspiration handpiece"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 ('I/A handpiece': 918 / 372 / 326 frames), Table 5, Table 2 ('Irrigation/aspiration handpiece'). Reviewed rename: the target spells out the abbreviation, as in insegcat_1 and insegcat_2_cadis (no merge or split). Mask value 9 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+  - {native: "Gonioscope", target: "gonioscope", renderings: ["gonioscope prism"], synonyms: ["surgical gonioprism", "gonioprism"], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 ('Gonioscope': 3,362 / 352 / 417 frames), Table 5, Table 2 ('Gonioscope prism'). Mask value 10 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+  - {native: "KDB", target: "Kahook Dual Blade", renderings: ["KDB", "Kahook dual blade"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 ('KDB': 604 / 58 / 49 frames), Table 5; Methods 'Data annotation' ('the Kahook Dual Blade (KDB; New World Medical, Rancho Cucamonga, CA)'). Mask value 15 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+  - {native: "TMH", target: "Tanito microhook", renderings: ["TMH", "Tanito Microhook"], synonyms: [], provenance: "https://doi.org/10.1038/s41597-026-07535-2 Table 1 ('TMH': 1,776 / 174 / 282 frames), Table 5; Methods 'Data annotation' ('Tanito microhook (TMH; Inami & Co., Ltd., Tokyo, Japan)'). Mask value 16 (no class map is published; established 2026-10-19 on contact sheets, adapter_args.mask_value_rule)"}
+question:
+  options_name: "surgical instrument"
+  context: "A color video frame of the anterior segment of a human eye captured through an ophthalmic operating microscope during a goniotomy"
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Ophthalmic operating-microscope video frames (ZOC: Zeiss OPMI Lumera 700 with an AIAVS-ST12 recorder, 1920 x 1080
+    at 25 fps; HCEH and SPH test centres: Zeiss OPMI Lumera T or Leica M844/M820), in the gonioscopic stage viewed through a
+    surgical gonioprism held on the cornea. Mapped like the cataract operating-microscope frames of insegcat_1 and
+    insegcat_2_cadis: the paper taxonomy has no surgical-microscope entry, and its endoscopy submodalities denote inserted scopes."
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-026-07535-2 (Methods, Dataset construction: 'These videos were recorded using an AG
+    OPMI Lumera 700 surgical microscope (Carl Zeiss Meditec AG, Jena, Germany) integrated with the AIAVS-ST12 surgical video
+    recording platform ..., delivering a resolution of 1920 × 1080 at 25 frames per second (fps)'; Data annotation: 'we
+    downsampled the selected intact videos by uniformly extracting frames at a 50:1 ratio'; Data Records: 'the released data
+    include the annotated original images (JPG format) and their corresponding pixel-wise annotation masks stored as grayscale
+    images (PNG format)') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/migs_goniotomy.py, mode 'masks' (Task II class maps)
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.migs_goniotomy, mode 'masks'; see its docstring). Same case
+  # lists, guards, mask files and thresholds as migs_goniotomy_anatomy; each entry maps only its own pixel values.
+  mode: masks
+  annotation: "_downloads/Task I annotation.json"
+  train_cases: [83, 85, 89, 90, 95, 101, 113, 130, 134, 137, 139, 145, 306, 313]
+  val_cases: [84, 116, 126, 153, 154]
+  test_cases: [26, 44, 47, 70, 72, 79, 82, 98, 99, 119, 123, 144, 148, 223, 225, 242, 250, 262, 263, 298, 299, 305, 308, 309, 310, 315, 317, 324, 353, 360, 363, 366, 372, 373, 374]   # guard: every Task I test case + 373; any case outside train/val_cases is never read
+  test_duplicates: {"373": "308"}    # 373 1/2.mp4 are byte-identical to the test videos 308 1/2.mp4 (zip CRC-32 + size)
+  background_value: 1
+  mask_values: {2: "Toothed microforceps", 3: "Keratome", 4: "Irrigation cannula", 9: "I/A handpiece", 10: "Gonioscope", 15: "KDB", 16: "TMH", 5: null, 11: null, 12: null, 17: null, 18: null, 20: null}   # 11/12 = migs_goniotomy_anatomy; 5, 17, 18, 20 are no registry class
+  min_area: 1000                     # px of a class for it to be present (0.05% of 1920 x 1080); smaller regions are not labelled
+  box_min_area: 2000                 # px of the class's largest component for a derived box
+  box_min_purity: 0.5                # share of the class among this entry's class pixels inside the box
+  holdout_namespace: migs_goniotomy
+  workers: 6
+  status: "VERIFIED 2026-10-19 on the downloaded files (Task I annotation.json, both Task II zips extracted for the 19
+    usable cases only). Counts, value map and thresholds below were measured on the 2,953 masks of those cases."
+  mask_value_rule: "No legend is published. Established 2026-10-19 from per-value statistics of the 2,953 usable masks (8-bit
+    L, 1920 x 1080; value 1 in every mask, 72-87% of the pixels: background; no 0) and contact sheets with each value
+    outlined (6 random masks per value, then close-up crops): 2 two-pronged forceps (257 masks; with the I/A handpiece in T
+    and the keratome in F/S frames), 3 wedge-shaped blade at the limbus (56), 4 thin bent cannula (175), 9 thick handpiece
+    of the irrigation/aspiration stage (272, T frames only), 10 the gonioprism lens (2,431; F, S and T frames show it), 15
+    the incision instrument of the 4 cases whose JSON 'knife' is 'KDB' (83, 134, 153, 154; the dual-blade footplate is
+    visible through the prism) and never of a 'TMH' case, 16 the incision instrument of 14 'knife: TMH' cases and never of
+    a KDB case. Not mapped (null): 5 (12 masks of cases 85/101: a cotton-tipped swab), 17 (6 masks of case 116: a bent
+    needle outside the prism), 18 (299 masks in TMH cases 84, 85, 101, 113, 306, 313 and KDB case 154: a hook-like
+    incision instrument that looks like the TMH but never co-occurs with 15 or 16, so it may be a different tool such
+    as the descriptor's retinal spatula hook, MVR knife or needle knife; ambiguous) and 20 (41 masks: blood reflux at the
+    angle, the descriptor's Table 2 'Hemorrhage'). 11 and 12 are migs_goniotomy_anatomy. Values 15-18 are mutually
+    exclusive and always co-occur with 10."
+  split_rule: "No Task II split list is released. A Task II case folder takes the Task I 'subset' of the same case number
+    in 'Task I annotation.json' (training -> train, validation -> val; a case with any 'testing' video, or 373, is test).
+    Of the 42 Task II case numbers, the 19 cases listed above are Task I training/validation cases (all '_O' folders);
+    '_O' case 144 is a Task I test case; the 22 '_C' cases (166-169, 171, 172, 174, 182, 183, 190-194, 196-198, 200, 327,
+    328, 330, 331) are not in the JSON (11 have no Task I mp4, 9 only a 6-10 MB single-file clip, 330 only '330-306
+    Concise.mp4', 331 = '313 Full Version.mp4'), so their centre is unknown, and with the descriptor's 8 external Task II
+    test videos at least 7 of them are test material. None of these 23 cases was extracted. The adapter re-checks the
+    lists against the JSON on every run (check_splits)."
+  extract_plan: "DONE 2026-10-19: pass 1 downloaded the JSON and both Task II zips with a temporary exclude of every
+    '* frame */' member; fetch_config.yaml migs_goniotomy.extract.exclude was then generated by
+    data_engine.adapters.custom.migs_goniotomy.extract_exclude(<the 136 train/val case numbers>, <7 unannotated mp4>) and
+    the zips were downloaded and extracted again, so only the folders of usable cases exist on disk (57 frame folders,
+    27 mask folders)."
+  quirks: "154_S_O_frame_00038.png has no same-stem JPG (the zip holds a nameless 'S frame 30/154_S_O/.jpg'): counted as
+    skip:no_frame. 7 masks hold only background. Frames of cases 327, 328, 330 and 331 (small JPGs) are not on disk."
+  layout_evidence: "central directories read 2026-10-18 (13,236 JPGs over 42 cases, 4,062 PNGs over 39 cases); on disk
+    2026-10-19: 19 cases x 3 stage folders of frames (10,405 JPGs: F 3,025, S 4,325, T 3,055) and 2,953 masks (F 125,
+    S 2,415, T 413)."
+size_gb: 1.823
+notes: "Task II of the MIGS surgical navigation dataset (Wang et al. 2026): frames sampled from 120-degree goniotomy videos
+  (descriptor: 42 videos, 13,075 frames screened, 7,795 valid frames with polygon masks of ten classes: three anatomical
+  structures and seven instruments). This entry is the instrument label space; the structures are migs_goniotomy_anatomy (same
+  download, size counted once). The release carries masks for about half of the descriptor's valid frames: 4,062 PNGs, of which
+  3,415 are gonioscopic-stage 'S' masks and only 200 'F' and 447 'T' masks, so the anterior-stage instruments (keratome,
+  toothed microforceps, irrigation cannula, I/A handpiece) are much thinner than Table 1 suggests. Measured 2026-10-19 on the
+  2,953 masks of the 19 usable cases (2,936 records): every class is present; records with the class (train + val, holdout
+  included): toothed microforceps 257, keratome 55, irrigation cannula 173, I/A handpiece 272, gonioscope 2,430, KDB 482, TMH
+  661. Masked instruments outside the label space (values 5, 17, 18, 20: adapter_args.mask_value_rule) are left unlabelled. The descriptor's KDB and TMH are the incision instruments; it also names a
+  'self-made 25-G needle knife', and Table 2 lists a retinal spatula hook, an MVR knife, stitch scissors, non-toothed forceps and
+  a needle holder, none of which is a class: they may be visible but unmasked, so never ask presence, absence, counting or
+  detection questions from these masks. The masks are semantic (one value per class, checked 2026-10-19), so the
+  derived box covers the largest connected part of a class only: an instrument split by the gonioprism rim or occluded
+  gets one box around its larger part. Release quirks: 11 Task II case numbers (166-169, 171, 182, 193, 194, 197, 198, 200) have no mp4 in
+  the Task I zips although the descriptor says the Task II videos are a subset of Task I; cases 200, 327 and 328 have frames but
+  no masks. The images are new (not derived from another public dataset) and no other registry entry shares these patients.
+  Hash-dedup these frames against the frames sampled for migs_goniotomy_phase (same videos) and against the reference sets before
+  use (docs/compliance.md section 4). mmbu_source_risk possible_source, with the same evidence as migs_goniotomy_phase (public on
+  Zenodo and in the author's GitHub repository since 2026-01-23, before MMBU was assembled; not named in the MMBU paper, on no
+  public medical-VLM source list; tagged like amd_sd and octdl). The Sci Data article is licensed separately from the data (its
+  licence statement: Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 for the article text and figures); nothing
+  from the article is used as training data."

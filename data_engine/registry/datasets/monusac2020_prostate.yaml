@@ -1,0 +1,277 @@
+# MoNuSAC 2020 (Verma et al., IEEE TMI 2021) - multi-organ nuclei segmentation and classification, 4 nucleus types, H&E.
+# Primary sources (accessed 2026-10-18): the official challenge pages (Data, Home, Registration, Manuscripts, Organizers;
+# live HTML plus Wayback snapshots of the Data page from 2020-08-14 to 2022-02-15), the TMI abstract (PMID 34086562), the
+# organisers' code repository (ruchikaverma-iitg/MoNuSAC), the NCI GDC cases/files metadata API for the 46 training slides,
+# and two independent loaders (kaiko-ai/eva, adfoucart/thesis-code-suppl). The layout comes from the central directory of the
+# training zip, read with HTTP range requests (EOCD + 110,650-byte directory; no member data). No data file was downloaded.
+# One entry per organ (as for pannuke_*), because the full-context sentence names the site: monusac2020_breast,
+# monusac2020_kidney, monusac2020_lung and monusac2020_prostate share download_group monusac2020 and one label space.
+id: monusac2020_prostate
+name: "MoNuSAC 2020 - multi-organ nuclei segmentation and classification (prostate tissue part)"
+version: "Post-challenge public release: MoNuSAC_images_and_annotations.zip (Google Drive file 1lxMZaAPSpEHLSxGA9KKMt_r-4S8dwLhq,
+  545,564,883 bytes, 674 zip entries, member dates 2019-11-21 to 2019-12-23), linked from the Data page together with the
+  CC BY-NC-SA 4.0 statement since at least the Wayback snapshot of 2022-02-15"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://monusac-2020.grand-challenge.org/Data/
+  paper: https://doi.org/10.1109/TMI.2021.3085712
+  download_group: monusac2020
+  download:
+    - method: gdrive
+      ref: "https://drive.google.com/file/d/1lxMZaAPSpEHLSxGA9KKMt_r-4S8dwLhq"
+      filename: MoNuSAC_images_and_annotations.zip
+      size_gb: 0.546
+      bytes: 545564883
+      note: "Official training release, linked from the Data page ('MoNuSAC2020 Training Data'); public Drive file, no form or
+        account (HEAD on drive.usercontent.google.com 2026-10-18: content-length 545,564,883, accept-ranges bytes). One zip
+        shared by the four monusac2020_* entries: download once. The official test archive ('MoNuSAC Testing Data and
+        Annotations.zip', Drive 1G54vsOdxWY1hG7dzmkeK3r0xz9s-heyQ, 202,746,703 bytes), the colour-coded test ground-truth
+        masks (Drive 1wrj2x2Kd7p-9zj1ZnNKMHCb4XqeeA71D) and the top-5 team prediction archives are separate Drive files and are
+        deliberately not registry refs. The MedSegBench re-host (Zenodo 13358372, monusac_*.npz) is a third-party mirror and
+        is not used."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International): non-commercial use,
+    attribution, adaptations shared under the same licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://monusac-2020.grand-challenge.org/Data/ - 'The challenge data is released under the creative commons license
+    (CC BY-NC-SA 4.0)' (linked to https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode), followed by 'The dataset (images
+    and annotations) can be downloaded from the link - MoNuSAC2020 Training Data' (https://drive.google.com/file/d/1lxMZaAPSpEHLSxGA9KKMt_r-4S8dwLhq/view)
+    (accessed 2026-10-18). Same wording in https://web.archive.org/web/20220215021453/https://monusac-2020.grand-challenge.org/Data/.
+    Earlier snapshots: 2020-08-14 and 2021-01-21 offered the training data only to registered participants through a Google
+    form and stated no licence; https://web.archive.org/web/20210422013339/https://monusac-2020.grand-challenge.org/Data/ - 'The
+    data of this challenge will be released publicly, under creative commons license (CC BY-NC-SA 4.0), after formal acceptance
+    of the associated journal paper, which is currently under review.' https://pubmed.ncbi.nlm.nih.gov/34086562/ (TMI
+    abstract) - 'We have released the MoNuSAC2020 dataset to the public.' https://monusac-2020.grand-challenge.org/Registration/
+    holds participation rules only ('Registration for this challenge is now closed'), no data-use clause. Third-party restatements: https://github.com/kaiko-ai/eva
+    (src/eva/vision/data/datasets/segmentation/monusac.py: 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+    International'); https://github.com/zekikus/MedSegBench (medsegbench/info.py, monusac: 'license' : 'CC BY-NC-SA 4.0').
+    The code repository https://github.com/ruchikaverma-iitg/MoNuSAC has no licence (GitHub API license null) and is only read
+    for the annotation format."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Verma R, Kumar N, Patil A, Kurian NC, Rane S, Graham S, Vu QD, Zwager M, Raza SEA, Rajpoot N, et al.
+    MoNuSAC2020: A Multi-Organ Nuclei Segmentation and Classification Challenge. IEEE Transactions on Medical Imaging
+    40(12):3413-3423 (2021), doi:10.1109/TMI.2021.3085712 (post-publication exchange: Foucart et al., Comments, IEEE TMI 41(4):997-999 (2022),
+    doi:10.1109/TMI.2022.3156023; Author's Reply, IEEE TMI 41(4):1000-1003 (2022), doi:10.1109/TMI.2022.3157048).
+    Images: crops of diagnostic slides from The Cancer Genome Atlas (TCGA), NCI Genomic Data Commons"
+  generator: null                    # manual nucleus outlines and class labels prepared 'with the help of expert pathologists' (Data page); no text generator
+  needs_human: "Advisory, not a licence block (CC BY-NC-SA 4.0, tier B). (1) NON-COMMERCIAL: the team has a for-profit
+    affiliation and the terms allow non-commercial use only. No academic-only clause, DUA or waiver exists (the Registration
+    page holds participation rules only). Confirm that the challenge entry counts as non-commercial research, as for the
+    other CC BY-NC-SA entries. (2) SHAREALIKE: as for pannuke_* and lizard, CC BY-NC-SA 4.0 may require releasing derived
+    weights under the same licence; confirm before training. (3) SPLIT: none of this entry's slides occurs in the official test
+    release (never downloaded; its zip file listing was read 2026-10-18). The two slides shared by the official training and
+    test releases (TCGA-A2-A0ES-01Z-00-DX1, TCGA-MP-A4T7-01Z-00-DX1) belong to monusac2020_breast and monusac2020_lung and are
+    excluded there by default (confirm or relax there). (4) TERMS HISTORY (for the record): until at least 2021-04 the training data went only to
+    registered participants through a Google form; the April 2021 Data page announced public release under CC BY-NC-SA 4.0
+    after the journal paper's acceptance, and the licence statement with the public Drive link is present from the
+    2022-02-15 snapshot on. (5) HOLDOUT (reviewer change, 2026-10-18): adapter_args.holdout_frac is 0.08, not the proposed
+    0.15, because tcga_ut uses the same holdout_namespace tcga at the default 0.08 and shares 39 of the 46 MoNuSAC training
+    patients. At 0.15, six MoNuSAC patients (TCGA-BH-A18T, TCGA-UZ-A9PO, TCGA-UZ-A9PU, TCGA-EJ-5517, TCGA-J4-A67Q,
+    TCGA-J4-A67T) would sit in the MSV holdout here while tcga_ut trains on patches of the same slides. At 0.08 the MoNuSAC
+    holdout is TCGA-A2-A0CV (breast, 5 sub-images, 20 records), with none for kidney, lung or prostate: TCGA-86-8672 (lung,
+    3 sub-images), which the hash also puts on the holdout side, is a TCGA-UT external-test patient on the shared TCGA
+    test-patient list and is skipped (audit 2026-10-25). To hold out every organ, raise holdout_frac for all namespace-tcga
+    entries together (tcga_ut included).
+    bcss and nucls use the same namespace tcga with holdout_frac 0.08 (their reviewers changed it from tcga_brca; resolved,
+    bcss.yaml license.needs_human item 5, audit 2026-10-24); no MoNuSAC patient is in BCSS or NuCLS. (6) TEST-SLIDE OVERLAP WITH tcga_ut (approver decision): 19 of the 25
+    official MoNuSAC test slides also have TCGA-UT patches (here 5 of the 6 prostate test slides: TCGA-G9-6367, TCGA-VP-A87E, TCGA-VP-A87H, TCGA-X4-A8KS, TCGA-YL-A9WL), so tcga_ut may train on
+    tissue from MoNuSAC test slides. They are different crops (TCGA-UT: 256 px patches at 0.5-1.0 um/px from
+    pathologist-chosen tumour regions), not copies of the MoNuSAC test sub-images. Decide whether to hash the MoNuSAC test
+    images as a reference set (docs/compliance.md section 4, cross-dataset test overlap) or drop those patients from
+    tcga_ut. The reverse case (MoNuSAC training patients that TCGA-UT's split table puts in its test split) is handled: since
+    2026-10-19 those patients are on the shared TCGA test-patient list (adapter_args.test_patients) and skipped by folder
+    name, and no monusac2020_* record's patient is on that list or on fetch_lists/bcss_concordance_patients.json (compact
+    caches checked, audit 2026-10-25)."
+  permission: null
+split:
+  official:
+    train: "MoNuSAC_images_and_annotations.zip (Drive 1lxMZaAPSpEHLSxGA9KKMt_r-4S8dwLhq): 209 sub-images from 46 TCGA patients,
+      one folder per diagnostic slide; this entry = the 14 TCGA-PRAD slides (57 sub-images)"
+    val: "none (no official validation split)"
+    test: "'MoNuSAC Testing Data and Annotations.zip' (Drive 1G54vsOdxWY1hG7dzmkeK3r0xz9s-heyQ): 101 sub-images from 25 slides,
+      with 'Ambiguous' region annotations; a separate file that is never downloaded or read. Its zip listing shows that 23
+      of its 25 slides are disjoint from training, but TCGA-A2-A0ES-01Z-00-DX1 (breast) and TCGA-MP-A4T7-01Z-00-DX1 (lung)
+      occur in both releases"
+  use: [train, val]
+  group_key: patient_id
+  notes: "patient_id = TCGA patient barcode, i.e. the first three fields of the slide folder name ('TCGA-X4-A8KQ-01Z-00-DX8' ->
+    TCGA-X4-A8KQ). The training release has exactly one diagnostic slide per patient (46 folders = 46 barcodes), and no patient
+    spans two organ entries. No official val: train/holdout by group hash (adapter_args.holdout_namespace, holdout_frac).
+    Usable here: all 14 slides / 57 sub-images (none is in the official test release). The shared TCGA test-patient list (adapter_args.test_patients) removes
+    3 patients (12 sub-images), so 11 slides / 45 sub-images are used."
+tasks:
+  - {type: grounded_mask, label_source: "<slide>/<stem>.xml (Aperio ImageScope XML): every <Annotation> carries one <Attribute Name='<class>'> and one <Region> per nucleus, whose <Vertex X Y> polygon is in the level-0 pixel grid of <stem>.svs; one binary mask per class from the rasterised polygons of that class (mask-grounded rows answer the true label set)"}
+  - {type: detection, label_source: "per-nucleus boxes = extents of the XML polygons, one class per question. About 150 annotated nuclei per training sub-image on average (Data page: 31,000 annotations / 209 sub-images), so tile the sub-images or ask about the rare classes (neutrophil, macrophage) so that each item has <= K=10 true boxes (docs/compliance.md section 7)"}
+  - {type: grounded_box, label_source: "one outlined nucleus (box from its polygon); answer = the Attribute Name of its <Annotation>"}
+  - {type: counting, label_source: "number of polygons of one class inside a tile (polygon centroid inside). Only class-specific counts: nuclei of other types (fibroblasts, endothelial cells, etc.) are present but never annotated"}
+labels:
+  - native: Epithelial
+    target: epithelial cell
+    renderings: [Epithelial, epithelial, epithelial nucleus]
+    synonyms: [epithelial cells]
+    provenance: "https://github.com/ruchikaverma-iitg/MoNuSAC/blob/master/Cell_counting.ipynb (organisers' code: label_map
+      {'Epithelial':1, 'Lymphocyte':2, 'Macrophage':4, 'Neutrophil':3} keyed by the XML <Attribute Name>) and
+      n-ary_mask_generation.ipynb (output lists 'Epithelial' read from x.attrib['Name'] of the TCGA-55-1594-01Z-00-DX1
+      annotations); https://monusac-2020.grand-challenge.org/Home/ ('annotations of multiple cell-types including epithelial
+      cells, lymphocytes, macrophages, and neutrophils'); class list ['Background', 'Epithelial', 'Lymphocyte', 'Neutrophil',
+      'Macrophage', 'Ambiguous'] in https://github.com/kaiko-ai/eva (monusac.py; 'Ambiguous' exists only in the test release);
+      verified 2026-10-19 in the
+      downloaded training XMLs"
+  - native: Lymphocyte
+    target: lymphocyte
+    renderings: [Lymphocyte, lymphocytes]
+    synonyms: [lymphocyte nucleus]
+    provenance: "https://github.com/ruchikaverma-iitg/MoNuSAC/blob/master/Cell_counting.ipynb (label_map 'Lymphocyte':2, keyed
+      by the XML <Attribute Name>) and n-ary_mask_generation.ipynb (output 'Lymphocyte'); https://monusac-2020.grand-challenge.org/Home/
+      ('lymphocytes'); https://github.com/adfoucart/thesis-code-suppl (datasets/monusac.py LABELS_CHANNELS 'Lymphocyte');
+      verified 2026-10-19 in the
+      downloaded training XMLs"
+  - native: Neutrophil
+    target: neutrophil
+    renderings: [Neutrophil, neutrophils]
+    synonyms: [neutrophil nucleus]
+    provenance: "https://github.com/ruchikaverma-iitg/MoNuSAC/blob/master/Cell_counting.ipynb (label_map 'Neutrophil':3, keyed
+      by the XML <Attribute Name>) and n-ary_mask_generation.ipynb (output 'Neutrophil'); https://monusac-2020.grand-challenge.org/Home/
+      ('neutrophils'); https://github.com/adfoucart/thesis-code-suppl (datasets/monusac.py LABELS_CHANNELS 'Neutrophil'); verified 2026-10-19 in the
+      downloaded training XMLs"
+  - native: Macrophage
+    target: macrophage
+    renderings: [Macrophage, macrophages]
+    synonyms: [macrophage nucleus]
+    provenance: "https://github.com/ruchikaverma-iitg/MoNuSAC/blob/master/Cell_counting.ipynb (label_map 'Macrophage':4, keyed
+      by the XML <Attribute Name>) and n-ary_mask_generation.ipynb (output 'Macrophage'); https://monusac-2020.grand-challenge.org/Home/
+      ('macrophages'); https://github.com/adfoucart/thesis-code-suppl (datasets/monusac.py LABELS_CHANNELS 'Macrophage'); verified 2026-10-19 in the
+      downloaded training XMLs"
+question:
+  options_name: nucleus type
+  context: "An image region from a whole slide image of a hematoxylin and eosin stained, formalin-fixed paraffin-embedded
+    section of human prostate tissue, scanned at 40x magnification"
+metadata:
+  medical_domain: [oncology, pathology, urology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: prostate
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://monusac-2020.grand-challenge.org/Data/ ('annotated dataset of H&E stained digitized tissue images of several
+    patients acquired at multiple hospitals using one of the most common 40x scanner magnification'; 'images from 4 different
+    organs (Lung, Prostate, Kidney, and Breast)'); NCI GDC API (https://api.gdc.cancer.gov/cases and /files, queried 2026-10-18
+    for the 46 training slides): the 14 slides of this entry are project TCGA-PRAD, primary_site 'Prostate gland', experimental_strategy
+    'Diagnostic Slide', sample preservation_method 'FFPE', sample_type 'Primary Tumor' (hence the oncology domain; the context
+    never names it); https://doi.org/10.1038/s41598-023-35605-7 (Foucart et al. 2023, PMC10224986: 'All slides were stained
+    with H&E ... sourced from the TCGA archives and are presented at a resolution of around 0.25 mpp'). As for pannuke_* and
+    lizard, WSI crops use modality 'light microscopy' / submodality 'whole slide imaging'; vocabulary from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/monusac2020.py, shared by the four monusac2020_* entries
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.monusac2020; see its docstring). Layout verified on the downloaded zip
+  # 2026-10-19. The four monusac2020_* entries share the archive and differ only in organ, slides and exclude_slides.
+  archive: _fetch/gdrive/MoNuSAC_images_and_annotations.zip   # read in place: the gdrive fetcher does not extract it
+  archive_check: {entries: 674, slide_folders: 46, triplets: 209}   # checked from member names; any other archive is refused
+  root: MoNuSAC_images_and_annotations
+  organ: prostate
+  slides:                            # this entry reads only these folders; the other 32 belong to monusac2020_breast/_kidney/_lung
+    - TCGA-EJ-5495-01Z-00-DX1      # 4 sub-images
+    - TCGA-EJ-5505-01Z-00-DX1      # 6
+    - TCGA-EJ-5517-01Z-00-DX1      # 4
+    - TCGA-G9-6342-01Z-00-DX1      # 2
+    - TCGA-G9-6499-01Z-00-DX1      # 5
+    - TCGA-J4-A67Q-01Z-00-DX1      # 5
+    - TCGA-J4-A67T-01Z-00-DX1      # 6
+    - TCGA-KK-A59X-01Z-00-DX1      # 3
+    - TCGA-KK-A6E0-01Z-00-DX1      # 5
+    - TCGA-KK-A7AW-01Z-00-DX1      # 1
+    - TCGA-V1-A8WL-01Z-00-DX1      # 3
+    - TCGA-V1-A9O9-01Z-00-DX1      # 5
+    - TCGA-X4-A8KQ-01Z-00-DX8      # 3
+    - TCGA-YL-A9WY-01Z-00-DX1      # 5
+  exclude_slides: []                 # none of these slides is in the official test release (test zip listing, 2026-10-18)
+  test_patients: tcga_test_patients.json   # data_engine/fetch_lists/: shared TCGA test-patient list (rules in tcga_test_patients.py); patients U extra_patients are skipped by folder name
+  test_patients_sha256: "8f1025725594fa84e13c0531b27b1124174348f11bcc8577f2f56c71bc064a72"   # the adapter refuses another list
+  label_values: {Epithelial: Epithelial, Lymphocyte: Lymphocyte, Neutrophil: Neutrophil, Macrophage: Macrophage}
+  unknown_label: error               # any other Attribute Name (e.g. 'Ambiguous', documented only for the test release) stops the run
+  mask_values: {1: Epithelial, 2: Lymphocyte, 3: Neutrophil, 4: Macrophage}   # label-map values (organisers' label_map); 255 = ignore
+  min_area: 16                       # px: smaller polygons are dropped; a nucleus with fewer px inside a mask window is painted 255
+  min_width: 1.5                     # px: a polygon with mean width 2 x area / perimeter below this is a pen stroke, not a nucleus (dropped)
+  dup_frac: 0.8                      # a same-class polygon overlapping an earlier one by >= this fraction of the smaller is a double outline (dropped)
+                                     # 0.8 (audit 2026-10-19, was 0.5): the 145 sub-images read hold no near-identical outline; same-class overlaps
+                                     # tail off smoothly (0.58, 0.47, 0.44, ...), and the one pair at >= 0.5 is two overlapping lymphocytes (TCGA-D8-A1X5-01Z-00-DX2_2)
+  mask_tile: 512                     # mask records: even grid of <= 512 px windows (= harness storage max side)
+  count_windows: {sizes: [192, 256, 384, 512], stride: 32, in_frac: 0.7, out_frac: 0.2, max_count: 10, max_per_image: 8, max_iou: 0.3, margin: 8, max_tries: 400}
+  jpeg_quality: 95                   # window crops: JPEG q95 4:4:4 in <raw>/_derived/crops_q95/
+  official_split: train              # every item of the training zip is official train; the test archive is never fetched
+  group_from: 're:/(?P<g>TCGA-[A-Z0-9]{2}-[A-Z0-9]{4})-\d{2}[A-Z]-\d{2}-DX\d+/'   # TCGA patient barcode from the slide folder (matches all 46 folders)
+  holdout_namespace: tcga            # hash 'tcga::<barcode>', as tcga_ut, bcss and nucls, so a shared patient takes the same side everywhere
+  holdout_frac: 0.08                 # = core DEFAULT_HOLDOUT_FRAC; one value for every namespace-tcga entry (license.needs_human item 5)
+  # Documentation
+  status: "VERIFIED on download 2026-10-19 (uv run python -m data_engine.download monusac2020_prostate: one gdrive file, 545,564,883
+    bytes as registered). Module data_engine/adapters/custom/monusac2020.py. Audited 2026-10-19: every cached record re-checked
+    against the XMLs (own parser and rasteriser) and the .tif copies; two pen-stroke polygons dropped (min_width), dup_frac 0.5 ->
+    0.8 so that one pair of overlapping lymphocytes is no longer merged, label maps (v2) rewritten on every run"
+  test_patient_rule: "Skipped before any member is opened: exclude_slides, and every patient in patients U extra_patients of
+    data_engine/fetch_lists/tcga_test_patients.json (BCSS test sites, NuCLS fold_1/fold_999 test, TCGA-UT internal or external
+    test, MoNuSAC 2020 test slides with TCGA-UT patches; same contract as tcga_common.excluded_patients). Here TCGA-EJ-5495,
+    TCGA-V1-A9O9 and TCGA-X4-A8KQ (12 sub-images; TCGA-UT internal or external test) are skipped; 11 slides / 45 sub-images
+    remain. The list's 'universe' key lists every release patient (train included) and is not an exclusion list"
+  holdout: "none"
+  pixel_source: "IFD 0 of each .svs = the sub-image at level 0: Aperio JPEG 2000 RGB (compression 33005) tiles of 128, 240 or 256
+    px, decoded with Pillow/OpenJPEG and assembled row-major (no new dependency). The .tif copies equal it with R and B swapped
+    (BGRA from cv2.imwrite, alpha 255; all 200 usable sub-images checked 2026-10-19) and are never read; SVS IFDs 1-3
+    (thumbnail, slide label photograph, macro image) are never decoded. Usable sub-images: 74 x 81 to 2162 x 1956 px, MPP
+    0.1945-0.2527 (XML MicronsPerPixel); the SVS ImageDescription gives each crop's position in its TCGA slide (sub-images _7
+    and _8 of TCGA-G7-A8LD overlap)"
+  annotations: "<stem>.xml (Aperio ImageScope): one <Attribute Name> per <Annotation> = the class (exactly the four natives in all
+    200 usable XMLs; 'Layer N' annotation names are ignored), one <Region> (Type 0, integer <Vertex X Y> in the level-0 grid)
+    per nucleus. 25 regions carry NegativeROA=1 (e.g. all 18 neutrophils of TCGA-G7-A8LD-01Z-00-DX1_9); none lies inside
+    another region, so they are kept as ordinary outlines. Polygons are rasterised (PIL fill + outline) on their own extent;
+    dropped: < min_area px, pen strokes (mean width 2 x shoelace area / perimeter < min_width px; 2 in the 145 sub-images read,
+    found by the 2026-10-19 audit: an 'Epithelial' 31 x 3 px sliver inside a macrophage outline in TCGA-KK-A59X-01Z-00-DX1-2 and a
+    'Lymphocyte' zig-zag between nuclei in TCGA-J4-A67Q-01Z-00-DX1-3; the thinnest real outline is 2.44 px), no pixel inside the
+    sub-image (4 regions lie wholly outside), same-class double outlines (dup_frac).
+    Macrophage outlines often cover the whole cell (median 2,011 px, up to 54,293 px)"
+  records: "mask: one record per window of an even grid (ceil(side / mask_tile) windows per axis); label map painted in XML order
+    (later wins) with mask_values, nuclei with < min_area px in the window painted 255, as is a class left with < min_area visible
+    px after the overwrites; grounded_mask only. count: per class,
+    seeds = that class's nuclei not yet counted, in seeded random order; for each seed, candidate windows of count_windows.sizes
+    on a stride grid that hold the whole seed >= margin px from their edges (less toward the sub-image border) are tried until one
+    qualifies: every nucleus of the class >= in_frac inside (counted, box = its pixel extent in the window) or <= out_frac inside,
+    1..max_count counted, IoU <= max_iou with the class's kept windows; <= max_per_image windows per sub-image and class. Boxes of
+    that class only, count = boxes; detection, grounded_box and counting. Nuclei of other types (fibroblasts, endothelial cells,
+    ...) are unannotated, so questions stay class-specific. Crops: JPEG q95 4:4:4 in <raw>/_derived/crops_q95/, label maps
+    (rewritten on every run, as they depend on min_area, min_width, dup_frac and mask_values) in <raw>/_derived/labelmaps_v2_ma16/"
+  never_read: "the official test archive, the colour-coded test masks and the team prediction archives (separate Drive files,
+    never fetched); exclude_slides and test-list slides; the .tif copies; SVS IFDs 1-3; folders not listed in slides"
+  layout_evidence: "Downloaded zip 2026-10-19 (Drive 1lxMZaAPSpEHLSxGA9KKMt_r-4S8dwLhq, 545,564,883 bytes): 674 central-directory
+    entries = the top folder MoNuSAC_images_and_annotations/ + 46 slide folders (exactly the slides and exclude_slides of the four
+    entries) + 209 complete <slide><sep><n>.{svs,tif,xml} triplets (<sep><n> '_1'..'_10', '_001'..'_005' or '-1'..'-6'; 281.6 /
+    272.4 / 98.1 MB uncompressed), member dates 2019-11-21 to 2019-12-23, no other member and no test-release name; the same
+    listing as the central directory read with HTTP range requests at registration (2026-10-18). XML structure as in
+    https://github.com/ruchikaverma-iitg/MoNuSAC (n-ary_mask_generation.ipynb, Cell_counting.ipynb),
+    https://github.com/kaiko-ai/eva (monusac.py) and https://github.com/adfoucart/thesis-code-suppl (datasets/monusac.py). Organs
+    from the NCI GDC cases API (registration, 2026-10-18); the organisers' supplementary PDF (Drive
+    1kdOl3s6uQBRv0nToSIf1dPuceZunzL4N) was not read"
+size_gb: 0.546
+notes: "MoNuSAC 2020 training release, prostate part: 14 TCGA-PRAD diagnostic slides from 7 tissue source sites (hospitals),
+  57 sub-images (11 slides / 45 sub-images after the shared TCGA test-patient list). The whole training release has 209 sub-images from 46 patients
+  at 32 TCGA tissue source sites (slides / sub-images: breast 10/58, kidney 12/55, lung 10/39, prostate 14/57) and about 31,000
+  nucleus outlines (Data page); with the test release the dataset has over 46,000 nuclei from 71 patients and 37 hospitals
+  (TMI abstract). IMAGES ARE NOT NEW: every sub-image is a crop of a TCGA diagnostic slide, outlined and classified by the
+  organisers. OVERLAPS: (a) PanNuke (pannuke_*) also samples TCGA slides but publishes no slide IDs, so any overlap can only be
+  found by perceptual hashing; (b) MoNuSeg (candidate, not registered) is TCGA-derived and from the same group: if it is added,
+  key it by TCGA patient barcode under holdout_namespace tcga with the same holdout_frac; (c) Lizard's TCGA regions are never
+  used; (d) tcga_ut (TCGA-UT, holdout_namespace tcga): 10 of this entry's 14 patients also have TCGA-UT patches (TCGA-EJ-5495,
+  TCGA-EJ-5505, TCGA-EJ-5517, TCGA-G9-6499, TCGA-J4-A67Q, TCGA-J4-A67T, TCGA-KK-A59X, TCGA-KK-A6E0 and TCGA-V1-A9O9 from the
+  same slides; TCGA-X4-A8KQ from other slides of the patient, DX1-DX9 without DX8; central directory of the TCGA-UT Zenodo zip Prostate_adenocarcinoma.zip (record 5889558), read 2026-10-18),
+  so both entries must hash 'tcga::<barcode>' with the same holdout_frac (license.needs_human items 5 and 6). PUBLIC LISTS: MoNuSAC is in MedSegBench (MonusacMSBench, 188/21/101 split), but not in the GMAI-MMBench, SA-Med2D-20M,
+  GMAI-VL-5.5M, OmniMedVQA or Med-MAT paper texts, nor in the MMBU or Micro-Bench papers. It is tagged nc_hidden_only for the
+  NC licence. ANNOTATION CAVEATS: nuclei of other types (fibroblasts, endothelial cells, etc.) are present but unannotated, and
+  only the test release has ambiguous-region masks (Data page; Foucart et al. 2023: the background 'mainly includes ... nuclei
+  that are not from one of the target classes'), so ask only class-specific detection and counting questions. Neutrophils
+  and macrophages are rare (Home page: 'all cell-types will not have equal number of annotated instances'), and macrophage
+  outlines are reported as less reliable (PMC13510264). Perceptual-hash decontamination is required before use
+  (docs/compliance.md section 4). size_gb is the whole training zip, shared by the four monusac2020_* entries."

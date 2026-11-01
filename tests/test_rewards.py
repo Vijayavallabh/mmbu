@@ -51,3 +51,15 @@ def test_metadata_counting_and_length():
     assert reward("<answer>7</answer>", c) == 1.0 and reward("<answer>8</answer>", c) == 0.0
     long = "word " * 400 + "<answer>barretts</answer>"
     assert 0.5 <= reward(long, CLS) < 1.0
+
+
+def test_metadata_multi_valued_domain_is_a_set():
+    from train.rewards import metadata_score
+    gold = {"medical_domain": ["cardiology", "radiology"], "modality": ["mri", "magnetic resonance imaging"]}
+    assert metadata_score({"medical_domain": "cardiology, radiology", "modality": "MRI"}, gold) == 1.0
+    assert metadata_score({"medical_domain": ["radiology", "cardiology"], "modality": "mri"}, gold) == 1.0
+    assert metadata_score({"medical_domain": "radiology and cardiology", "modality": "mri"}, gold) == 1.0
+    assert metadata_score({"medical_domain": "radiology", "modality": "mri"}, gold) == 0.75          # Jaccard 1/2
+    assert metadata_score({"medical_domain": "cardiology, radiology, oncology", "modality": "ct"}, gold) == pytest.approx(1 / 3)
+    single = {"medical_domain": ["dermatology"]}
+    assert metadata_score({"medical_domain": "dermatology"}, single) == 1.0

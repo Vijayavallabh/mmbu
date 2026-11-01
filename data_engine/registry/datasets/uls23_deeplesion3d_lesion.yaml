@@ -1,0 +1,255 @@
+# ULS23 Challenge Public Training Dataset (Universal Lesion Segmentation '23), novel data, DeepLesion3D LESION label space
+# (ULS23_DeepLesion3D: new 3D masks on DeepLesion CT). Sibling entries: uls23_bone_lesion and uls23_pancreas_lesion (same
+# download_group uls23). Sources, access method, download refs and licence evidence are identical to uls23_bone_lesion (read
+# 2026-10-24/25; see its header). For this entry the official DeepLesion table DL_info.csv of the approved deeplesion_lesion
+# download was also read on disk (table only, no image) to map each VOI to its DeepLesion patient and official split, and the
+# central directory of ULS23_DeepLesion3D/categories.zip was read for the category folder names (no PNG was fetched). Apart
+# from the pancreas fragment disclosed in uls23_bone_lesion's header, no image, mask or label bytes were fetched.
+# Review 2026-10-25: the first draft also cross-tabulated the categories.zip folder names against DeepLesion's
+# Coarse_lesion_type on official val/test rows of DL_info.csv to justify body_part. That statistic was removed and no field
+# relies on it any more (needs_human item 6). The review itself used only the File_name, Patient_index, Train_Val_Test and
+# Possibly_noisy columns, for the 743 labelled keys.
+id: uls23_deeplesion3d_lesion
+name: "ULS23 Challenge Public Training Dataset: DeepLesion3D lesions (3D lesion masks on DeepLesion CT)"
+version: "Zenodo record 10035161 'The ULS23 Challenge Public Training Dataset' v1.0.1 (publication date 2023-10-23; created
+  2023-10-30, updated 2023-11-29; the only version of concept 10035160), member ULS23/novel_data/ULS23_DeepLesion3D/images.zip
+  (750 VOIs). Labels: GitHub DIAGNijmegen/ULS23 at commit 06a2bffc433418f72d04f7ecbb23b28694c81e6b (2025-05-11, head of main on
+  2026-10-25). The novel-data labels last changed in b41cbcc612a273b1022222a98fd7531d046524b6 ('training labels updated',
+  2024-02-20), which removed 7 DeepLesion3D label files and modified 3, leaving 743. Split table: DeepLesion DL_info.csv as
+  downloaded for deeplesion_lesion (8,479,885 bytes, sha256 00a5b4914d7f68c026333e9e04cc596e0072f49faf9c5f6e7513e87c32a3f706)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://uls23.grand-challenge.org/
+  paper: https://doi.org/10.1016/j.media.2025.103525
+  download_group: uls23
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.z01/content
+      filename: ULS23_Part1.z01
+      size_gb: 4.295
+      md5: f721a819bae1dc09d2121ece0624fe79
+      note: "Same download as uls23_bone_lesion (download_group uls23). Segment 1 of 4 (disk 0) of the Part 1 spanned zip (12
+        STORED entries); this subset's member ULS23/novel_data/ULS23_DeepLesion3D/images.zip (3,900,061,057 bytes) starts on
+        disk 0 and continues on disk 1 (adapter_args.inner_zips). Its VOIs of DeepLesion official val/test patients are never
+        written (adapter_args.member_list)."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.z02/content
+      filename: ULS23_Part1.z02
+      size_gb: 4.295
+      md5: bd8d8c68bb5be5ea661d9ce3723098d1
+      note: "Segment 2 of 4 (disk 1); 4,294,967,296 bytes."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.z03/content
+      filename: ULS23_Part1.z03
+      size_gb: 4.295
+      md5: 991e0506724e94bcd8c04b4c5d5c9129
+      note: "Segment 3 of 4 (disk 2); 4,294,967,296 bytes."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.zip/content
+      filename: ULS23_Part1.zip
+      size_gb: 2.993
+      md5: a8c8397b1f825cca7645ab1bee1c23a8
+      note: "Segment 4 of 4 (last disk; outer central directory); 2,993,227,519 bytes. Part 1 in total: 15,878,129,407 bytes."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/README.md/content
+      filename: README.md
+      size_gb: 0.00001
+      md5: 2fa9e76ddf6830aefa9a15847e42960e
+      note: "8,621 bytes (read 2026-10-24)."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/LICENSE/content
+      filename: LICENSE
+      size_gb: 0.00002
+      md5: 7931e7a7beaa761140368e83f55181c2
+      note: "16,696 bytes; CC BY-NC-SA 4.0 legal code (read 2026-10-24)."
+    - method: http
+      ref: https://github.com/DIAGNijmegen/ULS23/archive/06a2bffc433418f72d04f7ecbb23b28694c81e6b.zip
+      filename: ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b.zip
+      size_gb: 0.075
+      note: "Annotations, pinned to the commit (size and md5 recorded on download). Used here: the 493 label zips
+        annotations/ULS23/novel_data/ULS23_DeepLesion3D/labels/<key>_lesion_01.nii.gz.zip of DeepLesion official-train patients
+        (of 743 files, 1,429,661 bytes). The 250 label zips of DeepLesion official val/test patients are never extracted, nor
+        the processed_data DeepLesion GrabCut pseudo-masks (31,849 files covering all DeepLesion splits)."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International) for the ULS23 data, stated
+    on every ULS23 Zenodo record (licence id cc-by-nc-sa-4.0, plus the sentence 'The Universal Lesion Segmentation 2023 (ULS23)
+    data is licensed under CC BY-NC-SA 4.0'), in the Part 1 README.md (with the full legal code shipped as LICENSE) and in the
+    challenge paper ('The ULS23 dataset is licensed under ... CC BY-NC-SA 4.0'): non-commercial use only, attribution, and
+    adapted material shared only under the same licence. The annotations are served from the GitHub repository
+    DIAGNijmegen/ULS23, which has no LICENSE file; they are part of the dataset that the paper and the records license. The VOI
+    images are crops of DeepLesion CT, whose own terms are unrestricted (NIH Clinical Center: 'The usage of the data set is
+    unrestricted', citation of the JMI 2018 paper and a link to the original site recommended), so the ULS23 licence is the
+    binding one for these VOIs and masks. The challenge rules add no data-use restriction beyond citing the challenge paper."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://zenodo.org/records/10035161 (API https://zenodo.org/api/records/10035161): metadata.license.id
+    'cc-by-nc-sa-4.0', access_right 'open'; description 'It consists of 750 lesions from the DeepLesion dataset, 744 bone and
+    124 pancreas lesions from the Radboudumc. ... The annotations are made available through the Challenge repository on
+    GitHub.' and 'The Universal Lesion Segmentation 2023 (ULS23) data is licensed under CC BY-NC-SA 4.0'; related_identifiers
+    include 'compiles' 10.1117/1.JMI.5.3.036501 (DeepLesion). Record file README.md: 'The Universal Lesion Segmentation 2023
+    (ULS23) data is licensed under CC BY-NC-SA 4.0'; record file LICENSE: the CC BY-NC-SA 4.0 legal code. arXiv 2406.05231v2
+    section 3.1 (= doi:10.1016/j.media.2025.103525): 'The ULS23 dataset is licensed under a Creative Commons
+    Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).'; section 3.2.3: 'The annotations for
+    the training set and baseline model predictions are also hosted on GitHub'. https://github.com/DIAGNijmegen/ULS23: no
+    LICENSE file, repository licence null in the GitHub API. DeepLesion terms as recorded in the approved deeplesion_lesion
+    entry: https://nihcc.app.box.com/v/DeepLesion FAQ.pdf Q7 'The usage of the data set is unrestricted. However, it is
+    recommended to cite our JMI 2018 paper and provide the link to our original download site in your paper.' All accessed
+    2026-10-24/25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "de Grauw MJJ, Scholten ETh, Smit EJ, Rutten MJCM, Prokop M, van Ginneken B, Hering A. The ULS23 challenge: A
+    baseline model and benchmark dataset for 3D universal lesion segmentation in computed tomography. Medical Image Analysis
+    102:103525 (2025), doi:10.1016/j.media.2025.103525; dataset: de Grauw M, Alves N, Schuurmans M, Huisman H, van Ginneken B,
+    Hering A. The ULS23 Challenge Public Training Dataset (v1.0.1). Zenodo (2023), doi:10.5281/zenodo.10035161, licensed CC
+    BY-NC-SA 4.0; images from DeepLesion: Yan K, Wang X, Lu L, Summers RM. DeepLesion: automated mining of large-scale lesion
+    annotations and universal lesion detection with deep learning. J Med Imaging 5(3):036501 (2018),
+    doi:10.1117/1.JMI.5.3.036501, data provided by the NIH Clinical Center, original download site
+    https://nihcc.app.box.com/v/DeepLesion"
+  generator: null
+  needs_human: "Same decisions as uls23_bone_lesion (one download, one licence): (1) CC BY-NC-SA 4.0, tier B, nc_hidden_only;
+    the approver must accept that training the challenge model is non-commercial use and note the ShareAlike duty. No
+    academic-only or institutional condition. (2) Label files from a GitHub repository without a LICENSE file, covered by the
+    dataset-level statements; confirm. (3) Download from Zenodo and GitHub only, without joining the challenge. Entry-specific:
+    (4) Parent split. The images are DeepLesion CT, and DeepLesion has an official patient-level split. Under the 2026-10-19
+    rule (official TRAINING split of each source dataset only), this entry uses only VOIs of DeepLesion official-train
+    patients: 493 of the 743 labelled lesions (370 patients). The 133 lesions of DeepLesion val patients (evaluation-only) and
+    the 117 of DeepLesion test patients are never extracted, although ULS23 itself offers all of them as training data.
+    Confirm this reading. (5) The holdout mirrors deeplesion_lesion (holdout_namespace deeplesion_lesion), so a DeepLesion
+    patient sits on the same side in both entries. As a result, 38 usable lesions that the ULS23 organizers held out for
+    their baseline (paper appendix A.3, Table A.5 = the 'test' key of baseline_model/train_test_split.json; see
+    uls23_bone_lesion item 4) are trained on, as the organizers' own final models were. (6) Disclosure (process): the
+    registering agent's first draft cross-tabulated the categories.zip folder names against DeepLesion's Coarse_lesion_type
+    on official val/test rows of DL_info.csv (table only, no image) to justify body_part. That statistic was removed in review
+    and no field relies on it. Decide whether this needs any further action under the rule that official test splits are
+    never used."
+  permission: null
+split:
+  official:
+    train: "All released ULS23 data is challenge training data, but the VOIs are DeepLesion CT, so DeepLesion's official
+      patient-level split applies (DL_info.csv column Train_Val_Test of the VOI's key slice). Used: Train_Val_Test == 1, i.e.
+      494 VOIs of 371 DeepLesion training patients, 493 with a label (370 patients)"
+    val: "DeepLesion official validation patients (Train_Val_Test == 2): 138 VOIs (133 labelled, 90 patients). Evaluation-only
+      under the 2026-10-19 rule, and not extracted (as deeplesion_lesion does with its own val split). The ULS23 validation set
+      (50 hidden Radboudumc/JBZ lesions) was never distributed"
+    test: "DeepLesion official test patients (Train_Val_Test == 3): 118 VOIs (117 labelled, 91 patients). Never extracted or
+      read, decided from the VOI name before extraction. The ULS23 test set (725 hidden lesions) was never distributed"
+  use: [train]
+  group_key: patient_id
+  notes: "VOI name = DeepLesion key slice + '_lesion_01' (e.g. 002986_01_01_020_lesion_01.nii.gz = DL_info File_name
+    002986_01_01_020.png). All 750 VOI keys are in DL_info.csv (checked 2026-10-25). Seven keys have 2-3 rows (several lesions
+    on one key slice), and the rows of every key agree on the split. No patient is in two splits, and none of the usable rows
+    is Possibly_noisy. Group = the 6-digit DeepLesion Patient_index (the first six characters of the name; 552 patients over the 750
+    VOIs, 549 of them with a label, 1-9 labelled lesions each). Holdout: core's hash of 'deeplesion_lesion::<Patient_index>' (holdout_namespace
+    deeplesion_lesion, the deeplesion_lesion holdout at the default 0.08), which gives 38 lesions of 29 patients (train side
+    455 lesions, 341 patients; computed 2026-10-25). The organizers' patient-level held-out list (paper Table A.5 = 'test' key of
+    baseline_model/train_test_split.json; 49 DeepLesion patients, 74 current labels) is not used for the holdout: 42 of its
+    lesions are usable here, 4 on the hash holdout side and 38 on the train side."
+tasks:
+  - type: grounded_mask
+    label_source: "the VOI's lesion mask on a rendered axial slice: every non-zero voxel of labels/<key>_lesion_01.nii.gz
+      (inside the .nii.gz.zip of the same stem), outlined as one 'lesion' region. One lesion per VOI; masks of nearby lesions
+      were removed (paper section 3.1)"
+  - type: grounded_box
+    label_source: "bounding box of all mask pixels of the VOI's lesion on the rendered axial slice"
+labels:
+  - native: lesion
+    target: lesion
+    renderings: [lesion, Lesion]
+    synonyms: [focal lesion, measured lesion]
+    field: "every non-zero voxel of the VOI's label volume (value 1 expected, as in uls23_bone_lesion; verify on download)"
+    provenance: "Zenodo 10035161 README.md ('ULS23_DeepLesion3D -> 750 lesions of various types'; 'Using reader studies on
+      GrandChallenge, trained (bio-)medical students used the measurement information of the lesions in DeepLesion for 3D
+      segmentation in the axial plane. Each lesion was segmented in triplicate and the majority mask was used as the final
+      label.'); arXiv 2406.05231v2 Table 1 ('DeepLesion3D [Yan et al., 2018a] | Various lesions | 743 | 743'). Same class string
+      as deeplesion_lesion. The selection categories (README: '200 abdominal lesions, 100 bone lesions, 50 kidney lesions, 50
+      liver lesions, 100 lung lesions, 100 mediastinal lesions and 150 assorted lesions' = categories.zip folders Abdominal,
+      Bone, Kidney, Liver, Lung, Mediastinal, Other) are kept as a record field, not as labels: how they were assigned to
+      DeepLesion training-split lesions (which have no coarse type) is not documented, and 'Other' is not a usable answer"
+question:
+  options_name: "finding"
+  context: "An axial slice from a computed tomography volume of interest cropped from a clinical examination of the human
+    chest, abdomen or pelvis"
+metadata:
+  medical_domain: [radiology, oncology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: chest, abdomen and pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "Zenodo 10035161 README.md (ULS23_DeepLesion3D: 'We selected lesions to be included such that they were
+    representative of the entire thorax-abdomen area'); arXiv 2406.05231v2 abstract ('3D universal lesion segmentation in
+    chest-abdomen-pelvis CT examinations'); DeepLesion readme.pdf and FAQ Q4 (NIH Clinical Center PACS; series 'differ in
+    image filters, contrast phases, etc.', so stain is null), as in deeplesion_lesion. body_part 'chest, abdomen and pelvis'
+    (free text) follows the README's selection rule ('representative of the entire thorax-abdomen area'; categories
+    Abdominal, Bone, Kidney, Liver, Lung, Mediastinal and Other) and the paper's chest-abdomen-pelvis scope. deeplesion_lesion
+    leaves body_part null because its slices also come from neck and limb studies, and the 102 usable 'Other' VOIs may still
+    include such regions: verify on the contact sheet, and if they do, set body_part null and widen the context as
+    deeplesion_lesion does. Helical acquisition is not documented, so 'conventional ct'. Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED: data_engine/adapters/custom/uls23.py (mode deeplesion3d), shared with the two sibling entries
+adapter_args:
+  # PROPOSED: verify on download. Nothing below has been checked against downloaded files.
+  mode: deeplesion3d
+  inner_zips:                        # same table as uls23_bone_lesion: [absolute byte offset of the member data in z01+z02+z03+zip, size]
+    ULS23/novel_data/ULS23_DeepLesion3D/images.zip: [1517249056, 3900061057]
+    ULS23/novel_data/ULS23_DeepLesion3D/categories.zip: [5417310221, 474436455]   # never extracted; its central directory (categories/<Category>/<key>.png) gives the category names
+  inner_listing: "DL3D images.zip: 751 entries = images/ + 750 deflated images/<key>_lesion_01.nii.gz (0.95-16.9 MB each, 4,008
+    MB uncompressed; inner central directory 82,577 bytes). categories.zip: 758 entries = categories/ + 7 category folders +
+    750 PNG previews (read 2026-10-24)"
+  split_table: "DeepLesion DL_info.csv (deeplesion_lesion download, sha256 above): File_name = VOI stem minus '_lesion_NN' +
+    '.png'; Train_Val_Test 1 -> train (used), 2 -> val (skipped, never extracted), 3 -> test (never extracted). A VOI whose key
+    is not in the table, or whose rows disagree, is treated as test"
+  member_list: "PROPOSED data_engine/fetch_lists/uls23_members.json (built from DL_info.csv by a uls23_members.py, not yet
+    written; fetch_config.yaml uls23.extract.include_from): the exact inner-zip and GitHub-archive members to write. That is
+    all labelled bone (697) and pancreas (120) VOIs and their label zips, plus the 493 labelled DeepLesion3D VOIs of
+    DeepLesion official-train patients and their label zips. The 256 DL3D VOIs and 250 label zips of DeepLesion val/test
+    patients, categories.zip and the processed_data labels are never written. The list stores, per DL3D VOI, the patient,
+    split, DICOM window and category, so the adapter does not need the DeepLesion raw folder (which may be released). When
+    DL_info.csv is present it re-checks the split before reading a VOI"
+  range_fetch: "optional: the inner zips are STORED in the outer archive and their members are separate deflate streams, so
+    each wanted VOI can be fetched by HTTP range from the Zenodo segments (inner data offset + local header offset from the
+    inner central directory). That avoids downloading the val/test VOIs at all; otherwise download the four segments (15.88
+    GB) and extract by the member list"
+  images: "images/<6-digit patient>_<study>_<series>_<slice>_lesion_01.nii.gz (DL3D members on the member list only)"
+  labels: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_DeepLesion3D/labels/<stem>.nii.gz.zip,
+    each expected to hold <stem>.nii.gz with the image's shape and affine (verify)"
+  require_label: true                # 7 VOIs have no label at the pinned commit (1 train: 003426_01_01_020; 5 val; 1 test)
+  mask_rule: "lesion = every non-zero voxel; one connected lesion expected (verify). On key slices with 2-3 DeepLesion rows the
+    mask, not the table, says which lesion was segmented"
+  intensity: "Hounsfield units (data_processing dl_preprocessing.read_DL_slice: 'For DeepLesion we must subtract 32768 from
+    pixel intensities to obtain HUs'; README foreground statistics for ULS23_DeepLesion3D: median 67, 0.5th percentile -816,
+    99.5th percentile 1219); padding = the volume minimum minus 1"
+  volume_note: "each VOI stacks DeepLesion's context slices around the key slice (Slice_range; usually 30 mm above and below)
+    and is padded to 128 slices; slice interval of the usable VOIs (DL_info Spacing_mm_px_ z): 5 mm 253, 1 mm 215, 2 mm 22, 3
+    mm 2, 0.6 mm 1. The masks were drawn slice by slice in the axial plane"
+  ct_windows: "the key slice's DICOM_windows from DL_info.csv ('A, B' = [min, max] HU, as deeplesion_lesion; FAQ Q3). Usable
+    VOIs: '-175, 275' 392, '-1500, 500' 85, '-1400, 200' 6, five others with 1-2 each"
+  orientation: "RAS before cropping (MONAI Orientationd 'RAS'); radiological display of axial slices, square pixels"
+  min_area: 20
+  max_slices_per_lesion: 3
+  group_from: 're:(?P<g>\d{6})_\d{2}_\d{2}_\d{3,4}_lesion_\d{2}'   # DeepLesion slice numbers have 4 digits above 999 (none among the 743 labelled keys)
+  holdout_namespace: deeplesion_lesion   # hash 'deeplesion_lesion::<6-digit Patient_index>' = the deeplesion_lesion holdout
+  category_field: "record field 'category' = the categories.zip folder of the VOI's key (names only). Usable VOIs: Abdominal
+    130, Other 102, Mediastinal 70, Lung 66, Bone 59, Kidney 33, Liver 33. For sampling balance and review only; never a label"
+  records: "one per selected slice: labels ['lesion'], one box, label map of the VOI's lesion (mask_values {1: 'lesion'});
+    extra fields z, ct_window, pixel_mm, slice_mm, voi, deeplesion_key, category, largest_section, msv_ok (= largest_section)"
+  expected_counts: "493 lesions from 370 DeepLesion official-train patients; hash sides train 455 lesions / 341 patients,
+    holdout 38 / 29"
+size_gb: 15.95
+notes: "Re-annotation of DeepLesion (registered as deeplesion_lesion, which has RECIST-derived boxes on 2D key slices only).
+  This entry adds 3D lesion masks: trained (bio-)medical students segmented each lesion in triplicate in a grand-challenge
+  reader study, guided by the DeepLesion measurements, and the majority mask is the label (README). The lesions were picked by
+  hard-negative mining ('We compared the axial diameters extracted from the prediction of this model to the reference
+  measurements provided by DeepLesion and included the lesions with the worst performance'), so they are harder and more
+  atypical than average DeepLesion lesions. The VOIs re-host DeepLesion pixels: the same key slices appear in deeplesion_lesion
+  as training records. holdout_namespace deeplesion_lesion keeps each patient on the same side in both entries, and the
+  DeepLesion official split is applied here exactly as there (needs_human item 4). The 'Bone' DeepLesion3D lesions are a
+  different population from uls23_bone_lesion (NIH vs Radboudumc patients). Only the VOI's lesion is annotated, so other
+  lesions in the crop are unlabelled: detection and counting are not offered. Public lists: DeepLesion is a possible MMBU
+  source (deeplesion_lesion is possible_source); here the NC licence sets nc_hidden_only. Hash-dedup against the reference
+  sets before use and drop the whole patient on a hit (docs/compliance.md section 4). size_gb counts the whole Part 1 download
+  plus the GitHub archive once for the three uls23_* entries. Parts 2-6, including the DeepLesion GrabCut pseudo-masks, are not
+  registered (see uls23_bone_lesion's notes)."

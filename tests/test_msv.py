@@ -66,3 +66,46 @@ def test_msv_detection_and_mask_items(tmp_path):
     assert det and all(i["gt_boxes"] in ([[30, 20, 60, 40]], [[120, 100, 80, 50]]) for i in det)
     answers = [frozenset(i["answer"].split(", ")) for i in seg]                     # all classes or one class
     assert seg and all(a and a <= {"lesion x", "liver"} for a in answers)
+
+
+def test_msv_max_per_group_caps_items_per_patient(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 1.0}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    bank = yaml.safe_load(BANK.read_text())
+    free, _, _ = build_dataset_items(entry, raw, tmp_path / "a", bank, random.Random(0), per_class=50)
+    capped, _, _ = build_dataset_items(entry, raw, tmp_path / "b", bank, random.Random(0), per_class=50, max_per_group=1)
+    assert max(Counter(i["group"] for i in capped).values()) == 1
+    assert len(capped) == len({i["group"] for i in free}) <= len(free)
+
+
+def test_msv_skips_records_marked_not_msv_ok(tmp_path, monkeypatch):
+    import data_engine.msv.build_msv as bm
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 1.0}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    bank = yaml.safe_load(BANK.read_text())
+    orig = bm.iter_dataset
+
+    def marked(*a, **k):
+        for r in orig(*a, **k):
+            yield {**r, "msv_ok": "class_a" not in r["relpath"]}
+    monkeypatch.setattr(bm, "iter_dataset", marked)
+    items, _, stats = build_dataset_items(entry, raw, tmp_path / "msv", bank, random.Random(0), per_class=50)
+    assert items and stats["msv_ok_excluded"] > 0
+    assert "class_a" not in {i["answer"] for i in items}
+
+
+def test_msv_ood_entries_use_every_record(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.0}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    bank = yaml.safe_load(BANK.read_text())
+    none, _, _ = build_dataset_items(entry, raw, tmp_path / "a", bank, random.Random(0), per_class=50)
+    assert not none                                   # no holdout records: an ID set gets nothing
+    entry["role"] = "msv_ood"
+    items, _, _ = build_dataset_items(entry, raw, tmp_path / "b", bank, random.Random(0), per_class=50)
+    assert items and {i["msv_split"] for i in items} == {"ood"}

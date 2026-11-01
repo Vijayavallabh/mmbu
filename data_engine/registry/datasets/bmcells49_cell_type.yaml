@@ -1,0 +1,333 @@
+# BM-Cells49 (bone marrow smear fields with 49-class expert instance masks, Zhongnan Hospital of Wuhan University), label
+# space: cell type (the 49 COCO categories). One label space, one entry.
+# Sources read 2026-10-25 (no image, annotation, split-table or archive-member bytes were downloaded): figshare API article
+# 33238200 (versions 1 and 2) and DataCite for 10.6084/m9.figshare.33238200 (.v1, .v2); the central directory of BMCELLS49.zip
+# (HTTP range requests: the last 65,536 bytes and the 308,098-byte directory; member names, sizes and CRC-32 only); the authors'
+# code repository github.com/wangqingbin/BMCELLS49_Code at bb8a814 (README, its first version at bdaf62c, detectron2/my_data/*.py,
+# the Mask R-CNN training logs detectron2/output_maskrcnn/fold1-5/log.txt, vendored detectron2 data/catalog.py and
+# data/datasets/coco.py) and the copy Intelligent-Medical-Research-Group/BMCELLS49_Code at f3d864b (README; central directory of
+# its BMCELLS49.zip: code only, top folder MM_MCD_code-main); figshare API article 31167946 'MM-MCD' (versions 1 and 2), DataCite
+# for 10.6084/m9.figshare.31167946 and the central directories of its dataset1.zip and dataset2.zip (range requests; names, sizes
+# and CRC-32 only); Crossref, OpenAlex, Europe PMC, Hugging Face and GitHub search APIs; the MMBU paper arXiv 2606.06696 v1 and
+# v2 HTML (text search).
+# Independent review 2026-10-25 (same rules: metadata, code-repository text and central directories only): re-read both figshare
+# records (all versions) and DataCite, the code repository README (both commits), data_adjust.py / data_split.py /
+# detect_illegal.py, the five Mask R-CNN logs and the three central directories. Confirmed: the 49 natives equal CELL_CLASSES in
+# order; every per-class count and fold size; all 2,466 JPEGs match one MM-MCD field JPEG (CRC-32, size, same index) with a 1:1
+# patient-to-case map. Corrected adapter_args.category_check (category ids are not 1-49 in the authors' files).
+id: bmcells49_cell_type
+name: "BM-Cells49: bone marrow smear cell type (49-class expert instance masks)"
+version: "figshare article 33238200 version 2 (doi:10.6084/m9.figshare.33238200.v2; versions 1 and 2 were both posted on
+  2026-08-13 with the same single file BMCELLS49.zip, 585,982,169 bytes, md5 de80190127b30fec6a7947decae088ca; concept DOI
+  10.6084/m9.figshare.33238200 registered 2026-08-13). Authors' code github.com/wangqingbin/BMCELLS49_Code at
+  bb8a81498fc92fad7244100ab8347e36c687dada (2026-08-13). The same images were first published on 2026-01-28 in MM-MCD
+  (figshare 31167946; see notes)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.33238200
+  paper: https://doi.org/10.6084/m9.figshare.33238200   # data record. The data descriptor (Wang Q, Chen Q, You C; Scientific Data) was announced 'in press' in the code repository's first README (2026-08-13) and removed from it the same day; not in Crossref on 2026-10-25
+  download_group: bmcells49
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/67498827
+      filename: BMCELLS49.zip
+      size_gb: 0.586
+      bytes: 585982169
+      md5: de80190127b30fec6a7947decae088ca
+      note: "The record's only file (figshare file id 67498827; supplied and computed md5 as given; ndownloader answers with a
+        302 to a signed S3 URL that serves range requests). 2,956 entries, no ZIP64, no top folder: annotation.json (302,236,512
+        bytes, one COCO file for every image), five_fold_split.xlsx (243,298 bytes, the official five-fold table), images/ with 487
+        folders P0001-P0487 holding 2,466 JPEGs named <folder>_<k>.jpg (1-24 per patient). Central directory read 2026-10-25 via
+        HTTP range requests (308,098 bytes at offset 585,674,049; no member data). Not read before ledger approval."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of both versions of the figshare record and
+    of its DataCite metadata. The record adds no further terms; the authors' code repository has no licence file and its code is
+    not used. The earlier release of the same images (MM-MCD, figshare 31167946) is also CC BY 4.0 but carries a purpose sentence
+    in its description; see needs_human (1)."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/33238200 (and /versions/1, /versions/2) - license {'name': 'CC BY 4.0', 'url':
+    'https://creativecommons.org/licenses/by/4.0/'}, status 'public', is_embargoed false, download_disabled false; description
+    'BM-CELLS49 is an open dataset for fine-grained bone marrow cell analysis across multiple hematological disorders. ... All data
+    are anonymized, and an official five-fold cross-validation split is provided for reproducible benchmarking.'; author Qingbin
+    Wang. https://api.datacite.org/dois/10.6084/m9.figshare.33238200 - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsUri https://creativecommons.org/licenses/by/4.0/legalcode, rightsIdentifier 'cc-by-4.0'), registered
+    2026-08-13T08:24:13Z. https://github.com/wangqingbin/BMCELLS49_Code README (bb8a814) - 'The BM-CELLS49 dataset is released via
+    [figshare](https://doi.org/10.6084/m9.figshare.33238200).' and no other data terms (vendored Detectron2 Apache-2.0 and
+    Mask2Former MIT; GitHub API license null for the repository). Earlier release of the same images:
+    https://api.figshare.com/v2/articles/31167946 (MM-MCD, versions 1 and 2, posted 2026-01-28, uploader qingyue chen) - license
+    {'name': 'CC BY 4.0'}; DataCite rightsList 'Creative Commons Attribution 4.0 International'; description 'Intended for
+    non-commercial research and educational use, this dataset serves as a robust foundation for developing clinically relevant
+    computer-aided diagnosis (CAD) systems ...'. All accessed 2026-10-25."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wang Q, Chen Q, You C. BM-Cells49: A Fine-Grained Dataset for 49-Class Instance Segmentation of Bone Marrow Blood
+    Cells. figshare (2026), doi:10.6084/m9.figshare.33238200 (the figshare citation names Wang Q only; the author list is the
+    BibTeX of the code repository's first README, which gives the descriptor as Scientific Data, in press). Earlier release of the
+    same images: Chen Q. MM-MCD: Multiple Myeloma Bone Marrow Smear Analysis Dataset. figshare (2026),
+    doi:10.6084/m9.figshare.31167946"
+  generator: null                    # 'All annotations were produced by experienced hematologists through independent labeling, cross-verification, and senior-specialist adjudication' (README)
+  needs_human: "(1) Licence purpose sentence on the earlier release. The registered record (figshare 33238200) is CC BY 4.0
+    only and calls the data 'an open dataset', so this entry is tier A with commercial use allowed. MM-MCD (figshare 31167946,
+    2026-01-28, uploaded by co-author Qingyue Chen) holds all 2,466 images byte for byte (notes). Its licence field is also CC BY
+    4.0, but its description says 'Intended for non-commercial research and educational use'. A description sentence does not
+    narrow a CC BY 4.0 grant (legal code https://creativecommons.org/licenses/by/4.0/legalcode.txt: Section 2.a.1 grants a
+    'worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable license'; Section 7.b 'Any arrangements,
+    understandings, or agreements regarding the Licensed Material not stated herein are separate from and independent of the
+    terms and conditions of this Public License.'), and the group's later release drops it. The team has a for-profit
+    affiliation, so decide: accept
+    tier A as registered, or apply the stricter reading (tier B, commercial_ok false, mmbu_source_risk nc_hidden_only). No
+    academic-only clause is involved, so there is no waiver to note. (2) Role: candidates.csv lists this as msv_ood (first
+    release 2026-08-13), but the images were public as MM-MCD from 2026-01-28, before 2026-06-04. They cannot be clean MSV-OOD
+    data, so the entry is role train with mmbu_source_risk possible_source; confirm. (3) Split: the official split is a
+    five-fold cross-validation by patient with no fixed test set. Proposed: train only on the training part of rotation 1 (the
+    authors' sheet fold1train: 1,956 images, 21,778 instances, all 49 classes) and never yield its held-out part (510 images).
+    That part is the authors' validation fold (registered as bonecell_val_fold1; README 'train on 4 folds, validate on 1'), so
+    it may be extracted and used for evaluation. Evidence for the stricter reading: data_split.py writes it to fold1/test.json,
+    and the README benchmark table is the mean and std over the five held-out parts, so each held-out part is where the
+    benchmark is scored. Registry precedent extracts such parts and never trains on them, with no extract exclude in
+    fetch_config.yaml: breakhis (fold-1 'test' rows 'never used'), sicapv2 (a CV 'Test.xlsx' read as 'a VALIDATION fold despite
+    the file name') and figshare_brain_tumor_cheng (one fold 'held out permanently'). If you read the sheet name 'fold1test' (if the published table keeps it) as an
+    official test split, add a per-image extract.exclude generated from the table before the first download
+    (adapter_args.extract_plan). The alternative of using all 2,466 images because no fold is a fixed test set is not taken;
+    confirm. (4) Privacy (advisory): MM-MCD names its folders by an un-anonymized case number, which BM-Cells49 replaced with
+    shuffled codes 'To protect patient privacy' (README). Only BM-Cells49 is a download ref, and no case-number mapping is
+    recorded anywhere. (5) Replace the attribution with the Scientific Data citation once the descriptor is published."
+  permission: null
+split:
+  official:
+    cv_5fold: "Official five-fold cross-validation by patient: README 'Images are released in COCO format together with an
+      official five-fold cross-validation split stratified by patient'; figshare 'an official five-fold cross-validation split is
+      provided for reproducible benchmarking'. It ships as five_fold_split.xlsx (not read). The authors' code reads one sheet per
+      rotation and part, named fold<k>train / fold<k>test, with the image path in column '图片地址' matched by basename
+      (detectron2/my_data/data_split.py). It trains on fold<k>train and evaluates on fold<k>test, registered as bonecell_val_fold<k>
+      (data_adjust.py; README 'train on 4 folds, validate on 1'). Authors' logs (detectron2/output_maskrcnn/fold<k>/log.txt), train
+      / held-out images: rotation 1 1,956 / 510, rotation 2 1,985 / 481, rotation 3 1,994 / 472, rotation 4 1,988 / 478, rotation
+      5 1,941 / 525. The five held-out parts partition the 2,466 images and 27,587 instances, so no fold is a fixed test set"
+    train: "rotation 1 training part (sheet fold1train in the authors' table): 1,956 images, 21,778 instances, all 49 classes (rotations
+      4 and 5 lack two and one classes). The only part this entry yields"
+    val: "rotation 1 held-out part (sheet fold1test in the authors' table): 510 images, 5,809 instances; the authors' validation
+      fold. Evaluation only and not yielded (use [train]); the adapter skips these images before opening them"
+    test: "none fixed (each image is held out in exactly one rotation)"
+  use: [train]
+  group_key: patient_id
+  notes: "Rotation 1 is used, as for breakhis and pannuke_* (the first rotation of an official cross-validation; its training
+    part has all 49 classes). Organizer scope (2026-10-19, docs/compliance.md section 4): only the official training part is
+    trained on, and the held-out part of rotation 1 is evaluation only. The split of an image comes from five_fold_split.xlsx by
+    its basename before the image or its annotations are used (adapter_args.split_rule). Group = patient code P0001-P0487 from
+    the folder and file name. These are the authors' shuffled codes for the pathology numbers (README), one code per patient,
+    and the table is 'stratified by patient', so a patient never spans the two parts (checked by the adapter). MSV-ID items come
+    from Core's group-hash holdout of the rotation-1 training patients, hashed under download_group bmcells49. Four of the five
+    images without a usable annotation (authors' logs: 4 / 5 / 3 / 3 / 5 removed from the five training parts) lie in the
+    rotation-1 training part and yield no record."
+tasks:
+  - type: ungrounded_classification
+    label_source: "single-cell crop centred on one instance's COCO bbox in annotation.json, enlarged by adapter_args.crop_margin;
+      label = the instance's category name"
+  - type: grounded_box
+    label_source: "one instance's COCO bbox on its field image (or on a tile that holds the whole box); label = its category name"
+  - type: grounded_mask
+    label_source: "COCO instance polygons ('segmentation') of the asked cells outlined on the field image; label = their
+      category name (mask-grounded rows answer the true label set)"
+  - type: detection
+    label_source: "every COCO bbox of one category in a field image when that category has 1-10 instances there (sorted by area,
+      K<=10). Only once a contact sheet shows that every cell of a field is outlined: exhaustive labelling is not documented
+      (27,587 instances in 2,466 fields, about 11 per field)"
+  - type: counting
+    label_source: "number of instances of one category in a field image (small counts only), under the same completeness
+      condition as detection"
+labels:
+  - {native: "Mast cell", target: "mast cell", renderings: ["Mast cell"], synonyms: ["tissue basophil", "mastocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #1 'Mast cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 16 instances in the 2,466 images and 14 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Phagocyte", target: "phagocyte", renderings: ["Phagocyte"], synonyms: ["phagocytic cell"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #2 'Phagocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 117 instances in the 2,466 images and 100 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Endothelial cell", target: "endothelial cell", renderings: ["Endothelial cell"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #3 'Endothelial cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 64 instances in the 2,466 images and 59 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Smear cell", target: "smear cell", renderings: ["Smear cell"], synonyms: ["smudge cell", "basket cell"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #4 'Smear cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1,290 instances in the 2,466 images and 982 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). 'Smear cell' is the authors' term; 'smear cells' and 'basket cells' are English synonyms of smudge cells (ruptured cells), listed as synonyms only. Verify on download: category name in annotation.json"}
+  - {native: "Mitotic figure", target: "mitotic figure", renderings: ["Mitotic figure"], synonyms: ["mitotic cell", "mitosis"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #5 'Mitotic figure', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 108 instances in the 2,466 images and 86 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Degenerated cell", target: "degenerated cell", renderings: ["Degenerated cell"], synonyms: ["degenerating cell"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #6 'Degenerated cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1,146 instances in the 2,466 images and 891 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Normal plasma cell", target: "normal plasma cell", renderings: ["Normal plasma cell"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #7 'Normal plasma cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 356 instances in the 2,466 images and 288 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Abnormal plasma cell", target: "abnormal plasma cell", renderings: ["Abnormal plasma cell"], synonyms: ["atypical plasma cell"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #8 'Abnormal plasma cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 588 instances in the 2,466 images and 490 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Metastatic cancer cell", target: "metastatic cancer cell", renderings: ["Metastatic cancer cell"], synonyms: ["metastatic tumour cell"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #9 'Metastatic cancer cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 8 instances in the 2,466 images and 8 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). All 8 instances lie in the rotation-1 training part. Verify on download: category name in annotation.json"}
+  - {native: "Myeloblast", target: "myeloblast", renderings: ["Myeloblast"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #10 'Myeloblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1,139 instances in the 2,466 images and 974 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Promyelocyte", target: "promyelocyte", renderings: ["Promyelocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #11 'Promyelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 497 instances in the 2,466 images and 424 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Myelocyte", target: "myelocyte", renderings: ["Myelocyte"], synonyms: ["neutrophilic myelocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #12 'Myelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 2,803 instances in the 2,466 images and 2,246 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Metamyelocyte", target: "metamyelocyte", renderings: ["Metamyelocyte"], synonyms: ["neutrophilic metamyelocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #13 'Metamyelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1,713 instances in the 2,466 images and 1,373 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Band neutrophil", target: "band neutrophil", renderings: ["Band neutrophil"], synonyms: ["band cell", "stab neutrophil"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #14 'Band neutrophil', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 2,788 instances in the 2,466 images and 2,258 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Segmented neutrophil", target: "segmented neutrophil", renderings: ["Segmented neutrophil"], synonyms: ["segmented neutrophilic granulocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #15 'Segmented neutrophil', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1,918 instances in the 2,466 images and 1,563 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Hypersegmented neutrophil", target: "hypersegmented neutrophil", renderings: ["Hypersegmented neutrophil"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #16 'Hypersegmented neutrophil', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1 instances in the 2,466 images and 1 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). A single instance in the whole release. Verify on download: category name in annotation.json"}
+  - {native: "Dysplastic granulocyte", target: "dysplastic granulocyte", renderings: ["Dysplastic granulocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #17 'Dysplastic granulocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 76 instances in the 2,466 images and 61 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Abnormal promyelocyte", target: "abnormal promyelocyte", renderings: ["Abnormal promyelocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #18 'Abnormal promyelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 273 instances in the 2,466 images and 273 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). None of the 273 instances lies in the rotation-1 held-out part. Verify on download: category name in annotation.json"}
+  - {native: "Eosinophilic myelocyte", target: "eosinophilic myelocyte", renderings: ["Eosinophilic myelocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #19 'Eosinophilic myelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 152 instances in the 2,466 images and 115 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Eosinophilic metamyelocyte", target: "eosinophilic metamyelocyte", renderings: ["Eosinophilic metamyelocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #20 'Eosinophilic metamyelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 106 instances in the 2,466 images and 83 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Eosinophilic band", target: "eosinophilic band", renderings: ["Eosinophilic band"], synonyms: ["band eosinophil"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #21 'Eosinophilic band', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 73 instances in the 2,466 images and 54 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Eosinophilic segmented", target: "eosinophilic segmented", renderings: ["Eosinophilic segmented"], synonyms: ["segmented eosinophil"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #22 'Eosinophilic segmented', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 110 instances in the 2,466 images and 89 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Basophilic myelocyte", target: "basophilic myelocyte", renderings: ["Basophilic myelocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #23 'Basophilic myelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 14 instances in the 2,466 images and 11 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Basophilic metamyelocyte", target: "basophilic metamyelocyte", renderings: ["Basophilic metamyelocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #24 'Basophilic metamyelocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 6 instances in the 2,466 images and 5 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Basophilic band", target: "basophilic band", renderings: ["Basophilic band"], synonyms: ["band basophil"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #25 'Basophilic band', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 5 instances in the 2,466 images and 4 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Basophilic segmented", target: "basophilic segmented", renderings: ["Basophilic segmented"], synonyms: ["segmented basophil"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #26 'Basophilic segmented', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 13 instances in the 2,466 images and 9 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Abnormal eosinophil", target: "abnormal eosinophil", renderings: ["Abnormal eosinophil"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #27 'Abnormal eosinophil', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 11 instances in the 2,466 images and 5 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Pronormoblast", target: "pronormoblast", renderings: ["Pronormoblast"], synonyms: ["proerythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #28 'Pronormoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 112 instances in the 2,466 images and 91 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Basophilic normoblast", target: "basophilic normoblast", renderings: ["Basophilic normoblast"], synonyms: ["basophilic erythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #29 'Basophilic normoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 459 instances in the 2,466 images and 364 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Polychromatic normoblast", target: "polychromatic normoblast", renderings: ["Polychromatic normoblast"], synonyms: ["polychromatic erythroblast", "polychromatophilic erythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #30 'Polychromatic normoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 2,669 instances in the 2,466 images and 2,197 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Orthochromatic normoblast", target: "orthochromatic normoblast", renderings: ["Orthochromatic normoblast"], synonyms: ["orthochromatic erythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #31 'Orthochromatic normoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 2,428 instances in the 2,466 images and 1,961 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Megaloblastic basophilic normoblast", target: "megaloblastic basophilic normoblast", renderings: ["Megaloblastic basophilic normoblast"], synonyms: ["megaloblastic basophilic erythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #32 'Megaloblastic basophilic normoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 44 instances in the 2,466 images and 8 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Megaloblastic polychromatic normoblast", target: "megaloblastic polychromatic normoblast", renderings: ["Megaloblastic polychromatic normoblast"], synonyms: ["megaloblastic polychromatic erythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #33 'Megaloblastic polychromatic normoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 76 instances in the 2,466 images and 48 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Megaloblastic orthochromatic normoblast", target: "megaloblastic orthochromatic normoblast", renderings: ["Megaloblastic orthochromatic normoblast"], synonyms: ["megaloblastic orthochromatic erythroblast"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #34 'Megaloblastic orthochromatic normoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 69 instances in the 2,466 images and 51 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Other dysplastic erythroblast", target: "other dysplastic erythroblast", renderings: ["Other dysplastic erythroblast"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #35 'Other dysplastic erythroblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 77 instances in the 2,466 images and 55 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Lymphoblast", target: "lymphoblast", renderings: ["Lymphoblast"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #36 'Lymphoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1,021 instances in the 2,466 images and 750 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Prolymphocyte", target: "prolymphocyte", renderings: ["Prolymphocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #37 'Prolymphocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 207 instances in the 2,466 images and 183 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Mature lymphocyte", target: "mature lymphocyte", renderings: ["Mature lymphocyte"], synonyms: ["lymphocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #38 'Mature lymphocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 3,243 instances in the 2,466 images and 2,538 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Reactive lymphocyte", target: "reactive lymphocyte", renderings: ["Reactive lymphocyte"], synonyms: ["atypical lymphocyte", "variant lymphocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #39 'Reactive lymphocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 76 instances in the 2,466 images and 73 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Lymphoma cell", target: "lymphoma cell", renderings: ["Lymphoma cell"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #40 'Lymphoma cell', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 285 instances in the 2,466 images and 173 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Monoblast", target: "monoblast", renderings: ["Monoblast"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #41 'Monoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 586 instances in the 2,466 images and 208 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Promonocyte", target: "promonocyte", renderings: ["Promonocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #42 'Promonocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 106 instances in the 2,466 images and 62 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Mature monocyte", target: "mature monocyte", renderings: ["Mature monocyte"], synonyms: ["monocyte"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #43 'Mature monocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 662 instances in the 2,466 images and 489 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Abnormal monocyte", target: "abnormal monocyte", renderings: ["Abnormal monocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #44 'Abnormal monocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 1 instances in the 2,466 images and 1 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). A single instance in the whole release. Verify on download: category name in annotation.json"}
+  - {native: "Megakaryoblast", target: "megakaryoblast", renderings: ["Megakaryoblast"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #45 'Megakaryoblast', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 7 instances in the 2,466 images and 7 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Promegakaryocyte", target: "promegakaryocyte", renderings: ["Promegakaryocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #46 'Promegakaryocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 11 instances in the 2,466 images and 8 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Granular megakaryocyte", target: "granular megakaryocyte", renderings: ["Granular megakaryocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #47 'Granular megakaryocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 33 instances in the 2,466 images and 23 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Platelet-producing megakaryocyte", target: "platelet-producing megakaryocyte", renderings: ["Platelet-producing megakaryocyte"], synonyms: [],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #48 'Platelet-producing megakaryocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 19 instances in the 2,466 images and 19 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+  - {native: "Bare nucleus megakaryocyte", target: "bare nucleus megakaryocyte", renderings: ["Bare nucleus megakaryocyte"], synonyms: ["naked megakaryocyte nucleus"],
+     provenance: "https://github.com/wangqingbin/BMCELLS49_Code/blob/bb8a81498fc92fad7244100ab8347e36c687dada/detectron2/my_data/data_adjust.py (CELL_CLASSES #49 'Bare nucleus megakaryocyte', the authors' thing_classes; the same name in the per-category AP tables of detectron2/output_maskrcnn/fold1-5/log.txt); 5 instances in the 2,466 images and 3 in the rotation-1 training part (instance-distribution tables of fold1/log.txt). Verify on download: category name in annotation.json"}
+question:
+  options_name: "cell type"
+  context: "A brightfield light microscopy image of a stained human bone marrow smear"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: brightfield
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bone marrow
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://api.figshare.com/v2/articles/33238200 (description: '2,466 high-resolution bone marrow smear images
+    (2736×1834) from 487 patients'; figshare categories 'Haematology' and 'Image processing'); https://github.com/wangqingbin/BMCELLS49_Code
+    README at bb8a814 ('high-resolution bone marrow smear dataset', '2,466 images (2736 × 1824 px, JPG) collected from 487 patients
+    with various hematological disorders') and its first version at bdaf62c ('The study was approved by the Medical Ethics
+    Committee of Zhongnan Hospital of Wuhan University (Approval No.: 2022012K).'); MM-MCD description (figshare 31167946: 'real-world
+    MM bone marrow smears (including dense cell distributions, overlapping cells, and staining variability)', 'acquired under
+    standardized clinical conditions'). Neither record nor the README names the stain, microscope, objective or illumination
+    (the descriptor is unpublished), so stain is null and the context says only 'stained'. Brightfield is inferred: stained smears
+    are read in transmitted light and the classes are defined by stained morphology. Field values from the arXiv 2606.06696
+    taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/bmcells49.py, written on download: the generic coco adapter decides the split per JSON file, but one annotation.json covers every image here and the split sits in an xlsx table
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the BMCELLS49.zip central directory (read 2026-10-25); annotation.json and
+    five_fold_split.xlsx were not read, so sheet names, column names, file_name format and category names are unverified"
+  layout_evidence: "BMCELLS49.zip central directory (2026-10-25, HTTP range requests): 2,956 entries = annotation.json +
+    five_fold_split.xlsx + images/ + 487 folders images/P0001/ ... images/P0487/ + 2,466 JPEGs images/P<4 digits>/P<4 digits>_<k>.jpg
+    (the file-name prefix always equals the folder; 1-24 images per patient). The README's layout ('images (data1, data2), COCO
+    annotation JSONs (annotations/), and the official five-fold division table (5-folds division)') describes the authors'
+    working copy, not this zip"
+  root: "."                          # the zip has no top folder
+  annotations: annotation.json       # one COCO file for all 2,466 images (302,236,512 bytes)
+  images_root: images
+  image_pattern: 're:^images/(?P<g>P\d{4})/(?P=g)_\d+\.jpg$'
+  group_from: 're:(?P<g>P\d{4})_\d+\.jpg$'
+  holdout_namespace: null            # no other registry entry holds these patients; MM-MCD (not registered) holds all of them (notes)
+  split_table: five_fold_split.xlsx
+  split_rotation: 1
+  split_sheets: {train: fold1train, heldout: fold1test}   # the authors' sheet names (data_split.py regex 'fold(\d+)(train|test)'); verify on download
+  split_image_col: "图片地址"          # image-path column of the authors' table, matched by basename (data_split.py); verify on download
+  split_rule: "Read five_fold_split.xlsx first. An image is 'train' only if its basename is in the rotation-1 training sheet and
+    in no rotation-1 held-out sheet. It is decided before the image or its annotations are used: held-out (510 expected) and
+    unlisted images are skipped unopened and counted (skipped_split). Stop if the sheets do not hold 1,956 + 510 distinct
+    basenames that cover the 2,466 JPEGs, or if any patient code appears in both parts"
+  extract_plan: "No extract exclusion by default: the held-out part is the authors' validation fold (license.needs_human (3)).
+    If the approver treats it as test, extract in two passes like migs_goniotomy: first annotation.json and five_fold_split.xlsx
+    only, then every image except the rotation-1 held-out basenames (a generated extract.exclude in fetch_config.yaml under
+    bmcells49)"
+  category_check: "annotation.json categories must be exactly the 49 natives, i.e. data_adjust.py CELL_CLASSES; the authors'
+    per-fold JSON had them in CELL_CLASSES order when sorted by id, as the vendored detectron2 asserts metadata equality
+    (data/datasets/coco.py sets thing_classes to the names sorted by id; data/catalog.py Metadata.__setattr__). Do not assume
+    ids 1-49: every load in the five Mask R-CNN logs (training and held-out part, rotations 1-5) prints 'Category ids in
+    annotations are not in [1, #categories]! We'll apply a mapping for you.', which the vendored coco.py prints only when the
+    ids are not exactly 1..49, so detect_illegal.py's id = raw index + 1 was not in effect for those files. Map category_id to
+    the class string through annotation.json's own categories list, never by position or an assumed offset. The authors' raw
+    export swapped 'id' and 'name' (detect_illegal.py): if 'name' holds integers, take the class string from 'id'. Any other
+    category set stops the adapter"
+  segmentation: true                 # keep COCO polygons / RLE for grounded_mask
+  keep_empty: false                  # 5 images have no usable annotation (authors' logs)
+  crop_margin: 0.25                  # ungrounded crops: the box enlarged by 25% of its longer side on each side, clipped to the image
+  min_crop_px: 96                    # crops smaller than this are padded from the field, never upsampled from a tiny box
+  max_boxes: 10                      # K for detection; a field with more instances of the asked class gives no detection item for it
+  expected_counts: "rotation-1 training part: 1,956 images (1,952 with annotations) and 21,778 instances. Whole release: 2,466
+    images, 27,587 instances; per class in labels[].provenance (authors' logs)"
+  image_size: "2736 x 1834 px (figshare description; README training notes 'fixed at 2736 × 1834 px'); the README overview says
+    2736 x 1824. Take width and height from annotation.json when present, else from the JPEG"
+size_gb: 0.586
+notes: "Bone marrow smear field images with 49-class expert instance masks (COCO) from Zhongnan Hospital of Wuhan University
+  (ethics approval 2022012K): 2,466 JPEG fields of 487 patients 'with various hematological disorders', 27,587 annotated cells
+  (README; equal to the sums of the authors' training logs), 'produced by experienced hematologists through independent
+  labeling, cross-verification, and senior-specialist adjudication'. Classes are very unbalanced (Mature lymphocyte 3,243,
+  Myelocyte 2,803, Band neutrophil 2,788, Polychromatic normoblast 2,669 down to Hypersegmented neutrophil 1 and Abnormal
+  monocyte 1; seven classes have under ten instances). Several classes are morphological catch-alls or rare findings (Smear
+  cell, Degenerated cell, Other dysplastic erythroblast, Metastatic cancer cell). Label strings come from the authors' code
+  (data_adjust.py CELL_CLASSES and the training-log tables), so they need a check against annotation.json on download. Release
+  history: the same 2,466 images were first published on 2026-01-28 in MM-MCD (figshare 31167946, versions 1 and 2, CC BY 4.0,
+  uploaded by co-author Qingyue Chen: 2,823 field images of 544 cases with per-image JSON, label maps and the authors' internal
+  five-fold table; version 1 also held '新版本按病人划分5fold_整图.xlsx' (243,250 bytes), the exact file name data_split.py
+  reads, and version 2 replaced it with 5folds_devision.xlsx). They are byte-identical: the uncompressed size and CRC-32 of every BM-Cells49 JPEG equal those of one MM-MCD
+  JPEG with the same image index, and patient folders map one to one (both central directories, 2026-10-25). The code archive in
+  the authors' second repository is named MM_MCD_code-main. BM-Cells49 (2026-08-13) is the cleaned, anonymized release of 487
+  of those cases, with one COCO file and the official split. The images were therefore public before 2026-06-04, so the role
+  is train, not msv_ood: candidates.csv's msv_ood role and 'post-cutoff' partition date the re-release. MM-MCD's description
+  ('about 20000' or, in version 1, '2000' '1024×1024 pixel whole-smear images', '8:2 training-validation splits') does not match
+  its own files. mmbu_source_risk possible_source: the images were public on figshare under CC BY 4.0 before MMBU was assembled
+  (2026-06-04). Neither name appears in the MMBU paper (arXiv 2606.06696 v1 and v2 HTML: no bone marrow, myeloma or hematology
+  dataset; its curators searched 'Zenodo, Kaggle, Papers with Code, and Hugging Face'), and the public medical-VLM source
+  lists (GMAI-MMBench, OmniMedVQA, SA-Med2D-20M, MedSegBench, Med-MAT, GMAI-VL-5.5M) predate it; tagged like migs_goniotomy_*
+  and amd_sd. No registry entry shares these patients (bone_marrow_cytomorphology_mll and aml_cytomorphology_lmu: Munich;
+  bonemarrowwsi_*: German paediatric centres; c_nmc_2019: New Delhi), and bonemarrowwsi_cell_type is a different 49-class
+  set. MM-MCD should not get an entry of its own: 2,466 of its images duplicate this one, and its 357 other images come with
+  un-anonymized case numbers (license.needs_human (4)). If it is ever registered, hash its holdout under holdout_namespace
+  bmcells49 with its cases mapped to these patient codes, and dedup it against this entry. Hash-dedup every crop and field
+  against the reference sets before use and drop the whole patient on a hit (docs/compliance.md section 4)."

@@ -1,0 +1,248 @@
+# Osteosarcoma-Tumor-Assessment (TCIA, 2019): 1,144 H&E tiles (1024 x 1024 px, 10x) from 4 patients, one tile-level label each
+# (non-tumor / viable tumor / necrotic tumor). Written from primary sources only, accessed 2026-10-18: the TCIA collection page
+# and Data Usage Policy, DataCite metadata for doi:10.7937/tcia.2019.bvhjhdas, the TCIA PathDB cohort-builder metadata table
+# (per-tile patient_id, slide_id and path; it holds no class labels), HEAD requests on the label table and on one PathDB tile, and
+# the dataset authors' papers (PLoS ONE 2019 full text via Europe PMC PMC6469748, PSB 2017 proceedings PDF, J Comput Biol 2018
+# abstract). No image, label table or annotation csv was downloaded.
+# Independent review 2026-10-18: re-checked the sources above, and added secondary evidence on the label-table values from two
+# third-party papers that use the TCIA download (doi:10.3389/fmed.2025.1555907 via Europe PMC PMC12045028; arXiv 2305.09660).
+# Nothing was downloaded beyond web pages, papers and metadata.
+# Second review 2026-10-19: re-verified the licence (page, DataCite, policy), counts, folder layout, the patient groups (PathDB
+# table streamed, only this collection's 1,144 rows kept) and the group hashes. Label natives now use the classification values
+# that three independent third-party loaders of ML_Features_1144.csv use verbatim (GitHub code read; the csv itself was not
+# opened), still 'verify on download'.
+id: osteosarcoma_tumor_assessment
+name: "Osteosarcoma-Tumor-Assessment: Osteosarcoma data from UT Southwestern/UT Dallas for Viable and Necrotic Tumor Assessment (TCIA)"
+version: "TCIA Osteosarcoma-Tumor-Assessment Version 1 (DOI 10.7937/tcia.2019.bvhjhdas; collection updated 2019/03/22, both Data
+  Access rows 'Updated 2023/11/20'): 'Slide Images' JPG package (Faspex, collection size 196.84 MB, 1,144 tiles) and
+  ML_Features_1144.csv (880,995 bytes, Last-Modified 2023-09-13)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/
+  paper: https://doi.org/10.1371/journal.pone.0210706
+  download_group: osteosarcoma_tumor_assessment
+  download:
+    - method: aspera
+      ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6Ijc1MiIsInBhc3Njb2RlIjoiYjVmYmMyMWRiZjNlNjQ4NmM3NDc0MzlmNzY0M2FhZTA3NTk2NzJhMSIsInBhY2thZ2VfaWQiOiI3NTIiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0="
+      size_gb: 0.197
+      note: "TCIA Data Access row 'Slide Images' (Histopathology, Whole Slide Image; JPG; 'Download (196mb)'; 4 subjects, 1,144
+        images; CC BY 3.0; 'Public, Complete', 'Updated 2023/11/20'). Public Faspex package linked from the TCIA page, which states
+        'Download requires IBM-Aspera-Connect plugin'; no login. Holds Training_Set_1 (11 set folders, 547 tiles) and
+        Training_Set_2 (12 set folders, 597 tiles), each set folder with 48-50 tiles and one annotation csv (TCIA Detailed
+        Description). The release has no test material, so nothing has to be deselected"
+    - method: http
+      ref: https://www.cancerimagingarchive.net/wp-content/uploads/ML_Features_1144.csv
+      size_gb: 0.00088
+      bytes: 880995
+      note: "TCIA Data Access row 'Features' (Classification, Measurement; CSV; 'Download (860.35kb)'; CC BY 3.0; 'Updated
+        2023/11/20'): 'Contains 1144 rows for all the image tiles and 69 columns for filename, classification, and 65 machine
+        learning features'. HEAD 2026-10-18: Content-Length 880,995, Last-Modified 2023-09-13, ETag d7163-6053e8aa12c3a. The label
+        table of the adapter; not opened during registration"
+    - method: http
+      ref: https://pathdb.cancerimagingarchive.net/system/files/collectionmetadata/202401/cohort_builder_v1_01-16-2024.csv
+      size_gb: 0.193
+      optional: true
+      note: "Optional alternative copy, not downloaded by default (license.needs_human): TCIA PathDB, the 'Search' access point of
+        the same 'Slide Images' row, serves each tile as a TIFF conversion over plain HTTPS without login (path
+        .../Osteosarcoma-UT/converted/Osteosarcoma-UT/Training-Set-<k>/set<N>/<tile>.tiff; HEAD on one tile 2026-10-18: 200,
+        image/tiff). This TCIA metadata table (193,185,212 bytes, Last-Modified 2026-09-29; all TCIA pathology collections; columns
+        collection, patient_id, slide_id, wsiimage_url, protocol, magnification, ...; no class labels) lists the 1,144 tile URLs
+        under collection 'Osteosarcoma-Tumor-Assessment'. Needs a URL-list fetcher (none yet); labels still come from
+        ML_Features_1144.csv. size_gb is the metadata table only: the tile HEAD gives no Content-Length, so the total size of the
+        1,144 TIFF conversions is unknown"
+license:
+  terms: "CC BY 3.0 (Creative Commons Attribution 3.0 Unported) for the tile images and the features/label table, plus the TCIA Data
+    Usage Policy (cite the dataset DOI; never use the data to identify or contact participants)"
+  url: https://creativecommons.org/licenses/by/3.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/ - Data Access table ('Version 1 : Updated
+    2019/03/22'): 'Slide Images | Histopathology, Whole Slide Image | JPG | Download (196mb) | 4 | 1,144 | CC BY 3.0' and 'Features
+    | Classification, Measurement | CSV | Download (860.35kb) | CC BY 3.0' (licence cells link to
+    https://creativecommons.org/licenses/by/3.0/); same page - 'Data Citation Required: Users must abide by the TCIA Data Usage
+    Policy and Restrictions. Attribution must include the following citation, including the Digital Object Identifier';
+    https://api.datacite.org/dois/10.7937/tcia.2019.bvhjhdas - rightsList 'Creative Commons Attribution 3.0 Unported'
+    (rightsIdentifier 'cc-by-3.0'); https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are
+    freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative
+    Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License' and 'Any user accessing
+    TCIA data must agree to: Not use the requested datasets, either alone or in concert with any other information, to identify or
+    contact individual participants from whom data and/or samples were collected'. The optional PathDB copy is the 'Search' access
+    point of the same CC BY 3.0 row. All accessed 2026-10-18"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Leavey P, Sengupta A, Rakheja D, Daescu O, Arunachalam HB, Mishra R. (2019). Osteosarcoma data from UT
+    Southwestern/UT Dallas for Viable and Necrotic Tumor Assessment (Osteosarcoma-Tumor-Assessment) [Data set]. The Cancer Imaging
+    Archive. https://doi.org/10.7937/tcia.2019.bvhjhdas. Paper: Arunachalam HB, Mishra R, Daescu O, Cederberg K, Rakheja D,
+    Sengupta A, Leonard D, Hallac R, Leavey P. Viable and necrotic tumor assessment from whole slide images of osteosarcoma using
+    machine-learning and deep-learning models. PLoS ONE 14(4): e0210706 (2019), doi:10.1371/journal.pone.0210706"
+  generator: null                    # manual tile labels by two pathologists (one pathologist per tile) in an in-house annotation tool
+  needs_human: "Advisory, not a licence block (CC BY 3.0, tier A; commercial use is allowed, so the for-profit affiliation needs no
+    waiver). (1) Download route: the tiles are published only as a public TCIA Faspex package that needs the IBM Aspera client (no
+    login; data_engine.download does not automate aspera). The optional alternative is TCIA PathDB's per-tile TIFF copies over plain
+    HTTPS, which needs a small URL-list fetcher. (2) Split ruling: only four patients and no official split; adapter_args.holdout_frac
+    0.12 holds out patient P9 (212 of 1,144 tiles) for MSV-ID. Confirm, or set holdout_frac 0 to train on all four patients (no
+    MSV-ID items from this entry); a slide-level holdout would split patients and is not offered. (3) Label ruling (added in
+    review 2026-10-18): third-party users of the TCIA download report that the label table has FOUR classification values, not
+    the three of the TCIA summary: non-tumor 536, non-viable tumor 263, viable tumor 292 and a mixed viable/non-viable value with
+    53 tiles (Borji et al., Front Med 2025, https://doi.org/10.3389/fmed.2025.1555907 = PMC12045028, section 2.1: 'non-viable
+    ratio (NVR)', 'NVT, VT, and NVR ... 263, 292, and 53 images'; arXiv 2305.09660 abstract: '4 categories- Viable Tumor, Non-viable Tumor, Non-Tumor and Viable
+    Non-viable'). 292 + 53 = 345, so the TCIA summary and the PLoS ONE paper count the mixed tiles as viable tumor. Review
+    2026-10-19: three independent third-party loaders of ML_Features_1144.csv spell the four values 'Non-Tumor', 'Viable',
+    'Non-Viable-Tumor' and 'viable: non-viable' (labels comment); the natives now use the first three, and two of the loaders fold
+    'viable: non-viable' into viable tumor to reproduce TCIA's 345. Default here: the mixed value maps to null (53 tiles dropped,
+    viable tumor = 292; no merge). Decide whether to keep that default or to follow the dataset authors' own three-class counts
+    ('viable: non-viable' -> 'Viable', 345 tiles). Confirm the value strings and counts on download. (4) Expected yield:
+    GMAI-MMBench used 60 tiles of this collection (Table 4), and build_shards drops the whole group (here a whole patient) on any
+    reference-hash hit, so the reference dedup may well remove all four patients and leave nothing to train on. Weigh that before
+    automating the Aspera or PathDB route. This rests only on the public Table 4: the group key stays the patient, and reference-hit
+    statistics, once they exist, must never steer weighting or prioritization (docs/compliance.md section 4)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split and no test material: TCIA publishes two folders that are both training sets (Training_Set_1: 11 set
+    folders, 547 tiles; Training_Set_2: 12 set folders, 597 tiles) and nothing else. The PLoS ONE paper used 5-fold cross-validation
+    and a random 80/20 tile split (914 / 230 tiles, same class proportions in both) whose lists were not published, so nothing
+    has to be skipped.
+    Patients (TCIA PathDB patient_id; TCIA counts 4 subjects): Case3 285 tiles from 10 slides, Case4 277 / 10, Case48 370 / 13, P9
+    212 / 8. The tile name starts with the patient token ('Case-3-A10-17206-19249', 'Case-48-P5-C13-35786-2519',
+    'P9-B11-21394-5645'). Both training folders hold tiles of all four patients, and set folders 3, 6 and 10 of each mix two
+    patients, so the group is taken from the file name, never from the folder. MSV holdout by patient group hash
+    (adapter_args.holdout_frac 0.12 holds out P9 only)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "classification column of ML_Features_1144.csv (one row per tile: filename, classification, 65 features; the
+      third-party loaders read the name column as 'image.name'), matched to the tile by normalised file name
+      (adapter_args.label_rule); the annotation csv of each set folder is a cross-check (TCIA Detailed Description). One label per
+      tile, given by one of two pathologists 'according to the predominant cancer type in each image' (TCIA)"
+labels:
+  # Natives = the 'classification' values of ML_Features_1144.csv as three independent third-party loaders of that file spell
+  # them (read 2026-10-19; the csv itself was not opened): https://github.com/mahdihosseini/HistoKT/blob/main/dataset_processing/datasets/Osteosarcoma.py
+  # (classes = ['Non-Tumor', 'Viable', 'Non-Viable-Tumor', 'viable: non-viable']),
+  # https://github.com/PathFoundation/PathGen-1.6M/blob/main/Zero-shot_classification/clip_acc_osteo.py (csv2_label_dict) and
+  # https://github.com/asdromundo/classification/blob/main/notebooks/Dataset.ipynb (classification replace map). The TCIA summary
+  # wording ('Non-Tumor, Viable Tumor and Necrosis') is kept as renderings. Verify on download.
+  - native: "Non-Tumor"
+    target: "non-tumor"
+    renderings: ["Non-Tumor", "Non-tumor"]
+    synonyms: ["nontumor", "non-tumour"]
+    provenance: "classification value 'Non-Tumor' in all three loaders above (HistoKT Osteosarcoma.py classes list; PathGen-1.6M
+      clip_acc_osteo.py csv2_label_dict; asdromundo Dataset.ipynb output 'Case-3-A10-10547-25283 : Non-Tumor');
+      https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/ (Summary: 'The images are labelled as
+      Non-Tumor, Viable Tumor and Necrosis'; '536 (47%) non-tumor images'); https://doi.org/10.1371/journal.pone.0210706 (Methods:
+      'Viable tumor (VT), Non-tumor (NT) and Necrotic tumor (NEC)'; 536 non-tumor tiles); 'nontumor' from the J Comput Biol 2018
+      abstract (doi:10.1089/cmb.2017.0153); verify on download"
+  - native: "Viable"
+    target: "viable tumor"
+    renderings: ["Viable", "Viable Tumor", "Viable tumor"]
+    synonyms: ["viable tumour"]
+    provenance: "classification value 'Viable' in all three loaders above (PathGen-1.6M csv2_label_dict 'Viable': 'Viable tumor');
+      292 tiles per Borji et al., Front Med 2025 (doi:10.3389/fmed.2025.1555907 = PMC12045028, section 2.1: 'NVT, VT, and NVR
+      ... 263, 292, and 53 images'); https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/ (Summary:
+      'labelled as Non-Tumor, Viable Tumor and Necrosis'; '345 (30%) viable tumor tiles') and
+      https://doi.org/10.1371/journal.pone.0210706 (Methods: 'Viable tumor (VT)'; 345 tiles). Those 345 include the 53 tiles of
+      the separate mixed value 'viable: non-viable', which does not map here (adapter_args.label_values; license.needs_human item
+      3); verify on download"
+  - native: "Non-Viable-Tumor"
+    target: "necrotic tumor"
+    renderings: ["Non-Viable-Tumor", "Non-viable tumor", "Necrotic tumor", "Necrosis"]
+    synonyms: ["necrotic tumour", "non-viable tumour"]
+    provenance: "classification value 'Non-Viable-Tumor' in all three loaders above (PathGen-1.6M csv2_label_dict
+      'Non-Viable-Tumor': 'Necrotic tumor'; asdromundo 'Non-Viable-Tumor': 'Necrotic-Tumor'); 263 tiles, 'non-viable tumor (NVT)'
+      in Borji et al. 2025 (doi:10.3389/fmed.2025.1555907 section 2.1); https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/
+      (Summary: 'labelled as Non-Tumor, Viable Tumor and Necrosis'; '263 (23%) necrotic tumor images');
+      https://doi.org/10.1371/journal.pone.0210706 (Methods: 'Necrotic tumor (NEC)'; 263 tiles); J Comput Biol 2018 abstract
+      (doi:10.1089/cmb.2017.0153: 'tumor classes (viable tumor, necrosis) versus nontumor'); title of the authors' paper that TCIA
+      lists for this dataset (Mishra et al. 2017, doi:10.1007/978-3-319-59575-7_2, 'Viable and Non-viable Tumor Prediction for
+      Osteosarcoma'); verify on download"
+question:
+  options_name: tissue type
+  context: A 1024 x 1024 pixel tile at 10x magnification from a whole slide image of a hematoxylin and eosin stained, decalcified
+    section of surgically resected human bone
+metadata:
+  medical_domain: [pathology, oncology, orthopedics]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bone
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/ (Collection Snapshot: Location 'Bone',
+    Species 'Human', Data Types 'Histopathology, Whole Slide Image, Classification, Measurement'; Summary: 'Hematoxylin and eosin
+    (H&E) stained osteosarcoma histology images', 'diversity of tumor specimens after surgical resection', '1144 images of size
+    1024 X 1024 at 10X resolution'); TCIA PathDB cohort metadata rows of the collection (species 'Human', cancer_location 'Bone',
+    protocol 'Hematoxylin and eosin', magnification '10x', modality 'Whole slide image'); https://doi.org/10.1371/journal.pone.0210706
+    Methods ('Archival tumor samples, taken at the time of osteosarcoma resection'; 'Thirty 1024 x 1024 pixels image tiles at 10X
+    magnification factor were randomly selected from each WSI'); https://doi.org/10.1142/9789813207813_0020 section 1.1 (pieces cut
+    from the resected bone 'are de-calcified, treated with H&E stain and converted to slides'; 'Slides are scanned using an Aperio
+    Scanscope at a magnification of upto 40X'). oncology and orthopedics: every tile comes from a bone tumor resection.
+    taxonomy.yaml lists no submodality under 'digital pathology', so modality 'light microscopy' / submodality 'whole slide
+    imaging' is used, as for kather2016_crc_textures and catch_*. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/osteosarcoma_tumor_assessment.py (not written yet; module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded. Layout from the TCIA Detailed Description ('Folder_Structure') and
+    the TCIA PathDB cohort metadata (per-tile patient_id, slide_id and path; no labels); label strings and label-table column names
+    from three third-party loaders of ML_Features_1144.csv (labels comment), class meaning from the TCIA summary and the authors'
+    papers"
+  images: "Training_Set_1/set<N>/ (N = 1-11, 547 tiles) and Training_Set_2/set<N>/ (N = 1-12, 597 tiles), each set folder with
+    48-50 JPG tiles and one annotation csv, possibly under a top folder Data_Osteo_Files/ beside ML_Features_1144.csv (TCIA
+    Detailed Description; a third-party notebook reads '../data/PKG - Osteosarcoma Tumor Assessment/ML_Features_1144.csv', so the
+    package may also unpack under such a folder: locate files by walking, not by a fixed root). The PathDB copy spells the folders
+    Training-Set-1/set1 and stores TIFF conversions. Confirm the folder spelling, the extension and that the file names equal the
+    PathDB slide_id values"
+  label_table: ML_Features_1144.csv  # TCIA 'Features' row: 1,144 rows x 69 columns; third-party loaders read columns 'image.name' and 'classification'
+  label_rule: "Read columns 'image.name' and 'classification' (names from the three third-party loaders cited under labels; verify
+    on download). The image.name values use spaces, and ' - ', where the JPG tile names use single hyphens (the loaders fix this
+    with replace(' ', '-').replace('---', '-'), with re.sub(' +', '-') then re.sub('-+', '-'), or with ' - ' -> '-' then ' ' ->
+    '-'), so normalise the same way, append '.jpg' and match the tile name exactly. Use the set folder's annotation csv as a
+    cross-check: report tiles whose two labels differ, tiles missing from the table and table rows without a tile"
+  label_values:                      # verify on download: verbatim classification values as the three third-party loaders spell them
+    "Non-Tumor": "Non-Tumor"
+    "Viable": "Viable"
+    "Non-Viable-Tumor": "Non-Viable-Tumor"
+    "viable: non-viable": null       # mixed tiles (53): never merged into a class (license.needs_human item 3)
+  label_strings: "verify on download: TCIA and the authors' papers describe three classes, but the label table holds four
+    classification values. Three independent third-party loaders of ML_Features_1144.csv spell them 'Non-Tumor', 'Viable',
+    'Non-Viable-Tumor' and 'viable: non-viable' (labels comment), and Borji et al. 2025 report 536 / 292 / 263 / 53 tiles
+    (doi:10.3389/fmed.2025.1555907 section 2.1; arXiv 2305.09660 abstract: '4 categories- Viable Tumor, Non-viable Tumor,
+    Non-Tumor and Viable Non-viable'). Two of the loaders fold 'viable: non-viable' into viable tumor, which reproduces the TCIA
+    count of 345 viable tumor tiles (292 + 53). Here the mixed value maps to null: counted, reported and never merged unless
+    license.needs_human item 3 rules otherwise. Any other value is also dropped and reported. If a spelling differs on download,
+    correct the native and the label_values key together. Expected counts after mapping: 536 / 292 / 263, with 53 null"
+  split_default: train               # no official split and no test material: every tile is official_split train
+  group_from: 're:(?:^|/)(?P<g>Case-\d+|P\d+)-[^/]+$'   # patient token at the start of the tile name: Case-3, Case-4, Case-48, P9
+  holdout_frac: 0.12                 # core group hash (key osteosarcoma_tumor_assessment): P9 0.1085, Case-48 0.2202, Case-3 0.5536, Case-4 0.7389, so exactly P9 (212 tiles, 8 slides) is held out; the default 0.08 holds out none. If P9 or the other three patients lack a class, set 0 (license.needs_human)
+  never_read: "nothing to exclude: the release has no official test material. Read either the Faspex JPGs or the PathDB TIFF copies,
+    never both"
+  layout_evidence: "TCIA collection page, Detailed Description: 'Training_Set_1 – 11 folders with 547 images. Each folder contains
+    48~50 image tiles and 1 csv for annotation.', 'Training_Set_2 – 12 folders with 597 images', per-folder counts set 1-11 (49, 50
+    x 9, 48) and set 1-12 (49, 50 x 10, 48). TCIA PathDB cohort metadata
+    (https://pathdb.cancerimagingarchive.net/system/files/collectionmetadata/202401/cohort_builder_v1_01-16-2024.csv, the
+    DATA_RESOURCE_URL of the PathDB cohort builder behind the TCIA page's 'Search' link; read 2026-10-18): 1,144 rows for the
+    collection, patient_id Case3 285 / Case4 277 / Case48 370 / P9 212; slide_id is the tile name (patient, slide or block token,
+    then the tile's x-y position: Case-3-A10-17206-19249, Case-4-C21-29849-33988, Case-48-P5-C13-35786-2519, P9-B11-21394-5645);
+    41 slide tokens with 24-31 tiles each; every tile sits in Training-Set-1/set1-11 or Training-Set-2/set1-12 with exactly the
+    TCIA folder counts; set folders 3, 6 and 10 of both sets mix two patients"
+size_gb: 0.198
+notes: "1,144 RGB tiles of 1024 x 1024 px at 10x, cut at random (thirty per slide) from 40 whole slide images of post-therapy
+  osteosarcoma resections that two pathologists picked for heterogeneity; 56 of the 1,200 tiles were dropped as non-tissue, ink
+  marks or blur (PLoS ONE Methods). Archive: 50 patients treated 1995-2015 at Children's Medical Center Dallas, of whom TCIA releases
+  four. Classes: 536 non-tumor / 345 viable tumor / 263 necrotic tumor (TCIA and paper), but the label table holds four values
+  ('Non-Tumor', 'Viable', 'Non-Viable-Tumor', 'viable: non-viable' per three third-party loaders) and splits the 345 into 292
+  'Viable' tiles and 53 mixed 'viable: non-viable' tiles, which map to null by default (adapter_args.label_strings;
+  license.needs_human item 3). Each tile has a single label from one of
+  two pathologists, given 'according to the predominant cancer type in each image' (TCIA): mixed tiles carry their dominant class
+  and there is no inter-rater agreement. The paper's 5-fold accuracies were highest for non-tumor and lowest for necrotic tumor, so
+  treat viable vs necrotic answers as the noisier distinction. The tile names carry 41 slide tokens (10 + 10 + 13 + 8) where the
+  paper says 40 WSIs; this does not affect grouping, which is by patient. Registry QA reports the 'Non-Viable-Tumor' -> 'necrotic
+  tumor' target as a rename; reviewed: the file value 'Non-Viable-Tumor' (263 tiles) is the class TCIA names 'Necrosis' and counts
+  as '263 (23%) necrotic tumor images', and the paper names it 'Necrotic tumor (NEC)', so the class is unchanged (no merge or
+  split). Images are new, not derived from another public dataset;
+  no registry entry shares these patients, so no holdout_namespace is needed. mmbu_source_risk possible_source: GMAI-MMBench Table
+  4 (arXiv 2408.03361) lists 'Osteosarcoma-Tumor-Assessment' as a source with 60 cases (about 5% of the tiles); it is not on the
+  compliance drop list of GMAI-heavy small datasets and is not named in the MMBU paper (arXiv 2606.06696 v1 and v2 HTML searched
+  2026-10-18). candidates.csv also lists Kaggle re-uploads: mirrors, never used; TCIA is the publisher's host. Hash-dedup every tile
+  against the reference sets before use (docs/compliance.md section 4)."

@@ -66,15 +66,24 @@ def test_grounded_mask_uses_true_label_set():
 
 
 def test_metadata_is_image_only_json_with_requested_keys():
-    for seed in range(10):
+    containers = set()
+    for seed in range(40):
         s = B.metadata(ENTRY, REC, random.Random(seed))
         user = s["messages"][0]["content"]
         assert "endoscopy image of the human" not in user        # no question context in Pass 2
-        obj = json.loads(_assistant(s))
-        requested = [k for k in B.META_FIELDS if f'"{k}"' in user]
-        assert set(obj) == set(requested) | {"rationale"}
+        body = _assistant(s)
+        containers.add(s["container"])
+        if s["container"] == "tags:metadata":                   # rationale sentence + <answer>{json}</answer>
+            body = body.split("<answer>", 1)[1].rsplit("</answer>", 1)[0]
+        obj = json.loads(body)
+        fields = set(obj) - {"rationale"}
+        assert ("rationale" in obj) == (s["container"] == "json:metadata")
+        assert fields and fields <= set(B.META_FIELDS)
+        if '"' in user.split("\n\n", 1)[-1]:                  # instructions that quote the keys quote exactly these
+            assert {k for k in B.META_FIELDS if f'"{k}"' in user} == fields
         if "body_part" in obj:
             assert obj["body_part"] == "esophagus"                # per-class override applied
+    assert containers == {"json:metadata", "json:metadata_fields", "tags:metadata"}
 
 
 def test_thinking_branch_is_nonempty_and_token_consistent_prefix():

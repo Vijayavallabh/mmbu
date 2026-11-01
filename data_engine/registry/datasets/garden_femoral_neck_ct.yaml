@@ -1,0 +1,246 @@
+# Garden classification of femoral neck fractures (two centres in Chongqing; Zenodo record 22807611 v5), label space: Garden
+# type (4 classes). MSV-OOD: first opened 2026-09-20, after MMBU curation, so evaluation only (role msv_ood; build_shards
+# refuses it). Adapter data_engine.adapters.custom.garden_femoral_neck_ct and tests/test_garden_femoral_neck_ct_adapter.py
+# written 2026-10-25 on the download of 2026-10-24 (adapter_args.status). Only CT images are emitted: the plain radiographs
+# and CT topograms inside the coronal folder are skipped (adapter_args.projection_images).
+# Compact cache (2026-10-25): uv run python -m data_engine.compact garden_femoral_neck_ct --workers 12, then --verify: ok,
+# 2,115 records (all on the holdout side; official train 1,706 / val 409), 0 errors, 188,030,399 bytes. Every image is a
+# byte copy of its raw JPEG (none exceeds max_side 1280), so the burned-in viewer text is in the cache too
+# (adapter_args.privacy). Contact sheet: data_engine.adapters.check --sheet samples split == 'train' records only, so for
+# this all-holdout entry it renders nothing. The same check.sheet code was run on records copied with split 'train' (three
+# exams per class); the sheets were viewed 2026-10-25.
+id: garden_femoral_neck_ct
+name: "A multi-view imaging dataset for Garden classification of femoral neck fractures (Chongqing; CT-derived views)"
+version: "Zenodo record 22807611 = version 5 (README 'Version: v5 (2026)') of concept 18947087; first open version, created
+  2026-09-20. Files: classification.zip 4,284,974,850 bytes (md5 efcec1c530c41ddb879e284b638c07fd), metadata_all.csv 703,204
+  bytes (md5 1c2f7dbe42f6e882a6c1dde9143784e5), README.md.txt 12,143 bytes (md5 1c73235a6f1e21dce824ba4a843bfee2)"
+role: msv_ood                        # evaluation only (first open release 2026-09-20, after MMBU curation); build_shards refuses it
+mmbu_source_risk: none
+source:
+  url: https://zenodo.org/records/22807611
+  paper: https://doi.org/10.1038/s41597-026-08452-0
+  download_group: garden_femoral_neck_ct
+  # The download refs (notes included) are part of the approved ledger terms hash, so their notes keep their pre-download
+  # wording. Current state: fetch_config.yaml extract.exclude ['*classification/test/*'] is set and was used, and
+  # metadata_all.csv has been read (adapter_args.extract and adapter_args.label_from).
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/22807611/files/classification.zip/content
+      size_gb: 4.285
+      md5: efcec1c530c41ddb879e284b638c07fd
+      note: "Images. One zip with root classification/{train,val,test}/<view>/ (19,962 entries; central directory read 2026-10-18
+        via HTTP range requests on the last 2.2 MB, no member data). The test folder must be excluded at extraction:
+        fetch_config.yaml garden_femoral_neck_ct.extract.exclude ['classification/test/*'] is not set yet (adapter_args.extract_exclude)."
+    - method: http
+      ref: https://zenodo.org/api/records/22807611/files/metadata_all.csv/content
+      size_gb: 0.0007
+      md5: 1c2f7dbe42f6e882a6c1dde9143784e5
+      note: "Label table: filename, garden_type, split, view_type for the 13,751 labelled images (README 'Metadata'). Not read before ledger approval."
+    - method: http
+      ref: https://zenodo.org/api/records/22807611/files/README.md.txt/content
+      size_gb: 0.00001
+      md5: 1c73235a6f1e21dce824ba4a843bfee2
+      note: "Dataset README (documentation; read 2026-10-18)"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/22807611 (API https://zenodo.org/api/records/22807611) - metadata.license.id 'cc-by-4.0',
+    access_right 'open'; record description 'The dataset is released under the CC-BY 4.0 license.'; README.md.txt in the record
+    - 'License: Creative Commons Attribution 4.0 International (CC BY 4.0)' and 'This dataset is licensed under the Creative Commons
+    Attribution 4.0 International (CC BY 4.0) license. Users are free to share and adapt the dataset, provided that appropriate
+    credit is given, a link to the license is provided, and any changes made to the dataset are indicated.';
+    https://doi.org/10.1038/s41597-026-08452-0 (abstract) - 'The complete dataset is publicly available through Zenodo under
+    a CC BY 4.0 license'. The article text carries its own licence per Crossref, which does not govern the data. All accessed 2026-10-18."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wu MY, Ma YQ, Li YH, Zhou J, Zhu YJ, Chen SX. A multi-view imaging dataset for Garden classification of femoral
+    neck fractures. Zenodo (2026), doi:10.5281/zenodo.22807611 (README 'Recommended Citation'); data descriptor: Wu M, Ma Y, Li Y,
+    Zhou J, Zhu Y, Chen S. A multi-view imaging dataset for Garden classification of femoral neck fractures. Sci Data (2026),
+    doi:10.1038/s41597-026-08452-0"
+  generator: null
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A). Adapter findings of 2026-10-25, each a registry decision.
+    (1) Modality mix. coronal_original also holds 183 labelled plain hip/pelvis radiographs and 21 CT topograms. This CT
+    entry skips them (adapter_args.projection_images). Either leave them out, or register them as a separate x-ray entry; it
+    would share exams with this one (holdout_namespace) and hold Type I 13+1, II 19+3, III 45+5, IV 106+12 (radiographs +
+    topograms). (2) The release does not match its README (adapter_args.quirks). It holds PACS viewer exports of the pelvis,
+    not 224 x 224 CLAHE crops. coronal_original also contains sagittal reformats. The occlusion-removed twins are
+    byte-identical copies. The question context and metadata now describe the images as they are. (3) Groups. There is no
+    patient key, and the official split is image-level within series. The exam proxy (PACS image-id proximity,
+    adapter_args.groups) gives 111 exams. For MSV-OOD, use max_per_group 1: at most 111 items, and Type I has only 4 exams.
+    (4) Privacy. About 300 CT images carry burned-in viewer text, including a numeric string cut off at the left edge that
+    may be the tail of a patient or accession number (adapter_args.privacy), although the record calls the images fully
+    anonymized. The file names hold PACS ids, and the unlabelled dated names look like record numbers plus exam dates. Never
+    publish relpaths or raw images. Crop the top band, or skip these images, in anything that leaves the team. Telling the
+    authors is an outward-facing action, so ask the user first. (5) Zenodo held restricted versions with no public files from
+    2026-03-11. The first open version is 2026-09-20, so the source risk stays 'none'."
+  permission: null
+split:
+  official:
+    train: "classification/train/<view>/ (README: patient-level 7:1.5:1.5 partition with seed 42; metadata_all.csv split
+      'train'). On disk 2026-10-25: axial_original 2,547 and coronal_original 2,601 files, of which 1,144 and 712 carry a
+      garden_type"
+    val: "classification/val/<view>/ (split 'val'): axial_original 652 and coronal_original 640 files, of which 297 and 168
+      carry a garden_type"
+    test: "classification/test/<view>/ (split 'test'; 4,537 zip entries whose file names were renumbered). Never extracted:
+      fetch_config.yaml extract.exclude '*classification/test/*', and the central-directory check of 2026-10-24
+      (download_log.jsonl) excluded exactly the 4,537 test members. Never read: the 4,522 metadata_all.csv rows with split
+      'test' are dropped as the table is read, before any other field is looked at"
+  use: [train, val]
+  group_key: patient_proxy
+  notes: "Patient ids are not released (README), and the official partition is not patient-level for the labelled images.
+    Consecutive slices of one series sit in both train and val: 208 of the 299 labelled CT series clusters, e.g. an axial
+    series of 43 slices with 27 in train and 16 in val. The group is therefore an exam proxy recovered from the PACS image ids
+    in the file names (adapter_args.groups): 111 exams. The official split does not matter here: the entry is
+    evaluation-only (role msv_ood; adapter_args.holdout_frac 1.0) and test is never read, so every train and val record is an
+    MSV-OOD candidate. Images of one exam are strongly correlated (median 12 per exam, 3-94), so cap MSV items per group
+    (adapter_args.sampling)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "metadata_all.csv column garden_type ('1'-'4' -> Type I-IV through adapter_args.label_values), joined on
+      (split, view_type, filename) to classification/<split>/<view_type>/<filename> for the views axial_original and
+      coronal_original. Skipped: images without a row, rows with a blank garden_type (all 1,551 such rows in these views are
+      dated-name images), and the plain radiographs and CT topograms of the coronal folder (adapter_args.projection)"
+labels:
+  - native: Type I
+    target: Garden type I
+    renderings: [Type I, Garden I, Garden type I, Garden stage I]
+    synonyms: [incomplete or valgus-impacted fracture]
+    provenance: "README.md.txt in https://zenodo.org/records/22807611 ('Garden Classification': '**Type I:** Incomplete or valgus-impacted
+      fracture'; Metadata table: '`garden_type` | Garden classification label (Types I–IV)'); restricted v1 record https://zenodo.org/records/18947088
+      ('all four Garden types (Type Ⅰ–Ⅳ)'). Stored as garden_type '1' in metadata_all.csv (read 2026-10-25; the train/val rows
+      hold only '1'-'4' and blanks)"
+  - native: Type II
+    target: Garden type II
+    renderings: [Type II, Garden II, Garden type II, Garden stage II]
+    synonyms: [complete fracture without displacement]
+    provenance: "README.md.txt in https://zenodo.org/records/22807611 ('Garden Classification': '**Type II:** Complete fracture without
+      displacement'; Metadata table 'Types I–IV'). Stored as garden_type '2' in metadata_all.csv (read 2026-10-25)"
+  - native: Type III
+    target: Garden type III
+    renderings: [Type III, Garden III, Garden type III, Garden stage III]
+    synonyms: [partially displaced fracture]
+    provenance: "README.md.txt in https://zenodo.org/records/22807611 ('Garden Classification': '**Type III:** Partially displaced
+      fracture'; Metadata table 'Types I–IV'). Stored as garden_type '3' in metadata_all.csv (read 2026-10-25)"
+  - native: Type IV
+    target: Garden type IV
+    renderings: [Type IV, Garden IV, Garden type IV, Garden stage IV]
+    synonyms: [completely displaced fracture]
+    provenance: "README.md.txt in https://zenodo.org/records/22807611 ('Garden Classification': '**Type IV:** Completely displaced
+      fracture'; Metadata table 'Types I–IV'). Stored as garden_type '4' in metadata_all.csv (read 2026-10-25)"
+question:
+  options_name: Garden classification type
+  context: An axial slice or a coronal or sagittal reformat from a spiral computed tomography examination of the adult human hip
+    region
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: hip
+  stain: null
+  per_class_overrides: {}
+  provenance: "README.md.txt in https://zenodo.org/records/22807611 ('retrospectively collected from adult patients (age ≥ 18
+    years) ... at two participating medical centers in Chongqing, China, between 2018 and 2023'; 'spiral CT volumetric examinations
+    acquired using Siemens SOMATOM Definition AS 128-slice scanners'; axial and coronal views reconstructed in 3D Slicer 5.2.2);
+    centres named in restricted v1 https://zenodo.org/records/18947088 ('Beibei Hospital of Chongqing Medical University, the
+    Ninth People's Hospital of Beibei Chongqing'). The emitted images, as seen on the download (2026-10-25), are PACS viewer
+    exports of axial slices (burned-in slice thickness 5.0 mm) and coronal or sagittal reformats of the pelvis or one hip, not
+    the README's 224 x 224 crops (adapter_args.quirks). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml); body_part is free text"
+adapter: custom                      # data_engine/adapters/custom/garden_femoral_neck_ct.py
+adapter_args:
+  status: "VERIFIED 2026-10-25 on the download of 2026-10-24. uv run python -m data_engine.download garden_femoral_neck_ct
+    fetched the three refs with md5 equal to the registry values, extracted classification.zip without its test folder and
+    deleted it. The whole label table, every file name of the two used views and the pixels of all 2,321 labelled images
+    were read. uv run python -m data_engine.adapters.check garden_femoral_neck_ct --sheet (records below) and its contact
+    sheet were reviewed. tests/test_garden_femoral_neck_ct_adapter.py was added"
+  # Operational args (module data_engine.adapters.custom.garden_femoral_neck_ct, whose docstring states the layout, label,
+  # projection, duplicate and group rules)
+  root: classification
+  labels_csv: "_downloads/253bb8fe65_content"      # metadata_all.csv (download.py names a '/content' URL after a hash of the URL)
+  label_values: {"1": "Type I", "2": "Type II", "3": "Type III", "4": "Type IV"}   # garden_type -> native; blank = no label
+  views: [axial_original, coronal_original]
+  projection: {view: coronal_original, series_below: 100}   # plain radiographs and CT topograms (series 1-20): skipped
+  link_gap: 10000                                   # exam groups: records sorted by PACS image id, cut at gaps > 10,000
+  holdout_frac: 1.0                                 # evaluation-only entry: every record is an MSV-OOD candidate
+  # Documentation
+  extract: "Done by data_engine.download on 2026-10-24 with fetch_config.yaml garden_femoral_neck_ct.extract.exclude
+    ['*classification/test/*']. A central-directory check first (download_log.jsonl: range requests, no member data) found
+    4,537 test members and excluded exactly those. The zip was then fetched (md5 verified), extracted and deleted: 15,410 JPEGs
+    under classification/train (12,367) and classification/val (3,043) plus the 165-byte lock file classification/~$<garbled>.xlsx.
+    The four unused view folders were extracted too and are never read. The pre-download proposal to exclude them at
+    extraction was not applied"
+  layout: "classification/{train,val}/<view>/<name>.jpg|JPG for the six views {axial,coronal,3d_projection}_{original,occlusion_removed};
+    _downloads/253bb8fe65_content = metadata_all.csv (CRLF; header filename,garden_type,split,view_type; 13,751 rows: train
+    7,440, val 1,789, test 4,522); _downloads/9db278e5ec_content = README.md.txt. Only two rows of the table hold bytes that are
+    not UTF-8, and both are test rows. The adapter decodes with surrogateescape and drops test rows first, so these bytes are
+    never interpreted"
+  label_from: "garden_type through label_values. Train/val rows hold only '1'-'4' and blanks (3,889 blank rows over all views).
+    All 3,872 train/val rows of the two used views exist on disk (join on split, view_type and filename, exact case).
+    Labelled: axial_original 1,441, coronal_original 880. Blank: 591 and 960, all dated names
+    '<number>_<YYYYMMDD>_<series>_<instance>'. No row: 1,167 and 1,401 files. Every labelled image has a PACS-style name
+    '<series>-<instance>_1_[WI_<YYYYMMDD>_]<8 hex digits>'; any other labelled name stops the adapter. Mapping check: the
+    representative images of every Type I and II exam show no displacement, while Type III and IV exams show displaced
+    femoral necks (contact sheets viewed 2026-10-25)"
+  projection_images: "coronal_original holds 204 labelled projection images (series 1-20 of the PACS name): 183 plain hip or
+    pelvis radiographs (1,237-2,597 px a side, some post-operative with screws, nails or an arthroplasty) and 21 CT topograms
+    (435 x 435). All 204 were viewed. The rule projection {view: coronal_original, series_below: 100} skips them, counted as
+    skip:projection:<radiograph|topogram>:<native> (radiograph 13 / 19 / 45 / 106, topogram 1 / 3 / 5 / 12 for Types
+    I-IV). CT reformats are numbered 502-606 or 1019-1063, and axial slices 2-22 or 1059. A background-statistics screen of
+    all 2,117 remaining images, with its outliers viewed, found no further projection image"
+  duplicates: "Identical decoded pixels = one image. 2 pairs, each one axial instance stored twice under consecutive PACS
+    ids (one pair train + val, one val + val, both Type IV). The lower id is kept (skip:duplicate_image = 2)"
+  groups: "group = exam proxy 'exam_<lowest PACS image id>'. Kept records are sorted by the hex image id of their name and
+    cut where neighbours differ by more than link_gap (10,000). Within one series the id rises by 1-4 per instance, and the
+    axial and coronal series of one exam lie close together. Evidence on the 299 labelled CT series clusters (one series
+    number, ids at most 8 apart): all 344 cluster pairs under 10,000 apart carry the same label; pairs 10,000-20,000 apart
+    disagree 15 times in 44; beyond 100,000 agreement is at chance level (33-45%, against 42% for random pairs). Result:
+    111 exams (Type I 4, II 11, III 30, IV 66; 3-94 images each, median 12; 47 with both views, 37 axial only, 27 coronal
+    only). No exam carries two labels (checked on every run; the adapter raises otherwise). An exam is not a patient: a
+    patient with two CT exams would form two groups, which cannot be detected without patient ids"
+  records: "2,115 (adapter check 2026-10-25): Type I 41 (4 exams), Type II 230 (11), Type III 578 (30), Type IV 1,266 (66).
+    Official train 1,706 / val 409; axial_original 1,439 / coronal_original 676. All on the holdout side (holdout_frac 1.0).
+    Each record carries view, series and instance (from the name). Sizes: 435 x 435 2,083; 1088 x 1088 15; 612 x 341 9;
+    459 x 459 4; 425 x 435 3; 870 x 870 3 (all RGB JPEG with grey content)"
+  sampling: "Cap MSV-OOD items per exam group (build_msv max_per_group 1: at most 111 items; Type I 4, II 11, III 30, IV 66).
+    An exam's images are mostly consecutive slices of one series. An axial series runs from the acetabular roof to below
+    the femoral head, so peripheral slices may show little of the femoral neck. A central slice of a series (record field
+    instance) or the coronal view is the better pick where available"
+  quirks: "(a) The release does not match its README. The images are PACS viewer exports of the whole pelvis or one hip,
+    mostly 435 x 435 RGB JPEG with viewer overlays (orientation box, 'Spin/Tilt', reference lines, sometimes header text).
+    They are not 224 x 224 CLAHE crops of the femoral neck, and the axial slices are 5.0 mm (burned-in). (b) coronal_original
+    holds coronal and sagittal reformats (orientation 'L', 'Spin: -90') as well as the projection images. (c) The
+    *_occlusion_removed twin of each labelled original is a byte-identical copy (2,200 of 2,321; 121 have no twin), so no
+    inpainted images were released for them. (d) Some CT exams show an arthroplasty of the other hip, with the fracture on
+    the opposite side (e.g. coronal series 1030, 1039, 1061); they are kept as labelled. (e) The README counts 13,751
+    'labeled images' (= table rows), but 3,889 train/val rows have a blank garden_type. (f) Class balance is skewed: Type I
+    is 2% of records and 4 exams"
+  privacy: "About 300 CT records (a heuristic screen flags 303; axial series 2, 3, 5, 6, 21, 22 and coronal series 602-605
+    and 1030) carry burned-in viewer text at the top: image time, IMA number, window width, scanner station name and, at the
+    top left, a numeric string cut off by the image edge that may be the tail of a patient or accession number. The 21
+    skipped topograms carry the same text. File names hold PACS image ids, and the unlabelled dated names look like record
+    numbers plus exam dates. The adapter reads only pixels and names. Never publish relpaths or raw images, and crop or skip
+    text-bearing images in anything that leaves the team"
+  layout_evidence: "Raw dir read 2026-10-25: the names of all 15,410 files and the whole label table (test rows dropped at
+    read). Every labelled original was decoded (mode, size, pixel sha1) and compared with its occlusion-removed twin.
+    Contact sheets were viewed of all 204 projection images, every non-MPR coronal CT image, samples of every series, one
+    image per view of every Type I and II exam, and coronal representatives of 16 Type IV and 12 Type III exams. An analysis
+    script written separately from the module (scratch, not committed) re-derived the record, skip, duplicate and group
+    counts"
+size_gb: 4.29
+notes: "First open release 2026-09-20. Evidence: Zenodo record 22807611 created 2026-09-20T01:45:25Z, access_right open
+  (publication_date field 2026-09-17). Earlier versions of concept 18947087 were access_right 'restricted' with no public files:
+  18947088 (2026-03-11), 19041522 (2026-03-17), 20889181 (2026-06-26), 21125746 (2026-07-02) (Zenodo API, 2026-10-18). The Sci
+  Data descriptor was published 2026-10-08; its HTML currently shows only the abstract, so details come from the README and the
+  restricted v1 description. MMBU (arXiv 2606.06696) was assembled before 2026-06-04, so this set cannot be an MMBU source. Images
+  are new: 'constructed from retrospective spiral CT examinations collected under ethics approval No. 2024 (Research)-024'.
+  Labels: two orthopaedic surgeons graded blind, and a chief surgeon adjudicated disagreements (README; kappa 0.82). The record
+  and README conflict on the third view type and on kappa; neither matters here, since the 3D views are not used. Perceptual-hash
+  decontamination against the reference sets is required before use (docs/compliance.md section 4). | Adapter (2026-10-25,
+  data_engine.adapters.custom.garden_femoral_neck_ct): 2,115 CT records from 111 exam groups (Type I 41 / 4, II 230 / 11, III
+  578 / 30, IV 1,266 / 66). Skipped: 204 projection images (radiographs and topograms), 2 duplicate copies and 1,551
+  blank-label rows. The release differs from its README in format and content (adapter_args.quirks) and carries burned-in
+  viewer text (adapter_args.privacy). Open decisions are in license.needs_human."

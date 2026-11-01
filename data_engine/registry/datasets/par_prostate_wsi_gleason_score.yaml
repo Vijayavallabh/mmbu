@@ -1,0 +1,194 @@
+id: par_prostate_wsi_gleason_score
+name: "The PAR dataset: prostate biopsy whole slide images from an underrepresented Middle Eastern population (slide-level Gleason score)"
+version: "BioImage Archive S-BIAD2323 (doi:10.6019/S-BIAD2323; ReleaseDate 2026-06-22). File set as listed 2026-10-18: 1,018 files,
+  all dated 2026-09-20 on the EBI FTP mirror (component A file list 'file_list_component_A_v2')"
+role: msv_ood                        # evaluation only (first released 2026-06-22, after MMBU curation); build_shards refuses it
+mmbu_source_risk: none
+source:
+  url: https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD2323
+  paper: https://doi.org/10.1038/s41597-026-07798-9
+  download_group: par_prostate_wsi
+  download:
+    - method: http
+      ref: https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/bia_prostate_wsi/annotations/slide_labels.tsv
+      size_gb: 0.00001
+      note: "Slide-level label table (8,071 bytes per the BioStudies files API); not read before ledger approval"
+    - method: http
+      ref: https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/bia_prostate_wsi/component_A_grundium_svs/
+      size_gb: 119.71
+      note: "Web directory index (download.crawl_index): 339 Grundium Ocus40 SVS files, 119,705,565,812 bytes (BioStudies files
+        API, 2026-10-18). One scanner copy is enough for evaluation (license.needs_human item 3)"
+    - method: http
+      ref: https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/bia_prostate_wsi/component_B_hamamatsu_ndpi/
+      size_gb: 245.65
+      optional: true
+      note: "Alternative copy: the same 339 slides rescanned on a Hamamatsu NanoZoomer 2.0 HT (NDPI, 0.22 um/px), 245,652,045,798
+        bytes; not downloaded by default"
+    - method: http
+      ref: https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/bia_prostate_wsi/component_C_leica_svs/
+      size_gb: 262.02
+      optional: true
+      note: "Alternative copy: the same 339 slides rescanned on a Leica Aperio GT 450 DX (SVS, 0.26 um/px), 262,024,879,734 bytes;
+        not downloaded by default"
+    - method: http
+      ref: https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/bia_prostate_wsi/file_lists/
+      size_gb: 0.0002
+      note: "BioStudies file lists (file names only, no labels; header lines read 2026-10-18)"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.ebi.ac.uk/biostudies/api/v1/studies/S-BIAD2323 (study JSON) - attribute 'License' = 'CC BY 4.0' with
+    URL https://creativecommons.org/licenses/by/4.0/legalcode; https://doi.org/10.1038/s41597-026-07798-9 (Data availability,
+    read via Europe PMC PMC13377206) - 'All data supporting this publication are openly available through the BioImage Archive
+    (BIA) under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.' The paper mentions a 'docs' folder with
+    licence and README files, but the deposit has no such folder (FTP index 2026-10-18). All accessed 2026-10-18."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Muhammad Ali PJ, Vincent N, Abdulla SS, Mohammed Fadhl HN, Blilie A, Szolnoky K, Mielcarz JA, Ji X, Kartasalo K,
+    Al-Talabani AK, Mulliqi N. The PAR dataset: Prostate biopsy whole slide images from an underrepresented Middle Eastern
+    population. Sci Data 13, 1061 (2026), doi:10.1038/s41597-026-07798-9; data: BioImage Archive S-BIAD2323, doi:10.6019/S-BIAD2323"
+  generator: null
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A). (1) Consensus rule: the label table has three independent
+    slide-level gradings and no consensus ('users can choose their own consensus rule explicitly, for instance, the majority,
+    or the highest grade'). The raters disagree widely (paper Table 1, ISUP 3: 59 slides by pathologist I vs 8 by II; ISUP 5:
+    41 vs 86). Proposed: keep a slide only when at least two pathologists give the same Gleason score and they are a majority of those
+    who graded it. Expect few slides in the middle grades (I/II have ISUP 1: 7/2, ISUP 2: 38/7, ISUP 3: 59/8), and some of the
+    10 classes may end up empty. Alternatives: pathologist I (graded all 339) as the reference, or the highest grade. (2) Rendering:
+    labels are slide-level only, with no region annotations, so the only label-faithful item is a whole-slide overview. Gleason
+    patterns cannot be resolved on it at about 512 px, while tiles would carry labels they may not show. Approve overviews,
+    or drop PAR from MSV-OOD (a). (3) Scanner copy: download component A only (Grundium, 119.7 GB) by default. B (245.7 GB) and C
+    (262.0 GB) are the same slides and are marked optional; never put two copies of a slide in the same evaluation."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (paper Data Records and the BioStudies record define none). 339 slides from 185 patients: 154 patients
+    have two slides ('a' and 'b' suffixes, one per prostate side) and 31 have one. File name 'c<NNN>[a|b]_<scanner>.<ext>' (the
+    paper writes the scheme as 'c < slide_id > < a | b | none > . < ext >'), so patient = 'c<NNN>' (c001-c185). All three
+    scanner copies and both slides of a patient fall into one group. Evaluation only (role msv_ood): every slide with a consensus
+    label is a candidate (adapter_args.holdout_frac 1.0, PROPOSED); the group hash is keyed on download_group, so
+    par_prostate_wsi_isup_grade treats each patient the same way."
+tasks:
+  - type: ungrounded_classification
+    label_source: "annotations/slide_labels.tsv: one row per slide ('slide_id' matches the case identifier in the image file
+      names, BioStudies Annotation section). Gleason score columns of pathologists I-III (column names not yet seen); slide label
+      = consensus per adapter_args.consensus"
+labels:
+  - native: "0 + 0"
+    target: "Gleason score 0 + 0"
+    renderings: ["0 + 0", "0+0", "benign"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: 'GS were assigned using ten classes (0 + 0, 3 + 3, 3 + 4,
+      4 + 3, 4 + 4, 3 + 5, 5 + 3, 4 + 5, 5 + 4, 5 + 5)'; Reference standard protocol: 'assigned slide-level GSs (using 0 + 0 for benign
+      slides)'); stored TSV format not seen (verify on download)"
+  - native: "3 + 3"
+    target: "Gleason score 3 + 3"
+    renderings: ["3 + 3", "3+3", "Gleason 3+3=6"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '0 + 0, 3 + 3, ...'; Table 1 'ISUP 1 (3 + 3)');
+      stored TSV format not seen (verify on download)"
+  - native: "3 + 4"
+    target: "Gleason score 3 + 4"
+    renderings: ["3 + 4", "3+4", "Gleason 3+4=7"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 3 + 4 ...'; Table 1 'ISUP 2 (3 + 4)');
+      stored TSV format not seen (verify on download)"
+  - native: "4 + 3"
+    target: "Gleason score 4 + 3"
+    renderings: ["4 + 3", "4+3", "Gleason 4+3=7"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 4 + 3 ...'; Table 1 'ISUP 3 (4 + 3)');
+      stored TSV format not seen (verify on download)"
+  - native: "4 + 4"
+    target: "Gleason score 4 + 4"
+    renderings: ["4 + 4", "4+4", "Gleason 4+4=8"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 4 + 4 ...'; Table 1 'ISUP 4 (4 + 4,
+      3 + 5, 5 + 3)'); stored TSV format not seen (verify on download)"
+  - native: "3 + 5"
+    target: "Gleason score 3 + 5"
+    renderings: ["3 + 5", "3+5", "Gleason 3+5=8"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 3 + 5 ...'; Table 1 'ISUP 4 (4 + 4,
+      3 + 5, 5 + 3)'); stored TSV format not seen (verify on download)"
+  - native: "5 + 3"
+    target: "Gleason score 5 + 3"
+    renderings: ["5 + 3", "5+3", "Gleason 5+3=8"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 5 + 3 ...'; Table 1 'ISUP 4 (4 + 4,
+      3 + 5, 5 + 3)'); stored TSV format not seen (verify on download)"
+  - native: "4 + 5"
+    target: "Gleason score 4 + 5"
+    renderings: ["4 + 5", "4+5", "Gleason 4+5=9"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 4 + 5 ...'; Table 1 'ISUP 5 (4 + 5,
+      5 + 4, 5 + 5)'); stored TSV format not seen (verify on download)"
+  - native: "5 + 4"
+    target: "Gleason score 5 + 4"
+    renderings: ["5 + 4", "5+4", "Gleason 5+4=9"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 5 + 4 ...'; Table 1 'ISUP 5 (4 + 5,
+      5 + 4, 5 + 5)'); stored TSV format not seen (verify on download)"
+  - native: "5 + 5"
+    target: "Gleason score 5 + 5"
+    renderings: ["5 + 5", "5+5", "Gleason 5+5=10"]
+    synonyms: []
+    provenance: "https://doi.org/10.1038/s41597-026-07798-9 (Data Records: ten GS classes '... 5 + 5)'; Table 1 'ISUP 5 (4 + 5, 5 + 4,
+      5 + 5)'); stored TSV format not seen (verify on download)"
+question:
+  options_name: Gleason score
+  context: A whole slide image of a hematoxylin and eosin stained, formalin-fixed paraffin-embedded section of human prostate
+    core needle biopsies, scanned at 40x on a brightfield slide scanner
+metadata:
+  medical_domain: [oncology, urology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: prostate
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://www.ebi.ac.uk/biostudies/api/v1/studies/S-BIAD2323 (Biosample 'Human prostate needle biopsy tissue (FFPE,
+    H&E)', Organism 'Homo sapiens (NCBI:9606)'; Specimen 'fixed in neutral buffered formalin, paraffin-embedded (FFPE) ... stained
+    with haematoxylin & eosin (H&E)'; Image acquisition 'Light microscopy - brightfield', 'Objective: 40×'); paper Methods (slides
+    recut from archival PAR Hospital blocks, Erbil, 2013-2024, scanned at Karolinska Institutet). taxonomy.yaml lists no submodality
+    under 'digital pathology', so modality 'light microscopy' / submodality 'whole slide imaging' is used, as for sicapv2. Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/par_prostate_wsi.py (not written yet), label column 'Gleason score'
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded. The layout comes from the BioStudies study JSON, the files API
+    (1,018 files with byte sizes) and the HTTP directory indexes and file-list TSVs under
+    https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/ (read 2026-10-18). annotations/slide_labels.tsv was not read"
+  mode: gleason_score
+  root: bia_prostate_wsi
+  component: component_A_grundium_svs        # one scanner copy only (license.needs_human item 3)
+  slides: "<component>/c<NNN>[a|b]_<grundium|hamamatsu|leica>.<svs|ndpi>: 339 per component, with ids c001-c185 identical across A/B/C
+    (154 x 'a'+'b', 31 without suffix)"
+  labels_table: annotations/slide_labels.tsv
+  label_columns: "Gleason score of pathologist I (S.A., 339 slides), II (H.M., 337) and III (A.B., 59). Read the column names
+    and value format ('3 + 4' or '3+4') on download; never infer a Gleason score from an ISUP column"
+  consensus: "PROPOSED (license.needs_human item 1): keep a slide only if at least two pathologists give the same Gleason score
+    and they are a majority of those who graded it (I and II agree; or 2 of 3 where III graded); otherwise skip it"
+  render: "PROPOSED (license.needs_human item 2): one overview image per slide = tissue bounding box from a low pyramid level,
+    long side <= 2048 px; no tiles, because labels are slide-level"
+  pyramid_read: "option: read only the needed low-resolution level of each SVS through HTTP range requests (TIFF directory plus the
+    tiles of one level) instead of downloading 120 GB; needs a fetcher change"
+  group_from: 're:/(?P<g>c\d{3})[ab]?_(?:grundium|hamamatsu|leica)\.(?:svs|ndpi)$'
+  holdout_frac: 1.0                  # evaluation-only entry: every consensus-labelled slide is an MSV-OOD candidate
+  layout_evidence: "https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/323/S-BIAD2323/Files/bia_prostate_wsi/ index (2026-10-18): annotations/
+    (slide_labels.tsv), component_A_grundium_svs/, component_B_hamamatsu_ndpi/, component_C_leica_svs/, file_lists/ (no docs/);
+    file_lists/file_list_component_A_v2.tsv first rows 'bia_prostate_wsi/component_A_grundium_svs/c001a_grundium.svs',
+    'c001b_grundium.svs', 'c002a_grundium.svs'; BioStudies info: 1,018 files (339 x 3 + 1)"
+size_gb: 119.71
+notes: "First public 2026-06-22. Evidence: BioStudies ReleaseDate 2026-06-22 (info endpoint 'released' 1782086400000 = 2026-06-22T00:00Z);
+  the Sci Data paper was received 2025-12-04, accepted 2026-06-29 and published 2026-07-16 (Europe PMC PMC13377206); the files
+  on the FTP mirror are dated 2026-09-20 (re-deposit; the BioStudies 'modified' timestamp is 2026-09-20). Images are new: slides
+  were recut from archival FFPE blocks of PAR Hospital, Erbil (Iraq), cases from 2013-2024 (ethics permits 1002/07072024 and
+  Swedish Ethical Review Authority 2019-05220). MMBU (arXiv 2606.06696) was assembled before 2026-06-04, so this set cannot be
+  an MMBU source. The 10 Gleason score classes come from the paper's fixed dictionary; ISUP grades of the same slides are the
+  sibling label space par_prostate_wsi_isup_grade (same download, size counted once). Not every class may survive the consensus
+  rule (3 + 5 and 5 + 3 are likely rare); report per-class counts from the adapter check. Perceptual-hash decontamination against
+  the reference sets is required before use (docs/compliance.md section 4)."

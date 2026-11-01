@@ -18,7 +18,7 @@ import yaml
 
 from data_engine.registry.ledger import load_entries
 from eval.harness_replica.parsers import parse_boxes, parse_int
-from train.prepare_data import iter_shards
+from train.prepare_data import check_decontaminated, iter_shards
 from train.rewards import extract_answer
 
 TAXONOMY = yaml.safe_load((Path(__file__).resolve().parents[1] / "data_engine/registry/taxonomy.yaml").read_text())
@@ -60,7 +60,10 @@ def gold_for(sample: dict, entry: dict | None) -> dict | None:
     return g
 
 
-def prepare(dirs: list[Path], out: Path, max_per_dataset: int | None = None, seed: int = 0) -> int:
+def prepare(dirs: list[Path], out: Path, max_per_dataset: int | None = None, seed: int = 0,
+            allow_partial_refs: bool = False) -> int:
+    if not allow_partial_refs:
+        check_decontaminated(dirs)        # every RL prompt image is deduplicated like SFT data (compliance section 4)
     entries = load_entries()
     rows = list(iter_shards(dirs))
     random.Random(seed).shuffle(rows)
@@ -83,8 +86,10 @@ def main(argv=None) -> int:
     ap.add_argument("--shards", nargs="+", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-per-dataset", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--allow-partial-refs", action="store_true", help="pipeline tests only: never for a real RL run")
     a = ap.parse_args(argv)
-    print(prepare([Path(d) for d in a.shards], Path(a.out), a.max_per_dataset), "rows")
+    print(prepare([Path(d) for d in a.shards], Path(a.out), a.max_per_dataset, a.seed, a.allow_partial_refs), "rows")
     return 0
 
 

@@ -24,6 +24,7 @@ TAXONOMY = yaml.safe_load((REG / "taxonomy.yaml").read_text())
 TASK_TYPES = {"ungrounded_classification", "grounded_mask", "grounded_box", "detection", "counting"}
 REQUIRED = ["id", "name", "source", "license", "split", "tasks", "labels", "question", "metadata", "adapter", "mmbu_source_risk"]
 RISKS = {"none", "possible_source", "confirmed_source", "nc_hidden_only"}
+ROLES = {"train", "msv_ood"}      # msv_ood: first released after MMBU curation; MSV-OOD only, build_shards refuses it
 
 
 def _taxonomy_sets():
@@ -53,6 +54,8 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
         errs.append(f"{path}: tier C needs license.permission evidence or a needs_human note explaining the block")
     if d["mmbu_source_risk"] not in RISKS:
         errs.append(f"{path}: mmbu_source_risk must be one of {sorted(RISKS)}")
+    if d.get("role", "train") not in ROLES:
+        errs.append(f"{path}: role must be one of {sorted(ROLES)} (msv_ood = evaluation only, never trained)")
     for ref in d["source"].get("download", []):
         repo = _hf_repo_of(ref)
         if repo:

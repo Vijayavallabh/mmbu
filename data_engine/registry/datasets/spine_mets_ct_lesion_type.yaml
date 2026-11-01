@@ -1,0 +1,143 @@
+# Spine-Mets-CT-SEG (TCIA), label space: vertebral lesion type per vertebra (Not-involved / Lytic / Blastic / Mixed), grounded
+# by the vertebra masks of the DICOM SEG. Written from the same primary sources as spine_mets_ct_vertebrae (TCIA collection
+# page and Data Usage Policy, NBIA REST getSeries, the .tcia manifest UID list, DataCite, the medRxiv preprint
+# doi:10.1101/2024.10.14.24314447 v2, the authors' GitHub repository @ 0bfc75ea0b17cdc18a82fe72be154c0379277348 and the IDC
+# metadata indices of idc-index-data 25.0.1). The lesion-classification spreadsheet that carries the class was NOT downloaded
+# (HEAD request only): class names come from the preprint and the TCIA page, and the spreadsheet's column layout from the IDC
+# clinical column dictionary (column names, labels and value format only), all marked "verify on download". Accessed 2026-10-18.
+# Verified on the download 2026-10-19 (headers, cell values and column totals of the workbook; labels[].provenance and the
+# adapter_args documentation).
+# Shares download_group spine_mets_ct_seg with spine_mets_ct_vertebrae (one label space per YAML).
+id: spine_mets_ct_lesion_type
+name: "Spine-Mets-CT-SEG (Spine metastatic bone cancer: pre and post radiotherapy CT): vertebral lesion type per vertebra"
+version: "TCIA Version 1 (Updated 2024/09/25; NBIA DateReleased 2024-09-25 for all 110 series); DOI 10.7937/kh36-ds04 (DataCite version 1, registered 2024-09-25); manifest Spine-Mets-CT-SEG_v1_2024.tcia (7,225 bytes, Last-Modified 2024-08-29, 110 series); clinical XLSX Spine-Mets-CT-SEG_Clinical.xlsx (27,640 bytes, Last-Modified 2024-09-25)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/
+  paper: https://doi.org/10.1101/2024.10.14.24314447
+  download_group: spine_mets_ct_seg
+  download:
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Spine-Mets-CT-SEG_v1_2024.tcia", size_gb: 20.36, note: "NBIA manifest of the Data Access row 'Images' (CT, SEG; DICOM; 55 subjects, 55 studies, 110 series, 35,582 images; CC BY 4.0; collection Status 'Complete'); TCIA Data Retriever / NBIA REST, no login. Lists exactly the 110 NBIA series (55 CT, 18.73 GB; 55 SEG 'Spine Segmentation', 1.63 GB), one CT and one SEG per patient; the SEG vertebra masks ground this entry's classes. Same download as spine_mets_ct_vertebrae; PROPOSED fetch_config.yaml entry (not edited here): spine_mets_ct_seg.tcia.collection 'Spine-Mets-CT-SEG'. No official test material exists."}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Spine-Mets-CT-SEG_Clinical.xlsx", size_gb: 0.00003, note: "Data Access row 'Spine Lesion Classifications and Demographics' (Demographic, Follow-Up, Classification; XLSX; Download (27kb); 55 subjects; CC BY 4.0); HEAD 2026-10-18: 27,640 bytes, Last-Modified 2024-09-25. The label source of this entry (preprint: 'Lesion classification is provided in a Microsoft Excel format'); not read yet."}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the CT images and DICOM segmentations and for the lesion-classification and demographics spreadsheet, plus the TCIA Data Usage Policy (never identify or contact participants; cite the dataset DOI whenever the data are used)."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/ - Data Access table (Version 1 : Updated 2024/09/25): 'Images | CT, SEG | DICOM | Download (20.36gb) | 55 | 55 | 110 | 35,582 | CC BY 4.0' and 'Spine Lesion Classifications and Demographics | Demographic, Follow-Up, Classification | XLSX | Download (27kb) | 55 | CC BY 4.0' (licence cells link to https://creativecommons.org/licenses/by/4.0/; Collection Snapshot Status 'Complete'; the rows' own status cells, commented out in the page source, read 'Public, Complete'); header 'DOI: 10.7937/kh36-ds04 | Data Citation Required'; 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions. Attribution must include the following citation, including the Digital Object Identifier'; NBIA REST https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=Spine-Mets-CT-SEG - LicenseName 'Creative Commons Attribution 4.0 International License', LicenseURI 'https://creativecommons.org/licenses/by/4.0/' on all 110 series; DataCite https://api.datacite.org/dois/10.7937/kh36-ds04 - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'); IDC collections_index (idc-index-data 25.0.1) - spine_mets_ct_seg license 'CC BY 4.0', Access 'Public'; https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License.' and 'Not use the requested datasets, either alone or in concert with any other information, to identify or contact individual participants from whom data and/or samples were collected and follow all other conditions specified in our Site Disclaimer'; https://www.cancerimagingarchive.net/disclaimer/ - 'You may browse, download, and use the data for commercial, scientific and educational purposes.' and 'ethical principles command all users to make no attempt to identify individuals from whatever data elements and metadata remain' (no further restriction; reviewer read 2026-10-18). The medRxiv preprint text itself is CC BY-NC-ND 4.0 ('This pre-print is available under a Creative Commons License (Attribution-NonCommercial-NoDerivs 4.0 International)'); that covers the article only, not the data, and no article text or figure is reused (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Pieper S, Haouchine N, Hackney DB, Wells WM, Sanhinova M, Balboni T, Spektor A, Huynh M, Tanguturi S, Kim E, Guenette JP, Kozono DE, Czajkowski B, Caplan S, Doyle P, Kang H, Alkalay RN. (2024) Spine metastatic bone cancer: pre and post radiotherapy CT (Spine-Mets-CT-SEG) [Dataset] (Version 1). The Cancer Imaging Archive. https://doi.org/10.7937/kh36-ds04; Haouchine N, Hackney DB, Pieper SD, Wells WM III, Sanhinova M, Balboni TA, Spektor A, Huynh MA, Kozono DE, Doyle P, Alkalay RN. An open annotated dataset and baseline machine learning model for segmentation of vertebrae with metastatic bone lesions from CT. medRxiv 2024.10.14.24314447 (2024). doi:10.1101/2024.10.14.24314447; Clark K, et al. The Cancer Imaging Archive (TCIA). J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7"
+  generator: null                    # manual: lesion type per vertebra by two experts (RNA, spine biomechanics; DBH, radiologist) with the SINS radiological criteria (TCIA Summary; preprint Methods); vertebra masks as in spine_mets_ct_vertebrae; no text generator
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "none defined: the TCIA page, the DataCite record, the GitHub repository and the preprint give no train/val/test assignment"
+    test: "none: the collection holds no official test material, so nothing has to be excluded"
+    cv: "the preprint's nnU-Net baseline used 3-fold cross-validation ('on the spine CTs dataset not used in the training (3-fold validation)'); the folds are not published and none of them is a test split"
+  use: [train, val]
+  group_key: patient_id
+  notes: "One patient = one study = one axial CT series plus one SEG (NBIA getSeries: 55 PatientIDs, 55 studies, 110 series). The class is per vertebra, but all vertebrae of a patient stay in one split: group on the 5-digit DICOM PatientID (10250-15094) and carve the internal holdout by group hash under holdout_namespace spine_mets_ct_seg, the same groups and namespace as spine_mets_ct_vertebrae. No patient is shared with another registry entry, and no test material exists to exclude."
+tasks:
+  - {type: grounded_box, label_source: "box around one vertebra, labelled with the vertebra's lesion class: the patient's row of Spine-Mets-CT-SEG_Clinical.xlsx lists the levels with blastic, lytic and mixed lesions in separate columns, and a masked vertebra listed in none of them is Not-involved (adapter_args.class_rule). On an axial slice through its vertebral body the box spans all of its SEG mask on that slice (its cross-section); on the sagittal plane through its centroid it spans its vertebral body (the most anterior mask component)"}
+  - {type: grounded_mask, label_source: "the same vertebra's SEG mask as the overlay, one vertebra per item; label set = that vertebra's class"}
+  - {type: ungrounded_classification, label_source: "axial slice through one vertebra's body (central 60% of the body's craniocaudal extent, >= 50% of its largest cross-section), cropped to the vertebra's mask bounding box plus 10 mm so that the image shows that vertebra only (skipped when other vertebrae cover > 25% of its pixels in the crop); label = its class"}
+labels:
+  - {native: "Not-involved", target: "not involved", renderings: ["Not-involved", "Normal", "not involved"], synonyms: ["no lesion", "uninvolved vertebra", "normal vertebra"], provenance: "https://doi.org/10.1101/2024.10.14.24314447 (Methods: 'DBH and RNA classified vertebral metastatic lesions as Not-involved, Lytic, Blastic, or Mixed'; Resulting Dataset: '55 CT image series from 55 patients and 787 vertebrae ... Among these vertebrae, 183 contain lesions', i.e. 604 not involved); https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/ (Summary: 'vertebrae were classified as either Normal, Osteolytic, Osteosclerotic or having mixed lesions'). Not a value in Spine-Mets-CT-SEG_Clinical.xlsx: it is a masked vertebra listed in none of the lesion columns (adapter_args.class_rule). Verified on the download 2026-10-19: the workbook stores lesion levels only (columns Blastic, Lytic, Mixed; 'No lesions observed' in 9 of 55 rows)"}
+  - {native: "Lytic", target: "lytic", renderings: ["Lytic", "Osteolytic", "lytic lesion"], synonyms: ["osteolytic lesion", "osteolytic metastatic bone lesion"], provenance: "https://doi.org/10.1101/2024.10.14.24314447 (Methods: '... as Not-involved, Lytic, Blastic, or Mixed'; Resulting Dataset: '183 contain lesions, 111 thoracic and 72 lumbar, classified as 58 blastic, 54 lytic, and 71 mixed'); https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/ (figure caption: 'lesion classification (Lytic, Blastic and Mixed)'; Summary: 'Osteolytic'); IDC clinical_index column dictionary (idc-index-data 25.0.1, table spine_mets_ct_seg_clinical): column 'lytic', label 'Imaging Osteolytic Metastatic Bone Lesion', values = vertebral level lists per patient (e.g. 'L1, T11'; separators in adapter_args.level_format). Verified on the download 2026-10-19: Spine-Mets-CT-SEG_Clinical.xlsx (sha256 aa8fbb0f...2fd62c49), sheet 'Spine-Mets-CT-SEG', column header 'Lytic' (sheet 'Data Dictionary': 'Imaging Osteolytic Metastatic Bone Lesion'), 55 levels in 22 patients (30 thoracic, 24 lumbar and S1 of 14434)"}
+  - {native: "Blastic", target: "blastic", renderings: ["Blastic", "Osteosclerotic", "Osteoblastic", "blastic lesion"], synonyms: ["osteoblastic lesion", "sclerotic lesion", "osteoblastic metastatic bone lesion"], provenance: "https://doi.org/10.1101/2024.10.14.24314447 (Methods: '... as Not-involved, Lytic, Blastic, or Mixed'; Resulting Dataset: '58 blastic'); https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/ (figure caption: 'lesion classification (Lytic, Blastic and Mixed)'; Summary: 'Osteosclerotic'); IDC clinical_index column dictionary (idc-index-data 25.0.1): column 'blastic', label 'Imaging Osteoblastic Metastatic Bone Lesion', values = vertebral level lists per patient (separators in adapter_args.level_format). Verified on the download 2026-10-19: Spine-Mets-CT-SEG_Clinical.xlsx (sha256 aa8fbb0f...2fd62c49), sheet 'Spine-Mets-CT-SEG', column header 'Blastic' (sheet 'Data Dictionary': 'Imaging Osteoblastic Metastatic Bone Lesion'), 58 levels in 21 patients (33 thoracic, 25 lumbar)"}
+  - {native: "Mixed", target: "mixed", renderings: ["Mixed", "mixed lesion"], synonyms: ["mixed lytic and blastic lesion", "mixed metastatic bone lesion"], provenance: "https://doi.org/10.1101/2024.10.14.24314447 (Methods: '... as Not-involved, Lytic, Blastic, or Mixed'; Resulting Dataset: '71 mixed'); https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/ (figure caption: 'lesion classification (Lytic, Blastic and Mixed)'; Summary: 'having mixed lesions'); IDC clinical_index column dictionary (idc-index-data 25.0.1): column 'mixed', label 'Imaging Mixed Metastatic Bone Lesion', values = vertebral level lists per patient (separators in adapter_args.level_format). Verified on the download 2026-10-19: Spine-Mets-CT-SEG_Clinical.xlsx (sha256 aa8fbb0f...2fd62c49), sheet 'Spine-Mets-CT-SEG', column header 'Mixed' (sheet 'Data Dictionary': 'Imaging Mixed Metastatic Bone Lesion'), 71 levels in 12 patients (48 thoracic, 23 lumbar)"}
+question:
+  options_name: "vertebral lesion type"
+  context: "An axial or sagittal computed tomography image of the adult human thoracic or lumbar spine"
+metadata:
+  medical_domain: [oncology, radiology, orthopedics]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: spine
+  stain: null                        # no ContrastBolus attributes on any of the 55 CT series (IDC contrast_index) and contrast is not stated by TCIA or the preprint, so no contrast is asserted
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/spine-mets-ct-seg/ (Collection Snapshot: Location 'Bone', Species 'Human', Subjects 55; Summary: radiotherapy simulation scans at the Radiation Oncology Department, Brigham and Women's Hospital, on a Siemens SOMATOM Confidence or GE Lightspeed CT scanner, Table 1: 120 kVp, slice thickness 0.5-1.5 mm, in-plane pixel 0.31 x 0.31 mm); https://doi.org/10.1101/2024.10.14.24314447 (Methods: 'Male: Female 36:19; mean age: 64.70, range: 33-82'; 'scans including no anatomy above the neck'); NBIA getSeries: BodyPartExamined 'SPINE' on 51 of 55 CT series; IDC ct_index (idc-index-data 25.0.1): spiral acquisition recorded on 37 of 55 CT series (ImageType 'CT_SOM5 SPI' 25, ScanOptions 'HELICAL MODE' 12), the other 18 carry no acquisition attributes -> 'spiral ct' (taxonomy synonym 'helical ct'); domains as the TCIA Cancer Types (metastatic bone disease) plus the musculoskeletal site; field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), body_part free text"
+adapter: custom                      # data_engine/adapters/custom/spine_mets_ct_seg.py (mode lesion_type), shared with spine_mets_ct_vertebrae
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.spine_mets_ct_seg, mode 'lesion_type'; see its docstring),
+  # verified against the raw dir 2026-10-19. Keep root ... ct_windows and holdout_namespace identical in
+  # spine_mets_ct_vertebrae: both entries must load and clean the same vertebrae.
+  mode: lesion_type
+  root: _fetch/tcia                  # <root>/<PatientID>/<SeriesInstanceUID>/*.dcm, one .done marker per series (data_engine.fetchers tcia layout); _manifests/ is never read
+  patient_glob: "[0-9][0-9][0-9][0-9][0-9]"
+  segment_label_attr: SegmentLabel   # identical to SegmentedPropertyType CodeMeaning in all 55 SEGs; any other segment label skips the patient
+  segment_level: {"T1 vertebra": T1, "T2 vertebra": T2, "T3 vertebra": T3, "T4 vertebra": T4, "T5 vertebra": T5, "T6 vertebra": T6, "T7 vertebra": T7, "T8 vertebra": T8, "T9 vertebra": T9, "T10 vertebra": T10, "T11 vertebra": T11, "T12 vertebra": T12, "L1 vertebra": L1, "L2 vertebra": L2, "L3 vertebra": L3, "L4 vertebra": L4, "L5 vertebra": L5}
+  position_tol_mm: 0.01              # SEG frame <-> CT slice placement tolerance (frame_mapping) and slice de-duplication
+  volume_margin_mm: 40               # loaded CT range around the masks; must cover every crop margin and anchor_view_mm
+  fragment_near_mm: 10               # a level's extra 3D component is kept only inside its main component's box grown by this
+  fragment_large_mm3: 100            # dropped fragments at least this big are listed per patient in the stats
+  blank_max_hu: -500                 # a loaded slice whose maximum is <= this around the spine is blanked (de-identification): outside the scan
+  edge_body_frac: 0.2                # a vertebra reaching the visible scan edge is erased when the edge slice holds >= 20% of its body's largest cross-section ...
+  edge_min_volume_ratio: 0.6         # ... or its volume is < 60% of its inner neighbour's (body almost entirely outside); else only processes reach the edge and it is kept
+  level_gaps_confirmed: {"13641": [L2], "14659": [L2]}   # dropped segments with consistent numbering (reviewed 2026-10-19); 14439 (T12) and 15094 (T8) are mis-numbered runs and are skipped
+  min_fraction: 0.3                  # a vertebra is shown on a plane only with >= 30% of its largest cross-section in that view
+  box_min_area: 64
+  body_tol_mm: 5                     # a sagittal box is the vertebral body only: its pieces may reach at most 5 mm past the body's posterior wall (else mask only)
+  union_frac: 0.25                   # a box spans the pieces holding >= 25% of the largest (a body split by a lytic hole stays one box)
+  speck_px: 20                       # 2D pieces under this many pixels are erased per level on every rendered plane
+  ct_windows: [[400, 1800], [500, 2000], [300, 1500]]   # bone windows [center, width] HU, one per image (seeded by download group, patient and image key)
+  group_from: "re:/(?P<g>\\d{5})/"   # the adapter sets group = PatientID itself (group_override); this regex documents it
+  holdout_namespace: spine_mets_ct_seg
+  workers: 6                         # patients in parallel, capped at 6 in code (shared node), yielded in patient order
+  labels_xlsx: _downloads/Spine-Mets-CT-SEG_Clinical.xlsx
+  labels_sheet: Spine-Mets-CT-SEG    # sheet 'Data Dictionary' defines the columns; only the case id, the free text and the three class columns are read
+  case_column: Case                  # 5-digit PatientID (55 rows, one per patient)
+  text_column: Vertebrae with Lesions   # cross-check of the class columns (Data Dictionary: 'Neoplasm Vertebra Lesion')
+  class_columns: {Blastic: Blastic, Lytic: Lytic, Mixed: Mixed}   # workbook header -> registry native (verbatim)
+  text_class_words: {lytic: Lytic, blastic: Blastic, mixed: Mixed}
+  text_other_words: [hemangioma]
+  text_filler_words: [lesion, lesions, small, and, noncancerous, tumor, "no", observed]
+  lesion_axial_fracs: [0.3, 0.5, 0.7]   # axial picks of a lesion vertebra: fractions of its BODY's craniocaudal extent (its voxels inside the body's anterior-posterior extent; never the arch alone)
+  normal_axial_fracs: [0.5]          # ... of a Not-involved vertebra
+  axial_central: 0.6                 # picks only inside the central 60% of the body's extent ...
+  axial_min_fraction: 0.5            # ... on slices holding >= 50% of the body's largest axial cross-section, preferring clean slices (other vertebrae <= crop_other_max_frac in the crop box)
+  grounded_margin_mm: 30             # axial grounded crop: the vertebra's mask box plus 30 mm
+  crop_margin_mm: 10                 # axial ungrounded crop: mask box plus 10 mm ...
+  crop_other_max_frac: 0.25          # ... used only when other vertebrae cover <= 25% of the target's pixels in it
+  margin_mm: 20                      # sagittal crop margin around the levels in view
+  lesion_window_half: 3              # sagittal crop: the shown levels within 3 levels of the target
+  body_min_frac: 0.5                 # sagittal box = the target's body (most anterior component) when it holds >= 50% of its largest component
+  min_long_side_px: 320              # upscale (bilinear image, nearest mask) so that the longer side is >= 320 px: native vertebra crops are 50-430 px (median 109)
+  # Documentation
+  workbook: "Spine-Mets-CT-SEG_Clinical.xlsx (27,640 B; sha256 aa8fbb0f...2fd62c49 in download_log.jsonl), read on disk
+    2026-10-19: sheets 'Data Dictionary' and 'Spine-Mets-CT-SEG'; header row Case, Age (Y), Sex, Height (m), Weight (kg),
+    BMI (kg/m^2), Primary cancer, Vertebrae with Lesions, Blastic, Lytic, Mixed, Comments/Fractures; 55 rows whose Case
+    values are the 55 image PatientIDs. Only Case, Vertebrae with Lesions and the three class columns are read. Class
+    columns: Blastic 58 levels (21 patients), Lytic 55 (22, incl. S1), Mixed 71 (12): 111 thoracic and 72 lumbar lesion
+    levels, the preprint's 'classified as 58 blastic, 54 lytic, and 71 mixed' and '111 thoracic and 72 lumbar'"
+  level_format: "class cells list levels separated by commas and/or spaces ('T2 T3', 'L3,L4', 'L5, L4'; spaces are never
+    stripped first, which would fuse 'T2 T3'); a range inside one region ('T9-T11') would be expanded (none in Version 1);
+    any other token stops the patient (none). The free text puts the levels after their class word ('Mixed lesion; L3,
+    Small Blastic lesions: L5, L4', 'Lytic lesion:T1; Blastic lesion: T2, T3, ...'); 'No lesions observed' means none"
+  class_rule: "per masked vertebra (a SEG level left after the clean-up of the module docstring): listed in exactly one class
+    column and given the same class by the free text -> that column's native (the headers are the natives, class_columns);
+    listed in no column and not named in the text -> 'Not-involved'; listed in two columns, named with another class in
+    the text, or named only in the text -> skipped and counted, never resolved: 12855 L3, T12 and L4 (column Lytic, text
+    'Mixed lesions: L3, T12, L4'; skip_vertebra:text_conflict:Lytic->Mixed 3) and 10250 T8 (text 'Hemangioma (noncancerous
+    Tumor): T8' only; skip_vertebra:text_only:other:hemangioma 1). Listed levels without a mask are counted (S1 of 14434,
+    outside T1-L5; T1 twice and T2 once not segmented). A classified vertebra erased by the clean-up is dropped
+    (vertebra_dropped: at the scan edge 27 Not-involved, 1 Blastic, 1 Lytic; under blanked slices 2 Not-involved, 1 Lytic,
+    1 Mixed)"
+  label_noise: "the class describes the whole vertebra in 3D (SINS criteria, two experts) and there is no lesion mask, so a
+    single axial slice can miss a focal lesion. Hence the axial picks lie inside the vertebral body (a lesion vertebra
+    gets three, at 30/50/70% of the body's height), the grounded items name the vertebra explicitly and the sagittal
+    record shows the whole vertebra. Before the body rule (2026-10-19) 52 of 1,022 picks held < 50% of the body's largest
+    cross-section (arch-only views beside the next vertebra's body, endplate crescents), 21 of the 157 Blastic ones"
+  sampling: "run 2026-10-19: 55 patients, 53 loaded (14439 and 15094 skipped: mis-numbered level runs, see
+    spine_mets_ct_vertebrae level_gaps_confirmed), 724 masked vertebrae, 720 classified: Not-involved 555, Mixed 68,
+    Blastic 55, Lytic 42 (the preprint's 604 / 71 / 58 / 54 minus unsegmented, erased, skipped and conflicting
+    vertebrae). 2,767 records from 53 patients: axial grounded 1,036 (Not-involved 555, Mixed 195, Blastic 162, Lytic 124),
+    axial crops 1,012 (550 / 188 / 156 / 118; 24 skipped with another vertebra in the crop), sagittal grounded 719
+    (554 / 68 / 55 / 42; 1 without a body box). Train 2,585 (Not-involved 1,584, Mixed 451, Blastic 336, Lytic 214);
+    holdout 182 from 3 patients (10543, 11084, 15001: Not-involved 75, Lytic 70, Blastic 37, no Mixed)"
+size_gb: 20.36
+notes: "Per-vertebra lesion type in 55 radiotherapy-planning spine CTs of patients with spinal metastases (prostate, breast, lung, kidney, colon, bladder and other primaries; TCIA Cancer Types). Two experts (RNA, 20-25 years in spine biomechanics; DBH, a radiologist) classified each vertebra with the SINS radiological criteria as Not-involved, Lytic, Blastic or Mixed (TCIA Summary; preprint Methods). Expected distribution (preprint): 604 Not-involved, 54 Lytic, 58 Blastic, 71 Mixed over 787 vertebrae; lesions in 111 thoracic and 72 lumbar vertebrae. The spreadsheet stores only the lesion levels, so Not-involved is the complement over each patient's masked vertebrae. The class is per vertebra in 3D: an axial slice can miss a focal lesion (see adapter_args.label_noise), and grounded items name the vertebra explicitly, which is why the box and mask tasks lead. Only vertebrae with a SEG mask (T1-L5, fully visible) can be labelled. Same download, groups and holdout as spine_mets_ct_vertebrae (size counted once); the primary-cancer column (13 sites) and fracture comments are not used. Despite the title ('pre and post radiotherapy CT') there is one study per patient (NBIA; preprint: 'does not contain follow-up scans'). Source risk: not named in the MMBU paper (arXiv 2606.06696) or in the GMAI-MMBench, SA-Med2D-20M, IMed-361M, OmniMedVQA, GMAI-VL-5.5M, Med-MAT or MedSegBench source lists (searched 2026-10-18, see spine_mets_ct_vertebrae); tagged possible_source like other open datasets public before the 2026-06-04 cutoff (TCIA, CC BY 4.0, since 2024-09-25). Hash-dedup against the reference sets before use; a hit drops the whole patient (compliance section 4)."

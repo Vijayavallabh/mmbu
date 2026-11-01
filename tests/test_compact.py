@@ -225,3 +225,43 @@ def test_tiny_boxes_stay_valid_after_downscaling():
     out = scale_boxes([[1990.0, 10.0, 1.0, 1.0], [0.0, 0.0, 400.0, 200.0]], 0.64, 0.64, 1280, 640)
     assert out[0][2] == 1.0 and out[0][3] == 1.0 and out[0][0] + out[0][2] <= 1280      # clamped, inside the image
     assert out[1] == [0.0, 0.0, 256.0, 128.0]
+
+
+def test_release_skips_out_of_scope_entries(tmp_path, croot, monkeypatch):
+    raw_root = tmp_path / "raw"
+    _photo(raw_root / "toy" / "a" / "x.jpg", (64, 48))
+    (raw_root / "toy" / "download_log.jsonl").write_text(json.dumps({"deferred": [], "human_actions": []}) + "\n")
+    e = _entry(["a"], "imagefolder", {})
+    off = {**_entry(["a"], "imagefolder", {}, eid="toy_val_only"), "source": {"download_group": "toy"}}
+    off["split"] = {"use": [], "group_key": "image"}                       # labels only in an official val split
+    import data_engine.download as dl
+    monkeypatch.setattr(dl, "raw_dir", lambda entry, root=None: raw_root / entry["source"]["download_group"])
+    build(e, raw_root / "toy", workers=1)
+    verify(e, raw_root / "toy")
+    entries, ledger = {"toy": e, "toy_val_only": off}, {"toy": {"status": "approved"}, "toy_val_only": {"status": "approved"}}
+    assert report(entries, raw_root, ledger)[0]["all_verified"]
+    info = release_raw("toy", entries, ledger, raw_root)
+    assert not info["refused"] and info["out_of_scope"] == ["toy_val_only"]
+    assert json.loads((raw_root / "toy" / RAW_RELEASED).read_text())["out_of_scope"] == ["toy_val_only"]
+
+
+def test_usable_cache_follows_iter_dataset(tmp_path, croot, monkeypatch):
+    from data_engine.compact import usable_cache
+    raw_root = tmp_path / "raw"
+    _photo(raw_root / "toy" / "a" / "x.jpg", (64, 48))
+    (raw_root / "toy" / "download_log.jsonl").write_text(json.dumps({"deferred": [], "human_actions": []}) + "\n")
+    e = _entry(["a"], "imagefolder", {})
+    assert not usable_cache(e, raw_root / "toy")                             # no cache yet
+    build(e, raw_root / "toy", workers=1)
+    assert usable_cache(e, raw_root / "toy")
+    mf = croot / "toy" / "manifest.json"
+    m = json.loads(mf.read_text())
+    mf.write_text(json.dumps({**m, "code_hash": "old"}))                     # adapter code changed since the build
+    assert not usable_cache(e, raw_root / "toy")                             # raw present: the adapter runs on raw
+    for p in sorted((raw_root / "toy").rglob("*"), reverse=True):
+        if p.name != "download_log.jsonl":
+            p.unlink() if p.is_file() else p.rmdir()
+    (raw_root / "toy" / RAW_RELEASED).write_text("{}")
+    assert usable_cache(e, raw_root / "toy")                                 # released: the stale cache is served
+    e2 = {**e, "adapter_args": {"something": 1}}
+    assert not usable_cache(e2, raw_root / "toy")                            # config changed: unusable

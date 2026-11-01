@@ -1,0 +1,378 @@
+# RibFrac Dataset (MICCAI 2020 RibFrac Challenge), rib fracture TYPE label space (the challenge's Task 2). Sibling entry:
+# ribfrac_fracture (class-agnostic fracture detection, Task 1), same download_group and patients.
+# Written from primary sources only (accessed 2026-10-18): Zenodo records 3893508, 3893498 and 3893496 (API JSON and record
+# descriptions); the challenge pages home, tasks, evaluation and publication (the Dataset page returned HTTP 403 to anonymous
+# requests); the challenge paper (arXiv 2402.09372v1 = IEEE TMI 44(8):3410-3427, 2025); the FracNet paper (EBioMedicine
+# 62:103106, Europe PMC PMC7670192); the publisher's code (HINTLab/RibFrac-Challenge ribfrac/evaluation.py, HINTLab/FracNet);
+# and the central directories of the five train/val zips (HTTP range requests on the end-of-central-directory records and
+# the central directory only). No image, label, CSV or archive member bytes were downloaded.
+id: ribfrac_fracture_type
+name: "RibFrac Dataset (MICCAI 2020 RibFrac Challenge): rib fracture type"
+version: "Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 'Training Set Part 2' and 3893496 'Tuning/Validation Set'
+  (all created 2020-06-15, each the only version of its concept 3893507 / 3893497 / 3893495; file md5s in source.download).
+  Test Set record 3993380 (2020-08-24) is not used"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://ribfrac.grand-challenge.org/
+  paper: https://doi.org/10.1109/TMI.2025.3565514
+  download_group: ribfrac
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/3893508/files/ribfrac-train-images-1.zip/content
+      filename: ribfrac-train-images-1.zip
+      size_gb: 36.606
+      md5: d800cc5eb5c32294470b49a76b5116c0
+      note: "Training Set Part 1 images: '300 chest-abdomen CTs in NII format (nii.gz)' (record description); 36,605,667,168
+        bytes. ZIP64 with 301 entries: Part1/ + Part1/RibFrac1-image.nii.gz ... Part1/RibFrac300-image.nii.gz (central directory
+        read 2026-10-18 via HTTP range requests, 32,946 bytes from the end of the archive, no member data)."
+    - method: http
+      ref: https://zenodo.org/api/records/3893508/files/ribfrac-train-labels-1.zip/content
+      filename: ribfrac-train-labels-1.zip
+      size_gb: 0.0079
+      md5: b5f68942a2348e1174e5fff0d80c8e6a
+      note: "Training Set Part 1 annotations: '300 annotations in NII format (nii.gz)'; 7,858,072 bytes; 301 entries: Part1/ +
+        Part1/RibFrac1-label.nii.gz ... RibFrac300-label.nii.gz (central directory read 2026-10-18), so labels extract beside
+        their images in Part1/."
+    - method: http
+      ref: https://zenodo.org/api/records/3893508/files/ribfrac-train-info-1.csv/content
+      filename: ribfrac-train-info-1.csv
+      size_gb: 0.00005
+      md5: 5ce03ab718942d715b2baaa3f5b8eaab
+      note: "'labels in the annotation NIIs': public_id, label_id, label_code per fracture instance (record description); 48,583
+        bytes; not read before ledger approval. Stays in raw/ribfrac/_downloads/ under this name."
+    - method: http
+      ref: https://zenodo.org/api/records/3893498/files/ribfrac-train-images-2.zip/content
+      filename: ribfrac-train-images-2.zip
+      size_gb: 14.563
+      md5: 6bbec02c12712f4e3c457fc450a0b02f
+      note: "Training Set Part 2 images: '120 chest-abdomen CTs in NII format (nii.gz)'; 14,562,971,473 bytes. ZIP64 with 121
+        entries: Part2/ + Part2/RibFrac301-image.nii.gz ... RibFrac420-image.nii.gz (central directory read 2026-10-18)."
+    - method: http
+      ref: https://zenodo.org/api/records/3893498/files/ribfrac-train-labels-2.zip/content
+      filename: ribfrac-train-labels-2.zip
+      size_gb: 0.0030
+      md5: 639ec4d509412b0eaf44f3dd557a862b
+      note: "Training Set Part 2 annotations; 3,031,639 bytes; 121 entries: Part2/ + Part2/RibFrac301-label.nii.gz ...
+        RibFrac420-label.nii.gz (central directory read 2026-10-18)."
+    - method: http
+      ref: https://zenodo.org/api/records/3893498/files/ribfrac-train-info-2.csv/content
+      filename: ribfrac-train-info-2.csv
+      size_gb: 0.00002
+      md5: bb02199f2c589e6f8a679dc39abf71ca
+      note: "Part 2 instance table (public_id, label_id, label_code); 19,816 bytes; not read before ledger approval."
+    - method: http
+      ref: https://zenodo.org/api/records/3893496/files/ribfrac-val-images.zip/content
+      filename: ribfrac-val-images.zip
+      size_gb: 8.729
+      md5: 63b82f0ef44e3cdcd4c4d24cba56f0d7
+      note: "Tuning Set ('a.k.a. Validation Set in machine learning terminology') images: '80 chest-abdomen CTs in NII format
+        (nii.gz)'; 8,729,000,113 bytes. ZIP64 with 81 entries: ribfrac-val-images/ + RibFrac421-image.nii.gz ...
+        RibFrac500-image.nii.gz (central directory read 2026-10-18)."
+    - method: http
+      ref: https://zenodo.org/api/records/3893496/files/ribfrac-val-labels.zip/content
+      filename: ribfrac-val-labels.zip
+      size_gb: 0.0021
+      md5: 09e4907b9b36fc74bcf5eb4a9e448280
+      note: "Tuning Set annotations; 2,050,136 bytes; 81 entries: ribfrac-val-labels/ + RibFrac421-label.nii.gz ...
+        RibFrac500-label.nii.gz (central directory read 2026-10-18)."
+    - method: http
+      ref: https://zenodo.org/api/records/3893496/files/ribfrac-val-info.csv/content
+      filename: ribfrac-val-info.csv
+      size_gb: 0.00001
+      md5: f7bc6590e6dcf5352a04f44172232471
+      note: "Tuning Set instance table (public_id, label_id, label_code); 8,061 bytes; not read before ledger approval."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International) for the RibFrac CT images and annotations,
+    stated identically on every Zenodo record, on the challenge website, on the FracNet project page and in the FracNet data
+    sharing statement. The authors also ask for citation of the challenge and clinical papers and for 'keeping data license'.
+    The GitHub code is Apache-2.0 and is not used."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://zenodo.org/records/3893508 (API https://zenodo.org/api/records/3893508) - metadata.license.id 'cc-by-nc-4.0',
+    access_right 'open'; description 'This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International
+    License.' and 'The RibFrac dataset is a research effort of thousands of hours by experienced radiologists, computer scientists
+    and engineers. We kindly ask you to respect our effort by appropriate citation and keeping data license.'; the same licence id,
+    access right and sentences on https://zenodo.org/records/3893498 and https://zenodo.org/records/3893496 (and on the unused
+    test record https://zenodo.org/records/3993380); creators of all records: Jiancheng Yang, Liang Jin, Bingbing Ni, Ming Li
+    (the RibFrac team). https://ribfrac.grand-challenge.org/tasks/ , /evaluation/ and /publication/ - footer 'This work is licensed
+    under a Creative Commons Attribution-NonCommercial 4.0 International License.' (link http://creativecommons.org/licenses/by-nc/4.0/);
+    https://ribfrac.grand-challenge.org/ - 'Note : To access the dataset, please \" join \" the challenge first.'.
+    https://doi.org/10.1016/j.ebiom.2020.103106 (Data sharing section, Europe PMC PMC7670192) - 'The data and code from Huadong
+    Hospital affiliated to Fudan University used in this study are available at https://m3dv.github.io/FracNet/ to users who
+    agree with our data license ( CC BY-NC 4.0 ) and code license ( Apache-2.0 License ).'. https://m3dv.github.io/FracNet/ -
+    'This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) License.' and
+    'You may access the public part of RibFrac dataset via RibFrac Challenge website after one-click free registeration'.
+    GitHub HINTLab/FracNet and HINTLab/RibFrac-Challenge (moved from M3DV/*): licence Apache-2.0 (code only). All accessed 2026-10-18."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yang J, Shi R, Jin L, Huang X, Kuang K, Wei D, Gu S, Liu J, Liu P, Chai Z, Xiao Y, Chen H, Xu L, Du B, Yan X,
+    Tang H, Alessio A, Holste G, Zhang J, Wang X, He J, Che L, Pfister H, Li M, Ni B. Deep Rib Fracture Instance Segmentation and
+    Classification From CT on the RibFrac Challenge. IEEE Transactions on Medical Imaging 44(8):3410-3427 (2025),
+    doi:10.1109/TMI.2025.3565514; Jin L, Yang J, Kuang K, Ni B, Gao Y, Sun Y, Gao P, Ma W, Tan M, Kang H, Chen J, Li M.
+    Deep-learning-assisted detection and segmentation of rib fractures from CT scans: Development and validation of FracNet.
+    EBioMedicine 62:103106 (2020), doi:10.1016/j.ebiom.2020.103106 (both requested by https://ribfrac.grand-challenge.org/publication/;
+    the Zenodo records request the FracNet paper and an acknowledgement of the RibFrac project teams); dataset: Yang J, Jin L,
+    Ni B, Li M. RibFrac Dataset: A Benchmark for Rib Fracture Detection, Segmentation and Classification. Zenodo (2020),
+    doi:10.5281/zenodo.3893508, doi:10.5281/zenodo.3893498, doi:10.5281/zenodo.3893496"
+  generator: null
+  needs_human: "(1) Non-commercial licence: CC BY-NC 4.0 (tier B). The team has a for-profit affiliation, so this data may
+    feed only NC/hidden checkpoints (nc_hidden_only) and the approver must accept that training the challenge model is
+    non-commercial use. The terms contain no academic-only, institutional or ShareAlike condition and no waiver to note.
+    (2) Access route: the authors' pages send users through a free grand-challenge registration to the challenge Dataset page
+    ('To access the dataset, please \" join \" the challenge first'; project page 'one-click free registeration'). That page
+    returned HTTP 403 to anonymous requests, so any text shown there was not read. The files themselves sit on three open
+    Zenodo records uploaded by the RibFrac team (access_right 'open', licence cc-by-nc-4.0, direct file links; range requests
+    were served with HTTP 206 and no login). All four RibFrac records and the team's RibSeg record 5336592 belong to one Zenodo
+    owner account (owner id 103648), and no record description states a registration condition. Still, no public page of the
+    authors links these records: the FracNet README and project page point to the challenge Dataset page, and the RibSeg
+    record tells users to fetch the CTs there ('1-click registration is needed via \"Join\"'). Proposed: download from Zenodo
+    only, without joining the challenge (no account, per the compliance rules). Confirm this, or have the user join and read
+    the Dataset page first. The 2020 challenge rules (no manual labelling of challenge data, external data must be declared)
+    govern challenge submissions; we submit nothing and label nothing by hand. (3) Benchmark overlap (advisory; no decision
+    needed unless a stricter rule is wanted): GMAI-MMBench Table 4 used 60 RibFrac cases for a 3D segmentation task, most
+    likely labelled train/val cases since test labels are withheld. The only guard is hash-dedup against the GMAI-MMBench
+    reference set, dropping the whole case on a hit; as for every 3D source of GMAI-MMBench, slices rendered with another
+    window, crop or overlay may not match."
+  permission: null
+split:
+  official:
+    train: "420 CTs, RibFrac1-RibFrac420: Zenodo 3893508 'Training Set Part 1' (Part1/, RibFrac1-300) and 3893498 'Training Set
+      Part 2' (Part2/, RibFrac301-420); 'all with fractures'; 3,987 fractures = Displaced 618, Nondisplaced 567, Buckle 291,
+      Segmental 179, unclassified 2,332 (info CSVs read 2026-10-19, label_code 1/2/3/4/-1 as the record description defines
+      them; challenge paper Table I has the same totals, quoted here before download as Buckle 618 / Displaced 291, i.e.
+      with Buckle and Displaced interchanged relative to the codes: adapter_args.label_table_evidence)"
+    val: "80 CTs, RibFrac421-RibFrac500: Zenodo 3893496 'Tuning Set (a.k.a. Validation Set in machine learning terminology)'
+      (ribfrac-val-images/, ribfrac-val-labels/); '80 validation CTs (20 without fractures)'; 435 fractures = Displaced 69,
+      Nondisplaced 63, Buckle 30, Segmental 30, unclassified 243 (info CSV read 2026-10-19; Table I as quoted before
+      download: Buckle 69 / Displaced 30)"
+    test: "160 CTs: Zenodo 3993380 'Test Set' (ribfrac-test-images.zip, 17,914,258,353 bytes; 'only the images are released;
+      the corresponding ground truth labels are not available'; 882 fractures per Table I). A separate record that is not a
+      download ref, so it is never fetched. Its public ids are RibFrac501-RibFrac660 by elimination (archive not read); the
+      adapter treats any id above 500 as test and never opens it"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Official split by Zenodo record, folder and public_id number: train RibFrac1-420 (Part1/, Part2/), val RibFrac421-500
+    (ribfrac-val-*), test RibFrac501-660 in its own record (never downloaded). One CT per patient: Table I counts 420/80/160
+    patients for the 420/80/160 CTs, and the record description defines public_id as 'anonymous patient ID to match images and
+    annotations'. Group = public_id (RibFrac<N>). Core hashes the holdout by download_group ribfrac, so ribfrac_fracture and
+    this entry hold out the same patients. The 20 fracture-free validation CTs yield no items here. Organizer scope
+    (2026-10-19, docs/compliance.md section 4): only the official training split (RibFrac1-420) is trained on. The tuning-set
+    (official val) records stay in the compact cache for evaluation only, and build_shards drops them (train_official_splits
+    [train]). Trainable on 2026-10-24 (hash train side and official train): 9,445 records from 356 CTs (5,833 slices, 3,612
+    crops)."
+tasks:
+  - type: grounded_box
+    label_source: "one fracture instance (voxels with value label_id >= 1 in RibFrac<N>-label.nii.gz) whose info-CSV row
+      (public_id, label_id) has label_code 1-4, boxed on a rendered axial slice (box = that instance's voxels on the slice);
+      answer = its type. label_code 0 (background) and -1 (type undefined) never become items"
+  - type: grounded_mask
+    label_source: "the voxels of the typed instances present on the rendered axial slice (label map value = label id ->
+      its type; label_code -1 instances are not in the map), outlined as all present types (label-set answer) or as every
+      instance of one type (answer = that type); instance masks drawn in 3D Slicer, which the challenge notes 'tend to be
+      noisy'"
+  - type: ungrounded_classification
+    label_source: "a square crop (crop_mm) of the rendered axial slice centred on one typed instance, used only when the
+      instance fits inside and no other labelled instance (any label_code, including -1) has voxels inside the crop; answer =
+      its type. Segmental instances get no crop (adapter_args.segmental_policy)"
+  - type: detection
+    label_source: "boxes of every instance of one type on a rendered axial slice (one box per instance id, K<=10), only on
+      slices that carry no label_code -1 instance, since an unclassified fracture could be of the asked type, and no typed
+      instance with 1 to min_area-1 voxels (record field detection_ok)"
+labels:
+  - native: Buckle
+    target: buckle rib fracture
+    renderings: [Buckle, Buckle rib fracture, buckle fracture]
+    synonyms: []
+    field: "label_code 3 (ribfrac-*-info*.csv)"
+    provenance: "https://github.com/HINTLab/RibFrac-Challenge/blob/master/ribfrac/evaluation.py (label_code_dict: '3: \"Buckle\"');
+      https://zenodo.org/records/3893508 description ('3: it is a buckle rib fracture'); https://ribfrac.grand-challenge.org/tasks/
+      ('Buckle Rib Fracture'; classes 'buckle, nondisplaced, displaced or segmental rib fractures'); challenge paper Table I
+      (BK 618 train, 69 val, as quoted before download) and Sec. III-A2 ('Buckle fractures (BK) are incomplete fractures that
+      appear as bulges in the rib'). Verified on download (2026-10-19): the CSV stores the integer code; label_code 3 has 291
+      train and 30 val instances (Table I's DP counts), label_code 1 the 618 / 69 that Table I lists for BK, so Table I
+      interchanges BK and DP relative to the codes; the code definitions above (record description, evaluation.py) are used,
+      supported by VOI sizes and a visual review (adapter_args.label_table_evidence)"
+  - native: Nondisplaced
+    target: nondisplaced rib fracture
+    renderings: [Nondisplaced, Nondisplaced rib fracture, non-displaced rib fracture, non-displaced fracture]
+    synonyms: []
+    field: "label_code 2"
+    provenance: "https://github.com/HINTLab/RibFrac-Challenge/blob/master/ribfrac/evaluation.py (label_code_dict: '2: \"Nondisplaced\"');
+      https://zenodo.org/records/3893508 description ('2: it is a non-displaced rib fracture'); https://ribfrac.grand-challenge.org/tasks/
+      ('Nondisplaced Rib Fracture': 'no cortical offset occurs'); challenge paper Table I (ND 567 train, 63 val). Integer code in
+      the CSV, verified on download (2026-10-19): label_code 2 has 567 train and 63 val instances"
+  - native: Displaced
+    target: displaced rib fracture
+    renderings: [Displaced, Displaced rib fracture, displaced fracture]
+    synonyms: []
+    field: "label_code 1"
+    provenance: "https://github.com/HINTLab/RibFrac-Challenge/blob/master/ribfrac/evaluation.py (label_code_dict: '1: \"Displaced\"');
+      https://zenodo.org/records/3893508 description ('1: it is a displaced rib fracture'); https://ribfrac.grand-challenge.org/tasks/
+      ('Displaced Rib Fracture': 'When cortical disruption and a substantial abnormality in alignment are evident'); challenge
+      paper Table I (DP 291 train, 30 val, as quoted before download). Verified on download (2026-10-19): integer code in the
+      CSV; label_code 1 has 618 train and 69 val instances (the counts quoted for BK; see the Buckle provenance)"
+  - native: Segmental
+    target: segmental rib fracture
+    renderings: [Segmental, Segmental rib fracture, segmental fracture]
+    synonyms: []
+    field: "label_code 4"
+    provenance: "https://github.com/HINTLab/RibFrac-Challenge/blob/master/ribfrac/evaluation.py (label_code_dict: '4: \"Segmental\"');
+      https://zenodo.org/records/3893508 description ('4: it is a segmental rib fracture'); https://ribfrac.grand-challenge.org/tasks/
+      ('Segmental Rib Fracture': 'at least two separate complete fractures located in the same rib'); challenge paper Table I (SG
+      179 train, 30 val). Integer code in the CSV, verified on download (2026-10-19): label_code 4 has 179 train and 30 val
+      instances, one compact VOI per fracture site (adapter_args.segmental_policy)"
+question:
+  options_name: "rib fracture type"
+  context: "An axial slice, or a crop of one around a rib, from a thin-section (1-1.25 mm) computed tomography scan of the adult
+    human chest and abdomen, reconstructed with a bone or medium-sharp kernel"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: ribs
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.ebiom.2020.103106 (Methods 2.1.2: 'patients with traumatic rib fractures identified on
+    chest-abdomen CT scans (1–1.25 mm)', January 2017 to December 2018, 'mean age, 55.1 years ... range, 21–94 years'; GE
+    Revolution CT and Siemens Somatom Definition Flash, '120 kVp; 100–200 mAs; pitch, 0.75–1.5'; 'reconstructed by using a bone
+    or medium sharp reconstruction algorithm with a thickness of 1–1.25 mm'; inclusion 'thin-slice chest-abdomen CT images (1–1.25
+    mm) containing all ribs'); Zenodo record descriptions ('chest-abdomen CTs in NII format'); challenge paper Sec. III-A1
+    (Huadong Hospital affiliated to Fudan University, ethics approval NO.2019K146). Helical or spiral acquisition is not named
+    (only a pitch range is given) and contrast is not reported, so submodality 'conventional ct' (as lung_pet_ct_dx_histology)
+    and stain null. body_part 'ribs' = the labelled structure (free text). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/ribfrac.py (mode type), shared with ribfrac_fracture (mode fracture); lidc_idri pattern: shared slice selection, windows and boxes, so a slice looks the same in both entries
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.ribfrac, mode 'type'; see its docstring). The split table
+  # (folders, label_folders, test_ids), info_csv, csv_columns, instance_codes, min_area, max_slices_per_instance,
+  # max_boxes and ct_windows must stay identical in ribfrac_fracture, so a slice used by both entries is selected and
+  # rendered identically (one PNG) and carries the same instances.
+  mode: type
+  folders:                           # top folder -> [official split, first public id, last public id], decided from the path before any file of the case is opened
+    Part1: [train, 1, 300]
+    Part2: [train, 301, 420]
+    ribfrac-val-images: [val, 421, 500]
+    ribfrac-val-labels: [val, 421, 500]
+  label_folders: {ribfrac-val-images: ribfrac-val-labels}   # image folder -> label folder; Part1/ and Part2/ hold images and labels side by side
+  test_ids: [501, 660]               # guard: any public id in this range (or a folder/id outside the table) is test/unknown and never opened; the test record 3993380 is not a download ref and is absent from disk
+  holdout_namespace: null           # no other registry entry holds RibFrac patients (checked 2026-10-19: no RibSeg, FractureMNIST3D / MedMNIST or other RibFrac-derived entry); both ribfrac entries hash the holdout under download_group ribfrac, so they hold out the same patients
+  info_csv:
+    train: [_downloads/ribfrac-train-info-1.csv, _downloads/ribfrac-train-info-2.csv]
+    val: [_downloads/ribfrac-val-info.csv]
+  csv_columns: [public_id, label_id, label_code]   # header verified on download; one row per label id of a case, background row label_id 0 / label_code 0 (as the HINTLab/RibFrac-Challenge README says)
+  instance_codes: [1, 2, 3, 4, -1]   # label_code values allowed on instances (label_id >= 1); a case with another code is skipped
+  label_values: {"1": Displaced, "2": Nondisplaced, "3": Buckle, "4": Segmental, "0": null, "-1": null}   # label_code -> native (evaluation.py label_code_dict = the Zenodo record description); -1 'Ignore it in the classification task'
+  min_area: 20                       # voxels of an instance on a slice for it to be present (boxes, masks, crops); a typed instance with 1-19 voxels blocks detection on that slice
+  max_slices_per_instance: 3         # the largest cross-section + even picks over the slices with >= min_area voxels (all instances, any label_code)
+  max_boxes: 10                      # K per type: a slice with more instances of one type keeps its boxes (grounded_box) but not detection
+  ct_windows: [[400, 1200], [450, 1500], [500, 2000]]   # [center, width] HU bone windows, one per slice, drawn with a generator seeded by (download group, case, slice index); [400, 1200] = the FracNet input window -200..1000 HU (HINTLab/FracNet predict.py tsfm.Window(-200, 1000))
+  crop_mm: 80                        # ungrounded crops: square, centred on the instance's centroid on the slice (shifted to stay inside the slice)
+  display_min_side: 256              # crops (82-143 px at 0.56-0.98 mm) are upscaled (bicubic) by the integer factor reaching >= 256 px ...
+  display_max_side: 512              # ... without passing 512 px (MMBU pads small images to 512 px)
+  crop_exclude: [Segmental]          # segmental_policy below: one VOI per fracture site, so a crop cannot show the second break
+  workers: 6                         # cases in parallel (capped at 6 in code: shared node), yielded in case order
+  status: "VERIFIED 2026-10-19 on the downloaded data: uv run python -m data_engine.adapters.check ribfrac_fracture_type
+    --sheet (record_counts below), its contact sheet and review sheets of random train items per type (18 crops each of
+    Displaced, Nondisplaced and Buckle; zoomed slices with boxes and mask outlines for all four types) checked: radiological
+    orientation, boxes around the outlined instances, box colour = the instance's type, crops centred on the instance"
+  layout_evidence: "On disk 2026-10-19 (download of the nine refs; md5 verified by data_engine.download): Part1/ 300 + 300 and
+    Part2/ 120 + 120 RibFrac<N>-image/-label.nii.gz (N 1-300 / 301-420), ribfrac-val-images/ 80 and ribfrac-val-labels/ 80
+    (N 421-500), nothing else; the three info CSVs in _downloads/. Matches the central directories read 2026-10-18 and the
+    file naming of HINTLab/FracNet dataset/fracnet_dataset.py ('{public_id}-image.nii.gz')"
+  volume_format: "NIfTI-1 .nii.gz: images int16 (most) or int32 Hounsfield units (scl_slope unset; -1024 or -3024 outside
+    the reconstruction circle), label maps uint8 / int16 / int32 with the image's shape and affine; all affines diagonal;
+    axis codes L, P, S (axis 2 = axial index from inferior to superior) in every case but RibFrac491 (R, A, S; a fracture-free
+    val CT); in-plane pixels square, 0.56-0.98 mm; slices 1 or 1.25 mm (one 1.5 mm, one 0.625 mm)"
+  orientation: "each axial slice is shown in radiological convention from the axis codes (rows anterior -> posterior,
+    columns patient right -> left): L,P,S slices are transposed, R,A,S slices transposed and flipped both ways; square
+    pixels need no resampling (the code resamples otherwise: image bilinear, labels nearest)"
+  volume_checks: "image and label share shape and affine (atol 1e-3); diagonal affine; label values non-negative integers;
+    one info row per label id, background row 0/0, label_code in instance_codes, and the non-zero label ids of the volume
+    equal the CSV label ids >= 1. On disk 2026-10-19 all 500 train/val cases pass: every volume id has exactly one CSV row
+    and every CSV id >= 1 occurs; label ids run 1..n; every instance is one 26-connected VOI"
+  label_table_evidence: "info CSVs read 2026-10-19: train 3,987 instances = label_code 1 (Displaced) 618, 2 (Nondisplaced)
+    567, 3 (Buckle) 291, 4 (Segmental) 179, -1 2,332; val 435 = 69 / 63 / 30 / 30 / 243. The totals equal challenge paper
+    Table I, but the registry's quotation of Table I (Buckle 618 / 69, Displaced 291 / 30) has Buckle and Displaced
+    interchanged relative to the codes. The code -> type mapping follows the two primary definitions of the CSV field, the
+    Zenodo record description ('1: it is a displaced rib fracture ... 3: it is a buckle rib fracture') and evaluation.py
+    label_code_dict, which agree; instance sizes fit it (median VOI 3,723 mm3 for code 1, 2,652 for code 2, 2,180 for
+    code 3, 2,994 for code 4: displaced fractures, whose broken ends are included, are the largest, incomplete buckle
+    fractures the smallest), and so does a visual review (2026-10-19; 6 random instances each of codes 1 and 3 from Part2/val,
+    largest cross-section and +-3 slices, bone window): code-1 instances show cortical breaks with step-offs or separated
+    fragments, code-3 instances intact cortices with subtle bulges. Table I itself (re-read 2026-10-19 on arXiv
+    2402.09372v1: columns BK, ND, DP, SG, UN; training 618 / 567 / 291 / 179 / 2,332, validation 69 / 63 / 30 / 30 / 243,
+    test 151 / 188 / 84 / 50 / 409) lists the counts of codes 1, 2, 3, 4 under BK, ND, DP, SG, i.e. its BK and DP
+    columns are interchanged relative to the codes. A second, independent review of the adapter output (2026-10-19, 18
+    random train crops per type) agrees: code-1 (Displaced) crops show cortical breaks with step-offs, angulation or
+    comminuted fragments, 6 of the 18 with rib-fixation plates; code-3 (Buckle) crops intact-looking cortices with subtle
+    bulges and no hardware; code-2 (Nondisplaced) crops thin cortical lines without offset (2 with plates)"
+  slice_selection: "per instance (label_id >= 1, any label_code, both modes): extent = axial slices with >= min_area of its
+    voxels; picks = its largest cross-section (first on ties) plus slices at the centres of max_slices_per_instance equal
+    parts of the extent (the even pick nearest to the largest is replaced by it). The selected set is the union over the
+    case's instances; a selected slice carries every instance present on it and is rendered once, shared with
+    ribfrac_fracture (<raw>/_derived/slices/<case>/<case>_axi<z>_c<center>_w<width>.png). Label maps are rewritten on every
+    run under <raw>/_derived/masks/ribfrac_fracture_type/<case>/, crops written once under <raw>/_derived/crops/<case>/"
+  box_rule: "one box per present typed instance = bounding box of all its pixels on the slice, even when its cross-section
+    has several connected components (fracture ends); never one box per component. label_code -1 instances are never boxed"
+  records: "(a) one per selected slice with a present typed instance: labels [] (never an ungrounded item), boxes and label
+    map (value = label id, mask_values id -> type) of every present typed instance; detection_ok only when no label_code -1
+    instance has any voxel on the slice, no typed instance is ambiguous (1-19 voxels) and no type has more than max_boxes
+    instances. (b) ungrounded crops: per typed instance not in crop_exclude, on each of its own picked slices, a crop_mm
+    square centred on its pixels, kept only when the instance fits inside and no other instance (any label_code, any voxel
+    count) has a pixel inside the crop; labels [type], no box or mask. Extra fields: z, ct_window, slice_mm, pixel_mm,
+    instances, codes, largest_section, msv_ok; crops also instance and crop [x0, y0, side] (slice frame)"
+  segmental_policy: "Checked on download: every Segmental instance is one compact VOI (one 26-connected component; median
+    largest bounding-box side 24.6 mm, like the other types), i.e. one VOI per fracture site rather than one elongated VOI
+    over the segment: 27 cases have one Segmental VOI, 19 two, 13 three, 17 four or more (2026-10-19). A slice or crop
+    therefore shows a single complete fracture site, and the second break that defines a segmental fracture is on other
+    slices (a Segmental contact sheet looked like single fractures). Hence Segmental stays in grounded items (box, mask,
+    detection; never relabelled) but is left out of ungrounded crops (crop_exclude) and its records carry msv_ok false"
+  msv_rule: "MSV items should use only the largest cross-section of each instance and no Segmental instance (record field
+    msv_ok; build_msv does not read it yet)"
+  record_counts: "data_engine.adapters.check 2026-10-19: 11,392 records from 443 CTs (the 37 CTs whose fractures are all
+    label_code -1 and the 20 fracture-free val CTs yield none): 7,024 slice records (official train 6,344, val 680) and
+    4,368 ungrounded crops (train 3,924, val 444). Slices carrying each type (train / val): Displaced 2,754 / 296,
+    Nondisplaced 2,214 / 211, Buckle 1,145 / 100, Segmental 890 / 121; every typed instance is on at least one slice
+    record (Displaced 687, Nondisplaced 630, Buckle 321, Segmental 209). Crops (train / val): Displaced 1,596 / 187,
+    Nondisplaced 1,552 / 178, Buckle 776 / 79, Segmental none (crop_exclude: 627 instance-slices); 1,582 of the 1,638
+    non-Segmental typed instances have a crop; crops not made: 541 with another instance in the window, 2 with the
+    instance wider than the window. Eligible per task: grounded_box and grounded_mask 7,024; detection 4,093 (2,900 slices
+    carry a label_code -1 instance, 31 an ambiguous typed one); ungrounded_classification 4,368; msv_ok 3,094 (1,595
+    slices, 1,499 crops). No case failed the volume checks; no unknown label; no official-test or unknown-split item"
+  holdout_note: "Core's hash of 'ribfrac::RibFrac<N>' at the default 0.08: 38 of the 443 CTs with records (32 official
+    train, 6 val), 918 records (823 train, 95 val): slices carrying Displaced 207, Nondisplaced 222, Buckle 105, Segmental
+    87; crops Displaced 120, Nondisplaced 156, Buckle 73. The same patients as ribfrac_fracture's holdout (checked on the
+    records 2026-10-19: every shared patient on the same side, every shared slice the same PNG)"
+size_gb: 59.91
+notes: "660 chest-abdomen CTs of 660 patients with traumatic rib fractures from Huadong Hospital affiliated to Fudan University,
+  Shanghai (retrospective; ethics approval NO.2019K146; informed consent waived). The public set is drawn from the 900-patient
+  FracNet cohort (January 2017 to December 2018). FracNet opened 420 training, 60 tuning and 120 test cases. The challenge set
+  adds 20 fracture-free CTs to the tuning set (80 CTs, 435 fractures, as FracNet's 60 tuning cases). Its 160 test CTs hold the
+  882 fractures of FracNet's 120 public test cases, so 40 of them presumably have none (inferred). Labelling: radiologists drew
+  voxel volumes of interest in 3D Slicer 4.8.1 from the clinical reports; a senior radiologist (20 years) verified them; a
+  human-in-the-loop pass then added fractures (about 20% had been missed). Each instance has one of four types, or -1 'it is a
+  rib fracture, but we could not define its type due to ambiguity, diagnosis difficulty, etc. Ignore it in the classification
+  task.' Type definitions are in the challenge paper Sec. III-A2 and on https://ribfrac.grand-challenge.org/tasks/ (buckle:
+  incomplete, a bulge of the rib; nondisplaced: no cortical offset; displaced: cortical disruption with abnormal alignment;
+  segmental: two or more complete fractures in one rib). Typed train+val instances (info CSVs, 2026-10-19): Displaced 687, Nondisplaced 630, Buckle 321, Segmental 209
+  (1,847). The other 2,575 (58%) are
+  -1: they are excluded here and used by ribfrac_fracture. These are new images, not re-annotations of another public dataset,
+  and no registry entry shares these patients. Unregistered derived datasets reuse the same CTs: (a) RibSeg v1 (rib
+  segmentation and centrelines for 490 RibFrac cases, 320/50/120; CC BY-NC 4.0, Zenodo 5336592) and RibSeg v2 (all 660 cases,
+  420/80/160); 'The RibSeg training, development, and test set are from those of the RibFrac dataset respectively' (arXiv
+  2109.09521; near-identical wording in arXiv 2210.09309); (b) MedMNIST v2 FractureMNIST3D, 28^3 and 64^3 crops of buckle, nondisplaced
+  and displaced fractures only (1,027/103/240). MedMNIST info.py says 'The official split of training, validation and test set
+  is used', so its 240 test crops come from RibFrac's test CTs; info.py lists it as 'CC BY 4.0', unlike RibFrac's CC BY-NC 4.0.
+  Any future entry built from them must set holdout_namespace ribfrac and never use RibFrac501-660. Public lists: GMAI-MMBench
+  (arXiv 2408.03361, Table 4) lists 'RibFrac2020 [118]' with 1 sub-task, CT, 3D, Seg and 60 cases, and RibFrac is the source of
+  the MedMNIST FractureMNIST3D benchmark. It is absent from the SA-Med2D-20M, OmniMedVQA, IMed-361M and GMAI-VL-5.5M texts checked.
+  The MMBU paper text (arXiv 2606.06696 v1 and v2) never mentions ribs or fractures. Hence nc_hidden_only (CC BY-NC); under a tier A
+  licence it would be possible_source. GMAI-MMBench drew 60 RibFrac cases, so hash-dedup every rendered slice against the
+  GMAI-MMBench VAL+TEST reference set and the other reference sets before use, dropping the whole case on a hit (docs/compliance.md
+  section 4). The masks are approximate ('the instance masks tend to be noisy'; FracNet: 'The broken ends of fractured bone were
+  included as much as possible'), so treat boxes as fracture regions, not tight outlines. Download 59.91 GB (images 59.90 GB in
+  three zips, the largest 36.6 GB; extraction roughly doubles the peak while a zip and its contents coexist). The test record
+  (17.9 GB) is never fetched."

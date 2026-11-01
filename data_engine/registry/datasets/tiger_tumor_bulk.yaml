@@ -1,0 +1,221 @@
+# TIGER (Tumor InfiltratinG lymphocytes in breast cancER; Radboudumc TIGER challenge, training set released 2022-01-11):
+# WSIBULK subset, 93 H&E whole slide images of HER2+ and triple-negative breast cancer from RUMC and JB, each with a coarse
+# manual outline of the invasive "tumor bulk". This entry is that one-class REGION label space. Its own download group
+# (tiger_wsibulk), because the 48.6 GB slide download is a separate decision from the 0.44 GB WSIROIS group used by the
+# siblings tiger_tissue and tiger_lymphocytes (download_group tiger). Other slides and patients than WSIROIS; no TCGA slide.
+# Written 2026-10-25 from primary sources only: https://tiger.grand-challenge.org/ Data, Rules and Evaluation pages; the public
+# bucket s3://tiger-training (ListObjectsV2 metadata of all 5,633 keys, identical on 2026-10-24 and 2026-10-25; license.txt and
+# data-structure.txt read); the AWS Open Data registry entry; the challenge paper (Nature Communications 17:6480, 2026) and its
+# Supplementary Information; the DIAGNijmegen/pathology-tiger-baseline repository on GitHub. No image, mask, XML, JSON or CSV
+# data file was downloaded.
+id: tiger_tumor_bulk
+name: "TIGER (Tumor InfiltratinG lymphocytes in breast cancER) WSIBULK: tumor bulk regions in RUMC and JB whole slide images"
+version: "AWS Open Data bucket s3://tiger-training (us-west-2; https://registry.opendata.aws/tiger/, ManagedBy 'Radboud University
+  Medical Center'): 5,633 objects, 181,720,422,453 bytes (ListObjectsV2 read 2026-10-24 and 2026-10-25, identical keys, sizes and
+  ETags). Used: the WSIBULK subset, 93 slides (57 RUMC 'TC_S01_P000XXX_C0001_BYYY', 36 JB 'ZZZB' / 'ZZZS'): wsibulk/images/ (93
+  multiresolution TIFs, 48,290,822,494 bytes) and wsibulk/annotations-tumor-bulk/ (masks/ 93 TIFs, 217,283,956 bytes; xmls/ 93
+  ASAP XMLs, 138,269,911 bytes), all LastModified 2022-01-17, plus license.txt (ETag/MD5 05bd167b4fdd509cc6163eae41d9e54b).
+  wsibulk/tissue-masks/ (93 tissue-background TIFs '<slide>_tissue.tif', 5,586,165,544 bytes) is not used. Training set
+  released 2022-01-11 (Rules page timeline). The authors' Zenodo snapshot 10.5281/zenodo.6014422 holds WSIROIS ROIs only"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://tiger.grand-challenge.org/Data/
+  paper: https://doi.org/10.1038/s41467-026-72956-x
+  download_group: tiger_wsibulk
+  download:
+    - method: s3
+      ref: s3://tiger-training/wsibulk/annotations-tumor-bulk/
+      size_gb: 0.356
+      note: "Coarse tumor bulk annotations of the 93 WSIBULK slides (data-structure.txt: 'manual annotations of \"tumor bulk\"
+        regions'): masks/<slide>.tif (93 multiresolution TIFs, 217,283,956 bytes, 0.56-10.4 MB each) and xmls/<slide>.xml (93 ASAP
+        XMLs, 138,269,911 bytes, 0.16-5.1 MB each); 186 files, 355,553,867 bytes (ListObjectsV2, 2026-10-25). Every file under
+        wsibulk/ is a RUMC or JB training file: no TCGA file and no test material, so no exclude is needed. The fetcher keeps the
+        folders below the prefix: _fetch/s3/masks/ and _fetch/s3/xmls/."
+    - method: s3
+      ref: s3://tiger-training/wsibulk/images/
+      size_gb: 48.291
+      note: "The 93 WSIBULK whole slide images, <slide>.tif (multiresolution TIF at 0.5 um/px full resolution; 39.9 MB to 2.43 GB,
+        median 513 MB), 48,290,822,494 bytes, written to _fetch/s3/<slide>.tif (RUMC 57 slides, 35.37 GB; JB 36, 12.92 GB). The
+        adapter reads only low-resolution pyramid levels, but data_engine.download fetches whole objects (license.needs_human
+        item 2)."
+    - method: http
+      ref: https://tiger-training.s3.amazonaws.com/license.txt
+      filename: license.txt
+      size_gb: 0.0000006
+      md5: 05bd167b4fdd509cc6163eae41d9e54b
+      note: "578 bytes, LastModified 2022-01-17; the bucket's licence statement (quoted in license.evidence). ETag = MD5 (checked
+        2026-10-25)."
+    - method: http
+      ref: https://tiger-training.s3.amazonaws.com/data-structure.txt
+      filename: data-structure.txt
+      size_gb: 0.0000022
+      md5: 3aacfff2dee59c1df2be781dfaee1c8a
+      note: "2,186 bytes, LastModified 2022-01-14; the organizers' folder description (read 2026-10-25). ETag = MD5."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International) for all TIGER training annotations and for
+    the RUMC and JB training slides; WSIBULK holds only RUMC and JB slides. (TCGA-BRCA training slides keep the rights of the
+    original TCGA-BRCA slides; none is in WSIBULK.) No ShareAlike, no-derivatives, academic-only or registration condition."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://tiger.grand-challenge.org/Data/ section 'Data license' - 'All training data annotations (for TCGA-BRCA, RUMC,
+    and JB slides) are released under a CC BY-NC 4.0 license.' 'Training slides from RUMC and JB are also released under a CC
+    BY-NC 4.0 license.' 'Training slides from TCGA-BRCA are shared in the same format as slides from RUMC and JB (i.e.,
+    multiresolution TIF files at 0.5 um/px maximum resolution), which we have adapted from the original SVS format to make a
+    uniform format throughout all training WSIs. The same rights applicable to original TCGA-BRCA slides apply to the shared
+    slides.'; same page, section '2. WSIBULK' - 'We also release a set of n=93 WSI of both biopsies and surgical resections of
+    TNBC and Her2+ breast cancer tissue from RUMC and JB.'; same page, 'How to download the public training dataset' - 'The full
+    training dataset, containing the WSIROIS, WSIBULK and WSITILS subsets, can be downloaded from AWS Open Data' and 'you can
+    download the public training set (no AWS account required) by running: aws s3 cp s3://tiger-training/
+    /path/to/destination/ --recursive --no-sign-request'; https://tiger-training.s3.amazonaws.com/license.txt - '= TIGER
+    training data license =' followed by the same three statements; https://github.com/awslabs/open-data-registry/blob/main/datasets/tiger.yaml
+    - 'Name: TIGER Training', 'License: CC BY-NC 4.0', 'ManagedBy: Radboud University Medical Center', resource
+    'arn:aws:s3:::tiger-training' (Region us-west-2); https://tiger.grand-challenge.org/Rules/ section 'Data' - the same three
+    statements (the Rules page otherwise binds challenge entrants only: 'ENTRY INTO THIS CHALLENGE CONSTITUTES YOUR ACCEPTANCE OF
+    THESE OFFICIAL RULES.'); paper Supplementary Information, 'Release of training data' - 'The n=370 training whole-slide images
+    and their annotations were publicly released under a non-commercial Creative Commons License (CC BY-NC 4.0).' and Data
+    availability - 'Public training data are available via the AWS Open Data Registry (https://registry.opendata.aws/tiger/),
+    which hosts the full set of training whole-slide images and manual annotations for the WSIROI, WSIBULK and WSITILS
+    subsets.' (article licence CC BY 4.0). Web pages and bucket documents accessed 2026-10-25; paper and supplement read
+    2026-10-24."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "van Rijthoven M, Aswolinskiy W, Tessier L, Salgado R, van der Laak J, Ciompi F, TIGER consortium. Analysis of
+    computational tumor-infiltrating lymphocytes in breast cancer from the results of the TIGER challenge. Nature Communications
+    17, 6480 (2026), doi:10.1038/s41467-026-72956-x (the TIGER website's 'Official Study Publication'). Data: TIGER training
+    dataset (WSIBULK subset), Diagnostic Image Analysis Group, Radboud University Medical Center, AWS Open Data Registry
+    https://registry.opendata.aws/tiger/ (s3://tiger-training), licensed CC BY-NC 4.0"
+  generator: null                     # human annotations: Group C (three resident pathologists and research assistants from Radboudumc)
+  needs_human: "Separate approval from tiger_tissue / tiger_lymphocytes (other download group, same licence). (1) NON-COMMERCIAL
+    LICENCE: CC BY-NC 4.0 (tier B) for the RUMC and JB slides and all annotations, stated identically on the Data page, the
+    bucket's license.txt, the AWS registry entry and the Rules page. The team has a for-profit affiliation, so this data may feed
+    only NC/hidden checkpoints (nc_hidden_only) and the approver must accept that training the challenge model is non-commercial
+    use. There is no academic-only, ShareAlike, no-derivatives or registration condition to waive, and the download needs no
+    account ('no AWS account required'). (2) STORAGE AND YIELD: 48.65 GB of whole slide images (93 slides, up to 2.43 GB each)
+    for one coarse region class: at most 93 whole-tissue views plus up to 372 border views (4 per slide) under the proposed
+    view rule. data_engine.download fetches whole objects although the adapter reads only low-resolution pyramid levels.
+    Options: approve; defer until raw space allows (RAW_BUDGET_GB 400; raw can be released once the views are cached and
+    verified, standing rule); or first add a range-request reader for single pyramid levels (a small fraction of each TIF's
+    bytes). (3) CHALLENGE RULES (advisory): the Rules page binds entrants (pre-training and external-data limits for challenge
+    submissions); we do not enter, submit or annotate."
+  permission: null
+split:
+  official:
+    train: "The whole public release is the official TIGER training set (Data page 'Training data'; Supplementary Information 'TIGER
+      training data': n=370 slides = WSIROIS 195 + WSIBULK 93 + WSITILS 82). This entry: all 93 WSIBULK slides, RUMC 57 (47
+      biopsies + 10 resections; 21 TNBC + 36 HER2+) and JB 36 (13 biopsies + 23 resections; 26 TNBC + 10 HER2+) per
+      Supplementary Table 1; the bucket listing has 57 TC_S01_* and 36 JB slides (13 'B', 23 'S'), with identical name sets in
+      images/, masks/ and xmls/."
+    test: "Private computer-vision and survival test sets (Data page 'Private test data': 'not directly accessible by the
+      participants'; paper Data availability: 'Access is limited to model evaluation; raw data are not downloadable'). They are
+      not in the bucket, so they can never be requested."
+    val: "No official validation split."
+  use: [train]
+  group_key: patient_id
+  notes: "One slide per patient in both cohorts (Supplementary Information: RUMC-CV 'n=139 whole-slide images from 139 patients
+    (one slide per patient)', JB 'n=99 whole-slide images from 99 patients (one slide per patient)'), so group = slide stem =
+    patient: RUMC 'TC_S01_P000XXX_C0001_BYYY' (XXX = anonymized patient ID), JB 'ZZZB' / 'ZZZS' (ZZZ = anonymized patient ID; B
+    biopsy, S resection; Data page). 93 groups. No official validation split: internal validation is core's group-hash holdout
+    keyed by download_group tiger_wsibulk (holdout_frac 0.08: by the hash of the current slide stems 8 of the 93 patients;
+    recomputed by the reviewer 2026-10-25). WSIBULK shares no patient ID with WSIROIS or
+    WSITILS (bucket listing checked 2026-10-25; Supplementary Table 1 counts add up to the 139 RUMC-CV and 99 JB patients), and no
+    other registry entry holds RUMC-CV or JB slides, so no holdout_namespace is needed. Organizer scope (2026-10-19,
+    docs/compliance.md section 4): the whole public release is official training data; the test sets were never released."
+tasks:
+  - type: grounded_mask
+    label_source: "the tumor bulk region on a low-magnification view: the slide's XML polygons rasterized at the view scale and
+      cross-checked against masks/<slide>.tif at a matching pyramid level; one label 'tumor bulk'. Whole-tissue views of every
+      slide, plus border views (adapter_args.border_views) in which the region covers 5-95% of the tissue"
+  - type: grounded_box
+    label_source: "the box of one connected tumor bulk region (>= min_area_mm2) on the same views; the answer is 'tumor bulk'"
+  - type: detection
+    label_source: "boxes of every connected tumor bulk region on a whole-tissue view, when the view holds 1-10 regions and none is
+      cut by the view border (K <= 10, docs/compliance.md section 7). The outlines are loose envelopes (notes), so the boxes are too"
+labels:
+  - native: "tumor bulk"
+    target: "tumor bulk"
+    renderings: ["tumour bulk", "invasive tumor bulk", "tumor bulk region"]
+    synonyms: []
+    field: "PartOfGroup of the polygons in xmls/<slide>.xml and the non-zero value of masks/<slide>.tif (verify on download)"
+    provenance: "https://tiger.grand-challenge.org/Data/ section '2. WSIBULK: Whole-slide images with coarse manual annotation of the
+      tumor bulk' ('For each WSI, we provide coarse annotations of the \"tumor bulk\". With this, we mean the (coarse) manual
+      annotation of one or more regions in the slide that contain invasive tumor cells'); https://tiger-training.s3.amazonaws.com/data-structure.txt
+      ('annotations-tumor-bulk/ * manual annotations of \"tumor bulk\" regions'); Supplementary Information 'WSIBULK' ('coarse
+      annotations of the \"tumor bulk,\" referring to manual annotations of one or more regions in the slide containing invasive
+      tumor cells'). The XML group string and the mask value are not visible without download: verify on download
+      (adapter_args.xml_group, mask_values)"
+question:
+  options_name: "finding"
+  context: "A low-magnification view of a whole slide image of a human breast tissue section (core-needle biopsy or surgical
+    resection) stained with hematoxylin and eosin"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "Supplementary Information of doi:10.1038/s41467-026-72956-x ('Annotations': 'n=434 whole-slide images of H&E-stained
+    biopsies or resections'; RUMC-CV 'Slides were selected coming from TNBC or HER2+ breast cancers, with tissue (both biopsies
+    and resections)', 'All slides were scanned at RUMC with a Pannoramic 1000 DX (3DHistech) at a resolution of 0.25 um/px'; JB
+    'scanned at JB with a NanoZoomer 2.0-RS C10730 series (Hamamatsu) at a resolution of 0.23 um/px'; Supplementary Table 1:
+    WSIBULK RUMC 57 slides = 47 biopsies + 10 resections, JB 36 = 13 + 23); https://tiger.grand-challenge.org/Data/ ('n=93 WSI of
+    both biopsies and surgical resections of TNBC and Her2+ breast cancer tissue from RUMC and JB'; 'All data, both at WSI and at
+    ROI level, is released at a spacing (pixel size) of approximately 0.5 um/px'). Fixation and embedding are not stated, so the
+    context does not name them; the view scale varies per slide (adapter_args.view), so the context gives no pixel size. Same
+    vocabulary as tiger_tissue and camelyon17_tumor: 'light microscopy' / 'whole slide imaging' from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # proposed module data_engine/adapters/custom/tiger.py, mode bulk (pyramidal TIFF + ASAP XML; no generic adapter fits)
+adapter_args:
+  # PROPOSED: verify on download. Operational keys for the proposed module; the rest is documentation.
+  status: "PROPOSED: verify on download (XML group name, mask TIF values and pyramid levels, polygon/mask agreement, regions per
+    slide, view scale on the contact sheet)"
+  mode: bulk
+  images_glob: "_fetch/s3/*.tif"     # top level only: the 93 slides; masks/ and xmls/ are the annotation folders
+  masks_root: _fetch/s3/masks        # '<slide>.tif', multiresolution label TIF
+  xml_root: _fetch/s3/xmls           # '<slide>.xml', ASAP 2.0 polygons
+  group_from: 're:(?P<g>[^/]+)\.tif$'   # slide stem = patient, matched on the slide path; the module sets it on each view record
+  holdout_namespace: null            # no other registry entry holds RUMC-CV or JB patients
+  split_default: train
+  xml_group: "tumor bulk"            # expected group string; any other group name is reported and stops the slide (verify on download)
+  label_values: {"tumor bulk": "tumor bulk"}
+  mask_values: {"1": "tumor bulk"}   # expected (0 = outside); verify on download
+  view: {mpp_choices: [8.0, 16.0, 32.0], max_side: 2048}
+  border_views: {size_um: 2048, mpp: 4.0, per_slide: 4, bulk_frac: [0.05, 0.95]}
+  min_area_mm2: 0.05                 # smaller components get no box (about 780 px at 8 um/px)
+  max_boxes: 10
+  view_rule: "whole-tissue view: the tissue bounding box (saturation threshold at a low pyramid level; wsibulk/tissue-masks is not
+    downloaded) rendered at the finest of mpp_choices at which its longer side fits max_side, one per slide. Border views: up to
+    per_slide windows of size_um at mpp centred on random points of the bulk outline (seeded by download group and slide), kept
+    when the bulk covers bulk_frac of their tissue pixels"
+  wsi_reader: "openslide-python (as proposed for camelyon17_tumor) or tifffile, for the ASAP multiresolution TIFs; not a project
+    dependency yet: add with uv add when the adapter is written"
+  records: "one per view: _derived/views/<slide>/<slide>_x<X>_y<Y>_<mpp>.jpg (level-0 corner), labels ['tumor bulk'], label map
+    PNG of the rasterized region, boxes [x, y, w, h] of its components (>= min_area_mm2), count = number of components,
+    detection_ok only on whole-tissue views with 1-10 components none of which touches the view border"
+  checks_on_download: "(a) every slide has a mask and an XML of the same stem and nothing else is on disk; (b) XML group names and
+    mask values; (c) the polygons rasterized at a low level agree with the mask TIF (IoU report per slide); (d) regions per slide
+    and bulk fraction of the tissue; (e) contact sheet: the outline encloses the invasive tumour at slide scale"
+size_gb: 48.646
+notes: "TIGER WSIBULK: 93 H&E whole slide images (one per patient) of HER2+ and triple-negative breast cancer from RUMC-CV (57: 47
+  core-needle biopsies + 10 resections) and JB (36: 13 + 23) (Supplementary Table 1), scanned at 0.23-0.25 um/px and released at
+  about 0.5 um/px. Group C (three resident pathologists and research assistants from Radboudumc) drew coarse outlines of the
+  'tumor bulk', 'one or more regions in the slide that contain invasive tumor cells', so that 'all cancer cells belonging to the
+  invasive part of the tumor are confined within the manually annotated regions' (Data page; Supplementary Information 'Groups
+  of annotators'). LABEL SEMANTICS: the region is a coarse envelope, not a tumour segmentation. It may 'contain tissue
+  compartments that do contain other types of cells, other than tumor cells, including in-situ tumors', and 'no attention was
+  paid to the exact distance between the annotated border and the invasive front of the tumor, which is therefore a distance
+  that may vary between cases'. Tissue outside it 'does not contain tumor cells belonging to the invasive part of the tumor (but
+  they may contain tumor cells belonging to in-situ lesions)'. Hence: low-magnification views only (the outline is meaningful at
+  slide scale); the label stays 'tumor bulk', distinct from tiger_tissue's dense 'invasive tumor' class (never merged); no
+  patch-level classification (a patch inside the bulk need not show tumour); detection boxes are loose envelopes (drop the
+  detection task if box tightness matters more than coverage). The TIGER baseline derives its own bulk from segmentation
+  output (DIAGNijmegen/pathology-tiger-baseline concavehull.py, group 'Region'); that is not this annotation. OVERLAPS: none.
+  WSIBULK patients are not in WSIROIS or WSITILS (bucket listing 2026-10-25; one slide per patient), and no registry entry holds
+  RUMC-CV or JB slides. Not registered: wsibulk/tissue-masks (tissue-background masks) and WSITILS (one stromal TIL percentage
+  per slide, a continuous score; see tiger_tissue notes). PUBLIC-LIST STATUS: TIGER is not named in the MMBU paper (arXiv
+  2606.06696 v1 and v2) nor in the source lists of GMAI-MMBench, GMAI-VL-5.5M, SA-Med2D-20M, MedSegBench, Med-MAT or
+  OmniMedVQA (checked 2026-10-24); its NC licence makes it nc_hidden_only. Hash-dedup every view against the reference sets
+  before use and drop the whole patient on a hit (docs/compliance.md section 4)."

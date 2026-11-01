@@ -1,0 +1,302 @@
+# BCN20000 (Hospital Clínic de Barcelona dermoscopy, 2010-2016): the authors' figshare release under CC BY 4.0, the eight-class
+# diagnosis label space of its official training split. Researched 2026-10-25 from primary sources only: the figshare API record
+# 24140028 (licence, files, md5s), the DataCite record of doi:10.6084/m9.figshare.24140028.v1, the data descriptor
+# (Hernández-Pérez et al., Sci Data 11:641, 2024; full text Europe PMC PMC11183228), the authors' code (github.com/imatge-upc/BCN20000:
+# README, LICENSE, preparation/dataset_functions.py, create_master_split.py, main_cval.py), the ISIC Archive API (collection 249
+# 'BCN20000': collection record and aggregate facet counts only), the ISIC challenge data page (2019 licence and attribution), HEAD
+# requests on the two training files and the central directory of BCN_20k_train.zip (HTTP range requests, 1,445,738 bytes from the
+# end of the archive; no member data). No image, CSV or archive member bytes were downloaded. The official test files
+# (BCN_20k_test.zip, bcn_20k_test.csv) and the authors' master_split_file.csv were not touched, not even with HEAD requests or
+# listings. The overlap with isic2019 was measured on our own approved isic2019 compact cache (records.jsonl, 2026-10-25).
+id: bcn20000
+name: "BCN20000: Dermoscopic Lesions in the Wild (Hospital Clínic de Barcelona) - dermoscopic lesion diagnosis, figshare CC BY 4.0
+  release"
+version: "figshare record 24140028 version 1 (doi:10.6084/m9.figshare.24140028.v1; DOI registered 2023-12-18, record posted
+  2024-09-19; the only version): BCN_20k_train.zip (6,368,901,290 bytes, md5 2293c9c654a3f76d6506a57ad17cddd1, 12,413 JPEG members
+  dated 2023-09-12) and bcn_20k_train.csv (945,681 bytes, md5 5fd3522a69512dcf5b3c225dc1664ec6)"
+mmbu_source_risk: possible_source
+source:
+  url: https://figshare.com/articles/journal_contribution/BCN20000_Dermoscopic_Lesions_in_the_Wild/24140028
+  paper: https://doi.org/10.1038/s41597-024-03387-w
+  download_group: bcn20000
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/45833178
+      filename: BCN_20k_train.zip
+      size_gb: 6.369
+      md5: 2293c9c654a3f76d6506a57ad17cddd1
+      note: "Training images: figshare file 45833178, 6,368,901,290 bytes, supplied and computed md5 as given. ndownloader answers
+        HTTP 302 to a presigned eu-west-1 S3 URL valid for 10 s; no login (HEAD 2026-10-25). ZIP64 with 12,413 entries (central
+        directory read 2026-10-25 via HTTP range requests, 1,314,666 bytes at offset 6,367,586,526; no member data):
+        bcn_20k_train/BCN_<10 digits>.jpg only (BCN_0000000001 ... BCN_0000020355; the ids interleave with those of the test
+        images), deflated, members dated 2023-09-12, 6,413,593,124 bytes uncompressed. No directory entries, CSV or other files, so
+        no extract.exclude is needed. Count = the descriptor's 12,413 training images."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/49291684
+      filename: bcn_20k_train.csv
+      size_gb: 0.0009
+      md5: 5fd3522a69512dcf5b3c225dc1664ec6
+      note: "Training metadata and diagnoses: figshare file 49291684, 945,681 bytes, text/csv, same 302-to-S3 route (HEAD
+        2026-10-25). One row per training image (descriptor: 'image name, label information, and metadata'; about 76 bytes per row
+        for 12,413 rows). Not read before ledger approval; the fetcher keeps it in _downloads/ under this name. The official test
+        files of the same record, BCN_20k_test.zip (file 45833172, 3,327,235,230 bytes) and bcn_20k_test.csv (file 49291681, 446,244
+        bytes), are not download refs."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for all BCN20000 data records, as stated in the data descriptor
+    and set as the licence of the authors' figshare record (DataCite rights cc-by-4.0). Attribution is required and changes must be
+    indicated. The authors' code on GitHub is also CC BY 4.0 and is not used."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/24140028 (landing page
+    https://figshare.com/articles/journal_contribution/BCN20000_Dermoscopic_Lesions_in_the_Wild/24140028) - title 'BCN20000:
+    Dermoscopic Lesions in the Wild', license {'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'},
+    is_embargoed false, files BCN_20k_test.zip, BCN_20k_train.zip, bcn_20k_test.csv, bcn_20k_train.csv; description 'The dataset is
+    specifically designed to aid in the development and testing of machine-learning models, in the field of skin cancer
+    diagnostics.' https://api.datacite.org/dois/10.6084/m9.figshare.24140028.v1 - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0', rightsUri https://creativecommons.org/licenses/by/4.0/legalcode), publisher
+    'figshare', created 2023-12-18. https://doi.org/10.1038/s41597-024-03387-w (Europe PMC PMC11183228), Data Records - 'All data
+    records of the BCN20000 dataset are released under a Creative Commons Attribution 4.0 International (CC-BY 4.0) license and are
+    permanently accessible to the public through the Figshare repository with 10.6084/m9.figshare.24140028'; Methods - 'The dataset
+    is published open source for research, to enable the training of classification algorithms such as artificial neural
+    networks.'; Code availability - 'All code is licensed under the Attribution 4.0 International (CC BY 4.0) License.'
+    https://github.com/imatge-upc/BCN20000 - repository licence CC-BY-4.0 (LICENSE 'Attribution 4.0 International'); the README
+    shows a licence badge linking http://creativecommons.org/licenses/by-nc/4.0/ and says 'The dataset itself is available for
+    download at FigShare'. Other copies of the same images carry a non-commercial licence: ISIC Archive API
+    https://api.isic-archive.com/api/v2/collections/249/ (collection 'BCN20000', public, its description cites the descriptor) and
+    https://api.isic-archive.com/api/v2/images/facets/?collections=249 - copyright_license 'CC-BY-NC' 18,946 of 18,946;
+    https://challenge.isic-archive.com/data/#2019 - 'To comply with the attribution requirements of the CC-BY-NC license, the
+    aggregate \"ISIC 2019: Training\" data must be cited as: BCN_20000 Dataset: (c) Department of Dermatology, Hospital Clínic de
+    Barcelona ...' (the approved isic2019 row). All accessed 2026-10-25."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Hernández-Pérez C, Combalia M, Podlipnik S, Codella NCF, Rotemberg V, Halpern AC, Reiter O, Carrera C, Barreiro A,
+    Helba B, Puig S, Vilaplana V, Malvehy J. BCN20000: Dermoscopic Lesions in the Wild. Sci Data 11, 641 (2024),
+    doi:10.1038/s41597-024-03387-w. Dataset: Hernández-Pérez C. BCN20000: Dermoscopic Lesions in the Wild. figshare (2023),
+    doi:10.6084/m9.figshare.24140028.v1, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images resized
+    and re-encoded by us. Copyright holder as credited by ISIC: 'BCN_20000 Dataset: (c) Department of Dermatology, Hospital Clínic
+    de Barcelona'"
+  generator: null
+  needs_human: "(1) Licence (decision needed). This entry relies on CC BY 4.0, tier A, for the figshare copy. Three sources state
+    it: the figshare licence field, its DataCite rights (cc-by-4.0) and the peer-reviewed descriptor ('All data records of the
+    BCN20000 dataset are released under a Creative Commons Attribution 4.0 International (CC-BY 4.0) license'). The same images
+    carry CC-BY-NC elsewhere. The ISIC Archive lists all 18,946 BCN20000 images (collection 249) as CC-BY-NC. The approved isic2019
+    row (ISIC 2019 aggregate, CC BY-NC 4.0) already holds these 12,413 training images under that licence. The figshare depositor
+    is the descriptor's first author (Universitat Politècnica de Catalunya). The descriptor is co-authored by the Hospital Clínic
+    Melanoma Unit, part of the Department of Dermatology that ISIC credits as copyright holder ('BCN_20000 Dataset: (c) Department
+    of Dermatology, Hospital Clínic de Barcelona'). Its co-authors also include the ISIC organizers Codella, Rotemberg and Halpern
+    and Helba (Kitware, the ISIC Archive's developer), so the people behind the CC-BY-NC Archive copy signed the CC BY statement; the
+    corresponding author is Vilaplana (UPC) (Europe PMC PMC11183228 author list, checked 2026-10-25 by the reviewer). A licensor may
+    offer the same work under several licences, so the later CC BY 4.0 grant should govern the figshare copy. Approve tier A, or treat the data as tier B like isic2019; in that case this entry
+    adds nothing over isic2019 and should not be downloaded. Minor points: the authors' GitHub README shows a CC BY-NC badge,
+    although its LICENSE file is CC BY 4.0 and the descriptor says the code is CC BY 4.0 (the code is not used). The Methods
+    sentence 'published open source for research, to enable the training of classification algorithms' states a purpose, not a
+    condition. Before sending these images to external APIs, a cautious approver may want the authors to confirm the CC BY 4.0
+    terms in writing, as advised for BRACS; nothing has been sent. CC BY 4.0 has no non-commercial, academic-only or ShareAlike
+    condition, so the for-profit affiliation needs no waiver. Attribution and a note of changes are required. (2) Duplicate images
+    (decision needed before the next shard build). All 12,413 training images are isic2019's BCN_ records: same eight labels,
+    identical per-class counts, 1024 x 1024 pixels. Holdouts already agree (holdout_namespace isic, lesion groups). Choose one: (a)
+    keep isic2019 for training and set configs/mixture.yaml dataset_scale bcn20000: 0.0, so this tier-A copy feeds only MSV items,
+    external-API anchors and the disclosure inventory; or (b) train on this copy and drop isic2019's BCN_ rows. Option (b) needs a
+    small isic2019 adapter option (skip lesion-id prefix BCN_) and moves 49% of the ISIC 2019 training images under a
+    commercial-use licence. With neither, build_shards samples the same images from two datasets. The risk tags also differ for the
+    same images: isic2019 is nc_hidden_only (NC licence) and this entry possible_source (tier-A copy, like CC0 isic2017_task1_3), so the
+    per-sample tag and the disclosure inventory depend on which copy is trained; since 2026-10-19 the tags feed only the inventory
+    (MMBU_PLAN.md section 11), but any future risk-tag filter would keep these images through this entry. (3) Access: direct figshare links
+    (HTTP 302 to presigned S3) with no login, registration, form or rules acceptance; md5s are supplied by figshare. The official
+    test files are not download refs. (4) Benchmark overlap (advisory). GMAI-MMBench used ISIC 2019 for 171 2D classification items
+    and OmniMedVQA's ISIC2019 subset has 1,860 images; either may include BCN images. Hash-dedup against the GMAI-MMBench reference
+    set drops the whole lesion on a hit. The OmniMedVQA overlap is source overlap only: no OmniMedVQA file or label is used. The
+    descriptor says the dataset 'was part of the ISIC 2019 and 2020 Challenge'. Checking whether a BCN20000 training image sits in
+    the ISIC 2020 test package would need an id-only listing of that package, which no one has authorized (same open question as
+    isic2017_task1_3 (2))."
+  permission: null
+split:
+  official:
+    train: "BCN_20k_train.zip (12,413 bcn_20k_train/BCN_<10 digits>.jpg) + bcn_20k_train.csv: 12,413 images with diagnoses in eight
+      categories (descriptor Table 1: NV 4,206, MEL 2,857, SCC 431, BKL 1,138, BCC 2,809, AK 737, DF 124, VASC 111; the table's
+      'Patient' row sums to 12,413, so these are image counts). They are exactly the BCN_ images of the ISIC 2019 training set
+      (isic2019)"
+    test: "BCN_20k_test.zip (figshare file 45833172, 3,327,235,230 bytes) + bcn_20k_test.csv (file 49291681, 446,244 bytes): 6,533
+      images. 'Diagnosis labels are only provided for the training set'. The test set adds an out-of-distribution 'unknown' class
+      (descriptor Table 1 subclasses: nonprimary melanoma 632, benign neoplasm 422, scar 395, inflammatory 375, normal variant 116,
+      infectious disease 68, other 32). It is the BCN part of the ISIC 2019 test set. These files are not download refs; they are
+      never downloaded, listed or read"
+  use: [train]
+  group_key: lesion_id
+  notes: "The official split is by figshare file. It follows ISIC 2019: 'The separation of the dataset into training and test sets
+    is due to its inclusion in the broader ISIC database'; 'all images classified as unknown were assigned to the test set. For the
+    remaining images, we employed stratified random sampling to create the training set'. There is no official validation split.
+    The descriptor's baselines use five 75/5/20 train/validation/test folds within the training set (GitHub master_split_file.csv,
+    built by create_master_split.py from bcn_20k_train.csv). Each image is a fold-test image once, so these are cross-validation
+    folds, not dataset splits; they are not used. Only the two training refs are downloaded, so the adapter sees only
+    bcn_20k_train/ and the training CSV. Rows whose image is not a member of bcn_20k_train/, or whose split column (if present) is
+    not a training value, are skipped before any file is opened. Organizer scope (2026-10-19, docs/compliance.md section 4): only
+    the official training split is used. Group = lesion_id (descriptor: 'Lesion id: A unique identifier for each lesion, noting
+    that some lesions may be represented by multiple images'; 5,583 lesions over all 18,946 images). No patient id is published
+    (descriptor metadata list; ISIC Archive facets: patient_id missing for all 18,946 images), so a patient with several lesions can
+    straddle the holdout, as in isic2019. Train/holdout = core hash of 'isic::<lesion_id>' (holdout_namespace isic, holdout_frac
+    0.08). isic2019 uses the same key for these lesions ('BCN_<7 digits>'; 3,576 lesions over its 12,413 BCN images; in its compact
+    cache on 2026-10-25, 11,372 train and 1,041 holdout images), so each lesion falls on the same side in both entries
+    (adapter_args.group_alignment)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "bcn_20k_train.csv, one row per training image. Column diagnosis holds the verbatim values NV, MEL, SCC, BKL, BCC,
+      AK, DF, VASC: the keys of replace_dict in the publisher's preparation/dataset_functions.py, which maps df['diagnosis'] with no
+      fallback, so the training CSV that code was run on (last changed 2024-05-08; master_split_file.csv built from it 2024-04-15)
+      held no other value. That the figshare CSV (file 49291684) is the same file is not verified. Column bcn_filename names the
+      image file (the code opens data_dir + bcn_filename). Verify on download"
+labels:
+  - native: NV
+    target: melanocytic nevus
+    renderings: [NV, melanocytic nevus]
+    synonyms: [nv, melanocytic naevus, nevus]
+    field: "diagnosis = 'NV'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict = {'NV':0, 'MEL':1,
+      'SCC':2, 'BKL':3, 'BCC':4, 'AK':5, 'DF':6, 'VASC':7}, applied to column 'diagnosis' of bcn_20k_train.csv);
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Nevus (NV): Melanocytic nevi are benign neoplasms of melanocytes';
+      Table 1: 4,206 training images). Verify on download"
+  - native: MEL
+    target: melanoma
+    renderings: [MEL, melanoma]
+    synonyms: [mel]
+    field: "diagnosis = 'MEL'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'MEL');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Melanoma (MEL): ... We included all common variants of melanoma, such
+      as melanoma in situ, superficial spreading melanoma, nodular melanoma, lentigo malignant melanoma, acral lentiginous melanoma
+      and mucosal melanoma'; Table 1: 2,857). Verify on download"
+  - native: SCC
+    target: squamous cell carcinoma
+    renderings: [SCC, squamous cell carcinoma]
+    synonyms: [scc, squamous-cell carcinoma]
+    field: "diagnosis = 'SCC'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'SCC');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes category list 'squamous cell carcinoma' and 'Squamous carcinoma (SCC):
+      It develops in the squamous cells that make up the middle and outer layers of the skin'; Table 1: 431). Verify on download"
+  - native: BKL
+    target: benign keratosis
+    renderings: [BKL, "benign keratosis (solar lentigo / seborrheic keratosis / lichen planus-like keratosis)"]
+    synonyms: [bkl, benign keratosis-like lesions]
+    field: "diagnosis = 'BKL'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'BKL');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Benign Keratosis (BKL): \"Benign keratosis\" is a generic class that
+      includes seborrheic keratoses (\"senile wart\"), solar lentigo ... and lichen-planus like keratoses'; Fig. 2 '(d) solar
+      lentigo/ seborrheic keratosis'; Table 1: 1,138). One class, never split. Verify on download"
+  - native: BCC
+    target: basal cell carcinoma
+    renderings: [BCC, basal cell carcinoma]
+    synonyms: [bcc, basal-cell carcinoma]
+    field: "diagnosis = 'BCC'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'BCC');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Basal cell carcinoma (BCC): Basal cell carcinoma is a common variant
+      of epithelial skin cancer'; Table 1: 2,809). Verify on download"
+  - native: AK
+    target: actinic keratosis
+    renderings: [AK, actinic keratosis]
+    synonyms: [ak, actinic keratoses, solar keratosis]
+    field: "diagnosis = 'AK'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'AK');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Actinic keratosis (AK): is a rough, scaly patch on the skin that
+      develops from years of sun exposure'; Table 1: 737). Verify on download"
+  - native: DF
+    target: dermatofibroma
+    renderings: [DF, dermatofibroma]
+    synonyms: [df]
+    field: "diagnosis = 'DF'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'DF');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Dermatofibroma (DF): Dermatofibroma is a benign skin lesion'; Table 1:
+      124). Verify on download"
+  - native: VASC
+    target: vascular lesion
+    renderings: [VASC, vascular lesion]
+    synonyms: [vasc, vascular lesions]
+    field: "diagnosis = 'VASC'"
+    provenance: "https://github.com/imatge-upc/BCN20000/blob/main/preparation/dataset_functions.py (replace_dict key 'VASC');
+      https://doi.org/10.1038/s41597-024-03387-w (Usage Notes 'Vascular (VASC): cutaneous vascular lesions are benign lesions which
+      may mimic malignant skin tumours'; category list 'vascular lesion'; Table 1: 111). Verify on download"
+question:
+  options_name: "diagnosis"
+  context: "A dermoscopic image of a single skin lesion on human skin, captured in vivo with a dermatoscope"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: dermoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-024-03387-w (Abstract: '18,946 dermoscopic images spanning from 2010 to 2016, collated
+    at the Hospital Clínic in Barcelona, Spain', 'including lesions in hard-to-diagnose locations such as those found in nails and
+    mucosa'; Methods: 'collected by the Department of Dermatology ... employing a set of dermoscopic attachments on three
+    high-resolution cameras', 'Informed consent was obtained from all participants', ethics approval HCB/2019/0413; dermatoscopy
+    'employs a magnifying lens and polarized light'; Table 1 lesion locations anterior torso, upper and lower extremity, head/neck,
+    palms/soles, oral/genital; Dataset format: JPEG, '1024 by 1024 pixels each'); ISIC Archive facets for collection 249
+    (2026-10-25): image_type 'dermoscopic' 18,946 of 18,946. body_part 'skin' covers the descriptor's sites (nail and mucosal
+    lesions are a minority). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), identical to
+    isic2019, which holds the same images"
+adapter: custom                     # PROPOSED module data_engine/adapters/custom/bcn20000.py (module name = download_group; not written yet): one table, the diagnosis column, lesion_id groups and the shared ISIC holdout hash (isic2016_task2b.holdout_split), on the pattern of isic2019.py. The generic csv adapter hashes the holdout under the download group and cannot use holdout_namespace
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-10-25). The layout comes from the training
+    zip's central directory (HTTP range requests). Column names and values come from the publisher's code and the descriptor, not
+    from the files"
+  image_root: bcn_20k_train          # the zip's only folder: bcn_20k_train/BCN_<10 digits>.jpg
+  table: _downloads/bcn_20k_train.csv   # non-archive file, kept in _downloads/ by the fetcher
+  expected_header: [bcn_filename, age_approx, anatom_site_general, diagnosis, lesion_id, capture_date, sex, split]   # verify on download: bcn_filename, diagnosis and lesion_id are certain (publisher code); the other names follow the descriptor's metadata list and may differ. Stop if one of the three is missing
+  image_col: bcn_filename            # includes '.jpg' (the publisher's code opens data_dir + bcn_filename); verify on download
+  image_suffix: ""
+  label_col: diagnosis
+  label_values: {NV: NV, MEL: MEL, SCC: SCC, BKL: BKL, BCC: BCC, AK: AK, DF: DF, VASC: VASC}   # verbatim natives; any other value -> skip, count and report before use
+  split_col: split                   # if present: rows with a training value ('train'; verify on download) are used, anything else is skipped before its image is opened
+  group_col: lesion_id               # split.group_key; an empty lesion_id -> skip and count
+  group_alignment: "isic2019 keys the same lesions 'BCN_<7 digits>' (lesion_id of ISIC_2019_Training_Metadata.csv; 3,576 lesions
+    over its 12,413 BCN images). If bcn_20k_train.csv uses the same lesion ids (expected_groups), the groups match as they are. If
+    not (the ISIC Archive re-keys these lesions 'IL_<7 digits>'), map every image to its isic2019 record by exact or near-exact image
+    hash and take that record's group. Stop if any image cannot be mapped, so no lesion can train in one entry and be held out in
+    the other"
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<lesion_id>' (holdout_split), shared with isic2019 and the other isic-namespace entries
+  holdout_frac: 0.08
+  expected_counts: {NV: 4206, MEL: 2857, SCC: 431, BKL: 1138, BCC: 2809, AK: 737, DF: 124, VASC: 111}   # descriptor Table 1 = isic2019's BCN_ records (compact cache 2026-10-25); stop if the table disagrees
+  expected_groups: 3576              # distinct BCN_ lesion ids in isic2019 for the same 12,413 images
+  table_checks: "the table must name exactly the 12,413 files under bcn_20k_train/ (one row each); rows without a file and files
+    without a row are skipped and counted"
+  overlap: "all 12,413 images are isic2019 BCN_ records (ISIC_0053454 ... ISIC_0073254 there, all 1024 x 1024). Mixture handling is
+    a human decision (license.needs_human (2)): dataset_scale bcn20000: 0.0, or drop isic2019's BCN_ rows"
+  never_read: "BCN_20k_test.zip and bcn_20k_test.csv (the official test split; not download refs) and the GitHub
+    master_split_file.csv (cross-validation folds, not needed)"
+  layout_evidence: "Central directory of BCN_20k_train.zip read 2026-10-25 (range requests, 1,445,738 bytes in all from the last
+    1.4 MB of the 6,368,901,290-byte archive; no member data): ZIP64, 12,413 entries, all bcn_20k_train/BCN_<10 digits>.jpg,
+    6,413,593,124 bytes uncompressed, members dated 2023-09-12. Same count as the descriptor's training set and isic2019's BCN_
+    records"
+size_gb: 6.37
+notes: "BCN20000 ('dermoscopic lesions in the wild'): 18,946 dermoscopic images of 5,583 lesions from the Department of Dermatology,
+  Hospital Clínic de Barcelona (tertiary melanoma referral centre), 2010-2016, uncurated. It includes lesions on nails and mucosa,
+  lesions too large for the dermatoscope aperture and hypopigmented lesions. Patient ids were read from photographed stickers
+  (YOLOv3 + OCR, revised by readers) and linked to the clinic's diagnosis spreadsheets; several readers checked every image and
+  discarded disagreements. Label quality: every melanoma and other malignant tumour is histopathologically confirmed; benign
+  lesions are confirmed by histology, reflectance confocal microscopy, two expert dermatologists or stable follow-up (descriptor;
+  Archive facets over all 18,946 images: diagnosis_confirm_type histopathology 14,196, confocal microscopy with consensus
+  dermoscopy 1,244, missing 3,506). Images are 1024 x 1024 JPEG, and 'around 20% ... present a dark frame' (descriptor). Re-packaging check
+  (2026-10-25, our isic2019 compact cache): the figshare training split is exactly the 12,413 BCN_ images of the ISIC 2019
+  training set, with identical per-class counts and size, under the same eight ISIC 2019 categories and the same native strings.
+  What this entry adds is that eight-class dermoscopy diagnosis at tier A, from the rights holders' own CC BY 4.0 release. No
+  registered tier-A entry has it: isic2016_task1_3 is benign/malignant, isic2017_task1_3 is melanoma / seborrheic keratosis /
+  nevus, isic2018_task1_2 has no diagnoses. The same rationale registered isic2017_task1_3 over isic2019 images. It adds no new
+  images or classes, so mixture handling and the licence choice are human decisions (license.needs_human). Natives, targets,
+  options_name ('diagnosis'), context and metadata are identical to isic2019, so an image used by both entries gets the same
+  question and answer. The holdout is aligned under holdout_namespace isic. candidates.csv row 'bcn20000' is stale. Its ten classes
+  come from the ISIC Archive's hierarchical diagnosis over all 18,946 images, including the 6,533 official test images (facets
+  2026-10-25: Nevus 5,647, Melanoma NOS 4,003, Basal cell carcinoma 3,676, Seborrheic keratosis 1,268, Solar or actinic keratosis
+  1,088, Melanoma metastasis 633, Squamous cell carcinoma NOS 559, Scar 314, Solar lentigo 283, Dermatofibroma 168). Melanoma
+  metastasis and scar are subtypes of the test-only 'unknown' class. The row's CC-BY-NC is the ISIC copy's licence. The Archive's
+  finer split of BKL into seborrheic keratosis and solar lentigo exists only in the CC-BY-NC Archive metadata and is not
+  registered: it would need per-image Archive downloads and test-image exclusion. Public lists: ISIC 2019 appears in GMAI-MMBench
+  (arXiv 2408.03361 dataset table 'ISIC 2019 1 Dermoscopy 2D Cls 171'), OmniMedVQA (arXiv 2402.09181 table 'ISIC2019 [3] Der 1860
+  1952') and Med-MAT #14 'ISIC 2019' (https://huggingface.co/datasets/FreedomIntelligence/Med-MAT README). BCN20000 under its own
+  name is in none of them; their 'BCNB' rows are a breast biopsy dataset. It is half of a classic public benchmark, hence
+  possible_source. It is not nc_hidden_only because this copy's licence is CC BY 4.0. The MMBU paper's HTML text (arXiv
+  2606.06696 v1 and v2, checked 2026-10-25) never mentions BCN, Barcelona, ISIC, HAM10000, melanoma, dermoscopy or dermatoscopy.
+  isic2020_* also contains Hospital Clínic de Barcelona images (other images, possibly the same patients, no shared identifier), so
+  hash-dedup across the ISIC entries before building MSV items. Hash-dedup every image against the reference sets before use
+  (docs/compliance.md section 4). The CSV columns age, sex, anatomical site and capture date are not labels; the site could drive
+  optional per-image context."

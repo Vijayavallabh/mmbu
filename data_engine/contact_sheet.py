@@ -24,8 +24,10 @@ def _answer(sample: dict) -> str:
     c = sample.get("container", "")
     if c == "tags":
         return str(extract_tags(body).answer)
-    if c == "json:metadata":
+    if c in ("json:metadata", "json:metadata_fields"):
         return body
+    if c == "tags:metadata":
+        return str(extract_tags(body).answer)
     if c.startswith("json:"):
         return str(extract_json(body).answer)
     return body.rsplit("Answer:", 1)[-1].strip()

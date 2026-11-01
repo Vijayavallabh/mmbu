@@ -32,8 +32,8 @@ ROOT = Path("/home/prachh/work/mmbu")
 def required_reference_sets() -> set[str]:
     """docs/compliance.md section 4: every training image is deduplicated against ALL reference sets before first use.
     The set names live in the quarantine-allowed builder module, the only code allowed to name the benchmarks."""
-    from data_engine.decontam.build_reference_hashes import DEV_SET, REFERENCE_SETS
-    return set(REFERENCE_SETS) | {DEV_SET}
+    from data_engine.decontam.build_reference_hashes import DEV_SET, REFERENCE_SETS, TEST_SPLIT_SETS
+    return set(REFERENCE_SETS) | set(TEST_SPLIT_SETS) | {DEV_SET}
 REGISTRY = Path(__file__).resolve().parent / "registry" / "datasets"
 
 
@@ -48,6 +48,10 @@ class MixConfig:
     workers: int = 16
     seed: int = 0
     dataset_scale: dict = field(default_factory=dict)   # registry id -> multiplier on per-class quotas (low-weight sets)
+    # Organizer clarification 2026-10-19: train on the official TRAINING split of source datasets only; records whose
+    # official split is 'val' stay out of training (evaluation only). Test records never reach the planner at all.
+    train_official_splits: list = field(default_factory=lambda: ["train"])
+    size_line_prob: float = 0.0          # see harness_view.ViewConfig.size_line_prob
 
     @classmethod
     def load(cls, path: Path | None) -> "MixConfig":
@@ -57,8 +61,10 @@ class MixConfig:
 def eligible(rec: dict, kind: str) -> bool:
     if kind == "ungrounded_classification":
         return len(rec.get("labels") or []) == 1
-    if kind in ("grounded_box", "detection"):
+    if kind == "grounded_box":
         return bool(rec.get("boxes"))
+    if kind == "detection":                 # a record whose box set is incomplete (e.g. only one of several lesions
+        return bool(rec.get("boxes")) and rec.get("detection_ok", True)    # annotated) stays box-grounded only
     if kind == "grounded_mask":
         return bool(rec.get("mask_labels")) or bool(rec.get("segments"))
     if kind == "counting":
@@ -140,10 +146,15 @@ def _render_one(args):
 
 def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, deduper=None,
                   view: ViewConfig | None = None, reference_sets: list[str] | None = None) -> dict:
+    if entry.get("role", "train") != "train":
+        raise SystemExit(f"{entry['id']}: role {entry.get('role')!r} is evaluation-only and never enters training shards")
     assert_dataset_not_excluded(entry["name"])
     assert_not_quarantined(raw_dir)
     stats = Counter()
     records = [r for r in iter_dataset(entry, raw_dir, out_root / "work" / entry["id"], stats) if r["split"] == "train"]
+    allowed = set(cfg.train_official_splits)
+    stats["official_split_excluded"] = sum(1 for r in records if r.get("official_split", "train") not in allowed)
+    records = [r for r in records if r.get("official_split", "train") in allowed]
     n_adapted = len(records)
     dedup_before = Counter(deduper.stats) if deduper is not None else None
     if deduper is not None:
@@ -211,7 +222,7 @@ def main(argv=None) -> int:
             raise SystemExit(f"{ds}: ledger row not approved")
         from data_engine.download import raw_dir
         m = build_dataset(entries[ds], raw_dir(entries[ds], Path(a.raw_root)), Path(a.out_root), cfg, deduper,
-                          reference_sets=[p.stem for p in refs])
+                          view=ViewConfig(size_line_prob=cfg.size_line_prob), reference_sets=[p.stem for p in refs])
         print(json.dumps({k: m[k] for k in ("dataset_id", "records_adapted_train", "records_after_dedup", "samples", "by_task")}))
     return 0
 

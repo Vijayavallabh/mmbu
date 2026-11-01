@@ -1,0 +1,257 @@
+# ISIC 2020 Challenge (SIIM-ISIC Melanoma Classification): the benign / malignant label space (column benign_malignant, the
+# challenge target). Sibling entry: isic2020_diagnosis (column diagnosis), same download_group and patients. Researched
+# 2026-10-24 from the publisher's sources only: https://challenge.isic-archive.com/data/#2020 (download table, licence, required
+# citation; the dataset DOI 10.34970/2020-ds01 resolves there via challenge2020.isic-archive.com), the DataCite record of that
+# DOI, the dataset descriptor (Rotemberg et al., Sci Data 8:34, 2021; full text Europe PMC PMC7843971), the ISIC terms of use,
+# the ISIC Archive API (collection 70 'Challenge 2020: Training': aggregate facet counts, plus licence/attribution fields of 16
+# sampled training ids), the publisher's curation code (github.com/ISIC-Research/2020-Challenge-Curation) and the ISIC Archive's
+# legacy metadata vocabulary (github.com/ImageMarkup/isic-metadata), HEAD requests on the four training objects and the central
+# directory of ISIC_2020_Training_JPEG.zip (HTTP range requests, 3,376,830 bytes, all within the last 3.4 MB of the archive; no
+# member data). No image, CSV or archive member bytes were downloaded. The official test packages and Archive collection 68
+# ('Challenge 2020: Test') were not touched, not even with HEAD requests or listings. Re-verified 2026-10-25 by the resumed
+# registration (the first attempt stopped right after writing this file): data page, DataCite record, descriptor, terms of use,
+# Archive facets, the curation code, HEAD requests and the central directory were re-read and match; the redirect, test-id and
+# options_name statements were corrected, and the sibling isic2020_diagnosis was written. Independent review 2026-10-25 (verify
+# step, same source limits): the data page table and links, DataCite record, descriptor quotes and Table 1, terms of use, Archive
+# collection 70 facets and per-image metadata, curation code, isic-metadata vocabulary, HEAD sizes/ETags and the training zip's
+# central directory were re-read and match; the 33,126 ids were re-checked against all five ISIC compact caches (0 shared). The
+# redirect statement, the duplicate rule and the bcn20000 cross-references were corrected or added.
+id: isic2020_malignancy
+name: "ISIC 2020 Challenge (SIIM-ISIC Melanoma Classification) - benign vs malignant dermoscopic lesions"
+version: "2020 training release of the SIIM-ISIC 2020 Challenge Dataset (doi:10.34970/2020-ds01): ISIC_2020_Training_JPEG.zip
+  (24,707,698,022 bytes; JPEG members dated 2020-05-27, folder entry 2020-08-11), ISIC_2020_Training_GroundTruth.csv (2,056,020 bytes),
+  ISIC_2020_Training_GroundTruth_v2.csv (2,387,418 bytes) and ISIC_2020_Training_Duplicates.csv (11,500 bytes). The S3 objects
+  were re-uploaded 2025-09-19 (Last-Modified); ETags in source.download"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://challenge.isic-archive.com/data/#2020
+  paper: https://doi.org/10.1038/s41597-021-00815-z
+  download_group: isic2020
+  download:
+    - method: http
+      ref: https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_JPEG.zip
+      size_gb: 24.708
+      note: "Training images: 'Download JPEG (23GB)', '33,126 JPEG images.' (data page). 24,707,698,022 bytes, S3 ETag
+        ebb879d3b9be0f5b4515e28dc8ebbb88-472 (multipart, not an MD5), no login (HEAD 2026-10-24). ZIP64 with 33,127 entries (central
+        directory read 2026-10-24 via HTTP range requests, no member data): the folder train/ plus 33,126 train/ISIC_<7 digits>.jpg
+        (ISIC_0015719 ... ISIC_9999806, all distinct, deflated, 25.76 GB uncompressed). Nothing else is in the archive, so no
+        extract.exclude is needed. The DICOM zips (ISIC_2020_Training_Dicom.zip 52.5 GB, ISIC_2020_Train_DICOM_corrected.zip 24.7 GB:
+        the same 33,126 images with embedded metadata) are not download refs."
+    - method: http
+      ref: https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_GroundTruth.csv
+      size_gb: 0.0021
+      note: "Labels and metadata: '33,126 entries of gold standard lesion diagnoses' (Training Ground Truth column) and '33,126
+        metadata entries of patient ID, sex, age, and general anatomic site' (Training Data column; both link this file). 2,056,020
+        bytes, S3 ETag 86657c7009b003543b377b62a8745b4c, text/csv. Not read before ledger approval; the fetcher keeps it in
+        _downloads/."
+    - method: http
+      ref: https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_GroundTruth_v2.csv
+      size_gb: 0.0024
+      note: "'Download metadata v2 (2MB)': '33,126 metadata entries of patient ID, lesion ID, sex, age, and general anatomic site.'
+        2,387,418 bytes, S3 ETag f894624ff25df80143501a2702d4d9fe. Used only for lesion_id (duplicate checks). Not read before
+        ledger approval."
+    - method: http
+      ref: https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_Duplicates.csv
+      size_gb: 0.00001
+      note: "'Download duplicate image list (2MB)': 'List of 425 duplicate images.' 11,500 bytes (HEAD), S3 ETag
+        62992a2252b492095a54dbc5ce0d5b3e. Not read before ledger approval."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International) for the aggregate ISIC 2020 (SIIM-ISIC 2020
+    Challenge) dataset, stated on the ISIC challenge data page, in the DataCite record of doi:10.34970/2020-ds01 and in the dataset
+    descriptor. The data page prescribes an attribution text. Per the ISIC terms of use each image also carries its contributor's
+    licence: 19,557 training images are CC-BY and 13,569 are CC-BY-NC in the ISIC Archive. This entry applies the aggregate
+    non-commercial terms to all images."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://challenge.isic-archive.com/data/#2020 - 2020 table, License column: 'CC-BY-NC' (links to
+    https://creativecommons.org/licenses/by-nc/4.0/) beside the training and test download links on
+    isic-archive.s3.amazonaws.com/challenges/2020/; 'Citing 2020 datasets: To comply with the attribution requirements of the
+    CC-BY-NC license, the aggregate \"ISIC 2020\" data must be cited as: International Skin Imaging Collaboration. SIIM-ISIC 2020
+    Challenge Dataset. International Skin Imaging Collaboration https://doi.org/10.34970/2020-ds01 (2020). Creative Commons
+    Attribution-Non Commercial 4.0 International License. The dataset was generated by the International Skin Imaging Collaboration
+    (ISIC) and images are from the following sources: Hospital Clínic de Barcelona, Medical University of Vienna, Memorial Sloan
+    Kettering Cancer Center, Melanoma Institute Australia, The University of Queensland, and the University of Athens Medical
+    School.' https://api.datacite.org/dois/10.34970/2020-ds01 - title 'SIIM-ISIC 2020 Challenge Dataset', publisher 'International
+    Skin Imaging Collaboration', rightsList 'Creative Commons Attribution Non Commercial 4.0 International' (rightsIdentifier
+    'cc-by-nc-4.0', rightsUri https://creativecommons.org/licenses/by-nc/4.0/legalcode), url https://challenge2020.isic-archive.com/
+    (redirects, two HTTP 301 hops via https://challenge.isic-archive.com/data/2020/, to https://challenge.isic-archive.com/data/#2020;
+    re-checked 2026-10-25). https://doi.org/10.1038/s41597-021-00815-z (Data Records, Europe PMC
+    PMC7843971) - 'It is released under a Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0) license, and
+    is permanently accessible to the public through the ISIC Archive at this 10.34970/2020-ds01.' (the article's own CC BY 4.0 and
+    CC0 notices cover the article and its figshare metadata record 10.6084/m9.figshare.13070345, not the dataset).
+    https://challenge.isic-archive.com/terms-of-use/ - 'The Images are made available to Users under the Contributor License chosen
+    by the contributor of the Image in question. You may use, copy, distribute, display, modify, or otherwise exploit the Images
+    only in conjunction with the applicable Contributor License.' (contributors choose 'either CC0, BY, or BY-NC'). ISIC Archive
+    API https://api.isic-archive.com/api/v2/images/facets/?collections=70 (collection 70 'Challenge 2020: Training') -
+    copyright_license 'CC-BY' 19,557, 'CC-BY-NC' 13,569, 'CC-0' 0; per-image fields of 16 sampled training ids
+    (https://api.isic-archive.com/api/v2/images/<id>/: ISIC_0015719, ISIC_9999806 and 14 random ids): '\"copyright_license\":
+    \"CC-BY\"' with attribution 'Memorial Sloan Kettering Cancer Center' or 'The University of Queensland Diamantina Institute, The
+    University of Queensland, Dermatology Research Centre'; 'CC-BY-NC' with 'ViDIR Group, Department of Dermatology, Medical
+    University of Vienna', 'Department of Dermatology, Hospital Clínic de Barcelona' or 'Sydney Melanoma Diagnostic Center at Royal
+    Prince Alfred Hospital, Pascale Guitera'. All accessed 2026-10-24."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "International Skin Imaging Collaboration. SIIM-ISIC 2020 Challenge Dataset. International Skin Imaging
+    Collaboration https://doi.org/10.34970/2020-ds01 (2020). Creative Commons Attribution-Non Commercial 4.0 International License.
+    The dataset was generated by the International Skin Imaging Collaboration (ISIC) and images are from the following sources:
+    Hospital Clínic de Barcelona, Medical University of Vienna, Memorial Sloan Kettering Cancer Center, Melanoma Institute
+    Australia, The University of Queensland, and the University of Athens Medical School (the citation the data page requires).
+    Full citation requested by the data page: Rotemberg V, Kurtansky N, Betz-Stablein B, Caffery L, Chousakos E, Codella N, Combalia
+    M, Dusza S, Guitera P, Gutman D, Halpern A, Helba B, Kittler H, Kose K, Langer S, Lioprys K, Malvehy J, Musthaq S, Nanda J,
+    Reiter O, Shih G, Stratigos A, Tschandl P, Weber J, Soyer HP. A patient-centric dataset of images and metadata for identifying
+    melanomas using clinical context. Sci Data 8, 34 (2021), doi:10.1038/s41597-021-00815-z"
+  generator: null
+  needs_human: "(1) Non-commercial licence: CC BY-NC 4.0 for the aggregate dataset (data page, DataCite rights, dataset descriptor),
+    tier B, the same terms as the approved isic2019 and isic2018_task3 rows. The team has a for-profit affiliation, so this data may
+    feed only NC/hidden checkpoints (nc_hidden_only), and the approver must accept that training the challenge model is
+    non-commercial use. The terms contain no academic-only, institutional or ShareAlike condition and no waiver to note. Downloads
+    are direct S3 links with no login, registration or Kaggle rules acceptance (the Kaggle competition copy is not used).
+    (2) Per-image licences (optional decision, not proposed): under the ISIC terms of use each image keeps its contributor's licence.
+    The Archive lists 19,557 of the 33,126 training images as CC-BY (MSK and UQ contributions; 228 'Malignant' in the Archive's
+    current labels) and 13,569 as CC-BY-NC (Vienna, Barcelona, Sydney; 356 'Malignant'). This entry applies the aggregate CC BY-NC
+    terms to every image. A tier-A, CC-BY-only subset would need the per-image licence field from the Archive API, plus a ruling
+    that the challenge's aggregate NC notice does not bind those images. (3) Benchmark overlap (advisory): GMAI-MMBench used ISIC
+    2020 for a 30-item 2D classification task (arXiv 2408.03361 dataset table). The test labels were never released, so those items
+    must be training images. Hash-dedup against the GMAI-MMBench reference set drops the whole patient on a hit (docs/compliance.md
+    section 4). (4) Cross-challenge test overlap (advisory; same open question as isic2017_task1_3 (2)): no ISIC 2020 training id
+    occurs in any registered ISIC entry (checked against the compact caches 2026-10-24, re-checked 2026-10-25). The team's stricter ISIC rule
+    (exclude_id_files: ids in any ISIC challenge's official test split) cannot be applied without id-only listings of the other
+    challenges' test packages, which no one has authorized. Same-patient overlap with isic2019 and bcn20000 (Barcelona and MSK
+    images under other ids, no shared identifier; the BCN20000 descriptor says that dataset 'was part of the ISIC 2019 and 2020
+    Challenge') cannot be checked by id. It affects only MSV purity; the mitigation is hash-dedup across the ISIC entries before
+    MSV items are built."
+  permission: null
+split:
+  official:
+    train: "ISIC_2020_Training_JPEG.zip (33,126 train/ISIC_<7 digits>.jpg) + ISIC_2020_Training_GroundTruth.csv (33,126 rows) +
+      ISIC_2020_Training_GroundTruth_v2.csv + ISIC_2020_Training_Duplicates.csv: 2,056 patients (428 with at least one melanoma),
+      584 melanoma and 32,542 benign images (dataset descriptor Table 1: 31,118 benign not biopsied, 1,424 benign biopsied)"
+    test: "ISIC_2020_Test_JPEG.zip ('10,982 JPEG images', 6.7GB), ISIC_2020_Test_Dicom.zip, ISIC_2020_Test_DICOM_corrected.zip and
+      ISIC_2020_Test_Metadata.csv ('10,982 metadata entries of patient ID, sex, age, and general anatomic site'); Test Ground Truth
+      'Not Available' ('This data isn't available because it's currently being used in a Live Challenge.'). The test set adds a
+      held-out cohort from Andreas Syngros Hospital, Athens (descriptor). None of these is a download ref; they are never
+      downloaded, listed or read. Their image ids were not looked at, so the split is not decided from the id: the adapter takes
+      items only from rows of the training ground-truth CSV whose image is a train/ member of the training zip, the only image
+      archive on disk, and skips anything else before use"
+  use: [train]
+  group_key: patient_id
+  notes: "The challenge has only training and test sets (data page, descriptor), so there is no official validation split. Only
+    the four training refs are downloaded. Organizer scope (2026-10-19, docs/compliance.md section 4): only the official training
+    split is used. Group = patient_id ('IP_<7 digits>'; the descriptor gives 'for each image in the dataset an identifier allowing
+    lesions from the same patient to be mapped to one another'; mean 16 and median 12 lesions per patient, up to 115 images). The
+    train/holdout slice is core's hash of 'isic::<patient_id>' (holdout_namespace isic, holdout_frac 0.08). isic2020_diagnosis uses
+    the same key, so a patient is held out in both label spaces. The isic namespace keys ISIC images by image or lesion id
+    elsewhere, but no ISIC 2020 image occurs in another entry, so these patient keys cannot split a shared image. Each lesion is
+    one image, except for 425 pixel-identical duplicates ingested by 'a clerical error' (descriptor). The adapter keeps one image
+    per duplicate pair (adapter_args.duplicate_rule)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "ISIC_2020_Training_GroundTruth.csv: one row per training image, column benign_malignant ('benign' / 'malignant')
+      with its binary twin target (1 = malignant). The header is expected to be 'image_name, patient_id, sex, age_approx,
+      anatom_site_general_challenge, diagnosis, benign_malignant, target' (verify on download)"
+labels:
+  - native: benign
+    target: benign
+    renderings: [benign, benign lesion]
+    synonyms: [non-malignant]
+    field: "benign_malignant = 'benign' (target 0)"
+    provenance: "https://github.com/ISIC-Research/2020-Challenge-Curation/blob/master/SelectLesionTimepoint_200423.R (the publisher's
+      curation code: '2. benign_malignant: ... benign diagnosis (ex. nevi): x = \"benign\"'); https://doi.org/10.1038/s41597-021-00815-z
+      (Technical Validation: 'All other qualifying images were coded as benign, including those diagnosed as severely dysplastic
+      nevi'; Table 1: 31,118 benign not biopsied + 1,424 benign biopsied); ISIC legacy metadata vocabulary BenignMalignantEnum
+      'benign' (https://github.com/ImageMarkup/isic-metadata/blob/612bc5f12baa/isic_metadata/fields.py). Verify on download"
+  - native: malignant
+    target: malignant
+    renderings: [malignant, malignant lesion]
+    synonyms: [melanoma]
+    field: "benign_malignant = 'malignant' (target 1)"
+    provenance: "https://github.com/ISIC-Research/2020-Challenge-Curation/blob/master/SelectLesionTimepoint_200423.R ('malignant
+      diagnosis (ex. melanoma): x = \"malignant\"'; dx_chal = 'melanoma' when benign_malignant == 'malignant');
+      https://doi.org/10.1038/s41597-021-00815-z (abstract: '584 (1.8%) histopathologically confirmed melanomas'; Technical
+      Validation: 'Melanoma in situ and invasive melanoma were both coded as melanoma'); ISIC legacy metadata vocabulary
+      BenignMalignantEnum 'malignant'. Every malignant image is a melanoma, hence the synonym, as in isic2016_task1_3. Verify on download"
+question:
+  options_name: "malignancy status"   # not 'diagnosis': the sibling isic2020_diagnosis asks 'diagnosis' of the same images (see notes)
+  context: "A dermoscopic image of a single skin lesion on human skin, captured in vivo with a dermatoscope"
+metadata:
+  medical_domain: [dermatology]
+  modality: optical imaging
+  submodality: dermoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: skin
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-021-00815-z ('33,126 dermoscopic images'; 'Sample Characteristic - Organism Homo
+    sapiens'; 'images captured with or without polarized light using a contact or noncontact dermatoscope'; 'contact non-polarized
+    light, contact polarized light, and non-contact polarized light'; 'Lesions satisfying the described criteria were represented in
+    the dataset with a single dermoscopic image'); https://challenge.isic-archive.com/data/#2020 ('33,126 JPEG images'); ISIC Archive
+    facets for collection 70 (2026-10-24): image_type 'dermoscopic' 33,126 of 33,126. Anatomic sites in descriptor Table 1 (torso,
+    extremities, head/neck, palms/soles, oral/genital), so body_part 'skin'. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml), the same as the other ISIC entries"
+adapter: custom                     # PROPOSED module data_engine/adapters/custom/isic2020.py (module name = download_group; not written yet): one ground-truth row per image, one label column per entry, patient_id groups, the duplicate list and the shared ISIC holdout hash (isic2016_task2b.holdout_split), on the pattern of isic2019.py. The generic csv adapter reads neither a second table nor holdout_namespace
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-10-24). The layout comes from the training
+    zip's central directory (HTTP range requests) and the data page. Column names and values come from the descriptor, the
+    publisher's curation code and the ISIC legacy metadata vocabulary, not from the files"
+  image_root: train                  # the zip's only folder: train/ISIC_<7 digits>.jpg
+  image_suffix: .jpg
+  table: _downloads/ISIC_2020_Training_GroundTruth.csv   # non-archive file, kept in _downloads/ by the fetcher
+  expected_header: [image_name, patient_id, sex, age_approx, anatom_site_general_challenge, diagnosis, benign_malignant, target]   # verify on download; stop if image_col, group_col or label_col is missing
+  image_col: image_name
+  label_col: benign_malignant
+  label_values: {benign: benign, malignant: malignant}   # verbatim natives; any other value (e.g. 'indeterminate') -> skip, count and report before use
+  target_check: "column target should be '1' exactly when benign_malignant is 'malignant' and '0' when it is 'benign'; skip and
+    count rows that disagree"
+  group_col: patient_id              # split.group_key; an empty patient_id -> skip and count
+  lesion_table: _downloads/ISIC_2020_Training_GroundTruth_v2.csv   # adds lesion_id ('IL_<7 digits>' in the Archive facets); used only for the duplicate checks
+  duplicates_table: _downloads/ISIC_2020_Training_Duplicates.csv   # expected: a header + 425 rows of two ISIC ids (11,500 bytes fits 27-byte CRLF rows); column names unknown (verify on download)
+  duplicate_rule: "keep the first id of every pair and skip the second before any file of it is used. Check that both ids share
+    patient_id, lesion_id and both label columns; when the labels disagree, or either id is not a row of the training table (no
+    other file is consulted for it), skip both and count. A pair that spans two patients is
+    reported; the kept image stays in its own patient's group and the skipped copy is used nowhere"
+  table_checks: "the table must name exactly the 33,126 files under train/ (one row each); rows without a file and files without a
+    row are skipped and counted"
+  holdout_namespace: isic            # train/holdout = core hash of 'isic::<patient_id>' (holdout_split), shared with isic2020_diagnosis and the other isic-namespace entries
+  holdout_frac: 0.08
+  exclude_id_files: []               # same list as the other ISIC entries (license.needs_human (4)); none exists locally
+  expected_counts: {benign: 32542, malignant: 584}   # descriptor Table 1 and abstract, before duplicate removal; stop if the table disagrees
+  never_read: "the test packages ISIC_2020_Test_JPEG.zip, ISIC_2020_Test_Dicom.zip, ISIC_2020_Test_DICOM_corrected.zip and
+    ISIC_2020_Test_Metadata.csv, and the training DICOM zips (none is a download ref)"
+  layout_evidence: "Central directory of ISIC_2020_Training_JPEG.zip read 2026-10-24 and re-read 2026-10-25 (range requests,
+    3,376,830 bytes from offset 24,704,321,192 to the end of the 24,707,698,022-byte archive; no member data): ZIP64, 33,127 entries
+    = train/ + 33,126 train/ISIC_<7 digits>.jpg (15,796 to 3,488,673 bytes each, median about 0.84 MB), the same count as the data
+    page and descriptor"
+size_gb: 24.71
+notes: "SIIM-ISIC Melanoma Classification challenge (Kaggle, 27 May to 20 August 2020), permanently hosted by the ISIC Archive:
+  33,126 training and 10,982 test dermoscopic images. The training images are of 2,056 patients from Memorial Sloan Kettering
+  Cancer Center (New York), Hospital Clínic de Barcelona, Medical University of Vienna, Melanoma Institute Australia / Sydney
+  Melanoma Diagnosis Centre and The University of Queensland (Brisbane), dermoscopy 1998-2020. Images range from 640 x 480 to
+  6000 x 4000 pixels ('307,200 to 24,000,000' pixels; mean 12.7 MP). The design is patient-centric: several lesions per patient
+  ('ugly duckling' context), one image per lesion. Labels: 584 histopathologically confirmed melanomas vs 32,542 benign lesions.
+  Only 1,424 benign lesions were biopsied; the rest are benign by at least six months of unchanged follow-up or by expert consensus
+  (Archive facets for diagnosis_confirm_type: serial imaging showing no change 20,910, single image expert consensus 10,208,
+  histopathology 2,008). 'Tagger' quality review removed 2.7% of reviewed images for suspect labels. 1.8% malignant: sample
+  uniformly per class. The ISIC Archive has since re-coded these images in its hierarchical diagnosis (facets 2026-10-24: Benign
+  32,539, Malignant 584, Indeterminate 3). Labels come from the 2020 CSV, not from the Archive API. Re-packaging check (2026-10-24,
+  training-zip ids vs the registry's compact caches): none of the 33,126 ids occurs in isic2016_task1_3 (900 ids), isic2016_task2b
+  (353), isic2018_task1_2 (2,694), isic2018_task3 (10,208) or isic2019 (25,331), and isic2017_task1_3's 2,000 ids are all isic2019
+  ids. Vienna also 'excluded images of lesions that were already included in the 2018 or 2019 ISIC challenges' (descriptor). These
+  are new ISIC Archive images, not a re-packaging of a registered entry. The same patients may still appear in isic2019's MSK or
+  BCN images (the BCN ones are also bcn20000) under other ids, with no shared identifier, so hash-dedup across the ISIC entries
+  before building MSV items.
+  holdout_namespace isic keys groups by the ISIC patient id, which the Archive assigns across collections; a future entry with the
+  same patient ids would hold out the same patients. Public lists: GMAI-MMBench (arXiv 2408.03361 dataset table 'ISIC 2020 ...
+  Dermoscopy 2D Cls 30'), OmniMedVQA (arXiv 2402.09181 Table: 'ISIC2020 ... Der 1499 1580'), Med-MAT #10 ('Melanoma, Benign or
+  Malignant', https://huggingface.co/datasets/FreedomIntelligence/Med-MAT README). It is a classic public benchmark, so it would be
+  possible_source; it is tagged nc_hidden_only because the licence is non-commercial, as are isic2019 and isic2018_task3. The MMBU
+  paper's HTML text (arXiv 2606.06696 v1 and v2, re-checked 2026-10-25) never mentions ISIC, SIIM, melanoma, dermoscopy or
+  dermatoscopy; dermoscopy appears only as a submodality in its figures (taxonomy.yaml). Hash-dedup every image against the
+  reference sets before use (docs/compliance.md section 4). The CSV columns sex, age_approx and anatom_site_general_challenge are
+  not labels; anatom_site_general_challenge could drive optional per-image site context. options_name is 'malignancy status', not
+  'diagnosis' (the usual name for benign / malignant entries such as isic2016_task1_3): training prompts are open questions without
+  an option list, and the sibling isic2020_diagnosis asks 'diagnosis' of the same images (answer 'melanocytic nevus' or 'melanoma'),
+  so sharing the name would give one image two different answers to the same question. candidates.csv rows
+  'isic2020challengedata' and 'siimisic2020melanomaclassificationchallengedataset' are the same dataset (doi:10.34970/2020-ds01),
+  covered by this entry and isic2020_diagnosis."

@@ -151,3 +151,109 @@ def test_extract_skips_excluded_members(tmp_path):
     assert DL.extract(zp, tmp_path / "ex", exclude=["images/livecell_test_images/"])
     assert (tmp_path / "ex" / "images" / "livecell_train_val_images" / "a.tif").exists()
     assert not (tmp_path / "ex" / "images" / "livecell_test_images").exists()
+
+
+def test_zip_based_data_files_are_not_extracted(tmp_path):
+    x = tmp_path / "labels.xlsx"
+    with zipfile.ZipFile(x, "w") as z:
+        z.writestr("[Content_Types].xml", "<Types/>")
+        z.writestr("xl/workbook.xml", "<workbook/>")
+    assert not DL.extract(x, tmp_path / "ex") and not (tmp_path / "ex").exists()
+    renamed = tmp_path / "39419062"                       # figshare-style name without an extension
+    renamed.write_bytes(x.read_bytes())
+    assert not DL.extract(renamed, tmp_path / "ex2")
+
+
+def test_extract_into_stem_and_resolved_needs_human():
+    from pathlib import Path
+    from data_engine.download import extract_dest, needs_human_resolved
+    cfg = {"into_stem": True, "resolves": ["zip has no top-level folder"]}
+    assert extract_dest(Path("/r/g"), "video_17_2.zip", cfg) == Path("/r/g/video_17_2")
+    assert extract_dest(Path("/r/g"), "video_01.zip", {}) == Path("/r/g")
+    assert needs_human_resolved("zip has no top-level folder: extract into video_01/", cfg)
+    assert not needs_human_resolved("login required on the portal", cfg)
+    assert not needs_human_resolved(None, cfg)
+
+
+def test_extract_include_list_writes_only_listed_members(tmp_path):
+    import tarfile
+    zp = tmp_path / "Images_png_01.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("Images_png/000001_01_01/", b"")
+        z.writestr("Images_png/000001_01_01/109.png", b"train key slice")
+        z.writestr("Images_png/000001_01_01/110.png", b"context slice")
+        z.writestr("Images_png/000002_01_01/162.png", b"slice of another split")
+    counts = {}
+    assert DL.extract(zp, tmp_path / "ex", include={"Images_png/000001_01_01/109.png"}, counts=counts)
+    got = sorted(p.relative_to(tmp_path / "ex").as_posix() for p in (tmp_path / "ex").rglob("*") if p.is_file())
+    assert got == ["Images_png/000001_01_01/109.png"] and counts == {"members": 3, "written": 1}
+    # an exclude glob still wins over the include list; tar archives follow the same rule
+    assert DL.extract(zp, tmp_path / "ex2", exclude=["Images_png/000001_01_01/"],
+                      include={"Images_png/000001_01_01/109.png"}, counts=counts)
+    assert not (tmp_path / "ex2").exists() and counts == {"members": 3, "written": 0}
+    tp = tmp_path / "t.tar"
+    src = tmp_path / "src"
+    (src / "d").mkdir(parents=True)
+    (src / "d" / "a.png").write_bytes(b"a")
+    (src / "d" / "b.png").write_bytes(b"b")
+    with tarfile.open(tp, "w") as t:
+        t.add(src / "d", arcname="d")
+    assert DL.extract(tp, tmp_path / "ex3", include={"d/b.png"}, counts=counts)
+    assert [p.name for p in (tmp_path / "ex3").rglob("*.png")] == ["b.png"] and counts == {"members": 2, "written": 1}
+    assert DL.include_names({}) is None
+
+
+def test_include_from_defers_archives_until_built_and_stops_on_no_match(tmp_path, monkeypatch):
+    import json
+    e = copy.deepcopy(GOOD)
+    e["source"]["download"] = [{"method": "http", "ref": "https://example.org/meta.csv", "size_gb": 0.001},
+                               {"method": "http", "ref": "https://example.org/a.zip", "size_gb": 1},
+                               {"method": "http", "ref": "https://example.org/b.zip", "size_gb": 2},
+                               {"method": "http", "ref": "https://example.org/c.zip", "size_gb": 3}]
+    lst = tmp_path / "members.json"
+    monkeypatch.setattr(DL, "_extract_cfg", lambda group: {"include_from": str(lst)})   # absolute path for the test
+    zips = {"a.zip": ["x/keep.png", "x/drop.png"], "b.zip": ["y/other.png"], "c.zip": ["x/keep2.png"]}
+    calls = []
+
+    def fake_fetch(url, out):
+        calls.append(url.rsplit("/", 1)[-1])
+        out.parent.mkdir(parents=True, exist_ok=True)
+        if url.endswith(".csv"):
+            out.write_bytes(b"a,b\n1,2\n")
+            return
+        with zipfile.ZipFile(out, "w") as z:
+            for name in zips[url.rsplit("/", 1)[-1]]:
+                z.writestr(name, b"png")
+    monkeypatch.setattr(DL, "fetch_http", fake_fetch)
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    raw = tmp_path / "raw"
+    log = DL.download_dataset(e["id"], raw, _approved(e), {e["id"]: e})
+    assert calls == ["meta.csv"] and len(log["deferred"]) == 3                  # no archive before the list exists
+    assert all("not built yet" in d for d in log["deferred"])
+    lst.write_text(json.dumps({"members": ["x/keep.png", "x/keep2.png"]}))
+    log = DL.download_dataset(e["id"], raw, _approved(e), {e["id"]: e})
+    assert calls == ["meta.csv", "a.zip", "b.zip"]                              # stopped at b.zip; c.zip not attempted
+    assert (raw / e["id"] / "x" / "keep.png").exists() and not (raw / e["id"] / "x" / "drop.png").exists()
+    assert not (raw / e["id"] / "_downloads" / "a.zip").exists()                # extracted, archive deleted
+    assert (raw / e["id"] / "_downloads" / "b.zip").exists()                    # matched nothing: kept for review
+    a = next(f for f in log["files"] if f.get("file") == "a.zip")
+    assert (a["members"], a["written"], a["include_from"]) == (2, 1, str(lst))
+    assert any("b.zip" in f and "kept for review" in f for f in log["flags"])
+    assert len(log["deferred"]) == 1 and "c.zip" in log["deferred"][0]
+    lines = (raw / e["id"] / "download_log.jsonl").read_text().splitlines()
+    assert len(lines) == 2 and json.loads(lines[-1])["deferred"] == log["deferred"]   # the stop is logged too
+
+
+def test_tcia_labelled_faspex_links_use_the_aspera_fetcher(tmp_path, monkeypatch):
+    e = copy.deepcopy(GOOD)
+    link = "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=abc"
+    e["source"]["download"] = [{"method": "tcia", "ref": link, "size_gb": 0.001}]
+    seen = []
+    import data_engine.fetchers as F
+    monkeypatch.setattr(F, "ASCLI", str(tmp_path / "ascli"))
+    (tmp_path / "ascli").write_text("")
+    monkeypatch.setattr(F, "run_fetcher", lambda method, ref, group, dest, size_gb, budget=None: seen.append(method) or
+                        {"ref": ref, "method": method, "items": 1})
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert seen == ["aspera"]

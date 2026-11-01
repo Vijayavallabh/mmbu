@@ -321,15 +321,22 @@ split:
   official:
     train: 'Train_Val_Test == 1 (22,919 lesions): Coarse_lesion_type is -1 (not annotated), so these rows carry no label in
       this label space'
-    val: Train_Val_Test == 2 (703 patients, 4,793 key slices, 4,889 typed lesions)
+    val: Train_Val_Test == 2 (703 patients, 4,793 key slices, 4,889 typed lesions) - official validation, evaluation only
+      under the 2026-10-19 rule; its key slices were never extracted
     test: Train_Val_Test == 3 (665 patients, 4,831 key slices, 4,927 typed lesions) - never extract or use
-  use:
-  - val
+  use: []
   group_key: patient_id
-  notes: 'readme column 10: ''Only the lesions in the val and test sets were annotated with others denoted as -1.'' The official
-    validation split is therefore the only non-test source of these labels. It is used here for training (compliance section
-    4 allows official train/val splits). If an internal hold-out is needed, carve it from val by Patient_index. Val counts
-    by type (DL_info.csv, computed 2026-10-03): lung 1,294; abdomen 1,003; mediastinum 808; liver 584; pelvis 458; soft tissue
+  notes: 'OUT OF SCOPE (organizer clarification 2026-10-19, docs/compliance.md section 4: training uses only the official
+    TRAINING split of each source dataset; official validation splits are used only for evaluation). readme column 10: ''Only
+    the lesions in the val and test sets were annotated with others denoted as -1.'' The official validation split is therefore
+    the only non-test source of these labels, so under that rule this entry has no training data: split.use is empty, the
+    entry is not built (no adapter run, no compact cache, no shards or MSV items), and the shared adapter
+    (data_engine/adapters/custom/deeplesion_lesion.py) refuses any mode other than ''lesion''. None of its val key slices is
+    on disk: the 2026-10-24 download extracted only the official TRAINING key slices of deeplesion_lesion (fetch_config.yaml
+    deeplesion_lesion.extract.include_from). Re-enabling it would need a new organizer ruling and a new extraction of the
+    val key slices (the zips were deleted after extraction). The licence block is unchanged. Before the 2026-10-19 rule
+    the plan was to train on val (compliance section 4 then allowed official train/val splits), with any internal hold-out
+    carved from val by Patient_index. Val counts by type (DL_info.csv, computed 2026-10-03): lung 1,294; abdomen 1,003; mediastinum 808; liver 584; pelvis 458; soft tissue
     342; kidney 261; bone 139. The val + test totals (9,816) match the JMI paper''s 9,816 manually typed lesions, but the
     paper''s per-type counts (lung 2,426, abdomen 2,166, ... bone 232; quoted in the label provenance) differ slightly from
     the released DL_info.csv type codes (rechecked 2026-10-04). The released CSV is authoritative; the paper counts are cited
@@ -448,6 +455,7 @@ metadata:
     that are not in liver or kidney'').'
 adapter: custom
 adapter_args:
+  # NOT RUN: out of scope since the organizer clarification of 2026-10-19 (split.notes). These args record the pre-rule (official val) design only; the shared adapter data_engine/adapters/custom/deeplesion_lesion.py refuses this entry (it has no mode 'lesion'), and none of its val key slices is on disk.
   root: Images_png (each Images_png_NN.zip extracts '<patient>_<study>_<series>/<slice>.png' folders)
   label_file: DL_info.csv
   image_path: File_name with the last underscore replaced by '/', e.g. 000002_01_01_162.png -> Images_png/000002_01_01/162.png
@@ -476,7 +484,8 @@ adapter_args:
     URLs of the same zips (resolved 2026-10-03 with matching byte sizes).
 size_gb: 238.12
 notes: Shares the Box download with deeplesion_lesion (same download_group; size counted once). Only the official validation
-  split carries these labels, so this entry contributes about 4.9k boxed lesions. The types are coarse body-region categories
+  split carries these labels (about 4.9k boxed lesions), so since the organizer clarification of 2026-10-19 (training on
+  official TRAINING splits only) this entry is out of scope and contributes no training records (split.notes). The types are coarse body-region categories
   assigned by hand, not diagnoses; the readme and FAQ call them 'coarsely defined and just for reference'. Fine-grained report-mined
   LesaNet tags (171 labels) are a separate release and are not registered. Dedup against the reference sets before use (compliance
   section 4).

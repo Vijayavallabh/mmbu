@@ -1,0 +1,167 @@
+# [18F]-FDG PET/CT lung images (Kowsar Hospital, Shiraz, Iran), label space: slice-level diagnosis (3 classes: normal, NSCLC,
+# SCLC). MSV-OOD part (a): first released after MMBU curation, so evaluation only (role msv_ood; build_shards refuses it).
+# Written from primary sources only: Zenodo record 22065809 (REST, InvenioRDM and DataCite JSON), the data descriptor (J Biomed
+# Phys Eng 16(5):425-430, PDF from jbpe.sums.ac.ir; Fig. 2 viewed), the earlier JACMP paper by the same group (Europe PMC
+# PMC12509238) and the GitHub repos those papers cite. The archives are RAR (no central directory), so the in-archive layout was
+# not listed: folder names and the file-name convention below come from the record and the descriptor. Accessed 2026-10-18.
+# Compact cache (2026-10-25): uv run python -m data_engine.compact shiraz_petct_lung --workers 12, then --verify: ok, 2,980
+# records (group-hash sides train 2,501 / holdout 479, all usable for MSV-OOD), 0 errors, 225,449,481 bytes. Every cached
+# PNG holds only the IHDR, iCCP (sRGB IEC61966-2.1), IDAT and IEND chunks: no XMP and no DICOM header field.
+# Rebuilt 2026-10-25T08:24 after the study guard was added (adapter_args.groups): records.jsonl identical to the previous
+# build in order and content; --verify ok (2,980 raw = 2,980 cache, 0 errors); stat studies 93; all 2,980 PNGs re-checked
+# (the same four chunks only, no header string).
+id: shiraz_petct_lung
+name: "An [18F]-FDG PET/CT Image Dataset for Artificial Intelligence-Based Classification of Lung Cancer (Kowsar Hospital, Shiraz)"
+version: "Zenodo record 22065809 (concept 10.5281/zenodo.22065808, single version, no version label; created 2026-10-11, publication_date 2026-08-23); five files, 708,613,042 bytes in total"
+role: msv_ood
+mmbu_source_risk: none
+source:
+  url: https://zenodo.org/records/22065809
+  paper: https://doi.org/10.31661/jbpe.v0i0.2607-2122
+  download_group: shiraz_petct_lung
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/22065809/files/Normal%20Cases.rar/content", size_gb: 0.223, md5: "d7787aba2500f80fa4d1064108610015", note: "'Normal Cases.rar' (223,401,333 bytes), first part of the 'Normal Cases' folder"}
+    - {method: http, ref: "https://zenodo.org/api/records/22065809/files/Normal%20Cases_part2.rar/content", size_gb: 0.217, md5: "122dbd25d4322860064fafdb668cc66f", note: "'Normal Cases_part2.rar' (217,171,505 bytes); whether it is a separate archive or a volume of 'Normal Cases.rar' is unknown until opened"}
+    - {method: http, ref: "https://zenodo.org/api/records/22065809/files/Non-Small%20Cell%20Lung%20Cancer%20(NSCLC).rar/content", size_gb: 0.143, md5: "c719222ec2cc92063c6af00b7f6964e1", note: "'Non-Small Cell Lung Cancer (NSCLC).rar' (143,277,994 bytes)"}
+    - {method: http, ref: "https://zenodo.org/api/records/22065809/files/Small%20Cell%20Lung%20Cancer%20(SCLC).rar/content", size_gb: 0.125, md5: "340dbab49d726982752b0376068b5d55", note: "'Small Cell Lung Cancer (SCLC).rar' (124,747,698 bytes)"}
+    - {method: http, ref: "https://zenodo.org/api/records/22065809/files/PETCTPatients_Metadata.xlsx/content", size_gb: 0.0000145, md5: "16918b35518c63bd678ce580477fbabb", note: "'PETCTPatients_Metadata.xlsx' (14,512 bytes), patient-level metadata; columns not yet seen (not read)"}
+license:
+  terms: "CC BY-SA 4.0 (share-alike: adapted material that is shared must carry the same licence; attribution required)"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "https://zenodo.org/records/22065809 - record licence 'Creative Commons Attribution Share Alike 4.0 International' (InvenioRDM metadata.rights id 'cc-by-sa-4.0', legalcode https://creativecommons.org/licenses/by-sa/4.0/legalcode) and copyright field 'Copyright © 2026 Mohammad Karimpour, Alireza Mehdizadeh, Mehrosadat Alavi, and Tahereh Mahmoudi'; DataCite rightsList for 10.5281/zenodo.22065809 - the CC BY-SA 4.0 entry plus that copyright text mapped to http://rightsstatements.org/vocab/InC/1.0/; https://doi.org/10.31661/jbpe.v0i0.2607-2122 Usage Notes - 'The dataset is publicly available through the repository specified in this article. All users are required to appropriately cite this article and the associated dataset publication in any research, publication, or derivative work based on this dataset.' (the article itself is CC BY-NC 4.0; that licence covers the article, not the data) (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Karimpour M, Mehdizadeh A, Alavi M, Mahmoudi T. An [18F]-FDG PET/CT Image Dataset for Artificial Intelligence-Based Classification of Lung Cancer [Data set]. Zenodo (2026), doi:10.5281/zenodo.22065809; Karimpour M, Mehdizadeh AR, Alavi M, Mahmoudi T. An [18F]-FDG PET/CT Image Dataset for Artificial Intelligence-Based Classification of Lung Cancer. J Biomed Phys Eng 16(5):425-430 (2026), doi:10.31661/jbpe.v0i0.2607-2122"
+  generator: null                    # labels by one nuclear medicine physician, subtypes from histopathology reports (descriptor, Data Labelling)
+  needs_human: "(1) Share-alike: CC BY-SA 4.0 is tier A, but adapted images (MSV renders) shared outside the team must carry CC BY-SA 4.0 and the attribution; internal evaluation is unaffected. The record's copyright field (exported to DataCite as rightsstatements.org InC/1.0) is read as the holders' notice under the CC BY-SA grant. (2) Modality: fused PET/CT has no modality in the MMBU paper taxonomy; registered as ct with no submodality. Decide whether to leave this entry out of modality/submodality scoring. Adapter finding (2026-10-24): the DICOM header embedded in every TIFF gives SeriesModality PT and a 'Fused Transverse [WB_CTAC...]' series, i.e. CT-attenuation-corrected PET fused over CT. (3) Exposure before the cutoff: 10 sample TIFFs have been public since 2023-08-29 at https://github.com/MKarimpour1997/thesProjectPET-CT ('Sample images/', repo without licence), and the 2025 JACMP paper (doi:10.1002/acm2.70285) shows example slices in its figures. Zenodo IDs were remapped, so excluding those images needs their perceptual hashes. Accept the residual risk, or approve fetching the 10 samples only to hash and exclude matches. Adapter finding (2026-10-24): the release holds 'Small Cell Lung Cancer (SCLC)/00216 (2).tif' (patient 216, a 2021 study), which matches the 2023 sample name '0000216 (2).tif' up to zero-padding, so the samples are very likely slices of this release under the same IDs. (4) Records and groups (adapter, re-verified 2026-10-25; defaults in place, each change is a registry edit plus a compact rebuild): (a) patient 45 is the unlisted second study inside case 46: 35 'Normal Cases' slices, not in the metadata table, and no focal uptake seen. It is kept under its folder label as group 45. adapter_args.exclude_patients {'45': '<reason>'} drops it (Normal Cases then 1,797 slices / 40 patients). (b) The only group merge is 3355 -> 335 (adapter_args.groups gives the evidence). SCLC 304 and 308 may be one treated patient (same initials, sex and right hilar site) but are not merged; group_aliases {'304': '308'} would merge them (SCLC then 23 groups)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (the descriptor gives patient identifiers 'to facilitate proper data splitting and prevent data leakage' but no partition). The earlier JACMP study used a random patient-level 80/20 split of a different 146-patient cohort (ids not published); not reused. Group = the patient: the PatientID embedded in each TIFF's DICOM header, which equals the file-name case ID for 91 of the 94 case IDs (cases 25, 38 and 46 differ: adapter_args.groups), with case 3355 merged into 335 (adapter_args.group_aliases). Measured 2026-10-24 and re-measured 2026-10-25 by an independent script: 92 groups (Normal Cases 41, NSCLC 27, SCLC 24) and no patient under two labels. role msv_ood: the whole entry is evaluation-only and never trained on; every record is usable for MSV-OOD whatever its group-hash side."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of each TIFF ('Normal Cases', 'Non-Small Cell Lung Cancer (NSCLC)', 'Small Cell Lung Cancer (SCLC)'); labels are per slice: each slice was read as lung cancer or normal from the images, then cancer slices were subtyped from histopathology reports (descriptor, Data Labelling)"}
+labels:
+  - {native: "Normal Cases", target: "normal case", renderings: ["Normal Cases", "normal"], synonyms: ["no evidence of malignancy"], provenance: "https://zenodo.org/records/22065809 (description: 'separated into three folders named \"Normal Cases,\" \"Non-Small Cell Lung Cancer (NSCLC),\" and \"Small Cell Lung Cancer (SCLC)\"'; '1,913 images from normal cases'; archive names 'Normal Cases.rar' and 'Normal Cases_part2.rar'); https://doi.org/10.31661/jbpe.v0i0.2607-2122 (Data Records: 'A folder named \"Normal Cases\" contains cases with no signs of lung cancer'; Fig. 1: 'PET/CT scans with no evidence of malignancy (n = 1,913)'). Folder name verified on download 2026-10-24 (adapter_args.label_from)"}
+  - {native: "Non-Small Cell Lung Cancer (NSCLC)", target: "non-small cell lung cancer (NSCLC)", renderings: ["Non-Small Cell Lung Cancer (NSCLC)", "non-small cell lung cancer"], synonyms: ["non-small cell lung carcinoma"], provenance: "https://zenodo.org/records/22065809 (description, folder names as above; '612 images from patients with non-small cell lung cancer (NSCLC)'; archive 'Non-Small Cell Lung Cancer (NSCLC).rar'); https://doi.org/10.31661/jbpe.v0i0.2607-2122 (Data Records; Fig. 1 'PET/CT scans with NSCLC findings (n = 612)'; keyword 'Non-Small Cell Lung Carcinoma'). Folder name verified on download 2026-10-24 (adapter_args.label_from)"}
+  - {native: "Small Cell Lung Cancer (SCLC)", target: "small cell lung cancer (SCLC)", renderings: ["Small Cell Lung Cancer (SCLC)", "small cell lung cancer"], synonyms: ["small cell lung carcinoma"], provenance: "https://zenodo.org/records/22065809 (description, folder names as above; '536 images from patients with small cell lung cancer (SCLC)'; archive 'Small Cell Lung Cancer (SCLC).rar'); https://doi.org/10.31661/jbpe.v0i0.2607-2122 (Data Records; Fig. 1 'PET/CT scans with SCLC findings (n = 536)'; keyword 'Small Cell Lung Carcinoma'). Folder name verified on download 2026-10-24 (adapter_args.label_from)"}
+question:
+  options_name: "diagnosis"
+  context: "An axial fused positron emission tomography/computed tomography image of the human chest acquired with fluorine-18 fluorodeoxyglucose, showing the lungs"
+metadata:
+  medical_domain: [oncology, pulmonology, radiology]
+  modality: ct
+  submodality: null
+  submodality_note: "Fused [18F]-FDG PET/CT slices (the descriptor's Fig. 2 shows axial chest slices with colour PET over grayscale CT; 'The scanner provided 2D PET/CT image slices with dimensions of 363×657×3', cropped to 245×457×3). The MMBU paper taxonomy has no PET or nuclear-medicine modality, so the modality is the CT base and no submodality is asserted (see license.needs_human on metadata scoring)."
+  specimen: homo sapiens
+  body_part: lung
+  stain: null                        # the tracer ([18F]-FDG) is named in the context sentence; the paper vocabulary has no tracer field
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.31661/jbpe.v0i0.2607-2122 (Methods: 'whole-body PET/CT images were acquired using a Philips Ingenuity TF 64 PET/CT scanner. Although the entire body was scanned, only the thoracic images relevant to the study objectives were selected'; 94 patients from Kowsar Hospital, Shiraz, June 2019-March 2025; Fig. 2); https://zenodo.org/records/22065809 ('3,061 2D [18F]-FDG PET/CT lung images obtained from 94 patients') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  status: "VERIFIED 2026-10-24 on the download of 2026-10-24 (uv run python -m data_engine.download shiraz_petct_lung: all
+    five files, md5 equal to the registry refs, the four RAR5 archives extracted by libarchive and kept in _downloads/).
+    Every TIFF, the DICOM identifiers in its XMP packet and the metadata table were read; uv run python -m
+    data_engine.adapters.check shiraz_petct_lung --sheet (records below) and its contact sheet were reviewed.
+    RE-VERIFIED 2026-10-25 by a second agent: a script independent of the module re-derived every count, duplicate,
+    group and table check below (all equal); 24 random slices per class and the disputed cases were viewed;
+    tests/test_shiraz_petct_lung_adapter.py added (compact cache and --verify result: header comment of this file).
+    RE-VERIFIED 2026-10-25 by a third agent (resumed run): a third independent script (own xlsx parser) reproduced the
+    counts, the 81 copies, the 92 groups and 0 label or group differences against the cache. It added two checks: the
+    93 embedded StudyInstanceUIDs map one-to-one to the 93 embedded PatientIDs (no study under two patients or labels;
+    now a module guard, adapter_args.groups), and no grey-thumbnail near-duplicate pair crosses two groups (64 x 34 px,
+    correlation >= 0.98; the closest, 0.976, is Normal patients 15 and 22 at matching levels, visibly two people). 16
+    random slices per class viewed (seed 20261025): Normal shows only physiological uptake (myocardium, liver dome,
+    symmetric supraclavicular uptake), every NSCLC and SCLC slice a focal avid lesion (a few subtle hilar foci)"
+  # Operational args (module data_engine.adapters.custom.shiraz_petct_lung, whose docstring states the layout, label,
+  # duplicate and group rules)
+  folder_labels: {"Normal Cases": "Normal Cases", "Normal Cases_part2": "Normal Cases", "Non-Small Cell Lung Cancer (NSCLC)": "Non-Small Cell Lung Cancer (NSCLC)", "Small Cell Lung Cancer (SCLC)": "Small Cell Lung Cancer (SCLC)"}   # class folder -> native; any other folder raises
+  metadata_table: "_downloads/c2cf9984d3_content"   # PETCTPatients_Metadata.xlsx (download.py names '/content' URLs by a hash of the URL); cross-check only
+  table_classes: {"Normal": "Normal Cases", "Non-small Cell Lung Cancer (NSCLC)": "Non-Small Cell Lung Cancer (NSCLC)", "Small Cell Lung Cancer (SCLC)": "Small Cell Lung Cancer (SCLC)"}   # the table's 'Class' strings (note 'Non-small') -> natives
+  group_aliases: {"3355": "335"}                   # judged one person (adapter_args.groups)
+  # exclude_patients: {"45": "<reason>"}           # supported, unset: drops every slice of an embedded PatientID
+  #                                                # (license.needs_human item 4); unset keeps the folder labels
+  # Documentation
+  extract: "Done by data_engine.download (RAR4/5 through libarchive-c). 'Normal Cases_part2.rar' is a separate archive
+    whose only top folder is 'Normal Cases_part2/' (980 slices), not a volume of 'Normal Cases.rar' ('Normal Cases/', 933
+    slices); together they are the record's 'Normal Cases' folder. The four archives held only the 3,061 slice TIFFs: no
+    test material (the record defines no split) and no other folder"
+  images: "<class folder>/<case ID> (<slice number>).tif: 3,061 uncompressed 8-bit RGB TIFFs, all 457 x 245 px (w x h),
+    one frame, saved by Adobe Photoshop 21.2; crops of the scanner's 657 or 658 x 363 axial 'Fused Transverse' export
+    (colour [18F]-FDG PET over grey CT). Case IDs are zero-padded inconsistently ('0001', '0095', '00012', '003355') and
+    are compared as integers. No burned-in text seen"
+  label_from: "class folder through folder_labels: 'Normal Cases' (933 files) and 'Normal Cases_part2' (980) -> 'Normal
+    Cases'; 'Non-Small Cell Lung Cancer (NSCLC)' (612); 'Small Cell Lung Cancer (SCLC)' (536). The folder names equal the
+    registry natives verbatim. Any other folder, or a file name other than '<digits> (<digits>).tif', stops the adapter"
+  table_check: "PETCTPatients_Metadata.xlsx (one sheet; rows 2-95 'Patient Case ID' as a number, 'Gender', 'Age (yrs)'
+    (some 'N/A'), 'Class'; summary tables in G2:H6 not read) lists 94 patients: 'Normal' 42, 'Non-small Cell Lung Cancer
+    (NSCLC)' 28, 'Small Cell Lung Cancer (SCLC)' 24; 57 male, 37 female. Every case ID of the file names is listed with
+    the class of its folder and every listed ID has files (checked on every run; a mismatch raises). Never a label
+    source; gender and age are not read by the adapter"
+  duplicates: "Identical decoded pixels = one image. 81 clusters of two, all in 'Normal Cases_part2', exactly the repeated
+    SOPInstanceUIDs: case 25 (42 slices) is a copy of case 24 (embedded PatientID 24, same study and slice numbers), and
+    case 38 slices 1-39 are copies of case 36 slices 1-39 (embedded PatientID 36); case 38 slice 40 is one more slice of
+    patient 36's study and is kept under group 36. The copy whose embedded PatientID equals its case ID is kept (cases 24
+    and 36): skip:duplicate_image:25 = 42, skip:duplicate_image:38 = 39. The table's patients 25 and 38 (both male) thus
+    have no images of their own; the copies show patients 24 and 36 (both female in the table and the header)"
+  groups: "group = the PatientID in each TIFF's XMP DICOM header (integer string; the case ID if absent, which never
+    happens on disk), then group_aliases. It equals the case ID for 91 of the 94 case IDs. Exceptions, all in 'Normal
+    Cases_part2': cases 25 -> 24 and 38 -> 36 (copies, see duplicates); case 46 holds 58 slices of patient 46 and 35
+    slices (34-68) of a second study scanned the same day under PatientID 45, with a different patient name and accession
+    number (a second person with a visibly smaller habitus; not in the table, stat patient_not_in_table:45). None of its
+    35 slices (lung apex to upper heart; all viewed again 2026-10-25) shows focal uptake, so they keep the folder label
+    'Normal Cases' (exclude_patients would drop them: license.needs_human item 4). group_aliases 3355 -> 335: NSCLC cases
+    335 (6 slices) and 3355 (16 slices, a study 129 days later) carry the same patient initials and sex in the header;
+    the ID 3355 extends 335 and lies outside the 300-356 numbering of the 2024-2025 batch; and the slices show the same
+    habitus and a posterior right-lower-lobe lesion that is larger and more avid in the later study. They are judged one
+    person (a follow-up study) and merged. Their header PatientDOB values differ, but that field is no birth date: it
+    equals the study date (header age 0 for every patient), so it carries no identity information. Names are two-letter
+    initials, so the other 12 initials-and-sex sets (23 pairs) are expected by chance. 12 pairs are ruled out by the
+    table: the age gap differs from the time between the studies by over 1.5 years. The other 11 pairs involve a patient
+    without a table age. 7 of them span two classes and cannot be merged (one group, one label). Of the 4 same-class
+    pairs (viewed 2026-10-25), NSCLC 331/352 and SCLC 303/327 and 303/349 show different lesions and builds. SCLC 304 and
+    308 share a right hilar lesion site (a bulky mass in 308, a small focus in 304 about six months later); that fits a
+    treated patient but is not distinctive, so they are not merged (license.needs_human item 4). Result: 92 groups
+    (Normal Cases 41, NSCLC 27, SCLC 24); no group has two labels (checked on every run). Studies: the kept slices hold
+    93 embedded StudyInstanceUIDs, exactly one per embedded PatientID (335 and 3355 are two studies; the patient-45
+    slices in case 46 are their own study). One study under two labels, or one study in two groups, raises (checked on
+    every run, stat studies; UIDs never leave the module)"
+  records: "2,980 (adapter check 2026-10-24, the same on 2026-10-25): Normal Cases 1,832 (41 patients, 11-65 slices each, median 46), NSCLC 612 (27
+    patients, 6-62, median 20), SCLC 536 (24 patients, 4-53, median 20.5); the 81 duplicate files are skipped. All
+    official 'train' (no official split); group-hash sides train 2,501 / holdout 479, irrelevant for msv_ood. Each
+    record carries case_id (the integer case ID of the file name) and slice (the number in parentheses)"
+  sampling: "Slices of one patient are correlated ('all thoracic images demonstrating malignancy confirmed by pathology
+    were included regardless of the number of images per patient'): cap items per patient (MSV builder max_per_group)
+    and report per-class patient counts (records)"
+  quirks: "(a) Acquisition era is confounded with the label: every Normal Cases slice comes from a 2020-2021 study,
+    while 807 of the 1,148 cancer slices come from 2024-2025 studies (a later export batch whose embedded header names
+    the institution differently). (b) The table lists five Normal patients aged 2-18 years (1, 8, 9, 25, 75; 25 has no
+    images of its own), and 85 Normal slices (patients 1 and 75) come from a 'WB Child' protocol; every cancer patient
+    with a recorded age is an adult. (c) Slice numbers have gaps in many Normal cases (slices left out by the authors).
+    (d) Study dates on disk run from January 2020 to March 2025 (the descriptor says June 2019 to March 2025). (e) The
+    table's Gender disagrees with the header's PatientSex for patients 19 (Normal) and 339 (NSCLC); their folder and
+    table classes agree, and gender is not used. (f) The file-name slice number is the authors' own numbering, never the
+    header InstanceNumber"
+  exposure_check: "Not run: license.needs_human item 3 is undecided. The release holds 'Small Cell Lung Cancer
+    (SCLC)/00216 (2).tif', matching the 2023 GitHub sample name '0000216 (2).tif' up to zero-padding"
+  privacy: "Each TIFF's XMP packet holds DICOM header fields of its source slice: patient initials, PatientID, sex,
+    a PatientDOB that equals the study date, accession number, StudyID, the study physician, study and series dates,
+    and the study, series and SOP instance UIDs. The adapter reads only PatientID, StudyInstanceUID and SOPInstanceUID,
+    in memory; no header field is stored in records, stats or the registry. data_engine.compact re-encodes the TIFFs as PNG without XMP (only the sRGB ICC profile is kept; checked on
+    the built cache and in tests/test_shiraz_petct_lung_adapter.py), and MSV JPEGs carry none either. Never copy the raw
+    TIFFs anywhere"
+  layout_evidence: "raw dir read 2026-10-24: the names of all 3,061 files; every TIFF decoded (format, mode, size, frames,
+    pixel sha1); the three identifiers of every XMP packet. Other header fields were read once for aggregate checks only
+    (modality, series and study descriptions, institution, export frame size, study dates); patient names were only
+    compared for equality, never printed or stored. PETCTPatients_Metadata.xlsx was parsed in full (workbook, sheet,
+    tables, shared strings). Re-read 2026-10-25 by a separate script (own xlsx parser, own XMP parsing): the same
+    counts. Identifying fields (PatientName, PatientDOB, AccessionNumber, StudyID, StudyPhysician, UIDs) were only hashed
+    in memory and compared. DOB and name formats were checked with digits and letters masked, and DOBs only as
+    differences (to study dates and between patients); none of these values was printed or stored. Study dates and sex
+    of the cancer cases were shown in the session (never stored) to compare ID order with study order"
+size_gb: 0.709
+notes: "3,061 axial fused [18F]-FDG PET/CT chest slices of 94 patients (57 male, 37 female) from Kowsar Hospital, Shiraz (June 2019-March 2025): 1,913 normal, 612 NSCLC, 536 SCLC images. Each slice was labelled by one nuclear medicine physician with over 30 years of experience, with subtypes from histopathology reports; patients with incomplete pathology were excluded (descriptor). Patient counts per class are not published. Related cohort: the group's 2025 JACMP paper used 146 patients (1,974 slices) from the same hospital and states 'The data that support the findings of this study are available from the corresponding author upon reasonable request', so those images were not public. First public date: Zenodo record created 2026-10-11T04:41:26Z (uploader publication_date 2026-08-23; DataCite Issued 2026-08-23), the only version of concept 22065808; descriptor received 2026-07-10, accepted 2026-08-27, issue dated 2026-10-01. Pre-cutoff exposure is limited to the 10 GitHub sample TIFFs (2023-08-29) and the JACMP figure examples (see license.needs_human), so mmbu_source_risk none. Hash-dedup against the reference sets before use (docs/compliance.md section 4). | Adapter (2026-10-24, data_engine.adapters.custom.shiraz_petct_lung): the folder counts match the record (933 + 980 Normal, 612 NSCLC, 536 SCLC = 3,061), and the table's 94 case IDs match the file names and their classes. The release has packaging errors in 'Normal Cases_part2': case 25 is a copy of case 24, case 38 (all but one slice) is a copy of case 36, and case 46 includes 35 slices of an unlisted patient 45. After dropping the 81 copies, 2,980 slices of 92 patient groups remain (Normal Cases 1,832 / 41, NSCLC 612 / 27, SCLC 536 / 24), with NSCLC case 3355 merged into 335 as a suspected follow-up study. Privacy caveat: every TIFF embeds DICOM header fields, including patient initials and accession numbers (adapter_args.privacy). Only three identifiers are read, nothing is copied, and the compact cache carries none of them. Consider telling the authors (an outward-facing action: ask the user first). | Re-verified 2026-10-25: an independent script reproduced every count; the visual review of 24 random slices per class found normal-looking Normal Cases slices and focal avid lesions on every sampled cancer slice; tests/test_shiraz_petct_lung_adapter.py covers the layout, duplicate, group, table and privacy rules; record-level options in license.needs_human item 4."

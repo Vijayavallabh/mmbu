@@ -1,0 +1,387 @@
+# OCELOT - Overlapped Cell on Tissue Dataset for Histopathology (Lunit Inc.; CVPR 2023; the data of the MICCAI 2023 OCELOT
+# challenge): cell label space (Tumor Cell / Background Cell points in the cell patches), bladder part. One entry per organ
+# and label space, as for pannuke_* and monusac2020_*, because the full-context sentence names the site. The 12 entries
+# ocelot_{cell,tissue}_{bladder,endometrium,headneck,kidney,prostate,stomach} share download_group ocelot (one 0.303 GB zip),
+# one licence and one custom adapter. Written 2026-10-25 from primary sources only: Zenodo API record 8417503 and the version
+# list of concept 7773904; DataCite 10.5281/zenodo.8417503; the Lunit pages
+# https://lunit-io.github.io/research/ocelot_dataset/ and https://lunit-io.github.io/research/ocelot_tc/ (Terms and
+# Conditions); the challenge pages https://ocelot2023.grand-challenge.org/ (home, datasets, rules, evaluation-metric); the
+# publisher's challenge code https://github.com/lunit-io/ocelot23algo at commit fb1f722fe9f1504949a2991e88dd5972aafd9bc3
+# (README.md, evaluation/eval.py, evaluation/convert_gt_csvs_to_json.py, test/input/metadata.json); the CVPR paper (arXiv
+# 2303.13110v2) and the challenge paper (arXiv 2509.09153v1 = Medical Image Analysis 106:103751); Crossref metadata of both
+# DOIs. Layout: the zip's central directory, read with two HTTP range requests (the 22-byte end record and the 309,659-byte
+# directory; no member data). No image, annotation or metadata file of the dataset was downloaded or opened.
+id: ocelot_cell_bladder
+name: 'OCELOT (Overlapped Cell on Tissue Dataset for Histopathology): cell types in bladder cell patches'
+version: 'Zenodo record 8417503 = OCELOT v1.0.1, the open re-deposit of v1.0.1 (record created 2023-12-27; publication_date 2023-03-23;
+  concept DOI 10.5281/zenodo.7773904): ocelot2023_v1.0.1.zip, 303,248,865 bytes, md5 215230295b0440b4dc356519ef9ff644, 2,674 zip
+  entries dated 2023-08-18. Release notes (record description): v1.0.1 excludes four under-annotated test cases (586, 589, 609,
+  615); v1.0.0 added the validation and test splits; v0.1.2 shifted cell coordinates to 0-1023; v0.1.1 removed non-H&E patches.
+  The five earlier versions (records 7773905 v0.1.0, 7807346 v0.1.1, 7844149 v0.1.2, 8220352 v1.0.0, 8260158 v1.0.1) are access-restricted,
+  and four of them now read ''This version is deprecated. Please download the latest version (v1.0.1) of the dataset in https://zenodo.org/records/8417503'''
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://lunit-io.github.io/research/ocelot_dataset/
+  paper: https://doi.org/10.1109/CVPR52729.2023.02289
+  download_group: ocelot
+  download:
+  - method: http
+    ref: https://zenodo.org/api/records/8417503/files/ocelot2023_v1.0.1.zip/content
+    filename: ocelot2023_v1.0.1.zip
+    size_gb: 0.303
+    bytes: 303248865
+    md5: 215230295b0440b4dc356519ef9ff644
+    needs_human: 'archive holds the official OCELOT test split (ocelot2023_v1.0.1/images/test/ and annotations/test/, 126 pairs):
+      resolve only together with fetch_config ocelot.extract.exclude (adapter_args.fetch_rule), so that no test member is ever
+      written to disk'
+    note: 'The publisher''s own Zenodo record: 13 creators, all affiliated with Lunit; owner id 523230, the same owner as the five
+      earlier, now restricted versions. The Lunit dataset page links the concept (via record 7844149, whose description points
+      to 8417503), and the challenge paper names https://zenodo.org/records/8417503 as the public release. access_right ''open'':
+      HEAD on the content URL answered 200 (content-length 303,248,865) and the two range requests 206, with no login (2026-10-25).
+      Central directory: 21 folders and 2,653 files (2,640 deflated; 13 stored, all of them cell CSVs of 0-20 bytes): ocelot2023_v1.0.1/images/{train,val,test}/{cell,tissue}/NNN.jpg,
+      annotations/{train,val,test}/cell/NNN.csv, annotations/{train,val,test}/tissue/NNN.png and metadata.json (480,202 bytes,
+      split-agnostic). Ids: train 001-400 (400 pairs), val 401-537 (137), test 538-667 without 586, 589, 609 and 615 (126); every
+      id has exactly its four files. Uncompressed bytes: train 182,382,767 (cell images 64,073,315, tissue images 111,825,915,
+      cell CSVs 646,895, tissue PNGs 5,836,642), val 63,394,687, test 58,954,276. The archive holds no README or licence file.
+      One download for the 12 ocelot_* entries (size counted once); no mirror is used.'
+license:
+  terms: 'CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International), as granted by Lunit''s OCELOT Terms and
+    Conditions, which the Zenodo record and the Lunit dataset page ask users to read and agree to before downloading (acceptance
+    by access and use; the open record needs no form or account). The Terms add contractual conditions: use solely for non-commercial
+    purposes, which excludes ''the development of commercial products, services, or technologies based on the Dataset'' (section
+    3); derivative works ''shared under the same license'' (section 2, a ShareAlike-like condition that CC BY-NC 4.0 itself does
+    not contain); credit to the dataset creators and Lunit and citation of the OCELOT paper (section 5); a for-profit employer
+    of the user is bound as well (section 1); Lunit keeps all rights in the Dataset (section 4), may terminate access (section
+    9) and may change the Terms without notice (section 12); indemnification of Lunit (section 8); laws of the Republic of Korea,
+    Seoul Central District Court (section 10); no reverse engineering, decompiling or disassembling of the Dataset (section 4).
+    The challenge paper describes the release as ''for research use only''. The Zenodo record and its DataCite metadata state no
+    licence. Images are crops of TCGA slides (''in whole based upon data generated by the TCGA Research Network'', section 4);
+    the annotations are Lunit''s. Upstream chain of title: TCGA diagnostic slide images are open-access GDC data (no authentication
+    or authorization), so Lunit''s Terms are the binding grant.'
+  url: https://lunit-io.github.io/research/ocelot_tc/
+  evidence: 'https://lunit-io.github.io/research/ocelot_tc/ (Terms and Conditions, undated; HTTP Last-Modified 2023-09-18; the
+    page fetched 2026-10-25, sha256 4ec07cde3fa90186811013d5a1c447b2e43a955f02c2bde871c0b45cc8b1cc45, is byte-identical to the
+    only Wayback capture, 2024-08-14, digest BTXDNSSR6AASWBHYJN4SMEFZ4ZRYSLFO) - section 1 ''These terms and conditions (“Terms”)
+    govern the use of the Overlapped Cell on Tissue Dataset for Histopathology (OCELOT) dataset (“Dataset”) provided by Lunit Inc.
+    (https://www.lunit.io/en) (“Lunit”). By accessing and using the Dataset, users (“User” or “Users”) agree to comply with and
+    be bound by these Terms. If User is employed by a for-profit, commercial entity, User’s employer shall also be bound by these
+    Terms and User hereby represents that he or she is fully authorized to enter into these Terms on behalf of such employer.'';
+    section 2 ''License'' - ''The Dataset is licensed under the Creative Commons Attribution-NonCommercial 4.0 International License
+    (CC-BY-NC 4.0). This license grants Users the right to share, copy, distribute, and adapt the Dataset for non-commercial purposes,
+    provided that appropriate credit is given to the Dataset creators and Lunit and that any derivative works are shared under
+    the same license.''; section 3 ''Appropriate Use'' - ''Users agree to use the Dataset solely for non-commercial purposes. The
+    Dataset may not be used for any commercial purposes, including, but not limited to, selling, licensing or distributing the
+    Dataset or the development of commercial products, services, or technologies based on the Dataset.''; section 4 ''Ownership''
+    - ''The image data are in whole based upon data generated by the TCGA Research Network (https://www.cancer.gov/tcga) and manually
+    annotated by Lunit. The Dataset is the property of Lunit, and Lunit retains all rights title, and interest in and to the Dataset,
+    including all intellectual property rights.'' ... ''Users agree not to reverse engineer, decompile, or disassemble the Dataset
+    or attempt to derive the source code from the Dataset.''; section 5 ''Attribution'' - ''Users must provide proper attribution
+    to the Dataset creators and Lunit in any publication, presentation, or other work resulting from the use of the Dataset. Papers
+    should also cite the OCELOT paper.''; section 8 ''Users agree to indemnify, defend, and hold harmless Lunit''; section 9 ''Lunit
+    reserves the right to terminate or suspend any User’s access to the Dataset at any time and for any reason''; section 10 ''These
+    Terms shall be governed by and construed in accordance with the laws of the Republic of Korea'' ... ''the Seoul Central District
+    Court of Korea as the exclusive jurisdiction''; section 12 ''Lunit reserves the right to modify these Terms at any time without
+    notice. ... Continued use of the Dataset constitutes acceptance of any modified Terms.''; Privacy Policy ''By requesting the
+    Dataset access, Users consent to the collection, storage, and use of their personal information, specifically their name, email
+    address, and organization/company name.''. https://zenodo.org/records/8417503 (API https://zenodo.org/api/records/8417503)
+    - access_right ''open'', no license field (DataCite https://api.datacite.org/dois/10.5281/zenodo.8417503: rightsList []); description
+    ''Before downloading the dataset, please carefully read and agree to the Terms and Conditions at https://lunit-io.github.io/research/ocelot_tc/.''
+    and ''If you use the dataset, please cite the OCELOT dataset paper and the OCELOT 2023 challenge paper.''; notes ''This dataset
+    is used for OCELOT 2023 challenge (https://ocelot2023.grand-challenge.org/) at MICCAI 2023.''. Zenodo versions of concept 7773904
+    (API, 2026-10-25): 7773905, 7807346, 7844149, 8220352 and 8260158 access_right ''restricted'', 8417503 ''open''. https://lunit-io.github.io/research/ocelot_dataset/
+    (byte-identical to its Wayback capture of 2024-08-14) - ''The dataset is available on Zenodo! Before downloading the dataset,
+    please make sure to carefully read and agree to the Terms and Conditions.'' (Zenodo link https://zenodo.org/record/7844149).
+    https://ocelot2023.grand-challenge.org/datasets/ - ''OCELOT dataset can be downloaded in Zenodo. We are collecting basic information
+    (name, email, institution) with a short justification for requiring the dataset.'' (link to the restricted record 7844149;
+    wording from the 2023 challenge). https://ocelot2023.grand-challenge.org/rules/ - ''To participate in the OCELOT 2023 challenge,
+    participants must accept the following rules'' ... ''No additional data is allowed for training and validation.'' (binds challenge
+    participants; we take no part). Challenge paper (arXiv 2509.09153v1, Sec. 2.4 ''Challenge policy and timeline''; Medical Image
+    Analysis 106:103751) - ''Following the test phase, the entire dataset, including all subsets, was released for research use
+    only via the Zenodo platform'' (footnote 4: https://zenodo.org/records/8417503). Code repository https://github.com/lunit-io/ocelot23algo:
+    no licence (GitHub API license null); read for the label encoding only. All accessed 2026-10-25. Upstream (TCGA): https://gdc.cancer.gov/access-data/data-access-processes-and-tools
+    - ''Some data in the GDC is open access, which means that no authentication or authorization is necessary to access it.'';
+    GDC files API (https://api.gdc.cancer.gov/files, 2026-10-31): the publisher''s example slide TCGA-A3-3328-01Z-00-DX1.8FA7DFCD-D6FD-4950-9E44-E5AB0B91E33D.svs
+    (ocelot23algo test/input/metadata.json, organ ''kidney'') is project TCGA-KIRC, data_type ''Slide Image'', experimental_strategy
+    ''Diagnostic Slide'', access ''open''; the diagnostic slide images of TCGA-BLCA, -UCEC, -UCS, -HNSC, -KICH, -KIRC, -KIRP, -PRAD
+    and -STAD number 3,416 open and 0 controlled-access. Independent review 2026-10-31 re-checked the Terms page (same sha256;
+    Wayback digest BTXDNSSR6AASWBHYJN4SMEFZ4ZRYSLFO), the dataset page (Wayback digest B4NE5O3A5AGM63UWPLKOPVFNVR5YDDX7, captures
+    2024-08-14 to 2024-12-17), the Zenodo record and its versions, DataCite, the zip''s end record and central directory (no member
+    data), the challenge pages, the ocelot23algo code and both papers.'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Ryu J, Valero Puche A, Shin J, Park S, Brattoli B, Lee J, Jung W, Cho SI, Paeng K, Ock CY, Yoo D, Pereira S. OCELOT:
+    Overlapped Cell on Tissue Dataset for Histopathology. Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern
+    Recognition (CVPR) 2023, pp. 23902-23912, doi:10.1109/CVPR52729.2023.02289 (arXiv 2303.13110); Shin J, Ryu J, Valero Puche
+    A, Lee J, Brattoli B, Jung W, Cho SI, Paeng K, Ock CY, Yoo D, Li Z, Li W, Mai H, Millward J, He Z, Nibali A, Schoenpflug LA,
+    Koelzer VH, Xu S, Ji Z, Hu B, Lo YW, Yang CH, Pereira S. OCELOT 2023: Cell detection from cell-tissue interaction challenge.
+    Medical Image Analysis 106:103751 (2025), doi:10.1016/j.media.2025.103751 (arXiv 2509.09153); both papers are requested by
+    the Zenodo record. Dataset: Ryu J, Valero Puche A, Shin J, Park S, Brattoli B, Mostafavi M, Lee J, Pereira S, Jung W, Cho SI,
+    Ock CY, Paeng K, Yoo D (Lunit Inc.). OCELOT: Overlapped Cell on Tissue Dataset for Histopathology, v1.0.1. Zenodo (2023), doi:10.5281/zenodo.8417503.
+    Credit to the dataset creators and Lunit Inc. (Terms section 5). Images derived from data generated by the TCGA Research Network
+    (https://www.cancer.gov/tcga)'
+  generator: null
+  needs_human: 'One decision covers the 12 ocelot_* entries (one download, one licence). (1) NON-COMMERCIAL TERMS (tier B): CC
+    BY-NC 4.0 as granted by Lunit''s Terms and Conditions, which users must read and agree to before downloading. The team has
+    a for-profit affiliation, so this data may feed only NC/hidden checkpoints (nc_hidden_only), and the approver must accept that
+    training the challenge model is non-commercial use; section 3 also excludes ''the development of commercial products, services,
+    or technologies based on the Dataset'', and the challenge paper calls the release ''for research use only''. There is no academic-only
+    clause (for-profit employees are expressly covered) and no no-derivatives or no-redistribution clause. (2) CONTRACT AND EMPLOYER
+    CLAUSE: the Terms are a contract accepted by access and use. Section 1 binds the user''s for-profit employer and makes the
+    user represent that he or she may bind it; the user also indemnifies Lunit (section 8), agrees not to reverse engineer, decompile
+    or disassemble the Dataset (section 4; our reading: model training is none of these), accepts Korean law with the Seoul Central
+    District Court as exclusive forum (section 10) and accepts later changes by continued use (section 12). Approving this row
+    accepts these Terms on behalf of the team''s employer, so the approver must be authorized to do so; an agent never accepts
+    them (registrations and DUAs are human-only, MMBU_PLAN.md section 7 WS0). The Terms text is pinned in license.evidence (sha256,
+    Last-Modified 2023-09-18, identical to the 2024-08-14 Wayback capture); re-check it before download. (3) SHARE-ALIKE CONDITION:
+    section 2 requires derivative works to be ''shared under the same license''. As for the CC BY-NC-SA entries (pannuke_*, lizard,
+    monusac2020_*), released weights may have to carry CC BY-NC 4.0 with credit to the creators and Lunit; confirm before any public
+    release. (4) ACCESS ROUTE AND WORDING (advisory): the Zenodo record and DataCite state no licence, so the Terms page is the
+    only grant; the grand-challenge Datasets page still describes the 2023 access request (''We are collecting basic information
+    (name, email, institution) with a short justification'') and links the restricted record 7844149, which now points to the open
+    record. Proposed: download only the open record 8417503 after the Terms are accepted, without any form or account. (5) TCGA
+    CROSS-DATASET TEST PATIENTS (user ruling needed for part b): OCELOT crops TCGA slides of patients that tcga_ut (and possibly
+    monusac2020_kidney / monusac2020_prostate and pannuke_*) also covers. (a) Applied by default: OCELOT training skips every patient
+    on the shared list data_engine/fetch_lists/tcga_test_patients.json (patients and extra_patients, pinned by sha256; adapter_args.test_patients),
+    as bcss, nucls, tcga_ut and monusac2020_* do. (b) Reverse direction: OCELOT''s official test patients (126 test pairs in v1.0.1,
+    from at most 66 slides) are not on that list, so tcga_ut may train on other crops of their slides, which hashing cannot catch
+    (the same issue as monusac2020_* item 6). Their slide names exist only inside metadata.json, which was not read at registration.
+    Decide whether to add OCELOT''s official test patients to the shared list (an extra source in data_engine/fetch_lists/tcga_test_patients.py;
+    that changes the list''s sha256, so every entry that pins it needs test_patients_sha256 updated and its compact cache rebuilt),
+    or to accept the overlap. OCELOT''s official val patients are evaluation-only; training on them through tcga_ut would affect
+    only our own evaluation (advisory). (6) CHALLENGE RULES (advisory): the grand-challenge rules (''No additional data is allowed
+    for training and validation'') bind the 2023 participants; we do not enter, submit or annotate. (7) TEST MEMBERS IN THE DOWNLOAD
+    (advisory): the only archive also holds the 126 official test pairs (504 files, 58,954,276 bytes uncompressed). The proposed
+    route downloads the whole zip and never extracts or opens the test members (fetch_config extract.exclude, as for deepdrid,
+    nucls and tcga_ut; docs/dataset_spec.md section 4). If no test byte may reach the disk at all: Zenodo answers HTTP range requests
+    (206), and data_engine.fetchers.remote_zip_member already reads single members by range, so a ranged fetch of the 2,149 non-test
+    files (train, val, metadata.json) would avoid it; that needs a small multi-member extension of download.py.'
+  permission: null
+split:
+  official:
+    train: 'images/train/ and annotations/train/: ids 001-400, 400 cell-tissue pairs from 173 slides (dataset page table ''Dataset
+      size per organ and data subset''). This entry: the bladder samples (metadata.json organ ''bladder''), 35 slides / 82 pairs'
+    val: 'images/val/ and annotations/val/: ids 401-537, 137 pairs from 65 slides (bladder: 14 slides / 29 pairs). Official validation:
+      evaluation-only, not read while use is [train]'
+    test: 'images/test/ and annotations/test/: ids 538-667 without 586, 589, 609 and 615, 126 pairs in v1.0.1 (66 slides / 130
+      pairs before that exclusion; bladder: 14 slides / 26 pairs before it). Never extracted (fetch_config ocelot.extract.exclude)
+      and never read; the adapter refuses any path under a test folder or any id above 537'
+  use:
+  - train
+  group_key: patient_id
+  notes: 'Official split by archive folder and id range: images/<split>/ and annotations/<split>/ with train 001-400, val 401-537
+    and test 538-667 (dataset page: ''we randomly split the dataset per WSI, so that different patches from the same WSI are not
+    included in different splits. We maintain consistent cancer-type ratios in each subset''; 6:2:2). The adapter decides the split
+    from the folder and the id before opening any file, and checks it against metadata.json ''subset''. Test folders are never
+    extracted (fetch_config ocelot.extract.exclude) or opened. Organizer scope (2026-10-19, docs/compliance.md section 4): only
+    official train is trained on; official val is evaluation-only and is not read while use is [train]. Group = TCGA participant
+    barcode, the first 12 characters of metadata.json slide_name (the publisher''s example: ''TCGA-A3-3328-01Z-00-DX1.8FA7DFCD-D6FD-4950-9E44-E5AB0B91E33D''
+    -> TCGA-A3-3328). The official split is per slide, not per patient, so train samples of a patient who also has a val or test
+    slide are skipped (adapter_args.patient_leak_rule; count on download). Holdout: core''s group hash under holdout_namespace
+    tcga with holdout_frac 0.08, as tcga_ut, bcss, nucls and monusac2020_* use, so a patient shared with those entries takes the
+    same side everywhere and the cell and tissue entries hold out the same patients. Patients on the shared TCGA test-patient list
+    are skipped (license.needs_human item 5a), which removes roughly a quarter of the patients if OCELOT follows the TCGA-UT split
+    proportions (1,988 of TCGA-UT''s 7,175 patients are on the list); exact count on download.'
+tasks:
+- type: ungrounded_classification
+  label_source: 'annotations/train/cell/NNN.csv (''x,y,label'' per line; label 1 = Background Cell, 2 = Tumor Cell; coordinates
+    0-1023 in images/train/cell/NNN.jpg): a crop centred on one annotated cell point, answer = that point''s class. The points
+    give no outlines, so there are no detection, box or mask items (as brecahad_nuclei)'
+- type: counting
+  label_source: 'the number of points of ONE class inside a window of the cell patch (1-10), with no point of that class near the
+    window edge (adapter_args.count_rule); usable only if the points are exhaustive (dataset page: ''Background cells include all
+    other cells in the patch that are not TCs''), which adapter_args.completeness_check verifies on download'
+labels:
+- native: Tumor Cell
+  target: tumor cell
+  renderings:
+  - Tumor Cell
+  - tumour cell
+  synonyms:
+  - cancer cell
+  field: label value 2 in annotations/<split>/cell/NNN.csv
+  provenance: 'https://ocelot2023.grand-challenge.org/datasets/ (''Cell: Background Cell (BC, index 1) and Tumor Cell (TC, index
+    2)''); https://github.com/lunit-io/ocelot23algo/blob/fb1f722fe9f1504949a2991e88dd5972aafd9bc3/evaluation/eval.py (CLS_IDX_TO_NAME
+    = {1: "BC", 2: "TC"}) and README.md (''class id of the cell, either 1 (BC) or 2 (TC)''); https://lunit-io.github.io/research/ocelot_dataset/
+    (''Cells are annotated with the location and category into two categories: Background cell (BC), and Tumor Cell (TC)''; statistics
+    row ''TC (Tumor Cell)'': 42.5K train cells over all organs); CVPR paper (arXiv 2303.13110v2) Sec. 3.1 (''two classes: Tumor
+    Cell (TC) and Background Cell (BC)''). The CSV stores the integer; verify the mapping on download (adapter_args.label_check)'
+- native: Background Cell
+  target: background cell
+  renderings:
+  - Background Cell
+  synonyms:
+  - non-tumor cell
+  - non-tumour cell
+  field: label value 1 in annotations/<split>/cell/NNN.csv
+  provenance: 'https://ocelot2023.grand-challenge.org/datasets/ (''Background Cell (BC, index 1)''); https://github.com/lunit-io/ocelot23algo/blob/fb1f722fe9f1504949a2991e88dd5972aafd9bc3/evaluation/eval.py
+    (CLS_IDX_TO_NAME 1: "BC") and README.md (''either 1 (BC) or 2 (TC)''); https://lunit-io.github.io/research/ocelot_dataset/
+    (''Background cells include all other cells in the patch that are not TCs''; statistics row ''BC (Background Cell)'': 23.3K
+    train cells over all organs); CVPR paper footnote 1 (''BC includes any of the following cell categories: lymphocyte, macrophage,
+    fibroblast, endothelial, or other remaining cell types''); challenge paper Sec. 2.2.3 (''Background Cell (BC), where the latter
+    represents all the non-tumor cells (e.g. lymphocytes, macrophages, or others)''). Verify the mapping on download (adapter_args.label_check)'
+question:
+  options_name: cell type
+  context: A high-magnification field from a whole slide image of a hematoxylin and eosin stained section of human urinary bladder
+    tissue
+metadata:
+  medical_domain:
+  - oncology
+  - pathology
+  - urology
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: urinary bladder
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: 'https://lunit-io.github.io/research/ocelot_dataset/ (''The WSIs are sourced from the publicly available TCGA database
+    and were stained using the H&E method before being scanned with an Aperio scanner''; ''These WSIs are gathered from 6 different
+    organs: bladder, endometrium, head-and-neck, kidney, prostate, and stomach''; metadata.json field organ: ''The organ where
+    the sample was taken from''; patches extracted ''at a resolution of approximately ~0.2 micronper-pixel'', tissue patches ''down-sampled
+    by a factor of 4''); challenge paper (arXiv 2509.09153v1) Sec. 2.2 (''306 WSIs from TCGA, representing 6 distinct organs'';
+    tissue patches ''1024 x 1024, 0.8 MPP'') and Fig. 3 (cohort metadata from the NIH GDC portal: primary diagnoses adenocarcinoma,
+    squamous cell carcinoma, renal cell carcinoma, transitional cell carcinoma and others). Every slide comes from a TCGA cancer
+    case and every patch carries tumour annotations, hence the oncology domain (the context never names it). Fixation is not stated:
+    the publisher''s example slide is a diagnostic slide (''TCGA-A3-3328-01Z-00-DX1...'', ocelot23algo test/input/metadata.json),
+    so check on download whether every slide_name has ''-DX'' before adding ''formalin-fixed paraffin-embedded'' to the context
+    (adapter_args.slide_rule). As for pannuke_* and monusac2020_*, WSI crops use ''light microscopy'' / ''whole slide imaging'';
+    vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
+adapter: custom
+adapter_args:
+  status: 'PROPOSED: verify on download. Written at registration (2026-10-25) from the dataset page, the challenge pages and code,
+    the papers and the zip''s central directory; nothing downloaded. Module data_engine/adapters/custom/ocelot.py (to be written),
+    shared by the 12 ocelot_* entries; mode and organ select the entry'
+  mode: cell
+  organ: bladder
+  root: ocelot2023_v1.0.1
+  metadata_file: ocelot2023_v1.0.1/metadata.json
+  split_ids:
+    train:
+    - 1
+    - 400
+    val:
+    - 401
+    - 537
+    test:
+    - 538
+    - 667
+  split_rule: official split = the <split> folder of images/<split>/<kind>/NNN.jpg and annotations/<split>/..., decided with the
+    id range before any file is opened; metadata.json 'subset' must agree (a mismatch stops the run). Test folders are absent from
+    disk (extract_exclude) and any test path or id above 537 raises. Val is evaluation-only and is not read while split.use is
+    [train]
+  organ_rule: an id belongs to this entry when metadata.json 'organ' equals adapter_args.organ; ids of the other five organs belong
+    to the sibling entries
+  group_from: metadata.json slide_name -> its first 12 characters, which must match TCGA-XX-XXXX (the TCGA participant barcode);
+    set as the record group (group_override)
+  holdout_namespace: tcga
+  holdout_frac: 0.08
+  test_patients: tcga_test_patients.json
+  test_patients_sha256: 8f1025725594fa84e13c0531b27b1124174348f11bcc8577f2f56c71bc064a72
+  test_patient_rule: skip, before any image or annotation is opened, every sample whose patient is in patients or extra_patients
+    of data_engine/fetch_lists/tcga_test_patients.json (BCSS test sites, NuCLS fold_1/fold_999 test, TCGA-UT internal and external
+    test, MoNuSAC 2020 test slides with TCGA-UT patches), via data_engine.adapters.custom.tcga_common.excluded_patients; the adapter
+    refuses a list with another sha256. bcss_concordance_patients.json holds breast patients only, so it cannot match an OCELOT
+    organ and is not pinned
+  patient_leak_rule: skip the train samples of any patient who also has a val or test sample in metadata.json (the official split
+    is per slide). Only slide_name, organ and subset of val and test entries are read for this, never their images or annotations
+  slide_rule: report slide_names without '-DX' (frozen tissue slides) and with a TCGA sample type other than 01 (primary tumour;
+    characters 14-15 of the barcode). Skip non-01 samples, since the context names the organ as the site and a metastasis may come
+    from another site; add 'formalin-fixed paraffin-embedded' to the context only if every used slide is '-DX'
+  jpeg_quality: 95
+  extract_exclude:
+  - ocelot2023_v1.0.1/images/test
+  - ocelot2023_v1.0.1/annotations/test
+  fetch_rule: 'PROPOSED fetch_config.yaml entry, to be added together with the approval: ocelot: {extract: {exclude: [''ocelot2023_v1.0.1/images/test'',
+    ''ocelot2023_v1.0.1/annotations/test''], resolves: [''archive holds the official OCELOT test split'']}}. data_engine.download._wanted
+    applied to the central-directory listing (2026-10-25) drops exactly the 510 test entries (504 files, 6 folders) and keeps the
+    other 2,164 (246,257,656 bytes: train, val and metadata.json). Until this entry exists, the download ref''s needs_human note
+    keeps download.py from fetching the zip'
+  layout_evidence: 'Central directory of ocelot2023_v1.0.1.zip, read 2026-10-25 (names and sizes only): see source.download[0].note.
+    File formats from the dataset page: ''images/{train,val,test}/{cell,tissue}/{uuid:03d}.jpg | Cell/tissue patch of size 1024x1024'',
+    ''annotations/{train,val,test}/cell/{uuid:03d}.csv | Cell annotations of format x,y,label in each line'', ''annotations/{train,val,test}/tissue/{uuid:03d}.png
+    | Tissue annotations'', ''metadata.json | Metadata of every data (agnostic to split)''. The cell CSVs have no header (evaluation/convert_gt_csvs_to_json.py:
+    ''x, y, c = line.split(",")''); coordinates run from (0,0) top-left to (1023,1023) (challenge Datasets page). metadata.json
+    per-sample fields (dataset page): slide_name, patch_x_offset, patch_y_offset, mpp_x, mpp_y, organ, subset, x_start, y_start,
+    x_end, y_end, resized_mpp_x, resized_mpp_y; the publisher''s test/input/metadata.json shows them per pair with ''cell'' and
+    ''tissue'' sub-objects (cell resized_mpp 0.194, tissue 0.778). The top-level structure of the dataset''s metadata.json (list
+    or dict keyed by id) is not documented: verify on download'
+  images: images/train/cell/NNN.jpg (1024 x 1024 px at about 0.2 um/px, i.e. about 200 um across)
+  annotations: annotations/train/cell/NNN.csv
+  label_values:
+    '1': Background Cell
+    '2': Tumor Cell
+  unknown_label: error
+  crops:
+    side: 128
+    upscale: 3
+    min_other_class_dist: 15
+    max_per_class_per_patch: 12
+    min_spacing: 64
+    order: sha1 of '<id>:<class>:<row>'
+  crop_rule: 'ungrounded classification: one record per kept point, the 128 x 128 px crop (about 25 um) centred on it, upscaled
+    x3 (bicubic) to 384 px; skipped: crops crossing the patch border, points with a point of the other class closer than 15 px
+    (the challenge''s 3 um hit radius: possibly one cell labelled twice), points beyond 12 per class and patch or closer than 64
+    px to an already kept point of their class. Records carry the point and the crop box in patch pixels'
+  count_windows:
+    sizes:
+    - 128
+    - 192
+    - 256
+    stride: 32
+    border_margin: 20
+    min_count: 1
+    max_count: 10
+    max_per_patch_per_class: 8
+    max_iou: 0.3
+    upscale_to_max_side: 512
+  count_rule: 'counting: per class, square windows on a stride grid; count = points of that class inside the window; a window is
+    rejected when a point of that class lies within border_margin px of its edge, inside or outside (a cell cut by the edge), or
+    when the count is outside 1-10; at most 8 windows per patch and class with IoU <= 0.3 between them. Records: labels [class],
+    count, no boxes. Questions stay class-specific'
+  completeness_check: 'counting needs every cell of a window to carry a point. The dataset page says ''Background cells include
+    all other cells in the patch that are not TCs'', and v1.0.1 removed four test cases as under-annotated. In the central directory,
+    5 train cell CSVs are empty (ids 008, 042, 053, 217, 392) and 27 more hold 1-119 bytes (about 10 points or fewer): view them
+    and random windows on the contact sheet before counting is used; skip patches that show unlabelled cells, and drop the counting
+    task if gaps are common (as brecahad_nuclei did)'
+  label_check: 'on download, map each cell patch into its tissue patch (the cell patch is the 256 x 256 px tissue-patch window
+    centred at (patch_x_offset x 1024, patch_y_offset x 1024); the publisher''s example offsets 0.625 / 0.125 match its cell and
+    tissue WSI coordinates) and check that most ''Tumor Cell'' points fall on ''Cancer Area'' pixels (CVPR paper Table 3: 67.7K
+    TC cells in CA against 5.4K outside, and 35.2K BC cells outside CA against 6.4K inside). A reversed ratio means swapped indices:
+    evaluation/eval.py has CLS_IDX_TO_NAME = {1: ''BC'', 2: ''TC''} but its docstring (line 141) states the reverse, and both papers''
+    texts give 35.01% TC and 64.99% BC (CVPR Sec. 3.1, challenge paper Sec. 2.2.3) although every count table makes TC the majority
+    (dataset page train: 42.5K TC, 23.3K BC); so also check that TC is the majority class'
+  checks_on_download: (a) the six organ strings and the top-level structure of metadata.json; each read id's 'subset' equals its
+    folder; (b) every slide_name yields a TCGA barcode, and the number of train slides and pairs of this organ matches split.official.train;
+    (c) the number of train patients skipped by the shared TCGA test-patient list and by the patient-leak rule; (d) contact sheet
+    of crops and count windows with the points drawn
+  never_read: images/test/ and annotations/test/ (never extracted); val files while use is [train]; the tissue patches and masks
+    are read only for label_check
+size_gb: 0.303
+notes: 'Cell label space: point annotations of every cell in the cell patch as Tumor Cell or Background Cell (all other cells:
+  lymphocytes, macrophages, fibroblasts, endothelial and other cells). Over all organs, train holds 42.5K TC and 23.3K BC points
+  (dataset page). The ''background'' class is the set of non-tumour cells, not empty background; the target keeps the dataset''s
+  wording and the synonyms add ''non-tumor cell''. Labels are points without outlines, so there are no boxes: classification uses
+  crops centred on a point, and counting uses class-specific windows only if the annotation proves exhaustive (adapter_args.completeness_check).
+  The challenge matched cells within 3 um (15 px), which bounds the localisation precision of the points. A sibling label space
+  for the same organ is ocelot_tissue_bladder (tissue patches). OCELOT bladder part. The dataset: 304 TCGA whole slide images from
+  6 organs (dataset page; 306 in the papers before v0.1.1 removed non-H&E patches), 1-3 tissue regions of 4096 x 4096 px at about
+  0.2 um/px per slide, released downsampled x4 to 1024 x 1024 px (about 0.8 um/px), each with one randomly placed 1024 x 1024 px
+  cell patch at about 0.2 um/px inside it; 667 pairs on the dataset page, 663 in v1.0.1. 67 board-certified pathologists annotated
+  them: each tissue patch by one pathologist (Cancer Area / Background, uncertain pixels Unknown), each cell patch by two pathologists,
+  merged by a third and validated by a fourth (dataset page ''2+1 annotation strategy''). Sources of error named by the authors:
+  artifacts and ''high intra- and inter-rater variability''. IMAGES ARE NOT NEW: every patch is a crop of a TCGA slide (presumably
+  TCGA-BLCA; verify the projects on download through the GDC API from the slide names). OVERLAPS: tcga_ut holds patches of most
+  TCGA diagnostic slides, here the classes Bladder_Urothelial_Carcinoma, so it very likely shares patients with this entry; also
+  pannuke_bladder (TCGA-derived patches published without slide IDs). Every TCGA-derived entry groups on the participant barcode
+  under holdout_namespace tcga with holdout_frac 0.08 (tcga_ut and nucls notes anticipated OCELOT), and OCELOT skips the shared
+  TCGA test-patient list (license.needs_human item 5). The pannuke_* patches carry no slide IDs, so only perceptual hashing can
+  find shared tissue. The 12 ocelot_* entries share the download, its patients and the holdout side; the cell patch of a pair lies
+  inside its tissue patch. PUBLIC LISTS: OCELOT is named neither in the MMBU paper (arXiv 2606.06696) nor in the source lists of
+  GMAI-MMBench (2408.03361), SA-Med2D-20M (2311.11969), GMAI-VL-5.5M (2411.14522), Med-MAT (2412.20070), OmniMedVQA (2402.09181),
+  MedSegBench (medsegbench/info.py) or Micro-Bench (2407.01791) (full texts checked 2026-10-25); it is a public MICCAI 2023 challenge
+  dataset listed on grand-challenge and Papers with Code (candidates.csv), tagged nc_hidden_only for its non-commercial terms.
+  Hash-dedup every image against the reference sets before use and drop the whole patient on a hit (docs/compliance.md section
+  4). size_gb is the whole zip, shared by the 12 ocelot_* entries.'

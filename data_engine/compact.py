@@ -300,6 +300,28 @@ def cache_state(entry: dict, raw: Path) -> str:
     return f"{'verified' if verified else 'ok'} ({m['records']} records, {m['n_errors']} errors, {m['bytes'] / 1e9:.2f} GB)"
 
 
+def out_of_scope(entry: dict) -> bool:
+    """An entry whose split.use is empty yields no records (e.g. labels only in an official val split, out of scope since
+    the 2026-10-19 training-splits rule): it has no cache and does not hold back its group's raw release."""
+    split = entry.get("split") or {}
+    return "use" in split and not split["use"]
+
+
+def usable_cache(entry: dict, raw: Path) -> bool:
+    """Does iter_dataset (source "auto") serve this entry from its compact cache? Same rule: the config hash must match,
+    and the cache is used when code and raw are unchanged or when the raw files are gone (a stale-code cache of a
+    released group is still what every shard build reads). Shard rounds select entries with this, not 'verified'."""
+    mf = compact_root() / entry["id"] / "manifest.json"
+    if not mf.exists():
+        return False
+    m = json.loads(mf.read_text())
+    if m.get("config_hash") != compact_config_hash(entry):
+        return False
+    if not raw_available(raw):
+        return True
+    return m.get("code_hash") == compact_code_hash(entry) and m.get("raw_fingerprint") == raw_fingerprint(raw)
+
+
 def report(entries: dict, raw_root: Path, ledger: dict | None = None) -> list[dict]:
     """Per download group with raw files on disk: are all its approved entries cached (and verified)?"""
     rows = []
@@ -307,7 +329,8 @@ def report(entries: dict, raw_root: Path, ledger: dict | None = None) -> list[di
         rd = raw_root / g
         if not raw_available(rd):
             continue
-        use = [eid for eid in sorted(ids) if ledger is None or (ledger.get(eid) or {}).get("status") == "approved"]
+        use = [eid for eid in sorted(ids) if (ledger is None or (ledger.get(eid) or {}).get("status") == "approved")
+               and not out_of_scope(entries[eid])]
         state = {eid: cache_state(entries[eid], rd) for eid in use}
         rows.append({"group": g, "raw_gb": round(_du(rd) / 1e9, 2), "entries": state,
                      "all_cached": bool(state) and all(v.startswith(("ok", "verified")) for v in state.values()),
@@ -328,7 +351,8 @@ def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run
         refuse.append("raw not available (already released or empty)")
     if any(v == "pending" for v in status.values()):
         refuse.append("an entry of the group is pending approval")
-    approved = sorted(eid for eid, v in status.items() if v == "approved")
+    skipped = sorted(eid for eid, v in status.items() if v == "approved" and out_of_scope(entries[eid]))
+    approved = sorted(eid for eid, v in status.items() if v == "approved" and eid not in skipped)
     if not approved:
         refuse.append("no approved entry")
     log = rd / "download_log.jsonl"
@@ -340,7 +364,7 @@ def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run
             state = cache_state(entries[eid], rd)
             if not state.startswith("verified"):
                 refuse.append(f"{eid}: {state}")
-    info = {"group": group, "entries": approved, "refused": refuse}
+    info = {"group": group, "entries": approved, "out_of_scope": skipped, "refused": refuse}
     if refuse:
         return info
     freed = _du(rd)
@@ -352,6 +376,7 @@ def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run
             continue
         shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
     (rd / RAW_RELEASED).write_text(json.dumps({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "entries": approved,
+                                               "out_of_scope": skipped,
                                                "freed_bytes": freed, "authorization": "user standing OK 2026-10-11"}))
     return info
 

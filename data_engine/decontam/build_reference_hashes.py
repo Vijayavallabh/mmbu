@@ -47,6 +47,52 @@ REFERENCE_SETS = {
 }
 
 
+# Official TEST splits of training datasets whose images also appear in other training datasets (user decision
+# 2026-10-18): ChestX-Det images are renamed NIH ChestX-ray14 images, so NIH / CheXmask training must not contain
+# ChestX-Det test images and ChestX-Det training must not contain NIH official test images. Hashed here (hash only,
+# never trained on); the http set is fetched through the ledger download gate of its own registry entry.
+#   set name -> ("http", registry id, url) | ("local", raw dir, image subdir, list file of the test image names)
+TEST_SPLIT_SETS = {
+    "chestx_det_test": ("http", "chestx_det", "http://resource.deepwise.com/ChestX-Det/test_data.zip"),
+    # NIH test = every 'Image Index' of Data_Entry not in train_val_list.txt (README: 112,120 = 86,524 + 25,596)
+    "nih_cxr14_test": ("local", "/home/prachh/work/mmbu/raw/nih_chestxray14", "images", "_downloads/train_val_list.txt",
+                       "_downloads/Data_Entry_2017_v2020.csv"),
+}
+
+
+def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR) -> dict:
+    kind, *spec = TEST_SPLIT_SETS[set_name]
+    if kind == "http":
+        import urllib.request
+        from data_engine.registry.ledger import assert_download_allowed
+        ds_id, url = spec
+        assert_download_allowed(ds_id, url)
+        scratch = scratch_root / f"refhash_{set_name}"
+        try:
+            scratch.mkdir(parents=True, exist_ok=True)
+            archive = scratch / "data.zip"
+            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mmbu-refhash"}), timeout=600) as r, \
+                    open(archive, "wb") as f:
+                shutil.copyfileobj(r, f)
+            rows, stats = hash_files(set_name, [archive])
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)   # test images never persist
+        src = url
+    else:
+        import csv
+        raw, sub, trainval, table = (Path(spec[0]), spec[1], spec[2], spec[3])
+        keep = {ln.strip() for ln in (raw / trainval).read_text().splitlines() if ln.strip()}
+        with open(raw / table, newline="") as f:
+            names = sorted(r["Image Index"] for r in csv.DictReader(f) if r["Image Index"] not in keep)
+        listfile = f"{table} minus {trainval}"
+        files = [raw / sub / n for n in names if (raw / sub / n).is_file()]
+        rows, stats = hash_files(set_name, files)
+        stats["listed"] = len(names)
+        src = f"{raw}: {listfile}"
+    RefIndex.from_rows(rows).save(out_dir / f"{set_name}.npz")
+    return {"set": set_name, "source": src, "rows": len(rows), **stats}
+
+
 def _opaque(set_name: str, key: str) -> str:
     return hashlib.sha1(f"{set_name}::{key}".encode()).hexdigest()[:16]
 
@@ -194,9 +240,14 @@ def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR) -> dict:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", required=True, choices=sorted(REFERENCE_SETS) + ["mmbu_dev"])
+    ap.add_argument("--set", required=True, choices=sorted(REFERENCE_SETS) + sorted(TEST_SPLIT_SETS) + ["mmbu_dev"])
     a = ap.parse_args(argv)
-    res = build_dev() if a.set == "mmbu_dev" else build_hf(a.set)
+    if a.set == "mmbu_dev":
+        res = build_dev()
+    elif a.set in TEST_SPLIT_SETS:
+        res = build_test_split(a.set)
+    else:
+        res = build_hf(a.set)
     print(res)
     if res["images"] == 0:
         print("warning: no images hashed - check the repo layout / allow_patterns")

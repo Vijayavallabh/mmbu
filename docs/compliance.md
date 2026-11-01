@@ -40,6 +40,15 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   - MSV items;
   - judge-calibration items;
   - RL prompts.
+- **Cross-dataset test overlap (user decision, 2026-10-18):** the official test images of training datasets whose images
+  also appear in other training datasets are hashed as reference sets too (hash only, never trained on): ChestX-Det
+  test (renamed NIH ChestX-ray14 images) and the NIH ChestX-ray14 official test split
+  (`data_engine/decontam/build_reference_hashes.py` TEST_SPLIT_SETS). Added 2026-11-01 (user approval): the Medical
+  Segmentation Decathlon Task01 BrainTumour official test images (imagesTs), which are BraTS cases that may also be
+  in the BraTS 2021 training set (`msd01_test`).
+- **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
+  dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
+  official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.
 - **On a hit:** drop the image, or the whole case for 3D data.
 - **Hit statistics never influence data weighting or prioritization.** They are logged only as counts.
 - **Dropped datasets (GMAI-heavy):** MIAS, PH2, TCB, JSIEC, GAMMA, AV-nicking, Corneal Nerve, MED-NODE, HRF, ACRIMA.

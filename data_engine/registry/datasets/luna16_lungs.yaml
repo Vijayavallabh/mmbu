@@ -1,0 +1,314 @@
+# LUNA16 (LUng Nodule Analysis 2016), automatic LUNG SEGMENTATION label space: the seg-lungs-LUNA16 masks. They are the one
+# LUNA16 label layer that the registered LIDC-IDRI entries (lidc_idri_nodule, lidc_idri_malignancy, lidc_idri_diagnosis) do not
+# already provide for the same CT scans. LUNA16's nodule reference standard (annotations.csv) and its CAD candidate lists are
+# NOT registered: they are derived from the same LIDC reads (reasons in notes). Sources read 2026-10-24/25: Zenodo API JSON of
+# records 3723295 and 4121926 and of every version of their concepts 2595812 and 2596478; https://luna16.grand-challenge.org/
+# Home, Description, Procedure, Data, Evaluation and Download pages (Tutorial returned HTTP 403, the forum HTTP 404); the
+# challenge paper (Setio et al., Med Image Anal 42:1-13, 2017 = arXiv 1612.08012v4); PubMed 19673192 (the lung-segmentation
+# method); the TCIA NBIA public series metadata of LIDC-IDRI; the central directories of the 10 subset zips,
+# seg-lungs-LUNA16.zip, evaluationScript.zip and candidates_V2.zip (HTTP range requests: names, sizes and compression methods
+# only). No image, mask, CSV or archive member bytes were downloaded.
+# Independent review 2026-10-25: re-read the Zenodo API JSON (all versions), the Data/Download/Description pages, the NBIA
+# metadata, the 12 zip central directories (counts, sizes, md5s and the patient mapping reproduced), arXiv 1612.08012v4,
+# 2311.11969v1, 2408.03361v7 and 2606.06696 v1/v2, plus public third-party loader code for the mask values (GitHub
+# lfz/DSB2017, wentaozhu/DeepLung). Again no member bytes were read.
+id: luna16_lungs
+name: "LUNA16 (Lung Nodule Analysis 2016): automatic lung segmentation masks"
+version: "Zenodo 'LUNA16 Part 1/2' record 3723295 (DOI 10.5281/zenodo.3723295; concept 2595812, latest of 3 versions, created
+  2020-03-21, publication_date 2019-03-16) and 'LUNA16 Part 2/2' record 4121926 (DOI 10.5281/zenodo.4121926; concept 2596478,
+  latest of 3 versions, created 2020-10-23, publication_date 2019-03-17). File md5s in source.download. The challenge data
+  date from early 2016 (ISBI 2016 workshop; subset members dated 2015-05-13; seg-lungs-LUNA16 members dated 2016-03-22, the
+  masks of six scans re-issued 2016-04-28)"
+mmbu_source_risk: possible_source
+source:
+  url: https://luna16.grand-challenge.org/Data/
+  paper: https://doi.org/10.1016/j.media.2017.06.015
+  download_group: luna16
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/seg-lungs-LUNA16.zip/content
+      filename: seg-lungs-LUNA16.zip
+      size_gb: 0.304
+      md5: 76a63198623f978f625994bf34447db8
+      note: "The lung masks: 303,871,549 bytes, 1,776 entries = seg-lungs-LUNA16/<seriesuid>.mhd + <seriesuid>.zraw for the 888
+        scans (about 0.46 GB unpacked; Deflate; 1,764 members dated 2016-03-22 and 12 dated 2016-04-28, the masks of
+        LIDC-IDRI-0067, 0116, 0121, 0169, 0422 and 0743). Central directory read 2026-10-25 via HTTP range requests, no member
+        data. The publisher documents no mask values; public third-party loaders read values 3 and 4 as two separate lungs
+        (adapter_args.value_check): verify on download."
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset0.zip/content
+      filename: subset0.zip
+      size_gb: 6.812
+      md5: 1065b0f42b8c25cf29260fd924a3c3a2
+      note: "CT volumes: 6,811,924,508 bytes; ZIP64, Deflate; 178 entries = subset0/<seriesuid>.mhd + .raw for 89 scans (11.99 GB
+        unpacked). Central directory read 2026-10-25, no member data. The same layout holds for every subset zip below."
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset1.zip/content
+      filename: subset1.zip
+      size_gb: 6.335
+      md5: 2eda28bb123543074f5cd849499b87ff
+      note: "89 scans (subset1/), 6,334,778,552 bytes, 11.35 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset2.zip/content
+      filename: subset2.zip
+      size_gb: 7.258
+      md5: 685b484b085bcdb81c525f3b1bf97c51
+      note: "89 scans (subset2/), 7,257,937,108 bytes, 12.98 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset3.zip/content
+      filename: subset3.zip
+      size_gb: 6.897
+      md5: 54707e9e8954af29326eed60f38ea321
+      note: "89 scans (subset3/), 6,896,620,114 bytes, 12.53 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset4.zip/content
+      filename: subset4.zip
+      size_gb: 6.856
+      md5: 98225ccb1a41fc434631f63f4284796a
+      note: "89 scans (subset4/), 6,856,144,330 bytes, 12.27 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset5.zip/content
+      filename: subset5.zip
+      size_gb: 6.610
+      md5: 395ec714c4123cf213fb7b08f05ee9cc
+      note: "89 scans (subset5/), 6,610,460,097 bytes, 11.84 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/3723295/files/subset6.zip/content
+      filename: subset6.zip
+      size_gb: 6.531
+      md5: d162df1444a6f2674ab8273c7f9e1520
+      note: "89 scans (subset6/), 6,531,050,274 bytes, 11.94 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/4121926/files/subset7.zip/content
+      filename: subset7.zip
+      size_gb: 6.314
+      md5: e99b8921990d1414bb5e92130371e8a3
+      note: "LUNA16 Part 2/2. 89 scans (subset7/), 6,313,598,213 bytes, 11.65 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/4121926/files/subset8.zip/content
+      filename: subset8.zip
+      size_gb: 6.026
+      md5: 38260ca9a8741888997bcebedfabc3f1
+      note: "LUNA16 Part 2/2. 88 scans (subset8/), 6,025,767,505 bytes, 10.57 GB unpacked"
+    - method: http
+      ref: https://zenodo.org/api/records/4121926/files/subset9.zip/content
+      filename: subset9.zip
+      size_gb: 6.700
+      md5: e55c473bbeebd712eb2224a58998be8e
+      note: "LUNA16 Part 2/2. 88 scans (subset9/), 6,699,650,017 bytes, 12.01 GB unpacked"
+    - method: http
+      ref: "https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=LIDC-IDRI&Modality=CT"
+      filename: lidc_idri_ct_series.json
+      size_gb: 0.00085
+      note: "TCIA NBIA public series metadata, no images (HTTP 200, 852,000 bytes on 2026-10-25): SeriesInstanceUID ->
+        PatientID for the 1,018 LIDC-IDRI CT series. It maps all 888 LUNA16 seriesuids to 887 patients. Used only for groups.
+        If this v1 endpoint is retired, pin the 888-row map in the adapter module instead."
+license:
+  terms: "LUNA16 release (CT volumes in MetaImage format, annotations and lung segmentations): Creative Commons Attribution 4.0
+    International (CC BY 4.0), stated on the challenge Data page and on both Zenodo records. The CT images are the LIDC-IDRI
+    scans, which TCIA publishes under Creative Commons Attribution 3.0 Unported (CC BY 3.0) with the TCIA data usage policy
+    (cite the dataset DOI; never use the data to identify or contact participants). Both allow commercial use, adaptation and
+    redistribution with attribution."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://luna16.grand-challenge.org/Data/ - 'For this challenge, we use the publicly available LIDC/IDRI database.
+    This data uses the Creative Commons Attribution 3.0 Unported License. The data for LUNA16 is made available under a similar
+    license, the Creative Commons Attribution 4.0 International License.' (links https://creativecommons.org/licenses/by/3.0/
+    and https://creativecommons.org/licenses/by/4.0/). https://luna16.grand-challenge.org/Download/ - 'The data and its license
+    is described on this page. Data can be downloaded from Zenodo: https://doi.org/10.5281/zenodo.2595812
+    https://doi.org/10.5281/zenodo.2596478'. https://zenodo.org/api/records/3723295 - metadata.license.id 'cc-by-4.0',
+    access_right 'open', creators 'van Ginneken, Bram' and 'Jacobs, Colin' (Radboud UMC), community 'grand-challenge',
+    description 'This dataset contains the download data for the LUNA16 challenge available at https://luna16.grand-challenge.org/'
+    ... 'This dataset includes the images from the LIDC/IDRI dataset in a different format, together with additional annotations.
+    The LIDC/IDRI dataset is available at https://wiki.cancerimagingarchive.net/display/Public/LIDC-IDRI under a Creative Commons
+    Attribution 3.0 Unported License.'. https://zenodo.org/api/records/4121926 - license.id 'cc-by-4.0', access_right 'open',
+    same creators, 'This is part 2/2 of the record LUNA16 Part 1/2.'. All three versions of each concept carry cc-by-4.0.
+    Image licence: https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=LIDC-IDRI&Modality=CT -
+    LicenseName 'Creative Commons Attribution 3.0 Unported License' on all 1,018 CT series; TCIA policy text as quoted in
+    lidc_idri_nodule.yaml (approved ledger row). https://luna16.grand-challenge.org/Description/ - 'The following rules apply to
+    those who register a team and download the data: ...' including 'Teams must notify the maintainers of this site about any
+    publication that is (partly) based on the data on this site' (challenge-team rules; no team is registered here). Lung masks:
+    Data page 'The lung segmentation images are not intended to be used as the reference standard for any segmentation study.'
+    (accessed 2026-10-24 and 2026-10-25)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Setio AAA, Traverso A, de Bel T, Berens MSN, van den Bogaard C, Cerello P, Chen H, Dou Q, Fantacci ME, Geurts B,
+    et al. Validation, comparison, and combination of algorithms for automatic detection of pulmonary nodules in computed
+    tomography images: The LUNA16 challenge. Medical Image Analysis 42:1-13 (2017), doi:10.1016/j.media.2017.06.015; van
+    Ginneken B, Jacobs C. LUNA16 Part 1/2 and LUNA16 Part 2/2 [Data set]. Zenodo (2019), doi:10.5281/zenodo.3723295,
+    doi:10.5281/zenodo.4121926; lung masks: van Rikxoort EM, de Hoop B, Viergever MA, Prokop M, van Ginneken B. Automatic lung
+    segmentation from thoracic computed tomography scans using a hybrid approach with error detection. Med Phys 36(7):2934-2947
+    (2009), doi:10.1118/1.3147146; images: Armato III SG, McLennan G, Bidaut L, et al. (2015). Data From LIDC-IDRI [Data set].
+    The Cancer Imaging Archive. https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX; Armato SG 3rd et al. Med Phys 38(2):915-931
+    (2011), doi:10.1118/1.3528204. Required acknowledgement: 'The authors acknowledge the National Cancer Institute and the
+    Foundation for the National Institutes of Health, and their critical role in the creation of the free publicly available
+    LIDC/IDRI Database used in this study.'"
+  generator: "No text generator. Every mask is an algorithm output: 'lung segmentation images computed using an automatic
+    segmentation algorithm [4]' (Data page), [4] = van Rikxoort et al. 2009, a hybrid method that 'automatically detects failures
+    of a conventional algorithm and, when needed, resorts to a more complex algorithm' (abstract, PMID 19673192). No human review
+    of the masks is reported, and the organizers state 'The lung segmentation images are not intended to be used as the reference
+    standard for any segmentation study.'"
+  needs_human: "(1) Policy, not a licence block: the masks are algorithm outputs (license.generator), not human annotations, and
+    the organizers write 'The lung segmentation images are not intended to be used as the reference standard for any segmentation
+    study.' MMBU inclusion criterion (iii) asks for 'human-generated labels, excluding datasets annotated by LLMs' (arXiv
+    2606.06696 Sec. 3.1). Decide whether to accept them as chexmask_chestxray8 was (ledger 2026-10-04: 'approve at low sampling
+    weight (model-generated masks)') or to block this entry. If it is accepted, also decide whether its holdout slices may be
+    MSV-ID items, with automatic masks as ground truth (split.notes routes them to MSV-ID), or should stay out of MSV.
+    (2) Cost: the masks need LUNA16's own CT volumes, 66.34 GB of zips
+    (about 119 GB unpacked) that duplicate LIDC-IDRI scans already registered. The lidc_idri raw DICOM was released on 2026-10-18
+    and its compact cache holds only rendered nodule slices without slice positions, so the masks cannot be put on it. The
+    volumes therefore come from the LUNA16 organizers' own Zenodo records, a re-packaging of TCIA's LIDC-IDRI that CC BY 3.0
+    allows and that the record states; the original-host route is re-downloading the TCIA DICOM (133.15 GB) and matching
+    slices to the mask grid. Raw on disk after extraction is about 120 GB (archives are deleted after extraction); /home had
+    759 GB free at review on 2026-10-25 (keep >= 300 GB). The items are easy (the lungs dominate every chest CT slice), so
+    their value is mostly anatomy grounding, plus left/right discrimination if the masks separate the lungs (5). A low-weight
+    entry could make do with fewer subsets (6.0-7.3 GB, 88-89 scans each): drop subset refs before approval if wanted.
+    (3) Licence: tier A with commercial use allowed, so the for-profit
+    affiliation needs no waiver. Two attributions apply (LUNA16 CC BY 4.0; LIDC-IDRI CC BY 3.0 plus the TCIA policy: cite the
+    DOI, never identify participants), both in license.attribution. The rules on https://luna16.grand-challenge.org/Description/
+    bind teams that register; we download from Zenodo without registering and submit nothing (their request that publications
+    based on the data be reported to the maintainers can be honoured at release). (4) Benchmark overlap, advisory: GMAI-MMBench
+    used 8 LUNA16 cases for 3D segmentation (arXiv 2408.03361v7 Table 4: 'LUNA 2016 | 1 | CT | 3D | Seg | 8'; the lung masks are
+    LUNA16's only voxel labels, so most likely these). The only guard is hash-dedup of every rendered slice against the
+    GMAI-MMBench reference set, dropping the whole scan on a hit; slices rendered with another window or crop may not match.
+    (5) Label set (advisory, decided on download): the publisher names no mask values, so 'lung' is the Data-page wording and a
+    placeholder. Public third-party loaders (lfz/DSB2017 training/prepare.py, wentaozhu/DeepLung prepare.py, which derives from
+    it) read Mask==3 and Mask==4 as two separate lungs, so the masks very likely carry one value per lung and possibly other
+    values. adapter_args.value_check then rewrites the labels to one per value (for example right lung / left lung, with the
+    side taken from the header geometry) before any record is built. That changes the label space but not the licence fields
+    or download refs."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient_id
+  notes: "No official train/test split. The 10 subsets are cross-validation folds over one data set: Data page 'Note: The
+    dataset is used for both training and testing dataset. To allow easier reproducibility, please use the given subsets for
+    training the algorithm for 10-folds cross-validation.'; Setio et al. 2017 Sec. 3: 'This data set can be used for training
+    of the systems and the evaluation of the algorithms is performed on the same data set'. So there is no test material to
+    exclude, and the subsets are ignored. Group = LIDC-IDRI PatientID, mapped from the seriesuid (file stem) through the NBIA
+    series metadata (source.download): 888 scans of 887 patients. LIDC-IDRI-0332 has two scans, one in subset2 and one in
+    subset6, so the subsets are not strictly patient-level, contrary to Setio 2017 Sec. 3.2 ('randomly split into ten subsets of
+    equal size on a patient level'). Holdout = core's group hash keyed by holdout_namespace lidc_idri ('lidc_idri::LIDC-IDRI-NNNN',
+    the download-group key of the lidc_idri_* entries), so a patient takes the same train/holdout side here as in
+    lidc_idri_nodule, lidc_idri_malignancy and lidc_idri_diagnosis. Only train-side groups are trained on; holdout groups feed
+    MSV-ID."
+tasks:
+  - type: grounded_mask
+    label_source: "the lung voxels of seg-lungs-LUNA16/<seriesuid>.mhd/.zraw on a rendered axial slice (automatic segmentation on
+      the CT grid; one label map per slice; mask values per adapter_args.value_check)"
+  - type: grounded_box
+    label_source: "box around one lung region on the slice (adapter_args.instances: the pixels of one mask value per lung, or,
+      only if a single lung value exists, one 8-connected component of at least min_area_px that does not span both lungs)"
+  - type: detection
+    label_source: "boxes of every lung region on the slice (at most 2), only when every region is at least min_area_px and no
+      region spans both lungs; otherwise the slice keeps its mask (and any valid box) items only"
+labels:
+  - native: lung
+    target: lung
+    renderings: [lung, lungs, Lung]
+    synonyms: []
+    field: "the lung value(s) of seg-lungs-LUNA16/<seriesuid>.mhd/.zraw, never simply every non-zero voxel: public third-party
+      loaders read Mask==3 and Mask==4 as two separate lungs, so several values are expected and this single label is a
+      placeholder until adapter_args.value_check has run on the downloaded masks"
+    provenance: "https://luna16.grand-challenge.org/Data/ ('lung segmentation: a directory that contains the lung segmentation for
+      CT images computed using automatic algorithms'; 'To aid the development of the nodule detection algorithm, lung segmentation
+      images computed using an automatic segmentation algorithm [4] are provided.'); [4] van Rikxoort et al., Med Phys
+      36(7):2934-2947 (2009), doi:10.1118/1.3147146; file names from the seg-lungs-LUNA16.zip central directory (2026-10-25). The
+      release names no classes or mask values, so this is the README wording: verify on download"
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice from a helical computed tomography scan of the human chest"
+metadata:
+  medical_domain: [radiology, pulmonology]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "Setio et al. 2017 (doi:10.1016/j.media.2017.06.015) Sec. 2: the 888 scans come from LIDC-IDRI, which 'consists of
+    clinical dose and low-dose CT scans collected from seven different participating academic institutions, and a wide range of
+    scanner models and acquisition parameters'; Armato et al. 2011 (PMC3041807): '1018 helical thoracic CT scans' -> submodality
+    'spiral ct' (taxonomy synonym 'helical ct'), as in lidc_idri_nodule; NBIA series metadata (2026-10-25): BodyPartExamined
+    'CHEST' for all 888 series -> body_part chest (manufacturers GE 662, Siemens 148, Philips 73, Toshiba 5). Contrast use varies
+    and is not documented per scan, so stain = null. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet: a future data_engine/adapters/custom/luna16.py (the module default for
+    download_group luna16). Every value below is a proposal to confirm on the downloaded files before any record is built."
+  images: "subset<k>/<seriesuid>.mhd with its detached <seriesuid>.raw (MetaImage, ASCII header). nibabel cannot read MetaImage
+    and SimpleITK is not a dependency, so parse the header with numpy as data_engine/adapters/custom/promise12.py read_mhd does.
+    Expected 888 pairs: 89 in subset0-7, 88 in subset8-9 (central directories 2026-10-25)"
+  masks: "seg-lungs-LUNA16/<seriesuid>.mhd with <seriesuid>.zraw (a zlib stream when the header says CompressedData = True;
+    inflate before reshaping). Pair image and mask by seriesuid; require equal DimSize, ElementSpacing, Offset and TransformMatrix
+    (atol 1e-3) or skip the scan (stats skip:header_mismatch)"
+  value_check: "First run: record the value set of every mask (stats). The publisher documents no values or class names. Expected
+    from public third-party code, not from the publisher: values 3 and 4 are the two lungs, read as separate masks
+    (https://github.com/lfz/DSB2017/blob/master/training/prepare.py savenpy_luna: 'm1 = Mask==3', 'm2 = Mask==4'; the same
+    lines in https://github.com/wentaozhu/DeepLung/blob/master/prepare.py), and any other value is unknown. If a single
+    non-zero value occurs, it is native 'lung'. If several occur (e.g. one per lung and one for the airways), stop: rewrite
+    labels with one label per value (native = the value; target from anatomy checked on the contact sheet, side from world x, +x
+    = patient left in the LPS frame of ITK/MetaImage headers), re-run validate and qa, and never union values into 'lung'"
+  group_from: "seriesuid (file stem) -> LIDC-IDRI PatientID through _downloads/lidc_idri_ct_series.json (NBIA getSeries metadata,
+    source.download): 888/888 mapped to 887 patients on 2026-10-25; an unmapped seriesuid is skipped (stats skip:no_patient)"
+  holdout_namespace: lidc_idri       # core hash of 'lidc_idri::LIDC-IDRI-NNNN', the download-group key of lidc_idri_nodule/_malignancy/_diagnosis: shared patients take the same side
+  orientation: "ITK convention: TransformMatrix rows are the voxel axes' direction cosines in LPS. Reorder/flip each volume to LPS
+    and show axial slices transposed (anterior up, patient right on the viewer's left), the radiological display of
+    lidc_idri_nodule (which rotates its 14 head-first-prone LIDC series by 180 degrees). Log the TransformMatrix of all 888
+    headers and check the prone series on the contact sheet"
+  intensity: "voxels taken as Hounsfield units (MET_SHORT expected); verify ElementType and the out-of-field fill value on download"
+  ct_windows: [[-600, 1500]]         # lung window [center, width], as lidc_idri_nodule
+  min_area_px: 1000                  # a lung region smaller than this on a slice (apex, base, fragments) gives no box and blocks detection
+  max_slices_per_scan: 6
+  sampling: "per scan, the axial slices with at least one lung region of min_area_px; up to max_slices_per_scan slices at the
+    centres of equal parts of that z-range (about 5,300 records over 888 scans); PNGs under
+    <raw>/_derived/slices/<seriesuid>/<seriesuid>_axi<z>_c<center>_w<width>.png"
+  instances: "a lung region = the pixels of one mask value (if the two lungs carry separate values) or one 8-connected component
+    of at least min_area_px (single lung value only); detection only when every region on the slice is at least min_area_px and
+    there are at most 2. With a single lung value the two lungs can touch at the anterior or posterior junction: a component
+    that crosses the body midline (x of the body's centre on the slice) spans both lungs, so that slice keeps its mask only (no
+    box or detection item; stats skip:joined_lungs)"
+  quality_filter: "automatic masks can fail: skip scans with an empty mask, a lung volume outside 1.5-9 L, or a mask touching the
+    image border on most slices (stats skip:mask_qc); review a contact sheet of random slices from every subset before use. The
+    masks can leave notches at pleura-attached nodules (Setio 2017 Sec. 4.1.6: 'As the algorithm may exclude nodules attached to
+    the lung wall, a slack border of 10 mm was applied'), so outlines are approximate there"
+  not_downloaded: "annotations.csv, candidates.csv, candidates_V2.zip, evaluationScript.zip and sampleSubmission.csv are not
+    download refs (notes)"
+  layout_evidence: "Central directories read 2026-10-25 (HTTP range requests, no member data): subset<k>.zip = subset<k>/<seriesuid>.mhd
+    + .raw only (ZIP64, Deflate); seg-lungs-LUNA16.zip = seg-lungs-LUNA16/<seriesuid>.mhd + .zraw (1,776 entries, Deflate). The
+    888 seriesuids of the subsets equal the 888 of the masks, and every one is an LIDC-IDRI CT series in the NBIA metadata.
+    Every .raw size is a multiple of 512 x 512 x 2 bytes (consistent with 512 x 512 16-bit slices). Re-checked independently by
+    the reviewer on 2026-10-25 (same ranges, same counts)"
+size_gb: 66.64
+notes: "LUNA16 re-packages 888 of the 1,018 LIDC-IDRI CT scans as MetaImage volumes named by SeriesInstanceUID. The Data page
+  says scans with a slice thickness greater than 2.5 mm were excluded; Setio et al. 2017 Sec. 2 says greater than 3 mm, and
+  scans with inconsistent slice spacing or missing slices were also removed. All 888 seriesuids are LIDC-IDRI CT series (NBIA
+  metadata 2026-10-25: 887 patients; the other 130 LIDC CT series are not in LUNA16). So the images are the LIDC images of
+  lidc_idri_nodule, lidc_idri_malignancy and lidc_idri_diagnosis (download_group lidc_idri, approved; raw released 2026-10-18)
+  in another format, and this entry hashes its holdout under their namespace. Registered here: only the automatic lung masks
+  (seg-lungs-LUNA16), which no registered entry provides for these scans (lung anatomy on other CT cohorts is in
+  totalsegmentator_ct: lobes and trachea, model-assisted then reviewed). Not registered, and why: (a) annotations.csv, the 1,186
+  nodules >= 3 mm accepted by at least 3 of 4 radiologists (centre and diameter): derived from the same LIDC XML reads
+  ('annotations from different readers that were located closer than the sum of their radii were merged. In this case,
+  position and diameters of these merged annotations were averaged', Setio 2017 Sec. 2). They correspond to the >= 3-reader
+  part of the consensus nodules that lidc_idri_nodule already labels with contour masks and boxes on all 1,018 scans, so a
+  LUNA16 nodule entry would only repeat those nodules with sphere geometry. (b) annotations_excluded.csv in
+  evaluationScript.zip ('irrelevant findings': 1,104 nodules annotated by fewer than 3 readers, 11,509 'nodule < 3 mm' and
+  19,004 'non-nodule' annotations): point-only LIDC marks. (c) candidates.csv (551,065 candidate points, Data page) and
+  candidates_V2.csv (a larger merged set: 72,058,556 bytes unpacked per the candidates_V2.zip directory, rows not read), class
+  0 = non-nodule, 1 = nodule: the positions are outputs of CAD candidate detectors, and the class can only restate the
+  reference standard (presumably the Setio 2017 Sec. 3.3 hit criterion: within the radius of a reference nodule), so they
+  carry no human label beyond lidc_idri_*. With two classes only, candidates on irrelevant findings (e.g. nodules marked by
+  1-2 readers) fall in class 0, and points carry no extent. (d) additional_annotations.csv (observer-study annotations,
+  'The file will be available soon' on the Data page): absent from all six Zenodo versions. The 10 subsets are
+  cross-validation folds (split.notes). Alternative image source: the original TCIA DICOM (133.15 GB including DX/CR, plus
+  z-matching to the mask grid) is twice the download, whereas the LUNA16 copies sit on the masks' own grid and come from the
+  same organizers under CC BY 4.0, with the LIDC CC BY 3.0 chain stated on the record. Public lists: SA-Med2D-20M (arXiv
+  2311.11969v1 Table 2: 'LUNA16 | CT | 3D | Thorax') and GMAI-MMBench (arXiv 2408.03361v7 Table 4: 8 cases, 3D Seg), hence
+  possible_source; the MMBU paper (arXiv 2606.06696 v1, v2) names neither LUNA16 nor LIDC. Hash-dedup every rendered slice
+  against the reference sets before use and drop the whole scan on a hit (docs/compliance.md section 4). size_gb = the 10
+  subset zips (66.34 GB, about 119 GB unpacked) + the mask zip (0.30 GB) + the series metadata JSON."

@@ -206,11 +206,22 @@ def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
         intro += " " + " ".join(f"Allowed {f} values: {', '.join(vocab[f])}." for f in fields if f in vocab)
     values = {f: (", ".join(meta[f]) if isinstance(meta[f], list) else meta[f]) for f in fields}
     rationale = rng.choice(T.RATIONALE_META)
-    order = list(fields) + ["rationale"] if rng.random() < 0.5 else ["rationale"] + list(fields)
-    answer = json.dumps({key: (values[key] if key != "rationale" else rationale) for key in order}, ensure_ascii=False)
-    instruction = ("Respond with a single JSON object containing exactly these keys: "
-                   + ", ".join(f'"{f}"' for f in fields) + ', "rationale". Output only the JSON object.')
+    keys = ", ".join(f'"{f}"' for f in fields)
+    style = rng.choices(["rationale_json", "fields_json", "tags"], weights=[0.4, 0.35, 0.25])[0]
+    if style == "rationale_json":
+        order = list(fields) + ["rationale"] if rng.random() < 0.5 else ["rationale"] + list(fields)
+        answer = json.dumps({key: (values[key] if key != "rationale" else rationale) for key in order}, ensure_ascii=False)
+        instruction = f'Respond with a single JSON object containing exactly these keys: {keys}, "rationale". Output only the JSON object.'
+        container = "json:metadata"
+    elif style == "fields_json":            # no rationale key: the object must end after the requested fields
+        answer = json.dumps({f: values[f] for f in fields}, ensure_ascii=False)
+        instruction = rng.choice(T.METADATA_FIELDS_ONLY_INSTR).format(keys=keys)
+        container = "json:metadata_fields"
+    else:
+        answer = f"{rationale}\n<answer>{json.dumps({f: values[f] for f in fields}, ensure_ascii=False)}</answer>"
+        instruction = rng.choice(T.METADATA_TAGS_INSTR).format(keys=keys)
+        container = "tags:metadata"
     msgs = [{"role": "user", "content": f"<image>{intro}\n\n{instruction}"}, {"role": "assistant", "content": answer}]
     return {"messages": msgs, "images": [rec["image"]], "task": "metadata", "dataset_id": entry["id"],
-            "mmbu_source_risk": entry["mmbu_source_risk"], "container": "json:metadata", "thinking_branch": False,
+            "mmbu_source_risk": entry["mmbu_source_risk"], "container": container, "thinking_branch": False,
             "context_level": "none"}

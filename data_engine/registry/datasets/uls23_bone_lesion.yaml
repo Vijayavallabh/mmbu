@@ -1,0 +1,264 @@
+# ULS23 Challenge Public Training Dataset (Universal Lesion Segmentation '23), novel data, BONE LESION label space
+# (ULS23_Radboudumc_Bone). Sibling entries: uls23_pancreas_lesion and uls23_deeplesion3d_lesion (same download_group uls23:
+# one Zenodo record and one GitHub archive). Sources read 2026-10-24/25 without an account or form: the Zenodo API JSON of
+# record 10035161 (Part 1, used) and of records 10050960, 10054306, 10054702, 10055808 / 10057471 and 10056235 (Parts 2-6,
+# not used); the README.md and LICENSE text files of record 10035161; GitHub DIAGNijmegen/ULS23 (repository, commit and tree
+# API at 06a2bffc433418f72d04f7ecbb23b28694c81e6b, README.md, data_processing code and baseline_model/train_test_split.json,
+# which holds case names only); the challenge site https://uls23.grand-challenge.org/ (Overview and Rules; the Datasets page
+# returned HTTP 403 to anonymous requests); the challenge paper (arXiv 2406.05231v2 = Medical Image Analysis 102:103525,
+# 2025); and the zip central directories of the Part 1 spanned archive and of its four stored inner zips, read with HTTP
+# range requests on directory records and local headers. One earlier listing run also fetched the last 64 KiB of each inner
+# zip; for ULS23_Radboudumc_Pancreas/images.zip, whose directory is 13,987 bytes, that included 51,549 bytes of the compressed
+# tail of its last member. Those bytes were held in memory, never saved and never decoded. Apart from that fragment no image,
+# mask or label bytes were fetched, and nothing was opened as an image.
+id: uls23_bone_lesion
+name: "ULS23 Challenge Public Training Dataset: Radboudumc bone lesions (3D lesion masks)"
+version: "Zenodo record 10035161 'The ULS23 Challenge Public Training Dataset' v1.0.1 (publication date 2023-10-23; created
+  2023-10-30, updated 2023-11-29; the only version of concept 10035160), member ULS23/novel_data/ULS23_Radboudumc_Bone/images.zip
+  (744 VOIs). Labels: GitHub DIAGNijmegen/ULS23 at commit 06a2bffc433418f72d04f7ecbb23b28694c81e6b (2025-05-11, head of main on
+  2026-10-25). The novel-data labels last changed in b41cbcc612a273b1022222a98fd7531d046524b6 ('training labels updated',
+  2024-02-20), which removed 47 bone label files and modified 9, leaving 697"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://uls23.grand-challenge.org/
+  paper: https://doi.org/10.1016/j.media.2025.103525
+  download_group: uls23
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.z01/content
+      filename: ULS23_Part1.z01
+      size_gb: 4.295
+      md5: f721a819bae1dc09d2121ece0624fe79
+      note: "Segment 1 of 4 (disk 0) of the Part 1 spanned zip; 4,294,967,296 bytes. The four segments form one PKZIP spanned
+        archive with 12 entries, all STORED (method 0): 8 directories plus ULS23/novel_data/ULS23_Radboudumc_Pancreas/images.zip
+        (1,517,248,230 bytes, disk 0), ULS23/novel_data/ULS23_DeepLesion3D/images.zip (3,900,061,057 bytes, disk 0),
+        ULS23/novel_data/ULS23_DeepLesion3D/categories.zip (474,436,455 bytes, disk 1) and
+        ULS23/novel_data/ULS23_Radboudumc_Bone/images.zip (9,986,381,111 bytes, disk 1). Outer central directory read
+        2026-10-24 by HTTP range requests (HTTP 206, no login). Python's zipfile cannot read spanned archives: join with
+        'zip -s 0 ULS23_Part1.zip --out ULS23_Part1_joined.zip', extract with 7z, or carve the stored inner zips at the offsets
+        in adapter_args.inner_zips."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.z02/content
+      filename: ULS23_Part1.z02
+      size_gb: 4.295
+      md5: bd8d8c68bb5be5ea661d9ce3723098d1
+      note: "Segment 2 of 4 (disk 1); 4,294,967,296 bytes."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.z03/content
+      filename: ULS23_Part1.z03
+      size_gb: 4.295
+      md5: 991e0506724e94bcd8c04b4c5d5c9129
+      note: "Segment 3 of 4 (disk 2); 4,294,967,296 bytes."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/ULS23_Part1.zip/content
+      filename: ULS23_Part1.zip
+      size_gb: 2.993
+      md5: a8c8397b1f825cca7645ab1bee1c23a8
+      note: "Segment 4 of 4 (last disk; holds the outer central directory); 2,993,227,519 bytes. Part 1 in total: 15,878,129,407
+        bytes."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/README.md/content
+      filename: README.md
+      size_gb: 0.00001
+      md5: 2fa9e76ddf6830aefa9a15847e42960e
+      note: "8,621 bytes; data description, folder structure, licence sentence and intensity statistics (read 2026-10-24; md5
+        equals the API checksum)."
+    - method: http
+      ref: https://zenodo.org/api/records/10035161/files/LICENSE/content
+      filename: LICENSE
+      size_gb: 0.00002
+      md5: 7931e7a7beaa761140368e83f55181c2
+      note: "16,696 bytes; the full legal code 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Public
+        License' (read 2026-10-24)."
+    - method: http
+      ref: https://github.com/DIAGNijmegen/ULS23/archive/06a2bffc433418f72d04f7ecbb23b28694c81e6b.zip
+      filename: ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b.zip
+      size_gb: 0.075
+      note: "Annotations, pinned to the commit (redirects to codeload.github.com; size and md5 to be recorded on download; the
+        tree's blobs total 74,651,806 bytes). Used members: annotations/ULS23/novel_data/ULS23_Radboudumc_Bone/labels/
+        bone_NNNNN_lesion_NN.nii.gz.zip (697 files, 4,716,354 bytes; one zipped NIfTI mask per VOI), the 120 pancreas and 743
+        DeepLesion3D label zips of the sibling entries, README.md and baseline_model/train_test_split.json (blob
+        5a261b392f24791ef2f543526fe9ff1d18c69243, the paper's appendix A.3 held-out list). Never extracted: the 37,877
+        annotations/ULS23/processed_data files (labels of other publishers' datasets and GrabCut pseudo-masks), the DeepLesion3D
+        label zips of DeepLesion official val/test patients (uls23_deeplesion3d_lesion) and all code."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International) for the ULS23 data, stated
+    on every ULS23 Zenodo record (licence id cc-by-nc-sa-4.0, plus the sentence 'The Universal Lesion Segmentation 2023 (ULS23)
+    data is licensed under CC BY-NC-SA 4.0'), in the Part 1 README.md (with the full legal code shipped as LICENSE) and in the
+    challenge paper ('The ULS23 dataset is licensed under ... CC BY-NC-SA 4.0'): non-commercial use only, attribution, and
+    adapted material shared only under the same licence. The annotations are served from the GitHub repository
+    DIAGNijmegen/ULS23, which has no LICENSE file; they are part of the dataset that the paper and the records license. The
+    challenge rules add no data-use restriction beyond citing the challenge paper when publishing results."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://zenodo.org/records/10035161 (API https://zenodo.org/api/records/10035161): metadata.license.id
+    'cc-by-nc-sa-4.0', access_right 'open'; description 'It contains the lesion volumes-of-interest (VOI's) for the novel
+    annotated data of this challenge. It consists of 750 lesions from the DeepLesion dataset, 744 bone and 124 pancreas lesions
+    from the Radboudumc. ... The annotations are made available through the Challenge repository on GitHub.' and 'The Universal
+    Lesion Segmentation 2023 (ULS23) data is licensed under CC BY-NC-SA 4.0'. The same licence id and sentence are on records
+    10050960, 10054306, 10054702, 10055808, 10057471 and 10056235 (Parts 2-6). Record file README.md: 'The Universal Lesion
+    Segmentation 2023 (ULS23) data is licensed under CC BY-NC-SA 4.0'; record file LICENSE: the CC BY-NC-SA 4.0 legal code.
+    arXiv 2406.05231v2 section 3.1 (= doi:10.1016/j.media.2025.103525): 'The ULS23 dataset is licensed under a Creative Commons
+    Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).'; section 3.2.3: 'The annotations for
+    the training set and baseline model predictions are also hosted on GitHub'. https://github.com/DIAGNijmegen/ULS23 (the
+    records link github.com/MJJdG/ULS23, which redirects there with HTTP 301): repository licence null in the GitHub API, no
+    LICENSE file in the tree, and the README states no licence. https://uls23.grand-challenge.org/rules/: 'Participants of the
+    ULS23 challenge, as well as all non-participating researchers using the training data or test data for benchmarking
+    purposes, can publish their own results any time, separately. While doing so, they are requested to cite this paper
+    detailing the challenge and its dataset'; no other data-use clause. All accessed 2026-10-24/25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "de Grauw MJJ, Scholten ETh, Smit EJ, Rutten MJCM, Prokop M, van Ginneken B, Hering A. The ULS23 challenge: A
+    baseline model and benchmark dataset for 3D universal lesion segmentation in computed tomography. Medical Image Analysis
+    102:103525 (2025), doi:10.1016/j.media.2025.103525 (requested by https://uls23.grand-challenge.org/); dataset: de Grauw M,
+    Alves N, Schuurmans M, Huisman H, van Ginneken B, Hering A. The ULS23 Challenge Public Training Dataset (v1.0.1). Zenodo
+    (2023), doi:10.5281/zenodo.10035161; licensed CC BY-NC-SA 4.0"
+  generator: null
+  needs_human: "Same decisions for all three uls23_* entries (one download, one licence). (1) Non-commercial ShareAlike licence:
+    CC BY-NC-SA 4.0 (tier B). The team has a for-profit affiliation, so this data may feed only NC/hidden checkpoints
+    (nc_hidden_only), and the approver must accept that training the challenge model is non-commercial use. ShareAlike: any
+    adapted material we share (rendered slices, derived masks, and model weights if they count as adapted material) must carry
+    CC BY-NC-SA 4.0, as for the approved Cholec80 entries. The terms contain no academic-only or institutional condition and no
+    waiver to note. (2) The label files come from the GitHub repository DIAGNijmegen/ULS23, which has no LICENSE file. Their
+    licence is taken from the dataset-level statements (the paper's 'The ULS23 dataset is licensed under ... CC BY-NC-SA 4.0'
+    and the records' 'The annotations are made available through the Challenge repository on GitHub'); confirm. (3) Access:
+    the challenge Datasets page returned HTTP 403 to anonymous requests, so any text shown there to participants was not read.
+    The files sit on open Zenodo records (access_right 'open') that the public GitHub README and the record descriptions link
+    directly. Proposed: download from Zenodo and GitHub only, without joining the challenge. (4) Splits: everything released
+    is official ULS23 training data (the ULS23 validation and test sets were never distributed), so split.use is [train]
+    with core's patient-hash holdout. The organizers' own patient-level held-out list (paper appendix A.3, Table A.5 =
+    baseline_model/train_test_split.json, whose two keys are named 'train' and 'test') is treated as training data: the paper
+    calls it 'held-out training data' used during development and says 'Before evaluating on the test set, we retrained the
+    models using all of the available training data'. Confirm, or switch the bone and pancreas holdout to exactly that
+    list. (5) Bone group key (this entry only): the paper calls the bone_NNNNN numbers 'patient IDs' (Table A.5), but Fig.
+    A.7 counts 134 bone patients and Fig. A.8 plots 133 bone series for the 151 IDs, so a few IDs may be further series of
+    one person, whom a hash holdout (or the Table A.5 list, which uses the same IDs) could split. The effect is holdout
+    leakage only, with no compliance impact. Proposed: accept it, with the same-scan check on download
+    (adapter_args.group_check) merging IDs whose VOIs share a scan."
+  permission: null
+split:
+  official:
+    train: "All released ULS23 data is challenge training data. This entry: Zenodo 10035161 Part 1,
+      ULS23/novel_data/ULS23_Radboudumc_Bone/images.zip, 744 VOIs bone_NNNNN_lesion_NN.nii.gz of 151 patients. 697 VOIs have a
+      label at the pinned commit (paper Table 1: 'Radboudumc-Bone ... Bone lesions | 151 | 697'); the other 47 lost their label
+      in the 2024-02-20 update and are never used"
+    val: "ULS23 validation set (50 lesions of 16 patients from Radboudumc and Jeroen Bosch Ziekenhuis, taken from the test
+      data): hidden on grand-challenge.org, never distributed"
+    test: "ULS23 test set (725 lesions of 268 patients from Radboudumc and Jeroen Bosch Ziekenhuis): type II challenge, scans
+      never distributed ('This ensures the test set scans do not need to be distributed to participants', paper section 3.2).
+      Nothing in the download is validation or test material"
+  use: [train]
+  group_key: patient_id
+  notes: "Group = the patient number in the file name (bone_NNNNN, 151 values from 2 to 1319, 1-21 labelled lesions each,
+    lesion index up to 22). The paper's appendix A.3 (Table A.5 in arXiv 2406.05231v2) calls these numbers 'patient IDs' and
+    describes 'a random, patient-level, 10% split of each dataset' (14 bone patients: 30, 203, 209, 233, 281, 289, 293, 294,
+    309, 346, 578, 797, 1159, 1188). That list equals the 'test' key of baseline_model/train_test_split.json (checked
+    2026-10-25: 85 of the 697 current labels). Table 1 counts 151 series for the 151 IDs. Residual inconsistency (re-checked
+    in review 2026-10-25): Fig. A.7 shows 66 male + 68 female = 134 bone patients although its caption says only 3 bone
+    series lack metadata, and the three Fig. A.8 bone histograms (study date, z spacing, x/y spacing) each sum to 133 series,
+    whereas the pancreas spacing histograms sum to all 119 pancreas series. Some IDs may therefore be further series of one
+    person. A hash holdout could then split that person, and the Table A.5 list does not settle it, since it names the same
+    file-name IDs (needs_human item 5; partial check in adapter_args.group_check). Holdout: core's hash of
+    'uls23::bone_NNNNN' at the default 0.08 gives 61 lesions of 11 patients (train side 636 lesions, 140 patients; computed
+    from the label listing 2026-10-25 and re-computed in review). No other registry entry holds these patients. Organizer
+    scope (2026-10-19, docs/compliance.md section 4): only official training data is trained on; all of this entry is
+    official training data."
+tasks:
+  - type: grounded_mask
+    label_source: "the VOI's lesion mask on a rendered axial slice: every non-zero voxel of labels/bone_NNNNN_lesion_NN.nii.gz
+      (inside bone_NNNNN_lesion_NN.nii.gz.zip), outlined as one 'bone lesion' region. Exactly one lesion is annotated per VOI:
+      'Within each VOI, there is only one annotated lesion. Any masks representing nearby lesions not connected to the central
+      lesion were removed.' (paper section 3.1)"
+  - type: grounded_box
+    label_source: "bounding box of all mask pixels of the VOI's lesion on the rendered axial slice (one box, even when the
+      cross-section has several components)"
+labels:
+  - native: bone lesion
+    target: bone lesion
+    renderings: [bone lesion, Bone lesion]
+    synonyms: [osseous lesion, skeletal lesion]
+    field: "every non-zero voxel of the VOI's label volume (value 1 expected: the publisher's supervised processor,
+      data_processing/processors/supervised_processor.py lesion_selector, writes the selected lesion as 1 and every other
+      lesion as 0; verify on download)"
+    provenance: "Zenodo 10035161 README.md ('ULS23_Radboudumc_Bone -> 744 bone lesions'; 'ULS23_Radboudumc_Bone contains both
+      sclerotic & lytic bone lesions'; 'An experienced radiologist identified and then segmented the lesions in 3D'); same text
+      in the GitHub DIAGNijmegen/ULS23 README; arXiv 2406.05231v2 Table 1 ('Radboudumc-Bone [de Grauw et al., 2023a] | Bone
+      lesions | 151 | 697') and section 3.1.1 ('two datasets containing bone and pancreas lesions'; 'Bone lesion have different
+      morphological and intensity characteristics than soft-tissue lesions'). No per-lesion subtype (sclerotic or lytic) is
+      released, so the one class is the subset name"
+question:
+  options_name: "finding"
+  context: "An axial slice from a computed tomography volume of interest cropped from a clinical examination of the human
+    chest, abdomen or pelvis, centred on bone"
+metadata:
+  medical_domain: [radiology, oncology, orthopedics]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bone
+  stain: null
+  per_class_overrides: {}
+  provenance: "Zenodo 10035161 README.md ('VOI's in these datasets are from studies conducted at the Radboudumc hospital in
+    Nijmegen, The Netherlands. Lesions were selected based on the radiological reports mentioning bone or pancreas disease.';
+    'Each VOI is of size 256x 256y 128z voxels in the original scan spacing'); arXiv 2406.05231v2 abstract ('3D universal
+    lesion segmentation in chest-abdomen-pelvis CT examinations. The ULS23 training dataset contains 38,693 lesions across this
+    region, including challenging pancreatic, colon and bone lesions'), Fig. A.7 (Radboudumc-Bone scanners Siemens 78.4 %,
+    Toshiba 21.6 %; 66 male and 68 female patients) and Fig. A.8 (study dates 2013 Q4 to 2015 Q4; slice spacing 0.75 or 1.5 mm,
+    one series 4 mm; in-plane 0.6-0.95 mm). Contrast is not reported, so stain is null; helical acquisition is not named, so
+    'conventional ct'. body_part 'bone' = the labelled structure (free text, as ribfrac_fracture uses 'ribs'). Domains: the
+    challenge's oncological purpose ('evaluating treatment outcomes in cancer patients') plus orthopedics for skeletal lesions,
+    as spine_mets_ct_lesion_type. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED: data_engine/adapters/custom/uls23.py (mode bone), shared with the two sibling entries
+adapter_args:
+  # PROPOSED: verify on download. Nothing below has been checked against downloaded files.
+  mode: bone
+  inner_zips:                        # stored members of the spanned outer archive: [absolute byte offset of the member data in the concatenation z01+z02+z03+zip, size]
+    ULS23/novel_data/ULS23_Radboudumc_Bone/images.zip: [5891746900, 9986381111]
+    ULS23/novel_data/ULS23_Radboudumc_Pancreas/images.zip: [628, 1517248230]
+    ULS23/novel_data/ULS23_DeepLesion3D/images.zip: [1517249056, 3900061057]
+    ULS23/novel_data/ULS23_DeepLesion3D/categories.zip: [5417310221, 474436455]   # PNG previews of DeepLesion key slices sorted by category; never extracted (its central directory supplies the category names only)
+  inner_listing: "bone images.zip: 745 entries = images/ + 744 deflated images/bone_NNNNN_lesion_NN.nii.gz (4.8-15.7 MB each,
+    10,084 MB uncompressed); inner central directory read 2026-10-24 (82,577 bytes)"
+  images: "images/bone_*_lesion_*.nii.gz (extracted from the inner images.zip)"
+  labels: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Bone/labels/<stem>.nii.gz.zip,
+    each expected to hold <stem>.nii.gz with the image's shape and affine (verify)"
+  require_label: true                # 47 VOIs have no label at the pinned commit (removed in b41cbcc); they are skipped before any read and counted
+  mask_rule: "lesion = every non-zero voxel; one connected lesion of value 1 expected (verify; the publisher's
+    supervised_processor.lesion_selector sets the selected lesion to 1 and every other lesion to 0)"
+  intensity: "Hounsfield units expected (verify scl_slope/scl_inter and the air value). README foreground statistics for
+    ULS23_Radboudumc_Bone: median 1276, 0.5th percentile 31, 99.5th percentile 2399, i.e. mostly sclerotic lesions. Padding =
+    the volume minimum minus 1 (README), which renders black"
+  orientation: "VOIs were reoriented to RAS before cropping (MONAI Orientationd axcodes 'RAS' in data_processing); show each
+    axial slice in radiological convention (as generic nifti_seg _display) and resample to square pixels if needed"
+  ct_windows: [[400, 1200], [450, 1500], [500, 2000]]   # [center, width] HU bone windows (as ribfrac), one per slice, seeded by (download group, VOI, slice)
+  min_area: 20                       # mask pixels for a slice to qualify
+  max_slices_per_lesion: 3           # largest cross-section plus evenly spaced picks over the qualifying slices
+  group_from: 're:(?P<g>bone_\d{5})_lesion_\d{2}'
+  group_check: "PROPOSED (review 2026-10-25; needs_human item 5): before any record is hashed, compare every pair of VOIs of
+    different bone IDs that have the same voxel spacing and direction and overlapping world-coordinate boxes. Identical voxels
+    in the overlap mean the same scan, so those IDs are merged into one group (smallest ID) and logged. This catches IDs that
+    share a scan, not one person's separate scans"
+  holdout_namespace: null            # core hash keyed by download_group uls23; no other entry holds these patients
+  records: "one per selected slice: labels ['bone lesion'], one box, label map of the VOI's lesion (mask_values {1: 'bone
+    lesion'}); extra fields z, ct_window, pixel_mm, slice_mm, voi, largest_section, msv_ok (= largest_section)"
+  expected_counts: "697 lesions from 151 patients; hash sides train 636 lesions / 140 patients, holdout 61 / 11"
+  not_used: "categories.zip; the 47 unlabelled VOIs; ULS23 Parts 2-6 (records 10050960, 10054306, 10054702, 10055808/10057471,
+    10056235); the processed_data labels and code of the GitHub archive"
+size_gb: 15.95
+notes: "Novel ULS23 data: 744 bone-lesion VOIs from 151 Radboudumc patients (CT 2013-2015), 697 of them with a 3D mask that
+  an experienced radiologist drew (README). Sclerotic and lytic lesions are mixed and not labelled as such. Each VOI is 256 x
+  256 x 128 voxels at the original spacing and is centred on a random voxel of its lesion ('simulating a click by a
+  radiologist', paper section 3.1). Only that lesion is annotated, so other lesions of the same patient (up to 21 labelled
+  per patient) can appear in the VOI without a mask; detection and counting are therefore not offered. VOIs of one patient
+  overlap in space, so their slices can show the same anatomy with a different lesion outlined. The patient group keeps them
+  together; hash-dedup against the reference sets before use and drop the whole patient on a hit (docs/compliance.md section
+  4). New images: no registry entry holds these patients. size_gb counts the whole Part 1 download (15.88 GB) plus the GitHub
+  archive once for the three uls23_* entries (download_group uls23). NOT REGISTERED: ULS23 Parts 2-6 are VOI re-packagings of
+  other publishers' data (KiTS21 -> kits23_*, LIDC-IDRI -> lidc_idri_*, LiTS -> msd_task03_liver, MSD Task06/07/10 ->
+  msd_task06_lung / msd_task07_pancreas / msd_task10_colon, NIH-LN and Crowds Cure Cancer 2018 from TCIA, which are not
+  registered) plus GrabCut pseudo-masks for DeepLesion and CCC18. They should come from the original publishers. LNDb was
+  never released by ULS23 (CC BY-NC-ND). Public lists: ULS23 is not named in the source lists of GMAI-VL-5.5M, GMAI-MMBench,
+  OmniMedVQA, SA-Med2D-20M, IMed-361M or Med-MAT (arXiv HTML read 2026-10-25), nor in the MMBU paper (arXiv 2606.06696 v1
+  and v2). mmbu_source_risk is nc_hidden_only because of the NC licence."

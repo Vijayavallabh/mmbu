@@ -38,6 +38,9 @@ class ViewConfig:
     jpeg_quality: tuple[int, int] = (60, 95)       # jitter range
     jpeg_main_quality: int = 75
     jpeg_main_prob: float = 0.8
+    # Share of samples whose user turn starts with prompts.size_line(stored W, H) (organizer reply 2026-10-27: our chat
+    # processor may add the original image size). 0 keeps the pre-2026-11 renders byte-identical.
+    size_line_prob: float = 0.0
 
 
 def smart_resize_qwen_vl_utils(h: int, w: int, factor: int = 28, min_pixels: int = 4 * 28 * 28,

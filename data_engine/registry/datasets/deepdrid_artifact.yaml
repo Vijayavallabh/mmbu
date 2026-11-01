@@ -1,0 +1,131 @@
+id: deepdrid_artifact
+name: "DeepDRiD (Deep Diabetic Retinopathy Image Dataset) - regular fundus images, image artifact score"
+version: "v1.1 = GitHub tag v1.1 on master commit 56d8af71319803150d0e7b90533e0918c7bf85ee (last data commit 2022-07-27; release 'The final version of DeepDRiD dataset' published 2023-08-15); Zenodo snapshot of that tag doi:10.5281/zenodo.8248825 (DeepDRiD-v1.1.zip, 1,373,472,897 bytes, md5 3379e2fd7a2dd398545a67148420a5d3)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/deepdrdoc/DeepDRiD
+  paper: https://doi.org/10.1016/j.patter.2022.100512
+  download_group: deepdrid
+  download:
+    - method: http
+      ref: "https://zenodo.org/api/records/8248825/files/deepdrdoc/DeepDRiD-v1.1.zip/content"
+      filename: DeepDRiD-v1.1.zip
+      size_gb: 1.37
+      md5: 3379e2fd7a2dd398545a67148420a5d3
+      note: "Publisher's own GitHub-to-Zenodo snapshot of tag v1.1 (record 8248825, creator deepdrdoc, related identifier https://github.com/deepdrdoc/DeepDRiD/tree/v1.1). One zip with top-level folder deepdrdoc-DeepDRiD-56d8af7/ (2,922 entries, 1,422,064,294 bytes uncompressed; central directory read 2026-10-18 via HTTP range requests, no member data fetched), same files and sizes as the GitHub master tree. The zip also holds the official test folders regular_fundus_images/Online-Challenge1&2-Evaluation/ and ultra-widefield_images/Online-Challenge3-Evaluation/ (images plus Challenge1/2/3_labels.xlsx): fetch_config.yaml deepdrid.extract.exclude must be ['*Online-Challenge*'] so that no test member is ever written to disk. Same download for all six deepdrid_* entries."
+    - method: http
+      ref: "https://github.com/deepdrdoc/DeepDRiD/archive/56d8af71319803150d0e7b90533e0918c7bf85ee.zip"
+      size_gb: 1.37
+      alternative: true
+      note: "alternative copy: GitHub source archive of the same commit (served from codeload.github.com); not fetched while the Zenodo ref works"
+license:
+  terms: "CC BY-SA 4.0: the LICENSE file of the publisher's GitHub repository deepdrdoc/DeepDRiD, which hosts the images and label files, is the full Attribution-ShareAlike 4.0 International licence (the same file is inside the Zenodo snapshot). The ISBI 2020 challenge website stated CC BY 4.0; registered under the stricter CC BY-SA 4.0 (attribution: cite the Patterns paper; adapted material is shared under the same licence)."
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "https://github.com/deepdrdoc/DeepDRiD/blob/master/LICENSE - first line 'Attribution-ShareAlike 4.0 International' followed by the full CC BY-SA 4.0 legal code (file added in commit 27ba42dbcf23 'Create LICENSE', 2021-07-21; present at tag v1.1, commit 56d8af7); https://api.github.com/repos/deepdrdoc/DeepDRiD - license key 'cc-by-sa-4.0', spdx_id 'CC-BY-SA-4.0'; README - 'We published the training, validation, and external validation data involved in the ISBI competition on this Github repository for further research' and 'If you use this dataset for your research, please cite our paper'; https://zenodo.org/api/records/8248825 (v1.1 snapshot by deepdrdoc) - rights 'Other (Open)', access_right 'open', the zip contains the same LICENSE file; archived challenge data page https://web.archive.org/web/20221202102226/https://isbi.deepdr.org/data.html (same text in the 2019-12-06 capture) - 'License This work is licensed under a Creative Commons Attribution 4.0 International License' (link https://creativecommons.org/licenses/by/4.0/) and 'Data will be made available through IEEE Dataport repository'; archived rules page https://web.archive.org/web/20221202100551/http://isbi.deepdr.org/rules.html - 'An appropriate citation is to be made in scientific publications ... that use the data shared in this challenge'; paper https://doi.org/10.1016/j.patter.2022.100512 (PMC9214346) - Data and code availability 'The DeepDRiD dataset is available at https://github.com/deepdrdoc/DeepDRiD (Mendeley Data: https://doi.org/10.5281/zenodo.6452623 )' and Limitations 'the dataset is still publicly available for research purposes'; the article text itself carries CC BY-NC-ND 4.0, which covers the paper only (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Liu R, Wang X, Wu Q, Dai L, Fang X, Yan T, Son J, Tang S, Li J, Gao Z, Galdran A, Poorneshwaran JM, Liu H, Wang J, Chen Y, Porwal P, Tan GSW, Yang X, Dai C, Song H, Chen M, Li H, Jia W, Shen D, Sheng B, Zhang P. DeepDRiD: Diabetic Retinopathy - Grading and Image Quality Estimation Challenge. Patterns 3(6):100512 (2022). doi:10.1016/j.patter.2022.100512 (citation requested by the README); data: https://github.com/deepdrdoc/DeepDRiD (CC BY-SA 4.0)"
+  generator: null
+  needs_human: "Advisory, not a block. (1) Two licence statements: the GitHub repository that hosts the data (and the Zenodo snapshot downloaded here) carries a CC BY-SA 4.0 LICENSE file, while the 2019-2022 challenge website said CC BY 4.0. Registered under the stricter CC BY-SA 4.0; run the planned ShareAlike check (MMBU_PLAN model-card item) before releasing weights trained on it. (2) For-profit affiliation: there is no academic-only clause. The README and the paper describe the release as 'for further research' and 'publicly available for research purposes', but the only licence text grants commercial use (CC BY-SA 4.0). Confirm that CC BY-SA 4.0 governs. (3) Split, decided 2026-10-24 (coordinator decision): Set-B (regular-fundus-validation, ultra-widefield-validation) is treated as test-like and never read (split.use [train], adapter_args.test_like_splits [val]). The challenge pages call it the validation set and the paper says Set-A and Set-B 'were provided to participants in model development', but one paper sentence calls Set-B 'testing' (it scored the open-testing leaderboard round) and MedMNIST RetinaMNIST uses it as its test split. Set-C (Online-Challenge*-Evaluation, final ranking) is never used. (4) Before the first download: data_engine/fetch_config.yaml has no deepdrid group yet (checked 2026-10-19). Add deepdrid: extract: exclude: ['*Online-Challenge*'] first. The v1.1 zip carries the official test images and their published labels (Challenge1/2/3_labels.xlsx), and without this pattern download.extract writes them to disk. The pattern matches all 591 test members and no train/val member (zip central directory re-read 2026-10-19 via HTTP range requests). (5) Label rename to confirm: the code-1 target 'artifacts outside the vascular arcades covering less than 1/4 of the image' corrects the publisher's 'aortic arch'. The Readme.docx, the challenge page and paper Table 2 all say 'aortic arch'; it is read here as a translation slip, because no aortic arch is visible in a fundus photograph and the same rubric's clarity scale says 'vascular arch'. Same class, no merge or split, and the verbatim native still scores in RL. Confirm, or revert the target to the literal 'outside the aortic arch with range less than 1/4 of the image'."
+  permission: null
+split:
+  official:
+    train: "Regular Set-A = regular_fundus_images/regular-fundus-training/ (1,200 images of 300 patients; labels regular-fundus-training.csv)"
+    val: "Regular Set-B = regular_fundus_images/regular-fundus-validation/ (400 images of 100 patients; labels regular-fundus-validation.csv)"
+    test: "Regular Set-C = regular_fundus_images/Online-Challenge1&2-Evaluation/ (400 images of 100 patients; labels Challenge1_labels.xlsx and Challenge2_labels.xlsx, published 2022-07-27): never extracted, never read"
+  use: [train]                      # Set-B is test-like (coordinator decision 2026-10-24): never read, so no training records and no MSV items
+  group_key: patient_id
+  notes: "Same official patient-level split and groups as deepdrid_dr_grading (see its notes): challenge page https://web.archive.org/web/20221202094924/https://isbi.deepdr.org/challenge2.html ('Availability of the data': training 60% with labels, validation 20%, test 20% without labels); paper Methods: Set-A 300 / Set-B 100 / Set-C 100 patients, Set-A and Set-B 'provided to participants in model development'. The patient-ID sets of the training (1-330), validation (265-433) and evaluation (347-500) folders are disjoint (GitHub tree, 2026-10-18). Group = patient folder. Coordinator decision 2026-10-24: Set-B is test-like and never read (split.use [train]; adapter_args.test_like_splits makes a val table raise like a test table), so training records and MSV items (the group-hash holdout) come from Set-A only."
+tasks:
+  - type: ungrounded_classification
+    label_source: "'Artifact' column (codes 0, 1, 4, 6, 8, 10) of regular-fundus-{training,validation}.csv, one score per image (Readme.docx); sub-challenge 2 task (b), criteria of paper Table 2"
+labels:
+  - native: "Do not contain artifacts"
+    target: "do not contain artifacts"
+    renderings: ["no artifacts", "artifact-free image"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/regular_fundus_images/regular-fundus-training/Readme.docx ('Artifact' code 0 'Do not contain artifacts'; same in regular-fundus-validation/Readme.docx); paper https://doi.org/10.1016/j.patter.2022.100512 Table 2 ('Artifact: no artifacts 0') and Table S2 (RS-A 599, RS-B 191)"
+  - native: "Outside the aortic arch with range less than 1/4 of the image"
+    target: "artifacts outside the vascular arcades covering less than 1/4 of the image"
+    renderings: ["artifacts outside the vascular arcades, less than one quarter of the image"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/regular_fundus_images/regular-fundus-training/Readme.docx ('Artifact' code 1 'Outside the aortic arch with range less than 1/4 of the image'); paper Table 2 ('artifacts are outside the aortic arch with scope less than ¼ of the image 1') and Table S2 (RS-A 47, RS-B 18); https://web.archive.org/web/20221202094924/https://isbi.deepdr.org/challenge2.html (same wording). Reviewed rename: the target replaces the publisher's 'aortic arch', a translation slip (a fundus photograph shows no aortic arch; the same Readme's clarity scale calls the retinal vessel arcades 'vascular arch', and the scale runs from peripheral artifacts (1) to macula-sparing (4) to posterior-pole coverage (8, 10)). Same class, no merge or split."
+  - native: "Do not affect the macular area with scope less than 1/4"
+    target: "artifacts that do not affect the macular area with scope less than 1/4 of the image"
+    renderings: ["artifacts sparing the macular area and covering less than one quarter of the image"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/regular_fundus_images/regular-fundus-training/Readme.docx ('Artifact' code 4 'Do not affect the macular area with scope less than 1/4'); paper Table 2 ('artifacts do not affect the macular area with range less than ¼ 4') and Table S2 (RS-A 240, RS-B 82)"
+  - native: "Cover more than 1/4, less than 1/2 of the image"
+    target: "artifacts cover more than 1/4, less than 1/2 of the image"
+    renderings: ["artifacts cover between one quarter and one half of the image"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/regular_fundus_images/regular-fundus-training/Readme.docx ('Artifact' code 6 'Cover more than 1/4, less than 1/2 of the image'); paper Table 2 ('artifacts cover more than ¼ but less than ½ of the image 6') and Table S2 (RS-A 146, RS-B 60)"
+  - native: "Cover more than 1/2 without fully cover the posterior pole"
+    target: "artifacts cover more than 1/2 of the image without fully covering the posterior pole"
+    renderings: ["artifacts cover more than half of the image but not the whole posterior pole"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/regular_fundus_images/regular-fundus-training/Readme.docx ('Artifact' code 8 'Cover more than 1/2 without fully cover the posterior pole'); paper Table 2 ('artifacts cover more than ½ without fully covering the posterior pole 8') and Table S2 (RS-A 131, RS-B 39)"
+  - native: "Cover the entire posterior pole"
+    target: "artifacts cover the entire posterior pole"
+    renderings: ["artifacts covering the whole posterior pole"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/regular_fundus_images/regular-fundus-training/Readme.docx ('Artifact' code 10 'Cover the entire posterior pole'); paper Table 2 ('cover the entire posterior pole 10') and Table S2 (RS-A 37, RS-B 10)"
+question:
+  options_name: "image artifact grade"
+  context: "A color fundus photograph of the human retina taken with a 45- to 60-degree field-of-view digital fundus camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "Paper Supplemental Note S1 (https://doi.org/10.1016/j.patter.2022.100512, Document S1): regular fundus images 'captured from a non-mydriatic fundus camera with the field of view of each image was 45–60°', 'acquired using a digital fundus camera from Japan (Brand TOPCON), and all were centered on either the macula or the optic disc', 1956 × 1934 px JPG; paper Methods: participants of Shanghai diabetes screening projects and the outpatient ophthalmology clinic of the Sixth People's Hospital of Shanghai Jiao Tong University, China + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/deepdrid.py (one module for the six deepdrid_* entries)
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.deepdrid, the default module of download_group deepdrid; see its
+  # docstring). root / tables / split_from / split_map / group_from as in deepdrid_dr_grading (same images, same holdout
+  # patients). Verified on the v1.1 download 2026-10-19. Coordinator decisions applied 2026-10-24 as in deepdrid_dr_grading
+  # (see its adapter_args.overlays and screen_captures): test_like_splits, drop_patients and corner_blackout.
+  root: deepdrdoc-DeepDRiD-56d8af7
+  tables:                            # the only label file opened (plus the Readme.docx next to it, for the code check)
+    train: regular_fundus_images/regular-fundus-training/regular-fundus-training.csv
+  test_like_splits: [val]            # Set-B = regular-fundus-validation/ is test-like (coordinator decision 2026-10-24): a table that resolves to val raises like an official test table and split.use may not name val; nothing below that folder is opened or read
+  drop_patients: [27, 96, 120, 130, 330]   # the 20 white-background screen captures (coordinator decision 2026-10-24; deepdrid_dr_grading adapter_args.screen_captures): their rows are skipped before any image file is touched
+  corner_blackout:                   # coordinator decision 2026-10-24: the top-left region outside the circular field of view is set to 0 on EVERY yielded image, text or not (geometry and evidence: deepdrid_dr_grading adapter_args.overlays)
+    frames:                          # '<width>x<height>': [cx, cy, r] of the camera's circular field of view in pixels (x = column, y = row, pixel centres at integer coordinates)
+      "1736x1824": [868, 912, 830]
+      "1976x1984": [988, 992, 903]
+      "1734x1821": [867, 911, 829]
+      "1592x1728": [796, 864, 786]
+    margin_px: 8                     # region = pixels with x < cx, y < cy and distance from (cx, cy) > r + margin_px
+    guard_band_px: 64                # an image with more than guard_max_px lit pixels (max channel > 10) in the first guard_band_px of the region raises (disc not where the table says)
+    guard_max_px: 20
+    jpeg_quality: 95                 # derived copy: <raw>/_derived/corner_blackout/<key>/<relpath>, JPEG 4:4:4, written once and reused while its JPEG comment matches
+  split_from: "re:/(?P<s>regular-fundus-training|regular-fundus-validation|Online-Challenge[^/]*)/"
+  split_map: {regular-fundus-training: train, regular-fundus-validation: val, "Online-Challenge1&2-Evaluation": test}
+  group_from: "re:(?P<g>regular_fundus_images/[^/]+/Images/\\d+)/"
+  label_col: "Artifact"               # exact table header (checked 2026-10-19)
+  label_codes:
+    0: "Do not contain artifacts"
+    1: "Outside the aortic arch with range less than 1/4 of the image"
+    4: "Do not affect the macular area with scope less than 1/4"
+    6: "Cover more than 1/4, less than 1/2 of the image"
+    8: "Cover more than 1/2 without fully cover the posterior pole"
+    10: "Cover the entire posterior pole"
+  split_rule: "As deepdrid_dr_grading: each table's split comes from its folder name before it is opened. Set-B (regular-fundus-validation/) is test-like since 2026-10-24 (test_like_splits [val]): its table is not listed (a listed one raises like a test table) and nothing below that folder is opened or read. Online-Challenge1&2-Evaluation/ was never extracted (fetch_config.yaml deepdrid.extract.exclude matched exactly the 591 test members; none on disk), and the adapter raises if it ever appears."
+  images: "Resolved as in deepdrid_dr_grading: all 1,180 kept Set-A rows, one file each, no unreferenced file (the 20 files of the dropped screen-capture patients excepted); each record's image is the corner-blackout copy of the file (deepdrid_dr_grading adapter_args.overlays)."
+  readme_check: "On every run the adapter compares label_codes with the 'Artifact' code list of the Readme.docx next to the training table (codes 0, 1, 4, 6, 8, 10); it raised nothing on 2026-10-19 (both tables) or 2026-10-24."
+  measured_counts:                   # records per code, 2026-10-24 (Set-A only): paper Table S2 RS-A (599, 47, 240, 146, 131, 37) minus the 20 dropped screen captures (19 x 0, 1 x 8); Set-B (RS-B 191, 18, 82, 60, 39, 10) is test-like and not read
+    train: {0: 580, 1: 47, 4: 240, 6: 146, 8: 130, 10: 37}
+  verify: "Code direction confirmed 2026-10-19. Per-class contact sheet (scratch/qa/deepdrid_artifact/classes.png): haze, glare and shadows spread with the code, up to dark or occluded fundi at 10. Median green-channel sharpness (variance of the Laplacian in the field of view at 512 px) falls with the code: 0: 2.36, 1: 2.35, 4: 1.84, 6: 1.06, 8: 0.64, 10: 0.34. There are subjective edge cases (e.g. 197_r2, with a small peripheral glare, is coded 0)."
+  eye_rows: "The 11 rows whose eye column contradicts the file name (deepdrid_dr_grading adapter_args.eye_conflicts) are kept: artifact scores are per image and match the files (e.g. 56_r3's rim glare is code 1)."
+  holdout: "core group hash under download_group deepdrid: the same 19 Set-A patients as the other regular-fundus entries; 76 images (0: 38, 1: 3, 4: 12, 6: 10, 8: 8, 10: 5), 2026-10-24"
+  quirks: "Burned-in corner text on 164 Set-A images of 41 patients (deepdrid_dr_grading adapter_args.overlays), outside the field of view. It names no label and is barely associated with this score (code 0 on 70 of the 164 text images, 43%, against 510 of the other 1,016, 50%). Blacked out on every image, text or not (corner_blackout, coordinator decision 2026-10-24; geometry in deepdrid_dr_grading adapter_args.overlays)."
+  layout_evidence: "See deepdrid_dr_grading (raw/deepdrid inspected 2026-10-19; before the download the GitHub tree API and the Zenodo central directory); Readme.docx 'Artifact' rows (codes 0, 1, 4, 6, 8, 10 with the native strings above)"
+size_gb: 1.37
+notes: "Six-level ordinal artifact score of each regular fundus image of DeepDRiD (ISBI 2020 sub-challenge 2, task b): how much of the image artifacts cover and whether they reach the macula or the posterior pole. A quality-assessment label space, not a diagnosis; subjective (see deepdrid_overall_quality). Usable: 1,180 images of 295 Set-A patients (Set-B is test-like and never read, the 20 screen captures are dropped; coordinator decisions 2026-10-24); skewed towards 0 (580) and 4 (240), with 47 images at code 1 and 37 at code 10. The top-left corner outside the field of view is blacked out on every image (deepdrid_dr_grading adapter_args.overlays). The native strings are the publisher's English rubric verbatim; targets add the subject 'artifacts', and the code-1 target corrects 'aortic arch' to 'vascular arcades' (reviewed rename, see that label's provenance). Shares images, patient groups and the download with deepdrid_dr_grading (download_group deepdrid, size counted once). Licence, source-risk and public-list notes as in deepdrid_dr_grading (GMAI-MMBench and OmniMedVQA source; possible_source)."

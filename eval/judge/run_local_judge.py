@@ -22,6 +22,8 @@ DEFAULT_JUDGE = "Qwen/Qwen3.5-35B-A3B-FP8"
 def judge(prompts: list[str], model: str = DEFAULT_JUDGE, gpu_mem: float = 0.85, max_model_len: int = 8192):
     from vllm import LLM, SamplingParams
 
+    from eval.gpu_mem import fit_gpu_mem
+    gpu_mem = fit_gpu_mem(gpu_mem, floor=0.55)   # FP8 35B-A3B weights alone take ~35 GiB
     llm = LLM(model=model, max_model_len=max_model_len, gpu_memory_utilization=gpu_mem,
               gdn_prefill_backend="triton", language_model_only=True)
     convs = [[{"role": "user", "content": p}] for p in prompts]

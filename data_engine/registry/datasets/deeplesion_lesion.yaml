@@ -322,26 +322,38 @@ license:
 split:
   official:
     train: DL_info.csv rows with Train_Val_Test == 1 (3,059 patients, 22,496 key slices, 22,919 lesions)
-    val: DL_info.csv rows with Train_Val_Test == 2 (703 patients, 4,793 key slices, 4,889 lesions)
+    val: DL_info.csv rows with Train_Val_Test == 2 (703 patients, 4,793 key slices, 4,889 lesions) - official validation,
+      evaluation only under the 2026-10-19 rule; its key slices were never extracted
     test: DL_info.csv rows with Train_Val_Test == 3 (665 patients, 4,831 key slices, 4,927 lesions) - never extract or use
   use:
   - train
-  - val
   group_key: patient_id
   notes: 'readme column 18: ''Official randomly generated patient-level data split, train=1, validation=2, test=3''; FAQ Q12:
     ''The official split randomly generated in patient level is in the 18th column of DL_info.csv''. Counts above were computed
-    on 2026-10-03 from the official DL_info.csv: no Patient_index appears in more than one split. The image zips hold all
-    three splits mixed together (each zip ''contains several independent folders''), so skip folders of test patients at extraction
-    time. One patient often has several studies (1-26 per patient) and series, so any further val carve-out from train must
-    also group by Patient_index. Drop the 35 rows with Possibly_noisy == 1 (18 train, 2 val, 15 test; FAQ Q10: some are imaging
-    phantoms).'
+    on 2026-10-03 from the official DL_info.csv and re-checked on the downloaded copy on 2026-10-24 (8,479,885 bytes, sha256
+    00a5b4914d7f68c026333e9e04cc596e0072f49faf9c5f6e7513e87c32a3f706; 32,735 rows = 22,919 train + 4,889 val + 4,927 test):
+    no Patient_index appears in more than one split. Organizer clarification 2026-10-19 (docs/compliance.md section 4):
+    training uses only the official TRAINING split, so split.use is [train]; the official val split is for evaluation only
+    and its key slices were not extracted (deeplesion_lesion_type, whose labels exist only in val, is out of scope). The 56
+    image zips hold all three splits mixed together (each zip ''contains several independent folders''), so data_engine.download
+    streamed them one at a time (download, md5 check against the refs = MD5_checksums.txt, extract, delete the zip) and wrote
+    only the exact members of fetch_config.yaml deeplesion_lesion.extract.include_from = data_engine/fetch_lists/deeplesion_lesion_members.json:
+    the key slice of each of the 22,478 official training slices without a Possibly_noisy row (built from DL_info.csv by
+    data_engine/fetch_lists/deeplesion_lesion_members.py, the adapter''s own train_members rule). Val and test slices and all
+    context slices were never written. The adapter reads the table first, drops test rows as they are read, decides each
+    key slice''s split from its rows before its image is touched, and raises if a file of an official test patient appears
+    under Images_png/ (names only). One patient often has several studies (1-26 per patient; the 3,059 training patients
+    have 7,386 studies and 10,224 series), so the group is Patient_index and the MSV holdout is core''s group hash keyed by the
+    download group (holdout_frac 0.08 default). Dropped: the 18 training rows with Possibly_noisy == 1, each alone on its
+    key slice (FAQ Q10: some are imaging phantoms; the 2026-10-03 registry count also found 2 val and 15 test rows flagged).'
 tasks:
 - type: detection
   label_source: 'DL_info.csv column Bounding_boxes ''[x1, y1, x2, y2]'' in pixels on the key slice (Key_slice_index). The
     boxes are not drawn by hand: readme col. 7 says they are ''estimated from the RECIST diameters'', and the JMI paper adds
     ''with 5-pixel padding in each direction''. The RECIST diameters are radiologists'' clinical bookmarks. Annotation is
     incomplete: ''Radiologists typically mark only representative lesions in each study'' (readme Limitations), so the ground-truth
-    boxes per slice are a subset of the true lesions. K<=10 (max 3 per slice here).'
+    boxes per slice are a subset of the true lesions. K<=10 (max 3 per slice here). The coordinates start from 1 and are
+    moved into the 0-based pixel-edge frame of the records by -0.5 (adapter_args.boxes).'
 - type: grounded_box
   label_source: one box from Bounding_boxes on the key slice; the answer is the single class 'lesion'
 labels:
@@ -383,41 +395,103 @@ metadata:
     (''approximate and just for reference''), so no single value would be correct (no supervision beats wrong supervision).'
 adapter: custom
 adapter_args:
+  # Operational args (module data_engine.adapters.custom.deeplesion_lesion, picked by the download group; see its docstring).
+  mode: lesion                         # the only mode: deeplesion_lesion_type (labels only in official val) is out of scope under the 2026-10-19 rule and the adapter refuses any other mode
+  label_file: _downloads/DL_info.csv   # the official table as downloaded (header checked against the 18 readme columns; rows of official test patients dropped as they are read)
+  detection_ok: true                   # registry decision: tasks list detection although the boxes are a subset of the true lesions (readme Limitations); every record carries this value
+  workers: 6                           # key slices rendered in parallel (capped at 6 in code: shared node)
   root: Images_png (each Images_png_NN.zip extracts '<patient>_<study>_<series>/<slice>.png' folders)
-  label_file: DL_info.csv
   csv_header: File_name,Patient_index,Study_index,Series_ID,Key_slice_index,Measurement_coordinates,Bounding_boxes,Lesion_diameters_Pixel_,Normalized_lesion_location,Coarse_lesion_type,Possibly_noisy,Slice_range,Spacing_mm_px_,Image_size,DICOM_windows,Patient_sex,Patient_age,Train_Val_Test
   image_path: File_name with the last underscore replaced by '/', e.g. 000001_01_01_109.png -> Images_png/000001_01_01/109.png
-    (readme column 1)
-  one_row_per: lesion; group rows by File_name to get all boxes of a key slice (31,518 slices with 1 lesion, 589 with 2, 13
-    with 3)
-  boxes: Bounding_boxes 'x1, y1, x2, y2' (float pixels) -> [x, y, w, h] = [x1, y1, x2-x1, y2-y1]
-  split_column: 'Train_Val_Test: 1 -> train, 2 -> val, 3 -> test (never read)'
+    (readme column 1); the slice number has 3 digits, 4 above 999, and File_name must agree with Patient_index, Study_index,
+    Series_ID and Key_slice_index
+  one_row_per: 'lesion; rows are grouped by File_name to get all boxes of a key slice; the rows of one slice agree on patient,
+    study, series, slice, Image_size, Spacing_mm_px_, DICOM_windows and Train_Val_Test (checked; the adapter raises otherwise).
+    Official training split: 22,496 key slices, of which the 22,478 without a Possibly_noisy row are used: 22,065 with 1 lesion,
+    403 with 2, 10 with 3 = 22,901 lesions (whole table: 31,518 slices with 1 lesion, 589 with 2, 13 with 3)'
+  boxes: 'Bounding_boxes ''x1, y1, x2, y2'' (float pixels on the key slice) equal the RECIST endpoint extents (Measurement_coordinates)
+    + 5 px on every side on all 22,919 training and 4,889 val rows (max deviation 0.001 px). The coordinates start from 1
+    (pixel centres at 1..N): the authors'' loaders subtract 1 to get 0-based pixel indices (github.com/rsummers11/CADLab
+    MULAN_universal_lesion_analysis/maskrcnn/data/datasets/DeepLesion.py: ''self.boxes -= 1  # coordinates in info file start
+    from 1'', read 2026-10-24). Records use the 0-based pixel-edge frame (pixel k spans [k, k+1), as the other entries), where
+    a 1-based position p sits at p - 0.5, so [x, y, w, h] = [x1 - 0.5, y1 - 0.5, x2 - x1, y2 - y1], clipped to the image; one
+    box per lesion row, all labelled ''lesion''. Used training boxes: width 10.5-330.3 px, height 10.5-239.1 px (median 28.8
+    x 27.9 px)'
+  split_column: 'Train_Val_Test: 1 -> train (used), 2 -> val (not extracted; skipped unread), 3 -> test (rows dropped as read,
+    never extracted)'
   group_column: Patient_index
-  drop: Possibly_noisy == 1
+  drop: 'Possibly_noisy == 1 (the whole key slice is dropped when any of its rows is flagged; the 18 flagged training rows are
+    each alone on their slice)'
   intensity: '16-bit PNG; HU = int32(pixel) - 32768 (readme: ''subtract 32768 from the pixel intensity to obtain the original
-    Hounsfield unit (HU) values''); window to 8 bit with the per-slice DICOM_windows ''min, max'' (FAQ Q3: I = min(255, max(0,
-    (HU-A)/(B-A)*255)); most common ''-175, 275'' (24,839 rows) and ''-1500, 500'' (6,463 rows))'
-  image_size: 512x512 for 32,695 rows, 768x768 for 32, 1024x1024 for 8 (Image_size column)
+    Hounsfield unit (HU) values''; MULAN load_ct_img.py: ''intensity - 32768 = Hounsfield unit''); windowed to an 8-bit
+    grayscale PNG with the slice''s own DICOM_windows ''A, B'' (FAQ Q3: I = min(255, max(0, (HU-A)/(B-A)*255)), rounded;
+    the same formula as MULAN''s windowing()). 47 distinct windows on the used training slices, most common ''-175, 275''
+    (17,129 slices) and ''-1500, 500'' (4,339); whole table: ''-175, 275'' 24,839 rows and ''-1500, 500'' 6,463 rows. A slice
+    is skipped (never rendered) when its PNG is not 16-bit, its size differs from Image_size, or its 99th-percentile HU is
+    below -500 (no tissue, or a PNG without the offset). Rendered once to <raw>/_derived/windowed_v1/<series>/<slice>_w<A>_<B>.png'
+  image_size: 'used training slices: 512x512 for 22,444, 768x768 for 28, 1024x1024 for 6 (whole table: 32,695 / 32 / 8 rows);
+    boxes are in this frame (the key slice''s own pixels; no resampling)'
   volume_format: '2D 16-bit PNG slices, not NIfTI/DICOM: each key slice comes with neighbouring context slices listed in the
     Slice_range column (readme column 12: ''For most lesions, we provide 30mm extra slices above and below the key slice'';
     FAQ Q5: ''at least 60 mm contexts''), and DL_save_nifti.py (Box) stacks contiguous slices into NIfTI sub-volumes using
     Spacing_mm_px_ (slice interval 5 mm for 16,143 rows, 1 mm for 15,628). Only the key slice carries boxes; context slices
-    are optional extra channels.'
+    are optional extra channels and were not extracted (single-slice records). Records carry ct_window [A, B], pixel_mm,
+    slice_mm (Spacing_mm_px_ x and z), key_slice and series.'
   never_use: 'Key_slices.zip and Key_slice_examples/ (8-bit key slices ''with overlaid lesion annotations for review purposes'':
-    the boxes are burned into the pixels)'
-  storage: The 56 zips total 238.1 GB. Stream-extract only the key slices (plus any context slices needed) of train/val patients,
-    so that /home keeps >=300 GB free.
+    the boxes are burned into the pixels); neither is a download ref'
+  storage: 'The 56 zips total 238.1 GB. Streamed one zip at a time by data_engine.download (fetch_config.yaml deeplesion_lesion.extract.include_from):
+    each zip is deleted right after its listed key slices are written, so peak raw use is one zip (<= 4.3 GB) plus the
+    extracted key slices. Measured 2026-10-25: Images_png/ 22,478 key slices in 10,216 series folders = 5.41 GB, _derived/windowed_v1/
+    22,478 8-bit renders = 2.05 GB, _downloads/ 8.5 MB (DL_info.csv, MD5_checksums.txt and the 58 .done markers); the download
+    log records all 56 zips (238,116,019,288 bytes) as md5-checked, extracted by the member list (22,478 members written of
+    928,020) and deleted, with no flag'
   layout_evidence: https://nihcc.app.box.com/v/DeepLesion readme.pdf ('Annotations' section, 18 columns) and FAQ.pdf (Q3,
-    Q4, Q12); DL_info.csv header and rows read 2026-10-03; DL_save_nifti.py (reads Images_png/<dir>/%03d.png and row[1:4]
-    / row[12] of DL_info.csv); Box folder listing of Images_png (56 zips + MD5_checksums.txt) read 2026-10-03
+    Q4, Q12); DL_info.csv header and rows read 2026-10-03 and again on the download 2026-10-24; DL_save_nifti.py (reads Images_png/<dir>/%03d.png
+    and row[1:4] / row[12] of DL_info.csv); Box folder listing of Images_png (56 zips + MD5_checksums.txt) read 2026-10-03;
+    the md5 values of the 56 zip refs equal the downloaded MD5_checksums.txt (checked 2026-10-24)
   download_note: batch_download_zips.py on the Box folder lists 2018 nihcc.box.com/shared/static links; these returned HTTP
     404 on 2026-10-03. The refs above use the per-file Box download URLs of the same files (Images_png folder file ids), which
     resolved on 2026-10-03 to the named zip with the listed byte size.
+  status: "VERIFIED 2026-10-25 on the downloaded data: uv run python -m data_engine.adapters.check deeplesion_lesion --sheet
+    (exit 0; record_counts below; no unknown label, no missing class, no official-test or unknown-split item). Its contact
+    sheet and zoomed review sheets were checked: multi-lesion slices, the 5 border-clipped boxes, the 34 slices of 768 or
+    1024 px, nine rare windows and 16 random crops around boxes. The native windows render as CT (lung, soft-tissue, bone
+    and neck windows), each box frames its lesion with the documented ~5 px margin, and boxes on the larger matrices sit on
+    their lesions. The 10,626 slices rendered by an earlier partial run were checked pixel-identical to a fresh render by
+    the current code before they were reused"
+  record_counts: "data_engine.adapters.check 2026-10-25: 22,478 key-slice records with 22,901 lesion boxes, all 'lesion' and
+    all official train, from 3,057 patients, 7,384 studies and 10,216 series (training patients 2660 and 4067 have only
+    Possibly_noisy slices); 22,065 slices with 1 lesion, 403 with 2, 10 with 3. Group-hash sides: train 20,633 records,
+    21,018 lesions, 2,822 patients (1 lesion: 20,258 slices, 2: 365, 3: 10); holdout 1,845 records, 1,883 lesions, 235
+    patients (1: 1,807, 2: 38). Not used: the 18 Possibly_noisy training key slices (18 lesions); the 4,793 official val key
+    slices (skipped by split before any read; none is on disk); the 4,927 official test rows (dropped as the table is read).
+    No slice failed a render check (all 22,478 PNGs are 16-bit I;16 with the table's size and a 99th-percentile HU above
+    -500); 5 boxes were clipped at the image border; nothing on disk outside the 22,478 listed key slices. Eligible per
+    task: detection 22,478 and grounded_box 22,478, all class 'lesion'. Boxes after the -0.5 shift and clipping: width
+    10.5-330.3 px (median 28.8), height 10.5-239.1 px (median 27.9). 47 distinct windows ('-175, 275' 17,129 slices;
+    '-1500, 500' 4,339; '-160, 240' 301; '-177.5, 307.5' 157; '-1400, 200' 143; '-182.5, 322.5' 117; '-1350, 250' 104;
+    40 others below 35 each, incl. bone windows such as '-620, 1680' and narrow ones such as '-20, 100'). Slice interval 5
+    mm for 11,060 slices, 1 mm for 10,733, 2 mm for 464, other values for 221; pixel size 0.18-0.98 mm (median 0.82)"
+  holdout_note: "Core's hash of 'deeplesion_lesion::<6-digit Patient_index>' at the default 0.08: 235 of the 3,057 patients
+    with records are holdout (1,845 records, 8.2 %), and no patient is on both sides. holdout_namespace is unset: the other
+    entry of the download group (deeplesion_lesion_type) is not built, and no other registry entry holds DeepLesion
+    patients (ULS23 is not registered)"
+  quirks: "(1) DICOM_windows is the window the radiologist used when bookmarking, applied as given (FAQ Q3). It does not always
+    match the region: e.g. 000517_04_02/463.png is a pelvic slice with three bone lesions shown in a lung window '-1500, 500',
+    which looks washed out but is the source's own reading window. (2) Some series are small-field reconstructions with the
+    body cut at the image border (e.g. 003757_01_01/036.png: 0.49 mm pixels, a 250 mm field, a splenic lesion at the right
+    image border); pixels go down to 0.18 mm (004304_01_01/027.png, a bone-window '-620, 1680' slice with a field of about
+    90 mm). (3) One RECIST
+    endpoint lies outside the image (x = -0.47 in the 1-based frame, 000252_16_01/025.png); with the 5 px padding it and
+    four other edge lesions (000252_12_01/031, 000479_03_01/026, 003757_01_01/036, 004281_01_01/083) give the 5 clipped
+    boxes. (4) Annotation is incomplete (readme Limitations): unmarked lesions can appear on a key slice, which is why
+    count stays None; detection_ok is the registry decision above"
 size_gb: 238.12
 notes: 'Box folder contents: Images_png (56 zips, 238,116,022,199 bytes incl. MD5_checksums.txt), Key_slices.zip (4.9 GB,
   overlays, do not use), DL_info.csv, readme.pdf, FAQ.pdf, changelog.txt, batch_download_zips.py, DL_save_nifti.py and the
   JMI/CVPR papers. Coarse lesion types exist only for val/test rows and are registered separately as deeplesion_lesion_type
-  (same download_group). The report-mined LesaNet tags (171 labels, github.com/rsummers11/CADLab/tree/master/LesaNet; text-mined
+  (same download_group), which is out of scope since the organizer clarification of 2026-10-19 (training on official TRAINING
+  splits only) and is not built. The report-mined LesaNet tags (171 labels, github.com/rsummers11/CADLab/tree/master/LesaNet; text-mined
   except a 500-lesion hand-labelled test subset; ontology adapted from RadLex under the RSNA RadLex licence) are a separate,
   later release and are NOT registered here. Readme limitations: no masks or 3D boxes; incomplete annotation; ''a small proportion
   of the bookmarks are actually measurement of normal structures, such as lymph nodes of normal size''. Lesion VOIs derived

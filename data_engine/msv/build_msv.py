@@ -5,7 +5,9 @@
 Per dataset (registry entry with an approved ledger row):
   - records of the adapter's group-hash `holdout` slice only (never trained on: build_shards uses split == train)
   - dropped if they hash-match a reference set (benchmarks / dev) or a TRAINING image of the same dataset
-  - per task: class-balanced, at most `per_class` items per class and `max_items` per task
+  - per task: class-balanced, at most `per_class` items per class and `max_items` per task; a multi-label record is
+    balanced on its rarest label and the item asks about that class (its box, its mask, its detection target), so
+    answers are class-uniform like the hidden set (about 30 cases per answer) and like the training shards
   - stored image as MMBU stores it: storage resize -> overlay (grounded tasks) -> JPEG at storage geometry; padding and
     pre-resize are left to the harness, as for the hidden set
   - question: a held-out bank skeleton at 100% full context; answer = registry target (native rendering), with the
@@ -83,10 +85,16 @@ def _store(img, out_dir: Path, key: str, rng: random.Random) -> str:
 
 def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, rng: random.Random, per_class: int = 10,
                         max_items: int = 100, k_distractors: int | None = None, ref_dedup: Deduper | None = None,
-                        train_idx: RefIndex | None = None, work_dir: Path | None = None) -> tuple[list, list, Counter]:
+                        train_idx: RefIndex | None = None, work_dir: Path | None = None,
+                        max_per_group: int | None = None) -> tuple[list, list, Counter]:
     stats = Counter()
-    recs = [r for r in iter_dataset(entry, raw_dir, work_dir or out_dir / "work" / entry["id"], stats) if r["split"] == "holdout"]
+    ood = entry.get("role") == "msv_ood"               # never trained on (MSV-OOD): every usable record is a candidate
+    recs = [r for r in iter_dataset(entry, raw_dir, work_dir or out_dir / "work" / entry["id"], stats)
+            if ood or r["split"] == "holdout"]
     stats["holdout_records"] = len(recs)
+    ok = [r for r in recs if r.get("msv_ok", True)]    # adapters can mark records unfit to be asked about (e.g. RibFrac:
+    stats["msv_ok_excluded"] = len(recs) - len(ok)     # not the largest cross-section, or a class one slice cannot show)
+    recs = ok
     if ref_dedup is not None:
         recs = ref_dedup.filter(recs)
     if train_idx is not None and len(train_idx):
@@ -104,21 +112,32 @@ def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, r
         freq = Counter(l for r in elig for l in task_labels(r, kind))
         for r in elig:
             by_class[class_key(r, kind, freq)].append(r)
-        chosen = []
+        chosen, used = [], Counter()                   # (record, class it was balanced on); items per group
         for c in sorted(by_class):
             pool = by_class[c][:]
             rng.shuffle(pool)
-            chosen += pool[:per_class]
+            if not max_per_group:
+                chosen += [(r, c) for r in pool[:per_class]]
+                continue
+            n = 0
+            for r in pool:                             # many images of one patient: at most max_per_group per task
+                if n >= per_class:
+                    break
+                if used[r["group"]] >= max_per_group:
+                    continue
+                chosen.append((r, c))
+                used[r["group"]] += 1
+                n += 1
         rng.shuffle(chosen)
-        for r in chosen[:max_items]:
+        for r, cls in chosen[:max_items]:
             img = load_image(r["image"])
             raw_size = img.size
             img, sboxes = storage_resize(img, [tuple(b) for b in r.get("boxes") or []], cfg, rng)
             key = hashlib.sha1(f"{entry['id']}|{r['relpath']}|{kind}".encode()).hexdigest()[:16]
-            item = {"id": f"{entry['id']}-{key}", "dataset_id": entry["id"], "group": r["group"], "msv_split": "id",
+            item = {"id": f"{entry['id']}-{key}", "dataset_id": entry["id"], "group": r["group"], "msv_split": "ood" if ood else "id",
                     "task": f"{TASK_STRINGS[kind]} | {entry['id']}"}
             if kind == "detection":
-                target = sorted(set(r["box_labels"]))[0]
+                target = cls if cls in r["box_labels"] else sorted(set(r["box_labels"]))[0]   # class-uniform targets
                 item["gt_boxes"] = [[int(round(v)) for v in b] for b, l in zip(sboxes, r["box_labels"]) if l == target]
                 q = rng.choice(bank["detection"]).format(context=ctx, target=label_variants(entry, target)[0])
                 item.update(answer="", options=[])
@@ -127,18 +146,20 @@ def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, r
                     answers = [label_variants(entry, r["labels"][0])[0]]
                     q = rng.choice(bank["classification"]).format(context=ctx, opt=entry["question"]["options_name"])
                 elif kind == "grounded_box":
-                    i = rng.randrange(len(sboxes))
+                    want = [j for j, lab in enumerate(r["box_labels"]) if lab == cls]          # the balanced class's box
+                    i = rng.choice(want) if want else rng.randrange(len(sboxes))
                     img = draw_boxes(img, [sboxes[i]], sample_box_style(rng))
                     answers = [label_variants(entry, r["box_labels"][i])[0]]
                     q = rng.choice(bank["grounded"]).format(context=ctx, opt=entry["question"]["options_name"],
                                                            region=rng.choice(bank["region_phrases_box"]))
                 else:
                     present = sorted(set(r.get("mask_labels") or [s["label"] for s in r.get("segments") or []]))
+                    single = [cls] if cls in present else [rng.choice(present)]       # the balanced class (as in training)
                     if len(present) > 1 and rng.random() >= MASK_ALL_CLASSES_PROB:     # same mix as training shards
-                        present = [rng.choice(present)]
+                        present = single
                     mask = _resize_mask(_region_mask(r, set(present), raw_size), img.size)
                     if len(present) > 1 and mask.mean() > MASK_ALL_MAX_COVERAGE:      # whole-scene maps: one class
-                        present = [rng.choice(present)]
+                        present = single
                         mask = _resize_mask(_region_mask(r, set(present), raw_size), img.size)
                     if not mask.any():
                         stats["skip:empty_mask"] += 1
@@ -175,6 +196,7 @@ def main(argv=None) -> int:
     ap.add_argument("--per-class", type=int, default=10)
     ap.add_argument("--max-items", type=int, default=100)
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--max-per-group", type=int, default=None, help="cap items per group (patient) and task, e.g. 1 for MSV-OOD")
     ap.add_argument("--allow-partial-refs", action="store_true", help="tests only: never for an MSV used in decisions")
     a = ap.parse_args(argv)
     from data_engine.build_shards import required_reference_sets
@@ -197,7 +219,9 @@ def main(argv=None) -> int:
         rng = random.Random(f"msv-v0:{ds}")
         items, meta, stats = build_dataset_items(entries[ds], rd, out, bank, rng, a.per_class, a.max_items,
                                                  ref_dedup=ref_dedup,
-                                                 train_idx=train_index(entries[ds], rd, out / "work" / ds, a.workers))
+                                                 train_idx=None if entries[ds].get("role") == "msv_ood" else
+                                                 train_index(entries[ds], rd, out / "work" / ds, a.workers),
+                                                 max_per_group=a.max_per_group)
         all_items += items
         all_meta += meta
         comp.update({f"{ds}|{k}": v for k, v in stats.items()})

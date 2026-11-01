@@ -1,0 +1,367 @@
+# SICS-155 (MICCAI 2025 challenge "Phase Recognition in Small Incision Cataract Surgery Videos"), label space: surgical
+# phase. Written from primary sources only, accessed 2026-10-25: Zenodo records 19482928 (v5), 15753670 (v4), 15237734
+# (v3), 15148649 (v2) and 15044590 (v1, restricted), via the REST and InvenioRDM JSON and the record page; DataCite
+# 10.5281/zenodo.19482928 and 10.5281/zenodo.15044589; the challenge protocol PDF (Zenodo 15087692, a CC BY 4.0
+# document, not data); the challenge website (GitHub MedVisBonn/MedVisBonn.github.io: index.md, dataset.md,
+# registration.md, submission.md; commit list); the organizers' evaluation repository MedVisBonn/SICS155_challenge
+# (README, evaluation.py, utils.py, upscale_results.py and its mapping.txt, a code-repo copy whose md5 equals the md5
+# Zenodo lists for the record's mapping.txt); the challenge report's abstract (Medical Image Analysis 115:104313, Europe
+# PMC); the SICS-105 paper (Sci Rep 15, 16886, Europe PMC full text PMC12095642, and its supplement); the SICS-105
+# Zenodo record 13847781 (JSON and its README.md); and the zip central directories of SICS_155_train.zip and
+# SICS_155_validation.zip (v5 and v2) and of SICS-105 videos_anonym.zip. Central directories were read with HTTP range
+# requests on the end of each archive only, with no member data. The test zip was not touched in any way.
+# No video, ground-truth txt, annotation CSV or Zenodo mapping.txt was downloaded, so the per-frame strings and the
+# frame rate must be verified on download.
+# Independent review 2026-10-31: re-checked the Zenodo JSON (all five versions), DataCite, the protocol PDF, the website
+# source and its index.md history, the evaluation repository, both papers and the SICS-105 supplement, Crossref, and the
+# central directories of the train zip (v5, v2), the validation zip and SICS-105 videos_anonym.zip (exact-range reads of the
+# directory only). The ID lists, counts, sizes and md5s match; the test zip was not touched.
+id: sics155_phase
+name: "SICS-155: Phase Recognition in Small Incision Cataract Surgery Videos (surgical phase)"
+version: "Zenodo record 19482928 = version v5 of concept 10.5281/zenodo.15044589 (record created 2026-04-09, publication_date
+  2025-09-27; v5 adds sics155_test.zip, which is not used). SICS_155_train.zip (md5 3e4341d0d5f65867532e266eb3a051cc) and
+  SICS_155_validation.zip are md5-identical in v3 15237734 (2025-04-17), v4 15753670 (2025-06-27) and v5. v2 15148649
+  (2025-04-04, the first open version) holds the same ground-truth txt and annotation CSV files (same size and CRC-32) with
+  differently encoded videos. v1 15044590 (2025-03-18) is restricted and lists no files. mapping.txt: 308 bytes (md5
+  8d337f55763c77d054dd90e7e1d18524) since v4; 315 bytes (md5 807d3224486391e493c8e52d2dfe45ca) in v2-v3"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/19482928
+  paper: https://doi.org/10.1016/j.media.2026.104313
+  download_group: sics155
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/19482928/files/mapping.txt/content
+      filename: mapping.txt
+      size_gb: 0.0000003
+      md5: 8d337f55763c77d054dd90e7e1d18524
+      note: "Class list: 19 'index name' lines, 0 background to 18 tunnel_suture, identical (md5) to mapping.txt in
+        https://github.com/MedVisBonn/SICS155_challenge, read there 2026-10-25. Not an archive, so it stays in
+        raw/sics155/_downloads/. The adapter checks every ground-truth string against it (adapter_args.label_values_check)."
+    - method: http
+      ref: https://zenodo.org/api/records/19482928/files/SICS_155_train.zip/content
+      filename: SICS_155_train.zip
+      size_gb: 9.155
+      md5: 3e4341d0d5f65867532e266eb3a051cc
+      note: "Official training split, 9,154,563,280 bytes. Central directory read 2026-10-25 (HTTP range requests on the last
+        21,590 bytes of the archive, no member data): 204 entries = train/, train/videos/ with 100 <ID>.mp4 (27 BL_, 44 BN_,
+        29 SD_), train/groundTruth/ with 100 <ID>.txt (60,910-328,562 bytes each, one per video), and
+        train/train_annotations.csv (32,554 bytes). The archive holds nothing outside train/, so no extract exclude is needed.
+        The validation zip and the test zip are not download refs (split.official)."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International) for the SICS-155 videos and phase
+    annotations. It is the licence of every version of the Zenodo record, and the challenge protocol's data usage agreement
+    names it for challenge participants and for others, during and after the challenge."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://zenodo.org/records/19482928 - record page 'Published September 27, 2025 | Version v5' and 'Rights License
+    Creative Commons Attribution Non Commercial 4.0 International' (InvenioRDM metadata.rights id 'cc-by-nc-4.0', legalcode
+    https://creativecommons.org/licenses/by-nc/4.0/legalcode; access status 'open', files 'public', embargo not active);
+    https://zenodo.org/api/records/19482928, /15753670, /15237734, /15148649 and /15044590 (v1, access_right 'restricted') -
+    metadata.license.id 'cc-by-nc-4.0' in all five versions; https://api.datacite.org/dois/10.5281/zenodo.19482928 and
+    https://api.datacite.org/dois/10.5281/zenodo.15044589 - rightsList 'Creative Commons Attribution Non Commercial 4.0
+    International' (rightsIdentifier 'cc-by-nc-4.0'). Challenge protocol https://zenodo.org/records/15087692 (PDF
+    'Phase Recognition in Small Incision Cataract Surgery Videos: Structured description of the challenge design', created
+    19/03/2025), section 'Data usage agreement': 'Clarify how the data can be used and distributed by the teams that
+    participate in the challenge and by others during and after the challenge. This should include the explicit listing of
+    the license applied.', answered 'CC BY-NC (Attribution-NonCommercial)'; 'Participation policies' b), answered 'Publicly
+    available data is allowed'; 'Cohorts' b): 'Video data was acquired from real patients that had to undergo SICS for
+    cataract related visual acuity decrease and who consented to their anonymized data being used for research purposes.'.
+    Challenge website https://medvisbonn.github.io/ (source GitHub MedVisBonn/MedVisBonn.github.io, last commit 2025-09-02),
+    dataset page: 'You can find the download link for our SICS-155 dataset here: [Dataset](https://doi.org/10.5281/zenodo.15044589).'
+    and 'Take Note: Don't forget to [register](registration.md) before downloading the dataset.' (warning emoji omitted);
+    registration page: 'Sign-up link: [Registration Form](https://forms.gle/G46Y31wnMFCMRL5bA)' (form not opened). The
+    evaluation repository https://github.com/MedVisBonn/SICS155_challenge has no licence file (code only, not used). All
+    accessed 2026-10-25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Mueller S, Sachdeva B, Prasad SN, Lechtenboehmer R, Holz FG, Finger RP, Nielsen C, Gooi P, Gooi A, Forkert ND,
+    Jarida YE, Iraqi Y, Mekouar L, Kong Y, Huang Z, Du J, Li H, Renz-Kiefel L, Wisotzky EL, Zheng D, Lin J, Hu M, Xu Y, Jain M,
+    Murali K, Wintergerst MWM, Schultz T. Advancing automated phase recognition in cataract surgery through the SICS-155
+    challenge. Medical Image Analysis 115:104313 (2027; online 2026-09-08), doi:10.1016/j.media.2026.104313 (author list
+    per Europe PMC, PMID 42777601; issue date January 2027 per Crossref). Data: Mueller S (creator; contributors Schultz T, Wintergerst
+    MWM, Sachdeva B, Murali K, Prasad SN, Xu Y, Jain M). SICS-155: Phase Recognition in Small Incision Cataract Surgery
+    Videos. Zenodo (2025), doi:10.5281/zenodo.19482928 (concept doi:10.5281/zenodo.15044589). Baseline on the 105-video
+    subset, cited by the challenge website: Mueller S, Sachdeva B, Prasad SN, Lechtenboehmer R, Holz FG, Finger RP, Murali K,
+    Jain M, Wintergerst MWM, Schultz T. Phase recognition in manual Small-Incision cataract surgery with MS-TCN++ on the novel
+    SICS-105 dataset. Sci Rep 15, 16886 (2025), doi:10.1038/s41598-025-00303-z"
+  generator: null                    # phases annotated by three senior ophthalmologists (protocol, Annotation characteristics)
+  needs_human: "(1) Non-commercial licence. CC BY-NC 4.0 (tier B) applies to all five Zenodo versions (DataCite rightsList agrees).
+    The challenge protocol's 'Data usage agreement' also names 'CC BY-NC (Attribution-NonCommercial)', and that section covers
+    use 'by the teams that participate in the challenge and by others during and after the challenge'. The team has a
+    for-profit affiliation, so this data may feed only NC/hidden checkpoints (nc_hidden_only), and the approver must accept
+    that training the challenge model is non-commercial use. The terms contain no academic-only, institutional or ShareAlike
+    clause, so there is no waiver to note. The patients consented to use of their anonymized data 'for research purposes'
+    (protocol, Cohorts), so the use must stay research. (2) Access route. The challenge website asked participants to register
+    through a Google Form before downloading ('Don't forget to register before downloading the dataset'); its index page frames
+    the form as a step for competitors ('If you want to compete, first sign-up on the Registration Page, then you can download
+    the datset on the Dataset Page', sic). The Zenodo record itself is open (InvenioRDM access status 'open', files public, no embargo, direct file links) and states no registration
+    condition. The challenge is over: final rankings were posted on the website on 2025-09-02 and the test set was published
+    on 2026-04-09. Proposed: download SICS_155_train.zip and mapping.txt from Zenodo without filling in the form (the
+    compliance rules exclude forms and accounts). Confirm this, or have the user register first (an outward action: MMBU_PLAN.md
+    section 7 WS0). (3) Advisory, no decision needed for this entry. 105 of these patients were released earlier by the same
+    authors as SICS-105 (Zenodo 13847781, CC BY 4.0, a 20-phase annotation, same video IDs): 71 are SICS-155 training videos,
+    11 validation and 23 hidden test. A future SICS-105 entry would be tier A, but it must drop those 34 validation and test
+    videos (split.notes, notes)."
+  permission: null
+split:
+  official:
+    train: "100 videos: SICS_155_train.zip with train/videos/<ID>.mp4, train/groundTruth/<ID>.txt and train/train_annotations.csv
+      (protocol: '(public) Training: 100'; website: 'Splits: 100 videos (train), 15 videos (validation), 40 videos (test)')"
+    val: "15 videos: SICS_155_validation.zip (1,312,898,317 bytes, md5 9e08c0c570ae0c89e5b6191627e71660) with
+      val/videos/<ID>.mp4, val/groundTruth/<ID>.txt and val/val_annotations.csv (central directory read 2026-10-25). The IDs are
+      in adapter_args.val_videos. Evaluation only (docs/compliance.md section 4), so it is not a download ref"
+    test: "40 videos: sics155_test.zip (5,978,332,493 bytes, md5 c55248d9f8c16451315c92ed25f7f0d7), present only in record
+      19482928 (v5, created 2026-04-09; website: 'After the challenge is finished, we will also release the remaining videos in
+      the test set'). It is never downloaded or read, and its central directory was not read either. 23 of its 40 IDs are
+      known by elimination (adapter_args.test_videos_known)"
+  use: [train]
+  group_key: video_id
+  notes: "The official split is by archive, and the train zip contains only train/. One video is one surgery on one eye of one
+    patient (protocol: 'One case represents the recording of the SICS surgery of one eye of one patient'; 155 patients,
+    155 videos), so the group is the video ID: a BL_, BN_ or SD_ prefix plus four digits (the prefixes are not explained in
+    any source). The website says the three sets 'were stratified by video duration'. Test exclusion: the test videos are in
+    a separate zip that is not a download ref. The adapter accepts only train/ members whose ID is in adapter_args.train_videos
+    and skips anything else before opening it. Organizer scope (2026-10-19): only the official training split is trained on.
+    The 15 validation videos are evaluation-only and are not downloaded. MSV items come from the group-hash holdout
+    (namespace sics155) over the 100 training videos. SICS-105 (Zenodo 13847781, 'a subset of our more recent SICS-155
+    dataset') published 23 of the 40 hidden test videos and 11 of the validation videos with labels under CC BY 4.0. Their IDs
+    are in adapter_args.test_videos_known and val_videos, so they never enter training through SICS-105 either."
+tasks:
+  - type: ungrounded_classification
+    label_source: "train/groundTruth/<ID>.txt holds one phase string per line, one line per frame (website: 'text (txt) files
+      where each line corresponds to a video frame and contains the class label'; read_phase_file in MedVisBonn/SICS155_challenge
+      utils.py). A sampled frame takes the string of its line (adapter_args.frame_base), mapped by adapter_args.label_values.
+      'background' lines are never sampled (use: false)"
+labels:
+  - native: "background"
+    target: "background"
+    renderings: []
+    synonyms: []
+    use: false
+    provenance: "mapping.txt index 0 ('0 background'; https://github.com/MedVisBonn/SICS155_challenge/blob/main/mapping.txt, md5 equal
+      to the Zenodo mapping.txt of record 19482928); https://medvisbonn.github.io/ and challenge protocol (doi:10.5281/zenodo.15087692)
+      'When no phase can be recognized in a frame, a \"background\" phase can be assigned.'; SICS-105 supplement Fig. 4 caption ('a
+      background class for non-annotated areas in the dataset'). Catch-all for frames outside the 18 phases: never offered as an
+      option or used as a target (dropped by adapter_args.label_values)"
+  - native: "peritomy"
+    target: "peritomy"
+    renderings: ["Peritomy"]
+    synonyms: ["conjunctival peritomy"]
+    provenance: "mapping.txt index 1 ('1 peritomy'; MedVisBonn/SICS155_challenge, md5 = Zenodo mapping.txt); https://medvisbonn.github.io/
+      and protocol ('peritomy: Conjunctiva is dissected to expose the sclera.'); SICS-105 supplement Sect. 8.2 (doi:10.1038/s41598-025-00303-z)
+      'Peritomy'. String in groundTruth/*.txt: verify on download"
+  - native: "cautery"
+    target: "cautery"
+    renderings: ["Cautery"]
+    synonyms: ["episcleral cautery"]
+    provenance: "mapping.txt index 2 ('2 cautery'); https://medvisbonn.github.io/ and protocol ('cautery: Diathermy is applied to
+      coagulate episcleral vessels.'); SICS-105 supplement Sect. 8.2 'Cautery' (grouped with Peritomy as 'Conjunctival preparation'
+      in its 13-phase variant). Distinct from the closing 'Conjunctival Cautery' of the SICS-105 scheme"
+  - native: "scleral_groove"
+    target: "scleral groove"
+    renderings: ["Scleral Groove"]
+    synonyms: []
+    provenance: "mapping.txt index 3 ('3 scleral_groove'); https://medvisbonn.github.io/ and protocol ('scleral_groove: A
+      partial-thickness groove is made in the sclera.'); SICS-105 supplement Sect. 8.2 'Scleral Groove'"
+  - native: "incision"
+    target: "incision"
+    renderings: ["Incision"]
+    synonyms: []
+    provenance: "mapping.txt index 4 ('4 incision'); https://medvisbonn.github.io/ and protocol ('incision: The groove is extended to
+      form a sclero-corneal tunnel.'); SICS-105 supplement Sect. 8.2 'Incision' ('Scleral tunnel creation: Scleral groove + Incision
+      + Tunnel' in its 13-phase variant)"
+  - native: "tunnel"
+    target: "tunnel"
+    renderings: ["Tunnel"]
+    synonyms: ["corneoscleral tunnel dissection"]
+    provenance: "mapping.txt index 5 ('5 tunnel'); https://medvisbonn.github.io/ and protocol ('tunnel: A lamellar corneoscleral tunnel
+      is dissected.'); SICS-105 supplement Sect. 8.2 'Tunnel'; SICS-105 paper Methods ('The surgeon constructs a tunnel in the
+      sclerocorneal region')"
+  - native: "sideport"
+    target: "sideport"
+    renderings: ["Sideport", "side port", "side-port"]
+    synonyms: ["side port incision"]
+    provenance: "mapping.txt index 6 ('6 sideport'); https://medvisbonn.github.io/ and protocol ('sideport: A small incision for
+      instrument access.'); SICS-105 supplement Sect. 8.2 'Sideport'; SICS-105 paper Discussion (the phase 'sideport' is 'less than
+      1% of all annotations')"
+  - native: "AB_injection_and_wash"
+    target: "AB injection and wash"
+    renderings: ["Antibiotics Injection And Wash", "antibiotics injection and wash"]
+    synonyms: []
+    provenance: "mapping.txt index 7 ('7 AB_injection_and_wash'); https://medvisbonn.github.io/ and protocol ('AB_injection_and_wash:
+      Balanced solution is injected to clear debris.'). The SICS-105 supplement Sect. 8.2 lists the same 7th phase (after Sideport,
+      before OVD Injection) as 'Antibiotics Injection And Wash', and the SICS-105 paper Fig. 1 caption says 'antibiotic injection',
+      so the authors expand AB as antibiotics. The website gloss describes a wash, so check the contact sheet on download. Target =
+      cosmetic cleanup of the native (no expansion)"
+  - native: "OVD_injection"
+    target: "OVD injection"
+    renderings: ["OVD Injection"]
+    synonyms: ["viscoelastic injection"]
+    provenance: "mapping.txt index 8 ('8 OVD_injection'); https://medvisbonn.github.io/ and protocol ('OVD_injection: Viscoelastic is
+      injected to maintain chamber stability.'); SICS-105 supplement Sect. 8.2 'OVD Injection'"
+  - native: "capsulorrhexis"
+    target: "capsulorrhexis"
+    renderings: ["Capsulorrhexis", "capsulorhexis"]
+    synonyms: []
+    provenance: "mapping.txt index 9 ('9 capsulorrhexis'); https://medvisbonn.github.io/ and protocol ('capsulorrhexis: A circular
+      capsular opening is created.'); SICS-105 supplement Sect. 8.2 'Capsulorrhexis'; SICS-105 paper Methods spells it
+      'capsulorhexis'"
+  - native: "main_incision_entry"
+    target: "main incision entry"
+    renderings: ["Main Incision Entry"]
+    synonyms: []
+    provenance: "mapping.txt index 10 ('10 main_incision_entry'); https://medvisbonn.github.io/ and protocol ('main_incision_entry: The
+      tunnel is entered with a keratome.'); SICS-105 supplement Sect. 8.2 'Main Incision Entry'"
+  - native: "hydroprocedure"
+    target: "hydroprocedure"
+    renderings: ["Hydroprocedure", "hydroprocedures"]
+    synonyms: []
+    provenance: "mapping.txt index 11 ('11 hydroprocedure'); https://medvisbonn.github.io/ and protocol ('hydroprocedure: Fluid is
+      injected to mobilize the nucleus.'); SICS-105 supplement Sect. 8.2 'Hydroprocedure'; SICS-105 paper Methods ('hydroprocedures
+      separate lens layers')"
+  - native: "nucleus_prolapse"
+    target: "nucleus prolapse"
+    renderings: ["Nucleus Prolapse"]
+    synonyms: []
+    provenance: "mapping.txt index 12 ('12 nucleus_prolapse'); https://medvisbonn.github.io/ and protocol ('nucleus_prolapse: The nucleus
+      is tilted into the anterior chamber.'); SICS-105 supplement Sect. 8.2 'Nucleus Prolapse'"
+  - native: "nucleus_delivery"
+    target: "nucleus delivery"
+    renderings: ["Nucleus Delivery"]
+    synonyms: ["nucleus extraction"]
+    provenance: "mapping.txt index 13 ('13 nucleus_delivery'); https://medvisbonn.github.io/ and protocol ('nucleus_delivery: The nucleus
+      is removed via the scleral tunnel.'); SICS-105 supplement Sect. 8.2 'Nucleus Delivery'; SICS-105 paper Methods ('the nucleus
+      is prolapsed and extracted')"
+  - native: "cortical_wash"
+    target: "cortical wash"
+    renderings: ["Cortical Wash"]
+    synonyms: ["cortical aspiration"]
+    provenance: "mapping.txt index 14 ('14 cortical_wash'); https://medvisbonn.github.io/ and protocol ('cortical_wash: Residual cortex is
+      aspirated.'); SICS-105 supplement Sect. 8.2 'Cortical Wash'"
+  - native: "OVD_IOL_insertion"
+    target: "OVD and IOL insertion"
+    renderings: ["OVD IOL insertion", "Lens Insertion"]
+    synonyms: ["IOL insertion", "intraocular lens insertion"]
+    provenance: "mapping.txt index 15 ('15 OVD_IOL_insertion'); https://medvisbonn.github.io/ and protocol ('OVD_IOL_insertion: The
+      intraocular lens is implanted into the capsular bag.'); SICS-105 supplement Sect. 8.2 calls this slot (between Cortical Wash
+      and OVD Wash) 'Lens Insertion'; SICS-105 paper Methods ('an IOL is placed into the capsular bag')"
+  - native: "OVD_wash"
+    target: "OVD wash"
+    renderings: ["OVD Wash"]
+    synonyms: ["OVD removal", "viscoelastic removal"]
+    provenance: "mapping.txt index 16 ('16 OVD_wash'); https://medvisbonn.github.io/ and protocol ('OVD_wash: Remaining viscoelastic is
+      removed.'); SICS-105 supplement Sect. 8.2 'OVD Wash'"
+  - native: "stromal_hydration"
+    target: "stromal hydration"
+    renderings: ["Stromal Hydration"]
+    synonyms: []
+    provenance: "mapping.txt index 17 ('17 stromal_hydration'); https://medvisbonn.github.io/ and protocol ('stromal_hydration: Incisions
+      are hydrated for self-sealing.'); SICS-105 supplement Sect. 8.2 'Stromal Hydration'"
+  - native: "tunnel_suture"
+    target: "tunnel suture"
+    renderings: ["Tunnel Suture"]
+    synonyms: []
+    provenance: "mapping.txt index 18 ('18 tunnel_suture', the current Zenodo file and the evaluation repository's copy, md5
+      8d337f55763c77d054dd90e7e1d18524); https://medvisbonn.github.io/ ('tunnel_suture: Bleeding is controlled with diathermy en
+      suture.'); SICS-105 supplement Sect. 8.2 'Tunnel Suture' (18th of 20, followed by 'Conjunctival Cautery' and 'Sup. Rectus
+      Bridle Suture'). The protocol of 2025-03-19 has 'conjunctival_cautery: Bleeding is controlled with diathermy.' in this slot.
+      The Zenodo mapping.txt of v2-v3 (2025-04) was 315 bytes, exactly len('conjunctival_cautery') - len('tunnel_suture') = 7
+      bytes longer than the 308-byte file of v4-v5, while the ground-truth files are unchanged since 2025-03-18 (zip member date
+      2025-03-18, same size and CRC-32 in v2 and v5). The organizers' evaluation code (2025-04-23) maps every ground-truth string
+      through the tunnel_suture mapping (evaluation.py: phase_map[action], a KeyError for any other string), and that repository's
+      mapping.txt has had this content since its only commit (ff1b46f0, 2025-04-23). The website's phase list replaced
+      '- conjunctival_cautery: Bleeding is controlled with diathermy.' with '- tunnel_suture: Bleeding is controlled with diathermy
+      en suture.' in commit 87da8b68 of MedVisBonn/MedVisBonn.github.io (2025-07-21), after Zenodo v4 (2025-06-27) had replaced
+      mapping.txt. A third-party study trained on the 115 released labelled videos (arXiv 2604.10514 v1, Sect. 4.2) reports a
+      'tunnel suture' phase. So 'tunnel_suture' is expected in groundTruth/*.txt. Verify the string on download
+      (adapter_args.label_values_check), and check on the contact sheet whether these frames show tunnel suturing, conjunctival
+      cautery or both (the website gloss covers both). All read 2026-10-31"
+question:
+  options_name: "surgical phase"
+  context: "A color video frame of the anterior segment of a human eye recorded through an ophthalmic operating microscope during manual extracapsular lens extraction surgery"   # avoids the disease name and the class words 'incision', 'tunnel' and 'cautery'
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Ophthalmic operating-microscope video frames: Leica M220 microscope, Leica 70:30 beam splitter, single-chip
+    full-HD CCD camera, in three operating theatres with the same devices; released at 960 x 540 after downsampling from
+    1920 x 1080, with the uppermost 30 pixel rows box-filtered for anonymisation. Mapped like insegcat_1, insegcat_2_cadis and
+    migs_goniotomy_*: the paper taxonomy has no surgical-microscope entry, and its endoscopy submodalities denote inserted
+    scopes."
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "Challenge protocol https://zenodo.org/records/15087692 ('Operating Microscope: Leica M220', 'Beam Splitter: Leica 70:30',
+    'Camera: CCD Camera - Single chip - FHD', 'Data are acquired with state of the art ophthalmological microscopes in three
+    different OT (but the same devices)', 'Sankara Eye Hospital, Bangalore, India', 'Color video recordings of the operating
+    microscope with a resolution of 960 x 540 pixels', 'One case represents the recording of the SICS surgery of one eye of one
+    patient', 'placing a box filter across the 30 uppermost pixels', 'the average age of the patients is above 50 years');
+    https://medvisbonn.github.io/ ('The 155 videos with a resolution of 960 x 540 pixels and a framerate of 30 FPS display
+    small-incision cataract surgeries'); SICS-105 paper doi:10.1038/s41598-025-00303-z Methods ('a resolution of 1920 x 1080
+    pixels (later downsampled to 960 x 540 pixels) and 30 fps') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/sics155.py (mode 'phase'); not written yet
+adapter_args:
+  # PROPOSED: verify on download. No video, ground-truth txt, CSV or Zenodo mapping.txt of the record has been read; the
+  # layout and IDs below come from the zip central directories (2026-10-25) and the strings from the evaluation repository.
+  mode: phase
+  status: "PROPOSED: verify on download"
+  split_rule: "The top folder of the archive member gives the official split: 'train/' is train. The train zip holds nothing
+    else (central directory 2026-10-25). The validation and test zips are not download refs. Any other folder, or any ID outside
+    train_videos, is 'unknown' and is never opened"
+  train_videos: [BL_0101, BL_0104, BL_0110, BL_0123, BL_0125, BL_0145, BL_0147, BL_0148, BL_0151, BL_0153, BL_0155, BL_0168, BL_0172, BL_0174, BL_0175, BL_0176, BL_0177, BL_0208, BL_0210, BL_0225, BL_0226, BL_0229, BL_0245, BL_0248, BL_0250, BL_0251, BL_0252, BN_0000, BN_0001, BN_0002, BN_0003, BN_0004, BN_0005, BN_0006, BN_0007, BN_0008, BN_0009, BN_0010, BN_0012, BN_0014, BN_0015, BN_0020, BN_0022, BN_0023, BN_0029, BN_0030, BN_0031, BN_0032, BN_0033, BN_0034, BN_0035, BN_0036, BN_0038, BN_0039, BN_0040, BN_0041, BN_0042, BN_0045, BN_0054, BN_0055, BN_0057, BN_0058, BN_0059, BN_0061, BN_0062, BN_0063, BN_0064, BN_0065, BN_0066, BN_0082, BN_0083, SD_0255, SD_0257, SD_0260, SD_0262, SD_0264, SD_0265, SD_0266, SD_0267, SD_0268, SD_0270, SD_0271, SD_0272, SD_0273, SD_0274, SD_0276, SD_0278, SD_0279, SD_0282, SD_0289, SD_0290, SD_0291, SD_0296, SD_0306, SD_0307, SD_0311, SD_0313, SD_0315, SD_0321, SD_0325]   # the 100 train/videos/*.mp4, each with a train/groundTruth/<ID>.txt
+  val_videos: [BL_0102, BL_0105, BL_0143, BL_0180, BL_0234, BN_0013, BN_0044, BN_0046, BN_0047, BN_0056, BN_0088, SD_0261, SD_0269, SD_0305, SD_0314]   # official validation (evaluation only), from the validation zip's central directory; not downloaded, listed as a guard
+  test_videos_known: [BL_0103, BL_0108, BL_0173, BL_0178, BL_0209, BL_0227, BL_0228, BL_0233, BL_0246, BL_0249, BN_0011, BN_0016, BN_0018, BN_0026, BN_0027, BN_0028, BN_0037, BN_0043, BN_0060, BN_0068, BN_0075, BN_0076, BN_0081]   # 23 of the 40 hidden test IDs, by elimination: SICS-105 videos (videos_anonym.zip central directory) absent from SICS-155 train/val. The other 17 test IDs (presumably SD_*) are unknown because the test zip is never read
+  group_from: 're:(?P<g>(?:BL|BN|SD)_\d{4})'
+  holdout_namespace: sics155         # the download group; a future SICS-105 or Sankara-MSICS entry must hash under the same key
+  ground_truth: "train/groundTruth/<ID>.txt"
+  mapping: "_downloads/mapping.txt"
+  label_values: {"background": null, "peritomy": "peritomy", "cautery": "cautery", "scleral_groove": "scleral_groove", "incision": "incision", "tunnel": "tunnel", "sideport": "sideport", "AB_injection_and_wash": "AB_injection_and_wash", "OVD_injection": "OVD_injection", "capsulorrhexis": "capsulorrhexis", "main_incision_entry": "main_incision_entry", "hydroprocedure": "hydroprocedure", "nucleus_prolapse": "nucleus_prolapse", "nucleus_delivery": "nucleus_delivery", "cortical_wash": "cortical_wash", "OVD_IOL_insertion": "OVD_IOL_insertion", "OVD_wash": "OVD_wash", "stromal_hydration": "stromal_hydration", "tunnel_suture": "tunnel_suture"}   # ground-truth string -> native; 'background' dropped (use: false); any other string is unknown_label
+  label_values_check: "Before any frame is sampled, the strings in train/groundTruth/*.txt must all be among the 19 mapping.txt
+    strings (md5 8d337f55763c77d054dd90e7e1d18524). A 'conjunctival_cautery' string (the protocol's 18th phase) or any other
+    string stops the run for review"
+  frame_base: "VERIFY: line i of groundTruth/<ID>.txt is frame i at gt_fps (the evaluation code compares files line by line).
+    The mean file size (164,190 bytes over the 100 train files, at 7-22 bytes per line) fits the stated 13:05 mean duration
+    only at about 15 lines per second. The protocol says 'a framerate of 15 FPS'; the website says videos have 'a framerate of 30
+    FPS' and that 'A target frame rate of 15 frames per second (FPS) should be achieved'. Derive gt_fps per video from line count
+    / stream duration (15 or 30 expected) and skip a video whose ratio is more than 1% off. Parse each file as read_phase_file in
+    MedVisBonn/SICS155_challenge utils.py does: drop a first line containing 'Frame level recognition', split a file of one
+    line on whitespace, strip every line and drop a trailing empty line (count these cases in the adapter log)"
+  gt_fps: null                       # set on download (15 expected)
+  phase_stride_s: null               # set on download from per-phase durations in train/groundTruth, aiming for roughly 600-1,500 frames per phase before the content filter (as cholec80_phase / migs_goniotomy_phase); 'sideport' is short (SICS-105: 'less than 1% of all annotations')
+  boundary_margin_s: 1.0             # the label must be constant within 1 s of the sampled time
+  crop_top_px: 30                    # VERIFY: protocol 'placing a box filter across the 30 uppermost pixels' (anonymisation band); crop it if the contact sheet shows it
+  jpeg_quality: 95
+  content_filter: null               # calibrate on contact sheets (blank, out-of-field and drape views), label-independent, as migs_goniotomy_phase
+  videos: "VERIFY: website '960 x 540 pixels and a framerate of 30 FPS', protocol '15 FPS'. The v3 re-encode (2025-04-17) replaced
+    all 115 train and validation mp4 (same names, new sizes and CRC-32) while every groundTruth txt and CSV stayed byte-identical"
+  never_decode: "Validation and test material is never downloaded. Inside the train zip every member is official train; IDs
+    outside train_videos are skipped before their mp4 or txt is opened"
+size_gb: 9.155
+notes: "MICCAI 2025 challenge dataset (University Hospital Bonn / University of Bonn, Sankara Eye Hospital Bengaluru, Microsoft
+  Research India; OMIA workshop). It holds 155 untrimmed operating-microscope videos of manual small-incision cataract
+  surgery on 155 patients at Sankara Eye Hospital, Bangalore (mean 13:05 min, range 5:01-21:58). Every frame carries one of 18
+  phases or 'background', annotated in Excel tables by three senior ophthalmologists: the first 10 videos were annotated by
+  all three (Cohen's kappa 0.96), the rest were split between them, and there was no aggregation (protocol). The challenge
+  report abstract (Medical Image Analysis 115:104313) says '155 videos ... annotated with 19 distinct surgical phases', which
+  matches the 19 mapping.txt classes counting 'background'. The organizers recommend the per-frame groundTruth txt over the
+  CSV tables 'due to the preprocessing we perfomed' (website). The images are new, not derived from another public dataset,
+  and no registry entry shares these patients. Related releases by the same group, both with possible patient overlap: (a)
+  SICS-105 (Zenodo 13847781, CC BY 4.0, 2024-09-27; 105 videos with the same IDs, 20-phase annotation; its record says
+  'SICS-105 is a subset of our more recent SICS-155 dataset'): 71 videos are SICS-155 train, 11 validation (BL_0102, BL_0105,
+  BL_0143, BL_0180, BL_0234, BN_0013, BN_0044, BN_0046, BN_0047, BN_0056, BN_0088) and 23 hidden test (adapter_args.
+  test_videos_known); not registered. Any future SICS-105 entry must drop those 34 videos and use holdout_namespace sics155.
+  (b) Sankara-MSICS (HF SankaraEyeHospital/SankaraMSICS, gated, CC BY-SA 4.0; 3,527 tool-mask frames from 53 MSICS videos
+  with the same 18 phases; ToolSeg, MICCAI 2025; same hospital and team) probably shares patients, but its numeric video
+  names (e.g. images/10_10019.png) cannot be mapped to SICS-155 IDs from metadata. If it is registered, hash-dedup its
+  frames against SICS-155 frames and treat possible SICS-155 validation and test patients under the cross-dataset test
+  overlap rule (docs/compliance.md section 4). mmbu_source_risk nc_hidden_only (CC BY-NC 4.0). The MMBU paper text (arXiv
+  2606.06696 v1 and v2, HTML, re-read 2026-10-31) has no match for 'cataract', 'SICS', 'Sankara' or 'phase recognition'; its
+  only surgical-video dataset is Cholec80, as the source of the earlier benchmark Cholec80-VQA in a comparison table. The first
+  public release (record v2, 2025-04-04) postdates the public medical-VLM source lists (GMAI-VL-5.5M, GMAI-MMBench,
+  OmniMedVQA, SA-Med2D-20M, MedSegBench, Med-MAT). Released before 2026-06-04, so role train. Candidate row corrections: release_date 2025-09-27 is the v5
+  publication date (train and validation have been open since 2025-04-04); '18 classes' means 18 phases plus 'background';
+  16.5 GB is the sum of all three zips, of which only the 9.155 GB train zip is used. Hash-dedup every frame against the
+  reference sets before use (docs/compliance.md section 4)."

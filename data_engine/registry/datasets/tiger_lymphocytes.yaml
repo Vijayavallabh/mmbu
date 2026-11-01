@@ -1,0 +1,267 @@
+# TIGER (Tumor InfiltratinG lymphocytes in breast cancER; Radboudumc TIGER challenge, training set released 2022-01-11):
+# WSIROIS regions of interest of H&E breast slides. This entry is the CELL label space: the one published cell class,
+# 'lymphocytes and plasma cells', whose point annotations the organizers turned into fixed 8 x 8 um boxes. Sibling:
+# tiger_tissue (tissue compartment masks of the same 135 ROIs; same download_group tiger, same refs, same patients held out).
+# Related: tiger_tumor_bulk (WSIBULK subset: other slides and patients, download_group tiger_wsibulk). Only the RUMC and JB
+# slides are used; the TCGA-BRCA subset carries NuCLS cell annotations (registered nucls entry) and none of its files is
+# ever requested.
+# Written 2026-10-25 from primary sources only (the evidence of tiger_tissue, re-checked 2026-10-25 08:30 CET):
+# https://tiger.grand-challenge.org/ Data, Rules and Evaluation pages; the public bucket s3://tiger-training (ListObjectsV2
+# metadata of all 5,633 keys, identical on 2026-10-24 and 2026-10-25; license.txt and data-structure.txt read); the AWS Open
+# Data registry entry; Zenodo record 6014422 (API metadata and license.txt); the challenge paper (Nature Communications
+# 17:6480, 2026) and its Supplementary Information; the organizers' wholeslidedata TIGER notebooks and configs and the
+# DIAGNijmegen/pathology-tiger-baseline repository on GitHub. No image, mask, XML, JSON or CSV data file was downloaded.
+id: tiger_lymphocytes
+name: "TIGER (Tumor InfiltratinG lymphocytes in breast cancER) WSIROIS: lymphocytes and plasma cells in RUMC and JB regions of interest"
+version: "AWS Open Data bucket s3://tiger-training (us-west-2; https://registry.opendata.aws/tiger/, ManagedBy 'Radboud University
+  Medical Center'): 5,633 objects, 181,720,422,453 bytes, LastModified 2022-01-14 to 2022-03-09 (ListObjectsV2 read 2026-10-24
+  and 2026-10-25, identical keys, sizes and ETags). Used: the 44 RUMC and JB ASAP XMLs of
+  wsirois/wsi-level-annotations/annotations-tissue-cells-xmls/ (the cell boxes; TC_S01_P000046_C0001_B101.xml was replaced on
+  2022-03-09 together with that slide's masks) and the 135 RUMC and JB ROI PNGs of wsirois/roi-level-annotations/tissue-cells/
+  images/ (the pixels; their masks come with the same ref and are read only to record the tissue compartment under each cell),
+  plus license.txt (ETag/MD5 05bd167b4fdd509cc6163eae41d9e54b). Training set released 2022-01-11 (Rules page timeline). The
+  authors' Zenodo snapshot 10.5281/zenodo.6014422 (v1.0, 2022-02-08) predates the 2022-03-09 correction and is not used"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://tiger.grand-challenge.org/Data/
+  paper: https://doi.org/10.1038/s41467-026-72956-x
+  download_group: tiger
+  download:
+    - method: s3
+      ref: s3://tiger-training/wsirois/roi-level-annotations/tissue-cells/
+      size_gb: 0.372
+      needs_human: "prefix holds TCGA-BRCA files (BCSS/NuCLS-derived, including BCSS test-site and NuCLS fold-1-test patients)
+        and tiger-coco.json: resolve only together with fetch_config tiger.s3.exclude ['TCGA-*', 'tiger-coco.json', 'Thumbs.db']
+        (adapter_args.fetch_rule)"
+      note: "ROI-level images and tissue masks. With the exclude, the s3 fetcher requests only the 270 RUMC and JB files: images/<slide>_[x1,
+        y1, x2, y2].png (135 RGB ROIs at about 0.5 um/px, 370,209,766 bytes) and masks/<same name> (135 label maps, 1,717,579
+        bytes); 371,927,345 bytes in total (ListObjectsV2, 2026-10-25). The prefix also holds 3,488 TCGA-* PNGs (the 1,744 NuCLS
+        fields of view with their masks, 90,741,688 bytes) and tiger-coco.json (8,882,790 bytes; data-structure.txt: 'manual
+        annotations of cells in ROIs as bounding boxes in COCO format' for the whole folder, so TCGA cell boxes too), which are
+        never requested. The fetcher keeps the folder structure below the prefix
+        (_fetch/s3/images/, _fetch/s3/masks/), so images and masks with identical names do not collide. Data page: 'ROI images
+        are released in PNG format ... tissue compartment annotations are released as PNG images containing pixel-wise class
+        labels'."
+    - method: s3
+      ref: s3://tiger-training/wsirois/wsi-level-annotations/annotations-tissue-cells-xmls/
+      size_gb: 0.071
+      needs_human: "prefix holds TCGA-BRCA files (BCSS/NuCLS-derived, including BCSS test-site and NuCLS fold-1-test patients)
+        and tiger-coco.json: resolve only together with fetch_config tiger.s3.exclude ['TCGA-*', 'tiger-coco.json', 'Thumbs.db']
+        (adapter_args.fetch_rule)"
+      note: "WSI-level ASAP 2.0 XMLs, one per slide (Data page: 'tissue compartments are annotated as polygons, and lymphocytes and
+        plasma cells are annotated with bounding boxes'). With the exclude: the 44 RUMC and JB XMLs (70,863,515 bytes), written to
+        _fetch/s3/<slide>.xml; the 124 TCGA-* XMLs (114,356,510 bytes) are never requested. tiger_lymphocytes reads the cell
+        boxes from them; tiger_tissue uses them only for the coordinate check (the tissue polygons must match the ROI masks)."
+    - method: http
+      ref: https://tiger-training.s3.amazonaws.com/license.txt
+      filename: license.txt
+      size_gb: 0.0000006
+      md5: 05bd167b4fdd509cc6163eae41d9e54b
+      note: "578 bytes, LastModified 2022-01-17; the bucket's licence statement (quoted in license.evidence). ETag = MD5 (checked
+        2026-10-25)."
+    - method: http
+      ref: https://tiger-training.s3.amazonaws.com/data-structure.txt
+      filename: data-structure.txt
+      size_gb: 0.0000022
+      md5: 3aacfff2dee59c1df2be781dfaee1c8a
+      note: "2,186 bytes, LastModified 2022-01-14; the organizers' folder description (read 2026-10-25). ETag = MD5."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International) for all TIGER training annotations and for
+    the RUMC and JB training slides, which are the only images used here. TCGA-BRCA training slides keep the rights of the
+    original TCGA-BRCA slides; they are not used. No ShareAlike, no-derivatives, academic-only or registration condition."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://tiger.grand-challenge.org/Data/ section 'Data license' - 'All training data annotations (for TCGA-BRCA, RUMC,
+    and JB slides) are released under a CC BY-NC 4.0 license.' 'Training slides from RUMC and JB are also released under a CC
+    BY-NC 4.0 license.' 'Training slides from TCGA-BRCA are shared in the same format as slides from RUMC and JB (i.e.,
+    multiresolution TIF files at 0.5 um/px maximum resolution), which we have adapted from the original SVS format to make a
+    uniform format throughout all training WSIs. The same rights applicable to original TCGA-BRCA slides apply to the shared
+    slides.'; same page, 'How to download the public training dataset' - 'The full training dataset, containing the WSIROIS,
+    WSIBULK and WSITILS subsets, can be downloaded from AWS Open Data' and 'you can download the public training set (no AWS
+    account required) by running: aws s3 cp s3://tiger-training/ /path/to/destination/ --recursive --no-sign-request';
+    https://tiger-training.s3.amazonaws.com/license.txt - '= TIGER training data license =' followed by the same three
+    statements; https://github.com/awslabs/open-data-registry/blob/main/datasets/tiger.yaml - 'Name: TIGER Training', 'License:
+    CC BY-NC 4.0', 'ManagedBy: Radboud University Medical Center', resource 'arn:aws:s3:::tiger-training' (Region us-west-2);
+    https://tiger.grand-challenge.org/Rules/ section 'Data' - the same three statements (the Rules page otherwise binds challenge
+    entrants only: 'ENTRY INTO THIS CHALLENGE CONSTITUTES YOUR ACCEPTANCE OF THESE OFFICIAL RULES.'); Zenodo
+    https://zenodo.org/records/6014422 (API: license id 'other-open', access_right 'open'; creators van Rijthoven, Aswolinskiy,
+    Tessier, Balkenhol, Bogaerts, van der Laak, Salgado, Ciompi) and its license.txt - '= TIGER training data license / ROI level
+    annotations = All training data annotations (for TCGA-BRCA, RUMC, and JB slides) are released under a CC BY-NC 4.0 license.
+    Training images from RUMC and JB are also released under a CC BY-NC 4.0 license.'; paper Supplementary Information, 'Release
+    of training data' - 'The n=370 training whole-slide images and their annotations were publicly released under a
+    non-commercial Creative Commons License (CC BY-NC 4.0).' and Data availability - 'Public training data are available via the
+    AWS Open Data Registry (https://registry.opendata.aws/tiger/), which hosts the full set of training whole-slide images and
+    manual annotations for the WSIROI, WSIBULK and WSITILS subsets.' (article licence CC BY 4.0). Web pages, bucket documents and
+    Zenodo metadata accessed 2026-10-25; paper and supplement read 2026-10-24."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "van Rijthoven M, Aswolinskiy W, Tessier L, Salgado R, van der Laak J, Ciompi F, TIGER consortium. Analysis of
+    computational tumor-infiltrating lymphocytes in breast cancer from the results of the TIGER challenge. Nature Communications
+    17, 6480 (2026), doi:10.1038/s41467-026-72956-x (the TIGER website's 'Official Study Publication'). Data: TIGER training
+    dataset, Diagnostic Image Analysis Group, Radboud University Medical Center, AWS Open Data Registry
+    https://registry.opendata.aws/tiger/ (s3://tiger-training), licensed CC BY-NC 4.0; ROI-level subset: van Rijthoven M,
+    Aswolinskiy W, Tessier L, Balkenhol M, Bogaerts J, van der Laak J, Salgado R, Ciompi F. TIGER training dataset (ROI-level
+    annotations of WSIROIS subset). Zenodo (2022), doi:10.5281/zenodo.6014422"
+  generator: null                     # human annotations: five breast pathologists (Group B) placed the cell points; the organizers drew the fixed-size boxes around them
+  needs_human: "Same decisions as tiger_tissue (same download group tiger, same refs, same licence: one decision covers both
+    entries). (1) NON-COMMERCIAL LICENCE: CC BY-NC 4.0 (tier B), stated identically on the Data page, the bucket's license.txt,
+    the AWS registry entry, the Rules page and the Zenodo license.txt. The team has a for-profit affiliation, so this data may
+    feed only NC/hidden checkpoints (nc_hidden_only) and the approver must accept that training the challenge model is
+    non-commercial use. There is no academic-only, ShareAlike, no-derivatives or registration condition to waive, and the
+    download needs no account ('no AWS account required'). (2) SCOPE (TCGA excluded): the TIGER TCGA-BRCA cell boxes are the
+    NuCLS lymphocyte and plasma cell annotations of the 1,744 NuCLS fields of view turned into fixed-size boxes (Data page,
+    'Relabeling of BCSS and NuCLS data'), so they add nothing beyond the registered nucls entry, and they include NuCLS fold-1
+    test and BCSS test-site patients (data_engine/fetch_lists/tcga_test_patients.json). Proposed: never request any TCGA-* file
+    or tiger-coco.json (fetch_config exclude) and skip TCGA-* names in the adapter. Confirm. (3) DOWNLOAD GATE: the two s3 refs
+    carry a needs_human note that data_engine/download.py honours until fetch_config tiger.extract.resolves names it; add the
+    proposed fetch_config entry (tiger_tissue adapter_args.fetch_rule) only together with that resolve. (4) CHALLENGE RULES
+    (advisory): the Rules page binds entrants (pre-training and external-data limits for challenge submissions); we do not enter,
+    submit or annotate."
+  permission: null
+split:
+  official:
+    train: "The whole public release is the official TIGER training set (Data page 'Training data'; Supplementary Information 'TIGER
+      training data': n=370 slides = WSIROIS 195 + WSIBULK 93 + WSITILS 82). This entry: the cell annotations of the WSIROIS RUMC
+      slides (26 slides, 81 ROIs: 25 slides with 3 ROIs, TC_S01_P000159_C0001_B108 with 6) and JB slides (18 slides, 54 ROIs, 3
+      each), counted from the bucket listing and matching the Supplementary Information ('The TC dataset has, 26 slides with 81
+      ROIs annotated for both segmentation and detection ... The JB dataset has 18 slides with 54 annotated ROIs')."
+    test: "Private experimental and final test sets of leaderboard 1 (Data page 'Private test data': 'not directly accessible by
+      the participants'; Evaluation page: n=26 and n=38 WSIs with point annotations of lymphocytes and plasma cells; paper Data
+      availability: 'Access is limited to model evaluation; raw data are not downloadable'). They are not in the bucket, so they
+      can never be requested. The computer-vision test slides come from the same RUMC-CV and JB cohorts but from other patients
+      (one slide per patient; Supplementary Table 1: RUMC 4 + 7, JB 4 + 4 test slides)."
+    val: "No official validation split."
+    excluded_subset: "TCGA-BRCA (file names start with TCGA-): NuCLS-derived cell boxes in tiger-coco.json and the TCGA-* XMLs; never
+      requested, never read (license.needs_human item 2)."
+  use: [train]
+  group_key: patient_id
+  notes: "One slide per patient in both cohorts (Supplementary Information: RUMC-CV 'n=139 whole-slide images from 139 patients
+    (one slide per patient)', JB 'n=99 whole-slide images from 99 patients (one slide per patient)'), so group = slide stem =
+    patient, the same string as in tiger_tissue: the ROI file name minus '_[x1, y1, x2, y2].png' (equal to the XML stem). 44
+    groups. Every window cut from an ROI keeps the group of its slide. No official validation split: internal validation is
+    core's group-hash holdout keyed by download_group tiger (holdout_frac 0.08: by the hash of the current slide stems 2 of the
+    44 patients, 181S and TC_S01_P000013_C0001_B204, i.e. 6 ROIs; recomputed by the reviewer 2026-10-25), so tiger_tissue and
+    this entry hold out the same slides. WSIROIS, WSIBULK and WSITILS share no patient ID (bucket listing checked 2026-10-25), and no
+    other registry entry holds RUMC-CV or JB slides, so no holdout_namespace is needed. Organizer scope (2026-10-19,
+    docs/compliance.md section 4): the whole public release is official training data; the test sets were never released."
+tasks:
+  - type: detection
+    label_source: "boxes of the 'lymphocytes and plasma cells' annotations of <slide>.xml (one fixed 8 x 8 um = 16 x 16 px square per
+      annotated cell, centred on the pathologist's point; Data page) whose centres fall inside a square window cut from one ROI PNG.
+      Boxes move from WSI to ROI coordinates by subtracting the ROI's x1, y1 (file name) and then to window coordinates. A window
+      is a detection item only when it holds 1-10 cells and no cell centre lies within half a box (8 px) of its border, inside or
+      outside, so every cell is either wholly in or wholly out, the box set is complete and K <= 10 (docs/compliance.md
+      section 7)"
+  - type: counting
+    objects: "lymphocytes and plasma cells"
+    singular: "lymphocyte or plasma cell"
+    label_source: "number of annotated cells in the same windows (1-10, same border rule)"
+labels:
+  - native: "lymphocytes and plasma cells"
+    target: "lymphocyte or plasma cell"
+    renderings: ["lymphocytes and plasma cells", "Lymphocytes and plasma cells", "lymphocytes + plasma cells", "lymphocytes or plasma cells"]
+    synonyms: []
+    field: "PartOfGroup of the cell annotations in <slide>.xml (verify on download)"
+    provenance: "https://tiger.grand-challenge.org/Data/ ('most ROIs contain annotations of lymphocytes and plasma cells in the form
+      of bounding boxes. Cells were annotated using point annotations and then squared bounding boxes of 8x8 microns were
+      constructed centered on the point annotation'; NuCLS relabelling table: Lymphocyte and Plasma cells -> 'Lymphocytes and
+      plasma cells'); the organizers' wholeslidedata detectron2 notebook, which trains on the bucket's 168
+      annotations-tissue-cells-xmls files (listed in configs/tigerdetectiondata.yml) with labels {'roi': 0, 'lymphocytes and
+      plasma cells': 1} and detection_labels ['lymphocytes and plasma cells']
+      (https://github.com/DIAGNijmegen/pathology-whole-slide-data/blob/b365c41e6439c98c02ad8259574d6cad291ce5e7/docs/source/userguide/notebooks/examples/detectron2.ipynb),
+      and its tiger.ipynb, which colours every group of the bucket's 100B.xml from a table keyed 'roi', 'lymphocytes and plasma
+      cells' and the 7 tissue classes; Supplementary Information ('(x, y) location
+      of lymphocytes and plasma cells within preselected regions of interest'); verify the group string on download. Reviewed
+      label change: the target is the singular 'or' form of the same published class, for the singular question templates
+      ('Find every {target}', 'The {target} is visible at the reported location'); no merge or split (the publisher merged the
+      two cell types into this one class, and it is never split here)"
+question:
+  options_name: "cell type"
+  context: "A field cropped from a region of interest of a whole slide image of a human breast tissue section (core-needle biopsy
+    or surgical resection) stained with hematoxylin and eosin, at about 0.5 micrometres per pixel"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: breast
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "Supplementary Information of doi:10.1038/s41467-026-72956-x ('Annotations': 'n=434 whole-slide images of H&E-stained
+    biopsies or resections'; RUMC-CV 'Slides were selected coming from TNBC or HER2+ breast cancers, with tissue (both biopsies
+    and resections)', 'All slides were scanned at RUMC with a Pannoramic 1000 DX (3DHistech) at a resolution of 0.25 um/px'; JB
+    'scanned at JB with a NanoZoomer 2.0-RS C10730 series (Hamamatsu) at a resolution of 0.23 um/px'; Supplementary Table 1:
+    WSIROI RUMC 26 slides = 12 biopsies + 14 resections, JB 18 = 11 + 7); https://tiger.grand-challenge.org/Data/ ('digital
+    pathology images of Her2 positive (Her2+) and Triple Negative (TNBC) breast cancer whole-slide images'; 'All data, both at
+    WSI and at ROI level, is released at a spacing (pixel size) of approximately 0.5 um/px'; '(core-needle) biopsies, and
+    surgical resections'). Fixation and embedding are not stated, so the context does not name them. Same card as tiger_tissue
+    (the windows are crops of its ROIs). Vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # proposed module data_engine/adapters/custom/tiger.py, mode cells: no generic adapter reads ASAP XML or cuts count windows
+adapter_args:
+  # PROPOSED: verify on download. Operational keys for the proposed module; the rest is documentation.
+  status: "PROPOSED: verify on download (XML group names and coordinate frame, ROI rectangles, cells per ROI, window rule on the
+    contact sheet)"
+  mode: cells
+  images_root: _fetch/s3/images      # ROI PNGs '<slide>_[x1, y1, x2, y2].png'
+  masks_root: _fetch/s3/masks        # tissue label maps (same names); read only for the per-cell compartment field
+  xml_root: _fetch/s3                # '<slide>.xml', ASAP 2.0
+  exclude_glob: "TCGA-*"             # guard: a TCGA file is never read even if one were on disk (none is fetched)
+  roi_name: 're:^(?P<slide>.+?)_\[(?P<x1>\d+), (?P<y1>\d+), (?P<x2>\d+), (?P<y2>\d+)\]\.png$'
+  group_from: 're:(?P<g>[^/]+?)_\[\d+, \d+, \d+, \d+\]\.png$'   # slide stem = patient; identical to tiger_tissue (set on each window record)
+  holdout_namespace: null            # no other registry entry holds RUMC-CV or JB patients
+  split_default: train
+  xml_groups: {"lymphocytes and plasma cells": cell, "roi": roi}   # the 7 tissue groups are ignored here; any other group name is reported and stops the slide
+  label_values: {"lymphocytes and plasma cells": "lymphocytes and plasma cells"}
+  box_px: 16                         # 8 um at 0.5 um/px; each cell box = min/max of its Coordinates (expected 16 x 16 px; report any other size)
+  windows: {sizes: [128, 192, 256], stride: 32, border_px: 8, min_count: 1, max_count: 10, max_per_roi: 24, max_iou: 0.3}
+  window_rule: "square windows (64-128 um) wholly inside one ROI, on a 32 px grid; a cell belongs to a window when its box centre
+    is inside it; a window is rejected when any cell centre lies within border_px of its border (inside or outside), so no cell
+    is half visible and unboxed; kept windows hold 1-10 cells; up to max_per_roi windows per ROI spread over the counts 1-10 with
+    pairwise IoU <= max_iou, drawn with a generator seeded by (download group, ROI name)"
+  records: "one per kept window: crop saved at native resolution as _derived/windows/<slide>/<ROI stem>_x<X>_y<Y>_s<S>.png (X, Y =
+    window corner in ROI pixels), labels ['lymphocytes and plasma cells'], boxes [x, y, w, h] in window pixels (one per cell),
+    count = number of cells, detection_ok true. Extra fields: roi, window, compartments (tissue mask value under each cell centre)"
+  roi_frame: "the XML coordinates are WSI pixels at the released 0.5 um/px; the ROI's top-left is (x1, y1) from the file name
+    (Zenodo 6014422 description: 'where (x1,y1) are the coordinates of the top-left corner and (x2,y2) are the coordinates of
+    the bottom-right corner of each ROI'). Check on download whether the PNG size is (x2 - x1) x (y2 - y1) or one pixel more"
+  completeness: "an ROI without any cell annotation is treated as not annotated (it yields no window), because the Data page
+    says 'most ROIs contain annotations of lymphocytes and plasma cells' (a participant reports all 135 RUMC and JB ROIs
+    annotated for detection; Supplementary Information); cells outside every 'roi' rectangle are never used"
+  checks_on_download: "(a) XML group names: only the 7 tissue classes, 'roi' and 'lymphocytes and plasma cells' expected; (b) the
+    'roi' rectangles of each XML equal the [x1, y1, x2, y2] of that slide's ROI file names; (c) cell boxes are 16 x 16 px and
+    their centres lie inside an ROI; (d) cells per ROI, by cohort (RUMC XMLs are much larger than JB XMLs: median 2.36 MB vs
+    191 kB for 3 ROIs per slide; explain on download); (e) windows per count and per tissue compartment; (f) contact sheet: boxes
+    sit on small round dark nuclei, and no lymphocyte or plasma cell inside a kept window is left unboxed (otherwise drop the
+    detection and counting tasks for that cohort); (g) no TCGA-* file under the raw dir"
+  fetch_rule: "same fetch_config entry as tiger_tissue adapter_args.fetch_rule (one download group)"
+size_gb: 0.443
+notes: "Lymphocytes and plasma cells in the 135 RUMC and JB WSIROIS ROIs (about 500 x 500 um each; 44 H&E slides, one per patient,
+  of HER2+ and triple-negative breast cancer; 23 core-needle biopsies and 21 surgical resections, Supplementary Table 1). Group
+  B, five breast pathologists, members of the International Immuno-Oncology Working Group, annotated the lymphocytes and
+  plasma cells inside the pre-selected ROIs with points ('(x, y) location of lymphocytes and plasma cells within preselected
+  regions of interest'; 'In most ROIs, lymphocytes and plasma cells were annotated using point annotations'), with consensus
+  meetings for uncertain cases, and two resident pathologists harmonized the annotations (Supplementary Information 'Groups
+  of annotators' and 'Manual annotations'). The sources do not say in so many words that every cell was marked: detection
+  and counting assume exhaustive points inside annotated ROIs (the leaderboard 1 FROC scoring, which counts unmatched
+  predictions as false positives, implies the same for the test ROIs), checked on the contact sheet
+  (adapter_args.checks_on_download f). The organizers then
+  turned each point into a square box of 8 x 8 um ('This fixed-size bounding box size is inspired by previous work on
+  lymphocyte detection [3], where an average equivalent diameter of 8 microns was used for lymphocytes'). Cells are annotated
+  in every tissue compartment, not only in stroma (Evaluation page: 'in any tissue compartments, not solely limited to the
+  tumor-associated stroma'). BOX SEMANTICS: the boxes are synthetic and all the same size, so detection items here train cell
+  localisation, not cell extent; the challenge scored detection by point distance (Evaluation page: a 'hit' when the predicted
+  cell is 'within 4 microns from the manual annotation'), not by box overlap. A 16 px box loses IoU fast with a few pixels of
+  offset, so judge model boxes on this entry by centre distance where the reward allows it (advisory). CLASS: one merged class
+  as published (the Data page never separates lymphocytes from plasma cells); it is never split. The target 'lymphocyte or
+  plasma cell' is that class in the singular form of the question templates. No grounded_box or ungrounded classification:
+  with one class every answer would be the same, and boxed lymphocytes and plasma cells are answered with their own separate
+  classes in nucls, puma_nuclei and monusac2020_breast. WINDOWS: lymphocyte-rich ('inflamed') stroma packs far more than 10
+  cells into a 64 um field, so windows with 1-10 cells come mostly from sparser areas; the adapter records the compartment
+  under each cell so that this bias can be measured. OVERLAPS: the same ROIs, patients and holdout as tiger_tissue; the TCGA-BRCA
+  part (NuCLS-derived boxes) is excluded as there; no other registry entry holds RUMC-CV or JB slides. PUBLIC-LIST STATUS: TIGER
+  is not named in the MMBU paper (arXiv 2606.06696 v1 and v2) nor in the source lists of GMAI-MMBench, GMAI-VL-5.5M,
+  SA-Med2D-20M, MedSegBench, Med-MAT or OmniMedVQA (checked 2026-10-24); its NC licence makes it nc_hidden_only. Size: 0.443 GB
+  for download_group tiger, shared with tiger_tissue (counted once). Hash-dedup every window against the reference sets before
+  use and drop the whole patient on a hit (docs/compliance.md section 4)."

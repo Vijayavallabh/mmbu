@@ -1,0 +1,603 @@
+# ImageTAAD (Song et al., Medical Image Analysis 102:103512, 2025): 35-class label maps of 120 Type-A aortic dissection CT
+# angiography scans from Guangdong Provincial People's Hospital. Label space: anatomical structure (aortic true-lumen
+# segments, branch arteries, organs and bone, false-lumen segments, intimal tear). Written from primary sources only,
+# accessed 2026-10-25:
+# - the Kaggle metadata API: datasets/view, datasets/metadata and the datasets/list file listing (names, byte counts and
+#   creation dates of the 9 files, no content);
+# - the ZIP64 end records and central directory of imageTAAD.change2zip, the last part of the split archive (HTTP range
+#   requests on the signed storage URL that Kaggle's public file endpoint redirects to without login: 98 + 32,122 bytes,
+#   no member data);
+# - the central directory of SegTAAD_Code.change2zip and its 477-byte README.md member only;
+# - the paper: the author-hosted PDF https://xmengli.github.io/papers/2025MIA-SSSong.pdf (the Elsevier version of
+#   record), plus Crossref, Europe PMC and OpenAlex metadata;
+# - the authors' GitHub repository XiaoweiXu/Comprehensive-Segmentation-of-Type-A-Aortic-Dissection-with-Clinically-
+#   oriented-Evaluation (README at commit 7531fab4) and Xiaowei Xu's homepage repository (index.html at commit bce96c74);
+# - the MMBU paper text (arXiv 2606.06696 v1/v2 HTML) and two citing works (arXiv 2603.26019; medRxiv
+#   10.64898/2026.07.30.26359380).
+# No image, label volume, dataset.json, model or other archive member bytes were downloaded. Not registered before: the
+# registry YAMLs and docs/license_ledger.csv were grepped for ImageTAAD, TAAD, aortic dissection, the Kaggle owner and
+# slug, the DOI and the GitHub repository.
+# Independent review 2026-10-25: Kaggle view/metadata/list JSON, the paper PDF (Tables 1-2, sections 3.1-3.4 and 5.3, data
+# availability, Fig. 2-3), the pinned GitHub README and homepage commits, the split-ZIP end records and central directory
+# (test ids, absent ids, disks and sizes re-derived), the code ZIP central directory and README.md, and the MMBU paper v1/v2
+# were re-read. All licence, label, split and layout claims held. Changes: the code ZIP's SegTAAD trainers are named as
+# the likely source of the paper's validation ids; Bone and Tear made region-free for body_part; context gains 'neck'.
+id: imagetaad
+name: "ImageTAAD (Type-A aortic dissection CT angiography): 35-class anatomical structure segmentation"
+version: "Kaggle dataset 7176880 'xiaoweixumedicalai/imagetaad', version 1 ('Initial release', created 2025-04-18T00:44:55Z;
+  currentVersionNumber 1, the only version; expectedUpdateFrequency 'never'): 9 files, 26,889,444,744 bytes (datasets/view and
+  datasets/list API, read 2026-10-25). Split-archive members are dated 2025-04-11/12 (central directory DOS times)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/xiaoweixumedicalai/imagetaad
+  paper: https://doi.org/10.1016/j.media.2025.103512
+  download_group: imagetaad
+  download:
+    - method: kaggle
+      ref: xiaoweixumedicalai/imagetaad/1
+      size_gb: 26.889
+      bytes: 26889444744
+      needs_human: "Split ZIP that also holds the official test volumes. data_engine.download.extract() reads single ZIP, TAR
+        and RAR archives only, so it cannot open the 7-part split archive inside this record. Do not fetch until a join-and-
+        extract step is in place: rename imageTAAD.change2zip to imageTAAD.zip, join with Info-ZIP 'zip -s 0' (/usr/bin/zip),
+        then run extract() with fetch_config imagetaad.extract.exclude (adapter_args.extract_exclude), so that imagesTs/ and
+        labelsTs/ are never written. The alternative is a member-wise range fetch of imagesTr/ and labelsTr/ only, using the
+        offsets from the central directory"
+      note: "The publisher's own record. Owner xiaoweixumedicalai = Xiaowei Xu, the paper's corresponding author, whose homepage
+        links this Kaggle account as the home of his datasets. Pinned to version 1, the only version. Kaggle API with the team
+        token (data_engine.fetchers.kaggle_fetch); a dataset needs no rules acceptance, and the public file endpoint also
+        answered without login. The record holds 9 files, created 2025-04-18:
+        - imageTAAD.z01 to imageTAAD.z06, 4,293,918,720 bytes each;
+        - imageTAAD.change2zip, 658,809,362 bytes: the last part of the split ZIP, renamed;
+        - model_best.model, 465,929,443 bytes: SegTAAD weights, not used;
+        - SegTAAD_Code.change2zip, 1,193,619 bytes: code ZIP with 727 entries and no data, split or pkl/json file (central
+          directory re-read 2026-10-25). Its two TAAD trainers, nnunet_segtaad/training/network_training/nnUNet_variants/
+          SegTAAD/nnUNetTrainerV2_nFold.py (7,681 bytes) and SegTAADTrainer.py (9,662 bytes), may define the paper's
+          train/val split (split.official.val). Not read at registration; otherwise not used.
+        The split ZIP is ZIP64 with 7 disks and 247 entries. Its central directory sits wholly on the last part (offset
+        658,777,142; read 2026-10-25, no member data). No member is encrypted (the general-purpose flag has bit 0 clear), so
+        the password named in the 2024 GitHub README is not needed. Members, all under ImageTAAD/Task068_TAAD/ (nnU-Net v1
+        task layout):
+        - dataset.json: 13,866 bytes, on disk 0; not read;
+        - imagesTr/: 100 TAAD_<N>_0000.nii.gz, 21.717 GB, on disks 0-5;
+        - labelsTr/: 100 TAAD_<N>.nii.gz, 0.243 GB compressed, on the last part;
+        - imagesTs/: 20 images, 4.410 GB, on disks 5-6 (official test);
+        - labelsTs/: 20 labels, 0.052 GB, on the last part (official test).
+        The whole record is fetched as one Kaggle archive, but imagesTs/ and labelsTs/ are never extracted. Fetch only this
+        record: other uploads are not the publisher's host."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International): the licence the dataset's corresponding
+    author set on his Kaggle upload of the images, label maps, code and trained model. It allows sharing and adaptation for
+    non-commercial purposes, with attribution. The Kaggle description adds only the paper link. The authors' GitHub repository
+    (cited by the paper's data availability statement) carries no licence file. As of its last commit (2024-07-28), it still
+    asks users to e-mail for a download link and password. The 2025-04-18 Kaggle record is the published release and the only
+    route used. The bundled SegTAAD code and model weights are not used."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://www.kaggle.com/datasets/xiaoweixumedicalai/imagetaad (API
+    https://www.kaggle.com/api/v1/datasets/view/xiaoweixumedicalai/imagetaad) - licenseName 'Attribution-NonCommercial 4.0
+    International (CC BY-NC 4.0)', ownerName and creatorName 'Xiaowei XU', ownerRef 'xiaoweixumedicalai', isPrivate false,
+    subtitle 'Segmentation of Type-A aortic dissection with dataset, code and model'. Description: '... we propose imageTAAD,
+    the first comprehensive segmentation dataset of TAAD with clinically-oriented evaluation. The dataset is comprised of 120
+    cases, and each case is annotated by medical experts with 35 foreground classes ...' and 'Related paper is published in
+    Medical Image Analysis: https://www.sciencedirect.com/science/article/abs/pii/S136184152500060X?via%3Dihub'.
+    https://www.kaggle.com/api/v1/datasets/metadata/xiaoweixumedicalai/imagetaad - licenses [{name: 'Attribution-NonCommercial
+    4.0 International (CC BY-NC 4.0)'}], userSpecifiedSources 'Check our paper here:
+    https://www.sciencedirect.com/science/article/abs/pii/S136184152500060X?via%3Dihub'. Publisher identity: Xiaowei Xu is a
+    corresponding author (paper footnote 'xiao.wei.xu@foxmail.com (X. Xu)'). His homepage
+    https://github.com/XiaoweiXu/xiaoweixu.github.io/blob/bce96c7414212582ec6837ac6e115452bdfeabc0/index.html says 'Our
+    datasets and code are available through GitHub and Kaggle' (link https://www.kaggle.com/xiaoweixumedicalai/datasets).
+    https://doi.org/10.1016/j.media.2025.103512 (author-hosted PDF https://xmengli.github.io/papers/2025MIA-SSSong.pdf) - Data
+    availability: 'All the dataset, code and trained models have been published (Xiaowei, 2024).', with the reference
+    'Xiaowei, X., 2024. Dataset.
+    https://github.com/XiaoweiXu/Comprehensive-Segmentation-of-Type-A-Aortic-Dissection-with-Clinically-Oriented-Evaluation'.
+    That repository (README at commit 7531fab45b914aa2fadd5416372ce6e7bbe1c7a5, 2024-07-28; GitHub API license null): 'Please
+    send emails to me xiao.wei.xu@foxmail.com for the link and the password to download the dataset and the benchmark.
+    Currently we are still preparing the final version of the published dataset and code.' The article carries '(c) 2025
+    Elsevier B.V. All rights are reserved, including those for text and data mining, AI training, and similar technologies';
+    that notice covers the article, not the dataset. (all accessed 2026-10-25)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Song S, Qiu H, Huang M, Zhuang J, Lu Q, Shi Y, Li X, Xie W, Tong G, Xu X. Domain knowledge based comprehensive
+    segmentation of Type-A aortic dissection with clinically-oriented evaluation. Medical Image Analysis 102:103512 (2025),
+    doi:10.1016/j.media.2025.103512; dataset: Xu X. ImageTAAD. Kaggle (2025),
+    https://www.kaggle.com/datasets/xiaoweixumedicalai/imagetaad (CC BY-NC 4.0)"
+  generator: null                    # human labels: 3 radiologists/aortic surgeons in Materialise Mimics, reviewed by 3 more clinicians (paper section 3.2.1)
+  needs_human: "(1) Non-commercial licence: CC BY-NC 4.0, tier B. The team has a for-profit affiliation, so this data may feed
+    only NC/hidden checkpoints (nc_hidden_only). The approver must accept that training the challenge model is non-commercial
+    use. The terms contain no academic-only, institutional, ShareAlike or no-derivatives condition, so there is no waiver to
+    note. (2) Validation split. The paper's official split is 80 training / 20 validation / 20 test scans. The release separates
+    only imagesTr/labelsTr (100 cases = training + validation) from imagesTs/labelsTs (the 20 test cases). The data ZIP holds
+    no split file, and dataset.json was not read; an nnU-Net v1 dataset.json normally lists only training and test cases, so it
+    is unlikely to name the validation cases. In nnU-Net v1 the train/val split comes from the trainer's do_split. The code ZIP
+    in the same record holds the authors' two TAAD trainers (nnUNet_variants/SegTAAD/nnUNetTrainerV2_nFold.py and
+    SegTAADTrainer.py, not read at registration), which may define the paper's 80/20. Proposed: on download, before any
+    volume is opened, read those two trainer sources and dataset.json. If they name the 20 validation cases, those become val
+    (evaluation only, skipped while split.use is [train]); otherwise treat the released imagesTr folder as the official
+    training split. Confirm this reading of the 2026-10-19 organizer scope (training split only), or keep the entry unused.
+    (3) Access route and extraction. The Kaggle record is public: the
+    metadata API and the single-file endpoint answered without login, and the team-token route
+    (data_engine.fetchers.kaggle_fetch) needs no rules acceptance for a dataset. The data is one 7-part split ZIP
+    (imageTAAD.z01-z06 + the last part renamed imageTAAD.change2zip) that also holds the 20 official test volumes and their
+    label maps. The download ref stays gated (ref needs_human) until a join-and-extract step honours
+    fetch_config imagetaad.extract.exclude, or a member-wise range fetch of imagesTr/labelsTr is built; approve that route.
+    Route (a), the whole record plus join and extract, puts the compressed test members (4.46 GB) on disk inside the parts and
+    the joined ZIP, never extracted or opened. That follows the cholec80 and word archive precedent (docs/dataset_spec.md
+    section 4) but not a strict 'test never downloaded' reading. Route (b), the member-wise range fetch, never downloads them.
+    (4) Host. The paper's data availability statement cites the GitHub repository, whose README (last commit 2024-07-28)
+    still says to e-mail the author for a link and password. The Kaggle record from the author's own account, linked from his
+    homepage, is the published release. Approve Kaggle as the publisher's host. No e-mail is sent (MMBU_PLAN.md section 7 WS0
+    does not authorise it)."
+  permission: null
+split:
+  official:
+    train: "ImageTAAD/Task068_TAAD/imagesTr/ + labelsTr/: 100 cases TAAD_N, N = 1-123 without the test ids and without 3, 34
+      and 49 (absent from the release). Per the paper these are its 80 training and 20 validation scans: 'Finally, we divide
+      the dataset into 80 scans for training, 20 scans for validation, and 20 scans for testing' (section 3.1; Table 1 '80 20
+      20'). The release does not mark which 20 are validation: the data ZIP has no split file, and dataset.json was not read"
+    val: "The paper's 20 validation scans lie inside imagesTr, and the file listing does not identify them. On download, before
+      any volume is opened, read two sources. First, the authors' trainers in the record's code ZIP:
+      SegTAAD_Code/nnunet_segtaad/training/network_training/nnUNet_variants/SegTAAD/nnUNetTrainerV2_nFold.py and
+      SegTAADTrainer.py. nnU-Net v1 takes its train/val split from the trainer's do_split, so these may define the paper's
+      80/20. Second, Task068_TAAD/dataset.json, which normally lists only training and test cases. If either names the 20, list
+      them in adapter_args.val_ids (evaluation only); otherwise imagesTr is the training split of the release
+      (license.needs_human item 2)"
+    test: "ImageTAAD/Task068_TAAD/imagesTs/ + labelsTs/: 20 cases TAAD_5, 8, 17, 27, 33, 37, 41, 48, 53, 59, 62, 73, 80, 89, 93,
+      100, 103, 109, 112, 118, with images and label maps. They match the paper's 20 test scans ('Among the 20 test cases, the
+      ground truth for five cases is either no tear or indistinct tears', section 5.3). Never extracted (extract_exclude) and
+      never opened"
+  use: [train]
+  group_key: case_id
+  notes: "Official split by archive folder: imagesTr/labelsTr = train (the paper's train + val), imagesTs/labelsTs = test. The
+    central directory (2026-10-25) lists 100 + 100 and 20 + 20 TAAD_N ids. Images and labels pair one to one, the two sets are
+    disjoint, and together they cover TAAD_1 to TAAD_123 except 3, 34 and 49. One case per patient: 'Each case in this dataset
+    originates from a unique patient' (section 3.1). So group = TAAD_N, and the group-hash holdout (download_group imagetaad) is
+    carved from the imagesTr cases. Organizer scope (2026-10-19, docs/compliance.md section 4): only the official training split
+    is trained on, so official val, if dataset.json identifies it, is evaluation-only. The adapter decides the split from the
+    folder name and case number before opening a file, so a test id is never opened, and imagesTs/ and labelsTs/ are absent from
+    disk (extract.exclude). The authors stratified the split by rare classes ('we have split the dataset based on the proportion
+    of specific categories, such as tears and different false lumen')."
+tasks:
+  - type: grounded_mask
+    label_source: "labelsTr/TAAD_N.nii.gz: one label map per case on the image grid. Values: 0 = background, 1-35 = the classes of
+      paper Table 2 (adapter_args.mask_values; verify against dataset.json 'labels'). Resliced to axial 2D; every class present
+      on the slice (>= min_area pixels) is outlined"
+  - type: grounded_box
+    label_source: "the box of one class on the rendered axial slice, from its label-map pixels. Rules: one box over all pixels
+      for each aortic segment, false-lumen segment, branch artery and organ; up to two boxes for Kidney (one class holds both
+      kidneys); one box per 8-connected piece for Tear (separate tears are separate objects). Bone and Intercostal artery are
+      mask-only (many separate pieces on one slice; never boxed)"
+  - type: detection
+    label_source: "boxes of the boxable classes present on the rendered axial slice (the grounded_box boxes), K <= 10; a slice
+      holding more than K boxes is not a detection item (detection_ok false)"
+labels:
+  - native: Intercostal artery
+    target: intercostal artery
+    renderings: []
+    synonyms: [intercostal arteries]
+    short_form: ICA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 1, short form 'ICA', full name 'Intercostal artery'); section
+      3.1 branch-artery group ('the intercostal arteries'); verify the dataset.json 'labels' string on download"
+  - native: Tear
+    target: intimal tear
+    renderings: [Tear, tear]
+    synonyms: [aortic intimal tear]
+    short_form: Tear
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 2, short form 'Tear', full name 'Tear'). Section 1: 'the tears
+      between TL and FL'; abstract: 'the tear is located between TL and FL'. The tear is the intimal communication between true
+      and false lumen, so the target expands it to 'intimal tear'. Verify the dataset.json 'labels' string on download"
+  - native: Aortic sinus
+    target: aortic sinus
+    renderings: []
+    synonyms: [aortic sinus true lumen, sinus of valsalva]
+    short_form: AS
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 3, short form 'AS', full name 'Aortic sinus'). Section 3.1:
+      'The true lumen of the aorta located in the aortic sinus, ascending aorta, aortic arch, descending aorta, and abdominal
+      aorta'. Verify the dataset.json 'labels' string on download"
+  - native: Ascending aorta
+    target: ascending aorta
+    renderings: []
+    synonyms: [ascending aorta true lumen]
+    short_form: AA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 4, short form 'AA', full name 'Ascending aorta'); section 3.1
+      true-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Aortic arch
+    target: aortic arch
+    renderings: []
+    synonyms: [aortic arch true lumen, arch of the aorta]
+    short_form: ARCH
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 5, short form 'ARCH', full name 'Aortic arch'); section 3.1
+      true-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Innominate artery
+    target: innominate artery
+    renderings: []
+    synonyms: [brachiocephalic trunk, brachiocephalic artery]
+    short_form: IMA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 6, short form 'IMA', full name 'Innominate artery'); the
+      synonyms are the standard anatomical names of the same vessel. Verify the dataset.json 'labels' string on download"
+  - native: Left common carotid artery
+    target: left common carotid artery
+    renderings: []
+    synonyms: []
+    short_form: LCCA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 7, short form 'LCCA', full name 'Left common carotid
+      artery'); verify the dataset.json 'labels' string on download"
+  - native: Left subclavian artery
+    target: left subclavian artery
+    renderings: []
+    synonyms: []
+    short_form: LSA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 8, short form 'LSA', full name 'Left subclavian artery');
+      verify the dataset.json 'labels' string on download"
+  - native: Descending aorta
+    target: descending aorta
+    renderings: []
+    synonyms: [descending aorta true lumen, descending thoracic aorta]
+    short_form: DAO
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 9, short form 'DAO', full name 'Descending aorta'); section
+      3.1 true-lumen group. 'descending thoracic aorta' because the abdominal aorta is its own class (label 10). Verify the
+      dataset.json 'labels' string on download"
+  - native: Abdominal aorta
+    target: abdominal aorta
+    renderings: []
+    synonyms: [abdominal aorta true lumen]
+    short_form: AA1
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 10, short form 'AA1', full name 'Abdominal aorta'); section
+      3.1 true-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Splenic artery
+    target: splenic artery
+    renderings: []
+    synonyms: []
+    short_form: SA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 11, short form 'SA', full name 'Splenic artery'); verify
+      the dataset.json 'labels' string on download"
+  - native: Spleen
+    target: spleen
+    renderings: []
+    synonyms: []
+    short_form: Spleen
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 12, short form 'Spleen', full name 'Spleen'); verify the
+      dataset.json 'labels' string on download"
+  - native: Gastric artery
+    target: gastric artery
+    renderings: []
+    synonyms: []
+    short_form: AG
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 13, short form 'AG', full name 'Gastric artery'); which gastric
+      artery is not stated, so no left/right synonym. Verify the dataset.json 'labels' string on download"
+  - native: Stomach
+    target: stomach
+    renderings: []
+    synonyms: []
+    short_form: Stomach
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 14, short form 'Stomach', full name 'Stomach'); verify the
+      dataset.json 'labels' string on download"
+  - native: Hepatic artery
+    target: hepatic artery
+    renderings: []
+    synonyms: []
+    short_form: HA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 15, short form 'HA', full name 'Hepatic artery'); verify the
+      dataset.json 'labels' string on download"
+  - native: Liver
+    target: liver
+    renderings: []
+    synonyms: []
+    short_form: Liver
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 16, short form 'Liver', full name 'Liver'); verify the
+      dataset.json 'labels' string on download"
+  - native: Superior mesenteric artery
+    target: superior mesenteric artery
+    renderings: []
+    synonyms: []
+    short_form: SMA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 17, short form 'SMA', full name 'Superior mesenteric
+      artery'); verify the dataset.json 'labels' string on download"
+  - native: Right renal artery
+    target: right renal artery
+    renderings: []
+    synonyms: []
+    short_form: RRA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 18, short form 'RRA', full name 'Right renal artery'); verify
+      the dataset.json 'labels' string on download"
+  - native: Kidney
+    target: kidney
+    renderings: []
+    synonyms: [kidneys]
+    short_form: Kidney
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 19, short form 'Kidney', full name 'Kidney'). One class holds
+      both kidneys (section 3.1 'Organs include spleen, stomach, liver, kidneys'; Fig. 3 shows both kidneys in one colour).
+      Verify the dataset.json 'labels' string on download"
+  - native: Left renal artery
+    target: left renal artery
+    renderings: []
+    synonyms: []
+    short_form: LRA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 20, short form 'LRA', full name 'Left renal artery'); verify
+      the dataset.json 'labels' string on download"
+  - native: Bone
+    target: bone
+    renderings: []
+    synonyms: []
+    short_form: Bone
+    description: "Pelvis, sternum, vertebra, rib and a part of femur"
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 21, short form 'Bone', full name 'Pelvis, sternum, vertebra,
+      rib and a part of femur'). Native = the short form, because the full name lists the bones the class holds rather than
+      naming it. Section 3.1: 'Organs include spleen, stomach, liver, kidneys, pelvis, sternum, vertebras, and a part of both
+      femurs ... The rib is involved with surgical planning'. Verify the dataset.json 'labels' string on download"
+  - native: Right iliac artery
+    target: right iliac artery
+    renderings: []
+    synonyms: [right common iliac artery]
+    short_form: RCIA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 22, short form 'RCIA', full name 'Right iliac artery'). The
+      synonym spells out the short form RCIA. Verify the dataset.json 'labels' string on download"
+  - native: Left iliac artery
+    target: left iliac artery
+    renderings: []
+    synonyms: [left common iliac artery]
+    short_form: LCIA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 23, short form 'LCIA', full name 'Left iliac artery'). The
+      synonym spells out the short form LCIA. Verify the dataset.json 'labels' string on download"
+  - native: Right femoral artery
+    target: right femoral artery
+    renderings: []
+    synonyms: []
+    short_form: RFA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 24, short form 'RFA', full name 'Right femoral artery');
+      verify the dataset.json 'labels' string on download"
+  - native: Left femoral artery
+    target: left femoral artery
+    renderings: []
+    synonyms: []
+    short_form: LFA
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 25, short form 'LFA', full name 'Left femoral artery');
+      verify the dataset.json 'labels' string on download"
+  - native: Aortic sinus false lumen
+    target: aortic sinus false lumen
+    renderings: []
+    synonyms: [false lumen of the aortic sinus]
+    short_form: ASFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 26, short form 'ASFL', full name 'Aortic sinus false
+      lumen'). Section 3.1: 'The false lumen and associated tears located in the aortic sinus, ascending aorta, aortic arch,
+      innominate artery, left common carotid artery, left subclavian artery, descending aorta, abdominal aorta, right iliac
+      artery, and left iliac artery'. Verify the dataset.json 'labels' string on download"
+  - native: Ascending aorta false lumen
+    target: ascending aorta false lumen
+    renderings: []
+    synonyms: [false lumen of the ascending aorta]
+    short_form: AAFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 27, short form 'AAFL', full name 'Ascending aorta false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Aortic arch false lumen
+    target: aortic arch false lumen
+    renderings: []
+    synonyms: [false lumen of the aortic arch]
+    short_form: ARCHFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 28, short form 'ARCHFL', full name 'Aortic arch false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Innominate artery false lumen
+    target: innominate artery false lumen
+    renderings: []
+    synonyms: [brachiocephalic trunk false lumen]
+    short_form: IMAFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 29, short form 'IMAFL', full name 'Innominate artery false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Left common carotid artery false lumen
+    target: left common carotid artery false lumen
+    renderings: []
+    synonyms: []
+    short_form: LCCAFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 30, short form 'LCCAFL', full name 'Left common carotid artery
+      false lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Left subclavian artery false lumen
+    target: left subclavian artery false lumen
+    renderings: []
+    synonyms: []
+    short_form: LSAFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 31, short form 'LSAFL', full name 'Left subclavian artery
+      false lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Descending aorta false lumen
+    target: descending aorta false lumen
+    renderings: []
+    synonyms: [false lumen of the descending aorta]
+    short_form: DAOFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 32, short form 'DAOFL', full name 'Descending aorta false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Abdominal aorta false lumen
+    target: abdominal aorta false lumen
+    renderings: []
+    synonyms: [false lumen of the abdominal aorta]
+    short_form: AA1FL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 33, short form 'AA1FL', full name 'Abdominal aorta false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Right iliac artery false lumen
+    target: right iliac artery false lumen
+    renderings: []
+    synonyms: []
+    short_form: RCIAFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 34, short form 'RCIAFL', full name 'Right iliac artery false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+  - native: Left iliac artery false lumen
+    target: left iliac artery false lumen
+    renderings: []
+    synonyms: []
+    short_form: LCIAFL
+    provenance: "Table 2 of doi:10.1016/j.media.2025.103512 (label 35, short form 'LCIAFL', full name 'Left iliac artery false
+      lumen'); section 3.1 false-lumen group; verify the dataset.json 'labels' string on download"
+question:
+  options_name: anatomical structure
+  context: "An axial slice from an arterial-phase computed tomography angiography scan of the adult human neck, chest, abdomen
+    and pelvis after an intravenous contrast bolus, reconstructed at 1.5 mm slice thickness"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: "CT angiography (arterial phase). The protocol gives helical parameters (detector configuration 128 x 0.625
+    mm, pitch 1.19, rotation time 0.27 s) but never names helical or spiral acquisition. So 'conventional ct', as in
+    ribfrac_fracture (pitch range given) and topcow_cta_vessels. 'spiral ct' (taxonomy synonym 'helical ct') is the alternative
+    if the approver accepts the pitch as evidence. The paper taxonomy has no angiography value under ct."
+  specimen: homo sapiens
+  body_part: chest
+  stain: "intravenous contrast, arterial phase (CT angiography: 80 ml at 4.0 ml/s through the right cubital vein, 30 ml saline
+    flush, bolus tracking with a 150 HU trigger, scan 6 s after triggering)"
+  per_class_overrides:              # every regional class names its region; Bone and Tear have none (region-free; adapter_args.body_part_rule)
+    "Intercostal artery": {body_part: chest}
+    "Aortic sinus": {body_part: chest}
+    "Ascending aorta": {body_part: chest}
+    "Aortic arch": {body_part: chest}
+    "Innominate artery": {body_part: chest}
+    "Left common carotid artery": {body_part: chest}
+    "Left subclavian artery": {body_part: chest}
+    "Descending aorta": {body_part: chest}
+    "Aortic sinus false lumen": {body_part: chest}
+    "Ascending aorta false lumen": {body_part: chest}
+    "Aortic arch false lumen": {body_part: chest}
+    "Innominate artery false lumen": {body_part: chest}
+    "Left common carotid artery false lumen": {body_part: chest}
+    "Left subclavian artery false lumen": {body_part: chest}
+    "Descending aorta false lumen": {body_part: chest}
+    "Abdominal aorta": {body_part: abdomen}
+    "Splenic artery": {body_part: abdomen}
+    "Spleen": {body_part: abdomen}
+    "Gastric artery": {body_part: abdomen}
+    "Stomach": {body_part: abdomen}
+    "Hepatic artery": {body_part: abdomen}
+    "Liver": {body_part: abdomen}
+    "Superior mesenteric artery": {body_part: abdomen}
+    "Right renal artery": {body_part: abdomen}
+    "Kidney": {body_part: abdomen}
+    "Left renal artery": {body_part: abdomen}
+    "Abdominal aorta false lumen": {body_part: abdomen}
+    "Right iliac artery": {body_part: pelvis}
+    "Left iliac artery": {body_part: pelvis}
+    "Right femoral artery": {body_part: pelvis}
+    "Left femoral artery": {body_part: pelvis}
+    "Right iliac artery false lumen": {body_part: pelvis}
+    "Left iliac artery false lumen": {body_part: pelvis}
+  provenance: "doi:10.1016/j.media.2025.103512 (author-hosted PDF https://xmengli.github.io/papers/2025MIA-SSSong.pdf), section
+    3.1: 'CT scans are collected at Guangdong Provincial People's Hospital from May 16, 2019 to March 18, 2023'; 'Patients are
+    those who have been diagnosed with TAAD for the first time and have not undergone heart or aortic surgeries'. Contrast
+    protocol: 'injected through the right cubital vein using a high-pressure injector at a flow rate of 4.0 ml/s, with a total
+    injection volume of 80 ml. After contrast injection, 30 ml of saline was injected at the same flow rate. Bolus tracking was
+    used ... trigger threshold of 150 HU, and scanning commenced 6 s after triggering'. Scan parameters: '(1) detector
+    configuration 128 x 0.625 mm, (2) pitch: 1.19, (3) rotation time: 0.27 s, (4) tube voltage: 120 kV, (5) automatic tube
+    current modulation and (6) reconstruction slice thickness: 1.5 mm'. Resolution: 'The through-plane resolution of the CT
+    scans is 1.5 mm for most cases. The spatial resolution of the CT scans is 0.75 mm in the x-y planes'. Scanners: 'Most of the
+    CT scans are obtained by Philips Brilliance iCT 256 slice CT scanner, and the rest by Siemens SOMATOM definition flash CT
+    scanner' (the Fig. 2 caption says SOMATOM Force). Coverage: section 3.4 'The anatomical regions span extensively from the
+    neck to the femoral artery', and Fig. 3 renders the thoracic inlet to the proximal femurs. Fig. 2(e): ages in 10-year bins
+    from 20-30 to 80-90, so adults; Fig. 2(f): mostly male (about 95 M / 25 F, read from the bars). Acknowledgments: REC
+    approval Protocol No. 2022-048-01, de-identified NIfTI. Domains cardiology and radiology as for the cardiac imaging entries
+    (msd_task02_heart, acdc_structures); the data serve cardiovascular surgical planning. body_part 'chest' is the default.
+    per_class_overrides give every regional class its region: chest for the thoracic aorta, its arch branches and the
+    intercostal arteries, abdomen and pelvis for the rest. Bone (pelvis, sternum, vertebra, rib, part of femur: Table 2) and
+    Tear (any aortic level; LOT E1-E3, section 3.2.2) have none, like pediatric_ct_seg's Skin and Bones, and
+    adapter_args.body_part_rule takes each slice's region from its other classes. The context names the neck because
+    section 3.4 says the regions span 'from the neck to the femoral artery' (Fig. 3: carotid and subclavian arteries above
+    the arch). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); body_part is free text"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/imagetaad.py: generic nifti_seg layout and rendering + class-aware slice picks + box rules (as custom/pediatric_ct_seg.py and the word_organs proposal)
+adapter_args:
+  status: "PROPOSED: verify on download. Written at registration (2026-10-25) from the Kaggle API metadata, the central
+    directory of imageTAAD.change2zip and the paper; nothing downloaded"
+  root: ImageTAAD/Task068_TAAD
+  images: "ImageTAAD/Task068_TAAD/imagesTr/TAAD_*_0000.nii.gz"
+  label_pair: {from: "imagesTr/", to: "labelsTr/", strip_suffix: "_0000"}   # imagesTr/TAAD_N_0000.nii.gz -> labelsTr/TAAD_N.nii.gz
+  split_from: dir
+  split_map: {imagesTr: train, labelsTr: train, imagesTs: test, labelsTs: test}   # decided from the folder name before any file of the case is opened
+  val_ids: []                        # the paper's 20 validation cases (inside imagesTr): fill from the SegTAAD trainers' do_split or dataset.json if they name them (split.official.val), then they are evaluation-only (skipped while split.use is [train])
+  test_ids: [5, 8, 17, 27, 33, 37, 41, 48, 53, 59, 62, 73, 80, 89, 93, 100, 103, 109, 112, 118]   # guard: never opened, whatever folder they appear in; imagesTs/labelsTs are never extracted
+  absent_ids: [3, 34, 49]            # not in the release (central directory); an id outside train/test/absent is unknown and skipped
+  group_from: 're:(?P<g>TAAD_\d+)_0000\.nii\.gz$'
+  holdout_namespace: null            # no other registry entry holds ImageTAAD patients (checked 2026-10-25); ImageCAS, ImageCHD and ImageTBAD (same hospital, other cohorts) are not registered
+  mask_values: {1: Intercostal artery, 2: Tear, 3: Aortic sinus, 4: Ascending aorta, 5: Aortic arch, 6: Innominate artery,
+    7: Left common carotid artery, 8: Left subclavian artery, 9: Descending aorta, 10: Abdominal aorta, 11: Splenic artery,
+    12: Spleen, 13: Gastric artery, 14: Stomach, 15: Hepatic artery, 16: Liver, 17: Superior mesenteric artery,
+    18: Right renal artery, 19: Kidney, 20: Left renal artery, 21: Bone, 22: Right iliac artery, 23: Left iliac artery,
+    24: Right femoral artery, 25: Left femoral artery, 26: Aortic sinus false lumen, 27: Ascending aorta false lumen,
+    28: Aortic arch false lumen, 29: Innominate artery false lumen, 30: Left common carotid artery false lumen,
+    31: Left subclavian artery false lumen, 32: Descending aorta false lumen, 33: Abdominal aorta false lumen,
+    34: Right iliac artery false lumen, 35: Left iliac artery false lumen}
+  mask_values_evidence: "PROPOSED from paper Table 2 ('Label index', 'Short form', 'Full name'; 0 = BG Background). Verify on
+    download against ImageTAAD/Task068_TAAD/dataset.json 'labels' (13,866 bytes, not read at registration), and set every
+    native to its verbatim dataset.json string. If dataset.json uses the short forms (labels[].short_form), map them to these
+    natives in label_values rather than renaming. The adapter must refuse to run if mask_values and dataset.json differ, or if
+    a label map holds a value above 35. Also read the dataset.json 'licence' and 'reference' fields (nnU-Net v1 keys). If
+    'licence' states terms other than CC BY-NC 4.0, stop and ask the licence approver before any volume is opened"
+  body_part_rule: "as pediatric_ct_seg / totalsegmentator_ct: the record's body_part is the metadata.per_class_overrides
+    region shared by the most present classes on the slice. Bone and Tear have no override and do not vote; ties go to
+    the larger total area. labels[0] = the largest class of that region, so build.metadata reads that region's override.
+    A slice whose only present classes are Bone and/or Tear is not selected"
+  mask_only_labels: [Bone, Intercostal artery]   # many separate pieces per axial slice (ribs, vertebra, sternum; paired intercostal arteries): outlined, never boxed
+  box_instances: {Kidney: 2}         # one class holds both kidneys: up to two boxes per slice
+  component_boxes: [Tear]            # one box per 8-connected piece >= box_min_area (several tears may share a slice); every other boxable class gets one box over all its pixels
+  lateral_pairs: [["Right renal artery", "Left renal artery"], ["Right iliac artery", "Left iliac artery"], ["Right femoral artery",
+    "Left femoral artery"], ["Right iliac artery false lumen", "Left iliac artery false lumen"]]   # the right structure must lie on the patient's right after reorientation, else drop the case and report it
+  laterality_reference: "Liver on the patient's right and Spleen on the patient's left; Left common carotid artery and Left
+    subclavian artery to the patient's left of Innominate artery. Check on the contact sheet"
+  intensity: ct
+  ct_windows: [[200, 700], [300, 800], [150, 600], [50, 400]]   # [center, width] HU: three vascular windows (topcow_cta_vessels choice) for the lumens, flap and tear, plus one soft-tissue window for the organs; one per slice from a generator seeded by (download group, case, slice index); verify on the contact sheet
+  axes: [axial]
+  slice_selection: "per class present in the case (>= min_area pixels on a slice): its largest axial cross-section plus up to
+    per_class_slices more slices, evenly spaced over its extent. The selected set is the union over classes, capped at
+    max_slices per case. The cap drops picks of the most frequent classes first, so Tear and the false-lumen classes keep
+    their slices"
+  per_class_slices: 2
+  max_slices: 40
+  min_area: 20                       # pixels of a class on a slice for it to be present; 1-19 = speck, not outlined
+  min_area_overrides: {Tear: 8}      # the tear is very small (best Dice 28.6%, Table 3); check its records on the contact sheet
+  box_min_area: 16
+  msv_rule: "MSV items should use only slices that are some class's largest cross-section (record field msv_ok)"
+  render: "reorient to RAS (nibabel as_closest_canonical) and show axial slices in radiological convention (patient right on
+    the viewer's left, anterior up); never flip left-right (laterality classes). Resample to square pixels (in-plane 0.75 mm
+    per the paper)"
+  extract_exclude: ["ImageTAAD/Task068_TAAD/imagesTs/*", "ImageTAAD/Task068_TAAD/labelsTs/*"]   # proposed fetch_config.yaml imagetaad.extract.exclude: official test images and labels
+  extraction: "The Kaggle archive extracts to the 9 record files. The data are a split ZIP: rename imageTAAD.change2zip to
+    imageTAAD.zip and join the 7 parts with 'zip -s 0 imageTAAD.zip --out <joined>.zip' (Info-ZIP). Then run extract() with
+    extract_exclude, so the test members are never written. Delete the parts after a successful join. Peak disk is about 75
+    GB (26.4 GB parts + 26.4 GB joined + 22.0 GB extracted training members); keep >= 300 GB free on /home.
+    model_best.model is never opened. From SegTAAD_Code.change2zip, read only the two SegTAAD trainer sources
+    (split.official.val), before any volume; then delete both files"
+  layout_evidence: "Central directory of imageTAAD.change2zip read 2026-10-25 (HTTP range requests, no member data); see
+    source.download[0].note and split.official. Names: imagesTr/TAAD_N_0000.nii.gz <-> labelsTr/TAAD_N.nii.gz (nnU-Net v1
+    channel suffix _0000 = the single CT channel). Member sizes (imagesTr/labelsTr): images 150,165,323-365,084,044 bytes
+    (median 209,709,944), label maps 2,342,067-5,985,804 bytes; labelsTs reach 9,847,879 bytes (re-derived 2026-10-25)"
+  expected_volume_format: "paper section 3.1: in-plane 0.75 mm, slices 1.5 mm for most cases, neck to femoral arteries. Check
+    orientation, dtype, HU scaling, label values (0-35) and image/label shape and affine on download"
+size_gb: 26.89
+notes: "ImageTAAD: 120 contrast-enhanced CT angiography scans of 120 patients, from Guangdong Provincial People's Hospital
+  (2019-05-16 to 2023-03-18). Patients had a first diagnosis of Type-A aortic dissection and no previous heart or aortic surgery.
+  Retrospective, with REC approval (Protocol No. 2022-048-01, implied consent); de-identified NIfTI. The field of view runs from
+  the neck to the femoral arteries. Labels: 35 foreground classes (section 3.1, Table 2):
+  - the true lumen of five aortic segments (sinus, ascending, arch, descending, abdominal);
+  - 14 branch arteries;
+  - spleen, stomach, liver and kidney, plus a composite bone class;
+  - the false lumen of 10 segments;
+  - the intimal tear.
+  Three radiologists/aortic surgeons drew them with the semi-automatic tool Materialise Mimics, and three more clinicians reviewed
+  and corrected them (1-1.5 h per case; section 3.2.1). The clinical-feature labels (LOT E0-E3, BVI, FLAR, TLC) are computed from the masks by the authors'
+  code, not annotated separately, and are not used. No model pre-labels (generator null). New images, not a re-annotation of a
+  registered dataset; no registry entry shares these patients. ImageCAS, ImageCHD and ImageTBAD come from the same hospital and
+  group (candidates, not registered; other cohorts and diseases); they need holdout_namespace imagetaad only if a patient overlap
+  is documented. Label notes:
+  - The five aortic segment classes are the true lumen where the segment is dissected ('The true lumen of the aorta located in
+    the aortic sinus, ascending aorta, ...'), and the whole lumen elsewhere. Each segment's false lumen is its own class.
+  - 'Bone' = pelvis, sternum, vertebrae, ribs and part of the femurs; 'Kidney' = both kidneys.
+  - Tear and the branch false lumens are missing from many cases ('Not all samples exhibit tears and specific false lumens',
+    section 3.4; in 5 of the 20 test cases the ground truth has no tear or an indistinct one, section 5.3) and are very small
+    (tear Dice at best 28.6%, Table 3). Expect few tear records and check them on the contact sheet.
+  Reviewed label changes (QA): none are renames; 'Tear' -> 'intimal tear' is an expansion. Public lists: ImageTAAD became public on
+  2025-04-18 on Kaggle (before that only by e-mail request, per the GitHub README of 2024-07-28). That is after every listed
+  public source list was published (SA-Med2D-20M 2023-11, OmniMedVQA 2024-02, GMAI-MMBench 2024-08, MedSegBench 2024-08/11,
+  GMAI-VL-5.5M and IMed-361M 2024-11, Med-MAT 2024-12), so it cannot be in them. The MMBU paper (arXiv 2606.06696 v1/v2) never
+  names the aorta, dissection or ImageTAAD, though its discovery agent searched Kaggle. Tagged nc_hidden_only for the CC BY-NC
+  licence. Released before 2026-06-04 (paper online 2025-02-26, Kaggle 2025-04-18), so role train. Later users: arXiv 2603.26019
+  (source domain) and medRxiv 10.64898/2026.07.30.26359380 (89 patients as an external test cohort); neither releases new labels.
+  Hash-dedup every rendered slice against the reference sets and drop the whole case on a hit (docs/compliance.md section 4).
+  Corrections to the candidates.csv row:
+  - official splits exist (paper 80/20/20; release imagesTr 100 / imagesTs 20);
+  - the Kaggle record answers without login (the team-token route is used anyway);
+  - the 26.89 GB includes the trained model (0.47 GB) and the code;
+  - the domains are cardiology and radiology;
+  - the submodality is conventional ct (CT angiography)."

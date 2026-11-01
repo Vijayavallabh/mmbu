@@ -1,0 +1,148 @@
+id: cholec80_phase
+name: 'Cholec80 (surgical phase)'
+version: 'Cholec80 (cholec80.zip on the CAMMA S3, 74,916,858,781 bytes, Last-Modified 2022-09-13); phase annotations
+  phase_annotations/videoNN-phase.txt as shipped in that zip'
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://camma.unistra.fr/datasets/
+  paper: https://doi.org/10.1109/TMI.2016.2593957
+  download_group: cholec80_cvs
+  download:
+  - method: http
+    ref: https://s3.unistra.fr/camma_public/datasets/cholec80/cholec80.zip
+    size_gb: 74.92
+    note: 'Same download as the cholec80_cvs_* entries (download_group cholec80_cvs; raw held, not released). Only videos
+      01-40 and their annotation files were extracted (fetch_config.yaml cholec80_cvs.extract.exclude); videos 41-80 were
+      never written to disk.'
+license:
+  terms: 'Cholec80 videos and annotations: CC BY-NC-SA 4.0 (CAMMA, University of Strasbourg): non-commercial,
+    transformations allowed, redistribution under the same licence with citation.'
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: 'https://camma.unistra.fr/datasets/ - Cholec80 ''This dataset has been released under license CC-BY-NC-SA 4.0
+    and can be downloaded here'' (link https://s3.unistra.fr/camma_public/datasets/cholec80/cholec80.zip); README.txt inside
+    cholec80.zip (read on disk 2026-10-18, raw/cholec80_cvs/README.txt) - ''The cholec80 dataset is publicly released under
+    the Creative Commons licence CC-BY-NC-SA 4.0. This implies that: - the dataset cannot be used for commercial purposes,
+    - the dataset can be transformed (additional annotations, etc.), - the dataset can be redistributed as long as it is
+    redistributed under the same license with the obligation to cite the contributing work which led to the generation
+    of the cholec80 dataset'' (accessed 2026-10-04 and 2026-10-18)'
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: 'Twinanda AP, Shehata S, Mutter D, Marescaux J, de Mathelin M, Padoy N. EndoNet: A Deep Architecture for
+    Recognition Tasks on Laparoscopic Videos. IEEE TMI 36(1):86-97 (2017), doi:10.1109/TMI.2016.2593957 (Cholec80)'
+  generator: null
+  needs_human: 'Resolved 2026-10-18 (user): licence approved; split kept at the 26-video Cholec80 policy shared with
+    the cholec80_cvs_* entries (videos 1-40 minus the Cholec80-CVS baseline test videos and the CholecT50 test overlaps).
+    cholecseg8k keeps the CAMMA Cholec80 split (train 1-40, val 41-48, test 49-80 never used); no Cholec80-derived entry
+    ever uses videos 49-80.'
+  permission: null
+split:
+  official:
+    cholec80: 'README.txt in cholec80.zip: ''The first forty videos are the finetuning subset from [1] and the rest is the
+      evaluation subset from [1]'' (1-40 / 41-80; EndoNet trains phase recognition on 1-40 and tests on 41-80). CAMMA''s
+      later convention: train 1-40, val 41-48, test 49-80 (https://github.com/CAMMA-public/camma_dataset_overlaps/blob/main/resources/Cholec80_splits.json)'
+    test: '41-80, plus the test videos of Cholec80-derived datasets inside 1-40 (Cholec80-CVS baseline test 5, 6, 7, 9, 14,
+      22, 24, 26, 29, 33, 35, 39; CholecT50 test overlaps 6, 10, 14, 32) - never decode'
+  use:
+  - train
+  - val
+  group_key: video_id
+  notes: 'Usable videos (identical to the cholec80_cvs_* entries): 3, 4, 8, 11, 12, 13, 15, 18, 19, 20, 21, 23, 25, 27,
+    30, 31, 34, 36, 37, 38, 40, 1, 2, 16, 17, 28. One video = one patient. Holdout by group hash under holdout_namespace
+    cholecseg8k (same ''videoNN'' groups as cholecseg8k and cholec80_cvs_*). Endoscapes overlaps only Cholec80 videos 66-72,
+    which are never used.'
+tasks:
+- type: ungrounded_classification
+  label_source: phase_annotations/videoNN-phase.txt ('Frame<TAB>Phase', one row per 0-based frame at 25 fps); a sampled
+    frame takes the phase of its own row
+labels:
+- native: Preparation
+  target: preparation
+  renderings: [Preparation]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(1) preparation'); verbatim value in phase_annotations/videoNN-phase.txt (2,839
+    s over 22 of the 26 usable videos)
+- native: CalotTriangleDissection
+  target: calot triangle dissection
+  renderings: [CalotTriangleDissection, Calot triangle dissection]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(2) calot triangle dissection'); verbatim value in phase_annotations (26,592 s,
+    26 videos)
+- native: ClippingCutting
+  target: clipping and cutting
+  renderings: [ClippingCutting, Clipping and cutting]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(3) clipping and cutting'); verbatim value in phase_annotations (4,932 s, 26
+    videos)
+- native: GallbladderDissection
+  target: gallbladder dissection
+  renderings: [GallbladderDissection, Gallbladder dissection]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(4) gallbladder dissection'); verbatim value in phase_annotations (13,607 s, 26
+    videos)
+- native: GallbladderPackaging
+  target: gallbladder packaging
+  renderings: [GallbladderPackaging, Gallbladder packaging]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(5) gallbladder packaging'); verbatim value in phase_annotations (2,186 s, 26
+    videos)
+- native: CleaningCoagulation
+  target: cleaning and coagulation
+  renderings: [CleaningCoagulation, Cleaning and coagulation]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(6) cleaning and coagulation'); verbatim value in phase_annotations (4,431 s, 25
+    videos)
+- native: GallbladderRetraction
+  target: gallbladder retraction
+  renderings: [GallbladderRetraction, Gallbladder retraction]
+  synonyms: []
+  provenance: README.txt in cholec80.zip ('(7) gallbladder retraction'); verbatim value in phase_annotations (1,699 s, 26
+    videos)
+question:
+  options_name: surgical phase
+  context: A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy
+metadata:
+  medical_domain:
+  - surgery
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: README.txt in cholec80.zip ('80 videos of cholecystectomy procedures from University Hospital of Strasbourg/IRCAD
+    (Strasbourg, France)', 25 fps) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
+adapter: custom
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.cholec80_cvs, mode 'phase'; see its docstring). Same video
+  # lists, guards, frame cache and content filter as the cholec80_cvs_* entries.
+  mode: phase
+  train_videos: [3, 4, 8, 11, 12, 13, 15, 18, 19, 20, 21, 23, 25, 27, 30, 31, 34, 36, 37, 38, 40]
+  val_videos: [1, 2, 16, 17, 28]
+  test_videos: [5, 6, 7, 9, 10, 14, 22, 24, 26, 29, 32, 33, 35, 39]   # guard; every video not in train/val_videos is test
+  max_video: 40
+  group_from: 're:(?P<g>video\d{2})\.mp4#'
+  holdout_namespace: cholecseg8k
+  phase_stride_s:                     # whole seconds s (frame 25*s) with s % stride == 0, by the phase of frame 25*s
+    Preparation: 2
+    CalotTriangleDissection: 18
+    ClippingCutting: 4
+    GallbladderDissection: 10
+    GallbladderPackaging: 2
+    CleaningCoagulation: 3
+    GallbladderRetraction: 2
+  jpeg_quality: 95
+  content_filter: {ref_rgb: [110.3, 68.4, 66.2], min_red: 0.18, blue_max_red: 0.40, max_blue: 0.45, min_edge: 3.5}
+  sampling: 'about 8,900 frames over the 26 videos (roughly 850-1,480 per phase before the content filter); frames are
+    written once to _derived/frames/videoNN/videoNN_fFFFFFF.jpg and shared with cholec80_tool and the cholec80_cvs_* entries'
+  never_decode: 'every video not in train_videos/val_videos, decided from the video number before any phase file or mp4
+    of that video is read'
+size_gb: 74.92
+notes: 'Seven-phase workflow annotation of 80 laparoscopic cholecystectomies (EndoNet). README: ''All the frames are fully
+  annotated with 7 defined phases'' (25 fps). Phase durations are very uneven (Calot triangle dissection is about 47% of the
+  usable footage, gallbladder retraction 3%), hence per-phase strides. Not every video has a preparation phase (22 of the
+  26 usable videos). Shares raw and frames with cholec80_tool and the cholec80_cvs_* entries (download_group cholec80_cvs;
+  size counted once). Overlaps: videos 1, 12, 17, 18, 20, 25, 27, 28 and 37 are also Cholec80 sources of cholecseg8k, and
+  lapgyn4_instrument_count contains unidentified Cholec80 frames; hash-dedup across Cholec80-derived entries.'

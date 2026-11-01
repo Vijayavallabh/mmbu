@@ -1,0 +1,216 @@
+# BioMediTech RPE dataset (Nanni et al., PLoS One 2016): the four-class morphology / maturation-stage label space of
+# phase-contrast subwindows of human pluripotent stem cell-derived retinal pigment epithelium (hPSC-RPE). One label space, no
+# sibling entry. Researched 2026-10-25 from primary sources only: the figshare record (API https://api.figshare.com/v2/articles/2070109
+# and /versions; the HTML page answers HTTP 403 to scripts), the DataCite records of doi:10.6084/m9.figshare.2070109 and .v1,
+# the paper (doi:10.1371/journal.pone.0149399; Europe PMC full text PMC4760937), the central directory of RPE_dataset.zip
+# (HTTP range requests: the 22-byte end-of-central-directory record and the 253,206-byte central directory, no member data)
+# and the zip member RPE_dataset/license.txt (an 18,915-byte licence text, one range request, CRC verified). No image, label or
+# other archive member bytes were downloaded; Description.pdf (inside the zip) and ToolRPE.rar (the authors' tool) were not read.
+id: biomeditech_rpe
+name: "BioMediTech RPE dataset - maturation-stage morphology of human stem cell-derived retinal pigment epithelium (phase-contrast subwindows)"
+version: "figshare article 2070109 v1 (doi:10.6084/m9.figshare.2070109.v1; posted 2016-02-04, the only version): RPE_dataset.zip
+  (3,370,666,403 bytes, md5 99c893e3f8b5f3a0fa65415afa34e8e9 = figshare supplied and computed md5); members dated 2014-02-25
+  (Images/), 2014-09-18 (Subwindows/), 2015-10-28 (license.txt) and 2016-02-04 (Description.pdf)"
+mmbu_source_risk: possible_source
+source:
+  url: https://figshare.com/articles/dataset/BioMediTech_RPE_dataset/2070109
+  paper: https://doi.org/10.1371/journal.pone.0149399
+  download_group: biomeditech_rpe
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/3698839
+      filename: RPE_dataset.zip
+      size_gb: 3.371
+      bytes: 3370666403
+      md5: 99c893e3f8b5f3a0fa65415afa34e8e9
+      note: "The whole dataset in one zip (figshare file 3698839, uploaded by the paper's author Florentino Santos). The link
+        answers HTTP 302 to a short-lived signed figshare S3 URL with no login; range requests were served with HTTP 206
+        (2026-10-25). Central directory (read 2026-10-25, no member data): 2,062 entries = RPE_dataset/ + RPE_dataset/Images/ with
+        195 full fields '<c>_<nnnnn>.tif' (1_00001-1_00030, 2_00001-2_00051, 3_00001-3_00062, 4_00001-4_00052; 14,860,398-14,861,864
+        bytes each, 2.90 GB uncompressed) + RPE_dataset/Subwindows/ with 1,862 tiles '<c>_<nnnnn>_<sss>_<k>_<b>.tif' (929,496-929,674
+        bytes each, 1.73 GB) + RPE_dataset/license.txt (the CC BY 4.0 legal code) + RPE_dataset/Description.pdf (330,467 bytes).
+        No split folders, split lists or test material. Description.pdf is compressed with Deflate64 (zip method 9), which Python's
+        zipfile (download.extract) cannot decompress (NotImplementedError 'That compression method is not supported', checked on
+        Python 3.12.12): add fetch_config biomeditech_rpe.extract.exclude ['RPE_dataset/Description.pdf'] and read that member with
+        'unzip -p' (Info-ZIP UnZip 6.00 on this host is built with USE_DEFLATE64), or extend the extractor. Every other member is
+        deflated (method 8) or stored. The record's other file, ToolRPE.rar (8,275,980 bytes, md5 9d5fe84f18e194dfd1b654852eff050c,
+        the authors' classification tool), is not a download ref."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the BioMediTech RPE dataset (full images, subwindows and
+    their labels), stated in the figshare record metadata, in its DataCite records and by the license.txt shipped inside
+    RPE_dataset.zip (the full CC BY 4.0 legal code). The PLoS One article is separately CC BY. The authors' tool (ToolRPE.rar) is
+    not used."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/2070109 (record of https://figshare.com/articles/dataset/BioMediTech_RPE_dataset/2070109)
+    - '\"license\": {\"value\": 1, \"name\": \"CC BY 4.0\", \"url\": \"https://creativecommons.org/licenses/by/4.0/\"}', status 'public',
+    is_embargoed false, version 1 (the only entry of /versions), author 'Florentino Santos', citation 'Santos, Florentino (2016).
+    BioMediTech RPE dataset. figshare. Dataset. https://doi.org/10.6084/m9.figshare.2070109.v1'; description, 'Dataset file
+    structure': 'RPE_dataset.zip ... license.txt The Creative Common Attribution 4.0. license'. https://api.datacite.org/dois/10.6084/m9.figshare.2070109.v1
+    (and the unversioned DOI) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0',
+    rightsUri https://creativecommons.org/licenses/by/4.0/legalcode), publisher figshare, created 2016-02-04. Zip member
+    RPE_dataset/license.txt (18,915 bytes, CRC 714a6b71, read by HTTP range request 2026-10-25) - begins 'Attribution 4.0
+    International' and is the CC BY 4.0 legal code verbatim (word-level diff against https://creativecommons.org/licenses/by/4.0/legalcode.txt
+    differs only in typography and the current notice that the licence text is CC0). https://doi.org/10.1371/journal.pone.0149399
+    (PMC4760937) Data Availability - 'The RPE dataset is available at http://www.biomeditech.fi/data/RPE_dataset. Data have also
+    been uploaded to Figshare: https://dx.doi.org/10.6084/m9.figshare.2070109.' (the biomeditech.fi URL now answers HTTP 301 to
+    https://www.tuni.fi/biomeditech, so figshare is the only live primary host); article licence 'This is an open access article
+    distributed under the terms of the Creative Commons Attribution License'. All accessed 2026-10-25."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Santos F (Caetano dos Santos FL). BioMediTech RPE dataset. figshare, Dataset (2016), doi:10.6084/m9.figshare.2070109.v1,
+    licensed CC BY 4.0; Nanni L, Paci M, Caetano dos Santos FL, Skottman H, Juuti-Uusitalo K, Hyttinen J. Texture Descriptors
+    Ensembles Enable Image-Based Classification of Maturation of Human Stem Cell-Derived Retinal Pigmented Epithelium. PLoS ONE
+    11(2):e0149399 (2016), doi:10.1371/journal.pone.0149399"
+  generator: null                    # labels are manual: two trained operators, a specialist for difficult samples (paper 2.2.4)
+  needs_human: "(1) Licence: CC BY 4.0, tier A (figshare metadata, DataCite rights and the licence file inside the zip agree).
+    Commercial use, derivatives and redistribution are allowed with attribution (cite the figshare record and the PLoS One paper).
+    There is no NC, ShareAlike, academic-only, registration or login condition, so nothing needs waiving for the team's for-profit
+    affiliation: approve or reject the row. (2) Decision, not a licence item (reviewer, 2026-10-31): keep this small dataset
+    despite heavy benchmark use, or add it to the GMAI-heavy drops of docs/compliance.md section 4. GMAI-MMBench used 120
+    BioMediTech classification cases (arXiv 2408.03361 Table 4; the same table lists 97 PH2 and 145 MIAS cases, both dropped)
+    and OmniMedVQA 345 BioMediTech images with 511 questions (arXiv 2402.09181 Table 8), against 1,862 tiles from 187 fields.
+    Hash-dedup against the reference sets drops the whole source field on a hit. If the 120 GMAI-MMBench cases are distinct
+    tiles, about 85 of the 187 fields (900-1,000 of the 1,862 tiles) would carry a hit (estimate from the central-directory
+    names, uniform or class-balanced draws); if they are whole fields, up to 120. OmniMedVQA is not a dedup reference set, so
+    its items would stay in training. A benchmark item that is a whole 2560 x 1920 field would not match tile hashes, so this
+    entry proposes hashing each tile's parent field too (adapter_args.dedup_parent_fields).
+    (3) Advisory: the cells derive from two human embryonic stem cell lines (Regea 08/023, Regea 08/017) and one human induced
+    pluripotent stem cell line (UTA.04511.WTS), studied under Finnish approvals (National Authority for Medicolegal Affairs
+    1426/32/300/05; Pirkanmaa Hospital District ethics committee R05116, R11028, R14023). The images and file names carry no donor
+    data. No decision is needed unless the team restricts hESC-derived material."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: source_image
+  notes: "No official split. The figshare record and the zip define none (no split folders or lists). The paper evaluated with
+    image-level 10-fold cross-validation ('the 10-fold was applied at image level, so all the sub-windows of a given image belonged
+    or to the training set or to the test set') and with leave-one-image-out, never a fixed test set. Organizer scope (2026-10-19,
+    docs/compliance.md section 4): without official splits, only the group-hash train side is trained on (use [train]); the
+    holdout serves MSV-ID only. source_image = '<initial image classification>_<image number>' from the tile name, i.e. the parent
+    full field Images/<source_image>.tif. Image numbers restart for each initial class, so the prefix is part of the key. Tiles
+    are non-overlapping sixteenths of one field, so a field is never split. Culture, well, cell line and imaging day are not in
+    the file names, so fields of one culture can fall on both sides; that only makes MSV-ID optimistic (the paper's AUC was 86.49%
+    under image-level 10-fold and 91.98% under leave-one-image-out). The 1,862 tiles come from 187 fields. Core's hash of
+    'biomeditech_rpe::<source_image>' at the default 0.08 holds out 12 fields (145 tiles: Fusiform 4, Epithelioid 28, Cobblestone
+    112, Mixed 1; computed from the central-directory names 2026-10-25)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "subwindow classification digit (4th '_' field) of RPE_dataset/Subwindows/<initial image classification>_<image
+      number>_<subwindow number>_<subwindow classification>_<inclusion bit>.tif (figshare description 'Subwindows coding': 'Each
+      subwindow was renamed after manual classification using a specific code. This code was assembled by five elements:
+      (initial image classification)_( image number)_(subwindow number)_(subwindow classification)_(inclusion bit).tif'); one label
+      per 640 x 480 tile (expected size, verify on download)"
+labels:
+  - native: Fusiform
+    target: fusiform
+    renderings: [Fusiform, fusiform, fusiform morphology]
+    synonyms: []
+    field: "subwindow classification digit = 1 (216 tiles)"
+    provenance: "https://api.figshare.com/v2/articles/2070109 (description, 'Classification criteria': 'Fusiform (216 images)
+      -Fuse shaped cell contours and nucleus -Separated cells'); https://doi.org/10.1371/journal.pone.0149399 Table 6 ('Fusiform
+      (216)') and Introduction ('from the elongated, so called \"fusiform morphology\", of immature RPE'). Code '1' is the only
+      subwindow-class digit with 216 files in the RPE_dataset.zip central directory (2026-10-25); verify against Description.pdf
+      on download"
+  - native: Epithelioid
+    target: epithelioid
+    renderings: [Epithelioid, epithelioid, epithelioid morphology]
+    synonyms: []
+    field: "subwindow classification digit = 2 (547 tiles)"
+    provenance: "https://api.figshare.com/v2/articles/2070109 (description: 'Epithelioid (547 images) -Globular shaped cell
+      contours and nucleus -More packed'); https://doi.org/10.1371/journal.pone.0149399 Table 6 ('Epithelioid (547)') and
+      Introduction ('via \"epithelioid morphology\" i.e. rounder but still without pigmentation (after one to two weeks of
+      culture)'). Code '2' is the only digit with 547 files in the central directory (2026-10-25); verify against Description.pdf
+      on download"
+  - native: Cobblestone
+    target: cobblestone
+    renderings: [Cobblestone, cobblestone, cobblestone morphology]
+    synonyms: []
+    field: "subwindow classification digit = 3 (949 tiles)"
+    provenance: "https://api.figshare.com/v2/articles/2070109 (description: 'Cobblestone (949 images) -Well defined cell contours
+      and cell wall -Hexagonal shape -Homogeneous cytoplasm -Tightly packed'); https://doi.org/10.1371/journal.pone.0149399 Table
+      6 ('Cobblestone (949)'), Introduction ('to \"cobblestone morphology\" (approximately after a month) when the cells have
+      condensed and become heavily pigmented') and Fig 9 legend ('the final maturation stage cobblestone'). Code '3' is the only
+      digit with 949 files in the central directory (2026-10-25); verify against Description.pdf on download"
+  - native: Mixed
+    target: mixed
+    renderings: [Mixed, mixed, mixed morphology]
+    synonyms: []
+    field: "subwindow classification digit = 4 (150 tiles)"
+    provenance: "https://api.figshare.com/v2/articles/2070109 (description: 'Mixed (150 images) -Two or more of afore mentioned
+      classes'); https://doi.org/10.1371/journal.pone.0149399 Table 6 ('Mixed (150) Two or more of aforementioned classes.') and
+      Fig 9 legend ('mixed (Fusiform and Epithelioid)'). Code '4' is the only digit with 150 files in the central directory
+      (2026-10-25); verify against Description.pdf on download"
+question:
+  options_name: "cell morphology"
+  context: "A label-free phase-contrast light microscopy image, taken with a 20x objective, of a living adherent culture of retinal
+    pigment epithelial cells differentiated in vitro from human pluripotent stem cells and replated on human placental collagen"
+metadata:
+  medical_domain: [biology, ophthalmology]
+  modality: light microscopy
+  submodality: phase contrast
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cells
+  stain: null                        # label-free phase contrast, unstained live cultures
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1371/journal.pone.0149399 (PMC4760937) 2.2.1 Cell culture ('Two hESC lines (Regea 08/023; 46,
+    XY, Regea 08/017; 46,XX) [50] and one human induced pluripotent stem cell (hiPSC) line, (UTA.04511.WTS 46, XY)'; pigmented
+    areas of floating aggregates 'replated on collagen IV from human placenta'; 'Adherently cultured cells were imaged ... after 8
+    days (range 6-9 days) ... 9 days (range 8-9) ... 19 days (range 17-24) of culturing'), 2.2.3 Image acquisition ('Nikon Eclipse
+    TE200S phase-contrast microscope ... with the 20x objective and Ph1 phase contrast', '2560 x 1920 pixels'), Introduction ('we
+    used phase-contrast microscopy images, which is a noninvasive assessment method'; RPE 'reside in the back of the eye'; hPSC-RPE
+    'for implantation or in vitro use') and 2.2.2 (ethics statement R14023: iPSC lines 'use them to ophthalmic research');
+    figshare description 'Image acquisition' (same microscope, objective and phase ring). Unstained, so stain null; specimen homo
+    sapiens (human stem cell lines) and body_part 'cells' as in the other cultured-cell entries (livecell_cell_line,
+    rxrx1_cell_type); medical_domain biology (laboratory cell culture) plus ophthalmology (retinal cells grown for ophthalmic
+    implantation research). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/biomeditech_rpe.py (labels come from file names, which no generic adapter reads)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet; a future data_engine/adapters/custom/biomeditech_rpe.py. Layout from the
+    RPE_dataset.zip central directory read 2026-10-25 (HTTP range requests, no member data); class-code mapping from the published
+    per-class counts, to be checked against Description.pdf after the download."
+  images_root: "RPE_dataset/Subwindows"
+  name_regex: '^(?P<image_class>[1-4])_(?P<image>\d{5})_(?P<window>0(?:0[1-9]|1[0-6]))_(?P<cls>[1-4])_(?P<incl>[01])\.tif$'   # all 1,862 listed tile names match; a non-matching name is logged and skipped
+  label_values: {"1": Fusiform, "2": Epithelioid, "3": Cobblestone, "4": Mixed}   # subwindow classification digit (group cls) -> native; unique counts 216 / 547 / 949 / 150 in the listing equal the published counts
+  inclusion_bit: "1"                 # keep only tiles whose last field is 1 (all 1,862 listed names end in _1.tif); any other value is logged and skipped
+  group_from: 're:Subwindows/(?P<g>[1-4]_\d{5})_\d{3}_[1-4]_[01]\.tif$'   # source_image = parent field Images/<g>.tif (split.group_key)
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-10-25); the holdout is core's hash of 'biomeditech_rpe::<g>'
+  not_items: "RPE_dataset/Images/*.tif (the 195 full 2560 x 1920 fields; they carry only the undocumented image-level code and
+    are kept on disk for parent-field dedup), RPE_dataset/license.txt, RPE_dataset/Description.pdf"
+  dedup_parent_fields: "PROPOSED: besides each tile, hash its parent field Images/<g>.tif (whole and downscaled) against the
+    reference sets and drop every tile of field g on a hit, because a benchmark item may be a whole field rather than a tile"
+  extract: "Description.pdf is Deflate64 (zip method 9) and breaks Python zipfile extraction: fetch_config biomeditech_rpe.extract.exclude
+    ['RPE_dataset/Description.pdf'], then read it with 'unzip -p RPE_dataset.zip RPE_dataset/Description.pdf' to confirm the code
+    meanings (and whether it documents the image-level code)"
+  image_format: "TIFF; tiles expected 640 x 480 24-bit RGB (929.5-929.7 KB uncompressed = 921,600 pixel bytes plus header), full
+    fields 2560 x 1920 RGB (about 14.86 MB); the paper converted images to grey with MATLAB rgb2gray before analysis. Verify on
+    download; keep the stored colour"
+  expected_counts: "1,862 records: Fusiform 216 (from 63 fields), Epithelioid 547 (96 fields), Cobblestone 949 (62 fields), Mixed
+    150 (71 fields); 187 source fields, 45 with all 16 tiles kept and 76 with more than one class. 8 of the 195 fields have no
+    retained tile: 2_00015, 2_00018, 2_00023, 2_00026, 2_00027, 4_00006, 4_00039, 4_00052"
+size_gb: 3.371
+notes: "Four-class labels for 1,862 tiles (expected 640 x 480, one sixteenth of a 2560 x 1920 field) cut from 195 phase-contrast
+  images of hPSC-RPE cultures (BioMediTech, Tampere University of Technology / University of Tampere, Finland, with the University
+  of Padua). Two trained operators labelled every tile and a specialist inspected difficult ones. Tiles with clutter, out-of-focus
+  content or only background were discarded (8 fields kept none). The classes follow RPE maturation: Fusiform (immature, elongated)
+  -> Epithelioid (rounder, not yet pigmented) -> Cobblestone (mature: hexagonal, tightly packed, pigmented). Mixed = two or more of
+  these in one tile; in the listing Mixed tiles occur only in fields that hold no Cobblestone tile, matching the paper's example
+  (fusiform and epithelioid). Strong imbalance: Cobblestone 51%, Mixed 8%. The first file-name field ('initial image
+  classification', 1-4) is an image-level code that the public description does not explain further. Cross-tab from the listing:
+  fields coded 3 hold only Cobblestone tiles; code 1 fields Fusiform 145 / Epithelioid 32 / Mixed 45; code 2 Fusiform 6 /
+  Epithelioid 459 / Mixed 20; code 4 Fusiform 65 / Epithelioid 56 / Mixed 85. The code may reflect the culture stage at imaging
+  (paper: fusiform imaged about 8, epithelioid about 9 and cobblestone about 19 days after replating). It is not used as a label
+  or as a separate label space. File names carry the label, so prompts must never expose them. New images: the paper calls it
+  'the first public dataset of stem cell-derived RPE cells'; no registry entry shares them (holdout_namespace null). Source risk
+  possible_source. Listed in OmniMedVQA (arXiv 2402.09181 Table 8: 'BioMediTech [86] Mic 345 511 Open Access'), GMAI-MMBench (arXiv
+  2408.03361 Table 4: 'BioMediTech [184] 1 Microscopy 2D Cls 120') and Med-MAT (arXiv 2412.20070 dataset table: '65 BioMediTech
+  Multi Classification Nanni et al. (2016)'; the FreedomIntelligence/Med-MAT card's subset 65 links the paper's figshare share link
+  https://figshare.com/s/d6fb591f1beb4f8efa6f). Not found (searched 2026-10-25 for 'BioMediTech', 'RPE', 'retinal pigment' and
+  'stem cell-derived') in the MMBU paper (arXiv 2606.06696 v1 and v2; it names no source datasets, so silence is not evidence), the
+  GMAI-VL-5.5M dataset card or paper (arXiv 2411.14522), Micro-Bench (arXiv 2407.01791), SA-Med2D-20M (arXiv 2311.11969),
+  IMed-361M (arXiv 2411.12814) or MedSegBench (README, info.py). Licence CC BY, so not nc_hidden_only. Hash-dedup every tile, and
+  as proposed its parent field, against the reference sets before use (docs/compliance.md section 4). size_gb = the single zip
+  (4.63 GB uncompressed: Images 2.90 GB, Subwindows 1.73 GB)."

@@ -59,6 +59,18 @@ def _resize_mask(mask: np.ndarray, size: tuple[int, int]) -> np.ndarray:
     return np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize(size, Image.NEAREST)) > 127
 
 
+def _add_size_line(sample: dict, stored_size) -> None:
+    """Put the original-size statement right after the image placeholder of the user turn, where the inference-side
+    chat processor puts it (eval.harness_replica.run_vllm --size-line). W, H = the stored image, before pad / resize."""
+    from eval.harness_replica.prompts import size_line
+    for m in sample["messages"]:
+        if m["role"] == "user" and m["content"].startswith("<image>"):
+            m["content"] = "<image>" + size_line(*stored_size) + "\n" + m["content"][len("<image>"):]
+            sample["size_line"] = True
+            return
+    raise ValueError("no user turn starting with <image>")
+
+
 def render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: ViewConfig | None = None,
            task_spec: dict | None = None) -> dict:
     """kind: ungrounded_classification | grounded_box | grounded_mask | detection | counting | metadata."""
@@ -111,6 +123,8 @@ def render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: 
         sample = B.metadata(entry, view, rng, task_spec.get("vocab"))
     else:
         raise ValueError(f"unknown task kind {kind!r}")
+    if cfg.size_line_prob > 0 and rng.random() < cfg.size_line_prob:
+        _add_size_line(sample, steps["stored_size"])
     sample.update(sample_id=key, source={"dataset_id": rec["dataset_id"], "relpath": rec["relpath"], "group": rec["group"]},
                   view_steps={k: v for k, v in steps.items()}, stored_size=list(steps["stored_size"]))
     return sample

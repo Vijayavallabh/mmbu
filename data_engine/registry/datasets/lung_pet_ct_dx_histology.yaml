@@ -58,21 +58,81 @@ metadata:
   provenance: "https://www.cancerimagingarchive.net/collection/lung-pet-ct-dx/ (Summary: 'CT and PET-CT DICOM images of lung cancer subjects with XML Annotation files that indicate tumor location with bounding boxes'; 'The images were analyzed on the mediastinum (window width, 350 HU; level, 40 HU) and lung (window width, 1,400 HU; level, -700 HU) settings'; 'The CT slice interval varies from 0.625 mm to 5 mm. Scanning mode includes plain, contrast and 3D reconstruction'; data from the Second Affiliated Hospital of Harbin Medical University); NBIA digest (CT series by GE MEDICAL SYSTEMS, SIEMENS, Philips); vocabulary from arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom
 adapter_args:
-  module_note: "no adapter yet; a future data_engine/adapters/custom/lung_pet_ct_dx.py"
-  format: "DICOM; NBIA layout Lung-PET-CT-Dx/Lung_Dx-<ID>/<study>/<series>/<n>-<nnn>.dcm (e.g. '2.000000-A phase 5mm Stnd SS50-53792/2-017.dcm' in the submitters' getUID.py)"
-  annotations: "Annotation/<ID>/<SOPInstanceUID>.xml (PASCAL VOC from LabelImg)"
-  match: "index CT DICOM files by SOPInstanceUID (0008,0018) and join on the XML file stem (submitters' visualization.py: dict[xml_name[:-4]])"
-  modality_filter: "CT only: all 1,060 sampled XMLs have <size> 512 x 512, the CT matrix ('the CT resolution was 512 x 512 pixels ... the PET resolution was 200 x 200 pixels'); drop any XML whose UID resolves to a PT series"
-  label_from: "subject id letter (Lung_Dx-A0001 -> 'A'), documented on the collection page"
-  label_values: {"A": "A", "a": "A", "B": "B", "E": "E", "G": "G", "g": "G"}
-  label_check: "assert the case-folded XML <object><name> equals the subject letter; sampled names were A, a, B, E, G, g plus 6 files of one A subject naming a subject id ('A0192') instead: map those by subject letter and log every mismatch"
+  # Operational args (verified 2026-10-19 against the raw dir; module data_engine.adapters.custom.lung_pet_ct_dx, whose
+  # docstring states the join, label, sampling and window rules).
+  series_root: _fetch/tcia                 # <PatientID>/<SeriesInstanceUID>/NNNNNNNN.dcm with a .done marker per series
+  annotation_root: Annotation              # <subject>/<SOPInstanceUID>.xml
+  skip_subjects: ["A0060", "A0067", "A0076"]   # removed in Version 5, no images: their 6 + 45 + 26 XMLs are never parsed
+  label_values: {"A": "A", "a": "A", "B": "B", "b": "B", "E": "E", "G": "G", "g": "G"}   # subject letter / XML <name> -> native
+  max_slices_per_subject: 12               # shared round-robin over the subject's annotated plain-CT series
+  ct_windows_mediastinal: [[40, 350]]      # [center, width]: collection page 'mediastinum (window width, 350 HU; level, 40 HU)'
+  ct_windows_lung: [[-700, 1400]]          # 'lung (window width, 1,400 HU; level, -700 HU)'
+  lung_window_prob: 0.35                   # per slice, seeded by download group + series + SOP UID
+  solid_hu: -100                           # the mediastinal window only when >= mediastinal_min_solid of the central half of
+  mediastinal_min_solid: 0.4               # every box is >= solid_hu HU, else lung (ground glass is black in [40, 350])
+  workers: 12                              # process pool over patients, capped at 12 in code (shared node)
+  # Documentation
+  images: "TCIA DICOM, NBIA Data Retriever layout _fetch/tcia/<PatientID>/<SeriesInstanceUID>/NNNNNNNN.dcm: the 1,162
+    series the NBIA digest lists as Modality CT, for all 355 patients (the 133 PT series were not fetched); 205,459
+    uncompressed files, PatientID / SeriesInstanceUID equal the folder names, SOPInstanceUIDs unique. 148,456 files
+    (881 series) are plain CT: MONOCHROME2, ImageOrientationPatient [1,0,0,0,1,0] (HFS or FFS, both radiological as
+    stored), 512 x 512, RescaleSlope/Intercept to HU; one is a coronal localizer. 57,002 files (281 series of 133
+    patients, exactly the PET/CT patients) are Siemens fused PET/CT renders tagged Modality CT: RGB, ImageType
+    DERIVED\\SECONDARY\\OTHER\\CSA FUSED MPR, no geometry or rescale (colour PET over CT, viewed 2026-10-19)"
+  annotations: "Annotation/<subject>/<SOPInstanceUID>.xml: 31,562 PASCAL VOC files (LabelImg) in 358 folders (A0058
+    empty); <size> 512 x 512 (depth 1: 20,969, depth 3: 10,592), one <object> (98 files: two, never identical, IoU <
+    0.5); names A 13,065 / a 7,911 / G 5,270 / g 2,089 / B 2,244 / b 860 / E 201 / Q 10 / A0192 9.
+    A0024/1.3.6.1.4.1.14519.5.2.1.6655.2359.148117780944430339778694852523.xml is a macOS AppleDouble resource fork,
+    not XML (in the zip as such)"
+  match: "XML file stem = SOPInstanceUID (0008,0018) of the annotated slice (submitters' visualization.py:
+    dict[xml_name[:-4]]); the slice's PatientID is the subject. Of the 31,485 XMLs outside skip_subjects: 1 unreadable,
+    671 match no fetched file (PT images are 200 x 200, about 84 kB each in the digest, while every XML says 512 x 512,
+    so these cite CT images absent from Version 5), 30,813 join. 431 of them sit in another subject's folder and are
+    joined by UID: A0004 -> 5 slices of A0003, A0056 -> 12 of A0057, A0057 -> 30 of A0058 (A0058 has no folder),
+    A0212 -> 72 of A0213, A0266 -> all 312 of A0251 (the clinical sheet and the folder say A0266, the images
+    Lung_Dx-A0251); boxes on cross-filed slices were checked visually (on a tumour). Every joined XML's folder letter
+    equals its image patient's letter. Two XMLs for one slice (77 slices: A0003/A0004 x5 with slightly different boxes
+    of the same tumour, A0213/A0212 x72 identical): the one in the slice's own subject folder is kept"
+  modality_filter: "plain CT only: 10,357 joined XMLs lie on fused PET/CT renders (133 subjects) and are skipped
+    (skip:xml_on_fused_pet_ct): the entry is CT (metadata modality ct, a CT context sentence). A separate PET/CT entry
+    could use them. PT series were never fetched. The XML <size> must equal the slice's Columns x Rows (all do)"
+  label_from: "subject letter of the slice's PatientID (Lung_Dx-A0001 -> 'A'; collection page: 'Patients with
+    Names/IDs containing the letter A were diagnosed with Adenocarcinoma, B with Small Cell Carcinoma, E with Large Cell
+    Carcinoma, and G with Squamous Cell Carcinoma'), mapped through label_values. Letters agree across the image
+    folders, the annotation folders and statistics-clinical-20201221.xlsx NewPatientID (A 251, B 38, E 5, G 61); that
+    sheet's 'Histopathological grading' is the differentiation grade (G1-G3), not the type, and is not read"
+  label_check: "every XML <name> is checked against its folder's letter through label_values and every mismatch is
+    counted (stats label_name_mismatch:<letter>:<name> / label_name_unknown:...): A0264 'B' x21 (2 on plain CT), B0033
+    'a' x33 (23 on plain CT), A0118 'Q' x10, A0192 'A0192' x9, A0212 'g' x4 (the last three only on unmatched XMLs). The
+    box keeps the subject's class: the A0264 / B0033 names lie on the same tumour as the subject's correctly named boxes
+    on adjacent slices (naming slips)"
   read_fields: ["size/width", "size/height", "object/name", "object/bndbox"]
   ignore_fields: ["folder", "filename", "path", "source"]   # submitter-side paths and names, some apparently personal names: never parse, store or emit
-  box_format: "VOC xmin, ymin, xmax, ymax in pixels -> [xmin, ymin, xmax - xmin, ymax - ymin], clipped to the slice"
-  skip_subjects: ["A0060", "A0067", "A0076"]   # annotation folders (6 + 45 + 26 XMLs) with no images in Version 5 (removed subjects); A0058 has images but no XMLs
-  intensity: ct
-  ct_windows: [[-700, 1400], [40, 350]]   # (center, width): lung and mediastinal settings from the collection page
-  group_from: "subject id (Patient ID)"
-  layout_evidence: "Annotation zip central directory read 2026-10-04 via HTTP range requests: 31,921 entries = Annotation/ + 358 subject folders (357 with XMLs; A0058 empty) + 31,562 XMLs (A 20,894 / G 7,351 / B 3,116 / E 201); 1,060 XMLs sampled from all 5 E subjects and 28 random B/G/A subjects: one <object> each, <size> 512 x 512, <depth> 1 or 3. NBIA digest: 355 patients, CT series for all 355, PT for 133; no annotation folder exists for subjects absent from the digest except A0060/A0067/A0076. VisualizationTools.zip: getUID.py, get_gt.py, get_data_from_XML.py, visualization.py, category.txt."
+  box_format: "VOC xmin, ymin, xmax, ymax in pixels -> [xmin, ymin, xmax - xmin, ymax - ymin], clipped to the slice; a
+    box with < 1 px width or height is dropped (1: A0188's point box xmin == xmax, next to a valid box); a slice keeps
+    all valid boxes of its XML (8 records have two)"
+  sampling: "20,379 usable annotated plain-CT slices of all 355 subjects (A 13,807 / G 4,283 / B 2,088 / E 201 before
+    the cap). Per subject, series are ordered by usable slices (descending, then UID) and slices by z, InstanceNumber,
+    file; max_slices_per_subject picks are shared round-robin over the series, and series i of m takes its share at
+    indices (j + (i + 0.5) / m) x n / k of its n slices (all when n <= k), so sibling reconstructions of one scan give
+    interleaved z positions. 304 subjects reach 12; 51 have 2-11 usable slices"
+  windows: "HU = pixel x RescaleSlope + RescaleIntercept -> 8 bit. Per slice: lung window with lung_window_prob, else
+    mediastinal, but the lung window whenever some box has < mediastinal_min_solid of its central half (both axes) at
+    >= solid_hu HU (reviewed visually 2026-10-19: below that a ground-glass or part-solid tumour is black or speckled in
+    [40, 350]). Result: mediastinal 2,021 / lung 1,154 / lung (subsolid) 826 records; lung share A 53%, B 43%, G 37%, E
+    35%, because 27% of adenocarcinoma slices are subsolid. PNGs cached under
+    <raw>/_derived/slices/<PatientID>/<SeriesUID>/<file stem>_c<center>_w<width>.png (written once by atomic rename)"
+  groups: "no official split, every slice is train/val; group = PatientID (Lung_Dx-<letter><4 digits>, all studies and
+    series of a subject together), holdout by core's group hash under download_group lung_pet_ct_dx: 21 subjects (A 13,
+    G 4, B 3, E 1) / 236 records"
+  records: "4,001 (adapter check 2026-10-19): train 3,765 / holdout 236; A 2,806 (holdout 142), G 718 (46), B 425
+    (36), E 52 (12); each record serves grounded_box, detection and ungrounded_classification and carries series_uid,
+    ct_window, ct_window_kind and annotation (the XML relpath)"
+  layout_evidence: "raw dir parsed 2026-10-19: every DICOM header (pydicom, 205,459 files), every XML (size/object
+    only), the clinical XLSX (ids and column names) and the NBIA digest (modality, file size / image count of PT
+    series). Earlier: annotation zip central directory read 2026-10-04 via HTTP range requests (31,921 entries = Annotation/ +
+    358 subject folders + 31,562 XMLs: A 20,894 / G 7,351 / B 3,116 / E 201). VisualizationTools.zip: getUID.py,
+    get_gt.py, get_data_from_XML.py, visualization.py, utils.py, roi2rect.py, category.txt (A, B, D, G: 'D' is a typo
+    for E, every E-subject XML says 'E'); read, never run"
 size_gb: 127.2
-notes: "355 subjects with biopsy-grouped lung cancer (A adenocarcinoma 251, G squamous cell carcinoma 61, B small cell carcinoma 38, E large cell carcinoma 5 subjects; Version 5 after removing 8 subjects), CT for all and PET for 133; 31,485 usable box files on CT slices of 354 subjects. Each tumor was boxed by one of five thoracic radiologists and checked by the other four. Boxes are per slice, so consecutive slices of the same tumor are near-duplicates: cap slices per subject and per tumor. The class is a subject-level histology label, so every box of a subject carries the same class. Privacy caveat: some XML <folder>/<path> fields hold submitter file paths that appear to contain personal names; read only <size> and <object> (adapter_args.ignore_fields) and never copy the other fields anywhere; consider telling the TCIA helpdesk. PET boxes are not provided, so no PET entry is registered. The TCIA page lists model-generated BAMF/AIMI segmentations for this collection (Zenodo 10.5281/zenodo.8345959) and the derived SAROS dataset; neither is registered here, and both reuse these CT images (dedupe if ever added). Dedupe against reference sets before use (compliance section 4)."
+notes: "355 subjects with biopsy-grouped lung cancer (A adenocarcinoma 251, G squamous cell carcinoma 61, B small cell carcinoma 38, E large cell carcinoma 5 subjects; Version 5 after removing 8 subjects), CT for all and PET for 133; 31,485 usable box files on CT slices of 354 subjects. Each tumor was boxed by one of five thoracic radiologists and checked by the other four. Boxes are per slice, so consecutive slices of the same tumor are near-duplicates: cap slices per subject and per tumor. The class is a subject-level histology label, so every box of a subject carries the same class. Privacy caveat: some XML <folder>/<path> fields hold submitter file paths that appear to contain personal names; read only <size> and <object> (adapter_args.ignore_fields) and never copy the other fields anywhere; consider telling the TCIA helpdesk. PET boxes are not provided, so no PET entry is registered. The TCIA page lists model-generated BAMF/AIMI segmentations for this collection (Zenodo 10.5281/zenodo.8345959) and the derived SAROS dataset; neither is registered here, and both reuse these CT images (dedupe if ever added). Dedupe against reference sets before use (compliance section 4). | Adapter (2026-10-19, data_engine.adapters.custom.lung_pet_ct_dx): joined by SOP UID, the box files cover all 355 subjects (A0058 and A0251 are annotated in the folders A0057 and A0266). Of the 31,485 files outside skip_subjects, 671 cite images absent from Version 5 and 10,357 lie on fused PET/CT renders (RGB 'CSA FUSED MPR' series of the 133 PET/CT subjects, tagged Modality CT), which this CT entry skips; 20,379 plain-CT slices remain, sampled to 4,001 records (A 2,806, G 718, B 425, E 52); details in adapter_args."

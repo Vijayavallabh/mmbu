@@ -1,0 +1,308 @@
+# SurgicalActions160 (ITEC, Alpen-Adria-Universitaet Klagenfurt): 160 short gynecologic laparoscopy video clips, 16 surgical
+# action classes x 10 clips. One label space (surgical action); the release has no other annotation.
+# Written from primary sources only, accessed 2026-10-25: the ITEC dataset page http://ftp.itec.aau.at/datasets/SurgicalActions160/
+# (HTML source), the Apache index of its downloads/ folder, HEAD requests on the zip (http and https), the zip's
+# end-of-central-directory record and central directory (HTTP range requests: 22 + 18,714 bytes, no member data) and its
+# README.txt member (3,770 bytes by range request, CRC-32 07d25441 checked); the paper doi:10.1007/s11042-017-5252-2 (Springer
+# open-access HTML: Section 4.1 and Table 1; Crossref and OpenAlex metadata); the Zenodo search API. No clip, frame or other
+# member bytes were downloaded, and no form was submitted (the page's licence checkbox and optional e-mail field were not used).
+# Independent review 2026-10-31, same no-download rules: re-read first-hand the page HTML (Last-Modified 2022-05-19), the
+# downloads/ index (the zip only), HEAD on the zip (http and https: same length, Last-Modified and ETag), the EOCD record, the
+# central directory (177 entries) and README.txt (inflated from a range read, CRC-32 07d25441 matches). Every licence quote
+# from the page and README.txt, every native label, every README.txt provenance quote and every label_values folder matches
+# verbatim. Crossref (article CC BY 4.0, online 2017-11-03) and the Zenodo API (record 23025486 is a 629 KB code archive, not a
+# data copy) match too. The paper full text could not be re-read: Springer serves a bot check. The quotations attributed to
+# the paper (Sections 4.1, 4.2 and 4.4, Table 1, footnote 1) are therefore the original author's reading. Labels, licence
+# and the absence of an official split rest on the page and README.txt alone.
+id: surgicalactions160
+name: "SurgicalActions160 (ITEC gynecologic laparoscopy surgical actions)"
+version: "v1.0 (README.txt: 'SurgicalActions160 v1.0 data set'); SurgicalActions160.zip, 44,841,751 bytes, Last-Modified
+  2017-11-09 14:23:09 GMT, ETag 2ac3b17-55d8d8b190d40 (HEAD 2026-10-25, identical over http and https); the only file in the
+  downloads/ folder. Released with the paper (Multimedia Tools and Applications, published online 2017-11-03)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: http://ftp.itec.aau.at/datasets/SurgicalActions160/
+  paper: https://doi.org/10.1007/s11042-017-5252-2
+  download_group: surgicalactions160
+  download:
+    - method: http
+      ref: https://ftp.itec.aau.at/datasets/SurgicalActions160/downloads/SurgicalActions160.zip
+      filename: SurgicalActions160.zip
+      size_gb: 0.0448
+      note: "The dataset page's 'Download Dataset' link (relative ./downloads/SurgicalActions160.zip on the http page; the same
+        file, length and ETag over https). 44,841,751 bytes; no checksum is published. 177 entries, no top-level folder: 16 class
+        folders at the archive root (01_abdominal_access/ ... 16_endobag-out/) holding 10 clips each (<NN>_01.mp4 ... <NN>_10.mp4,
+        57-560 KB) plus README.txt (central directory read 2026-10-25: 18,714 bytes at offset 44,823,015). The link is shown only
+        after the page's 'I accept the license terms.' checkbox, and clicking it also posts an optional contact e-mail to the
+        page's notify.php; a scripted GET of the static file needs neither (license.needs_human item 3). No official test
+        material exists, so no extract exclude is needed."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), plus the dataset's
+    research-only clause ('exclusively provided for scientific research purposes and as such cannot be used commercially or
+    for any other purpose'); both stated on the ITEC dataset page and in README.txt inside the archive. The paper's own CC BY
+    4.0 article licence does not cover the data."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "http://ftp.itec.aau.at/datasets/SurgicalActions160/ (page 'ITEC Dataset - SurgicalActions 160', Last-Modified
+    2022-05-19) - 'The dataset contains 160 short video clips showing typical surgical actions in gynecologic laparoscopy. The
+    dataset consists of 16 distinct classes, where each class is represented by exactly 10 examples.'; 'The dataset is
+    exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose. If
+    any other purpose is intended, you may directly contact the originator of the videos, Prof. Dr. Jörg Keckstein.'; 'In
+    addition, reference must be made to the following publication when this dataset is used in any academic and research
+    reports'; 'This work is licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License.'
+    (link http://creativecommons.org/licenses/by-nc-sa/4.0/); 'This license allows users of this dataset to copy, distribute and
+    transmit the work under the following conditions:' with 'Non-Commercial: You may not use the material for commercial
+    purposes.' and 'ShareAlike: If you remix, transform, or build upon the material, you must distribute your contributions under
+    the same license as the original.'; then the checkbox 'I accept the license terms.', 'Contact Email: (optional)' and the
+    link 'Download Dataset' (./downloads/SurgicalActions160.zip). README.txt in SurgicalActions160.zip (read 2026-10-25 by HTTP
+    range request), section License - 'SurgicalActions160 is exclusively provided for scientific research purposes and as such
+    cannot be used commercially or for any other purpose. If any other purpose is intended, you may directly contact the
+    originator of the videos, Prof. Dr. Jörg Keckstein (joerg@keckstein.at).' and 'It is licensed under Creative Commons
+    Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA, https://creativecommons.org/licenses/by-nc-sa/4.0/)
+    and is created as well as maintained by Distributed Multimedia Systems Group of the Institute of Information Technology
+    (ITEC) at Alpen-Adria Universität Klagenfurt, Austria.'; section References - 'You are requested to cite the work that led
+    to the creation of this dataset'. https://doi.org/10.1007/s11042-017-5252-2 (Crossref licence http://creativecommons.org/licenses/by/4.0
+    for the article; Section 4.1 'we use a manually created dataset representing typical surgical actions in gynecologic
+    laparoscopy, which we make available to the public with this paper'). No Zenodo or other publisher copy exists (Zenodo
+    search 'SurgicalActions160': one third-party code record, 23025486, that only evaluates 160 frames). All accessed 2026-10-25."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Schoeffmann K, Husslein H, Kletz S, Petscharnig S, Muenzer B, Beecks C. Video retrieval in laparoscopic video
+    recordings with dynamic content descriptors. Multimedia Tools and Applications 77(13):16813-16832 (2018),
+    doi:10.1007/s11042-017-5252-2 (citation requested by the dataset page and README.txt); dataset: SurgicalActions160 v1.0,
+    Distributed Multimedia Systems Group, Institute of Information Technology (ITEC), Alpen-Adria-Universität Klagenfurt; videos
+    by Prof. Dr. Jörg Keckstein; licensed CC BY-NC-SA 4.0"
+  generator: null
+  needs_human: "(1) Non-commercial, research-only terms: CC BY-NC-SA 4.0 plus 'exclusively provided for scientific research
+    purposes and as such cannot be used commercially or for any other purpose' (tier B, nc_hidden_only). This is the same
+    research-only clause and the same originator as the approved lapgyn4_* entries (2026-10-04), with ShareAlike added. The
+    team has a for-profit affiliation, so the approver must accept that training the challenge model (NC/hidden checkpoints
+    only) is non-commercial scientific research. The terms contain no academic-only or institution-only condition, so there is
+    no waiver to note. Any other purpose needs the originator of the videos, Prof. Dr. Jörg Keckstein (joerg@keckstein.at, as
+    given on the page and in README.txt); outward contact only as authorized in MMBU_PLAN.md section 7 WS0. (2) ShareAlike: run
+    the planned NC-SA check (whether trained weights count as Adapted Material) before any weight release. Frames or other
+    derived files may be shared only under CC BY-NC-SA 4.0 with attribution. (3) Access route: the page shows the download link
+    only after the 'I accept the license terms.' checkbox is ticked (client-side JavaScript) and offers an optional contact
+    e-mail. Clicking the link also posts that e-mail (default 'anonymous user') to notify.php. The zip itself is a static file
+    served without cookie, login or registration (HEAD 200 over http and https). Proposed: the ledger approval stands for
+    accepting the licence terms, as for an auto-gate (MMBU_PLAN.md section 7 WS0: 'Accept auto-gates on public datasets listed
+    in the ledger'), and data_engine.download fetches the zip directly (no form, no notification). Otherwise a human clicks
+    through once. Confirm. (4) Split policy (reviewer, 2026-10-31): there is no official split, so all 160 clips are training
+    material. The entry sets holdout_frac 0 (no MSV-ID items) instead of the default 0.08 group-hash holdout. Clips cannot be
+    grouped by their 59 source recordings (patients), so a clip-level holdout would usually share a patient with training
+    clips (split.notes). Confirm, or choose a clip-level holdout and accept that leak."
+  permission: null
+split:
+  official: "none - the dataset page, README.txt and the paper define no train/val/test partition. The paper evaluates
+    retrieval by query-by-example over the whole set (Section 4.4 'Retrieval performance': 'each video segment – or
+    representing keyframe, in case of the static descriptors – is used as input for a similarity search query. The retrieved
+    result list (containing all 160 segments of the dataset ...) is ranked by distance', regarding 'membership to the same
+    class as similarity criterion'). No test material exists, so nothing has to be skipped."
+  use: [train]
+  group_key: clip_id
+  notes: "Every clip is official train (adapter_args.split_default). Organizer scope (2026-10-19, docs/compliance.md section 4):
+    without an official split the whole release is training material. Group = clip (<NN>_<MM>, e.g. 07_03), not patient:
+    README.txt says 'The video segments were extracted from 59 different recordings', but neither the file names, README.txt
+    nor the paper map clips to recordings, so clips of one recording (one patient, 2.7 clips per recording on average) cannot
+    be kept together. A clip-level holdout would therefore usually share a patient with training clips, so holdout_frac 0 is
+    proposed (adapter_args): all 160 clips train and the entry supplies no MSV-ID items. If the clips' container metadata
+    gives a recording proxy on download (adapter_args.verify_on_download), group by that proxy and restore the default 0.08
+    holdout. Cross-entry: the videos come from the same originator (Prof. Keckstein) and group (ITEC) as LapGyn4 ('500+
+    gynecologic laparoscopic surgeries'), so some of the 59 recordings may be LapGyn4 cases. The same holds for GLENDA
+    (glenda_endometriosis), which draws on the same Keckstein video archive. Nothing documents an overlap and no identifier links
+    SA160 to either entry, so no holdout_namespace is possible. adapter_args.cross_entry_check keeps SA160 frames of LapGyn4 or
+    GLENDA held-out operations out of training (docs/dataset_spec.md section 6: holdout groups never overlap training groups
+    across entries that share patients)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder of the clip (archive root folders 01_abdominal_access/ ... 16_endobag-out/), mapped to the
+      README.txt class names by adapter_args.label_values. Each clip is one example of one class (README.txt: '16 distinct
+      classes, where each class is represented by exactly 10 examples'), and every frame sampled from a clip takes the clip's
+      class"
+labels:
+  - native: "Abdominal access"
+    target: "abdominal access"
+    renderings: ["Abdominal access", "abdominal_access"]
+    synonyms: ["abdominal entry"]
+    provenance: "README.txt in SurgicalActions160.zip ('01: Abdominal access      Initial access to the abdomen (puncture)');
+      paper Table 1 (doi:10.1007/s11042-017-5252-2, 10 segments); archive folder 01_abdominal_access/ (10 clips, central
+      directory 2026-10-25)"
+  - native: "Injection"
+    target: "injection"
+    renderings: ["Injection"]
+    synonyms: []
+    provenance: "README.txt ('02: Injection             Injection of anesthetization liquid'); paper Table 1; folder 02_injection/
+      (10 clips)"
+  - native: "Cutting"
+    target: "cutting"
+    renderings: ["Cutting"]
+    synonyms: ["cutting with scissors"]
+    provenance: "README.txt ('03: Cutting               Cutting tissue with scissors'); paper Table 1; folder 03_cutting/ (10 clips)"
+  - native: "Blunt dissection"
+    target: "blunt dissection"
+    renderings: ["Blunt dissection", "blunt_dissection"]
+    synonyms: []
+    provenance: "README.txt ('04: Blunt dissection      Dissection of tissue with blunt instruments'); paper Table 1; folder
+      04_blunt_dissection/ (10 clips)"
+  - native: "Dissection (thermal)"
+    target: "thermal dissection"
+    renderings: ["Dissection (thermal)", "dissection_thermal", "dissection (thermal)"]
+    synonyms: ["electrosurgical dissection"]
+    provenance: "README.txt ('05: Dissection (thermal)  Thermal dissection of tissue with an electrosurgical instrument'); paper
+      Table 1; folder 05_dissection_thermal/ (10 clips). Target only reorders the native words"
+  - native: "Irrigation"
+    target: "irrigation"
+    renderings: ["Irrigation"]
+    synonyms: []
+    provenance: "README.txt ('06: Irrigation            Cleaning of the operation area with the Suction and Irrigation Tube
+      instrument'); paper Table 1; folder 06_irrigation/ (10 clips). Same instrument and same description as 'Suction': never
+      merged with it"
+  - native: "Coagulation"
+    target: "coagulation"
+    renderings: ["Coagulation"]
+    synonyms: ["electrocoagulation"]
+    provenance: "README.txt ('07: Coagulation           Coagulation of tissue with the Coagulation Forceps instrument'); paper
+      Table 1; folder 07_coagulation/ (10 clips)"
+  - native: "Suction"
+    target: "suction"
+    renderings: ["Suction"]
+    synonyms: []
+    provenance: "README.txt ('08: Suction               Cleaning of the operation area with the Suction and Irrigation Tube
+      instrument'); paper Table 1; folder 08_suction/ (10 clips)"
+  - native: "Needle positioning"
+    target: "needle positioning"
+    renderings: ["Needle positioning", "needle_positioning"]
+    synonyms: []
+    provenance: "README.txt ('09: Needle positioning    Bringing the needle into right position and orientation'); paper Table 1;
+      folder 09_needle_positioning/ (10 clips)"
+  - native: "Needle puncture"
+    target: "needle puncture"
+    renderings: ["Needle puncture", "needle_puncture"]
+    synonyms: []
+    provenance: "README.txt ('10: Needle puncture       Puncturing with the suturing needle'); paper Table 1; folder
+      10_needle_puncture/ (10 clips)"
+  - native: "Knot pushing"
+    target: "knot pushing"
+    renderings: ["Knot pushing", "knot_pushing"]
+    synonyms: []
+    provenance: "README.txt ('11: Knot pushing          Pushing an externally tied knot to the suturing area with the Knot Pusher
+      instrument'); paper Table 1; folder 11_knot_pushing/ (10 clips)"
+  - native: "Knotting"
+    target: "knotting"
+    renderings: ["Knotting"]
+    synonyms: ["intracorporeal knot tying"]
+    provenance: "README.txt ('12: Knotting              Tying a knot during suturing (inside of the patient)'); paper Table 1;
+      folder 12_knotting/ (10 clips)"
+  - native: "Thread cut"
+    target: "thread cut"
+    renderings: ["Thread cut", "thread_cut", "thread cutting"]
+    synonyms: ["suture cutting"]
+    provenance: "README.txt ('13: Thread cut            Cutting a thread after suturing'); paper Table 1; folder 13_thread_cut/
+      (10 clips)"
+  - native: "Sling-In"
+    target: "sling-in"
+    renderings: ["Sling-In", "sling-in", "sling insertion"]
+    synonyms: ["dissection sling insertion"]
+    provenance: "README.txt ('14: Sling-In              Insertion of the Dissection Sling instrument'); paper Table 1; folder
+      14_sling-in/ (10 clips)"
+  - native: "Endobag-In"
+    target: "endobag-in"
+    renderings: ["Endobag-In", "endobag-in", "endobag insertion"]
+    synonyms: ["specimen bag insertion"]
+    provenance: "README.txt ('15: Endobag-In            Insertion of the Endobag tool'); paper Table 1; folder 15_endobag-in/
+      (10 clips)"
+  - native: "Endobag-Out"
+    target: "endobag-out"
+    renderings: ["Endobag-Out", "endobag-out", "endobag removal"]
+    synonyms: ["specimen bag removal"]
+    provenance: "README.txt ('16: Endobag-Out           Removal of the Endobag tool'); paper Table 1; folder 16_endobag-out/
+      (10 clips)"
+question:
+  options_name: "surgical action"
+  context: "A color laparoscopic video frame of the human abdominopelvic cavity recorded during a gynecologic laparoscopic
+    procedure"
+metadata:
+  medical_domain: [surgery, obstetrics & gynecology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {"Abdominal access": {body_part: abdomen}}   # README.txt: 'Initial access to the abdomen (puncture)'; verify on the contact sheet
+  provenance: "README.txt in SurgicalActions160.zip ('160 short video clips showing typical surgical actions in gynecologic
+    laparoscopy'; 'The video segments were extracted from 59 different recordings and have a resolution of 427×240 pixels, are
+    encoded with H.264/AVC'); http://ftp.itec.aau.at/datasets/SurgicalActions160/ ('the originator of the videos, Prof. Dr.
+    Jörg Keckstein'); paper Section 4.1 (same wording) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml).
+    body_part 'pelvis' as in lapgyn4_* and gynsurg_* (gynecologic laparoscopy); 'Abdominal access' takes 'abdomen' (README.txt
+    'Initial access to the abdomen'). Recording site, years, procedures and equipment are not reported"
+adapter: custom                      # data_engine/adapters/custom/surgicalactions160.py (not written yet): mp4 clips in class folders -> sampled frames
+adapter_args:
+  # PROPOSED: verify on download. The layout comes from the zip's central directory (2026-10-25), not from extracted files.
+  layout: "SurgicalActions160.zip extracts into <raw>/ with no top-level folder: 16 class folders (01_abdominal_access,
+    02_injection, 03_cutting, 04_blunt_dissection, 05_dissection_thermal, 06_irrigation, 07_coagulation, 08_suction,
+    09_needle_positioning, 10_needle_puncture, 11_knot_pushing, 12_knotting, 13_thread_cut, 14_sling-in, 15_endobag-in,
+    16_endobag-out), each holding exactly 10 clips <NN>_01.mp4 ... <NN>_10.mp4 whose NN equals the folder number, plus
+    README.txt; 177 entries, 45,235,923 bytes uncompressed"
+  clip_glob: "[0-9][0-9]_*/[0-9][0-9]_[0-9][0-9].mp4"
+  label_level: -1                    # the clip's folder name, mapped by label_values; a clip whose NN differs from its folder's NN is an error
+  label_values:                      # verbatim folder name -> registry native (the README.txt / Table 1 class name); any other folder stops the adapter
+    "01_abdominal_access": "Abdominal access"
+    "02_injection": "Injection"
+    "03_cutting": "Cutting"
+    "04_blunt_dissection": "Blunt dissection"
+    "05_dissection_thermal": "Dissection (thermal)"
+    "06_irrigation": "Irrigation"
+    "07_coagulation": "Coagulation"
+    "08_suction": "Suction"
+    "09_needle_positioning": "Needle positioning"
+    "10_needle_puncture": "Needle puncture"
+    "11_knot_pushing": "Knot pushing"
+    "12_knotting": "Knotting"
+    "13_thread_cut": "Thread cut"
+    "14_sling-in": "Sling-In"
+    "15_endobag-in": "Endobag-In"
+    "16_endobag-out": "Endobag-Out"
+  split_default: train               # no official split, no test material
+  group_from: 're:(?P<g>\d{2}_\d{2})(?:\.mp4|_f\d+\.jpg)$'   # clip 07_coagulation/07_03.mp4 and its frames _derived/frames/07_03/07_03_f<frame>.jpg -> 07_03 (Context.record applies group_from to each record's relpath; the earlier '\.mp4'-only regex raised AdapterError on every frame record)
+  holdout_frac: 0                    # split.notes: the 59 source recordings are unidentifiable, so a clip-level holdout would split patients
+  holdout_namespace: null            # no registry entry shares identifiers with these clips (LapGyn4: same originator, no linkable ids; cross_entry_check)
+  frames_per_clip: 5                 # at 10%, 30%, 50% (centre), 70% and 90% of the clip's decoded frame count: about 800 frames
+  frame_rule: "the centre frame is the paper's keyframe ('extracted from the centered frame of each video segment', Section 4.2);
+    clips have 51-126 frames (README.txt; 19,181 in total), so the five picks are 10-25 frames apart. Frames are written once to
+    <raw>/_derived/frames/<NN_MM>/<NN_MM>_f<frame>.jpg at the native 427x240 (no upscaling), jpeg_quality 95"
+  content_filter: "drop near-uniform frames (black, fully blurred or out-of-body) by a mean/edge test set on the contact sheet;
+    a clip that loses every frame is reported"
+  verify_on_download: "(a) 16 folders x 10 clips and README.txt as listed above, README class list unchanged; (b) decoded frame
+    counts and size match README.txt (min 51, max 126, total 19,181 frames; 427x240); (c) ffprobe container metadata of every
+    clip (creation_time, encoder, handler and title tags): if clips carry source-recording times or names, group by them
+    (recording proxy) and restore the default 0.08 holdout; (d) contact sheet, one row per class: check that Irrigation and
+    Suction (same instrument, identical README description), Endobag-In and Endobag-Out, Knot pushing and Knotting, and
+    Needle positioning and Needle puncture frames show their class, and that 'Abdominal access' frames show the abdominal wall
+    (metadata.per_class_overrides)"
+  cross_entry_check: "before first use: 32x32 thumbnail correlation (the lapgyn4 adapter's method) of every sampled frame,
+    as the full 16:9 frame and as its centre square crop (LapGyn4 Surgical_Actions frames are 1080x1080 squares), against the
+    lapgyn4_* and glenda_endometriosis compact-cache records (all from the same Keckstein video archive). A same-scene match
+    with a held-out (MSV-ID) group of either entry drops the whole SA160 clip from training: SA160 holds nothing out, so it would
+    leak that group. Matches with their training groups are counted and reported only"
+size_gb: 0.0448
+notes: "SurgicalActions160 v1.0: 160 short clips (427x240 H.264, 51-126 frames each, 19,181 frames in total) of typical
+  surgical actions in gynecologic laparoscopy, 16 classes x 10 clips, cut from 59 recordings. The paper calls it 'a manually
+  created dataset' (Section 4.1) and 'manually annotated' (Table 1 caption); its second author is 'a surgeon that is
+  specialized in the field of surgical quality assessment in gynecologic laparoscopy' (footnote 1). Built for content-based
+  video retrieval. New clips, not derived from another public dataset; videos by Prof. Jörg Keckstein, the same originator as
+  LapGyn4 (lapgyn4_*) and GLENDA (glenda_endometriosis). Possible but undocumented recording overlap with LapGyn4 and GLENDA
+  is handled by adapter_args.cross_entry_check.
+  The 16 classes are kept as published, never merged. Several are temporal or step-defined (Endobag-In vs Endobag-Out, Knot
+  pushing vs Knotting, Needle positioning vs Needle puncture), and Irrigation and Suction share the Suction and Irrigation
+  Tube with an identical README description, so single-frame labels are noisy for those pairs. The entry is small (about
+  800 sampled frames from 160 clips) and low-resolution. Public-list status (checked 2026-10-25): SurgicalActions160 does not
+  appear in GMAI-MMBench (arXiv 2408.03361), GMAI-VL-5.5M (arXiv 2411.14522 and its HF dataset card), OmniMedVQA (2402.09181),
+  Med-MAT (2412.20070 and its GitHub README), SA-Med2D-20M (2311.11969), MedSegBench (info.py), Micro-Bench (2407.01791),
+  IMed-361M (2411.12814), MedTrinity-25M (2408.02900) or the MMBU paper (arXiv 2606.06696). None of these texts mention
+  LapGyn4, Keckstein or ITEC either. The reviewer re-checked the arXiv full texts of eight of them on 2026-10-31 (MMBU,
+  GMAI-MMBench, GMAI-VL-5.5M, OmniMedVQA, Med-MAT, SA-Med2D-20M, IMed-361M and MedTrinity-25M): none mentions
+  SurgicalActions160, LapGyn4, Keckstein, Klagenfurt or GLENDA. Tagged nc_hidden_only because of the NC licence (as lapgyn4_*). Released November 2017,
+  before the 2026-06-04 cutoff, so role train. Hash-dedup every sampled frame against the reference sets before use
+  (docs/compliance.md section 4)."

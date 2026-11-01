@@ -1,0 +1,385 @@
+"""RxRx1 adapter: the rxrx1-utils composite (bit-identical to a verbatim transcription of convert_tensor_to_rgb), the
+metadata checks, the per-experiment split and label rules, the label-stratified experiment holdout, the pre-download
+split check (data_engine/fetch_lists/rxrx1_split.py) and a small synthetic end-to-end run: the official test rows are
+in metadata.csv but their files are absent and must never be touched, and a test experiment folder on disk raises."""
+import csv
+import hashlib
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.custom import rxrx1 as m
+from data_engine.fetch_lists import rxrx1_split as s
+
+# rxrx1-utils rxrx/io.py RGB_MAP, transcribed (https://github.com/recursionpharma/rxrx1-utils)
+OFFICIAL_RGB_MAP = {1: {"rgb": np.array([19, 0, 249]), "range": [0, 51]},
+                    2: {"rgb": np.array([42, 255, 31]), "range": [0, 107]},
+                    3: {"rgb": np.array([255, 0, 25]), "range": [0, 64]},
+                    4: {"rgb": np.array([45, 255, 252]), "range": [0, 191]},
+                    5: {"rgb": np.array([250, 0, 253]), "range": [0, 89]},
+                    6: {"rgb": np.array([254, 255, 40]), "range": [0, 191]}}
+# the 18 official test experiments of metadata.csv (registry split.official.test)
+TEST_EXPERIMENTS = [f"HEPG2-{i:02d}" for i in range(8, 12)] + [f"HUVEC-{i:02d}" for i in range(17, 25)] + \
+    [f"RPE-{i:02d}" for i in range(8, 12)] + ["U2OS-04", "U2OS-05"]
+
+
+def convert_tensor_to_rgb(t, channels=(1, 2, 3, 4, 5, 6), vmax=255, rgb_map=OFFICIAL_RGB_MAP):
+    """rxrx1-utils rxrx/io.py convert_tensor_to_rgb, verbatim (512 x 512 sites only, as in the original)."""
+    colored_channels = []
+    for i, channel in enumerate(channels):
+        x = (t[:, :, i] / vmax) / \
+            ((rgb_map[channel]['range'][1] - rgb_map[channel]['range'][0]) / 255) + \
+            rgb_map[channel]['range'][0] / 255
+        x = np.where(x > 1., 1., x)
+        x_rgb = np.array(
+            np.outer(x, rgb_map[channel]['rgb']).reshape(512, 512, 3),
+            dtype=int)
+        colored_channels.append(x_rgb)
+    im = np.array(np.array(colored_channels).sum(axis=0), dtype=int)
+    im = np.where(im > 255, 255, im)
+    return im
+
+
+# ---- composite -----------------------------------------------------------------------------------------------------
+def test_rgb_map_is_the_official_one():
+    assert {c: (list(v["rgb"]), v["range"]) for c, v in OFFICIAL_RGB_MAP.items()} == \
+        {c: (list(rgb), list(rng)) for c, (rgb, rng) in m.RGB_MAP.items()}
+    assert m.CHANNELS == (1, 2, 3, 4, 5, 6) and m.VMAX == 255
+
+
+def test_composite_bit_identical_to_rxrx1_utils():
+    rng = np.random.default_rng(0)
+    for t in (rng.integers(0, 256, (512, 512, 6), dtype=np.uint8),              # saturates most pixels
+              rng.integers(0, 40, (512, 512, 6), dtype=np.uint8)):              # the dark range real sites live in
+        ref = convert_tensor_to_rgb(t)
+        got = m.composite([t[..., i] for i in range(6)])
+        assert got.dtype == np.uint8 and got.shape == (512, 512, 3)
+        assert ref.min() >= 0 and ref.max() <= 255 and np.array_equal(got, ref)
+
+
+def test_composite_hand_values_truncation_and_clipping():
+    z = np.zeros((2, 2), np.uint8)
+
+    def one(**vals):
+        chans = [np.full((2, 2), vals.get(f"w{c}", 0), np.uint8) for c in m.CHANNELS]
+        return tuple(int(v) for v in m.composite(chans)[0, 0])
+    assert tuple(m.composite([z] * 6)[0, 0]) == (0, 0, 0)
+    assert one(w1=51) == (19, 0, 249) and one(w1=255) == (19, 0, 249)     # range top -> full colour, then clipped
+    assert one(w2=107) == (42, 255, 31)
+    assert one(w1=51, w2=107) == (61, 255, 255)                           # stains add up; the sum is clipped at 255
+    assert one(w4=1) == (0, 1, 1)                                          # 1/191 x (45, 255, 252), truncated
+    with pytest.raises(AdapterError):
+        m.composite([])
+    with pytest.raises(AdapterError):
+        m.composite([z] * 5)
+    with pytest.raises(AdapterError, match="w3"):
+        m.composite([z, z, z.astype(np.uint16), z, z, z])
+    with pytest.raises(AdapterError, match="w2"):
+        m.composite([z, np.zeros((2, 3), np.uint8), z, z, z, z])
+
+
+# ---- metadata, sites, experiments, holdout -------------------------------------------------------------------------
+HEADER = ["site_id", "well_id", "cell_type", "dataset", "experiment", "plate", "well", "site", "well_type", "sirna",
+          "sirna_id"]
+
+
+def _row(exp, plate, well, site, dataset, cell=None):
+    cell = cell or exp.split("-")[0]
+    return {"site_id": f"{exp}_{plate}_{well}_{site}", "well_id": f"{exp}_{plate}_{well}", "cell_type": cell,
+            "dataset": dataset, "experiment": exp, "plate": str(plate), "well": well, "site": str(site),
+            "well_type": "treatment", "sirna": "s21721", "sirna_id": "7"}
+
+
+def _write_meta(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=HEADER)
+        w.writeheader()
+        w.writerows(rows)
+
+
+def test_read_metadata_strips_and_checks_columns(tmp_path):
+    p = tmp_path / "metadata.csv"
+    p.write_text("site_id ,cell_type,dataset,experiment,plate,well,site\n HUVEC-01_1_B02_1,HUVEC, train,HUVEC-01,1,"
+                 "B02,1\n")
+    assert m.read_metadata(p) == [{"site_id": "HUVEC-01_1_B02_1", "cell_type": "HUVEC", "dataset": "train",
+                                   "experiment": "HUVEC-01", "plate": "1", "well": "B02", "site": "1"}]
+    p.write_text("site_id,cell_type,experiment,plate,well,site\nHUVEC-01_1_B02_1,HUVEC,HUVEC-01,1,B02,1\n")
+    with pytest.raises(AdapterError, match="missing columns"):
+        m.read_metadata(p)
+    p.write_text(",".join(HEADER) + "\n")
+    with pytest.raises(AdapterError, match="no rows"):
+        m.read_metadata(p)
+
+
+def test_site_fields_validate_and_cross_check_site_id():
+    assert m.site_fields(_row("HUVEC-09", 3, "M17", 2, "train")) == ("HUVEC-09", 3, "M17", 2)
+    for bad in ({"experiment": "../HUVEC-09"}, {"experiment": "HUVEC-9"}, {"well": "M7"}, {"well": "M17/.."},
+                {"plate": "x"}, {"plate": "²"}, {"site": ""}, {"site_id": "HUVEC-09_3_M17_1"}):
+        r = {**_row("HUVEC-09", 3, "M17", 2, "train"), **bad}
+        with pytest.raises(AdapterError):
+            m.site_fields(r)
+    rows = [_row("A-01", 10, "B02", 1, "train"), _row("A-01", 9, "B02", 2, "train"),
+            {**_row("A-01", 1, "B02", 1, "train"), "plate": "x"}]
+    assert [m.site_order(r)[1] for r in sorted(rows, key=m.site_order)] == [-1, 9, 10]      # numeric, never raises
+
+
+def test_experiment_table_split_and_label_are_per_experiment():
+    rows = [_row("HUVEC-01", 1, "B02", 1, "train"), _row("HUVEC-01", 1, "B02", 2, "train"),
+            _row("U2OS-04", 1, "B02", 1, "test")]
+    assert m.experiment_table(rows) == {"HUVEC-01": ("train", "HUVEC"), "U2OS-04": ("test", "U2OS")}
+    with pytest.raises(AdapterError, match="several"):
+        m.experiment_table(rows + [_row("HUVEC-01", 2, "B02", 1, "test")])
+    with pytest.raises(AdapterError, match="several"):
+        m.experiment_table(rows + [_row("HUVEC-01", 2, "B02", 1, "train", cell="RPE")])
+    with pytest.raises(AdapterError, match="expected train or test"):
+        m.experiment_table([_row("RPE-01", 1, "B02", 1, "val")])
+    with pytest.raises(AdapterError, match="prefix"):
+        m.experiment_table([_row("RPE-01", 1, "B02", 1, "train", cell="HEPG2")])
+
+
+def _real_train_experiments() -> dict[str, str]:
+    out = {}
+    for cell, n in (("HEPG2", 7), ("HUVEC", 16), ("RPE", 7), ("U2OS", 3)):
+        out.update({f"{cell}-{i:02d}": cell for i in range(1, n + 1)})
+    return out
+
+
+def test_holdout_is_one_whole_experiment_per_cell_type():
+    lab = _real_train_experiments()
+    held = m.holdout_experiments(lab, "rxrx1", 0.08)
+    assert held == {"HEPG2-02", "HUVEC-09", "RPE-05", "U2OS-03"}                 # documented in the registry entry
+    assert m.holdout_experiments(dict(reversed(list(lab.items()))), "rxrx1", 0.08) == held
+    assert Counter(lab[e] for e in m.holdout_experiments(lab, "rxrx1", 0.25)) == {"HUVEC": 4, "HEPG2": 2, "RPE": 2,
+                                                                                  "U2OS": 1}
+    first = sorted((e for e in lab if lab[e] == "U2OS"),
+                   key=lambda e: hashlib.sha1(f"other::{e}".encode()).hexdigest())[0]
+    assert {e for e in m.holdout_experiments(lab, "other", 0.08) if lab[e] == "U2OS"} == {first}
+
+
+# ---- pre-download split check (data_engine/fetch_lists/rxrx1_split.py) ---------------------------------------------
+def _members(sites, channels=m.CHANNELS):
+    names = {"rxrx1/", "rxrx1/images/", "rxrx1/LICENSE", "rxrx1/README.md"}
+    for exp, plate, well, site in sites:
+        names |= {f"rxrx1/images/{exp}/", f"rxrx1/images/{exp}/Plate{plate}/"}
+        names |= {f"rxrx1/images/{exp}/Plate{plate}/{well}_s{site}_w{c}.png" for c in channels}
+    return sorted(names)
+
+
+def test_split_check_counts_and_globs():
+    rows = [_row("HUVEC-01", 1, "B02", 1, "train"), _row("HUVEC-01", 1, "B02", 2, "train"),
+            _row("HUVEC-17", 1, "B02", 1, "test"), _row("HUVEC-17", 2, "C03", 1, "test")]
+    splits = s.experiment_splits(rows)
+    assert splits == {"HUVEC-01": "train", "HUVEC-17": "test"}
+    globs = s.exclude_globs(splits)
+    assert globs == ["rxrx1/images/HUVEC-17/"]
+    sites = [("HUVEC-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 2), ("HUVEC-17", 1, "B02", 1), ("HUVEC-17", 2, "C03", 1)]
+    res = s.check_members(_members(sites), rows, globs, s.ALLOWED_OTHER)
+    assert (res["train_files_kept"], res["test_files_excluded"], res["excluded_folders"]) == (12, 12, 3)
+    assert res["train_sites"] == res["train_sites_with_six_channels"] == 2 and res["problems"] == {}
+    assert res["other_files_kept"] == ["rxrx1/LICENSE", "rxrx1/README.md"]
+    with pytest.raises(s.SplitCheckError, match="several|dataset values"):
+        s.experiment_splits(rows + [_row("HUVEC-17", 3, "D04", 1, "train")])
+    with pytest.raises(s.SplitCheckError, match="test_member_not_excluded"):        # a test folder left extractable
+        s.check_members(_members(sites), rows, [], s.ALLOWED_OTHER)
+    with pytest.raises(s.SplitCheckError, match="train_member_excluded"):
+        s.check_members(_members(sites), rows, globs + ["rxrx1/images/HUVEC-01/"], s.ALLOWED_OTHER)
+    with pytest.raises(s.SplitCheckError, match="train_site_without_six_channels"):
+        s.check_members([n for n in _members(sites) if not n.endswith("B02_s2_w6.png")], rows, globs, s.ALLOWED_OTHER)
+    with pytest.raises(s.SplitCheckError, match="unexpected_member"):
+        s.check_members(_members(sites) + ["rxrx1/images/HUVEC-01/Plate1/notes.txt"], rows, globs, s.ALLOWED_OTHER)
+    with pytest.raises(s.SplitCheckError, match="experiment_not_in_metadata"):
+        s.check_members(_members(sites + [("RPE-01", 1, "B02", 1)]), rows, globs, s.ALLOWED_OTHER)
+
+
+def test_exclude_globs_cover_test_folders_only():
+    from data_engine.download import _excluded
+    globs = s.exclude_globs({e: "test" for e in TEST_EXPERIMENTS} | {"HUVEC-01": "train", "HEPG2-01": "train"})
+    assert len(globs) == 18
+    assert _excluded("rxrx1/images/HUVEC-17/", globs) and _excluded("rxrx1/images/HUVEC-17/Plate4/P23_s2_w6.png", globs)
+    assert not _excluded("rxrx1/images/HUVEC-01/Plate1/B02_s1_w1.png", globs)
+    assert not _excluded("rxrx1/images/HEPG2-01/", globs) and not _excluded("rxrx1/metadata.csv", globs)
+    assert not _excluded("rxrx1/images/HEPG2-080/Plate1/B02_s1_w1.png", globs)     # prefix match is per folder
+
+
+# ---- synthetic end-to-end ------------------------------------------------------------------------------------------
+TRAIN = ["HEPG2-01", "HEPG2-02", "HUVEC-01", "HUVEC-02", "HUVEC-03", "RPE-01", "RPE-02", "U2OS-01", "U2OS-02"]
+TEST = ["HEPG2-08", "U2OS-04"]
+WELLS = ("B02", "C03")
+
+
+def _channel(exp: str, well: str, site: int, c: int) -> np.ndarray:
+    seed = int(hashlib.sha1(f"{exp}{well}{site}{c}".encode()).hexdigest()[:8], 16)
+    a = np.full((512, 512), 3 * c, np.uint8)
+    a[100:132, 200:232] = np.random.default_rng(seed).integers(0, 256, (32, 32), dtype=np.uint8)
+    return a
+
+
+def make_tree(raw: Path) -> list[dict]:
+    rows = []
+    for exp in TRAIN + TEST:
+        for well in WELLS:
+            for site in (1, 2):
+                rows.append(_row(exp, 1, well, site, "test" if exp in TEST else "train"))
+                if exp in TEST:
+                    continue                           # test images are never on disk (excluded at extraction)
+                d = raw / "rxrx1" / "images" / exp / "Plate1"
+                d.mkdir(parents=True, exist_ok=True)
+                for c in m.CHANNELS:
+                    Image.fromarray(_channel(exp, well, site, c)).save(d / f"{well}_s{site}_w{c}.png")
+    _write_meta(raw / "rxrx1" / "metadata.csv", rows)
+    return rows
+
+
+def _entry(natives=("HEPG2", "HUVEC", "RPE", "U2OS"), **args):
+    return {"id": "toy_rxrx1_cell_type", "source": {"download_group": "toy_rxrx1"}, "adapter": "custom",
+            "labels": [{"native": n, "target": n, "provenance": "x"} for n in natives],
+            "split": {"use": ["train"], "group_key": "case_id"},
+            "adapter_args": {"module": "data_engine.adapters.custom.rxrx1", "images_root": "rxrx1/images",
+                             "workers": 1, **args}}
+
+
+def run(raw: Path, entry: dict) -> tuple[list[dict], Counter]:
+    st = Counter()
+    return list(iter_dataset(entry, raw, stats=st, source="raw")), st
+
+
+@pytest.fixture
+def tree(tmp_path):
+    raw = tmp_path / "rxrx1"
+    make_tree(raw)
+    return raw
+
+
+def test_end_to_end_records_labels_groups_and_composites(tree):
+    recs, st = run(tree, _entry())
+    assert len(recs) == len(TRAIN) * 4 and st["invalid_records"] == 0
+    assert st["skipped_split:test"] == len(TEST) * 4 and st["metadata_rows"] == (len(TRAIN) + len(TEST)) * 4
+    assert st["experiments:train"] == len(TRAIN) and st["experiments:test"] == len(TEST)
+    assert st["unreferenced_file"] == 0 and not any(k.startswith(("skip:", "unknown_label")) for k in st)
+    assert [r["site_id"] for r in recs] == sorted(r["site_id"] for r in recs)            # experiment/plate/well/site
+    for r in recs:
+        exp = r["experiment"]
+        assert r["labels"] == [exp.split("-")[0]] and r["group"] == exp and r["official_split"] == "train"
+        assert r["relpath"] == f"rxrx1/images/{exp}/Plate1/{r['well']}_s{r['site']}#composite_w1-w6"
+        assert Path(r["image"]) == tree / "_derived" / f"composite_v{m.RENDER_VERSION}" / exp / "Plate1" / \
+            f"{r['well']}_s{r['site']}.png"
+        assert r["size"] == [512, 512] and st[f"records:{exp}"] == 4
+    # label-stratified holdout of whole experiments: one per cell type (max(1, round(0.08 x n)))
+    held = {r["group"] for r in recs if r["split"] == "holdout"}
+    assert Counter(e.split("-")[0] for e in held) == {"HEPG2": 1, "HUVEC": 1, "RPE": 1, "U2OS": 1}
+    assert all(st[f"holdout_experiment:{e}"] == 1 for e in held)
+    for exp in TRAIN:
+        assert len({r["split"] for r in recs if r["group"] == exp}) == 1
+    assert sum(v for k, v in st.items() if k.startswith("class_split:")) == len(recs)
+    assert st["class_split:HUVEC:train"] == 8 and st["class_split:HUVEC:holdout"] == 4
+    # the stored composite is the rxrx1-utils rendering of the six channel PNGs, as an 8-bit RGB PNG
+    r = recs[5]
+    with Image.open(r["image"]) as im:
+        assert im.format == "PNG" and im.mode == "RGB" and im.size == (512, 512)
+        got = np.asarray(im)
+    t = np.stack([_channel(r["experiment"], r["well"], r["site"], c) for c in m.CHANNELS], axis=-1)
+    assert np.array_equal(got, convert_tensor_to_rgb(t))
+    # a second run reuses every composite (written once, by rename) and yields the same records
+    stamps = {x["image"]: Path(x["image"]).stat().st_mtime_ns for x in recs}
+    again, _ = run(tree, _entry())
+    assert again == recs and all(Path(x["image"]).stat().st_mtime_ns == stamps[x["image"]] for x in again)
+    assert not list(tree.rglob("*.tmp"))
+
+
+def test_process_pool_gives_the_same_records(tree, tmp_path):
+    serial, _ = run(tree, _entry())
+    other = tmp_path / "copy"
+    make_tree(other)
+    pooled, st = run(other, _entry(workers=2))
+    assert st["invalid_records"] == 0
+    norm = lambda rs, root: [{**r, "image": str(Path(r["image"]).relative_to(root))} for r in rs]   # noqa: E731
+    assert norm(pooled, other) == norm(serial, tree)
+    for a, b in zip(serial, pooled):
+        assert Path(a["image"]).read_bytes() == Path(b["image"]).read_bytes()
+
+
+def test_test_rows_never_touch_the_filesystem(tree, monkeypatch):
+    touched = []
+    is_file, img_open = Path.is_file, m.Image.open
+
+    def spy_is_file(self):
+        touched.append(str(self))
+        return is_file(self)
+
+    def spy_open(p, *a, **k):
+        touched.append(str(p))
+        return img_open(p, *a, **k)
+    monkeypatch.setattr(Path, "is_file", spy_is_file)
+    monkeypatch.setattr(m.Image, "open", spy_open)
+    recs, st = run(tree, _entry())
+    assert len(recs) == len(TRAIN) * 4 and st["skipped_split:test"] == len(TEST) * 4
+    assert touched and not [p for p in touched if any(e in p for e in TEST)]
+
+
+def test_test_or_unknown_experiment_folder_on_disk_raises(tree):
+    (tree / "rxrx1" / "images" / "U2OS-04" / "Plate1").mkdir(parents=True)
+    with pytest.raises(AdapterError, match="official test experiment folders"):
+        run(tree, _entry())
+    assert not (tree / "_derived").exists()                    # raised before any site was rendered
+    (tree / "rxrx1" / "images" / "U2OS-04" / "Plate1").rmdir()
+    (tree / "rxrx1" / "images" / "U2OS-04").rmdir()
+    (tree / "rxrx1" / "images" / "HUVEC-99").mkdir()
+    with pytest.raises(AdapterError, match="does not list"):
+        run(tree, _entry())
+
+
+def test_metadata_pin(tree):
+    sha = hashlib.sha256((tree / "rxrx1" / "metadata.csv").read_bytes()).hexdigest()
+    recs, _ = run(tree, _entry(metadata_sha256=sha))
+    assert len(recs) == len(TRAIN) * 4
+    with pytest.raises(AdapterError, match="metadata_sha256"):
+        run(tree, _entry(metadata_sha256="0" * 64))
+
+
+def test_missing_bad_and_extra_files_are_counted(tree):
+    plate = tree / "rxrx1" / "images" / "HUVEC-02" / "Plate1"
+    (plate / "B02_s1_w4.png").unlink()                                       # incomplete site
+    Image.new("RGB", (512, 512)).save(plate / "C03_s2_w6.png")               # not an 8-bit grey channel
+    Image.new("L", (256, 256)).save(plate / "C03_s1_w1.png")                 # wrong size
+    (plate / "notes.txt").write_text("x")
+    recs, st = run(tree, _entry())
+    assert st["skip:missing_channel"] == 1 and st["skip:render_error:AdapterError"] == 2
+    assert st["unreferenced_file"] == 1 and len(recs) == len(TRAIN) * 4 - 3 and st["records:HUVEC-02"] == 1
+
+
+def test_label_outside_the_natives_is_counted_not_emitted(tree):
+    recs, st = run(tree, _entry(natives=("HEPG2", "HUVEC", "RPE")))
+    assert st["unknown_label:U2OS"] == 8 and not any(r["labels"] == ["U2OS"] for r in recs)
+    assert st["unreferenced_file"] == 2 * 4 * 6                               # the U2OS files are then unreferenced
+
+
+# ---- the committed registry entry and fetch scope (repository files only) ------------------------------------------
+def test_registry_entry_and_fetch_config():
+    from data_engine.fetchers import load_config
+    from data_engine.registry.ledger import load_entries
+    e = load_entries()["rxrx1_cell_type"]
+    a = e["adapter_args"]
+    assert (e["adapter"], e["source"]["download_group"]) == ("custom", "rxrx1")
+    assert e["split"]["use"] == ["train"] and e["split"]["group_key"] == "case_id"
+    assert {lab["native"] for lab in e["labels"]} == {"HEPG2", "HUVEC", "RPE", "U2OS"}
+    assert [t["type"] for t in e["tasks"]] == ["ungrounded_classification"]
+    assert a["images_root"] == "rxrx1/images" and a["metadata_csv"] == "rxrx1/metadata.csv"
+    assert len(a["metadata_sha256"]) == 64 and int(a["metadata_sha256"], 16) >= 0
+    for key in ("split_from", "split_map", "split_default", "group_from", "label_values", "holdout_namespace", "parts",
+                "module"):
+        assert key not in a, key                     # split, group and label rules live in the adapter
+    assert int(a.get("workers", m.MAX_WORKERS)) <= m.MAX_WORKERS
+    for exp in m.holdout_experiments(_real_train_experiments(), "rxrx1", 0.08):       # the documented holdout
+        assert exp in a["holdout_note"] and exp in e["split"]["notes"], exp
+    for key in ("status", "record_counts", "render", "quirks", "holdout_note"):        # measured, not left as stubs
+        assert isinstance(a.get(key), str) and len(a[key]) > 80 and "PLACEHOLDER" not in a[key], key
+    assert "PLACEHOLDER" not in str(e)
+    assert f"composite_v{m.RENDER_VERSION}" in a["render"]
+    excl = load_config()["rxrx1"]["extract"]["exclude"]
+    assert excl == s.exclude_globs({x: "test" for x in TEST_EXPERIMENTS}) == \
+        [f"rxrx1/images/{x}/" for x in sorted(TEST_EXPERIMENTS)]

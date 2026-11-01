@@ -1,0 +1,396 @@
+# CAMELYON17 (Litjens et al., GigaScience 7(6):giy065, 2018; Bandi et al., IEEE TMI 38(2):550-560, 2019): H&E whole-slide images
+# of sentinel lymph node sections from five Dutch centres. One label space: lesion-level 'Tumor' regions of the 50 exhaustively
+# annotated training slides, plus 'negative' patches from training slides whose slide-level label is negative. The slide-level
+# categories (negative / itc / micro / macro) and the patient pN stages are not registered (see notes and license.needs_human 3).
+# Primary sources, all read 2026-10-25: the challenge Data, Rules and Evaluation pages (camelyon17.grand-challenge.org, live; no
+# login needed to read them); the CAMELYON17 README and checksum list linked from the Data page; the publisher's AWS Open Data
+# bucket s3://camelyon-dataset (anonymous ListObjectsV2 key listing with sizes, plus CAMELYON17/README.md, license.txt and
+# checksums.md5); the AWS registry entry (github.com/awslabs/open-data-registry datasets/camelyon.yaml); DataCite and the GigaDB
+# API for doi:10.5524/100439; the GigaScience data note (Europe PMC PMC6007545, CC BY 4.0); third-party loader code
+# (StAndrewsMedTech/icairdpath-public, p-lambda/wilds). No slide, mask, annotation XML, label CSV or archive byte was downloaded.
+# Independent review 2026-10-31: every ref re-checked against a fresh anonymous S3 listing (1,157 keys, unchanged) and the
+# bucket's checksums.md5; the Data, Rules and Evaluation pages, both READMEs, DataCite, the GigaDB dataset/file APIs, the AWS
+# registry entry and the data note were re-read. The slide-level label file was moved from the S3 stages.csv to GigaDB's
+# training/stage_labels.csv, which is documented as training-only (license.needs_human 5).
+id: camelyon17_tumor
+name: "CAMELYON17 - H&E sentinel lymph node whole-slide images (lesion-level tumor regions and negative slides)"
+version: "Publisher's AWS Open Data copy s3://camelyon-dataset/CAMELYON17/ as listed 2026-10-25: 1,157 keys (images/ 1,000 slides,
+  annotations/ 50 XML, masks/ 100 TIFF, stages.csv, README.md, license.txt, checksums.md5, evaluation/ 2 files); README.md,
+  annotations and checksums.md5 dated 2022-09-28, license.txt, stages.csv and masks 2022-09-29, images 2022-09-28/29 except
+  images/patient_052_node_1.tif and the unused test slide patient_124_node_1.tif (re-uploaded 2026-02-11). The same CAMELYON17
+  release is on GigaDB doi:10.5524/100439 (published 2018-05-21, per-patient zips); the S3 copy renames the XML groups
+  ('Tumor'/'Exclusion' for 'metastases'/'normal') and the label file (stages.csv for training/stage_labels.csv). Slide-level
+  labels come from the GigaDB copy CAMELYON17/training/stage_labels.csv (18,083 bytes, object mtime 2018-08-01), not from the
+  S3 stages.csv"
+mmbu_source_risk: possible_source
+source:
+  url: https://camelyon17.grand-challenge.org/Data/
+  paper: https://doi.org/10.1093/gigascience/giy065
+  download_group: camelyon17
+  download:
+    - {method: http, ref: "https://s3.ap-northeast-1.wasabisys.com/gigadb-datasets/live/pub/10.5524/100001_101000/100439/CAMELYON17/training/stage_labels.csv", size_gb: 0.00002, bytes: 18083, md5: "d56899da29cf130955f2f3bc258f610a", note: "TRAINING slide-level labels and pN stages from the GigaDB copy of the release (doi:10.5524/100439; URL from the GigaDB file API https://gigadb.org/api/file?doi=100439, 'Stage labels for CAMELYON17'; the GigaDB host is the same as nucls.yaml). The original README says 'The patient pN-stages and the slide-level labels in the training set are shared in the stage_labels.csv file'. 18,083 bytes fits exactly the 600 training rows (500 slide rows + 100 patient rows, CRLF): the paper's Table 4/5 counts give 18,100 bytes before the 3 post-challenge corrections. 100 test patient rows alone would add more than 1,700 bytes. md5 = the object's single-part ETag (HEAD 2026-10-31; Last-Modified 2023-06-29, x-amz-meta-mtime 2018-08-01); the 2017 challenge release listed bb175252874b7a88141a41167f632c8c for this name. Used instead of the S3 stages.csv (license.needs_human 5). Not read before ledger approval; a row of a patient >= 100 (none expected) is an error"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/README.md", size_gb: 0.000003, bytes: 3464, md5: "0823331b1a3dae713cc9f81259e31fa9", note: "S3 README (read 2026-10-25): images, annotation groups 'Tumor'/'Exclusion', masks, the patient_103_node_1 replacement note, licensing pointer"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/license.txt", size_gb: 0.000007, bytes: 7260, md5: "b8b40a32ab503108f364900a5a108511", note: "'CAMELYON17 data set is available under CC0.' followed by the CC0 1.0 Universal legal code (read 2026-10-25)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/checksums.md5", size_gb: 0.00007, bytes: 71099, md5: "38a2ccfddf3efd3c72d2d0734ec284bd", note: "MD5 list of the 2022 S3 files (1,105 lines: README, licence, stages.csv, evaluation/ 2, annotations/ 50, images/ 1,000, masks/ 50). It predates the 50 negative-slide masks and the 2026-02-11 re-upload of patient_052_node_1.tif; the slide md5s below come from it"}
+    - method: s3
+      ref: s3://camelyon-dataset/CAMELYON17/annotations/
+      size_gb: 0.0019
+      bytes: 1943863
+      note: "The 50 lesion annotation XMLs (ASAP format), patient_PPP_node_N.xml, all of official training patients 004-099 (10
+        per centre); 1,014 to 273,156 bytes each; the bucket's checksums.md5 md5s equal their single-part ETags (listing
+        2026-10-25). Public bucket, anonymous HTTPS (data_engine.fetchers.s3_fetch); the prefix holds no test material, so no
+        fetch_config filter is needed (if an s3 block is ever added for this group it must keep these files)"
+    - method: s3
+      ref: s3://camelyon-dataset/CAMELYON17/masks/
+      size_gb: 2.391
+      bytes: 2391400810
+      note: "100 mask TIFFs patient_PPP_node_N_mask.tif, all of training patients 000-099: one per annotated slide plus one per
+        '50 randomly selected negative WSIs' (S3 README); value 1 = automatically detected tissue, 2 = tumour rasterized from
+        the annotation polygons. Used for tissue sampling and to cross-check the polygon rasterization (adapter_args). No test
+        material under this prefix"
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_004_node_4.tif", size_gb: 3.252, bytes: 3252359079, md5: "a02c2e8af090e450b5fca4f7631434e8", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_009_node_1.tif", size_gb: 3.355, bytes: 3354580305, md5: "e528f27b152c50e63238e1e655f9e4ee", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_010_node_4.tif", size_gb: 2.287, bytes: 2287225551, md5: "1f2f56ff6ee76f8384aa1bf256b8663f", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_012_node_0.tif", size_gb: 1.974, bytes: 1973649287, md5: "1c7e6328fac12e8b1273fee2dc59389f", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_015_node_1.tif", size_gb: 2.174, bytes: 2173604469, md5: "7b68128eaa622dcf58a8dbb9769d6a46", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_015_node_2.tif", size_gb: 2.361, bytes: 2360522373, md5: "a7b220175ae61cd7bd7232174f6195f9", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_016_node_1.tif", size_gb: 2.809, bytes: 2809439201, md5: "1006bed99adfb543321c54d073fae426", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_017_node_1.tif", size_gb: 2.404, bytes: 2403860331, md5: "5206f3c14d81f40401d60fe90606ab3d", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_017_node_2.tif", size_gb: 3.863, bytes: 3862737543, md5: "328f64f4d8f1a8fd8448b41808405866", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_017_node_4.tif", size_gb: 2.816, bytes: 2816409793, md5: "a9583e083326fa563748e4da8bf8acff", note: "annotated slide (lesion XML + mask); training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_020_node_2.tif", size_gb: 6.029, bytes: 6028573673, md5: "6fdaee7215e3a2f52df060d9d3f13c34", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_020_node_4.tif", size_gb: 5.979, bytes: 5978931307, md5: "d5619c816da54655bdc28d764a61ce0e", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_021_node_3.tif", size_gb: 4.337, bytes: 4336691451, md5: "5b621d6be82efc4600427d2d69a0d3a5", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_022_node_4.tif", size_gb: 4.299, bytes: 4298551373, md5: "fef4193ec73153076f53d1f2b60cdb48", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_024_node_1.tif", size_gb: 3.249, bytes: 3249133723, md5: "4437f687450f3396c7fbbeb2467452b9", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_024_node_2.tif", size_gb: 7.105, bytes: 7105003129, md5: "bf409fb8426be500bad80414e3fd83d8", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_034_node_3.tif", size_gb: 3.947, bytes: 3947313849, md5: "f8248474673e9833812076a6db6801ef", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_036_node_3.tif", size_gb: 5.837, bytes: 5836920093, md5: "0aad1714bd46db8bb045626b5038d647", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_038_node_2.tif", size_gb: 3.416, bytes: 3415947841, md5: "93436db99000fc0edefc75fb75de0672", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_039_node_1.tif", size_gb: 5.280, bytes: 5279710925, md5: "8c3e9b1f159e4535bc2dc54f3f1377dd", note: "annotated slide (lesion XML + mask); training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_040_node_2.tif", size_gb: 3.782, bytes: 3781564439, md5: "505144a59e2eb0a1cc2a1c34b30b0196", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_041_node_0.tif", size_gb: 3.982, bytes: 3982240489, md5: "4a1742a793de0f5c25815992578a1478", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_042_node_3.tif", size_gb: 3.007, bytes: 3007153523, md5: "c0dc57637df255f7aafb43d0c4df1403", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_044_node_4.tif", size_gb: 1.323, bytes: 1323313159, md5: "6c1537a8bd4a9e78852a32d26bae17c9", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_045_node_1.tif", size_gb: 3.833, bytes: 3832623483, md5: "1bc3b0a64365ef2ecccc9ed5f254d0e1", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_046_node_3.tif", size_gb: 2.686, bytes: 2685990677, md5: "c3691ddc8ead80e56ddd35b1b86ffd93", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_046_node_4.tif", size_gb: 1.645, bytes: 1644597345, md5: "6b51842ad5a681a5680611043c0ff6fa", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_048_node_1.tif", size_gb: 4.014, bytes: 4014283685, md5: "7b18d4708f4c6360dc1c5936a30b712e", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_051_node_2.tif", size_gb: 4.014, bytes: 4013786949, md5: "9f5631ad9b1fa8e5c5fa72f262271c21", note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_052_node_1.tif", size_gb: 3.704, bytes: 3704310485, note: "annotated slide (lesion XML + mask); training/center_2 (patients 040-059); re-uploaded to S3 2026-02-11 (LastModified 2026-02-11T15:55:26Z), after the 2022 checksums.md5 (which lists 6e4bb95824352fad3d14ab6bdf48d3c7), so no md5 is declared: check that the slide opens and log its md5. Its multipart ETag f19321fd2f4a963d6f88b8a781c6d76f-442 can be recomputed after download with 8 MiB parts: all 1,000 slide ETags in the listing fit 8 MiB parts"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_060_node_3.tif", size_gb: 4.211, bytes: 4210944865, md5: "67045829aefdb63b7d0a254ceaf78d35", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_061_node_4.tif", size_gb: 2.179, bytes: 2179318445, md5: "ac304c3fcc1b3a2ab00c785b2bad2529", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_062_node_2.tif", size_gb: 3.473, bytes: 3473256053, md5: "c59d23bbca5d4bf131d6258f9bec8a52", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_064_node_0.tif", size_gb: 2.442, bytes: 2442412029, md5: "fbe7100bc0527f23803b437ebd41c18d", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_066_node_2.tif", size_gb: 2.307, bytes: 2306940635, md5: "75cd95fac94966dc7d8f2576809a5d3d", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_067_node_4.tif", size_gb: 3.083, bytes: 3083194521, md5: "c6fb617a709411ec11f0f04a5544dda7", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_068_node_1.tif", size_gb: 4.420, bytes: 4419518093, md5: "0c1710a7cf3ed2f39bec7b046df1f14a", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_072_node_0.tif", size_gb: 3.224, bytes: 3223726723, md5: "f82af41d23aa708d4fb8e85da3550a6e", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_073_node_1.tif", size_gb: 4.313, bytes: 4313384815, md5: "68cd122348be00704f15ad776d3c1a25", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_075_node_4.tif", size_gb: 3.228, bytes: 3228288617, md5: "598dae22e180505bfba22f20c0a13a9c", note: "annotated slide (lesion XML + mask); training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_080_node_1.tif", size_gb: 0.875, bytes: 875335160, md5: "0a3d148b13c37ddfdc608cc68e1d3be6", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_081_node_4.tif", size_gb: 1.213, bytes: 1212695990, md5: "d7c9dbda2bf818a8d93934bdd80bede2", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_086_node_0.tif", size_gb: 1.091, bytes: 1091009710, md5: "4ba3d822aea862db8acdde04955bbb0a", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_086_node_4.tif", size_gb: 1.129, bytes: 1129280096, md5: "8d054af49cfabe6f8fe6a87a837015de", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_087_node_0.tif", size_gb: 1.051, bytes: 1050955590, md5: "4152da61aede9b60b30e2a29db5d0c5f", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_088_node_1.tif", size_gb: 0.913, bytes: 913067846, md5: "072b2175a1d41c0a246f014da25789d2", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_089_node_3.tif", size_gb: 0.519, bytes: 518910648, md5: "e8233383eb0b6a475cfd7704e78eb3e9", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_092_node_1.tif", size_gb: 0.875, bytes: 875466460, md5: "6f1b46a69fde3782594df0937aecfd88", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_096_node_0.tif", size_gb: 1.043, bytes: 1043466686, md5: "70306791ff726ffe1031a3b9de6f420d", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_099_node_4.tif", size_gb: 0.902, bytes: 902348688, md5: "51a28a09a0cc9d47e1ea5b6c2b165294", note: "annotated slide (lesion XML + mask); training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_000_node_4.tif", size_gb: 1.906, bytes: 1905999125, md5: "c69b9b064e377a77df1d4fabb5067863", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_001_node_3.tif", size_gb: 3.562, bytes: 3562046861, md5: "44d2e16b68d3ea95723c0b690e1b7198", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_003_node_1.tif", size_gb: 2.724, bytes: 2724087219, md5: "3bd3d53c060d3a44679b76f85ab7e659", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_004_node_2.tif", size_gb: 3.011, bytes: 3010582273, md5: "9d3c44a3727872f5376f21180b36e571", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_005_node_0.tif", size_gb: 1.784, bytes: 1784242119, md5: "eb8124b1a05a71e52df8a7f6b0ee0fa2", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_006_node_0.tif", size_gb: 2.813, bytes: 2813129755, md5: "0c65b505463479cfb2798cbf457a853d", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_008_node_2.tif", size_gb: 2.070, bytes: 2070458529, md5: "0a76a0c193068c74ed27d8978ac4d429", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_009_node_4.tif", size_gb: 1.952, bytes: 1951612025, md5: "a55024287c2b72b160f615bd61c60f5e", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_011_node_1.tif", size_gb: 2.691, bytes: 2691220261, md5: "49fabbf8820f715b1f73fb3886e4fbf9", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_016_node_2.tif", size_gb: 2.011, bytes: 2011104073, md5: "0f5a13484cec6a0a45e16fdad65973c7", note: "negative slide with tissue mask; training/center_0 (patients 000-019)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_022_node_3.tif", size_gb: 3.636, bytes: 3635964791, md5: "450d3b0c0b8aef9cadb8306cf65c4a8b", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_025_node_0.tif", size_gb: 5.686, bytes: 5685871649, md5: "e768e97e037a7027f979ba5f63ade881", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_025_node_1.tif", size_gb: 3.113, bytes: 3112758117, md5: "9a41fca304e622f25c8404317d087c23", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_033_node_4.tif", size_gb: 3.690, bytes: 3690433649, md5: "1dcdbba5f49f0dbeb30657fb962233ee", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_034_node_1.tif", size_gb: 7.999, bytes: 7998644277, md5: "991d580b58b4935d11bed217b2e6246d", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_034_node_2.tif", size_gb: 2.939, bytes: 2939419967, md5: "d40662b586d81f7545a5d9e0f792ff6d", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_035_node_1.tif", size_gb: 4.505, bytes: 4505062765, md5: "a176ad58c22f216c3c31f31d6b654233", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_035_node_3.tif", size_gb: 5.927, bytes: 5926873723, md5: "1597dca71cebfc81f94d0fb52af0f1b4", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_036_node_4.tif", size_gb: 6.269, bytes: 6269299553, md5: "0dd48aa2503247c36f8c0bb7fe174e00", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_037_node_4.tif", size_gb: 7.225, bytes: 7224663857, md5: "4368b682fd83109b95b1026069e76be3", note: "negative slide with tissue mask; training/center_1 (patients 020-039)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_042_node_0.tif", size_gb: 4.859, bytes: 4859485795, md5: "4582bc3b269fba484e51ee393bb19034", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_042_node_4.tif", size_gb: 5.446, bytes: 5446382443, md5: "6911770d54bbf40b4cb9521960473cdf", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_043_node_2.tif", size_gb: 2.362, bytes: 2361540109, md5: "6043e16af5ba968d7d31e55fa8682a26", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_043_node_3.tif", size_gb: 4.880, bytes: 4880267721, md5: "380b2113e7ab95b8d797a5f73a27ba79", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_044_node_0.tif", size_gb: 1.999, bytes: 1999429321, md5: "2d28a3e7f2a2e6ae63e32f7ff7441998", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_044_node_1.tif", size_gb: 2.344, bytes: 2343728173, md5: "dee792de4665258be141ea7d0c2ff926", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_052_node_4.tif", size_gb: 3.703, bytes: 3702961417, md5: "77ee3658a52dfcc079da1e93cd28e20c", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_055_node_0.tif", size_gb: 1.416, bytes: 1415602781, md5: "87e0251eda5a7c023d1696779e6e5042", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_057_node_4.tif", size_gb: 2.969, bytes: 2968755307, md5: "fe89af5159dea22e851a486a238b0d60", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_059_node_4.tif", size_gb: 1.766, bytes: 1765641693, md5: "aa8787c2898893cdb2c2cb051d0bc5df", note: "negative slide with tissue mask; training/center_2 (patients 040-059)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_060_node_1.tif", size_gb: 2.920, bytes: 2920217779, md5: "ef656ec90e11b04d2ae6e9e96e40c41c", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_061_node_0.tif", size_gb: 2.757, bytes: 2757165305, md5: "fe75d1c8549065e4140b8781eda643a8", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_066_node_1.tif", size_gb: 5.790, bytes: 5789938767, md5: "5a4c341e0141a14e2f447f5153bc3596", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_067_node_0.tif", size_gb: 2.308, bytes: 2308268087, md5: "af68705ab904eca8e832ebd46eaf618c", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_070_node_2.tif", size_gb: 3.257, bytes: 3256971511, md5: "3a46e31ca6ad97b9e1a3434f349a2079", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_074_node_0.tif", size_gb: 1.582, bytes: 1582132687, md5: "7143300cbbac90ff8c9199f4278fd04a", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_076_node_0.tif", size_gb: 1.760, bytes: 1760276963, md5: "4d649dec810e907a62edff10304607e3", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_077_node_1.tif", size_gb: 2.998, bytes: 2998305427, md5: "8d39491b0d170c7337290f41b737b766", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_078_node_2.tif", size_gb: 2.524, bytes: 2524466203, md5: "ea02a2cf29a0c4de4c7ba62c1ebd9067", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_078_node_4.tif", size_gb: 3.012, bytes: 3012351453, md5: "eaa1f55581414ae93c1ab0ae9188e06c", note: "negative slide with tissue mask; training/center_3 (patients 060-079)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_081_node_0.tif", size_gb: 0.800, bytes: 799716126, md5: "7f53fe3ee395754df2fecd619645b47c", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_082_node_4.tif", size_gb: 0.852, bytes: 852184594, md5: "bb479a757f4cad60d1a9d95f6f5d7eb9", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_083_node_4.tif", size_gb: 0.306, bytes: 305658738, md5: "abd7b454473b82d963ec318ffe19951b", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_085_node_1.tif", size_gb: 1.201, bytes: 1200852160, md5: "055797bc29ee3b4873d4640891e11943", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_086_node_2.tif", size_gb: 0.749, bytes: 748739406, md5: "b5598e9f2aa9c6a1c6d86b9906465654", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_089_node_2.tif", size_gb: 2.338, bytes: 2337704276, md5: "1b1068923b3adc340c092c47bba3cfd8", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_092_node_2.tif", size_gb: 0.915, bytes: 915484032, md5: "7f9d9a832cb172044fb382676907f3b4", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_093_node_1.tif", size_gb: 0.826, bytes: 825687480, md5: "458d25da5c02a8127f6da4c2b39d004b", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_097_node_2.tif", size_gb: 1.373, bytes: 1372634394, md5: "a2773c457ed29900f825ef673e35f41b", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/images/patient_099_node_3.tif", size_gb: 0.648, bytes: 647531238, md5: "9a8c064908c3412a7497097880f348bd", note: "negative slide with tissue mask; training/center_4 (patients 080-099)"}
+license:
+  terms: "CC0 1.0 Universal (public domain dedication) for the CAMELYON17 data set: slides, lesion annotations, masks and labels.
+    Stated by the publisher (Computational Pathology Group, Radboud University Medical Center) on the challenge Data page, in the
+    bucket's license.txt, in the AWS Open Data registry and in the GigaDB/DataCite metadata"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://camelyon17.grand-challenge.org/Data/ (live page, read 2026-10-25) - 'CAMELYON16 and CAMELYON17 data sets are
+    open access and shared publicly on GigaScience, Google Drive and on Baidu Pan.' (links GigaScience Database
+    http://gigadb.org/dataset/100439, AWS Registry of Open Data https://registry.opendata.aws/camelyon/, two Baidu Pan folders),
+    then 'This work is made available under CC0.' (link https://creativecommons.org/publicdomain/zero/1.0);
+    https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/license.txt (md5 b8b40a32ab503108f364900a5a108511, as listed in the
+    bucket's checksums.md5) - 'CAMELYON17 data set by Computational Pathology Group of Radboud University Medical Centre' /
+    'CAMELYON17 data set is available under CC0.' followed by the full 'Creative Commons Legal Code CC0 1.0 Universal'; the
+    bucket's README.md and the Data page's camelyon17_readme.md - 'See *license.txt* for licensing information.';
+    https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/camelyon.yaml (the entry behind
+    https://registry.opendata.aws/camelyon/) - 'License: CC0', 'ManagedBy: Radboud University Medical Center', resource
+    'arn:aws:s3:::camelyon-dataset' (us-west-2); https://api.datacite.org/dois/10.5524/100439 - rightsList 'Creative Commons
+    Zero v1.0 Universal' (rightsIdentifier 'cc0-1.0'), creators Litjens G ... van der Laak J, publisher GigaScience Database,
+    available 2018-05-21; https://gigadb.org/api/dataset?doi=100439 - image_description '... License: CC0 ...';
+    https://doi.org/10.1093/gigascience/giy065 (Data description, Europe PMC PMC6007545) - 'It has been licensed under the
+    Creative Commons CC0 license.' and (Availability of supporting data) 'CAMELYON16 and CAMELYON17 datasets are open access and
+    shared publicly via the CAMELYON17 website.' The paper's 2018 remark that the data were 'publicly available after
+    registration via the CAMELYON17 website' no longer applies: the Data page and the AWS bucket serve them without an account
+    (anonymous S3 listing and README/licence reads, 2026-10-25). https://camelyon17.grand-challenge.org/Rules/ - the rules 'apply
+    to those who request to participate ... and to those who download the data' and govern challenge submissions only (4-page
+    paper, at most 3 submissions; external data must be open access and declared; 'Making extra annotations on the training data
+    set is only allowed if the annotations are subsequently submitted to the organizers along with the submission of the
+    results'); no use, redistribution or commercial restriction. All accessed 2026-10-25."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Litjens G, Bandi P, Ehteshami Bejnordi B, Geessink O, Balkenhol M, Bult P, Halilovic A, Hermsen M, van de Loo R,
+    Vogels R, Manson QF, Stathonikos N, Baidoshvili A, van Diest P, Wauters C, van Dijk M, van der Laak J. 1399 H&E-stained
+    sentinel lymph node sections of breast cancer patients: the CAMELYON dataset. GigaScience 7(6):giy065 (2018),
+    doi:10.1093/gigascience/giy065; data: GigaScience Database (2018), doi:10.5524/100439; Bandi P, Geessink O, Manson Q, et al.
+    From Detection of Individual Metastases to Classification of Lymph Node Status at the Patient Level: The CAMELYON17
+    Challenge. IEEE Transactions on Medical Imaging 38(2):550-560 (2019), doi:10.1109/TMI.2018.2867350 (CC0 requires no
+    attribution; cited as a courtesy, as the AWS registry entry lists these publications)"
+  generator: null                    # hand-drawn ASAP polygons by experienced observers, double-checked, cytokeratin IHC used to aid outlining (paper); masks' tissue class is automatic and is used only for sampling
+  needs_human: "Advisory, not a licence block (CC0 1.0, tier A; commercial use is allowed, so the for-profit affiliation needs no
+    waiver). (1) Storage and download route: the 100 training slides referenced here total 297.43 GB (50 annotated 151.25 GB +
+    50 negative 146.17 GB), while raw staging held 156 GB of RAW_BUDGET_GB 400 on 2026-10-31 (233 GB on 2026-10-25; /home had
+    1,570 GB free, MIN_FREE_GB 300), so the group cannot be staged whole today. Options: (a) release other verified raw groups
+    first and fetch all refs; (b) fetch the 50 annotated slides now and the 50 negative slides after this group's annotated
+    patches are cached and verified (marking those refs optional changes the terms hash, so the row must be re-approved); (c) add a range-read fetcher that pulls
+    only the pyramid level needed (about 1 um/px) of each S3 TIFF, a fraction of each file, as also proposed for par_prostate_wsi
+    (not implemented). The slides come from the publisher-managed AWS Open Data bucket linked from the Data page (anonymous HTTPS,
+    per-slide files, so test slides are never touched); the GigaDB copy (per-patient zips of five slides, about 10 GB each) is the
+    fallback host and would need its own refs. (2) Grouping: the organisers state that artificial patients '(heavily) mixed slides
+    from several real patients' and real patient ids are not published, so the proposed group (artificial patient patient_PPP,
+    one centre each) cannot guarantee that two lymph nodes of one real patient stay on one side of the holdout. Accept this
+    (proposed), or hold out whole centres (patient ranges 000-019, 020-039, 040-059, 060-079, 080-099) for a strict but coarse
+    holdout. (3) Label spaces: only lesion-level tumour regions and patches of negative slides are registered. The slide-level
+    categories (negative, itc, micro, macro; 500 training slides) and the patient pN stages are left out because a whole-slide
+    overview cannot show isolated tumour cells (< 0.2 mm) or most micro-metastases; confirm, or request a separate overview entry
+    (as par_prostate_wsi_*). (4) Challenge rules (advisory): we submit nothing to CAMELYON17 and add no manual annotations, so the
+    Rules page's submission and extra-annotation clauses do not apply. (5) Label file (reviewer change, 2026-10-31): the slide
+    stages come from GigaDB's training/stage_labels.csv (18,083 B), which is documented as training-only, and not from the S3
+    stages.csv (18,689 B, md5 54725174dd9cc240819b131a0660a7f2, 2022-09-29). The S3 README sentence lost the words 'training
+    set' ('the slide-level labels in the are shared in the stages.csv file'). The S3 file is also 1,207 B larger than an LF copy
+    of the GigaDB file: the S3 evaluation/example.csv (17,471 B) is GigaDB's submission_example.csv (18,072 B) minus 601 CR bytes.
+    So its extra content (most likely an added column, since 1,207 = 7 + 600 x 2) cannot be confirmed training-only without
+    reading it, and the official test labels are never downloaded. The adapter verifies stage_labels.csv against the S3 slides
+    (annotated slides not 'negative', negative-pool slides 'negative'). Switch to the S3 file only on a human decision."
+  permission: null
+split:
+  official:
+    train: "500 slides of 100 artificial patients patient_000-patient_099, five per patient (patient_PPP_node_0-4.tif; 'Every
+      slide holds sections of just 1 lymph node', Data page): GigaDB / Google Drive training/center_0-4/patient_PPP.zip with 20
+      patients per centre (center_0 000-019, center_1 020-039, center_2 040-059, center_3 060-079, center_4 080-099; the Data
+      page's camelyon17_checksums.md5) = S3 images/patient_0PP_node_N.tif (500 files, 1,461.35 GB). Slide-level labels and pN
+      stages in training/stage_labels.csv (GigaDB, the ref used) / stages.csv (S3, not used: license.needs_human 5); lesion XMLs
+      for 50 of the slides (10 per centre)"
+    val: "none (the challenge defines only training and test sets)"
+    test: "500 slides of artificial patients patient_100-patient_199 (GigaDB testing/patients/patient_1PP.zip; S3
+      images/patient_1PP_node_N.tif, 500 files, 1,512.43 GB), released March 2017; 'These slides are not annotated and not
+      labelled. A pN-stage per patient is also not given.' (Data page). No test slide is a download ref; any patient number >= 100
+      is test and is never opened (adapter_args.split_rule). The S3 evaluation/evaluate.py and evaluation/example.csv (challenge
+      submission files) are not refs and are never read"
+  use: [train]
+  group_key: patient_id
+  notes: "Official split by artificial patient number: training 000-099, test 100-199 (S3 file names and GigaDB folders); there
+    is no official validation split, so the only evaluation slice is core's group-hash holdout (default 0.08) keyed by
+    download_group camelyon17 (docs/compliance.md section 4, organizer clarification 2026-10-19). Group = artificial patient
+    'patient_PPP' from the file name; each artificial patient's slides come from one centre ('Each artificial patient only had
+    WSIs from one center', paper). The Evaluation page warns: 'in the process of assembling the artificial patients, we have
+    (heavily) mixed slides from several real patients. Therefore, one should never assume that the 5 slides of an artificial
+    CAMELYON17 patient were derived from the same real patient.' Real patient ids are not published, so the artificial patient is
+    the coarsest group available below the centre (license.needs_human item 2). The 100 referenced slides belong to 68 artificial
+    patients: 43 hold the 50 annotated slides, 43 hold the 50 negative-mask slides, 18 hold both kinds."
+tasks:
+  - type: ungrounded_classification
+    label_source: "patch label from two sources: 'Tumor' when at least 50% of the patch pixels lie inside the slide's Tumor polygons
+      minus its Exclusion polygons (annotated slides only); 'negative' when the patch comes from a slide whose stage_labels.csv stage
+      is 'negative' (no tumour anywhere on the slide) and at least 50% of the patch is tissue. Patches of annotated slides with less
+      tumour, tumour-free patches of annotated slides (isolated tumour cells are not annotated exhaustively) and every patch of an
+      unannotated itc/micro/macro slide (tumour not localized) get no ungrounded label"
+  - type: grounded_mask
+    label_source: "the Tumor region on the patch (Tumor polygons rasterized at the patch scale, Exclusion polygons cleared), on
+      patches of annotated slides with 5-95% tumour pixels; one label 'Tumor'"
+  - type: grounded_box
+    label_source: "the box of one connected Tumor component on a grounded_mask patch (component of at least min_area pixels; its
+      box clipped to the patch)"
+  - type: detection
+    label_source: "boxes of every connected Tumor component on a 2 um/px patch of an annotated slide whose stage_labels.csv stage
+      is micro or macro; a patch that holds an annotated component smaller than 0.2 mm in equivalent diameter, or more than K=10
+      components, is not a detection item (isolated-tumour-cell clusters, < 0.2 mm, are not annotated exhaustively, so small
+      clusters are neither boxes nor allowed); boxes clipped to the patch"
+labels:
+  - native: Tumor
+    target: tumor
+    renderings: [Tumor, tumor tissue, tumour]
+    synonyms: [metastasis, metastases, metastatic tumor, metastatic carcinoma, tumor cells]
+    field: "ASAP XML Annotation/@PartOfGroup 'Tumor' minus 'Exclusion' cut-outs (S3 copy); S3 mask value 2"
+    provenance: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON17/README.md ('The provided XML files may have two groups of
+      annotations (\"Tumor\", or \"Exclusion\") which can be accessed from the \"PartOfGroup\" attribute of the Annotation node in
+      the XML file. Annotations belonging to group \"Tumor\" represent tumor areas and annotations within group \"Exclusion\" are
+      non-tumor areas which have been cut-out from the original annotations in the \"Tumor\" group.'; masks 'value 1 for normal
+      tissue, and 2 for tumor'); the original release names the same group 'metastases' (Data page camelyon17_readme.md: groups
+      '\"metastases\", or \"normal\"'; Data page ASAP snippet label_map {'metastases': 1, 'normal': 2}; group_labels
+      {'metastases': 'tumor', 'normal': 'normal'} in StAndrewsMedTech/icairdpath-public repath/data/datasets/camelyon17.py);
+      https://doi.org/10.1093/gigascience/giy065 ('detailed contours were drawn along the boundaries of metastases' for 50
+      CAMELYON17 WSIs, 10 per centre, double-checked); Data page ('micro and macro metastases are annotated exhaustively. Note
+      however, ITCs are not annotated exhaustively.'); verify the PartOfGroup strings on download"
+  - native: negative
+    target: negative for tumor
+    renderings: [negative, no tumor]
+    synonyms: [no metastasis, tumor-free, normal lymph node tissue]
+    field: "training/stage_labels.csv (GigaDB) slide-level stage 'negative' (whole slide, inherited by every patch of the slide)"
+    provenance: "Data page camelyon17_readme.md ('The patient pN-stages and the slide-level labels in the training set are shared
+      in the *stage_labels.csv* file'); S3 README (masks for '50 randomly selected negative WSIs'); slide-level values ['itc',
+      'negative', 'micro', 'macro'] in
+      StAndrewsMedTech/icairdpath-public repath/data/datasets/camelyon17.py (labels.stage.isin([...]) on training/stage_labels.csv,
+      columns 'patient', 'stage'); https://api.datacite.org/dois/10.5524/100439 ('Each whole-slide image has a slide-level label
+      indicating whether it contains no metastases, macro-metastases, micro-metastases or isolated tumor cells'); paper Table 4
+      (323 of the 500 training slides have no metastases); Evaluation page (pN0: 'No micro-metastases or macro-metastases or ITCs
+      found'). The registry uses the GigaDB training/stage_labels.csv, the file the loader above reads (the S3 stages.csv differs
+      in name, size and md5 and is not used); verify header and strings on download"
+question:
+  options_name: finding
+  context: "A region of a whole slide image of a hematoxylin and eosin stained tissue section of an excised human sentinel lymph
+    node, digitized on a brightfield slide scanner"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: lymph nodes
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1093/gigascience/giy065 (Europe PMC PMC6007545): 'WSIs of sentinel lymph node tissue sections',
+    'glass slides containing H&E-stained tissue sections' from routine sentinel lymph node procedures 2006-2016 at five Dutch
+    centres (RUMC, UMCU, RST, CWZ, LPON), 'The sentinel lymph node ... is excised, histopathologically processed'; scanners
+    3DHistech Pannoramic Flash II 250 (RUMC, CWZ, RST), Hamamatsu NanoZoomer-XR C12000-01 (UMCU), Philips Ultrafast Scanner
+    (LPON); Table 6: tiled bigTIFF, 512 px tiles, 'Pixel resolution 0.23 um to 0.25 um', RGB, JPEG; GigaDB API samples
+    'Homo sapiens'; the data note is about breast cancer patients' nodes -> oncology. Fixation is not stated in the sources read,
+    so the context does not name it. 'lymph nodes' is a body-part example in data_engine/registry/taxonomy.yaml; taxonomy.yaml
+    lists no submodality under 'digital pathology', so modality 'light microscopy' / submodality 'whole slide imaging' is used,
+    as for pcam, catch_* and sicapv2. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/camelyon17.py (not written yet; module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded. Layout from the anonymous S3 listing of
+    s3://camelyon-dataset/CAMELYON17/ (2026-10-25), the bucket's README.md, license.txt and checksums.md5, the Data page, its
+    camelyon17_readme.md and camelyon17_checksums.md5, the GigaDB file API (stage_labels.csv) and the GigaScience data note
+    (Table 6)"
+  layout: "_downloads/patient_PPP_node_N.tif (100 slide refs, flat), _downloads/stage_labels.csv (GigaDB), README.md, license.txt,
+    checksums.md5; _fetch/s3/patient_PPP_node_N.xml (50 annotation XMLs) and _fetch/s3/patient_PPP_node_N_mask.tif (100 masks)"
+  split_rule: "parse PPP from every file name before the file is opened: 000-099 = official train; >= 100 = official test, never
+    opened, and an error if such a file is on disk (none is a ref). stage_labels.csv is the training-only file: a row of a patient
+    >= 100 (none expected) stops the adapter, is counted in the log and is never used"
+  slide_roles: "annotated = the 50 slides with an XML (tumour positives, grounded_mask, grounded_box, detection); negative pool =
+    the 50 slides with a mask and no XML whose stage_labels.csv stage is 'negative' (ungrounded negatives only; a pool slide with
+    any other stage is an error and is dropped). The annotated slides' own stages decide detection eligibility (micro or macro);
+    an annotated slide whose stage is 'negative' is an error"
+  stages_table: "training/stage_labels.csv (GigaDB): header 'patient,stage' (the columns the StAndrewsMedTech loader reads), slide
+    rows 'patient_PPP_node_N.tif' with stage negative | itc | micro | macro, patient rows 'patient_PPP.zip' with pN0 | pN0(i+) |
+    pN1mi | pN1 | pN2 (unused). CRLF line ends are expected (18,083 B). Verify header, row keys and values on download"
+  xml_groups: "Annotation/@PartOfGroup: 'Tumor' = tumour polygons, 'Exclusion' = non-tumour cut-outs inside them (S3 README). If the
+    files carry the original names 'metastases' / 'normal' instead, they are the same two groups; set labels[0].native to the
+    string on disk. Any other group name is an error. Coordinates are level-0 pixels (Coordinate @X/@Y)"
+  tumor_region: "rasterize the Tumor polygons, then clear the Exclusion polygons. The S3 mask's value 2 is the publisher's
+    rasterization of the same polygons: compare both at a low pyramid level for every annotated slide and stop on a gross mismatch"
+  tissue: "S3 mask value 1 ('automatically detected', may contain errors) proposes candidate patch centres; a patch also needs at
+    least 50% tissue by its own saturation threshold"
+  patch: {size: 1024, mpp: 1.0}      # pyramid level nearest 1 um/px (level 0 is 0.23-0.25 um/px), resampled to exactly 1.0 um/px
+  detection_patch: {size: 1024, mpp: 2.0}
+  min_area: 400                      # pixels at the patch scale for a component to be a box or a mask region; smaller specks are ignore pixels
+  min_component_diameter_mm: 0.2     # detection only: equivalent diameter below this = ITC-sized, the patch is skipped
+  max_boxes: 10
+  sampling: "ungrounded Tumor: up to 40 patches per annotated slide with >= 50% tumour, centres area-weighted inside the tumour
+    region; ungrounded negative: up to 40 patches per negative-pool slide with >= 50% tissue, centres uniform over the tissue mask;
+    grounded_mask/grounded_box: up to 20 patches per annotated slide centred on tumour boundary points with 5-95% tumour;
+    detection: up to 10 patches per micro/macro annotated slide centred on tumour components. Patch centres are drawn with a
+    generator seeded by (download group, slide)"
+  label_values: {Tumor: Tumor, negative: negative}
+  mask_values: {"1": Tumor}          # per-patch label map: 1 = tumour (Exclusion cleared), 0 = background/other tissue
+  group_from: 're:(?P<g>patient_\d{3})_node_\d'
+  holdout_namespace: null            # core's hash under download_group camelyon17; no other registry entry holds CAMELYON17 slides (checked 2026-10-25)
+  wsi_reader: "openslide-python: reads the ASAP-converted generic tiled TIFFs and the LPON Philips TIFFs ('a special TIFF format
+    that can be read by the open-source package OpenSlide', paper). Not a project dependency yet: add with uv add when the
+    adapter is written"
+  context_template: "A {size} x {size} pixel region at {mpp} micrometres per pixel from a whole slide image of a hematoxylin and
+    eosin stained tissue section of an excised human sentinel lymph node, digitized on a brightfield slide scanner"
+  output: "_derived/patches/<slide>/<slide>_x<X>_y<Y>_<mpp>.jpg (level-0 coordinates of the top-left corner), JPEG quality 95,
+    plus a label-map PNG of the same name for grounded_mask records"
+  never_read: "test slides patient_100-199 (no refs), evaluation/evaluate.py and evaluation/example.csv (no refs), the S3
+    stages.csv (no ref; content unverified, license.needs_human 5), GigaDB testing/ (no refs)"
+  layout_evidence: "S3 ListObjectsV2 of prefix CAMELYON17/ (2026-10-25, 2 pages, 1,157 keys; identical on re-listing 2026-10-31):
+    images/patient_PPP_node_N.tif 1,000 (training 000-099: 500 files, 1,461.35 GB, 0.23-8.42 GB each, median 2.76 GB; test
+    100-199: 500 files, 1,512.43 GB), annotations/ 50 XML (1.94 MB), masks/ 100 (2.39 GB; the 50 annotated slides + 50 others),
+    stages.csv, README.md, license.txt, checksums.md5, evaluation/evaluate.py, evaluation/example.csv. The original release's
+    layout (Data page camelyon17_checksums.md5, 206 lines): training/center_0-4/patient_PPP.zip (20 per centre),
+    training/lesion_annotations.zip, training/stage_labels.csv, testing/patients/patient_100-199.zip, testing/evaluation/. GigaDB
+    file API (2026-10-31): the same layout under CAMELYON17/ (204 files), training/stage_labels.csv 18,083 B,
+    testing/evaluation/submission_example.csv 18,072 B"
+size_gb: 299.82
+notes: "CAMELYON17: 1,000 H&E WSIs of sentinel lymph node sections (one node per slide) from five Dutch centres (Radboud UMC,
+  Canisius-Wilhelmina Hospital, UMC Utrecht, Rijnstate Hospital, LabPON) and three scanners, grouped into 200 artificial patients
+  of five slides: training 100 patients / 500 slides with slide labels and pN stages, test 100 / 500 unlabelled. Training slide
+  labels (paper Table 4): none 323, macro 85, micro 57, ITC 35; pN stages (Table 5): pN0 25, pN0(i+) 11, pN1mi 21, pN1 30, pN2
+  13. Slide labels were checked by a pathologist with cytokeratin IHC when unclear, and 3 of the 1,399 CAMELYON16+17 slides were
+  corrected after the challenge (paper). This entry uses 100 training slides (297.43 GB): the 50 lesion-annotated slides (10 per
+  centre; tumour regions) and the 50 negative slides that ship a tissue mask (10 per centre, 'randomly selected'; negative
+  patches). Isolated tumour cells are not annotated exhaustively, so tumour-free regions of annotated slides are never used as
+  negatives and ITC-sized clusters cannot be detection targets. Not registered: the slide-level categories and pN stages
+  (license.needs_human 3). Name mapping of the 'center_0'-'center_4' folders to the five hospitals is not stated in the sources
+  read; the README lists them in the order RUMC, CWZ, UMCU, RST, LPON (verify from TIFF scanner tags if needed). Registry QA:
+  'negative for tumor' only expands the native 'negative' (no rename); 'Tumor' -> 'tumor' is identical. Image provenance:
+  new slides, not re-annotations or re-packagings of another public dataset. CAMELYON16 (399 slides from RUMC and UMCU,
+  candidate 'camelyon16', the source of the registered pcam patches) is a separate slide set ('This resulted in 1399 unique
+  WSIs', paper), so no slide is shared with pcam; pcam.yaml's note that 'Camelyon16 or CAMELYON17' training slides overlap PCam
+  holds for CAMELYON16 only. Whether some RUMC/UMCU patients contributed nodes to both challenges cannot be checked (no real
+  patient ids); hash-dedup across pcam and this entry. The CAMELYON17 challenge also re-used CAMELYON16 as lesion-level
+  training data (Data page); that is the separate camelyon16 candidate, not part of this entry. Derived sets of these slides
+  not in the registry: Camelyon17-WILDS (96 x 96 patches cut from the same 50 annotated slides, folders
+  patches/patient_PPP_node_N/, CC0, CodaLab bundle 0xe45e15f39fb54e9d9e919556af67aabe); if it is registered, key it by
+  'patient_PPP' under holdout_namespace camelyon17 and hash-dedup against this entry. The S3 README's file-replacement note
+  concerns test slide patient_103_node_1; the 2026-02-11 re-upload of annotated training slide patient_052_node_1.tif is not
+  described anywhere read (its ref declares no md5). mmbu_source_risk possible_source: a classic public benchmark (CAMELYON16/17
+  challenges, Camelyon17-WILDS, AWS Open Data) and the precedent of pcam; it is not named in the MMBU paper (arXiv 2606.06696
+  v1 and v2 HTML: no 'camelyon', 'lymph', 'sentinel' or 'metasta'), nor in the text of the GMAI-MMBench (2408.03361), Micro-Bench
+  (2407.01791), OmniMedVQA (2402.09181), GMAI-VL-5.5M (2411.14522), Med-MAT (2412.20070) and SA-Med2D-20M (2311.11969) papers, the
+  Med-MAT README or the MedSegBench site (searched 2026-10-25); the GMAI-VL-5.5M dataset card is gated (HTTP 401) and was not
+  checked; candidates.csv lists it under 'AWS Open Data;Grand Challenge;Papers with Code' only. Hash-dedup every patch against
+  the reference sets before use and drop the whole artificial patient on a hit (docs/compliance.md section 4)."

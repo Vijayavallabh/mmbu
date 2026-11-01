@@ -28,7 +28,7 @@ split:
     test: "Task 2 testing cohort (Kaggle private evaluation), never released; never use"
   use: [train, val]
   group_key: case_id
-  notes: "Study-level label, one pre-operative scan per patient (BraTS2021 ID = patient key). Counts were taken from the crosswalk on 2026-10-03. 23 other rows carry an 'MGMT value' without a Task 2 cohort; leave them out. Normalise IDs written without the 'BraTS2021_' prefix before joining. Share a single train/val assignment with brats2021, so that no patient falls in train for one entry and val for the other. The leakage notes for UCSF-PDGM, UPENN-GBM, TCGA and msd_task01_braintumour in brats2021 apply here as well."
+  notes: "Study-level label, one pre-operative scan per patient (BraTS2021 ID = patient key, except that BraTS2021_00758 is a second scan of the BraTS2021_00626 patient and is grouped under it, as in brats2021; both are Task 2 training cases and methylated). Counts were taken from the crosswalk on 2026-10-03 and re-read on 2026-10-25. 23 other rows carry an 'MGMT value' without a Task 2 cohort; they are left out. IDs written without the 'BraTS2021_' prefix are normalised. Only the 577 Task 2 training cases with Task 1 training volumes yield records (adapter_args.coverage); the official validation cases have no fetched images and are evaluation-only anyway. HOLDOUT: sides come from the same pinned crosswalk as brats2021 (data_engine/fetch_lists/brain_tumour_crosswalk.json: MSD Task01 scans keep msd_task01_braintumour's cached side, all others take the 'brats::<patient key>' group hash), so no patient trains in one BraTS entry and is held out in the other, and patients shared with UCSF-PDGM, UPENN-GBM and MSD Task01 keep one side across entries. The leakage notes for UCSF-PDGM, UPENN-GBM, TCGA and msd_task01_braintumour in brats2021 apply here as well."
 tasks:
   - {type: ungrounded_classification, label_source: "BraTS2021_MappingToTCIA.xlsx column 'MGMT value' (1 = methylated, 0 = unmethylated; paper sec. 2.2.2: 'The methylated cases are marked as ‘1’ and unmethylated as ‘0’') joined on 'BraTS2021 ID'; one label per case, applied to every rendered slice of that case"}
 labels:
@@ -46,14 +46,33 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://arxiv.org/abs/2107.02314 (sec. 2.1: pre-operative baseline mpMRI with T1, T1Gd, T2 and T2-FLAIR; sec. 2.1.2: MGMT status from laboratory assessment at the host institutions); field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                     # data_engine/adapters/custom/brats2021.py, mode mgmt: the Task 1 training volumes of brats2021 (same rendered slices, same crosswalk sides)
 adapter_args:
-  labels: "read BraTS2021_MappingToTCIA.xlsx (sheet 'TCIA'); keep rows whose 'MGMT (Task 2) Cohort' is Training or Validation; native = 'methylated' if 'MGMT value' == 1 else 'unmethylated'"
-  images: "Task 1 NIfTI volumes of the same BraTS2021 ID (see brats2021 adapter_args: 240x240x155, 1 mm, SRI24 space, skull-stripped; per-sequence parts and contexts). For the 9 Task 2 cases with a blank Task 1 cohort, use the classification-task volumes from the same package or drop them"
-  render: "a few axial slices through the tumour region of one sequence; the label is case-level, so all slices of a case share it and must stay in one split"
-  split_from: "col:MGMT (Task 2) Cohort"     # per crosswalk row; rows with a blank Task 2 cohort are not Task 2 cases and are dropped
+  mode: mgmt
+  root: "_fetch/aspera/RSNA-ASNR-MICCAI-BraTS-2021/BraTS2021_TrainingSet"   # see brats2021 adapter_args.layout
+  mapping: "_downloads/BraTS2021_MappingToTCIA.xlsx"     # label source (sheet 'TCIA'); its sha256 must be the one the crosswalk JSON was built from
+  expected_cases: 1251               # the received Task 1 training cases (all must be present, as for brats2021)
+  split_from: "col:MGMT (Task 2) Cohort"           # per crosswalk row; rows with a blank Task 2 cohort are not Task 2 cases (stats skip:not_a_task2_case)
   split_map: {Training: train, Validation: val}
-  group_from: "col:BraTS2021 ID"             # normalise IDs written without the 'BraTS2021_' prefix (e.g. '00169') before grouping and joining
-  layout_evidence: "https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/ (Data Access and Detailed Description); crosswalk header and value counts read 2026-10-03 and re-checked 2026-10-04 (Training 585 = 278 '0' + 307 '1'; Validation 87 = 44 '0' + 43 '1'; 23 rows with an 'MGMT value' but no Task 2 cohort; 9 Task 2 rows with a blank Task 1 cohort)"
-size_gb: 12
-notes: "NOT RECOMMENDED for the default mixture. Per the paper, the label comes from 'the laboratory assessment of the surgical brain tumor specimen' with assays and cut-offs that differ by institution (pyrosequencing >10% vs quantitative bisulfite sequencing >=2% of 17 CpG sites; the paper lists this heterogeneity as a limitation). It is not a radiological finding marked on the images, so single-slice training pairs are likely to carry heavy label noise. It is registered because the dataset defines it as a separate label attribute (one YAML per label space). It shares download_group brats2021 with the segmentation entry."
+  label_values: {"1": "methylated", "0": "unmethylated"}   # 'MGMT value' codes (paper sec. 2.1.2: '0: unmethylated, 1: methylated'); any other value stops the run
+  crosswalk: brain_tumour_crosswalk.json           # same pinned sides as brats2021, ucsf_pdgm_* and upenn_gbm_*
+  crosswalk_sha256: "c536380525e98414f0854f890aa30fa9dab30661ce730addcc230f8be000822a"
+  holdout_namespace: brats
+  sequences: [flair, t1, t1ce, t2]   # records carry 'sequence' T2-FLAIR / T1 / T1Gd / T2
+  label_map_values: [1, 2, 4]        # the Task 1 label map only picks slices through the tumour; it is not a label of this entry
+  select_values: [1, 2, 4]
+  max_slices: 4                      # a few slices per case, at the centres of 4 equal parts of the slices with >= min_area tumour voxels (away from the tumour's thin top and bottom)
+  slice_rule: centres
+  min_area: 30
+  min_signal_frac: 0.5
+  mri_percentiles: {lo: [0.0, 1.0], hi: [99.0, 99.9]}   # identical rendering inputs to brats2021, so the slice PNGs are shared
+  workers: 6
+  sequence_contexts:
+    T1: "An axial native T1-weighted magnetic resonance image of the adult human brain after skull stripping and co-registration to a common anatomical template"
+    T1Gd: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the adult human brain after skull stripping and co-registration to a common anatomical template"
+    T2: "An axial T2-weighted magnetic resonance image of the adult human brain after skull stripping and co-registration to a common anatomical template"
+    T2-FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the adult human brain after skull stripping and co-registration to a common anatomical template"
+  coverage: "Crosswalk re-read 2026-10-25: Task 2 Training 585 = 577 cases with Task 1 training volumes (301 methylated, 276 unmethylated) + 8 Task 2-only cases (blank Task 1 cohort; 6 methylated, 2 unmethylated) whose volumes exist only in the classification-task DICOM part, which is not fetched (stats skip:no_volumes:task1_blank); Task 2 Validation 87 = 86 cases of the Task 1 validation cohort (43/43) + 1 Task 2-only case, whose images are not fetched either (official validation, evaluation only; stats skip:no_volumes:task1_validation / task1_blank). So every record is official train, and the MSV uses the crosswalk holdout of the 577 training cases"
+  layout_evidence: "https://www.cancerimagingarchive.net/analysis-result/rsna-asnr-miccai-brats-2021/ (Data Access and Detailed Description); crosswalk header and value counts read 2026-10-03, re-checked 2026-10-04 and 2026-10-25 (Training 585 = 278 '0' + 307 '1'; Validation 87 = 44 '0' + 43 '1'; 23 rows with an 'MGMT value' but no Task 2 cohort; 9 Task 2 rows with a blank Task 1 cohort); volumes as in brats2021 adapter_args.layout"
+size_gb: 13.38
+notes: "NOT RECOMMENDED for the default mixture. Per the paper, the label comes from 'the laboratory assessment of the surgical brain tumor specimen' with assays and cut-offs that differ by institution (pyrosequencing >10% vs quantitative bisulfite sequencing >=2% of 17 CpG sites; the paper lists this heterogeneity as a limitation). It is not a radiological finding marked on the images, so single-slice training pairs are likely to carry heavy label noise. It is registered because the dataset defines it as a separate label attribute (one YAML per label space). It shares download_group brats2021 with the segmentation entry (size_gb counts the same 13.38 GB of Task 1 training NIfTI; the 128 GB classification-task DICOM part is not fetched)."

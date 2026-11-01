@@ -1,0 +1,328 @@
+# TopCoW 2024 data release (Topology-Aware Anatomical Segmentation of the Circle of Willis for CTA and MRA), TIME-OF-FLIGHT MR
+# ANGIOGRAPHY half: the 13-class Circle of Willis (CoW) vessel-segment label space (challenge Task 1, multiclass segmentation).
+# Sibling entry: topcow_cta_vessels (the CTA half: same 125 training patients, same zip, download_group topcow). Sources, access
+# method and licence evidence are identical to topcow_cta_vessels (read 2026-10-25): Zenodo record 15692630 (API JSON) and DataCite;
+# the central directory of TopCoW2024_Data_Release.zip and its README.txt and License.txt members (HTTP range requests: no image,
+# mask, ROI or edge-list bytes); the TopCoW 2023/2024 challenge pages; the challenge paper (arXiv 2312.17670v5 = NEJM AI 3(8),
+# 2026); CoWBenchmark/TopCoW_Eval_Metrics topcow24_eval/constants.py; https://opendata.swiss/en/terms-of-use.
+# Independent review 2026-10-31: same re-checks as topcow_cta_vessels (Zenodo record and versions, DataCite, Crossref, central
+# directory and README.txt / License.txt by exact byte ranges, the challenge, TopBrain and opendata.swiss pages, constants.py, the
+# arXiv v5 HTML, the MMBU paper and the source-list papers). Fixes: license.generator (the 2024 additions were pre-labelled by a 3D
+# nnU-Net, Supplementary S6), the S6 labelling protocol in notes (MRA ICAs are labelled through bone; ACA/MCA/PCA end at the
+# first major bifurcation), member sizes.
+id: topcow_mra_vessels
+name: "TopCoW 2024 (Circle of Willis, MR angiography): vessel-segment segmentation"
+version: "Zenodo record 15692630 (DOI 10.5281/zenodo.15692630, concept 15692629; published 2025-06-18, the only version), file
+  TopCoW2024_Data_Release.zip (10,512,833,650 bytes, md5 d248a932166316c6c906644b22296d6c; README.txt 'Updated July-17-2024' =
+  the TopCoW 2024 challenge training release). This entry uses the topcow_mr_* (TOF-MRA) members"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://topcow24.grand-challenge.org/data/
+  paper: https://doi.org/10.1056/AIdbp2500994
+  download_group: topcow
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/15692630/files/TopCoW2024_Data_Release.zip/content
+      filename: TopCoW2024_Data_Release.zip
+      size_gb: 10.513
+      md5: d248a932166316c6c906644b22296d6c
+      note: "Same download as topcow_cta_vessels (download_group topcow; one zip). Training release of the TopCoW 2024 challenge
+        (README.txt: 'The training data consist of - 250 (=125 pairs) CTA and MRA for TopCoW 2024 challenge'). ZIP64, stored without
+        compression, 1,018 entries (central directory read 2026-10-25 via HTTP range requests): TopCoW2024_Data_Release/ with
+        imagesTr/, cow_seg_labelsTr/, roi_loc_labelsTr/ and antpos_edges_labelsTr/ (250 files each, topcow_{ct|mr}_{pat_id}, pat_id
+        001-090 and 131-165), imagesVal/ (10 unlabelled volumes, pat_id 091-094 and 121), README.txt and License.txt (the only members
+        read). MRA training members (imagesTr and labels): about 6.15 GB (6.35 GB with imagesVal). The record's other four zips (CTA_ISLES2024_TUM.zip, CTA_LargeIA.zip, MRA_Lausanne.zip,
+        MRA_IXI_HH.zip) are the paper's external TEST sets ('serve as continued benchmark'): not download refs, never fetched."
+license:
+  terms: "opendata.swiss terms of use 'Open use. Must provide the source. Use for commercial purposes requires permission of the
+    data owner.' (TopCoW 2024 release, License.txt and README.txt; data owner: University Hospital of Zurich (USZ), Department of
+    Neurology): use for non-commercial purposes is allowed; commercial use requires prior permission of the data owner; the source
+    (author, title and link to the dataset) must be provided. Downloading implies acceptance ('By downloading the data, you agree
+    with the license terms.'). These are terms of use, not a copyright licence, and they say nothing about redistribution or
+    derivative works. The superseded 2023 challenge release was CC BY-NC."
+  url: https://opendata.swiss/en/terms-of-use
+  evidence: "https://zenodo.org/records/15692630 (API https://zenodo.org/api/records/15692630): metadata.license absent (DataCite
+    https://api.datacite.org/dois/10.5281/zenodo.15692630 rightsList []), access_right 'open', creators 'TopCoW Challenge
+    Organizers'; description, section TopCoW2024_Data_Release.zip: 'Training data release zip used in the TopCoW challenge',
+    'License: \"Open use. Must provide the source. Use for commercial purposes requires permission of the data owner.\" as defined
+    by the OpenData Swiss', 'Refer to the README and License in the zip for details and citation'. License.txt inside
+    TopCoW2024_Data_Release.zip (876 bytes, read 2026-10-25 via HTTP range request): 'Specification of the terms of data use of
+    the TopCoW 2024 challenge released data: * Following the definitions of \"https://opendata.swiss/en/terms-of-use\" (retrieved
+    in April 2024) on open data use, the following license is chosen: \"Terms of data use: Open use. Must provide the source. Use
+    for commercial purposes requires permission of the data owner. * You may use this dataset for non-commercial purposes. * You
+    may use this dataset for commercial purposes, but you must seek prior permission from the data owner. * You must provide the
+    source (author, title and link to the dataset).\" Data owner is University Hospital of Zurich, Department of Neurology,
+    Rämistrasse 100, 8091 Zürich (USZ), the resulting publication or pre-print of the TopCoW challenge – to which USZ is a
+    co-author – will serve as reference for data citation.' README.txt in the same zip (5,330 bytes): '2. Data Usage License',
+    the same terms, and 'By downloading the data, you agree with the license terms.'. https://topcow24.grand-challenge.org/data/
+    ('Data Usage License': the same terms; 'NEW! Latest data access has been moved to a permanent Zenodo record since June
+    2025'). Challenge paper Supplementary S3 (arXiv 2312.17670v5): 'The anonymized image data were approved to be released under
+    the \"Open use. Must provide the source. Use for commercial purposes requires permission of the data owner.\" license from the
+    OpenData Swiss Terms of use'. https://opendata.swiss/en/terms-of-use: the fourth of 'The 4 terms of use': 'You may use this
+    dataset for non-commercial purposes. You may use this dataset for commercial purposes, but you must seek prior permission from
+    the data owner. You must provide the source (author, title and link to the dataset).'; 'terms of use can include technical or
+    organisational rules, even where no copyright protection exists'. https://topcow23.grand-challenge.org/data/ (2023 release,
+    superseded): 'Our training and validation data are released under the CC BY-NC (Attribution-NonCommercial) license. By
+    downloading the data you agree with the license terms.'; https://topcow24.grand-challenge.org/topcow24/ lists 'A new and more
+    open data usage license' for 2024. All accessed 2026-10-25."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yang K, Musio F, Ma Y, Juchler N, Paetzold JC, et al. (115 authors), Wegener S, Menze B. The TopCoW Challenge -
+    Topology-Aware Circle of Willis Segmentation for CT and MR Angiography. NEJM AI 3(8) (2026), doi:10.1056/AIdbp2500994
+    (arXiv:2312.17670); source: TopCoW Challenge Organizers, 'TopCoW Training Data and External Testsets', Zenodo (2025),
+    https://zenodo.org/records/15692630, doi:10.5281/zenodo.15692630; data owner University Hospital of Zurich (USZ), Department
+    of Neurology (License.txt: the TopCoW publication 'will serve as reference for data citation')"
+  generator: "3D nnU-Net pre-labels for part of the masks, then manual correction (model-assisted segmentation; no text generator).
+    Paper Supplementary S6 (arXiv 2312.17670v5): 'CoW annotations for the initial 260 images were manually labeled. The remaining
+    data used in the benchmark were pre-labeled using a model that was based on the 2023 submission from team ‘DKFZ’ and trained
+    on the initial 260 annotated images. All images were manually corrected and verified.'; S13: team DKFZ ('Also known as team
+    ‘WilliWillsWissen’ in 2023') 'used a patch-based 3D nnUNet'. The initial 260 images are the 130 TopCoW 2023 patients x 2
+    modalities (topcow23 data page: 90 training, 5 validation, 35 test patients), so the model-assisted training masks in this
+    release are presumably those of the 35 training patients added in 2024 (pat_id 131-165; S4: 'the training dataset grew from
+    90 to 125 patients'); pat_id 001-090 were labelled manually in 2023 and refined in 2024 (S4: disconnected blobs under 13
+    voxels trimmed, some ROI boxes adjusted)."
+  needs_human: "Same decisions as topcow_cta_vessels (one download, one set of terms). (1) NON-COMMERCIAL: opendata.swiss 'Open
+    use. Must provide the source. Use for commercial purposes requires permission of the data owner.' Non-commercial use is free
+    with mandatory source citation; commercial use needs prior permission from the data owner (USZ, Department of Neurology).
+    Registered as an NC licence (tier B, nc_hidden_only), as tcga_ut ('commercial use requires a separate licence'). The team has
+    a for-profit affiliation: confirm that challenge training and any released NC weights count as non-commercial use. There is
+    no academic-only, institutional, research-only or ShareAlike clause, so no waiver to note. Asking USZ for commercial
+    permission would be outward contact (MMBU_PLAN.md section 7 WS0). (2) TERMS OF USE, NOT A LICENCE: they are silent on
+    redistribution and derivatives. Registered redistribution_ok false (no grant; we never redistribute images or masks) and
+    derivatives_ok true (rendered slices, overlays and trained weights are uses of the data; the Zenodo record calls the data 'a
+    jumping-off point to generalize the TopCoW labels to other datasets'); confirm. (3) IMPLIED ACCEPTANCE: 'By downloading the
+    data, you agree with the license terms.' There is no account, form or gate (open Zenodo record; range requests answered
+    without login), so approving this row is the team's acceptance of these terms. (4) Advisory, no decision needed: the same
+    Zenodo record holds the paper's four external test sets under their source licences (ISLES'24 TUM CTA 'CC BY-NC', LargeIA
+    CTA masks only, Lausanne MRA 'CC0', IXI-HH MRA 'CC BY-SA 3.0'); they are benchmark test material, not download refs, and are
+    never used."
+  permission: null
+split:
+  official:
+    train: "125 patients (README.txt '250 (=125 pairs) CTA and MRA'; challenge paper Sec. 3.1: 200 patients 'randomly split by
+      patient into 125 training, 5 validation, and 70 test subjects'): TopCoW2024_Data_Release/imagesTr/topcow_mr_{pat_id}_0000.nii.gz
+      with cow_seg_labelsTr/topcow_mr_{pat_id}.nii.gz, pat_id 001-090 and 131-165 (central directory 2026-10-25: the same 125 ids in
+      imagesTr, cow_seg_labelsTr, roi_loc_labelsTr and antpos_edges_labelsTr, for ct and mr alike)"
+    val: "5 patients: imagesVal/topcow_mr_{091,092,093,094,121}_0000.nii.gz, images only ('We also release 10 (=5 pairs) CTA and
+      MRA from TopCoW challenge in folder imagesVal but without the accompanying annotations. The small validation set is intended
+      to validate the docker submission technically', README.txt). No labels, so no records; evaluation-only by policy anyway"
+    test: "70 internal test patients ('Test set : 70 patients (not released to public)', topcow24 data page): their pat_ids are
+      absent from the zip (the paper's Fig. 3a names internal test cases CT-095, CT-115, MR-116 and MR-166); plus the four external
+      test sets (86 scans in the separate zips CTA_ISLES2024_TUM.zip, CTA_LargeIA.zip, MRA_Lausanne.zip and MRA_IXI_HH.zip on the
+      same record). Never downloaded, never read"
+  use: [train]
+  group_key: patient_id
+  notes: "Official split by folder: imagesTr = train, imagesVal = val (unlabelled), test not released. Organizer scope (2026-10-19,
+    docs/compliance.md section 4): only the official training split is used. Each patient has one CTA and one MRA ('Training,
+    validation, and test cases all have the MRA and CTA joint-modality pairs, with one scan for each modality'). Group = pat_id,
+    the 3-digit number in topcow_{ct|mr}_{pat_id}, shared with topcow_cta_vessels: core hashes the holdout by download_group
+    topcow, so both entries hold out the same patients (a patient's MRA never trains while its CTA is held out). MSV-ID items
+    come only from that group-hash holdout of the 125 training patients."
+tasks:
+  - type: grounded_mask
+    label_source: "cow_seg_labelsTr/topcow_mr_{pat_id}.nii.gz multiclass label map (voxel values 1-12 and 15, README.txt),
+      resliced with its image to axial slices; the slice label map keeps the segments present with >= mask_min_px pixels"
+  - type: grounded_box
+    label_source: "one segment's box on the rendered slice: the bounding box of all its pixels (box_rule)"
+  - type: detection
+    label_source: "boxes of the segments present on the rendered slice, one box per segment class (box_rule), K<=10"
+labels:
+  - native: BA
+    target: basilar artery
+    renderings: [BA, basilar artery]
+    synonyms: []
+    field: "voxel value 1 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip (read 2026-10-25): 'Voxel values for different CoW vessel segments: 0:
+      Background, 1: BA, 2: R-PCA, 3: L-PCA, 4: R-ICA, 5: R-MCA, 6: L-ICA, 7: L-MCA, 8: R-Pcom, 9: L-Pcom, 10: Acom,11: R-ACA, 12:
+      L-ACA, 15: 3rd-A2'; the same list on https://topcow24.grand-challenge.org/data/ and in
+      https://github.com/CoWBenchmark/TopCoW_Eval_Metrics/blob/master/topcow24_eval/constants.py (MUL_CLASS_LABEL_MAP '1': 'BA');
+      challenge paper Sec. 2.2: 'all 13 CoW vessel classes ... left and right internal carotid artery (ICA), left and right
+      anterior cerebral artery (ACA), left and right middle cerebral artery (MCA), anterior communicating artery (Acom), left and
+      right posterior communicating artery (Pcom), left and right posterior cerebral artery (PCA), and basilar artery (BA)'"
+  - native: R-PCA
+    target: right posterior cerebral artery
+    renderings: [R-PCA, right PCA, right posterior cerebral artery]
+    synonyms: []
+    field: "voxel value 2 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('2: R-PCA'); constants.py MUL_CLASS_LABEL_MAP '2': 'R-PCA'; paper Sec.
+      2.2 ('left and right posterior cerebral artery (PCA)')"
+  - native: L-PCA
+    target: left posterior cerebral artery
+    renderings: [L-PCA, left PCA, left posterior cerebral artery]
+    synonyms: []
+    field: "voxel value 3 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('3: L-PCA'); constants.py MUL_CLASS_LABEL_MAP '3': 'L-PCA'; paper Sec.
+      2.2 ('left and right posterior cerebral artery (PCA)')"
+  - native: R-ICA
+    target: right internal carotid artery
+    renderings: [R-ICA, right ICA, right internal carotid artery]
+    synonyms: []
+    field: "voxel value 4 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('4: R-ICA'); constants.py MUL_CLASS_LABEL_MAP '4': 'R-ICA'; paper Sec.
+      2.2 ('left and right internal carotid artery (ICA)')"
+  - native: R-MCA
+    target: right middle cerebral artery
+    renderings: [R-MCA, right MCA, right middle cerebral artery]
+    synonyms: []
+    field: "voxel value 5 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('5: R-MCA'); constants.py MUL_CLASS_LABEL_MAP '5': 'R-MCA'; paper Sec.
+      2.2 ('left and right middle cerebral artery (MCA)')"
+  - native: L-ICA
+    target: left internal carotid artery
+    renderings: [L-ICA, left ICA, left internal carotid artery]
+    synonyms: []
+    field: "voxel value 6 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('6: L-ICA'); constants.py MUL_CLASS_LABEL_MAP '6': 'L-ICA'; paper Sec.
+      2.2 ('left and right internal carotid artery (ICA)')"
+  - native: L-MCA
+    target: left middle cerebral artery
+    renderings: [L-MCA, left MCA, left middle cerebral artery]
+    synonyms: []
+    field: "voxel value 7 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('7: L-MCA'); constants.py MUL_CLASS_LABEL_MAP '7': 'L-MCA'; paper Sec.
+      2.2 ('left and right middle cerebral artery (MCA)')"
+  - native: R-Pcom
+    target: right posterior communicating artery
+    renderings: [R-Pcom, right Pcom, right posterior communicating artery]
+    synonyms: [right PComA]
+    field: "voxel value 8 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('8: R-Pcom'); constants.py MUL_CLASS_LABEL_MAP '8': 'R-Pcom'; paper
+      Sec. 2.2 ('left and right posterior communicating artery (Pcom)')"
+  - native: L-Pcom
+    target: left posterior communicating artery
+    renderings: [L-Pcom, left Pcom, left posterior communicating artery]
+    synonyms: [left PComA]
+    field: "voxel value 9 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('9: L-Pcom'); constants.py MUL_CLASS_LABEL_MAP '9': 'L-Pcom'; paper
+      Sec. 2.2 ('left and right posterior communicating artery (Pcom)')"
+  - native: Acom
+    target: anterior communicating artery
+    renderings: [Acom, anterior communicating artery]
+    synonyms: [AComA]
+    field: "voxel value 10 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('10: Acom'); constants.py MUL_CLASS_LABEL_MAP '10': 'Acom'; paper Sec.
+      2.2 ('anterior communicating artery (Acom)')"
+  - native: R-ACA
+    target: right anterior cerebral artery
+    renderings: [R-ACA, right ACA, right anterior cerebral artery]
+    synonyms: []
+    field: "voxel value 11 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('11: R-ACA'); constants.py MUL_CLASS_LABEL_MAP '11': 'R-ACA'; paper
+      Sec. 2.2 ('left and right anterior cerebral artery (ACA)')"
+  - native: L-ACA
+    target: left anterior cerebral artery
+    renderings: [L-ACA, left ACA, left anterior cerebral artery]
+    synonyms: []
+    field: "voxel value 12 in cow_seg_labelsTr"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('12: L-ACA'); constants.py MUL_CLASS_LABEL_MAP '12': 'L-ACA'; paper
+      Sec. 2.2 ('left and right anterior cerebral artery (ACA)')"
+  - native: 3rd-A2
+    target: third A2 artery
+    renderings: [3rd-A2, third A2, third A2 segment]
+    synonyms: [third A2 segment of the anterior cerebral artery]
+    field: "voxel value 15 in cow_seg_labelsTr (values 13 and 14 are unused: constants.py '# \"13\": \"dummy\"', '# \"14\": \"dummy2\"')"
+    provenance: "README.txt in TopCoW2024_Data_Release.zip ('15: 3rd-A2'); constants.py MUL_CLASS_LABEL_MAP '15': '3rd-A2'; paper
+      Sec. 2.2 ('Occasionally, the anterior part of the CoW can have a third A2 artery arising from the Acom, and we labeled it with
+      class 3rd-A2') and Supplementary S2 ('the triple ACA variant or 3rd-A2')"
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice from a time-of-flight magnetic resonance angiography scan of the adult human head, cropped to the
+    region of the circle of Willis at the base of the brain"
+metadata:
+  medical_domain: [neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: "Time-of-flight MR angiography is mapped to 'structural mri', the only MRI submodality in the paper taxonomy
+    (the same choice as isles2022 for diffusion images and msd_task05_prostate for ADC maps). The taxonomy has no angiography
+    value."
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://topcow24.grand-challenge.org/data/ ('The challenge data cohort was composed of patients admitted to the
+    Stroke Center of the University Hospital Zurich (USZ) in 2018 and 2019'; 'Computed tomography Angiography (CTA) and Time of
+    Flight Magnetic Resonance Angiography (TOF-MRA)'; 'MRA scans were imaged with magnetic field strength of 3 Tesla or 1.5
+    Tesla'; 'For MRA, the voxel size was around 0.3 mm in the X-Y dimension, and around 0.6 mm in the Z dimension'; 'we masked out
+    or shear-cutted the facial regions, and then cropped the image data to include only the braincase region'); challenge paper
+    Supplementary S1 and Table S1 ('MRA scans were imaged using Time-of-Flight (TOF) with magnetic field strength of typically 3
+    Tesla (T) (98%)'; Siemens Skyra, Avanto Fit and Aera, Philips Ingenia and Achieva dStream; spacing 0.30 mm, thickness 0.60
+    mm), S3 (faces removed with quickshear, cropped with an HD-BET brain mask, re-oriented to LPS+, no other pre-processing) and
+    Table 1 (age 24.2-91.8 years, median 74; 59.5% male). No contrast agent is reported (time-of-flight relies on inflow
+    enhancement), so stain null. body_part 'brain' (the images are cropped to the braincase; the circle of Willis lies at the base
+    of the brain). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/topcow.py (download_group topcow), shared with topcow_cta_vessels (modality ct)
+adapter_args:
+  # PROPOSED: verify on download. Same module, layout and guards as topcow_cta_vessels (see its comment: nifti_seg's
+  # '<group>_axiNNNN.png' names would collide between the two entries in the shared <raw>/topcow__work/, hence a custom module
+  # that names slices by the image stem and sets the group to the patient id). Only modality, images, intensity and the pixel
+  # thresholds differ.
+  status: "PROPOSED: verify on download"
+  modality: mr                       # file-name token: topcow_mr_* = MRA (README 'modality: mr for MRA, ct for CTA')
+  images: "TopCoW2024_Data_Release/images*/topcow_mr_*_0000.nii.gz"     # imagesVal volumes match only to be skipped by split (val; no labels)
+  label_pair: {from: imagesTr, to: cow_seg_labelsTr, strip_suffix: "_0000"}
+  split_from: dir
+  split_map: {imagesTr: train, imagesVal: val}
+  train_ids: [[1, 90], [131, 165]]   # guard: a volume outside imagesTr, or a pat_id outside these ranges (val 091-094 and 121; test ids are not in the archive), is never opened
+  group_from: 're:topcow_(?:ct|mr)_(?P<g>\d{3})_0000'   # group = pat_id ('001'), identical in topcow_cta_vessels, so core's download-group hash holds out whole patients
+  holdout_namespace: null            # no other registry entry holds TopCoW (USZ) patients (checked 2026-10-25); a future TopBrain entry would need holdout_namespace topcow
+  mask_values: {1: "BA", 2: "R-PCA", 3: "L-PCA", 4: "R-ICA", 5: "R-MCA", 6: "L-ICA", 7: "L-MCA", 8: "R-Pcom", 9: "L-Pcom", 10: "Acom", 11: "R-ACA", 12: "L-ACA", 15: "3rd-A2"}
+  mask_values_evidence: "README.txt and topcow24_eval/constants.py MUL_CLASS_LABEL_MAP (13 and 14 unused); verify on download that
+    every label volume holds only {0, 1-12, 15} and matches its image's shape and affine"
+  roi_file: "roi_loc_labelsTr/topcow_mr_{pat_id}.txt: 'Size = number of pixels along the x, y, z axis', 'Location = coordinate of
+    the x-min, y-min, z-min (0-indexed)' (README), in the LPS+ voxel grid of the image; text format not read yet (verify on
+    download); map the box to the reoriented grid before cropping"
+  roi_crop: "render only axial slices inside the CoW ROI z-range and crop each to the ROI x/y extent plus a margin (proposed 15
+    mm, then square), so the 1-4 mm vessels are not a few pixels in a whole-braincase image; question.context assumes this crop
+    (change it if the crop is dropped)"
+  intensity: mri
+  mri_percentiles: [[0.0, 1.0], [99.5, 99.95]]   # one window per volume (lo/hi percentile drawn once per case over braincase voxels): the inflow-bright arteries are the top ~1% of voxels; verify on the contact sheet
+  axes: [axial]
+  max_slices: 12                     # per case, evenly spaced over the ROI slices with >= min_area labelled voxels
+  min_area: 60                       # 0.3 mm pixels: twice the CTA threshold for a similar labelled area
+  mask_min_px: 20                    # a segment counts as present on a slice only with >= 20 px (a 1-mm Pcom is about 3 px wide at 0.3 mm); smaller specks are erased from the slice label map
+  box_min_area: 30
+  box_rule: "one box per segment class = bounding box of all its pixels on the slice (a tortuous segment can cut the plane twice;
+    its components are not separate instances)"
+  orientation: "volumes are LPS+ (README); reorient to canonical, display in radiological convention (patient right on the
+    viewer's left, anterior up) and never flip left-right: R-/L- labels depend on it"
+  mip_option: "to evaluate on the contact sheet: an axial thin-slab maximum intensity projection (about 8-10 mm) inside the ROI,
+    the standard display of time-of-flight angiograms, with each segment's mask projected over the same slab; if adopted, change
+    question.context to 'An axial thin-slab maximum intensity projection from a time-of-flight magnetic resonance angiography
+    scan ...'"
+  never_use: "roi_loc_labelsTr (except for the crop) and antpos_edges_labelsTr (variant edge lists) are not label sources of this
+    entry; imagesVal is the unlabelled official validation set"
+size_gb: 10.513
+notes: "Circle of Willis vessel-segment label space of the TopCoW 2024 release (challenge Task 1), MRA half; topcow_cta_vessels is
+  the CTA half of the same 125 training patients (download_group topcow; size counted once; the MRA training members are about
+  6.15 GB of the 10.5 GB zip). Images: 125 time-of-flight MRA scans (with paired CTA) of patients admitted to the USZ Stroke Center in
+  2018-2019 for suspected stroke-related conditions (ischemic stroke 61%, stroke or TIA mimic 15.5%, TIA 14%; paper Table 1); new
+  images, not derived from another public dataset; anonymized, defaced, cropped to the braincase and re-oriented to LPS+. Labels:
+  voxel annotations of 13 CoW components drawn in virtual reality (syGlass) by two trained doctoral researchers under a protocol
+  from a senior neurosurgeon (reviewed by a second neurosurgeon and a neurologist; uncertain cases adjudicated); the 2024
+  additions were pre-labelled by a 3D nnU-Net and then manually corrected and verified (license.generator); inter-rater Dice
+  about 90%, 76-89% for the Pcoms, Acom and 3rd-A2 (Supplementary S7). Labelling extent (Supplementary S6): ACA, MCA and PCA are
+  labelled only 'until the first major bifurcation' and only 'the main vessel instead of any minor branches'; on MRA 'we
+  labelled the entire curvature of the ICA in the CoW region even in bone regions' (on CTA the ICAs start at the C7 segment,
+  topcow_cta_vessels adapter_args.ica_extent). Masks were drawn per scan ('Voxel annotations of the CoW
+  vessels and a 3D bounding box of the CoW ROI are labelled for each modality', Fig. 1b caption), so a patient's CTA and MRA labels
+  can differ (Tables S3/S4: 3rd-A2 in 16 MRA vs 15 CTA training patients, L-Pcom 56 vs 55).
+  Only the CoW segments inside the CoW ROI are labelled; distal branches, other arteries and veins are unlabelled, so never derive
+  'absent' or negative items from unlabelled vessels. Class frequency (paper Tables S3/S4, MRA train patients): Acom 106 of 125,
+  L-Pcom 56, R-Pcom 61, 3rd-A2 only 16 (anterior variant AV-1111); the other eight segments occur in nearly every patient. Rare
+  variants that the 13 labels cannot describe were excluded from the dataset (Supplementary S2). Not registered as separate label
+  spaces: the CoW ROI box (Task 2: one class; used here only to select and crop slices) and the anterior/posterior variant edge
+  lists (Task 3: 'derived from the segmentation mask'; 3D topology that one 2D slice does not show). First released 2023-06-30
+  (TopCoW 2023 batch 1, CC BY-NC); this 2024 release (2024-07-17, re-released on Zenodo 2025-06-18) refined the 2023 masks and
+  ROI boxes (Supplementary S4), so role train. Source-list check (2026-10-25): not named in the MMBU paper (arXiv 2606.06696 v1
+  and v2 never mention TopCoW, the Circle of Willis, cerebral arteries, CT or MR angiography of the head or aneurysms) and absent
+  from SA-Med2D-20M, GMAI-MMBench, GMAI-VL-5.5M, Med-MAT, OmniMedVQA, MedSegBench and IMed-361M; as a public MICCAI 2023/2024
+  challenge set it would otherwise be possible_source, but the NC terms make it nc_hidden_only. The 2023 challenge also released
+  20 annotated CROWN-challenge MRAs (not in the 2024 release, 'available upon request'; not used). Related data: TopBrain 2025
+  (https://topbrain2025.grand-challenge.org/data/) re-annotates TopCoW images (same topcow_{ct|mr}_{pat_id} names; labels 1-12
+  and 15 inherited) and takes its test patients 'from the hidden TopCoW internal test set'; a future TopBrain entry must share
+  patient groups with this one (holdout_namespace topcow). The external MRA test sets reuse public images (OpenNeuro ds003949
+  Lausanne controls, IXI-HH); neither is in the registry. Proposed fetch_config.yaml topcow.extract.exclude: see
+  topcow_cta_vessels. Hash-dedup every rendered slice against the reference sets and drop the whole patient (both modalities) on
+  a hit (docs/compliance.md section 4)."

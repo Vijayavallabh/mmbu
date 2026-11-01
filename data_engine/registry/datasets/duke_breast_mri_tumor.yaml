@@ -102,17 +102,22 @@ metadata:
     DCE breast MRI filed under 'structural mri' per the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
 adapter: custom
 adapter_args:
-  format: DICOM series per patient (NBIA layout Duke-Breast-Cancer-MRI/<Patient ID>/<study>/<series>/1-NNN.dcm); identify
-    the fat-saturated pre-contrast and first post-contrast series from Breast-Cancer-MRI-filepath_filename-mapping.xlsx and
-    SeriesDescription (e.g. 'ax dyn pre', 'ax 3d dyn'); subtraction = first post-contrast minus pre-contrast
-  boxes: 'Annotation_Boxes.xlsx: rows -> y, columns -> x, 1-based inclusive pixel indices; slices -> the number after the
-    hyphen in the file name (''1-050.dcm'' = slice 50)'
-  slice_order_rule: 'TCIA: read file names in ascending order; if that gives descending ImagePositionPatient z and the volume
-    is loaded bottom-up, convert Start/End Slice A, B to (M - B + 1, M - A + 1) for M slices'
-  render: axial slices inside [Start Slice, End Slice] of the first post-contrast (or subtracted) fat-saturated series; per-volume
-    percentile windowing; cap slices per patient
-  detection_filter: 'Clinical_and_Other_Features.xlsx sheet ''Data'' (3 header rows): ''Multicentric/Multifocal'' == 0 and
-    ''Contralateral Breast Involvement'' == 0 and ''Bilateral breast cancer?'' != 1'
+  # Operational args (module data_engine.adapters.custom.duke_breast_mri, mode 'tumor'; see its docstring). The series,
+  # table, image and window args must stay identical in duke_breast_mri_molecular_subtype (shared slice PNGs).
+  mode: tumor
+  series_root: _fetch/tcia
+  series_allowlist: fetch_lists/duke_breast_mri_series.json   # relative to data_engine/ (fetch_config duke_breast_mri)
+  mapping_table: _downloads/Breast-Cancer-MRI-filepath_filename-mapping.xlsx
+  boxes_table: _downloads/Annotation_Boxes.xlsx
+  clinical_table: _downloads/Clinical_and_Other_Features.xlsx
+  clinical_sheet: Data
+  image: post_1                       # first post-contrast series; 'subtraction' would render post_1 minus pre
+  edge_frac: 0.2                      # floor(0.2 x L) slices dropped at each end of the L-slice box range
+  max_slices: 5                       # per patient, at the centres of equal parts of the rest of the range
+  window_slices: 24                   # slices read (spread over the series) for the per-volume percentile window
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # lo / hi percentile ranges, drawn once per volume (seeded per patient)
+  workers: 12                         # patient-level process pool (capped at 12: shared node)
+  single_lesion_only: false           # every boxed patient; records outside detection_filter carry detection_ok: false (box-grounded only, build_shards.eligible)
   exclude_patients:
   - Breast_MRI_010
   - Breast_MRI_014
@@ -164,6 +169,38 @@ adapter_args:
   - Breast_MRI_842
   - Breast_MRI_849
   - Breast_MRI_916
+  # Documentation (layout verified on the download 2026-10-18)
+  format: 'DICOM series fetched by NBIA REST (fetch allowlist data_engine/fetch_lists/duke_breast_mri_series.json):
+    _fetch/tcia/<Patient ID>/<SeriesInstanceUID>/NNNNNNNN.dcm with a .done marker; only the fat-saturated pre-contrast
+    and first post-contrast series of 912 patients (1,824 series; the allowlist''s 10 unmatched patients were not fetched).
+    The on-disk names are the download order, not the slice order'
+  series_selection: 'allowlist roles pre / post_1, cross-checked against Breast-Cancer-MRI-filepath_filename-mapping.xlsx
+    (folder of original_path_and_filename = role; all 1,824 series agree). A file''s slice number is the number after the
+    hyphen of its classic_path name (''1-050.dcm'' = 50), looked up by SOPInstanceUID; it equals InstanceNumber in every
+    fetched series. A series must hold exactly the slices 1..N of the mapping, and pre and post_1 must share slice count,
+    matrix, orientation and slice z (in-plane offsets of Breast_MRI_394 / 679 are kept: their subtractions are clean)'
+  boxes: 'Annotation_Boxes.xlsx: rows -> y, columns -> x, 1-based inclusive pixel indices; slices -> the number after the
+    hyphen in the file name (''1-050.dcm'' = slice 50). [x, y, w, h] = [Start Column - 1, Start Row - 1, End Column - Start
+    Column + 1, End Row - Start Row + 1] on the stored DICOM grid, flipped with the image (display)'
+  slice_order_rule: 'TCIA: read file names in ascending order; if that gives descending ImagePositionPatient z and the volume
+    is loaded bottom-up, convert Start/End Slice A, B to (M - B + 1, M - A + 1) for M slices. Applied as: slices are picked
+    by their file-name number, never re-sorted by z, so no conversion is made. File-name order is head-to-feet in 1,652
+    series and feet-to-head in 172; on post-minus-pre images of 33 patients covering every vendor / orientation / order
+    group the box sits on the enhancing lesion, and the z-flipped range does not'
+  display: 'radiological convention (anterior up, patient right on the viewer''s left) from ImageOrientationPatient: GE
+    [-1,0,0,0,-1,0] rotated 180 degrees (1,244 series), Siemens [1,0,0,0,1,0] kept (578), Breast_MRI_127 [-1,0,0,0,1,0]
+    mirrored left-right; the box side agrees with the clinical side of cancer (''Side Annotated'' for bilateral cases)
+    for 643 of 646 patients with a side (088, 546, 558 disagree; their boxes cover an obvious enhancing mass)'
+  render: 'axial slices inside [Start Slice, End Slice] of the first post-contrast fat-saturated series (image: post_1):
+    floor(edge_frac x L) slices dropped at each end of the L-slice range, up to max_slices at the centres of equal parts
+    of the rest; one percentile window per volume (window_slices slices spread over the series; lo from the 0-1st, hi from
+    the 99-99.9th percentile of voxels above the minimum, drawn once per patient); 8-bit PNG at the native matrix, cached
+    under <raw>/_derived/slices/<Patient ID>/<post_1 series UID>/ and shared with duke_breast_mri_molecular_subtype'
+  detection_filter: 'Clinical_and_Other_Features.xlsx sheet ''Data'' (3 header rows): ''Multicentric/Multifocal'' == 0 and
+    ''Contralateral Breast Involvement'' == 0 and ''Bilateral breast cancer?'' != 1 (NC passes; 481 patients, 465 after
+    exclude_patients). The shard builder makes every record with boxes a detection target (build_shards.eligible), so
+    with single_lesion_only the other patients are left out of this entry entirely (grounded_box included); records carry
+    detection_ok for a future per-record detection gate'
   frame_of_reference_caveat: 'TCIA: DICOM tag (0020,0052) Frame Of Reference UID was replaced by a dummy value per study and
     is not reliable for alignment'
   layout_evidence: 'https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (IMAGE ANNOTATIONS section: box

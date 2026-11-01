@@ -12,7 +12,7 @@ from PIL import Image
 
 from data_engine.guard import assert_not_quarantined
 from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
-from eval.harness_replica.prompts import build_messages
+from eval.harness_replica.prompts import build_messages, size_line
 
 
 def main():
@@ -26,6 +26,12 @@ def main():
     ap.add_argument("--max-model-len", type=int, default=16384)
     ap.add_argument("--gpu-mem", type=float, default=0.85)
     ap.add_argument("--dtype", choices=["bfloat16", "float16"], default="bfloat16")
+    # Geometry variants (detection coordinate-frame checks, 2026-11-01): the default is pad_to_512 + the processor's
+    # own resize. --no-pad skips the padding, --pre-resize adds the qwen-vl-utils factor-28 resize before the processor
+    # (the organizer HF path), --size-line prepends prompts.size_line(W, H) with W, H of the image before any step.
+    ap.add_argument("--no-pad", action="store_true")
+    ap.add_argument("--pre-resize", action="store_true")
+    ap.add_argument("--size-line", action="store_true")
     ap.add_argument("--enable-thinking", choices=["default", "true", "false"], default="default")
     # vLLM 0.19.1 'auto' picks flashinfer's GDN prefill on Hopper, which crashed here ("run failed",
     # flashinfer 0.6.6, 2026-10-03). Default to vLLM's Triton GDN kernels; test 'flashinfer'/'auto' in the compat matrix.
@@ -45,7 +51,8 @@ def main():
             max_len = min(max_len, int(native))
     except Exception:
         pass
-    base = dict(model=a.model, dtype=a.dtype, max_model_len=max_len, gpu_memory_utilization=a.gpu_mem,
+    from eval.gpu_mem import fit_gpu_mem
+    base = dict(model=a.model, dtype=a.dtype, max_model_len=max_len, gpu_memory_utilization=fit_gpu_mem(a.gpu_mem),
                 limit_mm_per_prompt={"image": 1})
     if a.gdn_prefill_backend == "auto":
         llm = LLM(**base)
@@ -57,9 +64,19 @@ def main():
     convs = []
     for r in rows:
         assert_not_quarantined(r["image"])
-        img = to_rgb_like_qwen_vl_utils(pad_to_512(Image.open(r["image"])))
+        raw = Image.open(r["image"])
+        orig_w, orig_h = raw.size                       # the original frame: before pad / resize
+        img = to_rgb_like_qwen_vl_utils(raw if a.no_pad else pad_to_512(raw))
+        if a.pre_resize:
+            from data_engine.harness_view import smart_resize_qwen_vl_utils
+            h, w = smart_resize_qwen_vl_utils(img.height, img.width)
+            if (w, h) != img.size:
+                img = img.resize((w, h), Image.BICUBIC)
         msgs = build_messages(r["question"], r["task"], container=a.container, system=not a.no_system)
-        msgs[-1]["content"] = [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": msgs[-1]["content"]}]
+        text = msgs[-1]["content"]
+        if a.size_line:
+            text = f"{size_line(orig_w, orig_h)}\n{text}"
+        msgs[-1]["content"] = [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": text}]
         convs.append(msgs)
     kwargs = {}
     if a.enable_thinking != "default":

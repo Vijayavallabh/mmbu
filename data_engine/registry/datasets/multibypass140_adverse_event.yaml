@@ -1,0 +1,269 @@
+# MultiBypass140, label space: INTRAOPERATIVE ADVERSE EVENT (IAE) category per frame (Bose et al. 2025 extension of the
+# release). Sibling of multibypass140_phase and multibypass140_step (same download_group, videos, licence, split and groups;
+# see multibypass140_phase for the primary sources read on 2026-10-25). Extra sources for this label space: the README's IAE
+# paragraphs and news, visualise_labels.ipynb (field names), the README figure static/bleeding_progression.png, the paper
+# arXiv:2504.16749v1 (Tables 1-2, Dataset section), HTTP HEAD of multibypass06.zip / multibypass06_corrected.zip, and the
+# central directory of multibypass06_corrected.zip (HTTP range requests, no member data). No IAE pickle was downloaded, so the
+# field values must be verified on download.
+id: multibypass140_adverse_event
+name: "MultiBypass140 (intraoperative adverse event in laparoscopic Roux-en-Y gastric bypass)"
+version: "IAE labels: multibypass06_corrected.zip on the CAMMA S3 (28,324,911 bytes, Last-Modified 2025-09-02; it supersedes
+  multibypass06.zip of 2025-04-28 after 'A discrepancy in the surgery IDs of the IAE labels was identified, and has now been
+  corrected', README news 03.09.2025; IAE annotations 'integrated within the dataset' on 29.04.2025). Fold-0 split keys from GitHub
+  CAMMA-public/MultiBypass140 at commit d394824b1326eb206397927813b4788273bc9ab9. Videos: multibypass01_corrected.zip (2025-09-19),
+  multibypass02.zip, multibypass04.zip and multibypass05.zip (2023-12-19) (details in multibypass140_phase)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/MultiBypass140
+  paper: https://arxiv.org/abs/2504.16749
+  download_group: multibypass140
+  download:
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass06_corrected.zip
+      filename: multibypass06_corrected.zip
+      size_gb: 0.0283
+      note: "IAE labels (README: 'If you wish to also utilize the IAE labels, run: wget .../multibypass06_corrected.zip'). 42 entries:
+        multibypass06_corrected/labels/{bern,strasbourg}/labels/{train,val,test}/ holding 1fps_100_{0..4}_with_iae.pickle (train) and
+        1fps_{0..4}_with_iae.pickle (val, test) per centre; deflate; central directory read 2026-10-25 by HTTP range requests (6,059
+        bytes at the end of the archive, no member data). ETag 4c247280440e0f9b05a2e05fec7d6f81-4 (multipart, not an md5). Only two
+        members are used: multibypass06_corrected/labels/bern/labels/train/1fps_100_0_with_iae.pickle (24,759,989 bytes, CRC-32
+        2eed6fda, dated 2025-04-28) and multibypass06_corrected/labels/strasbourg/labels/train/1fps_100_0_with_iae.pickle (36,935,749
+        bytes, CRC-32 8c3ccc2e, dated 2025-08-11). The superseded multibypass06.zip (28,323,588 bytes) is not used."
+      needs_human: "The archive holds the val and test IAE pickles of all five folds. Preferred (reviewer, 2026-10-25): fetch only the
+        two fold-0 train members named in the note with the existing data_engine.fetchers.remote_zip_member (central directory plus
+        one member by HTTP range requests; members are 24.8 and 36.9 MB uncompressed, 1.2 and 1.9 MB compressed, so the whole-member
+        read is fine), from a fetch_lists script as for rxrx1_split and totalsegmentator_v201_meta. Then no val or test IAE pickle
+        is downloaded at all. Fallback: download the 28 MB archive and write only those two members (fetch_config
+        multibypass140.extract.include_from). Never extract the whole archive"
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/labels/strasbourg/labels_by70_splits/labels/train/1fps_100_0.pickle
+      filename: strasbourg_train_1fps_100_0.pickle
+      size_gb: 0.0109
+      note: "Same file as in multibypass140_phase (fold-0 training labels of StrasBypass70, 10,867,854 bytes, git blob
+        b0b6be07c05f7d0c8b97384ef49d619cbca0c32f; not read): the reference key set and Phase_gt/Step_gt for adapter_args.join_check."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/labels/bern/labels_by70_splits/labels/train/1fps_100_0.pickle
+      filename: bern_train_1fps_100_0.pickle
+      size_gb: 0.0075
+      note: "Same file as in multibypass140_phase (fold-0 training labels of BernBypass70, 7,519,492 bytes, git blob
+        0db38b541125b81a0f411ea04a9b7e8ee9bbe664; not read)."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/tables/phase.csv
+      filename: phase.csv
+      size_gb: 0.0000003
+      md5: 6484d48e70b12285817b95323645a4f0
+      note: "Phase class table (322 bytes); id 12 = out_of_body rows, never sampled."
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass01_corrected.zip
+      filename: multibypass01_corrected.zip
+      size_gb: 91.651
+      note: "BBP01-BBP39 (multibypass01_corrected/BernBypass70/videos/BBPnn.mp4); same ref as multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass02.zip
+      filename: multibypass02.zip
+      size_gb: 72.783
+      note: "BBP40-BBP70 (BernBypass70/videos/BBPnn.mp4); same ref as multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass04.zip
+      filename: multibypass04.zip
+      size_gb: 89.041
+      note: "SBP01-SBP29 (StrasBypass70/videos/SBPnn.mp4); same ref as multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass05.zip
+      filename: multibypass05.zip
+      size_gb: 138.223
+      note: "SBP30-SBP70 (StrasBypass70/videos/SBPnn.mp4); same ref as multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International) for the MultiBypass140 code,
+    models and datasets, granted 'for non-commercial scientific research purposes as defined in the CC BY-NC-SA 4.0'. The IAE
+    labels are distributed with the dataset on the same S3 and the same README, with no separate terms."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/MultiBypass140 (README.md at commit d394824b13) - 'License': 'This code, models, and
+    datasets are available for non-commercial scientific research purposes as defined in the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+    By downloading and using this code you agree to the terms in the [LICENSE](LICENSE). Third-party codes are subject to their
+    respective licenses.'; the same README introduces the IAE labels ('[ 29.04.2025 ]: IAE annotations integrated within the
+    dataset.', 'If you wish to also utilize the IAE labels, run: wget https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass06_corrected.zip',
+    'If you used the IAE annotations, please cite' Bose et al. 2025) and states no other terms for them; LICENSE (20,844 bytes, git
+    blob 8f65f5df4ba3666950192e1e4bb59f13cca39b96) = full CC BY-NC-SA 4.0 legal code, byte-identical to the LICENSE member of
+    multibypass03.zip (CRC-32 b687904a). Same evidence as multibypass140_phase (all accessed 2026-10-25)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Bose R, Nwoye CI, Lazo J, Lavanchy JL, Padoy N. Feature Mixing Approach for Detecting Intraoperative Adverse Events
+    in Laparoscopic Roux-en-Y Gastric Bypass Surgery. arXiv:2504.16749 (2025), MICCAI 2025 (requested by the README for the IAE
+    annotations); dataset: Lavanchy JL, Ramesh S, Dall'Alba D, Gonzalez C, Fiorini P, Müller-Stich BP, Nett PC, Marescaux J, Mutter
+    D, Padoy N. Challenges in multi-centric generalization: phase and step recognition in Roux-en-Y gastric bypass surgery. Int J
+    Comput Assist Radiol Surg 19(11):2249-2257 (2024), doi:10.1007/s11548-024-03166-3"
+  generator: null                    # IAEs annotated by a board-certified surgeon guided by the SEVERE index manual (arXiv:2504.16749)
+  needs_human: "Same four decisions as multibypass140_phase (one download group, one licence): (1) CC BY-NC-SA 4.0 granted 'for
+    non-commercial scientific research purposes' (tier B, nc_hidden_only; for-profit affiliation; ShareAlike and the release
+    terms of trained weights; no academic-only clause, form or account); the 2025 IAE labels come under the same README and LICENSE;
+    (2) fold 0 of the five cross-validation folds as the official split (the IAE paper also uses an 80/20/40 split); (3) test
+    material bundled in the archives (fetch only the two fold-0 train IAE pickles of multibypass06_corrected.zip, preferably with
+    remote_zip_member so that no test IAE pickle is downloaded (see that ref's needs_human), and write only fold-0 train video
+    members); (4) 391.7 GB of video archives against the 400 GB raw budget. Specific to this entry: (5) Label formulation
+    (reviewer, 2026-10-25). The release stores five per-frame IAE fields. This entry derives one class per frame ('no IAE' when all
+    five are 0, the field name when exactly one is non-zero) and skips frames with two or more events. The IAE paper's
+    problem definition has one class per frame, and its Table 2 counts each frame once. Its model, however, uses 'multiple
+    regression heads to enable the detection of overlapping events', so such frames may exist; they are counted and never
+    relabelled. Ischemic injury and Insufficient closure of anastomosis stay unused until verified. Approve this single-label
+    formulation, or keep IAE labels out of training."
+  permission: null
+split:
+  official:
+    train: "Fold 0 training set: the keys of multibypass06_corrected/labels/<centre>/labels/train/1fps_100_0_with_iae.pickle, which must
+      equal the keys of the GitHub fold-0 train pickles (40 SBPnn + 40 BBPnn videos; multibypass140_phase split.official). The IAE
+      paper: 'The dataset is split into 80 videos for training, 20 for validation, and 40 for testing'"
+    val: "Fold 0 validation set (10 + 10 videos; .../labels/val/1fps_0_with_iae.pickle). Evaluation only; never written"
+    test: "Fold 0 test set (20 + 20 videos; .../labels/test/1fps_0_with_iae.pickle). Never extracted, read or decoded: the IAE
+      archive's val and test members (all five folds) are never written (not even downloaded with the preferred remote_zip_member
+      fetch of the two train members), and the test videos are never written (a whole video archive download carries their bytes;
+      see multibypass140_phase split.official.test)"
+    cv_folds: "Folds 1-4 (1fps_100_{1..4}_with_iae.pickle and 1fps_{1..4}_with_iae.pickle) are not used, as in multibypass140_phase"
+  use: [train]
+  group_key: video_id
+  notes: "One video = one operation on one patient (IAE paper: '140 patient cases'); group = BBPnn / SBPnn. Same split, groups and
+    holdout as multibypass140_phase and multibypass140_step (core group hash keyed by download_group multibypass140). Organizer
+    scope (2026-10-19): only the fold-0 training split is trained on."
+tasks:
+  - type: ungrounded_classification
+    label_source: "The five IAE fields of the frame's row in its centre's fold-0 train IAE pickle (row keys per visualise_labels.ipynb:
+      'Frame_id', 'Phase_gt', 'Step_gt', 'Bleeding', 'Thermal injury', 'Mechanical injury', 'Ischemic injury', 'Insufficient closure
+      of anastomosis'). All five 0 -> 'no IAE'; exactly one non-zero -> that field's name; two or more non-zero -> row skipped and
+      counted. The value itself (presence 1, or a severity 1-5) is kept as record field iae_severity. Rows with Phase_gt 12
+      (out_of_body) are never sampled"
+labels:
+  - native: "no IAE"
+    target: "no adverse event"
+    renderings: ["no intraoperative adverse event", "none", "normal"]
+    synonyms: []
+    provenance: "README (GitHub CAMMA-public/MultiBypass140, 'In this repo we provide') - 'The severity of the events in the range of 1
+      - 5, with 0 for \"no IAE\"'; arXiv:2504.16749 Dataset section ('780K frames labeled as normal') and Table 2 column 'Normal'
+      (Strasbourg 426,983, Bern 282,204 frames). Reviewed rename: IAE = intraoperative adverse event"
+  - native: "Bleeding"
+    target: "bleeding"
+    renderings: ["Bleeding", "active bleeding", "intraoperative bleeding"]
+    synonyms: ["hemorrhage"]
+    provenance: "visualise_labels.ipynb (GitHub, commit b5a8329808, 2025-09-03): per-row field read by plot_adverse_event('Bleeding')
+      from labels/bern/labels_by70_splits/labels/train/1fps_100_0_with_iae.pickle, legend 'Present' for 1 and 'Absent' for 0 ('expects
+      0/1'); README figure static/bleeding_progression.png ('Bleeding progression for Surgery: BBP26', Present/Absent only); README 'The
+      IAE categories include bleeding, mechanical injury, thermal injury, ischmic injury and insufficient closure of anastomosis';
+      arXiv:2504.16749 Table 1 (bleeding severity 1 'Very low amount of blood lost' to 5 'Very high amount of blood lost') and Table 2
+      (Strasbourg 33,634, Bern 28,068 frames). Values: verify on download"
+  - native: "Mechanical injury"
+    target: "mechanical injury"
+    renderings: ["Mechanical injury"]
+    synonyms: []
+    provenance: "visualise_labels.ipynb plot_adverse_event('Mechanical injury'); README IAE category list; arXiv:2504.16749 Table 1
+      (mechanical injury severity 1 'Superficial penetration to \"less vital\" tissue, needle poke to tissue' to 5 'Through and through
+      injury to \"vital\" tissue') and Table 2 (Strasbourg 3,674, Bern 5,691 frames). Values: verify on download"
+  - native: "Thermal injury"
+    target: "thermal injury"
+    renderings: ["Thermal injury"]
+    synonyms: []
+    provenance: "visualise_labels.ipynb plot_adverse_event('Thermal injury'); README IAE category list; arXiv:2504.16749 Table 1 (thermal
+      injury severity 1 'Superficial penetration to \"less vital\" tissue' to 5 'Through and through injury to hollow organ or deeper
+      parenchymal injury to solid organ') and Table 2 (Strasbourg 682, Bern 683 frames: rare). Values: verify on download"
+  - native: "Ischemic injury"
+    target: "ischemic injury"
+    renderings: ["Ischemic injury", "ischaemic injury"]
+    synonyms: []
+    use: false
+    provenance: "visualise_labels.ipynb plot_adverse_event('Ischemic injury'); README IAE category list ('ischmic injury'). Not among the
+      IAE paper's categories (arXiv:2504.16749: 'C in {BL, MI, TI}') or its Table 2 frame counts, so it may have no or very few
+      frames: unused until the download shows frames in at least 3 training videos (adapter_args.verify)"
+  - native: "Insufficient closure of anastomosis"
+    target: "insufficient closure of anastomosis"
+    renderings: ["Insufficient closure of anastomosis", "insufficient anastomotic closure"]
+    synonyms: []
+    use: false
+    provenance: "visualise_labels.ipynb plot_adverse_event('Insufficient closure of anastomosis'); README IAE category list ('insufficient
+      closure of anastomosis'). Not among the IAE paper's categories or Table 2 counts: unused until verified, as Ischemic injury"
+question:
+  options_name: "intraoperative adverse event"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during a Roux-en-Y gastric bypass operation"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:2312.11250 Section 2 and IJCARS full text (PMC11541311): BernBypass70 (Inselspital, Bern University Hospital,
+    720 x 576, 25 fps) and StrasBypass70 (University Hospital of Strasbourg, 854 x 480 after editing, 25 fps), out-of-body frames
+    blacked out; arXiv:2504.16749 ('140 patient cases of Roux-en-Y gastric bypass surgery') + arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/multibypass140.py, mode adverse_event; not written yet
+adapter_args:
+  # PROPOSED: verify on download. Same split rule, groups, video members, fetch plan, frame timing, content filter and frame cache
+  # as multibypass140_phase; only the label files and the label rule differ. No IAE pickle has been read.
+  mode: adverse_event
+  status: "PROPOSED: verify on download"
+  label_files:                       # archive member paths; with the preferred remote_zip_member fetch they land under _downloads/ (e.g. strasbourg_train_1fps_100_0_with_iae.pickle)
+    strasbourg: "multibypass06_corrected/labels/strasbourg/labels/train/1fps_100_0_with_iae.pickle"
+    bern: "multibypass06_corrected/labels/bern/labels/train/1fps_100_0_with_iae.pickle"
+  reference_files:
+    strasbourg: "_downloads/strasbourg_train_1fps_100_0.pickle"
+    bern: "_downloads/bern_train_1fps_100_0.pickle"
+  iae_fields: ["Bleeding", "Mechanical injury", "Thermal injury", "Ischemic injury", "Insufficient closure of anastomosis"]   # row keys per visualise_labels.ipynb; a missing key stops the run
+  label_rule: "all iae_fields 0 -> 'no IAE'; exactly one field >= 1 -> that field name (native); two or more fields >= 1 -> skip the
+    row and count it (the IAE paper's Table 2 counts each frame once: Normal + Bleeding + Mechanical + Thermal = 464,973 Strasbourg
+    and 316,646 Bern frames, so such rows should be rare, though its model has 'multiple regression heads to enable the detection
+    of overlapping events'); rows whose class has label use false are counted and never sampled; a value that is not an integer
+    in 0-5 stops the run. Record the non-zero value as iae_severity. Load the pickles with the restricted Unpickler of
+    multibypass140_phase adapter_args.label_format"
+  verify: "Before sampling: (a) value range of each field: visualise_labels.ipynb plots the fields as 'expects 0/1' and the README
+    figure for BBP26 shows only Present/Absent, while the README says 'The severity of the events in the range of 1 - 5, with 0 for
+    \"no IAE\"'; record which. (b) Ischemic injury and Insufficient closure of anastomosis: count frames and videos; enable a class
+    (label use true) only with frames in at least 3 training videos. (c) Count the multi-positive rows of (label_rule)"
+  join_check: "The IAE pickle's video keys must equal those of the GitHub fold-0 train pickle of the same centre (else stop), and
+    Phase_gt / Step_gt must agree at every Frame_id the two share. The IAE paper counts 464,973 Strasbourg and 316,646 Bern frames
+    against 464,794 and 305,907 in the MultiBypass140 paper (both over all 70 videos), so row counts may differ: use only Frame_ids
+    present in both, and stop for review if more than 1% of a video's rows are unmatched (BBP04 was re-cut on 2025-09-09)"
+  train_videos: null                 # set on download = keys of the reference_files (40 + 40), as in multibypass140_phase
+  split_rule: "A video is official train if and only if its ID is a key of its centre's fold-0 train pickle; every other ID is never
+    written, extracted or decoded (and never downloaded with a range-request member fetch); of multibypass06_corrected.zip only the
+    two label_files members are fetched or written"
+  group_from: 're:(?P<g>[BS]BP\d{2})'
+  holdout_namespace: multibypass140
+  skip_phase_values: [12]            # out_of_body (blacked-out frames) is never sampled; a Phase_gt outside 0-12 (e.g. 13 severe_index) stops the run for review
+  boundary_margin_s: 3               # a sampled second lies >= 3 s from any change of the frame's class
+  no_iae_min_distance_s: 10          # 'no IAE' seconds lie >= 10 s from any non-zero IAE field (event start/end times are annotated by hand)
+  class_stride_s: null               # set on download from per-class durations; 'no IAE' (about 91% of frames) needs a long stride, Thermal injury (about 1,400 frames over all 140 videos) is taken every second
+  content_filter: "same label-independent filter as multibypass140_phase (near-black anonymised frames dropped)"
+  frames: "shared frame cache of multibypass140_phase (_derived/frames/<video>/<video>_tTTTTT.jpg)"
+size_gb: 391.75
+notes: "Intraoperative adverse event (IAE) labels added to MultiBypass140 in 2025 by Bose et al. (BetaMixer; MICCAI 2025 per
+  https://camma.unistra.fr/datasets/, arXiv:2504.16749 'Release new dataset annotations'): 'Each
+  event is labeled with start and end times, along with severity score ranging from 0 to 5', annotated 'by a board-certified surgeon
+  with over 10 years of visceral surgery experience, guided by the SEVERE index manual' (a single rater). The paper's problem
+  definition assigns one IAE class per frame ('C in {BL, MI, TI} represents the IAE categories (bleeding, mechanical injury, and
+  thermal injury)') and Table 2 counts each frame once (Strasbourg 426,983 normal, 33,634 bleeding, 3,674 mechanical injury and 682
+  thermal injury frames; Bern 282,204 / 28,068 / 5,691 / 683). Its model nevertheless uses 'multiple regression heads to enable the
+  detection of overlapping events', so frames with two events may exist. This entry uses the single-label formulation, with 'no IAE'
+  for frames without an event, and skips multi-event frames (adapter_args.label_rule; license.needs_human (5)). The paper's text
+  also says '780K frames labeled as normal and 1,594 frames annotated with IAEs', which contradicts its own Table 2 (709,187 normal
+  frames); the table is the one that sums to the frame totals. Severity grades are not targets: the grade describes the whole event (e.g. amount of blood lost), so single
+  frames, especially early in an event, do not show it reliably. A severity label space could be split off later from the same
+  fields. Thermal injury is rare (about 1,400 frames over all 140 videos) and visually subtle; mechanical injury is uncommon. Expect
+  few training videos for both. IAEs cluster in gastric pouch creation, gastrojejunal anastomosis and jejunojejunal anastomosis
+  (IAE paper Fig. 2), so 'no IAE' frames should be sampled from all phases to avoid a phase shortcut. Same videos, split and groups as
+  multibypass140_phase (download_group multibypass140; size counted once). See multibypass140_phase notes for provenance, overlaps
+  (none in the registry; a possible reuse in MultiBypassTriplets2026), public-list status and candidate-row corrections. Released
+  2025-04-28 and corrected 2025-09-02, both before 2026-06-04, so role train. Hash-dedup every frame against the reference sets
+  before use (docs/compliance.md section 4)."

@@ -1,0 +1,26 @@
+# GRPO prompt pool (feat-022): the same planner and dedup as configs/mixture.yaml, rendered with a different seed and
+# smaller quotas so the prompts are fresh renderings (new templates, containers and, where a class has spare records,
+# new images) rather than the SFT samples. Pass-rate filtering (train/pass_rate.py) then keeps 1/8..6/8 prompts.
+#   uv run python -m data_engine.build_shards --datasets <ids> --out-root /home/prachh/work/mmbu/rl_v1 --config configs/rl_pool.yaml
+per_class:
+  ungrounded_classification: 60
+  grounded_box: 40
+  grounded_mask: 40
+  detection: 60
+  counting: 0
+max_repeats: 1          # one use per record and task: distinct images per prompt
+metadata_frac: 0.30     # Pass-2 share before the task-mix selection
+counting_max_frac: 0.0
+shard_size: 5000
+workers: 16
+train_official_splits: [train]   # organizer clarification 2026-10-19: official training splits only
+seed: 1
+dataset_scale:          # keep in sync with configs/mixture.yaml
+  chexmask_chestxray8: 0.25
+  brats2021_mgmt: 0.25
+  ucsf_pdgm_mgmt: 0.25
+  upenn_gbm_mgmt: 0.25
+  cholec80_cvs_critical_view: 0.0
+  nsclc_radiomics_histology: 0.5
+  olives_oct_diagnosis: 0.5
+  olives_nir_diagnosis: 0.5

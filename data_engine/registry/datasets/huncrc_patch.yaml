@@ -1,0 +1,495 @@
+# HunCRC (Pataki et al., Sci Data 9, 370, 2022), patch dataset at zoom ID 2: 512 x 512 px JPEG patches covering 248 x 248 um of
+# 200 H&E stained colon specimens taken at colonoscopy (2nd Department of Pathology, Semmelweis University, Budapest), each with
+# the local annotation classes it falls into. Written from primary sources only, accessed 2026-10-18: the TCIA collection page
+# Hungarian-Colorectal-Screening (Version 3) and the TCIA Data Usage Policy, DataCite metadata of both DOIs, the paper (Europe PMC
+# full text of PMC9240013), the figshare API (collection 5927795 and all 431 of its articles), the authors' code
+# (github.com/patbaa/crc_data_paper at commit 9f780e9) and the zip central directories of the 200 per-slide archives and of
+# qupath_project_masks.zip, read with HTTP range requests. No patch, CSV, mask or slide file was downloaded.
+id: huncrc_patch
+name: "HunCRC patch dataset - H&E patches of colonoscopic colon specimens from Hungarian colorectal cancer screening (local
+  annotation class)"
+version: "figshare collection doi:10.6084/m9.figshare.c.5927795.v1 (published 2022-06-24, 431 articles, the only version): the 200
+  zoom ID 2 articles 'patches and local annotations, slide NNN, zoom 248x248 um2', one zoom_2_NNN.zip each (7,189,474,942 bytes,
+  101,389 patches). TCIA Hungarian-Colorectal-Screening Version 3 (doi:10.7937/TCIA.9CJF-0127, updated 2026/05/27) adds a
+  'HunCRC patch dataset' row (JPG and CSV, 29.4 GB, 506,586 images) that is not used"
+mmbu_source_risk: possible_source
+source:
+  url: https://springernature.figshare.com/collections/HunCRC_annotated_pathological_slides_to_enhance_deep_learning_applications_in_colorectal_cancer_screening/5927795/1
+  paper: https://doi.org/10.1038/s41597-022-01450-y
+  download_group: huncrc
+  download:
+    # One archive per slide (figshare article 'patches and local annotations, slide NNN, zoom 248x248 um2', licence metadata CC0,
+    # one file each, supplied md5 = computed md5). Each zip holds zoom_2/NNN/<idx>.jpg plus zoom_2/NNN_labels.csv and nothing else
+    # (central directories read 2026-10-18), so all 200 extract side by side into raw/huncrc/zoom_2/ without overwriting each other.
+    # Slide 020 has a second article (19499186, title 'patches and local annotations,, slide 020, ...', file 34650596) with the
+    # byte-identical zoom_2_020.zip (same md5 and size); it is left out.
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650557", filename: zoom_2_001.zip, size_gb: 0.021, bytes: 20940087, md5: "6da57d2c319b9659209f9dc1c2677657", note: "figshare article 19499147 (slide 001): 305 patches + zoom_2/001_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650569", filename: zoom_2_002.zip, size_gb: 0.011, bytes: 11264623, md5: "f9c8419362d4d0ecb3983f54c9bf325f", note: "figshare article 19499162 (slide 002): 176 patches + zoom_2/002_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650584", filename: zoom_2_003.zip, size_gb: 0.007, bytes: 6533490, md5: "a51a2ef6e532cb71d315f94497810e31", note: "figshare article 19499177 (slide 003): 94 patches + zoom_2/003_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650590", filename: zoom_2_004.zip, size_gb: 0.017, bytes: 16555267, md5: "ef96f171b4549ef6769bed98ee769bcd", note: "figshare article 19499171 (slide 004): 233 patches + zoom_2/004_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650668", filename: zoom_2_005.zip, size_gb: 0.008, bytes: 7516741, md5: "c7c912211b74560710ddd609a28c74f4", note: "figshare article 19499258 (slide 005): 125 patches + zoom_2/005_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653356", filename: zoom_2_006.zip, size_gb: 0.179, bytes: 178832656, md5: "14fa2b7b579530fbd39c5043c6615527", note: "figshare article 19500155 (slide 006): 2,467 patches + zoom_2/006_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650683", filename: zoom_2_007.zip, size_gb: 0.007, bytes: 7251874, md5: "155692c471bf0cd7c00f6237e5b04f14", note: "figshare article 19499276 (slide 007): 114 patches + zoom_2/007_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650692", filename: zoom_2_008.zip, size_gb: 0.179, bytes: 179224914, md5: "d6f7fe898c766ca80792d9464e369cbe", note: "figshare article 19499282 (slide 008): 2,462 patches + zoom_2/008_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650734", filename: zoom_2_009.zip, size_gb: 0.022, bytes: 21741978, md5: "861f9a63a42462db274f530d2a5a4509", note: "figshare article 19499318 (slide 009): 270 patches + zoom_2/009_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650764", filename: zoom_2_010.zip, size_gb: 0.004, bytes: 4193898, md5: "415742223adf1f7f42ce93421a6f8ed0", note: "figshare article 19499354 (slide 010): 64 patches + zoom_2/010_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650815", filename: zoom_2_011.zip, size_gb: 0.009, bytes: 8598593, md5: "104377f53f053fda3a4f5140492cbb53", note: "figshare article 19499411 (slide 011): 123 patches + zoom_2/011_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650827", filename: zoom_2_012.zip, size_gb: 0.004, bytes: 3650141, md5: "0441d30166a44dc54baec38bd15a69d1", note: "figshare article 19499399 (slide 012): 44 patches + zoom_2/012_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650794", filename: zoom_2_013.zip, size_gb: 0.009, bytes: 9093893, md5: "0d9089f00c180b8f55936a5cb4123506", note: "figshare article 19499384 (slide 013): 117 patches + zoom_2/013_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650926", filename: zoom_2_014.zip, size_gb: 0.023, bytes: 22627286, md5: "c4a078e3be667260533704006137db87", note: "figshare article 19499516 (slide 014): 338 patches + zoom_2/014_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650887", filename: zoom_2_015.zip, size_gb: 0.010, bytes: 10394222, md5: "9c9543117362c2f35d5aaadbf09caa80", note: "figshare article 19499480 (slide 015): 150 patches + zoom_2/015_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650941", filename: zoom_2_016.zip, size_gb: 0.012, bytes: 11664977, md5: "c36f5036976c0146bef91e4ac9aae4d7", note: "figshare article 19499531 (slide 016): 187 patches + zoom_2/016_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650818", filename: zoom_2_017.zip, size_gb: 0.013, bytes: 13302419, md5: "b05b868e8aae9db28c6ce9fc660b6829", note: "figshare article 19499408 (slide 017): 216 patches + zoom_2/017_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650593", filename: zoom_2_018.zip, size_gb: 0.045, bytes: 44986202, md5: "7bf6a5c20572a9b5032d6bb664ffb5ef", note: "figshare article 19499180 (slide 018): 625 patches + zoom_2/018_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650581", filename: zoom_2_019.zip, size_gb: 0.096, bytes: 95635136, md5: "94d75b5a6dd11986be7d67a9fb7e91e0", note: "figshare article 19499174 (slide 019): 1,327 patches + zoom_2/019_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651007", filename: zoom_2_020.zip, size_gb: 0.108, bytes: 108052062, md5: "ec844257367c8355e0cdc3248985973c", note: "figshare article 19499606 (slide 020): 1,512 patches + zoom_2/020_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651049", filename: zoom_2_021.zip, size_gb: 0.109, bytes: 109026614, md5: "7d8ce484210ecdd705c109d28f83f2ad", note: "figshare article 19499648 (slide 021): 1,470 patches + zoom_2/021_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650578", filename: zoom_2_022.zip, size_gb: 0.005, bytes: 4598873, md5: "b21e813ac17441c4fc243bbecadbb3f0", note: "figshare article 19499159 (slide 022): 59 patches + zoom_2/022_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650575", filename: zoom_2_023.zip, size_gb: 0.046, bytes: 45989344, md5: "ee79b759c8f618d2adccd9e69fe2a1d2", note: "figshare article 19499165 (slide 023): 615 patches + zoom_2/023_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650791", filename: zoom_2_024.zip, size_gb: 0.016, bytes: 16429761, md5: "9db2ddaa25bee5b82132555acd0f65a5", note: "figshare article 19499378 (slide 024): 223 patches + zoom_2/024_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653359", filename: zoom_2_025.zip, size_gb: 0.135, bytes: 135070656, md5: "b31d607746d92da84066b58348648ec6", note: "figshare article 19500158 (slide 025): 1,821 patches + zoom_2/025_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650797", filename: zoom_2_026.zip, size_gb: 0.004, bytes: 3628053, md5: "964eeff0c56e8426798429853fc516fd", note: "figshare article 19499390 (slide 026): 52 patches + zoom_2/026_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650782", filename: zoom_2_027.zip, size_gb: 0.019, bytes: 18642288, md5: "2b7690d439bd80e9085c7de33a93003a", note: "figshare article 19499366 (slide 027): 243 patches + zoom_2/027_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650746", filename: zoom_2_028.zip, size_gb: 0.008, bytes: 8499630, md5: "6d462d5a8aecc9f1cc60adcfa878e0ed", note: "figshare article 19499333 (slide 028): 127 patches + zoom_2/028_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650809", filename: zoom_2_029.zip, size_gb: 0.008, bytes: 8190726, md5: "31725fc511468ace2823cf134b66cba6", note: "figshare article 19499405 (slide 029): 134 patches + zoom_2/029_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650839", filename: zoom_2_030.zip, size_gb: 0.007, bytes: 6567275, md5: "720a7465cbc8d154069e02cd2cbe2f29", note: "figshare article 19499429 (slide 030): 95 patches + zoom_2/030_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650812", filename: zoom_2_031.zip, size_gb: 0.009, bytes: 8518098, md5: "e2b14d3bdd8f518e93210856612da521", note: "figshare article 19499402 (slide 031): 113 patches + zoom_2/031_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651034", filename: zoom_2_032.zip, size_gb: 0.057, bytes: 57409757, md5: "1ade2dadf72dc868a9508ebc6d137f11", note: "figshare article 19499639 (slide 032): 867 patches + zoom_2/032_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650830", filename: zoom_2_033.zip, size_gb: 0.006, bytes: 6063532, md5: "e7af6a99256d780ed26065c8a4d81430", note: "figshare article 19499423 (slide 033): 85 patches + zoom_2/033_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650749", filename: zoom_2_034.zip, size_gb: 0.010, bytes: 9902452, md5: "da6be9349ee0a3ab968cec1bdd1d50a6", note: "figshare article 19499339 (slide 034): 151 patches + zoom_2/034_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650800", filename: zoom_2_035.zip, size_gb: 0.016, bytes: 15989019, md5: "21ccacf511a4ef926816cf8d9474f3d6", note: "figshare article 19499387 (slide 035): 195 patches + zoom_2/035_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651040", filename: zoom_2_036.zip, size_gb: 0.063, bytes: 62810753, md5: "f54041327ddbba2a959c4ee03b9a1109", note: "figshare article 19499645 (slide 036): 881 patches + zoom_2/036_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651022", filename: zoom_2_037.zip, size_gb: 0.091, bytes: 90625595, md5: "a66386646f9e2a451304693a67c4852d", note: "figshare article 19499624 (slide 037): 1,177 patches + zoom_2/037_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650773", filename: zoom_2_038.zip, size_gb: 0.008, bytes: 7793103, md5: "8cfaa7a146e50bd2f7596ea3df5574cb", note: "figshare article 19499363 (slide 038): 106 patches + zoom_2/038_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650770", filename: zoom_2_039.zip, size_gb: 0.024, bytes: 24100693, md5: "bef89a75a0e7b14808c3a534dc2a6b2b", note: "figshare article 19499360 (slide 039): 292 patches + zoom_2/039_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650806", filename: zoom_2_040.zip, size_gb: 0.006, bytes: 5686267, md5: "7a10032fadcff35c62ba5ffb121968eb", note: "figshare article 19499396 (slide 040): 76 patches + zoom_2/040_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650785", filename: zoom_2_041.zip, size_gb: 0.006, bytes: 6353523, md5: "e141d835538a0e85df60830322b1f791", note: "figshare article 19499375 (slide 041): 89 patches + zoom_2/041_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650788", filename: zoom_2_042.zip, size_gb: 0.005, bytes: 5070066, md5: "8cac041769d7866cc2d559ce1295369a", note: "figshare article 19499381 (slide 042): 80 patches + zoom_2/042_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650779", filename: zoom_2_043.zip, size_gb: 0.005, bytes: 5401862, md5: "5c3ec5185bc37d83d8f1a48538dd5305", note: "figshare article 19499369 (slide 043): 88 patches + zoom_2/043_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650758", filename: zoom_2_044.zip, size_gb: 0.014, bytes: 14073157, md5: "4b2c0da2b3ae9454510aceaafc63ae55", note: "figshare article 19499348 (slide 044): 186 patches + zoom_2/044_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650803", filename: zoom_2_045.zip, size_gb: 0.014, bytes: 14136254, md5: "9895b2b290abed863c26d9319abb51d0", note: "figshare article 19499393 (slide 045): 204 patches + zoom_2/045_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650776", filename: zoom_2_046.zip, size_gb: 0.003, bytes: 2773323, md5: "886eade17e81afa66d45cf3861744e76", note: "figshare article 19499372 (slide 046): 37 patches + zoom_2/046_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651025", filename: zoom_2_047.zip, size_gb: 0.087, bytes: 86705551, md5: "c0018f6908695857f6f88b5a91e7772c", note: "figshare article 19499627 (slide 047): 1,158 patches + zoom_2/047_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650878", filename: zoom_2_048.zip, size_gb: 0.012, bytes: 12127343, md5: "084154ebf88d89f5d057a917fe798ad8", note: "figshare article 19499468 (slide 048): 190 patches + zoom_2/048_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650989", filename: zoom_2_049.zip, size_gb: 0.009, bytes: 8603753, md5: "32aaec5cafdff0f7599508eabb685ea0", note: "figshare article 19499582 (slide 049): 107 patches + zoom_2/049_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650953", filename: zoom_2_050.zip, size_gb: 0.014, bytes: 14146870, md5: "4d188621c12873831cc9f402a9ec500f", note: "figshare article 19499543 (slide 050): 202 patches + zoom_2/050_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650944", filename: zoom_2_051.zip, size_gb: 0.003, bytes: 3047869, md5: "c2931e0912c2d5143953282d20256b0c", note: "figshare article 19499534 (slide 051): 41 patches + zoom_2/051_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650947", filename: zoom_2_052.zip, size_gb: 0.009, bytes: 9094738, md5: "bed1541d57d0a8c26ed048fe36d757d5", note: "figshare article 19499537 (slide 052): 122 patches + zoom_2/052_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651019", filename: zoom_2_053.zip, size_gb: 0.122, bytes: 122215754, md5: "920568162e99c885e9cd96a6727ed26b", note: "figshare article 19499621 (slide 053): 1,513 patches + zoom_2/053_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650971", filename: zoom_2_054.zip, size_gb: 0.014, bytes: 13511045, md5: "2b5cd074128f52e11f3a2aebd1eda1c5", note: "figshare article 19499558 (slide 054): 183 patches + zoom_2/054_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650962", filename: zoom_2_055.zip, size_gb: 0.007, bytes: 7469921, md5: "4c9aa65caa8585e05f5636e304f7bd4b", note: "figshare article 19499552 (slide 055): 121 patches + zoom_2/055_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651070", filename: zoom_2_056.zip, size_gb: 0.035, bytes: 35306569, md5: "097b348daca82cdf81b8a6ba57291682", note: "figshare article 19499672 (slide 056): 513 patches + zoom_2/056_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650950", filename: zoom_2_057.zip, size_gb: 0.007, bytes: 7107466, md5: "21f81b5b06f5111583b371a63d50a798", note: "figshare article 19499540 (slide 057): 101 patches + zoom_2/057_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650959", filename: zoom_2_058.zip, size_gb: 0.011, bytes: 11188817, md5: "acbe047d1f2748098768b4bebe606d07", note: "figshare article 19499546 (slide 058): 164 patches + zoom_2/058_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653128", filename: zoom_2_059.zip, size_gb: 0.250, bytes: 249725077, md5: "90cdf4255a9ef9596034da97896b2ad7", note: "figshare article 19499924 (slide 059): 3,091 patches + zoom_2/059_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650995", filename: zoom_2_060.zip, size_gb: 0.021, bytes: 20915280, md5: "5c91b7c92b5df25615516fde84406622", note: "figshare article 19499588 (slide 060): 323 patches + zoom_2/060_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34652783", filename: zoom_2_061.zip, size_gb: 0.299, bytes: 299097488, md5: "3c23f4d9e1eece64f2ac8c86dda6ef03", note: "figshare article 19499810 (slide 061): 3,605 patches + zoom_2/061_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650965", filename: zoom_2_062.zip, size_gb: 0.005, bytes: 5400611, md5: "c91fe448d6dd5755f55c6d09c748208c", note: "figshare article 19499555 (slide 062): 71 patches + zoom_2/062_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650983", filename: zoom_2_063.zip, size_gb: 0.005, bytes: 4689706, md5: "3535ab30a93d0e80d13290fbf03e617a", note: "figshare article 19499570 (slide 063): 59 patches + zoom_2/063_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650956", filename: zoom_2_064.zip, size_gb: 0.017, bytes: 16552639, md5: "abaf1f944f8b6f3d4fbb78530dff48a9", note: "figshare article 19499549 (slide 064): 229 patches + zoom_2/064_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651073", filename: zoom_2_065.zip, size_gb: 0.048, bytes: 47850771, md5: "7c5a08c3ce871cc8a26fe87d236d0552", note: "figshare article 19499669 (slide 065): 612 patches + zoom_2/065_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650986", filename: zoom_2_066.zip, size_gb: 0.013, bytes: 12610798, md5: "e5c504143f4885f96509080aac2439f3", note: "figshare article 19499579 (slide 066): 209 patches + zoom_2/066_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650968", filename: zoom_2_067.zip, size_gb: 0.008, bytes: 8061930, md5: "a76780c338f125f7e0808072dfb21818", note: "figshare article 19499561 (slide 067): 117 patches + zoom_2/067_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650980", filename: zoom_2_068.zip, size_gb: 0.023, bytes: 23150709, md5: "9df116dcdb9d3f328323513a3d97e6bf", note: "figshare article 19499573 (slide 068): 340 patches + zoom_2/068_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650974", filename: zoom_2_069.zip, size_gb: 0.011, bytes: 11326713, md5: "356205233fa469106fe996796715cb89", note: "figshare article 19499564 (slide 069): 158 patches + zoom_2/069_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651061", filename: zoom_2_070.zip, size_gb: 0.041, bytes: 40551734, md5: "19b871b5453cdad3a7e7825c58aa57e9", note: "figshare article 19499660 (slide 070): 569 patches + zoom_2/070_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651001", filename: zoom_2_071.zip, size_gb: 0.010, bytes: 9819772, md5: "9c3a638029cbf9f35ad20ac815db0485", note: "figshare article 19499591 (slide 071): 140 patches + zoom_2/071_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651064", filename: zoom_2_072.zip, size_gb: 0.058, bytes: 58034012, md5: "dc80dcb43490c0e7825136f34cdd51c7", note: "figshare article 19499663 (slide 072): 832 patches + zoom_2/072_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650992", filename: zoom_2_073.zip, size_gb: 0.016, bytes: 16438917, md5: "71387f45666b9db0914a129400cb4859", note: "figshare article 19499576 (slide 073): 207 patches + zoom_2/073_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650998", filename: zoom_2_074.zip, size_gb: 0.006, bytes: 5683831, md5: "15efd7ac7d614bd39be21fe818fa9807", note: "figshare article 19499585 (slide 074): 80 patches + zoom_2/074_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650977", filename: zoom_2_075.zip, size_gb: 0.001, bytes: 1419951, md5: "5902d31cc40be7242ee1d1ad41f94201", note: "figshare article 19499567 (slide 075): 22 patches + zoom_2/075_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650566", filename: zoom_2_076.zip, size_gb: 0.004, bytes: 3640113, md5: "054919530512a2006bef35b9c583749b", note: "figshare article 19499156 (slide 076): 53 patches + zoom_2/076_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650563", filename: zoom_2_077.zip, size_gb: 0.007, bytes: 7120549, md5: "6320435d6df17ea60b56d95efe5f9f10", note: "figshare article 19499153 (slide 077): 115 patches + zoom_2/077_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650560", filename: zoom_2_078.zip, size_gb: 0.008, bytes: 8109902, md5: "2d09f5e7c83cab2826bedbf99ecd4c94", note: "figshare article 19499150 (slide 078): 107 patches + zoom_2/078_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650587", filename: zoom_2_079.zip, size_gb: 0.026, bytes: 25616071, md5: "77b8f5a9b7ab0e046e8764bcc1cd000c", note: "figshare article 19499183 (slide 079): 344 patches + zoom_2/079_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650572", filename: zoom_2_080.zip, size_gb: 0.024, bytes: 23689978, md5: "657031b5f9a6bafb758c231d0cda3b3b", note: "figshare article 19499168 (slide 080): 331 patches + zoom_2/080_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650602", filename: zoom_2_081.zip, size_gb: 0.009, bytes: 9014293, md5: "7c29de0948282ab4d7bf041982e2e059", note: "figshare article 19499192 (slide 081): 114 patches + zoom_2/081_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651067", filename: zoom_2_082.zip, size_gb: 0.054, bytes: 54433966, md5: "311a155efece4f815b054f148dd3d36e", note: "figshare article 19499666 (slide 082): 720 patches + zoom_2/082_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651037", filename: zoom_2_083.zip, size_gb: 0.090, bytes: 90243213, md5: "1719fcd20e6d597fd5d1a7dcfdb40e3d", note: "figshare article 19499633 (slide 083): 1,241 patches + zoom_2/083_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650605", filename: zoom_2_084.zip, size_gb: 0.002, bytes: 2133154, md5: "801bac93d0e0150eb563d4d9af79a21a", note: "figshare article 19499195 (slide 084): 28 patches + zoom_2/084_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650599", filename: zoom_2_085.zip, size_gb: 0.005, bytes: 4892434, md5: "b21c2b8f4eec2bde2d878f94d18bf1ee", note: "figshare article 19499189 (slide 085): 65 patches + zoom_2/085_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650617", filename: zoom_2_086.zip, size_gb: 0.005, bytes: 4974332, md5: "d33d9c1c9aab0906f619ab1460db2592", note: "figshare article 19499207 (slide 086): 82 patches + zoom_2/086_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650608", filename: zoom_2_087.zip, size_gb: 0.010, bytes: 10032945, md5: "ffee6c0c2dc5cab665453aa7e273b7b9", note: "figshare article 19499198 (slide 087): 145 patches + zoom_2/087_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650620", filename: zoom_2_088.zip, size_gb: 0.017, bytes: 17384002, md5: "783a25d7d1a375efb81123d49da4acb1", note: "figshare article 19499201 (slide 088): 222 patches + zoom_2/088_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650623", filename: zoom_2_089.zip, size_gb: 0.018, bytes: 18321453, md5: "580f9b1892daf1b04af9062819046e4c", note: "figshare article 19499213 (slide 089): 246 patches + zoom_2/089_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651052", filename: zoom_2_090.zip, size_gb: 0.075, bytes: 74860975, md5: "8f9b06ca56c99a43a2371430adfea63f", note: "figshare article 19499654 (slide 090): 865 patches + zoom_2/090_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651055", filename: zoom_2_091.zip, size_gb: 0.059, bytes: 59346659, md5: "3fe7964dd0b9361c1a4a828d303df110", note: "figshare article 19499651 (slide 091): 757 patches + zoom_2/091_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650611", filename: zoom_2_092.zip, size_gb: 0.025, bytes: 25195397, md5: "b227fc733df49f2a21b7774d1b90cff8", note: "figshare article 19499204 (slide 092): 350 patches + zoom_2/092_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653323", filename: zoom_2_093.zip, size_gb: 0.126, bytes: 126474514, md5: "9d7c8bf707746e786103df062d35e35e", note: "figshare article 19500128 (slide 093): 1,795 patches + zoom_2/093_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650635", filename: zoom_2_094.zip, size_gb: 0.022, bytes: 22178382, md5: "777641a21f74e75cb9f1f600417e421e", note: "figshare article 19499228 (slide 094): 290 patches + zoom_2/094_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651739", filename: zoom_2_095.zip, size_gb: 0.271, bytes: 271454534, md5: "bc5eb92d65817a2a91e053fcee04407f", note: "figshare article 19499726 (slide 095): 3,537 patches + zoom_2/095_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650875", filename: zoom_2_096.zip, size_gb: 0.014, bytes: 14362682, md5: "e8f5b3622d2c42fe85989eda61d99904", note: "figshare article 19499474 (slide 096): 194 patches + zoom_2/096_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650863", filename: zoom_2_097.zip, size_gb: 0.007, bytes: 7393720, md5: "becf5d0a2697424f1b14a143fa72d575", note: "figshare article 19499453 (slide 097): 114 patches + zoom_2/097_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650893", filename: zoom_2_098.zip, size_gb: 0.016, bytes: 15526462, md5: "5883363ad8f72b514fd9f171726fbe0e", note: "figshare article 19499486 (slide 098): 221 patches + zoom_2/098_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650869", filename: zoom_2_099.zip, size_gb: 0.007, bytes: 7052966, md5: "42aaa8028aef557ddcdbdc86384106e2", note: "figshare article 19499462 (slide 099): 102 patches + zoom_2/099_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650896", filename: zoom_2_100.zip, size_gb: 0.006, bytes: 5867333, md5: "a44b0a6fe7a18cd0fe163cc292cf2e90", note: "figshare article 19499489 (slide 100): 97 patches + zoom_2/100_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650857", filename: zoom_2_101.zip, size_gb: 0.005, bytes: 5442872, md5: "2864531414ad5c07e7a72353a6959cc0", note: "figshare article 19499447 (slide 101): 84 patches + zoom_2/101_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650938", filename: zoom_2_102.zip, size_gb: 0.029, bytes: 28706423, md5: "a8bd0fad870e938f596d35299bbcd174", note: "figshare article 19499525 (slide 102): 387 patches + zoom_2/102_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650866", filename: zoom_2_103.zip, size_gb: 0.022, bytes: 21954544, md5: "02ddfca6154a39303a8bbf53bd66a91c", note: "figshare article 19499456 (slide 103): 265 patches + zoom_2/103_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651031", filename: zoom_2_104.zip, size_gb: 0.078, bytes: 77926055, md5: "31624ef59798df388d1119d6e0f9d353", note: "figshare article 19499630 (slide 104): 1,009 patches + zoom_2/104_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650872", filename: zoom_2_105.zip, size_gb: 0.005, bytes: 4957031, md5: "bbc6c978a706268c91be4d43fa7ad332", note: "figshare article 19499459 (slide 105): 75 patches + zoom_2/105_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650929", filename: zoom_2_106.zip, size_gb: 0.024, bytes: 23652961, md5: "d79392c08a268b6ca40ace1928b9f116", note: "figshare article 19499528 (slide 106): 316 patches + zoom_2/106_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650884", filename: zoom_2_107.zip, size_gb: 0.004, bytes: 3695408, md5: "9e4ebf46bafb9aa45d3bf3de6d32c251", note: "figshare article 19499477 (slide 107): 48 patches + zoom_2/107_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650899", filename: zoom_2_108.zip, size_gb: 0.004, bytes: 4398460, md5: "deacbfad6f3f2c3d5b38e6e3fb876ca0", note: "figshare article 19499492 (slide 108): 66 patches + zoom_2/108_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650923", filename: zoom_2_109.zip, size_gb: 0.005, bytes: 4511620, md5: "c96f5fb1374410f78f55dcc45f627f6f", note: "figshare article 19499510 (slide 109): 57 patches + zoom_2/109_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650908", filename: zoom_2_110.zip, size_gb: 0.006, bytes: 5703628, md5: "7794c3a61e483b086b2f5603f13afe60", note: "figshare article 19499498 (slide 110): 80 patches + zoom_2/110_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651046", filename: zoom_2_111.zip, size_gb: 0.063, bytes: 63404722, md5: "a9f25ff3f7fc531630ef7fa66af591a6", note: "figshare article 19499642 (slide 111): 965 patches + zoom_2/111_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653299", filename: zoom_2_112.zip, size_gb: 0.149, bytes: 148531081, md5: "1b12962b5df517e24e94d021de3e1b4f", note: "figshare article 19500095 (slide 112): 3,414 patches + zoom_2/112_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650911", filename: zoom_2_113.zip, size_gb: 0.007, bytes: 6936857, md5: "9cf4e5ac16f19943add274421d1bec05", note: "figshare article 19499504 (slide 113): 92 patches + zoom_2/113_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34652396", filename: zoom_2_114.zip, size_gb: 0.225, bytes: 224965285, md5: "f8c4665b21aad49bd0132bcb1c094a72", note: "figshare article 19499795 (slide 114): 3,511 patches + zoom_2/114_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650914", filename: zoom_2_115.zip, size_gb: 0.009, bytes: 8981491, md5: "3758f6d0f300c44c57ec7f7fa620a93e", note: "figshare article 19499501 (slide 115): 124 patches + zoom_2/115_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650917", filename: zoom_2_116.zip, size_gb: 0.008, bytes: 7732872, md5: "7aa9bff003089c45ae91320546784197", note: "figshare article 19499507 (slide 116): 103 patches + zoom_2/116_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650920", filename: zoom_2_117.zip, size_gb: 0.008, bytes: 7752812, md5: "41aee685c4b65d59cce490f93961e90f", note: "figshare article 19499513 (slide 117): 98 patches + zoom_2/117_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650935", filename: zoom_2_118.zip, size_gb: 0.006, bytes: 6133817, md5: "c0e1a59a4806388ef08cb112fe535703", note: "figshare article 19499522 (slide 118): 79 patches + zoom_2/118_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651010", filename: zoom_2_119.zip, size_gb: 0.111, bytes: 111075748, md5: "56ae30c925d9c9681adf5c94370655b2", note: "figshare article 19499609 (slide 119): 1,672 patches + zoom_2/119_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650905", filename: zoom_2_120.zip, size_gb: 0.005, bytes: 5161426, md5: "61d404816d26d02842037775e55c3e44", note: "figshare article 19499465 (slide 120): 69 patches + zoom_2/120_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650932", filename: zoom_2_121.zip, size_gb: 0.028, bytes: 27935984, md5: "5276bac30d856753b170032295077204", note: "figshare article 19499519 (slide 121): 313 patches + zoom_2/121_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650881", filename: zoom_2_122.zip, size_gb: 0.011, bytes: 10615979, md5: "b46691da498aaa9ea1ac057ff83abbc3", note: "figshare article 19499471 (slide 122): 140 patches + zoom_2/122_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650629", filename: zoom_2_123.zip, size_gb: 0.032, bytes: 31582912, md5: "f00e344fb3a69b5e378d603d5c1534ea", note: "figshare article 19499225 (slide 123): 454 patches + zoom_2/123_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651028", filename: zoom_2_124.zip, size_gb: 0.117, bytes: 117269781, md5: "3adce4eadb4e5c1ac8e0636c30c5f4d6", note: "figshare article 19499615 (slide 124): 1,585 patches + zoom_2/124_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650614", filename: zoom_2_125.zip, size_gb: 0.005, bytes: 5481715, md5: "c3b6fcc367486e67435aaf2096075e6c", note: "figshare article 19499210 (slide 125): 71 patches + zoom_2/125_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653179", filename: zoom_2_126.zip, size_gb: 0.239, bytes: 239153457, md5: "6c147e3a24925a9ed766f4e029b66d20", note: "figshare article 19499975 (slide 126): 3,369 patches + zoom_2/126_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650632", filename: zoom_2_127.zip, size_gb: 0.005, bytes: 5456066, md5: "5c66adcdc4b641d256668e8a5781c547", note: "figshare article 19499231 (slide 127): 94 patches + zoom_2/127_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650647", filename: zoom_2_128.zip, size_gb: 0.011, bytes: 11409719, md5: "206c55ddd40d1a4cfba4dce07f2da3b4", note: "figshare article 19499219 (slide 128): 185 patches + zoom_2/128_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650641", filename: zoom_2_129.zip, size_gb: 0.004, bytes: 4224214, md5: "5f73ec5aa98cd3aedbc5c30fdfdb5b72", note: "figshare article 19499234 (slide 129): 62 patches + zoom_2/129_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650662", filename: zoom_2_130.zip, size_gb: 0.006, bytes: 6484303, md5: "a5dbbdc871adb50bbc864506919d1a17", note: "figshare article 19499255 (slide 130): 95 patches + zoom_2/130_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650686", filename: zoom_2_131.zip, size_gb: 0.017, bytes: 17200355, md5: "c124b42b909dda320906bd4f5523ebf9", note: "figshare article 19499273 (slide 131): 245 patches + zoom_2/131_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650659", filename: zoom_2_132.zip, size_gb: 0.022, bytes: 22210626, md5: "d74dadf1c3ef8b01b16eb32a8473b528", note: "figshare article 19499252 (slide 132): 279 patches + zoom_2/132_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653137", filename: zoom_2_133.zip, size_gb: 0.201, bytes: 201239688, md5: "a62ca5d7b8199e8cb08d25fa04bedbfd", note: "figshare article 19499927 (slide 133): 3,116 patches + zoom_2/133_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650680", filename: zoom_2_134.zip, size_gb: 0.006, bytes: 6367053, md5: "484e2b449422b0bc89020c7197ffd22f", note: "figshare article 19499270 (slide 134): 98 patches + zoom_2/134_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651058", filename: zoom_2_135.zip, size_gb: 0.046, bytes: 45761868, md5: "d3411dfa3076e6258f8a7b16ded2cfd2", note: "figshare article 19499657 (slide 135): 676 patches + zoom_2/135_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650701", filename: zoom_2_136.zip, size_gb: 0.008, bytes: 8406932, md5: "7c7b7d52794daa69d3ea527181b6b479", note: "figshare article 19499294 (slide 136): 108 patches + zoom_2/136_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650728", filename: zoom_2_137.zip, size_gb: 0.001, bytes: 1066343, md5: "5e6c70bb806c33b8f7171d9b81a77a5b", note: "figshare article 19499321 (slide 137): 17 patches + zoom_2/137_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650704", filename: zoom_2_138.zip, size_gb: 0.004, bytes: 3708962, md5: "483a9f1c46c9a5a5148e222431d3c2bb", note: "figshare article 19499297 (slide 138): 42 patches + zoom_2/138_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650737", filename: zoom_2_139.zip, size_gb: 0.028, bytes: 27933098, md5: "d6e71dce3d1dfca7acd473afc3b4e284", note: "figshare article 19499327 (slide 139): 368 patches + zoom_2/139_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650710", filename: zoom_2_140.zip, size_gb: 0.007, bytes: 6659594, md5: "ac9a13ebb0cf5d3324d7b34778a19bf2", note: "figshare article 19499300 (slide 140): 111 patches + zoom_2/140_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650842", filename: zoom_2_141.zip, size_gb: 0.011, bytes: 11123522, md5: "5ad798756ecf3ac321c61e84fc7b442c", note: "figshare article 19499432 (slide 141): 159 patches + zoom_2/141_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650821", filename: zoom_2_142.zip, size_gb: 0.012, bytes: 11532453, md5: "7f75f812a776f33bbfd9735c44ae8208", note: "figshare article 19499414 (slide 142): 152 patches + zoom_2/142_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650845", filename: zoom_2_143.zip, size_gb: 0.003, bytes: 2660160, md5: "b6194e8069d230f46325d953f4167607", note: "figshare article 19499435 (slide 143): 43 patches + zoom_2/143_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650833", filename: zoom_2_144.zip, size_gb: 0.014, bytes: 14085795, md5: "bedbacf500476eaa744e133407c78b7d", note: "figshare article 19499420 (slide 144): 202 patches + zoom_2/144_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650848", filename: zoom_2_145.zip, size_gb: 0.033, bytes: 32571190, md5: "696c3edb25214490b4c618a384d3fd69", note: "figshare article 19499441 (slide 145): 434 patches + zoom_2/145_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651076", filename: zoom_2_146.zip, size_gb: 0.043, bytes: 43157384, md5: "9852748458df051c374446971d6af0f6", note: "figshare article 19499675 (slide 146): 560 patches + zoom_2/146_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653344", filename: zoom_2_147.zip, size_gb: 0.178, bytes: 178407197, md5: "79e2462b5f9c26ef4d835183b7be629e", note: "figshare article 19500134 (slide 147): 2,539 patches + zoom_2/147_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651079", filename: zoom_2_148.zip, size_gb: 0.036, bytes: 36449718, md5: "f83e214e667e3b4e826df106fb5ecf42", note: "figshare article 19499678 (slide 148): 500 patches + zoom_2/148_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650824", filename: zoom_2_149.zip, size_gb: 0.013, bytes: 13314656, md5: "95625a3e27211a602a8454e0d26d741c", note: "figshare article 19499417 (slide 149): 201 patches + zoom_2/149_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650854", filename: zoom_2_150.zip, size_gb: 0.014, bytes: 13784983, md5: "c632b1ab9336cc84d8500c9b1a16eab7", note: "figshare article 19499444 (slide 150): 188 patches + zoom_2/150_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653317", filename: zoom_2_151.zip, size_gb: 0.148, bytes: 148320019, md5: "0cd29835484f20dd379be5e264ece762", note: "figshare article 19500113 (slide 151): 2,162 patches + zoom_2/151_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650836", filename: zoom_2_152.zip, size_gb: 0.014, bytes: 13728457, md5: "2b2cab34dc46eed96a895a7a59558e62", note: "figshare article 19499426 (slide 152): 228 patches + zoom_2/152_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651016", filename: zoom_2_153.zip, size_gb: 0.119, bytes: 119115648, md5: "db08588f143498c247c8506623236a58", note: "figshare article 19499612 (slide 153): 1,682 patches + zoom_2/153_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650890", filename: zoom_2_154.zip, size_gb: 0.015, bytes: 14526924, md5: "1689e52fc6ea61684dddd3813a42dde5", note: "figshare article 19499483 (slide 154): 238 patches + zoom_2/154_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651043", filename: zoom_2_155.zip, size_gb: 0.075, bytes: 74635015, md5: "c40355440059753ec02ea843e2824644", note: "figshare article 19499636 (slide 155): 1,226 patches + zoom_2/155_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650860", filename: zoom_2_156.zip, size_gb: 0.016, bytes: 16329969, md5: "1d05f7dbda12829726cc32e857f88787", note: "figshare article 19499450 (slide 156): 244 patches + zoom_2/156_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650902", filename: zoom_2_157.zip, size_gb: 0.005, bytes: 5017304, md5: "9b496dfd3f0f11d316a91a66e60f796b", note: "figshare article 19499495 (slide 157): 81 patches + zoom_2/157_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650851", filename: zoom_2_158.zip, size_gb: 0.019, bytes: 18741643, md5: "5e06a1345a18445b8de118d973f0d7f7", note: "figshare article 19499438 (slide 158): 280 patches + zoom_2/158_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650653", filename: zoom_2_159.zip, size_gb: 0.006, bytes: 5941151, md5: "62c86b8645f199112b384f746313a63f", note: "figshare article 19499240 (slide 159): 88 patches + zoom_2/159_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650626", filename: zoom_2_160.zip, size_gb: 0.013, bytes: 12609226, md5: "b23917076360d9a65985e0774f3cb301", note: "figshare article 19499216 (slide 160): 155 patches + zoom_2/160_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650644", filename: zoom_2_161.zip, size_gb: 0.004, bytes: 4379809, md5: "ba5606505ea5fe95238904b30711a989", note: "figshare article 19499237 (slide 161): 58 patches + zoom_2/161_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653353", filename: zoom_2_162.zip, size_gb: 0.150, bytes: 149903591, md5: "6c2f14575b9b1dff0a33fed4fd143fd6", note: "figshare article 19500152 (slide 162): 2,175 patches + zoom_2/162_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650638", filename: zoom_2_163.zip, size_gb: 0.016, bytes: 15541207, md5: "276b9a7eebddce00bfd1d772f729b7ec", note: "figshare article 19499222 (slide 163): 223 patches + zoom_2/163_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650665", filename: zoom_2_164.zip, size_gb: 0.030, bytes: 30287600, md5: "b98ccbde1b5f390e1480e2d08f4d2937", note: "figshare article 19499249 (slide 164): 438 patches + zoom_2/164_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650650", filename: zoom_2_165.zip, size_gb: 0.013, bytes: 13192794, md5: "542fdb96b7660ec1682c9a16a90914d8", note: "figshare article 19499243 (slide 165): 173 patches + zoom_2/165_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650671", filename: zoom_2_166.zip, size_gb: 0.017, bytes: 17255330, md5: "9073fc4930d7c4c58d59b7a83c791baf", note: "figshare article 19499261 (slide 166): 234 patches + zoom_2/166_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650656", filename: zoom_2_167.zip, size_gb: 0.005, bytes: 4977597, md5: "dedce7ad0835ec4c075d55cabae6cc8a", note: "figshare article 19499246 (slide 167): 67 patches + zoom_2/167_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650674", filename: zoom_2_168.zip, size_gb: 0.009, bytes: 9222511, md5: "bf51614f5b3ee583faf1322e8d5e5497", note: "figshare article 19499264 (slide 168): 130 patches + zoom_2/168_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650707", filename: zoom_2_169.zip, size_gb: 0.012, bytes: 12172203, md5: "11dc3d56ff8de4c74bfa0791eb5a3c3f", note: "figshare article 19499291 (slide 169): 166 patches + zoom_2/169_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34651013", filename: zoom_2_170.zip, size_gb: 0.069, bytes: 68768344, md5: "dc4a87b7c7badeeaaeeefce52f92e999", note: "figshare article 19499618 (slide 170): 995 patches + zoom_2/170_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34653314", filename: zoom_2_171.zip, size_gb: 0.146, bytes: 146362687, md5: "3901a4583c3737f7caeffe3e22c70076", note: "figshare article 19500110 (slide 171): 1,858 patches + zoom_2/171_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650695", filename: zoom_2_172.zip, size_gb: 0.007, bytes: 6573668, md5: "c8c411e6c4ebcee65b7e495170a8bd6d", note: "figshare article 19499285 (slide 172): 107 patches + zoom_2/172_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650677", filename: zoom_2_173.zip, size_gb: 0.009, bytes: 8859514, md5: "59a0e9b899ea0e0b7e21a3ae8ee4e789", note: "figshare article 19499267 (slide 173): 125 patches + zoom_2/173_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650698", filename: zoom_2_174.zip, size_gb: 0.007, bytes: 7398622, md5: "25b8f5c29a46338902800f84fa3c7f56", note: "figshare article 19499288 (slide 174): 105 patches + zoom_2/174_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34652933", filename: zoom_2_175.zip, size_gb: 0.195, bytes: 195333898, md5: "e2e5af19058ee60a4d4caf6d1bd797e0", note: "figshare article 19499828 (slide 175): 2,974 patches + zoom_2/175_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650689", filename: zoom_2_176.zip, size_gb: 0.009, bytes: 9069278, md5: "3a21421a2a8727181388855e7adc4f14", note: "figshare article 19499279 (slide 176): 151 patches + zoom_2/176_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650713", filename: zoom_2_177.zip, size_gb: 0.010, bytes: 10180293, md5: "f0925e5fa8367a021c798e94ee38fa7e", note: "figshare article 19499303 (slide 177): 150 patches + zoom_2/177_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650716", filename: zoom_2_178.zip, size_gb: 0.002, bytes: 2262699, md5: "2c9f84cdd71bc4cb664e3cc7e4410933", note: "figshare article 19499306 (slide 178): 36 patches + zoom_2/178_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34652282", filename: zoom_2_179.zip, size_gb: 0.235, bytes: 234995291, md5: "44ae14c2755a4668278b892516032f03", note: "figshare article 19499783 (slide 179): 3,527 patches + zoom_2/179_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650719", filename: zoom_2_180.zip, size_gb: 0.009, bytes: 9449376, md5: "6c55edb32005ce1b5578c1fffba9fc2d", note: "figshare article 19499309 (slide 180): 127 patches + zoom_2/180_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650731", filename: zoom_2_181.zip, size_gb: 0.022, bytes: 22262075, md5: "b685a2344d7ca64c7fe6c4d50e509ad7", note: "figshare article 19499315 (slide 181): 353 patches + zoom_2/181_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650722", filename: zoom_2_182.zip, size_gb: 0.004, bytes: 3581431, md5: "54a1b878bd0e7d937532b1d267927927", note: "figshare article 19499312 (slide 182): 49 patches + zoom_2/182_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650740", filename: zoom_2_183.zip, size_gb: 0.013, bytes: 12856347, md5: "703c25e40d2fd30d655d697a1b560678", note: "figshare article 19499330 (slide 183): 175 patches + zoom_2/183_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650743", filename: zoom_2_184.zip, size_gb: 0.013, bytes: 13172181, md5: "af06132cc3cf02f8bed1d3eb3b9cf858", note: "figshare article 19499336 (slide 184): 195 patches + zoom_2/184_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650725", filename: zoom_2_185.zip, size_gb: 0.010, bytes: 10484999, md5: "c8c1723e150883f5d98ca1e9edadfae7", note: "figshare article 19499324 (slide 185): 147 patches + zoom_2/185_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650761", filename: zoom_2_186.zip, size_gb: 0.015, bytes: 14810654, md5: "8a661231079d3a392fee01982b510581", note: "figshare article 19499351 (slide 186): 218 patches + zoom_2/186_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650752", filename: zoom_2_187.zip, size_gb: 0.005, bytes: 4995430, md5: "ba9e1625f395bf659913740be5b88e8c", note: "figshare article 19499342 (slide 187): 70 patches + zoom_2/187_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650767", filename: zoom_2_188.zip, size_gb: 0.012, bytes: 12448774, md5: "691259933258ad1c789f5fb58231ef67", note: "figshare article 19499357 (slide 188): 185 patches + zoom_2/188_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650755", filename: zoom_2_189.zip, size_gb: 0.008, bytes: 7558976, md5: "0afe8e67fe463e983fc8ba7707c570f4", note: "figshare article 19499345 (slide 189): 125 patches + zoom_2/189_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650521", filename: zoom_2_190.zip, size_gb: 0.018, bytes: 18430463, md5: "bed025c22327129ffed32125a517c936", note: "figshare article 19499132 (slide 190): 219 patches + zoom_2/190_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650476", filename: zoom_2_191.zip, size_gb: 0.019, bytes: 18943270, md5: "d59f8ff485e9ca2265becd7f6264f9a8", note: "figshare article 19499087 (slide 191): 280 patches + zoom_2/191_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650494", filename: zoom_2_192.zip, size_gb: 0.004, bytes: 4119474, md5: "2e62520bccb152536cf5311df6b7cfb1", note: "figshare article 19499108 (slide 192): 60 patches + zoom_2/192_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650527", filename: zoom_2_193.zip, size_gb: 0.010, bytes: 9573972, md5: "6b02869414e6de61d3a7f7db48ce524c", note: "figshare article 19499138 (slide 193): 120 patches + zoom_2/193_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650500", filename: zoom_2_194.zip, size_gb: 0.005, bytes: 5136662, md5: "d5a6ccf25059009fb184eb9e83b96b52", note: "figshare article 19499114 (slide 194): 65 patches + zoom_2/194_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650518", filename: zoom_2_195.zip, size_gb: 0.008, bytes: 7730662, md5: "d720b0be655c74edd878c1630841df6b", note: "figshare article 19499129 (slide 195): 116 patches + zoom_2/195_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650530", filename: zoom_2_196.zip, size_gb: 0.004, bytes: 3860954, md5: "e5e06218f7f7b2fdc9aa9b156e1fc02b", note: "figshare article 19499141 (slide 196): 54 patches + zoom_2/196_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650509", filename: zoom_2_197.zip, size_gb: 0.016, bytes: 15683111, md5: "e22baf5805010ce5821cf418546e5cb1", note: "figshare article 19499126 (slide 197): 198 patches + zoom_2/197_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650479", filename: zoom_2_198.zip, size_gb: 0.038, bytes: 38212372, md5: "b3e3535ce16e8cbfa712625fa99475b2", note: "figshare article 19499090 (slide 198): 582 patches + zoom_2/198_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650554", filename: zoom_2_199.zip, size_gb: 0.083, bytes: 83175536, md5: "13a580bd5719465ef5dd59701ac46c4d", note: "figshare article 19499144 (slide 199): 1,120 patches + zoom_2/199_labels.csv"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/34650485", filename: zoom_2_200.zip, size_gb: 0.022, bytes: 21818314, md5: "f9ccc7abfab236a167df7c6075a7be83", note: "figshare article 19499102 (slide 200): 306 patches + zoom_2/200_labels.csv"}
+    - method: aspera
+      ref: "https://faspex.cancerimagingarchive.net/?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6IjEzMDUiLCJwYXNzY29kZSI6IjNkOThkMzQ4Mjc5ZGY2MDcwMzNiMzFkNjJlOTc4ZmY4ZWM1OGIwYjYiLCJwYWNrYWdlX2lkIjoiMTMwNSIsImVtYWlsIjoiaGVscEBjYW5jZXJpbWFnaW5nYXJjaGl2ZS5uZXQifQ=="
+      size_gb: 29.4
+      optional: true
+      note: "Not downloaded (optional): TCIA Data Access row 'HunCRC patch dataset' of Hungarian-Colorectal-Screening Version 3
+        (Whole Slide Image, Histopathology; JPG and CSV; 'Download (29.4gb)'; 200 subjects, 506,586 images; CC BY 4.0), a public
+        Faspex package (id 1305) that needs the IBM Aspera client. Its file list was not inspected; by size and image count it
+        holds both published zoom levels (paper Table 2: 402,904 patches at zoom ID 1 plus 101,389 at zoom ID 2 = 504,293, which
+        is 2,293 short of the 506,586 TCIA lists; the difference is unexplained), about four times the data this entry needs.
+        TCIA describes Version 3 only as 'Dataset of annotated patches that go along with original MIRAX WSI dataset. For more
+        information, please see the dataset publication' (no changelog of labels), so this entry treats it as the same release.
+        The MIRAX slides (Faspex package 741, 392 GB) and the clinical CSV on the same page are not needed"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International). The paper, the figshare collection's DataCite record and
+    every TCIA download row state CC BY 4.0, while the individual figshare articles carry 'CC0' in their metadata; registered
+    under the stricter CC BY 4.0 (attribution required). For the TCIA copy the TCIA Data Usage Policy also applies (cite the
+    dataset DOI; never use the data to identify or contact participants)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://doi.org/10.1038/s41597-022-01450-y (Europe PMC full text PMC9240013), Usage Notes - 'The presented HunCRC data
+    is available under CC BY 4.0 licence.' and Data Records - 'The HunCRC patched dataset is saved and shared in standard JPEG
+    format as a Figshare dataset of this paper'; https://api.datacite.org/dois/10.6084/m9.figshare.c.5927795.v1 - rightsList
+    'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'); https://api.figshare.com/v2/articles/19499606
+    (same value in all 223 articles read: the 201 zoom ID 2 patch articles and the 22 annotation, metadata, overview and WSI
+    articles) - 'license': {'value': 2, 'name': 'CC0', 'url': 'https://creativecommons.org/publicdomain/zero/1.0/'};
+    https://www.cancerimagingarchive.net/collection/hungarian-colorectal-screening/ - Data Access, Version 3: 'HunCRC patch
+    dataset | Whole Slide Image, Histopathology | JPG and CSV | Download (29.4gb) | 200 | 506,586 | CC BY 4.0' and 'Tissue Slide
+    Images | Histopathology, Whole Slide Image | MRXS and DAT | Download (392gb) | 200 | 200 | CC BY 4.0' (licence cells link to
+    https://creativecommons.org/licenses/by/4.0/); same page - 'Data Citation Required: Users must abide by the TCIA Data Usage
+    Policy and Restrictions. Attribution must include the following citation, including the Digital Object Identifier';
+    https://api.datacite.org/dois/10.7937/tcia.9cjf-0127 - version 3, rightsList 'Creative Commons Attribution 4.0 International'
+    (rightsIdentifier 'cc-by-4.0'); https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are
+    freely available to browse, download, and use for commercial, scientific and educational purposes as outlined in the Creative
+    Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License' and 'Any user accessing
+    TCIA data must agree to: Not use the requested datasets, either alone or in concert with any other information, to identify or
+    contact individual participants'. The per-slide zips hold only JPEG patches and one CSV (central directories read), so no
+    licence file ships with the data; the authors' GitHub repository has no licence file (GitHub API 'license': null) and is used
+    only as layout evidence. All accessed 2026-10-18"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Pataki BÁ, Olar A, Ribli D, Pesti A, Kontsek E, Gyöngyösi B, Bilecz Á, Kovács T, Kovács KA, Kramer Z, Kiss A,
+    Szócska M, Pollner P, Csabai I. HunCRC: annotated pathological slides to enhance deep learning applications in colorectal
+    cancer screening. Sci Data 9, 370 (2022), doi:10.1038/s41597-022-01450-y. Data: Pataki B, Olar A, Ribli D, Pesti A, Kontsek
+    E, Gyöngyösi B, et al. HunCRC: annotated pathological slides to enhance deep learning applications in colorectal cancer
+    screening. figshare, Collection (2022), doi:10.6084/m9.figshare.c.5927795.v1; Pataki B, Olar A, Ribli D, Pesti A, Kontsek E,
+    Gyongyosi B, Bilecz A, Kovács T, Kovács K, Kramer Z, Kiss A, Szócska M, Pollner P, Csabai I. (2021). Digital pathological
+    slides from Hungarian (Europe) colorectal cancer screening (Version 3) [dataset]. The Cancer Imaging Archive.
+    https://doi.org/10.7937/tcia.9cjf-0127"
+  generator: null                    # local annotations drawn in QuPath by pathology residents, each validated and, where needed, adjusted by a board-certified pathologist (paper Methods)
+  needs_human: null
+  permission: null
+split:
+  official: "none - neither the figshare collection nor the TCIA collection ships a split file or list. The paper's baseline used
+    5-fold cross-validation ('The 5 folds were generated WSI wise, meaning that each time patches from 40 WSIs were in the test set
+    while patches from 160 WSIs were in the training set'), and the authors' modeling/create_folds.py takes the sorted slide IDs in
+    blocks of 40 (001-040, 041-080, 081-120, 121-160, 161-200) as the five test folds, so no fold is a fixed test set"
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official test split exists, so no test material has to be skipped. One slide is one patient: 'Patients are referenced
+    with an anonymous numeric identifier in the range of 001 and 200' (paper Data Records), the authors' code names the slides
+    NNN.mrxs for NNN = 001-200, and TCIA lists 200 subjects and 200 slide images. Group = the three-digit slide ID of the patch
+    folder zoom_2/NNN/. Patch file names (<idx>.jpg) restart at 0 on every slide, so the group must come from the folder, never
+    from the file name. MSV holdout = group hash of the slide ID keyed on download_group huncrc (adapter_args.holdout_frac).
+    Neighbouring patches of one slide are near-duplicates in content (the paper's reason for slide-wise folds), so a patch-level
+    split would leak."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the ten 0/1 class columns of zoom_2/NNN_labels.csv, one row per patch (the authors' patching/mrxs_patcher.py
+      writes fname, topleft_x, topleft_y, low_saturation_pct, burnt_out_pct, the class columns and n_masks_for_slide). A column is
+      1 when more than half of the patch lies inside a drawn annotation of that class (paper: 'A patch was assigned to one of the
+      local categories if at least 50% of the pixels were overlapping with the drawn annotation'), and 'normal' is 1 when no other
+      column is 1. A patch can carry several classes ('some patches have overlapping, multiple annotations', Table 1); only patches
+      with exactly one positive column become ungrounded items (data_engine.build_shards.eligible), multi-label patches stay as
+      records but are never asked"
+labels:
+  - native: lowgrade_dysplasia
+    target: low-grade dysplasia
+    renderings: [low-grade dysplasia, Low-grade dysplasia, low grade dysplasia]
+    synonyms: [non-invasive low-grade neoplasia]
+    provenance: "CSV column 'lowgrade_dysplasia' per the authors' code (https://github.com/patbaa/crc_data_paper/blob/9f780e9b2e69d2880cbdccf02a0074b66d09cac5/patching/mrxs_patcher.py:
+      '# during annotation lowgrade dysplasia was simply referred as dysplasia', meta_df['lowgrade_dysplasia'] = meta_df.dysplasia;
+      same name in the labels list of modeling/train.py); paper Methods ('low-grade dysplasia') and Table 1 ('low-grade dysplasia':
+      115 WSIs, 57,397 patches, 56.61%); qupath_project_masks.zip lists 336 '<NNN>_dysplasia_(...)-mask.png' masks on 116 slides.
+      Synonym from the Vienna classification the paper follows (Schlemper et al., Gut 2000, doi:10.1136/gut.47.2.251, abstract:
+      '(3) non-invasive low grade neoplasia (low grade adenoma/dysplasia)'). Verified on download 2026-10-19: column
+      'lowgrade_dysplasia' in all 200 zoom_2/NNN_labels.csv files, 1 on 57,397 rows from 115 slides (= Table 1), 55,787 of
+      them single-label"
+  - native: highgrade_dysplasia
+    target: high-grade dysplasia
+    renderings: [high-grade dysplasia, High-grade dysplasia, high grade dysplasia]
+    synonyms: []
+    provenance: "CSV column 'highgrade_dysplasia' per the authors' code (patching/mrxs_patcher.py valid_masks and
+      modeling/train.py labels at commit 9f780e9); paper Methods ('high-grade dysplasia') and Table 1 ('high-grade dysplasia': 35
+      WSIs, 3,057 patches, 3.02%); 105 '<NNN>_highgrade_dysplasia_(...)-mask.png' masks on 38 slides in qupath_project_masks.zip.
+      No synonym: Vienna category 4 ('non-invasive high grade neoplasia') also covers non-invasive carcinoma and suspicion of
+      invasive carcinoma, so it is broader than this class. Verified on download 2026-10-19: column in all 200 CSVs, 1 on
+      3,057 rows from 35 slides (= Table 1), 2,281 of them single-label (751 more are also low-grade dysplasia, where a
+      high-grade focus was drawn inside a low-grade region)"
+  - native: adenocarcinoma
+    target: adenocarcinoma
+    renderings: [adenocarcinoma, Adenocarcinoma]
+    synonyms: []
+    provenance: "CSV column 'adenocarcinoma' per the authors' code (patching/mrxs_patcher.py, modeling/train.py at commit 9f780e9);
+      paper Methods ('adenocarcinoma') and Table 1 ('adenocarcinoma': 34 WSIs, 4,567 patches, 4.50%); 83
+      '<NNN>_adenocarcinoma_(...)-mask.png' masks on 34 slides. Verified on download 2026-10-19: column in all 200 CSVs, 1
+      on 4,567 rows from 34 slides (= Table 1), 4,315 of them single-label"
+  - native: suspicious_for_invasion
+    target: suspicious for invasion
+    renderings: [suspicious for invasion, Suspicious for invasion]
+    synonyms: [suspicion of invasive carcinoma]
+    provenance: "CSV column 'suspicious_for_invasion' per the authors' code (patching/mrxs_patcher.py, modeling/train.py at commit
+      9f780e9); paper Methods ('suspicious for invasion') and Table 1 ('suspicious for invasion': 13 WSIs, 681 patches, 0.67%); 36
+      '<NNN>_suspicious_for_invasion_(...)-mask.png' masks on 13 slides. Synonym from the Vienna classification abstract
+      (doi:10.1136/gut.47.2.251: '... non-invasive carcinoma and suspicion of invasive carcinoma'). Verified on download
+      2026-10-19: column in all 200 CSVs, 1 on 681 rows from 13 slides (= Table 1), 570 of them single-label"
+  - native: inflammation
+    target: inflammation
+    renderings: [inflammation, Inflammation]
+    synonyms: []
+    provenance: "CSV column 'inflammation' per the authors' code (patching/mrxs_patcher.py, modeling/train.py at commit 9f780e9);
+      paper Methods ('inflammation') and Table 1 ('inflammation': 22 WSIs, 1,026 patches, 1.01%); 45
+      '<NNN>_inflammation_(...)-mask.png' masks on 24 slides. Verified on download 2026-10-19: column in all 200 CSVs, 1 on
+      1,026 rows from 22 slides (= Table 1), 763 of them single-label"
+  - native: resection_edge
+    target: resection edge
+    renderings: [resection edge, Resection edge]
+    synonyms: []
+    provenance: "CSV column 'resection_edge' per the authors' code (patching/mrxs_patcher.py, modeling/train.py at commit 9f780e9);
+      paper Methods ('resection edge') and Table 1 ('resection edge': 11 WSIs, 541 patches, 0.53%); 14
+      '<NNN>_resection_edge_(...)-mask.png' masks on 11 slides. Verified on download 2026-10-19: column in all 200 CSVs, 1
+      on 541 rows from 11 slides (= Table 1), 534 of them single-label"
+  - native: tumor_necrosis
+    target: tumor necrosis
+    renderings: [tumor necrosis, Tumor necrosis, tumour necrosis]
+    synonyms: []
+    provenance: "CSV column 'tumor_necrosis' per the authors' code (patching/mrxs_patcher.py, modeling/train.py at commit 9f780e9);
+      paper Methods ('tumor necrosis') and Table 1 ('tumor necrosis': 10 WSIs, 624 patches, 0.62%); 21
+      '<NNN>_tumor_necrosis_(...)-mask.png' masks on 10 slides. Verified on download 2026-10-19: column in all 200 CSVs, 1
+      on 624 rows from 10 slides (= Table 1), 365 of them single-label (most others are also adenocarcinoma or suspicious
+      for invasion)"
+  - native: lymphovascular_invasion
+    target: lymphovascular invasion
+    renderings: [lymphovascular invasion, Lymphovascular invasion]
+    synonyms: []
+    provenance: "CSV column 'lymphovascular_invasion' per the authors' code (patching/mrxs_patcher.py valid_masks,
+      modeling/train.py labels at commit 9f780e9); paper Methods lists it among the ten conditions, but Table 1 gives 0 WSIs and 0
+      patches and qupath_project_masks.zip holds no lymphovascular_invasion mask (885 masks listed), so the column is expected to be
+      0 everywhere and this class never appears in the adapter output; kept so that the label space matches the published ten
+      classes (it is only ever a distractor). Verified on download 2026-10-19: the column is present in all 200 CSVs and 0
+      on all 101,389 rows, so the class has no record (adapter check: classes_missing [lymphovascular_invasion])"
+  - native: artifact
+    target: artifact
+    renderings: [artifact, Artifact, artefact]
+    synonyms: []
+    provenance: "CSV column 'artifact' per the authors' code (patching/mrxs_patcher.py, modeling/train.py at commit 9f780e9); paper
+      Methods ('artifact (any dirt, artificial tissue damage or other technical issues that made the diagnosis of the given area
+      significantly harder or impossible)') and Table 1 ('artifact': 30 WSIs, 4,169 patches, 4.11%); 45
+      '<NNN>_artifact_(...)-mask.png' masks on 32 slides. Verified on download 2026-10-19: column in all 200 CSVs, 1 on
+      4,169 rows from 30 slides (= Table 1), 3,470 of them single-label (685 more are also low-grade dysplasia)"
+  - native: normal
+    target: normal
+    renderings: [normal, Normal, normal tissue]
+    synonyms: []
+    provenance: "CSV column 'normal' per the authors' code (patching/mrxs_patcher.py: meta_df['normal'] = (meta_df[valid_masks].sum(1)
+      == 0), i.e. no other class covers more than half of the patch; modeling/train.py labels at commit 9f780e9); paper Methods
+      ('Technically, no normal tissue was annotated. Instead, all the non-annotated tissue was considered normal.') and Table 1
+      ('normal': 174 WSIs, 31,323 patches, 30.89%). Verified on download 2026-10-19: column in all 200 CSVs, 1 on 31,323
+      rows from 174 slides (= Table 1), and 1 exactly when every other class column is 0 (never with another class); 44
+      slides carry no local annotation and contribute 8,120 of these patches"
+question:
+  options_name: histological finding
+  context: "A 512 x 512 pixel patch covering 248 x 248 micrometres (about 0.49 micrometres per pixel) of a whole slide image of a
+    hematoxylin and eosin stained, formalin-fixed paraffin-embedded human colon specimen taken at colonoscopy, scanned at 40x on a
+    brightfield slide scanner"
+metadata:
+  medical_domain: [pathology, gastroenterology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: colon
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/hungarian-colorectal-screening/ (Location 'Colon', Species 'Human',
+    Data Types 'Histopathology, Whole Slide Image, Demographic, Diagnosis', Cancer Types 'Colorectal Cancer, Non-Cancer'; 'From the
+    article, these data include hematoxylin- and eosin- (H&E) stained whole slide imaging (WSI), with resolution 0.1213 um/pixel, as
+    acquired by 3DHistech Pannoramic 1000 Digital Slide Scanner'); https://doi.org/10.1038/s41597-022-01450-y Methods ('200
+    hematoxylin-eosin (H&E) stained, FFPE colon slides'; 'The samples were collected by colonoscopic examination. Scanning was
+    performed with the highest available, 40x magnification, which resulted in 0.1213 um/pixel resolution'; Table 2: zoom ID 2 =
+    248 x 248 um per 512 x 512 px patch, i.e. 0.485 um/px) and the paper's metadata box ('bright-field microscopy', 'Biopsy of
+    Colon', 'Homo sapiens'). oncology is kept because the slides come from colorectal cancer screening and include adenomas and
+    carcinomas. taxonomy.yaml lists no submodality under 'digital pathology', so modality 'light microscopy' / submodality 'whole
+    slide imaging' is used, as for catch_tissue, sicapv2 and nct_crc_he_100k. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: csv                         # generic (data_engine/adapters/generic.py): one record per CSV row, labels = the class columns that are 1
+adapter_args:
+  # Operational args (generic csv adapter, data_engine/adapters/generic.py), verified on the downloaded files 2026-10-19
+  # (layout_check, label_check); tests/test_huncrc_adapter.py runs them on a synthetic two-slide copy of the layout.
+  table: "zoom_2/*_labels.csv"       # one CSV per slide, next to its patch folder zoom_2/NNN/
+  image_col: fname                   # 'zoom_2/NNN/<idx>.jpg', relative to raw/huncrc/
+  image_root: "."
+  label_cols: [lowgrade_dysplasia, highgrade_dysplasia, adenocarcinoma, suspicious_for_invasion, inflammation, resection_edge,
+    tumor_necrosis, lymphovascular_invasion, artifact, normal]
+  split_default: train               # no official splits: every patch is train/val material
+  group_from: 're:zoom_2/(?P<g>\d{3})/\d+\.jpg$'   # patient = slide ID of the patch folder
+  holdout_frac: 0.12
+  layout_check: "Verified 2026-10-19 on the 200 extracted zoom_2_NNN.zip files (md5 as listed; nothing flagged, deferred or
+    skipped but the optional TCIA package): raw/huncrc/zoom_2/ holds exactly the 200 folders NNN/ and the 200 files
+    NNN_labels.csv. Every CSV has the same 16 columns (burnt_out_pct, fname, low_saturation_pct, topleft_x, topleft_y,
+    highgrade_dysplasia, adenocarcinoma, suspicious_for_invasion, lymphovascular_invasion, inflammation, resection_edge,
+    tumor_necrosis, artifact, normal, n_masks_for_slide, lowgrade_dysplasia). fname is 'zoom_2/NNN/<idx>.jpg' on all 101,389
+    rows, with NNN = the CSV's own slide ID and idx = 0..n-1 per slide; every fname exists, no JPEG is unlisted and none is
+    listed twice, so the generic adapter's per-fname keys never merge patches of different slides. All 101,389 patches are 512 x
+    512 RGB JPEG (17-3,605 per slide, median 185.5). low_saturation_pct and burnt_out_pct lie in 0-0.5 on every row (the
+    authors' patch filter), so no further background filter is applied"
+  label_check: "Verified 2026-10-19: the class columns hold only 0 and 1, and positive rows and slides per class equal paper Table 1
+    exactly (low-grade dysplasia 57,397 rows / 115 slides, normal 31,323 / 174, adenocarcinoma 4,567 / 34, artifact 4,169 / 30,
+    high-grade dysplasia 3,057 / 35, inflammation 1,026 / 22, suspicious for invasion 681 / 13, tumor necrosis 624 / 10, resection
+    edge 541 / 11; 101,389 rows); lymphovascular_invasion is 0 on every row; 'normal' is 1 exactly when no other column is 1, and
+    no row is all 0. 1,981 patches carry two classes (1,966) or three (15), mostly low- plus high-grade dysplasia (741), low-grade
+    dysplasia plus artifact (675) and adenocarcinoma plus tumor necrosis (176); they stay records but are never ungrounded items,
+    which leaves 99,408 single-label patches"
+  holdout_note: "core's hash of 'huncrc::<slide ID>' at 0.12 holds out 16 of the 200 slides (035, 039, 057, 064, 067, 074, 086, 093,
+    108, 111, 124, 128, 134, 144, 185, 189): 6,264 records, with single-label (MSV-eligible) patches of every annotated class
+    (patches, then the slides they come from): low-grade dysplasia 2,847 (8 slides), normal 2,578 (13), adenocarcinoma 128 (4),
+    tumor necrosis 123 (2), inflammation 91 (1), suspicious for invasion 39 (1: slide 035; 25 more holdout positives on 035 and
+    185 are multi-label), resection edge 24 (1), high-grade dysplasia 19 (2: slides 067 and 189; 363 more holdout patches, 353 on
+    slide 093 and 10 on 189, are low- plus high-grade dysplasia) and artifact 4 (1: zoom_2/185/106, 111, 116 and 123.jpg, four
+    adjacent patches in one row at topleft_y 55250; audit 2026-10-19: they show dysplastic and normal crypts with at most a faint
+    streak of debris in 111, so the artifact is barely visible). Train: 95,125 records from 184 slides. At the default 0.08 (12
+    slides) the holdout would hold no single-label suspicious for invasion patch and 11 tumor necrosis patches from one slide"
+  layout_evidence: "Central directories of all 200 zoom_2_NNN.zip files read 2026-10-18 via HTTP range requests: each holds only the folder zoom_2/NNN/ with JPEG patches named <idx>.jpg (numbered 0 to n-1 on every slide) and zoom_2/NNN_labels.csv (e.g. zoom_2_020.zip: 1,512 JPEGs of 34-96 kB and a 142,237-byte CSV); 101,389 JPEGs in total, 17-3,605 per slide (median 185.5). qupath_project_masks.zip (figshare file 34649801, 9,264,197 bytes): 885 masks 'qupath_project/masks/<NNN>_<class>_(<downsample>,<x>,<y>,<w>,<h>)-mask.png' = 200 'annotated' section masks plus dysplasia 336, highgrade_dysplasia 105, adenocarcinoma 83, artifact 45, inflammation 45, suspicious_for_invasion 36, tumor_necrosis 21, resection_edge 14 (no lymphovascular_invasion)"
+size_gb: 7.19
+notes: "101,389 patches (512 x 512 px JPEG, 248 x 248 um, zoom ID 2; the paper's Table 2 count) from 200 H&E slides of colon
+  specimens taken at colonoscopy (biopsies and polypectomies, per the global annotation 'indication of the origin of the sample'),
+  single centre (2nd Department of Pathology, Semmelweis University, Budapest), scanned on a 3DHistech Pannoramic 1000 at 0.1213
+  um/px; 17-3,605 (median 185.5) patches per slide. Patches come only from the one tissue section per slide that was annotated and
+  passed the authors' saturation/intensity filter (Algorithm 1). Classes are very imbalanced (Table 1: low-grade dysplasia 56.6%
+  and normal 30.9% of patches; resection edge 0.53%, tumor necrosis 0.62% and suspicious for invasion 0.67%, on 10-13 slides
+  each), so class-uniform sampling draws the rare classes from few slides. 'normal' is not a drawn class but 'no other class
+  covers more than half of the patch': normal patches can show up to half of an annotated lesion plus any unannotated tissue of
+  the section, so treat normal vs low-grade dysplasia near region borders as noisy. The local scheme follows the Vienna
+  classification and has no class for non-dysplastic polyps: the paper's global annotations list polyp types 'hyperplastic' and
+  'sessile serrated' and the main category 'non neoplastic lesion', so such tissue may carry no local class and then counts as
+  'normal' in the CSVs (negative for neoplasia rather than normal mucosa). Checked on download 2026-10-19: 44 slides carry no
+  local annotation at all and give 8,120 of the 31,323 'normal' patches (the other 23,203 come from unannotated tissue of
+  annotated slides); a review sheet of 18 of their patches from 18 slides showed mostly regular mucosa (round crypts rich in
+  goblet cells, lamina propria, muscularis) and a few elongated or serrated crypts. Decision (adapter, 2026-10-19): every
+  'normal' patch is kept as the dataset labels it ('normal' = no local class, i.e. Vienna category 1, negative for neoplasia).
+  slide_level_annotations.csv (main category, polyp type; figshare article 19498850,
+  https://ndownloader.figshare.com/files/34649642, 10,182 bytes, md5 6e52b91d63d44fe5ab0fdedf3da66a5f) stays out of the
+  download list: adding it changes the ledger terms hash and needs re-approval. If 'normal' should come only from slides of
+  main category 'negative', add that ref (after re-approval) and filter by slide in a custom adapter. Annotation accuracy was
+  about 250 um (the
+  QuPath grid used while drawing), about one patch width, which is also why no grounded_mask task is proposed although binary
+  masks of every annotation exist (qupath_project_masks.zip, 9.3 MB, level-0 offsets and downsample in the file names).
+  lymphovascular_invasion has no annotation at all (see its label). Zoom ID 1 (124 x 124 um, 402,904 patches, about 24 GB; 208
+  figshare articles with duplicates for slides 001-007, 086 and 171 and none for slide 066) is a finer view of the same tissue
+  and is not registered; if it is ever added, give it download_group huncrc so that both zoom levels hold out the same slides.
+  The four global slide-level annotations (Haggitt level, biopsy or polypectomy, polyp type, main category;
+  slide_level_annotations.csv) and the clinical CSV (age, sex, ICD-10) describe whole slides, not patches, and are not
+  registered. The 13 'updated whole slide image' figshare articles are MIRAX re-uploads (all slides are on TCIA) and are not
+  needed. The images are new (Semmelweis University archive), not derived from another public dataset, and no registry entry
+  shares these slides. mmbu_source_risk possible_source: public on figshare and TCIA since 2022, like catch_tissue;
+  candidates.csv lists it under 'TCIA' only and the Med-MAT README's source list does not name it (checked 2026-10-19; the
+  GMAI-MMBench / OmniMedVQA / SA-Med2D / MedSegBench / GMAI-VL source lists were not checked). It is not named as an MMBU source,
+  but it is an established public pathology benchmark: Europe PMC finds it in foundation-model evaluations (UNI,
+  doi:10.1038/s41591-024-02857-3, which the TCIA DOI's DataCite record lists as a citing work; PathOrchestra,
+  doi:10.1038/s41746-025-02027-w). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

@@ -71,18 +71,15 @@ metadata:
   provenance: "README_CHESTXRAY.pdf ('112,120 frontal-view X-ray images of 30,805 unique patients', extracted from the NIH Clinical Center PACS) + Data_Entry_2017_v2020.csv 'View Position' (PA 67,310, AP 44,810) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: csv
 adapter_args:
-  root: "images (each images_0NN.tar.gz extracts PNG files into images/)"
-  image_path: "images/<Image Index>"
-  label_file: "Data_Entry_2017_v2020.csv"
-  csv_header: "Image Index,Finding Labels,Follow-up #,Patient ID,Patient Age,Patient Sex,View Position,OriginalImage[Width,Height],OriginalImagePixelSpacing[x,y]"
-  id_column: "Image Index"
-  label_column: "Finding Labels"
-  label_separator: "|"
-  group_column: "Patient ID"
-  split_allowlist: "train_val_list.txt (keep only listed Image Index values; skip all other images, which are official test images)"
-  single_label_rule: "ungrounded rows carry exactly one label (docs/compliance.md section 7): use images with a single 'Finding Labels' token, or build option sets that contain none of the image's other positive tokens"
-  expected_counts_train_val: {images: 86524, patients: 28008, single_label_images: {"No Finding": 50500, "Infiltration": 7327, "Atelectasis": 3414, "Effusion": 2788, "Nodule": 2248, "Mass": 1696, "Pneumothorax": 1241, "Consolidation": 829, "Pleural_Thickening": 817, "Cardiomegaly": 777, "Emphysema": 587, "Fibrosis": 551, "Edema": 397, "Pneumonia": 234, "Hernia": 65}}
-  do_not_use: "BBox_List_2017.csv (all 880 boxed images are official test images) and the LongTailCXR / PruneCXR / MAPLEZ label folders (not registered)"
-  layout_evidence: "README_CHESTXRAY.pdf Contents ('112,120 frontal-view chest X-ray PNG images in 1024*1024 resolution (under images folder)', metadata CSV columns, two split files); header and label tokens read from the official Data_Entry_2017_v2020.csv on 2026-10-03; archive links from images/batch_download_zips.py"
+  table: "_downloads/Data_Entry_2017_v2020.csv"
+  image_col: "Image Index"
+  image_root: "images"
+  label_col: "Finding Labels"
+  multi_sep: "|"                          # every token is kept; only single-token images feed ungrounded classification (build_shards.eligible)
+  split_from: lists
+  split_lists: {train: "_downloads/train_val_list.txt"}
+  split_default: test                     # README: every image not in train_val_list.txt is in test_list.txt (112,120 = 86,524 + 25,596); never opened
+  group_from: "col:Patient ID"            # 'Patient ID' as written in the CSV (no zero padding, e.g. '1'); chexmask_chestxray8 hashes the same string under holdout_namespace nih_chestxray14
+  layout_evidence: "verified on disk 2026-10-18: images/ holds all 112,120 PNGs (00000001_000.png ... 00030805_000.png, test images included, so the split is decided from the list before any image is opened); _downloads/Data_Entry_2017_v2020.csv (9,003,496 bytes, UTF-8, header 'Image Index,Finding Labels,Follow-up #,Patient ID,Patient Age,Patient Sex,View Position,OriginalImage[Width,Height],OriginalImagePixelSpacing[x,y]', 112,120 rows) and _downloads/train_val_list.txt (86,524 unique names). Train/val rows: 86,524 images of 28,008 patients; the 15 'Finding Labels' tokens are exactly the registry natives; single-token images per class equal the counts in the registry (No Finding 50,500 ... Hernia 65); the 8-digit Image Index prefix equals 'Patient ID' on every train/val row. Not used: BBox_List_2017.csv (all 880 boxed images are official test images; not downloaded) and the LongTailCXR / PruneCXR / MAPLEZ folders (not registered). The ChestX-Det test overlap rule (split.notes) cannot be applied here: ChestX-Det's test images were never downloaded and no hashes of them exist."
 size_gb: 45.1
 notes: "Image-level labels are NLP-mined from reports (>90% estimated accuracy per README; FAQ Q08: synonyms used by radiologists, uncertain mentions coded as 'No finding', and 'No finding' is not 'normal'). Only BBox_List_2017.csv is human-labelled: 984 boxes on 880 images for 8 classes (Atelectasis 180, Cardiomegaly 146, Effusion 153, Infiltrate 123, Mass 85, Nodule 79, Pneumonia 120, Pneumothorax 98), drawn by a board-certified radiologist (CVPR 2017 Sec. 2.4). All 880 boxed images are in test_list.txt and none is in train_val_list.txt (checked against the official files on 2026-10-03), so no detection or grounded task is registered and the boxes are never used. Box-grounded chest radiograph data must come from other sources (e.g. ChestX-Det). Images are 1024x1024 PNG resized from the original DICOM with the default window (CVPR 2017 Sec. 2.3); the image-name suffix (_000, _001, ...) is not necessarily the follow-up number (LOG 2020-04-14). The official folder also holds LongTailCXR and PruneCXR (extra long-tail labels with their own splits) and MAPLEZ (labels extracted from the reports with an LLM, added 2025-08-12; its generator would need disclosure). None of these is registered here."

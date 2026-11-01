@@ -1,0 +1,259 @@
+# MIGS surgical navigation dataset (120-degree goniotomy operating-microscope videos), label space: surgical phase (Task I).
+# Written from primary sources only: Zenodo records 19438128 (v2) and 18231909 (v1) (REST and InvenioRDM JSON, record page),
+# DataCite 10.5281/zenodo.19438128 and 10.5281/zenodo.18231909, the data descriptor doi:10.1038/s41597-026-07535-2 (Europe PMC
+# full text PMC13529777), the author's repository https://github.com/wdm2573611350/MIGS-surgical-navigation-dataset (README,
+# LICENSE, file list and commit history only) and the central directories of the 21 video zips (HTTP range requests on the
+# end-of-central-directory record and the central directory only; no member data). 'Task I annotation.json' was NOT read: the
+# phase strings come from the descriptor and must be checked on download. Accessed 2026-10-18. Shares download_group
+# migs_goniotomy with migs_goniotomy_instrument and migs_goniotomy_anatomy (one label space per YAML).
+id: migs_goniotomy_phase
+name: "MIGS surgical navigation dataset: 120-degree goniotomy videos (Task I surgical phase)"
+version: "Zenodo record 19438128 = version v2 of concept 10.5281/zenodo.18231908 (published 2026-04-06; 25 files, 10,979,333,738
+  bytes). v1 = record 18231909 (published 2026-01-23; the DOI the descriptor cites) holds the same 23 media files (identical md5)
+  but neither 'Task I annotation.json' nor 'Task II Annotated Data.zip', so v1 has no labels. Data descriptor: Sci Data 13, 1257
+  (2026), doi:10.1038/s41597-026-07535-2 (published 2026-06-02)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/19438128
+  paper: https://doi.org/10.1038/s41597-026-07535-2
+  download_group: migs_goniotomy
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/Task%20I%20annotation.json/content", filename: "Task I annotation.json", size_gb: 0.0006, md5: "e35b6960179e057e3bf4f1895d911687", note: "Phase annotation of the Task I videos (569,542 bytes; descriptor Data Records: 'Frame-level phase annotations are provided in structured JSON files, with each video annotated by the start and end frames corresponding to predefined phases of 120° GT'). Not an archive: it stays in raw/migs_goniotomy/_downloads/. Read it FIRST: it must give the official split before any video zip is extracted (split.notes, adapter_args.extract_plan). Same file as in migs_goniotomy_instrument and migs_goniotomy_anatomy. The author's GitHub repository carries the same file name (committed 2026-01-23); Zenodo is the host used."}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%201.zip/content", filename: "MIGS video dataset 1.zip", size_gb: 0.9641, md5: "bf480375fc0e5e71caeb608025abf442", note: "10 mp4 at the archive root (no folder): 16, 17, 19, 24, 26, 27, 29, 31, 33, 34"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%202.zip/content", filename: "MIGS video dataset 2.zip", size_gb: 0.3377, md5: "827b44d409e6eec7c31f7517a013541a", note: "10 mp4 at the archive root: 39, 44, 47, 49, 50, 53, 54, 58, 61, 63"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%203.zip/content", filename: "MIGS video dataset 3.zip", size_gb: 0.4459, md5: "be51f0e90d0de32366c5d9a386289098", note: "10 mp4 at the archive root: 66, 69, 70, 72, 74, 75, 78, 79, 81, 82"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%204.zip/content", filename: "MIGS video dataset 4.zip", size_gb: 0.4965, md5: "8a3656c2965bb76771cdf403777344ae", note: "10 mp4 at the archive root: 83, 84, 85, 86, 87, 88, 89, 90, 91, 92"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%205.zip/content", filename: "MIGS video dataset 5.zip", size_gb: 0.4337, md5: "e5a610fc74a0d90a1bc7f6395737b4ae", note: "10 mp4 at the archive root: 93, 94, 95, 96, 97, 98, 99, 100, 101, 102"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%206.zip/content", filename: "MIGS video dataset 6.zip", size_gb: 0.4946, md5: "a319d0f09523174d37e6ba4705d632bb", note: "10 mp4 at the archive root: 103, 104, 105, 106, 107, 108, 109, 110, 111, 112 (105.mp4 and 106.mp4 are byte-identical)"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%207.zip/content", filename: "MIGS video dataset 7.zip", size_gb: 0.4042, md5: "c8f81bab839790a5a2d60b3f2c8b04bd", note: "10 mp4 at the archive root: 113, 114, 115, 116, 117, 118, 119, 120, 121, 122"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%208.zip/content", filename: "MIGS video dataset 8.zip", size_gb: 0.3703, md5: "5e0994b026fab0e26536deedce815f32", note: "10 mp4 at the archive root: 123, 125, 126, 128, 129, 130, 134, 135, 137, 139"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%209.zip/content", filename: "MIGS video dataset 9.zip", size_gb: 0.3405, md5: "cbcb2bf211cc8c40a0ffdeb929a6aa2c", note: "10 mp4 at the archive root: 142, 144, 145, 147, 148, 150, 152, 153, 154, 172"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2010.zip/content", filename: "MIGS video dataset 10.zip", size_gb: 0.2533, md5: "85d96b62a90127410821fd49886b49a6", note: "10 mp4 at the archive root: 174, 183, 190, 191, 192, 196, 213, 216, 218, 219"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2011.zip/content", filename: "MIGS video dataset 11.zip", size_gb: 0.3833, md5: "2bdd1977183af48e03b0f397001c16af", note: "10 mp4 at the archive root: 223, 225, 226, 228, 232, 233, 234, 235, 237, 241"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2012.zip/content", filename: "MIGS video dataset 12.zip", size_gb: 0.3653, md5: "8660758e422f90931a6327f08a5e8e4d", note: "10 mp4 at the archive root: 242, 243, 248, 249, 250, 251, 252, 253, 254, 255"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2013.zip/content", filename: "MIGS video dataset 13.zip", size_gb: 0.5047, md5: "2572ea9dcb4ba0992e8aa5097f9480e4", note: "10 mp4 at the archive root: 256, 257, 262, 263, 273, 275, 276, 277, 281, 282 (273.mp4 is byte-identical to 112.mp4)"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2014.zip/content", filename: "MIGS video dataset 14.zip", size_gb: 0.4681, md5: "130850cf99b8f556a5710202d03eeacd", note: "10 mp4 at the archive root: '284 1', '284 2', 287, 292, 295, 296, 297, 298, '299 1', '299 2'"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2015.zip/content", filename: "MIGS video dataset 15.zip", size_gb: 0.4378, md5: "2a7076c8242f582d579fb3bd46d8ed96", note: "10 mp4 at the archive root: '300 1', '300 2', '301 1', '301 2', '302 1', '302 2', '303 1', '303 2', 304, 305"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2016.zip/content", filename: "MIGS video dataset 16.zip", size_gb: 0.4675, md5: "ac88253561192fbd6a95d274eb462092", note: "10 mp4 at the archive root: 306, '307 1', '307 2', '308 1', '308 2', '309 1', '309 2', '310 1', '310 2', '311 1'"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2017.zip/content", filename: "MIGS video dataset 17.zip", size_gb: 0.4307, md5: "257540fbff420adec3d937a6d2788a7c", note: "10 mp4 at the archive root: '311 2', '312 1', '312 2', '313 Full Version', 313, '314 1', '314 2', 315, 316, '317 1' ('317 1' is byte-identical to '303 1')"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2018.zip/content", filename: "MIGS video dataset 18.zip", size_gb: 0.3365, md5: "4f748ce9a7461cc7538a590c4c629873", note: "10 mp4 at the archive root: '317 2', 319, '321 1', '321 2', 323, 324, 325, 326, 327, 328 ('317 2' is byte-identical to '303 2')"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2019.zip/content", filename: "MIGS video dataset 19.zip", size_gb: 0.4670, md5: "a9188697331a3430169c0e3300c233d9", note: "10 mp4 at the archive root: '330-306 Concise', 331, '353 1', '353 2', 360, 362, 363, '364 1', '364 2', '366 1' (331.mp4 is byte-identical to '313 Full Version.mp4')"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2020.zip/content", filename: "MIGS video dataset 20.zip", size_gb: 0.4424, md5: "38b6e81b0a48444308c98641bb524086", note: "10 mp4 at the archive root: '366 2', '369 1', '369 2', 370, 371, 372, '373 1', '373 2', '374 1', '374 2' ('373 1'/'373 2' are byte-identical to '308 1'/'308 2')"}
+    - {method: http, ref: "https://zenodo.org/api/records/19438128/files/MIGS%20video%20dataset%2021.zip/content", filename: "MIGS video dataset 21.zip", size_gb: 0.2226, md5: "4d06892f1d589f4ce6f03eca427d4a10", note: "6 mp4 at the archive root: 375, 376, 377, 378, 379, 380"}
+license:
+  terms: "CC BY 4.0 (the Zenodo record licence of both versions, restated in the author's README)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/19438128 - record page 'Published April 6, 2026 | Version v2' and 'Rights License Creative
+    Commons Attribution 4.0 International The Creative Commons Attribution license allows re-distribution and re-use of a licensed
+    work on the condition that the creator is appropriately credited.' (InvenioRDM metadata.rights id 'cc-by-4.0', legalcode
+    https://creativecommons.org/licenses/by/4.0/legalcode); https://zenodo.org/api/records/18231909 (v1) - license id 'cc-by-4.0';
+    https://api.datacite.org/dois/10.5281/zenodo.19438128 and https://api.datacite.org/dois/10.5281/zenodo.18231909 - rightsList
+    'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'); https://github.com/wdm2573611350/MIGS-surgical-navigation-dataset
+    README (commit 65b8b948, 2026-04-06), section 'License' - '**Dataset**: Creative Commons Attribution 4.0 International (CC BY
+    4.0)', '**Code**: Please refer to the LICENSE file in this repository' (that LICENSE is the MIT License) and 'Users are free
+    to use, share, and adapt the data for research purposes, provided appropriate attribution is given.'; https://doi.org/10.1038/s41597-026-07535-2
+    (PMC13529777) Data Records - 'All datasets and annotations generated in this study are publicly available on Zenodo for
+    research use43 (DOI: 10.5281/zenodo.18231909).'; Usage Notes - 'All data are fully anonymized and released for research
+    purposes.' (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wang D, Zhang Y, Li Y, Zhou K, Yang Z, You Z, Xiaokaiti D, Zhou F, Chen Y, Li X, Yan X, Xu G, Wang Z, Jiang J, Xie L,
+    Zhu X, Jin L, Wang Z, Han Y, Tang G, Fan S, Li F, Tan M, Zhang X. Multicenter fine annotated surgical video dataset for
+    minimally invasive glaucoma surgery. Sci Data 13, 1257 (2026), doi:10.1038/s41597-026-07535-2; data: Wang D. MIGS surgical
+    navigation dataset (v2). Zenodo (2026), doi:10.5281/zenodo.19438128 (concept doi:10.5281/zenodo.18231908); videos from
+    Zhongshan Ophthalmic Center (Sun Yat-sen University), Handan City Eye Hospital and Shijiazhuang People's Hospital"
+  generator: null                    # phases annotated by three trained ophthalmologists (trial set PCC > 0.9, consensus adjudication; descriptor Methods)
+  needs_human: "Advisory, not a licence block (tier A). (1) Purpose wording: CC BY 4.0 is the only licence on the Zenodo record
+    (both versions, DataCite rightsList) and in the author's README. The descriptor says the data are available 'for research
+    use' and 'released for research purposes', and the README adds 'Users are free to use, share, and adapt the data for research
+    purposes, provided appropriate attribution is given.' These state a purpose and add no academic-only or non-commercial
+    clause, so the for-profit affiliation needs no waiver; confirm. (2) Split gate: the descriptor's external test set (38 videos
+    from Handan City Eye Hospital and Shijiazhuang People's Hospital) cannot be identified from the file names (206 mp4 named by
+    case number, no split list in any zip). Approve on the condition that the adapter takes each video's split or centre from
+    'Task I annotation.json' before any video zip is extracted; if the JSON does not give it, the entry stays unused (asking the
+    authors is an outward action: MMBU_PLAN.md section 7 WS0). fetch_config.yaml has no migs_goniotomy section yet: the temporary
+    extract.exclude ['*.mp4', '* frame */'] (adapter_args.extract_plan) must be in place before the first download of any
+    migs_goniotomy entry, or test videos are extracted."
+  permission: null
+split:
+  official:
+    train: "111 ZOC videos, 2,961,748 frames (descriptor Methods: 'From ZOC, 148 cases were randomly split into a training set of
+      111 videos (2,961,748 frames) and a validation set of 37 videos (1,081,067 frames)'; Table 1)"
+    val: "37 ZOC videos, 1,081,067 frames"
+    test: "external test set: 38 videos from HCEH (n = 28) and SPH (n = 10), 943,731 frames ('The external test set comprised 38
+      videos (943,731 frames) from HCEH (n = 28) and SPH (n = 10)') - never extracted or decoded"
+    membership: "Not encoded in the file names: the 21 video zips hold 206 mp4 named by case number (16-380) at the archive root,
+      and no zip holds a split list. Given per video by the 'subset' field of 'Task I annotation.json' (read 2026-10-19;
+      adapter_args.split_rule)."
+  use: [train, val]
+  group_key: case_id
+  notes: "Group = case number, the leading number of the mp4 name; one video per eye and one eye per patient (descriptor: 'Only one
+    eye of each patient was enrolled in this study'), so a case is a patient. Two-part recordings ('284 1.mp4' + '284 2.mp4', 21
+    cases) and the two cuts of case 313 ('313 Full Version.mp4', '313.mp4') share their case's group. Byte-identical files under
+    different case numbers (adapter_args.group_alias) are merged into one group and decoded once. Test exclusion: the adapter
+    reads the 569 KB 'Task I annotation.json' (a separate Zenodo file outside every zip) first and lists the train, val and test
+    cases. Only cases listed as train or val are ever extracted or decoded (adapter_args.extract_plan builds the extract exclude
+    list for every other mp4), and the custom adapter skips every other case from its file name before opening it. If the JSON
+    names neither split nor centre per video, the entry is not used: no inference from video properties. The official val
+    videos are used as val; the internal MSV-ID holdout is the download-group hash over case numbers, shared with the two Task
+    II entries so that a case is held out in all three."
+tasks:
+  - {type: ungrounded_classification, label_source: "'Task I annotation.json': the label string of the phase interval ('segment(frames)', JSON frame = time x JSON fps) that contains the sampled time of the video, mapped by adapter_args.label_values; 'Goniotomy' intervals lie inside 'Gonioscopy' intervals (descriptor: 'Incision of Schlemm's Canal is temporally nested within gonioscopy observation') and the inner label wins; times inside no interval are 'Other' (descriptor Table 1 counts them as Other), sampled only in videos without a combined procedure (no cataract surgery PEI_* / PEI+GT and no SPI_*: adapter_args.other_skip_operation_types) and outside adapter_args.other_skip_cases"}
+labels:
+  - {native: "Corneal incision by 3.2 mm keratome", target: "corneal incision by 3.2 mm keratome", renderings: ["Corneal incision by 3.2-mm keratome", "corneal incision with a 3.2-mm keratome"], synonyms: [], provenance: "'Task I annotation.json' label string (label_id 6; 131 intervals in the train/val videos, verified 2026-10-19); https://doi.org/10.1038/s41597-026-07535-2 Table 4 row 'Corneal incision by 3.2 mm keratome' and Table 2 ('Straight 3.2-mm keratome'). Replaces the registry's single 'Corneal incision' label: the JSON carries two corneal-incision labels (adapter_args.label_values_check), kept separate"}
+  - {native: "Corneal incision by 15 degree keratome", target: "corneal incision by 15-degree keratome", renderings: ["Corneal incision by 15-degree keratome", "corneal incision with a 15-degree keratome"], synonyms: [], provenance: "'Task I annotation.json' label string (label_id 7; 80 train/val intervals, verified 2026-10-19); https://doi.org/10.1038/s41597-026-07535-2 Table 4 row 'Corneal incision by 15-degree keratome' and Table 2 ('15-degree side keratome')"}
+  - {native: "Carbachol injection", target: "carbachol injection", renderings: ["Carbachol Injection"], synonyms: ["intracameral carbachol injection"], provenance: "'Task I annotation.json' label string (label_id 0; 106 train/val intervals, verified 2026-10-19); https://doi.org/10.1038/s41597-026-07535-2 Tables 1 and 4, Table 2 (irrigation cannula or toothed forceps in the field)"}
+  - {native: "OVDs injection", target: "OVD injection", renderings: ["OVD Injection", "ophthalmic viscoelastic device injection", "ophthalmic viscoelastic device (OVD) injection"], synonyms: ["viscoelastic injection"], provenance: "'Task I annotation.json' label string 'OVDs injection' (label_id 1; 260 train/val intervals, verified 2026-10-19; was 'OVD injection' from the descriptor); https://doi.org/10.1038/s41597-026-07535-2 Tables 1 and 4 ('OVD injection'), Table 2; abbreviation per the Fig. 2 legend ('OVD, ophthalmic viscoelastic devices')"}
+  - {native: "Gonioscopy", target: "gonioscopy observation", renderings: ["Gonioscopy Observation"], synonyms: ["intraoperative gonioscopy"], provenance: "'Task I annotation.json' label string 'Gonioscopy' (label_id 2; 258 train/val intervals, verified 2026-10-19; was 'Gonioscopy observation' from the descriptor); https://doi.org/10.1038/s41597-026-07535-2 Tables 1 and 4 ('Gonioscopy observation'), Table 2 (gonioscope prism in the field). Frames inside a nested 'Goniotomy' interval take 'Goniotomy'"}
+  - {native: "Goniotomy", target: "goniotomy", renderings: ["Incision of Schlemm's canal", "Incision of Schlemm's Canal", "Incision of Schlemm’s canal"], synonyms: ["trabecular meshwork incision"], provenance: "'Task I annotation.json' label string 'Goniotomy' (label_id 3; 197 train/val intervals, 190 of them inside a 'Gonioscopy' interval and 7 outside any, none partly overlapping one, verified 2026-10-19; was 'Incision of Schlemm's canal' from the descriptor); https://doi.org/10.1038/s41597-026-07535-2 Tables 1 and 4 ('Incision of Schlemm’s canal'), Methods 'Data annotation' ('Incision of Schlemm’s Canal is temporally nested within gonioscopy observation'), Table 2 (KDB, TMH, retinal spatula hook, MVR knife or self-made needle knife in the gonioscope view)"}
+  - {native: "OVDs irrigation/aspiration", target: "OVD irrigation/aspiration", renderings: ["OVD Irrigation/Aspiration", "ophthalmic viscoelastic device irrigation/aspiration"], synonyms: ["OVD removal", "viscoelastic removal"], provenance: "'Task I annotation.json' label string 'OVDs irrigation/aspiration' (label_id 4; 142 train/val intervals, verified 2026-10-19; was 'OVD irrigation/aspiration'); https://doi.org/10.1038/s41597-026-07535-2 Tables 1 and 4, Table 2 (irrigation/aspiration handpiece or toothed forceps in the field)"}
+  - {native: "Wound closure", target: "wound closure", renderings: ["Wound Closure"], synonyms: [], provenance: "'Task I annotation.json' label string 'Would closure' (sic; label_id 5; 123 train/val intervals, verified 2026-10-19), spelling corrected by adapter_args.label_values (cosmetic; the descriptor's Tables 1, 2 and 4 spell it 'Wound closure'); https://doi.org/10.1038/s41597-026-07535-2 Table 2 (irrigation cannula, toothed or non-toothed forceps, stitch scissors or needle holder in the field)"}
+  - {native: "Other", target: "other", renderings: [], synonyms: [], provenance: "Rendering 'Other/Invalid' (descriptor) removed 2026-10-19: the content filter drops blank and out-of-field frames, and in this release 'Other' also holds short unannotated instrument episodes (adapter_args.other_review), so the kept frames are not invalid. Since 2026-10-24 'Other' is sampled only from videos without combined cataract surgery (adapter_args.other_skip_operation_types), because in the phacoemulsification videos (JSON 'operation type' PEI_*) the unannotated cataract stages fall into it; by a second coordinator decision of 2026-10-24 also not from the two SPI_GSL_GT120 videos (17, 97; SPI presumably surgical peripheral iridectomy), whose 'Other' times hold an unannotated limbal procedure (97 s360-s960). https://doi.org/10.1038/s41597-026-07535-2 Tables 1 and 4 ('Other'), Methods 'Data annotation' ('Other/Invalid (e.g., out-of-field or blank frames)') and Table 2 ('the interval during which the surgeon changes surgical instruments, manipulates the scope’s orientation, performs periodic eye irrigation, and clears the visual field. This step requires the absence of any surgical instruments or obvious obstruction.'). 'Task I annotation.json' has no 'Other' string: Other = the times inside no interval (checked 2026-10-19 on the 37 validation videos: total frames equal Table 1 exactly, and counting the nested 'Goniotomy' frames under 'Gonioscopy' as well, every phase is within 10% of Table 1, whose Other count is the total minus the other phases)"}
+question:
+  options_name: "surgical phase"
+  context: "A color video frame of the anterior segment of a human eye captured through an ophthalmic operating microscope during intraocular surgery"   # not 'during a goniotomy' (Task II entries): 'Goniotomy' is a phase label here
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Ophthalmic operating-microscope video frames (ZOC: Zeiss OPMI Lumera 700 with an AIAVS-ST12 recorder, 1920 x 1080
+    at 25 fps; HCEH and SPH test centres: Zeiss OPMI Lumera T or Leica M844/M820), in the gonioscopic phases viewed through a
+    surgical gonioprism held on the cornea. Mapped like the cataract operating-microscope frames of insegcat_1 and
+    insegcat_2_cadis: the paper taxonomy has no surgical-microscope entry, and its endoscopy submodalities denote inserted scopes."
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-026-07535-2 (Methods, Data collection: 'Between November 2020 and September 2022, we
+    collected surgical videos of 120° GT from three centers'; Dataset construction: 'These videos were recorded using an AG
+    OPMI Lumera 700 surgical microscope (Carl Zeiss Meditec AG, Jena, Germany) integrated with the AIAVS-ST12 surgical video
+    recording platform ..., delivering a resolution of 1920 × 1080 at 25 frames per second (fps)'; 'Only one eye of each patient
+    was enrolled in this study') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/migs_goniotomy.py, mode 'phase'
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.migs_goniotomy, mode 'phase'; see its docstring). Same split
+  # source, test guard and group hash as migs_goniotomy_instrument / migs_goniotomy_anatomy.
+  mode: phase
+  annotation: "_downloads/Task I annotation.json"
+  train_cases: [17, 19, 24, 27, 29, 39, 49, 50, 54, 58, 61, 69, 75, 81, 83, 85, 87, 88, 89, 90, 91, 95, 97, 100, 101, 104, 106, 107, 108, 109, 110, 113, 115, 117, 118, 121, 125, 128, 129, 130, 134, 137, 139, 142, 145, 150, 152, 213, 216, 218, 219, 226, 228, 232, 233, 235, 237, 248, 249, 251, 254, 256, 275, 276, 277, 282, 284, 292, 295, 296, 297, 300, 301, 302, 304, 306, 307, 311, 312, 313, 314, 316, 319, 321, 323, 325, 326, 362, 364, 369, 370, 371, 375, 376, 377, 378, 379, 380]
+  val_cases: [16, 31, 33, 34, 53, 63, 66, 74, 78, 84, 86, 92, 93, 94, 96, 102, 103, 111, 112, 114, 116, 120, 122, 126, 135, 147, 153, 154, 234, 241, 243, 252, 253, 255, 257, 281, 287]
+  test_cases: [26, 44, 47, 70, 72, 79, 82, 98, 99, 119, 123, 144, 148, 223, 225, 242, 250, 262, 263, 298, 299, 305, 308, 309, 310, 315, 317, 324, 353, 360, 363, 366, 372, 373, 374]   # guard: every case with a 'testing' video + 373; any case outside train/val_cases is never decoded
+  test_duplicates: {"373": "308"}    # '373 1/2.mp4' are byte-identical to the test videos '308 1/2.mp4' (zip CRC-32 + size), although the JSON lists 373 as training
+  duplicates: {"273": "112"}         # 273.mp4 (JSON training) is byte-identical to 112.mp4 (validation): never decoded, so no validation video trains
+  label_values: {"Corneal incision by 3.2 mm keratome": "Corneal incision by 3.2 mm keratome", "Corneal incision by 15 degree keratome": "Corneal incision by 15 degree keratome", "Carbachol injection": "Carbachol injection", "OVDs injection": "OVDs injection", "Gonioscopy": "Gonioscopy", "Goniotomy": "Goniotomy", "OVDs irrigation/aspiration": "OVDs irrigation/aspiration", "Would closure": "Wound closure"}   # JSON label string -> native; any other string is unknown_label
+  other_native: "Other"              # times inside no interval
+  other_skip_cases: {"78": "GT120 validation video of 1,586 s whose JSON annotates only the 3.2 mm corneal incision (126-156 s); the frames after it show the gonioprism with the incision instrument, the I/A handpiece and suturing (contact sheet 2026-10-19), so its 'Other' times are unannotated phases. Its 'Other' samples are skipped, its incision samples kept"}
+  other_skip_operation_types: ["PEI_*", "PEI+GT", "SPI_*"]   # coordinator decisions 2026-10-24: 'Other' only from videos without a combined procedure. Case-sensitive globs on the JSON 'operation type' (PEI = phacoemulsification + lens implantation): the 'Other' samples of these 72 of the 140 usable videos (70 PEI, among them '284 1', which the duration check skips; 2 SPI) are skipped, their annotated phases kept. 'PEI+GT' = 369_1 / 369_2 (training), whose 'Other' frames show capsulorhexis, phaco and IOL injection (contact sheet 2026-10-24). 'SPI_*' = 17 and 97 (SPI_GSL_GT120, training; the only SPI videos among the usable ones), added by a second coordinator decision 2026-10-24 because 97's 'Other' frames s360-s960 show an unannotated limbal procedure (other_review). The adapter counts both kinds under skip:other_combined_cataract_surgery
+  nested: [["Gonioscopy", "Goniotomy"]]   # [outer, inner]: a time inside both is 'Goniotomy'; any other overlap is skipped
+  phase_stride_s: {"Corneal incision by 3.2 mm keratome": 3, "Corneal incision by 15 degree keratome": 1, "Carbachol injection": 2, "OVDs injection": 6, "Gonioscopy": 16, "Goniotomy": 16, "OVDs irrigation/aspiration": 14, "Wound closure": 5, "Other": 60}   # whole seconds s with s % stride == 0
+  boundary_margin_s: 1.0             # the label must be constant within 1 s of the sampled time
+  max_duration_diff_s: 1.0           # stream duration vs JSON 'duration'
+  jpeg_quality: 95
+  decode_threads: 2
+  content_filter: {ref_rgb: [110, 90, 85], min_lit: 0.5, min_edge: 2.0, min_tissue: 0.15, max_blue: 0.4}   # label-independent; see the module docstring
+  holdout_namespace: migs_goniotomy
+  workers: 6
+  sampling: "8,654 records from 138 videos (2026-10-24, after the SPI decision; 140 jobs, 313 and '284 1' skipped by the
+    duration check, 273 never decoded): Goniotomy 1,258, Gonioscopy 1,172, OVDs injection 1,172, OVDs
+    irrigation/aspiration 1,147, Wound closure 1,083, Corneal incision by 3.2 mm keratome 959, by 15 degree keratome
+    807, Carbachol injection 738, Other 318 (official train 5,752 / val 2,902; group-hash holdout 783). Of 9,729 sampled
+    seconds the content filter dropped 199, other_skip_operation_types 850 'Other' samples (827 of the PEI videos, 23
+    of the SPI videos 17 and 97) and other_skip_cases 26; 562 seconds near a phase boundary and 624 inside overlapping
+    intervals (mostly 'OVDs injection' during 'Gonioscopy' or 'Goniotomy': 35 and 12 overlaps) were never sampled.
+    'Other' (stride 60 s) is the smallest class: 193 records in official train outside the holdout (216 before the SPI
+    decision), enough for the 300-sample class quota at the 3x repeat cap. Frames are written once to
+    _derived/frames/<key>/<key>_sSSSSS.jpg (853 x 480 JPEG q95 4:4:4; 9,729 files, 1.2 GB; the skipped 'Other' frames
+    stay there because they feed the per-video colour gains of the content filter) and reused on later runs until the
+    group's raw release (compact --release-raw deletes _derived with the raw files; the compact cache keeps the frames
+    of the records)."
+  status: "VERIFIED 2026-10-19 on the downloaded files: 'Task I annotation.json' read first, then only the mp4 of usable
+    cases extracted (extract_plan). Labels, split lists, timing and the content filter below were measured on them.
+    2026-10-24: 'Other' restricted to videos without combined cataract surgery (other_skip_operation_types); the
+    records of the eight annotated phases are unchanged. 2026-10-24, second coordinator decision: the SPI_GSL_GT120
+    videos 17 and 97 lose their 'Other' samples too ('SPI_*' in other_skip_operation_types; 'Other' 341 -> 318, all
+    other classes unchanged)."
+  annotation_layout: "185 videos keyed '<case>' or '<case>_<part>' (two-part recordings: 'X 1.mp4' -> 'X_1'); per video
+    'video_id' (= case number), 'subset' (training 110 / validation 37 / testing 38; Table 1 says 111 training), 'fps',
+    'frame_count', 'duration', 'operation type', 'knife', 'clear' and 'annotations' [{'segment(frames)': [first, last],
+    'segment': [s0, s1] (= frames / fps, rounded to 0.1 s), 'label', 'label_id'}]. Eight label strings with fixed ids
+    (label_values). Frame base: frame f covers time f / fps. For the 25 fps videos the JSON frame_count equals the
+    stream's frame count; for the eight ~30 fps recordings (e.g. 376-380) the JSON says 30.303 fps and counts ~1% more
+    frames than the stream holds (29.99 fps), while its duration equals the stream duration to < 0.02 s, so the adapter
+    samples by time and decodes the frame nearest to each sampled second."
+  split_rule: "DONE: every case's split comes from the 'subset' of all its JSON videos: train_cases / val_cases list the
+    98 / 37 cases whose videos are all 'training' / all 'validation'; test_cases lists the 34 cases with a 'testing'
+    video (four two-part cases, 309, 317, 353 and 374, have one training and one testing part and are test as a whole)
+    plus 373, whose two parts are byte-identical to the test videos of 308. 273 (training) is byte-identical to the
+    validation video 112 and is never decoded (duplicates). The adapter re-derives this from the JSON on every run and
+    raises on any difference (check_splits). Table 1 counts 111 / 37 / 38 videos, the JSON 110 / 37 / 38."
+  extract_plan: "DONE 2026-10-19 (both passes): pass 1 extracted nothing but the JSON (temporary exclude of '*.mp4' and
+    '* frame */'); then fetch_config.yaml migs_goniotomy.extract.exclude was generated with
+    data_engine.adapters.custom.migs_goniotomy.extract_exclude(<136 case numbers: the 98 train + 37 val cases and 273>,
+    <the unannotated '284 2', '302 2', '307 2', '311 2', '312 2', '321 2' and '313 Full Version' mp4>), and every video
+    zip was extracted with it: 141 of the 206 mp4 are on disk (checked against the 21 central directories: no test or
+    unannotated file)."
+  videos: "HandBrake 1.10.2 re-encodes (H.264, 720 x 480, sample aspect ratio 32:27, i.e. 16:9 display; 25 fps, or
+    ~29.99 fps for the eight '30.303 fps' recordings), not the 1920 x 1080 originals: frames are resized to square pixels
+    (853 x 480; 297.mp4 has sample aspect ratio 157:135, so 837 x 480). Stream and JSON durations agree to < 0.03 s
+    (median 0.006 s) except for two videos that the duration check skips: '313.mp4' is a 216 s clip while the JSON key
+    '313' describes a 988.7 s video ('313 Full Version.mp4', not extracted), and '284 1.mp4' is 1.12 s shorter than the
+    JSON says (17,491 vs 17,519 frames at 25 fps; where the 28 frames are missing is unknown, so labels could shift by
+    more than the boundary margin). Cases 313 and 284 therefore have no phase frames (checked 2026-10-19)."
+  other_review: "'Other' is every time outside the eight annotated phases (the JSON has no 'Other' string). Contact
+    sheets 2026-10-19: in completely annotated videos these are transitions, scope and instrument changes, cotton swabs
+    and eye views without instruments, as the descriptor defines 'Other'; but 70 of the 140 usable videos are combined
+    with phacoemulsification (JSON 'operation type' PEI_GT120, PEI_GSL_GT120, PEI_GT240, ...), whose cataract stages
+    (phaco, cortex irrigation/aspiration, lens implantation) are not among the eight phases and fall into 'Other', so
+    'Other' frames often show instruments, and cortex I/A frames look like 'OVDs irrigation/aspiration' frames. Some
+    complete videos also leave short instrument episodes unannotated (e.g. an irrigation cannula in 24 s1080-s1140).
+    One video is clearly incompletely annotated (78: other_skip_cases). The JSON 'clear' flag (124 True / 61 False)
+    does not track annotation completeness. Coordinator decision 2026-10-24: 'Other' is sampled only from videos
+    without combined cataract surgery. The 'Other' samples of the 70 PEI videos (other_skip_operation_types; 56
+    training, 14 validation; 'operation type' PEI_GT120 36, PEI_GSL_GT120 15, PEI_GT240 9, PEI_GSL_GT180 6, PEI+GT 2,
+    PEI_GSL_GT210 1, PEI_GSL_GT240 1) are skipped after the content filter and their annotated phases kept: 827
+    'Other' records removed, 341 left from 67 videos (GT120 37, GT240 16, GSL_GT120 11, SPI_GSL_GT120 2, GSL_GT240 1).
+    Contact sheets 2026-10-24 of the remaining 'Other' frames: eye views without instruments, the gonioprism being
+    placed on the cornea, swabs, drapes, transitions and occasional forceps, cannula or suture views; 63 and 219
+    (GT240) show the phaco machine's screen overlay with CDE 0.00 (machine used for I/A only, no phaco). DECIDED
+    2026-10-24 (coordinator decision; was open): SPI_GSL_GT120 (17 and 97, training; presumably surgical peripheral
+    iridectomy) loses its 'Other' samples exactly like the PEI videos, because 97 s360-s960 show an unannotated limbal
+    procedure with forceps and needle. 'SPI_*' was added to other_skip_operation_types (among the 140 usable videos it
+    matches only 17 and 97): 23 'Other' records removed (17: 9, 97: 14), their annotated phases kept (17: 70 records,
+    97: 73); 318 'Other' records left from 65 videos (GT120 37, GT240 16, GSL_GT120 11, GSL_GT240 1)."
+size_gb: 9.067
+notes: "Task I of the MIGS surgical navigation dataset (Zhongshan Ophthalmic Center, Sun Yat-sen University; Wang et al. 2026):
+  untrimmed operating-microscope videos of 120-degree goniotomy (ab interno incision of the trabecular meshwork and the inner wall
+  of Schlemm's canal with a Kahook Dual Blade, Tanito microhook or needle knife) in adults with primary open-angle glaucoma,
+  recorded November 2020 to September 2022 at three centres (186 videos after PSNR quality control: ZOC 148, HCEH 28, SPH 10;
+  4,986,546 frames). Each frame carries one of eight phases, annotated by three trained ophthalmologists (PCC > 0.9 on a 9-video
+  trial set, consensus adjudication, cases without consensus excluded). Phase durations are very uneven (Other 40%, Gonioscopy
+  observation 25%, Incision of Schlemm's canal 13%, Carbachol injection 1.1% of all frames; Table 1), hence per-phase strides.
+  Carbachol and OVD injection both show an irrigation cannula entering the anterior chamber and may be hard to tell apart in a
+  single frame. Half of the usable videos (70 of 140) combine the goniotomy with phacoemulsification and lens implantation
+  (JSON 'operation type' PEI_*; others add goniosynechialysis, GSL, or extend the incision to 180-240 degrees): their
+  cataract stages are not among the eight phases and fall into 'Other', so 'Other' is sampled only from the other videos
+  (adapter_args.other_skip_operation_types, other_review). The two SPI_GSL_GT120 videos (17 and 97, SPI presumably
+  surgical peripheral iridectomy) give no 'Other' samples either (coordinator decision 2026-10-24: 97's 'Other' times
+  hold an unannotated limbal procedure), which leaves 318 'Other' records (contact sheet 2026-10-24 of the 23 removed
+  frames: 17 shows ink marks and a bleeding point at the limbus, forceps, one lid view and a closing view with
+  subconjunctival haemorrhage; 97 a needle with bleeding at the limbus at s180-s240, then forceps and needle at the
+  inferior limbus at s360-s960). The interval counts
+  in the label provenance are over the JSON's 147 training/validation videos (6 of them are parts of test cases or copies
+  of test videos and are never decoded). Release versus paper: the video zips hold 206 files under 184 case numbers, not 186 videos, and five pairs are
+  byte-identical under different case numbers (adapter_args.duplicates), so at most 179 distinct recordings; the JSON decides
+  which files are annotated. The candidate row's 'gonioscopy-assisted transluminal trabeculotomy' and '120 classes' were wrong:
+  the procedure is 120-degree goniotomy and Task I has 8 phases. The images are new (not derived from another public dataset) and
+  no other registry entry shares these patients. The Task II frames (migs_goniotomy_instrument, migs_goniotomy_anatomy) come from
+  a subset of these videos (descriptor: 'these videos are a subset of those included in Task I'), so all three entries share
+  download_group migs_goniotomy and its group-hash holdout by case number; hash-dedup the Task II frames against frames sampled
+  here. mmbu_source_risk possible_source: public before MMBU was assembled (2026-06-04): videos and Task II frames on Zenodo since
+  2026-01-23, the annotation files in the author's GitHub repository since 2026-01-23 (commit history) and on Zenodo since
+  2026-04-06, descriptor published 2026-06-02; under CC BY 4.0. Not named in the MMBU paper text (arXiv 2606.06696 HTML: no
+  glaucoma, goniotomy or eye-surgery dataset named; its curators searched Zenodo), and the public medical-VLM source lists
+  (GMAI-MMBench 2024-08, OmniMedVQA 2024-02, SA-Med2D-20M 2023, MedSegBench and Med-MAT 2024, GMAI-VL-5.5M 2024) predate it; tagged
+  like amd_sd and octdl (public before 2026-06-04, on no list). Hash-dedup against the reference sets before use (docs/compliance.md
+  section 4). The Sci Data article is licensed separately from the data (its licence statement: Creative Commons
+  Attribution-NonCommercial-NoDerivatives 4.0 for the article text and figures); nothing from the article is used as training data.
+  'Visualization Example.zip' (7 mp4 of model outputs, 89 MB) is not downloaded."

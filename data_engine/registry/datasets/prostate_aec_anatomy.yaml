@@ -1,0 +1,296 @@
+# Prostate-Anatomical-Edge-Cases (TCIA), label space: pelvic radiotherapy structures (prostate, bladder, rectum, femoral
+# heads) on planning CT. Written from primary sources only: the TCIA collection page, the TCIA NBIA REST metadata API
+# (getSeries / getPatient / getPatientStudy), the NBIA digest xlsx and the .tcia manifest (series UIDs only), the data
+# paper (PMC9922913) and its supplement (Europe PMC). ROI names come from two public third-party readers of these
+# RTSTRUCT files (see labels). No image, RTSTRUCT or archive bytes were downloaded. Accessed 2026-10-18.
+id: prostate_aec_anatomy
+name: "Prostate-Anatomical-Edge-Cases (Stress-Testing Pelvic Autosegmentation Algorithms Using Anatomical Edge Cases): pelvic
+  radiotherapy structures on planning CT"
+version: "TCIA Version 1 (Updated 2023/05/18; NBIA DateReleased 2023-05-18 for all 262 series); data DOI 10.7937/QSTF-ST65;
+  manifest Prostate-Anatomical-Edge-Cases-May-2023-manifest.tcia (databasketId manifest-1684259732535.tcia, 16,894 bytes,
+  262 series)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/prostate-anatomical-edge-cases/
+  paper: https://doi.org/10.1016/j.phro.2023.100413
+  download_group: prostate_aec
+  download:
+    - method: tcia
+      ref: https://www.cancerimagingarchive.net/wp-content/uploads/Prostate-Anatomical-Edge-Cases-May-2023-manifest.tcia
+      size_gb: 17.06
+      note: "NBIA manifest linked from the TCIA Data Access table ('Images and Radiation Therapy Structures | CT, RTSTRUCT |
+        DICOM | Download (17.06gb)'): 16,894 bytes, 262 series UIDs = 131 CT + 131 RTSTRUCT covering all 131 patients (read
+        2026-10-18; identical to NBIA getSeries for the collection). data_engine.fetchers.tcia_fetch pulls each series through
+        the NBIA REST getImage endpoint (no login; equivalent to the TCIA Data Retriever). NBIA FileSize sum 17,059,489,028
+        bytes (CT 16,996,723,514; RTSTRUCT 62,765,514). There is no official test material, so no series is filtered out. Not
+        used: the Imaging Data Commons copy (collection_id prostate_anatomical_edge_cases), which serves the same DICOM through
+        the NCI CRDC."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) under the TCIA Data Usage Policy: cite the data DOI and
+    never use the data to identify or contact participants"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/prostate-anatomical-edge-cases/ - Data Access table (Version 1 :
+    Updated 2023/05/18): 'Images and Radiation Therapy Structures | CT, RTSTRUCT | DICOM | Download (17.06gb) | 131 | 131 |
+    262 | 23,490 | CC BY 4.0' (licence cell links to https://creativecommons.org/licenses/by/4.0/); 'Data Citation Required:
+    Users must abide by the TCIA Data Usage Policy and Restrictions. Attribution must include the following citation, including
+    the Digital Object Identifier'; TCIA NBIA REST https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=Prostate-Anatomical-Edge-Cases
+    - all 262 series 'LicenseName': 'Creative Commons Attribution 4.0 International License', 'LicenseURI': 'https://creativecommons.org/licenses/by/4.0/'
+    (same columns in the NBIA digest https://www.cancerimagingarchive.net/wp-content/uploads/Prostate-Anatomical-Edge-Cases-May-2023-manifes-nbia-digest.xlsx);
+    https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ - 'Most data are freely available to browse,
+    download, and use for commercial, scientific and educational purposes as outlined in the Creative Commons Attribution 3.0
+    Unported License or the Creative Commons Attribution 4.0 International License.' and 'Any user accessing TCIA data must
+    agree to: Not use the requested datasets, either alone or in concert with any other information, to identify or contact
+    individual participants from whom data and/or samples were collected'. The article (doi:10.1016/j.phro.2023.100413) is
+    CC BY 4.0 per Crossref; that covers the paper, not the data. All accessed 2026-10-18."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Thompson RF, Kanwar A, Merz B, Cohen E, Fisher H, Rana S, Claunch C, Hung A. (2023). Stress-Testing Pelvic
+    Autosegmentation Algorithms Using Anatomical Edge Cases (Prostate Anatomical Edge Cases) (Version 1) [Data set]. The Cancer
+    Imaging Archive. https://doi.org/10.7937/QSTF-ST65 (TCIA 'Data Citation'); Kanwar A, Merz B, Claunch C, Rana S, Hung A,
+    Thompson RF. Stress-testing pelvic autosegmentation algorithms using anatomical edge cases. Physics and Imaging in Radiation
+    Oncology 25:100413 (2023). doi:10.1016/j.phro.2023.100413; Clark K, et al. The Cancer Imaging Archive (TCIA): Maintaining
+    and Operating a Public Information Repository. J Digit Imaging 26(6):1045-1057 (2013). doi:10.1007/s10278-013-9622-7"
+  generator: null                    # manual clinical contours: 'manually delineated on simulation CT scans by a single radiation oncologist, paying reference to co-registered MRI images where available, and clinically approved and used for treatment planning following peer review' (paper section 2.2); the three autosegmentation tools only produced the paper's comparison contours, which are not part of the deposit
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A; TCIA permits commercial use; no academic-only waiver is
+    involved). (1) Training use of a stress-test cohort: the collection was published to stress-test autosegmentation ('Stress-Testing
+    Pelvic Autosegmentation Algorithms Using Anatomical Edge Cases'), and the paper scored three commercial tools against all 131
+    cases. TCIA defines no split and no evaluation-only restriction, and the paper itself proposes that 'specific edge cases could
+    also be integrated into model development'. It is not one of the denylisted benchmarks, so it is registered for training
+    with a patient-level holdout. Confirm, or keep it out of training. (2) Benchmark overlap (reviewer, 2026-10-18): GMAI-MMBench
+    Table 4 (arXiv 2408.03361) lists 'Prostate-Anatomical-Edge-Cases | 1 | CT | 3D | Seg | 18' ('The count represents the number
+    of cases used in GMAI-MMBench'), up to 18 of these 131 patients. The MMBU paper (arXiv 2606.06696v2 section 11.8) reuses a
+    subset of GMAI-MMBench images ('MMBU images from GMAI-MMBench'; 'image identity is shared'). The standard rule (hash-dedup,
+    drop the whole patient on a hit) applies, but for 3D data it fires only if one of our rendered slices matches a GMAI rendering.
+    Suggested: hash every labelled axial slice of each patient, in both windows, before sampling, not just the sampled slices.
+    Decide whether that is enough for this entry."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. TCIA defines none, and the paper used every case only to score three commercial tools trained
+    elsewhere (MIM atlas-based, RaySearch model-based, RaySearch deep learning). 131 patients, 'Prostate-AEC-001' to
+    'Prostate-AEC-134' (021, 032 and 043 do not exist). Each has exactly one study ('RX SIMULATION') holding one CT series and
+    one RTSTRUCT (NBIA getPatientStudy / getSeries, 2026-10-18). With one CT per patient, patient = case = group; the holdout is
+    by patient group hash. No other registered dataset contains these patients (TCIA: 'No related Collections found'). PortPy
+    (https://github.com/PortPy-Project/PortPy/blob/d86931d15fcc9d68f1d8c382d5217134119dcdf2/portpy/config_files/tcia_patients/tcia_patients_metadata.json)
+    built planning data from 129 of the 131 patients (all except Prostate-AEC-072 and Prostate-AEC-101; e.g. Prostate_Patient_1
+    = Prostate-AEC-002; reviewer check 2026-10-18); share a holdout_namespace if that derivative is ever registered."
+tasks:
+  - {type: grounded_mask, label_source: "per-patient RTSTRUCT (one file): CLOSED_PLANAR contours of the five ROIs (StructureSetROISequence ROIName = the registry natives), rasterised (even-odd rule at pixel centres) on the axial slices of the CT series the structure set references; one label map per slice, ROIs painted largest first"}
+  - {type: grounded_box, label_source: "one box per structure and slice, around the structure's largest 2D connected piece on the rendered axial slice when that piece holds >= 90% of the structure's pixels there (otherwise the slice has no box for it), derived from the structure's own rasterised mask"}
+  - {type: detection, label_source: "the same single box per structure and slice (each ROI is one organ, so at most one box per target label; K<=10); a structure split into several pieces on a slice gets no box there"}
+labels:
+  - native: Prostate
+    target: prostate
+    renderings: [prostate gland]
+    synonyms: []
+    provenance: "https://github.com/meryemfilaliansari/Orthanc-vs-DCM4CHEE-Avec-XNAT-et-Extraction-RT-STRUCT/blob/cc2c040b94334372d03b6c8f2e432bdacc92bf4e/rt_diagnostic_output/workflow_metadata.json
+      (RTSTRUCT of Prostate-AEC-023: 'num_rois': 5, 'roi_names': ['Rectum', 'Prostate', 'Bladder', 'Femur_Head_L', 'Femur_Head_R']);
+      https://github.com/constantinpape/torch-em/blob/08bda0968084fcfa8de0436b82dede2d6f704e19/torch_em/data/datasets/medical/prostate_edge_cases.py
+      (LABEL_IDS keys, matched against StructureSetROISequence ROIName: 'Bladder', 'Prostate', 'Rectum', 'Femur_Head_L', 'Femur_Head_R';
+      its docstring cites another dataset's DOIs, only the ROI names are used here); TCIA collection page ('Prostate, rectum,
+      bladder, and bilateral femoral heads were manually segmented on all CT simulation images (where present)'); doi:10.1016/j.phro.2023.100413
+      section 2.2 ('Target and organ at risk (OAR) contours (prostate, rectum, bladder, and bilateral femoral heads) were manually
+      delineated on simulation CT scans'); TG-263 primary name 'Prostate' (doi:10.1016/j.ijrobp.2017.12.013). Verified on
+      download 2026-10-19: StructureSetROISequence ROIName 'Prostate' (ROIGenerationAlgorithm MANUAL) in all 131 structure
+      sets, with contours in 130 (Prostate-AEC-072's ROI is empty)"
+  - native: Bladder
+    target: urinary bladder
+    renderings: [bladder]
+    synonyms: []
+    provenance: "https://github.com/meryemfilaliansari/Orthanc-vs-DCM4CHEE-Avec-XNAT-et-Extraction-RT-STRUCT/blob/cc2c040b94334372d03b6c8f2e432bdacc92bf4e/rt_diagnostic_output/workflow_metadata.json
+      ('Bladder' in roi_names of Prostate-AEC-023); torch-em prostate_edge_cases.py at 08bda09 (LABEL_IDS 'Bladder'); TCIA
+      collection page and doi:10.1016/j.phro.2023.100413 section 2.2 ('bladder'); TG-263 primary name 'Bladder', description
+      'Urinary Bladder' (Mayo CS et al. Int J Radiat Oncol Biol Phys 100(4):1057-1066 (2018), doi:10.1016/j.ijrobp.2017.12.013;
+      table copy https://github.com/rtmedical/anatomind/blob/c3e59991cd5bde87dcd2ba6f7f46b5056ffe0bfe/tg263/labels/TG263.csv).
+      Verified on download 2026-10-19: ROIName 'Bladder' (MANUAL) in all 131 structure sets, all with contours"
+  - native: Rectum
+    target: rectum
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/meryemfilaliansari/Orthanc-vs-DCM4CHEE-Avec-XNAT-et-Extraction-RT-STRUCT/blob/cc2c040b94334372d03b6c8f2e432bdacc92bf4e/rt_diagnostic_output/workflow_metadata.json
+      ('Rectum' in roi_names of Prostate-AEC-023); torch-em prostate_edge_cases.py at 08bda09 (LABEL_IDS 'Rectum'); TCIA collection
+      page and doi:10.1016/j.phro.2023.100413 section 2.2 ('rectum'; 'Where relevant, a research-specific rectum structure was
+      extended from the clinically-approved structure to include the full length of rectum outside the delineated PTV'); TG-263
+      primary name 'Rectum', description 'Large bowel - Rectum' (doi:10.1016/j.ijrobp.2017.12.013). Verified on download
+      2026-10-19: one ROIName 'Rectum' (MANUAL) in all 131 structure sets, with contours in 124 (empty in Prostate-AEC-009,
+      116, 117, 119, 125, 127 and 134); z extent 26-111 mm (median 50). The files do not say whether it is the clinical or the
+      research-extended rectum"
+  - native: Femur_Head_L
+    target: left femoral head
+    renderings: [Femur_Head_L, left femur head, femoral head left]
+    synonyms: [head of the left femur]
+    provenance: "https://github.com/meryemfilaliansari/Orthanc-vs-DCM4CHEE-Avec-XNAT-et-Extraction-RT-STRUCT/blob/cc2c040b94334372d03b6c8f2e432bdacc92bf4e/rt_diagnostic_output/workflow_metadata.json
+      ('Femur_Head_L' in roi_names of Prostate-AEC-023); torch-em prostate_edge_cases.py at 08bda09 (LABEL_IDS 'Femur_Head_L',
+      described as 'left femoral head'); TCIA collection page and doi:10.1016/j.phro.2023.100413 section 2.2 ('bilateral femoral
+      heads'); paper supplement mmc1.pdf Supplementary Table 3 ('bilateral femoral heads (femur_L, femur_R)'); TG-263 primary name
+      'Femur_Head_L', description 'Femur Head & Neck Left' (Mayo CS et al. Int J Radiat Oncol Biol Phys 100(4):1057-1066 (2018),
+      doi:10.1016/j.ijrobp.2017.12.013; table copy https://github.com/rtmedical/anatomind/blob/c3e59991cd5bde87dcd2ba6f7f46b5056ffe0bfe/tg263/labels/TG263.csv).
+      Verified on download 2026-10-19: ROIName 'Femur_Head_L' (MANUAL) in all 131 structure sets, with contours in 127 (empty
+      in Prostate-AEC-020, 037, 106 and 111, each with a metal left hip implant on CT); every contoured ROI lies on the
+      patient's left (larger LPS x than Femur_Head_R). The ROI follows the institution's planning convention: head, neck and
+      trochanteric region, usually down to about the lesser trochanter (z extent 52-162 mm, median 88)"
+  - native: Femur_Head_R
+    target: right femoral head
+    renderings: [Femur_Head_R, right femur head, femoral head right]
+    synonyms: [head of the right femur]
+    provenance: "https://github.com/meryemfilaliansari/Orthanc-vs-DCM4CHEE-Avec-XNAT-et-Extraction-RT-STRUCT/blob/cc2c040b94334372d03b6c8f2e432bdacc92bf4e/rt_diagnostic_output/workflow_metadata.json
+      ('Femur_Head_R' in roi_names of Prostate-AEC-023); torch-em prostate_edge_cases.py at 08bda09 (LABEL_IDS 'Femur_Head_R',
+      described as 'right femoral head'); TCIA collection page and doi:10.1016/j.phro.2023.100413 section 2.2 ('bilateral femoral
+      heads'); paper supplement mmc1.pdf Supplementary Table 3 ('bilateral femoral heads (femur_L, femur_R)'); TG-263 primary name
+      'Femur_Head_R', description 'Femur Head & Neck Right' (doi:10.1016/j.ijrobp.2017.12.013; table copy
+      https://github.com/rtmedical/anatomind/blob/c3e59991cd5bde87dcd2ba6f7f46b5056ffe0bfe/tg263/labels/TG263.csv). Verified on
+      download 2026-10-19: ROIName 'Femur_Head_R' (MANUAL) in all 131 structure sets, with contours in 128 (empty in
+      Prostate-AEC-010, 012 and 027, each with a metal right hip implant on CT); every contoured ROI lies on the patient's
+      right. Same planning convention as Femur_Head_L (z extent 46-162 mm, median 90)"
+question:
+  options_name: anatomical structure
+  context: An axial slice from a radiotherapy planning computed tomography scan of the adult human male pelvis
+metadata:
+  medical_domain: [oncology, radiology, urology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/prostate-anatomical-edge-cases/ (Location 'Prostate Gland',
+    Species 'Human', Data Types 'CT, RTSTRUCT', Cancer Types 'Prostate Cancer'; 'simulation CT'); NBIA REST getSeries /
+    getPatient, 2026-10-18 (every CT BodyPartExamined 'PELVIS', StudyDescription 'RX SIMULATION', Manufacturer 'Philips', model
+    'Brilliance Big Bore'; all 131 patients PatientSex 'M', SpeciesDescription 'Homo sapiens'); doi:10.1016/j.phro.2023.100413
+    ('950 consecutive prostate cancer cases receiving definitive external beam radiotherapy at a single institution between 2011
+    and 2019'; 'images generated by a single CT scanner'). Contrast use is not documented (one CT series is named 'Prostate
+    non-con'), so stain is null and the context names no contrast. No helical acquisition is stated, so 'conventional ct'.
+    Domains: radiotherapy planning scans of a prostate cancer cohort (oncology), CT (radiology), prostate and bladder (urology,
+    as in the other prostate entries). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml);
+    body_part is free text"
+adapter: custom                      # data_engine/adapters/custom/prostate_aec.py (pydicom RTSTRUCT rasterisation; see its docstring)
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.prostate_aec; see its docstring). Layout, ROI names and contour
+  # geometry verified on all 131 downloaded patients, 2026-10-19.
+  root: _fetch/tcia                  # tcia_fetch layout <root>/Prostate-AEC-NNN/<SeriesInstanceUID>/*.dcm (+ .done, LICENSE); _manifests/ is never read. fetch_config.yaml prostate_aec.tcia.collection files each series under its PatientID
+  patient_glob: "Prostate-AEC-[0-9][0-9][0-9]"
+  exclude_patients: [Prostate-AEC-016, Prostate-AEC-017]   # skipped before any of their files is read (exclude_reason: hash sweep hits)
+  exclude_reason: "Patient-level hash sweep of 2026-10-24 (coordinator decision; adapter_args.hash_sweep): at least one rendered
+    contoured slice of each of these patients matches a reference hash under the Deduper rule, so the whole patient is excluded
+    (docs/compliance.md section 4: on a hit, drop the whole case for 3D data). Prostate-AEC-016: 1 rendering of 1 slice
+    (displayed orientation), long-hash distance 0.268. Prostate-AEC-017: 8 renderings of 6 slices (displayed orientation),
+    closest long-hash distance 0.233. Every hit is against the gmai_test reference set"
+  hash_sweep: "Coordinator decision 2026-10-24, run 2026-10-24 before any raw release with 'uv run python -m data_engine.adapters.custom.prostate_aec
+    --hash-sweep --orientations all' (module docstring). It covered all 131 patients (exclude_patients ignored) and every CT slice
+    that carries a contour of any ROI: 7,873 of the 23,359 slices (30-185 per patient). Each slice was rendered exactly as the
+    adapter renders it, in both ct_windows and in all 8 flips / rotations (125,968 images). Each image was hashed with
+    data_engine.decontam.hashing.hash_image (candidate side, as the Deduper) and matched with RefIndex.match (long-hash normalized
+    Hamming <= 0.28 or >= 0.72, or pHash and dHash both within 3 bits) against all 8 reference sets that build_shards requires
+    (246,374 hash rows in /home/prachh/work/mmbu/reference_hashes). Hits: 2 patients, Prostate-AEC-016 and Prostate-AEC-017,
+    both in the displayed orientation (now in exclude_patients). No patient was hit only in another orientation. Smallest long-hash
+    distance per patient, displayed orientation (bins 0 / 0.1 / 0.15 / 0.2 / 0.25 / 0.28 / 0.3 / 0.35 / 0.4 / 0.5): 0, 0, 0, 1, 1,
+    4, 14, 111 and 0 patients. No gap separates the two hits (0.233, 0.268) from the next four patients (0.291-0.299), so the hits
+    may be overlaid or cropped copies or look-alike pelvic slices. A benchmark rendering that was cropped, reformatted or heavily
+    overlaid cannot be detected by these hashes (see notes). Counts-only report:
+    /home/prachh/work/mmbu/logs/hash_sweep/prostate_aec_anatomy_20261024_all.json"
+  holdout_namespace: null            # no other registry entry holds these patients (TCIA 'No related Collections found'); set it if the PortPy derivative (129 of the 131 patients) is ever registered
+  mask_values: {1: Prostate, 2: Bladder, 3: Rectum, 4: Femur_Head_L, 5: Femur_Head_R}   # label-map pixel value -> StructureSetROISequence ROIName, verbatim (= the registry natives)
+  ignore_rois: [BODY]                # reviewed 2026-10-19: only Prostate-AEC-101 has it, the external body outline (169 contours of ~640 cm2 on its 168 slices), not a registered structure. Any other non-native ROIName counts as unknown_label and fails the check
+  z_tol_frac: 0.1                    # a contour must lie within 0.1 x slice spacing of the plane of the slice its ContourImageSequence names
+  max_side: 512                      # 1024 x 1024 series (19) are reduced by 2 (HU block mean; contours rasterised on the reduced grid)
+  speck_area: 16                     # px: pieces of an ROI smaller than this are removed and enclosed holes smaller than this are filled (degenerate 4-point contours of ~0 mm2 left by the planning system)
+  paint_order: [Bladder, Femur_Head_L, Femur_Head_R, Rectum, Prostate]   # largest first: a smaller structure keeps the pixels it shares with a larger one (prostate over bladder and rectum)
+  metal_check_rois: [Femur_Head_L, Femur_Head_R]
+  metal_hu: 2000
+  metal_max_frac: 0.1                # >= 10% of the ROI's pixels above metal_hu: the ROI encloses a hip implant
+  metal_hole_cc: 2.0                 # >= 2 cm3 of metal inside the ROI's holes: the ROI wraps a hip implant that the planner cut out
+  max_extent_mm: {Femur_Head_L: 120, Femur_Head_R: 120}   # a longer femoral-head ROI runs down the femoral shaft
+  label_band_mm: {Femur_Head_L: 50, Femur_Head_R: 50}     # coordinator decision 2026-10-24: a femoral-head ROI is labelled (label, mask, box) and sampled only on slices at most 50 mm below its superior extent (femoral head and neck); further down (trochanteric region of the planning-convention ROI) it stays unlabelled. The checks above still use the whole ROI
+  laterality: {left: Femur_Head_L, right: Femur_Head_R}  # DICOM LPS: +x is the patient's left; Femur_Head_L's centroid must have the larger x, else both are dropped
+  ct_windows: [[40, 400], [50, 350]]   # pelvic soft-tissue windows [center, width] HU; one per slice, seeded by (download group, patient, SOPInstanceUID)
+  class_priority: [Prostate, Rectum, Bladder, Femur_Head_L, Femur_Head_R]
+  slices_per_class: {Prostate: 5, Rectum: 4, Bladder: 4, Femur_Head_L: 3, Femur_Head_R: 3}
+  class_min_mm2: {Prostate: 100, Rectum: 100, Bladder: 200, Femur_Head_L: 200, Femur_Head_R: 200}
+  min_gap_mm: 6.0
+  box_min_area: 50                   # px, as kits23 / amos22_ct
+  max_outside_frac: 0.1              # an ROI is boxed around its largest 2D piece only when that piece holds >= 90% of the ROI's pixels on the slice; otherwise the slice keeps the ROI's mask but no box
+  workers: 6                         # patients in parallel (capped at 6 in code: shared node), yielded in patient order
+  format: "TCIA NBIA DICOM, one study ('RX SIMULATION') per patient holding one axial CT series and one RTSTRUCT (one file).
+    CT: 86-379 slices per series (23,359 in all), 512 x 512 (112 series) or 1024 x 1024 (19), square pixels of 0.34-1.37 mm,
+    PatientPosition HFS and ImageOrientationPatient [1,0,0,0,1,0] in all 131, so a stored slice is already in radiological
+    display (anterior up, patient right on the viewer's left; adapter stats display:as_stored 131) and is never flipped.
+    RTSTRUCT: ReferencedFrameOfReferenceSequence names that CT series and its frame of reference in all 131; all 25,227
+    contours are CLOSED_PLANAR, and the 25,058 contours of the native ROIs all lie on the slice their ContourImageSequence
+    names (contours_placed_by:sop; the other 169 are Prostate-AEC-101's BODY)"
+  layout_evidence: "raw dir listed 2026-10-19: _fetch/tcia/Prostate-AEC-NNN/<SeriesInstanceUID>/ for all 131 patients (001-134
+    without 021, 032 and 043), 262 series (131 CT + 131 RTSTRUCT), each with a .done marker, and 23,490 .dcm files (the TCIA
+    Data Access table's 23,490 images). Every RTSTRUCT header read with pydicom: StructureSetROISequence ROINames Prostate,
+    Bladder, Rectum, Femur_Head_L and Femur_Head_R (ROIGenerationAlgorithm MANUAL) in all 131, BODY in Prostate-AEC-101 only;
+    ROIs without contours: Rectum in 009, 116, 117, 119, 125, 127 and 134, Femur_Head_L in 020, 037, 106 and 111, Femur_Head_R
+    in 010, 012 and 027, Prostate in 072"
+  roi_review: "per-patient ROI drops (adapter stats roi_dropped), each reviewed 2026-10-19 on wide-window renders of the
+    dropped ROI. metal: both femoral heads of 029, 052, 073 and 077, Femur_Head_L of 074 and Femur_Head_R of 131 are hip
+    implants (stem and prosthetic head on CT); 074 L and 131 R enclose the stem (17% of their pixels above metal_hu), the
+    others wrap it (8.5-23 cm3 of metal in the ROI's holes, cut out by the planner). Every kept femoral-head ROI has 0 cm3 of
+    metal in its holes and at most 5.1% metal pixels (098 L: a native head with a fixation screw along the neck). extent: both
+    femoral heads of 022 (126 / 128 mm), 034 (126 / 132 mm) and 072 (164 mm) run down the femoral diaphysis; the longest kept
+    ROI spans 116 mm (median of all femoral-head ROIs 90 mm). The 7 uncontoured femoral heads (layout_evidence) are hip
+    implants too, and the opposite head of each is native (no metal) and kept. No femoral-head pair failed the laterality
+    check"
+  sampling: "per patient and kept ROI in class_priority order: slices_per_class picks at the centres of equal parts of the
+    axial slices showing >= class_min_mm2 of the ROI (for a femoral head, only slices inside its label_band_mm); a pick is
+    skipped when an already chosen slice closer than min_gap_mm shows the ROI with >= class_min_mm2. Every kept ROI on a chosen
+    slice is labelled, a femoral head only inside its label band. Result 2026-10-24, with the label band and the two hash-sweep
+    exclusions: 1,092 slices from 129 patients (6-11 each). Train has 1,008 slices of 119 patients; the holdout has 84 slices of
+    the same 10 patients as before (Prostate-AEC-004, 009, 042, 050, 056, 057, 069, 086, 103 and 120). Slices showing Prostate
+    730, Bladder 640, Rectum 648, Femur_Head_L 653 and Femur_Head_R 663; with a box 729, 638, 648, 570 and 578 (3,163 boxes;
+    every slice has at least one). Of the contoured slices of the kept femoral-head ROIs, 3,277 (L) and 3,268 (R) lie inside the
+    50 mm band and 2,204 / 2,239 below it. 215 chosen slices show a femoral head below its band, where it stays unlabelled
+    (rois_below_band: L 191, R 189). Left and right ROI tops differ by a median of 3 mm (90th percentile 6 mm), so on a few
+    slices one femoral head is labelled and the other is not. The 2026-10-19 build (1,157 slices of 131 patients, no band)
+    labelled femoral heads down the whole planning-convention ROI, and about 30% of those slices lay more than 50 mm below
+    the ROI's top. Slices are written once to <raw>/_derived/slices/<PatientID>/ (8-bit PNG, 512 x 512), label maps on every
+    run to <raw>/_derived/masks/prostate_aec_anatomy/<PatientID>/"
+size_gb: 17.06
+notes: "Planning CT of 131 men treated with definitive external beam radiotherapy for prostate cancer at one institution
+  (2011-2019): 112 'edge cases' with anatomical variants and 19 randomly chosen 'normal' cases. Variant classes (paper section
+  2.1): prostate hypertrophy, elongated ('droopy') seminal vesicles, hip arthroplasty, prostate surface irregularity or
+  extracapsular extension, prostate-intrinsic metal (calcifications, fiducials, low dose rate seeds), in-dwelling Foley catheter,
+  SpaceOAR hydrogel, and other (in-field bowel, narrow rectum, BMI >= 50). Expect metal streaks from hip prostheses (4 CT series
+  carry Philips O-MAR in their description), plus catheters, seeds, fiducials and hydrogel spacers. In the 11 hip-arthroplasty
+  cases a femoral head can be uncontoured or prosthetic: paper Supplementary Table 3 has no Femur_R comparison (NA for all three
+  algorithms) for paper IDs 10, 12 and 26, all hip-arthroplasty cases, which fits TCIA's 'where present' (see adapter_args.roi_review;
+  reviewer check 2026-10-18). On download (2026-10-19) the CT shows hip implants in 13 patients (17 hips: both in 029, 052,
+  073 and 077; left in 020, 037, 074, 106 and 111; right in 010, 012, 027 and 131), more than the paper's 11 hip-arthroplasty
+  cases; three of the four O-MAR series (020, 111, 131) belong to them, the fourth (114) does not. One radiation oncologist drew the contours, MRI-informed where available, and they were
+  clinically approved after peer review. The prostate contour is the
+  clinical target delineation. Images are new (single institution, one Philips Brilliance Big Bore scanner), not derived from
+  another public dataset. Not registered: (a) seminal vesicles. candidates.csv lists them, but neither TCIA nor the paper names
+  them, the one known structure set does not contain them, and IMed-361M lists only rectum, femur, bladder and prostate. (b) The
+  per-case variant classes. Supplementary Table 2 of the paper lists them for IDs 1-131, but those IDs cannot be matched to
+  TCIA's numbering (001-134 with 021, 032 and 043 missing) from public metadata. A rank or identity mapping is unverified, and
+  under either one none of the 4 O-MAR CT series falls on a hip-arthroplasty case. The paper says the edge-case labels were
+  deposited on TCIA, yet the collection page lists no supporting data, and the NBIA digest columns for diagnosis, age and
+  ethnicity are empty (digest xlsx re-read by the reviewer 2026-10-18). Revisit only if the labels turn up in the DICOM
+  headers. After download, the per-case prostate, bladder and rectum volumes (cc) in Supplementary Table 2 might allow matching
+  paper IDs to TCIA patients. Any such inferred mapping needs human review before an edge-case label space is registered.
+  Download evidence (2026-10-19): Femur_Head_R is uncontoured in exactly TCIA 010, 012 and 027, which are paper IDs 10, 12 and
+  26 under the rank mapping (TCIA numbers in ascending order without 021, 032 and 043) but not under the identity mapping; yet
+  three O-MAR patients (020, 111, 131) have hip implants on CT, which per the reading above neither mapping places on a paper
+  hip-arthroplasty case. The mapping therefore stays unverified.
+  Public lists: GMAI-MMBench Table 4 (arXiv 2408.03361) 'Prostate-Anatomical-Edge-Cases | 1 | CT | 3D | Seg | 18' (18 cases
+  used in that benchmark) and IMed-361M Table 4
+  (arXiv 2411.12814) 'Prostate-AnatomicaLEdge-Cases | A19; S-02; P04,06 | CT | 5' (rectum, femur, bladder, prostate), hence
+  possible_source. It does not appear in SA-Med2D-20M Table 2 (arXiv 2311.11969), MedSegBench info.py or the MMBU paper (arXiv
+  2606.06696), all searched 2026-10-18. Hash-dedup against the reference sets before use and drop the whole patient on a hit
+  (docs/compliance.md section 4). Reviewed renames (registry qa): Femur_Head_L / Femur_Head_R -> left / right femoral head
+  (TG-263 'Femur Head & Neck Left/Right'; TCIA and paper 'bilateral femoral heads'); one structure each, no merge or split.
+  Coordinator decisions 2026-10-24 (delegated by the user; they settle license.needs_human item 2 and the femoral-head
+  extent). (1) Each femoral head is labelled and sampled only within 50 mm below its ROI's superior extent
+  (adapter_args.label_band_mm). Below that, the planning-convention ROI (trochanteric region) stays unlabelled. (2) A
+  patient-level hash sweep ran before any raw release (adapter_args.hash_sweep). It hashed every contoured slice of all 131
+  patients, in both windows and 8 orientations, against all reference sets. Prostate-AEC-016 and Prostate-AEC-017 matched
+  GMAI-MMBench test hashes (long-hash distance 0.268 and 0.233) and are excluded (adapter_args.exclude_patients). GMAI-MMBench
+  Table 4 lists 18 cases of this collection, so up to 16 of them may remain undetected: renderings that the benchmark cropped,
+  reformatted or overlaid escape whole-image hashes. This residual risk is flagged for human review. (3) There is no TCIA
+  split, so the patient-level group holdout stays as before."

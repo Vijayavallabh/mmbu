@@ -1,0 +1,153 @@
+"""Pass-2 metadata evaluation on MSV metadata items (image only, snake_case fields; MMBU score C).
+
+  # generate (Env A, one GPU)
+  uv run --project envs/train --no-sync python -m eval.metadata_eval run --model <export> \
+      --items /home/prachh/work/mmbu/msv/v1cu/metadata_items.jsonl --out preds_meta.jsonl
+  # score (any env)
+  uv run python -m eval.metadata_eval score --items .../metadata_items.jsonl --preds preds_meta.jsonl
+
+The prompt is the item's question plus a JSON answer instruction (the official Pass-2 schema is unknown; the SFT data
+used several JSON containers). Scoring per field reuses the deterministic RL reward's matching (train.rewards):
+taxonomy synonyms for modality / submodality, set semantics for multi-valued medical_domain (Jaccard credit), exact
+normalised match otherwise. Reports mean field credit, all-fields-correct rate, per-field accuracy and parse rate.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from pathlib import Path
+
+INSTRUCTION = ('\n\nRespond with a single JSON object whose keys are exactly the requested fields (snake_case) and whose '
+               'values are concise strings. Output only the JSON object.')
+# the SFT-era container (fields plus a "rationale" key), for diagnosing prompt-format sensitivity
+RATIONALE_INSTRUCTION = '\n\nRespond with a single JSON object containing exactly these keys: {keys}, "rationale". Output only the JSON object.'
+
+
+def fields_for(gt: dict) -> dict:
+    from train.prepare_rl import _field_variants
+    return {k: _field_variants(k, v) for k, v in gt.items()}
+
+
+def parse_obj(text: str, strict: bool = True) -> dict | None:
+    """The reply as one JSON object (strict: nothing else allowed, as in the harness parser); lenient strips code fences
+    and surrounding text (diagnostic only)."""
+    import re
+    t = (text or "").strip()
+    if not strict:
+        t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+        m = re.search(r"\{.*\}", t, re.DOTALL)
+        t = m.group(0) if m else t
+    try:
+        obj = json.loads(t)
+    except (json.JSONDecodeError, ValueError):
+        return None
+    return obj if isinstance(obj, dict) else None
+
+
+def score_one(raw: str, gt: dict) -> dict:
+    from eval.harness_replica.parsers import strip_think
+    from train.rewards import metadata_score, norm, _value_set, MULTI_FIELDS
+    text = strip_think(raw or "")
+    obj = parse_obj(text)
+    fields = fields_for(gt)
+    if obj is None:
+        return {"parsed": False, "lenient_parsed": parse_obj(text, strict=False) is not None, "credit": 0.0,
+                "all_correct": False, "per_field": {f: 0.0 for f in fields}}
+    keys = {norm(k).replace(" ", "_"): v for k, v in obj.items()}
+    per = {}
+    for f, variants in fields.items():
+        v = keys.get(f)
+        if v is None:
+            per[f] = 0.0
+        elif f in MULTI_FIELDS:
+            got, want = _value_set(v), _value_set(variants)
+            per[f] = len(got & want) / len(got | want) if got | want else 0.0
+        else:
+            vals = v if isinstance(v, list) else [v]
+            per[f] = 1.0 if {norm(x) for x in vals} & {norm(x) for x in variants} else 0.0
+    credit = metadata_score(obj, fields)
+    return {"parsed": True, "lenient_parsed": True, "credit": credit, "all_correct": all(x >= 0.999 for x in per.values()),
+            "per_field": per}
+
+
+def score(items_path: Path, preds_path: Path) -> dict:
+    items = {json.loads(l)["id"]: json.loads(l) for l in open(items_path)}
+    preds = {json.loads(l)["id"]: json.loads(l) for l in open(preds_path)}
+    n = parsed = lenient = allc = 0
+    credit = 0.0
+    per_field, per_field_n = defaultdict(float), defaultdict(int)
+    for i, it in items.items():
+        p = preds.get(i)
+        res = score_one(p["raw"] if p else "", it["metadata_gt"])
+        n += 1
+        parsed += res["parsed"]
+        lenient += res["lenient_parsed"]
+        allc += res["all_correct"]
+        credit += res["credit"]
+        for f, v in res["per_field"].items():
+            per_field[f] += v
+            per_field_n[f] += 1
+    return {"n": n, "parse_rate": parsed / max(1, n), "lenient_parse_rate": lenient / max(1, n),
+            "mean_field_credit": credit / max(1, n),
+            "all_fields_correct": allc / max(1, n),
+            "per_field": {f: round(per_field[f] / per_field_n[f], 4) for f in sorted(per_field)}}
+
+
+def run(model: str, items_path: Path, out: Path, max_tokens: int = 512, gpu_mem: float = 0.85,
+        instruction: str = "fields") -> int:
+    from PIL import Image
+    from vllm import LLM, SamplingParams
+
+    from data_engine.guard import assert_not_quarantined
+    from eval.gpu_mem import fit_gpu_mem
+    from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
+    rows = [json.loads(l) for l in open(items_path)]
+    gpu_mem = fit_gpu_mem(gpu_mem)
+    try:
+        llm = LLM(model=model, dtype="bfloat16", max_model_len=8192, gpu_memory_utilization=gpu_mem,
+                  limit_mm_per_prompt={"image": 1}, gdn_prefill_backend="triton")
+    except TypeError:
+        llm = LLM(model=model, dtype="bfloat16", max_model_len=8192, gpu_memory_utilization=gpu_mem,
+                  limit_mm_per_prompt={"image": 1})
+    convs = []
+    for r in rows:
+        assert_not_quarantined(r["image"])
+        img = to_rgb_like_qwen_vl_utils(pad_to_512(Image.open(r["image"])))
+        if instruction == "rationale":
+            keys = ", ".join(f'"{k}"' for k in r["metadata_gt"])
+            suffix = RATIONALE_INSTRUCTION.format(keys=keys)
+        else:
+            suffix = INSTRUCTION
+        convs.append([{"role": "user", "content": [{"type": "image_pil", "image_pil": img},
+                                                   {"type": "text", "text": r["question"] + suffix}]}])
+    outs = llm.chat(convs, SamplingParams(temperature=0.0, max_tokens=max_tokens))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, "w") as f:
+        for r, o in zip(rows, outs):
+            c = o.outputs[0]
+            f.write(json.dumps({"id": r["id"], "raw": c.text, "truncated": c.finish_reason == "length"}) + "\n")
+    return len(rows)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--model", required=True)
+    r.add_argument("--items", required=True, type=Path)
+    r.add_argument("--out", required=True, type=Path)
+    r.add_argument("--instruction", choices=["fields", "rationale"], default="fields")
+    s = sub.add_parser("score")
+    s.add_argument("--items", required=True, type=Path)
+    s.add_argument("--preds", required=True, type=Path)
+    a = ap.parse_args(argv)
+    if a.cmd == "run":
+        print(run(a.model, a.items, a.out, instruction=a.instruction), "predictions")
+    else:
+        print(json.dumps(score(a.items, a.preds), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

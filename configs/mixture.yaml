@@ -12,6 +12,7 @@ metadata_frac: 0.15     # Pass-2 samples relative to the dataset's perception sa
 counting_max_frac: 0.02 # counting is folded into ungrounded and capped at 2%
 shard_size: 5000
 workers: 16             # the node is shared with perturb-id; keep CPU use modest
+train_official_splits: [train]   # organizer clarification 2026-10-19: official training splits only
 seed: 0
 # Low-weight sets (multiplier on per-class quotas): model-generated masks (CheXmask, user decision 2026-10-04) and
 # molecular labels with weak imaging correlates (MGMT status), per the registry notes.
@@ -20,3 +21,7 @@ dataset_scale:
   brats2021_mgmt: 0.25
   ucsf_pdgm_mgmt: 0.25
   upenn_gbm_mgmt: 0.25
+  cholec80_cvs_critical_view: 0.0  # 77 'achieved' frames from 3 videos: MSV only, not training (entry notes; adapter review 2026-10-18)
+  nsclc_radiomics_histology: 0.5   # histology is only weakly visible on CT (adapter review 2026-10-24)
+  olives_oct_diagnosis: 0.5        # trial-cohort label; ~36% of DR-labelled B-scans show fluid (audit 2026-10-24)
+  olives_nir_diagnosis: 0.5        # trial-cohort label applied to follow-ups; laser-scar / foveal-spot cues (audit 2026-10-24)

@@ -1,0 +1,374 @@
+# WORD: Whole abdominal ORgan Dataset (Luo et al., Medical Image Analysis 82:102642, 2022): 16-organ label maps of 150
+# abdominal CTs. Written from primary sources only (accessed 2026-10-24/25): GitHub HiLab-git/WORD (README at commit
+# c5ab3973, LICENSE, word_metrics_computing.py, commit history and repository licence via the GitHub API, README figure
+# figures/show_data_info.png); the paper (arXiv 2111.02403v5 = doi:10.1016/j.media.2022.102642); the authors' public Google
+# Drive folder (embedded folder view: names and ids only; the virus-scan page for file name and size); the ZIP64 end records
+# and central directory of WORD-V0.1.0.zip (HTTP range requests, the last 42,586 bytes of the archive) and its two readme
+# members only (30-byte local headers + 363 and 105 bytes, decrypted with the password the README publishes); the RAOS README
+# and paper (arXiv 2406.13674); and the source tables of SA-Med2D-20M (arXiv 2311.11969), IMed-361M (arXiv 2411.12814) and
+# the benchmark arXiv 2408.03361 (Table 4). No image, label volume, dataset.json or any other archive member was downloaded.
+# Independent review 2026-10-31, primary sources only and nothing else downloaded: README/LICENSE/metric script at c5ab3973,
+# commit diffs 1baafb7d/20e6b21c and repo tree via the GitHub API, paper v5 text and Fig. 1, the Drive folder view, the zip end
+# records + central directory (42,488 bytes) and the two readme members re-read by range request (password verifier and HMAC
+# match), RAOS/SA-Med2D-20M/IMed-361M/arXiv 2408.03361 text and MMBU arXiv 2606.06696v2 text. Split ids, sizes and quotes
+# confirmed; AES inner method corrected (99 members are stored, not deflated); test-free fetch route spelled out.
+id: word_organs
+name: "WORD: Whole abdominal ORgan Dataset (16 abdominal organs on non-contrast CT)"
+version: "WORD-V0.1.0: WORD-V0.1.0.zip in the authors' Google Drive folder (file id 19OWCXZGrimafREhXm8O8w2HBHZTfxEgU,
+  6,809,125,051 bytes, HTTP Last-Modified 2022-04-28, Drive listing date 2023-04-23; archive readme.txt 'The latest revision
+  time is 2022-04-10'); README at commit c5ab3973ff74188b2f7bdf666bff8b583878ace7 (2024-09-04)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/HiLab-git/WORD
+  paper: https://doi.org/10.1016/j.media.2022.102642
+  download_group: word
+  download:
+    - method: gdrive
+      ref: "https://drive.google.com/file/d/19OWCXZGrimafREhXm8O8w2HBHZTfxEgU"
+      filename: WORD-V0.1.0.zip
+      size_gb: 6.809
+      bytes: 6809125051
+      needs_human: "AES-encrypted archive that also holds the official test images (imagesTs/, archive bytes 4,439,131,693 to
+        5,857,134,581). fetchers.gdrive_fetch only saves the zip (no extraction step follows a fetcher download), and
+        data_engine/download.py extract() uses zipfile, which cannot decrypt WinZip AES members (compression method 99). Do not
+        fetch until the route in license.needs_human (4) is approved and built: preferably a member-wise HTTP range fetch of
+        imagesTr/ + labelsTr/ (+ dataset.json, readme.txt) that never transfers imagesTs/ (pyzipper added with uv add, read over
+        fetchers._RangeFile as remote_zip_member does); otherwise a whole-file fetch whose AES-capable extraction (7z, or
+        pyzipper) honours fetch_config word.extract.exclude, so imagesTs/ is never written"
+      note: "The only WORD archive in the authors' public Drive folder https://drive.google.com/drive/folders/16qwlCxH7XtJD9MyPnAbmY4ATxu2mKu67
+        (README 'Goole Driven' link; the folder also holds three nnU-Net pretrained-model zips, not needed). Public since the
+        download permission was removed on 2024-07-25 (commit 1baafb7d 'remove download permission'): the folder view and the
+        file answer anonymous requests (virus-scan page 'WORD-V0.1.0.zip (6.3G) is too large for Google to scan for viruses';
+        byte ranges served with HTTP 206, accept-ranges bytes), so no account or form. ZIP64, 406 entries, every file member
+        WinZip AES (AE-2, 128-bit), over deflate (296 members) or stored (99: 71 imagesTr, 15 imagesTs and 12 imagesVal images
+        and the annotation-template image); unzip password published in the README ('the WORD dataset unzip password is
+        word@uestc'). Central directory (read 2026-10-25, re-read 2026-10-31, 42,488 bytes at offset 6,809,082,465, no member
+        data): WORD-V0.1.0/ dataset.json (13,617 bytes) and readme.txt; imagesTr/ + labelsTr/ 100 + 100 word_NNNN.nii.gz
+        (4.393 GB compressed);
+        imagesVal/ + labelsVal/ 20 + 20 (0.911 GB); imagesTs/ 30 images, no labels (1.418 GB, official test); scribblesTr/ 100
+        scribble maps (0.028 GB); annotation_template/ 2 files (0.047 GB); addition_validation_from_LiTS/ (readme + 20 label
+        maps lablesTs/liver_N_word_label.nii.gz, 0.012 GB). The current gdrive fetcher downloads whole files, which would
+        transfer the 30 encrypted test images (never decrypted or written: extract.exclude); a member-wise range fetch of only
+        imagesTr/labelsTr (offsets from the central directory) transfers no test bytes at all (see needs_human). Never clone the
+        GitHub repository: it holds WORD_V0.1.0_labelsTs.zip, the official test labels (commit 9ee07c76, 2022-10-06)."
+    - method: baidu
+      ref: "https://pan.baidu.com/s/1mXUDbUPgKRm_yueXT6E_Kw"
+      size_gb: null
+      alternative: true
+      note: "Official alternative mirror named in the README ('BaiduPan', access code 'ABOD'); needs a Baidu account and client,
+        so human-only; the same WORD-V0.1.0 release is assumed (not listed)"
+license:
+  terms: "Conflicting statements by the data owner, applied in the stricter reading: research-only, non-commercial use. The
+    README says the dataset 'is licensed under the GNU General Public License v3.0' (repository licence GPL-3.0), which on its
+    own allows commercial use, modification and redistribution under the same licence. The same README limits the data to
+    academic research ('designed for open-available academic research, not for clinical, commercial, second-development, or
+    other use'), and the readme.txt inside the archive to research ('built for clinical or technical research, not for
+    clinical, commercial, second-development, or other use'). 'Second-development' is read as building secondary products or
+    re-packaged datasets, not as a ban on research models, which the README encourages users to release (needs_human 3). Any
+    redistributed copy would carry GPL-3.0; nothing is redistributed."
+  url: https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/README.md
+  evidence: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/README.md ('Acknowledgment and
+    Statement'; markdown emphasis removed) - 'This dataset belongs to the Healthcare Intelligence Laboratory at University of
+    Electronic Science and Technology of China and is licensed under the GNU General Public License v3.0.' (link
+    https://www.gnu.org/licenses/gpl-3.0.html); 'This project has been approved by the privacy and ethical review committee.';
+    'This project and dataset were designed for open-available academic research, not for clinical, commercial,
+    second-development, or other use. In addition, if you used it for your academic research, you are encouraged to release
+    the code and the pre-trained model.'. Same README, 'DataSet': 'Now, we have removed the download requirement permission,
+    (PWD for BaiduPan is ABOD) and the WORD dataset unzip password is word@uestc, as we built a new robustness evaluation
+    benchmark, please check this repo RAOS.'; the former access terms are struck through: '~~Affiliation Email: (the password
+    will be sent to this email, we just reply to the email which is the end of \"edu\".)~~' and '~~How to use: (Only for
+    academic research, not for commercial use or second-development.)~~' (struck through by commit 1baafb7d, 2024-07-25,
+    'remove download permission'; the licence and purpose sentences were not changed). WORD-V0.1.0/readme.txt inside the
+    archive (read 2026-10-25 by range request of that member only) - '1. This dataset is built for clinical or technical
+    research, not for clinical, commercial, second-development, or other use. 2. Please note the dataset usage license.' and
+    '4. M.D. Wenjun Liao, Jianghong Xiao and their team collected, annotated and checked the WORD and LiTS datasets. 5. The
+    latest revision time is 2022-04-10 by M.D. Wenjun Liao.'. https://api.github.com/repos/HiLab-git/WORD - license spdx_id
+    'GPL-3.0'; LICENSE (35,149 bytes) = 'GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007'. The paper (arXiv 2111.02403v5)
+    states no data licence. (accessed 2026-10-24 and 2026-10-25; every quote re-checked against the same sources 2026-10-31)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Luo X, Liao W, Xiao J, Chen J, Song T, Zhang X, Li K, Metaxas DN, Wang G, Zhang S. WORD: A large scale
+    dataset, benchmark and clinical applicable study for abdominal organ segmentation from CT image. Medical Image Analysis
+    82:102642 (2022), doi:10.1016/j.media.2022.102642 (arXiv:2111.02403); Liao W, Luo X, He Y, Dong Y, Li C, Li K, Zhang S,
+    Zhang S, Wang G, Xiao J. Comprehensive Evaluation of a Deep Learning Model for Automatic Organs-at-Risk Segmentation on
+    Heterogeneous Computed Tomography Images for Abdominal Radiation Therapy. Int J Radiat Oncol Biol Phys 117(4):994-1006
+    (2023) (both requested by the README); dataset of the Healthcare Intelligence Laboratory, University of Electronic Science
+    and Technology of China, GPL-3.0"
+  generator: null
+  needs_human: "(1) Licence conflict. The README licenses the dataset under GPL-3.0 (tier A by itself), while the same README
+    and the archive's readme.txt say it is for academic or technical research and 'not for clinical, commercial,
+    second-development, or other use'. The entry applies the stricter research-only, non-commercial reading (tier B,
+    nc_hidden_only), the registry convention for conflicting terms (flare22, amos22_ct, riva_pap_smear_cells). Upgrade to tier
+    A / possible_source only with written confirmation from the authors (Xiangde Luo, HiLab UESTC; contact only as MMBU_PLAN.md
+    section 7 WS0 allows) that GPL-3.0 governs. For the approver: GPL-3.0 section 7 lets a recipient remove 'a term that is
+    a further restriction' from a work that carries a GPL notice. Whether that reaches the owner's own research-only
+    statement is a legal question, and the entry does not rely on it. If GPL-3.0 is taken as governing, also run the
+    copyleft check on released weights, as planned for BY-SA/NC-SA. (2) Academic purpose and the team's for-profit
+    affiliation. The data are 'designed for open-available academic research'. The earlier access route accepted only
+    academic e-mail addresses ('the end of
+    \"edu\"'), but it was withdrawn on 2024-07-25, so the entry is not academic-institution-only today. Decide whether the
+    team's non-commercial MMBU challenge training counts as academic or technical research (the same question as the kits23
+    academic waiver). (3) 'Second-development' is undefined. It is read here as building secondary products or re-packaged
+    datasets on WORD, not as a ban on research models: the README encourages users 'to release the code and the pre-trained
+    model'. If the approver reads it as forbidding any derived work, the entry is tier C (blocked). (4) Access route. The
+    file is public (no account, form or e-mail since 2024-07-25), but it is an AES-encrypted zip whose password the README
+    publishes, and it packs the 30 official test images (imagesTs/, 1.418 GB at archive bytes 4,439,131,693 to
+    5,857,134,581) with the training data. Choose one route; the download ref stays gated (ref needs_human) until it is
+    built. (a) Recommended: a member-wise HTTP range fetch of imagesTr/ + labelsTr/ (+ dataset.json, readme.txt), decrypted
+    with pyzipper (uv add), so no test byte is ever transferred. This keeps the disclosure in tools/training_inventory.py
+    ('official test split(s) never downloaded, extracted or read') literally true. (b) A whole-file fetch with AES-capable
+    extraction that honours extract.exclude: the test images arrive encrypted and are never decrypted or written, but they
+    are transferred. This is still stricter than amos22_ct and the MSD tasks, whose bundled imagesTs/ were downloaded and
+    extracted, then skipped unopened. (5) Benchmark overlap (advisory): the GMAI-MMBench paper (arXiv 2408.03361, Table 4,
+    re-checked 2026-10-31: 'WORD [159] 1 CT 3D Seg 72') used 72 WORD cases for 3D segmentation; which split they
+    came from is unknown, since the test labels have been public since 2022-10-06. The only guard is hash-dedup of every
+    rendered slice against the GMAI-MMBench reference set, dropping the whole case on a hit."
+  permission: null
+split:
+  official:
+    train: "WORD-V0.1.0/imagesTr/ + labelsTr/: 100 CTs (word_0002 ... word_0150; '100 scans (20115 slices) for training',
+      paper section 3.1)"
+    val: "WORD-V0.1.0/imagesVal/ + labelsVal/: 20 CTs, word_0001, 0007, 0015, 0025, 0031, 0035, 0039, 0045, 0048, 0066, 0075,
+      0080, 0083, 0085, 0098, 0112, 0137, 0139, 0141, 0149 ('20 scans (4103 slices) for validation')"
+    test: "WORD-V0.1.0/imagesTs/: 30 CTs, word_0014, 0016, 0017, 0019, 0021, 0023, 0024, 0033, 0034, 0037, 0043, 0050, 0052,
+      0054, 0057, 0060, 0069, 0074, 0076, 0077, 0088, 0092, 0097, 0099, 0103, 0110, 0120, 0124, 0129, 0131 ('30 scans (6277
+      slices) for testing'). The archive holds only their images. Their labels were published separately as
+      WORD_V0.1.0_labelsTs.zip in the GitHub repository; that file is not a download ref and is never fetched. imagesTs/ is
+      never extracted"
+    external_eval: "WORD-V0.1.0/addition_validation_from_LiTS/: the authors' external evaluation set ('we further selected and
+      annotated 20 CT scans from LiTS (Bilic et al., 2019) as an external evaluation set'). It holds 20 label maps
+      lablesTs/liver_N_word_label.nii.gz and a readme ('Download the raw data from the LiTS dataset, the annotated ids are the
+      same as the ids (liver_xxx) of labelTs.'), i.e. LiTS / MSD Task03 liver_N scans that are not in the archive. Never
+      extracted or used"
+  use: [train]
+  group_key: case_id
+  notes: "Official split by archive folder: imagesTr/labelsTr = train, imagesVal/labelsVal = val, imagesTs = test. The
+    central directory (2026-10-25; re-read 2026-10-31, same ids as val_ids / test_ids below) lists exactly 100 / 20 / 30
+    word_NNNN ids, pairwise disjoint and together word_0001 to word_0150. labelsTr and scribblesTr have the same ids as
+    imagesTr, and labelsVal the same as imagesVal. The paper calls
+    it a random split ('We randomly split WORD dataset into three parts'); the official metric script reads WORD/labelsTs/
+    for 30 cases and 16 classes. One CT per patient ('The 150 CT scans in the WORD dataset were collected from 150
+    patients'), so group = word_NNNN. Organizer scope (2026-10-19, docs/compliance.md section 4): only official train
+    (100 CTs) is trained on, and the group-hash holdout (download_group word) is carved from those 100 cases. Official val
+    is evaluation-only and is not read while use is [train]. The adapter decides the split from the folder name and number
+    before opening a file, so a test id is never opened, and imagesTs/ is absent from disk (extract.exclude)."
+tasks:
+  - type: grounded_mask
+    label_source: "labelsTr/word_NNNN.nii.gz: one label map per case on the image grid (0 = background, 1-16 = the 16 organs;
+      proposed value mapping in adapter_args.mask_values, verify against dataset.json), resliced to axial 2D; every organ
+      present on the slice is outlined"
+  - type: grounded_box
+    label_source: "the box of one organ on the rendered axial slice from its label-map pixels: one box per organ, up to two for
+      Adrenal (both glands share one class); Colon and Intestine are mask-only (bowel loops, never boxed)"
+  - type: detection
+    label_source: "boxes of the boxable organs present on the rendered axial slice (the grounded_box boxes), K<=10"
+labels:
+  - native: Liver
+    target: liver
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (README figure = paper Fig. 1 organ table, row 1 after Background) + arXiv 2111.02403v5 Table 3 ('Liver'); verify the
+      dataset.json 'labels' string on download"
+  - native: Spleen
+    target: spleen
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 2) + arXiv 2111.02403v5 Table 3 ('Spleen'); verify on download"
+  - native: Kidney (L)
+    target: left kidney
+    renderings: [Kidney (L), kidney (L)]
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 3, 'Kidney (L)'; in the axial panel it lies on the viewer's right, i.e. patient left) + arXiv
+      2111.02403v5 Table 3 ('Kidney (L)') and section 3.1 ('kidney (L)'); verify on download"
+  - native: Kidney (R)
+    target: right kidney
+    renderings: [Kidney (R), kidney (R)]
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 4, 'Kidney (R)'; on the viewer's left beside the liver in the axial panel) + arXiv
+      2111.02403v5 Table 3 ('Kidney (R)'); verify on download"
+  - native: Stomach
+    target: stomach
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 5) + arXiv 2111.02403v5 Table 3 ('Stomach'); verify on download"
+  - native: Gallbladder
+    target: gallbladder
+    renderings: []
+    synonyms: [gall bladder]
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 6) + arXiv 2111.02403v5 Table 3 ('Gallbladder'); verify on download"
+  - native: Esophagus
+    target: esophagus
+    renderings: []
+    synonyms: [oesophagus]
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 7) + arXiv 2111.02403v5 Table 3 ('Esophagus'); verify on download"
+  - native: Pancreas
+    target: pancreas
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 8) + arXiv 2111.02403v5 Table 3 ('Pancreas'; the section 3.1 organ sentence omits it, while
+      Fig. 1, Fig. 2 and Table 3 list 16 organs with it); verify on download"
+  - native: Duodenum
+    target: duodenum
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 9) + arXiv 2111.02403v5 Table 3 ('Duodenum'); verify on download"
+  - native: Colon
+    target: colon
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 10) + arXiv 2111.02403v5 Table 3 ('Colon'); rectum is a separate class; verify on download"
+  - native: Intestine
+    target: intestine
+    renderings: []
+    synonyms: [small intestine, small bowel]
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 11, shown as the central small-bowel loops framed by the colon) + arXiv 2111.02403v5 Table 3
+      ('Intestine'); RAOS (arXiv 2406.13674, same group) also says 'intestine (Int)'. Neither paper defines the class; the
+      synonyms rest on exclusion (duodenum, colon and rectum are separate classes), so check them on the contact sheet. Verify
+      the string on download"
+  - native: Adrenal
+    target: adrenal gland
+    renderings: [Adrenal, adrenal glands]
+    synonyms: [suprarenal gland]
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 12, one 'Adrenal' class) + arXiv 2111.02403v5 Table 3 ('Adrenal'). One class covers both glands:
+      Fig. 1, Table 3 and word_metrics_computing.py (16 classes) agree, Table 1's 'Adrenal(L), Adrenal(R)' is inconsistent
+      with them, and RAOS 'extended from 16 classes to 19 classes' partly by splitting it into 'left and right adrenal'. Verify
+      on download"
+  - native: Rectum
+    target: rectum
+    renderings: []
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 13) + arXiv 2111.02403v5 Table 3 ('Rectum'); verify on download"
+  - native: Bladder
+    target: urinary bladder
+    renderings: [Bladder, bladder]
+    synonyms: []
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 14) + arXiv 2111.02403v5 Table 3 ('Bladder'); verify on download"
+  - native: Head of femur (L)
+    target: left femoral head
+    renderings: [Head of femur (L), Head of Femur (L), head of the femur (L)]
+    synonyms: [head of the left femur, left head of femur]
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 15, 'Head of femur (L)') + arXiv 2111.02403v5 Table 3 ('Head of Femur (L)') and section 3.1
+      ('head of the femur (L)'); verify on download"
+  - native: Head of femur (R)
+    target: right femoral head
+    renderings: [Head of femur (R), Head of Femur (R), head of the femur (R)]
+    synonyms: [head of the right femur, right head of femur]
+    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+      (Fig. 1 organ table, row 16, 'Head of femur (R)') + arXiv 2111.02403v5 Table 3 ('Head of Femur (R)'); verify on
+      download"
+question:
+  options_name: anatomical structure
+  context: "An axial slice from a non-contrast computed tomography scan of the adult human abdomen and pelvis, with 2.5-3 mm
+    slice spacing"
+metadata:
+  medical_domain: [radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null                        # non-contrast CT ('scanned by a SIEMENS CT scanner without appearance enhancement'), as leon_ncct_stroke
+  per_class_overrides:
+    "Rectum": {body_part: pelvis}
+    "Bladder": {body_part: pelvis}
+    "Head of femur (L)": {body_part: pelvis}
+    "Head of femur (R)": {body_part: pelvis}
+  provenance: "arXiv 2111.02403v5 section 3.1: 'The 150 CT scans in the WORD dataset were collected from 150 patients before
+    the radiation therapy in a single center.'; 'All of them are scanned by a SIEMENS CT scanner without appearance
+    enhancement.'; 'Each CT volume consists of 159 to 330 slices of 512 x 512 pixels, with an in-plane resolution of 0.976 mm
+    x 0.976 mm and slice spacing of 2.5 mm to 3.0 mm'; introduction: 'All of images were scanned before the radiotherapy
+    treatment, without any appearance enhancement'. In the authors' usage 'appearance enhancement' is contrast enhancement:
+    section 4.4.5 speaks of 'CT images with low contrast and non-enhancement', and the same group's RAOS paper (arXiv
+    2406.13674 section 3.2) writes 'most of these CT scans' appearance is enhanced by injecting contrast agents before the
+    scanning', contrasting them with 'non-contrast CT'; hence 'non-contrast' in the context. Table 2: median ages 47 (28-75) /
+    52 (32-78) / 49 (26-72) for train / val / test, so adults; the scans cover abdomen and pelvis (bladder, rectum and
+    femoral heads are labelled). The centre is not
+    named (authors from the radiation oncology departments of Sichuan Cancer Hospital and West China Hospital, Chengdu).
+    Helical acquisition is not stated, so submodality 'conventional ct' (as flare22 and ribfrac_fracture). Domain radiology
+    as for amos22_ct, flare22 and pediatric_ct_seg. per_class_overrides follow pediatric_ct_seg (pelvic structures). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); body_part is free text"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/word.py: nnU-Net layout as custom/amos22.py, box rules as custom/pediatric_ct_seg.py
+adapter_args:
+  status: "PROPOSED: verify on download. Written at registration (2026-10-25) from the central directory and the paper;
+    nothing downloaded"
+  root: WORD-V0.1.0
+  split_dirs: {imagesTr: train, imagesVal: val, imagesTs: test}     # decided from the folder name before any file of the case is opened
+  label_dirs: {imagesTr: labelsTr, imagesVal: labelsVal}
+  group_from: 're:(?P<g>word_\d{4})'
+  val_ids: [1, 7, 15, 25, 31, 35, 39, 45, 48, 66, 75, 80, 83, 85, 98, 112, 137, 139, 141, 149]   # official val (evaluation only; skipped while split.use is [train])
+  test_ids: [14, 16, 17, 19, 21, 23, 24, 33, 34, 37, 43, 50, 52, 54, 57, 60, 69, 74, 76, 77, 88, 92, 97, 99, 103, 110, 120, 124, 129, 131]   # guard: never opened, whatever folder they appear in
+  holdout_namespace: null            # no other registry entry holds WORD patients (checked 2026-10-25, re-checked 2026-10-31); RAOS, which reuses some, is not registered
+  mask_values: {1: Liver, 2: Spleen, 3: "Kidney (L)", 4: "Kidney (R)", 5: Stomach, 6: Gallbladder, 7: Esophagus, 8: Pancreas, 9: Duodenum, 10: Colon, 11: Intestine, 12: Adrenal, 13: Rectum, 14: Bladder, 15: "Head of femur (L)", 16: "Head of femur (R)"}
+  mask_values_evidence: "PROPOSED from the README figure legend order (Background first, then the 16 organs) and the paper's
+    Table 3 column order, which agree. Verify on download against WORD-V0.1.0/dataset.json 'labels' (13,617 bytes, not read at
+    registration, nor at the 2026-10-31 review), and set every native to its verbatim dataset.json string (as amos22_ct did),
+    renaming the keys of per_class_overrides, mask_only_labels, box_instances and lateral_pairs with it; the adapter must
+    refuse to run if mask_values and dataset.json differ, or if a label map holds a value above 16 (the metric script takes
+    the class count from gt.max() + 1 and expects 16)"
+  mask_only_labels: [Colon, Intestine]   # bowel loops: outlined, never boxed (as pediatric_ct_seg); one box per other organ
+  box_instances: {Adrenal: 2}        # one class holds both adrenal glands: up to two boxes per slice
+  lateral_pairs: [["Kidney (L)", "Kidney (R)"], ["Head of femur (L)", "Head of femur (R)"]]   # left structure must lie on the patient's left after reorientation, else drop the case and report it
+  superior_limit_values: [1, 2, 5]   # Liver, Spleen, Stomach: slices above their highest voxel are thoracic (only Esophagus labelled), contradicting the 'abdomen and pelvis' context; skip them (as amos22_ct)
+  intensity: ct
+  ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]   # [center, width] HU abdominal soft-tissue windows, one per slice from a seeded generator
+  axes: [axial]
+  max_slices: 16                     # per case, evenly spaced over slices with >= min_area labelled pixels
+  min_area: 500
+  speck_area: 20
+  box_min_area: 50
+  render: "reorient to RAS (nibabel as_closest_canonical) and show axial slices in radiological convention (patient right on
+    the viewer's left, anterior up); never flip left-right (laterality classes). Check on the contact sheet that Kidney (R)
+    and the liver lie on the viewer's left, as in README Fig. 1"
+  extract_exclude: ["WORD-V0.1.0/imagesTs/*", "WORD-V0.1.0/addition_validation_from_LiTS/*", "WORD-V0.1.0/annotation_template/*", "WORD-V0.1.0/scribblesTr/*"]   # proposed fetch_config.yaml word.extract.exclude: official test images, the authors' LiTS external evaluation labels, the annotation example (not in any split; unknown case) and the scribble labels (unused)
+  extraction: "every file member is WinZip AES (AE-2, 128-bit); the inner method is deflate for 296 members and stored for 99
+    (71 imagesTr, 15 imagesTs and 12 imagesVal images and the annotation-template image), so the decryptor must handle both.
+    Password in the README. The gdrive fetcher saves the zip without extracting it, and download.py extract() (zipfile)
+    raises on these members. So either read imagesTr/labelsTr member by member over HTTP ranges (pyzipper via uv add; the
+    route recommended in license.needs_human 4), or extract the fetched file with an AES-capable path (7z x, or pyzipper)
+    that applies extract_exclude member by member. Password and AES layout checked on the two readme members (password
+    verifier and HMAC match; 2026-10-25, again 2026-10-31)"
+  layout_evidence: "central directory of WORD-V0.1.0.zip read 2026-10-25, re-read 2026-10-31 (HTTP range requests, no
+    member data): see source.download[0].note and split.official; image and label files share names (imagesTr/word_0002.nii.gz <->
+    labelsTr/word_0002.nii.gz); the official metric script https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/word_metrics_computing.py
+    reads '../WORD/labelsTs/' + case for 30 cases and 16 classes ('all_results = np.zeros((30,16,2))')"
+  expected_volume_format: "paper section 3.1: 512 x 512 x 159-330 voxels, in-plane 0.976 x 0.976 mm, slices 2.5-3.0 mm;
+    check orientation, dtype, label values and image/label affines on download"
+size_gb: 6.81
+notes: "WORD: 150 abdominal CTs of 150 adult patients scanned before radiotherapy at a single Chinese centre (Table 2: prostatic,
+  cervical, rectal and other cancers; ages 26-78; Siemens scanner, non-contrast). Each CT has exhaustive voxel labels of 16
+  organs and scribble labels. The labels were drawn from scratch: 'A senior oncologist (with 7 years of experience) uses
+  ITK-SNAP ... to delineate all organs slice-by-slice in axial view'. An expert with more than 20 years of experience then
+  checked and revised them, and they reached consensus following the RTOG delineation guideline. No model pre-labels were
+  used (generator null). New images, not a re-annotation of any registered dataset. No registry entry shares these patients
+  (amos22_ct, flare22/MSD, totalsegmentator_ct, ctorg and pediatric_ct_seg come from other cohorts). Two overlaps to keep in
+  mind: (a) the archive's addition_validation_from_LiTS/ holds WORD-style labels for 20 LiTS / MSD Task03 'liver_N' scans,
+  i.e. images of msd_task03_liver; they are an external evaluation set and are never extracted; (b) RAOS (github.com/Luoxd1996/RAOS,
+  not registered) 'is from our previous WORD' for some patients (overlap_with_word.csv), so a future RAOS entry must use
+  holdout_namespace word. Public lists: SA-Med2D-20M (arXiv 2311.11969, source 99 'WORD'), IMed-361M (arXiv 2411.12814) and
+  GMAI-MMBench (arXiv 2408.03361 Table 4: 72 WORD cases, 3D segmentation). Tagged nc_hidden_only because of the stricter
+  licence reading; it would be possible_source under GPL-3.0 alone. Not named in the MMBU paper (arXiv 2606.06696 v2 text
+  checked). Hash-dedup every rendered slice against the reference sets and drop the whole case on a hit (docs/compliance.md
+  section 4). Label notes: Adrenal is one class for both glands. Intestine is undefined in the papers (small bowel by
+  exclusion). Paper Table 1's 'Adrenal(L), Adrenal(R)' contradicts Fig. 1, Table 3, the metric script and RAOS. Aorta and
+  vessels are not labelled. Reviewed renames (QA): Kidney (L)/(R) -> left/right kidney and Head of femur (L)/(R) ->
+  left/right femoral head expand the side marks (patient side, per the README figure) and use the adjective form; no merge or
+  split. Corrections to the candidates.csv row: official splits exist (100/20/30); the download is 6.81 GB; access is open
+  but the zip is AES-encrypted with a published password; the licence is GPL-3.0 plus a research-only statement, applied as
+  tier B. Released 2021-11-03 (arXiv v1), so role train."

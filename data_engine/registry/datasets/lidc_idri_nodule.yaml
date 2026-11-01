@@ -117,21 +117,76 @@ metadata:
     Contrast use varies by scan and is not documented per scan, so stain = null.'
 adapter: custom
 adapter_args:
-  images: TCIA DICOM series (Modality == CT) downloaded with the .tcia manifest; series keyed by SeriesInstanceUID
-  annotations: 'LIDC-XML-only.zip (9.0 MB, 1,319 XML files under tcia-lidc-xml/{157,185,186,187,188,189}/ plus 161-resubmitted-correction-3-9-12.xml
-    at the zip root): 1,036 CT files with root <LidcReadMessage> and TaskDescription ''Second unblinded read'' (header <SeriesInstanceUid>;
-    up to four <readingSession> blocks with <unblindedReadNodule> (roi/imageZposition/imageSOP_UID/inclusion/edgeMap xCoord,yCoord)
-    and <nonNodule> (locus) entries) and 283 radiograph files with root <IdriReadMessage> and TaskDescription ''CXR read''
-    (skip these). There are more CT XML files (1,036) than CT scans (1,018): group by SeriesInstanceUid and prefer corrected
-    files (TCIA: the LIDC-IDRI-0101 XML was replaced on 2012-03-21).'
-  diagnosis: tcia-diagnosis-data-2012-04-20.xls (sheet 'Diagnosis Truth'; patient-level and Nodule 1-5 level codes; no nodule
-    coordinates)
-  label_from: XML category (nodule >=3 mm = <unblindedReadNodule> whose roi has >1 edgeMap point; nodule <3 mm = <unblindedReadNodule>
-    with a single point; <nonNodule> = non-nodule >=3 mm) and diagnosis codes 1-3
-  layout_evidence: https://www.cancerimagingarchive.net/wp-content/uploads/LIDC_XML_Documentation_1_Jan_2009.doc ('For each
-    nodule > 3 mm marked by this reader, both the nodule characteristics and the complete roi boundary (which has > 1 point)
-    are reported'); zip directory and XML headers read 2026-10-03 via HTTP range requests
-  helper_note: TCIA recommends pylidc for reading the XML (third-party, BSD); reimplement or vendor after license check
+  # Operational args (verified 2026-10-18 against the raw dir; module data_engine.adapters.custom.lidc_idri). Keep every
+  # arg except mode, diagnosis_table/diagnosis_sheet/label_values/drop_values identical across the lidc_idri_* entries:
+  # they share the rendered slices, the consensus nodules and their boxes.
+  mode: nodule
+  series_root: _fetch/tcia_manifest          # <PatientID>/<SeriesInstanceUID>/*.dcm with a .done marker per series
+  xml_glob: tcia-lidc-xml/*/*.xml
+  xml_extra: [161-resubmitted-correction-3-9-12.xml]
+  xml_corrections: {161-resubmitted-correction-3-9-12.xml: tcia-lidc-xml/157/161.xml}   # LIDC-IDRI-0101 (TCIA: XML replaced 2012-03-21)
+  z_tol_mm: 0.05                  # imageZposition -> slice, only when the SOP UID is not in the series
+  min_readers: 2                  # consensus nodule = outlined ('nodule > or =3 mm') by >= 2 readers
+  link_min_iou: 0.1               # two readers' marks link at outlined-voxel IoU >= 0.1 ...
+  link_dist_factor: 1.0           # ... or centroid distance <= 1.0 x (sum of their equivalent-sphere radii)
+  mask_min_readers: 2             # consensus pixel: included by >= max(2, ceil(0.5 x readers of the nodule)) readers
+  mask_agreement: 0.5
+  contour_pixels: exclude         # edgeMap pixels lie just outside the nodule (HU profile in the module docstring)
+  min_area_px: 9                  # slices with >= 9 consensus px form a nodule's extent; a smaller cross-section makes a slice incomplete
+  max_slices_per_nodule: 5
+  ct_windows: [[-600, 1500]]      # lung window [center, width]
+  ct_windows_mediastinal: [[40, 400], [50, 350]]
+  mediastinal_prob: 0.4           # per slice, only when every labelled nodule on it has median HU >= mediastinal_min_hu
+  mediastinal_min_hu: -50         # below it a nodule is a faint speck in [40, 400] (reviewed visually 2026-10-18)
+  workers: 8                      # process pool over series, capped at 12 in code (shared node)
+  # Documentation
+  images: TCIA DICOM series, Modality CT only (1,018 series of 1,010 patients; 8 patients have two scans); 512 x 512,
+    uncompressed, one PixelSpacing per series. 1,004 series have ImageOrientationPatient [1,0,0,0,1,0]; 14 head-first
+    prone series (HFP) have [-1,0,0,0,-1,0] and are rotated by 180 degrees, image and labels alike, into radiological
+    display (anterior up, patient right on the viewer's left)
+  annotations: 'LIDC-XML-only.zip, extracted: 1,036 CT reads (<LidcReadMessage>, ''Second unblinded read'') and 283 radiograph
+    reads (<IdriReadMessage>, ''CXR read''; never used). After selection every one of the 1,018 series has one read: 17
+    duplicate files of 6 series hold identical reading sessions, and 161-resubmitted-correction-3-9-12.xml replaces
+    157/161.xml (LIDC-IDRI-0101; the original holds an extra 23-slice outline). 4 readers per series (LIDC-IDRI-0700: 3)'
+  slice_mapping: roi and locus -> slice by imageSOP_UID. Nine sessions (LIDC-IDRI-0017 x2, 0365 x4, 0659 x3) cite SOP UIDs
+    found nowhere in the collection, but every one of their 137 marks matches exactly one slice by imageZposition, so
+    they are placed by z. The four extra sessions of LIDC-IDRI-0566 (188/011.xml holds 8) cite a scan that is not in the
+    collection, match no slice by z, and are dropped
+  diagnosis: tcia-diagnosis-data-2012-04-20.xls (sheet 'Diagnosis Truth', 157 patients; patient-level and Nodule 1-5 level
+    codes with the legend in the header cells; no nodule coordinates); a BIFF8 workbook read by the adapter's own reader
+  label_from: XML category. nodule > or =3 mm = <unblindedReadNodule> with an roi of > 1 edgeMap point (an outline);
+    nodule <3 mm (one edgeMap point) and non-nodule > or =3 mm (<nonNodule>, one locus) have no outline and are never
+    boxes or masks (counted as stats 'unused:...')
+  consensus: 'outlined marks of different readers are linked when the IoU of their outlined voxels is >= link_min_iou
+    or their centroids are closer than link_dist_factor x (r_a + r_b) (equivalent-sphere radii); links merge by complete
+    linkage in IoU order and never put two marks of one reader in one cluster. Clusters with >= min_readers readers are
+    consensus nodules (1,885: 909 with 4 readers, 485 with 3, 491 with 2; 788 single-reader marks are not). Check:
+    clustering all outlined marks reproduces lidc-idri-nodule-counts-6-23-2015.xlsx ''Number of Nodules >=3mm'' (lesions
+    with >= 1 such mark) for 1,004 of 1,010 patients, 2,673 vs 2,669 lesions; the differences are a reader outlining one
+    nodule twice or in two parts (5 patients) and one overlapping pair (LIDC-IDRI-0867)'
+  masks: per reader and slice, inclusion=TRUE contour interiors (edgeMap pixels excluded) minus inclusion=FALSE interiors
+    (holes); a consensus pixel is included by >= max(mask_min_readers, ceil(mask_agreement x readers)) readers, i.e. the
+    intersection for 2 readers, the majority for 3 and half for 4. 7 consensus nodules have no slice with min_area_px
+    consensus pixels and give no records
+  sampling: per consensus nodule, up to max_slices_per_nodule slices at the centres of equal parts of its extent (slices
+    with >= min_area_px consensus pixels). On a slice every consensus nodule with >= min_area_px consensus pixels is
+    labelled (one box around its consensus pixels); the slice is complete when no consensus nodule is present below
+    min_area_px and every reader outline of a nodule > or =3 mm on it (consensus or not) touches the labelled pixels
+  windows: HU = pixel x RescaleSlope + RescaleIntercept; lung window [-600, 1500], or with mediastinal_prob [40, 400] /
+    [50, 350] when every labelled nodule on the slice has median HU >= mediastinal_min_hu; drawn per slice, seeded by
+    download group + series + SOP UID, so every lidc_idri_* entry renders a slice identically. PNGs are cached under
+    <raw>/_derived/slices/<PatientID>/<SeriesUID>/<file>_c<center>_w<width>[_rot180].png (window in the name)
+  groups: no official split, every series is train/val; group = PatientID (LIDC-IDRI-NNNN), hashed by core under download_group
+    lidc_idri, so all lidc_idri_* entries hold out the same patients and both scans of a two-scan patient stay together
+  layout_evidence: raw dir listed and parsed 2026-10-18 (all 1,319 XML headers, every CT series header via pydicom, the
+    diagnosis workbook and the nodule-count workbook); https://www.cancerimagingarchive.net/wp-content/uploads/LIDC_XML_Documentation_1_Jan_2009.doc
+    ('For each nodule > 3 mm marked by this reader, both the nodule characteristics and the complete roi boundary (which
+    has > 1 point) are reported'); zip directory and XML headers read 2026-10-03 via HTTP range requests
+  helper_note: TCIA recommends pylidc (third-party, BSD) for reading the XML; the adapter reimplements XML parsing, reader
+    clustering and contour rasterisation and uses no pylidc code
+  records: 'one record per sampled slice (all consensus nodules of the series pooled): label nodule > or =3 mm, label map
+    value 1 = the labelled nodules (<raw>/_derived/masks/lidc_idri_nodule/), and on complete slices one box per labelled
+    nodule and count = number of boxes (detection, counting); incomplete slices keep the mask only (grounded_mask)'
 size_gb: 133.15
 notes: 'Collection = 1,010 patients / 1,308 series / 244,527 images (CT + DX/CR); TCIA: ''all 399 pilot CT cases plus the
   additional 611 patient CTs and all 290 corresponding chest x-rays''. Only the 1,018 CT scans are registered. The radiographs
@@ -149,4 +204,11 @@ notes: 'Collection = 1,010 patients / 1,308 series / 244,527 images (CT + DX/CR)
   recorded in the XML file of one CT scan will not necessarily be the same radiologist as the first reader recorded in the
   XML file of another CT scan''). Radiologists did not force consensus: four readers per scan, so the adapter must merge reads
   (e.g. >=2 readers, 50% contour agreement). Dedupe against reference sets before use (compliance section 4). | Split from
-  lidc_idri (one label space per YAML): finding.'
+  lidc_idri (one label space per YAML): finding. | Adapter (2026-10-18, data_engine.adapters.custom.lidc_idri, mode
+  nodule): only ''nodule > or =3 mm'' has records: 6,737 slices of the 1,878 consensus nodules that have a consensus
+  cross-section (1,885 consensus nodules, i.e. outlined by >= 2 readers); 6,382 slices are complete (boxes + count:
+  5,982 with 1 nodule, 371 with 2, 29 with 3) and 355 keep the mask only. ''nodule <3 mm'' (13,228 single-point marks)
+  and ''non-nodule > or =3 mm'' (21,645 loci) have no outline in the XML, so the adapter emits no records for them and
+  only counts them (stats ''unused:...''); no box or mask is derived from a centre point, and the two classes stay
+  without records. A draft entry lidc_idri_malignancy (2026-10-18, ledger row pending human approval) registers the
+  per-nodule median malignancy rating with the numeric ratings as natives.'

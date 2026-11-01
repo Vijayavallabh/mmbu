@@ -1,0 +1,257 @@
+# CATCH (Wilm et al., Sci Data 9, 588, 2022): Pan-tumor CAnine cuTaneous Cancer Histology dataset, non-neoplastic tissue label
+# space (6 classes). The seven tumor subtypes of the same polygons are catch_tumor_subtype (shared download_group catch). Same
+# primary sources as catch_tumor_subtype, accessed 2026-10-18 (TCIA page and Data Usage Policy, DataCite/Crossref metadata, the
+# paper via nature.com and Europe PMC PMC9515104, the authors' GitHub repository at commit b4e6cea, the annotation zips' central
+# directories, the IDC collections API, Zenodo record 22801241 and S3 key listings). No slide image, polygon or annotation file
+# was downloaded; datasets.csv (slide name, split, scanner) was read to define the test exclusion.
+# Independent review 2026-10-19 (same checks as catch_tumor_subtype): the NCI IDC copy was removed from source.download (not the
+# publisher's host; kept as an option in license.needs_human); the CATCH.json generator's hard-coded COCO 'licenses' block (CC
+# BY-NC-ND 2.0) was added to license.evidence / needs_human; label provenance now cites the generator's category list.
+id: catch_tissue
+name: "CATCH - Pan-tumor CAnine cuTaneous Cancer Histology dataset (non-neoplastic tissue class)"
+version: "TCIA CATCH Version 1 (DOI 10.7937/TCIA.2M93-FX66; collection updated 2022/01/12, each Data Access row 'Updated
+  2023/11/20'): SVS package Faspex id 750 (522.1 GB, 350 slides); CATCH-json.zip 13,363,929 bytes, Last-Modified 2024-04-01
+  (single member CATCH.json, 60,531,991 bytes); split list datasets.csv at DeepMicroscopy/CanineCutaneousTumors commit
+  b4e6ceab0a42635cf70ba9f38b511fdf79037ce4 (12,409 bytes)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.cancerimagingarchive.net/collection/catch/
+  paper: https://doi.org/10.1038/s41597-022-01692-w
+  download_group: catch
+  download:
+    - method: aspera
+      ref: "https://faspex.cancerimagingarchive.net/aspera/faspex/public/package?context=eyJyZXNvdXJjZSI6InBhY2thZ2VzIiwidHlwZSI6ImV4dGVybmFsX2Rvd25sb2FkX3BhY2thZ2UiLCJpZCI6Ijc1MCIsInBhc3Njb2RlIjoiMGQxM2Q3Njk1MTU1MWMzNTYwMjk5NGJiNGQ0OWE2YjBkNzlmZTA5MiIsInBhY2thZ2VfaWQiOiI3NTAiLCJlbWFpbCI6ImhlbHBAY2FuY2VyaW1hZ2luZ2FyY2hpdmUubmV0In0="
+      size_gb: 522.1
+      note: "Same download as catch_tumor_subtype. TCIA Data Access row 'Tissue Slide Images' (Histopathology, Whole Slide Image;
+        SVS; 'Download (522gb)'; 282 subjects, 350 studies; CC BY 4.0). Public Faspex package (id 750), needs the IBM Aspera client,
+        no login. It holds all 350 slides, including the 70 official test slides (datasets.csv 'test', about 104 GB): deselect them
+        if the client allows file selection, otherwise never open them (adapter_args.split_rule). Larger than RAW_BUDGET_GB 400:
+        see license.needs_human"
+    - method: http
+      ref: https://www.cancerimagingarchive.net/wp-content/uploads/CATCH.sqlite.zip
+      size_gb: 0.0493
+      bytes: 49331369
+      note: "TCIA Data Access row 'Annotations | ZIP and SQLITE' (CC BY 4.0): CATCH.sqlite (SlideRunner format, the same
+        12,424 polygons as CATCH-json.zip). Chosen by the user 2026-10-19 instead of CATCH-json.zip, whose COCO licences block
+        (written by the authors' sql_to_coco.py) names CC BY-NC-ND 2.0; size confirmed by an HTTP HEAD request 2026-10-19"
+    - method: http
+      ref: https://raw.githubusercontent.com/DeepMicroscopy/CanineCutaneousTumors/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/datasets.csv
+      size_gb: 0.00001
+      bytes: 12409
+      sha256: a154229ca184914ba580fe7b89556ff3563f0130babd3ea47269b9041517bd9b
+      note: "Official slide-level split named in the paper ('The datasets.csv file lists the train, validation, and test split on
+        slide level', Code availability): ';'-separated, header 'Slide;Dataset;Scanner', 350 rows, Dataset train 245 / val 35 /
+        test 70 (read 2026-10-18). Needed to exclude the test slides. The paper links github.com/DeepPathology/CanineCutaneousTumors;
+        the GitHub API resolves it to this repository (same id 362128848, organisation renamed); b4e6cea is its HEAD (2025-01-09)"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the slide images and both annotation downloads, plus the
+    TCIA Data Usage Policy (cite the dataset DOI; never use the data to identify or contact participants)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/catch/ - Data Access table (Version 1): 'Tissue Slide Images |
+    Histopathology, Whole Slide Image | SVS | Download (522gb) | 282 | 350 | CC BY 4.0', 'Annotations | Pathology Detail, Other |
+    JSON | Download (57.73mb) | CC BY 4.0' and 'Annotations | Pathology Detail | ZIP and SQLITE | Download (47.05mb) | CC BY 4.0'
+    (licence cells link to https://creativecommons.org/licenses/by/4.0/); same page - 'Data Citation Required: Users must abide by
+    the TCIA Data Usage Policy and Restrictions. Attribution must include the following citation, including the Digital Object
+    Identifier'; https://api.datacite.org/dois/10.7937/TCIA.2M93-FX66 - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0'); https://www.cancerimagingarchive.net/data-usage-policies-and-restrictions/ -
+    'Most data are freely available to browse, download, and use for commercial, scientific and educational purposes as outlined
+    in the Creative Commons Attribution 3.0 Unported License or the Creative Commons Attribution 4.0 International License' and
+    'Any user accessing TCIA data must agree to: Not use the requested datasets, either alone or in concert with any other
+    information, to identify or contact individual participants'; https://zenodo.org/api/records/22801241 (IDC copy, not a
+    registered ref) - license id 'cc-by-4.0'. The authors' GitHub repository (used only for the split list) has no licence file
+    (GitHub API 'license': null). All accessed 2026-10-18; re-checked 2026-10-19. CONFLICTING (see needs_human):
+    https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+    create_header() writes json_dict['licenses'] = [{'id': 1, 'name': 'Attribution-NonCommercial-NoDerivs License', 'url':
+    'http://creativecommons.org/licenses/by-nc-nd/2.0/'}] and polys_from_sql() gives every images[] entry 'license': 1 (read
+    2026-10-19); whether the TCIA CATCH.json carries this block is unchecked (reading it would be a download)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wilm F, Fragoso M, Marzahl C, Bertram C, Klopfleisch R, Maier A, Aubreville M, Breininger K. (2022). CAnine
+    CuTaneous Cancer Histology Dataset (Version 1) [Data set]. The Cancer Imaging Archive. https://doi.org/10.7937/TCIA.2M93-FX66.
+    Paper: Wilm F, Fragoso M, Marzahl C, Qiu J, Puget C, Diehl L, Bertram CA, Klopfleisch R, Maier A, Breininger K, Aubreville M.
+    Pan-tumor CAnine cuTaneous Cancer Histology (CATCH) dataset. Sci Data 9, 588 (2022), doi:10.1038/s41597-022-01692-w. If the IDC
+    copy is used, also cite doi:10.5281/zenodo.22801241 and the IDC paper doi:10.1148/rg.230180 (cited by that record)"
+  generator: null                    # manual SlideRunner polygons by a veterinary pathologist (82%) and three supervised students, reviewed by the pathologist
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A; commercial use is allowed, so the for-profit affiliation needs
+    no waiver). The same three decisions as catch_tumor_subtype's needs_human apply. (1) Download route and storage: the only
+    registered slide ref is TCIA's single 522.1 GB Aspera transfer, which includes the 70 test slides, while this entry needs only
+    the ~1 um/px pyramid level. The NCI Imaging Data Commons copy (doi:10.5281/zenodo.22801241, cc-by-4.0, derived from the TCIA
+    DOI) stores that level per slide (about 29 GB for the 280 train/val slides) and would let a fetcher skip the test slides, but
+    it is deliberately NOT a registered ref because it is not the publisher's (TCIA's) host: using it needs explicit approval of
+    that host, a ref added here and an idc-index / s5cmd fetcher. (2) Licence metadata conflict to confirm: the authors'
+    CATCH.json generator (annotation_conversion/sql_to_coco.py) hard-codes a COCO 'licenses' entry
+    'Attribution-NonCommercial-NoDerivs License' (by-nc-nd/2.0) for every image; if the TCIA file carries it, it contradicts
+    TCIA's per-row CC BY 4.0 for that JSON. Likely template boilerplate (TCIA's licence read as governing, tier A kept), but a human should confirm; CATCH.sqlite.zip
+    (CC BY 4.0, same polygons, no COCO licence block) is the conflict-free alternative. (3) The split list datasets.csv comes from
+    the authors' GitHub repository, which has no licence file; it is used only as the published split (slide names), as the paper
+    directs."
+  permission: null
+split:
+  official:
+    train: "245 slides: datasets.csv rows with Dataset 'train' (35 per subtype; scanner 'ScanScope v1' 211, 'AT2' 34)"
+    val: "35 slides: Dataset 'val' (5 per subtype)"
+    test: "70 slides: Dataset 'test' (10 per subtype; also the slides of the paper's inter-rater ROIs) - never download where the
+      transfer allows file selection, never open, and drop their CATCH.json images and annotations by file_name right after parsing"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Official patient-level split from the paper (35 / 5 / 10 WSIs per subtype; 'we maintained a dataset split at patient level
+    to avoid data leakage'; Fig. 3: 245 / 35 / 70), published as datasets.csv; the same split serves the authors' tissue
+    segmentation and tumor classification. Patient = '<Subtype>_<NN>' prefix of the slide name '<Subtype>_<NN>_<k>.svs' (282
+    patients = TCIA's 282 subjects; checked 2026-10-18 that no patient appears in two splits). MSV holdout = group hash of the
+    patient inside train/val, keyed on download_group catch, so this entry and catch_tumor_subtype hold out the same patients."
+tasks:
+  - type: ungrounded_classification
+    label_source: "CATCH.json polygons of the six tissue classes: a patch takes a class when >= 90% of its pixels carry it after
+      rasterization (the paper's patch rule); patches dominated by tumor or unannotated tissue get no label here"
+  - type: grounded_mask
+    label_source: "label map of the six tissue classes per patch (adapter_args.mask_values), filled in annotation order so that
+      enclosed polygons overwrite their enclosing polygon; tumor polygons, unannotated tissue and background are ignore pixels"
+labels:
+  - native: Epidermis
+    target: epidermis
+    renderings: [Epidermis, epidermis]
+    synonyms: []
+    provenance: "https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+      (the CATCH.json generator: categories[] {'id': 4, 'name': 'Epidermis', 'supercategory': 'Tissue'}) and
+      segmentation/segmentation_training.ipynb (COCO category name read from CATCH.json: label_dict key 'Epidermis'); TCIA
+      collection page ('six non-neoplastic tissue
+      classes (epidermis, dermis, subcutis, bone, cartilage, and a joint class of inflammation and necrosis)'); paper Table 2
+      ('epidermis', 3,188 polygons); verify on download"
+  - native: Dermis
+    target: dermis
+    renderings: [Dermis, dermis]
+    synonyms: []
+    provenance: "https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+      (categories[] id 3 'Dermis', supercategory 'Tissue') and segmentation/segmentation_training.ipynb (label_dict key 'Dermis');
+      TCIA collection page ('dermis'); paper Table 2 ('dermis', 3,423 polygons); verify on download"
+  - native: Subcutis
+    target: subcutis
+    renderings: [Subcutis, subcutis]
+    synonyms: [subcutaneous tissue, hypodermis]
+    provenance: "https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+      (categories[] id 5 'Subcutis', supercategory 'Tissue') and segmentation/segmentation_training.ipynb (label_dict key
+      'Subcutis'); TCIA collection page ('subcutis'); paper Table 2 ('subcutis', 2,850 polygons); verify on download"
+  - native: Bone
+    target: bone
+    renderings: [Bone, bone]
+    synonyms: [bone tissue, osseous tissue]
+    provenance: "https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+      (categories[] id 1 'Bone', supercategory 'Tissue'), slide/slide_container.py (self.tissue_classes['Bone'], keyed by the
+      CATCH.json category name) and segmentation/segmentation_training.ipynb (label_dict key 'Bone'); TCIA collection page ('bone'); paper Table 2 ('bone', 51 polygons); verify on download"
+  - native: Cartilage
+    target: cartilage
+    renderings: [Cartilage, cartilage]
+    synonyms: [cartilaginous tissue]
+    provenance: "https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+      (categories[] id 2 'Cartilage', supercategory 'Tissue'), slide/slide_container.py (self.tissue_classes['Cartilage'], keyed by
+      the CATCH.json category name) and segmentation/segmentation_training.ipynb (label_dict key 'Cartilage'); TCIA collection page ('cartilage'); paper Table 2 ('cartilage', 16 polygons); verify on download"
+  - native: Inflamm/Necrosis
+    target: inflammation and necrosis
+    renderings: [Inflamm/Necrosis, inflammation & necrosis, inflammation/necrosis]
+    synonyms: []
+    provenance: "https://github.com/DeepMicroscopy/CanineCutaneousTumors/blob/b4e6ceab0a42635cf70ba9f38b511fdf79037ce4/annotation_conversion/sql_to_coco.py
+      (categories[] id 6 'Inflamm/Necrosis', supercategory 'Tissue') and segmentation/segmentation_training.ipynb (label_dict key
+      'Inflamm/Necrosis'; also evaluation/slide_inference.ipynb); TCIA collection page ('a joint class of
+      inflammation and necrosis'); paper Table 2 ('inflammation & necrosis', 719 polygons); verify on download"
+question:
+  options_name: tissue type
+  context: A region of a whole slide image of a hematoxylin and eosin stained, formalin-fixed paraffin-embedded section of
+    surgically excised canine skin, scanned at 40x on a brightfield slide scanner
+metadata:
+  medical_domain: [pathology, dermatology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: canis lupus familiaris
+  body_part: skin
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/catch/ (Species 'Canine', Location 'Skin of Body', Cancer Types 'Skin
+    Cancer'; 'All samples were obtained through surgical resection due to neoplastic indicators'; 'Samples were stained with a
+    routine Hematoxylin & Eosin dye and digitized with two Leica linear scanning systems at a resolution of 0.25 um/pixel');
+    https://doi.org/10.1038/s41597-022-01692-w Methods ('350 cutaneous tissue samples from 282 canine patients'; 'All samples were
+    routinely fixed in formalin, embedded in paraffin, and tissue sections were stained with H&E', Leica ScanScope CS2 at 0.2533
+    um/px and AT2 at 0.2524 um/px, 40X objective). oncology is kept because every slide is a tumor resection. specimen is the
+    binomial of the domestic dog, written like 'mus musculus' in nuinsseg_mouse. taxonomy.yaml lists no submodality under 'digital
+    pathology', so modality 'light microscopy' / submodality 'whole slide imaging' is used, as for sicapv2 and par_prostate_wsi_*.
+    Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/catch.py (not written yet; module name = download_group), shared with catch_tumor_subtype
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded. Layout and split handling as in catch_tumor_subtype (TCIA page,
+    CATCH-json.zip central directory, paper Data Records and Code availability, the authors' code at
+    DeepMicroscopy/CanineCutaneousTumors b4e6ceab0a42635cf70ba9f38b511fdf79037ce4)"
+  mode: tissue
+  split_table: datasets.csv          # ';'-separated, header 'Slide;Dataset;Scanner'; Dataset is train | val | test
+  split_rule: "Look up each slide file name in datasets.csv BEFORE opening the slide or touching its polygons: train and val are
+    used, test (70 slides) is never opened, and a slide missing from the table is an error. Parse CATCH.json once and drop the
+    images[] entries whose file_name is a test slide, with their annotations, before any polygon is read"
+  slides: "<raw>/**/<Slide> (the authors' loader globs recursively; their notebooks open e.g. catch/PNST/PNST_09_1.svs). TCIA
+    package layout to confirm"
+  annotations: CATCH.json            # only member of CATCH-json.zip; MS COCO, polygons in level-0 pixels, sorted by hierarchy level
+  rasterize: "fill polygons in file order so that enclosed polygons overwrite their enclosing polygon (paper Data Records;
+    get_y_patch in slide_container.py); unannotated pixels are ignored"
+  categories: "map by categories[].name, never by id; fail on any category name missing from label_values. The generator
+    annotation_conversion/sql_to_coco.py hard-codes 1 Bone, 2 Cartilage, 3 Dermis, 4 Epidermis, 5 Subcutis, 6 Inflamm/Necrosis
+    (supercategory 'Tissue') and 7-13 for the tumor subtypes (supercategory 'Tumor'); the notebooks' label_dict key 'Bg' is their
+    background label, not a category"
+  label_values:
+    Epidermis: Epidermis
+    Dermis: Dermis
+    Subcutis: Subcutis
+    Bone: Bone
+    Cartilage: Cartilage
+    Inflamm/Necrosis: Inflamm/Necrosis
+    Melanoma: null                   # tumor classes belong to catch_tumor_subtype; their pixels are ignore pixels here
+    Plasmacytoma: null
+    Mast Cell Tumor: null
+    PNST: null
+    SCC: null
+    Trichoblastoma: null
+    Histiocytoma: null
+  mask_values:                       # per-patch label map; 255 = ignore (tumor polygons, unannotated tissue, background)
+    "1": Epidermis
+    "2": Dermis
+    "3": Subcutis
+    "4": Bone
+    "5": Cartilage
+    "6": Inflamm/Necrosis
+  group_from: 're:(?P<g>(?:Histiocytoma|MCT|Melanoma|PNST|Plasmacytoma|SCC|Trichoblastoma)_\d{2})_\d+'   # patient '<Subtype>_<NN>'; patch records set group_override from their slide name
+  patch: {size: 512, mpp: 1.0, min_class_frac: 0.9}   # pyramid level 1 (1 um/px) read directly; the paper segmented 512 px patches at 4 um/px
+  sampling: "class first (uniform over the tissue classes present on the slide), then an area-weighted polygon and a uniform point
+    inside it as the patch centre (the paper's adaptive sampling without its Jaccard update); ungrounded label only when one class
+    covers >= 90% of the patch; grounded_mask items list every tissue class covering >= 2% of the patch; up to 10 patches per class
+    per slide, and every train/val Bone and Cartilage polygon is sampled"
+  output: "_derived/patches/<slide stem>/<slide stem>_x<X>_y<Y>_<mpp>.jpg (level-0 coordinates of the top-left corner), JPEG quality
+    95, plus a label-map PNG of the same name"
+  wsi_reader: "openslide-python or tiffslide for SVS (neither is a project dependency yet; add with uv add when the adapter is
+    written); DICOM SM level-1 instances instead if the IDC copy is used (license.needs_human)"
+  context_template: "A {size} x {size} pixel region at {mpp} micrometres per pixel from a whole slide image of a hematoxylin and
+    eosin stained, formalin-fixed paraffin-embedded section of surgically excised canine skin, scanned at 40x on a brightfield slide
+    scanner"
+  never_read: "test slides (datasets.csv 'test') and the CATCH.json entries of test images; CATCH.sqlite (same polygons, not needed
+    unless license.needs_human (2) picks it over CATCH.json; then read only the train/val slides' rows)"
+  layout_evidence: "CATCH-json.zip central directory (one member 'CATCH.json', 60,531,991 bytes, dated 2024-04-01); datasets.csv: 350
+    rows, 282 '<Subtype>_<NN>' patients; paper Data Records: 'pyramidal Aperio file format (.svs), allowing direct access to three
+    resolution levels (0.25 um/px; 1 um/px; 4 um/px)'; IDC S3 listing (unregistered copy, license.needs_human): one instance per
+    pyramid level"
+size_gb: 522.11
+notes: "Six non-neoplastic classes from the same 12,424 CATCH polygons (paper Table 2: epidermis 3,188, dermis 3,423, subcutis
+  2,850, bone 51, cartilage 16, inflammation & necrosis 719 polygons). Every slide is a tumor resection, so tumor regions
+  (catch_tumor_subtype) sit next to these classes and are ignore pixels here. Inter-rater agreement (Table 3, CIgen): epidermis
+  0.7512, dermis 0.7169, subcutis 0.5836, inflammation & necrosis 0.3302. Dermis/subcutis disagreements are mostly mix-ups between
+  the two, and inflammation/necrosis borders with tumor are uncertain (paper), so treat dermis vs subcutis and inflammation and
+  necrosis answers as noisy. Bone and cartilage are rare (51 and 16 polygons over all 350 slides; the authors left them out of
+  their models 'Due to the low diagnostic significance and limited availability of bone and cartilage annotations'): they stay
+  classes, but may have few or no train/val items; report their counts from the adapter check. 'Inflamm/Necrosis' is the
+  dataset's single joint class ('a joint class of inflammation and necrosis', TCIA) and is never split. Registry QA reports its
+  target as a rename; reviewed: it only spells out the abbreviation 'Inflamm' (paper Table 2 'inflammation & necrosis'). The
+  epidermis is a thin layer at the tissue rim (paper), so few 512 x 512 patches at 1 um/px reach the 90% rule: expect it mostly in
+  grounded_mask items. The authors segmented 512 px patches at 4 um/px; 1 um/px (pyramid level 1) is proposed for more detail,
+  and the unregistered IDC copy (license.needs_human) holds that level for all 350 slides in 36.28 GB. Images are new, not derived
+  from another public dataset, and no registry entry shares these slides; overlaps with unregistered related sets (multi-scanner
+  SCC rescans, other Freie Universität Berlin canine sets), the IDC copy note and the mmbu_source_risk reasoning (incl. the
+  2026-10-19 search of the MMBU paper) are as in catch_tumor_subtype. Same download as
+  catch_tumor_subtype (download_group catch; size counted once). Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

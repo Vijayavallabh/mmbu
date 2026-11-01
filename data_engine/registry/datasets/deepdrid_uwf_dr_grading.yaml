@@ -1,0 +1,108 @@
+id: deepdrid_uwf_dr_grading
+name: "DeepDRiD (Deep Diabetic Retinopathy Image Dataset) - ultra-widefield images, DR severity grade"
+version: "v1.1 = GitHub tag v1.1 on master commit 56d8af71319803150d0e7b90533e0918c7bf85ee (last data commit 2022-07-27; release 'The final version of DeepDRiD dataset' published 2023-08-15); Zenodo snapshot of that tag doi:10.5281/zenodo.8248825 (DeepDRiD-v1.1.zip, 1,373,472,897 bytes, md5 3379e2fd7a2dd398545a67148420a5d3)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/deepdrdoc/DeepDRiD
+  paper: https://doi.org/10.1016/j.patter.2022.100512
+  download_group: deepdrid
+  download:
+    - method: http
+      ref: "https://zenodo.org/api/records/8248825/files/deepdrdoc/DeepDRiD-v1.1.zip/content"
+      filename: DeepDRiD-v1.1.zip
+      size_gb: 1.37
+      md5: 3379e2fd7a2dd398545a67148420a5d3
+      note: "Publisher's own GitHub-to-Zenodo snapshot of tag v1.1 (record 8248825, creator deepdrdoc, related identifier https://github.com/deepdrdoc/DeepDRiD/tree/v1.1). One zip with top-level folder deepdrdoc-DeepDRiD-56d8af7/ (2,922 entries, 1,422,064,294 bytes uncompressed; central directory read 2026-10-18 via HTTP range requests, no member data fetched), same files and sizes as the GitHub master tree. The zip also holds the official test folders regular_fundus_images/Online-Challenge1&2-Evaluation/ and ultra-widefield_images/Online-Challenge3-Evaluation/ (images plus Challenge1/2/3_labels.xlsx): fetch_config.yaml deepdrid.extract.exclude must be ['*Online-Challenge*'] so that no test member is ever written to disk. Same download for all six deepdrid_* entries."
+    - method: http
+      ref: "https://github.com/deepdrdoc/DeepDRiD/archive/56d8af71319803150d0e7b90533e0918c7bf85ee.zip"
+      size_gb: 1.37
+      alternative: true
+      note: "alternative copy: GitHub source archive of the same commit (served from codeload.github.com); not fetched while the Zenodo ref works"
+license:
+  terms: "CC BY-SA 4.0: the LICENSE file of the publisher's GitHub repository deepdrdoc/DeepDRiD, which hosts the images and label files, is the full Attribution-ShareAlike 4.0 International licence (the same file is inside the Zenodo snapshot). The ISBI 2020 challenge website stated CC BY 4.0; registered under the stricter CC BY-SA 4.0 (attribution: cite the Patterns paper; adapted material is shared under the same licence)."
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "https://github.com/deepdrdoc/DeepDRiD/blob/master/LICENSE - first line 'Attribution-ShareAlike 4.0 International' followed by the full CC BY-SA 4.0 legal code (file added in commit 27ba42dbcf23 'Create LICENSE', 2021-07-21; present at tag v1.1, commit 56d8af7); https://api.github.com/repos/deepdrdoc/DeepDRiD - license key 'cc-by-sa-4.0', spdx_id 'CC-BY-SA-4.0'; README - 'We published the training, validation, and external validation data involved in the ISBI competition on this Github repository for further research' and 'If you use this dataset for your research, please cite our paper'; https://zenodo.org/api/records/8248825 (v1.1 snapshot by deepdrdoc) - rights 'Other (Open)', access_right 'open', the zip contains the same LICENSE file; archived challenge data page https://web.archive.org/web/20221202102226/https://isbi.deepdr.org/data.html (same text in the 2019-12-06 capture) - 'License This work is licensed under a Creative Commons Attribution 4.0 International License' (link https://creativecommons.org/licenses/by/4.0/) and 'Data will be made available through IEEE Dataport repository'; archived rules page https://web.archive.org/web/20221202100551/http://isbi.deepdr.org/rules.html - 'An appropriate citation is to be made in scientific publications ... that use the data shared in this challenge'; paper https://doi.org/10.1016/j.patter.2022.100512 (PMC9214346) - Data and code availability 'The DeepDRiD dataset is available at https://github.com/deepdrdoc/DeepDRiD (Mendeley Data: https://doi.org/10.5281/zenodo.6452623 )' and Limitations 'the dataset is still publicly available for research purposes'; the article text itself carries CC BY-NC-ND 4.0, which covers the paper only (all accessed 2026-10-18)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Liu R, Wang X, Wu Q, Dai L, Fang X, Yan T, Son J, Tang S, Li J, Gao Z, Galdran A, Poorneshwaran JM, Liu H, Wang J, Chen Y, Porwal P, Tan GSW, Yang X, Dai C, Song H, Chen M, Li H, Jia W, Shen D, Sheng B, Zhang P. DeepDRiD: Diabetic Retinopathy - Grading and Image Quality Estimation Challenge. Patterns 3(6):100512 (2022). doi:10.1016/j.patter.2022.100512 (citation requested by the README); data: https://github.com/deepdrdoc/DeepDRiD (CC BY-SA 4.0)"
+  generator: null
+  needs_human: "Advisory, not a block. (1) Two licence statements: the GitHub repository that hosts the data (and the Zenodo snapshot downloaded here) carries a CC BY-SA 4.0 LICENSE file, while the 2019-2022 challenge website said CC BY 4.0. Registered under the stricter CC BY-SA 4.0; run the planned ShareAlike check (MMBU_PLAN model-card item) before releasing weights trained on it. (2) For-profit affiliation: there is no academic-only clause. The README and the paper describe the release as 'for further research' and 'publicly available for research purposes', but the only licence text grants commercial use (CC BY-SA 4.0). Confirm that CC BY-SA 4.0 governs. (3) Split, decided 2026-10-24 (coordinator decision): Set-B (regular-fundus-validation, ultra-widefield-validation) is treated as test-like and never read (split.use [train], adapter_args.test_like_splits [val]). The challenge pages call it the validation set and the paper says Set-A and Set-B 'were provided to participants in model development', but one paper sentence calls Set-B 'testing' (it scored the open-testing leaderboard round) and MedMNIST RetinaMNIST uses it as its test split. Set-C (Online-Challenge*-Evaluation, final ranking) is never used. (4) Before the first download: data_engine/fetch_config.yaml has no deepdrid group yet (checked 2026-10-19). Add deepdrid: extract: exclude: ['*Online-Challenge*'] first. The v1.1 zip carries the official test images and their published labels (Challenge1/2/3_labels.xlsx), and without this pattern download.extract writes them to disk. The pattern matches all 591 test members and no train/val member (zip central directory re-read 2026-10-19 via HTTP range requests)."
+  permission: null
+split:
+  official:
+    train: "UWF Set-A = ultra-widefield_images/ultra-widefield-training/ (154 images in 77 patient folders; its Readme.txt says '152 ultra-widefield images from 76 patients'; labels ultra-widefield-training.csv)"
+    val: "UWF Set-B = ultra-widefield_images/ultra-widefield-validation/ (50 images of 25 patients; labels ultra-widefield-validation.csv)"
+    test: "UWF Set-C = ultra-widefield_images/Online-Challenge3-Evaluation/ (52 images of 26 patients; labels Challenge3_labels.xlsx, published 2022-07-27): never extracted, never read"
+  use: [train]                      # Set-B is test-like (coordinator decision 2026-10-24): never read, so no training records and no MSV items
+  group_key: patient_id
+  notes: "Official patient-level split. Challenge page https://web.archive.org/web/20221202104428/https://isbi.deepdr.org/challenge1.html and challenge3.html ('Availability of the data': training 60% with labels, validation 20%, test 20% without labels); paper Methods: 'The UWF data were divided into UWF Set-A (77 patients, 154 images), UWF Set-B (25 patients, 50 images), and UWF Set-C (26 patients, 52 images)'; Set-A and Set-B 'were provided to participants in model development', Set-C scored the final ranking and is never used. Images sit in per-patient folders ultra-widefield_images/<split folder>/Images/<patient_id>/, one image per eye; the patient-ID sets of the training (1-129), validation (34-79) and evaluation (58-109) folders are disjoint (GitHub tree, 2026-10-18). UWF patients are a separate cohort ('256 UWF images from another 128 patients', paper Methods) whose folder numbers reuse the regular-fundus range, so the group string keeps the subset path and never collides with a regular-fundus patient group. Group = patient folder (both eyes together). Coordinator decision 2026-10-24: Set-B is test-like and never read (split.use [train]; adapter_args.test_like_splits makes a val table raise like a test table), so training records and MSV items (the group-hash holdout) come from Set-A only."
+tasks:
+  - type: ungrounded_classification
+    label_source: "'DR_level' column (codes 0-5) of ultra-widefield-{training,validation}.csv (Readme.txt columns patient_id, image_id, image_path, DR_level, position); one optic-disc-centred image per eye, so one grade per image. Code 5 ('Image quality is low and cannot be diagnosed and graded.') is dropped."
+labels:
+  - native: "No apparent retinopathy"
+    target: "no apparent retinopathy"
+    renderings: ["no diabetic retinopathy", "no apparent diabetic retinopathy"]
+    synonyms: ["No apparent DR"]
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/ultra-widefield_images/ultra-widefield-training/Readme.txt (DR_level code 0 'No apparent retinopathy'; same in ultra-widefield-validation/Readme.txt); paper https://doi.org/10.1016/j.patter.2022.100512 Table 1 ('Grade 0 no apparent retinopathy') and Table S1 (UWF Set-A 44 images, Set-B 16)"
+  - native: "mild NPDR"
+    target: "mild non-proliferative diabetic retinopathy"
+    renderings: ["mild nonproliferative diabetic retinopathy"]
+    synonyms: ["mild diabetic retinopathy"]
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/ultra-widefield_images/ultra-widefield-training/Readme.txt (DR_level code 1 'mild NPDR'); paper Table 1 ('Grade 1 mild NPDR', 'microaneurysms only'; 'NPDR, non-proliferative diabetic retinopathy') and Table S1 (UWF Set-A 43, Set-B 14)"
+  - native: "moderate NPDR"
+    target: "moderate non-proliferative diabetic retinopathy"
+    renderings: ["moderate nonproliferative diabetic retinopathy"]
+    synonyms: ["moderate diabetic retinopathy"]
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/ultra-widefield_images/ultra-widefield-training/Readme.txt (DR_level code 2 'moderate NPDR'); paper Table 1 ('Grade 2 moderate NPDR') and Table S1 (UWF Set-A 44, Set-B 12)"
+  - native: "severe NPDR"
+    target: "severe non-proliferative diabetic retinopathy"
+    renderings: ["severe nonproliferative diabetic retinopathy"]
+    synonyms: ["severe diabetic retinopathy"]
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/ultra-widefield_images/ultra-widefield-training/Readme.txt (DR_level code 3 'severe NPDR ', trailing space trimmed); paper Table 1 ('Grade 3 severe NPDR') and Table S1 (UWF Set-A 10, Set-B 6)"
+  - native: "PDR"
+    target: "proliferative diabetic retinopathy"
+    renderings: ["PDR", "proliferative DR"]
+    synonyms: []
+    provenance: "https://github.com/deepdrdoc/DeepDRiD/blob/master/ultra-widefield_images/ultra-widefield-training/Readme.txt (DR_level code 4 'PDR'); paper Table 1 ('Grade 4 PDR'; 'PDR, proliferative diabetic retinopathy') and Table S1 (UWF Set-A 2, Set-B 2)"
+question:
+  options_name: "diabetic retinopathy severity grade"
+  context: "An ultra-widefield fundus image of the human retina centered on the optic disc, captured with an approximately 200-degree field-of-view ultra-widefield fundus camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  submodality_note: "Ultra-widefield retinal imaging (Optos Optomap P200Tx, about 200 degrees, optic-disc-centred); the paper calls it 'UWF fundus photography', so it is filed under fundus photography"
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "Paper Supplemental Note S1 (https://doi.org/10.1016/j.patter.2022.100512, Document S1): 'The UWF fundus camera was used to specify that the field of view of each image was approximately 200° and capture one digital fundus images of each eye centered on the optic disc. UWF retinal images were acquired using Optomap P200Tx (Optos, Dunfermline, UK)', 3900 × 3072 px JPG, taken January 2019 - January 2020 at the outpatient ophthalmology clinic of the Sixth People's Hospital of Shanghai Jiao Tong University, China; paper Introduction ('We prepared a dataset from UWF fundus photography') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/deepdrid.py (one module for the six deepdrid_* entries)
+adapter_args:
+  # Operational args (module data_engine.adapters.custom.deepdrid, the default module of download_group deepdrid; see its
+  # docstring). Verified on the v1.1 download 2026-10-19 (raw/deepdrid; zip md5 matched, archive deleted after extraction).
+  # Coordinator decision applied 2026-10-24: test_like_splits (UWF Set-B never read). The corner black-out and the
+  # screen-capture drop concern the regular-fundus entries only.
+  root: deepdrdoc-DeepDRiD-56d8af7
+  tables:                            # the only label file opened (plus the Readme.txt next to it, for the code check)
+    train: ultra-widefield_images/ultra-widefield-training/ultra-widefield-training.csv
+  test_like_splits: [val]            # UWF Set-B = ultra-widefield-validation/ is test-like (coordinator decision 2026-10-24): a table that resolves to val raises like an official test table and split.use may not name val; nothing below that folder is opened or read
+  split_from: "re:/(?P<s>ultra-widefield-training|ultra-widefield-validation|Online-Challenge[^/]*)/"
+  split_map: {ultra-widefield-training: train, ultra-widefield-validation: val, Online-Challenge3-Evaluation: test}
+  group_from: "re:(?P<g>ultra-widefield_images/[^/]+/Images/\\d+)/"   # the patient folder (both eyes)
+  label_col: DR_level
+  eye_col: position                  # 'right_eye' / 'left_eye'; cross-check of the file letter only (agrees on all 204 rows), not a label
+  label_codes: {0: "No apparent retinopathy", 1: "mild NPDR", 2: "moderate NPDR", 3: "severe NPDR", 4: "PDR", 5: null}
+  split_rule: "Each table's split comes from its folder name before it is opened; every row's image path must resolve to the same split. UWF Set-B (ultra-widefield-validation/) is test-like since 2026-10-24 (coordinator decision; test_like_splits [val]): its table is not listed (a listed one raises like a test table) and split.use may not name val, so nothing below that folder is opened or read; its files stay on disk from the 2026-10-19 extraction. Online-Challenge3-Evaluation/ (Set-C images, Challenge3_upload.csv, Challenge3_labels.xlsx, Readme.docx) was never extracted: fetch_config.yaml deepdrid.extract.exclude ['*Online-Challenge*', '*online-challenge*'] matched exactly the 591 members of the two Online-Challenge folders and no other member (zip central directory read 2026-10-19 after the ledger gate); no matching path exists on disk, and the adapter raises if one ever appears."
+  images: "The image_path column is a Windows path '<split folder>, <patient_id>, <image_id>.jpg' without the Images/ level, so images resolve as <split folder>/Images/<patient_id>/<image_id>.jpg (image_path agrees on all 154 Set-A rows, and agreed on all 204 Set-A + Set-B rows on 2026-10-19). Quirk: training patient 121's files are l3.jpg and r2.jpg (rows 121_l3, 121_r2); when <image_id>.jpg is missing the adapter takes the name without the '<patient_id>_' prefix (stat resolved_without_patient_prefix: 2). Every row then resolves and no file is left without a row. All 154 Set-A images (and the 50 Set-B images, 2026-10-19) are RGB JPEG 3900 x 3072 (Optos pseudo-colour)."
+  readme_check: "On every run the adapter compares label_codes with the DR_level code list of the Readme.txt next to the training table (codes 0-5; '3<TAB>severe NPDR ' has a trailing space, trimmed); it raised nothing on 2026-10-19 (both tables) or 2026-10-24."
+  measured_counts:                   # records per code, 2026-10-19 and 2026-10-24 (Set-A only; Set-B, paper Table S1 16, 14, 12, 6, 2, is test-like and not read)
+    train: {0: 44, 1: 43, 2: 44, 3: 17, 4: 2}   # plus 4 code-5 rows (ungradable) dropped; paper Table S1 gives 10 for code 3 (147 instead of 154 rows)
+  holdout: "core group hash under download_group deepdrid (holdout_frac 0.08): 5 Set-A patients, 10 images (0: 1, 1: 5, 2: 4), 2026-10-24; no severe NPDR or PDR image is held out, so MSV-ID gets no UWF item of those classes. 76 patient groups yield records (one training patient has only code-5 images). Until 2026-10-19 the holdout also held 1 Set-B patient (2 images); Set-B is no longer read."
+  quirks: "77 training patient folders with 2 images each (154 rows), against '152 ultra-widefield images from 76 patients' in Readme.txt; file numbers after l/r run 1-22. Optos frames show eyelashes, the lid margin and the green instrument frame at the edges. No burned-in text (the corner check's 6 hits are the green frame), so no corner black-out here: the coordinator decision of 2026-10-24 covers the regular-fundus images."
+  layout_evidence: "raw/deepdrid inspected 2026-10-19: tables (CRLF, no BOM) with header patient_id, image_id, image_path, DR_level, position; 154 + 50 rows of 77 + 25 patients; training ids 1-129 and validation ids 34-79 are disjoint sets; Readme.txt code lists as in the labels' provenance. Before the download: GitHub git tree API at 56d8af7 and the Zenodo v1.1 zip central directory (2026-10-18/19)."
+size_gb: 1.37
+notes: "Five-level DR grade (International Clinical DR scale) of the ultra-widefield part of DeepDRiD (ISBI 2020 sub-challenge 3, transfer from regular fundus images to ultra-widefield images): 256 Optos Optomap images of 128 patients, a cohort separate from the regular-fundus patients, graded with the same procedure. Usable: Set-A only (Set-B is test-like and never read, coordinator decision 2026-10-24): 150 images of 76 patients (154 minus 4 code-5, ungradable, images). Very small and skewed (PDR 2 images, severe NPDR 17): mainly an ultra-widefield appearance source and MSV diversity, not a strong grading set. The natives are this Readme's strings ('mild NPDR', ...), which differ in case and punctuation from the regular-fundus Readme ('Mild – NPDR', ...); the targets are the same. Shares the download with the five regular-fundus deepdrid_* entries (download_group deepdrid, size counted once). Licence, source-risk and public-list notes as in deepdrid_dr_grading (GMAI-MMBench and OmniMedVQA source; possible_source)."

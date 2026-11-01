@@ -1,0 +1,45 @@
+{
+ "description": "TCGA participant barcodes (TCGA-XX-XXXX) of the 23 BCSS concordance-model test ROIs whose patients are not on tcga_test_patients.json. The nucls and tcga_ut adapters skip them (adapter_args.concordance_patients, pinned by concordance_patients_sha256); bcss skips the same ROIs by site (adapter_args.concordance_test_sites)",
+ "rule": "coordinator decision 2026-10-24: the cross-dataset TCGA rule (exclude, at patient level, every patient in an official test or test-like split of any TCGA-sharing entry) is extended to the BCSS concordance-model test sites A1, A7, AR, BH, C8 (bcss.yaml split.official.concordance_model_test), treated as test-like. Their other 25 BCSS patients are on tcga_test_patients.json already",
+ "provenance": "Derived 2026-10-24 from file NAMES only (no file opened): the 61 names in raw/bcss/_fetch/gdrive/rgbs_colorNormalized/ and raw/bcss/_fetch/gdrive/masks/ (identical listings), parsed with data_engine.adapters.custom.bcss.parse_name and kept where bcss.site_rule gives 'concordance_test' (the 23 ROIs counted by stat skip:concordance_test_site). Cross-check: tcga_test_patients.json universe.bcss (BCSS meta/roiBounds.csv) patients of sites A1, A7, AR, BH, C8 (48) minus its patients and extra_patients (25) give the same 23",
+ "sites": [
+  "A1",
+  "A7",
+  "AR",
+  "BH",
+  "C8"
+ ],
+ "counts": {
+  "patients": 23,
+  "A1": 1,
+  "A7": 1,
+  "AR": 11,
+  "BH": 3,
+  "C8": 7
+ },
+ "patients": [
+  "TCGA-A1-A0SK",
+  "TCGA-A7-A6VW",
+  "TCGA-AR-A0TS",
+  "TCGA-AR-A0TU",
+  "TCGA-AR-A0U1",
+  "TCGA-AR-A0U4",
+  "TCGA-AR-A1AI",
+  "TCGA-AR-A1AR",
+  "TCGA-AR-A1AY",
+  "TCGA-AR-A256",
+  "TCGA-AR-A2LH",
+  "TCGA-AR-A2LR",
+  "TCGA-AR-A5QQ",
+  "TCGA-BH-A0RX",
+  "TCGA-BH-A1FC",
+  "TCGA-BH-A42U",
+  "TCGA-C8-A12V",
+  "TCGA-C8-A131",
+  "TCGA-C8-A1HJ",
+  "TCGA-C8-A26X",
+  "TCGA-C8-A26Y",
+  "TCGA-C8-A27B",
+  "TCGA-C8-A3M7"
+ ]
+}

@@ -1,0 +1,6858 @@
+{
+ "description": "MSD Task01 (msd_task01_braintumour) training cases matched to BraTS 2021 Task 1 training cases by pixels; evidence for brain_tumour_crosswalk.json (see brain_tumour_crosswalk.py)",
+ "method": {
+  "top_k": 10,
+  "accept_r": 0.999,
+  "no_match_r": 0.9,
+  "same_subject_dice": 0.99,
+  "min_pixels": 200,
+  "min_valid_slices": 3,
+  "display": "RAS (nibabel io_orientation), axial slice shown transposed and flipped (nifti_seg)"
+ },
+ "sources": {
+  "msd01_records_sha256": "9aa2e7623e8a775a07259fa810b48f8ca9906a1b47e2105bb7811bead22d2a37",
+  "msd01_config_hash": "55d61e3deabbc95ce85c724eb300963f2060af14",
+  "brats2021_cases": 1251
+ },
+ "counts": {
+  "msd01_cases": 368,
+  "matched": 262,
+  "unmatched": 106,
+  "candidate_pairs": 3680,
+  "same_subject_links": 307,
+  "matched_by_msd_range": {
+   "275-484": 210,
+   "001-274": 52
+  },
+  "unmatched_by_msd_range": {
+   "001-274": 106
+  }
+ },
+ "matches": [
+  {
+   "msd01_case": "BRATS_021",
+   "brats21_id": "BraTS2021_01431",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_021.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999977,
+    "T1w": 0.999975,
+    "t1gd": 0.999946,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0028
+  },
+  {
+   "msd01_case": "BRATS_022",
+   "brats21_id": "BraTS2021_01432",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_022.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99998,
+    "T1w": 0.999978,
+    "t1gd": 0.999975,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.1341
+  },
+  {
+   "msd01_case": "BRATS_023",
+   "brats21_id": "BraTS2021_01433",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_023.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999975,
+    "T1w": 0.999978,
+    "t1gd": 0.999949,
+    "T2w": 0.999961
+   },
+   "runner_up_r_min": 0.0991
+  },
+  {
+   "msd01_case": "BRATS_024",
+   "brats21_id": "BraTS2021_01434",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_024.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999969,
+    "t1gd": 0.99997,
+    "T2w": 0.99996
+   },
+   "runner_up_r_min": -0.0393
+  },
+  {
+   "msd01_case": "BRATS_025",
+   "brats21_id": "BraTS2021_01435",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_025.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999975,
+    "t1gd": 0.999949,
+    "T2w": 0.999954
+   },
+   "runner_up_r_min": 0.1595
+  },
+  {
+   "msd01_case": "BRATS_026",
+   "brats21_id": "BraTS2021_01436",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_026.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999961,
+    "t1gd": 0.999951,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0675
+  },
+  {
+   "msd01_case": "BRATS_027",
+   "brats21_id": "BraTS2021_01437",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_027.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999978,
+    "t1gd": 0.999944,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0084
+  },
+  {
+   "msd01_case": "BRATS_028",
+   "brats21_id": "BraTS2021_01438",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_028.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999976,
+    "T1w": 0.999967,
+    "t1gd": 0.999949,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.0061
+  },
+  {
+   "msd01_case": "BRATS_029",
+   "brats21_id": "BraTS2021_01439",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_029.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999973,
+    "t1gd": 0.999936,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.0482
+  },
+  {
+   "msd01_case": "BRATS_030",
+   "brats21_id": "BraTS2021_01440",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_030.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.99998,
+    "t1gd": 0.99996,
+    "T2w": 0.999974
+   },
+   "runner_up_r_min": 0.0039
+  },
+  {
+   "msd01_case": "BRATS_031",
+   "brats21_id": "BraTS2021_01525",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_031.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.999976,
+    "t1gd": 0.999957,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.1218
+  },
+  {
+   "msd01_case": "BRATS_032",
+   "brats21_id": "BraTS2021_01495",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_032.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999971,
+    "t1gd": 0.999907,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": -0.0536
+  },
+  {
+   "msd01_case": "BRATS_034",
+   "brats21_id": "BraTS2021_01496",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_034.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999942,
+    "t1gd": 0.999922,
+    "T2w": 0.999961
+   },
+   "runner_up_r_min": 0.0092
+  },
+  {
+   "msd01_case": "BRATS_042",
+   "brats21_id": "BraTS2021_01500",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_042.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999973,
+    "t1gd": 0.999966,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": 0.102
+  },
+  {
+   "msd01_case": "BRATS_047",
+   "brats21_id": "BraTS2021_01479",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_047.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.99994,
+    "t1gd": 0.999886,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": -0.186
+  },
+  {
+   "msd01_case": "BRATS_052",
+   "brats21_id": "BraTS2021_01487",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_052.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999955,
+    "T1w": 0.999937,
+    "t1gd": 0.999923,
+    "T2w": 0.99995
+   },
+   "runner_up_r_min": -0.0168
+  },
+  {
+   "msd01_case": "BRATS_076",
+   "brats21_id": "BraTS2021_01494",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_076.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999945,
+    "T1w": 0.999961,
+    "t1gd": 0.999908,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0357
+  },
+  {
+   "msd01_case": "BRATS_077",
+   "brats21_id": "BraTS2021_01480",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_077.nii.gz",
+   "msd01_split": "train",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999958,
+    "t1gd": 0.999962,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": 0.0971
+  },
+  {
+   "msd01_case": "BRATS_092",
+   "brats21_id": "BraTS2021_01512",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_092.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999978,
+    "t1gd": 0.999974,
+    "T2w": 0.999953
+   },
+   "runner_up_r_min": 0.116
+  },
+  {
+   "msd01_case": "BRATS_112",
+   "brats21_id": "BraTS2021_01501",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_112.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999972,
+    "t1gd": 0.999948,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.052
+  },
+  {
+   "msd01_case": "BRATS_115",
+   "brats21_id": "BraTS2021_01527",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_115.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999954,
+    "T1w": 0.999971,
+    "t1gd": 0.999912,
+    "T2w": 0.999955
+   },
+   "runner_up_r_min": 0.0683
+  },
+  {
+   "msd01_case": "BRATS_116",
+   "brats21_id": "BraTS2021_01477",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_116.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999944,
+    "T1w": 0.99995,
+    "t1gd": 0.999966,
+    "T2w": 0.99992
+   },
+   "runner_up_r_min": 0.1472
+  },
+  {
+   "msd01_case": "BRATS_117",
+   "brats21_id": "BraTS2021_01478",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_117.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999951,
+    "t1gd": 0.999955,
+    "T2w": 0.999957
+   },
+   "runner_up_r_min": -0.0542
+  },
+  {
+   "msd01_case": "BRATS_126",
+   "brats21_id": "BraTS2021_01513",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_126.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999975,
+    "t1gd": 0.999957,
+    "T2w": 0.999946
+   },
+   "runner_up_r_min": 0.0294
+  },
+  {
+   "msd01_case": "BRATS_128",
+   "brats21_id": "BraTS2021_01491",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_128.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.99998,
+    "t1gd": 0.999977,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.0681
+  },
+  {
+   "msd01_case": "BRATS_130",
+   "brats21_id": "BraTS2021_01503",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_130.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999973,
+    "t1gd": 0.999979,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": 0.1242
+  },
+  {
+   "msd01_case": "BRATS_135",
+   "brats21_id": "BraTS2021_01506",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_135.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999977,
+    "t1gd": 0.999964,
+    "T2w": 0.999944
+   },
+   "runner_up_r_min": -0.0299
+  },
+  {
+   "msd01_case": "BRATS_143",
+   "brats21_id": "BraTS2021_01524",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_143.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99994,
+    "T1w": 0.999968,
+    "t1gd": 0.99993,
+    "T2w": 0.99995
+   },
+   "runner_up_r_min": 0.0392
+  },
+  {
+   "msd01_case": "BRATS_144",
+   "brats21_id": "BraTS2021_01488",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_144.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999979,
+    "t1gd": 0.999968,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": 0.0139
+  },
+  {
+   "msd01_case": "BRATS_146",
+   "brats21_id": "BraTS2021_01499",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_146.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999972,
+    "t1gd": 0.999968,
+    "T2w": 0.999961
+   },
+   "runner_up_r_min": 0.1241
+  },
+  {
+   "msd01_case": "BRATS_153",
+   "brats21_id": "BraTS2021_01481",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_153.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999961,
+    "t1gd": 0.999928,
+    "T2w": 0.999954
+   },
+   "runner_up_r_min": 0.1024
+  },
+  {
+   "msd01_case": "BRATS_161",
+   "brats21_id": "BraTS2021_01510",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_161.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999952,
+    "T1w": 0.999978,
+    "t1gd": 0.999965,
+    "T2w": 0.999946
+   },
+   "runner_up_r_min": -0.0541
+  },
+  {
+   "msd01_case": "BRATS_163",
+   "brats21_id": "BraTS2021_01497",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_163.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999984,
+    "t1gd": 0.999982,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.0907
+  },
+  {
+   "msd01_case": "BRATS_169",
+   "brats21_id": "BraTS2021_01504",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_169.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999974,
+    "T1w": 0.999984,
+    "t1gd": 0.999982,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0417
+  },
+  {
+   "msd01_case": "BRATS_170",
+   "brats21_id": "BraTS2021_01511",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_170.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.99995,
+    "t1gd": 0.999963,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": -0.0428
+  },
+  {
+   "msd01_case": "BRATS_194",
+   "brats21_id": "BraTS2021_01505",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_194.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.99998,
+    "t1gd": 0.999972,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": -0.0088
+  },
+  {
+   "msd01_case": "BRATS_198",
+   "brats21_id": "BraTS2021_01489",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_198.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999959,
+    "T1w": 0.999963,
+    "t1gd": 0.999956,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": -0.0812
+  },
+  {
+   "msd01_case": "BRATS_218",
+   "brats21_id": "BraTS2021_01484",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_218.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.99997,
+    "t1gd": 0.999955,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": -0.162
+  },
+  {
+   "msd01_case": "BRATS_221",
+   "brats21_id": "BraTS2021_01493",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_221.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999974,
+    "t1gd": 0.999952,
+    "T2w": 0.999954
+   },
+   "runner_up_r_min": -0.007
+  },
+  {
+   "msd01_case": "BRATS_223",
+   "brats21_id": "BraTS2021_01498",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_223.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999965,
+    "t1gd": 0.999955,
+    "T2w": 0.999948
+   },
+   "runner_up_r_min": -0.0649
+  },
+  {
+   "msd01_case": "BRATS_226",
+   "brats21_id": "BraTS2021_01502",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_226.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999978,
+    "t1gd": 0.999973,
+    "T2w": 0.999937
+   },
+   "runner_up_r_min": 0.0924
+  },
+  {
+   "msd01_case": "BRATS_230",
+   "brats21_id": "BraTS2021_01508",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_230.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.99998,
+    "t1gd": 0.999973,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": -0.045
+  },
+  {
+   "msd01_case": "BRATS_233",
+   "brats21_id": "BraTS2021_01485",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_233.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99995,
+    "T1w": 0.999968,
+    "t1gd": 0.999927,
+    "T2w": 0.999935
+   },
+   "runner_up_r_min": 0.0017
+  },
+  {
+   "msd01_case": "BRATS_243",
+   "brats21_id": "BraTS2021_01507",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_243.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999974,
+    "T1w": 0.999978,
+    "t1gd": 0.99996,
+    "T2w": 0.999959
+   },
+   "runner_up_r_min": 0.0769
+  },
+  {
+   "msd01_case": "BRATS_253",
+   "brats21_id": "BraTS2021_01492",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_253.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999948,
+    "T1w": 0.999968,
+    "t1gd": 0.999941,
+    "T2w": 0.999948
+   },
+   "runner_up_r_min": -0.0131
+  },
+  {
+   "msd01_case": "BRATS_254",
+   "brats21_id": "BraTS2021_01476",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_254.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999954,
+    "T1w": 0.999964,
+    "t1gd": 0.999893,
+    "T2w": 0.999949
+   },
+   "runner_up_r_min": 0.0144
+  },
+  {
+   "msd01_case": "BRATS_257",
+   "brats21_id": "BraTS2021_01486",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_257.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.999968,
+    "t1gd": 0.999938,
+    "T2w": 0.999959
+   },
+   "runner_up_r_min": -0.0136
+  },
+  {
+   "msd01_case": "BRATS_259",
+   "brats21_id": "BraTS2021_01526",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_259.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999939,
+    "T1w": 0.999968,
+    "t1gd": 0.999981,
+    "T2w": 0.999959
+   },
+   "runner_up_r_min": -0.0827
+  },
+  {
+   "msd01_case": "BRATS_262",
+   "brats21_id": "BraTS2021_01522",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_262.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999937,
+    "T1w": 0.999978,
+    "t1gd": 0.999968,
+    "T2w": 0.999978
+   },
+   "runner_up_r_min": 0.1875
+  },
+  {
+   "msd01_case": "BRATS_268",
+   "brats21_id": "BraTS2021_01523",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_268.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999961,
+    "t1gd": 0.999958,
+    "T2w": 0.99991
+   },
+   "runner_up_r_min": -0.1181
+  },
+  {
+   "msd01_case": "BRATS_270",
+   "brats21_id": "BraTS2021_01490",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_270.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999975,
+    "t1gd": 0.999949,
+    "T2w": 0.999957
+   },
+   "runner_up_r_min": -0.0062
+  },
+  {
+   "msd01_case": "BRATS_272",
+   "brats21_id": "BraTS2021_01483",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_272.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999962,
+    "t1gd": 0.99987,
+    "T2w": 0.999953
+   },
+   "runner_up_r_min": -0.0046
+  },
+  {
+   "msd01_case": "BRATS_275",
+   "brats21_id": "BraTS2021_01411",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_275.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999961,
+    "t1gd": 0.999959,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0169
+  },
+  {
+   "msd01_case": "BRATS_276",
+   "brats21_id": "BraTS2021_01428",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_276.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999971,
+    "t1gd": 0.999944,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": -0.0511
+  },
+  {
+   "msd01_case": "BRATS_277",
+   "brats21_id": "BraTS2021_01419",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_277.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999973,
+    "t1gd": 0.999968,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.0841
+  },
+  {
+   "msd01_case": "BRATS_278",
+   "brats21_id": "BraTS2021_01420",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_278.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99998,
+    "T1w": 0.999978,
+    "t1gd": 0.999975,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.0528
+  },
+  {
+   "msd01_case": "BRATS_279",
+   "brats21_id": "BraTS2021_01418",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_279.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999966,
+    "t1gd": 0.99995,
+    "T2w": 0.99995
+   },
+   "runner_up_r_min": 0.0644
+  },
+  {
+   "msd01_case": "BRATS_280",
+   "brats21_id": "BraTS2021_01425",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_280.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999958,
+    "t1gd": 0.999962,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.023
+  },
+  {
+   "msd01_case": "BRATS_281",
+   "brats21_id": "BraTS2021_01413",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_281.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999975,
+    "T1w": 0.999972,
+    "t1gd": 0.999951,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.0071
+  },
+  {
+   "msd01_case": "BRATS_282",
+   "brats21_id": "BraTS2021_01415",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_282.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999971,
+    "t1gd": 0.999969,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": -0.0394
+  },
+  {
+   "msd01_case": "BRATS_283",
+   "brats21_id": "BraTS2021_01416",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_283.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999976,
+    "t1gd": 0.999956,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": -0.0904
+  },
+  {
+   "msd01_case": "BRATS_284",
+   "brats21_id": "BraTS2021_01414",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_284.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999945,
+    "T1w": 0.99997,
+    "t1gd": 0.999954,
+    "T2w": 0.999946
+   },
+   "runner_up_r_min": -0.0633
+  },
+  {
+   "msd01_case": "BRATS_285",
+   "brats21_id": "BraTS2021_01430",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_285.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999975,
+    "T1w": 0.999959,
+    "t1gd": 0.999942,
+    "T2w": 0.99996
+   },
+   "runner_up_r_min": 0.0596
+  },
+  {
+   "msd01_case": "BRATS_286",
+   "brats21_id": "BraTS2021_01424",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_286.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999968,
+    "t1gd": 0.999962,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": -0.0406
+  },
+  {
+   "msd01_case": "BRATS_287",
+   "brats21_id": "BraTS2021_01422",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_287.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999978,
+    "t1gd": 0.999984,
+    "T2w": 0.999975
+   },
+   "runner_up_r_min": 0.0546
+  },
+  {
+   "msd01_case": "BRATS_288",
+   "brats21_id": "BraTS2021_01423",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_288.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999978,
+    "t1gd": 0.999967,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.0868
+  },
+  {
+   "msd01_case": "BRATS_289",
+   "brats21_id": "BraTS2021_01426",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_289.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99998,
+    "T1w": 0.999967,
+    "t1gd": 0.999962,
+    "T2w": 0.999974
+   },
+   "runner_up_r_min": -0.0259
+  },
+  {
+   "msd01_case": "BRATS_290",
+   "brats21_id": "BraTS2021_01417",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_290.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999972,
+    "t1gd": 0.999954,
+    "T2w": 0.999961
+   },
+   "runner_up_r_min": -0.0511
+  },
+  {
+   "msd01_case": "BRATS_291",
+   "brats21_id": "BraTS2021_01427",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_291.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999979,
+    "T1w": 0.99997,
+    "t1gd": 0.999934,
+    "T2w": 0.99996
+   },
+   "runner_up_r_min": 0.0064
+  },
+  {
+   "msd01_case": "BRATS_292",
+   "brats21_id": "BraTS2021_01429",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_292.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999955,
+    "T1w": 0.999943,
+    "t1gd": 0.999931,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": -0.0511
+  },
+  {
+   "msd01_case": "BRATS_293",
+   "brats21_id": "BraTS2021_01412",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_293.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999967,
+    "t1gd": 0.999971,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.0275
+  },
+  {
+   "msd01_case": "BRATS_294",
+   "brats21_id": "BraTS2021_01421",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_294.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999968,
+    "t1gd": 0.999914,
+    "T2w": 0.999939
+   },
+   "runner_up_r_min": -0.064
+  },
+  {
+   "msd01_case": "BRATS_295",
+   "brats21_id": "BraTS2021_01202",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_295.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.99998,
+    "t1gd": 0.999953,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0099
+  },
+  {
+   "msd01_case": "BRATS_296",
+   "brats21_id": "BraTS2021_01203",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_296.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999977,
+    "t1gd": 0.999932,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": -0.0253
+  },
+  {
+   "msd01_case": "BRATS_297",
+   "brats21_id": "BraTS2021_01204",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_297.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999977,
+    "t1gd": 0.999897,
+    "T2w": 0.999959
+   },
+   "runner_up_r_min": 0.16
+  },
+  {
+   "msd01_case": "BRATS_298",
+   "brats21_id": "BraTS2021_00131",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_298.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999946,
+    "T1w": 0.999978,
+    "t1gd": 0.999931,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": -0.0215
+  },
+  {
+   "msd01_case": "BRATS_299",
+   "brats21_id": "BraTS2021_01205",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_299.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.99998,
+    "t1gd": 0.999939,
+    "T2w": 0.999975
+   },
+   "runner_up_r_min": 0.0823
+  },
+  {
+   "msd01_case": "BRATS_300",
+   "brats21_id": "BraTS2021_01206",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_300.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999974,
+    "T1w": 0.99998,
+    "t1gd": 0.999969,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": -0.0197
+  },
+  {
+   "msd01_case": "BRATS_301",
+   "brats21_id": "BraTS2021_01207",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_301.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999959,
+    "T1w": 0.999978,
+    "t1gd": 0.999948,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0511
+  },
+  {
+   "msd01_case": "BRATS_302",
+   "brats21_id": "BraTS2021_01208",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_302.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999974,
+    "T1w": 0.999978,
+    "t1gd": 0.999937,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.1216
+  },
+  {
+   "msd01_case": "BRATS_303",
+   "brats21_id": "BraTS2021_01209",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_303.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999977,
+    "t1gd": 0.999937,
+    "T2w": 0.99995
+   },
+   "runner_up_r_min": -0.0533
+  },
+  {
+   "msd01_case": "BRATS_304",
+   "brats21_id": "BraTS2021_01210",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_304.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999977,
+    "t1gd": 0.999912,
+    "T2w": 0.999957
+   },
+   "runner_up_r_min": 0.0418
+  },
+  {
+   "msd01_case": "BRATS_305",
+   "brats21_id": "BraTS2021_01211",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_305.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.999981,
+    "t1gd": 0.999932,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0941
+  },
+  {
+   "msd01_case": "BRATS_306",
+   "brats21_id": "BraTS2021_01212",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_306.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999948,
+    "T1w": 0.999976,
+    "t1gd": 0.999932,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": 0.1029
+  },
+  {
+   "msd01_case": "BRATS_307",
+   "brats21_id": "BraTS2021_01213",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_307.nii.gz",
+   "msd01_split": "train",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999952,
+    "T1w": 0.999982,
+    "t1gd": 0.999927,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.0891
+  },
+  {
+   "msd01_case": "BRATS_308",
+   "brats21_id": "BraTS2021_01214",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_308.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999955,
+    "T1w": 0.999977,
+    "t1gd": 0.99995,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0933
+  },
+  {
+   "msd01_case": "BRATS_309",
+   "brats21_id": "BraTS2021_01215",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_309.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999979,
+    "t1gd": 0.999933,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.048
+  },
+  {
+   "msd01_case": "BRATS_310",
+   "brats21_id": "BraTS2021_01216",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_310.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.999974,
+    "t1gd": 0.999925,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0112
+  },
+  {
+   "msd01_case": "BRATS_311",
+   "brats21_id": "BraTS2021_01217",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_311.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.999973,
+    "t1gd": 0.999927,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": 0.0555
+  },
+  {
+   "msd01_case": "BRATS_312",
+   "brats21_id": "BraTS2021_01218",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_312.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.99998,
+    "t1gd": 0.999912,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0743
+  },
+  {
+   "msd01_case": "BRATS_313",
+   "brats21_id": "BraTS2021_00152",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_313.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99996,
+    "T1w": 0.999976,
+    "t1gd": 0.999914,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.1171
+  },
+  {
+   "msd01_case": "BRATS_314",
+   "brats21_id": "BraTS2021_01221",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_314.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999979,
+    "t1gd": 0.999956,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": -0.007
+  },
+  {
+   "msd01_case": "BRATS_315",
+   "brats21_id": "BraTS2021_01222",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_315.nii.gz",
+   "msd01_split": "train",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999927,
+    "T1w": 0.999979,
+    "t1gd": 0.999935,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0464
+  },
+  {
+   "msd01_case": "BRATS_316",
+   "brats21_id": "BraTS2021_01223",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_316.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999945,
+    "T1w": 0.999972,
+    "t1gd": 0.999886,
+    "T2w": 0.99995
+   },
+   "runner_up_r_min": 0.0076
+  },
+  {
+   "msd01_case": "BRATS_317",
+   "brats21_id": "BraTS2021_01224",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_317.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999952,
+    "T1w": 0.999983,
+    "t1gd": 0.999943,
+    "T2w": 0.999982
+   },
+   "runner_up_r_min": 0.0289
+  },
+  {
+   "msd01_case": "BRATS_318",
+   "brats21_id": "BraTS2021_01226",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_318.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999941,
+    "T1w": 0.999954,
+    "t1gd": 0.999911,
+    "T2w": 0.999955
+   },
+   "runner_up_r_min": 0.0753
+  },
+  {
+   "msd01_case": "BRATS_319",
+   "brats21_id": "BraTS2021_01227",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_319.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99996,
+    "T1w": 0.999979,
+    "t1gd": 0.999944,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0055
+  },
+  {
+   "msd01_case": "BRATS_320",
+   "brats21_id": "BraTS2021_01228",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_320.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99993,
+    "T1w": 0.999936,
+    "t1gd": 0.999944,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": -0.0632
+  },
+  {
+   "msd01_case": "BRATS_321",
+   "brats21_id": "BraTS2021_01229",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_321.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999978,
+    "t1gd": 0.999936,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": 0.0628
+  },
+  {
+   "msd01_case": "BRATS_322",
+   "brats21_id": "BraTS2021_01230",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_322.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999979,
+    "t1gd": 0.999957,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0682
+  },
+  {
+   "msd01_case": "BRATS_323",
+   "brats21_id": "BraTS2021_01231",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_323.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999982,
+    "t1gd": 0.999932,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0111
+  },
+  {
+   "msd01_case": "BRATS_324",
+   "brats21_id": "BraTS2021_01232",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_324.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999978,
+    "t1gd": 0.999906,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": 0.0223
+  },
+  {
+   "msd01_case": "BRATS_325",
+   "brats21_id": "BraTS2021_01233",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_325.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.999982,
+    "t1gd": 0.999951,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0579
+  },
+  {
+   "msd01_case": "BRATS_326",
+   "brats21_id": "BraTS2021_01234",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_326.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999985,
+    "t1gd": 0.999953,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": -0.018
+  },
+  {
+   "msd01_case": "BRATS_327",
+   "brats21_id": "BraTS2021_01235",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_327.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999978,
+    "t1gd": 0.999943,
+    "T2w": 0.999976
+   },
+   "runner_up_r_min": -0.0146
+  },
+  {
+   "msd01_case": "BRATS_328",
+   "brats21_id": "BraTS2021_01236",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_328.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999979,
+    "t1gd": 0.999965,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.0149
+  },
+  {
+   "msd01_case": "BRATS_329",
+   "brats21_id": "BraTS2021_01237",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_329.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999952,
+    "T1w": 0.999977,
+    "t1gd": 0.999911,
+    "T2w": 0.999975
+   },
+   "runner_up_r_min": 0.0317
+  },
+  {
+   "msd01_case": "BRATS_330",
+   "brats21_id": "BraTS2021_01036",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_330.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999933,
+    "T1w": 0.999982,
+    "t1gd": 0.999914,
+    "T2w": 0.999984
+   },
+   "runner_up_r_min": 0.0719
+  },
+  {
+   "msd01_case": "BRATS_331",
+   "brats21_id": "BraTS2021_00417",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_331.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999977,
+    "t1gd": 0.999916,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": 0.0637
+  },
+  {
+   "msd01_case": "BRATS_332",
+   "brats21_id": "BraTS2021_01238",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_332.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999951,
+    "T1w": 0.999983,
+    "t1gd": 0.999932,
+    "T2w": 0.999983
+   },
+   "runner_up_r_min": 0.0368
+  },
+  {
+   "msd01_case": "BRATS_333",
+   "brats21_id": "BraTS2021_01239",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_333.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.99998,
+    "t1gd": 0.999921,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0385
+  },
+  {
+   "msd01_case": "BRATS_334",
+   "brats21_id": "BraTS2021_00318",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_334.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999954,
+    "T1w": 0.999978,
+    "t1gd": 0.999922,
+    "T2w": 0.999976
+   },
+   "runner_up_r_min": -0.1055
+  },
+  {
+   "msd01_case": "BRATS_335",
+   "brats21_id": "BraTS2021_00154",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_335.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.999978,
+    "t1gd": 0.999941,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": -0.035
+  },
+  {
+   "msd01_case": "BRATS_336",
+   "brats21_id": "BraTS2021_00230",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_336.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999948,
+    "T1w": 0.999985,
+    "t1gd": 0.999928,
+    "T2w": 0.999981
+   },
+   "runner_up_r_min": 0.0849
+  },
+  {
+   "msd01_case": "BRATS_337",
+   "brats21_id": "BraTS2021_00292",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_337.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999977,
+    "t1gd": 0.999905,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0605
+  },
+  {
+   "msd01_case": "BRATS_338",
+   "brats21_id": "BraTS2021_00284",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_338.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999977,
+    "t1gd": 0.999904,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": 0.0401
+  },
+  {
+   "msd01_case": "BRATS_339",
+   "brats21_id": "BraTS2021_00310",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_339.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999971,
+    "T1w": 0.999984,
+    "t1gd": 0.999935,
+    "T2w": 0.999977
+   },
+   "runner_up_r_min": 0.043
+  },
+  {
+   "msd01_case": "BRATS_340",
+   "brats21_id": "BraTS2021_01240",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_340.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999927,
+    "T1w": 0.999921,
+    "t1gd": 0.999908,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": 0.0817
+  },
+  {
+   "msd01_case": "BRATS_341",
+   "brats21_id": "BraTS2021_01241",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_341.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999932,
+    "T1w": 0.99998,
+    "t1gd": 0.999913,
+    "T2w": 0.999979
+   },
+   "runner_up_r_min": -0.0475
+  },
+  {
+   "msd01_case": "BRATS_342",
+   "brats21_id": "BraTS2021_00227",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_342.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999951,
+    "T1w": 0.99997,
+    "t1gd": 0.999915,
+    "T2w": 0.999959
+   },
+   "runner_up_r_min": 0.042
+  },
+  {
+   "msd01_case": "BRATS_343",
+   "brats21_id": "BraTS2021_00324",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_343.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999971,
+    "T1w": 0.999983,
+    "t1gd": 0.999938,
+    "T2w": 0.999981
+   },
+   "runner_up_r_min": 0.0562
+  },
+  {
+   "msd01_case": "BRATS_344",
+   "brats21_id": "BraTS2021_00391",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_344.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999942,
+    "T1w": 0.999975,
+    "t1gd": 0.999944,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": 0.0647
+  },
+  {
+   "msd01_case": "BRATS_345",
+   "brats21_id": "BraTS2021_00407",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_345.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999979,
+    "t1gd": 0.999891,
+    "T2w": 0.999976
+   },
+   "runner_up_r_min": 0.0615
+  },
+  {
+   "msd01_case": "BRATS_346",
+   "brats21_id": "BraTS2021_00274",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_346.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999981,
+    "t1gd": 0.99995,
+    "T2w": 0.999983
+   },
+   "runner_up_r_min": 0.0509
+  },
+  {
+   "msd01_case": "BRATS_347",
+   "brats21_id": "BraTS2021_00375",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_347.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999973,
+    "t1gd": 0.999901,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": -0.0229
+  },
+  {
+   "msd01_case": "BRATS_348",
+   "brats21_id": "BraTS2021_01242",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_348.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999972,
+    "t1gd": 0.999874,
+    "T2w": 0.999974
+   },
+   "runner_up_r_min": 0.0346
+  },
+  {
+   "msd01_case": "BRATS_349",
+   "brats21_id": "BraTS2021_00290",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_349.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999983,
+    "t1gd": 0.999934,
+    "T2w": 0.999979
+   },
+   "runner_up_r_min": 0.03
+  },
+  {
+   "msd01_case": "BRATS_350",
+   "brats21_id": "BraTS2021_01243",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_350.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999982,
+    "t1gd": 0.999933,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.0005
+  },
+  {
+   "msd01_case": "BRATS_351",
+   "brats21_id": "BraTS2021_01244",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_351.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999955,
+    "T1w": 0.999977,
+    "t1gd": 0.999937,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0255
+  },
+  {
+   "msd01_case": "BRATS_352",
+   "brats21_id": "BraTS2021_01245",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_352.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999973,
+    "t1gd": 0.999944,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0698
+  },
+  {
+   "msd01_case": "BRATS_353",
+   "brats21_id": "BraTS2021_01247",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_353.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999966,
+    "t1gd": 0.999884,
+    "T2w": 0.999957
+   },
+   "runner_up_r_min": 0.1041
+  },
+  {
+   "msd01_case": "BRATS_354",
+   "brats21_id": "BraTS2021_01248",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_354.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999974,
+    "t1gd": 0.999919,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0504
+  },
+  {
+   "msd01_case": "BRATS_355",
+   "brats21_id": "BraTS2021_01249",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_355.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999885,
+    "T1w": 0.999979,
+    "t1gd": 0.999923,
+    "T2w": 0.999975
+   },
+   "runner_up_r_min": 0.0421
+  },
+  {
+   "msd01_case": "BRATS_356",
+   "brats21_id": "BraTS2021_01251",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_356.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999976,
+    "t1gd": 0.999913,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": -0.0881
+  },
+  {
+   "msd01_case": "BRATS_357",
+   "brats21_id": "BraTS2021_01252",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_357.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999981,
+    "t1gd": 0.999926,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.1045
+  },
+  {
+   "msd01_case": "BRATS_358",
+   "brats21_id": "BraTS2021_01253",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_358.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.99998,
+    "t1gd": 0.999933,
+    "T2w": 0.999974
+   },
+   "runner_up_r_min": 0.0006
+  },
+  {
+   "msd01_case": "BRATS_359",
+   "brats21_id": "BraTS2021_01257",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_359.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999979,
+    "t1gd": 0.999936,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0816
+  },
+  {
+   "msd01_case": "BRATS_360",
+   "brats21_id": "BraTS2021_01258",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_360.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99996,
+    "T1w": 0.999979,
+    "t1gd": 0.999928,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0089
+  },
+  {
+   "msd01_case": "BRATS_361",
+   "brats21_id": "BraTS2021_01260",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_361.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999978,
+    "t1gd": 0.999958,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0386
+  },
+  {
+   "msd01_case": "BRATS_362",
+   "brats21_id": "BraTS2021_01261",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_362.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999955,
+    "T1w": 0.999983,
+    "t1gd": 0.999956,
+    "T2w": 0.999976
+   },
+   "runner_up_r_min": 0.0655
+  },
+  {
+   "msd01_case": "BRATS_363",
+   "brats21_id": "BraTS2021_01262",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_363.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999968,
+    "t1gd": 0.999907,
+    "T2w": 0.999944
+   },
+   "runner_up_r_min": -0.0443
+  },
+  {
+   "msd01_case": "BRATS_364",
+   "brats21_id": "BraTS2021_01263",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_364.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999954,
+    "T1w": 0.999975,
+    "t1gd": 0.999918,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0346
+  },
+  {
+   "msd01_case": "BRATS_365",
+   "brats21_id": "BraTS2021_01266",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_365.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999971,
+    "T1w": 0.99998,
+    "t1gd": 0.999938,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0802
+  },
+  {
+   "msd01_case": "BRATS_366",
+   "brats21_id": "BraTS2021_01267",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_366.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.99998,
+    "t1gd": 0.999911,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": 0.0452
+  },
+  {
+   "msd01_case": "BRATS_367",
+   "brats21_id": "BraTS2021_01268",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_367.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999934,
+    "T1w": 0.999982,
+    "t1gd": 0.999872,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.0853
+  },
+  {
+   "msd01_case": "BRATS_368",
+   "brats21_id": "BraTS2021_01269",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_368.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99993,
+    "T1w": 0.99998,
+    "t1gd": 0.999946,
+    "T2w": 0.999974
+   },
+   "runner_up_r_min": -0.0796
+  },
+  {
+   "msd01_case": "BRATS_369",
+   "brats21_id": "BraTS2021_01270",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_369.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999952,
+    "T1w": 0.999976,
+    "t1gd": 0.999926,
+    "T2w": 0.999935
+   },
+   "runner_up_r_min": -0.1255
+  },
+  {
+   "msd01_case": "BRATS_370",
+   "brats21_id": "BraTS2021_01271",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_370.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999977,
+    "t1gd": 0.999905,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": -0.0015
+  },
+  {
+   "msd01_case": "BRATS_371",
+   "brats21_id": "BraTS2021_01272",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_371.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999937,
+    "T1w": 0.999978,
+    "t1gd": 0.999918,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.18
+  },
+  {
+   "msd01_case": "BRATS_372",
+   "brats21_id": "BraTS2021_00320",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_372.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999977,
+    "t1gd": 0.999937,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": 0.0603
+  },
+  {
+   "msd01_case": "BRATS_373",
+   "brats21_id": "BraTS2021_01273",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_373.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999947,
+    "T1w": 0.999985,
+    "t1gd": 0.999957,
+    "T2w": 0.999986
+   },
+   "runner_up_r_min": 0.0919
+  },
+  {
+   "msd01_case": "BRATS_374",
+   "brats21_id": "BraTS2021_01274",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_374.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999978,
+    "t1gd": 0.999939,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0654
+  },
+  {
+   "msd01_case": "BRATS_375",
+   "brats21_id": "BraTS2021_01275",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_375.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999978,
+    "t1gd": 0.999926,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": -0.0062
+  },
+  {
+   "msd01_case": "BRATS_376",
+   "brats21_id": "BraTS2021_01276",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_376.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999978,
+    "t1gd": 0.999948,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.0678
+  },
+  {
+   "msd01_case": "BRATS_377",
+   "brats21_id": "BraTS2021_01277",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_377.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.999975,
+    "t1gd": 0.999934,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": 0.0337
+  },
+  {
+   "msd01_case": "BRATS_378",
+   "brats21_id": "BraTS2021_00328",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_378.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999954,
+    "T1w": 0.999969,
+    "t1gd": 0.999914,
+    "T2w": 0.999957
+   },
+   "runner_up_r_min": 0.0971
+  },
+  {
+   "msd01_case": "BRATS_379",
+   "brats21_id": "BraTS2021_00313",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_379.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99996,
+    "T1w": 0.999984,
+    "t1gd": 0.999929,
+    "T2w": 0.999978
+   },
+   "runner_up_r_min": 0.1059
+  },
+  {
+   "msd01_case": "BRATS_380",
+   "brats21_id": "BraTS2021_00321",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_380.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999975,
+    "t1gd": 0.999898,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.089
+  },
+  {
+   "msd01_case": "BRATS_381",
+   "brats21_id": "BraTS2021_00331",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_381.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999976,
+    "T1w": 0.999984,
+    "t1gd": 0.999934,
+    "T2w": 0.999977
+   },
+   "runner_up_r_min": 0.069
+  },
+  {
+   "msd01_case": "BRATS_382",
+   "brats21_id": "BraTS2021_00280",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_382.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999984,
+    "t1gd": 0.999929,
+    "T2w": 0.999978
+   },
+   "runner_up_r_min": 0.0205
+  },
+  {
+   "msd01_case": "BRATS_383",
+   "brats21_id": "BraTS2021_01139",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_383.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999966,
+    "t1gd": 0.999948,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": -0.0538
+  },
+  {
+   "msd01_case": "BRATS_384",
+   "brats21_id": "BraTS2021_01470",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_384.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999979,
+    "t1gd": 0.999936,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.1326
+  },
+  {
+   "msd01_case": "BRATS_385",
+   "brats21_id": "BraTS2021_01146",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_385.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99996,
+    "T1w": 0.99995,
+    "t1gd": 0.999952,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": -0.0349
+  },
+  {
+   "msd01_case": "BRATS_386",
+   "brats21_id": "BraTS2021_00133",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_386.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999984,
+    "t1gd": 0.999964,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": 0.04
+  },
+  {
+   "msd01_case": "BRATS_387",
+   "brats21_id": "BraTS2021_01302",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_387.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999967,
+    "t1gd": 0.99994,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.0139
+  },
+  {
+   "msd01_case": "BRATS_388",
+   "brats21_id": "BraTS2021_01456",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_388.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999952,
+    "t1gd": 0.999936,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0434
+  },
+  {
+   "msd01_case": "BRATS_389",
+   "brats21_id": "BraTS2021_01290",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_389.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999965,
+    "t1gd": 0.999923,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": -0.0839
+  },
+  {
+   "msd01_case": "BRATS_390",
+   "brats21_id": "BraTS2021_01464",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_390.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999956,
+    "t1gd": 0.999959,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.0914
+  },
+  {
+   "msd01_case": "BRATS_391",
+   "brats21_id": "BraTS2021_01447",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_391.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999974,
+    "t1gd": 0.999957,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.1055
+  },
+  {
+   "msd01_case": "BRATS_392",
+   "brats21_id": "BraTS2021_01460",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_392.nii.gz",
+   "msd01_split": "train",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999954,
+    "t1gd": 0.999965,
+    "T2w": 0.999981
+   },
+   "runner_up_r_min": 0.0116
+  },
+  {
+   "msd01_case": "BRATS_393",
+   "brats21_id": "BraTS2021_01283",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_393.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999936,
+    "T1w": 0.999957,
+    "t1gd": 0.999924,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.043
+  },
+  {
+   "msd01_case": "BRATS_394",
+   "brats21_id": "BraTS2021_01468",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_394.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999972,
+    "t1gd": 0.999958,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": 0.0297
+  },
+  {
+   "msd01_case": "BRATS_395",
+   "brats21_id": "BraTS2021_01002",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_395.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999938,
+    "T1w": 0.999954,
+    "t1gd": 0.999914,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0513
+  },
+  {
+   "msd01_case": "BRATS_396",
+   "brats21_id": "BraTS2021_01303",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_396.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.99997,
+    "t1gd": 0.999919,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0408
+  },
+  {
+   "msd01_case": "BRATS_397",
+   "brats21_id": "BraTS2021_01140",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_397.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999941,
+    "T1w": 0.999916,
+    "t1gd": 0.999921,
+    "T2w": 0.999949
+   },
+   "runner_up_r_min": 0.105
+  },
+  {
+   "msd01_case": "BRATS_398",
+   "brats21_id": "BraTS2021_00111",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_398.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.999978,
+    "t1gd": 0.999937,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0539
+  },
+  {
+   "msd01_case": "BRATS_399",
+   "brats21_id": "BraTS2021_01142",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_399.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99995,
+    "T1w": 0.999946,
+    "t1gd": 0.999952,
+    "T2w": 0.999977
+   },
+   "runner_up_r_min": 0.0058
+  },
+  {
+   "msd01_case": "BRATS_400",
+   "brats21_id": "BraTS2021_01441",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_400.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999982,
+    "t1gd": 0.999957,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.1321
+  },
+  {
+   "msd01_case": "BRATS_401",
+   "brats21_id": "BraTS2021_01448",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999942,
+    "T1w": 0.999975,
+    "t1gd": 0.999926,
+    "T2w": 0.999978
+   },
+   "runner_up_r_min": 0.0758
+  },
+  {
+   "msd01_case": "BRATS_402",
+   "brats21_id": "BraTS2021_01450",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_402.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999942,
+    "T1w": 0.999946,
+    "t1gd": 0.999952,
+    "T2w": 0.999952
+   },
+   "runner_up_r_min": 0.2035
+  },
+  {
+   "msd01_case": "BRATS_403",
+   "brats21_id": "BraTS2021_00999",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_403.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999965,
+    "t1gd": 0.999957,
+    "T2w": 0.999941
+   },
+   "runner_up_r_min": 0.016
+  },
+  {
+   "msd01_case": "BRATS_404",
+   "brats21_id": "BraTS2021_00124",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_404.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.999967,
+    "t1gd": 0.999954,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": -0.0327
+  },
+  {
+   "msd01_case": "BRATS_405",
+   "brats21_id": "BraTS2021_01009",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_405.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999951,
+    "T1w": 0.999967,
+    "t1gd": 0.999958,
+    "T2w": 0.999952
+   },
+   "runner_up_r_min": 0.0844
+  },
+  {
+   "msd01_case": "BRATS_406",
+   "brats21_id": "BraTS2021_00149",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_406.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999974,
+    "T1w": 0.999983,
+    "t1gd": 0.999963,
+    "T2w": 0.999977
+   },
+   "runner_up_r_min": 0.1033
+  },
+  {
+   "msd01_case": "BRATS_407",
+   "brats21_id": "BraTS2021_00110",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_407.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999976,
+    "T1w": 0.999984,
+    "t1gd": 0.999966,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.0511
+  },
+  {
+   "msd01_case": "BRATS_408",
+   "brats21_id": "BraTS2021_00831",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_088.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999985,
+    "t1gd": 0.999947,
+    "T2w": 0.999959
+   },
+   "runner_up_r_min": 0.1679
+  },
+  {
+   "msd01_case": "BRATS_409",
+   "brats21_id": "BraTS2021_01465",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_409.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999967,
+    "t1gd": 0.999923,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": -0.1046
+  },
+  {
+   "msd01_case": "BRATS_410",
+   "brats21_id": "BraTS2021_01281",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_410.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999958,
+    "t1gd": 0.999947,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0358
+  },
+  {
+   "msd01_case": "BRATS_411",
+   "brats21_id": "BraTS2021_00151",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_411.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999971,
+    "t1gd": 0.999954,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": -0.0852
+  },
+  {
+   "msd01_case": "BRATS_412",
+   "brats21_id": "BraTS2021_01143",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_412.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999974,
+    "t1gd": 0.999962,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": -0.1722
+  },
+  {
+   "msd01_case": "BRATS_413",
+   "brats21_id": "BraTS2021_01452",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_413.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999982,
+    "T1w": 0.999985,
+    "t1gd": 0.999976,
+    "T2w": 0.99996
+   },
+   "runner_up_r_min": 0.2257
+  },
+  {
+   "msd01_case": "BRATS_414",
+   "brats21_id": "BraTS2021_01473",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_414.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999921,
+    "T1w": 0.999967,
+    "t1gd": 0.999913,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0117
+  },
+  {
+   "msd01_case": "BRATS_415",
+   "brats21_id": "BraTS2021_00107",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_415.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.99996,
+    "t1gd": 0.999925,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.0592
+  },
+  {
+   "msd01_case": "BRATS_416",
+   "brats21_id": "BraTS2021_01291",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_416.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999952,
+    "T1w": 0.999978,
+    "t1gd": 0.999947,
+    "T2w": 0.999936
+   },
+   "runner_up_r_min": -0.0714
+  },
+  {
+   "msd01_case": "BRATS_417",
+   "brats21_id": "BraTS2021_00105",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_417.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999968,
+    "t1gd": 0.999947,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": 0.0502
+  },
+  {
+   "msd01_case": "BRATS_418",
+   "brats21_id": "BraTS2021_01300",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_103.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.999952,
+    "t1gd": 0.99995,
+    "T2w": 0.999975
+   },
+   "runner_up_r_min": -0.0136
+  },
+  {
+   "msd01_case": "BRATS_419",
+   "brats21_id": "BraTS2021_00100",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_419.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999959,
+    "T1w": 0.999976,
+    "t1gd": 0.999945,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": 0.0081
+  },
+  {
+   "msd01_case": "BRATS_420",
+   "brats21_id": "BraTS2021_01144",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_420.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.999962,
+    "t1gd": 0.999932,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0257
+  },
+  {
+   "msd01_case": "BRATS_421",
+   "brats21_id": "BraTS2021_01289",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_421.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.999968,
+    "t1gd": 0.999953,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.0082
+  },
+  {
+   "msd01_case": "BRATS_422",
+   "brats21_id": "BraTS2021_01141",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_422.nii.gz",
+   "msd01_split": "train",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.999953,
+    "t1gd": 0.999937,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": 0.0238
+  },
+  {
+   "msd01_case": "BRATS_423",
+   "brats21_id": "BraTS2021_01472",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_423.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.999966,
+    "t1gd": 0.999947,
+    "T2w": 0.999974
+   },
+   "runner_up_r_min": 0.1307
+  },
+  {
+   "msd01_case": "BRATS_424",
+   "brats21_id": "BraTS2021_01462",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_424.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99998,
+    "T1w": 0.999977,
+    "t1gd": 0.999964,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": -0.0031
+  },
+  {
+   "msd01_case": "BRATS_425",
+   "brats21_id": "BraTS2021_01458",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_425.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999967,
+    "t1gd": 0.999939,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.0207
+  },
+  {
+   "msd01_case": "BRATS_426",
+   "brats21_id": "BraTS2021_01455",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_426.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999961,
+    "t1gd": 0.999932,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": -0.039
+  },
+  {
+   "msd01_case": "BRATS_427",
+   "brats21_id": "BraTS2021_00116",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_427.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.999943,
+    "t1gd": 0.999946,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": -0.0209
+  },
+  {
+   "msd01_case": "BRATS_428",
+   "brats21_id": "BraTS2021_01474",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_428.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999928,
+    "t1gd": 0.999939,
+    "T2w": 0.999949
+   },
+   "runner_up_r_min": 0.0911
+  },
+  {
+   "msd01_case": "BRATS_429",
+   "brats21_id": "BraTS2021_00148",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_134.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.999957,
+    "t1gd": 0.999951,
+    "T2w": 0.999954
+   },
+   "runner_up_r_min": 0.0238
+  },
+  {
+   "msd01_case": "BRATS_430",
+   "brats21_id": "BraTS2021_01297",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_430.nii.gz",
+   "msd01_split": "train",
+   "slices": 11,
+   "slices_compared": 11,
+   "r_min": {
+    "FLAIR": 0.999976,
+    "T1w": 0.99998,
+    "t1gd": 0.999964,
+    "T2w": 0.999948
+   },
+   "runner_up_r_min": 0.0628
+  },
+  {
+   "msd01_case": "BRATS_431",
+   "brats21_id": "BraTS2021_01296",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_138.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99995,
+    "T1w": 0.999976,
+    "t1gd": 0.999964,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.0259
+  },
+  {
+   "msd01_case": "BRATS_432",
+   "brats21_id": "BraTS2021_01463",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_432.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999921,
+    "t1gd": 0.999947,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.0535
+  },
+  {
+   "msd01_case": "BRATS_433",
+   "brats21_id": "BraTS2021_01442",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_433.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999974,
+    "t1gd": 0.999949,
+    "T2w": 0.999945
+   },
+   "runner_up_r_min": 0.042
+  },
+  {
+   "msd01_case": "BRATS_434",
+   "brats21_id": "BraTS2021_01454",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_148.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999907,
+    "T1w": 0.999965,
+    "t1gd": 0.999933,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": 0.0485
+  },
+  {
+   "msd01_case": "BRATS_435",
+   "brats21_id": "BraTS2021_00142",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_155.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999979,
+    "t1gd": 0.999956,
+    "T2w": 0.999961
+   },
+   "runner_up_r_min": 0.2127
+  },
+  {
+   "msd01_case": "BRATS_436",
+   "brats21_id": "BraTS2021_00122",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_436.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999976,
+    "t1gd": 0.999926,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.1191
+  },
+  {
+   "msd01_case": "BRATS_437",
+   "brats21_id": "BraTS2021_00132",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_437.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999974,
+    "t1gd": 0.999955,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": 0.0293
+  },
+  {
+   "msd01_case": "BRATS_438",
+   "brats21_id": "BraTS2021_01451",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_438.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999923,
+    "T1w": 0.99994,
+    "t1gd": 0.999914,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0906
+  },
+  {
+   "msd01_case": "BRATS_439",
+   "brats21_id": "BraTS2021_00112",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_439.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999961,
+    "t1gd": 0.999938,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": 0.1057
+  },
+  {
+   "msd01_case": "BRATS_440",
+   "brats21_id": "BraTS2021_00121",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_440.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999975,
+    "T1w": 0.999978,
+    "t1gd": 0.999969,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": 0.1225
+  },
+  {
+   "msd01_case": "BRATS_441",
+   "brats21_id": "BraTS2021_00138",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_441.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999979,
+    "t1gd": 0.999956,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": 0.0615
+  },
+  {
+   "msd01_case": "BRATS_442",
+   "brats21_id": "BraTS2021_01292",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_442.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999949,
+    "T1w": 0.999973,
+    "t1gd": 0.999939,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.0565
+  },
+  {
+   "msd01_case": "BRATS_443",
+   "brats21_id": "BraTS2021_01459",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_443.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999955,
+    "t1gd": 0.99995,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": 0.1239
+  },
+  {
+   "msd01_case": "BRATS_444",
+   "brats21_id": "BraTS2021_01469",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_444.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999911,
+    "t1gd": 0.99993,
+    "T2w": 0.999961
+   },
+   "runner_up_r_min": 0.0141
+  },
+  {
+   "msd01_case": "BRATS_445",
+   "brats21_id": "BraTS2021_00128",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_445.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.99998,
+    "t1gd": 0.999955,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0055
+  },
+  {
+   "msd01_case": "BRATS_446",
+   "brats21_id": "BraTS2021_00147",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_446.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999955,
+    "T1w": 0.999972,
+    "t1gd": 0.999947,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0091
+  },
+  {
+   "msd01_case": "BRATS_447",
+   "brats21_id": "BraTS2021_01446",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999924,
+    "T1w": 0.999964,
+    "t1gd": 0.999934,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": -0.0158
+  },
+  {
+   "msd01_case": "BRATS_448",
+   "brats21_id": "BraTS2021_00106",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_448.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999973,
+    "T1w": 0.999962,
+    "t1gd": 0.999959,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": -0.0979
+  },
+  {
+   "msd01_case": "BRATS_449",
+   "brats21_id": "BraTS2021_01445",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999953,
+    "T1w": 0.999953,
+    "t1gd": 0.999922,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": 0.0565
+  },
+  {
+   "msd01_case": "BRATS_450",
+   "brats21_id": "BraTS2021_01457",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_450.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999957,
+    "T1w": 0.999964,
+    "t1gd": 0.999947,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0566
+  },
+  {
+   "msd01_case": "BRATS_451",
+   "brats21_id": "BraTS2021_00137",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_192.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999953,
+    "t1gd": 0.99994,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": -0.0519
+  },
+  {
+   "msd01_case": "BRATS_452",
+   "brats21_id": "BraTS2021_01282",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_452.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999939,
+    "t1gd": 0.999952,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.13
+  },
+  {
+   "msd01_case": "BRATS_453",
+   "brats21_id": "BraTS2021_00109",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_453.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999961,
+    "T1w": 0.999974,
+    "t1gd": 0.999952,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.0163
+  },
+  {
+   "msd01_case": "BRATS_454",
+   "brats21_id": "BraTS2021_01443",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_454.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999982,
+    "T1w": 0.999984,
+    "t1gd": 0.999966,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.0592
+  },
+  {
+   "msd01_case": "BRATS_455",
+   "brats21_id": "BraTS2021_00150",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999975,
+    "t1gd": 0.999942,
+    "T2w": 0.999951
+   },
+   "runner_up_r_min": -0.0178
+  },
+  {
+   "msd01_case": "BRATS_456",
+   "brats21_id": "BraTS2021_00123",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_456.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999974,
+    "t1gd": 0.999943,
+    "T2w": 0.99997
+   },
+   "runner_up_r_min": -0.0347
+  },
+  {
+   "msd01_case": "BRATS_457",
+   "brats21_id": "BraTS2021_00108",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_457.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999922,
+    "t1gd": 0.99995,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0288
+  },
+  {
+   "msd01_case": "BRATS_458",
+   "brats21_id": "BraTS2021_00117",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_458.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999985,
+    "t1gd": 0.999963,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.0332
+  },
+  {
+   "msd01_case": "BRATS_459",
+   "brats21_id": "BraTS2021_00102",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_459.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99997,
+    "T1w": 0.999947,
+    "t1gd": 0.999906,
+    "T2w": 0.999949
+   },
+   "runner_up_r_min": 0.097
+  },
+  {
+   "msd01_case": "BRATS_460",
+   "brats21_id": "BraTS2021_01284",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_460.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999978,
+    "T1w": 0.999971,
+    "t1gd": 0.999955,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0332
+  },
+  {
+   "msd01_case": "BRATS_461",
+   "brats21_id": "BraTS2021_01466",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_461.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.999964,
+    "t1gd": 0.999953,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.0284
+  },
+  {
+   "msd01_case": "BRATS_462",
+   "brats21_id": "BraTS2021_00113",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_462.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999958,
+    "T1w": 0.999971,
+    "t1gd": 0.999925,
+    "T2w": 0.999956
+   },
+   "runner_up_r_min": 0.1056
+  },
+  {
+   "msd01_case": "BRATS_463",
+   "brats21_id": "BraTS2021_01005",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_463.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999968,
+    "T1w": 0.999962,
+    "t1gd": 0.999937,
+    "T2w": 0.999973
+   },
+   "runner_up_r_min": 0.028
+  },
+  {
+   "msd01_case": "BRATS_464",
+   "brats21_id": "BraTS2021_00120",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_464.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999949,
+    "T1w": 0.999946,
+    "t1gd": 0.999939,
+    "T2w": 0.999967
+   },
+   "runner_up_r_min": 0.0508
+  },
+  {
+   "msd01_case": "BRATS_465",
+   "brats21_id": "BraTS2021_01145",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_465.nii.gz",
+   "msd01_split": "holdout",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.99995,
+    "T1w": 0.999974,
+    "t1gd": 0.999954,
+    "T2w": 0.999952
+   },
+   "runner_up_r_min": -0.037
+  },
+  {
+   "msd01_case": "BRATS_466",
+   "brats21_id": "BraTS2021_00140",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_466.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999942,
+    "T1w": 0.999961,
+    "t1gd": 0.999935,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": 0.039
+  },
+  {
+   "msd01_case": "BRATS_467",
+   "brats21_id": "BraTS2021_00134",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_245.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999975,
+    "T1w": 0.999978,
+    "t1gd": 0.999971,
+    "T2w": 0.999965
+   },
+   "runner_up_r_min": -0.1462
+  },
+  {
+   "msd01_case": "BRATS_468",
+   "brats21_id": "BraTS2021_00139",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_468.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999965,
+    "T1w": 0.99997,
+    "t1gd": 0.999932,
+    "T2w": 0.999962
+   },
+   "runner_up_r_min": 0.0348
+  },
+  {
+   "msd01_case": "BRATS_469",
+   "brats21_id": "BraTS2021_01298",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_469.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999975,
+    "t1gd": 0.999929,
+    "T2w": 0.999981
+   },
+   "runner_up_r_min": -0.0399
+  },
+  {
+   "msd01_case": "BRATS_470",
+   "brats21_id": "BraTS2021_01003",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_470.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999973,
+    "t1gd": 0.999952,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": -0.0498
+  },
+  {
+   "msd01_case": "BRATS_471",
+   "brats21_id": "BraTS2021_01475",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_471.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999969,
+    "T1w": 0.999966,
+    "t1gd": 0.999954,
+    "T2w": 0.999969
+   },
+   "runner_up_r_min": -0.0603
+  },
+  {
+   "msd01_case": "BRATS_472",
+   "brats21_id": "BraTS2021_01444",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_472.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999971,
+    "T1w": 0.999966,
+    "t1gd": 0.999949,
+    "T2w": 0.999968
+   },
+   "runner_up_r_min": -0.1202
+  },
+  {
+   "msd01_case": "BRATS_473",
+   "brats21_id": "BraTS2021_01453",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_473.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999979,
+    "T1w": 0.99998,
+    "t1gd": 0.999965,
+    "T2w": 0.999952
+   },
+   "runner_up_r_min": -0.0698
+  },
+  {
+   "msd01_case": "BRATS_474",
+   "brats21_id": "BraTS2021_01467",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_474.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999949,
+    "t1gd": 0.999941,
+    "T2w": 0.999979
+   },
+   "runner_up_r_min": -0.1022
+  },
+  {
+   "msd01_case": "BRATS_475",
+   "brats21_id": "BraTS2021_01471",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_475.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999966,
+    "T1w": 0.999926,
+    "t1gd": 0.999928,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": -0.138
+  },
+  {
+   "msd01_case": "BRATS_476",
+   "brats21_id": "BraTS2021_00104",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_476.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999956,
+    "T1w": 0.999967,
+    "t1gd": 0.999942,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": -0.0266
+  },
+  {
+   "msd01_case": "BRATS_477",
+   "brats21_id": "BraTS2021_00143",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_477.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999978,
+    "T1w": 0.999967,
+    "t1gd": 0.999962,
+    "T2w": 0.999976
+   },
+   "runner_up_r_min": -0.0484
+  },
+  {
+   "msd01_case": "BRATS_478",
+   "brats21_id": "BraTS2021_01461",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_478.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999963,
+    "T1w": 0.999965,
+    "t1gd": 0.999949,
+    "T2w": 0.999966
+   },
+   "runner_up_r_min": -0.0237
+  },
+  {
+   "msd01_case": "BRATS_479",
+   "brats21_id": "BraTS2021_01007",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_479.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999967,
+    "T1w": 0.999976,
+    "t1gd": 0.99996,
+    "T2w": 0.999964
+   },
+   "runner_up_r_min": 0.1152
+  },
+  {
+   "msd01_case": "BRATS_480",
+   "brats21_id": "BraTS2021_00130",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_480.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999934,
+    "T1w": 0.999971,
+    "t1gd": 0.999955,
+    "T2w": 0.999972
+   },
+   "runner_up_r_min": 0.035
+  },
+  {
+   "msd01_case": "BRATS_481",
+   "brats21_id": "BraTS2021_00136",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_481.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999972,
+    "T1w": 0.99998,
+    "t1gd": 0.999963,
+    "T2w": 0.999971
+   },
+   "runner_up_r_min": 0.1467
+  },
+  {
+   "msd01_case": "BRATS_482",
+   "brats21_id": "BraTS2021_00146",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_482.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999962,
+    "T1w": 0.99998,
+    "t1gd": 0.999948,
+    "T2w": 0.999957
+   },
+   "runner_up_r_min": -0.0353
+  },
+  {
+   "msd01_case": "BRATS_483",
+   "brats21_id": "BraTS2021_00144",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_483.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999974,
+    "T1w": 0.999967,
+    "t1gd": 0.99996,
+    "T2w": 0.999958
+   },
+   "runner_up_r_min": 0.0837
+  },
+  {
+   "msd01_case": "BRATS_484",
+   "brats21_id": "BraTS2021_01449",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_484.nii.gz",
+   "msd01_split": "train",
+   "slices": 12,
+   "slices_compared": 12,
+   "r_min": {
+    "FLAIR": 0.999964,
+    "T1w": 0.999976,
+    "t1gd": 0.999954,
+    "T2w": 0.999963
+   },
+   "runner_up_r_min": 0.1175
+  }
+ ],
+ "unmatched": [
+  {
+   "msd01_case": "BRATS_039",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_039.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3019,
+   "best_brats21_id": "BraTS2021_01585"
+  },
+  {
+   "msd01_case": "BRATS_041",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_041.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2607,
+   "best_brats21_id": "BraTS2021_01471"
+  },
+  {
+   "msd01_case": "BRATS_053",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_053.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3545,
+   "best_brats21_id": "BraTS2021_01458"
+  },
+  {
+   "msd01_case": "BRATS_054",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_053.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5586,
+   "best_brats21_id": "BraTS2021_00147"
+  },
+  {
+   "msd01_case": "BRATS_055",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_053.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.46,
+   "best_brats21_id": "BraTS2021_01595"
+  },
+  {
+   "msd01_case": "BRATS_056",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_053.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4852,
+   "best_brats21_id": "BraTS2021_01595"
+  },
+  {
+   "msd01_case": "BRATS_057",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_053.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4402,
+   "best_brats21_id": "BraTS2021_00147"
+  },
+  {
+   "msd01_case": "BRATS_058",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_053.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4436,
+   "best_brats21_id": "BraTS2021_00147"
+  },
+  {
+   "msd01_case": "BRATS_059",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_059.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5526,
+   "best_brats21_id": "BraTS2021_00281"
+  },
+  {
+   "msd01_case": "BRATS_060",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_060.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2706,
+   "best_brats21_id": "BraTS2021_00561"
+  },
+  {
+   "msd01_case": "BRATS_062",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_062.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3505,
+   "best_brats21_id": "BraTS2021_01592"
+  },
+  {
+   "msd01_case": "BRATS_066",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_066.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3863,
+   "best_brats21_id": "BraTS2021_00116"
+  },
+  {
+   "msd01_case": "BRATS_068",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3579,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_069",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3043,
+   "best_brats21_id": "BraTS2021_01369"
+  },
+  {
+   "msd01_case": "BRATS_070",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3071,
+   "best_brats21_id": "BraTS2021_01369"
+  },
+  {
+   "msd01_case": "BRATS_071",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3477,
+   "best_brats21_id": "BraTS2021_01369"
+  },
+  {
+   "msd01_case": "BRATS_072",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.354,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_073",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3551,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_074",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_068.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4058,
+   "best_brats21_id": "BraTS2021_00446"
+  },
+  {
+   "msd01_case": "BRATS_075",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_075.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5404,
+   "best_brats21_id": "BraTS2021_00116"
+  },
+  {
+   "msd01_case": "BRATS_078",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_078.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3907,
+   "best_brats21_id": "BraTS2021_01470"
+  },
+  {
+   "msd01_case": "BRATS_081",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_081.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5821,
+   "best_brats21_id": "BraTS2021_00787"
+  },
+  {
+   "msd01_case": "BRATS_086",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_086.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3514,
+   "best_brats21_id": "BraTS2021_01657"
+  },
+  {
+   "msd01_case": "BRATS_088",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_088.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3217,
+   "best_brats21_id": "BraTS2021_00123"
+  },
+  {
+   "msd01_case": "BRATS_090",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_090.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3347,
+   "best_brats21_id": "BraTS2021_00118"
+  },
+  {
+   "msd01_case": "BRATS_097",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_097.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5553,
+   "best_brats21_id": "BraTS2021_01386"
+  },
+  {
+   "msd01_case": "BRATS_100",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_100.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.1791,
+   "best_brats21_id": "BraTS2021_01388"
+  },
+  {
+   "msd01_case": "BRATS_101",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_100.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.1792,
+   "best_brats21_id": "BraTS2021_00011"
+  },
+  {
+   "msd01_case": "BRATS_103",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_103.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5074,
+   "best_brats21_id": "BraTS2021_01300"
+  },
+  {
+   "msd01_case": "BRATS_104",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_104.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2687,
+   "best_brats21_id": "BraTS2021_01647"
+  },
+  {
+   "msd01_case": "BRATS_105",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_104.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2775,
+   "best_brats21_id": "BraTS2021_00108"
+  },
+  {
+   "msd01_case": "BRATS_106",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_104.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.295,
+   "best_brats21_id": "BraTS2021_00118"
+  },
+  {
+   "msd01_case": "BRATS_107",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_104.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2929,
+   "best_brats21_id": "BraTS2021_00823"
+  },
+  {
+   "msd01_case": "BRATS_108",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_104.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2838,
+   "best_brats21_id": "BraTS2021_00823"
+  },
+  {
+   "msd01_case": "BRATS_119",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_119.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.448,
+   "best_brats21_id": "BraTS2021_01216"
+  },
+  {
+   "msd01_case": "BRATS_120",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_120.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3838,
+   "best_brats21_id": "BraTS2021_01308"
+  },
+  {
+   "msd01_case": "BRATS_121",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_120.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3665,
+   "best_brats21_id": "BraTS2021_01423"
+  },
+  {
+   "msd01_case": "BRATS_122",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_120.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3373,
+   "best_brats21_id": "BraTS2021_00782"
+  },
+  {
+   "msd01_case": "BRATS_123",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_120.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2881,
+   "best_brats21_id": "BraTS2021_00126"
+  },
+  {
+   "msd01_case": "BRATS_124",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_120.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4053,
+   "best_brats21_id": "BraTS2021_01313"
+  },
+  {
+   "msd01_case": "BRATS_125",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_120.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3697,
+   "best_brats21_id": "BraTS2021_00116"
+  },
+  {
+   "msd01_case": "BRATS_134",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_134.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.7131,
+   "best_brats21_id": "BraTS2021_00148"
+  },
+  {
+   "msd01_case": "BRATS_138",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_138.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3939,
+   "best_brats21_id": "BraTS2021_01296"
+  },
+  {
+   "msd01_case": "BRATS_139",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_138.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4561,
+   "best_brats21_id": "BraTS2021_01296"
+  },
+  {
+   "msd01_case": "BRATS_140",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_138.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3034,
+   "best_brats21_id": "BraTS2021_01462"
+  },
+  {
+   "msd01_case": "BRATS_141",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_138.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3714,
+   "best_brats21_id": "BraTS2021_01284"
+  },
+  {
+   "msd01_case": "BRATS_148",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_148.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.448,
+   "best_brats21_id": "BraTS2021_01454"
+  },
+  {
+   "msd01_case": "BRATS_149",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_148.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2719,
+   "best_brats21_id": "BraTS2021_01454"
+  },
+  {
+   "msd01_case": "BRATS_150",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_148.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2276,
+   "best_brats21_id": "BraTS2021_00803"
+  },
+  {
+   "msd01_case": "BRATS_151",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_148.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3648,
+   "best_brats21_id": "BraTS2021_01571"
+  },
+  {
+   "msd01_case": "BRATS_152",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_148.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3675,
+   "best_brats21_id": "BraTS2021_00823"
+  },
+  {
+   "msd01_case": "BRATS_155",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_155.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.6441,
+   "best_brats21_id": "BraTS2021_01496"
+  },
+  {
+   "msd01_case": "BRATS_156",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_155.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3543,
+   "best_brats21_id": "BraTS2021_00142"
+  },
+  {
+   "msd01_case": "BRATS_157",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_155.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3245,
+   "best_brats21_id": "BraTS2021_00142"
+  },
+  {
+   "msd01_case": "BRATS_171",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_171.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3447,
+   "best_brats21_id": "BraTS2021_01491"
+  },
+  {
+   "msd01_case": "BRATS_175",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2966,
+   "best_brats21_id": "BraTS2021_01290"
+  },
+  {
+   "msd01_case": "BRATS_176",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.269,
+   "best_brats21_id": "BraTS2021_01502"
+  },
+  {
+   "msd01_case": "BRATS_177",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2429,
+   "best_brats21_id": "BraTS2021_00118"
+  },
+  {
+   "msd01_case": "BRATS_178",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2883,
+   "best_brats21_id": "BraTS2021_01480"
+  },
+  {
+   "msd01_case": "BRATS_179",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2885,
+   "best_brats21_id": "BraTS2021_01482"
+  },
+  {
+   "msd01_case": "BRATS_180",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_175.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2937,
+   "best_brats21_id": "BraTS2021_01423"
+  },
+  {
+   "msd01_case": "BRATS_183",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3025,
+   "best_brats21_id": "BraTS2021_01434"
+  },
+  {
+   "msd01_case": "BRATS_184",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.267,
+   "best_brats21_id": "BraTS2021_01577"
+  },
+  {
+   "msd01_case": "BRATS_185",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2942,
+   "best_brats21_id": "BraTS2021_01267"
+  },
+  {
+   "msd01_case": "BRATS_186",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.287,
+   "best_brats21_id": "BraTS2021_01592"
+  },
+  {
+   "msd01_case": "BRATS_187",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2469,
+   "best_brats21_id": "BraTS2021_01592"
+  },
+  {
+   "msd01_case": "BRATS_188",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3243,
+   "best_brats21_id": "BraTS2021_01067"
+  },
+  {
+   "msd01_case": "BRATS_189",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_183.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2554,
+   "best_brats21_id": "BraTS2021_00110"
+  },
+  {
+   "msd01_case": "BRATS_192",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_192.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2927,
+   "best_brats21_id": "BraTS2021_01577"
+  },
+  {
+   "msd01_case": "BRATS_196",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_196.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3909,
+   "best_brats21_id": "BraTS2021_00303"
+  },
+  {
+   "msd01_case": "BRATS_197",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_197.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2218,
+   "best_brats21_id": "BraTS2021_01158"
+  },
+  {
+   "msd01_case": "BRATS_201",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5806,
+   "best_brats21_id": "BraTS2021_00150"
+  },
+  {
+   "msd01_case": "BRATS_202",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.6574,
+   "best_brats21_id": "BraTS2021_00150"
+  },
+  {
+   "msd01_case": "BRATS_203",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5343,
+   "best_brats21_id": "BraTS2021_00150"
+  },
+  {
+   "msd01_case": "BRATS_204",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4162,
+   "best_brats21_id": "BraTS2021_00150"
+  },
+  {
+   "msd01_case": "BRATS_205",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4853,
+   "best_brats21_id": "BraTS2021_00150"
+  },
+  {
+   "msd01_case": "BRATS_206",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_201.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3759,
+   "best_brats21_id": "BraTS2021_01627"
+  },
+  {
+   "msd01_case": "BRATS_207",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4623,
+   "best_brats21_id": "BraTS2021_01528"
+  },
+  {
+   "msd01_case": "BRATS_208",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4354,
+   "best_brats21_id": "BraTS2021_01018"
+  },
+  {
+   "msd01_case": "BRATS_209",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3688,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_210",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4371,
+   "best_brats21_id": "BraTS2021_01022"
+  },
+  {
+   "msd01_case": "BRATS_211",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3735,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_212",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3464,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_213",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3113,
+   "best_brats21_id": "BraTS2021_01462"
+  },
+  {
+   "msd01_case": "BRATS_214",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3225,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_215",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3247,
+   "best_brats21_id": "BraTS2021_01031"
+  },
+  {
+   "msd01_case": "BRATS_216",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_207.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3035,
+   "best_brats21_id": "BraTS2021_01330"
+  },
+  {
+   "msd01_case": "BRATS_219",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_219.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2873,
+   "best_brats21_id": "BraTS2021_01092"
+  },
+  {
+   "msd01_case": "BRATS_227",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_227.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4431,
+   "best_brats21_id": "BraTS2021_01575"
+  },
+  {
+   "msd01_case": "BRATS_228",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_227.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3822,
+   "best_brats21_id": "BraTS2021_01092"
+  },
+  {
+   "msd01_case": "BRATS_231",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_231.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5666,
+   "best_brats21_id": "BraTS2021_01386"
+  },
+  {
+   "msd01_case": "BRATS_236",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_236.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.6282,
+   "best_brats21_id": "BraTS2021_01307"
+  },
+  {
+   "msd01_case": "BRATS_239",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_239.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.5478,
+   "best_brats21_id": "BraTS2021_01316"
+  },
+  {
+   "msd01_case": "BRATS_240",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_239.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3171,
+   "best_brats21_id": "BraTS2021_00792"
+  },
+  {
+   "msd01_case": "BRATS_241",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_239.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.408,
+   "best_brats21_id": "BraTS2021_01483"
+  },
+  {
+   "msd01_case": "BRATS_242",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_239.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3204,
+   "best_brats21_id": "BraTS2021_01139"
+  },
+  {
+   "msd01_case": "BRATS_245",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_245.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3129,
+   "best_brats21_id": "BraTS2021_01315"
+  },
+  {
+   "msd01_case": "BRATS_246",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_245.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2824,
+   "best_brats21_id": "BraTS2021_01315"
+  },
+  {
+   "msd01_case": "BRATS_247",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_245.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.3082,
+   "best_brats21_id": "BraTS2021_00405"
+  },
+  {
+   "msd01_case": "BRATS_248",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_245.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.2609,
+   "best_brats21_id": "BraTS2021_01315"
+  },
+  {
+   "msd01_case": "BRATS_249",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_249.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4971,
+   "best_brats21_id": "BraTS2021_01533"
+  },
+  {
+   "msd01_case": "BRATS_250",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_249.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.4277,
+   "best_brats21_id": "BraTS2021_01627"
+  },
+  {
+   "msd01_case": "BRATS_251",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_249.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.506,
+   "best_brats21_id": "BraTS2021_01573"
+  },
+  {
+   "msd01_case": "BRATS_258",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_258.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.293,
+   "best_brats21_id": "BraTS2021_00126"
+  },
+  {
+   "msd01_case": "BRATS_260",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_260.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.6512,
+   "best_brats21_id": "BraTS2021_01565"
+  },
+  {
+   "msd01_case": "BRATS_269",
+   "msd01_group": "Task01_BrainTumour/imagesTr/BRATS_269.nii.gz",
+   "msd01_split": "train",
+   "best_flair_r": 0.508,
+   "best_brats21_id": "BraTS2021_00409"
+  }
+ ],
+ "same_subject_links": [
+  {
+   "brats21_id": "BraTS2021_00100",
+   "msd01_case": "BRATS_419",
+   "dice": 0.9968,
+   "brats_match": "BRATS_419",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00102",
+   "msd01_case": "BRATS_459",
+   "dice": 0.99787,
+   "brats_match": "BRATS_459",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00104",
+   "msd01_case": "BRATS_476",
+   "dice": 0.99637,
+   "brats_match": "BRATS_476",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00105",
+   "msd01_case": "BRATS_417",
+   "dice": 0.99792,
+   "brats_match": "BRATS_417",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00106",
+   "msd01_case": "BRATS_448",
+   "dice": 0.99653,
+   "brats_match": "BRATS_448",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00107",
+   "msd01_case": "BRATS_415",
+   "dice": 0.99689,
+   "brats_match": "BRATS_415",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00108",
+   "msd01_case": "BRATS_457",
+   "dice": 0.99772,
+   "brats_match": "BRATS_457",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00109",
+   "msd01_case": "BRATS_453",
+   "dice": 0.99707,
+   "brats_match": "BRATS_453",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00110",
+   "msd01_case": "BRATS_407",
+   "dice": 0.99761,
+   "brats_match": "BRATS_407",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00111",
+   "msd01_case": "BRATS_398",
+   "dice": 0.99739,
+   "brats_match": "BRATS_398",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00112",
+   "msd01_case": "BRATS_439",
+   "dice": 0.99739,
+   "brats_match": "BRATS_439",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00113",
+   "msd01_case": "BRATS_462",
+   "dice": 0.9977,
+   "brats_match": "BRATS_462",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00116",
+   "msd01_case": "BRATS_427",
+   "dice": 0.99789,
+   "brats_match": "BRATS_427",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00117",
+   "msd01_case": "BRATS_458",
+   "dice": 0.99782,
+   "brats_match": "BRATS_458",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00120",
+   "msd01_case": "BRATS_464",
+   "dice": 0.99688,
+   "brats_match": "BRATS_464",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00121",
+   "msd01_case": "BRATS_440",
+   "dice": 0.9969,
+   "brats_match": "BRATS_440",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00122",
+   "msd01_case": "BRATS_436",
+   "dice": 0.99749,
+   "brats_match": "BRATS_436",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00123",
+   "msd01_case": "BRATS_456",
+   "dice": 0.99735,
+   "brats_match": "BRATS_456",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00124",
+   "msd01_case": "BRATS_404",
+   "dice": 0.9972,
+   "brats_match": "BRATS_404",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00128",
+   "msd01_case": "BRATS_445",
+   "dice": 0.9975,
+   "brats_match": "BRATS_445",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00130",
+   "msd01_case": "BRATS_480",
+   "dice": 0.99784,
+   "brats_match": "BRATS_480",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00131",
+   "msd01_case": "BRATS_298",
+   "dice": 0.99748,
+   "brats_match": "BRATS_298",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00132",
+   "msd01_case": "BRATS_437",
+   "dice": 0.99751,
+   "brats_match": "BRATS_437",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00133",
+   "msd01_case": "BRATS_386",
+   "dice": 0.99732,
+   "brats_match": "BRATS_386",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00134",
+   "msd01_case": "BRATS_245",
+   "dice": 0.99787,
+   "brats_match": "BRATS_467",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00134",
+   "msd01_case": "BRATS_246",
+   "dice": 0.99689,
+   "brats_match": "BRATS_467",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00134",
+   "msd01_case": "BRATS_247",
+   "dice": 0.99646,
+   "brats_match": "BRATS_467",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00134",
+   "msd01_case": "BRATS_248",
+   "dice": 0.9976,
+   "brats_match": "BRATS_467",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00134",
+   "msd01_case": "BRATS_467",
+   "dice": 0.99664,
+   "brats_match": "BRATS_467",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00136",
+   "msd01_case": "BRATS_481",
+   "dice": 0.99706,
+   "brats_match": "BRATS_481",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00137",
+   "msd01_case": "BRATS_192",
+   "dice": 0.997,
+   "brats_match": "BRATS_451",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00137",
+   "msd01_case": "BRATS_451",
+   "dice": 0.99702,
+   "brats_match": "BRATS_451",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00138",
+   "msd01_case": "BRATS_441",
+   "dice": 0.99746,
+   "brats_match": "BRATS_441",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00139",
+   "msd01_case": "BRATS_468",
+   "dice": 0.99647,
+   "brats_match": "BRATS_468",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00140",
+   "msd01_case": "BRATS_466",
+   "dice": 0.99776,
+   "brats_match": "BRATS_466",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00142",
+   "msd01_case": "BRATS_155",
+   "dice": 0.99754,
+   "brats_match": "BRATS_435",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00142",
+   "msd01_case": "BRATS_156",
+   "dice": 0.99689,
+   "brats_match": "BRATS_435",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00142",
+   "msd01_case": "BRATS_157",
+   "dice": 0.99658,
+   "brats_match": "BRATS_435",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00142",
+   "msd01_case": "BRATS_435",
+   "dice": 0.99764,
+   "brats_match": "BRATS_435",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00143",
+   "msd01_case": "BRATS_477",
+   "dice": 0.99642,
+   "brats_match": "BRATS_477",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00144",
+   "msd01_case": "BRATS_483",
+   "dice": 0.99696,
+   "brats_match": "BRATS_483",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00146",
+   "msd01_case": "BRATS_482",
+   "dice": 0.9969,
+   "brats_match": "BRATS_482",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00147",
+   "msd01_case": "BRATS_446",
+   "dice": 0.99689,
+   "brats_match": "BRATS_446",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00148",
+   "msd01_case": "BRATS_134",
+   "dice": 0.99673,
+   "brats_match": "BRATS_429",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00148",
+   "msd01_case": "BRATS_429",
+   "dice": 0.99634,
+   "brats_match": "BRATS_429",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00149",
+   "msd01_case": "BRATS_406",
+   "dice": 0.99746,
+   "brats_match": "BRATS_406",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_201",
+   "dice": 0.99749,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_202",
+   "dice": 0.99728,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_203",
+   "dice": 0.99753,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_204",
+   "dice": 0.99722,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_205",
+   "dice": 0.99757,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_206",
+   "dice": 0.99794,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00150",
+   "msd01_case": "BRATS_455",
+   "dice": 0.99779,
+   "brats_match": "BRATS_455",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00151",
+   "msd01_case": "BRATS_411",
+   "dice": 0.99744,
+   "brats_match": "BRATS_411",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00152",
+   "msd01_case": "BRATS_313",
+   "dice": 0.99729,
+   "brats_match": "BRATS_313",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00154",
+   "msd01_case": "BRATS_335",
+   "dice": 0.99709,
+   "brats_match": "BRATS_335",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00227",
+   "msd01_case": "BRATS_342",
+   "dice": 0.99741,
+   "brats_match": "BRATS_342",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00230",
+   "msd01_case": "BRATS_336",
+   "dice": 0.99768,
+   "brats_match": "BRATS_336",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00274",
+   "msd01_case": "BRATS_346",
+   "dice": 0.99761,
+   "brats_match": "BRATS_346",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00280",
+   "msd01_case": "BRATS_382",
+   "dice": 0.99782,
+   "brats_match": "BRATS_382",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00284",
+   "msd01_case": "BRATS_338",
+   "dice": 0.99706,
+   "brats_match": "BRATS_338",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00290",
+   "msd01_case": "BRATS_349",
+   "dice": 0.99737,
+   "brats_match": "BRATS_349",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00292",
+   "msd01_case": "BRATS_337",
+   "dice": 0.99754,
+   "brats_match": "BRATS_337",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00310",
+   "msd01_case": "BRATS_339",
+   "dice": 0.99761,
+   "brats_match": "BRATS_339",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00313",
+   "msd01_case": "BRATS_379",
+   "dice": 0.99776,
+   "brats_match": "BRATS_379",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00318",
+   "msd01_case": "BRATS_334",
+   "dice": 0.99789,
+   "brats_match": "BRATS_334",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00320",
+   "msd01_case": "BRATS_372",
+   "dice": 0.99706,
+   "brats_match": "BRATS_372",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00321",
+   "msd01_case": "BRATS_380",
+   "dice": 0.99691,
+   "brats_match": "BRATS_380",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00324",
+   "msd01_case": "BRATS_343",
+   "dice": 0.99776,
+   "brats_match": "BRATS_343",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00328",
+   "msd01_case": "BRATS_378",
+   "dice": 0.99716,
+   "brats_match": "BRATS_378",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00331",
+   "msd01_case": "BRATS_381",
+   "dice": 0.99699,
+   "brats_match": "BRATS_381",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00375",
+   "msd01_case": "BRATS_347",
+   "dice": 0.99731,
+   "brats_match": "BRATS_347",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00391",
+   "msd01_case": "BRATS_344",
+   "dice": 0.99753,
+   "brats_match": "BRATS_344",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00407",
+   "msd01_case": "BRATS_345",
+   "dice": 0.99769,
+   "brats_match": "BRATS_345",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00417",
+   "msd01_case": "BRATS_331",
+   "dice": 0.9977,
+   "brats_match": "BRATS_331",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00831",
+   "msd01_case": "BRATS_088",
+   "dice": 0.99711,
+   "brats_match": "BRATS_408",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00831",
+   "msd01_case": "BRATS_408",
+   "dice": 0.99723,
+   "brats_match": "BRATS_408",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_00999",
+   "msd01_case": "BRATS_403",
+   "dice": 0.99812,
+   "brats_match": "BRATS_403",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01002",
+   "msd01_case": "BRATS_395",
+   "dice": 0.99688,
+   "brats_match": "BRATS_395",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01003",
+   "msd01_case": "BRATS_470",
+   "dice": 0.99705,
+   "brats_match": "BRATS_470",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01005",
+   "msd01_case": "BRATS_463",
+   "dice": 0.99684,
+   "brats_match": "BRATS_463",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01007",
+   "msd01_case": "BRATS_479",
+   "dice": 0.99785,
+   "brats_match": "BRATS_479",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01009",
+   "msd01_case": "BRATS_405",
+   "dice": 0.99771,
+   "brats_match": "BRATS_405",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01036",
+   "msd01_case": "BRATS_330",
+   "dice": 0.99744,
+   "brats_match": "BRATS_330",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01139",
+   "msd01_case": "BRATS_383",
+   "dice": 0.99705,
+   "brats_match": "BRATS_383",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01140",
+   "msd01_case": "BRATS_397",
+   "dice": 0.99765,
+   "brats_match": "BRATS_397",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01141",
+   "msd01_case": "BRATS_422",
+   "dice": 0.99739,
+   "brats_match": "BRATS_422",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01142",
+   "msd01_case": "BRATS_399",
+   "dice": 0.99736,
+   "brats_match": "BRATS_399",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01143",
+   "msd01_case": "BRATS_412",
+   "dice": 0.99751,
+   "brats_match": "BRATS_412",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01144",
+   "msd01_case": "BRATS_420",
+   "dice": 0.99714,
+   "brats_match": "BRATS_420",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01145",
+   "msd01_case": "BRATS_465",
+   "dice": 0.99677,
+   "brats_match": "BRATS_465",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01146",
+   "msd01_case": "BRATS_385",
+   "dice": 0.99761,
+   "brats_match": "BRATS_385",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01202",
+   "msd01_case": "BRATS_295",
+   "dice": 0.99661,
+   "brats_match": "BRATS_295",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01203",
+   "msd01_case": "BRATS_296",
+   "dice": 0.99775,
+   "brats_match": "BRATS_296",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01204",
+   "msd01_case": "BRATS_297",
+   "dice": 0.99756,
+   "brats_match": "BRATS_297",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01205",
+   "msd01_case": "BRATS_299",
+   "dice": 0.99782,
+   "brats_match": "BRATS_299",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01206",
+   "msd01_case": "BRATS_300",
+   "dice": 0.99717,
+   "brats_match": "BRATS_300",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01207",
+   "msd01_case": "BRATS_301",
+   "dice": 0.99738,
+   "brats_match": "BRATS_301",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01208",
+   "msd01_case": "BRATS_302",
+   "dice": 0.99739,
+   "brats_match": "BRATS_302",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01209",
+   "msd01_case": "BRATS_303",
+   "dice": 0.99748,
+   "brats_match": "BRATS_303",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01210",
+   "msd01_case": "BRATS_304",
+   "dice": 0.99797,
+   "brats_match": "BRATS_304",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01211",
+   "msd01_case": "BRATS_305",
+   "dice": 0.99823,
+   "brats_match": "BRATS_305",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01212",
+   "msd01_case": "BRATS_306",
+   "dice": 0.99722,
+   "brats_match": "BRATS_306",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01213",
+   "msd01_case": "BRATS_307",
+   "dice": 0.99724,
+   "brats_match": "BRATS_307",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01214",
+   "msd01_case": "BRATS_308",
+   "dice": 0.99649,
+   "brats_match": "BRATS_308",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01215",
+   "msd01_case": "BRATS_309",
+   "dice": 0.99681,
+   "brats_match": "BRATS_309",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01216",
+   "msd01_case": "BRATS_310",
+   "dice": 0.99799,
+   "brats_match": "BRATS_310",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01217",
+   "msd01_case": "BRATS_311",
+   "dice": 0.99798,
+   "brats_match": "BRATS_311",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01218",
+   "msd01_case": "BRATS_312",
+   "dice": 0.99689,
+   "brats_match": "BRATS_312",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01221",
+   "msd01_case": "BRATS_314",
+   "dice": 0.99636,
+   "brats_match": "BRATS_314",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01222",
+   "msd01_case": "BRATS_315",
+   "dice": 0.99719,
+   "brats_match": "BRATS_315",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01223",
+   "msd01_case": "BRATS_316",
+   "dice": 0.99714,
+   "brats_match": "BRATS_316",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01224",
+   "msd01_case": "BRATS_317",
+   "dice": 0.99786,
+   "brats_match": "BRATS_317",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01226",
+   "msd01_case": "BRATS_318",
+   "dice": 0.99666,
+   "brats_match": "BRATS_318",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01227",
+   "msd01_case": "BRATS_319",
+   "dice": 0.99762,
+   "brats_match": "BRATS_319",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01229",
+   "msd01_case": "BRATS_321",
+   "dice": 0.99741,
+   "brats_match": "BRATS_321",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01230",
+   "msd01_case": "BRATS_322",
+   "dice": 0.99762,
+   "brats_match": "BRATS_322",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01231",
+   "msd01_case": "BRATS_323",
+   "dice": 0.9973,
+   "brats_match": "BRATS_323",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01232",
+   "msd01_case": "BRATS_324",
+   "dice": 0.99674,
+   "brats_match": "BRATS_324",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01233",
+   "msd01_case": "BRATS_325",
+   "dice": 0.99861,
+   "brats_match": "BRATS_325",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01234",
+   "msd01_case": "BRATS_326",
+   "dice": 0.99772,
+   "brats_match": "BRATS_326",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01235",
+   "msd01_case": "BRATS_327",
+   "dice": 0.99835,
+   "brats_match": "BRATS_327",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01236",
+   "msd01_case": "BRATS_328",
+   "dice": 0.99708,
+   "brats_match": "BRATS_328",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01237",
+   "msd01_case": "BRATS_329",
+   "dice": 0.9978,
+   "brats_match": "BRATS_329",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01238",
+   "msd01_case": "BRATS_332",
+   "dice": 0.99714,
+   "brats_match": "BRATS_332",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01239",
+   "msd01_case": "BRATS_333",
+   "dice": 0.9974,
+   "brats_match": "BRATS_333",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01240",
+   "msd01_case": "BRATS_340",
+   "dice": 0.99746,
+   "brats_match": "BRATS_340",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01241",
+   "msd01_case": "BRATS_341",
+   "dice": 0.99735,
+   "brats_match": "BRATS_341",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01242",
+   "msd01_case": "BRATS_348",
+   "dice": 0.99704,
+   "brats_match": "BRATS_348",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01243",
+   "msd01_case": "BRATS_350",
+   "dice": 0.99707,
+   "brats_match": "BRATS_350",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01244",
+   "msd01_case": "BRATS_351",
+   "dice": 0.99686,
+   "brats_match": "BRATS_351",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01245",
+   "msd01_case": "BRATS_352",
+   "dice": 0.99706,
+   "brats_match": "BRATS_352",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01247",
+   "msd01_case": "BRATS_353",
+   "dice": 0.99683,
+   "brats_match": "BRATS_353",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01248",
+   "msd01_case": "BRATS_354",
+   "dice": 0.99714,
+   "brats_match": "BRATS_354",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01249",
+   "msd01_case": "BRATS_355",
+   "dice": 0.99787,
+   "brats_match": "BRATS_355",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01251",
+   "msd01_case": "BRATS_356",
+   "dice": 0.99695,
+   "brats_match": "BRATS_356",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01252",
+   "msd01_case": "BRATS_357",
+   "dice": 0.99746,
+   "brats_match": "BRATS_357",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01253",
+   "msd01_case": "BRATS_358",
+   "dice": 0.99712,
+   "brats_match": "BRATS_358",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01257",
+   "msd01_case": "BRATS_359",
+   "dice": 0.99744,
+   "brats_match": "BRATS_359",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01258",
+   "msd01_case": "BRATS_360",
+   "dice": 0.99743,
+   "brats_match": "BRATS_360",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01260",
+   "msd01_case": "BRATS_361",
+   "dice": 0.99685,
+   "brats_match": "BRATS_361",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01261",
+   "msd01_case": "BRATS_362",
+   "dice": 0.99682,
+   "brats_match": "BRATS_362",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01262",
+   "msd01_case": "BRATS_363",
+   "dice": 0.99733,
+   "brats_match": "BRATS_363",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01263",
+   "msd01_case": "BRATS_364",
+   "dice": 0.99784,
+   "brats_match": "BRATS_364",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01266",
+   "msd01_case": "BRATS_365",
+   "dice": 0.99767,
+   "brats_match": "BRATS_365",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01267",
+   "msd01_case": "BRATS_366",
+   "dice": 0.99753,
+   "brats_match": "BRATS_366",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01268",
+   "msd01_case": "BRATS_367",
+   "dice": 0.99652,
+   "brats_match": "BRATS_367",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01269",
+   "msd01_case": "BRATS_368",
+   "dice": 0.99786,
+   "brats_match": "BRATS_368",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01270",
+   "msd01_case": "BRATS_369",
+   "dice": 0.99736,
+   "brats_match": "BRATS_369",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01271",
+   "msd01_case": "BRATS_370",
+   "dice": 0.99593,
+   "brats_match": "BRATS_370",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01272",
+   "msd01_case": "BRATS_371",
+   "dice": 0.99748,
+   "brats_match": "BRATS_371",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01273",
+   "msd01_case": "BRATS_373",
+   "dice": 0.99681,
+   "brats_match": "BRATS_373",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01274",
+   "msd01_case": "BRATS_374",
+   "dice": 0.9981,
+   "brats_match": "BRATS_374",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01275",
+   "msd01_case": "BRATS_375",
+   "dice": 0.99713,
+   "brats_match": "BRATS_375",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01276",
+   "msd01_case": "BRATS_376",
+   "dice": 0.99772,
+   "brats_match": "BRATS_376",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01277",
+   "msd01_case": "BRATS_377",
+   "dice": 0.99751,
+   "brats_match": "BRATS_377",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01281",
+   "msd01_case": "BRATS_410",
+   "dice": 0.99739,
+   "brats_match": "BRATS_410",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01282",
+   "msd01_case": "BRATS_452",
+   "dice": 0.9964,
+   "brats_match": "BRATS_452",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01283",
+   "msd01_case": "BRATS_393",
+   "dice": 0.99604,
+   "brats_match": "BRATS_393",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01284",
+   "msd01_case": "BRATS_460",
+   "dice": 0.99741,
+   "brats_match": "BRATS_460",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01289",
+   "msd01_case": "BRATS_421",
+   "dice": 0.99742,
+   "brats_match": "BRATS_421",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01290",
+   "msd01_case": "BRATS_389",
+   "dice": 0.99758,
+   "brats_match": "BRATS_389",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01291",
+   "msd01_case": "BRATS_416",
+   "dice": 0.99735,
+   "brats_match": "BRATS_416",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01292",
+   "msd01_case": "BRATS_442",
+   "dice": 0.99793,
+   "brats_match": "BRATS_442",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01296",
+   "msd01_case": "BRATS_138",
+   "dice": 0.99652,
+   "brats_match": "BRATS_431",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01296",
+   "msd01_case": "BRATS_139",
+   "dice": 0.99753,
+   "brats_match": "BRATS_431",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01296",
+   "msd01_case": "BRATS_140",
+   "dice": 0.99689,
+   "brats_match": "BRATS_431",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01296",
+   "msd01_case": "BRATS_141",
+   "dice": 0.99688,
+   "brats_match": "BRATS_431",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01296",
+   "msd01_case": "BRATS_431",
+   "dice": 0.99744,
+   "brats_match": "BRATS_431",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01297",
+   "msd01_case": "BRATS_430",
+   "dice": 0.9966,
+   "brats_match": "BRATS_430",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01298",
+   "msd01_case": "BRATS_469",
+   "dice": 0.99766,
+   "brats_match": "BRATS_469",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01300",
+   "msd01_case": "BRATS_103",
+   "dice": 0.99724,
+   "brats_match": "BRATS_418",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01300",
+   "msd01_case": "BRATS_418",
+   "dice": 0.99734,
+   "brats_match": "BRATS_418",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01302",
+   "msd01_case": "BRATS_387",
+   "dice": 0.99726,
+   "brats_match": "BRATS_387",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01303",
+   "msd01_case": "BRATS_396",
+   "dice": 0.99847,
+   "brats_match": "BRATS_396",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01411",
+   "msd01_case": "BRATS_275",
+   "dice": 0.99659,
+   "brats_match": "BRATS_275",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01412",
+   "msd01_case": "BRATS_293",
+   "dice": 0.99733,
+   "brats_match": "BRATS_293",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01413",
+   "msd01_case": "BRATS_281",
+   "dice": 0.99679,
+   "brats_match": "BRATS_281",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01414",
+   "msd01_case": "BRATS_284",
+   "dice": 0.99733,
+   "brats_match": "BRATS_284",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01415",
+   "msd01_case": "BRATS_282",
+   "dice": 0.99795,
+   "brats_match": "BRATS_282",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01416",
+   "msd01_case": "BRATS_283",
+   "dice": 0.997,
+   "brats_match": "BRATS_283",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01417",
+   "msd01_case": "BRATS_290",
+   "dice": 0.99741,
+   "brats_match": "BRATS_290",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01418",
+   "msd01_case": "BRATS_279",
+   "dice": 0.99738,
+   "brats_match": "BRATS_279",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01419",
+   "msd01_case": "BRATS_277",
+   "dice": 0.99659,
+   "brats_match": "BRATS_277",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01420",
+   "msd01_case": "BRATS_278",
+   "dice": 0.99712,
+   "brats_match": "BRATS_278",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01421",
+   "msd01_case": "BRATS_294",
+   "dice": 0.99661,
+   "brats_match": "BRATS_294",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01422",
+   "msd01_case": "BRATS_287",
+   "dice": 0.99744,
+   "brats_match": "BRATS_287",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01423",
+   "msd01_case": "BRATS_288",
+   "dice": 0.99813,
+   "brats_match": "BRATS_288",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01424",
+   "msd01_case": "BRATS_286",
+   "dice": 0.99744,
+   "brats_match": "BRATS_286",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01425",
+   "msd01_case": "BRATS_280",
+   "dice": 0.99733,
+   "brats_match": "BRATS_280",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01426",
+   "msd01_case": "BRATS_289",
+   "dice": 0.99718,
+   "brats_match": "BRATS_289",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01427",
+   "msd01_case": "BRATS_291",
+   "dice": 0.9966,
+   "brats_match": "BRATS_291",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01428",
+   "msd01_case": "BRATS_276",
+   "dice": 0.99733,
+   "brats_match": "BRATS_276",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01429",
+   "msd01_case": "BRATS_292",
+   "dice": 0.99532,
+   "brats_match": "BRATS_292",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01430",
+   "msd01_case": "BRATS_285",
+   "dice": 0.99638,
+   "brats_match": "BRATS_285",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01431",
+   "msd01_case": "BRATS_021",
+   "dice": 0.99757,
+   "brats_match": "BRATS_021",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01432",
+   "msd01_case": "BRATS_022",
+   "dice": 0.99633,
+   "brats_match": "BRATS_022",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01433",
+   "msd01_case": "BRATS_023",
+   "dice": 0.99809,
+   "brats_match": "BRATS_023",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01434",
+   "msd01_case": "BRATS_024",
+   "dice": 0.9969,
+   "brats_match": "BRATS_024",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01435",
+   "msd01_case": "BRATS_025",
+   "dice": 0.99736,
+   "brats_match": "BRATS_025",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01436",
+   "msd01_case": "BRATS_026",
+   "dice": 0.99668,
+   "brats_match": "BRATS_026",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01437",
+   "msd01_case": "BRATS_027",
+   "dice": 0.99633,
+   "brats_match": "BRATS_027",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01438",
+   "msd01_case": "BRATS_028",
+   "dice": 0.99667,
+   "brats_match": "BRATS_028",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01439",
+   "msd01_case": "BRATS_029",
+   "dice": 0.99627,
+   "brats_match": "BRATS_029",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01440",
+   "msd01_case": "BRATS_030",
+   "dice": 0.9963,
+   "brats_match": "BRATS_030",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01441",
+   "msd01_case": "BRATS_400",
+   "dice": 0.99741,
+   "brats_match": "BRATS_400",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01442",
+   "msd01_case": "BRATS_433",
+   "dice": 0.99798,
+   "brats_match": "BRATS_433",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01443",
+   "msd01_case": "BRATS_454",
+   "dice": 0.99742,
+   "brats_match": "BRATS_454",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01444",
+   "msd01_case": "BRATS_472",
+   "dice": 0.99745,
+   "brats_match": "BRATS_472",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_183",
+   "dice": 0.99677,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_184",
+   "dice": 0.99646,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_185",
+   "dice": 0.99622,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_186",
+   "dice": 0.99672,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_187",
+   "dice": 0.99727,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_188",
+   "dice": 0.99661,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_189",
+   "dice": 0.99704,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01445",
+   "msd01_case": "BRATS_449",
+   "dice": 0.99764,
+   "brats_match": "BRATS_449",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_175",
+   "dice": 0.99682,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_176",
+   "dice": 0.99772,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_177",
+   "dice": 0.99712,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_178",
+   "dice": 0.99823,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_179",
+   "dice": 0.99784,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_180",
+   "dice": 0.99676,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01446",
+   "msd01_case": "BRATS_447",
+   "dice": 0.99771,
+   "brats_match": "BRATS_447",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01447",
+   "msd01_case": "BRATS_391",
+   "dice": 0.99705,
+   "brats_match": "BRATS_391",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_068",
+   "dice": 0.99697,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_069",
+   "dice": 0.99712,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_070",
+   "dice": 0.99706,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_071",
+   "dice": 0.99697,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_072",
+   "dice": 0.99777,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_073",
+   "dice": 0.99744,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_074",
+   "dice": 0.99753,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01448",
+   "msd01_case": "BRATS_401",
+   "dice": 0.9973,
+   "brats_match": "BRATS_401",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01449",
+   "msd01_case": "BRATS_484",
+   "dice": 0.99716,
+   "brats_match": "BRATS_484",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01450",
+   "msd01_case": "BRATS_402",
+   "dice": 0.99747,
+   "brats_match": "BRATS_402",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01451",
+   "msd01_case": "BRATS_438",
+   "dice": 0.99736,
+   "brats_match": "BRATS_438",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01452",
+   "msd01_case": "BRATS_413",
+   "dice": 0.99657,
+   "brats_match": "BRATS_413",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01453",
+   "msd01_case": "BRATS_473",
+   "dice": 0.99759,
+   "brats_match": "BRATS_473",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01454",
+   "msd01_case": "BRATS_148",
+   "dice": 0.99788,
+   "brats_match": "BRATS_434",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01454",
+   "msd01_case": "BRATS_149",
+   "dice": 0.99811,
+   "brats_match": "BRATS_434",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01454",
+   "msd01_case": "BRATS_150",
+   "dice": 0.9968,
+   "brats_match": "BRATS_434",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01454",
+   "msd01_case": "BRATS_151",
+   "dice": 0.99724,
+   "brats_match": "BRATS_434",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01454",
+   "msd01_case": "BRATS_152",
+   "dice": 0.9977,
+   "brats_match": "BRATS_434",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01454",
+   "msd01_case": "BRATS_434",
+   "dice": 0.99746,
+   "brats_match": "BRATS_434",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01455",
+   "msd01_case": "BRATS_426",
+   "dice": 0.99768,
+   "brats_match": "BRATS_426",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01456",
+   "msd01_case": "BRATS_388",
+   "dice": 0.99661,
+   "brats_match": "BRATS_388",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01457",
+   "msd01_case": "BRATS_450",
+   "dice": 0.99678,
+   "brats_match": "BRATS_450",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01458",
+   "msd01_case": "BRATS_425",
+   "dice": 0.99717,
+   "brats_match": "BRATS_425",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01459",
+   "msd01_case": "BRATS_443",
+   "dice": 0.99804,
+   "brats_match": "BRATS_443",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01460",
+   "msd01_case": "BRATS_392",
+   "dice": 0.99783,
+   "brats_match": "BRATS_392",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01461",
+   "msd01_case": "BRATS_478",
+   "dice": 0.99759,
+   "brats_match": "BRATS_478",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01462",
+   "msd01_case": "BRATS_424",
+   "dice": 0.99793,
+   "brats_match": "BRATS_424",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01463",
+   "msd01_case": "BRATS_432",
+   "dice": 0.99694,
+   "brats_match": "BRATS_432",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01464",
+   "msd01_case": "BRATS_390",
+   "dice": 0.99792,
+   "brats_match": "BRATS_390",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01465",
+   "msd01_case": "BRATS_409",
+   "dice": 0.99769,
+   "brats_match": "BRATS_409",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01466",
+   "msd01_case": "BRATS_461",
+   "dice": 0.99796,
+   "brats_match": "BRATS_461",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01467",
+   "msd01_case": "BRATS_474",
+   "dice": 0.9969,
+   "brats_match": "BRATS_474",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01468",
+   "msd01_case": "BRATS_394",
+   "dice": 0.9976,
+   "brats_match": "BRATS_394",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01469",
+   "msd01_case": "BRATS_444",
+   "dice": 0.99757,
+   "brats_match": "BRATS_444",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01470",
+   "msd01_case": "BRATS_384",
+   "dice": 0.99739,
+   "brats_match": "BRATS_384",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01471",
+   "msd01_case": "BRATS_475",
+   "dice": 0.99745,
+   "brats_match": "BRATS_475",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01472",
+   "msd01_case": "BRATS_423",
+   "dice": 0.99697,
+   "brats_match": "BRATS_423",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01473",
+   "msd01_case": "BRATS_414",
+   "dice": 0.99646,
+   "brats_match": "BRATS_414",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01474",
+   "msd01_case": "BRATS_428",
+   "dice": 0.99716,
+   "brats_match": "BRATS_428",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01475",
+   "msd01_case": "BRATS_471",
+   "dice": 0.99719,
+   "brats_match": "BRATS_471",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01476",
+   "msd01_case": "BRATS_254",
+   "dice": 0.99731,
+   "brats_match": "BRATS_254",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01477",
+   "msd01_case": "BRATS_116",
+   "dice": 0.99767,
+   "brats_match": "BRATS_116",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01478",
+   "msd01_case": "BRATS_117",
+   "dice": 0.99756,
+   "brats_match": "BRATS_117",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01479",
+   "msd01_case": "BRATS_047",
+   "dice": 0.99797,
+   "brats_match": "BRATS_047",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01480",
+   "msd01_case": "BRATS_077",
+   "dice": 0.99693,
+   "brats_match": "BRATS_077",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01481",
+   "msd01_case": "BRATS_153",
+   "dice": 0.99831,
+   "brats_match": "BRATS_153",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01483",
+   "msd01_case": "BRATS_272",
+   "dice": 0.99776,
+   "brats_match": "BRATS_272",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01484",
+   "msd01_case": "BRATS_218",
+   "dice": 0.99669,
+   "brats_match": "BRATS_218",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01485",
+   "msd01_case": "BRATS_233",
+   "dice": 0.99753,
+   "brats_match": "BRATS_233",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01486",
+   "msd01_case": "BRATS_257",
+   "dice": 0.99688,
+   "brats_match": "BRATS_257",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01487",
+   "msd01_case": "BRATS_052",
+   "dice": 0.99797,
+   "brats_match": "BRATS_052",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01488",
+   "msd01_case": "BRATS_144",
+   "dice": 0.99678,
+   "brats_match": "BRATS_144",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01489",
+   "msd01_case": "BRATS_198",
+   "dice": 0.99739,
+   "brats_match": "BRATS_198",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01490",
+   "msd01_case": "BRATS_270",
+   "dice": 0.9969,
+   "brats_match": "BRATS_270",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01491",
+   "msd01_case": "BRATS_128",
+   "dice": 0.99677,
+   "brats_match": "BRATS_128",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01492",
+   "msd01_case": "BRATS_253",
+   "dice": 0.99798,
+   "brats_match": "BRATS_253",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01493",
+   "msd01_case": "BRATS_221",
+   "dice": 0.99774,
+   "brats_match": "BRATS_221",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01494",
+   "msd01_case": "BRATS_076",
+   "dice": 0.9984,
+   "brats_match": "BRATS_076",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01495",
+   "msd01_case": "BRATS_032",
+   "dice": 0.99789,
+   "brats_match": "BRATS_032",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01496",
+   "msd01_case": "BRATS_034",
+   "dice": 0.99797,
+   "brats_match": "BRATS_034",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01497",
+   "msd01_case": "BRATS_163",
+   "dice": 0.99758,
+   "brats_match": "BRATS_163",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01498",
+   "msd01_case": "BRATS_223",
+   "dice": 0.99779,
+   "brats_match": "BRATS_223",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01499",
+   "msd01_case": "BRATS_146",
+   "dice": 0.99683,
+   "brats_match": "BRATS_146",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01500",
+   "msd01_case": "BRATS_042",
+   "dice": 0.99701,
+   "brats_match": "BRATS_042",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01501",
+   "msd01_case": "BRATS_112",
+   "dice": 0.99797,
+   "brats_match": "BRATS_112",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01502",
+   "msd01_case": "BRATS_226",
+   "dice": 0.99685,
+   "brats_match": "BRATS_226",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01503",
+   "msd01_case": "BRATS_130",
+   "dice": 0.99734,
+   "brats_match": "BRATS_130",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01504",
+   "msd01_case": "BRATS_169",
+   "dice": 0.99701,
+   "brats_match": "BRATS_169",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01505",
+   "msd01_case": "BRATS_194",
+   "dice": 0.99747,
+   "brats_match": "BRATS_194",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01506",
+   "msd01_case": "BRATS_135",
+   "dice": 0.99835,
+   "brats_match": "BRATS_135",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01507",
+   "msd01_case": "BRATS_243",
+   "dice": 0.9972,
+   "brats_match": "BRATS_243",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01508",
+   "msd01_case": "BRATS_230",
+   "dice": 0.99743,
+   "brats_match": "BRATS_230",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01510",
+   "msd01_case": "BRATS_161",
+   "dice": 0.99878,
+   "brats_match": "BRATS_161",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01511",
+   "msd01_case": "BRATS_170",
+   "dice": 0.99691,
+   "brats_match": "BRATS_170",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01512",
+   "msd01_case": "BRATS_092",
+   "dice": 0.99727,
+   "brats_match": "BRATS_092",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01513",
+   "msd01_case": "BRATS_126",
+   "dice": 0.99685,
+   "brats_match": "BRATS_126",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01522",
+   "msd01_case": "BRATS_262",
+   "dice": 0.99803,
+   "brats_match": "BRATS_262",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01523",
+   "msd01_case": "BRATS_268",
+   "dice": 0.99715,
+   "brats_match": "BRATS_268",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01524",
+   "msd01_case": "BRATS_143",
+   "dice": 0.99757,
+   "brats_match": "BRATS_143",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01525",
+   "msd01_case": "BRATS_031",
+   "dice": 0.99723,
+   "brats_match": "BRATS_031",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01526",
+   "msd01_case": "BRATS_259",
+   "dice": 0.99696,
+   "brats_match": "BRATS_259",
+   "explained": true
+  },
+  {
+   "brats21_id": "BraTS2021_01527",
+   "msd01_case": "BRATS_115",
+   "dice": 0.99779,
+   "brats_match": "BRATS_115",
+   "explained": true
+  }
+ ]
+}

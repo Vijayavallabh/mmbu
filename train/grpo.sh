@@ -2,7 +2,9 @@
 # GRPO with deterministic rewards (feat-022; MMBU_PLAN.md WS4). Usage:
 #   train/grpo.sh <model_dir_or_id> <cuda_devices> <rl.jsonl> <run_name> [max_steps] [lr]
 # G=8, temperature 1.0, beta 0 (no KL), sequence-level importance sampling, colocated vLLM (sleeps during the
-# optimizer step), rewards from train/grpo_plugin.py (never the LLM judge).
+# optimizer step), rewards from train/grpo_plugin.py (never the LLM judge). The multimodal processor cache is off:
+# with sleep mode the engine drops its image cache while the processor-side cache still claims the item, and
+# vLLM 0.19 then asserts 'Expected a cached item for mm_hash' (GRPO pilot crash at step 58, 2026-10-18).
 set -eo pipefail
 cd "$(dirname "$0")/.."
 MODEL=$1; DEVICES=$2; DATA=$3; RUN=$4; MAX_STEPS=${5:-200}; LR=${6:-1e-6}
@@ -20,6 +22,7 @@ uv run --project envs/train --no-sync swift rlhf --rlhf_type grpo \
   --external_plugins train/grpo_plugin.py --reward_funcs mmbu \
   --dataset "$DATA" --split_dataset_ratio 0 \
   --use_vllm true --vllm_mode colocate --vllm_gpu_memory_utilization 0.35 --vllm_max_model_len 8192 --sleep_level 1 \
+  --vllm_mm_processor_cache_gb 0 \
   --num_generations 8 --max_completion_length 768 --temperature 1.0 --beta 0.0 --importance_sampling_level sequence \
   --learning_rate "$LR" --per_device_train_batch_size 8 --gradient_accumulation_steps 1 --max_steps "$MAX_STEPS" \
   --deepspeed zero2 --gradient_checkpointing true --attn_impl flash_attn \

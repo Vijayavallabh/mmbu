@@ -144,3 +144,45 @@ def test_multilabel_records_balance_on_rarest_label():
     assert len(plan) <= 4 * 20                                                  # quota per label, not per combination
     assert targets["pancreas"] == min(20, 8 * 3) and set(targets) <= {"liver", "spleen", "kidney", "pancreas"}
     assert all(spec["target"] in recs[i]["box_labels"] for i, _, spec in plan)  # rendered for the sampled class
+
+
+def test_msv_ood_entries_never_enter_training(tmp_path):
+    import pytest
+    from data_engine.build_shards import MixConfig, build_dataset
+    with pytest.raises(SystemExit, match="evaluation-only"):
+        build_dataset({"id": "ood_x", "name": "OOD X", "role": "msv_ood"}, tmp_path, tmp_path, MixConfig())
+
+
+def test_validate_rejects_unknown_role():
+    from data_engine.registry.validate import ROLES
+    assert ROLES == {"train", "msv_ood"}
+
+
+def test_detection_ok_false_keeps_record_box_grounded_only():
+    from data_engine.build_shards import eligible
+    rec = {"boxes": [[1, 2, 3, 4]], "box_labels": ["tumor"], "detection_ok": False}
+    assert eligible(rec, "grounded_box") and not eligible(rec, "detection")
+    assert eligible({"boxes": [[1, 2, 3, 4]], "box_labels": ["tumor"]}, "detection")
+
+
+def test_official_val_records_never_trained_by_default(tmp_path):
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    for i in range(6):                                    # an official validation split next to train/test
+        p = raw / "val" / "class_b" / f"class_b_val_{i}.png"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        scan(100 + i, size=(160, 120), family=1).save(p)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.0}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    cfg = MixConfig(per_class={"ungrounded_classification": 50}, max_repeats=1, metadata_frac=0.0, workers=1)
+    m = build_dataset(entry, raw, tmp_path / "out", cfg, None, PLAIN)
+    rows = [json.loads(l) for p in sorted((tmp_path / "out" / "shards" / "toyset").glob("part-*.jsonl"))
+            for l in p.read_text().splitlines()]
+    assert rows and not any(r["source"]["relpath"].startswith("val/") for r in rows)
+    assert m["adapter_stats"]["official_split_excluded"] == 6
+    cfg2 = MixConfig(per_class={"ungrounded_classification": 50}, max_repeats=1, metadata_frac=0.0, workers=1,
+                     train_official_splits=["train", "val"])
+    build_dataset(entry, raw, tmp_path / "out2", cfg2, None, PLAIN)
+    rows2 = [json.loads(l) for p in sorted((tmp_path / "out2" / "shards" / "toyset").glob("part-*.jsonl"))
+             for l in p.read_text().splitlines()]
+    assert sum(r["source"]["relpath"].startswith("val/") for r in rows2) == 6

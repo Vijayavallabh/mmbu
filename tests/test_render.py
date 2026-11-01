@@ -130,3 +130,15 @@ def test_whole_scene_masks_never_outline_every_class(tmp_path):
     seen = {_label_set(_answer(render(ENTRY, rec, "grounded_mask", random.Random(seed), tmp_path / "out", PLAIN)))
             for seed in range(20)}
     assert seen == {frozenset({"polyp"}), frozenset({"instrument"})}
+
+
+def test_size_line_uses_the_stored_size_and_is_off_by_default(tmp_path):
+    import dataclasses
+    from eval.harness_replica.prompts import size_line
+    plain = render(ENTRY, _rec(tmp_path, size=(300, 200)), "detection", random.Random(3), tmp_path / "a", PLAIN, {"target": "polyp"})
+    assert "Original image size" not in plain["messages"][-2]["content"] and "size_line" not in plain
+    cfg = dataclasses.replace(PLAIN, size_line_prob=1.0, pad_prob=1.0, pre_resize_prob=1.0)
+    for kind, spec in (("detection", {"target": "polyp"}), ("metadata", None)):
+        s = render(ENTRY, _rec(tmp_path, size=(300, 200)), kind, random.Random(3), tmp_path / "b", cfg, spec)
+        user = [m for m in s["messages"] if m["role"] == "user"][0]["content"]
+        assert user.startswith("<image>" + size_line(300, 200) + "\n") and s["size_line"]   # stored size, not 512x512

@@ -1,0 +1,194 @@
+id: firat_lumbar_mri_stenosis_region
+name: "Medical Lumbar Spine 3D Axial MRI Dataset, Fırat University Hospital (stenosis location boxes)"
+version: "Mendeley Data v1 (doi:10.17632/wjxkrkxhb8.1, published 2026-07-14; the only version): 'Medical_Lumbar_Spine_3D_Axial_MRI_Dataset
+  V0.1.zip', 2,867,638,203 bytes, sha256 b7d2119046f8a8e16d759edf54015b267857ff8d7fb0d3d153efef30d0dcd924"
+role: msv_ood                        # evaluation only (first released 2026-07-14, after MMBU curation); build_shards refuses it
+mmbu_source_risk: none
+source:
+  url: https://data.mendeley.com/datasets/wjxkrkxhb8/1
+  paper: https://doi.org/10.1038/s41597-026-07138-x
+  download_group: firat_lumbar_axial_mri
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/wjxkrkxhb8/files/27809dc1-31e0-4fd1-b091-a2dc3c67ad40/file_downloaded
+      size_gb: 2.87
+      filename: "Medical_Lumbar_Spine_3D_Axial_MRI_Dataset V0.1.zip"
+      sha256: b7d2119046f8a8e16d759edf54015b267857ff8d7fb0d3d153efef30d0dcd924
+      note: "The only file of the record (Mendeley public API files[0]: size 2,867,638,203, sha256 above, created 2026-07-12).
+        The URL redirects to the publisher's S3 bucket (prod-dcd-datasets-public-files-eu-west-1). Shared by the three
+        firat_lumbar_mri_* entries (download_group firat_lumbar_axial_mri). Not downloaded; only the zip central directory was
+        read (2026-10-18, HTTP range requests on the last 5.3 MB, no member data)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), as set on the Mendeley Data record"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/wjxkrkxhb8/1 (record JSON https://data.mendeley.com/public-api/datasets/wjxkrkxhb8)
+    - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', description 'You can
+    share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate
+    if changes were made, but you may not do so in a way that suggests the rights holder has endorsed you or your use of the
+    dataset. Note that further permission may be required for any content within the dataset that is identified as belonging
+    to a third party.'; https://api.datacite.org/dois/10.17632/wjxkrkxhb8.1 - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0', rightsUri https://creativecommons.org/licenses/by/4.0/legalcode). The archive
+    contains no licence or README file (central directory: only DICOM/, Localization_and_Severity_Classification/ and
+    Segmentation/ with .dcm, .png and .xml members). All accessed 2026-10-18."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kwon H, Abdulmahmod OF, Habib A, Raza M, Bütün E, Talo M, Kaplan M, Ertuğrul B, Al-antari MA. Medical Lumbar Spine
+    3D Axial MRI Dataset for Stenosis Detection, Severity Classification, and Anatomical Segmentation. Mendeley Data V1 (2026),
+    doi:10.17632/wjxkrkxhb8.1. The record asks users to cite: Abdulmahmod OF, Al-antari MA, Kwon H, Habib A, Raza M, Kaplan M,
+    Ertuğrul B, Akçin İ, Bütün E, Gu YH. Medical Spine Sagittal MRI Dataset for Segmentation and Foraminal Stenosis Detection.
+    Sci Data 13, 809 (2026), doi:10.1038/s41597-026-07138-x; and Al-Antari MA et al. Evaluating AI-powered predictive solutions
+    for MRI in lumbar spinal stenosis: a systematic review. Artif Intell Rev 58, 221 (2025), doi:10.1007/s10462-025-11185-y"
+  generator: null
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A). (1) OPEN, decision for the user. Patient overlap with a
+    training candidate: the sagittal LSS MRI AISSLab set (Mendeley rgb77xm3jf, v1 2025-12-09, pre-cutoff; Sci Data 13:809) comes
+    from the same group and hospital. It has the same 500-patient count, the same scanner list and the same folder ids 0001-0500,
+    and its paper announces 'axial MRI-based segmentation and detection' as future work, so the two sets very likely share
+    patients. It is listed as a training candidate (data_engine/registry/candidates.csv: lssmriaisslabdataset). Decide: keep the
+    sagittal set out of training while this entry is in MSV-OOD, or accept a cross-plane patient overlap. Checked on download
+    (2026-10-25): the axial DICOM headers keep StudyInstanceUID (one per folder), OtherPatientIDs (402 folders) and birth date
+    and sex, so the link can be tested in memory once the sagittal set is downloaded; it is not downloaded (candidate only), so
+    the overlap is still unverified. (2) RESOLVED on download: the stored names are '<REGION>_<grade>' with REGION the
+    record's codes CCS, LLS, RLS, LFS and RFS (no digit grades), mapped 1:1 to the five natives (adapter_args.region_values).
+    Left and Right are the patient's sides: image right = patient left in every DICOM header, the L* strips lie on the image
+    right on all 2,491 slices, and on asymmetric slices the narrowed side carries the smaller AP diameter
+    (firat_lumbar_mri_stenosis_grade adapter_args.orientation). (3) OPEN, approve or change: instance filter
+    adapter_args.keep_grades [Stenosis, Severe Stenosis]. The record grades every boxed region Normal, Stenosis or Severe
+    Stenosis, and a region graded Normal is not a stenosis, so only stenotic regions give a box; without the filter the
+    natives would be false for the 9,194 normal-graded boxes. 1,023 slices have no stenotic region and give no record.
+    (4) DECISION (default set 2026-10-25, reversible): adapter_args.drop_ap_zero true, as in firat_lumbar_mri_stenosis_grade
+    (its license.needs_human item 4): the 272 objects measuring 0.0 mm, all graded severe, give no box (Central Canal
+    Stenosis 4, Left/Right Lateral Recess Stenosis 16/11, Left/Right Foraminal Stenosis 124/117). With false: 1,502 records,
+    3,251 boxes."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: none on the record or in the archive (verified on download: no split, list or table file).
+    One examination per patient ('500 anonymized axial lumbar spine MRI examinations from 500 patients'). Patient = the 4-digit
+    folder id 0001-0500, which is identical under DICOM/, Localization_and_Severity_Classification/ and Segmentation/ (500 folders
+    each); every record is official 'train'. The DICOM headers agree: one study and one series per folder, none shared between
+    folders (firat_lumbar_mri_stenosis_grade adapter_args.groups). Evaluation only (role msv_ood): build_msv uses every
+    record whatever its group-hash side, and build_shards refuses the entry. The proposed holdout_frac 1.0 was dropped, as
+    in firat_lumbar_mri_stenosis_grade: the side does not matter here, and at the default 0.08 data_engine.adapters.check,
+    which samples its contact sheet from the train side, can render it. The group hash is keyed on download_group, so the
+    three firat_lumbar_mri_* entries treat each patient the same way. The probable patient overlap with the sagittal LSS MRI
+    AISSLab set is described in license.needs_human."
+tasks:
+  - type: detection
+    label_source: "Localization_and_Severity_Classification/<patient>/IM<NNNNNN>.xml (Pascal VOC, one per graded slice = one
+      disc level, 2,491 files; format in firat_lumbar_mri_stenosis_grade adapter_args.annotation_format). Each object's
+      <name> is '<REGION>_<grade>'; objects graded stenosis or severe_stenosis (adapter_args.keep_grades) and not measuring
+      0.0 mm (adapter_args.drop_ap_zero) give a box on IM<NNNNNN>.png labelled by their region. A region occurs at most once
+      per slice (checked), so the boxes of a class on a slice are complete (detection_ok)"
+  - type: grounded_box
+    label_source: "same objects: one kept box (a strip across the spinal canal) is drawn on the slice and the item asks which
+      region it marks"
+labels:
+  - native: Central Canal Stenosis
+    target: central canal stenosis
+    renderings: [Central Canal Stenosis, CCS]
+    synonyms: [central spinal canal stenosis]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 2: 'Expert-labeled bounding boxes
+      identify five anatomical regions: Central Canal Stenosis (CCS), Left and Right Lateral Recess Stenosis (LLS and RLS), and
+      Left and Right Foraminal Stenosis (LFS and RFS).'); stored as the XML <name> prefix 'CCS' (verified on download
+      2026-10-25: 2,491 objects, 465 graded stenosis or severe_stenosis, 461 kept after adapter_args.drop_ap_zero); the
+      central strip of the five; synonym is a generic medical expansion"
+  - native: Left Lateral Recess Stenosis
+    target: left lateral recess stenosis
+    renderings: [Left Lateral Recess Stenosis, LLS]
+    synonyms: [left subarticular stenosis]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 2: '... Left and Right Lateral
+      Recess Stenosis (LLS and RLS) ...'; the record codes the left region LLS); stored as the XML <name> prefix 'LLS'
+      (verified on download 2026-10-25: 2,490 objects, 375 stenotic, 359 kept), the strip right of the central one on the
+      image, i.e. the patient's left (license.needs_human item 2); synonym is a generic medical expansion"
+  - native: Right Lateral Recess Stenosis
+    target: right lateral recess stenosis
+    renderings: [Right Lateral Recess Stenosis, RLS]
+    synonyms: [right subarticular stenosis]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 2: '... Left and Right Lateral
+      Recess Stenosis (LLS and RLS) ...'; the record codes the right region RLS); stored as the XML <name> prefix 'RLS'
+      (verified on download 2026-10-25: 2,490 objects, 365 stenotic, 354 kept), the strip left of the central one on the
+      image, i.e. the patient's right; synonym is a generic medical expansion"
+  - native: Left Foraminal Stenosis
+    target: left foraminal stenosis
+    renderings: [Left Foraminal Stenosis, LFS]
+    synonyms: [left neural foraminal stenosis]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 2: '... and Left and Right Foraminal
+      Stenosis (LFS and RFS)'; the record codes the left region LFS); stored as the XML <name> prefix 'LFS' (verified on
+      download 2026-10-25: 2,488 objects, 1,054 stenotic, 930 kept), the outermost strip on the image right, i.e. the
+      patient's left; synonym is a generic medical expansion"
+  - native: Right Foraminal Stenosis
+    target: right foraminal stenosis
+    renderings: [Right Foraminal Stenosis, RFS]
+    synonyms: [right neural foraminal stenosis]
+    provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description, component 2: '... and Left and Right Foraminal
+      Stenosis (LFS and RFS)'; the record codes the right region RFS); stored as the XML <name> prefix 'RFS' (verified on
+      download 2026-10-25: 2,486 objects, 992 stenotic, 875 kept), the outermost strip on the image left, i.e. the patient's
+      right; synonym is a generic medical expansion"
+question:
+  options_name: stenosis location
+  context: An axial T2-weighted magnetic resonance image of the human lumbar spine through one intervertebral disc level
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: lumbar spine
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.17632/wjxkrkxhb8.1 (Mendeley Data description: '500 anonymized axial lumbar spine MRI examinations
+    from 500 patients acquired at Fırat University Hospital (FUH)'; 'routine T2-weighted axial sequences on Philips Ingenia
+    (1.5T/3T), GE Signa HDxt (1.5T), and GE Signa Excite (1.5T) scanners'; levels 'L1–L2 to L5–S1'). Patient ages are not
+    stated for this set, so the context says 'human', not 'adult'. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/firat_lumbar_axial_mri.py, mode region (shared with firat_lumbar_mri_stenosis_grade and firat_lumbar_mri_anatomy)
+adapter_args:
+  status: "VERIFIED 2026-10-25 on the download of 2026-10-24 (see firat_lumbar_mri_stenosis_grade adapter_args.status): uv run
+    python -m data_engine.adapters.check firat_lumbar_mri_stenosis_region --sheet (records below) and its contact sheet were
+    reviewed (detection and grounded_box items: right foraminal boxes left of the canal on the image, left ones right of
+    it), plus zoomed overlays of random, asymmetric and 0.0 mm slices; data_engine.compact cache built and verified"
+  # Operational args (module data_engine.adapters.custom.firat_lumbar_axial_mri; its docstring states the layout and rules).
+  # root, patient_range, expected_annotations, region_values, grade_values, lr_order, levels and drop_ap_zero must stay
+  # identical in firat_lumbar_mri_stenosis_grade, so both entries read the same slices and boxes.
+  mode: region
+  root: "Medical_Lumbar_Spine_3D_Axial_MRI_Dataset V0.1"
+  patient_range: [1, 500]            # patient folders 0001-0500; a missing one raises, any other folder is counted and never opened
+  expected_annotations: 2491         # XMLs under Localization_and_Severity_Classification/, counted from names before any is opened
+  region_values: {CCS: Central Canal Stenosis, LLS: Left Lateral Recess Stenosis, RLS: Right Lateral Recess Stenosis, LFS: Left Foraminal Stenosis, RFS: Right Foraminal Stenosis}   # <name> prefix -> this entry's natives (record text); any other code raises
+  grade_values: {normal: Normal, stenosis: Stenosis, severe_stenosis: Severe Stenosis}   # <name> suffix -> the record's grades; any other code raises
+  lr_order: [RFS, RLS, CCS, LLS, LFS]   # box centres must run in this order from image left to image right, else the slice is skipped (never happens)
+  levels: [L1-L2, L2-L3, L3-L4, L4-L5, L5-S1]   # the one <level> of a file must be one of these, else the slice is skipped (never happens)
+  drop_ap_zero: true                 # objects with <ap_diameter> 0.0mm give no box (272 objects, all severe; license.needs_human item 4)
+  keep_grades: [Stenosis, Severe Stenosis]   # only stenotic regions give a box (license.needs_human item 3)
+  group_from: 're:/(?P<g>\d{4})/IM\d{6}\.'
+  # Documentation
+  layout: "Same files, layout and checks as firat_lumbar_mri_stenosis_grade: its adapter_args layout_evidence, images,
+    annotation_format, orientation, grade_rule, groups and privacy apply unchanged (one adapter module, identical slice args)"
+  records: "data_engine.adapters.check 2026-10-25 (keep_grades Stenosis + Severe Stenosis, drop_ap_zero true): 1,468 records
+    (graded slices with at least one kept box; 465 patients; all official 'train'), 2,979 boxes: Left Foraminal Stenosis 930
+    (on 930 slices of 401 patients), Right Foraminal Stenosis 875 (875 slices, 398 patients), Central Canal Stenosis 461
+    (461, 256), Left Lateral Recess Stenosis 359 (359, 208), Right Lateral Recess Stenosis 354 (354, 205). Kept codes:
+    CCS_stenosis 345, CCS_severe_stenosis 116, LLS_stenosis 307, LLS_severe_stenosis 52, RLS_stenosis 293,
+    RLS_severe_stenosis 61, LFS_stenosis 694, LFS_severe_stenosis 236, RFS_stenosis 652, RFS_severe_stenosis 223. Not kept:
+    9,194 normal-graded objects (not_kept) and 272 of 0.0 mm (drop:ap_zero); 1,023 slices keep no box
+    (skip:no_stenotic_box). No slice skipped for its layout, no box clipped, no unknown name. Boxes per record: 1 on 593, 2
+    on 475, 3 on 207, 4 on 150, 5 on 43. Records per level: L1-L2 211, L2-L3 255, L3-L4 328, L4-L5 320, L5-S1 354. Records
+    carry box_codes, ap_diameter_mm and level aligned with the boxes, plus patient and slice. Group-hash sides at the
+    default 0.08: train 1,341 / holdout 127 records, irrelevant for msv_ood"
+  sampling: "One patient gives up to 5 slices: build MSV-OOD items with build_msv --max-per-group 1 (at most one item per
+    patient and task). The strips abut in a fixed order (lr_order), so a drawn box's region follows from its position
+    across the canal; a detection item asks for one region class, whose single box on the slice is the answer"
+size_gb: 2.87
+notes: "First public 2026-07-14. Evidence: DataCite created/registered 2026-07-14T03:55:26Z for 10.17632/wjxkrkxhb8.1; Mendeley
+  publish_date 2026-07-14T03:55:24Z; v1 is the only version; zip member timestamps 2026-06-19 to 2026-07-12. The axial images
+  were not in the earlier sagittal release: the central directories of rgb77xm3jf v1 and v4 hold only sagittal folders (read 2026-10-18).
+  MMBU (arXiv 2606.06696) was assembled before 2026-06-04, so this set cannot be an MMBU source. The five box classes are
+  the record's 'anatomical regions', named after the stenosis assessed there; the stenosis grade of each box is the sibling
+  label space firat_lumbar_mri_stenosis_grade. Left and right are the patient's sides (license.needs_human item 2). After
+  the stenotic-only filter the rarest classes are the lateral recesses (354-359 boxes on 205-208 patients; counts in
+  adapter_args.records). Same download as firat_lumbar_mri_stenosis_grade and firat_lumbar_mri_anatomy (size counted once).
+  Perceptual-hash decontamination against the reference sets is required before use (docs/compliance.md section 4)."

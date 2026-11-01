@@ -1,0 +1,503 @@
+# MultiBypass140, label space: surgical STEP (46-step LRYGB ontology). Sibling of multibypass140_phase (same download_group,
+# videos, licence, split and sources; see its header for the list of primary sources read on 2026-10-25) and
+# multibypass140_adverse_event. No video, frame, fold pickle, per-video JSON or IAE pickle was downloaded. The step class table
+# tables/step.csv was read; its names differ from the published ontology names for several ids (labels, adapter_args.verify).
+id: multibypass140_step
+name: "MultiBypass140 (surgical step of laparoscopic Roux-en-Y gastric bypass)"
+version: "GitHub CAMMA-public/MultiBypass140 at commit d394824b1326eb206397927813b4788273bc9ab9 (2025-09-19); fold pickles and
+  tables/step.csv unchanged since the release commit f8a3aca749f7a121a3ff7cbe8a0e661135f5ab13 (2023-12-20). Videos:
+  multibypass01_corrected.zip (Last-Modified 2025-09-19), multibypass02.zip, multibypass04.zip and multibypass05.zip (2023-12-19)
+  on the CAMMA S3 (details in multibypass140_phase)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/MultiBypass140
+  paper: https://doi.org/10.1007/s11548-024-03166-3
+  download_group: multibypass140
+  download:
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/labels/strasbourg/labels_by70_splits/labels/train/1fps_100_0.pickle
+      filename: strasbourg_train_1fps_100_0.pickle
+      size_gb: 0.0109
+      note: "Same file as in multibypass140_phase: fold-0 training labels of StrasBypass70 (10,867,854 bytes, git blob
+        b0b6be07c05f7d0c8b97384ef49d619cbca0c32f; not read); rows carry 'Step_gt'. The repository is never cloned (it also holds
+        every fold's test pickle and the per-video JSONs of all 140 videos)."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/labels/bern/labels_by70_splits/labels/train/1fps_100_0.pickle
+      filename: bern_train_1fps_100_0.pickle
+      size_gb: 0.0075
+      note: "Same file as in multibypass140_phase: fold-0 training labels of BernBypass70 (7,519,492 bytes, git blob
+        0db38b541125b81a0f411ea04a9b7e8ee9bbe664; not read)."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/tables/step.csv
+      filename: step.csv
+      size_gb: 0.0000013
+      md5: 7ecc8f21c22e2a1f763a82dad7c63224
+      note: "Step class table, 1,337 bytes (git blob db870091d0f8a0774e398177791664c1462d5c45), read 2026-10-25: header 'id, name',
+        46 rows 0 s0_null_step ... 45 s45_specimen_retrieval (the natives below)."
+    - method: http
+      ref: https://raw.githubusercontent.com/CAMMA-public/MultiBypass140/d394824b1326eb206397927813b4788273bc9ab9/tables/phase.csv
+      filename: phase.csv
+      size_gb: 0.0000003
+      md5: 6484d48e70b12285817b95323645a4f0
+      note: "Phase class table (322 bytes), needed for the step-in-phase consistency counts (adapter_args.hierarchy)."
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass01_corrected.zip
+      filename: multibypass01_corrected.zip
+      size_gb: 91.651
+      note: "BBP01-BBP39 (multibypass01_corrected/BernBypass70/videos/BBPnn.mp4); 42 entries; ZIP64; central directory read
+        2026-10-25 (no member data). Same ref as multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass02.zip
+      filename: multibypass02.zip
+      size_gb: 72.783
+      note: "BBP40-BBP70 (BernBypass70/videos/BBPnn.mp4); 31 entries; ZIP64; central directory read 2026-10-25. Same ref as
+        multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass04.zip
+      filename: multibypass04.zip
+      size_gb: 89.041
+      note: "SBP01-SBP29 (StrasBypass70/videos/SBPnn.mp4); 29 entries; ZIP64; central directory read 2026-10-25. Same ref as
+        multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+    - method: http
+      ref: https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass05.zip
+      filename: multibypass05.zip
+      size_gb: 138.223
+      note: "SBP30-SBP70 (StrasBypass70/videos/SBPnn.mp4); 41 entries; ZIP64; central directory read 2026-10-25. Same ref as
+        multibypass140_phase."
+      needs_human: "The archive mixes fold-0 train, val and test videos: write only the fold-0 train members, listed in fetch_config
+        multibypass140.extract.include_from (built from the keys of the two fold-0 train pickles before any archive is fetched),
+        or fetch just those members by HTTP range requests. Never extract the whole archive"
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International) for the MultiBypass140 code,
+    models and datasets, granted 'for non-commercial scientific research purposes as defined in the CC BY-NC-SA 4.0'. The full
+    legal code is the LICENSE file of the GitHub repository and of the dataset documentation archive (byte-identical)."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/MultiBypass140 (README.md at commit d394824b13, section 'License') - 'This code, models,
+    and datasets are available for non-commercial scientific research purposes as defined in the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+    By downloading and using this code you agree to the terms in the [LICENSE](LICENSE). Third-party codes are subject to their
+    respective licenses.'; LICENSE (20,844 bytes, git blob 8f65f5df4ba3666950192e1e4bb59f13cca39b96) = full text of
+    'Attribution-NonCommercial-ShareAlike 4.0 International', byte-identical to the LICENSE member of
+    https://s3.unistra.fr/camma_public/datasets/MultiBypass140/multibypass03.zip (CRC-32 b687904a, read by HTTP range requests),
+    whose README_dataset.md repeats the 'License' paragraph. Same evidence as multibypass140_phase (all accessed 2026-10-25)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lavanchy JL, Ramesh S, Dall'Alba D, Gonzalez C, Fiorini P, Müller-Stich BP, Nett PC, Marescaux J, Mutter D,
+    Padoy N. Challenges in multi-centric generalization: phase and step recognition in Roux-en-Y gastric bypass surgery. Int J
+    Comput Assist Radiol Surg 19(11):2249-2257 (2024), doi:10.1007/s11548-024-03166-3 (arXiv:2312.11250); ontology: Lavanchy JL,
+    Gonzalez C, Kassem H, Nett PC, Mutter D, Padoy N. Proposal and multicentric validation of a laparoscopic Roux-en-Y gastric
+    bypass surgery ontology. Surg Endosc 37(3):2070-2077 (2023), doi:10.1007/s00464-022-09745-2 (both cited by the README)"
+  generator: null                    # steps annotated by two board-certified surgeons in MOSaiC (paper Section 2)
+  needs_human: "Same four decisions as multibypass140_phase (one download group, one licence): (1) CC BY-NC-SA 4.0 granted 'for
+    non-commercial scientific research purposes' (tier B, nc_hidden_only; for-profit affiliation; ShareAlike and the release
+    terms of trained weights; no academic-only clause, form or account); (2) fold 0 of the five cross-validation folds as the
+    official split (the paper's benchmark split; folds 1-4 not used); (3) test material bundled in the archives and the repository
+    (fetch only the fold-0 train pickles as pinned files; write only fold-0 train members, or fetch them by range requests); (4)
+    391.7 GB of video archives against the 400 GB raw budget (about 215 GB of fold-0 training videos; sequential fetch with an
+    immediate raw release). Specific to this entry: (5) Label fidelity (reviewer, 2026-10-25). The publisher's class table
+    tables/step.csv names four ids differently in meaning from the published ontology of the same release: 4 s4_crura_dissection
+    (ontology S4 'Fat pad dissection'), 5 s5_his_angle_dissection (S5 'Lesser curvature dissection'), 39 s39_coagulation (S39
+    'Hemostasis') and 43 s43_calibration (S43 'Suture of small bowel lesion'; in the ontology, calibration belongs to S22). The
+    targets follow the ontology, which is what the dataset documentation itself shows: paper Table 1 / Table A.6 and the hierarchy
+    figure shipped both in the README (static/hierarchy.jpg) and in the dataset archive (multibypass03.zip hierarchy.jpg, CRC-32
+    8a867778, identical), and the 2025 IAE paper's 'steps 5 (lesser curvature dissection)'. The class table looks like it kept the
+    earlier Bypass40 names; the ontology paper says the Strasbourg ontology was 'adapted for multicentric use'. Approve these four
+    renames subject to adapter_args.verify on the downloaded train labels. The alternative is to set use false on ids 4, 5, 39
+    and 43 until the publisher confirms the meanings. Never relabel."
+  permission: null
+split:
+  official:
+    train: "Fold 0 training set: the keys of labels/strasbourg/labels_by70_splits/labels/train/1fps_100_0.pickle (40 SBPnn videos)
+      and labels/bern/labels_by70_splits/labels/train/1fps_100_0.pickle (40 BBPnn videos) = the paper's 80 training videos
+      (Table C.7); fold 0 is the benchmark split (id_split: 0 in every published config; multibypass140_phase split.official)"
+    val: "Fold 0 validation set: 10 + 10 videos keyed in labels/<centre>/labels_by70_splits/labels/val/1fps_0.pickle. Evaluation only;
+      not a download ref, and its videos are never written"
+    test: "Fold 0 test set: 20 + 20 videos keyed in labels/<centre>/labels_by70_splits/labels/test/1fps_0.pickle. Never extracted,
+      read or decoded: no test pickle or per-video JSON is a download ref, and any BBPnn/SBPnn video that is not a key of its
+      centre's fold-0 train pickle is never written to disk or opened. The test videos sit inside the four video archives, so a
+      whole-archive download carries their bytes (never written); only a range-request member fetch avoids downloading them"
+    cv_folds: "Folds 1-4 (train/1fps_100_{1..4}.pickle, val/1fps_{1..4}.pickle, test/1fps_{1..4}.pickle) are other 40/10/20
+      rotations whose test sets include some fold-0 training videos. Not used"
+  use: [train]
+  group_key: video_id
+  notes: "One video = one operation on one patient; group = BBPnn / SBPnn. Same split, groups and holdout as multibypass140_phase
+    (core group hash keyed by download_group multibypass140), so a video never trains under one label space and validates under
+    another. Organizer scope (2026-10-19): only the fold-0 training split is trained on."
+tasks:
+  - type: ungrounded_classification
+    label_source: "Step_gt of the frame's row in its centre's fold-0 train pickle (one row per second of video; util/data_reader.py),
+      mapped through tables/step.csv (adapter_args.label_values). Rows with Phase_gt 12 (out_of_body) and rows with Step_gt 0 (null
+      step) are never sampled"
+labels:
+  - native: "s0_null_step"
+    target: "null step"
+    renderings: ["Null step"]
+    synonyms: []
+    use: false
+    provenance: "tables/step.csv id 0 ('0, s0_null_step'); arXiv:2312.11250 Table 1 'S0 Null step' and Table A.6 ('The camera is static
+      and no actions are performed by the surgeon'); README hierarchy figure (static/hierarchy.jpg = hierarchy.jpg in multibypass03.zip)
+      'S0 null step' in every phase. Defined by the absence of motion, so it cannot be told from a single frame: never sampled and
+      never offered as an option (adapter_args.label_values maps 0 to null)"
+  - native: "s1_cavity_exploration"
+    target: "abdominal cavity exploration"
+    renderings: ["Abdominal cavity exploration", "cavity exploration"]
+    synonyms: []
+    provenance: "tables/step.csv id 1; arXiv:2312.11250 Table 1 'S1 Abdominal cavity exploration' and Table A.6 ('The abdominal cavity is
+      explored to detect alterations that could modify or prevent the planned surgery'); README hierarchy figure 'S1 abdominal cavity
+      exploration' (P1)"
+  - native: "s2_trocar_placement"
+    target: "trocar placement"
+    renderings: ["Trocar placement"]
+    synonyms: ["trocar insertion"]
+    provenance: "tables/step.csv id 2; arXiv:2312.11250 Table 1 'S2 Trocar placement', Table A.6 ('Accessory trocars are introduced into
+      the abdominal cavity') and Fig. 1 ('S2: trocar insertion'); README hierarchy figure 'S2 trocar placement' (P1)"
+  - native: "s3_retractor_placement"
+    target: "retractor placement"
+    renderings: ["Retractor placement"]
+    synonyms: ["liver retractor placement"]
+    provenance: "tables/step.csv id 3; arXiv:2312.11250 Table 1 'S3 Retractor placement' and Table A.6 ('Introduction and placement of a
+      liver retractor to expose the esophagogastric junction'); README hierarchy figure 'S3 retractor placement' (P1, P5, P6)"
+  - native: "s4_crura_dissection"
+    target: "fat pad dissection"
+    renderings: ["Fat pad dissection"]
+    synonyms: []
+    provenance: "tables/step.csv id 4 ('4, s4_crura_dissection', legacy Strasbourg name); arXiv:2312.11250 Table 1 'S4 Fat pad
+      dissection' and Table A.6 ('Dissection of the fatty tissue surrounding the esophagogastric junction to expose the angle of his and
+      remove adhesions to the spleen'); README hierarchy figure 'S4 fat pad dissection' (P2). Reviewed rename: the published ontology
+      name is the target (adapter_args.verify)"
+  - native: "s5_his_angle_dissection"
+    target: "lesser curvature dissection"
+    renderings: ["Lesser curvature dissection", "lesser curve dissection"]
+    synonyms: []
+    provenance: "tables/step.csv id 5 ('5, s5_his_angle_dissection', legacy name); arXiv:2312.11250 Table 1 'S5 Lesser curvature
+      dissection' and Table A.6 ('Opening of a retrogastric window at the lesser curvature of the stomach to facilitate the passage of
+      the stapler'); README hierarchy figure 'S5 lesser curve dissection' (P2); arXiv:2504.16749 (same group, 2025) on these labels:
+      'steps 5 (lesser curvature dissection), 19 (gastrojejunal defect closure), 33 (jejunojejunal defect closure), and 37'.
+      Reviewed rename; verify on download (adapter_args.verify)"
+  - native: "s6_horizontal_stapling"
+    target: "horizontal stapling"
+    renderings: ["Horizontal stapling"]
+    synonyms: []
+    provenance: "tables/step.csv id 6; arXiv:2312.11250 Table 1 'S6 Horizontal stapling' and Table A.6 ('Horizontal transection of the
+      stomach with the stapler starting from the lesser curvature to create the horizontal part of the pouch'); README hierarchy figure
+      'S6 horizontal stapling' (P2)"
+  - native: "s7_retrogastric_dissection"
+    target: "retrogastric dissection"
+    renderings: ["Retrogastric dissection"]
+    synonyms: []
+    provenance: "tables/step.csv id 7; arXiv:2312.11250 Table 1 'S7 Retrogastric dissection' and Table A.6 ('Dissection of the tissue
+      dorsal to the stomach for better exposure'); README hierarchy figure 'S7 retrogastric dissection' (P2)"
+  - native: "s8_vertical_stapling"
+    target: "vertical stapling"
+    renderings: ["Vertical stapling"]
+    synonyms: []
+    provenance: "tables/step.csv id 8; arXiv:2312.11250 Table 1 'S8 Vertical stapling' and Table A.6 ('Vertical transection of the
+      stomach with the stapler to create the vertical portion of the pouch'); README hierarchy figure 'S8 Vertical stapling' (P2)"
+  - native: "s9_gastric_remnant_reinforcement"
+    target: "gastric remnant reinforcement"
+    renderings: ["Gastric remnant reinforcement"]
+    synonyms: []
+    provenance: "tables/step.csv id 9; arXiv:2312.11250 Table 1 'S9 Gastric remnant reinforcement' and Table A.6 ('Reinforcement of the
+      gastric remnant staple line with a suture'); README hierarchy figure (P2)"
+  - native: "s10_gastric_pouch_reinforcement"
+    target: "gastric pouch reinforcement"
+    renderings: ["Gastric pouch reinforcement"]
+    synonyms: []
+    provenance: "tables/step.csv id 10; arXiv:2312.11250 Table 1 'S10 Gastric pouch reinforcement' and Table A.6 ('Reinforcement of the
+      gastric pouch staple line with a suture'); README hierarchy figure (P2)"
+  - native: "s11_gastric_opening"
+    target: "gastric opening"
+    renderings: ["Gastric opening"]
+    synonyms: []
+    provenance: "tables/step.csv id 11; arXiv:2312.11250 Table 1 'S11 Gastric opening' and Table A.6 ('Creation of an orifice into the
+      gastric pouch where the gastrojejunostomy will be created'); README hierarchy figure (P2)"
+  - native: "s12_omental_lifting"
+    target: "exposure of the omentum"
+    renderings: ["Exposure of the omentum", "omentum exposure", "omental lifting"]
+    synonyms: []
+    provenance: "tables/step.csv id 12 ('12, s12_omental_lifting'); arXiv:2312.11250 Table 1 'S12 Exposure of the omentum' and Table A.6
+      ('Grasping and lifting of the omentum to expose it'); README hierarchy figure 'S12 omentum exposure' (P3). Same action, published
+      wording as the target"
+  - native: "s13_omental_section"
+    target: "omental transection"
+    renderings: ["Omental transection", "omental section"]
+    synonyms: []
+    provenance: "tables/step.csv id 13 ('13, s13_omental_section'); arXiv:2312.11250 Table 1 'S13 Omental transection', Table A.6
+      ('Transection of the omentum to divide it into two parts') and Fig. 1 ('S13: omental transsection'); README hierarchy figure
+      'S13 omental transection' (P3)"
+  - native: "s14_adhesiolysis"
+    target: "adhesiolysis"
+    renderings: ["Adhesiolysis"]
+    synonyms: []
+    provenance: "tables/step.csv id 14; arXiv:2312.11250 Table 1 'S14 Adhesiolysis' and Table A.6 ('Transection of connective tissue or
+      adhesions'); README hierarchy figure 'S14 adhesiolysis' (P1)"
+  - native: "s15_treitz_angle_identification"
+    target: "Treitz angle identification"
+    renderings: ["identification of the Treitz angle"]
+    synonyms: ["ligament of Treitz identification"]
+    provenance: "tables/step.csv id 15; arXiv:2312.11250 Table 1 'S15 Treitz angle identification' and Table A.6 ('Visualization of the
+      Treitz angle to identify the proximal jejunum'); README hierarchy figure (P4)"
+  - native: "s16_biliary_limb_measurement"
+    target: "biliary limb measurement"
+    renderings: ["Biliary limb measurement"]
+    synonyms: []
+    provenance: "tables/step.csv id 16; arXiv:2312.11250 Table 1 'S16 Biliary limb measurement' and Table A.6 ('Measurement of the small
+      bowel length from Treitz angle to the future site of the gastrojejunostomy to determine the length of the biliary limb'); README
+      hierarchy figure (P4)"
+  - native: "s17_jejunum_opening"
+    target: "jejunum opening"
+    renderings: ["Jejunum opening"]
+    synonyms: []
+    provenance: "tables/step.csv id 17; arXiv:2312.11250 Table 1 'S17 Jejunum opening' and Table A.6 ('Opening of the distal jejunum
+      where the gastrojejunostomy will be created'); README hierarchy figure (P4)"
+  - native: "s18_gastrojejunal_stapling"
+    target: "gastrojejunal stapling"
+    renderings: ["Gastrojejunal stapling"]
+    synonyms: []
+    provenance: "tables/step.csv id 18; arXiv:2312.11250 Table 1 'S18 Gastrojejunal stapling' and Table A.6 ('Creation of the
+      gastrojejunostomy using a stapler'); README hierarchy figure (P4)"
+  - native: "s19_gastrojejunal_defect_closing"
+    target: "gastrojejunal defect closure"
+    renderings: ["Gastrojejunal defect closure", "gastrojejunal defect closing"]
+    synonyms: []
+    provenance: "tables/step.csv id 19 ('19, s19_gastrojejunal_defect_closing'); arXiv:2312.11250 Table 1 'S19 Gastrojejunal defect
+      closure' and Table A.6 ('Closure of the orifice left by the stapler creating the gastrojejunostomy'); README hierarchy figure (P4);
+      arXiv:2504.16749 ('19 (gastrojejunal defect closure)')"
+  - native: "s20_mesenteric_opening"
+    target: "mesenteric opening"
+    renderings: ["Mesenteric opening"]
+    synonyms: []
+    provenance: "tables/step.csv id 20; arXiv:2312.11250 Table 1 'S20 Mesenteric opening' and Table A.6 ('Opening of the mesentery to
+      facilitate the introduction of the stapler'); README hierarchy figure (P6)"
+  - native: "s21_jejunal_section"
+    target: "jejunal transection"
+    renderings: ["Jejunal transection", "jejunal section"]
+    synonyms: []
+    provenance: "tables/step.csv id 21 ('21, s21_jejunal_section'); arXiv:2312.11250 Table 1 'S21 Jejunal transection' and Table A.6
+      ('Transection of the jejunum proximal to the gastrojejunostomy'); README hierarchy figure 'S21 jejunal transection' (P6)"
+  - native: "s22_gastric_tube_placement"
+    target: "gastric tube placement"
+    renderings: ["Gastric tube placement"]
+    synonyms: []
+    provenance: "tables/step.csv id 22; arXiv:2312.11250 Table 1 'S22 Gastric tube placement' and Table A.6 ('Movement of the gastric tube
+      (e.g. to calibrate the size of the gastric pouch or the gastrojejunostomy)'); README hierarchy figure (P1, P2, P5)"
+  - native: "s23_jejunal_clamping"
+    target: "jejunal clamping"
+    renderings: ["Jejunal clamping"]
+    synonyms: []
+    provenance: "tables/step.csv id 23; arXiv:2312.11250 Table 1 'S23 Jejunal clamping' and Table A.6 ('Clamping of the jejunum distal to
+      the gastrojejunostomy'); README hierarchy figure (P5)"
+  - native: "s24_ink_injection"
+    target: "dye injection"
+    renderings: ["Dye injection", "ink injection"]
+    synonyms: ["methylene blue injection"]
+    provenance: "tables/step.csv id 24 ('24, s24_ink_injection'); arXiv:2312.11250 Table 1 'S24 Dye injection', Table A.6 ('Injection of
+      dye (methylene blue) to detect any leakage of the gastrojejunostomy') and Fig. 1 ('S24: ink injection'); README hierarchy figure
+      'S24 dye injection' (P5)"
+  - native: "s25_visual_assessment"
+    target: "visual assessment"
+    renderings: ["Visual assessment"]
+    synonyms: []
+    provenance: "tables/step.csv id 25; arXiv:2312.11250 Table 1 'S25 Visual assessment' and Table A.6 ('Visual inspection of the
+      anastomosis for any leakages'); README hierarchy figure (P5)"
+  - native: "s26_gastrojejunal_anastomosis_reinforcement"
+    target: "gastrojejunal anastomosis reinforcement"
+    renderings: ["Gastrojejunal anastomosis reinforcement"]
+    synonyms: []
+    provenance: "tables/step.csv id 26; arXiv:2312.11250 Table 1 'S26 Gastrojejunal anastomosis reinforcement' and Table A.6
+      ('Reinforcement of the gastrojejunostomy with an additional suture'); README hierarchy figure (P4)"
+  - native: "s27_petersen_space_exposure"
+    target: "Petersen space exposure"
+    renderings: ["exposure of the Petersen space"]
+    synonyms: []
+    provenance: "tables/step.csv id 27; arXiv:2312.11250 Table 1 'S27 Petersen space exposure' and Table A.6 ('Exposure of the Petersen
+      space (between the alimentary limb and the transverse colon'); README hierarchy figure (P7)"
+  - native: "s28_petersen_space_closing"
+    target: "Petersen space closure"
+    renderings: ["Petersen space closing", "closure of the Petersen space"]
+    synonyms: []
+    provenance: "tables/step.csv id 28 ('28, s28_petersen_space_closing'); arXiv:2312.11250 Table 1 'S28 Petersen space closure' and
+      Table A.6 ('Closing of the Petersen space with suture or staples'); README hierarchy figure (P7)"
+  - native: "s29_biliary_limb_opening"
+    target: "biliary limb opening"
+    renderings: ["Biliary limb opening"]
+    synonyms: []
+    provenance: "tables/step.csv id 29; arXiv:2312.11250 Table 1 'S29 Biliary limb opening' and Table A.6 ('Opening of the biliary limb
+      where the jejunojejunostomy will be created'); README hierarchy figure (P8)"
+  - native: "s30_alimentary_limb_measurement"
+    target: "alimentary limb measurement"
+    renderings: ["Alimentary limb measurement"]
+    synonyms: []
+    provenance: "tables/step.csv id 30; arXiv:2312.11250 Table 1 'S30 Alimentary limb measurement' and Table A.6 ('Measurement of the
+      small bowel length from the gastrojejunostomy to the future site of the jejunojejunostomy to determine the length of the
+      alimentary limb'); README hierarchy figure (P8)"
+  - native: "s31_alimentary_limb_opening"
+    target: "alimentary limb opening"
+    renderings: ["Alimentary limb opening"]
+    synonyms: []
+    provenance: "tables/step.csv id 31; arXiv:2312.11250 Table 1 'S31 Alimentary limb opening' and Table A.6 ('Opening of the alimentary
+      limb where the jejunojejunostomy will be created'); README hierarchy figure (P8)"
+  - native: "s32_jejunojejunal_stapling"
+    target: "jejunojejunal stapling"
+    renderings: ["Jejunojejunal stapling"]
+    synonyms: []
+    provenance: "tables/step.csv id 32; arXiv:2312.11250 Table 1 'S32 Jejunojejunal stapling' and Table A.6 ('Creation of the
+      jejunojejunostomy using a stapler'); README hierarchy figure (P8)"
+  - native: "s33_jejunojejunal_defect_closing"
+    target: "jejunojejunal defect closure"
+    renderings: ["Jejunojejunal defect closure", "jejunojejunal defect closing"]
+    synonyms: []
+    provenance: "tables/step.csv id 33 ('33, s33_jejunojejunal_defect_closing'); arXiv:2312.11250 Table 1 'S33 Jejunojejunal defect
+      closure' and Table A.6 ('Closure of the orifice left by the stapler creating the jejunojejunostomy'); README hierarchy figure (P8);
+      arXiv:2504.16749 ('33 (jejunojejunal defect closure)')"
+  - native: "s34_jejunojejunal_anastomosis_reinforcement"
+    target: "jejunojejunal anastomosis reinforcement"
+    renderings: ["Jejunojejunal anastomosis reinforcement"]
+    synonyms: []
+    provenance: "tables/step.csv id 34; arXiv:2312.11250 Table 1 'S34 Jejunojejunal anastomosis reinforcement' and Table A.6
+      ('Reinforcement of the jejunojejunostomy with an additional suture'); README hierarchy figure (P8)"
+  - native: "s35_staple_line_reinforcement"
+    target: "staple line reinforcement"
+    renderings: ["Staple line reinforcement"]
+    synonyms: []
+    provenance: "tables/step.csv id 35; arXiv:2312.11250 Table 1 'S35 Staple line reinforcement' and Table A.6 ('Staple line
+      reinforcement of the blind limb of the jejunojejunostomy with an additional suture'); README hierarchy figure (P8)"
+  - native: "s36_mesenteric_defect_exposure"
+    target: "mesenteric defect exposure"
+    renderings: ["Mesenteric defect exposure"]
+    synonyms: []
+    provenance: "tables/step.csv id 36; arXiv:2312.11250 Table 1 'S36 Mesenteric defect exposure' and Table A.6 ('Exposure of the
+      mesenteric defect created by the jejunojejunostomy'); README hierarchy figure (P9)"
+  - native: "s37_mesenteric_defect_closing"
+    target: "mesenteric defect closure"
+    renderings: ["Mesenteric defect closure", "mesenteric defect closing"]
+    synonyms: []
+    provenance: "tables/step.csv id 37 ('37, s37_mesenteric_defect_closing'); arXiv:2312.11250 Table 1 'S37 Mesenteric defect closure'
+      and Table A.6 ('Closing of the mesenteric defect with suture or staples'); README hierarchy figure (P9)"
+  - native: "s38_anastomosis_fixation"
+    target: "anastomosis fixation"
+    renderings: ["Anastomosis fixation"]
+    synonyms: []
+    provenance: "tables/step.csv id 38; arXiv:2312.11250 Table 1 'S38 Anastomosis fixation' and Table A.6 ('One or more stitches to fix
+      the position of an anastomosis'); README hierarchy figure (P9)"
+  - native: "s39_coagulation"
+    target: "hemostasis"
+    renderings: ["Hemostasis", "haemostasis"]
+    synonyms: []
+    provenance: "tables/step.csv id 39 ('39, s39_coagulation', legacy name); arXiv:2312.11250 Table 1 'S39 Hemostasis' and Table A.6
+      ('Any intervention to stop bleeding'); README hierarchy figure 'S39 hemostasis' (P1-P6, P8, P10). Reviewed rename: the ontology
+      step covers every haemostatic action, coagulation being one of them"
+  - native: "s40_irrigation_aspiration"
+    target: "irrigation/aspiration"
+    renderings: ["Irrigation/Aspiration", "irrigation and aspiration"]
+    synonyms: []
+    provenance: "tables/step.csv id 40; arXiv:2312.11250 Table 1 'S40 Irrigation/Aspiration' and Table A.6 ('Irrigation and aspiration of
+      any liquid or blood clots to be removed from the abdominal cavity'); README hierarchy figure 'S40 irrigation aspiration'"
+  - native: "s41_parietal_closure"
+    target: "parietal closure"
+    renderings: ["Parietal closure"]
+    synonyms: ["abdominal wall closure"]
+    provenance: "tables/step.csv id 41; arXiv:2312.11250 Table 1 'S41 Parietal closure' and Table A.6 ('Closure of the abdominal wall at
+      the trocar sites'); README hierarchy figure (P11)"
+  - native: "s42_trocar_removal"
+    target: "trocar removal"
+    renderings: ["Trocar removal"]
+    synonyms: []
+    provenance: "tables/step.csv id 42; arXiv:2312.11250 Table 1 'S42 Trocar removal' and Table A.6 ('Removal of all the trocars and the
+      liver retractor'); README hierarchy figure (P11)"
+  - native: "s43_calibration"
+    target: "suture of small bowel lesion"
+    renderings: ["Suture of small bowel lesion"]
+    synonyms: []
+    provenance: "tables/step.csv id 43 ('43, s43_calibration', legacy name); arXiv:2312.11250 Table 1 'S43 Suture of small bowel lesion'
+      and Table A.6 ('Rectification of a small bowel lesion using a suture'); README hierarchy figure 'S43 suture of small bowel lesion'
+      under P10 Cleaning & Coagulation. In the ontology, calibration is part of S22 ('to calibrate the size of the gastric pouch').
+      Reviewed rename that changes the meaning: verify on download (adapter_args.verify) and drop the class if id 43 turns out to mark
+      calibration"
+  - native: "s44_drainage_insertion"
+    target: "drainage insertion"
+    renderings: ["Drainage insertion"]
+    synonyms: ["drain insertion"]
+    provenance: "tables/step.csv id 44; arXiv:2312.11250 Table 1 'S44 Drainage insertion' and Table A.6 ('Insertion of drainage into the
+      abdominal cavity to drain fluids'); README hierarchy figure (P11)"
+  - native: "s45_specimen_retrieval"
+    target: "specimen retrieval"
+    renderings: ["Specimen retrieval"]
+    synonyms: []
+    provenance: "tables/step.csv id 45; arXiv:2312.11250 Table 1 'S45 Specimen retrieval' and Table A.6 ('Removal of any spare tissue (e.g.
+      omentum, small bowel, or stomach)'); README hierarchy figure (P11)"
+question:
+  options_name: "surgical step"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during a Roux-en-Y gastric bypass operation"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:2312.11250 Section 2 and IJCARS full text (PMC11541311): BernBypass70 = 70 LRYGB videos at Inselspital, Bern
+    University Hospital (720 x 576, 25 fps); StrasBypass70 = 70 videos at the University Hospital of Strasbourg (854 x 480 after
+    editing, 25 fps); out-of-body frames blacked out + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/multibypass140.py, mode step; not written yet
+adapter_args:
+  # PROPOSED: verify on download. Same label files, split rule, groups, video members, fetch plan, frame timing and frame cache
+  # as multibypass140_phase (see its adapter_args); only the label column, mapping and sampling differ.
+  mode: step
+  status: "PROPOSED: verify on download"
+  label_files:
+    strasbourg: "_downloads/strasbourg_train_1fps_100_0.pickle"
+    bern: "_downloads/bern_train_1fps_100_0.pickle"
+  label_column: "Step_gt"
+  train_videos: null                 # set on download = keys of the two label_files (40 + 40), as in multibypass140_phase
+  split_rule: "A video is official train if and only if its ID is a key of its centre's fold-0 train pickle; every other ID is never
+    written, extracted or decoded (and never downloaded with a range-request member fetch)"
+  group_from: 're:(?P<g>[BS]BP\d{2})'
+  holdout_namespace: multibypass140
+  label_values: {"0": null, "1": "s1_cavity_exploration", "2": "s2_trocar_placement", "3": "s3_retractor_placement", "4": "s4_crura_dissection", "5": "s5_his_angle_dissection", "6": "s6_horizontal_stapling", "7": "s7_retrogastric_dissection", "8": "s8_vertical_stapling", "9": "s9_gastric_remnant_reinforcement", "10": "s10_gastric_pouch_reinforcement", "11": "s11_gastric_opening", "12": "s12_omental_lifting", "13": "s13_omental_section", "14": "s14_adhesiolysis", "15": "s15_treitz_angle_identification", "16": "s16_biliary_limb_measurement", "17": "s17_jejunum_opening", "18": "s18_gastrojejunal_stapling", "19": "s19_gastrojejunal_defect_closing", "20": "s20_mesenteric_opening", "21": "s21_jejunal_section", "22": "s22_gastric_tube_placement", "23": "s23_jejunal_clamping", "24": "s24_ink_injection", "25": "s25_visual_assessment", "26": "s26_gastrojejunal_anastomosis_reinforcement", "27": "s27_petersen_space_exposure", "28": "s28_petersen_space_closing", "29": "s29_biliary_limb_opening", "30": "s30_alimentary_limb_measurement", "31": "s31_alimentary_limb_opening", "32": "s32_jejunojejunal_stapling", "33": "s33_jejunojejunal_defect_closing", "34": "s34_jejunojejunal_anastomosis_reinforcement", "35": "s35_staple_line_reinforcement", "36": "s36_mesenteric_defect_exposure", "37": "s37_mesenteric_defect_closing", "38": "s38_anastomosis_fixation", "39": "s39_coagulation", "40": "s40_irrigation_aspiration", "41": "s41_parietal_closure", "42": "s42_trocar_removal", "43": "s43_calibration", "44": "s44_drainage_insertion", "45": "s45_specimen_retrieval"}   # Step_gt id -> native (tables/step.csv); 0 null step dropped; any other id is unknown_label
+  skip_phase_values: [12]            # Phase_gt 12 out_of_body (blacked-out frames) is never sampled; a Phase_gt outside 0-12 (e.g. 13 severe_index) stops the run for review
+  hierarchy: {"0": [0, 1, 2, 3, 14, 22, 39, 40], "1": [0, 4, 5, 6, 7, 8, 9, 10, 11, 22, 39, 40], "2": [0, 12, 13, 39], "3": [0, 15, 16, 17, 18, 19, 26, 39, 40], "4": [0, 3, 22, 23, 24, 25, 39, 40], "5": [0, 3, 20, 21, 39, 40], "6": [0, 27, 28], "7": [0, 29, 30, 31, 32, 33, 34, 35, 39, 40], "8": [0, 36, 37, 38], "9": [0, 39, 40, 43], "10": [0, 41, 42, 44, 45], "11": []}   # Phase_gt id -> Step_gt ids allowed by the README hierarchy figure (= paper Fig. B.7). A verification statistic only: count the rows of each step outside its phases; never relabel
+  verify: "Before any frame is sampled, compare the legacy names of tables/step.csv with the published ontology on the downloaded
+    labels. (a) id 43 (s43_calibration vs 'Suture of small bowel lesion'): the ontology puts S43 only under P10, so most id-43 rows
+    should carry Phase_gt 9 (cleaning_coagulation). If they sit mainly in gastric pouch creation (1) or the anastomosis test (4),
+    id 43 marks calibration: set its label use false (never relabel it). In both cases review its frames on the contact sheet. (b)
+    ids 4 and 5 (crura / his angle vs fat pad / lesser curvature dissection) both sit in P2: check on the contact sheet that id-5
+    frames show the retrogastric window at the lesser curvature (stapler passage) and id-4 frames the fat around the
+    oesophagogastric junction. (c) id 39 (coagulation vs hemostasis): any haemostatic action, so its frames need not show a
+    coagulation instrument. Record the result in adapter_args.status"
+  step_stride_s: null                # set on download from per-step durations (many steps are short and some occur in only a few videos, mostly Strasbourg), aiming at about 300-1,500 frames per step before the content filter
+  boundary_margin_s: 1               # the step must be constant within 1 s of the sampled second
+  confusable: "Pairs that differ only by where in the procedure they occur look alike in a single frame: biliary/alimentary limb
+    measurement (16/30), jejunum/biliary limb/alimentary limb opening (17/29/31), gastrojejunal/jejunojejunal stapling (18/32),
+    defect closure (19/33), anastomosis reinforcement (26/34) and the staple-line reinforcements (9/10/35). Item generation should
+    not offer both members of such a pair as options"
+  content_filter: "same label-independent filter as multibypass140_phase (near-black anonymised frames dropped)"
+  frames: "shared frame cache of multibypass140_phase (_derived/frames/<video>/<video>_tTTTTT.jpg)"
+size_gb: 391.72
+notes: "The 46-step level of the MultiBypass140 LRYGB ontology (12 phases, 46 steps; Lavanchy et al., Surg Endosc 2023), annotated
+  on all 140 videos by two board-certified surgeons (step Cohen's kappa 81%, paper Section 2; ontology paper: step inter-rater
+  reliability 85.4% on the Strasbourg videos and 76.1% on Bern). An average video holds 33 steps in Strasbourg and 27 in Bern (paper Section 3),
+  and many steps are facultative (dashed in the hierarchy figure). Native strings come from tables/step.csv, the only id-to-name
+  table shipped with the labels and the one the publisher's notebook uses. Targets are the published ontology names (paper Table 1
+  and Table A.6, the README hierarchy figure, and the IAE paper's use of 'steps 5 (lesser curvature dissection)'). All 46 targets
+  therefore show as reviewed renames in registry QA: the natives carry the 'sN_' id prefix, and wording differs for ids 1, 12, 13,
+  19, 21, 24, 28, 33 and 37. Ids 4, 5, 39 and 43 change the meaning and are checked on download (adapter_args.verify). The step
+  table appears to keep names from the earlier Strasbourg ontology (Bypass40: 11 phases, 44 steps), which the ontology paper says
+  was 'adapted for multicentric use'. Null step (id 0) is not used. Many steps are motion-defined, so single-frame accuracy will be
+  low (IJCARS Table 1, single-frame ResNet-50 on MultiBypass140: step accuracy 65.2% and F1 41.5%, against 78.2% and 54.8% for
+  phases); keep the weight modest. Same videos, split and groups as
+  multibypass140_phase (download_group multibypass140; size counted once). See multibypass140_phase notes for provenance, overlaps
+  (none in the registry; a possible reuse in MultiBypassTriplets2026), public-list status and candidate-row corrections. Hash-dedup
+  every frame against the reference sets before use (docs/compliance.md section 4)."

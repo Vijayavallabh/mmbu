@@ -167,3 +167,241 @@
   Batch-3 job 1 (dsad, pcam, totalsegmentator_mri, cvc_clinicdb, ...) still compacting (logs/compact_b3_1.log).
 - Running: projection retry (GPUs 0-1, logs/projection_retry_part*.log), shards v2 for 63 new verified entries
   (logs/build_shards_v2.log ends with DONE). MSV-Hard panel postponed: GPUs 3-7 taken by the user's TNF AF2 jobs.
+- 2026-10-18: commit 5f79836. Strategy update 2026-10-18 approved (docs/strategy_update_2026-10-18.md, docs/dataset_spec.md);
+  GPU policy: co-locate in free VRAM. SFT-MVP (2B instruct): MSV v1-cu 0.703 (clean 0.310); class-uniform evaluation
+  confirms the rarest-label planner. Batch-3 downloads complete; Cholec80-CVS downloaded (videos 1-40 only; xlsx repaired,
+  Office/npz files no longer extracted); PyAV added to the main env. Adapter batch 4 (NIH CXR14, TotalSegmentator CT,
+  CheXmask) and batch 5 (Cholec80-CVS) running. Next: MSV-Hard on v1-cu (panel), Track 2 T_base, GRPO pilot, shards v3.
+- 2026-10-18 (pm): user approved cholec80_phase + cholec80_tool (26-video policy) and delegated the remaining decisions
+  ("dominate"). Decisions taken: (1) one Cholec80 policy: new entries use the 26 videos; cholecseg8k keeps the CAMMA
+  split (val 41-48 usable, 49-80 never used). (2) Kather 2016 stays excluded: whole-group dedup kept for every dataset
+  (compliance.md: hit statistics never drive data decisions). (3) Track 2 base = Qwen3.5-9B instruct: T_base on MSV
+  v1-cu with our packaging Base 0.153 vs instruct 0.157 (+0.004 [-0.004, +0.012]); the 2B pilot favours instruct SFT.
+  (4) TotalSegmentator CT: the 24 v2.0.1-test ids (s1406-s1429) confirmed from the v2.0.1 meta.csv (range read, logged)
+  -> +1,139 usable cases. (5) NIH CXR14 + CheXmask cached but HELD out of training (and NIH raw held) until the user
+  decides on reference-only hashing of the ChestX-Det test images and the NIH official test images (cross-dataset
+  test overlap; needs a reference-set / denylist change -> user approval per CLAUDE.md).
+- Data: Cholec80-CVS x4 verified -> shards (3) + MSV; cholec80_phase (8,405) / cholec80_tool (5,761) adapters, QA,
+  caches, shards (2,415 each), MSV; Cholec80 CVS caches rebuilt (shared module changed) before the raw release. LBC
+  check OK; MSD01/MSD03 checks running (batch-2 leftovers). Duke series allowlist (912 patients, 149.8 GB) + TCIA
+  series_allowlist; LIDC download running. TS-CT expanded pipeline running.
+- Training/eval: 4B instruct SFT (T3-L2 step 1, KD teacher) on v2b (274,467 samples) GPUs 1,2,7; GRPO pilot:
+  pass_rate.py + rl_pool.yaml, RL pool rl_v1 building, rollouts on the first 66 datasets (GPUs 3-4). Next: T2 9B
+  instruct SFT-MVP (ZeRO-3) when GPUs 0,5,6 free; GRPO run; MSV-Hard v1-cu from the panel; SFT v2 (data v3).
+- 2026-10-18 (evening, usage limit): GRPO pilot +0.006 v1-cu / +0.009 Hard (significant); GRPO v2 chained (full pool,
+  600 steps, GPUs 3,4; logs/grpo_v2.outer.log). Running detached: 4B SFT (GPUs 1,2,7), 9B T2 SFT (0,5,6), Duke
+  download (allowlist), SAR-RARP50 download (fetch_config extract.into_stem), LIDC compact/shards/MSV
+  (logs/lidc_pipeline.log), MSD01 pipeline, MSD03 check, shards for 8 missed cached entries (logs/shards_missed8.log).
+  NEXT: registry-expansion workflow over unregistered candidates (scratchpad unreg_good.json: 377 with clear licences;
+  dedupe by source URL; verify stage) -> user batch-approves ledger rows; after Duke/SAR downloads: adapters; release
+  LIDC raw once lidc_idri_malignancy is decided; Lung-PET-CT-Dx / RxRx1 / EMPIAR-11464 / DeepLesion downloads as the
+  400 GB raw cap allows; shards v3 -> SFT v2 (2B) + GRPO on it.
+- 2026-10-18 (evening): USER DECISIONS: approved 8 MSV-OOD rows (rejected PAR x2), lidc_idri_malignancy, KiTS23 x2;
+  approved reference-only hashing of ChestX-Det test + NIH official test (TEST_SPLIT_SETS in
+  build_reference_hashes.py; required by build_shards / build_msv; docs/compliance.md section 4 updated).
+- Results (MSV v1-cu / Hard; filtered *_f sets agree): MVP 0.703/0.693; GRPO v1 +0.006/+0.009 (sig.); GRPO v2 (600
+  steps, full pool incl. metadata) +0.002/+0.004 (n.s.; Pass-2 metadata eval pending); 4B SFT (v2b) 0.722/0.712
+  (+0.019 sig., detection 0.707). Track 2 9B SFT, 2B SFT v2 (v3a, 319k samples) evaluated next.
+- Data: v3 shards rebuilt with the new reference sets (149 datasets, 327,010 samples; NIH 5,044 samples after dedup,
+  CheXmask 172, ChestX-Det 1,390/2,288 records survive dedup); MSV v1-cu filtered (7,468 / Hard 6,108); LIDC + NIH raw
+  released; KiTS23 downloaded (legacy interpolated/ removed); Lung-PET-CT-Dx downloading; Duke adapters done
+  (tumor 2,263 single-lesion records; build_shards.eligible now honours detection_ok so multifocal patients stay
+  box-grounded only) -> Duke pipeline running; SAR-RARP50 + KiTS23 adapters in progress; 4B prune/KD agent running.
+- Registry expansion: workflows mmbu-register-batch1 / -batch1b (32 candidates) resumed after the spend-limit stop.
+- Tools: eval/metadata_eval.py (Pass-2 metadata: parse, mean field credit, all-fields rate; tests), msv/new_v2 (1,102
+  items from the datasets added after the MVP).
+- 2026-10-19 01:30: coverage set msv/new_v2 (1,102 items, datasets added after the MVP): MVP 0.109, 4B (v2b) 0.254,
+  2B SFT v2 (v3a) 0.562 (+0.453) -> coverage is the main lever. Pass-2 metadata: 2B models parse only 66% under a
+  fields-only JSON instruction (they loop on invented keys; SFT always ended with "rationale"), but 100% / field credit
+  0.98 under the SFT-style instruction; 4B parses 98.8%. FIX: data_engine/tasks/build.py metadata now mixes three
+  containers (json with rationale 40%, fields-only json 35%, rationale + <answer>json</answer> 25%; reward + tests).
+  Shards v4 (v3 datasets + Duke, new metadata containers; 328,850 samples) -> overnight SFT round sft_t3_2b_v4 (GPUs
+  0,1), sft_t3_4b_v4 (2,3), sft_t2_9b_v4 (4,5,6); 2B v4 eval chained (v1-cu, new_v3 = new_v2 + Duke, metadata x2).
+  Duke done (tumor 4,276 records with detection_ok gating, molecular 2,504; raw released 150 GB). Lung-PET-CT-Dx
+  downloaded (adapter agent running); KiTS23 adapter + 4B prune/KD agents resumed after the spend-limit stop;
+  registry workflows resumed (batch1b: 20 written, 5 already registered, 5 rejected; verification finishing).
+- 2026-10-19 01:40 feat-023 tooling (4B prune/KD agent): train/prune_ffn.py + tests/test_prune_ffn.py (9 main-env +
+  2 Env A tests pass); ckpt/prune_t3_4b_v2b_6912 = sft_t3_4b_v2b pruned to 6912 with activation importance (256 v3a
+  samples): 4,539,265,536 -> 3,973,034,496 params (plan confirmed). First 200 MSV v1-cu items (exact match): unpruned
+  0.805, pruned 0.765 (no KD yet), weight-magnitude prune 0.290 (collapses). train/kd.sh = ms-swift GKD with
+  --lmbda 0 (off-policy logit KD, forward KL, T=1) + CE (sft_alpha 1); 20-step smokes on GPU 7 (batch 8/32,
+  zero2_offload) ran, FP32 masters extracted, package.export --track 3 ok. Next: full KD (teacher's own SFT data,
+  1 epoch, 3 GPUs; re-prune sft_t3_4b_v4 when it finishes). init.sh: only tests/test_tasks.py::
+  test_metadata_is_image_only_json_with_requested_keys fails (uncommitted Pass-2 container change in data_engine/tasks).
+- 2026-10-19 02:00 RESULTS: 2B v4 (shards v4: + Duke, NIH, CheXmask, LIDC malignancy, MSD01; new metadata containers):
+  MSV v1-cu_f 0.713 (+0.008 vs MVP, CI [+0.000, +0.016]), Hard_f 0.700 (+0.006 n.s.), coverage new_v2 0.644 (MVP 0.109,
+  2B v3a 0.562); Pass-2 metadata parse 1.000 under BOTH fields-only and rationale instructions (field credit 0.982 /
+  all-fields 0.920; was parse 0.66 fields-only) -> metadata fragility fixed. GRPO on 2B v4 (v1 recipe, no metadata) chained.
+  4B line tooling (train/prune_ffn.py, train/kd.sh, tests): pruned 4B 3,973,034,496 params; 200-item smoke 0.805 -> 0.765
+  before KD; KD = ms-swift GKD off-policy (lmbda 0, forward KL + CE). Chain: prune + KD on the 4B v4 teacher -> eval.
+  New adapters: KiTS23 (seg 5,031 / histology 1,776 slices), SAR-RARP50 (actions 4,704 / instrumentation 5,402),
+  Lung-PET-CT-Dx (4,001; fused PET/CT colour series excluded) -> compact/shards(v4)/MSV/raw release running.
+  Registry batch: 50 new pending rows (20 candidates written + 5 interrupted ones under re-verification); BCSS flagged
+  cross-dataset TCGA overlap (NuCLS tiles of BCSS ROIs, TCGA-UT patches of BCSS test-site patients): patient-level
+  exclusion of BCSS test-site patients needed in TCGA-derived adapters before training.
+- 2026-10-19 02:30 USER DECISION: registry batch (docs/registry_batch_2026-10-19.md) approved as recommended: 51 rows
+  approved (tier A + tier B NC; BCSS/NuCLS/TCGA-UT with patient-level exclusion of TCGA test patients; CATCH via
+  CATCH.sqlite.zip, ref swapped before approval), CT-ORG rejected (ND licence on the LiTS part); ledger 239 approved /
+  2 pending (Duke FGT holds) / 47 blocked / 6 rejected. DeepDRiD test images excluded via fetch_config.
+  Workflow mmbu-data-batch6 (wf_7c080799-7bf) running: download + adapter + check + compact/verify + audit for 21
+  groups (deferred: fdg_pet_ct_lesions 419 GB and catch 522 GB Aspera exceed the raw cap; rhuh_gbm and osteosarcoma
+  are Aspera-only = human action).
+- 2026-10-19 ORGANIZER CLARIFICATION (Track 3, relayed by the user): training on official TRAINING splits of MMBU source
+  datasets is OK with disclosure (asked scenario incl. dedup against mmbu-public). Recorded in docs/office_hours_log.md,
+  MMBU_PLAN.md section 11 (Update 2026-10-19) and docs/compliance.md section 4. Changes: clean-mixture fallback retired
+  (full mixture = default); training restricted to official TRAINING splits (build_shards train_official_splits [train]
+  in configs/mixture.yaml + rl_pool.yaml; 36,852 official-val records in 58 datasets leave training from shards v5 on;
+  test; manifest stat official_split_excluded); disclosure inventory tools/training_inventory.py ->
+  docs/training_data_inventory.{csv,md} (dedup method + limitations documented; regenerate for every submitted shard
+  set); candidate review: nothing was excluded only for being an MMBU source (GMAI-heavy drops = benchmark-example
+  overlap; credentialed / licence exclusions unaffected). v4 checkpoints still include official-val records: research
+  only; submission candidates are retrained on shards v5.
+- 2026-10-24 (after the weekly usage limit; all chains had finished): MSV v1-cu_f / Hard_f / coverage new_v3:
+  2B v4 0.713 / 0.700 / 0.630; GRPO on 2B v4 0.717 / 0.703 / 0.633; 4B v4 (4.54B) 0.726 / 0.714;
+  pruned+KD 4B (3,973,034,496 params, Track-3 eligible) 0.725 / 0.714 / 0.647 (detection 0.718) -> pruning + KD keeps
+  the teacher's accuracy; 9B v4 (Track 2) 0.739 / 0.728 / 0.655, metadata parse 1.0 / field credit 0.985.
+  Track 3 pick still depends on alpha: at alpha 0.05 the 2B's P-multiplier (+3.0%) outweighs the 4B-KD's ~1% base gain.
+- Data batch 6: 15 groups cached + audited; TCGA trio adapters written; Pediatric-CT-SEG, RibFrac, OLIVES not built
+  (weekly limit). Coordinator decisions (delegated): DeepDRiD corner-text black-out on all regular-fundus images +
+  drop 20 screen captures + Set-B test-like (unused); Prostate-AEC femoral-head labels <= 50 mm below ROI top +
+  patient-level hash sweep before raw release; PUMA border tiles detection_ok false; MIGS 'Other' only from non-PEI
+  videos; HCC-TACE-Seg 'Portal vein' stays out; NSCLC histology dataset_scale 0.5; TCGA-UT train = train in both
+  protocols, BCSS also excludes concordance test sites, NuCLS fold 1 only. Workflow mmbu-data-batch6-fixes running.
+- Round v5 launched (official TRAINING splits only): shards v5 = v4 datasets + 17 batch-6 entries -> inventory ->
+  SFT 2B / 4B / 9B -> GRPO (2B), prune + KD (4B), evals (chain_v5.sh, chain_followups_v5.sh).
+- 2026-10-24 evening: shards v5 = 172 datasets, 366,578 SFT rows (official TRAINING splits only); inventory v5
+  regenerated (docs/training_data_inventory.*). 2B v5 (MSV v1-cu_f / Hard_f / coverage new_v3): 0.717 / 0.707 / 0.645
+  (vs v4 +0.004 / +0.007 / +0.015, CIs include 0) at the narrower data scope; batch-6 items 0.649; metadata parse 0.998,
+  field credit 0.978 (6 failures: body_part answered with a list of segmentation structures, mostly TotalSegmentator MRI).
+  GRPO on 2B v5 (2,829 prompts in the 1..6/8 band; 55% of rollouts were 8/8): +0.0025 / +0.0018 / +0.004 (n.s.).
+- Batch-6 fixes workflow (wf_47fe60de-caa) done: deepdrid, prostate_aec, puma, migs, tcga trio, pediatric_ct_seg,
+  ribfrac, olives all cached + verified. Coordinator decisions (delegated, within compliance):
+  - DeepDRiD: standard whole-group dedup kept (289/295 patients hit, likely fundus-layout false matches; a fundus-specific
+    calibration would loosen the compliance firewall -> needs the user's approval, not done); frame-size/grade
+    association accepted as a dataset property; raw released (Set-B folders gone) and 16 QA renders from 10-19 deleted.
+  - Prostate-AEC: option (a) accept (016/017 excluded by the uniform 0.28 rule; residual crop/overlay risk is the
+    documented dedup limitation); raw released.
+  - PUMA: stricter detection_ok (every boxed class in the tile complete) accepted; raw released.
+  - MIGS: SPI_* videos also lose 'Other' (consistency with PEI). TCGA: BCSS concordance-site patients excluded from
+    NuCLS and TCGA-UT too (and MoNuSAC if shared); BCSS raw (incl. the 23 concordance ROIs) released after recompaction;
+    14 bcss QA renders from 10-19 deleted. Pediatric-CT-SEG: label_band_frac 0.5 confirmed; DF1F8F21 lungs dropped
+    (trachea); TotalSegmentator overlap check before any MSV item. -> workflow mmbu-data-batch6-fixes2 (wf_b2ba4a33-43b).
+  - RibFrac: build_msv now honours records' msv_ok (largest cross-section; no single-slice Segmental); raw released.
+  - OLIVES: olives_oct_diagnosis / olives_nir_diagnosis dataset_scale 0.5 (trial-cohort labels) and kept out of MSV;
+    VIP Cup 2023 Phase-2 test (Kermany re-labels) not hashed: outside the cross-dataset rule (not a training dataset).
+  - Raw released 2026-10-24: deepdrid 1.9 GB, prostate_aec 17.1, puma 1.6, olives 35.7, ribfrac 61.4.
+- MSD Task03 Liver: adapter check passed 2026-10-18 but was never compacted (missed in v3-v5) -> compacting now.
+- MSV batch 6b (deepdrid, prostate_aec, puma, olives biomarkers, ribfrac): 575 items, 300 metadata items.
+- build_msv: role msv_ood entries use every usable record (msv_split 'ood', no train-side dedup); msv_ok honoured.
+- eval/gpu_mem.py: vLLM gpu_memory_utilization sized to free VRAM (judge / metadata eval on 2B v5 had failed with
+  63.6 of 79.2 GiB free); used by the judge, harness V, metadata eval and pass-rate rollouts.
+- eval/robustness.sh: harness-variant matrix (no system prompt, three JSON containers, thinking on, 1024-token cap);
+  running for SFT 2B v5 and GRPO 2B v5 on MSV Hard_f (chain_robust_2b_v5.sh).
+- Workflows: mmbu-data-batch7 (wf_e9e4eb6b-e71: 5 MSV-OOD groups = the 8 approved msv_ood entries, DeepLesion lesion
+  detection from the official train split only (deeplesion_lesion_type is val-only labels -> out of scope), RxRx1);
+  mmbu-register-batch3 (wf_2e408572-b68: 47 next candidates by discovery score, primary-source research + verify).
+- Track 3 arithmetic: at alpha 0.05 the 2B's multiplier is x1.030 vs the pruned 4B's x1.0004, so the 4B needs > ~2.2
+  points over the 2B to win (now ~1). Levers: improve the 2B (KD from the 9B), 0.8B hedge for large alpha.
+  chain_kd9b_v5.sh: KD 2B-from-stock with the 9B v5 teacher (2 epochs, GPUs 4-6) vs sft_t3_2b_v5, and pruned 4B with
+  the 9B teacher (GPUs 2,3,7) vs the 4B-teacher KD.
+- 2026-10-25 morning (after the usage limit; all GPU chains had finished). MSV v1-cu_f / Hard_f / coverage new_v4:
+  2B v5 0.717 / 0.707 / 0.627; GRPO 2B v5 0.720 / 0.709 / 0.631; 4B v5 (4.54B) 0.728 / 0.715;
+  KD 4B-pruned (4B teacher) v5 0.730 / 0.718 / 0.630; **KD 4B-pruned with the 9B v5 teacher 0.735 / 0.724 / 0.640**
+  (best v5 model; vs 2B v5 +0.018 / +0.017, significant); 9B v5 0.729 / 0.717 / 0.627 (below 9B v4 0.739 / 0.728:
+  narrower v5 scope and/or run variance). Metadata field credit 0.978-0.981, parse 0.998-1.0 for all.
+  KD 2B FROM STOCK weights with the 9B teacher failed: it never learned to stop after detection answers (repeats
+  <answer>[..]</answer> to the 2,048 cap; all 1,551 detection items truncated) -> ms-swift GKD does not train the final
+  EOS here; students must start from SFT'd weights (as the pruned 4B does). Next: 2B v6 SFT + KD continuation.
+  Track 3 arithmetic with C included: base(4B-KD9B) / base(2B GRPO) = 1.0155 -> the 4B wins only if alpha < 0.026.
+- Robustness matrix (2B v5 SFT and GRPO on Hard_f): parse >= 0.9997 and 0 truncation in every variant; no system
+  prompt +0.001, thinking on 0.000, 1024-token cap -0.001, rationale-first JSON -0.001; answer-first JSON
+  (final_answer_rationale / answer_reasoning) -0.006 SFT, -0.008..-0.010 GRPO (significant for GRPO).
+- Workflows cut by the usage limit overnight: fixes2 (TCGA done + raw released: bcss 2.1 GB, nucls 0.25, tcga_ut 25.5,
+  monusac; MIGS done: 'Other' 318, raw released; pediatric apply + TCGA audit failed), batch7 (only DeepLesion built:
+  22,478 train key slices / 22,901 lesions, 56 zips streamed and deleted, val/test never extracted; others failed),
+  register-batch3 (30/53 agents: 6 written, 3 already registered, 21 rejected; resumed), unblock-downloads (14/22).
+- Done 2026-10-25: Pediatric-CT-SEG DF1F8F21 lungs excluded (exclude_structures) + recompaction; MSD Task03 Liver
+  compacted (1,571 records, verify ok) and raw released (29 GB); compact.out_of_scope(): entries with empty split.use
+  (deeplesion_lesion_type) no longer block their group's raw release (test added); aspera fetcher
+  (data_engine/fetchers.py aspera_fetch via IBM aspera-cli 4.28.0, TCIA Faspex host only, approved refs only; tests).
+- Download routes found (research, metadata only): TCIA Faspex public links (the APPROVED refs) work with IBM's
+  aspera-cli for Bone-Marrow MLL, RHUH-GBM, UCSF-PDGM, UPENN-GBM, BraTS 2021 (no re-approval needed; FASP reachability
+  being smoke-tested); TCIA PathDB HTTPS for AML-LMU and Osteosarcoma (converted, probably lossy copies; new refs ->
+  re-approval); CATCH via IDC/PathDB (new refs -> re-approval); autoPET via NBIA per-series allowlist; IDRiD needs one
+  human IEEE login (0.8 GB); BRACS licence conflict (site CC BY-NC vs paper CC0) + registration; Lizard: no compliant
+  route.
+- GPUs: all 8 occupied since 07:50 by the user's RFD4 jobs (anthropic-adaptyv-2026-glp1r, ~72 GB each). v6 GPU jobs
+  queued behind a free-VRAM scheduler (scratchpad v6jobs/scheduler.sh): T_base for stock 2B/4B instruct, 2B v6
+  (SFT -> KD continuation with the 9B teacher), 4B v6 (SFT -> prune -> KD 9B), 9B v6, 0.8B v6 (alpha hedge).
+- 2026-10-25 afternoon -> 2026-10-31 (weekly usage limit hit 2026-10-25 ~15:00; reset 2026-10-31 12:00; GPU jobs ran on):
+  - v6 data bug + fix: the first v6 build selected only 'verified' caches and silently dropped 40 v5 datasets (stale-code
+    caches of released groups that every round since v3 reads: PanNuke x19, PBC, BBBC, ISIC 2016, figshare brain
+    tumour, CHAOS, BUS-BRA, FracAtlas, OCTDL, RFMiD, TN5000, MSD02/04/05). The four v6 jobs (2.5 h in) were killed,
+    compact.usable_cache() (mirrors iter_dataset) now selects shard-round datasets (test added), the 45 missing datasets
+    were added -> shards v6 = 206 datasets; inventory + SFT rows regenerated. Freed 1.35 TB: ZeRO optimizer states of
+    23 finished, exported runs (HF weights + fp32 overrides + exports kept) and the killed v6 runs.
+  - v6 results (MSV v1-cu_f / Hard_f / coverage new_v5): 2B SFT 0.716 / 0.703 / 0.640; 2B SFT+KD (9B v5 teacher)
+    0.724 / 0.712 / 0.576; 4B pruned+KD (9B v5 teacher) 0.733 / 0.717 / 0.583; 9B 0.733 / 0.720 / 0.656; 0.8B SFT
+    0.690 / 0.673 / (re-running). KD with the v5 teacher helps on datasets the teacher saw (new_v4 items: 2B 0.648 vs
+    0.631 SFT) but costs 23-27 points on datasets new in v6 (batch6b 0.417 vs 0.643; batch6c 0.403 vs 0.674): the
+    teacher must be trained on the same data -> KD re-run with the 9B v6 teacher for 4B, 0.8B and 2B (chain_kd96.sh).
+  - Track 2 bases on MSV (stock, default template; v1-cu_f / Hard_f): 2B instruct 0.122 / 0.052 (non-thinking default),
+    4B instruct 0.128 / 0.065 and 9B instruct 0.131 / 0.069 (thinking default, ~64% truncated at 2,048). base*(T-T_base)
+    for 2B-KD / 4B-KD / 9B v6 is within ~1% on MSV: the proxy cannot separate them; 9B instruct stays the Track 2 base
+    (Oct 30 lock passed without a ruling -> instruct default).
+  - Track 3: with C ~0.98, base(0.8B v6) / base(2B KD v6) = 0.965 while the multiplier ratio (2.213/0.853)^alpha is
+    1.049 at alpha 0.05 -> on MSV the 0.8B wins for alpha > ~0.037 (2B for 0.026 < alpha < 0.037, 4B below 0.026).
+    MSV-OOD (generalization to unseen datasets) must check this before any choice.
+  - Batch 7 done: MSV-OOD groups cached (firat x3, exodisc x2, leon, garden, shiraz), DeepLesion audited (fixed), RxRx1
+    cached (audit cut by the limit). Decisions: firat drop_ap_zero + stenotic-only region boxes; exodisc/garden capped per
+    procedure/exam in MSV-OOD (max_per_group 3); leon code reading + 2 patient exclusions accepted; shiraz residual
+    GitHub-sample risk accepted; DeepLesion detection kept (MMBU detection = max IoU >= 0.5, so representative-lesion
+    annotation is fine); RxRx1 out of training until audited (HepG2 batches saturated by the standard composite = a
+    shortcut cue). Raw released: firat 4.1, exodisc 17.7, leon 0.7, garden 3.4, shiraz 2.8, deeplesion 7.4 GB.
+  - Registry batch 3: about 40 new entries (TIGER x3, ISIC 2020 x2, ULS23 x3, ImageTAAD, MultiBypass140 x3, CRIC, GLENDA,
+    BM-Cells49, CBS verified; OCELOT x12, WORD, CAMELYON17, TopCoW x2, BoneMarrowWSI x2, SICS-155, SurgicalActions160,
+    BioMediTech-RPE, CT-Kidney not yet verified: the verify pass hit the limit). Recommend rejecting BCN20000 (duplicate
+    of isic2019's BCN images) and LUNA16-lungs (algorithmic masks, re-packaged LIDC, 66 GB). Note: a pipeline resume
+    replays only the unchanged PREFIX of agent calls, so parallel stages re-ran (13.9 M tokens); prefer fresh small
+    workflows over resumes for partially failed pipelines.
+  - Aspera route verified live (RHUH-GBM .sums byte-exact); downloads completed for MLL (6.8 GB), RHUH-GBM (3.1 GB),
+    BraTS 2021 TrainingSet NIfTI (14 GB); adapters partial -> workflow mmbu-data-aspera resumed 2026-10-31.
+- 2026-11-01: Discord exchange of 2026-10-27 (relayed by the user; docs/office_hours_log.md), split by provenance.
+  ORGANIZER-CONFIRMED (Ryan DCunha): (1) a processor config is used per model; (2) the original image size is not in
+  the official prompt, and our chat processor may add it; (3) judging moves from Sonnet to a "decision model", with
+  prompts and outputs exactly the same and no participant-side change (equivalence of judgments not established).
+  PARTICIPANT-REPORTED (not restated by the organizer; verify against the official spec): detection answers are
+  [x, y, w, h] in original-image pixels, correct at IoU >= 0.5. UNANSWERED: evaluator-side conversion of normalized
+  (0-1 / 0-1000) boxes. ANOTHER PARTICIPANT'S HYPOTHESIS (not guidance): patch-and-stitch inference (SAHI).
+  OUR IMPLEMENTATION CHOICES: boxes are absolute integer pixels [x, y, w, h] in the original (stored) frame, up to 10,
+  area-sorted; no normalized coordinates anywhere; no reliance on evaluator conversion. Training targets stay in the
+  stored frame (augmentation: pad_to_512 70%, qwen-vl-utils factor-28 pre-resize 50%, JPEG). Each export ships the
+  Qwen3.5 instruct sibling's processor files byte-identically (Qwen3VLProcessor, patch 16, merge 2, min 65,536 px,
+  max 16,777,216 px) as part of the inference setup. Size line: one wording, eval/harness_replica/prompts.size_line
+  ("Original image size: width=W pixels, height=H pixels."), W/H of the image before any pad/resize, placed right
+  after the image in the user turn; in the replica (run_vllm --no-pad / --pre-resize / --size-line) and in training
+  renders (MixConfig/ViewConfig size_line_prob, default 0 = renders unchanged; planned 0.5 for v7). Not in any trained
+  model or submitted processor yet. Tiling not pursued (stored MMBU images are <= 512 px per the dev design
+  statistics; harness support unconfirmed). Local judge unchanged (Qwen3.5-35B-A3B-FP8, v3 prompt); official scores
+  from before and after the switch are not comparable.
+  MEASURED (end to end: original image -> model -> parsed boxes -> max IoU vs ground truth in the original frame;
+  1,551 detection items of MSV v1-cu_f): padded + factor-28 double resize +0.3/+0.3/-0.3 (2B/0.8B/4B, n.s.); size line
+  on padded inputs -0.1/-0.2/-0.5 (n.s.); unpadded -3.3/-3.0/-3.1 (significant); unpadded + double resize
+  -4.7/-3.7/-3.2; size line on unpadded inputs recovers nothing (zero-shot: the models were never trained with it).
+  Cause: unpadded inputs are rescaled by the processor (upscaled below 65,536 px, rounded to multiples of 32), and the
+  model cannot know the original size -> train with the size line (v7) and re-measure.
+  REMAINING UNCERTAINTIES (material): (a) whether the official harness pads to 512 (unpadded costs our models 3-5
+  detection points today); (b) how our chat processor may add the size line (chat template only, or custom processor
+  code with trust_remote_code?) and whether it sees the original or an already padded/resized image; (c) which
+  processor-config fields are honored (min/max pixels); (d) the exact detection scoring rule (frame, threshold,
+  multiple boxes); (e) the new judge's synonym/specificity behavior.
+- 2026-11-01 KD with the 9B v6 teacher fixed the v5-teacher regression (v1-cu_f / Hard_f / new_v5): 0.8B 0.696 /
+  0.681 / 0.633 (SFT 0.690 / 0.673 / 0.623); 2B 0.723 / 0.710 / 0.651 (SFT 0.716 / 0.703 / 0.640); pruned 4B
+  0.729 / 0.715 / 0.650; 9B v6 0.733 / 0.720 / 0.656.
+- 2026-11-01 MSV-OOD v1 (8 unseen datasets, 328 items): fine-tuned models 2.7-4.9% (classification ~0-1%) vs stock 2B
+  instruct 7.6% (classification 18%) and stock 0.8B 4.9%; fine-tuned models answer unseen label spaces with
+  memorized training labels (e.g. 'meningioma' for stroke CT). OOD metadata field credit ~0.55 (ID 0.98). Since the
+  hidden set likely samples ~400 source datasets and we train on far fewer, this is the top strategic risk. Testing
+  WiSE-FT merges (train/merge_wise.py; 2B alpha 0.3/0.5/0.7, 0.8B 0.5; chain_wise.sh). Coverage expansion continues
+  (batch 8 running). Registry batch 3: 26 rows approved, 3 rejected, OCELOT x12 held (user, 2026-10-31); AML-LMU and
+  Osteosarcoma use their already-approved Faspex refs (no route change needed).

@@ -1,0 +1,439 @@
+# BoneMarrowWSI-PediatricLeukemia (aka BMDeep), LEUKEMIA TYPE label space: the patient-level diagnosis (ALL / AML / CML) published
+# per patient in the preprint's Supplemental Table 3, given to images of the expert-marked monolayer regions of interest of that
+# patient's Pappenheim-stained bone marrow aspirate smear. Sibling entry: bonemarrowwsi_cell_type (49 consensus cell classes), same
+# download_group, patients, split lists and licence evidence; sources as listed at the top of bonemarrowwsi_cell_type.yaml (read
+# 2026-10-25; no image, annotation-object or label-file bytes downloaded). Diagnosis values were read from the preprint table only;
+# the DICOM admitting diagnosis was looked at for official-train slides only (IDC sm_index 25.0.5), as a consistency check.
+id: bonemarrowwsi_leukemia_type
+name: "BoneMarrowWSI-PediatricLeukemia (BMDeep): leukemia type of the bone marrow aspirate smear"
+version: "NCI IDC data release v25 = Zenodo 10.5281/zenodo.22818005 (published 2026-10-07; concept 10.5281/zenodo.14933087;
+  manifests bonemarrowwsi_pediatricleukemia-idc_v25-*); idc-index-data 25.0.5; labels from arXiv 2509.15895v1 Supplemental
+  Table 3. ROI ANN series introduced in IDC v24 (May 2026; the Zenodo record 18499180 documenting v24 is dated 2026-08-31), SM
+  series in IDC v22 (Sept 2025) except patient C45147DEE729311EF5B5C3003946C48F (its series date from v25: v24 removed one
+  patient's SM series and v25 added one patient back)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.14933087
+  paper: https://arxiv.org/abs/2509.15895
+  download_group: bonemarrowwsi
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/22818005/files/bonemarrowwsi_pediatricleukemia-idc_v25-aws.s5cmd/content
+      filename: bonemarrowwsi_pediatricleukemia-idc_v25-aws.s5cmd
+      size_gb: 0.00008
+      bytes: 82264
+      md5: 56bd7c10c72fa275a531d42fcd0227c8
+      note: "Same ref as bonemarrowwsi_cell_type (download_group bonemarrowwsi): IDC v25 AWS manifest of all 1,279 series (URLs only),
+        used to pin the release and cross-check selected series. Not read before ledger approval"
+    - method: http
+      ref: https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.5/idc_index.parquet
+      filename: idc_index_25.0.5.parquet
+      size_gb: 0.0741
+      bytes: 74097726
+      sha256: 559808236662799938cec1da99778164fd15bbf1f6ca8dea607f6ca791d7b54c
+      note: "Same ref as bonemarrowwsi_cell_type: IDC v25 series index (PatientID, SeriesDescription, crdc_series_uuid,
+        license_short_name), used to decide the split before any series is fetched. Metadata only"
+    - method: http
+      ref: https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.5/sm_instance_index.parquet
+      filename: sm_instance_index_25.0.5.parquet
+      size_gb: 0.0177
+      bytes: 17710396
+      sha256: b46438e045b33f5acea9824dce2a51e3d178cd8582b713260c1767f89ffa9604
+      note: "Same ref as bonemarrowwsi_cell_type: identifies each official-train slide's level-0 instance. Metadata only"
+    - method: idc
+      ref: s3://idc-open-data/
+      select: "ANN series 'Monolayer regions of interest for cell classification' of the 140 official-train patients
+        (adapter_args.train_patients; idc_index 25.0.5): 140 objects, 464 ROIs, about 1 MB. A subset of bonemarrowwsi_cell_type's ANN
+        selection"
+      size_gb: 0.001
+      needs_human: "no fetcher implements method idc yet (data_engine.download logs it as unsupported); see license.needs_human (1)"
+      note: "Public NCI IDC bucket, anonymous HTTPS; keys '<crdc_series_uuid>/<crdc_instance_uuid>.dcm' (listing 2026-10-25, e.g.
+        ROI series c1c765ed-5912-4013-9012-c81bcf02dfb3/a6564eab-ce07-42de-9f55-133b78040f45.dcm, 6,370 bytes, of train patient
+        A6BBC91AE73DD21C0533F735470A9CD0). Never select a series of a validation or test patient"
+    - method: idc
+      ref: s3://idc-open-data/
+      select: "level-0 SM instance of each of the 140 official-train slides: HTTP range reads of only the header, the offset table
+        and the JPEG frames under the 464 ROIs (the same frames as bonemarrowwsi_cell_type's ROI tiles)"
+      size_gb: 2.0
+      needs_human: "range-read fetcher not written; whole-instance fallback is 1,245.4 GB; see license.needs_human (1)"
+      note: "Estimated 0.3-1.5 GB for the 464 train ROIs (see bonemarrowwsi_cell_type); whole level-0 instances are 1,245.4 GB for the
+        140 train slides; level 1 (0.443 um/px, 89.4 GB) would be coarser than the 0.222 um/px ROI images planned here. Shared download
+        group: size counted once"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the BoneMarrowWSI-PediatricLeukemia whole slide images,
+    annotations and clinical metadata: the licence of every Zenodo version of concept 10.5281/zenodo.14933087 (the dataset record,
+    curated by the NCI Imaging Data Commons with the dataset authors as creators), of its DataCite records, and the series-level
+    licence of all 1,279 IDC series of the collection. Commercial use and derivatives allowed; attribution required. The labels come
+    from the dataset's preprint (arXiv 2509.15895v1 Supplemental Table 3); the idc-index-data parquet files are metadata used only to
+    select series."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/22818005 (API https://zenodo.org/api/records/22818005, current version of concept 14933087,
+    community nci-idc) - metadata.license.id 'cc-by-4.0', access_right 'open'; all six versions (14933088 of 2025-05-01 to 22818005
+    of 2026-10-07) carry license id 'cc-by-4.0'. https://api.datacite.org/dois/10.5281/zenodo.22818005 and
+    /10.5281/zenodo.14933087 - rightsList 'Creative Commons Attribution 4.0 International' (rightsUri
+    https://creativecommons.org/licenses/by/4.0/legalcode, SPDX 'cc-by-4.0'). IDC idc-index-data 25.0.5 - idc_index
+    license_short_name 'CC BY 4.0' on all 1,279 series of collection_id bonemarrowwsi_pediatricleukemia; collections_index
+    sources: source_type 'original_data', source_doi '10.5281/zenodo.14933087', license {license_short_name 'CC BY 4.0',
+    license_long_name 'Creative Commons Attribution 4.0 International License', license_url
+    'https://creativecommons.org/licenses/by/4.0/'}, provenance {data_contributor 'IDC', source_data_provider 'BMDeep',
+    deidentification_party 'BMDeep', dicom_conversion_by 'IDC'}, Access 'Public'. https://learn.canceridc.dev/data/licensing -
+    licence table row 'CC BY 4.0' with commercial use 'allowed'; 'IDC hosts only data that its source has released under a license
+    permitting public redistribution'; 'license_short_name is a series-level attribute'; 'Every license used in IDC - CC BY and CC
+    BY-NC alike - requires attribution'. arXiv 2509.15895v1 Data sharing statement - 'The dataset introduced in this work will be made
+    publicly available through the National Cancer Institute Imaging Data Commons(32), with the dataset managed through Zenodo'. All
+    accessed 2026-10-25."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Höfener H, Kock F, Pontones MA, Ghete T, Pfrang D, Dickel N, Kunz M, Schacherer D, Clunie DA, Fedorov A, Westphal M,
+    Metzler M. BoneMarrowWSI-PediatricLeukemia: A Comprehensive Dataset of Bone Marrow Aspirate Smear Whole Slide Images with Expert
+    Annotations and Clinical Data in Pediatric Leukemia [Data set]. Zenodo (2025), doi:10.5281/zenodo.14933087 (IDC v25 version
+    doi:10.5281/zenodo.22818005) (citation as given in IDC collections_index); Höfener H et al. From data to diagnosis: A large,
+    comprehensive bone marrow dataset and AI methods for childhood leukemia prediction. arXiv:2509.15895 (2025); NCI Imaging Data
+    Commons: Fedorov A et al., RadioGraphics (2023), doi:10.1148/rg.230180 (cited by the Zenodo record)"
+  generator: null
+  needs_human: "Same licence and decisions as bonemarrowwsi_cell_type (one download group, one licence). Licence: CC BY 4.0 (tier A);
+    commercial use allowed, so no waiver is needed for the for-profit affiliation. Decide: (1) Download route: approve a new 'idc'
+    fetcher (series selection by PatientID from idc_index 25.0.5 before fetching, the 140 ROI ANN objects, level-0 frames under the
+    ROIs by HTTP range requests, about 0.3-1.5 GB) instead of whole level-0 instances (1,245.4 GB for the 140 train slides). The bucket
+    s3://idc-open-data is the publisher's own distribution route (preprint Data sharing statement; IDC collections_index
+    'original_data' from 'BMDeep'), not a re-host. (2) Split and label source: the official patient split and the leukemia type exist
+    only in Supplemental Table 3 of the preprint (arXiv 2509.15895v1 PDF, columns 'split' and 'leukemia_type'), parsed 2026-10-25
+    into adapter_args (140 / 50 / 56 patients; 246 ids = the IDC PatientIDs). Confirm the table is accepted as the official split and
+    label source. (3) Label semantics: the label is per patient, so every ROI image of a slide carries its patient's diagnosis even
+    where a region looks unremarkable. Fifteen train patients that the preprint calls ALL ('c-ALL, co-expression', 'pre-B-ALL,
+    co-expression', 'pro-B-ALL, co-expression', 'c-ALL, biphenotypic') are coded in DICOM as NCIt 'Mixed Phenotype Acute Leukemia,
+    B/Myeloid'. Keep them as ALL (the preprint's own label, proposed) or drop them from this label space. (4) The preprint is arXiv
+    v1 (2025-09-19), not peer reviewed. (5) Disclosure: the preprint table itself prints every patient's leukemia type (validation
+    and test included), so reading the split exposes them; none is copied here. The authoring agent also read the IDC-wide sm_index
+    (per-slide NCIt diagnosis of all 246 slides) for the train-slide consistency check and reports using official-train rows only. No
+    validation or test series was fetched, and the adapter never reads sm_index (adapter_args.never_read). The 2026-10-31 review
+    re-checked all 140 train labels (ALL 54 / AML 52 / CML 34) and the three split lists against the preprint table: no mismatch."
+  permission: null
+split:
+  official:
+    source: "arXiv 2509.15895v1 Methods ('partitioned into a training, a validation, and a test set at patient level ... documented in
+      Supplemental Table 3') and Supplemental Table 3 columns 'patient id' and 'split' (train / validation / test), 246 rows"
+    train: "140 patients (adapter_args.train_patients): ALL 54, AML 52, CML 34 (Supplemental Table 3 'leukemia_type'); 464 ROIs
+      (2 to 13 per patient)"
+    val: "50 patients (adapter_args.val_patients). Evaluation only; not fetched by this entry"
+    test: "56 patients (adapter_args.test_patients). Never fetched or opened; their diagnoses are not copied anywhere. The Zenodo
+      sample records 14933088 and 15490664 contain official-test patient F7177163C833DFF4B38FC8D2872F1EC6 and are never fetched"
+  use: [train]
+  group_key: patient_id
+  notes: "Same split lists as bonemarrowwsi_cell_type (both are hashed under download_group bonemarrowwsi, so they hold out the same
+    patients). Group = DICOM PatientID (= the table's patient id; one slide per patient). The split is decided from the PatientID
+    before any series is fetched. Only the official training split is trained on (organizer clarification 2026-10-19); validation is
+    evaluation only and test is never used. MSV items come from Core's group-hash holdout of the train patients."
+tasks:
+  - type: ungrounded_classification
+    label_source: "patient-level leukemia type (arXiv 2509.15895v1 Supplemental Table 3 column 'leukemia_type', copied into
+      adapter_args.train_leukemia_type) given to each ROI image of the patient's slide; the DICOM AdmittingDiagnosesDescription is a
+      consistency check only (adapter_args.diagnosis_check)"
+labels:
+  - {native: "ALL", target: "acute lymphoblastic leukemia", renderings: ["ALL", "acute lymphoid leukemia"], synonyms: ["acute lymphoblastic leukaemia", "acute lymphocytic leukemia"], field: "Supplemental Table 3 leukemia_type", provenance: "arXiv 2509.15895v1 Supplemental Table 3 column 'leukemia_type' value 'ALL' (54 of the 140 official-train patients); Methods inclusion criteria 'acute lymphoblastic leukemia (ALL)'; Zenodo 22818005 description 'acute lymphoid leukemia (ALL)'"}
+  - {native: "AML", target: "acute myeloid leukemia", renderings: ["AML"], synonyms: ["acute myeloid leukaemia", "acute myelogenous leukemia"], field: "Supplemental Table 3 leukemia_type", provenance: "arXiv 2509.15895v1 Supplemental Table 3 column 'leukemia_type' value 'AML' (52 of the 140 official-train patients); Methods inclusion criteria 'acute myeloid leukemia (AML)'; Zenodo 22818005 description 'acute myeloid leukemia (AML)'"}
+  - {native: "CML", target: "chronic myeloid leukemia", renderings: ["CML"], synonyms: ["chronic myeloid leukaemia", "chronic myelogenous leukemia"], field: "Supplemental Table 3 leukemia_type", provenance: "arXiv 2509.15895v1 Supplemental Table 3 column 'leukemia_type' value 'CML' (34 of the 140 official-train patients); Methods inclusion criteria 'chronic myeloid leukemia (CML)'; Zenodo 22818005 description 'chronic myeloid leukemia (CML)'"}
+question:
+  options_name: "diagnosis"
+  context: "A region of the evaluable monolayer in a brightfield whole slide image of a May-Grünwald-Giemsa (Pappenheim) stained bone
+    marrow aspirate smear from a pediatric patient, scanned with a 40x objective without oil immersion"
+metadata:
+  medical_domain: [hematology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bone marrow
+  stain: "may-grünwald-giemsa/pappenheim"
+  per_class_overrides: {}
+  provenance: "arXiv 2509.15895v1 Methods ('BMA smears were digitized using a 3DHistech Pannoramic MIDI II whole slide scanner with 40x
+    objective lens (without immersion), resulting in a resolution of 0.11x0.11 µm/pixel'; inclusion 'under 18 years old at the time of
+    initial diagnosis' and 'a BMA smear stained using the Pappenheim staining method'); IDC sm_index 25.0.5 for all 246 slides
+    (primaryAnatomicStructure SCT:14016003 'Bone marrow', staining_usingSubstance SCT:255803006 'may-Grunwald giemsa stain',
+    illuminationType 'Brightfield illumination'); IDC collections_index (cancer_types 'Leukemia', tumor_locations 'Bone Marrow');
+    Documentation_of_conversion_process.pdf ('ROI are regions of interest from the monolayer (area in which cells are evenly dispersed
+    and minimally overlapping)') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/bonemarrowwsi.py (not written yet; module name = download_group), shared with bonemarrowwsi_cell_type (mode cell_type)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded; layout as in bonemarrowwsi_cell_type (idc-index-data 25.0.5, S3 key
+    listings, conversion code 2652aa3, Documentation_of_conversion_process.pdf)"
+  mode: leukemia_type
+  idc_collection: bonemarrowwsi_pediatricleukemia
+  series_index: _downloads/idc_index_25.0.5.parquet
+  instance_index: _downloads/sm_instance_index_25.0.5.parquet
+  split_rule: "Decide the split from the series' PatientID alone, before the series is fetched or opened: train_patients -> train;
+    val_patients -> val (evaluation only, not fetched by this entry); test_patients or any other PatientID -> never fetched, never
+    opened. The three lists must stay identical to bonemarrowwsi_cell_type's"
+  split_source: "arXiv 2509.15895v1 Supplemental Table 3, parsed with pdftotext -raw on 2026-10-25 (246 rows; 140 train, 50
+    validation, 56 test)"
+  train_patients: [
+    "002BD524C907A2A5121D3ADAED05D442", "006F52E9102A8D3BE2FE5614F42BA989", "02E74F10E0327AD868D138F2B4FDD6F0",
+    "0336DCBAB05B9D5AD24F4333C7658A0E", "03C6B06952C750899BB03D998E631860", "0A09C8844BA8F0936C20BD791130D6B6",
+    "0F28B5D49B3020AFEECD95B4009ADF4C", "12ED127BACFF11D62A255BE81C5E2310", "149E9677A5989FD342AE44213DF68868",
+    "14BFA6BB14875E45BBA028A21ED38046", "1679091C5A880FAF6FB5E6087EB1B2DC", "17E62166FC8586DFA4D1BC0E1742C08B",
+    "19CA14E7EA6328A42E0EB13D585E4C22", "1C383CD30B7C298AB50293ADFECB7B18", "1F0E3DAD99908345F7439F8FFABDFFC4",
+    "202CB962AC59075B964B07152D234B70", "274AD4786C3ABCA69FA097B85867D9A4", "2A38A4A9316C49E5A833517C45D31070",
+    "2B24D495052A8CE66358EB576B8912C8", "2EAB84C785399B2DCDD75FD40917C17C", "32BB90E8976AAB5298D5DA10FE66F21D",
+    "335F5352088D7D9BF74191E006D8E24C", "33E75FF09DD601BBE69F351039152189", "3421557EEC62C83EEA2C83C08A79CDB9",
+    "357AAD4942E92FCC103D9233B6739697", "3636638817772E42B59D74CFF571FBB3", "3644A684F98EA8FE223C713B77189A77",
+    "36660E59856B4DE58A219BCF4E27EBA3", "37693CFC748049E45D87B8C7D8B9AACD", "37A749D808E46495A8DA1E5352D03CAE",
+    "38B3EFF8BAF56627478EC76A704E9B52", "39059724F73A9969845DFE4146C5660E", "398499203B70C029E7F1BEFF75C0DEA1",
+    "3988C7F88EBCB58C6CE932B957B6F332", "3B80517688B93186611E64FE9268FCA7", "3B8A614226A953A8CD9526FCA6FE9BA5",
+    "45C48CCE2E2D7FBDEA1AFC51C7C6AD26", "47397D3C4DB6F903852E87660CB96E3D", "47D1E990583C9C67424D369F3414728E",
+    "4E732CED3463D06DE0CA9A15B6153677", "4F584FE84E3D2EDE914508A873D75855", "54229ABFCFA5649E7003B83DD4755294",
+    "5C820C4E9439DC590E3192DBB774255E", "5EF059938BA799AAA845E1C2E8A762BD", "61BEED9E2C7DBF9CF3F2DBA9FFD26B2A",
+    "621BF66DDB7C962AA0D22AC97D69B793", "6364D3F0F495B6AB9DCF8D3B5C6E0B01", "642E92EFB79421734881B53E1E1B18B6",
+    "6512BD43D9CAA6E02C990B0A82652DCA", "65B9EEA6E1CC6BB9F0CD2A47751A186F", "65DED5353C5EE48D0B7D48C591B8F430",
+    "698D51A19D8A121CE581499D7B701668", "6C4B761A28B734FE93831E3FB400CE87", "6C8349CC7260AE62E3B1396831A8398F",
+    "6F3EF77AC0E3619E98159E9B6FEBF557", "6F4922F45568161A8CDF4AD2299F6D23", "70EFDF2EC9B086079795C442636B55FB",
+    "72B32A1F754BA1C09B3695E0CB6CDE7F", "7647966B7343C29048673252E490F736", "76DC611D6EBAAFC66CC0879C71B5DB5C",
+    "7A614FD06C325499F1680B9896BEEDEB", "7CBBC409EC990F19C78C75BD1E06F215", "7E7757B1E12ABCB736AB9A754FFB617A",
+    "7F100B7B36092FB9B06DFB4FAC360931", "7F39F8317FBDB1988EF4C628EBA02591", "7F6FFAA6BB0B408017B62254211691B5",
+    "82161242827B703E6ACF9C726942A1E4", "82AA4B0AF34C2313A562076992E50AA3", "84D9EE44E457DDEF7F2C4F25DC8FA865",
+    "8613985EC49EB8F757AE6439E879BB2A", "87D5BE18C3F5EA9721B8B343120CD71C", "92CC227532D17E56E07902B254DFAD10",
+    "93ED4838BE11F21D2E5A8A03B36CD6BD", "9461E2E0784D432D5FD84528FDBC3BBE", "98F13708210194C475687BE6106A3B84",
+    "9A1158154DFA42CADDBD0694A4E9BDC8", "9B04D152845EC0A378394003C96DA594", "9B8619251A19057CFF70779273E95AA6",
+    "9DCB88E0137649590B755372B040AFAD", "9F61408E3AFB633E50CDF1B20DE6F466", "9FC3D7152BA9336A670E36D0ED79BC43",
+    "A0A080F42E6F13B3A2DF133F073095DD", "A3C65C2974270FD093EE8A9BF8AE7D0B", "A3F390D88E4C41F2747BFA2F1B5F87DB",
+    "A5771BCE93E200C36F7CD9DFD0E5DEAA", "A597E50502F5FF68E3E25B9114205D4A", "A5BFC9E07964F8DDDEB95FC584CD965D",
+    "A61D1A964CA038E6FB5416A8ECF0C76D", "A684ECEEE76FC522773286A895BC8436", "A6BBC91AE73DD21C0533F735470A9CD0",
+    "A97DA629B098B75C294DFFDC3E463904", "AC627AB1CCBDB62EC96E702F07F6425B", "ACC68D832D90A3AAA9E2A38A529C62EB",
+    "B1A59B315FC9A3002CE38BBE070EC3F5", "B1D10E7BAFA4421218A51B1E1F1B0BA2", "B3E3E393C77E35A4A3F3CBD1E429B5DC",
+    "B53B3A3D6AB90CE0268229151C9BDE11", "B6D767D2F8ED5D21A44B0E5886680CB9", "BA6484A665B9A691A37F57872C643E04",
+    "BD686FD640BE98EFAAE0091FA301E613", "BF8229696F7A3BB4700CFDDEF19FA23F", "C0C7C76D30BD3DCAEFC96F40275BDC0A",
+    "C16A5320FA475530D9583C34FD356EF5", "C20AD4D76FE97759AA27A0C99BFF6710", "C24D731AC18944F0AFF1DBCCF40ED102",
+    "C45147DEE729311EF5B5C3003946C48F", "C4CA4238A0B923820DCC509A6F75849B", "C51CE410C124A10E0DB5E4B97FC2AF39",
+    "C7E1249FFC03EB9DED908C236BD1996D", "C82561EC215A6E31807CEEDF3B3BD25E", "C912541E67CD22445ED91775B8E89A7D",
+    "C9F0F895FB98AB9159F51FD0297E236D", "CA46C1B9512A7A8315FA3C5A946E8265", "D1C38A09ACC34845C6BE3A127A5AACAF",
+    "D1F491A404D6854880943E5C3CD9CA25", "D2DDEA18F00665CE8623E36BD4E3C7C5", "D645920E395FEDAD7BBBED0ECA3FE2E0",
+    "D67D8AB4F4C10BF22AA353E27879133C", "D9D4F495E875A2E075A1A4A6E1B9770F", "DA4FB5C6E93E74D3DF8527599FA62642",
+    "E00DA03B685A0DD18FB6A08AF0923DE0", "E2EF524FBF3D9FE611D5A8E90FEFDC9C", "E369853DF766FA44E1ED0FF613F563BD",
+    "E4A6222CDB5B34375400904F03D8E6A5", "E4DA3B7FBBCE2345D7772B0674A318D5", "E56954B4F6347E897F954495EAB16A88",
+    "E96ED478DAB8595A7DBDA4CBCBEE168F", "EAA51AE97DBF78D298CB4BA55761AB8B", "EAE27D77CA20DB309E056E3D2DCD7D69",
+    "EB160DE1DE89D9058FCB0B968DBBBD68", "EC8CE6ABB3E952A85B8551BA726A1227", "ECCBC87E4B5CE2FE28308FD9F2A7BAF3",
+    "ED3D2C21991E3BEF5E069713AF9FA6CA", "EDA80A3D5B344BC40F3BC04F65B7A357", "F033AB37C30201F73F142449D037028D",
+    "F0935E4CD5920AA6C7C996A5EE53A70F", "F2217062E9A397A1DCA429E7D70BC6CA", "F4B9EC30AD9F68F89B29639786CB62EF",
+    "FBD7939D674997CDB4692D34DE8633C4", "FC221309746013AC554571FBD180E1C8"
+  ]
+  val_patients: [
+    "03AFDBD66E7929B125F8597834FA83A4", "060AD92489947D410D897474079C1477", "069059B7EF840F0C74A814EC9237B6EC",
+    "06FEE55734DEFE2EF2A60DEFFFD994FE", "093F65E080A295F8076B1C5722A46AA2", "1A00B3B296CD48BA5D1BD76B18C48346",
+    "1C9AC0159C94D8D0CBEDC973445AF2DA", "28DD2C7955CE926456240B2FF0100BDE", "2A79EA27C279E471F4D180B08D62B00A",
+    "31FEFC0E570CB3860F2A6D4B38C6490D", "3295C76ACBF4CAAED33C36B1B5FC2CB1", "3416A75F4CEA9109507CACD8E2F2AEFC",
+    "399C0FDBA7E789C6736AC660D23B4BB6", "5878A7AB84FB43402106C575658472FA", "58A2FC6ED39FD083F55D4182BF88826D",
+    "63DC7ED1010D3C3B8269FAF0BA7491D4", "66F041E16A60928B05A7E228A89C3799", "67C6A1E7CE56D3D6FA748AB6D9AF3FD7",
+    "6974CE5AC660610B44D9B9FED0FF9548", "69ADC1E107F7F7D035D7BAF04342E1CA", "73278A4A86960EEB576A8FD4C9EC6997",
+    "75612D01831B0B8C48530A878109A865", "7F1DE29E6DA19D22B51C68001E7E0E54", "8F121CE07D74717E0B1F21D122E04521",
+    "8F14E45FCEEA167A5A36DEDD4BEA2543", "9766527F2B5D3E95D4A733FCFB77BD7E", "98DCE83DA57B0395E163467C9DAE521B",
+    "9A15F38C5291BA675D2E6DDF530BA6D9", "A1D0C6E83F027327D8461063F4AC58A6", "A8F15EDA80C50ADB0E71943ADC8015CF",
+    "AAB3238922BCC25A6F606EB525FFDC56", "B4A67623E7A47A4406DECAC8E1A1DD6F", "B73CE398C39F506AF761D2277D853A92",
+    "BB8CF22800F0D97AB7EC98F1213B4B4E", "BD4C9AB730F5513206B999EC0D90D1FB", "C74D97B01EAE257E44AA9D5BADE97BAF",
+    "C7FF6173CE74C106F0871CEA7F91F152", "C81E728D9D4C2F636F067F89CC14862C", "CB70AB375662576BD1AC5AAF16B3FCA4",
+    "D1FE173D08E959397ADF34B1D77E88D7", "D25E9132CF24B8A7A2164885101E62CB", "D3D9446802A44259755D38E6D163E820",
+    "D82C8D1619AD8176D665453CFB2E55F0", "D96409BF894217686BA124D7356686C9", "E2C0BE24560D78C5E599C2A9C9D0BBD2",
+    "EA5D2F1C4608232E07D3AA3D998E5135", "EC5DECCA5ED3D6B8079E2E7E7BACC9F2", "F7405A633A5F7482725CC94B3563A5B6",
+    "FC490CA45C00B1249BBE3554A4FDF6FB", "FFD52F3C7E12435A724A8F30FDDADD9C"
+  ]
+  test_patients: [
+    "02522A2B2726FB0A03BB19F2D8D9524D", "06138BC5AF6023646EDE0E1F7C1EAC75", "06409663226AF2F3114485AA4E0A23B4",
+    "072B030BA126B2F4B2374F342BE9ED44", "0777D5C17D4066B82AB86DFF8A46AF6F", "07E1CD7DCA89A1678042477183B7AC3F",
+    "084B6FBB10729ED4DA8C3D3F5A3AE7C9", "091D584FCED301B442654DD8C23B3FC9", "0AA1883C6411F7873CB83DACB17B0AFC",
+    "12F54ACB6F92C80EAC9609D202A98325", "1385974ED5904A438616FF7BDB3F7439", "140F6969D5213FD0ECE03148E62E461E",
+    "182BE0C5CDCD5072BB1864CDEE4D3D6E", "26657D5FF9020D2ABEFE558796B99584", "2723D092B63885E0D7C260CC007E8B9D",
+    "2838023A778DFAECDC212708F721B788", "2B44928AE11FB9384C4CF38708677C48", "34173CB38F07F89DDBEBC2AC9128303F",
+    "38DB3AED920CF82AB059BFCCBD02BE6A", "3C59DC048E8850243BE8079A5C74D079", "3DEF184AD8F4755FF269862EA77393DD",
+    "42A0E188F5033BC65BF8D78622277C4E", "43EC517D68B6EDD3015B3EDC9A11367B", "4443AEE183B279F76A95C13C7F5BCA0D",
+    "44F683A84163B3523AFE57C2E008BC8C", "4C56FF4CE4AAF9573AA5DFF913DF997A", "5F93F983524DEF3DCA464469D2CF9F3E",
+    "5FD0B37CD7DBBB00F97BA6CE92BF5ADD", "623AE0B81861352D483A3CAE6CD34DDB", "68D30A9594728BC39AA24BE94B319D21",
+    "700049AE9F8CB7635BF38EA93D450C00", "74DB120F0A8E5646EF5A30154E9F6DEB", "7EF605FC8DBA5425D6965FBD4C8FBE1F",
+    "8963A6178314866F22F870E84026D429", "8D5E957F297893487BD98FA830FA6413", "8E296A067A37563370DED05F5A3BF3EC",
+    "8EB6D8747175919F27472673A32B3ECA", "8F85517967795EEEF66C225F7883BDCB", "93DB85ED909C13838FF95CCFA94CEBD9",
+    "979D472A84804B9F647BC185A877A8B5", "9BF31C7FF062936A96D3C8BD1F8F2FF3", "A4A042CF4FD6BFB47701CBC8A1653ADA",
+    "A87FF679A2F3E71D9181A67B7542122C", "AD61AB143223EFBC24C7D2583BE69251", "BCDCEF5EF4CF9871F0CB6BFF04753754",
+    "C0E190D8267E36708F955D7AB048990D", "C24CD76E1CE41366A4BBE8A49B02A028", "C52F1BD66CC19D05628BD8BF27AF3AD6",
+    "C8FFE9A587B126F152ED3D89A146B445", "D09BF41544A3365A46C9077EBB5E35C3", "E2C420D928D4BF8CE0FF2EC19B371514",
+    "EC8956637A99787BD197EACD77ACCE5E", "F0549529AF3E0E57F00F30CF1E1FC994", "F7177163C833DFF4B38FC8D2872F1EC6",
+    "F768F6C7948E6A750060AF15FB73BF6C", "F899139DF5E1059396431415E770C6DD"
+  ]
+  label_table: "arXiv 2509.15895v1 Supplemental Table 3 column 'leukemia_type' for the official-train patients only (validation and
+    test diagnoses are deliberately not copied). A train patient missing here is an error"
+  train_leukemia_type:
+    "002BD524C907A2A5121D3ADAED05D442": ALL
+    "006F52E9102A8D3BE2FE5614F42BA989": AML
+    "02E74F10E0327AD868D138F2B4FDD6F0": CML
+    "0336DCBAB05B9D5AD24F4333C7658A0E": AML
+    "03C6B06952C750899BB03D998E631860": AML
+    "0A09C8844BA8F0936C20BD791130D6B6": AML
+    "0F28B5D49B3020AFEECD95B4009ADF4C": AML
+    "12ED127BACFF11D62A255BE81C5E2310": ALL
+    "149E9677A5989FD342AE44213DF68868": AML
+    "14BFA6BB14875E45BBA028A21ED38046": ALL
+    "1679091C5A880FAF6FB5E6087EB1B2DC": CML
+    "17E62166FC8586DFA4D1BC0E1742C08B": CML
+    "19CA14E7EA6328A42E0EB13D585E4C22": CML
+    "1C383CD30B7C298AB50293ADFECB7B18": CML
+    "1F0E3DAD99908345F7439F8FFABDFFC4": CML
+    "202CB962AC59075B964B07152D234B70": AML
+    "274AD4786C3ABCA69FA097B85867D9A4": AML
+    "2A38A4A9316C49E5A833517C45D31070": ALL
+    "2B24D495052A8CE66358EB576B8912C8": AML
+    "2EAB84C785399B2DCDD75FD40917C17C": ALL
+    "32BB90E8976AAB5298D5DA10FE66F21D": ALL
+    "335F5352088D7D9BF74191E006D8E24C": AML
+    "33E75FF09DD601BBE69F351039152189": CML
+    "3421557EEC62C83EEA2C83C08A79CDB9": ALL
+    "357AAD4942E92FCC103D9233B6739697": ALL
+    "3636638817772E42B59D74CFF571FBB3": AML
+    "3644A684F98EA8FE223C713B77189A77": AML
+    "36660E59856B4DE58A219BCF4E27EBA3": AML
+    "37693CFC748049E45D87B8C7D8B9AACD": CML
+    "37A749D808E46495A8DA1E5352D03CAE": AML
+    "38B3EFF8BAF56627478EC76A704E9B52": ALL
+    "39059724F73A9969845DFE4146C5660E": AML
+    "398499203B70C029E7F1BEFF75C0DEA1": ALL
+    "3988C7F88EBCB58C6CE932B957B6F332": AML
+    "3B80517688B93186611E64FE9268FCA7": ALL
+    "3B8A614226A953A8CD9526FCA6FE9BA5": AML
+    "45C48CCE2E2D7FBDEA1AFC51C7C6AD26": CML
+    "47397D3C4DB6F903852E87660CB96E3D": ALL
+    "47D1E990583C9C67424D369F3414728E": AML
+    "4E732CED3463D06DE0CA9A15B6153677": CML
+    "4F584FE84E3D2EDE914508A873D75855": ALL
+    "54229ABFCFA5649E7003B83DD4755294": ALL
+    "5C820C4E9439DC590E3192DBB774255E": ALL
+    "5EF059938BA799AAA845E1C2E8A762BD": ALL
+    "61BEED9E2C7DBF9CF3F2DBA9FFD26B2A": ALL
+    "621BF66DDB7C962AA0D22AC97D69B793": AML
+    "6364D3F0F495B6AB9DCF8D3B5C6E0B01": CML
+    "642E92EFB79421734881B53E1E1B18B6": CML
+    "6512BD43D9CAA6E02C990B0A82652DCA": CML
+    "65B9EEA6E1CC6BB9F0CD2A47751A186F": ALL
+    "65DED5353C5EE48D0B7D48C591B8F430": AML
+    "698D51A19D8A121CE581499D7B701668": ALL
+    "6C4B761A28B734FE93831E3FB400CE87": AML
+    "6C8349CC7260AE62E3B1396831A8398F": CML
+    "6F3EF77AC0E3619E98159E9B6FEBF557": AML
+    "6F4922F45568161A8CDF4AD2299F6D23": CML
+    "70EFDF2EC9B086079795C442636B55FB": CML
+    "72B32A1F754BA1C09B3695E0CB6CDE7F": ALL
+    "7647966B7343C29048673252E490F736": ALL
+    "76DC611D6EBAAFC66CC0879C71B5DB5C": AML
+    "7A614FD06C325499F1680B9896BEEDEB": AML
+    "7CBBC409EC990F19C78C75BD1E06F215": ALL
+    "7E7757B1E12ABCB736AB9A754FFB617A": AML
+    "7F100B7B36092FB9B06DFB4FAC360931": AML
+    "7F39F8317FBDB1988EF4C628EBA02591": ALL
+    "7F6FFAA6BB0B408017B62254211691B5": ALL
+    "82161242827B703E6ACF9C726942A1E4": AML
+    "82AA4B0AF34C2313A562076992E50AA3": AML
+    "84D9EE44E457DDEF7F2C4F25DC8FA865": AML
+    "8613985EC49EB8F757AE6439E879BB2A": ALL
+    "87D5BE18C3F5EA9721B8B343120CD71C": ALL
+    "92CC227532D17E56E07902B254DFAD10": ALL
+    "93ED4838BE11F21D2E5A8A03B36CD6BD": ALL
+    "9461E2E0784D432D5FD84528FDBC3BBE": ALL
+    "98F13708210194C475687BE6106A3B84": CML
+    "9A1158154DFA42CADDBD0694A4E9BDC8": ALL
+    "9B04D152845EC0A378394003C96DA594": AML
+    "9B8619251A19057CFF70779273E95AA6": AML
+    "9DCB88E0137649590B755372B040AFAD": AML
+    "9F61408E3AFB633E50CDF1B20DE6F466": ALL
+    "9FC3D7152BA9336A670E36D0ED79BC43": AML
+    "A0A080F42E6F13B3A2DF133F073095DD": AML
+    "A3C65C2974270FD093EE8A9BF8AE7D0B": ALL
+    "A3F390D88E4C41F2747BFA2F1B5F87DB": ALL
+    "A5771BCE93E200C36F7CD9DFD0E5DEAA": CML
+    "A597E50502F5FF68E3E25B9114205D4A": AML
+    "A5BFC9E07964F8DDDEB95FC584CD965D": CML
+    "A61D1A964CA038E6FB5416A8ECF0C76D": ALL
+    "A684ECEEE76FC522773286A895BC8436": ALL
+    "A6BBC91AE73DD21C0533F735470A9CD0": CML
+    "A97DA629B098B75C294DFFDC3E463904": ALL
+    "AC627AB1CCBDB62EC96E702F07F6425B": ALL
+    "ACC68D832D90A3AAA9E2A38A529C62EB": ALL
+    "B1A59B315FC9A3002CE38BBE070EC3F5": AML
+    "B1D10E7BAFA4421218A51B1E1F1B0BA2": AML
+    "B3E3E393C77E35A4A3F3CBD1E429B5DC": AML
+    "B53B3A3D6AB90CE0268229151C9BDE11": ALL
+    "B6D767D2F8ED5D21A44B0E5886680CB9": CML
+    "BA6484A665B9A691A37F57872C643E04": ALL
+    "BD686FD640BE98EFAAE0091FA301E613": AML
+    "BF8229696F7A3BB4700CFDDEF19FA23F": AML
+    "C0C7C76D30BD3DCAEFC96F40275BDC0A": CML
+    "C16A5320FA475530D9583C34FD356EF5": CML
+    "C20AD4D76FE97759AA27A0C99BFF6710": CML
+    "C24D731AC18944F0AFF1DBCCF40ED102": ALL
+    "C45147DEE729311EF5B5C3003946C48F": ALL
+    "C4CA4238A0B923820DCC509A6F75849B": CML
+    "C51CE410C124A10E0DB5E4B97FC2AF39": CML
+    "C7E1249FFC03EB9DED908C236BD1996D": ALL
+    "C82561EC215A6E31807CEEDF3B3BD25E": CML
+    "C912541E67CD22445ED91775B8E89A7D": ALL
+    "C9F0F895FB98AB9159F51FD0297E236D": CML
+    "CA46C1B9512A7A8315FA3C5A946E8265": AML
+    "D1C38A09ACC34845C6BE3A127A5AACAF": AML
+    "D1F491A404D6854880943E5C3CD9CA25": AML
+    "D2DDEA18F00665CE8623E36BD4E3C7C5": ALL
+    "D645920E395FEDAD7BBBED0ECA3FE2E0": CML
+    "D67D8AB4F4C10BF22AA353E27879133C": CML
+    "D9D4F495E875A2E075A1A4A6E1B9770F": CML
+    "DA4FB5C6E93E74D3DF8527599FA62642": ALL
+    "E00DA03B685A0DD18FB6A08AF0923DE0": AML
+    "E2EF524FBF3D9FE611D5A8E90FEFDC9C": ALL
+    "E369853DF766FA44E1ED0FF613F563BD": CML
+    "E4A6222CDB5B34375400904F03D8E6A5": AML
+    "E4DA3B7FBBCE2345D7772B0674A318D5": CML
+    "E56954B4F6347E897F954495EAB16A88": AML
+    "E96ED478DAB8595A7DBDA4CBCBEE168F": AML
+    "EAA51AE97DBF78D298CB4BA55761AB8B": ALL
+    "EAE27D77CA20DB309E056E3D2DCD7D69": AML
+    "EB160DE1DE89D9058FCB0B968DBBBD68": ALL
+    "EC8CE6ABB3E952A85B8551BA726A1227": AML
+    "ECCBC87E4B5CE2FE28308FD9F2A7BAF3": CML
+    "ED3D2C21991E3BEF5E069713AF9FA6CA": ALL
+    "EDA80A3D5B344BC40F3BC04F65B7A357": AML
+    "F033AB37C30201F73F142449D037028D": ALL
+    "F0935E4CD5920AA6C7C996A5EE53A70F": ALL
+    "F2217062E9A397A1DCA429E7D70BC6CA": AML
+    "F4B9EC30AD9F68F89B29639786CB62EF": ALL
+    "FBD7939D674997CDB4692D34DE8633C4": ALL
+    "FC221309746013AC554571FBD180E1C8": AML
+  diagnosis_check: "The SM series' AdmittingDiagnosesDescription (NCIt preferred term; documentation) must agree with the table:
+    ALL <- 'B Acute Lymphoblastic Leukemia', 'T Acute Lymphoblastic Leukemia', 'Burkitt Leukemia' or 'Mixed Phenotype Acute Leukemia,
+    B/Myeloid'; AML <- an NCIt acute myeloid leukemia term (minimal differentiation, without or with maturation, promyelocytic,
+    myelomonocytic incl. abnormal eosinophils, monocytic, erythroid, megakaryoblastic, or plain 'Acute Myeloid Leukemia'); CML <-
+    'Chronic Phase Chronic Myeloid Leukemia, BCR-ABL1 Positive' or 'Blast Phase Chronic Myeloid Leukemia, BCR-ABL1 Positive'. On the
+    IDC sm_index (train slides, 2026-10-25) all 140 agree except one AML patient with an empty subtype and no indexed code (keep it: the
+    table says AML; an empty description is no disagreement). A disagreement drops the patient. The NCIt term is never the label (it is
+    the subtype). The adapter reads the description from the header of each fetched official-train SM instance only, never from
+    sm_index or clinical_index (they also hold validation and test diagnoses)"
+  ann_series:
+    rois: "Monolayer regions of interest for cell classification"   # 140 train patients, 464 ROIs; group 'region_of_interest', DCM:111030 ROI ids
+    never_used: ["Consensus / Session / Unlabeled cell box series (cell labels belong to bonemarrowwsi_cell_type)"]
+  images: "one image per ROI: the whole ROI rectangle (2048 x 2048 px at level 0, 0.111 um/px; one exception per the documentation)
+    rendered at 1024 x 1024 px (2x downsampled, 0.222 um/px, about 227 um). Optionally also its four full-resolution 1024-px
+    quadrants, shared with bonemarrowwsi_cell_type's tiles (same frames, cached once)"
+  sampling: "every train ROI (2 to 13 per patient); patient balancing is left to build_shards (class-uniform sampling)"
+  context_template: "A {size} x {size} pixel region at {mpp} micrometres per pixel of the evaluable monolayer in a whole slide image
+    of a May-Grünwald-Giemsa (Pappenheim) stained bone marrow aspirate smear from a pediatric patient, scanned with a 40x objective on
+    a brightfield slide scanner"
+  output: "_derived/rois/<PatientID>/<PatientID>_roi<roi_id>_<mpp>.jpg (JPEG quality 95), level-0 ROI coordinates in the record"
+  group_from: PatientID
+  holdout_namespace: null            # no other registry entry holds these patients; hashed under download_group bonemarrowwsi like bonemarrowwsi_cell_type
+  never_read: "every series of a validation or test patient (never fetched); the Zenodo sample records 14933088 and 15490664; the
+    validation and test rows of Supplemental Table 3 beyond their split value; the IDC BigQuery laboratory table; the idc-index-data
+    tables sm_index, clinical_index, ann_index and ann_group_index (they also index validation and test series, including each slide's
+    NCIt diagnosis), which are not download refs"
+size_gb: 2.0
+notes: "Patient-level label space of BoneMarrowWSI-PediatricLeukemia: 246 children and adolescents (under 18) with ALL, AML or CML,
+  smears taken at initial diagnosis before treatment, Pappenheim stained, scanned at 40x (0.11 um/px), one slide per patient (cohort,
+  scanners, release history, overlap checks and mmbu_source_risk reasoning as in bonemarrowwsi_cell_type's notes). The preprint
+  trains ALL / AML / CML diagnostic models on cell counts and lab values (129 patients with all inputs; 0.90 mean F1 with predicted
+  differential cell counts); here each expert-marked ROI of the evaluable monolayer (2048 px, about 227 um) becomes one image
+  labelled with its patient's type. Morphology in one ROI can be ambiguous (e.g. a region with few blasts), so expect label noise and
+  judge this space on held-out patients, not single images. The subtype (21 subtypes in the preprint; 16 NCIt terms in DICOM, e.g.
+  B vs T ALL, FAB AML M0-M7, CML chronic vs blast phase) is not a label space: many subtypes are defined by immunophenotype or
+  genetics and several have only a handful of patients. Hash-dedup every rendered ROI image against the reference sets before use and
+  drop the whole patient on a hit (docs/compliance.md section 4)."

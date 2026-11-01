@@ -99,13 +99,74 @@ metadata:
   provenance: "arXiv:2401.00496 section 4 ('video segments recorded during 50 Robot-Assisted Radical Prostatectomies (RARP). The selected segments focus on the suturing of the dorsal vascular complex (DVC)'; 'collected at the University College Hospital at Westmoreland Street, London, UK'; DaVinci Si robot, stereo channels recorded at 60 fps in 1080i; masks from the left view) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom
 adapter_args:
-  module: "data_engine.adapters.custom.sar_rarp50 (default module for download_group sar_rarp50; not written yet)"
-  root: "video_XX/ per zip (after per-archive extraction)"
-  frames: "decode video_left.avi at the frame index given by each mask file name (segmentation/000000060.png = frame 60); masks exist for 1 Hz frames only"
+  # Operational args (module data_engine.adapters.custom.sar_rarp50, the default module of download_group sar_rarp50;
+  # mode 'instrumentation'; see its docstring). Folder guard, groups, frame cache and workers are shared with
+  # sar_rarp50_actions.
+  mode: instrumentation
+  max_operation: 40                   # guard: a folder of operation 41-50 (official test, never downloaded) is 'test' and never opened
+  group_from: 're:^(?P<g>video_\d{2})(?:_[12])?/'   # the operation: video_11_1 and video_11_2 -> video_11 (README: 'treated as one')
   mask_values: {"1": "Tool clasper", "2": "Tool wrist", "3": "Tool shaft", "4": "Suturing needle", "5": "Thread", "6": "Suction tool", "7": "Needle Holder", "8": "Clamps", "9": "Catheter"}
-  min_area: 64
-  group_from: "re:video_(?P<g>\\d+)"
-  split_rule: "only the 44 train-set zips are ever downloaded; the test set (videos 41-50) is a separate record"
-  layout_evidence: "video_04.zip central directory read 2026-10-04 via HTTP range requests (135 entries: segmentation/ with 131 PNGs named by frame index, video_left.avi, action_continuous.txt, action_discrete.txt); README.md of the train-set record; Synapse wiki 616886 (pixel value table) and 618463 (annotation protocol)"
+  min_area: 2000                      # a class is present with >= 2,000 px (~0.1% of the frame); smaller regions are set to 0 in the record's label map
+  class_stride_s:                     # second s of a mask frame is kept when s % stride == 0 for at least one present class
+    Tool clasper: 3
+    Tool wrist: 3
+    Tool shaft: 3
+    Suturing needle: 3
+    Thread: 3
+    Suction tool: 1
+    Needle Holder: 1
+    Clamps: 3
+    Catheter: 3
+  box_min_area: 2000                  # one box per present class: its largest 8-connected component, if >= 2,000 px ...
+  box_min_purity: 0.5                 # ... and the class holds >= half of the labelled pixels inside that box
+  jpeg_quality: 95
+  workers: 12                         # process pool over folders (capped at 12: shared node)
+  decode_threads: 2                   # PyAV decoder threads per worker
+  sampling: 'one candidate per mask (1 Hz). Run 2026-10-18 (identical 2026-10-19): 13,043 masks read; 184 all-background
+    masks and 27 whose classes are all below min_area give no record; 7,430 seconds fall off every present class''s
+    stride; 5,402 records (train 4,877 / holdout 525). Records per class (mask / box): Tool clasper 5,246 / 5,227,
+    Tool wrist 5,184 / 4,807, Tool shaft 5,011 / 4,995, Suturing needle 3,975 / 3,543, Thread 4,887 / 3,243, Suction
+    tool 1,358 / 1,347, Needle Holder 381 / 373, Clamps 2,345 / 1,749, Catheter 2,224 / 2,179; one record has no box
+    (video_35 at 24 s: Clamps only, 2,088 px in pieces of <= 1,123 px, below box_min_area). Stride 1 keeps every mask
+    with a suction tool or needle holder (the two classes seen in fewer than 1,400 masks); every other class is kept on
+    every third second. min_area / box_min_area = 2,000 px because the harness stores frames at 512 x 288 (area factor
+    0.071): a 2,000 px region keeps about 140 px2 there, while 400-1,000 px clamp, needle and catheter pieces become
+    5-8 px boxes that show nothing (contact sheet of 400-4,000 px components, 2026-10-18). Masks (of 13,043) in which a
+    class is present but below min_area, so set to 0: Clamps 3,333, Catheter 697, Suturing needle 447, Thread 150,
+    others <= 47'
+  masks: 'segmentation/<9-digit frame>.png (frames 0, 60, ...: 1 Hz; 1920 x 1080 RGB PNGs with R = G = B = class value,
+    checked on all 13,043) -> one 8-bit label map per record, written once to _derived/masks_a<min_area>/<folder>/
+    <folder>_fFFFFFF.png with the original class values (classes below min_area set to 0); mask_values / mask_labels are
+    the present classes. Frame image: video_left.avi decoded at the mask''s frame index, shared JPEG cache
+    _derived/frames/<folder>/<folder>_fFFFFFF.jpg (q95 4:4:4) with sar_rarp50_actions. Alignment (2026-10-19): all 44
+    streams start at pts 0 with consecutive pts (time base 1/60), and the correlation of each instrument mask with the
+    greyness of decoded frames f-6 ... f+6 peaks at f on all 8 videos tested (video_01, 04, 11_2, 17_2, 22, 29_2, 34,
+    40); mask outlines drawn on the decoded frames follow the instruments, needle, thread, clips and catheter'
+  boxes: 'derived, not released: per present class, the box of its largest 8-connected component (thread and occluded
+    parts fragment; with two instruments the second component is often comparable, and one box per class is enough for
+    grounded_box). Box purity: the class must hold >= box_min_purity of the labelled pixels in its box, otherwise a thin
+    thread or needle box is dominated by the shaft, wrist or clasper it crosses. On the 5,402 records the purity test
+    removes the box of Thread in 1,616 (33%), Tool wrist 376 (7%), Suturing needle 297 (7%), every other class <= 2%;
+    box_min_area removes Clamps in 590 records (25%: several clamps, none of them >= 2,000 px), Suturing needle 135,
+    Catheter 34, Thread 28. count stays None: components of a semantic map are not instance counts'
+  mask_check: 'verified on disk 2026-10-18 and again 2026-10-19: pixel values 0-9 only; masks containing each value (of
+    13,043): 1 Tool clasper 12,567, 2 Tool wrist 12,401, 3 Tool shaft 12,003, 4 Suturing needle 10,037, 5 Thread 11,898,
+    6 Suction tool 1,359 (37 operations), 7 Needle Holder 381 (40), 8 Clamps 9,011 (39), 9 Catheter 6,162 (26); 184
+    masks are all background.
+    Mean coverage (shaft 12.6%, wrist 3.5%, clasper 2.1%, thread 1.1%, suction tool 0.51%, needle 0.46%, catheter 0.23%,
+    needle holder 0.18%, clamps 0.18%) has the order of paper Table 2, confirming the README value table.'
+  content_filter_note: 'none needed: every record has a class with >= min_area px, which sar_rarp50_actions'' content filter
+    treats as an in-body view (all-background masks, which include all 104 frames that filter drops, give no record).
+    A few all-background masks show instruments the annotators skipped (video_02 at 63-65 s, video_06 at 45 s,
+    video_11_1 at 21 s, video_18 at 485 s); they give no record either'
+  holdout: 'core group hash (holdout_frac 0.08, keyed by download_group sar_rarp50, so both entries agree): operations 3, 9,
+    14 and 33 (525 records), which contain every class; the thinnest are Needle Holder (30 masks / 30 boxes) and Clamps
+    (58 masks / 15 boxes)'
+  layout_evidence: 'raw/sar_rarp50 inspected 2026-10-18: 44 folders video_01 ... video_40 with video_NN_1/_2 for
+    operations 11, 15, 17, 29, each holding exactly video_left.avi, action_discrete.txt, action_continuous.txt and
+    segmentation/; _downloads/README.md. Before download: video_04.zip central directory read 2026-10-04 via HTTP range
+    requests (135 entries: segmentation/ with 131 PNGs named by frame index, video_left.avi, action_continuous.txt,
+    action_discrete.txt); README.md of the train-set record; Synapse wiki 616886 (pixel value table) and 618463
+    (annotation protocol)'
 size_gb: 26.95
 notes: "Masks were drawn at 1 Hz by Humans In The Loop professional annotators (non-medical, supervised by personnel with clinical expertise) and validated by the organisers (paper section 4.3; Synapse wiki 616886), funded by Intuitive Surgical; human labels, no model generator. Protocol details: structures seen through clasper holes are labelled 'Tool clasper'; shaft masks are extended to the image edge under vignetting; parts fully submerged in fluid are not labelled. Average image coverage on the train set (paper Table 2): tool shaft 12.0%, tool wrist 3.6%, tool clasper 2.2%, thread 1.0%, suction tool 0.5%, suturing needle 0.4%, needle holder 0.2%, catheter 0.2%, clamps 0.15%, so the small classes have few, tiny regions. 'Tool clasper', 'Tool wrist' and 'Tool shaft' are parts of the robotic instruments, while 'Needle Holder', 'Suction tool' and 'Clamps' are whole (assistant) instruments and needle, thread and catheter are objects; this is the dataset's single native label map, so it is kept as one label space and the parts are never merged into instruments. Same videos as sar_rarp50_actions (download_group sar_rarp50; size counted once). Compared with endovis2017_ris_parts (porcine, da Vinci Xi), the part names overlap but the label maps differ; do not merge them."

@@ -97,14 +97,74 @@ metadata:
   provenance: "arXiv:2401.00496 section 4 ('video segments recorded during 50 Robot-Assisted Radical Prostatectomies (RARP). The selected segments focus on the suturing of the dorsal vascular complex (DVC)'; 'collected at the University College Hospital at Westmoreland Street, London, UK'; DaVinci Si robot, stereo channels recorded at 60 fps in 1080i) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom
 adapter_args:
-  module: "data_engine.adapters.custom.sar_rarp50 (default module for download_group sar_rarp50; not written yet)"
-  root: "video_XX/ per zip (after per-archive extraction)"
-  frames: "decode video_left.avi (1920x1080, constant 60 fps, de-interlaced; time synchronisation may have introduced duplicate frames) at the frame indices listed in action_discrete.txt (the toolkit's 'rarptk unpack' samples the same 10 Hz frames)"
-  labels_file: "action_discrete.txt (no header; '<frame>,<action id>')"
+  # Operational args (module data_engine.adapters.custom.sar_rarp50, the default module of download_group sar_rarp50;
+  # mode 'actions'; see its docstring). Folder guard, groups, frame cache and workers are shared with
+  # sar_rarp50_instrumentation.
+  mode: actions
+  max_operation: 40                   # guard: a folder of operation 41-50 (official test, never downloaded) is 'test' and never opened
+  group_from: 're:^(?P<g>video_\d{2})(?:_[12])?/'   # the operation: video_11_1 and video_11_2 -> video_11 (README: 'treated as one')
   label_values: {"0": "Other", "1": "Picking-up the needle", "2": "Positioning the needle tip", "3": "Pushing the needle through the tissue", "4": "Pulling the needle out of the tissue", "5": "Tying a knot", "6": "Cutting the suture", "7": "Returning/dropping the needle"}
-  sampling: "consecutive 10 Hz frames are near-identical; subsample (e.g. 1 Hz, aligned with the segmentation frames) and avoid frames within about 0.5 s of an action boundary, where labels are least precise"
-  group_from: "re:video_(?P<g>\\d+)"
-  split_rule: "only the 44 train-set zips are ever downloaded; the test set (videos 41-50) is a separate record"
-  layout_evidence: "video_04.zip central directory read 2026-10-04 via HTTP range requests (135 entries: video_left.avi, action_continuous.txt, action_discrete.txt, segmentation/*.png) plus its action_discrete.txt (1,302 rows, frame step 6); README.md of the train-set record; https://github.com/surgical-vision/SAR_RARP50-evaluation"
+  action_stride_s:                    # whole seconds s (frame 60*s, which also has a mask) with s % stride == 0, by the action of that row
+    Other: 3
+    Picking-up the needle: 1
+    Positioning the needle tip: 3
+    Pushing the needle through the tissue: 3
+    Pulling the needle out of the tissue: 3
+    Tying a knot: 1
+    Cutting the suture: 1
+    Returning/dropping the needle: 1
+  boundary_margin_s: 0.5              # a sampled frame lies >= 0.5 s from both ends of its run of one action (action changes only)
+  content_filter: {annotated_min_px: 400, min_red: 0.5, max_blue: 0.1, min_edge: 3.0}
+  jpeg_quality: 95
+  workers: 12                         # process pool over folders (capped at 12: shared node)
+  decode_threads: 2                   # PyAV decoder threads per worker
+  sampling: 'whole seconds only (frame 60*s = a 10 Hz label row and a 1 Hz mask). Strides bound near-identical frames by
+    class: the four long classes (Other 2,015 s, Positioning 3,194 s, Pushing 3,245 s, Pulling 2,830 s of labelled video)
+    every 3 s, the short ones (Picking-up 762 s, Tying a knot 208 s, Cutting 297 s, Returning/dropping 472 s) at the 1 Hz
+    mask rate. Run 2026-10-18 (identical 2026-10-19): 4,739 frames sampled (779 more skipped within 0.5 s of an action
+    change; no sampled frame disagrees with action_continuous.txt), 35 dropped by content_filter (34 Other,
+    1 Positioning: video_07 at 90 s, a blurred red view), 4,704 records: Other 609, Picking-up 570, Positioning 911,
+    Pushing 951, Pulling 788, Tying a knot 200, Cutting 267, Returning/dropping 408; train 4,262 / holdout 442. Sampled
+    frames reach 172 of 197 Picking-up runs, 410/466 Positioning, 415/431 Pushing, 378/417 Pulling, 116/162 Other, 60/68
+    Returning/dropping and all 8 Tying a knot and 30 Cutting runs. Tying a knot (8 runs in 6 operations) is the most
+    correlated class: 200 frames at 1 Hz'
+  content_filter_rule: 'A frame whose instrument mask (segmentation/<frame>.png) has a value with >= annotated_min_px px
+    is kept (the annotators outlined instruments in it, so it shows the surgical field). Any other frame is dropped
+    when, at 1/4 resolution, red < min_red or blue > max_blue or edge < min_edge (red / blue = fraction of lit pixels,
+    max channel > 30, with R - B > 20 / B - R > 10; edge = mean absolute x + y difference of the grey central crop).
+    Calibrated 2026-10-18 on all 13,043 1 Hz frames and re-checked 2026-10-19 (all 184 all-background frames decoded
+    and reviewed): the image test drops 104 of them, all out-of-body or blank views (drapes, port seals, trocar
+    interior, fogged, dark or blood-covered lens), 103 inside Other segments and 1 inside a Positioning segment
+    (video_07 at 90 s, a blood-blurred view); it keeps 80 (77 Other, 2 Positioning, 1 Pulling), in-body tissue views
+    except the residue below. Annotated frames reach red 0.25 and edge 2.1 (11 of the 6,156 annotated cached frames
+    would fail the image test: an instrument shaft filling the view, a blood-filled field), so they are exempt from it.
+    Kept residue: a few trocar-interior views (video_18 at 133, 479, 483 and 484 s, video_38 at 33 s), labelled Other;
+    with the strides above only video_18 at 483 s and video_38 at 33 s become records. Some all-background masks show
+    instruments the annotators skipped (video_02 at 63-65 s, video_06 at 45 s, video_11_1 at 21 s, video_18 at 485 s);
+    the image test keeps them, with their action label.'
+  frames: 'video_left.avi decoded once per folder with PyAV (MPEG-4 Part 2, 1920 x 1080, constant 60 fps, time base 1/60,
+    pts = frame index: all 44 streams start at pts 0 with consecutive pts, checked 2026-10-19); sampled frames written
+    once to _derived/frames/<folder>/<folder>_fFFFFFF.jpg (JPEG q95 4:4:4, atomic rename) and shared with
+    sar_rarp50_instrumentation'
+  label_check: 'verified on disk 2026-10-18 and again 2026-10-19: all 44 action_discrete.txt hold ids 0-7 only (130,232
+    rows at frames 0, 6, 12, ...). The ids are 0-based (G0-G7) as in Synapse wiki 616886 and paper Table 1: 41 files
+    start with 0 (Other) and 3 with 1 (Picking-up); the commonest changes are 2 -> 3 (428), 3 -> 4 (400), 4 -> 2 (248)
+    and 1 -> 2 (146), i.e. Positioning / Pushing / Pulling cycles entered from Picking-up, followed by 4 -> 6 (21),
+    4 -> 7 (16), 6 -> 7 (13), 4 -> 5 (8) and 7 -> 0 (50). Ids 0-4 and 7 occur in all 44 files, 6 in 26 and 5 in 6, so
+    the README reading (1-8, under a copied header ''RGB value | Segmentation class'') is off by one: it would leave id 0
+    undefined and make Pulling (its 5) the rarest action.
+    action_continuous.txt agrees with the discrete rows except within 5 frames before a segment start (1,443 rows take
+    the next id), which the boundary margin avoids; the adapter checks the agreement at every sampled frame.'
+  rows_on_disk: 'discrete rows (10 Hz) per id: 0 Other 20,148 (40 operations), 1 Picking-up 7,621 (40), 2 Positioning
+    31,940 (40), 3 Pushing 32,451 (40), 4 Pulling 28,304 (40), 5 Tying a knot 2,079 (6: operations 5, 6, 12, 30, 36,
+    40; 8 segments, median 26 s), 6 Cutting 2,974 (26), 7 Returning/dropping 4,715 (40)'
+  holdout: 'core group hash (holdout_frac 0.08, keyed by download_group sar_rarp50, so both entries agree): operations 3, 9,
+    14 and 33 (442 records: Other 56, Picking-up 79, Positioning 117, Pushing 74, Pulling 64, Cutting 5, Returning/
+    dropping 47); none of them contains Tying a knot, so MSV-ID has no item of that class, and Cutting has only 5'
+  layout_evidence: 'raw/sar_rarp50 inspected 2026-10-18: 44 folders video_01 ... video_40 with video_NN_1/_2 for
+    operations 11, 15, 17, 29, each holding exactly video_left.avi, action_discrete.txt, action_continuous.txt and
+    segmentation/ (1 Hz PNGs, frames 0, 60, ...); _downloads/README.md. Before download: video_04.zip central directory
+    read 2026-10-04 via HTTP range requests (135 entries) plus its action_discrete.txt (1,302 rows, frame step 6); README.md
+    of the train-set record; https://github.com/surgical-vision/SAR_RARP50-evaluation'
 size_gb: 26.95
 notes: "Seven bimanual suturing gestures plus a background class, annotated per frame by a trained engineer from a dictionary designed with expert surgeons (Synapse wiki 618463 gives start/end rules per gesture). 'Other' is a catch-all background class: never use it as a distractor for a specific gesture, and consider down-weighting it. Single-frame gesture recognition is hard because the gestures are defined by motion; expect a low ceiling and keep the weight modest. Same videos as sar_rarp50_instrumentation (download_group sar_rarp50; size counted once). SAR-RARP50 is a superset of RARP45 (Van Amsterdam et al. 2022), so dedup if RARP45 is ever registered. No overlap with other registry entries (endovis2017_ris_* are porcine nephrectomy recordings from another centre)."

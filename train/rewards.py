@@ -43,7 +43,12 @@ def extract_answer(completion: str, container: str):
     if container == "tags":
         ex = extract_tags(body, raw_fallback=False)
         return ex.answer, None
-    if container == "json:metadata":
+    if container in ("json:metadata", "json:metadata_fields", "tags:metadata"):
+        if container == "tags:metadata":
+            ex = extract_tags(body, raw_fallback=False)
+            if ex.answer is None:
+                return None, None
+            body = ex.answer.strip()
         try:
             obj = json.loads(body)
         except (json.JSONDecodeError, ValueError):
@@ -98,19 +103,35 @@ def detection_score(ans: str, gt: list, k: int = 10) -> float:
     return 2 * matched / (len(pred) + min(k, len(gt)))
 
 
+MULTI_FIELDS = {"medical_domain"}           # gold lists ALL values (e.g. 'cardiology, radiology'); other fields list variants
+_MULTI_SPLIT = re.compile(r"\s*(?:,|;|\band\b)\s*")
+
+
+def _value_set(v) -> frozenset:
+    vals = v if isinstance(v, list) else [v]
+    return frozenset(p for x in vals for p in (norm(t) for t in _MULTI_SPLIT.split(str(x))) if p)
+
+
 def metadata_score(obj: dict, fields: dict) -> float:
+    """Mean per-field credit. Single-valued fields: any accepted variant (taxonomy synonyms) scores 1. Multi-valued
+    fields (MULTI_FIELDS): the answer's value set (a list, or a string split on ',', ';' or 'and') against the gold set;
+    the exact set scores 1, partial overlap its Jaccard index."""
     if not fields:
         return 0.0
     keys = {norm(k).replace(" ", "_"): v for k, v in obj.items()}
-    hits = 0
+    credit = 0.0
     for f, variants in fields.items():
         v = keys.get(f)
         if v is None:
             continue
+        if f in MULTI_FIELDS:
+            got, gold = _value_set(v), _value_set(variants)
+            credit += len(got & gold) / len(got | gold) if got | gold else 0.0
+            continue
         vals = v if isinstance(v, list) else [v]
         if {norm(x) for x in vals} & {norm(x) for x in variants}:
-            hits += 1
-    return hits / len(fields)
+            credit += 1
+    return credit / len(fields)
 
 
 def length_factor(completion: str, task: str, n_gt: int, k: int) -> float:

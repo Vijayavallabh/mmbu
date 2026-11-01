@@ -1,0 +1,442 @@
+# BoneMarrowWSI-PediatricLeukemia (aka BMDeep), CELL TYPE label space: the 49 consensus cell classes of the bounding boxes in
+# Pappenheim-stained pediatric bone marrow aspirate smear whole slide images. Sibling entry: bonemarrowwsi_leukemia_type
+# (patient-level ALL / AML / CML), same download_group and patients.
+# Sources read 2026-10-25 (no image, annotation-object or label-file bytes were downloaded): the Zenodo API records of concept
+# 14933087 (versions 14933088, 15490664, 16995570, 17486627, 18499180, 22818005) and their descriptions; DataCite for
+# 10.5281/zenodo.22818005 and 10.5281/zenodo.14933087; the preprint arXiv 2509.15895v1 (PDF incl. Supplement 1 and Supplemental
+# Tables 1-4); Documentation_of_conversion_process.pdf (Zenodo 22818005, md5 efe1f3b846c7a3094df261bf77ea5173); the IDC conversion
+# code ImagingDataCommons/conversion_mirax_dicom at 2652aa3ccf5cfc973786c313fa41759bd5d4fb1d (README, metadata_config.py,
+# convert.py, data_utils.py); the NCI Imaging Data Commons metadata indices idc-index-data 25.0.5 (idc_index, collections_index,
+# clinical_index, sm_index, sm_instance_index, ann_index, ann_group_index; class counts read for official-train patients only,
+# validation consensus series only for class presence, test patients' label metadata never inspected); the IDC pages
+# learn.canceridc.dev/data/licensing and /data/data-release-notes; S3 ListObjectsV2 of three series prefixes of one official-train
+# patient in s3://idc-open-data (keys and sizes only); the MMBU paper arXiv 2606.06696 v1 and v2 HTML (text search).
+id: bonemarrowwsi_cell_type
+name: "BoneMarrowWSI-PediatricLeukemia (BMDeep): bone marrow aspirate smear cell type"
+version: "NCI IDC data release v25 = Zenodo 10.5281/zenodo.22818005 (published 2026-10-07; concept 10.5281/zenodo.14933087;
+  manifests bonemarrowwsi_pediatricleukemia-idc_v25-*); idc-index-data 25.0.5. ANN series introduced in IDC v24 (May 2026:
+  idc-index-data 24.0.0 of 2026-05-06, IDC release notes 'V24 - May 2026'; the Zenodo record 18499180 documenting v24 is dated
+  2026-08-31; all v23 ANN series replaced), SM series in IDC v22 (Sept 2025) except patient C45147DEE729311EF5B5C3003946C48F (its SM
+  and ANN series date from v25: v24 removed one patient's SM series and v25 added one patient back). Conversion code
+  ImagingDataCommons/conversion_mirax_dicom 2652aa3 (annotation conversion files unchanged since 2025-12-03)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.14933087
+  paper: https://arxiv.org/abs/2509.15895
+  download_group: bonemarrowwsi
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/22818005/files/bonemarrowwsi_pediatricleukemia-idc_v25-aws.s5cmd/content
+      filename: bonemarrowwsi_pediatricleukemia-idc_v25-aws.s5cmd
+      size_gb: 0.00008
+      bytes: 82264
+      md5: 56bd7c10c72fa275a531d42fcd0227c8
+      note: "IDC v25 AWS download manifest of the whole collection (Zenodo 22818005 'Files included'; size and md5 from the record
+        API): one s5cmd copy line 's3://idc-open-data/<crdc_series_uuid>/*' per series for all 1,279 series, URLs only (no pixel or
+        annotation data). Pins the release; the fetcher takes only series selected through idc_index (next ref) and checks each
+        against this list. Not read before ledger approval"
+    - method: http
+      ref: https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.5/idc_index.parquet
+      filename: idc_index_25.0.5.parquet
+      size_gb: 0.0741
+      bytes: 74097726
+      sha256: 559808236662799938cec1da99778164fd15bbf1f6ca8dea607f6ca791d7b54c
+      note: "IDC series-level metadata index of IDC v25 (idc-index-data release 25.0.5, 2026-10-20; sha256 = the release's
+        idc_index.parquet.sha256; read 2026-10-25 for this entry): collection_id, PatientID, Modality, SeriesDescription,
+        crdc_series_uuid, series_aws_url, series_size_MB, license_short_name. Collection bonemarrowwsi_pediatricleukemia: 1,279 series
+        of 246 patients (246 SM, 1,033 ANN), every series 'CC BY 4.0'. Maps series to patients, so the split is decided before any
+        series is fetched. Metadata only"
+    - method: http
+      ref: https://github.com/ImagingDataCommons/idc-index-data/releases/download/25.0.5/sm_instance_index.parquet
+      filename: sm_instance_index_25.0.5.parquet
+      size_gb: 0.0177
+      bytes: 17710396
+      sha256: b46438e045b33f5acea9824dce2a51e3d178cd8582b713260c1767f89ffa9604
+      note: "IDC instance-level slide microscopy index (same release; sha256 = the release's .sha256): SeriesInstanceUID,
+        crdc_instance_uuid, ImageType, PixelSpacing_0, TotalPixelMatrixColumns/Rows, instance_size, TransferSyntaxUID. Identifies each
+        official-train slide's level-0 instance (ImageType ORIGINAL/PRIMARY/VOLUME/NONE, 0.111-0.122 um/px, JPEG baseline
+        1.2.840.10008.1.2.4.50; one OVERVIEW instance per slide is never needed). Metadata only"
+    - method: idc
+      ref: s3://idc-open-data/
+      select: "ANN series of collection bonemarrowwsi_pediatricleukemia (idc_index 25.0.5) whose PatientID is in
+        adapter_args.train_patients and whose SeriesDescription is 'Consensus: cell bounding boxes with cell type labels' (71
+        series) or 'Monolayer regions of interest for cell classification' (140 series): 211 objects
+        '<crdc_series_uuid>/<crdc_instance_uuid>.dcm', 3.15 MB in total"
+      size_gb: 0.0032
+      needs_human: "no fetcher implements method idc yet (data_engine.download logs it as unsupported); see license.needs_human (1)"
+      note: "Public AWS Open Data bucket of the NCI Imaging Data Commons, anonymous HTTPS (ListObjectsV2 of three series prefixes of
+        official-train patient A6BBC91AE73DD21C0533F735470A9CD0 returned HTTP 200 on 2026-10-25, keys
+        '<crdc_series_uuid>/<crdc_instance_uuid>.dcm', e.g. its consensus series
+        3414d74a-1f1a-4b5e-810d-7ba14833ed29/37596d92-f35c-4fca-a216-689079a3c66b.dcm, 45,796 bytes). Never select the 'Session 0'
+        to 'Session 5' series (per-round labels; the v23 record called them flawed and v24 re-issued them; not used), the 'Unlabeled
+        cell bounding boxes' series, or any series of a validation or test patient"
+    - method: idc
+      ref: s3://idc-open-data/
+      select: "level-0 SM instance of each of the 140 official-train slides (sm_instance_index 25.0.5: the VOLUME instance with the
+        smallest PixelSpacing_0 of the patient's SM series 'Bone marrow aspirate smear, May-Gruenwald-Giemsa stain'): HTTP range
+        reads of only the DICOM header, the offset table and the JPEG frames that intersect a ROI tile or a cell crop window
+        (adapter_args.range_read)"
+      size_gb: 2.0
+      needs_human: "range-read fetcher not written; whole-instance fallback is 1,245.4 GB; see license.needs_human (1)"
+      note: "Estimate for the 464 train ROIs (2048 x 2048 px) and the out-of-ROI cell crops: 0.3-1.5 GB (level-0 median 0.114
+        bytes/px over the whole slide, x1-3 for the dense monolayer, plus frame overhang). Whole level-0 instances are 1,245.4 GB for
+        the 140 train slides (median 8.96 GB, e.g. d5b04d4d-7dc6-47a9-8c0b-9c9fbb09d6b9/7b73b550-e6ad-48e9-bd75-840531b26b14.dcm,
+        5,403,728,622 bytes, the largest object of patient A6BBC91AE73DD21C0533F735470A9CD0's SM series, listing 2026-10-25); full
+        pyramids 1,344.8 GB (sum of idc_index series_size_MB; re-checked 2026-10-31). Level 1 (0.443 um/px, 89.4 GB for the train
+        slides) and coarser levels are too coarse for 49-class cytomorphology"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the BoneMarrowWSI-PediatricLeukemia whole slide images,
+    annotations and clinical metadata: the licence of every Zenodo version of concept 10.5281/zenodo.14933087 (the dataset record,
+    curated by the NCI Imaging Data Commons with the dataset authors as creators), of its DataCite records, and the series-level
+    licence of all 1,279 IDC series of the collection. Commercial use and derivatives allowed; attribution required. The IDC
+    conversion code (ImagingDataCommons/conversion_mirax_dicom, BSD-3-Clause) is only read; the idc-index-data parquet files are
+    metadata used only to select series."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/22818005 (API https://zenodo.org/api/records/22818005, current version of concept 14933087,
+    community nci-idc) - metadata.license.id 'cc-by-4.0', access_right 'open'; all six versions (14933088 of 2025-05-01 to 22818005
+    of 2026-10-07) carry license id 'cc-by-4.0'. https://api.datacite.org/dois/10.5281/zenodo.22818005 and
+    /10.5281/zenodo.14933087 - rightsList 'Creative Commons Attribution 4.0 International' (rightsUri
+    https://creativecommons.org/licenses/by/4.0/legalcode, SPDX 'cc-by-4.0'). IDC idc-index-data 25.0.5 - idc_index
+    license_short_name 'CC BY 4.0' on all 1,279 series of collection_id bonemarrowwsi_pediatricleukemia; collections_index
+    sources: source_type 'original_data', source_doi '10.5281/zenodo.14933087', license {license_short_name 'CC BY 4.0',
+    license_long_name 'Creative Commons Attribution 4.0 International License', license_url
+    'https://creativecommons.org/licenses/by/4.0/'}, provenance {data_contributor 'IDC', source_data_provider 'BMDeep',
+    deidentification_party 'BMDeep', dicom_conversion_by 'IDC'}, Access 'Public'. https://learn.canceridc.dev/data/licensing -
+    licence table row 'CC BY 4.0' with commercial use 'allowed'; 'IDC hosts only data that its source has released under a license
+    permitting public redistribution'; 'license_short_name is a series-level attribute'; 'Every license used in IDC - CC BY and CC
+    BY-NC alike - requires attribution'. arXiv 2509.15895v1 Data sharing statement - 'The dataset introduced in this work will be made
+    publicly available through the National Cancer Institute Imaging Data Commons(32), with the dataset managed through Zenodo'. All
+    accessed 2026-10-25."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Höfener H, Kock F, Pontones MA, Ghete T, Pfrang D, Dickel N, Kunz M, Schacherer D, Clunie DA, Fedorov A, Westphal M,
+    Metzler M. BoneMarrowWSI-PediatricLeukemia: A Comprehensive Dataset of Bone Marrow Aspirate Smear Whole Slide Images with Expert
+    Annotations and Clinical Data in Pediatric Leukemia [Data set]. Zenodo (2025), doi:10.5281/zenodo.14933087 (IDC v25 version
+    doi:10.5281/zenodo.22818005) (citation as given in IDC collections_index); Höfener H et al. From data to diagnosis: A large,
+    comprehensive bone marrow dataset and AI methods for childhood leukemia prediction. arXiv:2509.15895 (2025); NCI Imaging Data
+    Commons: Fedorov A et al., RadioGraphics (2023), doi:10.1148/rg.230180 (cited by the Zenodo record)"
+  generator: null
+  needs_human: "Licence: CC BY 4.0 (tier A). Commercial use is allowed, so the for-profit affiliation needs no waiver; no NC,
+    ShareAlike, academic-only, registration or DUA condition was found. Decide: (1) Download route. The only host is the NCI Imaging
+    Data Commons public bucket s3://idc-open-data (AWS Open Data, anonymous HTTPS). It is the publisher's own route, not a re-host:
+    the preprint's Data sharing statement names IDC, IDC collections_index records the data as 'original_data' from 'BMDeep' with
+    DICOM conversion by IDC, the Zenodo record that documents the manifests is the dataset's own DOI, and the original MIRAX files
+    are not distributed anywhere. No fetcher handles it yet. Approve a new 'idc' method (then add it to download.py/fetchers.py) that
+    (a) selects series from idc_index 25.0.5 by PatientID before fetching anything (official-train patients only), (b) fetches the
+    211 small ANN objects (3.15 MB), and (c) reads only the level-0 frames under ROI tiles and cell crops by HTTP range requests
+    (estimated 0.3-1.5 GB). The fallback, whole level-0 instances of the 140 train slides, is 1,245.4 GB and would need staged
+    download-crop-release batches under RAW_BUDGET_GB 400 and the >= 300 GB free rule on /home. (2) Split source. The official
+    patient split exists only as Supplemental Table 3 of the preprint (arXiv 2509.15895v1 PDF, column 'split': train / validation /
+    test); it is not encoded in the DICOM files or the IDC clinical tables. Parsed 2026-10-25 into adapter_args train_patients /
+    val_patients / test_patients: 246 rows, exactly the 246 IDC PatientIDs; 140 train / 50 validation / 56 test (the Methods text
+    says 60 / 20 / 20). Confirm this table is accepted as the official split. (3) Status: the preprint is arXiv v1 (2025-09-19), not
+    peer reviewed; the images have been public since IDC v22 (Sept 2025) and the consensus labels since IDC v23 (Nov 2025). (4)
+    Disclosure: while drafting, the authoring agent also read the IDC-wide idc-index-data tables ann_group_index and sm_index, which
+    index validation and test series too (per-class box counts, per-slide NCIt diagnosis); it reports using official-train rows only
+    (validation consensus series for class presence only). No validation or test series was fetched, and the adapter never reads
+    these tables (adapter_args.never_read). The 2026-10-31 review re-checked the licence, the split table (246 rows, 140 / 50 / 56,
+    identical to the lists) and the label keys from the primary sources without opening those two tables."
+  permission: null
+split:
+  official:
+    source: "arXiv 2509.15895v1 Methods: 'The dataset was partitioned into a training, a validation, and a test set at patient level
+      using 60%, 20%, 20% of patients, respectively ... The specific stratification of patients into the sets is documented in
+      Supplemental Table 3'; Supplemental Table 3 columns 'patient id' and 'split' (values train, validation, test), 246 rows (PDF
+      pages 32-41)"
+    train: "140 patients (adapter_args.train_patients); 71 of them have a 'Consensus: cell bounding boxes with cell type labels'
+      series (18,449 boxes, 17,917 with a consensus class, 532 no_consensus_found) and every one has a 'Monolayer regions of interest'
+      series (464 ROIs)"
+    val: "50 patients (adapter_args.val_patients), 16 with a consensus series (4,501 boxes, 45 classes). Evaluation only; not fetched
+      by this entry"
+    test: "56 patients (adapter_args.test_patients), 27 with a consensus series. Never fetched or opened. Their non-consensus cells
+      were resolved in a consensus meeting, so test labels differ in kind from train/val. The 2-slide Zenodo sample records 14933088 and
+      15490664 contain official-test patient F7177163C833DFF4B38FC8D2872F1EC6 and are never fetched"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split from the preprint's Supplemental Table 3. Its 246 32-hex patient ids equal the DICOM PatientID
+    of the 246 IDC patients (checked 2026-10-25 against idc_index 25.0.5); one slide per patient (SM ContainerIdentifier
+    '<PatientID>_1_bm'). Group = PatientID. The fetcher and adapter decide the split from the PatientID before any series of that
+    patient is fetched or opened (adapter_args.split_rule). Organizer scope (2026-10-19, docs/compliance.md section 4): only the
+    official training split is trained on; validation is evaluation only, and test is never used. MSV items come from Core's group-hash
+    holdout of the train patients, hashed under download_group bonemarrowwsi, so bonemarrowwsi_leukemia_type holds out the same
+    patients. Counts per split from the table: with cell classes 71 / 16 / 27, with cell boxes 121 / 40 / 50 (= Supplement 1:
+    classification 114 and detection 211 patients)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "single-cell crop centred on one consensus box (inside or outside a ROI) of the 'Consensus' ANN series; label = the
+      box's AnnotationGroupLabel (adapter_args.crops)"
+  - type: grounded_box
+    label_source: "one consensus box inside a ROI, drawn on the 1024-px ROI quadrant tile that holds its centre; label = its
+      AnnotationGroupLabel"
+  - type: detection
+    label_source: "every box of one class on a fully labelled ROI quadrant tile (adapter_args.detection_rule): classes outside
+      non_exhaustive_labels and no_item_labels, at most K = 10 boxes, sorted by area"
+  - type: counting
+    label_source: "number of boxes of one class on a fully labelled ROI quadrant tile, under the same rule as detection"
+labels:
+  - {native: "artifact", target: "artifact", renderings: ["Artifact"], synonyms: ["artefact"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['artifact'] = SCT:47973001 'Artifact' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Artifact'; IDC ann_group_index 25.0.5: 412 consensus boxes in 65 of the 71 official-train patients"}
+  - {native: "basophilic_band", target: "basophilic band", renderings: ["Basophilic Band", "Basophils.band form"], synonyms: ["band basophil"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['basophilic_band'] = LN:LP65588-3 'Basophils.band form' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Basophilic Band'; IDC ann_group_index 25.0.5: 4 consensus boxes in 4 of the 71 official-train patients"}
+  - {native: "basophilic_erythroblast", target: "basophilic erythroblast", renderings: ["Basophilic Erythroblast", "Basophilic erythroblast"], synonyms: ["basophilic normoblast"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['basophilic_erythroblast'] = SCT:464005 'Basophilic erythroblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Basophilic Erythroblast'; IDC ann_group_index 25.0.5: 26 consensus boxes in 18 of the 71 official-train patients"}
+  - {native: "basophilic_metamyelocyte", target: "basophilic metamyelocyte", renderings: ["Basophilic Metamyelocyte", "Basophilic metamyelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['basophilic_metamyelocyte'] = SCT:63369000 'Basophilic metamyelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Basophilic Metamyelocyte'; IDC ann_group_index 25.0.5: 6 consensus boxes in 5 of the 71 official-train patients"}
+  - {native: "basophilic_myelocyte", target: "basophilic myelocyte", renderings: ["Basophilic Myelocyte", "Basophilic myelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['basophilic_myelocyte'] = SCT:17295002 'Basophilic myelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Basophilic Myelocyte'; IDC ann_group_index 25.0.5: 38 consensus boxes in 18 of the 71 official-train patients"}
+  - {native: "damaged_cell", target: "damaged cell", renderings: ["Damaged Cell", "Damage"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['damaged_cell'] = SCT:37782003 'Damage' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Damaged Cell'; IDC ann_group_index 25.0.5: 1,300 consensus boxes in 68 of the 71 official-train patients"}
+  - {native: "degranulated_neutrophilic_metamyelocyte", target: "degranulated neutrophilic metamyelocyte", renderings: ["Degranulated Neutrophilic Metamyelocyte", "Neutrophil with Cytoplasmic Hypogranularity"], synonyms: ["hypogranular neutrophilic metamyelocyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['degranulated_neutrophilic_metamyelocyte'] = NCIt:C37174 'Neutrophil with Cytoplasmic Hypogranularity' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Degranulated Neutrophilic Metamyelocyte'; IDC ann_group_index 25.0.5: 30 consensus boxes in 19 of the 71 official-train patients"}
+  - {native: "degranulated_neutrophilic_myelocyte", target: "degranulated neutrophilic myelocyte", renderings: ["Degranulated Neutrophilic Myelocyte", "Hypogranular white blood cell"], synonyms: ["hypogranular neutrophilic myelocyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['degranulated_neutrophilic_myelocyte'] = SCT:250292003 'Hypogranular white blood cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Degranulated Neutrophilic Myelocyte'; IDC ann_group_index 25.0.5: 56 consensus boxes in 18 of the 71 official-train patients"}
+  - {native: "eosinophilic_band", target: "eosinophilic band", renderings: ["Eosinophilic Band", "Eosinophils.band form"], synonyms: ["band eosinophil"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['eosinophilic_band'] = LN:LP65365-6 'Eosinophils.band form' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Eosinophilic Band'; IDC ann_group_index 25.0.5: 51 consensus boxes in 19 of the 71 official-train patients"}
+  - {native: "eosinophilic_metamyelocyte", target: "eosinophilic metamyelocyte", renderings: ["Eosinophilic Metamyelocyte", "Eosinophilic metamyelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['eosinophilic_metamyelocyte'] = SCT:80036001 'Eosinophilic metamyelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Eosinophilic Metamyelocyte'; IDC ann_group_index 25.0.5: 52 consensus boxes in 21 of the 71 official-train patients"}
+  - {native: "eosinophilic_myelocyte", target: "eosinophilic myelocyte", renderings: ["Eosinophilic Myelocyte", "Eosinophilic myelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['eosinophilic_myelocyte'] = SCT:90961003 'Eosinophilic myelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Eosinophilic Myelocyte'; IDC ann_group_index 25.0.5: 164 consensus boxes in 35 of the 71 official-train patients"}
+  - {native: "erythrocyte", target: "erythrocyte", renderings: ["Erythrocyte"], synonyms: ["red blood cell"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['erythrocyte'] = SCT:41898006 'Erythrocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Erythrocyte'; IDC ann_group_index 25.0.5: 147 consensus boxes in 37 of the 71 official-train patients"}
+  - {native: "giant_platelet", target: "giant platelet", renderings: ["Giant Platelet", "Giant platelet"], synonyms: ["giant thrombocyte", "macrothrombocyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['giant_platelet'] = SCT:44687006 'Giant platelet' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Giant Platelet'; IDC ann_group_index 25.0.5: 61 consensus boxes in 34 of the 71 official-train patients"}
+  - {native: "immature_monocyte", target: "immature monocyte", renderings: ["Immature Monocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['immature_monocyte'] = NCIt:C13120 'Immature Monocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Immature Monocyte'; the annotation app's 'monoblast' renamed to 'immature_monocyte' by data_utils._rename_cell_labels (documentation, ontology table); IDC ann_group_index 25.0.5: no consensus box in the 71 official-train or 16 validation patients (absent; no training items)"}
+  - {native: "lymphocyte", target: "lymphocyte", renderings: ["Lymphocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['lymphocyte'] = SCT:56972008 'Lymphocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Lymphocyte'; IDC ann_group_index 25.0.5: 210 consensus boxes in 58 of the 71 official-train patients"}
+  - {native: "lymphocytic_blast", target: "lymphocytic blast", renderings: ["Lymphocytic Blast", "Lymphoblast"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['lymphocytic_blast'] = SCT:15433008 'Lymphoblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Lymphocytic Blast'; IDC ann_group_index 25.0.5: 4,037 consensus boxes in 41 of the 71 official-train patients"}
+  - {native: "lymphoid_precursor_cell", target: "lymphoid precursor cell", renderings: ["Lymphoid Precursor Cell", "Lymphoid precursor cell"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['lymphoid_precursor_cell'] = SCT:127910003 'Lymphoid precursor cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Lymphoid Precursor Cell'; the annotation app's 'lymphoblast' renamed to 'lymphoid_precursor_cell' by data_utils._rename_cell_labels (documentation, ontology table); IDC ann_group_index 25.0.5: 5 consensus boxes in 5 of the 71 official-train patients"}
+  - {native: "lymphoidocyte", target: "lymphoidocyte", renderings: ["Lymphoidocyte", "Reactive Lymphocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['lymphoidocyte'] = NCIt:C12847 'Reactive Lymphocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Lymphoidocyte'; IDC ann_group_index 25.0.5: 38 consensus boxes in 25 of the 71 official-train patients"}
+  - {native: "macrophage", target: "macrophage", renderings: ["Macrophage"], synonyms: ["histiocyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['macrophage'] = SCT:58986001 'Macrophage' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Macrophage'; IDC ann_group_index 25.0.5: 2 consensus boxes in 2 of the 71 official-train patients"}
+  - {native: "megakaryocyte", target: "megakaryocyte", renderings: ["Megakaryocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['megakaryocyte'] = SCT:23592000 'Megakaryocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Megakaryocyte'; IDC ann_group_index 25.0.5: 500 consensus boxes in 28 of the 71 official-train patients"}
+  - {native: "micromegakaryocyte", target: "micromegakaryocyte", renderings: ["Micromegakaryocyte"], synonyms: ["dwarf megakaryocyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['micromegakaryocyte'] = SCT:33196003 'Micromegakaryocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Micromegakaryocyte'; IDC ann_group_index 25.0.5: 1 consensus boxes in 1 of the 71 official-train patients"}
+  - {native: "mitosis", target: "mitosis", renderings: ["Mitosis", "Mitotic cell"], synonyms: ["mitotic figure"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['mitosis'] = SCT:75167008 'Mitotic cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Mitosis'; IDC ann_group_index 25.0.5: 48 consensus boxes in 32 of the 71 official-train patients"}
+  - {native: "monocyte", target: "monocyte", renderings: ["Monocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['monocyte'] = SCT:55918008 'Monocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Monocyte'; IDC ann_group_index 25.0.5: 147 consensus boxes in 40 of the 71 official-train patients"}
+  - {native: "monocytic_blast", target: "monocytic blast", renderings: ["Monocytic Blast", "Monoblast"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['monocytic_blast'] = SCT:53945006 'Monoblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Monocytic Blast'; IDC ann_group_index 25.0.5: 236 consensus boxes in 26 of the 71 official-train patients"}
+  - {native: "myelocytic_blast", target: "myelocytic blast", renderings: ["Myelocytic Blast", "Myeloblast"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['myelocytic_blast'] = SCT:15622002 'Myeloblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Myelocytic Blast'; IDC ann_group_index 25.0.5: 186 consensus boxes in 32 of the 71 official-train patients"}
+  - {native: "myeloid_precursor_cell", target: "myeloid precursor cell", renderings: ["Myeloid Precursor Cell", "Myeloid precursor cell"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['myeloid_precursor_cell'] = SCT:127914007 'Myeloid precursor cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Myeloid Precursor Cell'; the annotation app's 'myeloblast' renamed to 'myeloid_precursor_cell' by data_utils._rename_cell_labels (documentation, ontology table); IDC ann_group_index 25.0.5: 137 consensus boxes in 37 of the 71 official-train patients"}
+  - {native: "neutrophil_extracellular_trap", target: "neutrophil extracellular trap", renderings: ["Neutrophil Extracellular Trap"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['neutrophil_extracellular_trap'] = NCIt:C180931 'Neutrophil Extracellular Trap' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Neutrophil Extracellular Trap'; IDC ann_group_index 25.0.5: 428 consensus boxes in 62 of the 71 official-train patients"}
+  - {native: "neutrophilic_band", target: "neutrophilic band", renderings: ["Neutrophilic Band", "Band neutrophil"], synonyms: ["band cell", "stab neutrophil"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['neutrophilic_band'] = SCT:702697008 'Band neutrophil' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Neutrophilic Band'; IDC ann_group_index 25.0.5: 1,224 consensus boxes in 44 of the 71 official-train patients"}
+  - {native: "neutrophilic_metamyelocyte", target: "neutrophilic metamyelocyte", renderings: ["Neutrophilic Metamyelocyte", "Neutrophilic metamyelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['neutrophilic_metamyelocyte'] = SCT:50134008 'Neutrophilic metamyelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Neutrophilic Metamyelocyte'; IDC ann_group_index 25.0.5: 603 consensus boxes in 46 of the 71 official-train patients"}
+  - {native: "neutrophilic_myelocyte", target: "neutrophilic myelocyte", renderings: ["Neutrophilic Myelocyte", "Neutrophilic myelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['neutrophilic_myelocyte'] = SCT:4717004 'Neutrophilic myelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Neutrophilic Myelocyte'; IDC ann_group_index 25.0.5: 951 consensus boxes in 50 of the 71 official-train patients"}
+  - {native: "orthochromatic_erythroblast", target: "orthochromatic erythroblast", renderings: ["Orthochromatic Erythroblast", "Orthochromic erythroblast"], synonyms: ["orthochromatic normoblast"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['orthochromatic_erythroblast'] = SCT:113334004 'Orthochromic erythroblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Orthochromatic Erythroblast'; IDC ann_group_index 25.0.5: 162 consensus boxes in 42 of the 71 official-train patients"}
+  - {native: "phagocytosis", target: "phagocytosis", renderings: ["Phagocytosis"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['phagocytosis'] = SCT:56639005 'Phagocytosis' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Phagocytosis'; IDC ann_group_index 25.0.5: 39 consensus boxes in 13 of the 71 official-train patients"}
+  - {native: "plasma_cell", target: "plasma cell", renderings: ["Plasma Cell", "Plasma cell"], synonyms: ["plasmacyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['plasma_cell'] = SCT:113335003 'Plasma cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Plasma Cell'; IDC ann_group_index 25.0.5: 13 consensus boxes in 6 of the 71 official-train patients"}
+  - {native: "polychromatic_erythroblast", target: "polychromatic erythroblast", renderings: ["Polychromatic Erythroblast", "Polychromatophilic erythroblast"], synonyms: ["polychromatic normoblast"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['polychromatic_erythroblast'] = SCT:16779009 'Polychromatophilic erythroblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Polychromatic Erythroblast'; IDC ann_group_index 25.0.5: 109 consensus boxes in 43 of the 71 official-train patients"}
+  - {native: "proerythroblast", target: "proerythroblast", renderings: ["Proerythroblast"], synonyms: ["pronormoblast"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['proerythroblast'] = SCT:16671004 'Proerythroblast' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Proerythroblast'; IDC ann_group_index 25.0.5: 50 consensus boxes in 27 of the 71 official-train patients"}
+  - {native: "prolymphocyte", target: "prolymphocyte", renderings: ["Prolymphocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['prolymphocyte'] = SCT:19394005 'Prolymphocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Prolymphocyte'; IDC ann_group_index 25.0.5: 27 consensus boxes in 18 of the 71 official-train patients"}
+  - {native: "promegakaryocyte", target: "promegakaryocyte", renderings: ["Promegakaryocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['promegakaryocyte'] = SCT:50284009 'Promegakaryocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Promegakaryocyte'; IDC ann_group_index 25.0.5: no consensus box in the 71 official-train or 16 validation patients (absent; no training items)"}
+  - {native: "promonocyte", target: "promonocyte", renderings: ["Promonocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['promonocyte'] = SCT:1075005 'Promonocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Promonocyte'; IDC ann_group_index 25.0.5: 34 consensus boxes in 24 of the 71 official-train patients"}
+  - {native: "promyelocyte", target: "promyelocyte", renderings: ["Promyelocyte"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['promyelocyte'] = SCT:43446009 'Promyelocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Promyelocyte'; IDC ann_group_index 25.0.5: 995 consensus boxes in 44 of the 71 official-train patients"}
+  - {native: "pseudo_gaucher_cell", target: "pseudo-Gaucher cell", renderings: ["Pseudo Gaucher Cell", "Gaucher-like cell"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['pseudo_gaucher_cell'] = SCT:59870003 'Gaucher-like cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Pseudo Gaucher Cell'; IDC ann_group_index 25.0.5: 51 consensus boxes in 10 of the 71 official-train patients"}
+  - {native: "segmented_basophil", target: "segmented basophil", renderings: ["Segmented Basophil", "Basophil, segmented"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['segmented_basophil'] = SCT:30061004 'Basophil, segmented' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Segmented Basophil'; IDC ann_group_index 25.0.5: 87 consensus boxes in 28 of the 71 official-train patients"}
+  - {native: "segmented_eosinophil", target: "segmented eosinophil", renderings: ["Segmented Eosinophil", "Eosinophil, segmented"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['segmented_eosinophil'] = SCT:14793004 'Eosinophil, segmented' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Segmented Eosinophil'; IDC ann_group_index 25.0.5: 146 consensus boxes in 35 of the 71 official-train patients"}
+  - {native: "segmented_neutrophil", target: "segmented neutrophil", renderings: ["Segmented Neutrophil", "Segmented neutrophil"], synonyms: ["segmented neutrophilic granulocyte"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['segmented_neutrophil'] = SCT:80153006 'Segmented neutrophil' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Segmented Neutrophil'; IDC ann_group_index 25.0.5: 1,782 consensus boxes in 47 of the 71 official-train patients"}
+  - {native: "smudge_cell", target: "smudge cell", renderings: ["Smudge Cell", "Smudge cell"], synonyms: ["basket cell"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['smudge_cell'] = SCT:34717007 'Smudge cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Smudge Cell'; IDC ann_group_index 25.0.5: 1,349 consensus boxes in 68 of the 71 official-train patients"}
+  - {native: "spicule", target: "spicule", renderings: ["Spicule"], synonyms: ["marrow spicule", "marrow particle"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['spicule'] = NCIt:C82998 'Spicule' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Spicule'; IDC ann_group_index 25.0.5: 200 consensus boxes in 37 of the 71 official-train patients"}
+  - {native: "technically_unfit", target: "technically unfit", renderings: ["Technically Unfit", "Unusable - Quality renders image unusable"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['technically_unfit'] = DCM:111235 'Unusable - Quality renders image unusable' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Technically Unfit'; IDC ann_group_index 25.0.5: 774 consensus boxes in 65 of the 71 official-train patients"}
+  - {native: "thrombocyte", target: "thrombocyte", renderings: ["Thrombocyte"], synonyms: ["platelet"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['thrombocyte'] = SCT:16378004 'Thrombocyte' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Thrombocyte'; IDC ann_group_index 25.0.5: 930 consensus boxes in 31 of the 71 official-train patients"}
+  - {native: "thrombocyte_aggregate", target: "thrombocyte aggregate", renderings: ["Thrombocyte Aggregate", "Platelet aggregation"], synonyms: ["platelet aggregate", "platelet clump"], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['thrombocyte_aggregate'] = SCT:60649002 'Platelet aggregation' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Thrombocyte Aggregate'; IDC ann_group_index 25.0.5: 26 consensus boxes in 16 of the 71 official-train patients"}
+  - {native: "unknown_blast", target: "unknown blast", renderings: ["Unknown Blast", "Blast cell"], synonyms: [], field: "AnnotationGroupLabel", provenance: "metadata_config.py cell_labels['unknown_blast'] = SCT:312256009 'Blast cell' (conversion_mirax_dicom 2652aa3); arXiv 2509.15895v1 Supplemental Table 1 'Unknown Blast'; IDC ann_group_index 25.0.5: 43 consensus boxes in 16 of the 71 official-train patients"}
+question:
+  options_name: "cell type"
+  context: "A region of a brightfield whole slide image of a May-Grünwald-Giemsa (Pappenheim) stained bone marrow aspirate smear
+    from a pediatric patient, scanned with a 40x objective without oil immersion (0.11 micrometres per pixel)"
+metadata:
+  medical_domain: [hematology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bone marrow
+  stain: "may-grünwald-giemsa/pappenheim"
+  per_class_overrides: {}
+  provenance: "arXiv 2509.15895v1 Methods ('BMA smears were digitized using a 3DHistech Pannoramic MIDI II whole slide scanner with 40x
+    objective lens (without immersion), resulting in a resolution of 0.11x0.11 µm/pixel'; inclusion 'under 18 years old at the time of
+    initial diagnosis' and 'a BMA smear stained using the Pappenheim staining method'); IDC sm_index 25.0.5 for all 246 slides
+    (primaryAnatomicStructure SCT:14016003 'Bone marrow', staining_usingSubstance SCT:255803006 'may-Grunwald giemsa stain',
+    illuminationType 'Brightfield illumination'); Documentation_of_conversion_process.pdf (Sampling procedure SCT 448895004 'Smear
+    procedure'; Stain '255803006, SCT, Pappenheim (May-Grunwald giemsa stain)') + arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/bonemarrowwsi.py (not written yet; module name = download_group), shared with bonemarrowwsi_leukemia_type (mode leukemia_type)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded; layout from idc-index-data 25.0.5, three S3 key listings, the
+    conversion code (conversion_mirax_dicom 2652aa3: metadata_config.py, convert.py, data_utils.py) and
+    Documentation_of_conversion_process.pdf (Zenodo 22818005)"
+  mode: cell_type
+  idc_collection: bonemarrowwsi_pediatricleukemia
+  series_index: _downloads/idc_index_25.0.5.parquet
+  instance_index: _downloads/sm_instance_index_25.0.5.parquet
+  split_rule: "Decide the split from the series' PatientID alone, before the series is fetched or opened: PatientID in train_patients
+    -> train; in val_patients -> val (evaluation only, not fetched by this entry); in test_patients, or in none of the three lists ->
+    never fetched, never opened. Every fetched series must also appear in the v25 manifest and carry license_short_name 'CC BY 4.0'.
+    train_patients, val_patients and test_patients must stay identical in bonemarrowwsi_leukemia_type"
+  split_source: "arXiv 2509.15895v1 Supplemental Table 3, parsed with pdftotext -raw on 2026-10-25 (246 rows; 140 train, 50
+    validation, 56 test)"
+  train_patients: [
+    "002BD524C907A2A5121D3ADAED05D442", "006F52E9102A8D3BE2FE5614F42BA989", "02E74F10E0327AD868D138F2B4FDD6F0",
+    "0336DCBAB05B9D5AD24F4333C7658A0E", "03C6B06952C750899BB03D998E631860", "0A09C8844BA8F0936C20BD791130D6B6",
+    "0F28B5D49B3020AFEECD95B4009ADF4C", "12ED127BACFF11D62A255BE81C5E2310", "149E9677A5989FD342AE44213DF68868",
+    "14BFA6BB14875E45BBA028A21ED38046", "1679091C5A880FAF6FB5E6087EB1B2DC", "17E62166FC8586DFA4D1BC0E1742C08B",
+    "19CA14E7EA6328A42E0EB13D585E4C22", "1C383CD30B7C298AB50293ADFECB7B18", "1F0E3DAD99908345F7439F8FFABDFFC4",
+    "202CB962AC59075B964B07152D234B70", "274AD4786C3ABCA69FA097B85867D9A4", "2A38A4A9316C49E5A833517C45D31070",
+    "2B24D495052A8CE66358EB576B8912C8", "2EAB84C785399B2DCDD75FD40917C17C", "32BB90E8976AAB5298D5DA10FE66F21D",
+    "335F5352088D7D9BF74191E006D8E24C", "33E75FF09DD601BBE69F351039152189", "3421557EEC62C83EEA2C83C08A79CDB9",
+    "357AAD4942E92FCC103D9233B6739697", "3636638817772E42B59D74CFF571FBB3", "3644A684F98EA8FE223C713B77189A77",
+    "36660E59856B4DE58A219BCF4E27EBA3", "37693CFC748049E45D87B8C7D8B9AACD", "37A749D808E46495A8DA1E5352D03CAE",
+    "38B3EFF8BAF56627478EC76A704E9B52", "39059724F73A9969845DFE4146C5660E", "398499203B70C029E7F1BEFF75C0DEA1",
+    "3988C7F88EBCB58C6CE932B957B6F332", "3B80517688B93186611E64FE9268FCA7", "3B8A614226A953A8CD9526FCA6FE9BA5",
+    "45C48CCE2E2D7FBDEA1AFC51C7C6AD26", "47397D3C4DB6F903852E87660CB96E3D", "47D1E990583C9C67424D369F3414728E",
+    "4E732CED3463D06DE0CA9A15B6153677", "4F584FE84E3D2EDE914508A873D75855", "54229ABFCFA5649E7003B83DD4755294",
+    "5C820C4E9439DC590E3192DBB774255E", "5EF059938BA799AAA845E1C2E8A762BD", "61BEED9E2C7DBF9CF3F2DBA9FFD26B2A",
+    "621BF66DDB7C962AA0D22AC97D69B793", "6364D3F0F495B6AB9DCF8D3B5C6E0B01", "642E92EFB79421734881B53E1E1B18B6",
+    "6512BD43D9CAA6E02C990B0A82652DCA", "65B9EEA6E1CC6BB9F0CD2A47751A186F", "65DED5353C5EE48D0B7D48C591B8F430",
+    "698D51A19D8A121CE581499D7B701668", "6C4B761A28B734FE93831E3FB400CE87", "6C8349CC7260AE62E3B1396831A8398F",
+    "6F3EF77AC0E3619E98159E9B6FEBF557", "6F4922F45568161A8CDF4AD2299F6D23", "70EFDF2EC9B086079795C442636B55FB",
+    "72B32A1F754BA1C09B3695E0CB6CDE7F", "7647966B7343C29048673252E490F736", "76DC611D6EBAAFC66CC0879C71B5DB5C",
+    "7A614FD06C325499F1680B9896BEEDEB", "7CBBC409EC990F19C78C75BD1E06F215", "7E7757B1E12ABCB736AB9A754FFB617A",
+    "7F100B7B36092FB9B06DFB4FAC360931", "7F39F8317FBDB1988EF4C628EBA02591", "7F6FFAA6BB0B408017B62254211691B5",
+    "82161242827B703E6ACF9C726942A1E4", "82AA4B0AF34C2313A562076992E50AA3", "84D9EE44E457DDEF7F2C4F25DC8FA865",
+    "8613985EC49EB8F757AE6439E879BB2A", "87D5BE18C3F5EA9721B8B343120CD71C", "92CC227532D17E56E07902B254DFAD10",
+    "93ED4838BE11F21D2E5A8A03B36CD6BD", "9461E2E0784D432D5FD84528FDBC3BBE", "98F13708210194C475687BE6106A3B84",
+    "9A1158154DFA42CADDBD0694A4E9BDC8", "9B04D152845EC0A378394003C96DA594", "9B8619251A19057CFF70779273E95AA6",
+    "9DCB88E0137649590B755372B040AFAD", "9F61408E3AFB633E50CDF1B20DE6F466", "9FC3D7152BA9336A670E36D0ED79BC43",
+    "A0A080F42E6F13B3A2DF133F073095DD", "A3C65C2974270FD093EE8A9BF8AE7D0B", "A3F390D88E4C41F2747BFA2F1B5F87DB",
+    "A5771BCE93E200C36F7CD9DFD0E5DEAA", "A597E50502F5FF68E3E25B9114205D4A", "A5BFC9E07964F8DDDEB95FC584CD965D",
+    "A61D1A964CA038E6FB5416A8ECF0C76D", "A684ECEEE76FC522773286A895BC8436", "A6BBC91AE73DD21C0533F735470A9CD0",
+    "A97DA629B098B75C294DFFDC3E463904", "AC627AB1CCBDB62EC96E702F07F6425B", "ACC68D832D90A3AAA9E2A38A529C62EB",
+    "B1A59B315FC9A3002CE38BBE070EC3F5", "B1D10E7BAFA4421218A51B1E1F1B0BA2", "B3E3E393C77E35A4A3F3CBD1E429B5DC",
+    "B53B3A3D6AB90CE0268229151C9BDE11", "B6D767D2F8ED5D21A44B0E5886680CB9", "BA6484A665B9A691A37F57872C643E04",
+    "BD686FD640BE98EFAAE0091FA301E613", "BF8229696F7A3BB4700CFDDEF19FA23F", "C0C7C76D30BD3DCAEFC96F40275BDC0A",
+    "C16A5320FA475530D9583C34FD356EF5", "C20AD4D76FE97759AA27A0C99BFF6710", "C24D731AC18944F0AFF1DBCCF40ED102",
+    "C45147DEE729311EF5B5C3003946C48F", "C4CA4238A0B923820DCC509A6F75849B", "C51CE410C124A10E0DB5E4B97FC2AF39",
+    "C7E1249FFC03EB9DED908C236BD1996D", "C82561EC215A6E31807CEEDF3B3BD25E", "C912541E67CD22445ED91775B8E89A7D",
+    "C9F0F895FB98AB9159F51FD0297E236D", "CA46C1B9512A7A8315FA3C5A946E8265", "D1C38A09ACC34845C6BE3A127A5AACAF",
+    "D1F491A404D6854880943E5C3CD9CA25", "D2DDEA18F00665CE8623E36BD4E3C7C5", "D645920E395FEDAD7BBBED0ECA3FE2E0",
+    "D67D8AB4F4C10BF22AA353E27879133C", "D9D4F495E875A2E075A1A4A6E1B9770F", "DA4FB5C6E93E74D3DF8527599FA62642",
+    "E00DA03B685A0DD18FB6A08AF0923DE0", "E2EF524FBF3D9FE611D5A8E90FEFDC9C", "E369853DF766FA44E1ED0FF613F563BD",
+    "E4A6222CDB5B34375400904F03D8E6A5", "E4DA3B7FBBCE2345D7772B0674A318D5", "E56954B4F6347E897F954495EAB16A88",
+    "E96ED478DAB8595A7DBDA4CBCBEE168F", "EAA51AE97DBF78D298CB4BA55761AB8B", "EAE27D77CA20DB309E056E3D2DCD7D69",
+    "EB160DE1DE89D9058FCB0B968DBBBD68", "EC8CE6ABB3E952A85B8551BA726A1227", "ECCBC87E4B5CE2FE28308FD9F2A7BAF3",
+    "ED3D2C21991E3BEF5E069713AF9FA6CA", "EDA80A3D5B344BC40F3BC04F65B7A357", "F033AB37C30201F73F142449D037028D",
+    "F0935E4CD5920AA6C7C996A5EE53A70F", "F2217062E9A397A1DCA429E7D70BC6CA", "F4B9EC30AD9F68F89B29639786CB62EF",
+    "FBD7939D674997CDB4692D34DE8633C4", "FC221309746013AC554571FBD180E1C8"
+  ]
+  val_patients: [
+    "03AFDBD66E7929B125F8597834FA83A4", "060AD92489947D410D897474079C1477", "069059B7EF840F0C74A814EC9237B6EC",
+    "06FEE55734DEFE2EF2A60DEFFFD994FE", "093F65E080A295F8076B1C5722A46AA2", "1A00B3B296CD48BA5D1BD76B18C48346",
+    "1C9AC0159C94D8D0CBEDC973445AF2DA", "28DD2C7955CE926456240B2FF0100BDE", "2A79EA27C279E471F4D180B08D62B00A",
+    "31FEFC0E570CB3860F2A6D4B38C6490D", "3295C76ACBF4CAAED33C36B1B5FC2CB1", "3416A75F4CEA9109507CACD8E2F2AEFC",
+    "399C0FDBA7E789C6736AC660D23B4BB6", "5878A7AB84FB43402106C575658472FA", "58A2FC6ED39FD083F55D4182BF88826D",
+    "63DC7ED1010D3C3B8269FAF0BA7491D4", "66F041E16A60928B05A7E228A89C3799", "67C6A1E7CE56D3D6FA748AB6D9AF3FD7",
+    "6974CE5AC660610B44D9B9FED0FF9548", "69ADC1E107F7F7D035D7BAF04342E1CA", "73278A4A86960EEB576A8FD4C9EC6997",
+    "75612D01831B0B8C48530A878109A865", "7F1DE29E6DA19D22B51C68001E7E0E54", "8F121CE07D74717E0B1F21D122E04521",
+    "8F14E45FCEEA167A5A36DEDD4BEA2543", "9766527F2B5D3E95D4A733FCFB77BD7E", "98DCE83DA57B0395E163467C9DAE521B",
+    "9A15F38C5291BA675D2E6DDF530BA6D9", "A1D0C6E83F027327D8461063F4AC58A6", "A8F15EDA80C50ADB0E71943ADC8015CF",
+    "AAB3238922BCC25A6F606EB525FFDC56", "B4A67623E7A47A4406DECAC8E1A1DD6F", "B73CE398C39F506AF761D2277D853A92",
+    "BB8CF22800F0D97AB7EC98F1213B4B4E", "BD4C9AB730F5513206B999EC0D90D1FB", "C74D97B01EAE257E44AA9D5BADE97BAF",
+    "C7FF6173CE74C106F0871CEA7F91F152", "C81E728D9D4C2F636F067F89CC14862C", "CB70AB375662576BD1AC5AAF16B3FCA4",
+    "D1FE173D08E959397ADF34B1D77E88D7", "D25E9132CF24B8A7A2164885101E62CB", "D3D9446802A44259755D38E6D163E820",
+    "D82C8D1619AD8176D665453CFB2E55F0", "D96409BF894217686BA124D7356686C9", "E2C0BE24560D78C5E599C2A9C9D0BBD2",
+    "EA5D2F1C4608232E07D3AA3D998E5135", "EC5DECCA5ED3D6B8079E2E7E7BACC9F2", "F7405A633A5F7482725CC94B3563A5B6",
+    "FC490CA45C00B1249BBE3554A4FDF6FB", "FFD52F3C7E12435A724A8F30FDDADD9C"
+  ]
+  test_patients: [
+    "02522A2B2726FB0A03BB19F2D8D9524D", "06138BC5AF6023646EDE0E1F7C1EAC75", "06409663226AF2F3114485AA4E0A23B4",
+    "072B030BA126B2F4B2374F342BE9ED44", "0777D5C17D4066B82AB86DFF8A46AF6F", "07E1CD7DCA89A1678042477183B7AC3F",
+    "084B6FBB10729ED4DA8C3D3F5A3AE7C9", "091D584FCED301B442654DD8C23B3FC9", "0AA1883C6411F7873CB83DACB17B0AFC",
+    "12F54ACB6F92C80EAC9609D202A98325", "1385974ED5904A438616FF7BDB3F7439", "140F6969D5213FD0ECE03148E62E461E",
+    "182BE0C5CDCD5072BB1864CDEE4D3D6E", "26657D5FF9020D2ABEFE558796B99584", "2723D092B63885E0D7C260CC007E8B9D",
+    "2838023A778DFAECDC212708F721B788", "2B44928AE11FB9384C4CF38708677C48", "34173CB38F07F89DDBEBC2AC9128303F",
+    "38DB3AED920CF82AB059BFCCBD02BE6A", "3C59DC048E8850243BE8079A5C74D079", "3DEF184AD8F4755FF269862EA77393DD",
+    "42A0E188F5033BC65BF8D78622277C4E", "43EC517D68B6EDD3015B3EDC9A11367B", "4443AEE183B279F76A95C13C7F5BCA0D",
+    "44F683A84163B3523AFE57C2E008BC8C", "4C56FF4CE4AAF9573AA5DFF913DF997A", "5F93F983524DEF3DCA464469D2CF9F3E",
+    "5FD0B37CD7DBBB00F97BA6CE92BF5ADD", "623AE0B81861352D483A3CAE6CD34DDB", "68D30A9594728BC39AA24BE94B319D21",
+    "700049AE9F8CB7635BF38EA93D450C00", "74DB120F0A8E5646EF5A30154E9F6DEB", "7EF605FC8DBA5425D6965FBD4C8FBE1F",
+    "8963A6178314866F22F870E84026D429", "8D5E957F297893487BD98FA830FA6413", "8E296A067A37563370DED05F5A3BF3EC",
+    "8EB6D8747175919F27472673A32B3ECA", "8F85517967795EEEF66C225F7883BDCB", "93DB85ED909C13838FF95CCFA94CEBD9",
+    "979D472A84804B9F647BC185A877A8B5", "9BF31C7FF062936A96D3C8BD1F8F2FF3", "A4A042CF4FD6BFB47701CBC8A1653ADA",
+    "A87FF679A2F3E71D9181A67B7542122C", "AD61AB143223EFBC24C7D2583BE69251", "BCDCEF5EF4CF9871F0CB6BFF04753754",
+    "C0E190D8267E36708F955D7AB048990D", "C24CD76E1CE41366A4BBE8A49B02A028", "C52F1BD66CC19D05628BD8BF27AF3AD6",
+    "C8FFE9A587B126F152ED3D89A146B445", "D09BF41544A3365A46C9077EBB5E35C3", "E2C420D928D4BF8CE0FF2EC19B371514",
+    "EC8956637A99787BD197EACD77ACCE5E", "F0549529AF3E0E57F00F30CF1E1FC994", "F7177163C833DFF4B38FC8D2872F1EC6",
+    "F768F6C7948E6A750060AF15FB73BF6C", "F899139DF5E1059396431415E770C6DD"
+  ]
+  ann_series:
+    consensus: "Consensus: cell bounding boxes with cell type labels"   # the only label source of this entry (71 train patients)
+    rois: "Monolayer regions of interest for cell classification"       # 140 train patients, 464 ROIs (2 to 13 per patient)
+    never_used: ["Session 0: Cell bounding boxes with cell type labels (and Sessions 1-5)", "Unlabeled cell bounding boxes"]
+  annotation_format: "DICOM Microscopy Bulk Simple Annotations (SOP class 1.2.840.10008.5.1.4.1.1.91.1, one instance per series; read
+    with highdicom, not a project dependency yet: add it with uv add when the adapter is written). AnnotationCoordinateType 2D: points
+    in the level-0 total pixel matrix, already shifted by the MIRAX openslide bounds (convert.py get_graphic_data). GraphicType
+    RECTANGLE with corners (xmin, ymin), (xmax, ymin), (xmax, ymax), (xmin, ymax). One AnnotationGroup per label for the boxes inside
+    ROIs (measurements EFO:0010197 'single cell identifier' and DCM:130489 'Referenced Region of Interest Identifier'), plus a second
+    group of the same label for boxes outside any ROI (cell identifiers only; about 1,275 rare cells in the whole dataset per the
+    documentation). ROI series: one group 'region_of_interest' (DCM:111099 'Selected region') whose DCM:111030 'Image Region'
+    measurement holds the ROI ids"
+  label_field: AnnotationGroupLabel  # the BMDeep class key, one-to-one with the 49 natives; AnnotationPropertyType code meanings are renderings, and two keys share SCT:414387006
+  ignore_labels:
+    no_consensus_found: "532 train boxes: cells without a consensus label (train/val only). No item; a tile holding one is not fully
+      labelled, so it yields no detection or counting item"
+    haematological_structure: "label of the 'Unlabeled cell bounding boxes' series of detection-only patients; that series is never
+      read here"
+  no_item_labels:
+    technically_unfit: "'not good enough quality of the slide at this position to classify the cell' (documentation).
+      data_utils._rename_cell_labels maps 'annotation_error' and the cell-clump labels 'other:Zellhaufen' / 'other:Dichter
+      Zellhaufen' to it only in the per-session labels (all_original_annotations, the Session series); the consensus label column
+      gets only the three blast renames. Kept as a class (never merged), never an answer; its boxes still count as labelled for tile
+      completeness"
+  non_exhaustive_labels: [erythrocyte, thrombocyte, giant_platelet, thrombocyte_aggregate, spicule, artifact]   # boxed only selectively (e.g. 147 erythrocyte boxes for 71 patients' ROIs, each ROI holding many erythrocytes); never detection or counting targets
+  detection_rule: "Class-specific detection and counting only on fully labelled tiles (every in-ROI box whose centre lies in the tile
+    has a consensus label other than no_consensus_found) and only for labels outside non_exhaustive_labels and no_item_labels; at
+    most K = 10 boxes of the class per tile, otherwise no detection or counting item for that class; a box of the class with less than
+    75% of its area inside the tile makes the tile ineligible for that class. Before enabling detection, confirm on the contact sheet
+    that every nucleated cell inside a labelled ROI carries a box (the preprint says 'all leukocytes within it were delineated', the
+    documentation 'All haematological structures within a ROI'), and check box completeness per ROI: data_utils._rename_cell_labels
+    maps the app label 'monoblast' to 'immature_monoblast', which is not a cell_labels key, so convert.create_bulk_annotations_for_cells
+    would silently drop such cells (the documentation says they became 'immature_monocyte', and IDC v25 has no immature_monocyte box
+    in train or validation); it encodes only cell_labels keys, so any other consensus label outside them is dropped the same way. A
+    tile with an unboxed cell is not fully labelled"
+  tiles: {size: 1024, level: 0, grid: "the four non-overlapping 1024 x 1024 px quadrants of each 2048 px ROI (0.111 um/px, about 114
+      um); a ROI of another size (the documentation names one exception; its example ROI is 2458 px) uses a centred 2 x 2 grid of
+      1024 px tiles"}
+  crops: {min_size: 256, scale: 1.25, out_size: 384, rule: "square window centred on the box, side max(min_size, scale x longer box
+      side) level-0 px, shifted inward at the slide border, resized to out_size when larger (the preprint cut 256 x 256 px single-cell
+      images and, for larger cells, a square holding the whole box); every consensus box inside or outside a ROI except ignore_labels
+      and no_item_labels"}
+  range_read: "Fetch only the level-0 frames intersecting a tile or crop window from the base instance: read the DICOM header
+    (Rows/Columns = frame size, TotalPixelMatrixColumns/Rows, DimensionOrganizationType TILED_FULL expected) and the Basic or
+    Extended Offset Table first, then HTTP range requests per frame. Decoded frames are cached once under <raw>/_derived/frames/ and
+    shared with bonemarrowwsi_leukemia_type"
+  output: "_derived/tiles/<PatientID>/<PatientID>_roi<roi_id>_q<k>.jpg and _derived/crops/<PatientID>/<PatientID>_cell<cell_id>.jpg
+    (JPEG quality 95), with level-0 coordinates in the record"
+  context_override: "A brightfield image crop centred on one cell, from a 40x whole slide scan (0.11 micrometres per pixel) of a
+    May-Grünwald-Giemsa (Pappenheim) stained bone marrow aspirate smear from a pediatric patient"   # crop records only
+  group_from: PatientID
+  holdout_namespace: null            # no other registry entry holds these patients (checked 2026-10-25); both bonemarrowwsi entries hash the holdout under download_group bonemarrowwsi
+  never_read: "every series of a validation or test patient (never fetched); the Zenodo sample records 14933088 and 15490664 (they
+    hold official-test patient F7177163C833DFF4B38FC8D2872F1EC6); the Session and Unlabeled ANN series; the IDC BigQuery laboratory
+    table; the idc-index-data tables ann_index, ann_group_index, sm_index and clinical_index (they also index validation and test
+    series: per-class box counts, per-slide NCIt diagnosis), which are not download refs"
+  label_counts_train: "IDC ann_group_index 25.0.5 (group NumberOfAnnotations, official-train consensus series only, read 2026-10-25):
+    18,449 boxes in 71 patients, 17,917 with one of 47 classes, 532 no_consensus_found (per-label counts in each label's provenance).
+    The 16 validation consensus series hold 4,501 boxes of 45 classes, none outside the train classes; immature_monocyte and
+    promegakaryocyte occur in neither split"
+size_gb: 2.0
+notes: "Bone marrow aspirate smears of 246 children and adolescents (under 18 at diagnosis) with acute lymphoblastic, acute myeloid or
+  chronic myeloid leukemia, taken at initial diagnosis before treatment (2005-2022), from University Hospital Erlangen and six other
+  German centres (Augsburg, Charité Berlin ALL-REZ BFM, Dresden, Essen AML-BFM, TU Munich, Würzburg). Pappenheim stained and scanned
+  on a 3DHistech Pannoramic MIDI II (two slides on a Pannoramic 250 Flash), 40x objective without immersion, 0.11 um/px; one slide
+  per patient. The MIRAX scans were converted to DICOM by IDC (wsidicomizer; in IDC v25 five pyramid levels from 0.111 to 28.3 um/px plus an overview
+  image) and are distributed only through IDC. Annotation (conversion documentation): 815 ROIs in the evaluable monolayer
+  (2048 x 2048 px, one exception); all haematological structures were boxed in 422 of them, and the boxes of 228 ROIs got 49-class
+  consensus labels (28,488 labels) from five hematology experts. Each cell was labelled until at least two observers had labelled it
+  and the majority class held at least half of its labels; 87.8% agreed after two observations and 3.3% never reached consensus
+  ('no_consensus_found' in train/val; the test cells were resolved in a consensus meeting). About 1,275 rare cells outside ROIs were
+  added. The preprint gives 831 / 426 / 232 ROIs and 28,830 labels. It trains on 33 merged classes (Supplemental Table 1); this entry
+  keeps the 49 published classes. Classes are very unbalanced (train: lymphocytic_blast 4,037 down to micromegakaryocyte 1), and
+  immature_monocyte and promegakaryocyte are absent from train and validation. Catch-all classes (technically_unfit, damaged_cell,
+  artifact, unknown_blast, which also absorbs a few converted osteoblasts) are kept as classes; consider excluding them as
+  distractors. The two blast families differ in meaning: lymphocytic_blast / myelocytic_blast / monocytic_blast are the leukemic
+  blasts (SNOMED Lymphoblast / Myeloblast / Monoblast), while lymphoid_precursor_cell / myeloid_precursor_cell were the app's
+  'lymphoblast' / 'myeloblast'. New images, not derived from another public dataset; no registry entry shares these patients
+  (bone_marrow_cytomorphology_mll: MLL Munich Leukemia Laboratory patients 2011-2013, single-cell images from another microscope,
+  no patient ids; c_nmc_2019: AIIMS New Delhi; aml_cytomorphology_lmu: peripheral blood, Munich). BM-Cells49 (candidates.csv, figshare 10.6084/m9.figshare.33238200) is a different 49-class set (487
+  patients, 2736 x 1834 images, Qingbin Wang). Release history: 2-slide sample 2025-05-01 (Zenodo 14933088), images in IDC v22
+  (Sept 2025), consensus labels in IDC v23 (Nov 2025; that record called only the session labels flawed: conversion_mirax_dicom
+  commit of 2025-12-02 'fixed problem by which all labels in all sessions were set to consensus label'), all ANN series re-issued
+  in IDC v24 (May 2026; release notes: 1,033 ANN series replaced by 1,027 and one patient's SM series removed), one patient added
+  back in v25 (2026-10-07; C45147DEE729311EF5B5C3003946C48F has only v25 series). First released before 2026-06-04, so role
+  train: candidates.csv's release date 2026-08-31 and msv_ood role are stale (they date the Zenodo record 18499180 that documents
+  v24). mmbu_source_risk possible_source: public on
+  Zenodo/IDC since 2025; not in the GMAI-MMBench / Med-MAT / OmniMedVQA / SA-Med2D / MedSegBench / GMAI-VL-5.5M source lists (all
+  compiled before its release); the MMBU paper (arXiv 2606.06696 v1 and v2 HTML, searched 2026-10-25) names neither it, IDC, bone
+  marrow nor leukemia, but says datasets were also retrieved from Zenodo. Hash-dedup every rendered tile and crop against the
+  reference sets before use and drop the whole patient on a hit (docs/compliance.md section 4)."

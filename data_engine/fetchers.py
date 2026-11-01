@@ -1,5 +1,6 @@
 """Tool-based fetchers for approved datasets that plain HTTP cannot reach (feat-014): OSF, public S3, Google
-Drive, TCIA (NBIA REST) and Kaggle datasets. Called by data_engine.download for refs with these methods.
+Drive, TCIA (NBIA REST), TCIA Faspex public packages (IBM aspera-cli) and Kaggle datasets. Called by
+data_engine.download for refs with these methods.
 
 What to fetch from each source (e.g. HyperKvasir's labeled/segmented images but not its videos) lives in
 data_engine/fetch_config.yaml, kept apart from the registry download list so a scope change never touches the
@@ -24,9 +25,13 @@ SERVICE_HOSTS = {"osf": {"osf.io", "api.osf.io", "files.osf.io", "files.de-1.osf
                  "s3": None,                                   # bucket host, checked per bucket below
                  "gdrive": {"drive.google.com", "drive.usercontent.google.com"},
                  "tcia": {"services.cancerimagingarchive.net"},
-                 "kaggle": {"www.kaggle.com"}}
+                 "kaggle": {"www.kaggle.com"},
+                 "aspera": {"faspex.cancerimagingarchive.net"}}   # TCIA's own IBM Aspera Faspex 5 server
 TCIA_API = "https://services.cancerimagingarchive.net/nbia-api/services/v1"
 KAGGLE_API = "https://www.kaggle.com/api/v1"
+# IBM aspera-cli (Apache-2.0) portable bundle v4.28.0 (GitHub release, sha256 c689bcd6...ce767, checked 2026-10-25).
+ASCLI = os.environ.get("MMBU_ASCLI", "/home/prachh/work/tools/aspera-cli/"
+                       "aspera-cli-4.28.0-linux-x86_64-glibc2.28-portable/ascli")
 # Kaggle API token: a 0600 file in a 0700 directory outside the repo (never in argv, logs or git).
 KAGGLE_TOKEN_FILE = Path(os.environ.get("MMBU_KAGGLE_TOKEN_FILE",
                                         str(Path.home() / ".config" / "mmbu" / "secrets" / "kaggle_api_token")))
@@ -135,9 +140,58 @@ def s3_fetch(bucket: str, prefix: str, dest: Path, include: list[str] | None = N
 
 
 # ---- Google Drive ----------------------------------------------------------------------------------------
-def gdrive_fetch(ref: str, dest: Path) -> list[Path]:
+def _gdrive_list(ref: str, dest: Path) -> list:
+    """A Drive folder's files as gdown GoogleDriveFileToDownload (id, path inside the folder, local_path under
+    dest/<Drive folder name>/), read from the folder view: names and ids only, nothing is downloaded."""
+    import gdown
+    return gdown.download_folder(url=ref, output=str(dest) + os.sep, quiet=True, skip_download=True)
+
+
+def _gdrive_file(file_id: str, out: Path) -> None:
+    import gdown
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # gdown waits forever on a stalled connection unless given a read timeout (seconds between bytes)
+    if gdown.download(id=file_id, output=str(out), quiet=True, resume=True, retries=3, timeout=(30, 120)) is None:
+        raise FetchError(f"Google Drive file {file_id} not downloaded (quota or permission)")
+
+
+def gdrive_excluded(path: str, exclude) -> bool:
+    """True when a file's path inside the Drive folder, or its name, matches one of the fnmatch globs."""
+    return any(fnmatch.fnmatch(path, p) or fnmatch.fnmatch(Path(path).name, p) for p in exclude or ())
+
+
+def gdrive_fetch(ref: str, dest: Path, exclude: list[str] | None = None, lister=_gdrive_list,
+                 fetch_file=_gdrive_file) -> list[Path]:
+    """Download a Google Drive file or folder into dest. `exclude` (fetch_config <group>.gdrive.exclude, e.g. the
+    official test files that share a folder with the training files): the folder is listed first and only the files
+    matching no glob (gdrive_excluded) are requested, one by one, into dest/<Drive folder name>/ (two folders of one
+    group may hold the same file names). An excluded file is never requested; one already on disk is an error."""
     import gdown
     dest.mkdir(parents=True, exist_ok=True)
+    if "folders" in ref and exclude:
+        root = dest.resolve()
+        listing = lister(ref, dest)
+        if not listing:
+            raise FetchError(f"Google Drive folder {ref} lists no files")
+        keep, failed = [], []
+        for f in listing:
+            out = Path(f.local_path)
+            if not out.resolve().is_relative_to(root):
+                raise FetchError(f"Google Drive file {f.path!r} resolves outside {dest}")
+            if gdrive_excluded(f.path, exclude):
+                if out.exists():
+                    raise FetchError(f"excluded file on disk: {out} (remove it; it must never be fetched)")
+                continue
+            keep.append(out)
+            if out.exists():                     # resume: gdown publishes a file only once it is complete
+                continue
+            try:
+                fetch_file(f.id, out)
+            except Exception as e:
+                failed.append(f"{f.path}: {type(e).__name__}")
+        if failed:
+            raise FetchError(f"Google Drive folder {ref}: {len(failed)} file(s) failed, e.g. {failed[:2]} (rerun to resume)")
+        return keep
     if "folders" in ref:
         files = gdown.download_folder(url=ref, output=str(dest), quiet=True, resume=True)
     else:
@@ -163,9 +217,11 @@ def parse_tcia_manifest(text: str) -> list[str]:
 
 
 def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, modality: str | None = None,
-               max_bytes: float = 200e9, get=_get, curl=_curl, workers: int = 6, budget=None) -> list[Path]:
+               max_bytes: float = 200e9, get=_get, curl=_curl, workers: int = 6, budget=None,
+               allow_uids: set[str] | None = None) -> list[Path]:
     """Download exactly the series a manifest lists (so official test series are never fetched for collections whose
-    registry refs point at training manifests), one zip per series, extracted to dest/<PatientID>/<UID>/."""
+    registry refs point at training manifests), one zip per series, extracted to dest/<PatientID>/<UID>/.
+    `allow_uids` narrows the manifest further (fetch_config <group>.tcia.series_allowlist); it never adds series."""
     from data_engine.download import extract
     man = dest / "_manifests" / Path(urllib.parse.urlparse(manifest_url).path).name
     if not man.exists():
@@ -176,6 +232,8 @@ def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, mod
     for uid in uids:
         row = meta.get(uid, {})
         if modality and row.get("Modality") != modality:
+            continue
+        if allow_uids is not None and uid not in allow_uids:
             continue
         todo.append((uid, row, dest / str(row.get("PatientID", "unknown")) / uid))
     declared = sum(float(r.get("FileSize") or 0) for _, r, _ in todo)
@@ -205,6 +263,199 @@ def tcia_fetch(manifest_url: str, dest: Path, collection: str | None = None, mod
     if failed:
         raise FetchError(f"TCIA manifest {man.name}: {len(failed)} series failed, e.g. {failed[:2]} (rerun to resume)")
     return [sdir for _, _, sdir in todo]
+
+
+# ---- One member of a remote zip (HTTP range requests) ---------------------------------------------------
+class _RangeFile:
+    """Seekable read-only view of a remote file; `fetch(start, end)` returns bytes start..end inclusive."""
+
+    def __init__(self, size: int, fetch):
+        self.size, self.fetch, self.pos = size, fetch, 0
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, off, whence=0):
+        self.pos = {0: off, 1: self.pos + off, 2: self.size + off}[whence]
+        return self.pos
+
+    def read(self, n=-1):
+        if n is None or n < 0:
+            n = self.size - self.pos
+        n = min(n, self.size - self.pos)
+        if n <= 0:
+            return b""
+        data = self.fetch(self.pos, self.pos + n - 1)
+        self.pos += len(data)
+        return data
+
+
+def _http_range(url: str):
+    def fetch(start: int, end: int) -> bytes:
+        req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}", "User-Agent": "mmbu-data-engine"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            if r.status != 206:
+                raise FetchError(f"{url}: server ignored the Range header (HTTP {r.status})")
+            return r.read()
+    return fetch
+
+
+def remote_zip_member(url: str, size: int, member: str, dest: Path, fetch=None) -> Path:
+    """Read only the central directory and one member (exact name or unique '/<name>' suffix) of a remote zip,
+    without downloading the archive (e.g. a split file next to the images of an older dataset version)."""
+    import zipfile
+    with zipfile.ZipFile(_RangeFile(size, fetch or _http_range(url))) as z:
+        names = [n for n in z.namelist() if n == member or n.endswith("/" + member)]
+        if len(names) != 1:
+            raise FetchError(f"{url}: {len(names)} members match {member!r}")
+        data = z.read(names[0])
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_name(f".{dest.name}.tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, dest)
+    return dest
+
+
+# ---- Listed members of a remote zip, streamed (HTTP range requests) -------------------------------------
+def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None):
+    """fetch(start, end) for _RangeFile: a range request that must be answered 206, with exactly the requested bytes,
+    by the ref's own host (a redirect to another host is refused); network errors and 5xx answers are retried."""
+    import http.client
+    import time
+    host = urllib.parse.urlparse(url).netloc.lower()
+
+    def fetch(start: int, end: int) -> bytes:
+        for i in range(attempts):
+            try:
+                req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}", "User-Agent": "mmbu-data-engine"})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    if urllib.parse.urlparse(r.geturl()).netloc.lower() != host:
+                        raise FetchError(f"{url}: redirected off its host ({r.geturl()[:80]!r})")
+                    if r.status != 206:
+                        raise FetchError(f"{url}: server ignored the Range header (HTTP {r.status})")
+                    data = r.read()
+                if len(data) != end - start + 1:
+                    raise http.client.IncompleteRead(data, end - start + 1 - len(data))
+                return data
+            except urllib.error.HTTPError as e:
+                if e.code < 500 or i == attempts - 1:
+                    raise FetchError(f"{url}: HTTP {e.code} for bytes {start}-{end}") from e
+            except (OSError, http.client.HTTPException):
+                if i == attempts - 1:
+                    raise
+            (pause or time.sleep)(10 * (i + 1))
+    return fetch
+
+
+def _http_size(url: str) -> int:
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mmbu-data-engine"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        if urllib.parse.urlparse(r.geturl()).netloc.lower() != urllib.parse.urlparse(url).netloc.lower():
+            raise FetchError(f"{url}: redirected off its host ({r.geturl()[:80]!r})")
+        size = r.headers.get("Content-Length")
+    if not size:
+        raise FetchError(f"{url}: no Content-Length")
+    return int(size)
+
+
+def _file_crc(path: Path) -> int:
+    import zlib
+    crc = 0
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 24), b""):
+            crc = zlib.crc32(block, crc)
+    return crc
+
+
+def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, max_bytes: float | None = None,
+                       fetch=None, size: int | None = None, workers: int = 2, chunk: int = 1 << 26) -> dict:
+    """Stream the members of a remote zip whose names are in `names` (exact member names, leading '/' ignored) to
+    dest/<member name> through HTTP range requests on the end records, the central directory and those members only:
+    no byte of any other member is requested, so official test members packed into the same archive are never
+    downloaded (fetch_config <group>.extract.range_members). A member is CRC-checked by zipfile while it streams and
+    published by atomic rename of a .part file. `state` (JSON {member: {bytes, crc32}}) lists the members fetched so
+    far; they are never requested again, even after their files were deleted (e.g. videos removed once their frames
+    were extracted). `budget(gb)` is called before each member (with the bytes still in flight) and raises when it
+    does not fit; the members fetched until then stay recorded. `max_bytes` caps this call's transfer: members that
+    would exceed it are left for a later call and counted in "deferred". Members are fetched `workers` at a time, each
+    worker reading through its own zip view."""
+    import shutil
+    import threading
+    import zipfile
+    from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+    want = {str(n).lstrip("/") for n in names}
+    fetch = fetch or _pinned_range(url)
+    size = size or _http_size(url)
+    with zipfile.ZipFile(_RangeFile(size, fetch)) as z:
+        infos = [i for i in z.infolist() if not i.is_dir() and i.filename.lstrip("/") in want]
+    for i in infos:
+        if ".." in Path(i.filename.lstrip("/")).parts:
+            raise FetchError(f"{url}: unsafe member path {i.filename!r}")
+    done = json.loads(state.read_text()) if state.exists() else {}
+    lock, out = threading.Lock(), {"ref": url, "members_listed": len(want), "selected": len(infos), "fetched": 0,
+                                    "already": 0, "deferred": 0, "bytes": 0}
+    local = threading.local()
+
+    def record(info) -> None:
+        with lock:
+            done[info.filename] = {"bytes": info.file_size, "crc32": f"{info.CRC:08x}"}
+            state.parent.mkdir(parents=True, exist_ok=True)
+            tmp = state.with_name(state.name + ".tmp")
+            tmp.write_text(json.dumps(done, indent=0, sort_keys=True))
+            os.replace(tmp, state)
+
+    def one(info) -> None:
+        target = dest / info.filename.lstrip("/")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        part = target.with_name(target.name + ".part")
+        if not hasattr(local, "zip"):
+            local.zip = zipfile.ZipFile(_RangeFile(size, fetch))
+        with local.zip.open(info) as src, open(part, "wb") as dst:      # zipfile raises on a CRC mismatch at EOF
+            shutil.copyfileobj(src, dst, chunk)
+        if part.stat().st_size != info.file_size:
+            raise FetchError(f"{info.filename}: {part.stat().st_size} bytes written, expected {info.file_size}")
+        os.replace(part, target)
+        record(info)
+        with lock:
+            out["fetched"] += 1
+            out["bytes"] += info.compress_size
+
+    todo = []
+    for info in infos:
+        target = dest / info.filename.lstrip("/")
+        if info.filename in done:
+            out["already"] += 1
+        elif target.exists() and target.stat().st_size == info.file_size and _file_crc(target) == info.CRC:
+            record(info)                                                  # complete from an earlier run: no refetch
+            out["already"] += 1
+        else:
+            todo.append(info)
+    sent = 0
+    with ThreadPoolExecutor(max(1, workers)) as ex:
+        running: dict = {}
+        try:
+            for k, info in enumerate(todo):
+                if max_bytes is not None and sent + info.compress_size > max_bytes:
+                    out["deferred"] = len(todo) - k
+                    break
+                sent += info.compress_size
+                while len(running) >= max(1, workers):
+                    finished, _ = wait(running, return_when=FIRST_COMPLETED)
+                    for f in finished:
+                        running.pop(f)
+                        f.result()
+                if budget is not None:
+                    budget((info.file_size + sum(i.file_size for i in running.values())) / 1e9)
+                running[ex.submit(one, info)] = info
+            for f in list(running):
+                f.result()
+        finally:
+            for f in running:
+                f.cancel()
+    return out
 
 
 # ---- Kaggle ---------------------------------------------------------------------------------------------
@@ -255,6 +506,88 @@ def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | Non
     return [dest]
 
 
+def _ascli(args: list[str], timeout: int = 3600) -> str:
+    r = subprocess.run([ASCLI, *args, "--format=json", "--progress-bar=no"], capture_output=True, text=True,
+                       timeout=timeout)
+    if r.returncode:
+        raise FetchError(f"ascli {' '.join(args[:3])} exited {r.returncode}: {r.stderr[-400:]}")
+    return r.stdout
+
+
+def aspera_list(link: str, folder: str = "/", run=_ascli) -> list[dict]:
+    """Every file of a Faspex 5 public package below `folder` (browse API: names and sizes only, no file bytes)."""
+    out, stack = [], [folder]
+    while stack:
+        for it in json.loads(run(["faspex5", "packages", "browse", stack.pop(), f"--url={link}"], timeout=900) or "[]"):
+            (stack.append(it["path"]) if it.get("type") == "directory" else out.append(it))
+    return out
+
+
+def aspera_fetch(link: str, dest: Path, include: list[str] | None = None, exclude: list[str] | None = None,
+                 max_bytes: float = 50e9, roots: list[str] | None = None, receive_dirs: list[str] | None = None,
+                 run=_ascli) -> list[Path]:
+    """A TCIA Faspex 5 public package (the passcode is in the approved link; no account, no browser plugin) through
+    IBM's aspera-cli. Two modes, both keeping the package tree under dest:
+    - receive_dirs (package-folder globs, e.g. "/Pkg/data/*"): each matching folder is received whole in one call
+      (one browse of its parent; nothing else is listed); exclude globs drop folders;
+    - otherwise: the files below `roots` (default "/") are listed, those matching `include` and no `exclude` glob are
+      kept (selections over `max_bytes`, as far as the API reports sizes, are refused) and received directory by
+      directory.
+    A folder or directory whose .aspera_done marker exists is not fetched again. Returns the files on disk."""
+    if urllib.parse.urlparse(link).netloc.lower() not in SERVICE_HOSTS["aspera"]:
+        raise FetchError(f"aspera: host not allowed in {link[:80]!r}")
+    excl = exclude or []
+    if receive_dirs:
+        got = []
+        for pattern in receive_dirs:
+            parent = pattern.rsplit("/", 1)[0] or "/"
+            if any(ch in parent for ch in "*?["):
+                raise FetchError(f"aspera: only the last component of receive_dirs may be a glob: {pattern!r}")
+            subs = [it["path"] for it in json.loads(run(["faspex5", "packages", "browse", parent, f"--url={link}"],
+                                                        timeout=900) or "[]")
+                    if it.get("type") == "directory" and fnmatch.fnmatch(it["path"], pattern)
+                    and not any(fnmatch.fnmatch(it["path"], g) for g in excl)]
+            if not subs:
+                raise FetchError(f"aspera: no folder matches {pattern!r}")
+            target = dest / parent.lstrip("/")
+            for d in subs:
+                marker = target / (d.rsplit("/", 1)[1] + ".aspera_done")
+                if not marker.exists():
+                    target.mkdir(parents=True, exist_ok=True)
+                    run(["faspex5", "packages", "receive", d, f"--url={link}", f"--to-folder={target}"], timeout=24 * 3600)
+                    marker.write_text(json.dumps({"folder": d}))
+                got += [f for f in (target / d.rsplit("/", 1)[1]).rglob("*") if f.is_file()]
+        if not got:
+            raise FetchError("aspera: received folders are empty")
+        return got
+    sel = [f for root in (roots or ["/"]) for f in aspera_list(link, root, run=run)
+           if (not include or any(fnmatch.fnmatch(f["path"], g) for g in include))
+           and not any(fnmatch.fnmatch(f["path"], g) for g in excl)]
+    if not sel:
+        raise FetchError("aspera: nothing selected (check fetch_config include/exclude)")
+    total = sum(f.get("size") or 0 for f in sel)          # symlinked files are listed without a size
+    if total > max_bytes:
+        raise FetchError(f"aspera: selection is {total / 1e9:.1f} GB, over the {max_bytes / 1e9:.1f} GB cap")
+    by_dir: dict[str, list[str]] = {}
+    for f in sel:
+        by_dir.setdefault(f["path"].rsplit("/", 1)[0] or "/", []).append(f["path"])
+    got = []
+    for d in sorted(by_dir):
+        target = dest / d.lstrip("/")
+        marker = target / ".aspera_done"
+        if not marker.exists():
+            target.mkdir(parents=True, exist_ok=True)
+            for i in range(0, len(by_dir[d]), 400):
+                run(["faspex5", "packages", "receive", *by_dir[d][i:i + 400], f"--url={link}", f"--to-folder={target}"],
+                    timeout=6 * 3600)
+            marker.write_text(json.dumps({"files": len(by_dir[d])}))
+        got += [target / p.rsplit("/", 1)[1] for p in by_dir[d]]
+    missing = [p for p in got if not p.exists()]
+    if missing:
+        raise FetchError(f"aspera: {len(missing)} selected files missing after receive, e.g. {missing[0]}")
+    return got
+
+
 def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, budget=None) -> dict:
     """`budget(gb)` raises when gb more would not fit; TCIA charges only the series not yet on disk."""
     cfg = (load_config().get(group) or {}).get(method) or {}
@@ -267,12 +600,21 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
             raise FetchError(f"bad s3 ref {ref!r}")
         files = s3_fetch(m.group(1), cfg.get("prefix", m.group(2)), dest, cfg.get("include"), cfg.get("exclude"), cap)
     elif method == "gdrive":
-        files = gdrive_fetch(ref if ref.startswith("http") else f"https://drive.google.com/drive/folders/{ref}", dest)
+        files = gdrive_fetch(ref if ref.startswith("http") else f"https://drive.google.com/drive/folders/{ref}", dest,
+                             exclude=cfg.get("exclude"))
     elif method == "kaggle":
         files = kaggle_fetch(ref, dest, max_bytes=cap)
+    elif method == "aspera":
+        files = aspera_fetch(ref, dest, cfg.get("include"), cfg.get("exclude"), max_bytes=cap, roots=cfg.get("roots"),
+                             receive_dirs=cfg.get("receive_dirs"))
     elif method in ("tcia", "tcia_manifest"):
         cfg = cfg or (load_config().get(group) or {}).get("tcia") or {}
-        files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap, budget=budget)
+        allow = None
+        if cfg.get("series_allowlist"):          # JSON {"series": [{"uid": ...}, ...]} beside fetch_config.yaml
+            lst = json.loads((Path(__file__).resolve().parent / cfg["series_allowlist"]).read_text())
+            allow = {s["uid"] for s in lst["series"]}
+        files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap, budget=budget,
+                           allow_uids=allow)
     else:
         raise FetchError(f"no fetcher for method {method!r}")
     return {"ref": ref, "method": method, "items": len(files)}

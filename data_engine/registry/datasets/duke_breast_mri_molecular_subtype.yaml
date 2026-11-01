@@ -126,13 +126,23 @@ metadata:
     (gadolinium agents); DCE breast MRI filed under 'structural mri' per the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)
 adapter: custom
 adapter_args:
-  label_from: 'Clinical_and_Other_Features.xlsx sheet ''Data'' (3 header rows; patient ID in column A): column AA ''Mol Subtype''
-    codes 0 luminal-like, 1 ER/PR pos, HER2 pos, 2 her2, 3 trip neg (legend in the header cell)'
-  exclude_rule: drop patients with 'Bilateral breast cancer?' == 1 (column AM; 28 patients, 2 with different receptor status
-    on the other side), because the subtype may differ between the imaged lesions; keep 'NC' (not collected)
-  images: fat-saturated first post-contrast series (or post-minus-pre subtraction), axial slices inside the Annotation_Boxes.xlsx
-    [Start Slice, End Slice] range, preferring the central part; optionally crop around the box; 1-3 slices per patient; same
-    series selection, slice-order rule and windowing as duke_breast_mri_tumor
+  # Operational args (module data_engine.adapters.custom.duke_breast_mri, mode 'molecular_subtype'; see its docstring).
+  # The series, table, image and window args must stay identical in duke_breast_mri_tumor (shared slice PNGs).
+  mode: molecular_subtype
+  series_root: _fetch/tcia
+  series_allowlist: fetch_lists/duke_breast_mri_series.json   # relative to data_engine/ (fetch_config duke_breast_mri)
+  mapping_table: _downloads/Breast-Cancer-MRI-filepath_filename-mapping.xlsx
+  boxes_table: _downloads/Annotation_Boxes.xlsx
+  clinical_table: _downloads/Clinical_and_Other_Features.xlsx
+  clinical_sheet: Data
+  label_values: {'0': luminal-like, '1': 'ER/PR pos, HER2 pos', '2': her2, '3': trip neg}   # checked against the legend
+  exclude_bilateral: true             # drop 'Bilateral breast cancer?' == 1; keep NC
+  image: post_1                       # first post-contrast series; 'subtraction' would render post_1 minus pre
+  edge_frac: 0.2                      # floor(0.2 x L) slices dropped at each end of the L-slice box range
+  max_slices: 3                       # per patient, at the centres of equal parts of the rest of the range
+  window_slices: 24                   # slices read (spread over the series) for the per-volume percentile window
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # lo / hi percentile ranges, drawn once per volume (seeded per patient)
+  workers: 12                         # patient-level process pool (capped at 12: shared node)
   exclude_patients:
   - Breast_MRI_010
   - Breast_MRI_014
@@ -184,6 +194,18 @@ adapter_args:
   - Breast_MRI_842
   - Breast_MRI_849
   - Breast_MRI_916
+  # Documentation (layout verified on the download 2026-10-18)
+  label_from: 'Clinical_and_Other_Features.xlsx sheet ''Data'' (3 header rows; patient ID in column A): column AA ''Mol Subtype''
+    codes 0 luminal-like, 1 ER/PR pos, HER2 pos, 2 her2, 3 trip neg (legend in the header cell, compared with label_values
+    at run time; re-read 2026-10-18: legend ''{0 = luminal-like, 1 = ER/PR pos, HER2 pos, 2 = her2, 3 = trip neg}'', counts
+    595 / 104 / 59 / 164)'
+  exclude_rule: drop patients with 'Bilateral breast cancer?' == 1 (column AM; 28 patients, 2 with different receptor status
+    on the other side), because the subtype may differ between the imaged lesions; keep 'NC' (not collected)
+  images: 'fat-saturated first post-contrast series (image: post_1; post-minus-pre subtraction is available as image:
+    subtraction), axial slices inside the Annotation_Boxes.xlsx [Start Slice, End Slice] range: floor(edge_frac x L) slices
+    dropped at each end, up to max_slices (3) at the centres of equal parts of the rest; whole slices, not cropped (records
+    carry tumor_box); same series selection, slice mapping, display and window as duke_breast_mri_tumor, so the slice PNGs
+    are shared'
   layout_evidence: Clinical_and_Other_Features.xlsx read 2026-10-04 (sheets Data, Legend, Column Explanations; 922 patient
     rows, 99 columns; 'Mol Subtype' counts 595 / 104 / 59 / 164 for codes 0-3); after the bilateral and 50-patient exclusions
     845 patients remain (539 / 99 / 54 / 153)
