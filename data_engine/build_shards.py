@@ -91,6 +91,17 @@ class MixConfig:
     # official split is 'val' stay out of training (evaluation only). Test records never reach the planner at all.
     train_official_splits: list = field(default_factory=lambda: ["train"])
     size_line_prob: float = 0.0          # see harness_view.ViewConfig.size_line_prob
+    dihedral_prob: float = 0.0           # see harness_view.ViewConfig.dihedral_prob (CT / MRI / PET samples; 2026-11-26)
+    # harness emulation (harness_view.ViewConfig): right/bottom pad_to_512 and the qwen-vl-utils factor-28 pre-resize of
+    # the old organizer HF adapter. Defaults = the ViewConfig defaults, so older configs reproduce; the final Submission
+    # Guide passes the original image to our processor (no harness padding or pre-resize), so v7 keeps a small share.
+    pad_prob: float = 0.7
+    pre_resize_prob: float = 0.5
+
+    def view_config(self) -> ViewConfig:
+        """The render settings this mixture asks for (every other ViewConfig field keeps its default)."""
+        return ViewConfig(size_line_prob=self.size_line_prob, dihedral_prob=self.dihedral_prob, pad_prob=self.pad_prob,
+                          pre_resize_prob=self.pre_resize_prob)
 
     @classmethod
     def load(cls, path: Path | None) -> "MixConfig":
@@ -265,7 +276,7 @@ def main(argv=None) -> int:
             raise SystemExit(f"{ds}: ledger row not approved")
         from data_engine.download import raw_dir
         m = build_dataset(entries[ds], raw_dir(entries[ds], Path(a.raw_root)), Path(a.out_root), cfg, deduper,
-                          view=ViewConfig(size_line_prob=cfg.size_line_prob), reference_sets=[p.stem for p in refs])
+                          view=cfg.view_config(), reference_sets=[p.stem for p in refs])
         print(json.dumps({k: m[k] for k in ("dataset_id", "records_adapted_train", "records_after_dedup", "samples", "by_task")}))
     return 0
 

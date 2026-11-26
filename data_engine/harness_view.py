@@ -9,6 +9,11 @@ Pipeline (MMBU_PLAN.md WS3; probabilities are defaults, tuned once dev-set desig
      2-3 because MMBU stores JPEGs and the harness pads/resizes after loading.
 Box targets are always kept in the STORED-image frame (after step 1, before 2-4): padding is right/bottom so
 coordinates are unchanged, and the pre-resize only perturbs what the model sees, not the answer frame.
+Dihedral augmentation (2026-11-26, default off; render.py decides per sample): MMBU shows 90-degree-rotated CT and
+transposed MRI slices (docs/research/volumetric_slicing_2026-11-26.md, proposal C4), so eligible CT / MRI / PET samples
+get, with probability dihedral_prob, one of the 7 non-identity dihedral transforms right after step 1: the stored image,
+its boxes (dihedral_box) and masks (dihedral_mask) are transformed together BEFORE overlays, padding, the size line and
+the answer coordinates are produced, so all of them describe the transformed stored frame.
 """
 from __future__ import annotations
 
@@ -41,6 +46,46 @@ class ViewConfig:
     # Share of samples whose user turn starts with prompts.size_line(stored W, H) (organizer reply 2026-10-27: our chat
     # processor may add the original image size). 0 keeps the pre-2026-11 renders byte-identical.
     size_line_prob: float = 0.0
+    # Dihedral augmentation of eligible samples (render.dihedral_choice): probability per sample and the registry-card
+    # modalities it applies to. 0 keeps the renders byte-identical.
+    dihedral_prob: float = 0.0
+    dihedral_modalities: tuple[str, ...] = ("ct", "mri", "pet")
+
+
+# The 7 non-identity elements of the dihedral group, PIL semantics (ROTATE_90/270 counter-clockwise; TRANSPOSE maps
+# (x, y) -> (y, x); TRANSVERSE (x, y) -> (h - y, w - x)). Order fixed: the per-sample choice indexes it.
+DIHEDRAL_OPS = ("r90", "r180", "r270", "fliplr", "fliptb", "transpose", "transverse")
+_PIL_OPS = {"r90": Image.Transpose.ROTATE_90, "r180": Image.Transpose.ROTATE_180, "r270": Image.Transpose.ROTATE_270,
+            "fliplr": Image.Transpose.FLIP_LEFT_RIGHT, "fliptb": Image.Transpose.FLIP_TOP_BOTTOM,
+            "transpose": Image.Transpose.TRANSPOSE, "transverse": Image.Transpose.TRANSVERSE}
+SWAPS_AXES = {"r90", "r270", "transpose", "transverse"}
+
+
+def dihedral_image(img: Image.Image, op: str) -> Image.Image:
+    return img.transpose(_PIL_OPS[op])
+
+
+def dihedral_size(size: tuple[int, int], op: str) -> tuple[int, int]:
+    return (size[1], size[0]) if op in SWAPS_AXES else tuple(size)
+
+
+def dihedral_box(box: Box, op: str, w: int, h: int) -> Box:
+    """[x, y, bw, bh] (continuous pixel coordinates; the box covers [x, x + bw) x [y, y + bh)) in an image of size
+    (w, h) -> the same region after `op` (the image becomes (h, w) for the axis-swapping ops)."""
+    x, y, bw, bh = box
+    return {"r90": (y, w - x - bw, bh, bw),
+            "r180": (w - x - bw, h - y - bh, bw, bh),
+            "r270": (h - y - bh, x, bh, bw),
+            "fliplr": (w - x - bw, y, bw, bh),
+            "fliptb": (x, h - y - bh, bw, bh),
+            "transpose": (y, x, bh, bw),
+            "transverse": (h - y - bh, w - x - bw, bh, bw)}[op]
+
+
+def dihedral_mask(mask, op: str):
+    """bool [H, W] -> the mask after `op` (the same PIL transpose as the image, so pixels stay registered)."""
+    import numpy as np
+    return np.asarray(Image.fromarray(np.asarray(mask, dtype=np.uint8) * 255).transpose(_PIL_OPS[op])) > 127
 
 
 def smart_resize_qwen_vl_utils(h: int, w: int, factor: int = 28, min_pixels: int = 4 * 28 * 28,
