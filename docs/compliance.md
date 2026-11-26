@@ -53,7 +53,11 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   skull-stripped, atlas-registered brain MRIs collide under the standard thresholds; every other reference set keeps
   the standard thresholds. Added 2026-11-26 (user approval): every reference image is also hashed in all 8
   rotation/flip variants (dihedral group), with the cutoff recalibrated on training-only pairs, because MMBU shows
-  rotated and transposed radiology slices (`docs/research/volumetric_slicing_2026-11-26.md`).
+  rotated and transposed radiology slices (`docs/research/volumetric_slicing_2026-11-26.md`). Added 2026-11-26 (user
+  approval): the ARCADE official test frames (`arcade_test`: the test folders of both objectives in arcade.zip, about
+  600 frames, range-fetched from the approved archive, hashed, then deleted). The syntax and stenosis objectives share
+  re-exported frames, so a training frame of one objective can be a test frame of the other. Matching training frames
+  are dropped, and ARCADE's training hold is lifted only after that dedup.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.

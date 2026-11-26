@@ -643,3 +643,14 @@
   augmentation's canonical cost is about -0.5, inside the about 1-point gate. Definitive check (KD vs KD): the probe
   runs on kd97_t3_08b_v7 after its export and eval (scratchpad v7jobs/rotation_kd97_wait.sh -> rotation_run.sh;
   logs/chain_v7.log "rotation kd97_t3_08b_v7 done").
+- 2026-11-26 23:40 USER decisions:
+  (1) ARCADE: hash the official test frames as a reference set (compliance section 4 amended, arcade_test). The
+      reference set is staged first and installed (npz, then the TEST_SPLIT_SETS entry) only after the running v8
+      base build, because build_shards refuses to run while a registered reference set has no npz. ARCADE's
+      training_hold is lifted only after its dedup against arcade_test.
+  (2) Duke 2D: drop the 'Fatty tissue of breast' label (it marks the whole breast); train only 'Mammary
+      Fibroglandular Tissue' at low weight (ledger note updated; approval unchanged).
+  (3) HVSMR 2016 test-file incident: disclosure only.
+  (4) Wait until the team places the manual-download datasets: v8 training is on hold (chain_v8.sh stopped before
+      any launch). The v8 base data build continues and is extended with those datasets, ARCADE, Duke 2D FGT, HPA,
+      Red Lesion and LLD-MMRI before training starts.
