@@ -473,11 +473,11 @@ ocelot:
     # (fetchers.remote_zip_members), so no val or test byte is downloaded and no archive is stored. exclude repeats the
     # registry's extract_exclude as a second guard.
     # Zenodo limits guest requests (HTTP 429 after ~270 members on 2026-11-26): one worker; byte-adjacent train members
-    # are requested together in runs of up to 64 MB (range_prime_bytes), and fetchers._pinned_range waits out 429s.
+    # are requested together in runs of up to 16 MB (range_prime_bytes; 64 MB runs drew HTTP 503), and fetchers._pinned_range waits out 429s.
     include_from: "fetch_lists/ocelot_members.json"
     range_members: true
     range_workers: 1
-    range_prime_bytes: 67108864
+    range_prime_bytes: 16777216
     exclude: ["ocelot2023_v1.0.1/images/test", "ocelot2023_v1.0.1/annotations/test"]
     resolves: ["archive holds the official OCELOT test split"]   # the zip ref's needs_human note, handled above
 cbs_colocalization:
