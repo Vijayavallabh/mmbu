@@ -518,3 +518,12 @@
   cached; sizes + sha256 kept in manifests) is acceptable; the ImageTAAD test-label read incident (33 KB in memory,
   never written/decompressed; reader fixed; recorded in imagetaad.yaml) needs disclosure only. (Specific to these two
   cases; the standing raw-release rule is unchanged.)
+- 2026-11-26 11:30 (after a 5-hour usage-limit stop 11:07-11:30; the two workflows restarted their agents automatically,
+  the data agent was resumed by message). eval/eval_official.sh verified end to end on the vocabulary-trimmed 0.8B
+  (same scores as untrimmed: v1cu_f 0.687, hard_f 0.671, dev base 0.150). RUNNING: data agent finishing v7 (writes
+  /home/prachh/work/mmbu/v7/V7_FINAL_READY); chain_v7.sh (scratchpad v7jobs; log logs/chain_v7.log) waits for that
+  marker, then 9B v7 SFT on >= 3 free GPUs, 0.8B v7 SFT on GPU 0 after v6r, KD 0.8B <- 9B v7, each followed by the
+  official eval; workflow mmbu-coverage-batch4 (registry batch 4 + blocked-entry review + CT/MRI rotation probe);
+  workflow mmbu-runner-compat (vLLM 0.19.1 crash root cause, vLLM version matrix, transformers-runner fallback).
+  RISK flagged by the user: the organizers' pinned vLLM version is unknown and our package crashed on 0.19.1 (default
+  FlashInfer GDN prefill); load errors are not automatically rerun -> organizer question 2 must be asked (user).
