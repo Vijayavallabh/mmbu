@@ -1,7 +1,55 @@
-"""SICS-155 adapter (download_group sics155): sics155_phase (adapter_args.mode 'phase'): the per-frame phase strings of
-train/groundTruth/<ID>.txt -> frames decoded from train/videos/<ID>.mp4 (ungrounded classification).
+"""SICS-155 adapter (download_group sics155): sics155_phase (adapter_args.mode 'phase', the only mode). The per-frame
+phase strings of train/groundTruth/<ID>.txt label frames decoded from train/videos/<ID>.mp4 (one label per frame,
+ungrounded classification).
 
-DRAFT: layout facts below are finalized on the downloaded files.
+Layout (verified 2026-11-01) under <raw> = /home/prachh/work/mmbu/raw/sics155. SICS_155_train.zip (9,154,563,280 bytes,
+md5 as in the registry, checked by data_engine.download) was extracted whole and deleted; it held only train/:
+  _downloads/mapping.txt       19 '<index> <name>' lines, '0 background' to '18 tunnel_suture' (md5
+                               8d337f55763c77d054dd90e7e1d18524 = adapter_args.mapping_md5, checked on every run).
+  train/videos/<ID>.mp4        exactly the 100 IDs of adapter_args.train_videos (27 BL_, 44 BN_, 29 SD_). H.264 960 x 540,
+                               constant 15 fps: time base 1/15360, pts step 1,024 (one frame), first pts 0 (full decodes of
+                               BN_0065, BL_0172 and SD_0321); sample aspect ratio 1:1 (30 videos) or unset (70), i.e. square
+                               pixels. 4,517-26,988 frames (301-1,799 s, mean 808 s; 1,211,389 frames, 22.4 h in all).
+  train/groundTruth/<ID>.txt   one phase string per line, one line per frame: 58 files have as many lines as their video has
+                               frames, 42 one line fewer (1,211,347 lines). Line i is frame i, at time i / 15 s (gt_fps 15;
+                               lines / stream duration = 0.9998-1.0000 x 15). None of read_phase_file's special cases
+                               (header line, single-line file, trailing empty line) occurs. All strings are mapping.txt
+                               strings; 'background' is 12.6% of the lines. Phase changes fall on whole seconds (the
+                               annotation tables have mm:ss resolution).
+  train/train_annotations.csv  per-video interval table (mm:ss start/stop columns per phase, including SR_bridle_suture and
+                               conjunctival_cautery, which mapping.txt lacks, plus Date_recording, Annotator, Hospital,
+                               Remarks, Duration_category). Never read here: the organizers recommend the per-frame txt.
+Burned-in overlay: rows 4-43 hold the hospital logo box (x ~20-105), a horizontal scale and the theatre name and date/time
+(rows ~4-26). The text is box-filtered in 99 videos but legible in BN_0065. crop_top_px (44) removes the whole band
+from every frame. Nothing static at the bottom; a faint vertical scale on the left border stays.
+
+Splits and guards: the archive held only the official training split (the validation and test zips are not download refs).
+A file's split comes from its path alone, before it is opened: <folder>/videos/<ID>.mp4 is 'train' only when <folder> is
+train and <ID> is in adapter_args.train_videos; a listed validation (val_videos) or test (test_videos_known) ID, or a
+val/ or test/ folder, gives that split, and anything else is 'unknown'. split.use is [train], so ctx.usable() rejects
+everything else and those files are never opened. IDs must match (BL|BN|SD)_dddd and sit in one list only.
+
+Labels: label_values maps every mapping.txt string to a registry native, or to null ('background', never sampled). It
+must cover exactly the 19 strings. A registry label with use: false is never sampled either. label_values_check: before
+any frame is sampled, every line of every usable groundTruth file must be a mapping.txt string; anything else (e.g. the
+protocol's 'conjunctival_cautery') raises for review.
+
+Sampling: whole seconds s < min(stream duration, lines / gt_fps). Second s takes the string of line floor(s * gt_fps)
+and is sampled when s % phase_stride_s[native] == 0 and every line within boundary_margin_s of s carries the same string
+(the file's first and last lines are no transitions). With whole-second phase changes and a 1 s margin, this drops the
+first and the last second of every phase segment. A video whose lines / stream duration is more than max_rate_diff away
+from gt_fps is skipped (none is). The frame nearest to time s, minus its top crop_top_px rows, is written once as JPEG
+q95 4:4:4 to <raw>/_derived/frames_crop<N>/<ID>/<ID>_sSSSSS.jpg (atomic rename; a new crop never reuses old frames).
+Content filter (content_filter, label-independent, measured at half resolution): a frame is dropped
+(skip:out_of_view_or_blank:<native>) when its lit fraction (max channel > 40) is below min_lit or its central-crop edge
+strength is below min_edge. See the registry adapter_args.content_review for the calibration.
+
+Groups and holdout: group = the video ID, one surgery on one eye of one patient (group_from regex on the relpath
+'train/videos/<ID>.mp4#sSSSSS'). The train/holdout side is core's group hash under holdout_namespace (sics155, the
+download group), the key a future SICS-105 or Sankara-MSICS entry must share.
+
+Videos are processed by a process pool (adapter_args.workers, at most 6 on the shared node; decode_threads PyAV threads
+each), and records are yielded in sorted video order.
 """
 from __future__ import annotations
 
@@ -35,7 +83,7 @@ HEADER = "Frame level recognition"
 # ---- official split (archive folder + ID lists) -----------------------------------------------------------------------
 def listed_splits(a: dict) -> dict[str, str]:
     """{video ID: 'train' | 'val' | 'test'} from adapter_args train_videos / val_videos / test_videos_known. Raises on a
-    malformed ID or an ID in two lists."""
+    malformed ID, an ID in two lists or an empty train list."""
     out: dict[str, str] = {}
     for split, key in (("train", "train_videos"), ("val", "val_videos"), ("test", "test_videos_known")):
         for v in a.get(key) or []:
@@ -51,9 +99,9 @@ def listed_splits(a: dict) -> dict[str, str]:
 
 
 def member_split(folder: str, vid: str, splits: dict[str, str]) -> str:
-    """Split of <folder>/videos/<vid>.mp4, decided from the path alone: 'train' only when the archive folder is train/
-    AND the ID is a listed training video; a listed validation / test ID or a val/ / test/ folder gives that split;
-    anything else is 'unknown'. Only 'train' is usable (split.use), so nothing else is ever opened."""
+    """Split of <folder>/videos/<vid>.mp4 from the path alone: 'train' only when the archive folder is train/ AND the ID
+    is a listed training video; a listed validation / test ID or a val/ / test/ folder gives that split; anything else
+    is 'unknown'."""
     listed, by_dir = splits.get(vid), SPLIT_DIRS.get(folder)
     if listed == "train" and by_dir == "train":
         return "train"
@@ -125,10 +173,12 @@ def check_strings(counts: Counter, mapping: list[str]) -> None:
                            + ", ".join(f"{u!r} x{counts[u]}" for u in unknown))
 
 
-def whole_second_strides(strides: dict, natives: list[str]) -> dict[str, int]:
-    """{native: stride in whole seconds >= 1} covering exactly the given natives."""
+def whole_second_strides(strides: dict, sampled: list[str], mapped: list[str] | None = None) -> dict[str, int]:
+    """{native: stride in whole seconds >= 1}: every sampled native needs one; a key outside `mapped` (default: the
+    sampled natives) is an error."""
     strides = dict(strides or {})
-    unknown, missing = sorted(set(strides) - set(natives)), [n for n in natives if n not in strides]
+    unknown = sorted(set(strides) - set(mapped if mapped is not None else sampled))
+    missing = [n for n in sampled if n not in strides]
     if unknown or missing:
         raise AdapterError(f"phase_stride_s: unknown classes {unknown}, classes without a stride {missing}")
     for k, v in strides.items():
@@ -266,7 +316,7 @@ def _phase_video(job: dict, stats: Counter) -> list[dict]:
     video = Path(job["video"])
     phases = read_phase_file(Path(job["gt"]), stats)
     info = probe_video(video)
-    stats[f"video:{info['width']}x{info['height']}:{info['rate']:.3f}fps"] += 1
+    stats[f"video:{info['width']}x{info['height']}:{float(info['rate'] or 0):g}fps"] += 1
     fps = float(job["gt_fps"])
     rate = len(phases) / info["duration"] if info["duration"] > 0 else 0.0
     if abs(rate / fps - 1.0) > float(job["max_rate_diff"]):
@@ -325,7 +375,7 @@ def _run(jobs: list[dict], workers: int):
 
 # ---- entry point ------------------------------------------------------------------------------------------------------
 def usable_videos(ctx: Context, splits: dict[str, str]) -> list[tuple[str, Path, Path]]:
-    """[(ID, mp4, groundTruth txt)] of the usable videos, the split decided from the path before any file is opened."""
+    """[(ID, mp4, groundTruth txt)] of the usable videos; the split is decided from the path before any file is opened."""
     out = []
     for p in sorted(ctx.raw.glob("*/videos/*")):
         folder, vid = p.parts[-3], p.stem
@@ -351,10 +401,13 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     assert_not_quarantined(ctx.raw)
     splits = listed_splits(a)
     natives = {lab["native"] for lab in ctx.entry["labels"]}
+    unused = {lab["native"] for lab in ctx.entry["labels"] if lab.get("use") is False}
     mapping = read_mapping(ctx.raw / a.get("mapping", MAPPING), a.get("mapping_md5"))
     label_values = check_label_values(a.get("label_values"), mapping, natives)
     mapped = sorted({v for v in label_values.values() if v is not None})
-    strides = whole_second_strides(a.get("phase_stride_s"), mapped)
+    label_values = {k: (None if v in unused else v) for k, v in label_values.items()}    # use: false -> never sampled
+    sampled = sorted({v for v in label_values.values() if v is not None})
+    strides = whole_second_strides(a.get("phase_stride_s"), sampled, mapped)
     if not a.get("gt_fps"):
         raise AdapterError("gt_fps is not set")
     cfg = a.get("content_filter") or {}
@@ -365,11 +418,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     for _, _, gt in videos:                       # label_values_check over every usable file before any frame is sampled
         counts.update(read_phase_file(gt))
     check_strings(counts, mapping)
+    crop = int(a.get("crop_top_px") or 0)
     base = {"label_values": label_values, "strides": strides, "margin_s": float(a.get("boundary_margin_s", 1.0)),
-            "gt_fps": float(a["gt_fps"]), "max_rate_diff": float(a.get("max_rate_diff", 0.01)),
-            "crop_top": int(a.get("crop_top_px") or 0), "quality": int(a.get("jpeg_quality", 95)),
-            "threads": int(a.get("decode_threads", 2)), "content_filter": cfg,
-            "frames_dir": str(ctx.raw / "_derived" / "frames")}
+            "gt_fps": float(a["gt_fps"]), "max_rate_diff": float(a.get("max_rate_diff", 0.01)), "crop_top": crop,
+            "quality": int(a.get("jpeg_quality", 95)), "threads": int(a.get("decode_threads", 2)),
+            "content_filter": cfg, "frames_dir": str(ctx.raw / "_derived" / f"frames_crop{crop}")}
     jobs = [{**base, "id": vid, "video": str(p), "gt": str(gt)} for vid, p, gt in videos]
     ns = a.get("holdout_namespace")
     workers = max(1, min(MAX_WORKERS, int(a.get("workers", MAX_WORKERS))))

@@ -93,9 +93,13 @@ def test_label_values_and_string_check():
 
 def test_whole_second_strides():
     assert m.whole_second_strides({"A": 2, "B": 1}, ["A", "B"]) == {"A": 2, "B": 1}
+    assert m.whole_second_strides({"A": 2, "B": 1}, ["A"], ["A", "B"]) == {"A": 2, "B": 1}   # B mapped, not sampled
+    assert m.whole_second_strides({"A": 2}, ["A"], ["A", "B"]) == {"A": 2}
     for bad in ({"A": 2}, {"A": 2, "B": 1, "C": 1}, {"A": 0, "B": 1}, {"A": 1.5, "B": 1}, {"A": True, "B": 1}):
         with pytest.raises(AdapterError):
             m.whole_second_strides(bad, ["A", "B"])
+    with pytest.raises(AdapterError, match="unknown classes \\['C'\\]"):
+        m.whole_second_strides({"A": 2, "C": 1}, ["A"], ["A", "B"])
 
 
 LV = {"background": None, "peritomy": "peritomy", "cautery": "cautery", "tunnel_suture": "tunnel_suture"}
@@ -171,7 +175,8 @@ def test_registry_entry_lists_values_and_strides():
     m.whole_second_strides(a["phase_stride_s"], sorted(set(mapping[1:])))
     md5 = next(r["md5"] for r in e["source"]["download"] if r["filename"] == "mapping.txt")
     assert a["mapping_md5"] == md5 == "8d337f55763c77d054dd90e7e1d18524"
-    assert a["workers"] <= m.MAX_WORKERS and a["gt_fps"] == 15
+    assert a["workers"] <= m.MAX_WORKERS and a["gt_fps"] == 15 and a["crop_top_px"] == 44
+    assert set(a.get("content_filter") or {}) in (set(), {"min_lit", "min_edge"})
     ctx = Context(e, Path("/x"), Path("/x"), a)
     assert all(ctx.group(f"train/videos/{v}.mp4#s00010") == v for v in splits)
 
@@ -273,9 +278,21 @@ def test_phase_end_to_end(raw, workers):
         assert min(levels, key=lambda s: abs(levels[s] - corner)) == int(r["relpath"][-5:]), (r["relpath"], corner)
         assert r["group"] == r["relpath"].split("/")[-1][:7] and r["official_split"] == "train"
         assert r["split"] == Context({"id": "sics155"}, raw, raw, args).assign(r["group"])
+        assert Path(r["image"]).parent == raw / "_derived" / "frames_crop8" / r["group"]
     first = Path(recs[0]["image"]).stat().st_mtime_ns
     assert list(m.iter_records(Context(entry, raw, raw / "work", args))) == recs
     assert Path(recs[0]["image"]).stat().st_mtime_ns == first                  # cached frames are not rewritten
+
+
+def test_phase_use_false_label_is_never_sampled(raw):
+    entry, args = _entry()
+    entry["labels"] = [{"native": n, **({"use": False} if n in ("background", "tunnel_suture") else {})}
+                       for n in ("background", "peritomy", "cautery", "tunnel_suture")]
+    ctx = Context(entry, raw, raw / "work", args)
+    got = {r["relpath"]: r["labels"][0] for r in m.iter_records(ctx)}
+    assert set(got.values()) == {"peritomy", "cautery"} and len(got) == 5
+    args = {**args, "phase_stride_s": {"peritomy": 1, "cautery": 1}}       # no stride needed for an unused label
+    assert {r["relpath"]: r["labels"][0] for r in m.iter_records(Context(entry, raw, raw / "work", args))} == got
 
 
 def test_phase_margin_and_unknown_strings_stop_the_run(raw, tmp_path):

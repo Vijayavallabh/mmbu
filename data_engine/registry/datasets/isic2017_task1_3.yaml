@@ -5,7 +5,8 @@
 # (arXiv 1710.05006v3 = ISBI 2018 pp. 168-172), the ISIC Archive API (licence fields of 18 sampled training ids) and the central
 # directories of the training and validation zips plus ISIC2018_Task1-2_Training_Input.zip / ISIC2018_Task1_Training_GroundTruth.zip
 # (HTTP range requests, no member data). No image, mask, CSV or archive member bytes were downloaded; the official test packages
-# were not touched (not even their listings).
+# were not touched (not even their listings). Downloaded 2026-11-01 (data_engine.download isic2017_task1_3): the three training
+# refs only; the layout is verified in adapter_args.inspected. The validation and Test_v2 packages were never fetched.
 id: isic2017_task1_3
 name: "ISIC 2017 Challenge (ISBI 2017) - Parts 1/3: lesion segmentation + melanoma / nevus / seborrheic keratosis diagnosis"
 version: "2017 training release: ISIC-2017_Training_Data.zip (6,229,496,702 bytes, members dated 2016-12-07/08),
@@ -92,10 +93,12 @@ split:
     images and 121 are isic2018_task1_2 training images, so they would not be clean evaluation items anyway. The package has no
     patient or lesion ids. Group = the ISIC image id, except for 25 training images in 14 multi-image MSK4 lesions: these take the
     lesion_id that isic2019 (ISIC_2019_Training_Metadata.csv) and isic2018_task1_2 (lesion_groups) already use. With holdout_namespace
-    isic and holdout_frac 0.08, each image shared with another ISIC entry lands on the same side there and here. Simulated 2026-10-24
-    from the compact caches: 1,846 train / 154 holdout images in 1,989 groups, and 0 side mismatches over the ids shared with isic2019
-    (2,000), isic2018_task1_2 (1,800), isic2016_task1_3 (746) and isic2016_task2b (330). Two of those lesions also contain a 2017
-    validation image (ISIC_0014178 in MSK4_0010006, ISIC_0013232 in MSK4_0010026), one more reason never to evaluate on that split."
+    isic and holdout_frac 0.08, each image shared with another ISIC entry lands on the same side there and here. Measured 2026-11-01
+    (adapter output vs the other ISIC compact caches): 1,846 train / 154 holdout images in 1,989 groups (holdout: 101 nevus, 33
+    melanoma, 20 seborrheic keratosis), with 0 side and 0 group mismatches over the ids shared with isic2019 (2,000),
+    isic2018_task1_2 (1,800), isic2016_task1_3 (746) and isic2016_task2b (330); none is an isic2018_task3 id. Two of those lesions
+    also contain a 2017 validation image (ISIC_0014178 in MSK4_0010006, ISIC_0013232 in MSK4_0010026), one more reason never to
+    evaluate on that split."
 tasks:
   - type: ungrounded_classification
     label_source: "ISIC-2017_Training_Part3_GroundTruth.csv: a header row, then one row per training image. Column 1 is
@@ -151,18 +154,26 @@ metadata:
     Sec. 1 (the ISIC dataset of 'dermoscopy images from leading clinical centers internationally, acquired from a variety of
     devices'); ISIC Archive API image_type 'dermoscopic' for the 18 sampled training ids (2026-10-24). Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), the same as the other ISIC entries"
-adapter: custom                     # PROPOSED module data_engine/adapters/custom/isic2017.py (module name = download_group; not written yet): the isic2016_task1_3 pattern (diagnosis + lesion mask per image -> classification, plus a mask and one box labelled with the diagnosis), adapted to a header row, one-hot columns with an implicit third class and masks in their own folder, plus the isic2018_task1_2 lesion_groups / exclude_id_files handling
+adapter: custom                     # data_engine/adapters/custom/isic2017.py (module name = download_group): the isic2016_task1_3 pattern (diagnosis + lesion mask per image -> classification, plus the mask and one box labelled with the diagnosis), adapted to a header row, one-hot columns with an implicit third class and masks in their own folder, plus the isic2018_task1_2 lesion_groups / exclude_id_files handling
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-10-24). The layout comes from the training zips'
-    central directories (HTTP range requests) and the task pages /landing/2017/42/ and /44/"
+  inspected: "2026-11-01, training files only (data_engine.download of the three training refs; the zip's 2,000 superpixel PNGs
+    were not extracted, see fetch_config). 2,000 RGB JPEGs ISIC_0000000-ISIC_0015295 (5.78 GB), no EXIF orientation tag, 162 sizes
+    from 679x566 to 6748x4499 (1024x768: 499, 4288x2848: 417, 3008x2000: 299; 1,273 with a longest side above 1280, resized in the
+    compact cache). 2,000 lesion masks ISIC_<id>_segmentation.png, 8-bit 'L' with values exactly {0, 255}, each the size of its
+    image; lesion 0.30-93.8% of the image (median 12.9%), none empty, none at max_mask_frac, 75 touching the border. 1,917 masks are
+    one component of >= box_min_area px (1,900 a single 8-connected component); 83 add 1-58 small fragments, the largest component
+    holding 96.8-99.99% (median 99.89%) of the lesion area: the fragments stay in the mask and only the largest component is boxed.
+    The CSV, the JPEGs and the masks name the same 2,000 ids. Adapter output (data_engine.adapters.check, 2026-11-01): 2,000
+    records, each with its label, mask and box (nevus 1,372, melanoma 374, seborrheic keratosis 254); train 1,846 / holdout 154 in
+    1,989 groups (25 images keyed by lesion_groups); no skipped row, image or mask"
   images: "ISIC-2017_*_Data/ISIC_???????.jpg"   # never matches the ISIC_<id>_superpixels.png files in the same folder
   split_from: dir
   split_map: {ISIC-2017_Training_Data: train, ISIC-2017_Validation_Data: val, ISIC-2017_Test_v2_Data: test}   # decided from the folder before any file is opened; only the training refs are downloaded, so the val/test folders never exist; any other folder = unknown -> skipped
   table: _downloads/ISIC-2017_Training_Part3_GroundTruth.csv   # non-archive file, kept in _downloads/ by the fetcher
-  table_layout: "header row + 2,000 rows 'ISIC_<id>,<0.0|1.0>,<0.0|1.0>', CRLF (verify on download). The task page gives the column
-    order but not the header names. The size fits: 44,040 bytes = a 38-character header with CRLF (e.g.
-    'image_id,melanoma,seborrheic_keratosis') + 2,000 rows of 22 bytes, i.e. 3-character values. A participant's metrics script
-    (github.com/learningtitans/isbi2017-part3 etc/compute_metrics.py) skips one header row and parses columns 2 and 3 as floats"
+  table_layout: "verified 2026-11-01 (44,040 bytes, sha256 b3ae9097...9db3 in download_log.jsonl): the header
+    'image_id,melanoma,seborrheic_keratosis' (table_header), CRLF, then 2,000 rows 'ISIC_<id>,<0.0|1.0>,<0.0|1.0>' with unique ids,
+    the same 2,000 ids as the JPEGs and masks: (0.0, 0.0) 1,372, (1.0, 0.0) 374, (0.0, 1.0) 254, never (1.0, 1.0); exactly
+    expected_counts. The task page gives the column order, not the header names"
   table_header: [image_id, melanoma, seborrheic_keratosis]   # verified 2026-11-01; any other header stops the run (a reordered table would swap classes)
   id_col: 0
   onehot_cols: {"1": melanoma, "2": seborrheic keratosis}   # column index -> registry native, by position; table_header pins the order
@@ -170,8 +181,8 @@ adapter_args:
   expected_counts: {melanoma: 374, seborrheic keratosis: 254, nevus: 1372}   # task page and arXiv 1710.05006 Sec. 2; stop if the table disagrees
   masks_root: ISIC-2017_Training_Part1_GroundTruth
   mask_name: "{stem}_segmentation.png"   # lower-case 'segmentation' in the zip (the task page writes '_Segmentation.png')
-  mask_threshold: 128                # masks should be {0, 255} (task page); the challenge scored pixels above 128 as lesion (paper Sec. 3)
-  max_mask_frac: 0.99                # skip mask/box (keep the classification item) when the lesion covers >= 99% of the image, as isic2018_task3
+  mask_threshold: 128                # the masks are exactly {0, 255} (verified 2026-11-01), so 255 is the lesion; a mask that is not 'L' {0, 255} would be rewritten as one under _derived/isic2017_masks/
+  max_mask_frac: 0.99                # skip mask/box (keep the classification item) when the lesion covers >= 99% of the image, as isic2018_task3; no training mask does (max 93.8%)
   box_min_area: 16                   # one box per image: the largest lesion component
   group_from: 're:(?P<g>ISIC_\d{7})'   # group_key image = the ISIC id, except the lesion_groups below
   lesion_groups:                     # isic2019 group (ISIC_2019_Training_Metadata.csv lesion_id, as in the isic2019 compact records of 2026-10-11) for the 25 training images in 14 multi-image MSK4 lesions; the same keys as isic2018_task1_2 lesion_groups, plus ISIC_0014079 and ISIC_0013497, which are not ISIC 2018 Task 1-2 images
@@ -192,9 +203,8 @@ adapter_args:
   holdout_namespace: isic            # train/holdout = core hash of 'isic::<group>', shared with isic2016_task1_3 / isic2016_task2b / isic2018_task1_2 / isic2018_task3 / isic2019 (same holdout_frac)
   holdout_frac: 0.08
   exclude_id_files: []               # TODO before shard build (license.needs_human (2)): ISIC ids in other ISIC challenges' official test splits; same list as the other ISIC entries; none exists locally
-  fetch_config_proposal: "data_engine/fetch_config.yaml -> isic2017: {extract: {exclude: ['*_superpixels.png']}}: the 2,000 Part 2
-    superpixel maps (509 MB uncompressed) are not used by this entry. Not added here; fetch_config.yaml is outside this
-    registration's files"
+  fetch_config: "data_engine/fetch_config.yaml isic2017.extract.exclude ['*_superpixels.png'] (added 2026-11-01): the 2,000 Part 2
+    superpixel maps in ISIC-2017_Training_Data.zip (~0.51 GB) are never written to disk; this entry does not use them"
   never_read: "the validation and Test_v2 packages (not download refs) and the Part 2 feature JSONs (ISIC-2017_Training_Part2_GroundTruth.zip,
     not a download ref)"
   layout_evidence: "Central directories read 2026-10-24 (HTTP range requests, no member data). ISIC-2017_Training_Data.zip: ZIP64,
@@ -202,10 +212,14 @@ adapter_args:
     ISIC-2017_Training_Part1_GroundTruth.zip: 2,000 ISIC_<id>_segmentation.png, the same ids as the JPEGs.
     ISIC-2017_Training_Part2_GroundTruth.zip: 2,000 ISIC_<id>_features.json, the same ids. Validation zips: 150 ids, disjoint from
     training. Byte identity: all 1,800 training JPEGs that are also ISIC2018_Task1-2_Training_Input members match it in size and
-    CRC32. Of their lesion masks, 725 match ISIC2018_Task1_Training_GroundTruth and 1,075 differ in bytes (re-encoded or revised;
-    compare on download)"
-  label_crosscheck: "on download, counts only (no label joining): melanoma should equal isic2016_task1_3 'malignant' for the 746
-    shared ids and isic2019 MEL for all 2,000 ids, and seborrheic keratosis should fall inside isic2019 BKL; report any disagreement"
+    CRC32. Of their lesion masks, 725 match ISIC2018_Task1_Training_GroundTruth and 1,075 differ in bytes. Compared on download
+    (2026-11-01, largest-component box in the compact frame vs the isic2018_task1_2 lesion box): 800 identical, 370 within 1 px,
+    232 within 5 px, 279 within 20 px and 119 further apart (up to 402 px, ISIC_0011227), so many 2018 masks were redrawn; the 746
+    boxes shared with isic2016_task1_3 are all identical"
+  label_crosscheck: "2026-11-01, counts only (labels compared by ISIC id, never joined): isic2019 (all 2,000 ids shared) has MEL for
+    all 374 melanoma, NV for all 1,372 nevi and BKL for all 254 seborrheic keratoses. isic2016_task1_3 (746 shared ids) has
+    'malignant' for 144 of 147 melanoma and 'benign' for all 599 nevi; the other 3 melanoma (ISIC_0000077, ISIC_0000511,
+    ISIC_0010094) are 'benign' there but MEL in isic2019, so the 2016 label is the odd one out. No shared id is a seborrheic keratosis"
 size_gb: 6.24
 notes: "ISIC 2017 challenge (ISBI 2017; training data released 2016-12-09): 2,000 training, 150 validation and 600 test dermoscopic
   images from the ISIC Archive ('more than 20,000 images from leading clinical centers internationally, acquired from a variety of

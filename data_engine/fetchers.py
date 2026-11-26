@@ -110,10 +110,13 @@ def osf_fetch(node: str, dest: Path, include: list[str] | None = None, max_bytes
 
 # ---- public S3 (no AWS tooling) -----------------------------------------------------------------------------
 def s3_fetch(bucket: str, prefix: str, dest: Path, include: list[str] | None = None, exclude: list[str] | None = None,
-             max_bytes: float = 50e9, get=_get, curl=_curl) -> list[Path]:
+             max_bytes: float = 50e9, get=_get, curl=_curl, tiff_levels: dict | None = None, levels=None) -> list[Path]:
+    """tiff_levels {prefix, min_downsample} (fetch_config <group>.s3): the .tif/.tiff keys under that key prefix are
+    fetched as their coarse pyramid levels only (tiff_levels_fetch -> <name>.levels.tif + <name>.levels.json), never
+    as whole objects; the byte cap still counts their full size."""
     base = f"https://{bucket}.s3.amazonaws.com"
     ns = "{http://s3.amazonaws.com/doc/2006-03-01/}"
-    token, jobs, total = None, [], 0
+    token, jobs, total, level_jobs = None, [], 0, {}
     while True:
         q = {"list-type": "2", "prefix": prefix}
         if token:
@@ -126,17 +129,32 @@ def s3_fetch(bucket: str, prefix: str, dest: Path, include: list[str] | None = N
                 continue
             if exclude and any(fnmatch.fnmatch(name, p) for p in exclude):
                 continue
-            jobs.append((f"{base}/{urllib.parse.quote(key)}", dest / key[len(prefix):].lstrip("/")))
-            total += int(c.findtext(f"{ns}Size") or 0)
+            url, out, size = f"{base}/{urllib.parse.quote(key)}", dest / key[len(prefix):].lstrip("/"), int(c.findtext(f"{ns}Size") or 0)
+            if tiff_levels and key.startswith(tiff_levels["prefix"]) and name.lower().endswith((".tif", ".tiff")):
+                level_jobs[url] = (out.with_name(f"{out.stem}.levels.tif"), size, (c.findtext(f"{ns}ETag") or "").strip('"'))
+            else:
+                jobs.append((url, out))
+            total += size
             if total > max_bytes:
                 raise FetchError(f"s3://{bucket}/{prefix} exceeds the byte cap ({total / 1e9:.1f} GB)")
         if root.findtext(f"{ns}IsTruncated") != "true":
             break
         token = root.findtext(f"{ns}NextContinuationToken")
     failed = _parallel_fetch(jobs, curl)
+    errors: dict[str, str] = {}
+    if level_jobs:
+        def one(url: str, out: Path) -> None:
+            try:
+                (levels or tiff_levels_fetch)(url, level_jobs[url][1], out, float(tiff_levels["min_downsample"]),
+                                              etag=level_jobs[url][2])
+            except Exception as e:
+                errors[url] = f"{type(e).__name__}: {e}"
+                raise
+        failed += _parallel_fetch([(u, v[0]) for u, v in level_jobs.items()], one, workers=4)
     if failed:
-        raise FetchError(f"s3://{bucket}/{prefix}: {len(failed)} file(s) failed after retries (rerun to resume)")
-    return [o for _, o in jobs]
+        first = f"; first error: {next(iter(errors.values()))}" if errors else ""
+        raise FetchError(f"s3://{bucket}/{prefix}: {len(failed)} file(s) failed after retries (rerun to resume){first}")
+    return [o for _, o in jobs] + [v[0] for v in level_jobs.values()]
 
 
 # ---- Google Drive ----------------------------------------------------------------------------------------
@@ -458,6 +476,210 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     return out
 
 
+# ---- Coarse pyramid levels of a remote tiled TIFF (HTTP range requests) ---------------------------------
+TIFF_TYPE_BYTES = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4, 16: 8, 17: 8, 18: 8}
+TIFF_INT_FMT = {1: "B", 3: "H", 4: "I", 6: "b", 7: "B", 8: "h", 9: "i", 13: "I", 16: "Q", 17: "q", 18: "Q"}
+# Tags pointing into parts of the source a level subset does not copy (strips, SubIFDs, free space, old-style JPEG,
+# EXIF / GPS / interoperability IFDs); entries of the IFD-offset types 13 and 18 are dropped as well.
+TIFF_DROP_TAGS = {273, 279, 288, 289, 330, 513, 514, 34665, 34853, 40965}
+TIFF_EAGER_BYTES = 1 << 12           # larger out-of-line values (tile tables of the big levels) are read only when used
+
+
+def _block_reader(fetch, size: int, block: int = 1 << 18):
+    """fetch(start, end) served from whole aligned blocks, each requested once (IFD parsing reads many small pieces)."""
+    cache: dict[int, bytes] = {}
+
+    def get(start: int, end: int) -> bytes:
+        b0, b1 = start // block, end // block
+        miss = [b for b in range(b0, b1 + 1) if b not in cache]
+        while miss:
+            run = 1
+            while run < len(miss) and miss[run] == miss[0] + run:
+                run += 1
+            data = fetch(miss[0] * block, min(size, (miss[0] + run) * block) - 1)
+            for k in range(run):
+                cache[miss[k]] = data[k * block:(k + 1) * block]
+            miss = miss[run:]
+        return b"".join(cache[b] for b in range(b0, b1 + 1))[start - b0 * block:end - b0 * block + 1]
+    return get
+
+
+def tiff_ifds(f) -> tuple[str, list[dict]]:
+    """Byte order ('<' | '>') and main IFD chain of a classic or Big TIFF read through a seekable file object. An IFD is
+    {tag: [type, count, value bytes | None, value offset | None]}; out-of-line values above TIFF_EAGER_BYTES stay unread
+    (None) until tiff_bytes loads them."""
+    import struct
+    head = f.read(16)
+    if head[:2] not in (b"II", b"MM"):
+        raise FetchError("not a TIFF file")
+    bo = "<" if head[:2] == b"II" else ">"
+    version = struct.unpack(bo + "H", head[2:4])[0]
+    if version not in (42, 43):
+        raise FetchError(f"not a TIFF file (version {version})")
+    big = version == 43
+    nfmt, pfmt, esize = ("Q", "Q", 20) if big else ("H", "I", 12)
+    off = struct.unpack(bo + pfmt, head[8:16] if big else head[4:8])[0]
+    ifds, seen = [], set()
+    while off and off not in seen and len(ifds) < 1024:
+        seen.add(off)
+        f.seek(off)
+        n = struct.unpack(bo + nfmt, f.read(struct.calcsize(nfmt)))[0]
+        block = f.read(n * esize + struct.calcsize(pfmt))
+        tags = {}
+        for i in range(n):
+            e = block[i * esize:(i + 1) * esize]
+            tag, typ = struct.unpack(bo + "HH", e[:4])
+            count = struct.unpack(bo + pfmt, e[4:12] if big else e[4:8])[0]
+            inline, nbytes = (e[12:20] if big else e[8:12]), TIFF_TYPE_BYTES.get(typ, 1) * count
+            if nbytes <= len(inline):
+                tags[tag] = [typ, count, inline[:nbytes], None]
+                continue
+            voff, raw = struct.unpack(bo + pfmt, inline)[0], None
+            if nbytes <= TIFF_EAGER_BYTES:
+                f.seek(voff)
+                raw = f.read(nbytes)
+            tags[tag] = [typ, count, raw, voff]
+        ifds.append(tags)
+        off = struct.unpack(bo + pfmt, block[n * esize:])[0]
+    return bo, ifds
+
+
+def tiff_bytes(f, entry: list) -> bytes:
+    if entry[2] is None:
+        f.seek(entry[3])
+        entry[2] = f.read(TIFF_TYPE_BYTES.get(entry[0], 1) * entry[1])
+    return entry[2]
+
+
+def tiff_ints(f, bo: str, entry: list) -> list[int]:
+    import struct
+    if entry[0] not in TIFF_INT_FMT:
+        raise FetchError(f"TIFF value of type {entry[0]} is not an integer")
+    return list(struct.unpack(f"{bo}{entry[1]}{TIFF_INT_FMT[entry[0]]}", tiff_bytes(f, entry)))
+
+
+def _fetch_spans(fetch, offsets: list[int], counts: list[int], gap: int = 1 << 16, max_span: int = 1 << 26) -> list[bytes]:
+    """The byte ranges (offset, count) in as few requests as possible: ranges less than `gap` apart are merged into
+    one request of at most max_span bytes. Empty ranges (sparse tiles) give b''."""
+    order = sorted((o, c, i) for i, (o, c) in enumerate(zip(offsets, counts)) if c)
+    out = [b""] * len(offsets)
+    k = 0
+    while k < len(order):
+        start, end, j = order[k][0], order[k][0] + order[k][1], k + 1
+        while j < len(order) and order[j][0] - end <= gap and order[j][0] + order[j][1] - start <= max_span:
+            end, j = max(end, order[j][0] + order[j][1]), j + 1
+        data = fetch(start, end - 1)
+        for o, c, i in order[k:j]:
+            out[i] = data[o - start:o - start + c]
+        k = j
+    return out
+
+
+def tiff_subset_bytes(bo: str, levels: list[tuple[dict, list[bytes]]]) -> bytes:
+    """A classic TIFF holding the given IFDs in order: each IFD's tiles, then its entries (tags copied, tile offsets and
+    byte counts rewritten, BigTIFF 8-byte integers narrowed to 4 bytes, TIFF_DROP_TAGS and IFD-offset types left out)."""
+    import struct
+    buf, link = bytearray((b"II" if bo == "<" else b"MM") + struct.pack(bo + "HI", 42, 0)), 4
+    for tags, tiles in levels:
+        offsets = []
+        for t in tiles:
+            buf += b"\0" * (len(buf) % 2)
+            offsets.append(len(buf) if t else 0)
+            buf += t
+        entries = {}
+        for tag, (typ, count, raw, _) in tags.items():
+            if tag in TIFF_DROP_TAGS or tag in (324, 325) or typ in (13, 18):
+                continue
+            if typ in (16, 17):
+                vals = struct.unpack(f"{bo}{count}{TIFF_INT_FMT[typ]}", raw)
+                lo, hi = (0, 1 << 32) if typ == 16 else (-(1 << 31), 1 << 31)
+                if not all(lo <= v < hi for v in vals):
+                    raise FetchError(f"TIFF tag {tag}: a value does not fit 32 bits")
+                typ, raw = (4, struct.pack(f"{bo}{count}I", *vals)) if typ == 16 else (9, struct.pack(f"{bo}{count}i", *vals))
+            entries[tag] = (typ, count, raw)
+        entries[324] = (4, len(offsets), struct.pack(f"{bo}{len(offsets)}I", *offsets))
+        entries[325] = (4, len(tiles), struct.pack(f"{bo}{len(tiles)}I", *map(len, tiles)))
+        buf += b"\0" * (len(buf) % 2)
+        if len(buf) >= 1 << 32:
+            raise FetchError("TIFF level subset exceeds 4 GB")
+        struct.pack_into(bo + "I", buf, link, len(buf))
+        extra = len(buf) + 2 + 12 * len(entries) + 4
+        head, body = bytearray(struct.pack(bo + "H", len(entries))), bytearray()
+        for tag in sorted(entries):
+            typ, count, raw = entries[tag]
+            if len(raw) <= 4:
+                head += struct.pack(bo + "HHI", tag, typ, count) + raw.ljust(4, b"\0")
+            else:
+                body += b"\0" * ((extra + len(body)) % 2)
+                head += struct.pack(bo + "HHII", tag, typ, count, extra + len(body))
+                body += raw
+        link = len(buf) + len(head)
+        buf += head + b"\0\0\0\0" + body
+    return bytes(buf)
+
+
+def tiff_levels_fetch(url: str, size: int, out: Path, min_downsample: float, etag: str | None = None, fetch=None,
+                      max_fraction: float = 0.2) -> Path:
+    """Only the coarse pyramid levels of a remote tiled TIFF (classic or BigTIFF, pyramid in the main IFD chain): the
+    tiled IFDs with level 0's aspect ratio whose downsample (level-0 width / width) is at least min_downsample, with
+    their original compressed tiles and tags (no re-encoding), written as the classic TIFF `out` (<name>.levels.tif) and
+    <name>.levels.json (source object, level-0 size and resolution tags, each kept IFD's index, size and downsample).
+    Requested: the header, the IFDs and the kept levels' tiles only; refused when those tiles exceed max_fraction of
+    the object (a wrong level choice must not turn into a whole-slide download)."""
+    import struct
+    import time
+    fetch = fetch or _pinned_range(url)
+    f = _RangeFile(size, _block_reader(fetch, size))
+    bo, ifds = tiff_ifds(f)
+    if not ifds or 256 not in ifds[0] or 257 not in ifds[0]:
+        raise FetchError(f"{url}: no image size in the first IFD")
+    w0, h0 = tiff_ints(f, bo, ifds[0][256])[0], tiff_ints(f, bo, ifds[0][257])[0]
+    keep = []
+    for i, t in enumerate(ifds):
+        if not all(k in t for k in (256, 257, 322, 323, 324, 325)):
+            continue                                     # untiled IFD: thumbnail, label or macro image
+        w, h = tiff_ints(f, bo, t[256])[0], tiff_ints(f, bo, t[257])[0]
+        dx, dy = w0 / w, h0 / h
+        if dx >= 0.98 * min_downsample and abs(dx - dy) <= 0.05 * dx:
+            keep.append({"ifd": i, "size": [w, h], "downsample": [round(dx, 4), round(dy, 4)],
+                         "tile": [tiff_ints(f, bo, t[322])[0], tiff_ints(f, bo, t[323])[0]]})
+    if not keep:
+        raise FetchError(f"{url}: no tiled pyramid level with downsample >= {min_downsample} (level 0: {w0} x {h0}, "
+                         f"{len(ifds)} IFDs)")
+    tables = [(tiff_ints(f, bo, ifds[k["ifd"]][324]), tiff_ints(f, bo, ifds[k["ifd"]][325])) for k in keep]
+    if any(len(o) != len(c) for o, c in tables):
+        raise FetchError(f"{url}: tile offset and byte count tables differ in length")
+    want = sum(sum(c) for _, c in tables)
+    if want > max_fraction * size:
+        raise FetchError(f"{url}: the kept levels hold {want} of {size} bytes (more than {max_fraction:.0%})")
+    levels = []
+    for k, (offs, cnts) in zip(keep, tables):
+        tags = ifds[k["ifd"]]
+        for tag, e in tags.items():
+            if tag not in TIFF_DROP_TAGS and e[0] not in (13, 18):
+                tiff_bytes(f, e)
+        levels.append((tags, _fetch_spans(fetch, offs, cnts)))
+        k.update(tiles=len(offs), tile_bytes=sum(cnts))
+    res = {}
+    for tag, name in ((282, "x_resolution"), (283, "y_resolution"), (296, "resolution_unit")):
+        e = ifds[0].get(tag)
+        if e and e[0] == 5:
+            num, den = struct.unpack(bo + "II", tiff_bytes(f, e)[:8])
+            res[name] = num / den if den else None
+        elif e and e[0] in TIFF_INT_FMT:
+            res[name] = tiff_ints(f, bo, e)[0]
+    meta = {"source": url, "bytes": size, "etag": etag, "level0": [w0, h0], "level0_resolution": res,
+            "min_downsample": min_downsample, "levels": keep, "fetched_bytes": want,
+            "fetched": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    side = out.with_name(f"{out.name.removesuffix('.tif')}.json")
+    for path, data in ((side, json.dumps(meta, indent=1).encode()), (out, tiff_subset_bytes(bo, levels))):
+        tmp = path.with_name(f".{path.name}.part")
+        tmp.write_bytes(data)
+        os.replace(tmp, path)                            # the TIFF last: an existing .levels.tif has its .json
+    return out
+
+
 # ---- Kaggle ---------------------------------------------------------------------------------------------
 def kaggle_token() -> str | None:
     try:
@@ -598,7 +820,8 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
         m = re.match(r"s3://([^/]+)/(\S*)", ref)
         if not m:
             raise FetchError(f"bad s3 ref {ref!r}")
-        files = s3_fetch(m.group(1), cfg.get("prefix", m.group(2)), dest, cfg.get("include"), cfg.get("exclude"), cap)
+        files = s3_fetch(m.group(1), cfg.get("prefix", m.group(2)), dest, cfg.get("include"), cfg.get("exclude"), cap,
+                         tiff_levels=cfg.get("tiff_levels"))
     elif method == "gdrive":
         files = gdrive_fetch(ref if ref.startswith("http") else f"https://drive.google.com/drive/folders/{ref}", dest,
                              exclude=cfg.get("exclude"))

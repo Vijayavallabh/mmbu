@@ -472,7 +472,8 @@ osteosarcoma_tumor_assessment:
     # /Training-Set-1/set1..11 and /Training-Set-2/set1..12, each set folder holding its JPG tiles and one
     # PathologistValidation.csv: 1,168 files (1,144 JPGs, 205,285,258 bytes; 23 csv; the .sums), 205,452,588 bytes, listed
     # as server-side symlinks. There is no official split and no test material (both folders are training sets), so every
-    # file is received.
+    # file is received. Received 2026-11-01 (data_engine.download, 7 min): all 1,168 files as regular files; md5sum -c of the
+    # 1,167 data files against the .sums: 1,167/1,167 OK; files on disk = the listed ones.
     roots: ["/"]
     include: ["/Osteosarcoma-UT.sums", "/Training-Set-[12]/set*/*.jpg", "/Training-Set-[12]/set*/PathologistValidation.csv"]
 aml_cytomorphology_lmu:
@@ -486,3 +487,46 @@ aml_cytomorphology_lmu:
     include: ["/AML-Cytomorphology.sums", "/BAS/*.tiff", "/EBO/*.tiff", "/EOS/*.tiff", "/KSC/*.tiff", "/LYA/*.tiff",
               "/LYT/*.tiff", "/MMZ/*.tiff", "/MOB/*.tiff", "/MON/*.tiff", "/MYB/*.tiff", "/MYO/*.tiff", "/NGB/*.tiff",
               "/NGS/*.tiff", "/PMB/*.tiff", "/PMO/*.tiff"]
+multibypass140:
+  extract:
+    # MultiBypass140 (registry multibypass140_phase / _step / _adverse_event, approved 2026-10-31): only fold-0 TRAINING
+    # members are ever requested. The list (fetch_lists/multibypass140_members.py) holds the mp4 of each fold-0 training
+    # video at its archive path (the 80 keys of the two fold-0 train pickles minus BBP38, registry exclude_videos: 79), plus
+    # the two fold-0 train IAE pickles of multibypass06_corrected.zip.
+    # range_members: data_engine.download reads each zip's central directory and streams only the listed members by HTTP
+    # range requests (fetchers.remote_zip_members), so no validation or test video or IAE pickle byte is downloaded and no
+    # archive is stored. max_gb_per_run bounds one run's new bytes; between runs the planned frames are extracted and the
+    # mp4s deleted (python -m data_engine.adapters.custom.multibypass140 extract --delete-videos).
+    # Received 2026-11-01 in four range runs (214.89 GB transferred): the 79 mp4s (216.71 GB on disk, each CRC-checked;
+    # names, sizes and CRC-32 in _downloads/<zip>.members.json) and the two IAE pickles (61.7 MB); BBP38 and BBP04 were
+    # never requested. Every mp4 was deleted after its frames were extracted (frames.json video_deleted).
+    include_from: "fetch_lists/multibypass140_members.json"
+    range_members: true
+    max_gb_per_run: 60
+    range_workers: 3
+    resolves: ["fetch just those members by HTTP range requests", "fetch only the two fold-0 train members"]   # the zip refs' needs_human notes, handled by range_members + include_from
+tiger_wsibulk:
+  s3:
+    # TIGER WSIBULK (registry tiger_tumor_bulk, approved 2026-10-31): wsibulk/images/ holds the 93 whole slide images
+    # (multiresolution TIFs at 0.5 um/px, 48.29 GB). The adapter reads only views at about 8 um/px and coarser, so no
+    # slide is fetched whole: fetchers.tiff_levels_fetch reads each TIF's header and IFDs and requests only the tiles of
+    # the pyramid levels downsampled at least 16x (by HTTP range requests on the same approved object), written with their
+    # original compressed bytes as _fetch/s3/<slide>.levels.tif (+ <slide>.levels.json). The annotation ref
+    # (wsibulk/annotations-tumor-bulk/: masks/*.tif, xmls/*.xml, 0.36 GB) is fetched whole. No test material is in the bucket.
+    tiff_levels: {prefix: "wsibulk/images/", min_downsample: 16}
+msd_task01_braintumour:
+  # Reference-only re-fetch (coordinator decision 2026-11-01; cross-dataset test-overlap rule of 2026-10-18,
+  # docs/compliance.md section 4). The group's training raw is released (cache verified 2026-10-18), so
+  # `data_engine.download msd_task01_braintumour --force-released` receives the approved AWS tar once more ONLY to hash
+  # MSD's official test images (Task01_BrainTumour/imagesTs, 266 cases, labels withheld) as the reference set msd01_test
+  # (data_engine/decontam/build_reference_hashes.py; hash only, never trained on). They are written into a reference-only
+  # folder that no adapter path covers (raw/msd_task01_braintumour/_reference_only/msd01_test/); the training volumes,
+  # label maps, dataset.json and the macOS '._' resource files are never written; the tar is deleted after extraction
+  # and the test volumes right after hashing (literal paths).
+  extract:
+    into: "_reference_only/msd01_test"
+    exclude: ["*imagesTr*", "*labelsTr*", "*labelsTs*", "*dataset.json", "*/._*", "._*"]
+  gdrive:
+    # The registry's Google Drive ref is the MSD folder holding the tars of all ten tasks (a mirror of the AWS tars);
+    # none of its files is ever requested (the folder is only listed, names and ids).
+    exclude: ["*"]

@@ -171,31 +171,37 @@ split:
     operation (may contain several videos)'), read from the annotated file names c_<case>_v_(video_<vid>.mp4)_f_<frame>: 102
     cases (ids 1-295) and 205 videos, every video in one case. Case and video numbering are monotonic (sorted by case, each
     case's videos form a non-overlapping, ascending id range), and v1.0 uses the same video ids (296 of its 302 annotated
-    (video, frame) pairs are v1.5 frames). The no-pathology frames carry only video ids (v_<vid>_s_<FROM>-<TO>; the v1.5 page's no-pathology
-    'cases' value 27 counts these sequences): 5 of their 20 videos belong to annotated cases (2507 = case 82, 2607 = 85, 3312 = 108, 3598 = 120, 4770 = 159), so the same patients
-    appear with lesion and no-pathology frames. The other 15 videos have no case id; each lies between two annotated cases' id
-    ranges, so it belongs to one of those two cases or to an unannotated case between them. Each such video is therefore joined
-    with both bracketing cases (union-find), which yields adapter_args.merge_cases: 9 merged groups covering 22 cases, 89 groups
-    in all (10 of them hold no-pathology frames). The group string is 'case:<smallest case of its merged set>'. Holdout = core's
-    group hash under download_group glenda at the default 0.08. The exception is groups that share a case with
-    lapgyn4_actions_on_anatomy (same case numbering, 53 GLENDA cases): they follow lapgyn4's split (adapter_args.holdout_follow,
-    license.needs_human item 4). Small classes (uterus: 17 frames, 11 cases) may have no held-out
-    group; optionally use lapgyn4's class-coverage rule (adapter_args.holdout_cover)."
+    (video, frame) pairs are v1.5 frames). The no-pathology frames carry only video ids (v_<vid>_s_<FROM>-<TO>; the v1.5 page's
+    no-pathology 'cases' value 27 counts these sequences): 5 of their 20 videos belong to annotated cases (2507 = case 82,
+    2607 = 85, 3312 = 108, 3598 = 120, 4770 = 159), so the same patients appear with lesion and no-pathology frames. The other
+    15 videos have no case id; each lies between two annotated cases' id ranges, so it belongs to one of those two cases or
+    to an unannotated case between them. Each such video is therefore joined with both bracketing cases (union-find), which
+    yields adapter_args.merge_cases: 9 merged groups covering 22 cases. Cases 28 and 29 share a byte-identical annotated
+    frame and are joined too (adapter_args.identical_frame_cases), so GLENDA alone gives 88 groups (10 hold no-pathology
+    frames). The group string is 'case:<smallest case of its merged set>'. Holdout (verified on disk 2026-11-01): groups that
+    share a patient with lapgyn4 follow lapgyn4's split (adapter_args.holdout_follow, license.needs_human item 4; same case
+    numbering as lapgyn4_actions_on_anatomy, 53 GLENDA cases), which joins 15+16 and 86+87 as well: 86 groups, 4 pinned to
+    holdout (cases 34, 61, 86+87, 173), 44 pinned to train, 38 hashed by core's group hash under download_group glenda at
+    0.08 (5 held out: cases 5, 9, 38, 41, 63). Records: 792 train / 28 holdout (adapter_args.measured_counts). All 10
+    no-pathology groups touch lapgyn4 training patients and are pinned to train, so 'no pathology' has no MSV-ID item; no
+    class-coverage pass is used (adapter_args.holdout_cover_note)."
 tasks:
   - type: ungrounded_classification
     label_source: "(a) annotated frames of Glenda_v1.5_classes/ whose coco.json annotations all carry one category: the frame
-      takes that category (frames with 2-3 categories - 'GLENDA includes region-based annotations of up to three classes per
-      image', paper - are not ungrounded items); (b) sampled frames of no_pathology/frames/: 'no pathology' ('Video sequences
-      containing no visible pathology in relation to endometriosis', v1.5 page)"
+      takes that category (frames with several categories - 'GLENDA includes region-based annotations of up to three classes
+      per image', paper; v1.5 has 9 frames with two and none with three - are not ungrounded items); (b) sampled frames of
+      no_pathology/frames/: 'no pathology' ('Video sequences containing no visible pathology in relation to endometriosis',
+      v1.5 page)"
   - type: grounded_mask
     label_source: "coco.json segmentations of the frame's annotations (v1.5: 'Merged and color-coded all annotations of
-      individual frames in the style of MS COCO format'), cross-checked against the merged colour mask annots/<stem>.png; the
-      outlined regions' categories form the true label set"
+      individual frames in the style of MS COCO format'), cross-checked against the merged colour mask annots/<stem>.png
+      (adapter_args.mask_check); the outlined regions' categories form the true label set. Rectangle annotations give no mask
+      item (adapter_args.rectangles)"
   - type: grounded_box
     label_source: "one annotation's coco.json bbox with its category (one label)"
   - type: detection
     label_source: "all coco.json boxes of one category on the frame, K <= 10 sorted by area ('Frames can contain multiple
-      annotations, potentially of different categories', v1.5 page; v1.0 statistics: at most 9 annotations per frame)"
+      annotations, potentially of different categories', v1.5 page; v1.5 coco.json: at most 8 annotations per frame)"
 labels:
   - native: "peritoneum"
     target: "peritoneal endometriosis"
@@ -207,7 +213,8 @@ labels:
       class string of the annotation files GLENDA_v1.0/DS/pathology/annotations/v_<vid>_s_<FROM>-<TO>/f_<fid>/peritoneum_a_<aid>.png
       (402 files; central directory of GLENDA_v1.0.zip read 2026-10-25; Readme.txt 'CLASS_a_aID.png'); Zenodo 4570965
       description. The target names the lesion category the class denotes (reviewed rename: the class is the endometriosis
-      found on the peritoneum, not the anatomical structure); v1.5 coco.json category name: verify on download"
+      found on the peritoneum, not the anatomical structure). v1.5 files: category '6.1.1.1_Endo-Peritoneum' (coco.json,
+      labels.txt; adapter_args.label_values, verified 2026-11-01: 84 cases, 257 frames, 489 annotations)"
   - native: "ovary"
     target: "ovarian endometriosis"
     renderings: ["ovary", "Ovary", "endometriosis (ovary)"]
@@ -215,7 +222,8 @@ labels:
     provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'Ovary: Endometriosis is as well very frequently found
       on ovaries, the outer capsule of which appears in a shade of white.'; statistics row 'ovary': 27 cases, 53 frames, 54
       annotations); annotation files .../ovary_a_<aid>.png in GLENDA_v1.0.zip (51 files; central directory read 2026-10-25);
-      Zenodo 4570965 description. Reviewed rename as for peritoneum; v1.5 coco.json category name: verify on download"
+      Zenodo 4570965 description. Reviewed rename as for peritoneum. v1.5 files: category '6.1.1.2_Endo-Ovar' (German Ovar =
+      ovary; adapter_args.label_values, verified 2026-11-01: 27 cases, 53 frames, 54 annotations)"
   - native: "uterus"
     target: "uterine endometriosis"
     renderings: ["uterus", "Uterus", "endometriosis (uterus)"]
@@ -223,8 +231,9 @@ labels:
     provenance: "http://ftp.itec.aau.at/datasets/GLENDA/ (v1.5 class list 'Uterus: Uterine endometriosis or adenomyosis
       thickens the organ, which typically is colored in a red-tint.'; statistics row 'uterus': 11 cases, 17 frames, 25
       annotations); annotation files .../uterus_a_<aid>.png in GLENDA_v1.0.zip (14 files; central directory read 2026-10-25);
-      Zenodo 4570965 description. Reviewed rename as for peritoneum; 'adenomyosis' is the page's own alternative name; v1.5
-      coco.json category name: verify on download"
+      Zenodo 4570965 description. Reviewed rename as for peritoneum; 'adenomyosis' is the page's own alternative name. v1.5
+      files: category '6.1.1.4_Endo-Uterus' (adapter_args.label_values, verified 2026-11-01: 11 cases, 17 frames, 26
+      annotations as in statistics_overall.csv; the page table says 25)"
   - native: "die"
     target: "deep infiltrating endometriosis"
     renderings: ["die", "DIE", "Deep infiltrating endometriosis (DIE)"]
@@ -233,8 +242,9 @@ labels:
       endometriosis that is found on specific locations such as the rectum, the rectovaginal space or uterine ligaments is
       described as Deep Infil- trating Endometriosis (DIE).'; statistics row 'die': 29 cases, 55 frames, 59 annotations; v1.0
       page statistics row 'DIE'); annotation files .../die_a_<aid>.png in GLENDA_v1.0.zip (53 files; central directory read
-      2026-10-25); Zenodo 4570965 description. The target expands the published abbreviation; v1.5 coco.json category name:
-      verify on download"
+      2026-10-25); Zenodo 4570965 description. The target expands the published abbreviation. v1.5 files: category
+      '6.1.1.3_Endo-TIE' (TIE = German 'tief infiltrierende Endometriose'; adapter_args.label_values, verified 2026-11-01: 29
+      cases, 55 frames, 59 annotations)"
   - native: "no pathology"
     target: "no pathology"
     renderings: ["no pathology", "No pathology", "no_pathology"]
@@ -265,81 +275,132 @@ metadata:
     'pelvis' as in lapgyn4_* and surgicalactions160 (gynecologic laparoscopy; the four lesion sites - pelvic peritoneum, ovary,
     uterus, rectovaginal space and uterine ligaments - are pelvic). Recording site, years, equipment and frame size are not
     reported"
-adapter: custom                      # data_engine/adapters/custom/glenda.py (not written yet): COCO lesion frames + sampled no-pathology frames, merged case groups
+adapter: custom                      # data_engine/adapters/custom/glenda.py: COCO lesion frames + sampled no-pathology frames, case groups following lapgyn4
 adapter_args:
-  # PROPOSED: verify on download. The layout comes from the archives' central directories (2026-10-25), not from extracted files.
-  layout: "Glenda_v1.5_classes.zip extracts to <raw>/Glenda_v1.5_classes/: frames/c_<case>_v_(video_<vid>.mp4)_f_<frame>.jpg
-    (373), annots/<same stem>.png (373, one merged multi-colour mask per frame; every frame has exactly one mask), coco.json,
-    labels.txt, colors.txt, config.json, label_colors.html, split_vis/coco.html, statistics_overall.csv.
-    GLENDA_v1.5_no_pathology.zip extracts to <raw>/no_pathology/frames/v_<vid>_s_<FROM>-<TO>/f_<frame>.jpg (27 sequences, 20
-    videos, 13,438 frames; each sequence holds frames FROM..TO-1)"
-  annotations: "Glenda_v1.5_classes/coco.json"
-  images_root: "Glenda_v1.5_classes/frames"     # coco file_name form: verify on download
-  label_values:                       # coco.json category name -> registry native; verify on download (labels.txt / coco.json categories); any other category stops the adapter
-    peritoneum: "peritoneum"
-    ovary: "ovary"
-    uterus: "uterus"
-    die: "die"
-  segmentation: true                  # keep polygons/RLE for grounded_mask; boxes from coco bbox
-  mask_check: "decode annots/<stem>.png with colors.txt/labels.txt and check that every coco annotation's region falls on its
-    category's colour; report frames that disagree (the mask is the published v1.5 annotation, coco.json its export)"
-  min_area: 16                        # px; smaller annotations give no box/detection item
-  ungrounded_rule: "an annotated frame is an ungrounded item only if all its annotations share one category (one label per
-    ungrounded row, docs/compliance.md section 7); multi-category frames give grounded_mask (true label set), grounded_box and
-    detection items only"
-  nopath_glob: "no_pathology/frames/v_*_s_*-*/f_*.jpg"
+  layout: "verified on disk 2026-11-01 (both Zenodo archives matched their md5; data_engine/adapters/custom/glenda.py
+    docstring): <raw>/Glenda_v1.5_classes/ holds frames/c_<case>_v_(video_<vid>.mp4)_f_<frame>.jpg (373 RGB JPEGs, 371 at
+    640x360 and 2 at 480x360), annots/<same stem>.png (373 RGB colour masks of the frame's size), coco.json (373 images,
+    628 annotations, 4 categories; COCO Annotator export, one polygon per annotation except one with an extra 2 px piece,
+    'isbbox' false everywhere, bbox = polygon extent within 1 px), labels.txt, colors.txt, config.json, label_colors.html,
+    split_vis/coco.html and statistics_overall.csv. <raw>/no_pathology/frames/v_<vid>_s_<FROM>-<TO>/f_<frame>.jpg holds
+    27 sequences of 20 videos, 13,438 RGB JPEGs at 640x360, each sequence exactly frames FROM..TO-1"
+  annotations: "Glenda_v1.5_classes/coco.json"   # images read from Glenda_v1.5_classes/frames/<file_name> (coco 'path' = frames/<file_name>)
+  label_values:                       # coco.json / labels.txt category -> registry native (verified 2026-11-01); any other category stops the adapter
+    "6.1.1.1_Endo-Peritoneum": "peritoneum"
+    "6.1.1.2_Endo-Ovar": "ovary"
+    "6.1.1.3_Endo-TIE": "die"
+    "6.1.1.4_Endo-Uterus": "uterus"
+  label_values_evidence: "The v1.5 files name the four classes '6.1.1.1_Endo-Peritoneum', '6.1.1.2_Endo-Ovar',
+    '6.1.1.3_Endo-TIE' and '6.1.1.4_Endo-Uterus' (coco.json categories ids 1-4, labels.txt after 'background',
+    label_colors.html, statistics_overall.csv), not the v1.0 file-name strings the natives come from. The mapping is one
+    to one by name (Ovar = German 'ovary'; TIE = 'tief infiltrierende Endometriose', the German for deep infiltrating
+    endometriosis) and by count: frames with an annotation of the class 257 / 53 / 55 / 17 and cases 84 / 27 / 29 / 11
+    equal the v1.5 page's rows peritoneum / ovary / die / uterus exactly, and annotations 489 / 54 / 59 / 26 equal
+    statistics_overall.csv (the page table says uterus 25). statistics_overall.csv's 'images' column (253 / 53 / 51 / 16,
+    sum 373) is a one-class-per-frame partition"
+  expected_counts: {frames: 373, annotations: 628, nopath_sequences: 27, nopath_frames: 13438,
+    categories: {"6.1.1.1_Endo-Peritoneum": 489, "6.1.1.2_Endo-Ovar": 54, "6.1.1.3_Endo-TIE": 59, "6.1.1.4_Endo-Uterus": 26}}
+  min_area: 16                        # px; smaller annotations give no box and smaller polygon pieces are dropped (v1.5: none below 196 px; one 2 px piece). Boxes = coco bbox; segments = coco polygons
+  rect_fill: 0.97                     # a single polygon filling >= this share of its bbox is a box drawn as a polygon: box/detection only, no mask item
+  rectangles: "decision 2026-11-01 (verify_on_download (e)): 53 of the 628 annotations are rectangles drawn as polygons
+    (49 with 4 vertices, 4 with 5-8 vertices on the rectangle's edges; polygon area / bbox area >= 0.99, the next annotation
+    0.94): peritoneum 27, ovary 16, die 9, uterus 1, in 45 frames that carry rectangles only (20 peritoneum, 15 ovary, 7 die,
+    1 uterus, 2 die + peritoneum). They keep their boxes (grounded_box, detection) and labels (ungrounded items) but give no
+    segment, so mask items show only drawn outlines: 327 of the 372 annotated records are mask-eligible"
+  mask_check: {color_tol: 32, min_on: 0.75, min_px: 16}
+  mask_check_evidence: "annots/<stem>.png is an RGB mask with soft edges (near-palette colours such as 189,62,203). Snapped
+    to colors.txt within 32 per channel, every one of the 628 coco polygons lies 0.82-1.00 (median 0.95) on its own
+    category colour, every frame's mask categories equal its coco categories, and no category colour spreads more than 5%
+    outside its polygons: 0 of 373 frames disagree (2026-11-01). The adapter repeats the check on every run and skips a
+    disagreeing frame"
+  ungrounded_rule: "a frame's labels are its sorted coco categories, so only single-category frames (364 of 373; 9 frames
+    carry two categories, none three) are ungrounded items (build_shards.eligible: exactly one label; docs/compliance.md
+    section 7); multi-category frames give grounded_mask (true label set), grounded_box and detection items only"
   nopath_label: "no pathology"
-  nopath_stride: 30                   # frames f with (f - FROM) % 30 == 0 in each sequence: 461 of 13,438 frames (25 -> 552, 50 -> 282)
-  content_filter: "drop near-uniform no-pathology frames (black, fully blurred, smoke-filled or out-of-body) by a mean/edge test
-    set on the contact sheet; report sequences that lose every frame"
+  nopath_stride: 30                   # frames f with (f - FROM) % 30 == 0 in each sequence: 461 of 13,438 frames
+  nopath_min_mean: 20                 # grey 160x90 thumbnail mean (all 461 sampled frames are 48.8-117.8)
+  nopath_min_edge: 3.0                # mean |x-diff| + |y-diff| of that thumbnail (p5 7.1, median 9.6)
+  content_filter: "set on the contact sheets of the 461 sampled frames (2026-11-01, sorted by edge, mean, contrast and
+    saturation): no black, smoke-filled or out-of-body frame; two frames (v_5280_s_89-491 f_389 and f_419, an orange blur
+    pressed against tissue; edge 2.5 and 1.8) are featureless and dropped; the next edge value is 3.4 (f_449, dim but
+    showing tissue, kept). No sequence loses every frame. Byte-identical repeats are dropped too: v_4770_s_30-361 frames
+    30-353 equal v_4761_s_0-354 frames 30-353 byte for byte (324 files; 11 sampled frames), so video 4761 is a copy of
+    case 159's video 4770 (both already in group case:150)"
   split_default: train                # no official split, no test material
-  group_rule: "annotated frames: case from 're:c_(?P<g>\\d+)_v_\\(video_\\d+\\.mp4\\)_f_\\d+'; no-pathology frames: video id from
-    're:/v_(?P<v>\\d+)_s_\\d+-\\d+/' mapped to its case through the annotated file names (video_case); every group then follows
-    merge_cases, and the group string is 'case:<smallest case of its merged set>'. The adapter recomputes the brackets and the
-    merge from the extracted names and stops if they differ from the lists below"
+  group_rule: "annotated frames: the case of 'c_<case>_v_(video_<vid>.mp4)_f_<frame>.jpg'; no-pathology frames: the video of
+    'v_<vid>_s_<FROM>-<TO>' mapped to its case (video_case) or joined with both bracketing cases
+    (unresolved_video_brackets -> merge_cases); cases sharing a byte-identical annotated frame are joined
+    (identical_frame_cases). Group string 'case:<smallest case of the joined set>'. The adapter recomputes the four lists
+    from the extracted files and stops if any differs"
   video_case: {2507: 82, 2607: 85, 3312: 108, 3598: 120, 4770: 159}   # no-pathology videos that also hold annotated frames
   unresolved_video_brackets: {2506: [79, 82], 2690: [88, 92], 2736: [88, 92], 3315: [108, 113], 3528: [114, 117], 3570: [117, 120],
     3712: [123, 125], 3750: [125, 127], 4044: [127, 135], 4466: [146, 149], 4581: [150, 157], 4761: [157, 159], 4763: [157, 159],
     5280: [170, 172], 5675: [178, 188]}   # [last annotated case before, first annotated case after] by video id
   merge_cases: [[79, 82], [88, 92], [108, 113], [114, 117, 120], [123, 125, 127, 135], [146, 149], [150, 157, 159], [170, 172], [178, 188]]
+  identical_frame_cases: [[28, 29]]   # c_28_v_(video_903.mp4)_f_1635.jpg and c_29_v_(video_940.mp4)_f_1635.jpg are byte-identical (each annotated once, both peritoneum; the second is skipped)
   holdout_frac: 0.08
   holdout_namespace: null             # lapgyn4_actions_on_anatomy shares GLENDA's case ids, but lapgyn4's holdout is hash order + class coverage, not a namespace hash: see holdout_follow
-  holdout_follow: "PROPOSED (license.needs_human item 4): GLENDA case n is lapgyn4_actions_on_anatomy group key 'aoa:n' (one
-    numbering). Groups come from a union-find over GLENDA cases and lapgyn4 keys ('aoa:<n>'; 'case:<n>' = the
-    Surgical_Actions/Anatomical_Structures numbering). Union:
-    (a) GLENDA case n with 'aoa:n' when lapgyn4 has it;
-    (b) all keys of one lapgyn4 group (its merge_cases, e.g. aoa:15 + aoa:16 + case:286, and aoa:86 + aoa:87);
-    (c) GLENDA's merge_cases;
-    (d) each unresolved no-pathology video with every GLENDA case and AoA case of its bracket over the combined GLENDA + AoA
-    numbering (e.g. video 2506 lies between AoA case 81 and GLENDA case 82).
-    Assignment: a group touching a lapgyn4 held-out group is GLENDA holdout (never trained). A group touching only lapgyn4
-    training groups is train. The other groups take core's hash under download_group glenda. A group touching both stops the
-    adapter. lapgyn4's groups and splits are read from its compact records (or <raw lapgyn4>/_derived/holdout_groups.json);
-    stop if they are missing or differ from the expected values below. Expected from the 2026-10-25 listings: 87 groups;
-    holdout pinned for cases [34], [61], [86, 87] and [173] (11 annotated frames); 45 groups pinned to train; 38 hashed; 0
-    conflicts"
-  holdout_cover: "optional: lapgyn4's rule (groups in hash order to holdout_frac, then add groups until every class has a held-out
-    group, each class's held-out share <= 0.2); decide when the adapter is written"
-  cross_entry_check: "before first use: 32x32 thumbnail correlation (the lapgyn4 adapter's method) of every GLENDA frame, as the
-    full frame and as its centre square crop (LapGyn4 Surgical_Actions and Anatomical_Structures frames are 1080x1080 squares),
-    against the lapgyn4_* compact-cache records (and surgicalactions160 once cached). Surgical_Actions and Anatomical_Structures
-    use another numbering, so this check is the only link to them. Actions_on_Anatomy is linked by case id (holdout_follow), so
-    matches there should confirm that link. A same-scene match with a LapGyn4 held-out group joins that group in
-    holdout_follow: the whole GLENDA group is held out, or dropped on a conflict, so it never leaks that MSV-ID group. Matches
-    with LapGyn4 training groups are counted and reported only"
-  verify_on_download: "(a) md5 of both archives; entries as listed in source.download; (b) labels.txt / coco.json categories are
-    exactly peritoneum, ovary, uterus, die (plus background/ignore entries), else stop; (c) coco.json covers all 373 frames with
-    628 annotations (v1.5 page total; its class rows sum to 627) and class counts near the page table (peritoneum 489, ovary
-    54, uterus 25, die 59). The page's per-class frame counts (257, 53, 17, 55) sum to 382, not 373, so they are not a strict
-    largest-area partition. (d) frame size of frames/ and no_pathology/ (not published). (e) contact sheet per class with mask
-    outlines and boxes. Loose regions are expected: 'All of these annotations fully enclose the lesions, albeit mostly do not
-    mark their exact boundaries' (MTAP 2022, on GLENDA). The same article says regions were 'annotated using rectangular
-    bounding boxes or polygon shapes' (fetch-tool reading), so some masks may be plain rectangles; decide whether those give
-    grounded_mask items. The no-pathology rows should show pelvic anatomy without lesions"
+  holdout_follow:                     # license.needs_human item 4 (approved with the entry 2026-10-31)
+    entries: [lapgyn4_actions_on_anatomy, lapgyn4_anatomical_structures, lapgyn4_surgical_actions]
+    shared_namespace: aoa             # GLENDA case n = lapgyn4 key 'aoa:<n>' (Actions_on_Anatomy numbering)
+    expected: {groups: 86, holdout: [[34], [61], [86, 87], [173]], train_pinned: 44, hashed: 38}
+    rule: "union-find over GLENDA cases, no-pathology videos and the lapgyn4 keys / groups of the three entries: (a) GLENDA
+      case n with 'aoa:n'; (b) every lapgyn4 key with its lapgyn4 group (lapgyn4 merge_cases, e.g. aoa:15 + aoa:16 +
+      case:286); (c) GLENDA merge_cases and identical_frame_cases; (d) every no-pathology video with its GLENDA cases and
+      with the GLENDA and AoA cases that resolve it in the combined GLENDA + AoA numbering (e.g. video 2506 lies between AoA
+      case 81 and GLENDA case 82). A group touching a lapgyn4 held-out group is held out, one touching only lapgyn4
+      training groups is train, the rest take core's group hash under download_group glenda; a group touching both sides,
+      or any difference from 'expected', stops the adapter. lapgyn4's relpath/group/split come from its compact caches
+      (core.iter_dataset; raw lapgyn4 released 2026-10-11). Measured 2026-11-01: 259 lapgyn4 groups (22 held out), 282
+      keys; GLENDA and AoA together hold 262 case numbers with monotonic video ranges (0 violations), 53 shared. 86 GLENDA
+      groups: 4 pinned to holdout (cases 34, 61, 86+87, 173; 11 annotated frames), 44 pinned to train, 38 hashed (5 of them
+      held out: cases 5, 9, 38, 41, 63), 0 conflicts. The 2026-10-25 simulation gave 87 groups and 45 pinned to train;
+      the difference is the identical-frame join of cases 28 and 29 (both lapgyn4 training cases)"
+  holdout_cover: false
+  holdout_cover_note: "decided 2026-11-01: not used (the adapter stops if holdout_cover is set). With holdout_follow the
+    held-out records cover peritoneum (20 frames, 7 groups), ovary (5, 2), die (2, 1) and uterus (1, 1). 'no pathology' has
+    none, and no coverage pass could add one: all 10 groups holding no-pathology frames touch lapgyn4 training patients and
+    are pinned to train (holding one out would put lapgyn4 training patients into GLENDA's MSV-ID). So GLENDA MSV-ID items
+    are lesion frames only; 'no pathology' remains an answer option"
+  measured_counts:                    # data_engine.adapters.check glenda_endometriosis, 2026-11-01 (records = frames)
+    records: {train: 792, holdout: 28}
+    train: {peritoneum: 236, ovary: 48, die: 53, uterus: 16, "no pathology": 448}      # frames with the label (9 frames carry two)
+    holdout: {peritoneum: 20, ovary: 5, die: 2, uterus: 1, "no pathology": 0}
+    annotated_records: 372            # 373 coco frames minus the byte-identical repeat c_29_v_(video_940.mp4)_f_1635.jpg
+    nopath_records: 448               # 461 sampled - 11 byte-identical repeats (v_4770_s_30-361) - 2 featureless (v_5280_s_89-491 f_389, f_419)
+    annotations: {peritoneum: 488, ovary: 54, die: 59, uterus: 26}    # in the yielded frames; 53 rectangles give no segment
+    eligible: {ungrounded_classification: 811, grounded_mask: 327, grounded_box: 372, detection: 372}
+    ungrounded: {"no pathology": 448, peritoneum: 249, ovary: 53, die: 47, uterus: 14}
+    holdout_groups: ["case:5", "case:9", "case:34", "case:38", "case:41", "case:61", "case:63", "case:86", "case:173"]
+  cross_entry_check: "done 2026-11-01 (scratch analysis, method as lapgyn4: zero-mean unit-norm 32x32 grey thumbnails,
+    dot product = correlation) for all 13,811 GLENDA frames (373 annotated + 13,438 no-pathology) against the 38,192
+    lapgyn4_* compact images: full frame vs Actions_on_Anatomy (640x360), centre square crop vs Surgical_Actions and
+    Anatomical_Structures (1080x1080). Candidate (GLENDA group, lapgyn4 group) pairs with a frame pair >= 0.75 (AoA) /
+    >= 0.83 (SA/AS), over the final groups: 23 with a lapgyn4 held-out group, 26 of a GLENDA held-out group with a lapgyn4
+    training group, 330 between training groups. All 49 of the first two kinds and the top 10 training pairs were checked by eye: no
+    same-scene pair except GLENDA case 15 frame 251 = Surgical_Actions case 286 frame 1577 (corr 0.969), which
+    holdout_follow already joins (aoa:15 + aoa:16 + case:286). Laparoscopic thumbnails correlate highly in general (median
+    best match 0.63 full / 0.69 crop), and featureless frames match many others, so the candidates are look-alikes. Within
+    GLENDA the same check (annotated frames vs all frames of other groups, every 5th no-pathology frame across videos;
+    top pairs checked by eye) found the two byte-identical pairs above (cases 28/29, videos 4761/4770) and one same-scene
+    pair inside one group (video 2506 f_31 = video 2507 f_72: the unnumbered video 2506 is case 82's operation, as its
+    bracket [79, 82] allows); every other candidate is a look-alike. surgicalactions160 is not cached yet (its raw holds
+    mp4 clips): check it once its cache exists"
+  verify_on_download: "done 2026-11-01: (a) both md5 match (download log, no flags), entries and sizes as listed in
+    source.download; (b) categories are the four 6.1.1.x names (label_values), labels.txt = background + those four;
+    (c) coco.json covers all 373 frames (0 frames without annotations) with 628 annotations (489 / 54 / 59 / 26); (d)
+    frames 640x360 (2 annotated frames 480x360), masks the frame's size, no-pathology 640x360; (e) contact sheets reviewed
+    (check --sheet, plus a per-class sheet of 6 frames per label set with polygon outlines and boxes): outlines and boxes
+    sit on the lesions of their class, loosely as the authors describe; rectangles: see 'rectangles'. 3 annotated frames
+    (case 1, video 17) show the scope's circular field of view with black corners; no other frame does"
 size_gb: 0.896
 notes: "GLENDA v1.5: 373 annotated frames (102 cases, 205 videos; 628 region annotations of four endometriosis lesion
   categories: peritoneum 257 frames / 84 cases, ovary 53 / 27, uterus 17 / 11, die 55 / 29 per the page table, which says each
-  frame is counted for its largest-area class, although these rows sum to 382 frames, not 373) plus 13,438 'no pathology' frames in 27 sequences of 20 videos. Frames come from gynecologic laparoscopy
+  frame is counted for its largest-area class; on disk (2026-11-01) these rows count the frames holding at least one
+  annotation of the class, and they sum to 382 because 9 frames hold two classes) plus 13,438 'no pathology' frames in 27
+  sequences of 20 videos. The v1.5 files name the classes '6.1.1.1_Endo-Peritoneum', '6.1.1.2_Endo-Ovar', '6.1.1.3_Endo-TIE'
+  and '6.1.1.4_Endo-Uterus' (mapped one to one by adapter_args.label_values). Adapter output: 820 records (372 annotated
+  frames, 448 sampled no-pathology frames; adapter_args.measured_counts). Frames come from gynecologic laparoscopy
   recordings of Prof. Jörg Keckstein, annotated 'in collaboration with leading medical experts in the field' (paper abstract;
   the medical co-authors are Simon Keckstein, LMU Munich, and Jörg Keckstein, Ulm University). New images, not derived from
   another public dataset. No registry entry holds these frames, but 53 of the 102 cases are patients of

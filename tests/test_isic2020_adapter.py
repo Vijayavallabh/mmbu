@@ -1,7 +1,7 @@
 """ISIC 2020 adapter: the two registry entries agree with the module and with each other, and a tiny synthetic copy of
 the release (ground truth, lesion table, duplicate list, train/ JPEGs) gives the expected records, skips, groups,
 holdout sides and errors for both label spaces. While the raw download is on disk, the downloaded tables are also
-checked against the publisher's S3 ETags and the measured counts."""
+checked against the publisher's S3 ETags and the measured counts, and extra_duplicates against the lesion table."""
 import copy
 import csv
 import hashlib
@@ -31,6 +31,8 @@ DX_COUNTS = {"unknown": 27_124, "nevus": 5_193, "melanoma": 584, "seborrheic ker
              "lichenoid keratosis": 37, "solar lentigo": 7, "cafe-au-lait macule": 1,
              "atypical melanocytic proliferation": 1}            # ISIC_2020_Training_GroundTruth.csv, 2026-11-01
 DUP_DROPPED = {"unknown": 418, "melanoma": 3, "nevus": 2, "lichenoid keratosis": 2}   # second ids of the 425 pairs
+EXTRA_DROPPED = {"unknown": 8}                                   # second ids of the 8 extra_duplicates (lesion ids)
+MALFORMED_LESION = {"ISIC_3746471": "0"}                         # the only lesion id that is not IL_<7 digits>
 
 
 def _entry(base: dict, **args) -> dict:
@@ -114,14 +116,18 @@ def test_registry_entries_match_module():
     assert DX["adapter_args"]["expected_counts"] == DX_COUNTS and DX["adapter_args"]["label_values"]["unknown"] is None
 
 
-def test_measured_counts_are_the_table_minus_the_listed_copies():
-    for e, dropped in ((MAL, {"benign": 422, "malignant": 3}), (DX, DUP_DROPPED)):
+def test_measured_counts_are_the_table_minus_the_skipped_copies():
+    assert len(MAL["adapter_args"]["extra_duplicates"]) == sum(EXTRA_DROPPED.values())
+    dx_dropped = Counter(DUP_DROPPED) + Counter(EXTRA_DROPPED)                    # 433 copies, all within one patient
+    for e, dropped in ((MAL, {"benign": 430, "malignant": 3}), (DX, dx_dropped)):
         mc, want = e["adapter_args"]["measured_counts"], e["adapter_args"]["expected_counts"]
         classes = sorted(lab["native"] for lab in e["labels"])
         assert sorted(mc["train"]) == sorted(mc["holdout"]) == classes
-        assert {c: mc["train"][c] + mc["holdout"][c] for c in classes} == {c: want[c] - dropped.get(c, 0) for c in classes}
+        total = {c: mc["train"][c] + mc["holdout"][c] for c in classes}
+        assert total == {c: want[c] - dropped.get(c, 0) for c in classes}
+    assert sum(dx_dropped.values()) == 425 + 8
     mal, dx = MAL["adapter_args"]["measured_counts"], DX["adapter_args"]["measured_counts"]
-    assert sum(mal["train"].values()) + sum(mal["holdout"].values()) == 33_126 - 425
+    assert sum(mal["train"].values()) + sum(mal["holdout"].values()) == 33_126 - 433
     for side in ("train", "holdout"):                               # one image set, one holdout: melanoma == malignant
         assert dx[side]["melanoma"] == mal[side]["malignant"]
 
@@ -155,21 +161,26 @@ def _rows(*specs) -> dict[str, dict]:
 
 
 def test_duplicate_drops_rule():
-    rows = _rows(("ISIC_0000001", "IP_0000001", "unknown", "benign"), ("ISIC_0000002", "IP_0000001", "unknown", "benign"),
+    rows = _rows(("ISIC_0000001", "IP_0000001", "unknown", "benign"),
+                 ("ISIC_0000002", "IP_0000001", "unknown", "benign"),
                  ("ISIC_0000003", "IP_0000002", "nevus", "benign"), ("ISIC_0000004", "IP_0000003", "nevus", "benign"),
-                 ("ISIC_0000005", "IP_0000004", "nevus", "benign"), ("ISIC_0000006", "IP_0000004", "unknown", "benign"),
-                 ("ISIC_0000007", "IP_0000005", "melanoma", "malignant"))
-    lesions = {"ISIC_0000001": "IL_1", "ISIC_0000002": "IL_1", "ISIC_0000003": "IL_3", "ISIC_0000004": "IL_4"}
+                 ("ISIC_0000005", "IP_0000004", "nevus", "benign"),
+                 ("ISIC_0000006", "IP_0000004", "unknown", "benign"),
+                 ("ISIC_0000007", "IP_0000005", "melanoma", "malignant"),
+                 ("ISIC_0000008", "IP_0000006", "nevus", "benign"), ("ISIC_0000009", "IP_0000006", "nevus", "benign"))
+    lesions = {"ISIC_0000001": "IL_1", "ISIC_0000002": "IL_1", "ISIC_0000003": "IL_3", "ISIC_0000004": "IL_4",
+               "ISIC_0000008": "IL_8"}                              # ISIC_0000009: lesion unknown (the release's '0')
     st = Counter()
     drop = m.duplicate_drops([("ISIC_0000001", "ISIC_0000002"), ("ISIC_0000003", "ISIC_0000004"),
-                              ("ISIC_0000005", "ISIC_0000006"), ("ISIC_0000007", "ISIC_0000099")],
+                              ("ISIC_0000005", "ISIC_0000006"), ("ISIC_0000007", "ISIC_0000099"),
+                              ("ISIC_0000008", "ISIC_0000009")],
                              rows, lesions, "patient_id", st)
     assert drop == {"ISIC_0000002": "skip:duplicate_copy", "ISIC_0000004": "skip:duplicate_copy",
                     "ISIC_0000005": "skip:duplicate_label_conflict", "ISIC_0000006": "skip:duplicate_label_conflict",
-                    "ISIC_0000007": "skip:duplicate_partner_not_in_table"}
-    assert st == Counter({"duplicate_pairs:copy_dropped": 2, "duplicate_pairs:two_patients": 1,
+                    "ISIC_0000007": "skip:duplicate_partner_not_in_table", "ISIC_0000009": "skip:duplicate_copy"}
+    assert st == Counter({"duplicate_pairs:copy_dropped": 3, "duplicate_pairs:two_patients": 1,
                           "duplicate_pairs:two_lesions": 1, "duplicate_pairs:label_conflict": 1,
-                          "duplicate_pairs:not_in_table": 1})
+                          "duplicate_pairs:not_in_table": 1, "duplicate_pairs:lesion_unknown": 1})
     for bad, match in (([("ISIC_0000001", "ISIC_0000002"), ("ISIC_0000002", "ISIC_0000003")], "disjoint"),
                        ([("ISIC_0000001", "ISIC_0000001")], "disjoint"),
                        ([("ISIC_0000001", "ISIC_2")], "not ISIC_<7 digits>")):
@@ -218,7 +229,8 @@ def test_both_entries_end_to_end(tmp_path):
         assert not (r["boxes"] or r["mask"] or r["mask_labels"] or r["segments"])
         if r["dataset_id"] == "isic2020_diagnosis":                 # same image: same group and side in both entries
             assert (r["group"], r["split"]) == (by_mal[r["relpath"]]["group"], by_mal[r["relpath"]]["split"])
-    assert {r["dataset_id"] for r in mal} == {"isic2020_malignancy"} and {r["dataset_id"] for r in dx} == {"isic2020_diagnosis"}
+    assert {r["dataset_id"] for r in mal} == {"isic2020_malignancy"}
+    assert {r["dataset_id"] for r in dx} == {"isic2020_diagnosis"}
 
 
 def test_holdout_is_the_shared_isic_patient_hash(tmp_path):
@@ -265,7 +277,8 @@ def test_exclude_id_files(tmp_path):
     _tree(tmp_path)
     (tmp_path / "ids.txt").write_text("ISIC_0000003\nISIC_0000004\n\n")
     recs, st = _run(MAL, tmp_path, exclude_id_files=["ids.txt"])
-    assert st["skip:excluded_id"] == 2 and not {"ISIC_0000003", "ISIC_0000004"} & {Path(r["relpath"]).stem for r in recs}
+    assert st["skip:excluded_id"] == 2
+    assert not {"ISIC_0000003", "ISIC_0000004"} & {Path(r["relpath"]).stem for r in recs}
     with pytest.raises(AdapterError, match="does not exist"):
         _run(MAL, tmp_path, exclude_id_files=["missing.txt"])
 
@@ -313,9 +326,6 @@ def test_table_checks_raise(tmp_path):
     _tree(tmp_path, v2_rows=ROWS[:-1])
     with pytest.raises(AdapterError, match="other images"):
         _run(MAL, tmp_path)
-    _tree(tmp_path, v2_rows=[r if r[0] != "ISIC_0000004" else r[:2] + ("",) + r[3:] for r in ROWS])
-    with pytest.raises(AdapterError, match="IL_<7 digits>"):
-        _run(MAL, tmp_path)
     _tree(tmp_path, pairs=PAIRS + [("ISIC_0000011", "ISIC_0000001")])
     with pytest.raises(AdapterError, match="disjoint"):
         _run(MAL, tmp_path)
@@ -327,6 +337,21 @@ def test_table_checks_raise(tmp_path):
     _tree(tmp_path, rows=ROWS + [ROWS[0]])
     with pytest.raises(AdapterError, match="two rows"):
         _run(MAL, tmp_path)
+
+
+def test_malformed_lesion_id_is_counted_not_fatal(tmp_path):
+    """The release has one lesion id that is not IL_<7 digits> ('0', ISIC_3746471): that image's lesion is unknown. It
+    is counted, the image stays a record, and a duplicate pair with it is counted as lesion_unknown."""
+    for bad in ("0", ""):
+        _tree(tmp_path, v2_rows=[r if r[0] != "ISIC_0000004" else r[:2] + (bad,) + r[3:] for r in ROWS])
+        for base in (MAL, DX):
+            recs, st = _run(base, tmp_path)
+            assert st["lesion_table:malformed_lesion_id"] == 1 and not st["duplicate_pairs:lesion_unknown"]
+            assert "train/ISIC_0000004.jpg" in {r["relpath"] for r in recs}
+    _tree(tmp_path, v2_rows=[r if r[0] != "ISIC_0000013" else r[:2] + ("0",) + r[3:] for r in ROWS])
+    recs, st = _run(MAL, tmp_path)
+    assert st["duplicate_pairs:lesion_unknown"] == 1 and st["skip:duplicate_copy"] == 2
+    assert "train/ISIC_0000013.jpg" not in {r["relpath"] for r in recs}
 
 
 # ---- the download ------------------------------------------------------------------------------------------------
@@ -352,3 +377,18 @@ def test_downloaded_tables_are_the_published_files():
     rows = {r["image_name"]: r for r in table}
     assert Counter(rows[b]["diagnosis"] for _, b in pairs) == DUP_DROPPED
     assert all(rows[a]["patient_id"] == rows[b]["patient_id"] for a, b in pairs)
+    # extra_duplicates = exactly the two-image lesions of the v2 table that the publisher's list omits, [lower, higher]
+    _, v2 = m.read_table(d / "ISIC_2020_Training_GroundTruth_v2.csv")
+    assert {r["image_name"]: r["lesion_id"] for r in v2 if not m.LESION_ID.match(r["lesion_id"])} == MALFORMED_LESION
+    by_lesion: dict[str, list[str]] = {}
+    for r in v2:
+        by_lesion.setdefault(r["lesion_id"], []).append(r["image_name"])
+    two = {tuple(sorted(x)) for les, x in by_lesion.items() if len(x) == 2 and m.LESION_ID.match(les)}
+    assert len(two) == 425 and max(len(x) for x in by_lesion.values()) == 2
+    extra = [tuple(p) for p in MAL["adapter_args"]["extra_duplicates"]]
+    assert sorted(two - set(pairs)) == extra and all(a < b for a, b in extra)
+    assert len(set(pairs) - two) == 8                                   # listed pairs of two one-image lesions
+    assert Counter(rows[b]["diagnosis"] for _, b in extra) == EXTRA_DROPPED
+    sizes = {p.stem: p.stat().st_size for p in (raw_dir(MAL) / "train").iterdir()}  # names and sizes only
+    assert len(sizes) == 33_126 and set(sizes) == set(rows)
+    assert all(sizes[a] == sizes[b] for a, b in pairs + extra)            # byte-identical copies (md5 checked once)

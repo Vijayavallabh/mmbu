@@ -15,7 +15,9 @@
 # step, same source limits): the data page table and links, DataCite record, descriptor quotes and Table 1, terms of use, Archive
 # collection 70 facets and per-image metadata, curation code, isic-metadata vocabulary, HEAD sizes/ETags and the training zip's
 # central directory were re-read and match; the 33,126 ids were re-checked against all five ISIC compact caches (0 shared). The
-# redirect statement, the duplicate rule and the bcn20000 cross-references were corrected or added.
+# redirect statement, the duplicate rule and the bcn20000 cross-references were corrected or added. Downloaded 2026-11-01 (the four
+# training refs, through data_engine.download) and verified: adapter data_engine/adapters/custom/isic2020.py (adapter_args status,
+# download_check, layout_verified, duplicates_evidence, measured_counts).
 id: isic2020_malignancy
 name: "ISIC 2020 Challenge (SIIM-ISIC Melanoma Classification) - benign vs malignant dermoscopic lesions"
 version: "2020 training release of the SIIM-ISIC 2020 Challenge Dataset (doi:10.34970/2020-ds01): ISIC_2020_Training_JPEG.zip
@@ -126,7 +128,8 @@ split:
   official:
     train: "ISIC_2020_Training_JPEG.zip (33,126 train/ISIC_<7 digits>.jpg) + ISIC_2020_Training_GroundTruth.csv (33,126 rows) +
       ISIC_2020_Training_GroundTruth_v2.csv + ISIC_2020_Training_Duplicates.csv: 2,056 patients (428 with at least one melanoma),
-      584 melanoma and 32,542 benign images (dataset descriptor Table 1: 31,118 benign not biopsied, 1,424 benign biopsied)"
+      584 melanoma and 32,542 benign images (dataset descriptor Table 1: 31,118 benign not biopsied, 1,424 benign biopsied); verified on
+      the download (2026-11-01), 32,693 images (581 malignant) after skipping 433 byte-identical copies"
     test: "ISIC_2020_Test_JPEG.zip ('10,982 JPEG images', 6.7GB), ISIC_2020_Test_Dicom.zip, ISIC_2020_Test_DICOM_corrected.zip and
       ISIC_2020_Test_Metadata.csv ('10,982 metadata entries of patient ID, sex, age, and general anatomic site'); Test Ground Truth
       'Not Available' ('This data isn't available because it's currently being used in a Live Challenge.'). The test set adds a
@@ -143,13 +146,15 @@ split:
     train/holdout slice is core's hash of 'isic::<patient_id>' (holdout_namespace isic, holdout_frac 0.08). isic2020_diagnosis uses
     the same key, so a patient is held out in both label spaces. The isic namespace keys ISIC images by image or lesion id
     elsewhere, but no ISIC 2020 image occurs in another entry, so these patient keys cannot split a shared image. Each lesion is
-    one image, except for 425 pixel-identical duplicates ingested by 'a clerical error' (descriptor). The adapter keeps one image
-    per duplicate pair (adapter_args.duplicate_rule)."
+    one image, except for 425 pixel-identical duplicates ingested by 'a clerical error' (descriptor). On disk there are 433
+    byte-identical pairs, each within one patient (the 425 listed and 8 two-image lesions the list omits); the adapter keeps the
+    first image of each (adapter_args.duplicates_evidence). Measured holdout (2026-11-01): 160 of 2,056 patients, 2,512 of 32,693
+    records, 48 of 581 malignant (adapter_args.holdout)."
 tasks:
   - type: ungrounded_classification
     label_source: "ISIC_2020_Training_GroundTruth.csv: one row per training image, column benign_malignant ('benign' / 'malignant')
       with its binary twin target (1 = malignant). The header is expected to be 'image_name, patient_id, sex, age_approx,
-      anatom_site_general_challenge, diagnosis, benign_malignant, target' (verify on download)"
+      anatom_site_general_challenge, diagnosis, benign_malignant, target' (verified on the download, 2026-11-01)"
 labels:
   - native: benign
     target: benign
@@ -160,7 +165,8 @@ labels:
       curation code: '2. benign_malignant: ... benign diagnosis (ex. nevi): x = \"benign\"'); https://doi.org/10.1038/s41597-021-00815-z
       (Technical Validation: 'All other qualifying images were coded as benign, including those diagnosed as severely dysplastic
       nevi'; Table 1: 31,118 benign not biopsied + 1,424 benign biopsied); ISIC legacy metadata vocabulary BenignMalignantEnum
-      'benign' (https://github.com/ImageMarkup/isic-metadata/blob/612bc5f12baa/isic_metadata/fields.py). Verify on download"
+      'benign' (https://github.com/ImageMarkup/isic-metadata/blob/612bc5f12baa/isic_metadata/fields.py). Verified on the download
+      (2026-11-01): 32,542 rows, each with target '0'"
   - native: malignant
     target: malignant
     renderings: [malignant, malignant lesion]
@@ -170,7 +176,8 @@ labels:
       diagnosis (ex. melanoma): x = \"malignant\"'; dx_chal = 'melanoma' when benign_malignant == 'malignant');
       https://doi.org/10.1038/s41597-021-00815-z (abstract: '584 (1.8%) histopathologically confirmed melanomas'; Technical
       Validation: 'Melanoma in situ and invasive melanoma were both coded as melanoma'); ISIC legacy metadata vocabulary
-      BenignMalignantEnum 'malignant'. Every malignant image is a melanoma, hence the synonym, as in isic2016_task1_3. Verify on download"
+      BenignMalignantEnum 'malignant'. Every malignant image is a melanoma, hence the synonym, as in isic2016_task1_3. Verified on the
+      download (2026-11-01): 584 rows, each with target '1' and diagnosis 'melanoma'"
 question:
   options_name: "malignancy status"   # not 'diagnosis': the sibling isic2020_diagnosis asks 'diagnosis' of the same images (see notes)
   context: "A dermoscopic image of a single skin lesion on human skin, captured in vivo with a dermatoscope"
@@ -190,33 +197,74 @@ metadata:
     facets for collection 70 (2026-10-24): image_type 'dermoscopic' 33,126 of 33,126. Anatomic sites in descriptor Table 1 (torso,
     extremities, head/neck, palms/soles, oral/genital), so body_part 'skin'. Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml), the same as the other ISIC entries"
-adapter: custom                     # PROPOSED module data_engine/adapters/custom/isic2020.py (module name = download_group; not written yet): one ground-truth row per image, one label column per entry, patient_id groups, the duplicate list and the shared ISIC holdout hash (isic2016_task2b.holdout_split), on the pattern of isic2019.py. The generic csv adapter reads neither a second table nor holdout_namespace
+adapter: custom                     # data_engine/adapters/custom/isic2020.py (module name = download_group), shared with isic2020_diagnosis: one ground-truth row per image, label_col per entry, table and file checks, the publisher's duplicate list plus the lesion-id duplicates, patient_id groups, the shared ISIC holdout hash (isic2016_task2b.holdout_split)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-10-24). The layout comes from the training
-    zip's central directory (HTTP range requests) and the data page. Column names and values come from the descriptor, the
-    publisher's curation code and the ISIC legacy metadata vocabulary, not from the files"
+  # Operational args (module data_engine.adapters.custom.isic2020; see its docstring), set on the download of 2026-11-01. Every arg except label_col, label_values and expected_counts must equal isic2020_diagnosis's (tests/test_isic2020_adapter.py).
   image_root: train                  # the zip's only folder: train/ISIC_<7 digits>.jpg
   image_suffix: .jpg
+  expected_images: 33126             # non-empty ISIC_<7 digits>.jpg files in train/ (names and sizes only); another count raises
   table: _downloads/ISIC_2020_Training_GroundTruth.csv   # non-archive file, kept in _downloads/ by the fetcher
-  expected_header: [image_name, patient_id, sex, age_approx, anatom_site_general_challenge, diagnosis, benign_malignant, target]   # verify on download; stop if image_col, group_col or label_col is missing
+  expected_header: [image_name, patient_id, sex, age_approx, anatom_site_general_challenge, diagnosis, benign_malignant, target]   # verified 2026-11-01; another header raises
   image_col: image_name
+  group_col: patient_id              # split.group_key ('IP_<7 digits>')
   label_col: benign_malignant
-  label_values: {benign: benign, malignant: malignant}   # verbatim natives; any other value (e.g. 'indeterminate') -> skip, count and report before use
-  target_check: "column target should be '1' exactly when benign_malignant is 'malignant' and '0' when it is 'benign'; skip and
-    count rows that disagree"
-  group_col: patient_id              # split.group_key; an empty patient_id -> skip and count
-  lesion_table: _downloads/ISIC_2020_Training_GroundTruth_v2.csv   # adds lesion_id ('IL_<7 digits>' in the Archive facets); used only for the duplicate checks
-  duplicates_table: _downloads/ISIC_2020_Training_Duplicates.csv   # expected: a header + 425 rows of two ISIC ids (11,500 bytes fits 27-byte CRLF rows); column names unknown (verify on download)
-  duplicate_rule: "keep the first id of every pair and skip the second before any file of it is used. Check that both ids share
-    patient_id, lesion_id and both label columns; when the labels disagree, or either id is not a row of the training table (no
-    other file is consulted for it), skip both and count. A pair that spans two patients is
-    reported; the kept image stays in its own patient's group and the skipped copy is used nowhere"
-  table_checks: "the table must name exactly the 33,126 files under train/ (one row each); rows without a file and files without a
-    row are skipped and counted"
+  label_values: {benign: benign, malignant: malignant}   # verbatim natives; any other value is skipped and counted (and fails expected_counts)
+  expected_counts: {benign: 32542, malignant: 584}   # table rows per benign_malignant value before any skip (= descriptor Table 1 and abstract; measured 2026-11-01); another count or value raises
+  lesion_table: _downloads/ISIC_2020_Training_GroundTruth_v2.csv   # lesion_id ('IL_<7 digits>'), read only for the duplicate check; patient_id, diagnosis, benign_malignant and target must equal the ground truth's
+  lesion_col: lesion_id
+  duplicates_table: _downloads/ISIC_2020_Training_Duplicates.csv   # header image_name_1,image_name_2; the second id of each pair is skipped
+  duplicate_cols: [image_name_1, image_name_2]
+  expected_duplicate_pairs: 425
+  extra_duplicates:                  # [kept, dropped]: the 8 two-image lesions the publisher's list omits; byte-identical files of one patient each (duplicates_evidence)
+    - [ISIC_1642492, ISIC_8776686]   # IL_3459064
+    - [ISIC_2074396, ISIC_8689583]   # IL_6648212
+    - [ISIC_2718135, ISIC_9409255]   # IL_2414583
+    - [ISIC_5492174, ISIC_6705662]   # IL_1240728
+    - [ISIC_6063252, ISIC_7195645]   # IL_6590948
+    - [ISIC_6284722, ISIC_8262759]   # IL_8087895
+    - [ISIC_6450285, ISIC_6548307]   # IL_1243658
+    - [ISIC_7607101, ISIC_7675261]   # IL_5109762
   holdout_namespace: isic            # train/holdout = core hash of 'isic::<patient_id>' (holdout_split), shared with isic2020_diagnosis and the other isic-namespace entries
   holdout_frac: 0.08
   exclude_id_files: []               # same list as the other ISIC entries (license.needs_human (4)); none exists locally
-  expected_counts: {benign: 32542, malignant: 584}   # descriptor Table 1 and abstract, before duplicate removal; stop if the table disagrees
+  status: "VERIFIED on the download (2026-11-01): the four training refs were fetched by data_engine.download (no flag, nothing
+    deferred); the files, the three tables, the duplicates and the counts were checked (module docstring of
+    data_engine/adapters/custom/isic2020.py). The generic csv adapter is not used: it reads neither the lesion table nor the
+    duplicate list and knows no holdout_namespace. Re-checked by an independent second pass the same day (own scripts, on the
+    extracted files): the three tables (bytes, md5 = ETag, sha256 = download_log), the names, sizes and CRC-32 of all 33,126
+    files against the registration-time central directory, their md5 groups, the JPEG headers, the records per split and
+    class and the holdout patients reproduce layout_verified, duplicates_evidence, measured_counts and holdout. The zip itself
+    was deleted after extraction, so its ETag and sha256 (download_check) were computed once, during the download."
+  download_check: "2026-11-01: ISIC_2020_Training_JPEG.zip 24,707,698,022 bytes; its S3 multipart ETag recomputed from the file
+    (50 MiB parts) is ebb879d3b9be0f5b4515e28dc8ebbb88-472, as registered; sha256
+    22fd8c88daf3b1f34d821230f5c6c11cbd0d3dff3c51718fe541c53b3fe5552f (download_log.jsonl). data_engine.download extracted it into
+    train/ (33,126 files, 25,763,296,605 bytes) and deleted it; every file's name, size and CRC-32 equals the zip's central
+    directory as read at registration (2026-10-24). The three CSVs (2,056,020, 2,387,418 and 11,500 bytes) have md5 equal to
+    their single-part S3 ETags in source.download. Nothing else was fetched; no test package was touched."
+  layout_verified: "2026-11-01: train/ holds exactly the 33,126 JPEGs the ground truth names (one row each, no other file):
+    baseline (SOF0) RGB JFIF whose only application segment is APP0 (no EXIF, so no orientation tag; no ICC profile; no
+    comment); 88 sizes from 640 x 480 to 6000 x 4000 (6000 x 4000: 14,703;
+    1872 x 1053: 7,534; 640 x 480: 4,147; 5184 x 3456: 3,418; 41 portrait); 4,148 files have a longest side <= 1280 px (all
+    of them records; data_engine.compact copies their bytes) and 28,978 are larger (28,545 records, downscaled in the cache).
+    Ground truth: header = expected_header, LF, no BOM; 2,056 patients (2 to 115 images, median 12; 428 with a melanoma);
+    benign 32,542 and malignant 584 rows, target '0' / '1' in every row; diagnosis 'melanoma' in exactly the 584 malignant
+    rows. v2 (CRLF): the same rows in the same order with the same patient_id, sex, site, diagnosis, benign_malignant and
+    target (age_approx written without '.0'), plus lesion_id: 32,700 IL_<7 digits> lesions (32,275 of one image, 425 of
+    two, none spanning two patients) and one '0' (ISIC_3746471, counted as lesion_table:malformed_lesion_id)."
+  duplicates_evidence: "md5 of all 33,126 files (2026-11-01): exactly 433 groups of byte-identical files, all pairs, each within
+    one patient and with identical labels. The publisher's list (425 pairs) and the v2 lesion ids (425 two-image lesions) each
+    mark 425 of them: 417 pairs in both; 8 listed pairs whose two images carry two different one-image lesion ids
+    (ISIC_1300006/9126974, ISIC_1578998/4139260, ISIC_1979109/9933282, ISIC_2754949/5300278 and ISIC_3218501/7718526 of
+    IP_8575171; ISIC_2138357/5097912 of IP_9124285; ISIC_6151153/8329627 and ISIC_9218360/9913406 of IP_2896750); and 8
+    two-image lesions not on the list (extra_duplicates). The descriptor's '425 pixelwise identical duplicate images' (marked by
+    the list and by the lesion identifiers) is therefore short by 8. Copies skipped per diagnosis: unknown 426, melanoma 3, nevus
+    2, lichenoid keratosis 2 (benign 430, malignant 3); after the skips no two files are identical."
+  measured_counts:                   # records per class (adapter on raw, 2026-11-01): expected_counts minus the 433 skipped copies
+    train: {benign: 29648, malignant: 533}
+    holdout: {benign: 2464, malignant: 48}
+  holdout: "Core hash of 'isic::<patient_id>' (8%), 2026-11-01: 160 of 2,056 patients (7.8%) with 2,512 of 32,693 records (7.7%),
+    48 of the 581 malignant records (8.3%; 37 of the 428 melanoma patients). Train: 1,896 patients, 30,181 records, 533 malignant
+    (1.77%). isic2020_diagnosis holds out the same patients."
   never_read: "the test packages ISIC_2020_Test_JPEG.zip, ISIC_2020_Test_Dicom.zip, ISIC_2020_Test_DICOM_corrected.zip and
     ISIC_2020_Test_Metadata.csv, and the training DICOM zips (none is a download ref)"
   layout_evidence: "Central directory of ISIC_2020_Training_JPEG.zip read 2026-10-24 and re-read 2026-10-25 (range requests,
@@ -254,4 +302,13 @@ notes: "SIIM-ISIC Melanoma Classification challenge (Kaggle, 27 May to 20 August
   an option list, and the sibling isic2020_diagnosis asks 'diagnosis' of the same images (answer 'melanocytic nevus' or 'melanoma'),
   so sharing the name would give one image two different answers to the same question. candidates.csv rows
   'isic2020challengedata' and 'siimisic2020melanomaclassificationchallengedataset' are the same dataset (doi:10.34970/2020-ds01),
-  covered by this entry and isic2020_diagnosis."
+  covered by this entry and isic2020_diagnosis. Measured on the download (2026-11-01): the release matches the registration (33,126
+  images of 2,056 patients, 32,542 benign and 584 malignant rows, the zip's central directory and ETags). The adapter skips 433
+  byte-identical copies (425 listed, 8 more found through the lesion ids), leaving 32,693 records: benign 32,112, malignant 581
+  (1.78%); train 29,648 / 533, holdout 2,464 / 48. Extreme imbalance (about 55 benign per malignant record). Under
+  build_shards' defaults (class-uniform, per_class 300 for ungrounded_classification, max_repeats 3; train side only, before
+  the reference-set dedup) one build takes 300 benign and 300 malignant samples: about 0.56 uses per malignant train record
+  and 0.01 per benign one, so malignant images are about 55 times oversampled relative to benign ones, with no record
+  repeated. Output (compact cache built and verified 2026-11-01): 32,693 records (train 30,181, holdout 2,512), 0 errors,
+  8.93 GB; 4,148 images stored byte-identical, 28,545 downscaled to 1,280 px on the longest side; --verify ok (32,693 raw =
+  32,693 cached records, no problems)."

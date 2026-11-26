@@ -175,9 +175,9 @@ split:
     SBPnn (Strasbourg): the stem of the mp4 and the key of the fold pickles. Organizer scope (2026-10-19): only the fold-0 official
     training split is trained on, and the fold-0 validation and test videos are never written to disk (nor downloaded, if the train
     members are fetched by range requests; license.needs_human (3)). MSV items come from the core
-    group-hash holdout over the 80 training videos. The holdout is keyed by download_group multibypass140, which the three
+    group-hash holdout over the training videos (79 used, see below; 7 held out). The holdout is keyed by download_group multibypass140, which the three
     entries share, so all of them hold out the same videos. The two train pickles must have 40 keys each with no ID in both,
-    else stop for review."
+    else stop for review. Verified 2026-11-01: 40 + 40 keys, disjoint. BBP38 (GitHub fold-0 train, but not a key of the IAE release's fold-0 train pickle, which has BBP04 instead) is excluded from all three entries (adapter_args.exclude_videos; compliance section 4, cross-dataset test overlap): 79 training videos, 40 SBP + 39 BBP. No validation or test video was downloaded: only the training members were streamed by HTTP range requests."
 tasks:
   - type: ungrounded_classification
     label_source: "Phase_gt of the frame's row in its centre's fold-0 train pickle (one row per second of video; util/data_reader.py),
@@ -287,47 +287,94 @@ metadata:
     videos at the University Hospital of Strasbourg, recorded at 854 x 480 or 1920 x 1080 and 25 fps and 'uniformly edited to 854 x
     480'; 'All videos have been anonymized by blacking out the out-of-body frames'; README 'endoscopic video of laparoscopic
     Roux-en-Y gastric bypass surgery' + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/multibypass140.py (modes phase, step, adverse_event); not written yet
+adapter: custom
 adapter_args:
-  # PROPOSED: verify on download. No fold pickle, video or IAE pickle has been read. Layout from the zip central directories and
-  # the GitHub tree (2026-10-25); label format from util/data_reader.py and visualise_labels.ipynb; class strings from tables/*.csv.
+  # Operational args (module data_engine.adapters.custom.multibypass140, the default module of download_group multibypass140;
+  # mode 'phase'; see its docstring). Training videos, frame timing, frame cache, content filter and the frame extraction step
+  # (python -m data_engine.adapters.custom.multibypass140 extract) are shared with multibypass140_step and _adverse_event.
   mode: phase
-  status: "PROPOSED: verify on download"
-  label_files:
+  label_files:                       # the fold-0 TRAIN pickles (registry download refs; GitHub commit d394824b13)
     strasbourg: "_downloads/strasbourg_train_1fps_100_0.pickle"
     bern: "_downloads/bern_train_1fps_100_0.pickle"
-  label_format: "pickle.load -> dict {video id: list of row dicts with 'Frame_id', 'Phase_gt', 'Step_gt'} (read_pkl_data in
-    util/data_reader.py; visualise_labels.ipynb casts int(f['Frame_id'])); Phase_gt and Step_gt are ids of tables/phase.csv and
-    tables/step.csv. Pickles can execute code when loaded: use a restricted Unpickler that allows only builtins (dict, list, str,
-    int, float) and numpy scalar reconstruction, never a plain pickle.load (all three multibypass140 entries)"
-  train_videos: null                 # set on download = the keys of the two label_files (40 SBPnn + 40 BBPnn expected), before any archive is fetched; the same list builds fetch_config multibypass140.extract.include_from
-  split_rule: "A video is official train if and only if its ID is a key of its centre's fold-0 train pickle. Every other ID (fold-0
-    val or test, or unknown) is never written, extracted or decoded (and never downloaded with a range-request member fetch); no
-    val or test pickle is ever downloaded"
+  videos_per_centre: 40              # keys per train pickle (checked, with the SBP/BBP prefix and no key in both)
+  exclude_videos: ["BBP38"]           # fold-0 train in the GitHub pickles but not a key of the IAE release's fold-0 train pickle (so IAE val or test; the IAE train set has BBP04 instead, which is GitHub val or test): never fetched, opened or trained on in any of the three entries (compliance section 4, cross-dataset test overlap). BBP04 is never fetched either
+  split_rule: 'A video is official train if and only if its id is a key of its centre''s fold-0 train pickle and not in
+    exclude_videos (79 videos: 40 SBP + 39 BBP). Only those videos are ever requested (fetch_config multibypass140
+    range_members: HTTP range requests on the listed zip members, so no validation or test video is downloaded); a video or
+    frame folder of any other id on disk stops the run before anything is read'
   group_from: 're:(?P<g>[BS]BP\d{2})'
-  holdout_namespace: multibypass140  # = the download group; the step and adverse_event entries hash the same video groups
-  label_values: {"0": "preparation", "1": "gastric_pouch_creation", "2": "omentum_division", "3": "gastrojejunal_anastomosis", "4": "anastomosis_test", "5": "jejunal_separation", "6": "closure_petersen_space", "7": "jejunojejunal_anastomosis", "8": "closure_mesenteric_defect", "9": "cleaning_coagulation", "10": "disassembling", "11": "other_intervention", "12": null}   # 12 out_of_body: never sampled. 13 severe_index (a phase.csv row that is no phase, outside n_phases 13) is deliberately unmapped, so it surfaces as unknown label "13" in data_engine.adapters.check, like any other unexpected value
-  videos:
-    bern: "BBP01-BBP39 in multibypass01_corrected.zip (multibypass01_corrected/BernBypass70/videos/BBPnn.mp4); BBP40-BBP70 in
-      multibypass02.zip (BernBypass70/videos/BBPnn.mp4)"
-    strasbourg: "SBP01-SBP29 in multibypass04.zip and SBP30-SBP70 in multibypass05.zip (StrasBypass70/videos/SBPnn.mp4)"
-  fetch: "PROPOSED: process one archive at a time: write only its fold-0 train members (include_from), decode the sampled frames,
-    then delete the mp4s before the next archive (raw release). Better, if a streaming fetcher is added: fetch each fold-0 train
-    member by HTTP range requests (local header offset from the central directory), so test videos are never downloaded"
-  fps: 25                            # paper: both centres recorded at 25 fps; VERIFY with ffprobe per video
-  frame_base: "VERIFY: the base and timing of Frame_id are not documented. util/extract_frames.py writes ffmpeg -vf fps=1 frames
-    named <video>_%08d.jpg (1-based), read_pkl_data builds <video>/<Frame_id>.jpg, and the notebook casts Frame_id to int. Per
-    video, check that the row count matches the stream duration in whole seconds (ffprobe) within 2 rows and that Frame_id runs
-    consecutively, then decode frame 25 x (Frame_id - base). Paper totals over all 70 videos per centre: 464,794 (Strasbourg) and
-    305,907 (Bern) rows. BBP04 was re-cut on 2025-09-09 to fix a frame/label mismatch: use only multibypass01_corrected.zip"
-  phase_stride_s: null               # set on download from per-phase durations in the train pickles, aiming at about 600-1,500 frames per phase before the content filter (as cholec80_phase)
-  boundary_margin_s: 2               # the phase must be constant within 2 s of the sampled second
-  content_filter: "label-independent: drop near-black frames (mean luminance below 10 of 255: the out-of-body anonymisation
-    blacks frames out, and the classifier can miss some) and calibrate an in-body check on the contact sheet, as cholec80_phase"
-  frames: "decoded once per video (PyAV), JPEG q95 at native size (Strasbourg 854 x 480, Bern 720 x 576), written to
-    _derived/frames/<video>/<video>_tTTTTT.jpg (T = second) and shared by the three multibypass140 entries"
-  never_decode: "fold-0 val and test videos are never written, so they cannot be decoded; inside a written train video only the
-    sampled seconds are decoded"
+  holdout_namespace: multibypass140  # = the download group: the three entries hold out the same videos
+  label_values: {"0": "preparation", "1": "gastric_pouch_creation", "2": "omentum_division", "3": "gastrojejunal_anastomosis", "4": "anastomosis_test", "5": "jejunal_separation", "6": "closure_petersen_space", "7": "jejunojejunal_anastomosis", "8": "closure_mesenteric_defect", "9": "cleaning_coagulation", "10": "disassembling", "11": "other_intervention", "12": null}   # tables/phase.csv; 12 out_of_body is never sampled; 13 (severe_index, no phase) is unmapped and would stop the run (Phase_gt outside 0-12)
+  phase_stride_s:                    # whole seconds s with s % stride == 0, by the phase of second s (about 1,150-1,250 frames per phase before the content filter)
+    preparation: 19
+    gastric_pouch_creation: 78
+    omentum_division: 12
+    gastrojejunal_anastomosis: 84
+    anastomosis_test: 9
+    jejunal_separation: 9
+    closure_petersen_space: 14
+    jejunojejunal_anastomosis: 78
+    closure_mesenteric_defect: 17
+    cleaning_coagulation: 9
+    disassembling: 10
+    other_intervention: 10            # 6 videos only: about 560 frames
+  boundary_margin_s: 2               # the phase is constant on [s - 2, s + 2]; every run end counts, including the first and last labelled seconds
+  content_filter: {min_luma: 10, min_lit: 0.05, min_edge: 1.5}   # label-independent (module docstring; content_filter_rule)
+  jpeg_quality: 95
+  workers: 12                        # process pool over videos (capped at 12: shared node)
+  status: 'verified 2026-11-01 on the downloaded fold-0 train labels and all 79 training videos (frames extracted, mp4s
+    deleted; data_engine.adapters.check, compact and compact --verify)'
+  label_check: 'verified on disk 2026-11-01: the two fold-0 train pickles (git blob ids as registered; read with the
+    no-globals unpickler, pickletools shows no global) hold 40 + 40 keys (SBPnn / BBPnn, disjoint) and 253,912 +
+    166,489 rows (paper Table C.7: 253,913 + 166,431), one per second, Original_frame_id consecutive per video and Frame_id
+    = <video>_<Original_frame_id + 1:08d>. Out-of-body time is cut from the labelled range: in 31 of the 79 training
+    videos it starts after second 0 (up to 706 s, BBP41), and in many it ends before the stream does (BBP42: 265 s
+    later). Phase_gt takes the values 0-11 only (no 12 out_of_body, no 13). Over the 79 training videos (415,986 rows):
+    gastrojejunal_anastomosis 100,531 rows (78 videos), jejunojejunal_anastomosis 94,625 (79), gastric_pouch_creation
+    94,515 (76), preparation 22,838 (67), closure_mesenteric_defect 20,947 (49), closure_petersen_space 16,500 (46),
+    omentum_division 14,513 (51), disassembling 12,777 (69), jejunal_separation 11,632 (78), cleaning_coagulation 10,842
+    (59), anastomosis_test 10,625 (77), other_intervention 5,641 (6)'
+  frame_timing: 'verified 2026-11-01. Row n (Original_frame_id n; Frame_id number n + 1) labels the image that the
+    release''s util/extract_frames.py (ffmpeg -vf fps=1) writes as number n + 1: the last frame with time < n + 0.5 s,
+    i.e. frame 25 n + 12 (libavfilter 12 through PyAV: ticks 0-4 -> frames 12, 37, 62, 87, 112; decode_seconds applies
+    the rule on frame times and the tests compare it with the fps filter itself). All 79 streams are MPEG-4 Part 2 at 25
+    fps with first pts 0 (Bern 720 x 576, time base 1/12800, except BBP53 at 24.999 fps, time base 1/24999; Strasbourg
+    854 x 480). Out-of-body time is anonymised with flat frames of one brown colour (luma about 65, zero gradient), not
+    black. Timing check over the 79 videos (frames.json probes at a - 2, a - 1, a, a + 1 and b - 1, b, b + 1, b + 2,
+    with a and b the first and last labelled seconds; flat = the anonymisation colour, edge < 0.05): no shift. 48 videos
+    are labelled from second 0. Where flat frames precede the labels they end at a - 1 (8 videos) or a - 2 (5); in 17
+    videos the seconds before a are in-body but unlabelled (e.g. the camera entering through the trocar; BBP41 starts at
+    706 s); flat frames among the first labelled seconds occur only in SBP42 (a = 24; its first minute alternates flat
+    and in-body footage) and SBP18 (second 1). At the end the flat frames start at b + 1 (19 videos) or b + 2 (38; second
+    b + 1 shows the camera being withdrawn), 19 videos end on in-body frames or at the stream end, and in SBP05, SBP29
+    and SBP39 the last one or two labelled seconds are flat (dropped by the content filter). A one-second shift either
+    way would put flat frames at a or at b in most videos. Every record frame is frame 25 s + 12 of its stream; the only
+    written frames off that index are 31 end-of-stream probes past b (one in each of 31 Strasbourg videos: the last frame
+    of the stream, which ffmpeg also writes for the final tick)'
+  content_filter_rule: 'Label-independent, shared by the three entries (module docstring): drop a cached frame when, at
+    1/4 scale, mean luma < 10 (near_black), lit fraction (max channel > 30) < 0.05 (mostly_dark) or edge (mean absolute
+    x + y grey difference of the central crop) < 1.5 (featureless). Calibrated 2026-11-01 on the first 6,685 extracted
+    frames (21 Bern, 4 Strasbourg videos): 134 frames had edge 0, all the flat anonymisation colour, i.e. out-of-body
+    moments inside labelled phases; the next band (0.7-1.4) is defocused close-ups (BBP47 from 750 to 1,010 s, two
+    full-frame blurred views); from 1.5 up the frames are genuine in-body views (smoke, fog, glare, port and trocar
+    views), which are kept. No frame had luma < 10 or lit < 0.05 in that set. Over all 79 videos (2026-11-01): of the
+    39,652 cached frames of the three entries, 627 are flat (edge 0) and 63 have edge 0.05-1.5 (defocused, red-out and
+    close-up views; montage reviewed), and none is near_black or mostly_dark; the 41 kept at 1.5-2.0 are blurred but
+    in-body. This entry drops 267 of its 13,737 sampled frames, all featureless: preparation 88, disassembling 60,
+    other_intervention 28, gastrojejunal_anastomosis 17, jejunojejunal_anastomosis 16, omentum_division 15,
+    cleaning_coagulation 10, gastric_pouch_creation 9, closure_mesenteric_defect 9, anastomosis_test 7,
+    closure_petersen_space 7, jejunal_separation 1'
+  measured_counts:                   # records per class, 2026-11-01 (data_engine.adapters.check; same in compact): 13,470 from 79 videos
+    train: {anastomosis_test: 1036, cleaning_coagulation: 1042, closure_mesenteric_defect: 1132, closure_petersen_space: 1070,
+            disassembling: 1088, gastric_pouch_creation: 1091, gastrojejunal_anastomosis: 1066, jejunal_separation: 1101,
+            jejunojejunal_anastomosis: 1094, omentum_division: 1135, other_intervention: 402, preparation: 937}
+    holdout: {anastomosis_test: 102, cleaning_coagulation: 119, closure_mesenteric_defect: 80, closure_petersen_space: 88,
+              disassembling: 106, gastric_pouch_creation: 103, gastrojejunal_anastomosis: 108, jejunal_separation: 147,
+              jejunojejunal_anastomosis: 101, omentum_division: 39, other_intervention: 133, preparation: 150}
+  holdout: 'core group hash under download_group multibypass140, the same for the three entries: 7 of the 79 videos
+    (BBP01, BBP30, BBP44, BBP57, SBP19, SBP37, SBP47); 12,194 train and 1,276 holdout records. other_intervention comes
+    from 6 videos (rows: BBP47 2,626, BBP57 1,337, BBP65 627, BBP59 498, SBP67 456, BBP05 97; BBP57 is holdout), so its
+    frames are strongly correlated'
 size_gb: 391.72
 notes: "140 untrimmed laparoscopic Roux-en-Y gastric bypass (LRYGB) videos from two centres: 70 from the University Hospital of
   Strasbourg (StrasBypass70, which extends Bypass40 of Ramesh et al. 2021; Bypass40 itself was never released, its paper shares
@@ -352,4 +399,8 @@ notes: "140 untrimmed laparoscopic Roux-en-Y gastric bypass (LRYGB) videos from 
   registered as multibypass140_step and multibypass140_adverse_event); the 'official splits' are five cross-validation folds, of which
   fold 0 is the paper's split; the size is 391.7 GB in four video archives (the row gives none); the IAE labels were added in 2025
   (multibypass06.zip of 2025-04-28, corrected 2025-09-02). size_gb counts the four video archives plus the small label files once
-  for the group. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."
+  for the group. Quirk (frame cache, 2026-11-01): a red insufflator status bar ('E1 Endoflator' with 'Negative pressure',
+  'Overpressure' or 'Uberdruck') is burned into the bottom of 19 of the 39,652 cached frames (BBP09 9, BBP67 4, BBP18 3, BBP42,
+  BBP52 and SBP04 1 each): 5 phase records (3 preparation), 17 step records (9 of them s44_drainage_insertion, all BBP09) and 1
+  adverse-event record. It names no class. Hash-dedup every frame against the reference sets before use (docs/compliance.md
+  section 4)."

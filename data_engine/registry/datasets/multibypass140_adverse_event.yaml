@@ -137,7 +137,7 @@ split:
   group_key: video_id
   notes: "One video = one operation on one patient (IAE paper: '140 patient cases'); group = BBPnn / SBPnn. Same split, groups and
     holdout as multibypass140_phase and multibypass140_step (core group hash keyed by download_group multibypass140). Organizer
-    scope (2026-10-19): only the fold-0 training split is trained on."
+    scope (2026-10-19): only the fold-0 training split is trained on. Verified 2026-11-01: 40 + 40 keys, disjoint. BBP38 (GitHub fold-0 train, but not a key of the IAE release's fold-0 train pickle, which has BBP04 instead) is excluded from all three entries (adapter_args.exclude_videos; compliance section 4, cross-dataset test overlap): 79 training videos, 40 SBP + 39 BBP. No validation or test video was downloaded: only the training members were streamed by HTTP range requests."
 tasks:
   - type: ungrounded_classification
     label_source: "The five IAE fields of the frame's row in its centre's fold-0 train IAE pickle (row keys per visualise_labels.ipynb:
@@ -184,14 +184,17 @@ labels:
     use: false
     provenance: "visualise_labels.ipynb plot_adverse_event('Ischemic injury'); README IAE category list ('ischmic injury'). Not among the
       IAE paper's categories (arXiv:2504.16749: 'C in {BL, MI, TI}') or its Table 2 frame counts, so it may have no or very few
-      frames: unused until the download shows frames in at least 3 training videos (adapter_args.verify)"
+      frames: unused until the download shows frames in at least 3 training videos (adapter_args.verify). Verified 2026-11-01: 1,833
+      rows in 3 training videos (Bern), but its 1,806 single-event rows lie in 2 (BBP18, BBP47; the 27 rows of BBP01 also carry
+      Bleeding, so they are multi-event rows and never sampled), so it stays unused"
   - native: "Insufficient closure of anastomosis"
     target: "insufficient closure of anastomosis"
     renderings: ["Insufficient closure of anastomosis", "insufficient anastomotic closure"]
     synonyms: []
     use: false
     provenance: "visualise_labels.ipynb plot_adverse_event('Insufficient closure of anastomosis'); README IAE category list ('insufficient
-      closure of anastomosis'). Not among the IAE paper's categories or Table 2 counts: unused until verified, as Ischemic injury"
+      closure of anastomosis'). Not among the IAE paper's categories or Table 2 counts: unused until verified, as Ischemic injury.
+      Verified 2026-11-01: 94 rows in 1 training video, so it stays unused"
 question:
   options_name: "intraoperative adverse event"
   context: "A color laparoscopic video frame of the human abdominal cavity recorded during a Roux-en-Y gastric bypass operation"
@@ -208,45 +211,84 @@ metadata:
     720 x 576, 25 fps) and StrasBypass70 (University Hospital of Strasbourg, 854 x 480 after editing, 25 fps), out-of-body frames
     blacked out; arXiv:2504.16749 ('140 patient cases of Roux-en-Y gastric bypass surgery') + arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/multibypass140.py, mode adverse_event; not written yet
+adapter: custom
 adapter_args:
-  # PROPOSED: verify on download. Same split rule, groups, video members, fetch plan, frame timing, content filter and frame cache
-  # as multibypass140_phase; only the label files and the label rule differ. No IAE pickle has been read.
+  # Operational args (module data_engine.adapters.custom.multibypass140, mode 'adverse_event'; see its docstring). Same
+  # training videos, frame timing, frame cache, content filter and extraction step as multibypass140_phase; the labels come
+  # from the IAE pickles, checked against the GitHub fold-0 train pickles (reference_files).
   mode: adverse_event
-  status: "PROPOSED: verify on download"
-  label_files:                       # archive member paths; with the preferred remote_zip_member fetch they land under _downloads/ (e.g. strasbourg_train_1fps_100_0_with_iae.pickle)
+  label_files:                       # the two fold-0 train IAE pickles: members of multibypass06_corrected.zip streamed by HTTP range requests (no other member of the archive is downloaded)
     strasbourg: "multibypass06_corrected/labels/strasbourg/labels/train/1fps_100_0_with_iae.pickle"
     bern: "multibypass06_corrected/labels/bern/labels/train/1fps_100_0_with_iae.pickle"
   reference_files:
     strasbourg: "_downloads/strasbourg_train_1fps_100_0.pickle"
     bern: "_downloads/bern_train_1fps_100_0.pickle"
-  iae_fields: ["Bleeding", "Mechanical injury", "Thermal injury", "Ischemic injury", "Insufficient closure of anastomosis"]   # row keys per visualise_labels.ipynb; a missing key stops the run
-  label_rule: "all iae_fields 0 -> 'no IAE'; exactly one field >= 1 -> that field name (native); two or more fields >= 1 -> skip the
-    row and count it (the IAE paper's Table 2 counts each frame once: Normal + Bleeding + Mechanical + Thermal = 464,973 Strasbourg
-    and 316,646 Bern frames, so such rows should be rare, though its model has 'multiple regression heads to enable the detection
-    of overlapping events'); rows whose class has label use false are counted and never sampled; a value that is not an integer
-    in 0-5 stops the run. Record the non-zero value as iae_severity. Load the pickles with the restricted Unpickler of
-    multibypass140_phase adapter_args.label_format"
-  verify: "Before sampling: (a) value range of each field: visualise_labels.ipynb plots the fields as 'expects 0/1' and the README
-    figure for BBP26 shows only Present/Absent, while the README says 'The severity of the events in the range of 1 - 5, with 0 for
-    \"no IAE\"'; record which. (b) Ischemic injury and Insufficient closure of anastomosis: count frames and videos; enable a class
-    (label use true) only with frames in at least 3 training videos. (c) Count the multi-positive rows of (label_rule)"
-  join_check: "The IAE pickle's video keys must equal those of the GitHub fold-0 train pickle of the same centre (else stop), and
-    Phase_gt / Step_gt must agree at every Frame_id the two share. The IAE paper counts 464,973 Strasbourg and 316,646 Bern frames
-    against 464,794 and 305,907 in the MultiBypass140 paper (both over all 70 videos), so row counts may differ: use only Frame_ids
-    present in both, and stop for review if more than 1% of a video's rows are unmatched (BBP04 was re-cut on 2025-09-09)"
-  train_videos: null                 # set on download = keys of the reference_files (40 + 40), as in multibypass140_phase
-  split_rule: "A video is official train if and only if its ID is a key of its centre's fold-0 train pickle; every other ID is never
-    written, extracted or decoded (and never downloaded with a range-request member fetch); of multibypass06_corrected.zip only the
-    two label_files members are fetched or written"
+  videos_per_centre: 40
+  exclude_videos: ["BBP38"]           # fold-0 train in the GitHub pickles but not a key of the IAE release's fold-0 train pickle (so IAE val or test; the IAE train set has BBP04 instead, which is GitHub val or test): never fetched, opened or trained on in any of the three entries (compliance section 4, cross-dataset test overlap). BBP04 is never fetched either
+  iae_key_mismatch: {only_iae: ["BBP04"], only_train: ["BBP38"]}   # the only allowed key differences between the IAE and GitHub fold-0 train pickles (Strasbourg: identical); BBP04's rows are dropped unread, any other difference stops the run
+  max_unmatched_frac: 0.01           # a video whose shared seconds fall short of 99% of either pickle's rows stops the run
+  split_rule: 'Training videos = keys of both fold-0 train pickles (GitHub and IAE) minus exclude_videos: 79 videos (40 SBP
+    + 39 BBP), the same as multibypass140_phase; no other video is ever requested, written or opened, and of
+    multibypass06_corrected.zip only the two label_files members are requested'
   group_from: 're:(?P<g>[BS]BP\d{2})'
   holdout_namespace: multibypass140
-  skip_phase_values: [12]            # out_of_body (blacked-out frames) is never sampled; a Phase_gt outside 0-12 (e.g. 13 severe_index) stops the run for review
-  boundary_margin_s: 3               # a sampled second lies >= 3 s from any change of the frame's class
-  no_iae_min_distance_s: 10          # 'no IAE' seconds lie >= 10 s from any non-zero IAE field (event start/end times are annotated by hand)
-  class_stride_s: null               # set on download from per-class durations; 'no IAE' (about 91% of frames) needs a long stride, Thermal injury (about 1,400 frames over all 140 videos) is taken every second
-  content_filter: "same label-independent filter as multibypass140_phase (near-black anonymised frames dropped)"
-  frames: "shared frame cache of multibypass140_phase (_derived/frames/<video>/<video>_tTTTTT.jpg)"
+  iae_fields: ["Bleeding", "Mechanical injury", "Thermal injury", "Ischemic injury", "Insufficient closure of anastomosis"]   # presence flags 0/1; the grade is the one-hot column '<field> - <grade>' (record field iae_severity)
+  skip_phase_values: [12]            # out_of_body (no training row has it); a Phase_gt outside 0-12 stops the run
+  class_stride_s:                    # whole seconds s with s % stride == 0, by the class of second s
+    no IAE: 247                      # about 1,470 frames spread over all phases (no phase shortcut)
+    Bleeding: 18
+    Mechanical injury: 2
+    Thermal injury: 1                # every second (6 videos)
+  boundary_margin_s: 3               # the class is constant on [s - 3, s + 3]; every run end counts
+  no_iae_min_distance_s: 10          # 'no IAE' seconds lie >= 10 s from any second with a non-zero field (multi-event and unused classes included)
+  content_filter: {min_luma: 10, min_lit: 0.05, min_edge: 1.5}   # label-independent (module docstring; content_filter_rule)
+  jpeg_quality: 95
+  workers: 12
+  status: 'verified 2026-11-01 on the downloaded fold-0 train labels and all 79 training videos (frames extracted, mp4s
+    deleted; data_engine.adapters.check, compact and compact --verify)'
+  frame_timing: 'verified 2026-11-01. Row n (Original_frame_id n; Frame_id number n + 1) labels the image that the
+    release''s util/extract_frames.py (ffmpeg -vf fps=1) writes as number n + 1: the last frame with time < n + 0.5 s,
+    i.e. frame 25 n + 12 (libavfilter 12 through PyAV: ticks 0-4 -> frames 12, 37, 62, 87, 112; decode_seconds applies
+    the rule on frame times and the tests compare it with the fps filter itself). All 79 streams are MPEG-4 Part 2 at 25
+    fps with first pts 0 (Bern 720 x 576, time base 1/12800, except BBP53 at 24.999 fps, time base 1/24999; Strasbourg
+    854 x 480). Out-of-body time is anonymised with flat frames of one brown colour (luma about 65, zero gradient), not
+    black. Timing check over the 79 videos: no shift (multibypass140_phase adapter_args.frame_timing has the probe
+    counts); every record frame is frame 25 s + 12 of its stream'
+  content_filter_rule: 'Label-independent, shared by the three entries (module docstring): drop a cached frame when, at
+    1/4 scale, mean luma < 10 (near_black), lit fraction (max channel > 30) < 0.05 (mostly_dark) or edge (mean absolute
+    x + y grey difference of the central crop) < 1.5 (featureless). Calibrated 2026-11-01 on the first 6,685 extracted
+    frames (21 Bern, 4 Strasbourg videos): 134 frames had edge 0, all the flat anonymisation colour, i.e. out-of-body
+    moments inside labelled phases; the next band (0.7-1.4) is defocused close-ups (BBP47 from 750 to 1,010 s, two
+    full-frame blurred views); from 1.5 up the frames are genuine in-body views (smoke, fog, glare, port and trocar
+    views), which are kept. No frame had luma < 10 or lit < 0.05 in that set. Over all 79 videos (2026-11-01; cache
+    figures in multibypass140_phase): this entry drops 20 of its 4,543 sampled frames, all featureless (no IAE 19,
+    Bleeding 1); none is near_black or mostly_dark'
+  measured_counts:                   # records per class, 2026-11-01 (data_engine.adapters.check; same in compact): 4,523 from 79 videos
+    train: {"no IAE": 1322, "Bleeding": 1405, "Mechanical injury": 722, "Thermal injury": 460}
+    holdout: {"no IAE": 131, "Bleeding": 120, "Mechanical injury": 355, "Thermal injury": 8}
+    iae_severity: {"Bleeding": {1: 293, 2: 638, 3: 323, 4: 225, 5: 46}, "Mechanical injury": {1: 48, 2: 24, 3: 602, 4: 398, 5: 5},
+                   "Thermal injury": {1: 4, 3: 464}}   # records per grade, train + holdout ('no IAE' records carry 0)
+  holdout: 'core group hash under download_group multibypass140, the same 7 of the 79 videos as multibypass140_phase
+    (BBP01, BBP30, BBP44, BBP57, SBP19, SBP37, SBP47); 3,909 train and 614 holdout records. The holdout is uneven for the
+    rare classes: Mechanical injury (22 videos with records) has 355 of its 1,077 records in holdout videos, and Thermal
+    injury (6 videos) only 8 of 468'
+  verify: 'done 2026-11-01 on the two fold-0 train IAE pickles (read with the no-globals unpickler; pickletools shows no
+    global). (a) Values: the five category fields are presence flags, 0 or 1 in every row; the grade sits in one-hot columns
+    <field> - <grade>, exactly one set per positive field (Bleeding 1-5, Mechanical injury 1-5, Thermal injury 1, 3 and 4,
+    Ischemic injury 1-2, Insufficient closure of anastomosis 1), kept as record field iae_severity (0 for no IAE). Overall
+    = any event, Event_ID = list of event ids, Bleeding - rectified is always 0. (b) Over the 79 training videos, Ischemic
+    injury has 1,833 rows in 3 videos (Bern), its 1,806 single-event rows in 2 (BBP18 1,720, BBP47 86; the 27 rows of
+    BBP01 are Bleeding + Ischemic injury), and Insufficient closure of anastomosis 94 rows in 1 video (SBP08): both keep
+    use false (single-event rows in fewer than 3 videos). (c) Multi-event rows: 3,466 (Bleeding + Mechanical injury 2,845,
+    Bleeding + Thermal injury 594, Bleeding + Ischemic injury 27), skipped and counted (skip:multi_iae). Single-event rows:
+    no IAE 378,262, Bleeding 29,436 (78 videos), Mechanical injury 2,410 (24), Thermal injury 512 (6). Labels mark
+    annotated events, not visible blood: no-IAE frames can show blood left from earlier dissection'
+  join_check: 'done 2026-11-01. Keys: Strasbourg identical to the GitHub fold-0 train pickle; Bern has BBP04 instead of
+    BBP38 (iae_key_mismatch: BBP38 is excluded from all three entries, BBP04 is never fetched and its IAE rows are
+    dropped unread). Rows: SBP65 has one IAE row past its GitHub rows (second 9,270) and BBP24 one GitHub row without an
+    IAE row. In 12 Bern videos, 13 seconds carry a Phase_gt/Step_gt that differs from the GitHub labels; each sits next
+    to a label change (the change is shifted by one second) and is counted as iae_label_shift_rows. There is no other
+    difference'
 size_gb: 391.75
 notes: "Intraoperative adverse event (IAE) labels added to MultiBypass140 in 2025 by Bose et al. (BetaMixer; MICCAI 2025 per
   https://camma.unistra.fr/datasets/, arXiv:2504.16749 'Release new dataset annotations'): 'Each
@@ -256,7 +298,7 @@ notes: "Intraoperative adverse event (IAE) labels added to MultiBypass140 in 202
   thermal injury)') and Table 2 counts each frame once (Strasbourg 426,983 normal, 33,634 bleeding, 3,674 mechanical injury and 682
   thermal injury frames; Bern 282,204 / 28,068 / 5,691 / 683). Its model nevertheless uses 'multiple regression heads to enable the
   detection of overlapping events', so frames with two events may exist. This entry uses the single-label formulation, with 'no IAE'
-  for frames without an event, and skips multi-event frames (adapter_args.label_rule; license.needs_human (5)). The paper's text
+  for frames without an event, and skips multi-event frames (adapter module docstring, mode adverse_event; license.needs_human (5)). The paper's text
   also says '780K frames labeled as normal and 1,594 frames annotated with IAEs', which contradicts its own Table 2 (709,187 normal
   frames); the table is the one that sums to the frame totals. Severity grades are not targets: the grade describes the whole event (e.g. amount of blood lost), so single
   frames, especially early in an event, do not show it reliably. A severity label space could be split off later from the same

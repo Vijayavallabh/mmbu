@@ -16,6 +16,8 @@
 # source and its index.md history, the evaluation repository, both papers and the SICS-105 supplement, Crossref, and the
 # central directories of the train zip (v5, v2), the validation zip and SICS-105 videos_anonym.zip (exact-range reads of the
 # directory only). The ID lists, counts, sizes and md5s match; the test zip was not touched.
+# Downloaded and verified 2026-11-01 (mapping.txt and SICS_155_train.zip only): strings, frame rate, layout and overlay are
+# recorded in adapter_args (status, label_values_check, frame_base, videos, overlay, quirks).
 id: sics155_phase
 name: "SICS-155: Phase Recognition in Small Incision Cataract Surgery Videos (surgical phase)"
 version: "Zenodo record 19482928 = version v5 of concept 10.5281/zenodo.15044589 (record created 2026-04-09, publication_date
@@ -151,7 +153,7 @@ labels:
     synonyms: ["conjunctival peritomy"]
     provenance: "mapping.txt index 1 ('1 peritomy'; MedVisBonn/SICS155_challenge, md5 = Zenodo mapping.txt); https://medvisbonn.github.io/
       and protocol ('peritomy: Conjunctiva is dissected to expose the sclera.'); SICS-105 supplement Sect. 8.2 (doi:10.1038/s41598-025-00303-z)
-      'Peritomy'. String in groundTruth/*.txt: verify on download"
+      'Peritomy'. String in groundTruth/*.txt verified 2026-11-01 (adapter_args.label_values_check: 39,240 lines, 88 videos)"
   - native: "cautery"
     target: "cautery"
     renderings: ["Cautery"]
@@ -193,8 +195,9 @@ labels:
     provenance: "mapping.txt index 7 ('7 AB_injection_and_wash'); https://medvisbonn.github.io/ and protocol ('AB_injection_and_wash:
       Balanced solution is injected to clear debris.'). The SICS-105 supplement Sect. 8.2 lists the same 7th phase (after Sideport,
       before OVD Injection) as 'Antibiotics Injection And Wash', and the SICS-105 paper Fig. 1 caption says 'antibiotic injection',
-      so the authors expand AB as antibiotics. The website gloss describes a wash, so check the contact sheet on download. Target =
-      cosmetic cleanup of the native (no expansion)"
+      so the authors expand AB as antibiotics. The website gloss describes a wash. String verified 2026-11-01 (28,635 lines, 67
+      videos); what the frames show (capsule staining, air in the anterior chamber, no sign of antibiotics): adapter_args.quirks
+      (2). Target = cosmetic cleanup of the native (no expansion)"
   - native: "OVD_injection"
     target: "OVD injection"
     renderings: ["OVD Injection"]
@@ -275,9 +278,10 @@ labels:
       '- conjunctival_cautery: Bleeding is controlled with diathermy.' with '- tunnel_suture: Bleeding is controlled with diathermy
       en suture.' in commit 87da8b68 of MedVisBonn/MedVisBonn.github.io (2025-07-21), after Zenodo v4 (2025-06-27) had replaced
       mapping.txt. A third-party study trained on the 115 released labelled videos (arXiv 2604.10514 v1, Sect. 4.2) reports a
-      'tunnel suture' phase. So 'tunnel_suture' is expected in groundTruth/*.txt. Verify the string on download
-      (adapter_args.label_values_check), and check on the contact sheet whether these frames show tunnel suturing, conjunctival
-      cautery or both (the website gloss covers both). All read 2026-10-31"
+      'tunnel suture' phase (all read 2026-10-31). Verified 2026-11-01 on the downloaded groundTruth: 'tunnel_suture' in 48,998
+      lines of 97 videos, 'conjunctival_cautery' nowhere (adapter_args.label_values_check). The string covers both closing phases of
+      train_annotations.csv (66% of its lines in CSV conjunctival_cautery intervals, 16% in CSV tunnel_suture intervals), and the
+      frames show conjunctival cautery more often than suturing (the website gloss covers both): adapter_args.quirks (1)"
 question:
   options_name: "surgical phase"
   context: "A color video frame of the anterior segment of a human eye recorded through an ophthalmic operating microscope during manual extracapsular lens extraction surgery"   # avoids the disease name and the class words 'incision', 'tunnel' and 'cautery'
@@ -302,15 +306,22 @@ metadata:
     https://medvisbonn.github.io/ ('The 155 videos with a resolution of 960 x 540 pixels and a framerate of 30 FPS display
     small-incision cataract surgeries'); SICS-105 paper doi:10.1038/s41598-025-00303-z Methods ('a resolution of 1920 x 1080
     pixels (later downsampled to 960 x 540 pixels) and 30 fps') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/sics155.py (mode 'phase'); not written yet
+adapter: custom                      # data_engine/adapters/custom/sics155.py, mode 'phase' (see its docstring)
 adapter_args:
-  # PROPOSED: verify on download. No video, ground-truth txt, CSV or Zenodo mapping.txt of the record has been read; the
-  # layout and IDs below come from the zip central directories (2026-10-25) and the strings from the evaluation repository.
+  # Operational args (module data_engine.adapters.custom.sics155; see its docstring). Verified on the downloaded files
+  # 2026-11-01: the ID lists below equal the extracted archive's videos and groundTruth files exactly.
   mode: phase
-  status: "PROPOSED: verify on download"
-  split_rule: "The top folder of the archive member gives the official split: 'train/' is train. The train zip holds nothing
-    else (central directory 2026-10-25). The validation and test zips are not download refs. Any other folder, or any ID outside
-    train_videos, is 'unknown' and is never opened"
+  status: "VERIFIED 2026-11-01 on the downloaded files. uv run python -m data_engine.download sics155_phase fetched mapping.txt
+    (308 bytes) and SICS_155_train.zip (9,154,563,280 bytes), both with the declared md5; download_log has no flag, deferral or
+    human action. The zip held only train/ (100 videos/<ID>.mp4, 100 groundTruth/<ID>.txt, train_annotations.csv; 9.18 GB on
+    disk) and was extracted whole and deleted. Layout, frame base, strings, overlay, content filter and sampling below were
+    measured on these files. uv run python -m data_engine.adapters.check sics155_phase --sheet: exit 0, no unknown label, no
+    official-test record, no invalid record, classes_missing only 'background' (use: false); contact sheet and per-phase review
+    sheets checked (content_review, quirks)"
+  split_rule: "DONE: the archive held only train/, and its 100 video IDs and 100 groundTruth IDs equal train_videos exactly
+    (none is in val_videos or test_videos_known). The adapter decides a file's split from its path before opening it: train/
+    plus a train_videos ID is train; a val_videos or test_videos_known ID, or a val/ or test/ folder, gives that split; any
+    other file is 'unknown'. Only train is used (split.use), so no other file is ever opened"
   train_videos: [BL_0101, BL_0104, BL_0110, BL_0123, BL_0125, BL_0145, BL_0147, BL_0148, BL_0151, BL_0153, BL_0155, BL_0168, BL_0172, BL_0174, BL_0175, BL_0176, BL_0177, BL_0208, BL_0210, BL_0225, BL_0226, BL_0229, BL_0245, BL_0248, BL_0250, BL_0251, BL_0252, BN_0000, BN_0001, BN_0002, BN_0003, BN_0004, BN_0005, BN_0006, BN_0007, BN_0008, BN_0009, BN_0010, BN_0012, BN_0014, BN_0015, BN_0020, BN_0022, BN_0023, BN_0029, BN_0030, BN_0031, BN_0032, BN_0033, BN_0034, BN_0035, BN_0036, BN_0038, BN_0039, BN_0040, BN_0041, BN_0042, BN_0045, BN_0054, BN_0055, BN_0057, BN_0058, BN_0059, BN_0061, BN_0062, BN_0063, BN_0064, BN_0065, BN_0066, BN_0082, BN_0083, SD_0255, SD_0257, SD_0260, SD_0262, SD_0264, SD_0265, SD_0266, SD_0267, SD_0268, SD_0270, SD_0271, SD_0272, SD_0273, SD_0274, SD_0276, SD_0278, SD_0279, SD_0282, SD_0289, SD_0290, SD_0291, SD_0296, SD_0306, SD_0307, SD_0311, SD_0313, SD_0315, SD_0321, SD_0325]   # the 100 train/videos/*.mp4, each with a train/groundTruth/<ID>.txt
   val_videos: [BL_0102, BL_0105, BL_0143, BL_0180, BL_0234, BN_0013, BN_0044, BN_0046, BN_0047, BN_0056, BN_0088, SD_0261, SD_0269, SD_0305, SD_0314]   # official validation (evaluation only), from the validation zip's central directory; not downloaded, listed as a guard
   test_videos_known: [BL_0103, BL_0108, BL_0173, BL_0178, BL_0209, BL_0227, BL_0228, BL_0233, BL_0246, BL_0249, BN_0011, BN_0016, BN_0018, BN_0026, BN_0027, BN_0028, BN_0037, BN_0043, BN_0060, BN_0068, BN_0075, BN_0076, BN_0081]   # 23 of the 40 hidden test IDs, by elimination: SICS-105 videos (videos_anonym.zip central directory) absent from SICS-155 train/val. The other 17 test IDs (presumably SD_*) are unknown because the test zip is never read
@@ -318,27 +329,88 @@ adapter_args:
   holdout_namespace: sics155         # the download group; a future SICS-105 or Sankara-MSICS entry must hash under the same key
   ground_truth: "train/groundTruth/<ID>.txt"
   mapping: "_downloads/mapping.txt"
+  mapping_md5: 8d337f55763c77d054dd90e7e1d18524   # = the approved download ref's md5; the adapter checks it on every run
   label_values: {"background": null, "peritomy": "peritomy", "cautery": "cautery", "scleral_groove": "scleral_groove", "incision": "incision", "tunnel": "tunnel", "sideport": "sideport", "AB_injection_and_wash": "AB_injection_and_wash", "OVD_injection": "OVD_injection", "capsulorrhexis": "capsulorrhexis", "main_incision_entry": "main_incision_entry", "hydroprocedure": "hydroprocedure", "nucleus_prolapse": "nucleus_prolapse", "nucleus_delivery": "nucleus_delivery", "cortical_wash": "cortical_wash", "OVD_IOL_insertion": "OVD_IOL_insertion", "OVD_wash": "OVD_wash", "stromal_hydration": "stromal_hydration", "tunnel_suture": "tunnel_suture"}   # ground-truth string -> native; 'background' dropped (use: false); any other string is unknown_label
-  label_values_check: "Before any frame is sampled, the strings in train/groundTruth/*.txt must all be among the 19 mapping.txt
-    strings (md5 8d337f55763c77d054dd90e7e1d18524). A 'conjunctival_cautery' string (the protocol's 18th phase) or any other
-    string stops the run for review"
-  frame_base: "VERIFY: line i of groundTruth/<ID>.txt is frame i at gt_fps (the evaluation code compares files line by line).
-    The mean file size (164,190 bytes over the 100 train files, at 7-22 bytes per line) fits the stated 13:05 mean duration
-    only at about 15 lines per second. The protocol says 'a framerate of 15 FPS'; the website says videos have 'a framerate of 30
-    FPS' and that 'A target frame rate of 15 frames per second (FPS) should be achieved'. Derive gt_fps per video from line count
-    / stream duration (15 or 30 expected) and skip a video whose ratio is more than 1% off. Parse each file as read_phase_file in
-    MedVisBonn/SICS155_challenge utils.py does: drop a first line containing 'Frame level recognition', split a file of one
-    line on whitespace, strip every line and drop a trailing empty line (count these cases in the adapter log)"
-  gt_fps: null                       # set on download (15 expected)
-  phase_stride_s: null               # set on download from per-phase durations in train/groundTruth, aiming for roughly 600-1,500 frames per phase before the content filter (as cholec80_phase / migs_goniotomy_phase); 'sideport' is short (SICS-105: 'less than 1% of all annotations')
+  label_values_check: "DONE 2026-11-01: every line of the 100 train/groundTruth files (1,211,347 lines) is one of the 19
+    mapping.txt strings (the downloaded mapping.txt has md5 8d337f55763c77d054dd90e7e1d18524 = mapping_md5, '18 tunnel_suture').
+    'tunnel_suture' occurs in 97 videos; 'conjunctival_cautery' and any other string occur nowhere. Lines per string (videos):
+    cortical_wash 165,600 (100), background 153,119 (100), capsulorrhexis 114,495 (100), OVD_IOL_insertion 105,450 (100),
+    OVD_wash 102,315 (100), tunnel 86,460 (100), stromal_hydration 56,550 (98), main_incision_entry 49,485 (99), tunnel_suture
+    48,998 (97), nucleus_prolapse 48,900 (100), nucleus_delivery 43,590 (99), peritomy 39,240 (88), hydroprocedure 38,070 (94),
+    incision 30,405 (96), OVD_injection 29,925 (98), AB_injection_and_wash 28,635 (67), scleral_groove 25,260 (91), sideport
+    24,390 (91), cautery 20,460 (42). The adapter repeats the check on every run before any frame is sampled and raises on any
+    other string"
+  frame_base: "VERIFIED 2026-11-01: every video is constant 15 fps and every groundTruth file has one line per frame, as many
+    lines as the video has frames (58 videos) or one fewer (42). Line i is frame i at time i / 15 s, so gt_fps is 15 (lines /
+    stream duration = 0.9998-1.0000 x 15 for all 100; max_rate_diff 1% would skip a video, none is skipped). Phase changes fall
+    on whole seconds: train_annotations.csv gives every interval in mm:ss, and for peritomy to stromal_hydration (17 phases) the
+    txt runs start within 1 s of the CSV start in every video that has the phase in both files, except one video each for tunnel
+    and cortical_wash (7 phase occurrences are in only one of the two files; tunnel_suture: quirks).
+    Parsed as read_phase_file in MedVisBonn/SICS155_challenge utils.py (reimplemented, never run); none of its special cases
+    (header line, single-line file, trailing empty line) occurs"
+  gt_fps: 15                         # lines per second of groundTruth/<ID>.txt = video frame rate (frame_base)
+  max_rate_diff: 0.01                # skip a video whose lines / stream duration is more than 1% away from gt_fps (none is)
+  phase_stride_s: {"peritomy": 3, "cautery": 2, "scleral_groove": 2, "incision": 2, "tunnel": 6, "sideport": 2, "AB_injection_and_wash": 2, "OVD_injection": 2, "capsulorrhexis": 8, "main_incision_entry": 3, "hydroprocedure": 3, "nucleus_prolapse": 3, "nucleus_delivery": 3, "cortical_wash": 12, "OVD_IOL_insertion": 8, "OVD_wash": 7, "stromal_hydration": 4, "tunnel_suture": 3}   # whole seconds s with s % stride == 0 (at most 1 frame per stride per phase), set 2026-11-01 from the groundTruth phase durations for about 600-1,000 frames per phase before the content filter
   boundary_margin_s: 1.0             # the label must be constant within 1 s of the sampled time
-  crop_top_px: 30                    # VERIFY: protocol 'placing a box filter across the 30 uppermost pixels' (anonymisation band); crop it if the contact sheet shows it
+  crop_top_px: 44                    # burned-in overlay band, rows 0-43 (adapter_args.overlay)
   jpeg_quality: 95
-  content_filter: null               # calibrate on contact sheets (blank, out-of-field and drape views), label-independent, as migs_goniotomy_phase
-  videos: "VERIFY: website '960 x 540 pixels and a framerate of 30 FPS', protocol '15 FPS'. The v3 re-encode (2025-04-17) replaced
-    all 115 train and validation mp4 (same names, new sizes and CRC-32) while every groundTruth txt and CSV stayed byte-identical"
-  never_decode: "Validation and test material is never downloaded. Inside the train zip every member is official train; IDs
-    outside train_videos are skipped before their mp4 or txt is opened"
+  decode_threads: 2
+  workers: 6
+  content_filter: {min_lit: 0.3, min_edge: 1.3}   # label-independent (module docstring); calibration in content_review
+  videos: "VERIFIED 2026-11-01: H.264 960 x 540, constant 15 fps (time base 1/15360, pts step 1,024 = one frame, first pts 0;
+    full decodes of BN_0065, BL_0172 and SD_0321), sample aspect ratio 1:1 (30 videos) or unset (70), i.e. square pixels.
+    4,517-26,988 frames per video (BN_0064 301 s to BN_0012 1,799 s; mean 808 s; 1,211,389 frames, 22.4 h in all). The
+    protocol's 15 FPS holds for this release, the website's 30 FPS does not. The v3 re-encode (2025-04-17) replaced all 115
+    train and validation mp4 (same names, new sizes and CRC-32) while every groundTruth txt and CSV stayed byte-identical (zip
+    central directories, 2026-10-25). Stored frames are 960 x 496 (crop_top_px)"
+  overlay: "Rows 0-43 of every frame are a burned-in band (measured 2026-11-01 on 6 frames per video, all 100 videos): the
+    hospital logo box (rows 4-43, x ~20-105, static in every video), a horizontal scale, and the operating-theatre name and the
+    recording date and time (rows ~4-26). The protocol's anonymisation box filter blurs that text in 99 videos (text-area
+    gradient 1.3-2.1), but in BN_0065 the theatre name, date and time are legible (gradient 17.8). crop_top_px 44 removes the
+    whole band (the protocol's filter covers 30 rows, the logo reaches row 43), so no stored frame carries the logo, theatre name
+    or date. Nothing static at the bottom; a faint vertical scale on the left border (x < ~10) stays"
+  content_review: "Calibrated 2026-11-01 on all 15,814 sampled frames (frame_measures at half resolution; contact sheets of the
+    96 lowest-edge frames, the 48 lowest-lit frames and the 89 frames with edge 1.2-2.5). Edge below 1.3 marks views without a
+    readable field: white-saturated, black (BN_0033 s423-s438, 'tunnel_suture'), defocused (SD_0307 s62-s104: its whole
+    'AB_injection_and_wash' segment is out of focus; BN_0001 s282-s294 'tunnel'; BN_0003 s162-s165 'main_incision_entry') or
+    dark (the 9 frames with lit < 0.3, all also below the edge cut). The highest of these is BL_0101 s627 (edge 1.27); from 1.32
+    up the frames show the eye, partly covered by a glove or swab or slightly washed out. The filter drops 87 frames (0.55%):
+    AB_injection_and_wash 23, OVD_IOL_insertion 12, tunnel_suture 11, nucleus_delivery 6, nucleus_prolapse 6, tunnel 6,
+    main_incision_entry 4, sideport 4, cortical_wash 3, stromal_hydration 3, capsulorrhexis 2, hydroprocedure 2, incision 1,
+    OVD_injection 1, OVD_wash 1, peritomy 1, scleral_groove 1 (min_lit adds none). Kept residuals: one decoding glitch
+    (BL_0176 s792 'capsulorrhexis', vertical red streaks; horizontal/vertical gradient ratio 5.0, next kept frame 2.1) and a
+    few skin or drape views at edge 2.0-2.5 (SD_0296 s330 'cautery', BN_0031 s36 'peritomy', BL_0151 s76 'incision')"
+  never_decode: "Validation and test material was never downloaded (not download refs). Inside the train zip every member is
+    official train (all 100 IDs are train_videos); a file whose path gives any other split (split_rule) is skipped before its
+    mp4 or txt is opened"
+  sampling: "result 2026-11-01 (adapter check and compact): 15,727 records from all 100 training videos (960 x 496 JPEG q95
+    4:4:4). Train side 14,756 from 94 videos; group-hash holdout 971 from 6 (BL_0125, BL_0153, BN_0002, BN_0005, BN_0010,
+    SD_0279). Per phase, total (train / holdout; videos): main_incision_entry 1,025 (918 / 107; 99), nucleus_prolapse 1,014
+    (954 / 60; 100), tunnel_suture 1,002 (975 / 27; 96), OVD_wash 941 (887 / 54; 100), tunnel 925 (874 / 51; 100),
+    capsulorrhexis 924 (855 / 69; 100), incision 911 (863 / 48; 96), cortical_wash 899 (854 / 45; 100), nucleus_delivery 898
+    (836 / 62; 98), OVD_injection 894 (847 / 47; 98), stromal_hydration 887 (830 / 57; 97), AB_injection_and_wash 870 (828 /
+    42; 67), OVD_IOL_insertion 841 (784 / 57; 100), peritomy 819 (767 / 52; 88), hydroprocedure 782 (743 / 39; 94),
+    scleral_groove 754 (689 / 65; 91), sideport 705 (663 / 42; 91), cautery 636 (589 / 47; 42). 15,814 seconds were sampled,
+    1,092 more skipped within 1 s of a phase change, and 87 dropped by the content filter; 'background' (12.6% of the frames)
+    is never sampled. Frames are written once to <raw>/_derived/frames_crop44/<ID>/ (15,814 files, 2.23 GB) and reused until
+    the group's raw release; the compact cache holds the 15,727 record frames (2.24 GB)"
+  quirks: "(1) 'tunnel_suture' (mapping.txt index 18) covers two closing activities. train_annotations.csv has separate
+    tunnel_suture and conjunctival_cautery columns: the groundTruth 'tunnel_suture' runs start at the CSV conjunctival_cautery
+    start in 97 videos and at the CSV tunnel_suture start in the 5 videos that have one (BL_0148, BN_0012, BN_0036, SD_0257,
+    SD_0321; these have both). Of its 48,998 lines, 32,468 (66%) fall in a CSV conjunctival_cautery interval, 7,830 (16%) in a
+    CSV tunnel_suture interval and 8,700 (18%) in neither (runs that continue past the CSV stop, e.g. SD_0290 858-1,260 s against
+    a stop at 870 s). Review sheets 2026-11-01: end-of-surgery views (IOL in place, air bubbles in the chamber) with forceps at
+    the superior conjunctiva and limbus; suture thread is visible in the suture videos (e.g. BL_0148 s846). So most of these
+    frames show conjunctival cautery, and the target 'tunnel suture' fits about a sixth of them (decision requested). (2)
+    'AB_injection_and_wash' frames (review sheet of 24 frames from 24 videos) show trypan-blue staining of the anterior capsule
+    (10 of the 24) and air bubbles in the anterior chamber, with a cannula through the side port: consistent with air-bubble
+    injection and capsule staining, not antibiotics, so the renderings 'Antibiotics Injection And Wash' and 'antibiotics
+    injection and wash' (SICS-105 supplement) do not match the frames (decision requested). The phase occurs in 67 videos.
+    (3) SR_bridle_suture (CSV, SD_0296 and SD_0321) is not a mapping.txt class; those frames are 'background' in the txt. (4)
+    'background' opens 86 videos and closes 99 (preparation, blank, defocused or dark views, e.g. BN_0065 294-361 s). (5)
+    Phases recur within a video (hydroprocedure and nucleus_prolapse alternate in SD_0321; main_incision_entry occurs twice in
+    BN_0065); the 100 files hold 1,917 runs. (6) The CSV also has Date_recording, Annotator (4 values) and Hospital columns;
+    the adapter never reads the CSV"
 size_gb: 9.155
 notes: "MICCAI 2025 challenge dataset (University Hospital Bonn / University of Bonn, Sankara Eye Hospital Bengaluru, Microsoft
   Research India; OMIA workshop). It holds 155 untrimmed operating-microscope videos of manual small-incision cataract

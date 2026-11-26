@@ -26,8 +26,9 @@ sampled from a clip takes the clip's class (README.txt: each class is 'represent
 
 Split and groups: there is no official split (registry split.official none), so every clip is official 'train'
 (split_default; ctx.usable() is still asked before a clip is opened). The group is the clip id '<NN>_<MM>' (group_from on
-the record relpath '<folder>/<NN>_<MM>.mp4#f<FFF>'). README.txt says the clips come from 59 recordings, but nothing maps
-clips to recordings, so holdout_frac is 0 (registry split.notes): every record is 'train' and none is held out.
+the record relpath '<folder>/<NN>_<MM>.mp4#f<FFF>'). README.txt says the clips come from 59 recordings, but nothing in
+the release maps clips to recordings (LapGyn4 frames identify the recordings of 97 clips: registry
+adapter_args.cross_entry_check), and holdout_frac is 0 (registry split.notes): every record is 'train', none is held out.
 
 Frames: per clip, frames_per_clip frames at the centres of that many equal parts of its n decoded frames, index
 floor((2k + 1) n / (2 frames_per_clip)) for k = 0 .. frames_per_clip - 1 (five frames: 10, 30, 50, 70 and 90%; n = 125

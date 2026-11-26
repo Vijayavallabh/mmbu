@@ -148,19 +148,20 @@ split:
     2026-10-25), so tiger_lymphocytes holds out the same slides. WSIROIS, WSIBULK and WSITILS share no patient ID (bucket listing checked
     2026-10-25), and no other registry entry holds RUMC-CV or JB slides, so no holdout_namespace is needed. Organizer scope
     (2026-10-19, docs/compliance.md section 4): the whole public release is official training data; the test sets were never
-    released."
+    released. Confirmed on the download (2026-11-01): the hash holds out exactly these 2 patients (adapter_args.holdout)."
 tasks:
   - type: grounded_mask
     label_source: "masks/<ROI name>: label map with the TIGER class label as pixel value (Data page: 'In each ROI, the following
       regions are annotated, with the corresponding labels: invasive tumor (label=1) ... rest (label=7)'; Evaluation page uses
-      'mask value 1', 'mask value 2', 'mask value 6'). One region mask per class present; value 0, if present, is unannotated and
-      never a region (verify on download)."
+      'mask value 1', 'mask value 2', 'mask value 6'), cut into tiles (adapter_args.tile). One region mask per class present in the
+      tile; value 0 is unannotated and never a region (verified on the download 2026-11-01: values 0-7 only, 0 on 0.14% of the
+      pixels)."
   - type: grounded_box
-    label_source: "one connected region (>= min_area px) of one class in the same label map; the answer is that region's class
-      (image_mask derives one box per component)"
+    label_source: "one 8-connected region (>= min_region_area px) of one class in a tile's label map, boxed when the box covers at
+      most 60% of the tile and the class fills at least half of it; the answer is that region's class"
   - type: ungrounded_classification
-    label_source: "a whole ROI whose label map holds exactly one class (image_mask sets labels = classes present); ROIs that mix
-      classes serve the grounded tasks only"
+    label_source: "a tile in which one class covers >= 90% of the annotated pixels (and >= 90% of the tile is annotated); tiles
+      that mix classes serve the grounded tasks only. Whole ROIs would not do: 32 of the 33 single-class ROIs are 'rest'"
 labels:
   - native: "invasive tumor"
     target: "invasive tumor"
@@ -170,7 +171,8 @@ labels:
       tumor, including several morphological subtypes, such as invasive ductal carcinoma and invasive lobular carcinoma');
       https://tiger.grand-challenge.org/Evaluation/ ('invasive tumor (mask value 1)'); XML group name 'invasive tumor' in the
       organizers' wholeslidedata notebook https://github.com/DIAGNijmegen/pathology-whole-slide-data/blob/b365c41e6439c98c02ad8259574d6cad291ce5e7/docs/source/userguide/notebooks/examples/tiger.ipynb
-      (TIGER_COLORS and labels 'invasive tumor': 1); verify the mask value on download"
+      (TIGER_COLORS and labels 'invasive tumor': 1);
+      mask value verified on the download 2026-11-01 (adapter_args.checks_on_download c)"
   - native: "tumor-associated stroma"
     target: "tumor-associated stroma"
     renderings: ["tumour-associated stroma", "tumor stroma"]
@@ -178,20 +180,23 @@ labels:
     provenance: "https://tiger.grand-challenge.org/Data/ ('tumor-associated stroma (label=2): this class contains regions of stroma
       (i.e., connective tissue) that are associated with the tumor. This means stromal regions contained within the main bulk of
       the tumor and in its close surrounding'); https://tiger.grand-challenge.org/Evaluation/ ('tumor-associated stroma (mask
-      value 2)'); wholeslidedata tiger.ipynb ('tumor-associated stroma': 2); verify on download"
+      value 2)'); wholeslidedata tiger.ipynb ('tumor-associated stroma': 2);
+      mask value verified on the download 2026-11-01 (adapter_args.checks_on_download c)"
   - native: "in-situ tumor"
     target: "in-situ tumor"
     renderings: ["in situ tumor", "in-situ tumour", "carcinoma in situ"]
     synonyms: ["in situ carcinoma"]
     provenance: "https://tiger.grand-challenge.org/Data/ ('in-situ tumor (label=3): this class contains regions of in-situ malignant
       lesions, such as ductal carcinoma in situ (DCIS) or lobular carcinoma in situ (LCIS)'); wholeslidedata tiger.ipynb
-      ('in-situ tumor': 3); verify on download"
+      ('in-situ tumor': 3);
+      mask value verified on the download 2026-11-01 (adapter_args.checks_on_download c)"
   - native: "healthy glands"
     target: "healthy glands"
     renderings: ["healthy gland", "normal glands"]
     synonyms: ["normal breast glands"]
     provenance: "https://tiger.grand-challenge.org/Data/ ('healthy glands (label=4): this class contains regions of glands with
-      healthy epithelial cells'); wholeslidedata tiger.ipynb ('healthy glands': 4); verify on download"
+      healthy epithelial cells'); wholeslidedata tiger.ipynb ('healthy glands': 4);
+      mask value verified on the download 2026-11-01 (adapter_args.checks_on_download c)"
   - native: "necrosis not in-situ"
     target: "necrosis not in situ"
     renderings: ["necrosis not in-situ", "necrosis (not in situ)", "necrosis"]
@@ -199,14 +204,16 @@ labels:
     provenance: "https://tiger.grand-challenge.org/Data/ ('necrosis not in-situ (label=5): this class contains regions of necrotic
       tissue that are not part of in-situ tumor; for example, ductal carcinoma in situ (DCIS) often presents a typical necrotic
       pattern ... such a necrotic region is not annotated as \"necrosis\" but as \"in-situ tumor\"'); wholeslidedata tiger.ipynb
-      ('necrosis not in-situ': 5); verify on download"
+      ('necrosis not in-situ': 5);
+      mask value verified on the download 2026-11-01 (adapter_args.checks_on_download c)"
   - native: "inflamed stroma"
     target: "inflamed stroma"
     renderings: ["lymphocyte-rich stroma"]
     synonyms: []
     provenance: "https://tiger.grand-challenge.org/Data/ ('inflamed stroma (label=6): this class contains tumor-associated stroma
       that has a high density of lymphocytes (i.e., it is \"inflamed\")'); https://tiger.grand-challenge.org/Evaluation/
-      ('inflamed stroma (mask value 6)'); wholeslidedata tiger.ipynb ('inflamed stroma': 6); verify on download"
+      ('inflamed stroma (mask value 6)'); wholeslidedata tiger.ipynb ('inflamed stroma': 6);
+      mask value verified on the download 2026-11-01 (adapter_args.checks_on_download c)"
   - native: "rest"
     target: "rest (other tissue)"
     renderings: ["rest", "other tissue"]
@@ -239,36 +246,63 @@ metadata:
     surgical resections'). Fixation and embedding are not stated, so the context does not name them. As for bcss and puma_*,
     ROIs cut from whole slide images use 'light microscopy' / 'whole slide imaging'. Vocabulary from
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: image_mask
+adapter: custom                      # data_engine/adapters/custom/tiger.py (module of download_group tiger), mode tissue: tiles of the ROI label maps
 adapter_args:
-  # PROPOSED: verify on download. Generic image_mask on whole ROIs (about 987-1,419 x 959-1,253 px at 0.5 um/px, i.e. about
-  # 0.5-0.7 mm per side, comparable to the 1,024 px bcss tiles). Keys below are image_mask's own; the rest is documentation.
-  status: "PROPOSED: verify on download (mask mode and values, mask/image size equality, value 0 meaning, group regex)"
-  images_root: _fetch/s3/images
-  masks_root: _fetch/s3/masks
-  mask_name: "{name}"                # the mask has the image's file name
-  exclude_glob: "TCGA-*"             # guard: a TCGA ROI is never read even if one were on disk (none is fetched)
+  # Operational args (module data_engine.adapters.custom.tiger, mode 'tissue'; see its docstring). Documentation fields follow.
+  mode: tissue
+  images_root: _fetch/s3/images      # the 135 RUMC and JB ROI PNGs '<slide>_[x1, y1, x2, y2].png'
+  masks_root: _fetch/s3/masks        # label maps with the same names
+  exclude_glob: "TCGA-*"             # guard: a TCGA ROI is skipped by name, never opened (none is fetched)
   mask_values: {"0": null, "1": "invasive tumor", "2": "tumor-associated stroma", "3": "in-situ tumor", "4": "healthy glands", "5": "necrosis not in-situ", "6": "inflamed stroma", "7": "rest"}
-  min_area: 1024                     # px at 0.5 um/px (16 x 16 um), as bcss: smaller components get no box
-  group_from: 're:(?P<g>[^/]+?)_\[\d+, \d+, \d+, \d+\]\.png$'   # slide stem = patient; tiger_lymphocytes must derive the same string
+  group_from: 're:(?P<g>[^/]+?)_\[\d+, \d+, \d+, \d+\]\.png$'   # slide stem = patient; tiger_lymphocytes derives the same string
   holdout_namespace: null            # no other registry entry holds RUMC-CV or JB patients
-  fetch_rule: "PROPOSED fetch_config.yaml entry, to be added together with the resolve of the s3 refs' needs_human note:
-    tiger: {s3: {exclude: ['TCGA-*', 'tiger-coco.json', 'Thumbs.db']}, extract: {resolves: ['prefix holds TCGA-BRCA files']}}.
-    fetchers.s3_fetch matches exclude globs against each key's file name before requesting it, so with this entry the two s3
-    refs request 270 PNGs and 44 XMLs (0.443 GB) and no TCGA file. Without it, the byte cap (2 GB) would not stop the 0.47 GB
-    and 0.19 GB prefixes, hence the gate"
+  split_default: train
+  expected_rois: 135                 # checked on file names before any file is opened
+  expected_slides: 44
+  tile: {size: 384, max_side: 512, min_annotated: 0.9, min_annotated_grounded: 0.5}   # tiles of 321-479 px (about 150-230 um)
+  min_region_area: 1024              # px (16 x 16 um at 0.5 um/px): smaller components are no region and get no box
+  max_box_tile_fraction: 0.6
+  box_min_purity: 0.5
+  max_boxes_per_class: 10
+  tile_label_purity: 0.9
+  jpeg_quality: 95
+  status: "VERIFIED on the download (2026-11-01): data_engine.download fetched the 270 RUMC and JB PNGs (images 370,209,766 bytes,
+    masks 1,717,579 bytes) and the 44 XMLs (70,863,515 bytes), exactly the registered sizes, plus license.txt and
+    data-structure.txt (md5 as registered); no TCGA-* file and no tiger-coco.json was requested. Every check below passes;
+    records reviewed on overlays and the contact sheet. Adapter data_engine/adapters/custom/tiger.py (mode tissue), unit tests
+    tests/test_tiger_adapter.py"
+  fetch_rule: "fetch_config.yaml tiger: {s3: {exclude: ['TCGA-*', 'tiger-coco.json', 'Thumbs.db']}, extract: {resolves: ['prefix
+    holds TCGA-BRCA files']}} (added with the approval of 2026-10-31). fetchers.s3_fetch matched the excludes against each
+    key's file name before requesting it: the two s3 refs fetched 270 + 44 files (download_log items 270 and 44)"
   layout_evidence: "Bucket listing 2026-10-25 (names only): tissue-cells/images/ and tissue-cells/masks/ hold the same 1,879 names
-    (1,744 TCGA-*, 81 TC_S01_*, 54 JB) and tissue-cells/tiger-coco.json; ROI file names carry the WSI coordinates of the ROI
-    corners (Zenodo 6014422 description: 'imagefilename_[x1,y1,x2,y2].png, where (x1,y1) are the coordinates of the top-left
-    corner and (x2,y2) are the coordinates of the bottom-right corner of each ROI'); the 135 RUMC and JB mask PNGs are
-    3,293-43,550 bytes (median 11,197; 41 under 6 kB), and file sizes alone do not tell how many ROIs are single-class;
-    data-structure.txt: 'manual annotations of tissue and cells ROIs adapted from the NuCLS+BCSS project and from RUMC and JB
-    data'"
-  checks_on_download: "(a) every mask has its image's size and only values 0-7; (b) report pixels and ROIs per class and the
-    number of single-class ROIs (ungrounded items); (c) the tissue polygons of <slide>.xml, rasterized inside each ROI, agree
-    with masks/<ROI> (validates the ROI coordinate frame used by tiger_lymphocytes); (d) no TCGA-* file under the raw dir"
-  tiling_option: "If too few ROIs are single-class for ungrounded classification, a custom tiling mode (as bcss: tiles with one
-    class covering >= 90% of the annotated pixels) can replace image_mask without changing the labels"
+    (1,744 TCGA-*, 81 TC_S01_*, 54 JB) and tissue-cells/tiger-coco.json. On the download (2026-11-01): images/ and masks/ hold
+    the same 135 names; every ROI PNG is RGB and exactly (x2 - x1) x (y2 - y1) px of its name (987-1,419 x 959-1,253, median
+    1,211 x 1,151); every mask is mode L, of its image's size, with values 0-7 only. The 44 XML stems are the 44 slides of the
+    ROI names (43 with 3 ROIs, TC_S01_P000159_C0001_B108 with 6) and each XML's 135 'roi' rectangles are the ROI names'
+    [x1, y1, x2, y2]"
+  checks_on_download: "(a) masks: image size, values 0-7 (pass, 135/135). (b) pixels per value over all ROIs: 1 invasive tumor
+    24.7%, 2 tumor-associated stroma 26.6%, 3 in-situ tumor 4.9%, 4 healthy glands 3.7%, 5 necrosis not in-situ 1.9%, 6 inflamed
+    stroma 1.4%, 7 rest 36.8%, 0 unannotated 0.14% (in 77 ROIs; slivers between polygons, never a region); ROIs holding each
+    class: 75 / 80 / 16 / 24 / 14 / 14 / 66 (RUMC 40 / 47 / 12 / 8 / 7 / 7 / 38, JB 35 / 33 / 4 / 16 / 7 / 7 / 28). Only 33
+    ROIs are single-class (32 rest, 1 necrosis not in-situ), hence tiles instead of whole ROIs. (c) frame and class values: the
+    XML tissue polygons, rasterized inside each ROI after subtracting the name's (x1, y1) with larger polygons drawn first,
+    reproduce the masks on at least 98.4% (median 99.6%) of the annotated pixels of every ROI, with the group-to-value map of
+    mask_values (file order instead of size order gives a median of 98.7%, so overlaps are resolved small-on-top). (d) no
+    TCGA-* or tiger-coco.json file under the raw dir"
+  records: "1,245 tiles of the 135 ROIs (321-479 px per side; 9 per ROI for 123 ROIs, 12 for 11, 6 for 1), all grounded_mask
+    items: tiles with a region of invasive tumor 619, tumor-associated stroma 659, in-situ tumor 109, healthy glands 127,
+    necrosis not in-situ 53, inflamed stroma 48, rest 529. grounded_box: 703 tiles with 1,850 boxes (invasive tumor 1,045,
+    tumor-associated stroma 382, healthy glands 270, in-situ tumor 53, necrosis not in-situ 29, inflamed stroma 27, rest 44; big
+    tile-spanning regions get no box). ungrounded_classification: 585 tiles with one class covering >= 90% of the annotated
+    pixels (rest 402, invasive tumor 86, tumor-associated stroma 46, in-situ tumor 24, necrosis not in-situ 16, healthy glands
+    6, inflamed stroma 5); the other 660 tiles list their region classes. Written to raw/tiger/_derived/tissue_tiles/ (JPEG q95)
+    and _derived/tissue_masks/"
+  holdout: "core group hash keyed by download_group tiger (holdout_frac 0.08): 2 of 44 patients, 181S and
+    TC_S01_P000013_C0001_B204 (6 ROIs), as predicted at registration; the same patients are held out in tiger_lymphocytes.
+    Holdout 63 tiles (regions: invasive tumor 38, tumor-associated stroma 41, rest 24, healthy glands 7, in-situ tumor 5,
+    inflamed stroma 4; ungrounded rest 22, tumor-associated stroma 3, in-situ tumor 1); train 1,182 tiles (ungrounded rest 380,
+    invasive tumor 86, tumor-associated stroma 43, in-situ tumor 23, necrosis not in-situ 16, healthy glands 6, inflamed stroma
+    5). No necrosis not in-situ region falls in the holdout"
 size_gb: 0.443
 notes: "TIGER WSIROIS, RUMC and JB part: 135 ROIs of about 500 x 500 um (Data page: 'in annotations on RUMC and JB slides, 3 ROIs
   per slide are annotated, with an ROI size of approximately 500x500 microns') from 44 H&E slides (one per patient) of HER2+

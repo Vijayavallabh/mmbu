@@ -113,7 +113,16 @@ split:
     (glenda_endometriosis), which draws on the same Keckstein video archive. Nothing documents an overlap and no identifier links
     SA160 to either entry, so no holdout_namespace is possible. adapter_args.cross_entry_check keeps SA160 frames of LapGyn4 or
     GLENDA held-out operations out of training (docs/dataset_spec.md section 6: holdout groups never overlap training groups
-    across entries that share patients)."
+    across entries that share patients).
+    Download check 2026-11-01: the clips carry no recording id in their container tags, but 97 clips show scenes that are also
+    in LapGyn4 Surgical_Actions (the same frames, by eye), and within every class the clip number follows the LapGyn4 case
+    number, so these clips come from 36 identified LapGyn4 cases (adapter_args.cross_entry_check; no clip shares a scene with
+    GLENDA). 11 of them come from
+    LapGyn4 held-out cases (18, 114, 115, 119, 185) and are dropped (adapter_args.drop_clips), so SA160 trains on the other
+    149 clips and still supplies no MSV-ID items. Residual risk: 63 clips have no LapGyn4 match; for 51 of them (the 30
+    Abdominal access and Endobag clips and 21 others) a held-out case is not excluded, but no common scene was found. Option
+    for a later decision (not applied): group SA160 by LapGyn4 case and follow lapgyn4's holdout, so the 11 clips become SA160
+    MSV-ID items instead of being dropped."
 tasks:
   - type: ungrounded_classification
     label_source: "the class folder of the clip (archive root folders 01_abdominal_access/ ... 16_endobag-out/), mapped to the
@@ -230,23 +239,27 @@ metadata:
   specimen: homo sapiens
   body_part: pelvis
   stain: null
-  per_class_overrides: {"Abdominal access": {body_part: abdomen}}   # README.txt: 'Initial access to the abdomen (puncture)'; verify on the contact sheet
+  per_class_overrides: {"Abdominal access": {body_part: abdomen}}   # README.txt: 'Initial access to the abdomen (puncture)'; contact sheets 2026-11-01: all 10 clips show the anterior abdominal wall from inside
   provenance: "README.txt in SurgicalActions160.zip ('160 short video clips showing typical surgical actions in gynecologic
     laparoscopy'; 'The video segments were extracted from 59 different recordings and have a resolution of 427×240 pixels, are
     encoded with H.264/AVC'); http://ftp.itec.aau.at/datasets/SurgicalActions160/ ('the originator of the videos, Prof. Dr.
     Jörg Keckstein'); paper Section 4.1 (same wording) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml).
     body_part 'pelvis' as in lapgyn4_* and gynsurg_* (gynecologic laparoscopy); 'Abdominal access' takes 'abdomen' (README.txt
     'Initial access to the abdomen'). Recording site, years, procedures and equipment are not reported"
-adapter: custom                      # data_engine/adapters/custom/surgicalactions160.py (not written yet): mp4 clips in class folders -> sampled frames
+adapter: custom                      # data_engine/adapters/custom/surgicalactions160.py: mp4 clips in class folders -> sampled frames
 adapter_args:
-  # PROPOSED: verify on download. The layout comes from the zip's central directory (2026-10-25), not from extracted files.
-  layout: "SurgicalActions160.zip extracts into <raw>/ with no top-level folder: 16 class folders (01_abdominal_access,
+  layout: "Verified 2026-11-01 on the download (data_engine.download: SurgicalActions160.zip, 44,841,751 bytes, sha256
+    291a7e3e5a8957f8584010d502605461ba307b09a6247518610a52d748db0688; extracted into <raw>/, then deleted). No top-level
+    folder: README.txt (the class list quoted in labels[].provenance, unchanged) and 16 class folders (01_abdominal_access,
     02_injection, 03_cutting, 04_blunt_dissection, 05_dissection_thermal, 06_irrigation, 07_coagulation, 08_suction,
     09_needle_positioning, 10_needle_puncture, 11_knot_pushing, 12_knotting, 13_thread_cut, 14_sling-in, 15_endobag-in,
-    16_endobag-out), each holding exactly 10 clips <NN>_01.mp4 ... <NN>_10.mp4 whose NN equals the folder number, plus
-    README.txt; 177 entries, 45,235,923 bytes uncompressed"
-  clip_glob: "[0-9][0-9]_*/[0-9][0-9]_[0-9][0-9].mp4"
-  label_level: -1                    # the clip's folder name, mapped by label_values; a clip whose NN differs from its folder's NN is an error
+    16_endobag-out), each holding exactly 10 clips <NN>_01.mp4 ... <NN>_10.mp4 whose NN equals the folder number; nothing
+    else (45,310,399 bytes on disk incl. the downloader's log and .done marker). Clips (all 160 probed and fully decoded with
+    PyAV): MP4 (brand isom, muxer Lavf57.41.100), H.264 High yuv420p, coded 320x240 with a 4:3 sample aspect ratio, i.e.
+    427x240 display pixels (README.txt '427×240 pixels'), constant 25 fps (time base 1/12800, pts from 0 in steps of 512),
+    50-125 decoded frames (2-5 s; 19,021 in total, equal to the streams' frame counts; README.txt says 51-126 and 19,181,
+    exactly one frame more for every clip). 130 clips carry an AAC audio stream; the 30 clips of classes 01, 15 and 16 have
+    none (audio is never read)"
   label_values:                      # verbatim folder name -> registry native (the README.txt / Table 1 class name); any other folder stops the adapter
     "01_abdominal_access": "Abdominal access"
     "02_injection": "Injection"
@@ -264,28 +277,91 @@ adapter_args:
     "14_sling-in": "Sling-In"
     "15_endobag-in": "Endobag-In"
     "16_endobag-out": "Endobag-Out"
+  clips_per_class: 10                # README.txt 'each class is represented by exactly 10 examples'; any other count stops the adapter
   split_default: train               # no official split, no test material
-  group_from: 're:(?P<g>\d{2}_\d{2})(?:\.mp4|_f\d+\.jpg)$'   # clip 07_coagulation/07_03.mp4 and its frames _derived/frames/07_03/07_03_f<frame>.jpg -> 07_03 (Context.record applies group_from to each record's relpath; the earlier '\.mp4'-only regex raised AdapterError on every frame record)
-  holdout_frac: 0                    # split.notes: the 59 source recordings are unidentifiable, so a clip-level holdout would split patients
-  holdout_namespace: null            # no registry entry shares identifiers with these clips (LapGyn4: same originator, no linkable ids; cross_entry_check)
-  frames_per_clip: 5                 # at 10%, 30%, 50% (centre), 70% and 90% of the clip's decoded frame count: about 800 frames
-  frame_rule: "the centre frame is the paper's keyframe ('extracted from the centered frame of each video segment', Section 4.2);
-    clips have 51-126 frames (README.txt; 19,181 in total), so the five picks are 10-25 frames apart. Frames are written once to
-    <raw>/_derived/frames/<NN_MM>/<NN_MM>_f<frame>.jpg at the native 427x240 (no upscaling), jpeg_quality 95"
-  content_filter: "drop near-uniform frames (black, fully blurred or out-of-body) by a mean/edge test set on the contact sheet;
-    a clip that loses every frame is reported"
-  verify_on_download: "(a) 16 folders x 10 clips and README.txt as listed above, README class list unchanged; (b) decoded frame
-    counts and size match README.txt (min 51, max 126, total 19,181 frames; 427x240); (c) ffprobe container metadata of every
-    clip (creation_time, encoder, handler and title tags): if clips carry source-recording times or names, group by them
-    (recording proxy) and restore the default 0.08 holdout; (d) contact sheet, one row per class: check that Irrigation and
-    Suction (same instrument, identical README description), Endobag-In and Endobag-Out, Knot pushing and Knotting, and
-    Needle positioning and Needle puncture frames show their class, and that 'Abdominal access' frames show the abdominal wall
-    (metadata.per_class_overrides)"
-  cross_entry_check: "before first use: 32x32 thumbnail correlation (the lapgyn4 adapter's method) of every sampled frame,
-    as the full 16:9 frame and as its centre square crop (LapGyn4 Surgical_Actions frames are 1080x1080 squares), against the
-    lapgyn4_* and glenda_endometriosis compact-cache records (all from the same Keckstein video archive). A same-scene match
-    with a held-out (MSV-ID) group of either entry drops the whole SA160 clip from training: SA160 holds nothing out, so it would
-    leak that group. Matches with their training groups are counted and reported only"
+  group_from: 're:/(?P<g>\d{2}_\d{2})\.mp4#f\d{3}$'   # record relpath '<folder>/<NN_MM>.mp4#f<FFF>' (clip + decoded frame index) -> clip id 'NN_MM'
+  holdout_frac: 0                    # split.notes: approved 2026-10-31 (no MSV-ID items); every record is train
+  holdout_namespace: null            # no registry entry shares identifiers with these clips; LapGyn4 overlap is handled by drop_clips (cross_entry_check)
+  frames_per_clip: 5
+  frame_rule: "frames_per_clip frames at the centres of that many equal parts of the clip's n decoded frames: index
+    floor((2k + 1) n / (2 frames_per_clip)), k = 0 .. frames_per_clip - 1, i.e. 10, 30, 50, 70 and 90% (n = 125 -> frames 12,
+    37, 62, 87, 112; n = 50 -> 5, 15, 25, 35, 45); the middle pick floor(n / 2) is the paper's keyframe ('extracted from the
+    centered frame of each video segment', Section 4.2), and the picks are 10-25 frames apart. n is the stream's frame count (a
+    decode that yields another count raises). Each frame is resized to its display size 427x240 (the 4:3 sample aspect ratio
+    applied, Lanczos; no other scaling) and written once as JPEG q95 4:4:4 to <raw>/_derived/frames/<NN_MM>/<NN_MM>_f<FFF>.jpg"
+  jpeg_quality: 95
+  content_filter: {min_lit: 0.3, min_edge: 1.95, min_std: 10.0}   # drop a frame when lit < min_lit, edge < min_edge or grey std < min_std (adapter docstring)
+  content_filter_evidence: "Calibrated 2026-11-01 on all 800 sampled frames (16 per-class contact sheets reviewed by eye, and
+    the 16 lowest-edge frames at native size). The rule drops 3 frames, each blank or fully blurred: 01_10 f005 (dark,
+    defocused close-up of the abdominal wall; edge 0.94, lit 0.53), 15_08 f037 (lens covered by the bag, uniform grey; edge
+    1.11) and 14_07 f012 (blurred close-up of fat without instrument or sling; edge 1.83). The kept frames closest to a bound
+    are 01_10 f025 and f015 (edge 2.08 and 2.32: soft but readable close-ups of the abdominal wall before the puncture), the
+    Endobag-Out views of the bag at the abdominal wall (16_04 f037 2.35, 16_02 2.66-2.78, 16_08 f112 2.84) and 13_04 f112 (3.07,
+    blurred but readable tissue). min_lit and min_std are guards that drop nothing: the lowest kept lit fraction is
+    0.56 (15_01 f062, a dark but readable endobag view, and 14_10 f012; the scope-circle views of 14_02 and 14_09 have
+    0.62-0.70), the lowest grey std 22.4 (08_07, a dropped clip) and 25.7 among the kept records (16_01 f112). No clip loses
+    all its frames"
+  drop_clips:                        # cross_entry_check: clips showing a scene of a LapGyn4 held-out (MSV-ID) case, dropped whole (skip:cross_entry_holdout_match)
+    "02_01": "lapgyn4_surgical_actions held-out group case:18: 02_01.mp4#f037 = Injection/c_18_v_30495_f_162.jpg (same scene by eye, corr 0.998)"
+    "03_10": "lapgyn4_surgical_actions held-out group case:114: 03_10.mp4#f112 = Cutting_Cold/c_114_v_58639_f_231.jpg (same scene by eye, corr 0.958)"
+    "04_10": "lapgyn4_surgical_actions held-out group case:119: 04_10.mp4#f037 = Cutting_Cold/c_119_v_10925_f_10.jpg (same scene by eye, corr 0.766)"
+    "06_09": "lapgyn4_surgical_actions held-out group case:119: 06_09.mp4#f112 = Suction_Irrigation/c_119_v_15240_f_102.jpg (same scene by eye, corr 0.903)"
+    "06_10": "lapgyn4_surgical_actions held-out group case:185: 06_10.mp4#f112 = Suction_Irrigation/c_185_v_8494_f_102.jpg (same scene by eye, corr 0.972)"
+    "07_10": "lapgyn4_surgical_actions held-out group case:185: 07_10.mp4#f062 = Coagulation/c_185_v_28981_f_127.jpg (same scene by eye, corr 0.943)"
+    "08_07": "lapgyn4_surgical_actions held-out group case:114: 08_07.mp4#f062 = Suction_Irrigation/c_114_v_44801_f_77.jpg (same scene by eye, corr 0.899)"
+    "08_08": "lapgyn4_surgical_actions held-out group case:115: 08_08.mp4#f062 = Suction_Irrigation/c_115_v_37092_f_52.jpg (same scene by eye, corr 0.991)"
+    "08_09": "lapgyn4_surgical_actions held-out group case:119: 08_09.mp4#f087 = Suction_Irrigation/c_119_v_2288_f_77.jpg (same scene by eye, corr 0.992)"
+    "08_10": "lapgyn4_surgical_actions held-out group case:185: 08_10.mp4#f012 = Suction_Irrigation/c_185_v_8494_f_152.jpg (same scene by eye, corr 0.998)"
+    "13_09": "lapgyn4_surgical_actions held-out group case:185: 13_09.mp4#f087 = Suturing/c_185_v_41046_f_5152.jpg (same scene by eye, corr 0.949)"
+  verify_on_download: "Done 2026-11-01. (a) 16 folders x 10 clips and README.txt exactly as in layout; README class list
+    unchanged. (b) Decoded frames 50-125 per clip, 19,021 in total, one frame fewer per clip than README.txt (51-126, 19,181);
+    coded 320x240 with a 4:3 sample aspect ratio = the README's 427x240 display size. (c) Container and stream tags (read with
+    PyAV) are only major_brand, minor_version, compatible_brands, encoder 'Lavf57.41.100', language 'eng' and handler_name,
+    identical in all clips: no creation time, title or other recording proxy, so holdout_frac stays 0 (but see
+    cross_entry_check: LapGyn4 case numbers identify the recordings of 97 clips). (d) Contact sheets of all 800 frames, one per
+    class: every Abdominal access clip shows the anterior abdominal wall (parietal peritoneum, with bowel or omentum below)
+    from inside while the trocar or needle tip pierces it (metadata.per_class_overrides confirmed). Irrigation and Suction
+    frames both show the suction-irrigation tube; Irrigation frames sometimes show the jet (06_04), Suction frames the tube
+    at times in pooled blood (08_06), and 06_10 (Irrigation) and 08_10 (Suction) are one scene (LapGyn4 video c_185_v_8494),
+    so single frames are often ambiguous. Endobag-In frames show the empty bag introduced through the port, Endobag-Out frames the filled bag drawn
+    to the abdominal wall (many close-ups). Knot pushing frames show the knot-pusher rod on a thread, but not in every frame
+    (11_08 shows it only at 90%); Knotting frames show two needle holders with thread loops. Needle positioning and Needle
+    puncture frames both show a curved needle in a needle holder; puncture frames show it entering tissue. The labels are kept
+    as published (never merged)"
+  cross_entry_check: "Done 2026-11-01 against the lapgyn4_* compact caches (38,192 records; LapGyn4 raw is released) and
+    against every GLENDA v1.5 frame on disk (raw/glenda: 373 annotated + 13,438 no-pathology frames; groups and splits from
+    the glenda_endometriosis compact cache built 2026-11-01 19:00, 820 records, held-out groups case:5, 9, 34, 38, 41, 61, 63,
+    86 and 173). GLENDA: no common scene. The 22 best SA160-GLENDA pairs (correlation >= 0.85, best 0.952: 01_10 vs a
+    no-pathology frame of case:170) and all 38 pairs with a GLENDA held-out group >= 0.70 (best 0.843) were reviewed by eye:
+    all are look-alikes of different scenes, and the per-frame best correlation is much lower than against LapGyn4 (median
+    0.69 vs 0.84). The 149 kept clips (745 frames) were compared. Re-check if GLENDA's held-out groups change. LapGyn4 method
+    as specified: 32x32 grey thumbnails (z-scored correlation) of every
+    sampled frame, as the full frame and as its centre square crop, against every LapGyn4 image as full image and centre
+    square crop (best of the four pairings). Reviewed by eye on side-by-side sheets: every (clip, LapGyn4 held-out group) pair
+    with best correlation >= 0.75 (95 pairs) and every clip's overall best match >= 0.90 (98 clips). Two further measures
+    found no further match: a tissue-masked correlation that ignores grey instruments and highlights (its 45 new held-out
+    pairs >= 0.75 were reviewed by eye, all different scenes) and a clip-to-video consistency score (mean over a clip's 5 frames
+    of the best match within one LapGyn4 held-out video: its top 8 pairs are confirmed matches, and every other pair scoring
+    >= 0.75 was among the reviewed pairs). Result: 97 clips show a scene that is also in LapGyn4 Surgical_Actions (often the
+    same frame: correlation up to 0.999). 86 of them match LapGyn4 training groups
+    (counted and kept). 11 match LapGyn4 held-out (MSV-ID) groups and are dropped whole (drop_clips; case:18 1 clip, case:114 2,
+    case:115 1, case:119 3, case:185 4). True matches reach down to 0.766 (04_10: instruments moved), while rejected
+    look-alikes reach 0.931 (01_10 vs case:113: abdominal-wall close-ups look alike at 32x32). In each of the 13 classes with
+    matches, the matched LapGyn4 case number never decreases with the clip number (01 = lowest case; AoA matches counted under
+    their merged SA case, e.g. aoa:199 = case:104), so the clips are numbered in LapGyn4 case order, and the 97 matched clips
+    come from 36 LapGyn4 cases, whose ids identify their recordings (patients). 63 clips have no match: all 30 Abdominal
+    access, Endobag-In and Endobag-Out clips (no LapGyn4 counterpart class) and 33 others. For 21 of these 33, the case range between their matched neighbours includes a held-out case:
+    02_10, 03_08, 03_09, 04_01, 04_05-04_09, 07_09, 09_07, 09_09, 10_04, 11_05, 12_01, 12_02, 12_06, 13_06, 13_08, 14_02 and
+    14_10. A targeted comparison of each of them with every held-out case in its range (48 clip-case pairs; the clip's 5
+    frames against the best frame of each of the case's 10 best-matching LapGyn4 videos, reviewed by eye) showed no common
+    scene, so these clips are kept under the same-scene rule. Some may still come from a held-out patient: several held-out
+    cases have only 1-2 LapGyn4 videos of other actions (case:15, 18, 223, 228), so the same patient need not share a scene
+    (split.notes)"
+  measured_counts:                   # adapter on raw, 2026-11-01: 149 clips x 5 frames minus the 3 filtered frames; no holdout (holdout_frac 0)
+    train: {"Abdominal access": 49, "Injection": 45, "Cutting": 45, "Blunt dissection": 45, "Dissection (thermal)": 50,
+      "Irrigation": 40, "Coagulation": 45, "Suction": 30, "Needle positioning": 50, "Needle puncture": 50, "Knot pushing": 50,
+      "Knotting": 50, "Thread cut": 45, "Sling-In": 49, "Endobag-In": 49, "Endobag-Out": 50}
+    holdout: {}
 size_gb: 0.0448
 notes: "SurgicalActions160 v1.0: 160 short clips (427x240 H.264, 51-126 frames each, 19,181 frames in total) of typical
   surgical actions in gynecologic laparoscopy, 16 classes x 10 clips, cut from 59 recordings. The paper calls it 'a manually
@@ -294,10 +370,16 @@ notes: "SurgicalActions160 v1.0: 160 short clips (427x240 H.264, 51-126 frames e
   video retrieval. New clips, not derived from another public dataset; videos by Prof. Jörg Keckstein, the same originator as
   LapGyn4 (lapgyn4_*) and GLENDA (glenda_endometriosis). Possible but undocumented recording overlap with LapGyn4 and GLENDA
   is handled by adapter_args.cross_entry_check.
+  Measured on the download (2026-11-01): the clips decode to 50-125 frames (19,021; README.txt counts one more per clip) of
+  320x240 coded / 427x240 display pixels. The recording overlap with LapGyn4 is real and large: 97 of the 160 clips show
+  scenes that are also in LapGyn4 Surgical_Actions, often the same frames (adapter_args.cross_entry_check), so the two
+  entries share images under different label spaces. 742 records: 149 clips x 5 frames minus 3 blank or blurred frames,
+  after the 11 clips from LapGyn4 held-out cases are dropped (Suction keeps 6 of its 10 clips, Irrigation 8, Injection,
+  Cutting, Blunt dissection, Coagulation and Thread cut 9 each); all train.
   The 16 classes are kept as published, never merged. Several are temporal or step-defined (Endobag-In vs Endobag-Out, Knot
   pushing vs Knotting, Needle positioning vs Needle puncture), and Irrigation and Suction share the Suction and Irrigation
-  Tube with an identical README description, so single-frame labels are noisy for those pairs. The entry is small (about
-  800 sampled frames from 160 clips) and low-resolution. Public-list status (checked 2026-10-25): SurgicalActions160 does not
+  Tube with an identical README description, so single-frame labels are noisy for those pairs. The entry is small (742
+  sampled frames from 149 clips) and low-resolution. Public-list status (checked 2026-10-25): SurgicalActions160 does not
   appear in GMAI-MMBench (arXiv 2408.03361), GMAI-VL-5.5M (arXiv 2411.14522 and its HF dataset card), OmniMedVQA (2402.09181),
   Med-MAT (2412.20070 and its GitHub README), SA-Med2D-20M (2311.11969), MedSegBench (info.py), Micro-Bench (2407.01791),
   IMed-361M (2411.12814), MedTrinity-25M (2408.02900) or the MMBU paper (arXiv 2606.06696). None of these texts mention

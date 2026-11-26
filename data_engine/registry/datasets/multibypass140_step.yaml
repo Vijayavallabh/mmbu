@@ -132,7 +132,7 @@ split:
   group_key: video_id
   notes: "One video = one operation on one patient; group = BBPnn / SBPnn. Same split, groups and holdout as multibypass140_phase
     (core group hash keyed by download_group multibypass140), so a video never trains under one label space and validates under
-    another. Organizer scope (2026-10-19): only the fold-0 training split is trained on."
+    another. Organizer scope (2026-10-19): only the fold-0 training split is trained on. Verified 2026-11-01: 40 + 40 keys, disjoint. BBP38 (GitHub fold-0 train, but not a key of the IAE release's fold-0 train pickle, which has BBP04 instead) is excluded from all three entries (adapter_args.exclude_videos; compliance section 4, cross-dataset test overlap): 79 training videos, 40 SBP + 39 BBP. No validation or test video was downloaded: only the training members were streamed by HTTP range requests."
 tasks:
   - type: ungrounded_classification
     label_source: "Step_gt of the frame's row in its centre's fold-0 train pickle (one row per second of video; util/data_reader.py),
@@ -389,7 +389,7 @@ labels:
     renderings: ["Anastomosis fixation"]
     synonyms: []
     provenance: "tables/step.csv id 38; arXiv:2312.11250 Table 1 'S38 Anastomosis fixation' and Table A.6 ('One or more stitches to fix
-      the position of an anastomosis'); README hierarchy figure (P9)"
+      the position of an anastomosis'); README hierarchy figure (P9). No row in the fold-0 training videos (2026-11-01)"
   - native: "s39_coagulation"
     target: "hemostasis"
     renderings: ["Hemostasis", "haemostasis"]
@@ -419,11 +419,13 @@ labels:
     target: "suture of small bowel lesion"
     renderings: ["Suture of small bowel lesion"]
     synonyms: []
+    use: false
     provenance: "tables/step.csv id 43 ('43, s43_calibration', legacy name); arXiv:2312.11250 Table 1 'S43 Suture of small bowel lesion'
       and Table A.6 ('Rectification of a small bowel lesion using a suture'); README hierarchy figure 'S43 suture of small bowel lesion'
       under P10 Cleaning & Coagulation. In the ontology, calibration is part of S22 ('to calibrate the size of the gastric pouch').
       Reviewed rename that changes the meaning: verify on download (adapter_args.verify) and drop the class if id 43 turns out to mark
-      calibration"
+      calibration. Verified 2026-11-01: 1,240 of its 2,414 training rows (14 of 18 videos) lie in gastric pouch creation between
+      vertical-stapling runs, i.e. calibration, so use false (adapter_args.verify (a))"
   - native: "s44_drainage_insertion"
     target: "drainage insertion"
     renderings: ["Drainage insertion"]
@@ -451,40 +453,141 @@ metadata:
   provenance: "arXiv:2312.11250 Section 2 and IJCARS full text (PMC11541311): BernBypass70 = 70 LRYGB videos at Inselspital, Bern
     University Hospital (720 x 576, 25 fps); StrasBypass70 = 70 videos at the University Hospital of Strasbourg (854 x 480 after
     editing, 25 fps); out-of-body frames blacked out + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/multibypass140.py, mode step; not written yet
+adapter: custom
 adapter_args:
-  # PROPOSED: verify on download. Same label files, split rule, groups, video members, fetch plan, frame timing and frame cache
-  # as multibypass140_phase (see its adapter_args); only the label column, mapping and sampling differ.
+  # Operational args (module data_engine.adapters.custom.multibypass140, mode 'step'; see its docstring). Same label files,
+  # training videos, frame timing, frame cache, content filter and extraction step as multibypass140_phase; only the label
+  # column, mapping and sampling differ.
   mode: step
-  status: "PROPOSED: verify on download"
   label_files:
     strasbourg: "_downloads/strasbourg_train_1fps_100_0.pickle"
     bern: "_downloads/bern_train_1fps_100_0.pickle"
-  label_column: "Step_gt"
-  train_videos: null                 # set on download = keys of the two label_files (40 + 40), as in multibypass140_phase
-  split_rule: "A video is official train if and only if its ID is a key of its centre's fold-0 train pickle; every other ID is never
-    written, extracted or decoded (and never downloaded with a range-request member fetch)"
+  videos_per_centre: 40
+  exclude_videos: ["BBP38"]           # fold-0 train in the GitHub pickles but not a key of the IAE release's fold-0 train pickle (so IAE val or test; the IAE train set has BBP04 instead, which is GitHub val or test): never fetched, opened or trained on in any of the three entries (compliance section 4, cross-dataset test overlap). BBP04 is never fetched either
+  split_rule: 'As multibypass140_phase: official train iff a key of its centre''s fold-0 train pickle and not in
+    exclude_videos (79 videos); no other video is ever requested, written or opened'
   group_from: 're:(?P<g>[BS]BP\d{2})'
   holdout_namespace: multibypass140
-  label_values: {"0": null, "1": "s1_cavity_exploration", "2": "s2_trocar_placement", "3": "s3_retractor_placement", "4": "s4_crura_dissection", "5": "s5_his_angle_dissection", "6": "s6_horizontal_stapling", "7": "s7_retrogastric_dissection", "8": "s8_vertical_stapling", "9": "s9_gastric_remnant_reinforcement", "10": "s10_gastric_pouch_reinforcement", "11": "s11_gastric_opening", "12": "s12_omental_lifting", "13": "s13_omental_section", "14": "s14_adhesiolysis", "15": "s15_treitz_angle_identification", "16": "s16_biliary_limb_measurement", "17": "s17_jejunum_opening", "18": "s18_gastrojejunal_stapling", "19": "s19_gastrojejunal_defect_closing", "20": "s20_mesenteric_opening", "21": "s21_jejunal_section", "22": "s22_gastric_tube_placement", "23": "s23_jejunal_clamping", "24": "s24_ink_injection", "25": "s25_visual_assessment", "26": "s26_gastrojejunal_anastomosis_reinforcement", "27": "s27_petersen_space_exposure", "28": "s28_petersen_space_closing", "29": "s29_biliary_limb_opening", "30": "s30_alimentary_limb_measurement", "31": "s31_alimentary_limb_opening", "32": "s32_jejunojejunal_stapling", "33": "s33_jejunojejunal_defect_closing", "34": "s34_jejunojejunal_anastomosis_reinforcement", "35": "s35_staple_line_reinforcement", "36": "s36_mesenteric_defect_exposure", "37": "s37_mesenteric_defect_closing", "38": "s38_anastomosis_fixation", "39": "s39_coagulation", "40": "s40_irrigation_aspiration", "41": "s41_parietal_closure", "42": "s42_trocar_removal", "43": "s43_calibration", "44": "s44_drainage_insertion", "45": "s45_specimen_retrieval"}   # Step_gt id -> native (tables/step.csv); 0 null step dropped; any other id is unknown_label
-  skip_phase_values: [12]            # Phase_gt 12 out_of_body (blacked-out frames) is never sampled; a Phase_gt outside 0-12 (e.g. 13 severe_index) stops the run for review
-  hierarchy: {"0": [0, 1, 2, 3, 14, 22, 39, 40], "1": [0, 4, 5, 6, 7, 8, 9, 10, 11, 22, 39, 40], "2": [0, 12, 13, 39], "3": [0, 15, 16, 17, 18, 19, 26, 39, 40], "4": [0, 3, 22, 23, 24, 25, 39, 40], "5": [0, 3, 20, 21, 39, 40], "6": [0, 27, 28], "7": [0, 29, 30, 31, 32, 33, 34, 35, 39, 40], "8": [0, 36, 37, 38], "9": [0, 39, 40, 43], "10": [0, 41, 42, 44, 45], "11": []}   # Phase_gt id -> Step_gt ids allowed by the README hierarchy figure (= paper Fig. B.7). A verification statistic only: count the rows of each step outside its phases; never relabel
-  verify: "Before any frame is sampled, compare the legacy names of tables/step.csv with the published ontology on the downloaded
-    labels. (a) id 43 (s43_calibration vs 'Suture of small bowel lesion'): the ontology puts S43 only under P10, so most id-43 rows
-    should carry Phase_gt 9 (cleaning_coagulation). If they sit mainly in gastric pouch creation (1) or the anastomosis test (4),
-    id 43 marks calibration: set its label use false (never relabel it). In both cases review its frames on the contact sheet. (b)
-    ids 4 and 5 (crura / his angle vs fat pad / lesser curvature dissection) both sit in P2: check on the contact sheet that id-5
-    frames show the retrogastric window at the lesser curvature (stapler passage) and id-4 frames the fat around the
-    oesophagogastric junction. (c) id 39 (coagulation vs hemostasis): any haemostatic action, so its frames need not show a
-    coagulation instrument. Record the result in adapter_args.status"
-  step_stride_s: null                # set on download from per-step durations (many steps are short and some occur in only a few videos, mostly Strasbourg), aiming at about 300-1,500 frames per step before the content filter
-  boundary_margin_s: 1               # the step must be constant within 1 s of the sampled second
-  confusable: "Pairs that differ only by where in the procedure they occur look alike in a single frame: biliary/alimentary limb
-    measurement (16/30), jejunum/biliary limb/alimentary limb opening (17/29/31), gastrojejunal/jejunojejunal stapling (18/32),
-    defect closure (19/33), anastomosis reinforcement (26/34) and the staple-line reinforcements (9/10/35). Item generation should
-    not offer both members of such a pair as options"
-  content_filter: "same label-independent filter as multibypass140_phase (near-black anonymised frames dropped)"
-  frames: "shared frame cache of multibypass140_phase (_derived/frames/<video>/<video>_tTTTTT.jpg)"
+  label_values: {"0": null, "1": "s1_cavity_exploration", "2": "s2_trocar_placement", "3": "s3_retractor_placement", "4": "s4_crura_dissection", "5": "s5_his_angle_dissection", "6": "s6_horizontal_stapling", "7": "s7_retrogastric_dissection", "8": "s8_vertical_stapling", "9": "s9_gastric_remnant_reinforcement", "10": "s10_gastric_pouch_reinforcement", "11": "s11_gastric_opening", "12": "s12_omental_lifting", "13": "s13_omental_section", "14": "s14_adhesiolysis", "15": "s15_treitz_angle_identification", "16": "s16_biliary_limb_measurement", "17": "s17_jejunum_opening", "18": "s18_gastrojejunal_stapling", "19": "s19_gastrojejunal_defect_closing", "20": "s20_mesenteric_opening", "21": "s21_jejunal_section", "22": "s22_gastric_tube_placement", "23": "s23_jejunal_clamping", "24": "s24_ink_injection", "25": "s25_visual_assessment", "26": "s26_gastrojejunal_anastomosis_reinforcement", "27": "s27_petersen_space_exposure", "28": "s28_petersen_space_closing", "29": "s29_biliary_limb_opening", "30": "s30_alimentary_limb_measurement", "31": "s31_alimentary_limb_opening", "32": "s32_jejunojejunal_stapling", "33": "s33_jejunojejunal_defect_closing", "34": "s34_jejunojejunal_anastomosis_reinforcement", "35": "s35_staple_line_reinforcement", "36": "s36_mesenteric_defect_exposure", "37": "s37_mesenteric_defect_closing", "38": "s38_anastomosis_fixation", "39": "s39_coagulation", "40": "s40_irrigation_aspiration", "41": "s41_parietal_closure", "42": "s42_trocar_removal", "43": "s43_calibration", "44": "s44_drainage_insertion", "45": "s45_specimen_retrieval"}   # tables/step.csv; 0 null step is never sampled; 43 is mapped but its label has use false (never sampled, counted); any other id would be unknown_label
+  skip_phase_values: [12]            # Phase_gt 12 out_of_body is never sampled (no training row has it); a Phase_gt outside 0-12 stops the run
+  hierarchy: {"0": [0, 1, 2, 3, 14, 22, 39, 40], "1": [0, 4, 5, 6, 7, 8, 9, 10, 11, 22, 39, 40], "2": [0, 12, 13, 39], "3": [0, 15, 16, 17, 18, 19, 26, 39, 40], "4": [0, 3, 22, 23, 24, 25, 39, 40], "5": [0, 3, 20, 21, 39, 40], "6": [0, 27, 28], "7": [0, 29, 30, 31, 32, 33, 34, 35, 39, 40], "8": [0, 36, 37, 38], "9": [0, 39, 40, 43], "10": [0, 41, 42, 44, 45], "11": []}   # Phase_gt id -> Step_gt ids allowed by the README hierarchy figure (= paper Fig. B.7); a verification statistic only (stats hierarchy_outside_rows:<native>), never a relabelling
+  step_stride_s:                     # whole seconds s with s % stride == 0, by the step of second s (about 550-670 frames per step; fewer where the step is rare)
+    s1_cavity_exploration: 3
+    s2_trocar_placement: 19
+    s3_retractor_placement: 12
+    s4_crura_dissection: 18
+    s5_his_angle_dissection: 36
+    s6_horizontal_stapling: 13
+    s7_retrogastric_dissection: 28
+    s8_vertical_stapling: 25
+    s9_gastric_remnant_reinforcement: 2
+    s10_gastric_pouch_reinforcement: 4
+    s11_gastric_opening: 16
+    s12_omental_lifting: 7
+    s13_omental_section: 16
+    s14_adhesiolysis: 5
+    s15_treitz_angle_identification: 10
+    s16_biliary_limb_measurement: 10
+    s17_jejunum_opening: 6
+    s18_gastrojejunal_stapling: 19
+    s19_gastrojejunal_defect_closing: 113
+    s20_mesenteric_opening: 10
+    s21_jejunal_section: 8
+    s22_gastric_tube_placement: 8
+    s23_jejunal_clamping: 3
+    s24_ink_injection: 4
+    s25_visual_assessment: 7
+    s26_gastrojejunal_anastomosis_reinforcement: 4
+    s27_petersen_space_exposure: 5
+    s28_petersen_space_closing: 22
+    s29_biliary_limb_opening: 8
+    s30_alimentary_limb_measurement: 15
+    s31_alimentary_limb_opening: 6
+    s32_jejunojejunal_stapling: 21
+    s33_jejunojejunal_defect_closing: 100
+    s34_jejunojejunal_anastomosis_reinforcement: 2
+    s35_staple_line_reinforcement: 1   # 1 video
+    s36_mesenteric_defect_exposure: 5
+    s37_mesenteric_defect_closing: 30
+    s38_anastomosis_fixation: 1        # no training row
+    s39_coagulation: 14
+    s40_irrigation_aspiration: 10
+    s41_parietal_closure: 14
+    s42_trocar_removal: 6
+    s44_drainage_insertion: 1          # 4 videos
+    s45_specimen_retrieval: 1          # 9 videos
+  boundary_margin_s: 1               # the step is constant on [s - 1, s + 1]; every run end counts
+  content_filter: {min_luma: 10, min_lit: 0.05, min_edge: 1.5}   # label-independent (module docstring; content_filter_rule)
+  jpeg_quality: 95
+  workers: 12
+  status: 'verified 2026-11-01 on the downloaded fold-0 train labels and all 79 training videos (frames extracted, mp4s
+    deleted; data_engine.adapters.check, compact and compact --verify)'
+  frame_timing: 'verified 2026-11-01. Row n (Original_frame_id n; Frame_id number n + 1) labels the image that the
+    release''s util/extract_frames.py (ffmpeg -vf fps=1) writes as number n + 1: the last frame with time < n + 0.5 s,
+    i.e. frame 25 n + 12 (libavfilter 12 through PyAV: ticks 0-4 -> frames 12, 37, 62, 87, 112; decode_seconds applies
+    the rule on frame times and the tests compare it with the fps filter itself). All 79 streams are MPEG-4 Part 2 at 25
+    fps with first pts 0 (Bern 720 x 576, time base 1/12800, except BBP53 at 24.999 fps, time base 1/24999; Strasbourg
+    854 x 480). Out-of-body time is anonymised with flat frames of one brown colour (luma about 65, zero gradient), not
+    black. Timing check over the 79 videos: no shift (multibypass140_phase adapter_args.frame_timing has the probe
+    counts); every record frame is frame 25 s + 12 of its stream'
+  content_filter_rule: 'Label-independent, shared by the three entries (module docstring): drop a cached frame when, at
+    1/4 scale, mean luma < 10 (near_black), lit fraction (max channel > 30) < 0.05 (mostly_dark) or edge (mean absolute
+    x + y grey difference of the central crop) < 1.5 (featureless). Calibrated 2026-11-01 on the first 6,685 extracted
+    frames (21 Bern, 4 Strasbourg videos): 134 frames had edge 0, all the flat anonymisation colour, i.e. out-of-body
+    moments inside labelled phases; the next band (0.7-1.4) is defocused close-ups (BBP47 from 750 to 1,010 s, two
+    full-frame blurred views); from 1.5 up the frames are genuine in-body views (smoke, fog, glare, port and trocar
+    views), which are kept. No frame had luma < 10 or lit < 0.05 in that set. Over all 79 videos (2026-11-01; cache
+    figures in multibypass140_phase): this entry drops 490 of its 24,921 sampled frames, all featureless:
+    s1_cavity_exploration 141 (out-of-body moments while the camera enters), s39_coagulation 46, s2_trocar_placement 42,
+    s41_parietal_closure 33, s3_retractor_placement 30, s14_adhesiolysis 25, s22_gastric_tube_placement 22,
+    s42_trocar_removal 19, s12_omental_lifting 13, s29_biliary_limb_opening 12, s40_irrigation_aspiration 11,
+    s15_treitz_angle_identification 10 and at most 9 in each other step; none is near_black or mostly_dark'
+  measured_counts:                   # records per class, 2026-11-01 (data_engine.adapters.check; same in compact): 24,431 from 79 videos
+    train: {s1_cavity_exploration: 518, s2_trocar_placement: 475, s3_retractor_placement: 539, s4_crura_dissection: 560,
+            s5_his_angle_dissection: 539, s6_horizontal_stapling: 538, s7_retrogastric_dissection: 547,
+            s8_vertical_stapling: 559, s9_gastric_remnant_reinforcement: 387, s10_gastric_pouch_reinforcement: 612,
+            s11_gastric_opening: 546, s12_omental_lifting: 546, s13_omental_section: 559, s14_adhesiolysis: 564,
+            s15_treitz_angle_identification: 560, s16_biliary_limb_measurement: 537, s17_jejunum_opening: 507,
+            s18_gastrojejunal_stapling: 515, s19_gastrojejunal_defect_closing: 550, s20_mesenteric_opening: 506,
+            s21_jejunal_section: 534, s22_gastric_tube_placement: 534, s23_jejunal_clamping: 514, s24_ink_injection: 537,
+            s25_visual_assessment: 514, s26_gastrojejunal_anastomosis_reinforcement: 444, s27_petersen_space_exposure: 564,
+            s28_petersen_space_closing: 557, s29_biliary_limb_opening: 538, s30_alimentary_limb_measurement: 563,
+            s31_alimentary_limb_opening: 594, s32_jejunojejunal_stapling: 540, s33_jejunojejunal_defect_closing: 546,
+            s34_jejunojejunal_anastomosis_reinforcement: 552, s35_staple_line_reinforcement: 109,
+            s36_mesenteric_defect_exposure: 556, s37_mesenteric_defect_closing: 547, s39_coagulation: 496,
+            s40_irrigation_aspiration: 530, s41_parietal_closure: 518, s42_trocar_removal: 517, s44_drainage_insertion: 104,
+            s45_specimen_retrieval: 704}
+    holdout: {s1_cavity_exploration: 7, s2_trocar_placement: 60, s3_retractor_placement: 48, s4_crura_dissection: 50,
+              s5_his_angle_dissection: 53, s6_horizontal_stapling: 42, s7_retrogastric_dissection: 59,
+              s8_vertical_stapling: 45, s9_gastric_remnant_reinforcement: 185, s10_gastric_pouch_reinforcement: 0,
+              s11_gastric_opening: 64, s12_omental_lifting: 21, s13_omental_section: 19, s14_adhesiolysis: 7,
+              s15_treitz_angle_identification: 49, s16_biliary_limb_measurement: 36, s17_jejunum_opening: 48,
+              s18_gastrojejunal_stapling: 70, s19_gastrojejunal_defect_closing: 50, s20_mesenteric_opening: 70,
+              s21_jejunal_section: 66, s22_gastric_tube_placement: 64, s23_jejunal_clamping: 39, s24_ink_injection: 41,
+              s25_visual_assessment: 64, s26_gastrojejunal_anastomosis_reinforcement: 136, s27_petersen_space_exposure: 32,
+              s28_petersen_space_closing: 49, s29_biliary_limb_opening: 58, s30_alimentary_limb_measurement: 52,
+              s31_alimentary_limb_opening: 50, s32_jejunojejunal_stapling: 51, s33_jejunojejunal_defect_closing: 51,
+              s34_jejunojejunal_anastomosis_reinforcement: 103, s35_staple_line_reinforcement: 0,
+              s36_mesenteric_defect_exposure: 46, s37_mesenteric_defect_closing: 37, s39_coagulation: 69,
+              s40_irrigation_aspiration: 30, s41_parietal_closure: 48, s42_trocar_removal: 68, s44_drainage_insertion: 0,
+              s45_specimen_retrieval: 18}
+  holdout: 'core group hash under download_group multibypass140, the same 7 of the 79 videos as multibypass140_phase
+    (BBP01, BBP30, BBP44, BBP57, SBP19, SBP37, SBP47); 22,276 train and 2,155 holdout records. s10, s35 and s44 have no
+    holdout record (all their videos are training videos); s9 (4 videos: SBP04, SBP18, SBP29, SBP37) has 185 of its 572
+    records in the holdout video SBP37'
+  verify: 'done 2026-11-01 on the downloaded train labels of the 79 training videos. (a) id 43: 2,414 rows in 18 videos;
+    1,240 of them (14 videos) lie in gastric_pouch_creation, mostly between runs of vertical stapling (8), 589 in
+    cleaning_coagulation (2 videos) and 585 in jejunojejunal_anastomosis (2 videos). The ontology puts S43 (suture of
+    small bowel lesion) under P10 only, so by this rule id 43 marks calibration in most videos: its label has use false
+    (never relabelled or sampled; its rows are counted as skip:unused_label). (b) ids 4 and 5 lie entirely in
+    gastric_pouch_creation (11,109 and 21,905 rows); within it, the first occurrences run 4 -> 5 -> 6 in 38 videos and
+    5 -> 6 (horizontal stapling) is the commonest transition out of 5 (71 of 83), which fits fat pad dissection (exposing the angle of
+    His) before lesser curvature dissection (the retrogastric window for the stapler). The review sheet shows fat at the
+    oesophagogastric junction for id 4 and dissection at the lesser curvature for id 5. (c) id 39: 8,716 rows, 5,631 in
+    cleaning_coagulation and the rest spread over 7 other phases; its frames show bleeding control, as hemostasis implies'
+  class_notes: 's38_anastomosis_fixation has no training row, so it is absent from the records. Few-video classes give
+    correlated frames: s35_staple_line_reinforcement 1 video (111 rows), s44_drainage_insertion 4 (112), s9 4 (1,153), s10
+    and s34 6 each, s26 8, s45 9, s14 and s1 15 and 25. Null step (id 0: 8,565 rows in 15 videos) is never sampled'
 size_gb: 391.72
 notes: "The 46-step level of the MultiBypass140 LRYGB ontology (12 phases, 46 steps; Lavanchy et al., Surg Endosc 2023), annotated
   on all 140 videos by two board-certified surgeons (step Cohen's kappa 81%, paper Section 2; ontology paper: step inter-rater
@@ -499,5 +602,7 @@ notes: "The 46-step level of the MultiBypass140 LRYGB ontology (12 phases, 46 st
   low (IJCARS Table 1, single-frame ResNet-50 on MultiBypass140: step accuracy 65.2% and F1 41.5%, against 78.2% and 54.8% for
   phases); keep the weight modest. Same videos, split and groups as
   multibypass140_phase (download_group multibypass140; size counted once). See multibypass140_phase notes for provenance, overlaps
-  (none in the registry; a possible reuse in MultiBypassTriplets2026), public-list status and candidate-row corrections. Hash-dedup
+  (none in the registry; a possible reuse in MultiBypassTriplets2026), public-list status and candidate-row corrections. Quirk:
+  9 of the 104 s44_drainage_insertion training records (all BBP09) carry a burned-in red insufflator status bar reading 'Negative
+  pressure' (17 step records in all; multibypass140_phase notes), a weak text cue for that tiny class. Hash-dedup
   every frame against the reference sets before use (docs/compliance.md section 4)."

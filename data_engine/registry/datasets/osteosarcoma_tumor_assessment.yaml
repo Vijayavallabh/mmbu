@@ -11,6 +11,9 @@
 # table streamed, only this collection's 1,144 rows kept) and the group hashes. Label natives now use the classification values
 # that three independent third-party loaders of ML_Features_1144.csv use verbatim (GitHub code read; the csv itself was not
 # opened), still 'verify on download'.
+# Download 2026-11-01 (data_engine.download): the Faspex package 752 whole (1,168 files, md5-checked) and ML_Features_1144.csv;
+# PathDB not used. Layout, label strings and counts verified on the files; the holdout changed from P9 (Non-Tumor only) to
+# Case-4 by a class-coverage rule (adapter_args.holdout); adapter data_engine/adapters/custom/osteosarcoma_tumor_assessment.py.
 id: osteosarcoma_tumor_assessment
 name: "Osteosarcoma-Tumor-Assessment: Osteosarcoma data from UT Southwestern/UT Dallas for Viable and Necrotic Tumor Assessment (TCIA)"
 version: "TCIA Osteosarcoma-Tumor-Assessment Version 1 (DOI 10.7937/tcia.2019.bvhjhdas; collection updated 2019/03/22, both Data
@@ -101,20 +104,21 @@ split:
   official: none
   use: [train, val]
   group_key: patient_id
-  notes: "No official split and no test material: TCIA publishes two folders that are both training sets (Training_Set_1: 11 set
-    folders, 547 tiles; Training_Set_2: 12 set folders, 597 tiles) and nothing else. The PLoS ONE paper used 5-fold cross-validation
-    and a random 80/20 tile split (914 / 230 tiles, same class proportions in both) whose lists were not published, so nothing
-    has to be skipped.
-    Patients (TCIA PathDB patient_id; TCIA counts 4 subjects): Case3 285 tiles from 10 slides, Case4 277 / 10, Case48 370 / 13, P9
-    212 / 8. The tile name starts with the patient token ('Case-3-A10-17206-19249', 'Case-48-P5-C13-35786-2519',
-    'P9-B11-21394-5645'). Both training folders hold tiles of all four patients, and set folders 3, 6 and 10 of each mix two
-    patients, so the group is taken from the file name, never from the folder. MSV holdout by patient group hash
-    (adapter_args.holdout_frac 0.12 holds out P9 only)."
+  notes: "No official split and no test material: TCIA publishes two folders that are both training sets (Training-Set-1: 11 set
+    folders, 547 tiles; Training-Set-2: 12 set folders, 597 tiles) and nothing else (Faspex package browsed and received whole
+    2026-11-01). The PLoS ONE paper used 5-fold cross-validation and a random 80/20 tile split (914 / 230 tiles, same class
+    proportions in both) whose lists were not published, so nothing has to be skipped.
+    Patients (TCIA PathDB patient_id Case3, Case4, Case48, P9; TCIA counts 4 subjects; the same counts on download): Case-3 285
+    tiles from 10 slides, Case-4 277 / 10, Case-48 370 / 13, P9 212 / 8. The tile name starts with the patient token
+    ('Case-3-A10-17206-19249', 'Case-48-P5-C13-35786-2519', 'P9-B11-21394-5645'). Both training folders hold tiles of all four
+    patients, and set folders 3, 6 and 10 of each mix two patients, so the group is taken from the file name, never from the
+    folder. MSV holdout: one whole patient chosen by class coverage, Case-4 (adapter_args.holdout; P9, which the group hash
+    would hold out, has Non-Tumor tiles only)."
 tasks:
   - type: ungrounded_classification
-    label_source: "classification column of ML_Features_1144.csv (one row per tile: filename, classification, 65 features; the
-      third-party loaders read the name column as 'image.name'), matched to the tile by normalised file name
-      (adapter_args.label_rule); the annotation csv of each set folder is a cross-check (TCIA Detailed Description). One label per
+    label_source: "classification column of ML_Features_1144.csv (one row per tile: row index, 'image.name', 66 feature and index
+      columns, 'classification'), matched to the tile by normalised file name (module tile_key; adapter_args.name_col and
+      label_col); the PathologistValidation.csv of each set folder is a cross-check (it agrees for all 1,144 tiles). One label per
       tile, given by one of two pathologists 'according to the predominant cancer type in each image' (TCIA)"
 labels:
   # Natives = the 'classification' values of ML_Features_1144.csv as three independent third-party loaders of that file spell
@@ -122,7 +126,8 @@ labels:
   # (classes = ['Non-Tumor', 'Viable', 'Non-Viable-Tumor', 'viable: non-viable']),
   # https://github.com/PathFoundation/PathGen-1.6M/blob/main/Zero-shot_classification/clip_acc_osteo.py (csv2_label_dict) and
   # https://github.com/asdromundo/classification/blob/main/notebooks/Dataset.ipynb (classification replace map). The TCIA summary
-  # wording ('Non-Tumor, Viable Tumor and Necrosis') is kept as renderings. Verify on download.
+  # wording ('Non-Tumor, Viable Tumor and Necrosis') is kept as renderings. Confirmed on download 2026-11-01: the file holds
+  # exactly these strings (adapter_args.label_evidence).
   - native: "Non-Tumor"
     target: "non-tumor"
     renderings: ["Non-Tumor", "Non-tumor"]
@@ -132,7 +137,7 @@ labels:
       https://www.cancerimagingarchive.net/collection/osteosarcoma-tumor-assessment/ (Summary: 'The images are labelled as
       Non-Tumor, Viable Tumor and Necrosis'; '536 (47%) non-tumor images'); https://doi.org/10.1371/journal.pone.0210706 (Methods:
       'Viable tumor (VT), Non-tumor (NT) and Necrotic tumor (NEC)'; 536 non-tumor tiles); 'nontumor' from the J Comput Biol 2018
-      abstract (doi:10.1089/cmb.2017.0153); verify on download"
+      abstract (doi:10.1089/cmb.2017.0153); confirmed in ML_Features_1144.csv on download 2026-11-01 (536 rows)"
   - native: "Viable"
     target: "viable tumor"
     renderings: ["Viable", "Viable Tumor", "Viable tumor"]
@@ -143,7 +148,7 @@ labels:
       'labelled as Non-Tumor, Viable Tumor and Necrosis'; '345 (30%) viable tumor tiles') and
       https://doi.org/10.1371/journal.pone.0210706 (Methods: 'Viable tumor (VT)'; 345 tiles). Those 345 include the 53 tiles of
       the separate mixed value 'viable: non-viable', which does not map here (adapter_args.label_values; license.needs_human item
-      3); verify on download"
+      3); confirmed in ML_Features_1144.csv on download 2026-11-01 (292 rows 'Viable', 53 rows 'viable: non-viable')"
   - native: "Non-Viable-Tumor"
     target: "necrotic tumor"
     renderings: ["Non-Viable-Tumor", "Non-viable tumor", "Necrotic tumor", "Necrosis"]
@@ -155,7 +160,7 @@ labels:
       https://doi.org/10.1371/journal.pone.0210706 (Methods: 'Necrotic tumor (NEC)'; 263 tiles); J Comput Biol 2018 abstract
       (doi:10.1089/cmb.2017.0153: 'tumor classes (viable tumor, necrosis) versus nontumor'); title of the authors' paper that TCIA
       lists for this dataset (Mishra et al. 2017, doi:10.1007/978-3-319-59575-7_2, 'Viable and Non-viable Tumor Prediction for
-      Osteosarcoma'); verify on download"
+      Osteosarcoma'); confirmed in ML_Features_1144.csv on download 2026-11-01 (263 rows)"
 question:
   options_name: tissue type
   context: A 1024 x 1024 pixel tile at 10x magnification from a whole slide image of a hematoxylin and eosin stained, decalcified
@@ -181,59 +186,79 @@ metadata:
     taxonomy.yaml lists no submodality under 'digital pathology', so modality 'light microscopy' / submodality 'whole slide
     imaging' is used, as for kather2016_crc_textures and catch_*. Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # data_engine/adapters/custom/osteosarcoma_tumor_assessment.py (not written yet; module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/osteosarcoma_tumor_assessment.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded. Layout from the TCIA Detailed Description ('Folder_Structure') and
-    the TCIA PathDB cohort metadata (per-tile patient_id, slide_id and path; no labels); label strings and label-table column names
-    from three third-party loaders of ML_Features_1144.csv (labels comment), class meaning from the TCIA summary and the authors'
-    papers"
-  images: "Training_Set_1/set<N>/ (N = 1-11, 547 tiles) and Training_Set_2/set<N>/ (N = 1-12, 597 tiles), each set folder with
-    48-50 JPG tiles and one annotation csv, possibly under a top folder Data_Osteo_Files/ beside ML_Features_1144.csv (TCIA
-    Detailed Description; a third-party notebook reads '../data/PKG - Osteosarcoma Tumor Assessment/ML_Features_1144.csv', so the
-    package may also unpack under such a folder: locate files by walking, not by a fixed root). The PathDB copy spells the folders
-    Training-Set-1/set1 and stores TIFF conversions. Confirm the folder spelling, the extension and that the file names equal the
-    PathDB slide_id values"
-  label_table: ML_Features_1144.csv  # TCIA 'Features' row: 1,144 rows x 69 columns; third-party loaders read columns 'image.name' and 'classification'
-  label_rule: "Read columns 'image.name' and 'classification' (names from the three third-party loaders cited under labels; verify
-    on download). The image.name values use spaces, and ' - ', where the JPG tile names use single hyphens (the loaders fix this
-    with replace(' ', '-').replace('---', '-'), with re.sub(' +', '-') then re.sub('-+', '-'), or with ' - ' -> '-' then ' ' ->
-    '-'), so normalise the same way, append '.jpg' and match the tile name exactly. Use the set folder's annotation csv as a
-    cross-check: report tiles whose two labels differ, tiles missing from the table and table rows without a tile"
-  label_values:                      # verify on download: verbatim classification values as the three third-party loaders spell them
+  # Operational args (module data_engine.adapters.custom.osteosarcoma_tumor_assessment; see its docstring), set on the download of
+  # 2026-11-01.
+  status: "VERIFIED on the download (2026-11-01): all 1,168 files of the Faspex package received (every data file matches the
+    package's md5 list) plus the label table; layout, label values and counts, patients, annotation csvs and overlapping tiles
+    checked on the files (module docstring of data_engine/adapters/custom/osteosarcoma_tumor_assessment.py)"
+  root: _fetch/aspera                # Faspex package tree: Training-Set-<k>/set<N>/<tile>.jpg and PathologistValidation.csv
+  label_table: _downloads/ML_Features_1144.csv   # the 'Features' http ref (880,995 bytes, the registered HEAD size)
+  name_col: image.name
+  label_col: classification
+  annotation_csv: PathologistValidation.csv      # one per set folder, no header, rows '<image name>.jpg,<value>'; cross-check only
+  label_values:                      # the verbatim 'classification' values of ML_Features_1144.csv; all four occur (label_evidence)
     "Non-Tumor": "Non-Tumor"
     "Viable": "Viable"
     "Non-Viable-Tumor": "Non-Viable-Tumor"
     "viable: non-viable": null       # mixed tiles (53): never merged into a class (license.needs_human item 3)
-  label_strings: "verify on download: TCIA and the authors' papers describe three classes, but the label table holds four
-    classification values. Three independent third-party loaders of ML_Features_1144.csv spell them 'Non-Tumor', 'Viable',
-    'Non-Viable-Tumor' and 'viable: non-viable' (labels comment), and Borji et al. 2025 report 536 / 292 / 263 / 53 tiles
-    (doi:10.3389/fmed.2025.1555907 section 2.1; arXiv 2305.09660 abstract: '4 categories- Viable Tumor, Non-viable Tumor,
-    Non-Tumor and Viable Non-viable'). Two of the loaders fold 'viable: non-viable' into viable tumor, which reproduces the TCIA
-    count of 345 viable tumor tiles (292 + 53). Here the mixed value maps to null: counted, reported and never merged unless
-    license.needs_human item 3 rules otherwise. Any other value is also dropped and reported. If a spelling differs on download,
-    correct the native and the label_values key together. Expected counts after mapping: 536 / 292 / 263, with 53 null"
   split_default: train               # no official split and no test material: every tile is official_split train
   group_from: 're:(?:^|/)(?P<g>Case-\d+|P\d+)-[^/]+$'   # patient token at the start of the tile name: Case-3, Case-4, Case-48, P9
-  holdout_frac: 0.12                 # core group hash (key osteosarcoma_tumor_assessment): P9 0.1085, Case-48 0.2202, Case-3 0.5536, Case-4 0.7389, so exactly P9 (212 tiles, 8 slides) is held out; the default 0.08 holds out none. If P9 or the other three patients lack a class, set 0 (license.needs_human)
-  never_read: "nothing to exclude: the release has no official test material. Read either the Faspex JPGs or the PathDB TIFF copies,
-    never both"
-  layout_evidence: "TCIA collection page, Detailed Description: 'Training_Set_1 – 11 folders with 547 images. Each folder contains
-    48~50 image tiles and 1 csv for annotation.', 'Training_Set_2 – 12 folders with 597 images', per-folder counts set 1-11 (49, 50
-    x 9, 48) and set 1-12 (49, 50 x 10, 48). TCIA PathDB cohort metadata
-    (https://pathdb.cancerimagingarchive.net/system/files/collectionmetadata/202401/cohort_builder_v1_01-16-2024.csv, the
-    DATA_RESOURCE_URL of the PathDB cohort builder behind the TCIA page's 'Search' link; read 2026-10-18): 1,144 rows for the
-    collection, patient_id Case3 285 / Case4 277 / Case48 370 / P9 212; slide_id is the tile name (patient, slide or block token,
-    then the tile's x-y position: Case-3-A10-17206-19249, Case-4-C21-29849-33988, Case-48-P5-C13-35786-2519, P9-B11-21394-5645);
-    41 slide tokens with 24-31 tiles each; every tile sits in Training-Set-1/set1-11 or Training-Set-2/set1-12 with exactly the
-    TCIA folder counts; set folders 3, 6 and 10 of both sets mix two patients"
+  expected_tiles: 1144               # JPG tiles on disk (Training-Set-1 547 + Training-Set-2 597); any other count raises
+  holdout_patients: 1                # whole patients held out for MSV-ID by class coverage (holdout); 0 = train on all four
+  holdout_min_per_class: 20          # every class >= 20 records in the held-out patient AND in the patients left for training
+  holdout: "Whole-patient holdout with class coverage (module docstring), replacing core's group-hash slice, 2026-11-01. Patients in
+    core hash order (key osteosarcoma_tumor_assessment::<patient>): P9 0.1085, Case-48 0.2202, Case-3 0.5536, Case-4 0.7389. The
+    registered plan (holdout_frac 0.12 = P9 alone) would have held out one class only: all 212 P9 tiles are Non-Tumor. Mapped
+    records per patient (Non-Tumor / Viable / Non-Viable-Tumor, mixed tiles dropped): P9 212 / 0 / 0, Case-48 136 / 202 / 2,
+    Case-3 110 / 3 / 171, Case-4 78 / 87 / 90. MSV-ID draws class-balanced items (MMBU_PLAN section 8: at most 50-100 per dataset),
+    so the held-out patient needs about 20 records of each class: P9, Case-48 and Case-3 fall short and Case-4 is held out (any
+    threshold from 4 to 78 gives Case-4; 1 or 2 would give Case-48, 3 Case-3). Training keeps every class (458 / 205 / 173), but
+    its Viable records come almost only from Case-48 (202 of 205) and its Non-Viable-Tumor records almost only from Case-3 (171 of
+    173), so a Case-4 holdout, the only patient with all three classes, tests tissue rather than patient appearance. Cost: 255 of
+    the 1,091 records (23%) leave training. Alternative: holdout_patients 0 trains on all 1,091 records and gives this entry no
+    MSV-ID items"
+  measured_counts:                   # records per class (adapter on raw, 2026-11-01); 53 'viable: non-viable' tiles dropped (Case-3 1, Case-4 22, Case-48 30)
+    train: {Non-Tumor: 458, Viable: 205, Non-Viable-Tumor: 173}     # 836 records: Case-3 284, Case-48 340, P9 212
+    holdout: {Non-Tumor: 78, Viable: 87, Non-Viable-Tumor: 90}      # 255 records: Case-4
+  download_check: "2026-11-01, data_engine.download: ML_Features_1144.csv 880,995 bytes (sha256 96fc6f3789a4ae14d536057d7db8b1353d20b0b2b94ce54b80e58ef5120281f6 in
+    download_log.jsonl); Faspex package 752 received whole in include mode (fetch_config.yaml): 1,168 files, 205,452,588 bytes
+    (1,144 JPGs of 205,285,258 bytes, 23 PathologistValidation.csv, Osteosarcoma-UT.sums of 112,457 bytes). md5sum -c of the 1,167
+    data files against Osteosarcoma-UT.sums (whose paths carry an 'Osteosarcoma-UT/' prefix): 1,167 of 1,167 OK, and the files on
+    disk are exactly the listed ones. No two tiles are byte-identical"
+  label_evidence: "ML_Features_1144.csv (read 2026-11-01): 'classification' values Non-Tumor 536, Viable 292, Non-Viable-Tumor 263
+    and 'viable: non-viable' 53, the strings of the three third-party loaders cited under labels and the 536 / 292 / 263 / 53 of
+    Borji et al. 2025. The 'image.name' values are unique and name the tiles with spaces ('Case 3 A10-10547-25283', 'Case 48 - P5
+    C13-35786-2519', 'P9 B11-21394-5645'); after the module's tile_key normalisation all 1,144 equal the 1,144 tile stems (no row
+    without a tile, no tile without a row). The 23 PathologistValidation.csv give the same value as the table for all 1,144 tiles.
+    Their quirks: every Training-Set-2 csv holds one row 'zannotated,Non-Tumor' that names no file (twice in set9 and set12), and
+    the csvs of Training-Set-1 set2 (3 times) and set8 (twice) and of Training-Set-2 set9 and set12 (twice) list all their rows
+    more than once (250 repeated rows)"
+  layout_evidence: "Faspex browse of package 752 (names and sizes only), 2026-11-01: '/' holds Osteosarcoma-UT.sums,
+    Training-Set-1/set1..11 (547 tiles; per folder 49, 50 x 9, 48) and Training-Set-2/set1..12 (597 tiles; 49, 50 x 10, 48), each
+    set folder with one PathologistValidation.csv; every file but the .sums is listed as a server-side symlink, and FASP delivered
+    regular files. The folders are spelled Training-Set-<k> (the TCIA page writes Training_Set_<k>), and the files are the original
+    JPGs (1024 x 1024 RGB, JFIF header only). Tiles per patient: Case-3 285 (10 slides), Case-4 277 (10), Case-48 370 (13, all
+    under part token P5), P9 212 (8), the TCIA PathDB patient counts. Set folders 3, 6 and 10 of both training folders hold two
+    patients"
+  overlap_evidence: "The tile name ends with the tile's top-left x and y in the slide's 10x pixel frame (checked 2026-11-01 on four
+    pairs of one slide: the region shared under that offset correlates at 0.986-0.999 in grey value, against -0.23 to 0.09
+    unshifted or under swapped or negated offsets). 71 pairs of tiles of one slide overlap (135 tiles in groups of 2-3; shared area
+    1-77% of a tile, 5 pairs at 50% or more). Each pair lies within one patient, so no overlap crosses the holdout. Five pairs carry
+    different values: three involve the dropped 'viable: non-viable', and the other two (Case-4-C24-20641-21743 Non-Viable-Tumor /
+    Case-4-C24-21495-20987 Viable; Case-48-P5-C14-44612-17510 Non-Tumor / Case-48-P5-C14-44941-18452 Viable) share 4-5% of a
+    tile, as expected of a per-tile 'predominant' label. Every tile is kept"
+  never_read: "nothing to exclude: the release has no official test material. The optional PathDB TIFF copies of the same tiles are
+    never fetched; only the Faspex JPGs are read"
 size_gb: 0.198
 notes: "1,144 RGB tiles of 1024 x 1024 px at 10x, cut at random (thirty per slide) from 40 whole slide images of post-therapy
   osteosarcoma resections that two pathologists picked for heterogeneity; 56 of the 1,200 tiles were dropped as non-tissue, ink
   marks or blur (PLoS ONE Methods). Archive: 50 patients treated 1995-2015 at Children's Medical Center Dallas, of whom TCIA releases
   four. Classes: 536 non-tumor / 345 viable tumor / 263 necrotic tumor (TCIA and paper), but the label table holds four values
   ('Non-Tumor', 'Viable', 'Non-Viable-Tumor', 'viable: non-viable' per three third-party loaders) and splits the 345 into 292
-  'Viable' tiles and 53 mixed 'viable: non-viable' tiles, which map to null by default (adapter_args.label_strings;
-  license.needs_human item 3). Each tile has a single label from one of
+  'Viable' tiles and 53 mixed 'viable: non-viable' tiles, which map to null by default (confirmed on download 2026-11-01,
+  adapter_args.label_evidence; license.needs_human item 3). Each tile has a single label from one of
   two pathologists, given 'according to the predominant cancer type in each image' (TCIA): mixed tiles carry their dominant class
   and there is no inter-rater agreement. The paper's 5-fold accuracies were highest for non-tumor and lowest for necrotic tumor, so
   treat viable vs necrotic answers as the noisier distinction. The tile names carry 41 slide tokens (10 + 10 + 13 + 8) where the

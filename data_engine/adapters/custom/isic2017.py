@@ -127,11 +127,11 @@ def lesion_mask(ctx: Context, mpath: Path, size: tuple[int, int], thr: int) -> t
     """(path of an 'L' {0, 255} mask that reads correctly without conversion, HxW bool lesion), or (None, None) if the
     mask does not match the image size. Other masks are rewritten once under DERIVED_MASKS."""
     with Image.open(mpath) as im:
+        if im.size != tuple(size):                    # from the header: a wrongly sized mask is never decoded
+            return None, None
         mode, arr = im.mode, np.asarray(im)
-        lesion = np.asarray(im.convert("L")) >= thr
-    if (lesion.shape[1], lesion.shape[0]) != tuple(size):
-        return None, None
-    if mode == "L" and set(np.unique(arr).tolist()) <= {0, 255}:
+        lesion = arr >= thr if mode == "L" else np.asarray(im.convert("L")) >= thr
+    if mode == "L" and not np.any((arr != 0) & (arr != 255)):
         return mpath, lesion
     out = ctx.raw / DERIVED_MASKS / mpath.name
     if not out.exists():

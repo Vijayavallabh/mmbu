@@ -24,8 +24,8 @@ license:
 split:
   official: none
   use: [train, val]
-  group_key: image
-  notes: "No official split. annotations.dat has only image path, gold-standard class and two re-annotation columns; no patient ID is released for the 200 subjects (100 patients and 100 controls), so grouping can only be per image. Make a class-stratified image-level train/val split and use val only for internal monitoring (cells of one patient can fall on both sides)."
+  group_key: "image (smear group where known)"
+  notes: "No official split is distributed, so every image is official train and the core group hash (8%) makes the holdout. annotations.dat has only the image path, the gold-standard class and two re-annotation columns, and no patient, smear or slide id is released for the 200 subjects (100 AML patients, 100 controls), so the group is the image and cells of one patient can fall on both sides of the holdout (holdout accuracy is optimistic; use it only for internal monitoring). Exception: images known to share a smear (pixel-identical crop overlaps, and the DocumentName-tagged images of one case) form one group each (adapter_args.smear_groups, smear_evidence: 485 groups, 1,038 images); adapter_args.holdout has the counts."
 tasks:
   - {type: ungrounded_classification, label_source: "annotations.dat column 2 (gold-standard class); identical to the class folder of each image"}
 labels:
@@ -56,10 +56,130 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "TCIA collection page (single-cell images 'from peripheral blood smears at 100x magnification and oil immersion' with an M8 digital microscope/scanner, Precipoint; Location: Blood, Species: Human) + arXiv 2606.06696 taxonomy. Stain left null: not stated on the TCIA page and the paper's Methods are paywalled"
-adapter: custom                      # data_engine/adapters/custom/aml_cytomorphology_lmu.py: checks annotations.dat and the 15 class folders against each other and the per-class counts; labels = the gold-standard column
+adapter: custom                      # data_engine/adapters/custom/aml_cytomorphology_lmu.py: checks annotations.dat and the 15 class folders against each other and the per-class counts, drops the release's same-cell duplicate crops (7 images), groups the images of a known smear; labels = the gold-standard column
 adapter_args:
-  # Operational args (module data_engine.adapters.custom.aml_cytomorphology_lmu; see its docstring), set on the download of 2026-11-01.
+  # Operational args (module data_engine.adapters.custom.aml_cytomorphology_lmu; see its docstring), set on the download of 2026-11-01 and verified the same day.
   root: _fetch/aspera                # <CLS>/<CLS>_<NNNN>.tiff: Faspex package 735 as received (fetch_config include mode)
   table: annotations.dat             # '<CLS>/<CLS>_<NNNN>.tiff <gold> <re-annotation 1> <re-annotation 2>' (TCIA 'Annotations' row)
-size_gb: 11
-notes: "18,365 expert-labelled single-cell TIFF images from peripheral blood smears of 100 patients diagnosed with acute myeloid leukaemia and 100 controls without signs of hematological malignancy, Munich University Hospital 2014-2017 (14.14 px per micron). Gold-standard class counts from annotations.dat: NGS 8484, LYT 3937, MYO 3268, MON 1789, EOS 424, NGB 109, BAS 79, EBO 78, PMO 70, MYB 42, MOB 26, PMB 18, KSC 15, MMZ 15, LYA 11. Use only the gold-standard column for labels; the re-annotation columns (with UNC = 'could not be assigned a class during re-annotation' and nan = not re-annotated) are for inter-rater statistics only. Target 'bilobed promyelocyte' fixes the 'bilobled' typo in abbreviations.txt. TCIA policy: cite the dataset DOI and do not re-host the raw images. Cell classes overlap with the bone-marrow MLL set (same group), but images are different (peripheral blood, different scanner)."
+  expected_counts: {BAS: 79, EBO: 78, EOS: 424, KSC: 15, LYA: 11, LYT: 3937, MMZ: 15, MOB: 26, MON: 1789, MYB: 42, MYO: 3268, NGB: 109, NGS: 8484, PMB: 18, PMO: 70}   # annotations.dat rows per gold class (18,365, the TCIA collection count; equal to the class folders); a different table raises
+  copies_conflicting: [[BAS_0012, NGS_0735], [NGB_0011, NGS_5275]]   # one cell cropped twice and filed under two classes: both dropped (copies_evidence)
+  copies_same_class: [[BAS_0017, BAS_0026], [MON_0688, MON_1496], [MON_0890, MON_1765]]   # one cell cropped twice in one class: the first kept, the second dropped (copies_evidence)
+  # smear_groups: images known to share a smear (pixel-identical crop overlaps and the DocumentName-tagged images of one case, joined transitively); each list is one holdout group 'smear:<lowest stem>' (smear_evidence)
+  smear_groups: [
+    [BAS_0012, NGS_0735], [BAS_0017, BAS_0026], [BAS_0018, LYT_0622], [BAS_0019, NGS_6784], [BAS_0078, LYT_1071],
+    [EBO_0011, LYT_0375, MYO_0363, MYO_0500, MYO_0523, MYO_0537, MYO_0659, MYO_0676, MYO_0823, MYO_1150, MYO_1249, MYO_1476, MYO_1712, MYO_1717, MYO_1730, MYO_1956, MYO_2205, MYO_2502, MYO_2623, MYO_3044, MYO_3121],
+    [EBO_0013, MYO_1234, MYO_2691], [EBO_0062, MYO_1024], [EOS_0009, MON_1687], [EOS_0036, MON_1280, NGS_4724],
+    [EOS_0057, EOS_0322, MYO_0052], [EOS_0108, MYB_0021], [EOS_0180, LYT_1796], [EOS_0196, NGS_7941],
+    [EOS_0281, LYT_1204], [EOS_0297, EOS_0413], [EOS_0386, NGS_1230], [EOS_0393, MON_0651], [EOS_0405, NGS_5373],
+    [LYT_0050, NGS_3816], [LYT_0095, NGS_1126], [LYT_0107, NGS_5817], [LYT_0132, MYO_0974], [LYT_0220, NGS_5865],
+    [LYT_0222, LYT_1271, NGS_4665], [LYT_0243, NGS_7101], [LYT_0260, NGS_5976], [LYT_0271, NGS_3411],
+    [LYT_0288, NGS_6093], [LYT_0293, MYO_1966], [LYT_0342, NGS_2309], [LYT_0347, LYT_1508], [LYT_0359, LYT_2837],
+    [LYT_0380, NGS_6745, NGS_7950], [LYT_0384, MON_0825], [LYT_0409, LYT_1138], [LYT_0453, MON_0431, MON_1762],
+    [LYT_0458, LYT_3741], [LYT_0470, NGS_3356], [LYT_0647, NGS_2773], [LYT_0655, NGS_8298], [LYT_0659, MYO_1699],
+    [LYT_0667, NGS_0980], [LYT_0701, NGS_0902], [LYT_0730, LYT_1781], [LYT_0762, NGS_1140, NGS_2215],
+    [LYT_0765, MON_1640], [LYT_0790, NGS_3550], [LYT_0811, NGS_7223], [LYT_0814, NGS_2297], [LYT_0903, MYO_2801],
+    [LYT_0914, NGS_0801], [LYT_1015, LYT_3895], [LYT_1017, NGS_1010], [LYT_1022, NGS_7699], [LYT_1091, NGS_5735],
+    [LYT_1112, LYT_1458, NGS_3173], [LYT_1115, NGS_6112], [LYT_1119, MYO_2707], [LYT_1146, LYT_2875],
+    [LYT_1199, MYO_2614], [LYT_1224, NGS_1111], [LYT_1261, NGS_1509], [LYT_1290, LYT_3510], [LYT_1300, MYO_1089],
+    [LYT_1412, NGS_4695], [LYT_1516, NGS_6907], [LYT_1530, NGS_1253], [LYT_1539, LYT_2478], [LYT_1601, NGS_1847],
+    [LYT_1722, MON_0522], [LYT_1753, NGS_3091], [LYT_1759, MON_0731], [LYT_1768, NGS_3629],
+    [LYT_1794, MYO_0343, NGB_0027], [LYT_1812, LYT_3704], [LYT_1826, NGS_7326], [LYT_1852, MYO_1400],
+    [LYT_1860, NGS_6791], [LYT_1905, NGS_7508], [LYT_1918, MYO_2790], [LYT_1967, MON_0148], [LYT_1999, MYO_2565],
+    [LYT_2019, NGS_4120], [LYT_2071, NGS_5957], [LYT_2135, MYO_1626], [LYT_2145, LYT_3176], [LYT_2289, NGS_3822],
+    [LYT_2352, MON_0149], [LYT_2379, MYO_2931], [LYT_2434, LYT_3140], [LYT_2459, MYO_0172], [LYT_2520, NGS_4485],
+    [LYT_2542, MYO_0574], [LYT_2584, MON_0908], [LYT_2591, NGS_0661, NGS_6725, NGS_7064], [LYT_2646, MYO_2104],
+    [LYT_2698, MYO_2625], [LYT_2728, MYO_0993], [LYT_2747, NGS_3627], [LYT_2774, LYT_3048], [LYT_2899, NGS_2594],
+    [LYT_2932, MON_0455], [LYT_2939, MON_0499], [LYT_2960, NGS_5815], [LYT_2969, LYT_3402], [LYT_3006, NGS_4318],
+    [LYT_3035, NGS_3595], [LYT_3060, LYT_3522], [LYT_3074, MYO_1112], [LYT_3186, MON_0163, MON_0214],
+    [LYT_3196, NGS_4025], [LYT_3311, NGS_6240], [LYT_3331, MON_0029], [LYT_3376, MYO_0930], [LYT_3395, LYT_3785],
+    [LYT_3400, NGS_4856], [LYT_3416, NGS_2894], [LYT_3443, NGS_2742], [LYT_3445, MON_0118], [LYT_3448, NGS_2440],
+    [LYT_3464, MYO_0639], [LYT_3532, MON_1046], [LYT_3533, NGS_4993], [LYT_3546, NGS_2435], [LYT_3555, NGS_5284],
+    [LYT_3562, NGS_8479], [LYT_3619, MYO_0038], [LYT_3626, NGS_0047], [LYT_3643, NGS_5147], [LYT_3651, MYO_3195],
+    [LYT_3659, NGS_5052], [LYT_3685, NGS_2707], [LYT_3710, NGS_1781], [LYT_3715, MON_1456], [LYT_3732, MYO_2354],
+    [LYT_3754, NGS_3677], [LYT_3766, NGS_0846], [LYT_3772, MON_0956, NGS_5818], [LYT_3776, NGS_0712],
+    [LYT_3790, NGS_0028], [LYT_3862, MON_0046], [LYT_3875, MYO_1814], [MOB_0014, MOB_0016], [MON_0020, MON_1170],
+    [MON_0024, NGS_3917], [MON_0073, NGS_7575], [MON_0083, MON_0139, MON_1171], [MON_0096, NGS_2836],
+    [MON_0104, MON_0128], [MON_0164, MON_0696], [MON_0168, MON_0751], [MON_0169, NGS_6974], [MON_0239, MON_0329],
+    [MON_0260, MON_0427], [MON_0272, MON_1364], [MON_0298, NGS_3162], [MON_0304, NGS_7270], [MON_0315, MON_0868],
+    [MON_0322, NGB_0103], [MON_0327, MYO_2373], [MON_0337, NGS_2610], [MON_0362, MYO_1958], [MON_0371, MON_1132],
+    [MON_0374, NGS_2664, NGS_3240], [MON_0377, MON_0708, MON_1350], [MON_0383, NGS_0964],
+    [MON_0387, MON_0410, NGS_1217], [MON_0398, MYO_1104], [MON_0425, MON_1513], [MON_0429, NGS_2451],
+    [MON_0472, MON_1000], [MON_0480, NGS_1110], [MON_0493, MON_0612], [MON_0550, NGS_3253], [MON_0561, MON_1060],
+    [MON_0630, MON_1400], [MON_0670, MON_1697], [MON_0688, MON_1496], [MON_0693, NGS_4907], [MON_0699, NGS_1713],
+    [MON_0716, NGS_0781], [MON_0726, MYO_0843, MYO_2550], [MON_0735, MON_1284], [MON_0737, MON_1130],
+    [MON_0743, MYO_1241], [MON_0748, NGS_7640], [MON_0756, NGS_8101], [MON_0758, NGS_6556], [MON_0759, NGS_4597],
+    [MON_0779, MON_1296, NGS_1180], [MON_0783, MON_1683], [MON_0813, MON_1547, MON_1653], [MON_0836, NGS_0834],
+    [MON_0848, MON_1417], [MON_0874, NGS_4460], [MON_0890, MON_1765, NGB_0011, NGS_5275], [MON_0891, MYO_2602],
+    [MON_0906, NGS_5867], [MON_0915, MYO_0104], [MON_0954, PMO_0034], [MON_0976, MYO_0682], [MON_0989, NGS_7318],
+    [MON_0996, MYO_2027], [MON_1002, MON_1306], [MON_1023, MON_1491], [MON_1052, NGS_6590], [MON_1073, MYO_0975],
+    [MON_1086, MON_1241, NGS_6566], [MON_1088, NGS_0769], [MON_1156, MON_1300], [MON_1166, MYO_0422],
+    [MON_1167, NGS_2829], [MON_1174, NGS_6323], [MON_1200, NGS_0989], [MON_1252, NGS_4187], [MON_1265, MYO_1428],
+    [MON_1297, NGS_1222], [MON_1299, MYB_0019], [MON_1325, NGS_3730], [MON_1365, MYO_2899], [MON_1427, MYO_0438],
+    [MON_1430, NGS_7410], [MON_1433, MYO_1191], [MON_1494, MYO_0306, MYO_0379, MYO_1051, MYO_1163],
+    [MON_1499, NGS_3776], [MON_1510, MYO_2155], [MON_1511, MON_1707, MYO_3240], [MON_1546, MYO_0162, NGS_3141],
+    [MON_1570, NGS_3167], [MON_1641, NGS_8332], [MON_1643, NGS_1775], [MON_1658, NGS_5472], [MON_1688, NGS_6422],
+    [MON_1736, NGS_8176], [MON_1773, NGS_4345], [MYB_0027, MYO_1744, NGB_0053, PMO_0024], [MYB_0041, NGS_3072],
+    [MYO_0033, MYO_0397, MYO_1734], [MYO_0041, MYO_2272], [MYO_0072, MYO_2273], [MYO_0075, MYO_3143],
+    [MYO_0094, MYO_0999, MYO_1067, MYO_2734, MYO_2946], [MYO_0108, MYO_2346], [MYO_0110, MYO_0578],
+    [MYO_0135, MYO_1682, MYO_2605], [MYO_0154, MYO_2532], [MYO_0197, MYO_1599], [MYO_0208, NGS_0887],
+    [MYO_0215, MYO_0851], [MYO_0223, MYO_0743], [MYO_0233, NGS_6455, NGS_6562], [MYO_0249, MYO_2657],
+    [MYO_0256, MYO_3214], [MYO_0264, MYO_2792], [MYO_0387, MYO_2150], [MYO_0441, MYO_2842], [MYO_0454, MYO_2698],
+    [MYO_0494, MYO_1829], [MYO_0515, MYO_1230], [MYO_0553, MYO_0944], [MYO_0568, MYO_1543], [MYO_0589, MYO_2955],
+    [MYO_0596, MYO_0724], [MYO_0597, MYO_2855], [MYO_0603, MYO_2668], [MYO_0613, MYO_2662], [MYO_0647, MYO_2795],
+    [MYO_0660, MYO_2966], [MYO_0687, MYO_2789], [MYO_0696, MYO_2906], [MYO_0706, MYO_1562], [MYO_0718, NGS_0073],
+    [MYO_0726, MYO_1773, MYO_2812], [MYO_0736, MYO_3064], [MYO_0752, NGS_4554], [MYO_0864, MYO_2543],
+    [MYO_0867, MYO_2033], [MYO_0871, MYO_2106], [MYO_0879, MYO_1243], [MYO_0887, MYO_2266],
+    [MYO_0932, MYO_2221, MYO_2410], [MYO_1001, MYO_1911, MYO_3190], [MYO_1058, MYO_1952], [MYO_1124, NGB_0068],
+    [MYO_1125, NGS_0055], [MYO_1169, MYO_3012], [MYO_1273, NGS_1991], [MYO_1305, NGS_7174], [MYO_1316, MYO_1964],
+    [MYO_1325, MYO_2608], [MYO_1342, MYO_3086], [MYO_1352, NGS_7621], [MYO_1402, MYO_1527], [MYO_1403, MYO_2856],
+    [MYO_1442, NGS_5448], [MYO_1464, MYO_2308, MYO_3002], [MYO_1484, MYO_1505], [MYO_1500, MYO_3250],
+    [MYO_1515, NGS_7422], [MYO_1530, MYO_2444], [MYO_1578, NGS_0238], [MYO_1592, MYO_3210], [MYO_1719, MYO_2118],
+    [MYO_1748, MYO_2263], [MYO_1759, MYO_3137], [MYO_1856, NGS_0318], [MYO_1870, MYO_2448, MYO_3043],
+    [MYO_1872, NGS_2865], [MYO_1906, MYO_3024], [MYO_1937, MYO_3017], [MYO_1971, MYO_2351], [MYO_1988, PMB_0008],
+    [MYO_1990, MYO_2430], [MYO_2016, MYO_2834], [MYO_2023, MYO_2780], [MYO_2029, NGS_0093], [MYO_2085, MYO_2763],
+    [MYO_2098, NGS_6862], [MYO_2163, MYO_2892], [MYO_2247, NGS_4595], [MYO_2260, MYO_2591, MYO_2832],
+    [MYO_2316, NGS_3239, NGS_4950], [MYO_2382, MYO_2569], [MYO_2439, PMO_0043], [MYO_2451, MYO_3255],
+    [MYO_2477, MYO_2488], [MYO_2613, MYO_3263], [MYO_2803, NGS_2249], [MYO_2862, MYO_3067], [MYO_2872, NGS_1947],
+    [MYO_2903, NGS_8272], [MYO_2925, NGS_2331], [MYO_2974, NGS_0289], [MYO_2994, MYO_3042], [MYO_3010, NGS_8189],
+    [MYO_3131, MYO_3243], [MYO_3163, NGS_5076], [MYO_3238, NGS_1862], [NGB_0017, NGS_7210], [NGB_0026, NGS_3143],
+    [NGB_0081, NGS_7084], [NGB_0084, NGS_6349], [NGB_0086, NGB_0087], [NGS_0009, NGS_6946], [NGS_0034, NGS_7816],
+    [NGS_0111, NGS_3861], [NGS_0125, NGS_1316, NGS_5969], [NGS_0166, NGS_4346], [NGS_0186, NGS_3244],
+    [NGS_0190, NGS_0484], [NGS_0208, NGS_6727], [NGS_0228, NGS_0520], [NGS_0230, NGS_2046], [NGS_0258, NGS_2565],
+    [NGS_0414, NGS_6055], [NGS_0435, NGS_7397], [NGS_0464, NGS_4505], [NGS_0517, NGS_0540], [NGS_0539, NGS_5877],
+    [NGS_0550, NGS_5952], [NGS_0606, NGS_6398], [NGS_0622, NGS_3721], [NGS_0640, NGS_5053], [NGS_0651, NGS_4184],
+    [NGS_0711, NGS_4117], [NGS_0812, NGS_2116], [NGS_0838, NGS_2745], [NGS_0920, NGS_8103], [NGS_0936, NGS_5945],
+    [NGS_0983, NGS_3859, NGS_4263], [NGS_0991, NGS_3606], [NGS_1050, NGS_1580], [NGS_1080, NGS_6125],
+    [NGS_1105, NGS_7308], [NGS_1109, NGS_4847], [NGS_1118, NGS_6966], [NGS_1136, NGS_2237], [NGS_1210, NGS_2621],
+    [NGS_1232, NGS_7469], [NGS_1257, NGS_4296], [NGS_1293, NGS_6933], [NGS_1355, NGS_7930], [NGS_1363, NGS_3248],
+    [NGS_1383, NGS_3602], [NGS_1387, NGS_7743], [NGS_1414, NGS_1782], [NGS_1418, NGS_7526], [NGS_1469, NGS_3200],
+    [NGS_1496, NGS_8011, NGS_8053], [NGS_1521, NGS_3925], [NGS_1567, NGS_1894], [NGS_1586, NGS_3931],
+    [NGS_1642, NGS_5190], [NGS_1697, NGS_4869], [NGS_1757, NGS_2570], [NGS_1767, NGS_2622], [NGS_1799, NGS_2596],
+    [NGS_1830, NGS_2127], [NGS_1835, NGS_3113, NGS_7576], [NGS_1837, NGS_3124], [NGS_2016, NGS_5318],
+    [NGS_2022, NGS_2407], [NGS_2064, NGS_7310], [NGS_2223, NGS_6505], [NGS_2300, NGS_7784], [NGS_2302, NGS_5894],
+    [NGS_2371, NGS_2600], [NGS_2401, NGS_4765], [NGS_2405, NGS_5202], [NGS_2450, NGS_3990], [NGS_2575, NGS_5881],
+    [NGS_2641, NGS_7610], [NGS_2674, NGS_3968], [NGS_2754, NGS_3422], [NGS_2782, NGS_7173], [NGS_2823, NGS_8156],
+    [NGS_2877, NGS_7292], [NGS_2888, NGS_4680], [NGS_2910, NGS_6800], [NGS_2915, NGS_3528], [NGS_2925, NGS_8197],
+    [NGS_2947, NGS_6442], [NGS_3008, NGS_6962], [NGS_3014, NGS_5882], [NGS_3135, NGS_6083], [NGS_3153, NGS_3404],
+    [NGS_3159, NGS_5509], [NGS_3163, NGS_7017], [NGS_3217, NGS_4807], [NGS_3219, NGS_3339], [NGS_3238, NGS_6536],
+    [NGS_3254, NGS_6807], [NGS_3271, NGS_6848], [NGS_3382, NGS_6781], [NGS_3493, NGS_4994], [NGS_3501, NGS_6408],
+    [NGS_3609, NGS_4654], [NGS_3686, NGS_8154], [NGS_3712, NGS_3963], [NGS_3754, NGS_7116], [NGS_3756, NGS_5642],
+    [NGS_3794, NGS_3868, NGS_4982], [NGS_3909, NGS_4349], [NGS_3928, NGS_6818], [NGS_3949, NGS_7874],
+    [NGS_4040, NGS_8134], [NGS_4068, NGS_4209], [NGS_4239, NGS_5426], [NGS_4261, NGS_5779], [NGS_4294, NGS_7962],
+    [NGS_4342, NGS_7231], [NGS_4461, NGS_4635], [NGS_4527, NGS_6420], [NGS_4620, NGS_8008], [NGS_4623, NGS_8125],
+    [NGS_4658, NGS_6298], [NGS_4710, NGS_7211], [NGS_4777, NGS_8271], [NGS_4855, NGS_7663], [NGS_5035, NGS_6947],
+    [NGS_5089, NGS_6999], [NGS_5137, NGS_5381], [NGS_5194, NGS_5459], [NGS_5224, NGS_5722], [NGS_5236, NGS_8166],
+    [NGS_5280, NGS_6079], [NGS_5601, NGS_6515], [NGS_5697, NGS_7395], [NGS_6042, NGS_7983], [NGS_6054, NGS_7408],
+    [NGS_6104, NGS_7842], [NGS_6202, NGS_6425], [NGS_6225, NGS_6523], [NGS_6431, NGS_7153], [NGS_6592, NGS_6654],
+    [NGS_6633, NGS_6856, NGS_7178], [NGS_6666, NGS_7481], [NGS_6995, NGS_7615], [NGS_7109, NGS_8097],
+    [NGS_7268, NGS_8096], [NGS_7360, NGS_8231], [NGS_7489, NGS_7534], [NGS_7955, NGS_8419], [PMB_0007, PMB_0015]]
+  status: "VERIFIED on the download (2026-11-01): all 18,365 TIFFs listed, md5-checked and decoded; layout, counts, the copies lists and the smear groups checked (module docstring of data_engine/adapters/custom/aml_cytomorphology_lmu.py). The generic imagefolder adapter is not used: it cannot check the table against the folders and the counts, drop the release's same-cell duplicate crops, or group the images of a known smear."
+  download_check: "2026-11-01 (data_engine.download -> fetchers.aspera_fetch, fetch_config include mode, 18,366 items): the 18,365 TIFFs in the 15 class folders and AML-Cytomorphology.sums (936,615 bytes, 18,365 lines), 11,757,373,365 bytes in all, are the same paths and byte sizes as the Faspex browse listing of package 735 (names and sizes only, 2026-11-01; every TIFF is a server-side symbolic link into /pathology/AML-Cytomorphology/), with nothing extra on disk. md5sum -c against the package's .sums: 18,365 OK, 0 failures. No two files share an md5 and no two images share decoded RGB pixels. Per class the folders equal annotations.dat (expected_counts)."
+  image_evidence: "Decode census of all 18,365 (2026-11-01): every image is a 400 x 400 uncompressed RGBA TIFF. 18,335 are 640,154-byte files with an 11-tag header and no metadata. 30 (640,439 or 640,429 bytes; MYO 23, MYB 2, NGB 2, EBO 1, MON 1, PMO 1) were written by another tool and also carry DocumentName (TIFF tag 269), the path of the source export file '<case number>_Slot<NN>_<objective>_<class>_<NNNNN>.tiff' (case numbers deliberately not copied into the repo; the tagged EBO image came from a source folder 'EBP'). 139 images (NGS 63, MYO 33, LYT 23, MON 6, EBO 3, EOS 3, NGB 3, BAS 2, MYB 2, PMO 1; all 30 tagged ones among them) have a transparent band along one to four edges (alpha 0 on 0.5-38% of the pixels, where the crop ran past the scanned field). The RGB under it is black in 109 and stale image content in the 30 tagged files; render.load_image flattens alpha on white, so every consumer (compact cache, renders, contact sheets) shows a white band."
+  smear_evidence: "No patient, smear or slide id is released: annotations.dat has 4 columns (path, gold class, two re-annotations), file names hold only the class and a running index, and 18,335 TIFFs carry no metadata. Two partial smear keys exist (one-off whole-dataset analysis, 2026-11-01; scripts kept outside the repo). (1) The DocumentName tags of the 30 tagged images name 8 source cases (case number and scanner slot): 17 images of one case, 4 and 4 of two others, and 5 cases with one image. That case's 16 MYO images are spread from MYO_0363 to MYO_3121, so the running index is shuffled with respect to the smear and cannot stand in for it. (2) Exact overlaps: 544 image pairs (1,024 images) show pixel-identical content at one offset, i.e. two annotated cells of one scanned field (crop centres 17.7-525.6 px apart; every pixel of each pair's common opaque overlap, 590-151,285 px, is identical). They were found by hashing every content-anchored 8 x 8 RGB patch (64-bit rolling hash; anchors where hash % 64 == 0, all 64 pixels opaque and the G range >= 24; 14.7 M anchors) and comparing every pair whose shared anchors vote for one offset over its whole overlap (544 of 544 identical: 533 with >= 3 votes, and 11 with 1-2 votes, which are edge or corner overlaps of 590-13,731 px; an overlap holding no anchor, i.e. a tiny or featureless one, cannot be found this way). The two keys agree: no overlap joins two tagged cases, and 14 tagged images overlap a neighbour. Joined transitively: 485 groups of 1,038 images (442 pairs, 37 triples, 3 of 4, 2 of 5, 1 of 21). A second search on a GPU (masked NCC of DoG features on 8x thumbnails, every pair at every offset with >= 24% overlap; 16,285 pairs >= 0.70) found 155 of the 164 exact pairs with >= 26% overlap and no further same-cell duplicate: its best non-identical pairs at offsets <= 100 px are different lymphocytes (NCC <= 0.86, checked visually)."
+  copies_evidence: "Among the 544 exact-overlap pairs (smear_evidence), 5 have crop centres < 100 px apart, i.e. one cell cropped twice (17.7-58.4 px; checked visually; the next pair is 100.6 px apart, and every pair at 100-160 px shows two different, touching cells). Same class: MON_0890 / MON_1765 (offset (5, -17) px), MON_0688 / MON_1496 (-24, 38) and BAS_0017 / BAS_0026 (-38, -11): the higher index is dropped. Different classes: NGB_0011 / NGS_5275 (-16, 14; band vs segmented neutrophil) and BAS_0012 / NGS_0735 (36, 46): both are dropped. No two files are byte- or pixel-identical (md5 of the files and of the decoded RGB)."
+  measured_counts:                   # records per class after the drops (adapter on raw, 2026-11-01): expected_counts minus BAS 2, MON 2, NGB 1, NGS 2
+    train: {BAS: 72, EBO: 71, EOS: 386, KSC: 13, LYA: 11, LYT: 3613, MMZ: 14, MOB: 24, MON: 1650, MYB: 39, MYO: 2994, NGB: 103, NGS: 7791, PMB: 16, PMO: 66}
+    holdout: {BAS: 5, EBO: 7, EOS: 38, KSC: 2, LYA: 0, LYT: 324, MMZ: 1, MOB: 2, MON: 137, MYB: 3, MYO: 274, NGB: 5, NGS: 691, PMB: 2, PMO: 4}
+  holdout: "Core group hash (8%, key aml_cytomorphology_lmu::<group>), 2026-11-01: 1,495 of 18,358 records (8.1%) in 1,440 groups; train 16,863 records in 16,371 groups. 52 of the 484 smear groups that keep records (107 records) are held out, and no group has records on both sides. LYA (11 images) has no holdout record, and KSC, MOB and PMB only 2, MMZ 1."
+size_gb: 11.8
+notes: "18,365 expert-labelled single-cell TIFF images from peripheral blood smears of 100 patients diagnosed with acute myeloid leukaemia and 100 controls without signs of hematological malignancy, Munich University Hospital 2014-2017 (14.14 px per micron). Gold-standard class counts from annotations.dat: NGS 8484, LYT 3937, MYO 3268, MON 1789, EOS 424, NGB 109, BAS 79, EBO 78, PMO 70, MYB 42, MOB 26, PMB 18, KSC 15, MMZ 15, LYA 11. Use only the gold-standard column for labels; the re-annotation columns (with UNC = 'could not be assigned a class during re-annotation' and nan = not re-annotated) are for inter-rater statistics only. Target 'bilobed promyelocyte' fixes the 'bilobled' typo in abbreviations.txt. TCIA policy: cite the dataset DOI and do not re-host the raw images. Cell classes overlap with the bone-marrow MLL set (same group), but images are different (peripheral blood, different scanner). Release quirks (adapter_args.image_evidence, copies_evidence): 139 images have a transparent edge band (flattened on white by every consumer), 30 carry a DocumentName tag, and 5 pairs are one cell cropped twice (2 of them with conflicting labels); the adapter drops 7 images, leaving 18,358 records."

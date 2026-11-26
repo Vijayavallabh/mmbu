@@ -349,7 +349,14 @@ def needs_human_resolved(note: str | None, cfg: dict) -> bool:
 
 def extract_dest(dest: Path, archive_name: str, cfg: dict) -> Path:
     """Where an archive is extracted: the group dir, or <group>/<archive stem>/ with into_stem (per-video zips whose
-    members all sit at the archive root would otherwise overwrite each other)."""
+    members all sit at the archive root would otherwise overwrite each other), or <group>/<into>/ with into (a fixed
+    relative folder, e.g. a reference-only folder that no adapter path covers)."""
+    if cfg.get("into"):
+        rel = Path(str(cfg["into"]))
+        if rel.is_absolute() or ".." in rel.parts or not rel.parts or cfg.get("into_stem"):
+            raise ComplianceError(f"extract.into must be a relative folder below the group dir (not with into_stem): "
+                                  f"{cfg['into']!r}")
+        return dest / rel
     if not cfg.get("into_stem"):
         return dest
     stem = archive_name

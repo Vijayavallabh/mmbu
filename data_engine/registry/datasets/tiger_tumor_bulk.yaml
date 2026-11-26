@@ -120,30 +120,35 @@ split:
     recomputed by the reviewer 2026-10-25). WSIBULK shares no patient ID with WSIROIS or
     WSITILS (bucket listing checked 2026-10-25; Supplementary Table 1 counts add up to the 139 RUMC-CV and 99 JB patients), and no
     other registry entry holds RUMC-CV or JB slides, so no holdout_namespace is needed. Organizer scope (2026-10-19,
-    docs/compliance.md section 4): the whole public release is official training data; the test sets were never released."
+    docs/compliance.md section 4): the whole public release is official training data; the test sets were never released.
+    Confirmed on the download (2026-11-01): 8 of the 93 patients are held out, listed in adapter_args.holdout."
 tasks:
   - type: grounded_mask
     label_source: "the tumor bulk region on a low-magnification view: the slide's XML polygons rasterized at the view scale and
       cross-checked against masks/<slide>.tif at a matching pyramid level; one label 'tumor bulk'. Whole-tissue views of every
-      slide, plus border views (adapter_args.border_views) in which the region covers 5-95% of the tissue"
+      slide, section views of separate sections or core groups (adapter_args.view), plus border views (adapter_args.border_views)
+      in which the region covers 5-95% of the tissue"
   - type: grounded_box
     label_source: "the box of one connected tumor bulk region (>= min_area_mm2) on the same views; the answer is 'tumor bulk'"
   - type: detection
-    label_source: "boxes of every connected tumor bulk region on a whole-tissue view, when the view holds 1-10 regions and none is
-      cut by the view border (K <= 10, docs/compliance.md section 7). The outlines are loose envelopes (notes), so the boxes are too"
+    label_source: "boxes of every connected tumor bulk region on a whole-tissue or section view, when the view holds 1-10 regions,
+      none is cut by the view border and none is too small to box (K <= 10, docs/compliance.md section 7). The outlines are loose
+      envelopes (notes), so the boxes are too"
 labels:
   - native: "tumor bulk"
     target: "tumor bulk"
     renderings: ["tumour bulk", "invasive tumor bulk", "tumor bulk region"]
     synonyms: []
-    field: "PartOfGroup of the polygons in xmls/<slide>.xml and the non-zero value of masks/<slide>.tif (verify on download)"
+    field: "PartOfGroup 'tumor-bulk' of the polygons in xmls/<slide>.xml (adapter_args.label_values maps it to the native; hyphen
+      to space, as the Data page and data-structure.txt write the class) and value 1 of masks/<slide>.tif (verified on the
+      download 2026-11-01)"
     provenance: "https://tiger.grand-challenge.org/Data/ section '2. WSIBULK: Whole-slide images with coarse manual annotation of the
       tumor bulk' ('For each WSI, we provide coarse annotations of the \"tumor bulk\". With this, we mean the (coarse) manual
       annotation of one or more regions in the slide that contain invasive tumor cells'); https://tiger-training.s3.amazonaws.com/data-structure.txt
       ('annotations-tumor-bulk/ * manual annotations of \"tumor bulk\" regions'); Supplementary Information 'WSIBULK' ('coarse
       annotations of the \"tumor bulk,\" referring to manual annotations of one or more regions in the slide containing invasive
-      tumor cells'). The XML group string and the mask value are not visible without download: verify on download
-      (adapter_args.xml_group, mask_values)"
+      tumor cells'). On the download (2026-11-01) the XML group string is 'tumor-bulk' in all 93 XMLs (599 polygons) and the mask
+      TIFs hold the values 0 and 1 (adapter_args.xml_group, label_values, mask_values)"
 question:
   options_name: "finding"
   context: "A low-magnification view of a whole slide image of a human breast tissue section (core-needle biopsy or surgical
@@ -167,37 +172,62 @@ metadata:
     context does not name them; the view scale varies per slide (adapter_args.view), so the context gives no pixel size. Same
     vocabulary as tiger_tissue and camelyon17_tumor: 'light microscopy' / 'whole slide imaging' from
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # proposed module data_engine/adapters/custom/tiger.py, mode bulk (pyramidal TIFF + ASAP XML; no generic adapter fits)
+adapter: custom                      # data_engine/adapters/custom/tiger.py (adapter_args.module; download_group tiger_wsibulk has no module of its own), mode bulk
 adapter_args:
-  # PROPOSED: verify on download. Operational keys for the proposed module; the rest is documentation.
-  status: "PROPOSED: verify on download (XML group name, mask TIF values and pyramid levels, polygon/mask agreement, regions per
-    slide, view scale on the contact sheet)"
+  # Operational args (module data_engine.adapters.custom.tiger, mode 'bulk'; see its docstring). Documentation fields follow.
+  module: data_engine.adapters.custom.tiger
   mode: bulk
-  images_glob: "_fetch/s3/*.tif"     # top level only: the 93 slides; masks/ and xmls/ are the annotation folders
-  masks_root: _fetch/s3/masks        # '<slide>.tif', multiresolution label TIF
-  xml_root: _fetch/s3/xmls           # '<slide>.xml', ASAP 2.0 polygons
-  group_from: 're:(?P<g>[^/]+)\.tif$'   # slide stem = patient, matched on the slide path; the module sets it on each view record
+  images_glob: "_fetch/s3/*.levels.tif"   # the 93 slides' coarse pyramid levels (fetchers.tiff_levels_fetch), one file per slide
+  masks_root: _fetch/s3/masks        # '<slide>.tif', multiresolution 0/1 label TIF (cross-check only)
+  xml_root: _fetch/s3/xmls           # '<slide>.xml', ASAP 2.0 polygons (the region geometry)
+  group_from: 're:(?P<g>[^/]+?)\.levels\.tif$'   # slide stem = patient, matched on the level file's path
   holdout_namespace: null            # no other registry entry holds RUMC-CV or JB patients
   split_default: train
-  xml_group: "tumor bulk"            # expected group string; any other group name is reported and stops the slide (verify on download)
-  label_values: {"tumor bulk": "tumor bulk"}
-  mask_values: {"1": "tumor bulk"}   # expected (0 = outside); verify on download
-  view: {mpp_choices: [8.0, 16.0, 32.0], max_side: 2048}
-  border_views: {size_um: 2048, mpp: 4.0, per_slide: 4, bulk_frac: [0.05, 0.95]}
-  min_area_mm2: 0.05                 # smaller components get no box (about 780 px at 8 um/px)
+  expected_slides: 93                # checked on file names before any file is opened
+  xml_group: "tumor-bulk"            # the only PartOfGroup in the 93 XMLs; a slide with another group is skipped (stat)
+  label_values: {"tumor-bulk": "tumor bulk"}
+  mask_values: {"1": "tumor bulk"}   # mask TIF values are 0 (outside) and 1 on every slide
+  view: {max_side: 1280, margin_px: 16, section_gap_mm: 2.0, section_max_iou: 0.5}
+  border_views: {size: 512, per_slide: 4, bulk_frac: [0.05, 0.95], min_tissue_frac: 0.25, max_iou: 0.25, attempts: 64}
+  tissue_min_saturation: 0.07
+  min_tissue_px: 64
+  min_area_mm2: 0.05
+  speck_px: 16
   max_boxes: 10
-  view_rule: "whole-tissue view: the tissue bounding box (saturation threshold at a low pyramid level; wsibulk/tissue-masks is not
-    downloaded) rendered at the finest of mpp_choices at which its longer side fits max_side, one per slide. Border views: up to
-    per_slide windows of size_um at mpp centred on random points of the bulk outline (seeded by download group and slide), kept
-    when the bulk covers bulk_frac of their tissue pixels"
-  wsi_reader: "openslide-python (as proposed for camelyon17_tumor) or tifffile, for the ASAP multiresolution TIFs; not a project
-    dependency yet: add with uv add when the adapter is written"
-  records: "one per view: _derived/views/<slide>/<slide>_x<X>_y<Y>_<mpp>.jpg (level-0 corner), labels ['tumor bulk'], label map
-    PNG of the rasterized region, boxes [x, y, w, h] of its components (>= min_area_mm2), count = number of components,
-    detection_ok only on whole-tissue views with 1-10 components none of which touches the view border"
-  checks_on_download: "(a) every slide has a mask and an XML of the same stem and nothing else is on disk; (b) XML group names and
-    mask values; (c) the polygons rasterized at a low level agree with the mask TIF (IoU report per slide); (d) regions per slide
-    and bulk fraction of the tissue; (e) contact sheet: the outline encloses the invasive tumour at slide scale"
+  jpeg_quality: 95
+  status: "VERIFIED on the download (2026-11-01): data_engine.download fetched wsibulk/annotations-tumor-bulk/ whole (93 mask TIFs,
+    217,283,956 bytes; 93 XMLs, 138,269,911 bytes: the registered sizes) and, under fetch_config tiger_wsibulk.s3.tiff_levels
+    {prefix: wsibulk/images/, min_downsample: 16}, only the pyramid levels downsampled at least 16x of the 93 slides (the
+    approved objects, read by HTTP range requests: 243,329,850 tile bytes of 48,290,822,494, 0.5%), plus license.txt and
+    data-structure.txt (md5 as registered). Every check below passes; views reviewed with outlines and boxes (8 random views of
+    each kind and full-size examples) and on the contact sheet. Adapter data_engine/adapters/custom/tiger.py (mode bulk), unit
+    tests tests/test_tiger_adapter.py; fetcher tests tests/test_fetchers_tiff_levels.py"
+  layout_evidence: "On the download: masks/, xmls/ and the level files hold the same 93 stems (57 TC_S01_*, 36 JB: 13 'B', 23
+    'S'). Level files: 3-5 levels (16x, 32x, 64x, 128x, 256x; 63 slides 5, 28 slides 4, 2 slides 3), JPEG tiles, level 0 of
+    37,696-136,064 x 7,936-147,072 px at 0.4851 um/px (all RUMC) or 0.4567 um/px (all JB) per the TIFF resolution tags (the
+    Data page's 'approximately 0.5 um/px'); x and y downsamples agree within 0.2% except four 256x levels (at most 1%). Mask
+    TIFs: 7-9 tiled LZW pages (no predictor; 658 of 805 pages have sparse tiles of byte count 0), values 0 and 1, and a page
+    of the same size for every kept level. XMLs: 599 polygons, all PartOfGroup 'tumor-bulk' (Type 'Polygon'), 1 to 94 per
+    slide (23 slides with one)"
+  checks_on_download: "(a) every slide has a mask, an XML and a level file of the same stem and nothing else is on disk (pass).
+    (b) XML group 'tumor-bulk' only; mask values {0, 1} (pass, 93/93). (c) XML polygons rasterized on the whole view vs the mask
+    TIF page of that level: IoU median 0.976, min 0.863; 83 slides >= 0.95, 8 in 0.90-0.95, 2 below 0.90 (141B 0.863 and 213B
+    0.889: fragmented biopsies at 128x, where many regions are a few pixels wide). (d) regions per whole view: 1-75 boxes (23
+    slides with 1); detection items need 1-10 regions, none touching the view border and no unboxed component. (e) review:
+    the outline encloses the invasive tumour at slide scale; it is a loose envelope that also takes in fat, stroma and
+    in-situ parts, as the Data page says"
+  records: "505 views of the 93 slides (57 RUMC, 36 JB), all with labels ['tumor bulk'], a label map and boxes (grounded_mask and
+    grounded_box items; 1,263 boxes). whole: 93 (one per slide; at 32x 7, 64x 74, 128x 12, i.e. 14.6-62.1 um/px; up to 1,268 px
+    per side), 68 detection items with 1-10 regions (1: 22, 2: 8, 3: 1, 4: 15, 5: 3, 6: 8, 7: 3, 8: 5, 9: 1, 10: 2). section:
+    141 views of separate sections or core groups on 57 slides (16x 41, 32x 96, 64x 4; 7.3-31.0 um/px), 93 detection items
+    (1: 42, 2: 25, 3: 9, 4: 13, 5: 2, 7: 1, 8: 1); 16 sections whose view would repeat another view (box IoU > 0.5) and 62
+    sections without bulk are left out. border: 271 zoom-ins of 512 px at 16x (7.3-7.8 um/px; 3.7-4.0 mm) on 76 slides (4 on
+    58 slides, fewer where the rules reject the candidates), bulk covering 5-95% (median 72%) of their tissue; never detection
+    items. Written to raw/tiger_wsibulk/_derived/bulk_views/ (JPEG q95 + label map PNG)"
+  holdout: "core group hash keyed by download_group tiger_wsibulk (holdout_frac 0.08): 8 of 93 patients, as predicted at
+    registration (111S, 141B, TC_S01_P000023_C0001_B204, TC_S01_P000031_C0001_B126, TC_S01_P000044_C0001_B101,
+    TC_S01_P000062_C0001_B102, TC_S01_P000075_C0001_B101, TC_S01_P000126_C0001_B101): 44 views (8 whole, 16 section, 20
+    border; 13 detection items); train 461 views"
 size_gb: 48.646
 notes: "TIGER WSIBULK: 93 H&E whole slide images (one per patient) of HER2+ and triple-negative breast cancer from RUMC-CV (57: 47
   core-needle biopsies + 10 resections) and JB (36: 13 + 23) (Supplementary Table 1), scanned at 0.23-0.25 um/px and released at

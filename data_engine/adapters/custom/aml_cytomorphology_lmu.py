@@ -7,11 +7,15 @@ Layout under <raw> = /home/prachh/work/mmbu/raw/aml_cytomorphology_lmu:
                                    no header)
   _downloads/abbreviations.txt     TCIA row 'Abbreviations': the 15 class codes, plus UNC ('Image that could not be
                                    assigned a class during re-annotation') and nan ('no re-annotation'); not read
-  _fetch/aspera/                   TCIA Faspex public package 735 (adapter_args.root), received by data_engine.download ->
-                                   fetchers.aspera_fetch (fetch_config include mode):
+  _fetch/aspera/                   TCIA Faspex public package 735 (adapter_args.root), received 2026-11-01 by
+                                   data_engine.download -> fetchers.aspera_fetch (fetch_config include mode):
     AML-Cytomorphology.sums        the package's md5 list (used only to check the download)
     <CLS>/<CLS>_<NNNN>.tiff        the 15 class folders = the registry natives; <NNNN> is a 4-digit running index,
-                                   1..N per class without gaps
+                                   1..N per class without gaps. Every image is a 400 x 400 uncompressed RGBA TIFF. 139
+                                   have a transparent edge band (alpha 0 where the crop ran past the scanned field),
+                                   which every consumer flattens on white (render.load_image). 30 carry a TIFF
+                                   DocumentName tag naming their source export file (a case number and scanner slot);
+                                   the others carry no metadata at all.
     <CLS>/.aspera_done, .aspera_done   fetcher markers (ignored)
 
 Table checks (annotations.dat, before any record is yielded; AdapterError otherwise): every non-blank line has exactly
@@ -26,12 +30,27 @@ folder, which is a sub-folder, or which is empty (an interrupted transfer) is sk
 skip:name_folder_mismatch / skip:unexpected_folder / skip:empty_file); an empty or misplaced image therefore leaves its
 table row without an image and raises.
 
-Labels: the gold-standard column (= the class folder), verbatim. No class is merged, split or dropped. The two
-re-annotation columns are never used as labels; they are only counted (stats reannotated, reannotation_both_agree,
-reannotation_unc, reannotation_differs).
+Labels: the gold-standard column (= the class folder), verbatim. No class is merged or split. The two re-annotation
+columns are never used as labels; they are only counted (stats reannotated, reannotation_both_agree, reannotation_unc,
+reannotation_differs).
+Dropped images (adapter_args lists of file stems '<CLS>_<NNNN>'; every listed stem must be an image of the table, else
+AdapterError, so a stale list cannot silently drop nothing):
+  copies_conflicting  groups of crops centred on ONE cell (their pixels are identical where they overlap, and the crop
+                      centres lie < 100 px apart) filed under different classes: every member is dropped
+                      (skip:copy_conflicting_label), since the release gives that cell two labels;
+  copies_same_class   groups of such crops inside one class: the first listed (the lowest index) is kept, the others
+                      are dropped (skip:copy_same_class).
 Split: there is no official split (registry split.official none), so every image is official 'train' (core
 split_default) and the train/holdout side is the core group hash.
-Groups: the image, by its annotations.dat path ('<CLS>/<CLS>_<NNNN>.tiff', independent of the raw layout).
+Groups: no patient, smear or slide id is released (annotations.dat holds only the path, the gold class and the two
+re-annotations; file names hold only the class and a running index, which is shuffled with respect to the smear), so
+the group is the image, by its annotations.dat path ('<CLS>/<CLS>_<NNNN>.tiff', independent of the raw layout).
+Exception: adapter_args.smear_groups [[stems], ...] lists images known to come from one smear (crops whose pixels
+overlap exactly, i.e. two annotated cells of one scanned field, and the DocumentName-tagged images of one case, joined
+transitively); each list is one group 'smear:<lowest stem>', so a held-out smear takes all of its known images with
+it. A list holds two or more stems, a stem may appear in one list only, and it must be an image of the table
+(AdapterError otherwise). The drop and group lists come from a one-off whole-dataset analysis recorded in the registry
+entry (adapter_args.copies_evidence, smear_evidence).
 """
 from __future__ import annotations
 
@@ -47,6 +66,7 @@ DEFAULT_ROOT = "_fetch/aspera"
 DEFAULT_TABLE = "annotations.dat"
 NAME = re.compile(r"^(?P<cls>[A-Z]{3})_(?P<idx>\d{4})\.tiff$")
 ROW = re.compile(r"^(?P<cls>[A-Z]{3})/(?P=cls)_\d{4}\.tiff$")
+STEM = re.compile(r"^[A-Z]{3}_\d{4}$")
 REANNOTATION_CODES = ("UNC", "nan")         # abbreviations.txt: not assignable during re-annotation / not re-annotated
 IGNORED = {".aspera_done"}                  # fetchers.aspera_fetch markers
 
@@ -105,6 +125,62 @@ def class_images(cls_dir: Path, cls: str, stats) -> list[str]:
     return out
 
 
+def stem_lists(args: dict, key: str) -> list[list[str]]:
+    """adapter_args[key] as a list of lists of '<CLS>_<NNNN>' file stems (AdapterError otherwise)."""
+    groups = args.get(key) or []
+    if not isinstance(groups, (list, tuple)):
+        raise AdapterError(f"aml_cytomorphology_lmu: {key} must be a list of lists of '<CLS>_<NNNN>' stems")
+    out = []
+    for group in groups:
+        g = [str(s) for s in group] if isinstance(group, (list, tuple)) else [str(group)]
+        bad = [s for s in g if not STEM.match(s)]
+        if bad or len(g) < 2:
+            raise AdapterError(f"aml_cytomorphology_lmu: each {key} entry must list two or more '<CLS>_<NNNN>' stems: "
+                               f"{g}")
+        out.append(g)
+    return out
+
+
+def _check_listed(key: str, named: list[str], present: set[str]) -> None:
+    twice = sorted(s for s, n in Counter(named).items() if n > 1)
+    if twice:
+        raise AdapterError(f"aml_cytomorphology_lmu: {twice} listed twice in {key}")
+    missing = sorted(set(named) - present)
+    if missing:
+        raise AdapterError(f"aml_cytomorphology_lmu: {key} names images that are not in the table: {missing}")
+
+
+def drop_plan(args: dict, present: set[str]) -> dict[str, str]:
+    """{file stem: skip reason} from adapter_args copies_conflicting (every member dropped) and copies_same_class (all
+    but the first dropped). Raises when a group is malformed, a stem is listed twice or is not among `present`."""
+    drop: dict[str, str] = {}
+    named: list[str] = []
+    for g in stem_lists(args, "copies_conflicting"):
+        if len({s[:3] for s in g}) < 2:
+            raise AdapterError(f"aml_cytomorphology_lmu: copies_conflicting group {g} must span two classes")
+        named += g
+        drop.update({s: "skip:copy_conflicting_label" for s in g})
+    for g in stem_lists(args, "copies_same_class"):
+        if len({s[:3] for s in g}) != 1:
+            raise AdapterError(f"aml_cytomorphology_lmu: copies_same_class group {g} must lie in one class")
+        named += g
+        drop.update({s: "skip:copy_same_class" for s in g[1:]})
+    _check_listed("copies_conflicting/copies_same_class", named, present)
+    return drop
+
+
+def smear_groups(args: dict, present: set[str]) -> dict[str, str]:
+    """{file stem: 'smear:<lowest stem of its list>'} from adapter_args.smear_groups [[stems], ...] (images known to
+    come from one smear). A stem may be listed once and must be an image of the table."""
+    out: dict[str, str] = {}
+    named: list[str] = []
+    for g in stem_lists(args, "smear_groups"):
+        named += g
+        out.update({s: f"smear:{min(g)}" for s in g})
+    _check_listed("smear_groups", named, present)
+    return out
+
+
 def reannotation_stats(rows, stats) -> None:
     for _, gold, r1, r2 in rows:
         if r1 == r2 == "nan":
@@ -145,7 +221,15 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                            f"{missing[:3]}; partial raw copy?) and {len(extra)} images without an annotation row (e.g. "
                            f"{extra[:3]}; changed release?)")
     reannotation_stats(rows, ctx.stats)
+    present = {Path(rel).stem for rel in in_table}
+    drop = drop_plan(a, present)
+    smear = smear_groups(a, present)
     for rel_in, gold, _, _ in rows:
+        stem = Path(rel_in).stem
+        reason = drop.get(stem)
+        if reason:
+            ctx.stats[reason] += 1
+            continue
         rel = f"{top}/{rel_in}"
         split = ctx.official_split(rel)
         if not ctx.usable(split):
@@ -153,4 +237,4 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         label = ctx.map_value(gold)
         if label is None:
             continue
-        yield ctx.record(root / rel_in, rel, split, labels=[label], group_override=rel_in)
+        yield ctx.record(root / rel_in, rel, split, labels=[label], group_override=smear.get(stem, rel_in))
