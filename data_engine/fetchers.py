@@ -110,13 +110,22 @@ def osf_fetch(node: str, dest: Path, include: list[str] | None = None, max_bytes
 
 # ---- public S3 (no AWS tooling) -----------------------------------------------------------------------------
 def s3_fetch(bucket: str, prefix: str, dest: Path, include: list[str] | None = None, exclude: list[str] | None = None,
-             max_bytes: float = 50e9, get=_get, curl=_curl, tiff_levels: dict | None = None, levels=None) -> list[Path]:
+             max_bytes: float = 50e9, get=_get, curl=_curl, tiff_levels: dict | None = None, levels=None,
+             include_keys: list[str] | None = None, key_glob: str | None = None) -> list[Path]:
     """tiff_levels {prefix, min_downsample} (fetch_config <group>.s3): the .tif/.tiff keys under that key prefix are
     fetched as their coarse pyramid levels only (tiff_levels_fetch -> <name>.levels.tif + <name>.levels.json), never
-    as whole objects; the byte cap still counts their full size."""
+    as whole objects; the byte cap still counts their full size, unless tiff_levels.max_fraction is set: then each such
+    object counts max_fraction of its size, and max_fraction (and keep_description / workers, when set) is passed on to
+    tiff_levels_fetch, which refuses an object whose kept levels hold more than that share of it.
+    include / exclude: fnmatch globs on the file name. include_keys (fetch_config <group>.s3.include_keys): fnmatch globs
+    on the key relative to `prefix`; when given, a key must also match one of them (e.g. one processing folder of a file
+    name that repeats in sibling folders). key_glob: a glob ref's own pattern (run_fetcher), matched on the whole key."""
     base = f"https://{bucket}.s3.amazonaws.com"
     ns = "{http://s3.amazonaws.com/doc/2006-03-01/}"
     token, jobs, total, level_jobs = None, [], 0, {}
+    frac = (tiff_levels or {}).get("max_fraction")
+    level_kw = {k: cast(tiff_levels[k]) for k, cast in (("max_fraction", float), ("keep_description", bool),
+                                                         ("workers", int)) if (tiff_levels or {}).get(k) is not None}
     while True:
         q = {"list-type": "2", "prefix": prefix}
         if token:
@@ -129,12 +138,17 @@ def s3_fetch(bucket: str, prefix: str, dest: Path, include: list[str] | None = N
                 continue
             if exclude and any(fnmatch.fnmatch(name, p) for p in exclude):
                 continue
+            if key_glob and not fnmatch.fnmatchcase(key, key_glob):
+                continue
+            if include_keys and not any(fnmatch.fnmatchcase(key[len(prefix):].lstrip("/"), p) for p in include_keys):
+                continue
             url, out, size = f"{base}/{urllib.parse.quote(key)}", dest / key[len(prefix):].lstrip("/"), int(c.findtext(f"{ns}Size") or 0)
             if tiff_levels and key.startswith(tiff_levels["prefix"]) and name.lower().endswith((".tif", ".tiff")):
                 level_jobs[url] = (out.with_name(f"{out.stem}.levels.tif"), size, (c.findtext(f"{ns}ETag") or "").strip('"'))
+                total += size * float(frac) if frac else size      # at most max_fraction of it is requested
             else:
                 jobs.append((url, out))
-            total += size
+                total += size
             if total > max_bytes:
                 raise FetchError(f"s3://{bucket}/{prefix} exceeds the byte cap ({total / 1e9:.1f} GB)")
         if root.findtext(f"{ns}IsTruncated") != "true":
@@ -146,7 +160,7 @@ def s3_fetch(bucket: str, prefix: str, dest: Path, include: list[str] | None = N
         def one(url: str, out: Path) -> None:
             try:
                 (levels or tiff_levels_fetch)(url, level_jobs[url][1], out, float(tiff_levels["min_downsample"]),
-                                              etag=level_jobs[url][2])
+                                              etag=level_jobs[url][2], **level_kw)
             except Exception as e:
                 errors[url] = f"{type(e).__name__}: {e}"
                 raise
@@ -176,6 +190,13 @@ def _gdrive_file(file_id: str, out: Path) -> None:
 def gdrive_excluded(path: str, exclude) -> bool:
     """True when a file's path inside the Drive folder, or its name, matches one of the fnmatch globs."""
     return any(fnmatch.fnmatch(path, p) or fnmatch.fnmatch(Path(path).name, p) for p in exclude or ())
+
+
+def gdrive_file_id(ref: str) -> str:
+    """The file id of a Google Drive file ref: 'https://drive.google.com/file/d/<id>' with or without a trailing
+    '/view?usp=sharing' (any trailing path or query), '...?id=<id>&...', or a bare id."""
+    m = re.search(r"/file/d/([A-Za-z0-9_-]+)", ref) or re.search(r"[?&]id=([A-Za-z0-9_-]+)", ref)
+    return m.group(1) if m else ref.rstrip("/").split("/")[-1].split("id=")[-1]
 
 
 def gdrive_fetch(ref: str, dest: Path, exclude: list[str] | None = None, lister=_gdrive_list,
@@ -213,7 +234,7 @@ def gdrive_fetch(ref: str, dest: Path, exclude: list[str] | None = None, lister=
     if "folders" in ref:
         files = gdown.download_folder(url=ref, output=str(dest), quiet=True, resume=True)
     else:
-        fid = ref.rstrip("/").split("/")[-1].split("id=")[-1]
+        fid = gdrive_file_id(ref)
         files = [gdown.download(id=fid, output=str(dest) + "/", quiet=True)]
     if not files or any(f is None for f in files):
         raise FetchError(f"Google Drive download incomplete for {ref} (quota or permission)")
@@ -338,9 +359,10 @@ def remote_zip_member(url: str, size: int, member: str, dest: Path, fetch=None) 
 
 
 # ---- Listed members of a remote zip, streamed (HTTP range requests) -------------------------------------
-def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None):
+def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None, follow=None):
     """fetch(start, end) for _RangeFile: a range request that must be answered 206, with exactly the requested bytes,
-    by the ref's own host (a redirect to another host is refused); network errors and 5xx answers are retried."""
+    by the ref's own host (a redirect to another host is refused, unless follow(url, final url) accepts it: see
+    figshare_storage_ok); network errors and 5xx answers are retried."""
     import http.client
     import time
     host = urllib.parse.urlparse(url).netloc.lower()
@@ -350,8 +372,9 @@ def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None):
             try:
                 req = urllib.request.Request(url, headers={"Range": f"bytes={start}-{end}", "User-Agent": "mmbu-data-engine"})
                 with urllib.request.urlopen(req, timeout=timeout) as r:
-                    if urllib.parse.urlparse(r.geturl()).netloc.lower() != host:
-                        raise FetchError(f"{url}: redirected off its host ({r.geturl()[:80]!r})")
+                    final = r.geturl()
+                    if urllib.parse.urlparse(final).netloc.lower() != host and not (follow and follow(url, final)):
+                        raise FetchError(f"{url}: redirected off its host ({final[:80]!r})")
                     if r.status != 206:
                         raise FetchError(f"{url}: server ignored the Range header (HTTP {r.status})")
                     data = r.read()
@@ -471,6 +494,41 @@ def http_head(url: str) -> dict:
     return {"bytes": int(size), "etag": (etag or "").strip('"') or None, "last_modified": modified}
 
 
+# ---- figshare files: range requests through the download host's signed storage redirect ------------------------
+FIGSHARE_DOWNLOAD_HOST = "ndownloader.figshare.com"
+FIGSHARE_STORAGE = re.compile(r"^https://[0-9a-z]+\.r2\.cloudflarestorage\.com/figshare-com-storage/(?P<id>\d+)/[^/?#]+(?:\?|$)")
+
+
+def figshare_storage_ok(url: str, final: str) -> bool:
+    """Whether `final`, the URL a request for the figshare download URL `url` (https://ndownloader.figshare.com/files/<id>)
+    ended at, is that same file in figshare's own object storage. The download host answers every request with a
+    redirect to a signed URL valid for 10 s, <account>.r2.cloudflarestorage.com/figshare-com-storage/<id>/<file name>
+    (seen 2026-11-26); signed URLs serve GET and range requests but not HEAD (403)."""
+    src = urllib.parse.urlparse(url)
+    m = FIGSHARE_STORAGE.match(final)
+    return bool(m) and src.scheme == "https" and src.netloc.lower() == FIGSHARE_DOWNLOAD_HOST and \
+        src.path.rstrip("/").rsplit("/", 1)[-1] == m["id"]
+
+
+def figshare_file_source(url: str, attempts: int = 5) -> tuple:
+    """(fetch, size) for one figshare file by HTTP range requests (e.g. remote_zip_members on a figshare zip). Every request
+    goes to the download URL and follows its redirect to the file's signed storage URL (figshare_storage_ok; no other
+    redirect is followed), so a 10 s signature cannot expire mid-read. The size comes from the Content-Range of a
+    one-byte range request, since signed URLs do not answer HEAD."""
+    if urllib.parse.urlparse(url).netloc.lower() != FIGSHARE_DOWNLOAD_HOST:
+        raise FetchError(f"not a figshare download URL: {url!r}")
+    req = urllib.request.Request(url, headers={"Range": "bytes=0-0", "User-Agent": "mmbu-data-engine"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        if not figshare_storage_ok(url, r.geturl()):
+            raise FetchError(f"{url}: redirected outside figshare storage ({r.geturl()[:80]!r})")
+        if r.status != 206:
+            raise FetchError(f"{url}: server ignored the Range header (HTTP {r.status})")
+        m = re.search(r"/(\d+)$", r.headers.get("Content-Range") or "")
+    if not m:
+        raise FetchError(f"{url}: no total size in Content-Range")
+    return _pinned_range(url, attempts=attempts, follow=figshare_storage_ok), int(m.group(1))
+
+
 def _file_crc(path: Path) -> int:
     import zlib
     crc = 0
@@ -497,12 +555,17 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     prime_bytes > 0 (fetch_config extract.range_prime_bytes): listed members
     whose header + data spans are byte-adjacent in the archive (no unlisted byte between them) are requested together,
     in runs of at most prime_bytes, and a member is read from that window (_MemberWindow), so a run of small members
-    costs one request instead of three per member (rate-limited hosts); best with workers=1."""
+    costs one request instead of three per member (rate-limited hosts); best with workers=1.
+    A figshare download URL is read through figshare_file_source (its signed storage redirect is followed, no other)
+    unless `fetch` is given."""
     import shutil
     import threading
     import zipfile
     from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
     want = {str(n).lstrip("/") for n in names}
+    if fetch is None and urllib.parse.urlparse(url).netloc.lower() == FIGSHARE_DOWNLOAD_HOST:
+        fetch, total = figshare_file_source(url)
+        size = size or total
     fetch = fetch or _pinned_range(url)
     size = size or _http_size(url)
     opener = opener or zipfile.ZipFile
@@ -810,7 +873,7 @@ def kaggle_file_source(ref: str, file_name: str, token: str | None = None) -> tu
 def gdrive_file_source(ref: str, size: int | None = None) -> tuple:
     """(fetch, size) for one public Google Drive file by HTTP range requests on drive.usercontent.google.com (the
     download host, which serves byte ranges with HTTP 206 and needs no virus-scan confirmation step)."""
-    fid = ref.rstrip("/").split("/")[-1].split("id=")[-1]
+    fid = gdrive_file_id(ref)
     if not re.fullmatch(r"[A-Za-z0-9_-]{10,}", fid):
         raise FetchError(f"bad Google Drive file ref {ref!r}")
     url = f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"
@@ -863,15 +926,82 @@ def gdrive_zip_members(ref: str, dest: Path, cfg: dict, budget=None) -> list[Pat
     return [dest / n.lstrip("/") for n in names]
 
 
+def _local_range(path: Path):
+    """fetch(start, end) over a local file (inclusive byte range); opened per call, so threads can share it."""
+    def fetch(start: int, end: int) -> bytes:
+        with open(path, "rb") as fh:
+            fh.seek(start)
+            data = fh.read(end - start + 1)
+        if len(data) != end - start + 1:
+            raise FetchError(f"{path.name}: bytes {start}-{end} outside the file")
+        return data
+    return fetch
+
+
+def kaggle_wrapped_source(ref: str, file_name: str, parts_dir: Path, budget=None, source=None) -> tuple:
+    """(fetch, size) for ONE file of a Kaggle dataset version that Kaggle serves wrapped: its file download is a zip
+    whose only member is that file, DEFLATED (seen 2026-11-26 on the split-zip parts of xiaoweixumedicalai/imagetbad and
+    /imagechd; the whole-version archive deflates them too), so no byte range of the file itself can be requested. The
+    size comes from the wrapper's central directory (no member data). The first read streams the wrapper member to
+    parts_dir/<file> (budget(gb) first; CRC-checked by zipfile; atomic rename) and every read is then served from that
+    local copy; a complete copy from an earlier run (size and CRC) is reused. Thread-safe. source: the wrapper's
+    (fetch, size), for tests (default kaggle_file_source)."""
+    import shutil
+    import threading
+    import zipfile
+    f, n = source or kaggle_file_source(ref, file_name)
+    with zipfile.ZipFile(_RangeFile(n, f)) as z:
+        infos = z.infolist()
+    if len(infos) != 1 or infos[0].filename != file_name or infos[0].flag_bits & 1:
+        raise FetchError(f"{ref}/{file_name}: not a one-member wrapper of {file_name} ({[i.filename for i in infos][:3]})")
+    info, out, lock, state = infos[0], parts_dir / file_name, threading.Lock(), {}
+
+    def ensure() -> None:
+        with lock:
+            if "fetch" in state:
+                return
+            if not (out.exists() and out.stat().st_size == info.file_size and _file_crc(out) == info.CRC):
+                if budget is not None:
+                    budget(info.file_size / 1e9)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                part = out.with_name(out.name + ".part")
+                with zipfile.ZipFile(_RangeFile(n, f)) as z, z.open(file_name) as src, open(part, "wb") as dst:
+                    shutil.copyfileobj(src, dst, 1 << 26)            # zipfile raises on a CRC mismatch at EOF
+                if part.stat().st_size != info.file_size:
+                    raise FetchError(f"{file_name}: {part.stat().st_size} bytes unwrapped, expected {info.file_size}")
+                os.replace(part, out)
+            state["fetch"] = _local_range(out)
+
+    def fetch(start: int, end: int) -> bytes:
+        ensure()
+        return state["fetch"](start, end)
+    return fetch, info.file_size
+
+
 def kaggle_split_zip_members(ref: str, dest: Path, cfg: dict, budget=None) -> list[Path]:
     """fetch_config <group>.kaggle.split_zip {parts: [file names in disk order]}: the files of a Kaggle dataset version
     form one split zip; only its include_from members are requested, by range requests across the parts (split_zip_view),
     so no other member (e.g. official test volumes in the same archive) is transferred. extra_members {file: [members]}
-    reads single members of other zip files of the record the same way (e.g. two source files of a code archive)."""
-    sources = [kaggle_file_source(ref, name) for name in cfg["split_zip"]["parts"]]
-    fetch, size, _ = split_zip_view(sources)
+    reads single members of other zip files of the record the same way (e.g. two source files of a code archive).
+    split_zip.wrapped: Kaggle serves every part wrapped in a deflated one-member zip (kaggle_wrapped_source), so WHOLE
+    parts are transferred: only for records without official test material. Each part is streamed and unwrapped into
+    dest/_parts/ when the central directory (last part) or a listed member first needs it, the listed members are
+    written as above, and the unwrapped parts are deleted once all of them are on disk (unless split_zip.keep_parts).
+    A rerun whose listed members are all recorded in _members.json and on disk transfers nothing."""
+    sz = cfg["split_zip"]
     names = _member_names(cfg)
-    rec = remote_zip_members(f"kaggle:{ref}", names, dest, dest / "_members.json", _throttled_budget(budget),
+    check = _throttled_budget(budget)
+    if sz.get("wrapped"):
+        done = json.loads((dest / "_members.json").read_text()) if (dest / "_members.json").exists() else {}
+        got = [dest / n.lstrip("/") for n in names]
+        if not cfg.get("extra_members") and all((n in done or n.lstrip("/") in done) and p.exists()
+                                                for n, p in zip(names, got)):
+            return got
+        sources = [kaggle_wrapped_source(ref, name, dest / "_parts", check) for name in sz["parts"]]
+    else:
+        sources = [kaggle_file_source(ref, name) for name in sz["parts"]]
+    fetch, size, _ = split_zip_view(sources)
+    rec = remote_zip_members(f"kaggle:{ref}", names, dest, dest / "_members.json", check,
                              fetch=fetch, size=size, workers=int(cfg.get("range_workers") or 2))
     if rec["selected"] != len(set(names)):
         raise FetchError(f"{ref}: {rec['selected']} of {len(set(names))} listed members found in the split zip")
@@ -883,6 +1013,9 @@ def kaggle_split_zip_members(ref: str, dest: Path, cfg: dict, budget=None) -> li
             if not out.exists():
                 remote_zip_member(file_name, n, member, out, fetch=f)
             got.append(out)
+    if sz.get("wrapped") and not sz.get("keep_parts"):     # transient unwrapped parts: every listed member is on disk
+        for name in sz["parts"]:
+            (dest / "_parts" / name).unlink(missing_ok=True)
     return got
 
 
@@ -1601,8 +1734,12 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
         m = re.match(r"s3://([^/]+)/(\S*)", ref)
         if not m:
             raise FetchError(f"bad s3 ref {ref!r}")
-        files = s3_fetch(m.group(1), cfg.get("prefix", m.group(2)), dest, cfg.get("include"), cfg.get("exclude"), cap,
-                         tiff_levels=cfg.get("tiff_levels"))
+        key, glob = m.group(2), None
+        if any(ch in key for ch in "*?["):           # a glob ref (s3://bucket/dir/tumor_*.xml): list its folder and keep
+            cut = min(key.index(ch) for ch in "*?[" if ch in key)       # only the keys it matches; <group>.s3.prefix
+            key, glob = key[:key.rfind("/", 0, cut) + 1], key            # applies to plain refs only
+        files = s3_fetch(m.group(1), key if glob else cfg.get("prefix", key), dest, cfg.get("include"), cfg.get("exclude"),
+                         cap, tiff_levels=cfg.get("tiff_levels"), include_keys=cfg.get("include_keys"), key_glob=glob)
     elif method == "gdrive" and cfg.get("range_members"):      # listed zip members only (no whole-file download)
         files = gdrive_zip_members(ref, dest, cfg, budget)
     elif method == "kaggle" and cfg.get("split_zip"):          # listed members of a split zip only
@@ -1622,7 +1759,7 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
             lst = json.loads((Path(__file__).resolve().parent / cfg["series_allowlist"]).read_text())
             allow = {s["uid"] for s in lst["series"]}
         files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap, budget=budget,
-                           allow_uids=allow)
+                           allow_uids=allow, workers=int(cfg.get("workers") or 6))   # <group>.tcia.workers: series in flight
     elif method == "idc":
         if ref.rstrip("/") != f"s3://{IDC_BUCKET}" or not cfg:
             raise FetchError(f"idc: unsupported ref {ref!r} or no fetch_config {group}.idc block")

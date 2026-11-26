@@ -2,9 +2,18 @@
 
   uv run python -m data_engine.download <dataset_id> [...] [--dry-run]
   uv run python -m data_engine.download --all-approved [--workers 4] [--max-gb 300] [--dry-run]
+  uv run python -m data_engine.download --local <dataset_id> [...]      # files a person placed in _downloads/
 
 - Every URL passes registry.ledger.assert_download_allowed (approved row, unchanged terms, host on the dataset's
   own allowlist); HF refs pass guard.assert_allowed_hf_repo(purpose="train").
+- fetch_config.yaml <group>.hf.allow_from: an hf ref fetches only the repo paths built from that id list (e.g. the
+  patients of the official training and validation lists; hf_allow_patterns); until the list exists the ref is deferred.
+- --local (ingest_local): refs behind a login, form or browser check are downloaded by a person into
+  raw/<group>/_downloads/ (docs/manual_downloads_2026-11-26.md). Needs an approved ledger row; each file is hashed
+  (sha256, size) and checked against the bytes/md5/sha256 its ref declares; archives are listed into
+  <archive>.members.txt and extracted with the group's extract rules only after the coordinator has reviewed that list
+  and set fetch_config <group>.extract.manual_reviewed: true. Manual archives are never deleted. In such a group the
+  http route never fetches or extracts (it points to --local).
 - Entries sharing `source.download_group` share one raw directory and are downloaded once.
 - Disk budget: raw staging <= RAW_BUDGET_GB in total and >= MIN_FREE_GB free on /home before each file.
 - Files land in raw/<group>/_downloads/; zip/tar/rar archives (recognised by content, not name) are extracted into
@@ -25,6 +34,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -34,9 +44,9 @@ import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 
-from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded
+from data_engine.guard import ComplianceError, assert_allowed_hf_repo, assert_dataset_not_excluded, assert_not_quarantined
 from data_engine.registry.ledger import assert_dataset_approved, assert_download_allowed, load_entries, load_ledger
 
 RAW = Path("/home/prachh/work/mmbu/raw")
@@ -424,14 +434,30 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
         if method == "hf":
             assert_allowed_hf_repo(target, purpose="train")
             assert_download_allowed(ds_id, f"https://huggingface.co/datasets/{target}", ledger, entries)
+            from data_engine.fetchers import load_config
+            hcfg = (load_config().get(dest.name) or {}).get("hf") or {}
+            allow = None
+            if hcfg.get("allow_from"):                   # only the listed repo paths are ever requested
+                allow = hf_allow_patterns(dest, hcfg)
+                if allow is None:
+                    log["deferred"].append(f"{target}: hf.allow_from {hcfg['allow_from']} is not built yet (this repo "
+                                           "is fetched only through that list)")
+                    return
             if dry_run:
-                log["files"].append({"ref": target, "dry_run": True})
+                log["files"].append({"ref": target, "dry_run": True, **({"allow_patterns": len(allow)} if allow else {})})
                 return
             from huggingface_hub import snapshot_download
             check_budget(float(ref.get("size_gb") or 1.0), raw_root)
+            kw = {} if allow is None else {"allow_patterns": allow, "max_workers": int(hcfg.get("workers") or 4)}
             path = snapshot_download(target, repo_type="dataset", local_dir=dest / "_hf" / target.replace("/", "__"),
-                                     revision=ref.get("revision"))
-            log["files"].append({"ref": target, "path": str(path), "method": "hf"})
+                                     revision=ref.get("revision"), **kw)
+            rec = {"ref": target, "path": str(path), "method": "hf"}
+            if allow is not None:
+                got = [p for p in Path(path).rglob("*") if p.is_file() and ".cache" not in p.relative_to(path).parts]
+                rec.update(revision=ref.get("revision"), allow_from=hcfg["allow_from"], allow_patterns=len(allow),
+                           files_on_disk=len(got), bytes_on_disk=sum(p.stat().st_size for p in got),
+                           time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+            log["files"].append(rec)
             return
         if method == "kaggle":                         # needs the team's API token; competitions need rules acceptance
             from data_engine.fetchers import kaggle_token
@@ -461,6 +487,12 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             return
         if method not in ("http", "https", "wget", "curl"):
             log["skipped"].append(f"unsupported method {method}: {target}")
+            return
+        if "manual_reviewed" in _extract_cfg(dest.name):
+            # a manual-drop group: a person places its files in _downloads/; only --local may list and extract them
+            # (after review), so a dropped archive is never extracted unreviewed or deleted here
+            log["human_actions"].append(f"{method}: {target} (manual-drop group: download it by hand into "
+                                        f"{dest / '_downloads'} and run `data_engine.download --local {ds_id}`)")
             return
         assert_download_allowed(ds_id, target, ledger, entries)
         out = dest / "_downloads" / _filename(ref)
@@ -584,6 +616,303 @@ def _spanned_members(ds_id, entry, dest, raw_root, ledger, entries, xcfg, log, t
     log["files"].append(rec)
 
 
+HF_ID_FORBIDDEN = re.compile(r"[*?\[\]{}/\\\s]")
+
+
+def hf_allow_patterns(dest: Path, cfg: dict) -> list[str] | None:
+    """fetch_config <group>.hf {allow_from, allow_templates, allow_patterns}: the repo paths an hf snapshot may fetch.
+    allow_from is a JSON file relative to the group's raw dir (raw/<group>/), {"ids": [...]} or a plain list, e.g. the
+    patients of the official training and validation lists written by the group's adapter module; every id is put into
+    every allow_templates pattern ('{id}'), and allow_patterns are added as given. Returns None while the list does not
+    exist (the ref is then deferred and nothing is fetched). A list without ids, an id with glob, path or space
+    characters, or a template without '{id}' raises: a snapshot never falls back to the whole repository."""
+    rel = Path(str(cfg["allow_from"]))
+    if rel.is_absolute() or ".." in rel.parts or not rel.parts:
+        raise ComplianceError(f"hf.allow_from must be a file below the group dir: {cfg['allow_from']!r}")
+    path = dest / rel
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    ids = data.get("ids") if isinstance(data, dict) else data
+    templates = list(cfg.get("allow_templates") or [])
+    if not isinstance(ids, list) or not ids or not templates or any("{id}" not in t for t in templates):
+        raise ValueError(f"{path}: hf.allow_from needs a non-empty 'ids' list and allow_templates containing '{{id}}'")
+    bad = [i for i in ids if not isinstance(i, str) or not i or HF_ID_FORBIDDEN.search(i)]
+    if bad:
+        raise ValueError(f"{path}: ids with glob, path or space characters: {bad[:5]}")
+    return sorted(set(cfg.get("allow_patterns") or []) | {t.replace("{id}", i) for i in ids for t in templates})
+
+
+# ---- manual drops: --local ---------------------------------------------------------------------------------------------
+MANUAL_GUIDE = "docs/manual_downloads_2026-11-26.md"
+BOOKKEEPING_SUFFIXES = (".done", ".part", ".members.txt", ".members.json", ".lock", ".metadata",
+                        ".crdownload")          # the downloaders' own files and a browser download still in progress
+MANUAL_INDEX = ".manual_index.json"      # sha256 per file (keyed by size + mtime), so a rerun does not hash big drops again
+UNSUPPORTED_ARCHIVES = (".7z", ".zipx", ".001", ".z01")
+
+
+def manual_files(drop: Path) -> list[str]:
+    """Relative posix paths of the files below raw/<group>/_downloads/ (recursive, sorted), without the downloaders' own
+    bookkeeping: *.done markers, *.part, *.members.txt/json, and hidden files and folders (.cache/, the hash index)."""
+    out = []
+    if not drop.is_dir():
+        return out
+    for dirpath, dirnames, filenames in os.walk(drop):
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
+        out += [Path(dirpath, fn).relative_to(drop).as_posix() for fn in sorted(filenames)
+                if not fn.startswith(".") and not fn.endswith(BOOKKEEPING_SUFFIXES)]
+    return out
+
+
+def archive_kind(path: Path) -> str | None:
+    """'zip' | 'tar' | 'rar' for an archive that extract() unpacks (detected by content), else None. Zip-based data files
+    (Office documents, .npz, ...) are not archives."""
+    if path.suffix.lower() in ZIP_DATA_SUFFIXES:
+        return None
+    if is_rar(path):
+        return "rar"
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as z:
+            return None if "[Content_Types].xml" in z.namelist() else "zip"
+    return "tar" if tarfile.is_tarfile(path) else None
+
+
+def list_members(path: Path, kind: str) -> list[tuple[str, int, bool]]:
+    """(name, bytes, is_dir) of every member in archive order, read from the archive's index or headers only (no member
+    data is written). Refuses '..' paths, and links or devices in tar and rar archives, as extract() does."""
+    def safe(name: str) -> str:
+        if ".." in Path(name.lstrip("/")).parts:
+            raise ComplianceError(f"unsafe path in {path.name}: {name!r}")
+        return name
+    if kind == "zip":
+        with zipfile.ZipFile(path) as z:
+            return [(safe(m.filename), m.file_size, m.is_dir()) for m in z.infolist()]
+    out = []
+    if kind == "tar":
+        with tarfile.open(path) as t:
+            for m in t.getmembers():
+                if not (m.isfile() or m.isdir()):
+                    raise ComplianceError(f"unsupported member in {path.name}: {m.name!r} (link or device)")
+                out.append((safe(m.name), m.size, m.isdir()))
+        return out
+    import libarchive
+    with libarchive.file_reader(str(path)) as arc:
+        for e in arc:
+            if e.islnk or not (e.isdir or e.isreg):
+                raise ComplianceError(f"unsupported member in {path.name}: {e.pathname!r} (link or device)")
+            out.append((safe(e.pathname), int(e.size or 0), bool(e.isdir)))
+    return out
+
+
+def write_members_txt(archive: Path, members, exclude, include, header: str) -> dict:
+    """<archive>.members.txt next to the archive: a header, then one line per FILE member in archive order,
+    'keep' or 'skip' (would it be written under the group's extract rules), its bytes and its name, tab-separated."""
+    files = [(n, s) for n, s, d in members if not d]
+    keep = [(n, s) for n, s in files if _wanted(n, False, exclude, include)]
+    kept = {n for n, _ in keep}
+    out = archive.with_name(archive.name + ".members.txt")
+    lines = [f"# {archive.name}: {len(files)} file members, {sum(s for _, s in files)} bytes; {len(keep)} members "
+             f"({sum(s for _, s in keep)} bytes) pass the extract rules. {header}",
+             "# columns: keep|skip, bytes, member name (tab-separated, archive order)"]
+    lines += [f"{'keep' if n in kept else 'skip'}\t{s}\t{n}" for n, s in files]
+    tmp = out.with_name(out.name + ".part")
+    tmp.write_text("\n".join(lines) + "\n")
+    tmp.rename(out)
+    return {"members": len(files), "keep": len(keep), "keep_bytes": sum(s for _, s in keep), "list": out}
+
+
+def declared_name(ref: dict) -> str | None:
+    """The file name a ref declares (filename / file), or None."""
+    name = ref.get("filename") or ref.get("file")
+    return Path(str(name)).name if name and "..." not in str(name) else None
+
+
+def name_matches(declared: str | None, name: str) -> bool:
+    """A dropped file answers a ref's declared name: equal (also after URL-unquoting), or, for a declared name without
+    any dot ('Videos'), the dropped name up to its first dot ('Videos.zip')."""
+    if not declared:
+        return False
+    names = {name, unquote(name)}
+    return declared in names or ("." not in declared and any(n.split(".", 1)[0] == declared for n in names))
+
+
+def _approved_entry(eid: str, ledger: dict, entries: dict) -> bool:
+    try:
+        assert_dataset_approved(eid, ledger, entries)
+        return True
+    except ComplianceError:
+        return False
+
+
+def _append_log(dest: Path, log: dict) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    with open(dest / "download_log.jsonl", "a") as f:
+        f.write(json.dumps(log) + "\n")
+
+
+def ingest_local(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, config: dict | None = None) -> dict:
+    """--local: ingest the files a person placed in raw/<group>/_downloads/ for refs behind a login, form or browser
+    check (MANUAL_GUIDE).
+      1. The dataset needs an approved ledger row (assert_dataset_approved); a file whose name a ref of an unapproved
+         entry of the group declares is not read.
+      2. A file whose path matches fetch_config <group>.extract.exclude (official test or never-used material, e.g. a
+         test folder copied from an FTP tree) stops the group: it is not read, hashed or extracted; delete it and rerun.
+      3. Every other file is hashed (sha256; md5 when a ref declares one) and its bytes, md5 and sha256 are checked
+         against the ref that declares its name. A mismatch, or an HTML page saved in place of the file, is flagged and
+         the file is not extracted.
+      4. An archive (zip / tar / rar, by content) is listed into <archive>.members.txt (keep/skip per member under the
+         group's extract rules: exclude, include_from). It is extracted (extract_dest: into, into_stem) only when the
+         group's block says extract.manual_reviewed: true, i.e. after the coordinator compared that list with the rules;
+         otherwise the run stops at the list. The archive is never deleted; <archive>.done records the extraction, and
+         an archive replaced or rules changed after an extraction are flagged instead of extracted again (remove the
+         marker and the files written then first).
+    Everything is appended to raw/<group>/download_log.jsonl (method 'local'; files with bytes and sha256)."""
+    from data_engine.adapters.core import RAW_RELEASED
+    from data_engine.fetchers import load_config
+    ledger = load_ledger() if ledger is None else ledger
+    entries = load_entries() if entries is None else entries
+    entry = entries[ds_id]
+    assert_dataset_not_excluded(entry["name"])
+    assert_dataset_approved(ds_id, ledger, entries)
+    dest = raw_dir(entry, raw_root)
+    assert_not_quarantined(dest)
+    group, drop = dest.name, dest / "_downloads"
+    log = {"dataset_id": ds_id, "group": group, "method": "local", "files": [], "human_actions": [], "skipped": [],
+           "flags": [], "deferred": []}
+    if (dest / RAW_RELEASED).exists():
+        log["skipped"].append("raw released after compaction (data_engine/compact.py): nothing to ingest")
+        return log
+    xcfg = ((load_config() if config is None else config).get(group) or {}).get("extract") or {}
+    reviewed, exclude = xcfg.get("manual_reviewed") is True, list(xcfg.get("exclude") or ())
+    rels = manual_files(drop)
+    refs = [(eid, r) for eid, e in sorted(entries.items()) if (e["source"].get("download_group") or eid) == group
+            for r in e["source"].get("download", [])]
+    present = {Path(r).name for r in rels}
+    log["deferred"] = sorted({f"{n}: not in _downloads yet ({r.get('method')} {r.get('ref')})" for _, r in refs
+                              if (n := declared_name(r)) and not any(name_matches(n, p) for p in present)})
+    if not rels:
+        log["human_actions"].append(f"nothing in {drop}: place the manual downloads there ({MANUAL_GUIDE})")
+        return log
+    hidden = [r for r in rels if _excluded(r, exclude)]
+    if hidden:
+        log["flags"].append(f"{len(hidden)} file(s) in _downloads match fetch_config {group}.extract.exclude (official "
+                            f"test or never-used material); not read: {hidden[:5]}. Delete them (literal paths), rerun")
+        _append_log(dest, log)
+        return log
+    inc = include_path(xcfg)
+    include = None if inc is None else (include_names(xcfg) if inc.exists() else frozenset())
+    rules = {k: xcfg.get(k) for k in ("exclude", "include_from", "into", "into_stem")}
+    rules["include_sha1"] = hashlib.sha1(inc.read_bytes()).hexdigest() if inc is not None and inc.exists() else None
+    rules_hash = hashlib.sha1(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:12]
+    idx_path = drop / MANUAL_INDEX
+    index = json.loads(idx_path.read_text()) if idx_path.exists() else {}
+    for rel in rels:
+        try:
+            _ingest_file(drop, rel, dest, raw_root, refs, ledger, entries, index, xcfg, reviewed, exclude, include,
+                         rules_hash, log)
+        except BudgetError as e:                         # does not fit now: the archive stays listed, not extracted
+            log["deferred"].append(f"{rel}: {e}")
+        except ComplianceError as e:                     # unsafe member path or link: never extracted
+            log["flags"].append(f"{rel}: refused ({e})")
+    tmp = idx_path.with_name(idx_path.name + ".part")
+    tmp.write_text(json.dumps(index, indent=0, sort_keys=True))
+    tmp.rename(idx_path)
+    _append_log(dest, log)
+    return log
+
+
+def _ingest_file(drop, rel, dest, raw_root, refs, ledger, entries, index, xcfg, reviewed, exclude, include,
+                 rules_hash, log) -> None:
+    """One dropped file of ingest_local (steps 1, 3 and 4)."""
+    path = drop / rel
+    if path.is_symlink():
+        log["flags"].append(f"{rel}: a symbolic link; not read (place the file itself)")
+        return
+    assert_not_quarantined(path)
+    owners = sorted({eid for eid, r in refs if name_matches(declared_name(r), path.name)})
+    if owners and not any(_approved_entry(e, ledger, entries) for e in owners):
+        log["flags"].append(f"{rel}: declared by {owners}, none with an approved ledger row; not read")
+        return
+    st = path.stat()
+    cached = index.get(rel) or {}
+    if cached.get("bytes") != st.st_size or cached.get("mtime_ns") != st.st_mtime_ns:
+        cached = {"bytes": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": _hash(path, "sha256")}
+    rec = {"file": rel, "bytes": st.st_size, "sha256": cached["sha256"], "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    bad, checked = [], set()
+    for eid, r in refs:
+        if eid not in owners or not name_matches(declared_name(r), path.name):
+            continue
+        rec.setdefault("ref", r.get("ref"))
+        if r.get("bytes") is not None:
+            checked.add("bytes")
+            if int(r["bytes"]) != st.st_size:
+                bad.append(f"{st.st_size} bytes, declared {r['bytes']}")
+        elif r.get("size_gb"):                           # rounded page sizes: recorded for review, never a check
+            rec.setdefault("declared_size_gb", r["size_gb"])
+        if r.get("md5"):
+            checked.add("md5")
+            cached["md5"] = cached.get("md5") or _hash(path, "md5")
+            if cached["md5"] != str(r["md5"]).lower():
+                bad.append(f"md5 {cached['md5']}, declared {r['md5']}")
+        if r.get("sha256"):
+            checked.add("sha256")
+            if cached["sha256"] != str(r["sha256"]).lower():
+                bad.append(f"sha256 differs from the declared {r['sha256']}")
+    index[rel] = cached
+    rec.update({"entries": owners} if owners else {}, checked=sorted(checked), **({"md5": cached["md5"]} if "md5" in cached else {}))
+    log["files"].append(rec)
+    if bad:
+        rec["mismatch"] = sorted(set(bad))
+        log["flags"].append(f"{rel}: {'; '.join(rec['mismatch'])}; not extracted (replace it with the published file)")
+        return
+    if looks_like_html(path):
+        rec["html_page"] = True
+        log["flags"].append(f"{rel}: an HTML page (login wall or error page saved in place of the file); replace it")
+        return
+    kind = archive_kind(path)
+    rec["archive"] = kind or False
+    if kind is None:
+        if path.name.lower().endswith(UNSUPPORTED_ARCHIVES):
+            log["flags"].append(f"{rel}: archive format not handled by data_engine.download (zip, tar and rar are)")
+        return
+    group = dest.name
+    plan = write_members_txt(path, list_members(path, kind), exclude, include,
+                             f"fetch_config {group}.extract: {len(exclude)} exclude globs, include_from "
+                             f"{xcfg.get('include_from') or '-'}{' (list not built yet)' if include == frozenset() else ''}"
+                             f"; manual_reviewed: {reviewed}")
+    rec.update(members=plan["members"], members_passing=plan["keep"], members_passing_bytes=plan["keep_bytes"],
+               members_list=plan["list"].relative_to(dest).as_posix())
+    if not reviewed:
+        log["human_actions"].append(f"{rel}: member list written to {plan['list']} ({plan['keep']} of {plan['members']} "
+                                    f"file members pass the {group}.extract rules); compare it with the rules, then set "
+                                    f"fetch_config {group}.extract.manual_reviewed: true and rerun --local")
+        return
+    if include == frozenset():
+        log["deferred"].append(f"{rel}: extract.include_from {xcfg['include_from']} is not built yet")
+        return
+    marker = path.with_name(path.name + ".done")
+    if marker.exists():
+        done = json.loads(marker.read_text())
+        if done.get("sha256") == rec["sha256"] and done.get("rules") == rules_hash:
+            rec.update(extracted=True, written=done.get("written"), extracted_at=done.get("time"))
+        else:
+            log["flags"].append(f"{rel}: replaced, or the {group}.extract rules changed, after the extraction of "
+                                f"{done.get('time')}: not extracted again (remove {marker.name} and the files written "
+                                "then, listed as 'keep' in the members list, first)")
+        return
+    if plan["members"] and not plan["keep"]:
+        log["flags"].append(f"{rel}: none of its {plan['members']} file members passes the {group}.extract rules; "
+                            "nothing extracted (check the rules)")
+        return
+    check_budget(plan["keep_bytes"] / 1e9, raw_root)
+    counts = {}
+    out_dir = extract_dest(dest, path.name, xcfg)
+    extract(path, out_dir, exclude, include, counts)
+    rec.update(extracted=True, extract_dest=out_dir.relative_to(dest).as_posix() or ".", written=counts.get("written"),
+               archive_kept=True)
+    marker.write_text(json.dumps({**rec, "rules": rules_hash, "mtime_ns": st.st_mtime_ns}))
+
+
 def approved_groups(ledger=None, entries=None) -> list[str]:
     """One representative approved dataset id per download group, smallest first."""
     ledger = load_ledger() if ledger is None else ledger
@@ -614,6 +943,24 @@ def main(argv: list[str]) -> int:
             total += size
 
     force = "--force-released" in argv
+    if "--local" in argv:                           # manual drops, one group at a time
+        entries, done, rc = load_entries(), {}, 0
+        for ds in ids:
+            try:
+                group = raw_dir(entries[ds]).name
+                if group in done:                   # same download group: ingested once, approval still checked
+                    assert_dataset_approved(ds, entries=entries)
+                    log = {"dataset_id": ds, "group": group, "skipped": [f"group ingested above ({done[group]})"]}
+                else:
+                    log = ingest_local(ds, entries=entries)
+                    done[group] = ds
+            except Exception as e:                  # one dataset's failure must not stop the others
+                log = {"dataset_id": ds, "error": f"{type(e).__name__}: {e}"}
+            print(json.dumps({k: log.get(k) for k in ("dataset_id", "group", "error", "human_actions", "skipped",
+                                                      "flags", "deferred")} | {"files": len(log.get("files", []))}),
+                  flush=True)
+            rc = rc or int(bool(log.get("error") or log.get("flags")))
+        return rc
 
     def run(ds):
         try:

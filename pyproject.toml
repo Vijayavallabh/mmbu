@@ -6,6 +6,7 @@ dependencies = [
     "anthropic>=1.11.0",
     "av>=19.0.1",
     "gdown>=6.4.1",
+    "h5py>=3.16.0",
     "huggingface-hub>=2.1.1",
     "libarchive-c>=5.3",
     "nibabel>=5.4.2",
