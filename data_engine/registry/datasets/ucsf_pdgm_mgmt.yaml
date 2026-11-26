@@ -45,16 +45,34 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://www.cancerimagingarchive.net/collection/ucsf-pdgm/ (3 tesla preoperative brain MRI, co-registered to the 1 mm isotropic T2/FLAIR space, skull stripped; Location 'Brain', Species 'Human') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                     # data_engine/adapters/custom/ucsf_pdgm.py (found by download_group), mode clinical: the scans and rendered slices of ucsf_pdgm_tumor_subregion, one label per patient from the metadata
 adapter_args:
-  labels_csv: "UCSF-PDGM-metadata_v5.csv"
-  id_col: "ID"
-  label_col: "MGMT status"
-  skip_values: ["indeterminate", "unknown"]
-  join: "normalise CSV IDs ('UCSF-PDGM-004', 'UCSF-PDGM-0433_FU007d') and image folder IDs to the integer patient number; follow-up scans take their base patient's row"
-  images: "per-case FLAIR and post-contrast T1 NIfTI volumes (file suffixes unverified; see ucsf_pdgm_tumor_subregion adapter_args.naming_note)"
-  slice_selection: "axial slices whose *_tumor_segmentation.nii.gz has >= 30 non-zero voxels; at most 12 evenly spaced slices per case and sequence"
-  sequence_contexts: {FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping", T1c: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
-  layout_evidence: "CSV header and value counts read 2026-10-03 (MGMT status: positive 302, negative 114, unknown 80, indeterminate 5)"
+  mode: clinical
+  root: "_fetch/aspera/UCSF-PDGM-v5"               # Faspex package 1065 as received (fetch_config.yaml ucsf_pdgm.aspera.include): <scan>_nifti/<scan>_{FLAIR,T1,T1c,T2,tumor_segmentation}.nii.gz
+  metadata: "_downloads/UCSF-PDGM-metadata_v5.csv"  # TCIA 'Clinical data' row: labels, follow-up IDs and the BraTS 2021 links
+  metadata_sha256: "afc1c23a0eb0597b56e603741e72f2308b4860281187cd3808e05b7a0116fd78"   # the file the labels and BraTS links were reviewed on (58,149 bytes, 501 rows)
+  expected_scans: 501                # 495 patients + 6 follow-up scans; the scan folders must be exactly the metadata's scans (checked on every run)
+  crosswalk: brain_tumour_crosswalk.json           # data_engine/fetch_lists/: one train/holdout side per BraTS 2021 patient, shared with brats2021*, msd_task01_braintumour and upenn_gbm_*
+  crosswalk_sha256: "19e36457c613284019f5bf94eb83a93b6ffdd7833bf2104caa8df907eff4dc9c"   # the file brats2021 pins (holdout frac 0.08 = this entry's default holdout_frac, namespace brats)
+  followup_links: {}                 # no follow-up scan is linked to a BraTS case beyond the metadata's 'BraTS21 ID' (the former pin UCSF-PDGM-0391_FU016d -> BraTS2021_00051 was withdrawn on 2026-11-26: see crosswalk_rows_without_scan); 0391_FU016d takes patient 0391's side
+  crosswalk_rows_without_scan:       # crosswalk 'UCSF-PDGM' rows that no v5 scan carries, each with its evidence; any other left-over row stops the run
+    BraTS2021_00051: "TCIA xlsx 'UCSF-PDGM' row with PatientID 6 (crosswalk ucsf_id UCSF-PDGM-0006, Task 1 Training, its own patient key, side train by hash); no UCSF-PDGM v5 metadata row or scan carries the number 6 or BraTS2021_00051. The only follow-up scan with a blank 'BraTS21 ID', UCSF-PDGM-0391_FU016d, pairs with it only by elimination, and the visual review of 2026-11-01 rejects that pairing: data_engine/fetch_lists/brain_tumour_same_patient_review.json pair [BraTS2021_00051, BraTS2021_00716], verdict 'different' ('00051 shows a left-hemisphere tumour with wide oedema, while UCSF-PDGM-0391 (BraTS2021_00716) and its package follow-up scan 0391_FU016d both show the same right basal ganglia ring-enhancing tumour: not linked'). brain_tumour_same_patient.json ucsf_unlinked lists BraTS2021_00051 under xlsx_rows_naming_no_metadata_scan and 0391_FU016d under followups_without_brats21_id, and the crosswalk builder never pairs such rows by elimination. A voxel correlation cannot decide it (the v5 and BraTS 2021 volumes are not voxel-aligned: r about 0.2 even for UCSF-PDGM-0391 against its own BraTS2021_00716, 2026-11-26). So 0391_FU016d takes patient 0391's crosswalk side (through BraTS2021_00716, train) and BraTS2021_00051 keeps its own crosswalk side (train) in the brats2021 entries"
+  brats_eval_cohorts: []             # 36 UCSF-PDGM patients (31 on the train side, 5 holdout) are BraTS 2021 validation-cohort cases (Task 1 and Task 2 'Validation'; BraTS withheld their labels, UCSF-PDGM released its own). UCSF-PDGM has no official split, so its released labels are training data (organizer clarification 2026-10-19), as for upenn_gbm (exclude_brats21_task1_cohorts []). ['Validation'] is the conservative switch: those patients' records become official 'val' (evaluation only). Flagged for a user decision on 2026-11-26
+  label_col: "MGMT status"   # of the patient's row (a follow-up's own row must agree)
+  skip_values: ["indeterminate", "unknown"]   # not classes: counted and skipped unread
+  sequences: [FLAIR, T1c]           # FLAIR and post-contrast T1 only
+  label_map_values: [1, 2, 4]        # every label map holds only 0 and these (checked per scan; 2026-11-26: all 501 uint8 with values in {0, 1, 2, 4})
+  select_values: [1, 2, 4]           # compartment voxels that pick slices
+  max_slices: 12                     # per scan, evenly spaced among the qualifying slices, first and last kept (slice_rule ends = the generic nifti_seg rule); the four entries pick the same slices and share the PNGs
+  slice_rule: ends
+  min_area: 30                       # tumour voxels for a slice to qualify (the label map only picks slices; the records carry no mask)
+  min_signal_frac: 0.5               # a sequence's slice is kept only if >= 50% of its tumour pixels are non-zero in that sequence
+  mri_percentiles: {lo: [0.0, 1.0], hi: [99.0, 99.9]}   # one window per volume over the non-zero brain voxels, seeded by download group, scan and sequence
+  workers: 6                         # the module caps its pool at 6 processes
+  sequence_contexts:                 # per-sequence context sentences (the entry-level question.context covers them all)
+    FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping"
+    T1c: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"
+  coverage: "Per patient (495): positive 297, negative 113, unknown 80, indeterminate 5 (read with the adapter's read_metadata, 2026-11-26); 'unknown' and 'indeterminate' patients are counted and skipped before any volume is read (stats skip:label_value:*)"
+  layout_evidence: "CSV header and value counts read 2026-10-03 (MGMT status per row: positive 302, negative 114, unknown 80, indeterminate 5); layout and volumes as in ucsf_pdgm_tumor_subregion adapter_args.layout / geometry"
 size_gb: 142
 notes: "Usable rows: 302 positive / 114 negative. Grade 4: 279/106. MGMT was tested for grade 3 and 4 tumors only ('All grade III and IV tumors were tested for MGMT methylation status'), so most grade 2 rows are 'unknown'. The CSV counts do not match paper Table 1 ('MGMT Methylated 262/411', grade 4 '242/381'); this entry uses the v5 CSV as released, and the mismatch is recorded for review. MGMT promoter methylation is a molecular marker with weak, contested imaging correlates (the target of BraTS 2021 Task 2 radiogenomic classification), so expect near-chance learnability. Consider a low sampling weight or MSV-only use. The label never appears in the context. Size is shared with the other ucsf_pdgm_* entries (download_group ucsf_pdgm)."

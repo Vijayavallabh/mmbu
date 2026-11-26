@@ -19,7 +19,7 @@
   "link": "mutual best match with r >= link_r and r above the runner-up of both the scan and the case by >= link_margin; an unlinked scan whose best r reaches review_r or tops its runner-up by >= review_margin stops the build"
  },
  "sources": {
-  "crosswalk_sha256": "c536380525e98414f0854f890aa30fa9dab30661ce730addcc230f8be000822a",
+  "crosswalk_sha256": "19e36457c613284019f5bf94eb83a93b6ffdd7833bf2104caa8df907eff4dc9c",
   "msd01_match_sha256": "7ccdfbaee928435b86effb4d4c264441062d72b4ae467b8c6553d622f5885fe5",
   "msd01_records_sha256": "9aa2e7623e8a775a07259fa810b48f8ca9906a1b47e2105bb7811bead22d2a37",
   "clinical_csv_sha256": "fd5749ae5a8d77e599e02264d961d94107752f0244e34bf0bc711a75fe0e2ec5",

@@ -1,6 +1,7 @@
 """UCSF-PDGM adapter: metadata IDs and rows, package layout discovery, the BraTS 2021 links and patient sides against
-the pinned brain-tumour crosswalk (follow-up scans, the pinned follow-up link, conflicting sides, left-over crosswalk
-rows, wrong patient numbers and cohorts), the registry args of all four entries against the module's guards, the
+the pinned brain-tumour crosswalk (follow-up scans, the follow-up link mechanism, conflicting sides, left-over crosswalk
+rows and the documented rows without a scan, wrong patient numbers and cohorts), the registry args of all four entries
+against the module's guards, the pinned crosswalk row without a scan (BraTS2021_00051, reviewed 'different'), the
 label/slice/speck/window helpers, and tiny synthetic end-to-end runs of both modes: a follow-up scan is grouped and
 sided with its patient, a patient without a BraTS link takes core's hash, a patient linked only through its follow-up
 takes the follow-up's crosswalk side, and the files of a scan whose label value is skipped are never opened."""
@@ -154,9 +155,35 @@ def test_brats_links_and_sides():
     assert sides["UCSF-PDGM-0391"]["side"] == "holdout" and sides["UCSF-PDGM-0391"]["brats"] == ["BraTS2021_00004"]
     assert sides["UCSF-PDGM-0433"]["side"] == "holdout" and sides["UCSF-PDGM-0433"]["keys"] == \
         ["BraTS2021_00002", "BraTS2021_00003"]
-    # without the pinned follow-up link the crosswalk row of the old number 6 is left over: stop
+    # without the pinned follow-up link the crosswalk row of the old number 6 is left over and not listed: stop
     with pytest.raises(AdapterError, match="linked to no scan"):
         m.brats_links(meta, cw, {})
+    other = _cw(recs + [_cw_rec("BraTS2021_00006", "UCSF-PDGM-0008")])              # number 8: no scan either
+    with pytest.raises(AdapterError, match="linked to no scan"):                     # only the other row is listed
+        m.brats_links(meta, other, {}, {"BraTS2021_00006": "reviewed"})
+    # listed in crosswalk_rows_without_scan (with its evidence) instead, the row may stay unlinked; the follow-up then
+    # takes its patient's side (here 391's own hash: neither of its scans is a BraTS case)
+    nolink = m.brats_links(meta, cw, {}, {"BraTS2021_00004": "reviewed: a different patient"})
+    assert nolink == {k: v for k, v in links.items() if k != "UCSF-PDGM-0391_FU016d"}
+    s2 = m.patient_sides(ctx, meta, nolink, cw)
+    assert s2["UCSF-PDGM-0391"] == {"side": ctx.assign("UCSF-PDGM-0391"), "source": "hash", "brats": [], "keys": []}
+    assert {k: v for k, v in s2.items() if k != "UCSF-PDGM-0391"} == \
+        {k: v for k, v in sides.items() if k != "UCSF-PDGM-0391"}
+    # a listed row must really be unlinked, a 'UCSF-PDGM' row, documented, and under a number that is no scan
+    with pytest.raises(AdapterError, match="lists rows that a scan carries"):
+        m.brats_links(meta, cw, pinned, {"BraTS2021_00004": "x"})
+    with pytest.raises(AdapterError, match="lists rows that a scan carries"):          # the metadata links 0433_FU007d
+        m.brats_links(meta, cw, {}, {"BraTS2021_00004": "x", "BraTS2021_00002": "x"})
+    with pytest.raises(AdapterError, match="UCSF-PDGM-0004 is a scan of the metadata"):  # a baseline scan's own row
+        m.brats_links(meta, cw, {}, {"BraTS2021_00004": "x", "BraTS2021_00001": "x"})
+    for listed, msg in (({"BraTS2021_00005": "x"}, "not a 'UCSF-PDGM' row"),
+                        ({"BraTS2021_09999": "x"}, "not a 'UCSF-PDGM' row"),
+                        ({"BraTS2021_00004": ""}, "give the evidence"), ({"BraTS2021_00004": None}, "give the evidence")):
+        with pytest.raises(AdapterError, match=msg):
+            m.brats_links(meta, cw, {}, listed)
+    named = _cw(recs + [_cw_rec("BraTS2021_00006", "UCSF-PDGM-0005")])          # number 5 is a scan without a BraTS ID
+    with pytest.raises(AdapterError, match="is a scan of the metadata"):
+        m.brats_links(meta, named, {}, {"BraTS2021_00004": "x", "BraTS2021_00006": "x"})
     # the two scans of one patient on different crosswalk sides: stop
     flipped = [dict(r) for r in recs]
     flipped[1] = _cw_rec("BraTS2021_00002", "UCSF-PDGM-0315", side="train", t2="")
@@ -215,8 +242,8 @@ def test_registry_entries_match_the_module():
         else:
             assert p["sequences"] == list(m.SEQUENCES) and set(p["names"].values()) == set(SUB_NATIVES)
     assert len(keys) == 1                                       # one rendering: every entry shares the slice PNGs
-    for k in ("metadata_sha256", "crosswalk", "crosswalk_sha256", "followup_links", "brats_eval_cohorts",
-              "mri_percentiles", "min_area",
+    for k in ("metadata_sha256", "crosswalk", "crosswalk_sha256", "followup_links", "crosswalk_rows_without_scan",
+              "brats_eval_cohorts", "mri_percentiles", "min_area",
               "max_slices", "slice_rule", "min_signal_frac"):
         assert len({json.dumps(e["adapter_args"].get(k), sort_keys=True) for e in entries.values()}) == 1, k
     # the family pins one crosswalk: the file brats2021 pins
@@ -238,17 +265,29 @@ def test_registry_entries_match_the_module():
         m.params_for(Context(mg, Path("."), Path("."), {**mg["adapter_args"], "skip_values": ["positive"]}))
 
 
-def test_pinned_crosswalk_and_followup_link():
+def test_pinned_crosswalk_and_row_without_scan():
     a = _yaml("ucsf_pdgm_tumor_subregion")["adapter_args"]
     cw = bl.load(a)                                             # sha256 pin, sorted IDs, hash sides re-derived
     ucsf = cw.by_ucsf()
-    assert len(ucsf) == 299 and cw.frac == 0.08
+    assert len(ucsf) == 299 and cw.frac == 0.08 and cw.namespace == "brats"
     assert all(r["collection"] == "UCSF-PDGM" for r in ucsf.values())
-    # the pinned follow-up link: the one crosswalk 'UCSF-PDGM' row that no metadata row names (old number 6)
-    assert a["followup_links"] == {"UCSF-PDGM-0391_FU016d": "BraTS2021_00051"}
+    # no follow-up link: the one crosswalk 'UCSF-PDGM' row that no metadata row names (old number 6, BraTS2021_00051)
+    # is a different patient than UCSF-PDGM-0391 (BraTS2021_00716) and its follow-up 0391_FU016d (visual review)
+    assert a["followup_links"] == {} and list(a["crosswalk_rows_without_scan"]) == ["BraTS2021_00051"]
+    why = a["crosswalk_rows_without_scan"]["BraTS2021_00051"]
+    assert "brain_tumour_same_patient_review.json" in why and "'different'" in why
     rec = cw.record("BraTS2021_00051")
     assert rec["ucsf_id"] == "UCSF-PDGM-0006" and rec["task1_cohort"] == "Training"
-    assert cw.side("BraTS2021_00051") == cw.side(ucsf[391]["brats21_id"])          # one side for patient 391
+    assert cw.patient("BraTS2021_00051") == "BraTS2021_00051"                       # its own patient key, not linked
+    assert ucsf[391]["brats21_id"] == "BraTS2021_00716" and cw.patient("BraTS2021_00716") == "BraTS2021_00716"
+    review = json.loads((bl.LIST_DIR / "brain_tumour_same_patient_review.json").read_text())
+    pair = [p for p in review["pairs"] if sorted(p["ids"]) == ["BraTS2021_00051", "BraTS2021_00716"]]
+    assert len(pair) == 1 and pair[0]["verdict"] == "different"
+    unlinked = json.loads((bl.LIST_DIR / "brain_tumour_same_patient.json").read_text())["ucsf_unlinked"]
+    assert unlinked["xlsx_rows_naming_no_metadata_scan"] == ["BraTS2021_00051"]
+    assert unlinked["followups_without_brats21_id"] == ["UCSF-PDGM-0391_FU016d"]
+    # UCSF-PDGM has no official split: its BraTS 2021 validation-cohort patients are not evaluation-only by default
+    assert a["brats_eval_cohorts"] == []
 
 
 # ---- helpers ---------------------------------------------------------------------------------------------------------
@@ -404,6 +443,24 @@ def test_end_to_end_subregion(tmp_path, monkeypatch):
     plain = list(iter_dataset(_entry("subregion", sha, meta_sha, {"brats_eval_cohorts": []}), raw, stats=Counter(),
                               source="raw"))
     assert {r["official_split"] for r in plain} == {"train"} and [r["split"] for r in plain] == [r["split"] for r in recs]
+    # the registry's configuration: no follow-up link, the old number 6's crosswalk row documented as without a scan;
+    # patient 391 and its follow-up then take 391's own group hash, not the side of BraTS2021_00004
+    st2 = Counter()
+    real = list(iter_dataset(_entry("subregion", sha, meta_sha, {
+        "followup_links": {}, "crosswalk_rows_without_scan": {"BraTS2021_00004": "reviewed: a different patient"}}),
+        raw, stats=st2, source="raw"))
+    assert st2["patients_side_source:crosswalk"] == 2 and st2["patients_side_source:hash"] == 2
+    assert st2["crosswalk_rows_without_scan"] == 1 and st2["invalid_records"] == 0 and len(real) == len(recs)
+    assert {r["split"] for r in real if r["group"] == "UCSF-PDGM-0391"} == {_other(sides["UCSF-PDGM-0391"])}
+    assert {r["group"] for r in real if r["scan"].endswith("_FU016d")} == {"UCSF-PDGM-0391"}
+    assert [r["split"] for r in real if r["group"] != "UCSF-PDGM-0391"] == \
+        [r["split"] for r in recs if r["group"] != "UCSF-PDGM-0391"]
+    with pytest.raises(AdapterError, match="linked to no scan"):                    # neither linked nor documented
+        list(iter_dataset(_entry("subregion", sha, meta_sha, {"followup_links": {}}), raw, stats=Counter(), source="raw"))
+    with pytest.raises(AdapterError, match="must map BraTS2021 IDs"):
+        list(iter_dataset(_entry("subregion", sha, meta_sha, {"followup_links": {},
+                                                              "crosswalk_rows_without_scan": ["BraTS2021_00004"]}),
+                          raw, stats=Counter(), source="raw"))
     for bad in (None, "Validation", ["Testing"]):
         with pytest.raises(AdapterError, match="brats_eval_cohorts"):
             list(iter_dataset(_entry("subregion", sha, meta_sha, {"brats_eval_cohorts": bad}), raw, stats=Counter(),

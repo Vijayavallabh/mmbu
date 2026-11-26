@@ -1,7 +1,64 @@
 """UCSF-PDGM adapter (registry entries ucsf_pdgm_tumor_subregion, ucsf_pdgm_diagnosis, ucsf_pdgm_who_grade and
 ucsf_pdgm_mgmt; download_group ucsf_pdgm).
 
-LAYOUT_PLACEHOLDER
+Layout (TCIA IBM Aspera Faspex public package 1065, the collection's only image row 'Images and Annotations', CC BY
+4.0; browsed metadata-only and received on 2026-10-31 by data_engine.download -> fetchers.aspera_fetch, fetch_config.yaml
+ucsf_pdgm.aspera.include). Under <raw> = /home/prachh/work/mmbu/raw/ucsf_pdgm, adapter_args.root is
+'_fetch/aspera/UCSF-PDGM-v5':
+  <scan>_nifti/<scan>_{FLAIR,T1,T1c,T2}.nii.gz   the four skull-stripped structural sequences without bias correction
+  <scan>_nifti/<scan>_tumor_segmentation.nii.gz  the tumour label map (model pre-segmentation, manually corrected)
+  <scan>_nifti/.aspera_done                      the fetcher's per-folder marker (never read)
+  <scan> = UCSF-PDGM-<4-digit patient number>, or UCSF-PDGM-<patient>_FU<days>d for the six follow-up scans (TCIA:
+  'some initial ID are followup imaging of others, therefore the true number of patients in this Collection is 495 not
+  501'). 501 scan folders x 5 files = 2,505 files. The package's other 19 files per scan (bias-corrected copies, DWI,
+  SWI, ASL, DTI, brain masks) are never fetched. Anything else below the root is an unknown layout: AdapterError (stop
+  and review).
+  _downloads/UCSF-PDGM-metadata_v5.csv (adapter_args.metadata, sha256-pinned by metadata_sha256): one row per scan (501;
+  base IDs are written with 3 digits, 'UCSF-PDGM-004', follow-ups with 4, 'UCSF-PDGM-0433_FU007d'), columns ID, ...,
+  WHO CNS Grade, Final pathologic diagnosis (WHO 2021), MGMT status, ..., BraTS21 ID, BraTS21 Segmentation Cohort,
+  BraTS21 MGMT Cohort. The scan folders must be exactly the metadata's scans (and adapter_args.expected_scans of them).
+Volumes (checked 2026-11-26): 240 x 240 x 155 at 1 mm, one affine for the five files of a scan (axis codes L, P, S:
+diag(-1, -1, 1), origin (0, 239, 0)); images int16, skull-stripped with the background exactly 0; label maps uint8 with
+values in {0, 1, 2, 4} only (no other value in any of the 501): 1 non-enhancing/necrotic tumour, 2 surrounding FLAIR
+abnormality, 4 enhancing tumour (the BraTS 2021 protocol in which the segmentations were made). The v5 volumes are not
+voxel-aligned with the BraTS 2021 copies of the same scans (voxel r about 0.2 even for UCSF-PDGM-0391 against its own
+BraTS2021_00716, 2026-11-26), so BraTS links come from the tables, never from a voxel correlation. Volumes and label
+maps are reoriented to RAS (nibabel io_orientation) and shown in radiological convention (anterior up, patient right on
+the viewer's left), as brats2021, msd_task01_braintumour and upenn_gbm.
+
+Modes (adapter_args.mode):
+  subregion   ucsf_pdgm_tumor_subregion: per slice a cleaned label map with mask_values {voxel value: native}, its labels
+              and one box per 8-connected component (grounded_mask, grounded_box, detection), for every scan.
+  clinical    ucsf_pdgm_diagnosis / ucsf_pdgm_who_grade / ucsf_pdgm_mgmt: one image-level label per patient from the
+              metadata column adapter_args.label_col of the PATIENT's row (a follow-up's own row must agree), verbatim or
+              through label_values; values in skip_values are counted and skipped before any volume is read; any other
+              value stops the run. The tumour label map only picks slices; the records carry no mask.
+Slices: the axial slices with >= min_area voxels of select_values (all three compartments); more than max_slices are
+thinned (slice_rule 'ends' = evenly spaced with the first and last kept, the generic nifti_seg rule; 'centres' = the
+centre of each of max_slices equal parts). Every chosen slice is rendered for each sequence in adapter_args.sequences
+(records carry 'sequence': FLAIR, T1, T1c or T2, plus 'scan', 'slice_index' and 'window').
+Window: one per volume: percentiles lo ~ U(mri_percentiles.lo) and hi ~ U(mri_percentiles.hi) of the brain voxels
+(non-zero), drawn with a generator seeded by (download group, scan, sequence), so all four entries render a slice
+identically; the PNGs live under <raw>/_derived/slices/<render key>/<scan>/ and are shared.
+Signal guard: a sequence's slice is kept only when >= min_signal_frac of the slice's tumour pixels are non-zero in that
+sequence (stats skip:no_signal_under_mask:<sequence>).
+Cleanup and boxes (subregion): every 8-connected component of a compartment smaller than speck_area px and every
+enclosed 4-connected background pinhole smaller than speck_area px takes the most common value of its one-pixel ring; a
+slice left without labels is skipped. Boxes are the 8-connected components of each label (>= box_min_area px;
+detection_ok records whether every component is boxed). count is None.
+
+Splits, groups and holdout: no official split (registry split.official none), so every record is official 'train'
+unless its patient is listed by brats_eval_cohorts (below). The group is the patient, 'UCSF-PDGM-<patient>': a
+follow-up scan takes its patient's group and side. The train/holdout side must agree with every other brain-tumour
+entry that holds the patient (brats2021*, msd_task01_braintumour, upenn_gbm_*), so it comes from the pinned crosswalk
+(adapter_args.crosswalk + crosswalk_sha256, read through brain_tumour_lists) for every patient one of whose scans is a
+BraTS 2021 case (brats_links: the metadata's 'BraTS21 ID', plus documented adapter_args.followup_links); every other
+patient takes core's group hash keyed by the download group (holdout_frac must be the crosswalk's). Every crosswalk
+'UCSF-PDGM' row must be linked to a scan, or be listed with its evidence in adapter_args.crosswalk_rows_without_scan
+(a BraTS 2021 case under a UCSF-PDGM number that no v5 scan carries; it keeps its own crosswalk side in the BraTS
+entries), so that no BraTS case of a UCSF-PDGM patient can take another side there than the patient takes here.
+BraTS 2021 cohorts: adapter_args.brats_eval_cohorts (e.g. ['Validation']; [] for none) makes every record of a patient
+with a BraTS 2021 case in a listed cohort (either task) official 'val' (evaluation only).
 """
 from __future__ import annotations
 
@@ -116,7 +173,8 @@ def discover(root: Path) -> dict[str, dict[str, Path]]:
 
 
 # ---- patients, follow-ups and the brain-tumour crosswalk -----------------------------------------------------------
-def brats_links(meta: dict[str, dict], cw: brain_tumour_lists.Crosswalk, pinned: dict[str, str]) -> dict[str, str]:
+def brats_links(meta: dict[str, dict], cw: brain_tumour_lists.Crosswalk, pinned: dict[str, str],
+                without_scan: dict[str, str] | None = None) -> dict[str, str]:
     """scan -> BraTS2021 ID for every scan that is a BraTS 2021 case: the metadata column 'BraTS21 ID', plus the
     follow-up scans in `pinned` (adapter_args.followup_links: follow-ups whose 'BraTS21 ID' is blank, linked by
     evidence documented in the registry). Checked against the pinned crosswalk, so that a UCSF-PDGM patient can never
@@ -125,8 +183,21 @@ def brats_links(meta: dict[str, dict], cw: brain_tumour_lists.Crosswalk, pinned:
         scan's own ID for a baseline scan, and a number with no scan of its own for a follow-up (the scan's ID before
         the follow-up was renamed);
       - the metadata's two BraTS21 cohort columns equal the crosswalk's cohorts;
-      - each crosswalk 'UCSF-PDGM' row is linked to exactly one scan (none is left over: a left-over BraTS case of a
-        UCSF-PDGM patient could take another side in the BraTS entries than the patient takes here)."""
+      - each crosswalk 'UCSF-PDGM' row is linked to exactly one scan, or is listed in `without_scan`
+        (adapter_args.crosswalk_rows_without_scan: BraTS2021 ID -> the evidence that no v5 scan is that case). A listed
+        row must be a 'UCSF-PDGM' row that no scan carries, under a patient number that is no scan of the metadata;
+        any other left-over row stops the run (a left-over BraTS case of a UCSF-PDGM patient could take another side
+        in the BraTS entries than the patient takes here)."""
+    without_scan = dict(without_scan or {})
+    for b, why in sorted(without_scan.items()):
+        rec = cw.patients.get(b)
+        if rec is None or rec.get("collection") != COLLECTION or not rec.get("ucsf_id"):
+            raise AdapterError(f"ucsf_pdgm: crosswalk_rows_without_scan {b!r} is not a '{COLLECTION}' row of the crosswalk")
+        if not isinstance(why, str) or not why.strip():
+            raise AdapterError(f"ucsf_pdgm: crosswalk_rows_without_scan {b}: give the evidence that no scan is that case")
+        if rec["ucsf_id"] in meta:
+            raise AdapterError(f"ucsf_pdgm: crosswalk_rows_without_scan {b}: its patient number {rec['ucsf_id']} is a scan "
+                               "of the metadata (link that scan instead)")
     links: dict[str, str] = {}
     for sid, row in meta.items():
         if row[BRATS_COL]:
@@ -158,12 +229,16 @@ def brats_links(meta: dict[str, dict], cw: brain_tumour_lists.Crosswalk, pinned:
                 if meta[sid][col] != (rec.get(key) or ""):
                     raise AdapterError(f"ucsf_pdgm: {sid} -> {b}: metadata {col!r} {meta[sid][col]!r} != crosswalk "
                                        f"{key} {rec.get(key)!r}")
+    listed_but_linked = sorted(set(without_scan) & set(used))
+    if listed_but_linked:
+        raise AdapterError(f"ucsf_pdgm: crosswalk_rows_without_scan lists rows that a scan carries: "
+                           f"{[(b, used[b]) for b in listed_but_linked]}")
     left = sorted(b for b, r in cw.patients.items() if r.get("collection") == COLLECTION and r.get("ucsf_id")
-                  and b not in used)
+                  and b not in used and b not in without_scan)
     if left:
         raise AdapterError(f"ucsf_pdgm: crosswalk '{COLLECTION}' rows linked to no scan: "
                            f"{[(b, cw.patients[b]['ucsf_id']) for b in left[:5]]} (add a documented followup_links "
-                           "entry or review the crosswalk)")
+                           "or crosswalk_rows_without_scan entry, or review the crosswalk)")
     return links
 
 
@@ -564,7 +639,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                            f"expected_scans {expected}): e.g. missing {sorted(set(meta) - set(scans))[:3]}, unknown "
                            f"{sorted(set(scans) - set(meta))[:3]}")
     pinned = {str(k): str(v) for k, v in (a.get("followup_links") or {}).items()}
-    links = brats_links(meta, cw, pinned)
+    without_scan = a.get("crosswalk_rows_without_scan") or {}
+    if not isinstance(without_scan, dict):
+        raise AdapterError("ucsf_pdgm: crosswalk_rows_without_scan must map BraTS2021 IDs to their evidence")
+    links = brats_links(meta, cw, pinned, {str(k): v for k, v in without_scan.items()})
+    ctx.stats["crosswalk_rows_without_scan"] += len(without_scan)
     sides = patient_sides(ctx, scans, links, cw)
     eval_only = brats_eval_only(sides, cw, params["brats_eval_cohorts"])
     for pt, s in sides.items():

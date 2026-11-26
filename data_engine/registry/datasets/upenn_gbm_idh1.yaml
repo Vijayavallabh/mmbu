@@ -45,17 +45,36 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1038/s41597-022-01560-7 (pre-operative structural mpMRI, SRI atlas, 1 mm isotropic, skull-stripped); https://www.cancerimagingarchive.net/collection/upenn-gbm/ (Location 'Brain', Species 'Human') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                     # data_engine/adapters/custom/upenn_gbm.py (found by download_group), mode label: one label per patient from the clinical CSV, slices of upenn_gbm_tumor_subregion's rendering
 adapter_args:
-  labels_csv: "UPENN-GBM_clinical_info_v2.1.csv"
-  id_col: "ID"
+  mode: label
+  root: "_fetch/aspera/UPENN-GBM/NIfTI-files"      # Faspex package 604 as received (fetch_config.yaml upenn_gbm.aspera.receive_dirs): images_structural/<scan>/, images_segm/, automated_segm/
+  clinical: "_downloads/UPENN-GBM_clinical_info_v2.1.csv"      # one row per scan (671): labels and the scan list
+  clinical_sha256: "fd5749ae5a8d77e599e02264d961d94107752f0244e34bf0bc711a75fe0e2ec5"   # the file the labels were reviewed on
+  availability: "_downloads/UPENN-GBM_data_availability.csv"   # every images_segm map must be 'Corrected Tumor Segmentation' available (checked on every run)
+  crosswalk: brain_tumour_crosswalk.json           # data_engine/fetch_lists/: one train/holdout side per BraTS 2021 patient, shared with brats2021*, msd_task01_braintumour and ucsf_pdgm_*
+  crosswalk_sha256: "19e36457c613284019f5bf94eb83a93b6ffdd7833bf2104caa8df907eff4dc9c"   # the file brats2021 pins
+  brats_match: upenn_gbm_brats_match.json          # data_engine/fetch_lists/: pixel check of every fetched UPENN-GBM scan against the BraTS 2021 training volumes and the MSD Task01 cache (data_engine/fetch_lists/upenn_gbm_brats_match.py)
+  brats_match_sha256: "77983b8eb0075aa3bbf579d56fb913039137c584cbaa85f004232697a7ccf6e0"   # rebuilt 2026-11-26 against crosswalk 19e36457...: 546 scans, xlsx_confirmed 371, xlsx_no_volume 44, no_match 131, pixel links 0, MSD Task01 links 86 (75 train, 11 holdout), UPENN-internal links 0; statuses, links and counts identical to the 2026-10-31 build against crosswalk c5363805...
+  holdout_namespace: brats           # the crosswalk's namespace; patients without a BraTS case take the hash of 'brats::UPENN-GBM-<patient>' with the crosswalk's holdout frac 0.08 (= the default holdout_frac)
+  superseded: ["UPENN-GBM-00260_11", "UPENN-GBM-00509_11"]   # their images_structural/<scan>/old/ folders hold superseded copies of the four sequences: listed, never read
+  exclude_brats21_task1_cohorts: []  # UPENN-GBM has no official split, so its released labels are all usable (organizer clarification 2026-10-19), also for scans that BraTS 2021 used as Task 1 validation cases (BraTS withheld their masks; UPENN-GBM released its own). ['Validation'] skips those scans unread, should that overlap be ruled out (the same open user decision as ucsf_pdgm_* brats_eval_cohorts)
+  expected_scans: 515                # eligible baseline scans (a native label and a label map; checked on every run)
   label_col: "IDH1"
-  skip_values: ["NOS/NEC"]
-  case_filter: "IDs ending in '_11' (pre-operative baseline)"
-  images: "per-case FLAIR and T1GD NIfTI volumes from the NIfTI package (file names unverified; see upenn_gbm_tumor_subregion adapter_args.naming_note)"
-  slice_selection: "axial slices whose tumor label map (expert-corrected if available, otherwise the automated map, used only to pick slices) has >= 30 non-zero voxels; at most 12 evenly spaced slices per case and sequence"
-  sequence_contexts: {FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping", T1GD: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"}
-  group_from: "re:UPENN-GBM-(?P<g>\\d{5})_"
-  layout_evidence: "CSV value counts read 2026-10-03 (baseline _11 rows: Wildtype 499, NOS/NEC 96, Mutated 16)"
+  skip_values: ["NOS/NEC"]   # not classes: counted and skipped before any volume is read
+  sequences: [FLAIR, T1GD]          # FLAIR and post-contrast T1 only
+  label_map_values: [1, 2, 4]        # every label map holds only 0 and these (checked per scan)
+  select_values: [1, 2, 4]           # sub-region voxels that pick slices
+  min_area: 30                       # tumour voxels for a slice to qualify; the expert-corrected map picks the slices when the scan has one, else the automated map (record slice_source); the records carry no mask
+  max_slices: 4                      # a few slices per scan, at the centres of 4 equal parts of the qualifying slices (away from the tumour's thin top and bottom, as brats2021_mgmt)
+  slice_rule: centres
+  min_signal_frac: 0.5               # a sequence's slice is kept only if >= 50% of its tumour pixels are non-zero in that sequence
+  mri_percentiles: {lo: [0.0, 1.0], hi: [99.0, 99.9]}   # one window per volume over the non-zero brain voxels, seeded by download group, scan and sequence; identical in the three entries, so they share the slice PNGs
+  workers: 6                         # the module caps its pool at 6 processes
+  sequence_contexts:                 # per-sequence context sentences (the entry-level question.context covers them all)
+    FLAIR: "An axial T2-weighted fluid-attenuated inversion recovery magnetic resonance image of the human brain after skull stripping"
+    T1GD: "An axial gadolinium contrast-enhanced T1-weighted magnetic resonance image of the human brain after skull stripping"
+  coverage: "Baseline (_11) scans, one per patient: Wildtype 499, Mutated 16 = 515 eligible (slices picked from the expert-corrected map for 116, from the automated map for 399), NOS/NEC 96 counted and skipped unread; values verbatim = the natives, any other value stops the run (2026-11-26)"
+  layout_evidence: "CSV value counts read 2026-10-03 and re-read 2026-11-26 with the adapter's read_table (baseline _11 rows: Wildtype 499, NOS/NEC 96, Mutated 16); layout and volumes as in upenn_gbm_tumor_subregion adapter_args.layout / geometry"
 size_gb: 69
 notes: "Extreme imbalance: 499 wildtype vs 16 mutated baseline patients (paper: 16 of 515 tested), so a constant 'wildtype' answer is 97% accurate. Use only with explicit class weighting or as a small auxiliary set, and expect near-chance learnability for the minority class. 'NOS/NEC' (96 baseline cases) marks untested or unclassified status ('classified according to cIMPACT-NOW as IDH-Not-Otherwise-Specified (IDH-NOS)'). It is not a class. All patients have de novo glioblastoma under the classification in use at the time, so this label space describes IDH1 status within a glioblastoma cohort. Size is shared with the other upenn_gbm_* entries (download_group upenn_gbm)."
