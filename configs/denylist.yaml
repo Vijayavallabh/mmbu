@@ -68,6 +68,8 @@ forbidden_code_strings:
 excluded_datasets:
   - "RadImageNet"        # abandoned by the user on 2026-11-26
   - "Fitzpatrick17k"
+  - "fizpatrick17k"      # misspelling used by GMAI-VL-5.5M folders (user approval 2026-11-26)
+  - "GMAI-VL-5.5M"       # dropped as training data after the 2026-11-26 audit (user decision); discovery list only
   - "MIAS"
   - "PH2"
   - "TCB"

@@ -482,3 +482,8 @@
   OMP/MKL/OPENBLAS/NUMEXPR threads = 4 -> ~1,500 examples/s, load ~100. train/sft.sh, kd.sh, grpo.sh now default to 4
   threads per process (overridable). Likely also explains the "7x slower" 3-GPU v6r run of 2026-11-01.
 - 2026-11-26 User approved rotation/flip dedup: compliance §4 now requires all 8 dihedral variants of every reference image, cutoff recalibrated on training-only pairs; implementation + v7 re-dedup assigned to the data agent before v7 shards are final.
+- 2026-11-26 GMAI-VL-5.5M DROPPED as training data (user, after the audit: 34% excluded sources, ~8% wrong class names,
+  official test/val images, reference-set hash matches). Denylist excluded_datasets gains "GMAI-VL-5.5M" and the
+  "fizpatrick17k" misspelling (user approval). The 14 GB audit sample stays for re-running the overlap check; GMAI's
+  source list is a discovery aid only (candidate primary releases: EyePACS, EDD2020, Mpox MSLD, DRAC 2022, SARAS-MESAD,
+  LYSTO -> normal registry + ledger approval).

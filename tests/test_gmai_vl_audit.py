@@ -102,7 +102,9 @@ def test_audit_entry_is_inert_and_ledger_row_is_audit_only(tmp_path):
     from data_engine.build_shards import MixConfig, build_dataset
     from data_engine.registry.ledger import load_ledger, terms_hash
     from data_engine.registry.validate import validate_entry
-    assert validate_entry(ENTRY) == []
+    # GMAI-VL-5.5M was dropped as training data on 2026-11-26 (configs/denylist.yaml): the entry now fails validation
+    errs = validate_entry(ENTRY)
+    assert len(errs) == 1 and "is excluded (GMAI-VL-5.5M" in errs[0]
     assert ENTRY["role"] == "msv_ood" and ENTRY["audit_only"] is True and ENTRY["split"]["use"] == []
     assert ENTRY["adapter"] == "none"
     with pytest.raises(SystemExit, match="never enters training shards"):
