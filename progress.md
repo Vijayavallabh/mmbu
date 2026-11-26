@@ -527,3 +527,13 @@
   workflow mmbu-runner-compat (vLLM 0.19.1 crash root cause, vLLM version matrix, transformers-runner fallback).
   RISK flagged by the user: the organizers' pinned vLLM version is unknown and our package crashed on 0.19.1 (default
   FlashInfer GDN prefill); load errors are not automatically rerun -> organizer question 2 must be asked (user).
+- 2026-11-26 12:00-12:30 v7 final (252 datasets, 581,891 samples; commits fd7fb9e/eab081c/0729a0e). Rotation probe
+  (batch-4 workflow): kd96 0.8B drops 0.671 -> 0.492 on 1,169 CT/MRI MSV items under rotations/flips (CT -0.30, MRI
+  -0.13, detection -0.29) -> CT/MRI/PET dihedral augmentation at p 0.3 (laterality-free samples; 19.7% of CT/MRI rows
+  transformed; all size lines and detection boxes verified). Then a second correction before training: harness_view
+  still padded 70% / pre-resized 50% (old organizer HF adapter), but the Submission Guide passes the ORIGINAL image to
+  our processor (unpadded inputs cost v6 models 3-5 detection points) -> v7 re-render with pad 0.1 / pre-resize 0.1.
+  The 9B launch was stopped twice before/at start (~8 min of training lost); chain_v7.sh now waits for V7_VIEW_READY.
+  Registry batch 4 (c8b3581): 34 pending entries + review of 66 blocked/untrained entries -> user checklist in
+  docs/registry_batch_2026-11-27.md section 6. transformers-runner fallback verified (347933f): 0.8B 2.2-2.5 s/question,
+  9B 4.5-5.0 s, outputs match vLLM; declare transformers_version 5.16.1 if we choose runner: transformers.
