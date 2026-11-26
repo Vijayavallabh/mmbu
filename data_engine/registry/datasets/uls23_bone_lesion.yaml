@@ -212,11 +212,17 @@ metadata:
     as spine_mets_ct_lesion_type. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/uls23.py (mode bone), shared with the two sibling entries
 adapter_args:
-  status: "DATA PENDING (2026-11-26): the member list (fetch_lists/uls23_members.json, built from the archive's central directories
-    and the GitHub tree: counts as registered), the spanned range-fetch route (download._spanned_members) and the adapter
-    (data_engine/adapters/custom/uls23.py, tests on synthetic VOIs in tests/test_uls23_adapter.py) are ready, but Zenodo
-    refused this network ('unusual traffic', HTTP 403) before the VOIs were fetched. Not yet checked on downloaded files:
-    label zip layout, label values, VOI affines (group_check), windows on the contact sheet"
+  status: "VERIFIED 2026-11-26: data_engine.download fetched the 697 labelled bone VOIs by HTTP range requests on the four Zenodo
+    Part 1 segments (spanned route: only the listed inner members; no segment downloaded whole; the 47 unlabelled VOIs and
+    categories.zip never transferred) and wrote the 697 listed label zips of the GitHub archive (archive deleted). Adapter
+    check with contact sheet reviewed (lesions in vertebrae, pelvis and ribs under bone windows), compact cache built and
+    --verify ok. Measured: VOIs float32 (256, 256, 128, 1) (time axis dropped); masks float32 0/1 on the VOI grid, one
+    26-connected lesion in all 697, 9 masks stored without the time axis; storage: 508 VOIs HU + 1024 (minimum 0, shifted
+    by -1024) and 189 HU (hu_offset_rule); 3 VOIs have no slice with >= 20 lesion px. 2,062 records from 694 VOIs: train
+    side 1,885, holdout 177. group_check ran: 0 merges (no two bone IDs share a scan grid: 237,065 cross-ID VOI pairs
+    differ in direction or spacing and 2,703 sit at non-integer offsets, while 2,788 same-ID pairs align on integer
+    offsets); separate scans of one person cannot be detected (needs_human item 5). needs_human items 1-4 were settled by
+    the 2026-10-31 approval ('Approve as recommended')"
   images_dir: "ULS23/novel_data/ULS23_Radboudumc_Bone/images"      # written by fetchers.spanned_inner_members
   labels_dir: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Bone/labels"   # <stem>.nii.gz.zip, extracted from the GitHub archive by its member list
   mode: bone
@@ -229,21 +235,27 @@ adapter_args:
     10,084 MB uncompressed); inner central directory read 2026-10-24 (82,577 bytes)"
   images: "images/bone_*_lesion_*.nii.gz (extracted from the inner images.zip)"
   labels: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Bone/labels/<stem>.nii.gz.zip,
-    each expected to hold <stem>.nii.gz with the image's shape and affine (verify)"
+    each holding <stem>.nii.gz on the VOI's grid (checked 2026-11-26: the one member, same affine; 9 lack the time axis)"
   require_label: true                # 47 VOIs have no label at the pinned commit (removed in b41cbcc); they are skipped before any read and counted
-  mask_rule: "lesion = every non-zero voxel; one connected lesion of value 1 expected (verify; the publisher's
-    supervised_processor.lesion_selector sets the selected lesion to 1 and every other lesion to 0)"
-  intensity: "Hounsfield units expected (verify scl_slope/scl_inter and the air value). README foreground statistics for
-    ULS23_Radboudumc_Bone: median 1276, 0.5th percentile 31, 99.5th percentile 2399, i.e. mostly sclerotic lesions. Padding =
-    the volume minimum minus 1 (README), which renders black"
-  orientation: "VOIs were reoriented to RAS before cropping (MONAI Orientationd axcodes 'RAS' in data_processing); show each
-    axial slice in radiological convention (as generic nifti_seg _display) and resample to square pixels if needed"
+  mask_rule: "lesion = every non-zero voxel; checked 2026-11-26: values {0, 1} and one 26-connected lesion in all 697 masks
+    (the publisher's supervised_processor.lesion_selector sets the selected lesion to 1 and every other lesion to 0)"
+  intensity: "MEASURED 2026-11-26 (all bone VOIs on disk; float32, scl_slope 1, scl_inter 0): two storage conventions. 288
+    of the first 396 VOIs have a minimum of exactly 0 and no negative value (air 0-50, fat ~900, soft tissue ~1050: HU + 1024);
+    108 have a negative minimum (-1016 to -8477; air ~ -1000: HU). hu_offset_rule 'min>=0' shifts the first group by -1024
+    before windowing (adapter stats hu_offset_1024 / hu_as_stored). The README foreground statistics (median 1276) describe
+    the mixed raw values, not HU. Padding (README: the volume minimum minus 1) renders black"
+  hu_offset_rule: "min>=0"
+  orientation: "VOIs were reoriented to RAS before cropping (MONAI Orientationd axcodes 'RAS' in data_processing; checked: aff2axcodes
+    RAS on the VOIs); show each axial slice in radiological convention (as generic nifti_seg _display) and resample to square
+    pixels if needed"
   ct_windows: [[400, 1200], [450, 1500], [500, 2000]]   # [center, width] HU bone windows (as ribfrac), one per slice, seeded by (download group, VOI, slice)
   min_area: 20                       # mask pixels for a slice to qualify
+  workers: 4                         # VOIs sliced in parallel (shared node: at most 4 processes this round)
   max_slices_per_lesion: 3           # largest cross-section plus evenly spaced picks over the qualifying slices
   group_from: 're:(?P<g>bone_\d{5})_lesion_\d{2}'
-  group_check: "PROPOSED (review 2026-10-25; needs_human item 5): before any record is hashed, compare every pair of VOIs of
-    different bone IDs that have the same voxel spacing and direction and overlapping world-coordinate boxes. Identical voxels
+  group_check: "ON (proposed in review 2026-10-25, needs_human item 5; ran 2026-11-26: 0 merges, see status): before any
+    record is hashed, compare every pair of VOIs of different bone IDs that have the same voxel spacing and direction and
+    overlapping world-coordinate boxes. Identical voxels
     in the overlap mean the same scan, so those IDs are merged into one group (smallest ID) and logged. This catches IDs that
     share a scan, not one person's separate scans"
   holdout_namespace: null            # core hash keyed by download_group uls23; no other entry holds these patients
@@ -267,4 +279,8 @@ notes: "Novel ULS23 data: 744 bone-lesion VOIs from 151 Radboudumc patients (CT 
   registered) plus GrabCut pseudo-masks for DeepLesion and CCC18. They should come from the original publishers. LNDb was
   never released by ULS23 (CC BY-NC-ND). Public lists: ULS23 is not named in the source lists of GMAI-VL-5.5M, GMAI-MMBench,
   OmniMedVQA, SA-Med2D-20M, IMed-361M or Med-MAT (arXiv HTML read 2026-10-25), nor in the MMBU paper (arXiv 2606.06696 v1
-  and v2). mmbu_source_risk is nc_hidden_only because of the NC licence."
+  and v2). mmbu_source_risk is nc_hidden_only because of the NC licence. Measured 2026-11-26 (compact cache, verified): 2,062
+  records from 694 lesions of 151 patients; train side 1,885 records / 635 lesions / 140 patients, holdout 177 / 59 / 11 (3
+  lesions have no slice with >= 20 px and give no record). Transfer: 9,540,294,633 bytes of VOIs by range requests (the
+  whole Part 1 is 15,878,129,407 bytes) plus the 78,632,848-byte GitHub archive (sha256 19ae6b84...), of which only the
+  1,312 listed members were written."

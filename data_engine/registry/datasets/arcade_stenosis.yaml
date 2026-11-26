@@ -48,22 +48,31 @@ license:
 split:
   official:
     train: "stenosis/train: 1,000 images + annotations/train.json (Methods: 1000 / 200 / 300 per objective)"
-    val: "stenosis/val: 200 images + val.json (public validation). Evaluation only (organizer clarification 2026-10-19)"
-    test: "stenosis/test: 300 images + test.json (private test, 386 stenosis instances per Table 2). Never extracted, never
-      opened"
+    val: "stenosis/val: 200 images + val.json (public validation; 406 instances). Evaluation only (organizer clarification
+      2026-10-19): fetched and kept on disk (2026-11-26), never read while split.use is [train]; the adapter tags val records
+      official_split=val"
+    test: "stenosis/test: 300 images + test.json (private test, 386 stenosis instances per Table 2). Never fetched: the
+      range fetch requested only the train and val members (fetch_config arcade.extract, fetch_lists/arcade_members.json);
+      the adapter raises if a test folder is ever on disk"
   use: [train]
   group_key: image
-  notes: "Official split by folder. No patient ids (up to 12 frames per patient, Methods), so group = image with near-duplicate
-    long-hash grouping before the holdout, and holdout_namespace arcade_syntax, because both objectives draw frames from the
-    same 1,500-patient cohort. Every image holds at least one stenosis ('Within the stenosis segmentation dataset, each image is
-    characterized by the presence of at least one stenosis region', SSASS arXiv 2311.10281 section 2.1, describing the
-    challenge data)."
+  notes: "Official split by folder (verified 2026-11-26: arcade/stenosis/{train,val}/images/<n>.png plus one COCO JSON per
+    split). No patient ids (up to 12 frames per patient, Methods), so group = image, joined into near-duplicate clusters
+    computed over the frames of BOTH objectives (one clustering for both entries; arcade_syntax split.notes: 339
+    cross-objective pairs are one frame exported twice). No holdout_namespace is needed: core's holdout hash is keyed by the
+    shared download_group arcade, so a frame and its copy in arcade_syntax take the same side. This entry: 994 records in
+    970 groups, 248 of them shared with arcade_syntax; holdout 97 records in 92 groups. 'Each image is characterized by the
+    presence of at least one stenosis region' (SSASS arXiv 2311.10281 section 2.1) does not hold for 3 train frames: 218, 738
+    and 888 have no annotation and are skipped (218 is byte-identical to val 58, which has 2 stenoses, so the gaps are
+    omissions, not stenosis-free frames). Byte-identical frames within train (86 = 916, 148 = 799, 545 = 864) yield one
+    record each."
 tasks:
   - type: grounded_mask
     label_source: "stenosis/train/annotations/train.json polygons of category 'stenosis' (paper: 'the locations of stenotic
       plaques (stenosis) were annotated'); one instance per plaque"
   - type: grounded_box
-    label_source: "annotations 'bbox' (XYWH) of one stenosis instance; verify against the polygon extent"
+    label_source: "annotations 'bbox' (XYWH) of one stenosis instance; equal to the polygon's extent (verified 2026-11-26),
+      which the adapter uses"
   - type: detection
     label_source: "boxes of all stenosis instances on the frame, K <= 10"
 labels:
@@ -71,7 +80,7 @@ labels:
     target: "stenosis"
     renderings: ["stenosis", "coronary stenosis"]
     synonyms: ["stenotic plaque", "coronary artery stenosis"]
-    field: "annotations categories[].name (expected id 26; verify on download)"
+    field: "annotations categories[].name 'stenosis' (id 26 in every JSON, verified 2026-11-26)"
     provenance: "doi:10.1038/s41597-023-02871-z Methods ('the locations of stenotic plaques (stenosis) were annotated. According
       to the definition given by SYNTAX Score, stenosis is defined as a coronary lesion with 50% and higher narrowing in vessels
       with a thickness of 1.5 mm or more') and Table 2 row 'stenosis'; synonyms from the same Methods text and the Abstract
@@ -86,7 +95,7 @@ metadata:
   submodality: fluoroscopy
   submodality_note: "Invasive X-ray coronary angiography (cine frames on an angiography/fluoroscopy system). The MMBU paper's
     x-ray submodalities are chest x-ray, fluoroscopy and mammography only (arXiv 2606.06696 Fig. 3b/10); 'fluoroscopy' is the
-    closest value. See arcade_syntax for the open question whether to supervise it or leave it null."
+    closest value. Decided: 'fluoroscopy' (user, 2026-11-26, registry batch 4 checklist item 4a)."
   specimen: homo sapiens
   body_part: heart
   stain: "iodinated contrast injected into the coronary arteries through a femoral catheter"
@@ -95,21 +104,40 @@ metadata:
     coronary arteries, contrast injection, 4 LCA and 2 RCA views; 'recorded from six viewing angles'; 1,500 patients, Research
     Institute of Cardiology and Internal Diseases, Almaty). Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/arcade.py (module name = download_group), mode stenosis, shared with arcade_syntax
+adapter: custom                      # data_engine/adapters/custom/arcade.py (module name = download_group), shared with arcade_syntax
 adapter_args:
-  mode: stenosis
-  status: "PROPOSED: verify on download (layout from the paper's Data Records; archive listing not read)"
-  root: "stenosis"                   # PROPOSED: the zip's top-level folder name must be checked
-  split_files: {train: "train/annotations/train.json", val: "val/annotations/val.json", test: "test/annotations/test.json"}
-  images_dirs: {train: "train/images", val: "val/images", test: "test/images"}
-  skip_splits: [test]
-  category_names: "keep only categories[].name == 'stenosis'; the stenosis JSONs may list all 26 categories, other names must
-    have no annotations here (log and fail if they do)"
-  group_from: "near-duplicate long-hash clusters of the frames"
-  holdout_namespace: arcade_syntax
+  mode: stenosis                     # objective folder arcade/stenosis/; the near-duplicate groups span both objectives
+  status: "WRITTEN 2026-11-26 (data_engine/adapters/custom/arcade.py, tests/test_arcade_adapter.py): layout, categories, ids
+    and counts verified on the fetched train and val members; the official test folders were never fetched"
+  root: arcade
+  near_dup_max_dist: 0.33            # must equal arcade_syntax's (one clustering for both entries)
+  double_iou: 0.5
+  category_ids: "verified 2026-11-26: the stenosis JSONs list the same 26 categories as the syntax JSONs, but every
+    annotation is category 26 'stenosis' (train 1,625, val 406); an annotation of any other category raises"
+  polygon_format: "verified: one flat polygon per annotation (8-706 coordinates, within 2.35-482.75 px); bbox XYWH equals
+    the polygon's extent; iscrowd 0"
+  holdout: "no holdout_namespace: both ARCADE entries share download_group arcade, which keys core's group hash, and their
+    near-duplicate groups come from one clustering over both objectives, so a frame and its copy in the other objective
+    always take the same side"
 size_gb: 0.452
-notes: "Objective 2 of ARCADE: 1,500 frames (512 x 512 PNG), 1,000 / 200 / 300. Training records: about 1,000 frames with
-  about 1.3 stenosis instances each (Table 2: 386 instances in the 300 test frames), so roughly 1,300 grounded instances.
+notes: "Objective 2 of ARCADE: 1,500 frames (512 x 512 PNG), 1,000 / 200 / 300. Measured 2026-11-26 (adapter, official train split): 994
+  records (1,000 frames minus 3 without annotation and 3 byte-identical copies) with 1,618 stenosis instances (frames with
+  1-7 instances: 582 / 279 / 82 / 32 / 12 / 5 / 2), 897 train / 97 holdout. Frame 86 is not a detection target
+  (detection_ok false: its byte-identical copy 916 has 3 stenoses instead of 5).
   One-class label space; it adds the finding 'stenosis' on coronary angiograms, which the registry lacks (the lumbar-MRI
   stenosis entries are a different finding and modality). MMBU link (weak) as arcade_syntax: possible_source. Hash-dedup every
   frame against the reference sets before use (docs/compliance.md section 4)."
+training_hold:                       # build_shards refuses an entry with a training_hold; the compact cache stays for audits
+  since: "2026-11-26"
+  reason: "docs/compliance.md section 4 cross-dataset test rule, applied between the two ARCADE objectives, which share
+    frames. On the fetched train and val frames, 339 cross-objective pairs are one frame exported twice (long-hash distance
+    < 0.025), among them 71 of the 200 syntax/val frames, which recur in stenosis/train, and 18 of the 200 stenosis/val
+    frames, which recur in syntax/train. The official test folders were never fetched. Their central directory shows 123
+    byte-identical frames shared by the two test folders and no train or val frame byte-identical to a test frame, but the
+    re-exported copies are never byte-identical, so CRCs cannot find them. At the validation rates (35.5% and 9%, applied to
+    the 177-300 test frames not shared between the test folders), roughly 60-110 of the 1,000 stenosis/train frames would
+    be syntax/test frames and roughly 15-30 of the 1,000 syntax/train frames stenosis/test frames, and they cannot be
+    identified from held data. Lifting the hold needs a user decision: either hash the 600
+    official test frames as a reference set (hash only, never trained on; a TEST_SPLIT_SETS entry in
+    data_engine/decontam/build_reference_hashes.py, as for msd01_test; the 602 test members are known from the central
+    directory and can be range-fetched alone), so that dedup drops the shared frames, or accept the overlap."

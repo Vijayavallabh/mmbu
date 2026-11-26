@@ -90,6 +90,37 @@ def test_deeplesion3d_split_guard_and_namespace(tmp_path):
         assert r["ct_window"] == [float(x) for x in info["window"]] and r["deeplesion_key"] == m.dl_key(r["voi"])
 
 
+def test_released_4d_float_vois_and_the_hu_offset_rule(tmp_path):
+    """The released VOIs and masks are float32 (x, y, z, 1); a VOI with minimum >= 0 stores HU + 1024 (measured
+    2026-11-26), one with a negative minimum is HU. Same lesion and window either way."""
+    raw = tmp_path / "raw"
+    e = entry("pancreas", ct_windows=[[40, 400]])                     # one window: both VOIs must render identically
+    a = e["adapter_args"]
+    rng = np.random.default_rng(3)
+    hu = rng.integers(-1000, 400, (32, 32, 16)).astype(np.float32)
+    lab = np.zeros(hu.shape, np.float32)
+    lab[8:20, 8:20, 4:10] = 1
+    aff = np.diag([0.8, 0.8, 1.5, 1.0])
+    (raw / a["images_dir"]).mkdir(parents=True)
+    (raw / a["labels_dir"]).mkdir(parents=True)
+    for stem, vals, mask in (("diag_pancreas_0004_lesion_01", hu, lab[..., None]),
+                             ("diag_pancreas_0009_lesion_01", hu + 1024, lab)):     # some masks lack the time axis
+        nib.save(nib.Nifti1Image(vals[..., None], aff), raw / a["images_dir"] / f"{stem}.nii.gz")
+        with zipfile.ZipFile(raw / a["labels_dir"] / f"{stem}.nii.gz.zip", "w") as z:
+            z.writestr(f"{stem}.nii.gz", gzip.compress(nib.Nifti1Image(mask, aff).to_bytes()))
+    st = Counter()
+    recs = list(iter_dataset(e, raw, tmp_path / "w", st, source="raw"))
+    assert st["hu_offset_1024"] == 1 and st["hu_as_stored"] == 1 and st["vois_sliced"] == 2 and not st["skip:not_3d"]
+    assert st["mask_without_time_axis"] == 1 and not st["skip:shape_or_affine_mismatch"]
+    by = {(r["voi"].split("_")[2], r["z"]): r for r in recs}
+    assert {z for _, z in by} and all(r["labels"] == ["pancreas lesion"] for r in recs)
+    from PIL import Image
+    for (voi, z), r in by.items():                                     # both VOIs render to the same pixels
+        twin = by[("0009" if voi == "0004" else "0004", z)]
+        assert np.array_equal(np.asarray(Image.open(r["image"])), np.asarray(Image.open(twin["image"])))
+    assert m.vol3(np.zeros((2, 2, 2, 3))) is None and m.to_hu(np.zeros(3, np.float32), None, Counter()).max() == 0
+
+
 def test_label_zip_member_guard(tmp_path):
     p = tmp_path / "x.nii.gz.zip"
     with zipfile.ZipFile(p, "w") as z:

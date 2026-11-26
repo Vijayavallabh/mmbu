@@ -63,17 +63,32 @@ split:
     val: "MESAD-Real validation set: 2,024 images (Dataset page: 'Please make sure that the validation set is not part of your
       training otherwise the submission can be disqualified'); evaluation only"
     test: "released separately for the 2021 evaluation phase (Test to Val ratio 4:1); never downloaded"
-  use: [train]
+  use: [train, val]                 # val records are tagged official_split=val (evaluation only; build_shards trains on official train)
   group_key: temporal_block
   notes: "Organizer scope (2026-10-19, docs/compliance.md section 4): official training split only. File names
     'realX_frame_Y.jpg' (Dataset page) carry the session (realX) and frame index; annotation is at 1 fps (ESAD paper), so
     neighbouring frames are near-duplicates. Holdout groups = (session, 300-frame block), hashed; blocks adjacent to a holdout
-    block are dropped from training to avoid leakage."
+    block are dropped from training to avoid leakage. Measured 2026-11-26 (needs_human (3) resolved): train/ = sessions real1,
+    real2 and real4 (23,366 frames), val/ = session real3 (2,024 frames), so the official val is a whole held-out procedure;
+    frame numbers are consecutive at 1 fps (gap 1 for 92% of training neighbours). The 2021 test set (not downloaded) must
+    therefore come from these four procedures as well. split.use is [train, val] so that the validation frames are kept as
+    records with official_split val (evaluation only, never trained on); the temporal-block holdout acts inside train only.
+    Records (2026-11-26, compact cache verified): official train 21,006 frames (train side 19,939, holdout 1,067 in 9 of 141
+    blocks), 2,358 training frames skipped as neighbours of held-out blocks, 2 training frames skipped because their boxes overlap
+    at IoU >= 0.5 (4 boxes; the other 20 such frames fall in skipped neighbour blocks); official val 2,023 frames (1 frame,
+    2 boxes, skipped for overlap), tagged official_split val. Training boxes
+    (train side / holdout / val): PullingTissue 6300/235/704, CuttingTissue 4795/179/712, BladderAnastomosis 3741/8/625,
+    SuckingBlood 3361/205/566, PullingSeminalVesicle 3015/16/140, CuttingSeminalVesicle 2703/0/106, BladderNeckDissection
+    1567/106/166, CuttingProstate 814/302/13, PullingBladderNeck 652/6/33, PullingProstate 578/194/150, PullingVasDeferens
+    550/142/28, SuckingSmoke 544/52/242, CuttingMesocolon 497/0/56, ClippingTissue 238/3/8, UrethraDissection 203/0/143,
+    ClippingSeminalVesicle 137/14/9, ClippingBladderNeck 131/24/8, CuttingThread 79/51/16, CuttingVasDeferens 44/47/13,
+    BaggingProstate 39/0/10, ClippingVasDeferens 38/18/15. Actions cluster in time, so a held-out block can take a large share of
+    a rare action (CuttingVasDeferens, CuttingThread)."
 tasks:
   - {type: detection, label_source: "per image two TSV files: realX_frame_Y.bboxes.tsv (x1, y1, x2, y2 per row) and realX_frame_Y.bboxes.labels.tsv (label per row in the same order) (Dataset page); K <= 10 boxes per item (docs/compliance.md section 7)"}
   - {type: grounded_box, label_source: "the same boxes, one action label per box ('all bounding boxes are centred around a tool ... we make sure to include a portion of the organ undergoing the operation', arXiv:2104.03178)"}
 labels:
-  - {native: "CuttingMesocolon", target: "cutting mesocolon", renderings: ["CuttingMesocolon", "cutting the mesocolon"], synonyms: [], provenance: "https://saras-mesad.grand-challenge.org/dataset/ ('List of action classes in MESAD-Real : CuttingMesocolon, PullingVasDeferens, ClippingVasDeferens, CuttingVasDeferens, ClippingTissue, PullingSeminalVesicle, ClippingSeminalVesicle, CuttingSeminalVesicle, SuckingBlood, SuckingSmoke, PullingTissue, CuttingTissue, BaggingProstate, BladderNeckDissection, BladderAnastomosis, PullingProstate, ClippingBladderNeck, CuttingThread, UrethraDissection, CuttingProstate, PullingBladderNeck'); arXiv:2104.03178 Table 1. Whether the label TSVs hold these strings or numeric ids is verified on download"}
+  - {native: "CuttingMesocolon", target: "cutting mesocolon", renderings: ["CuttingMesocolon", "cutting the mesocolon"], synonyms: [], provenance: "https://saras-mesad.grand-challenge.org/dataset/ ('List of action classes in MESAD-Real : CuttingMesocolon, PullingVasDeferens, ClippingVasDeferens, CuttingVasDeferens, ClippingTissue, PullingSeminalVesicle, ClippingSeminalVesicle, CuttingSeminalVesicle, SuckingBlood, SuckingSmoke, PullingTissue, CuttingTissue, BaggingProstate, BladderNeckDissection, BladderAnastomosis, PullingProstate, ClippingBladderNeck, CuttingThread, UrethraDissection, CuttingProstate, PullingBladderNeck'); arXiv:2104.03178 Table 1. Verified 2026-11-26: the label TSVs hold these 21 strings verbatim (all 21 occur in train/)"}
   - {native: "PullingVasDeferens", target: "pulling vas deferens", renderings: ["PullingVasDeferens", "pulling the vas deferens"], synonyms: [], provenance: "https://saras-mesad.grand-challenge.org/dataset/ (MESAD-Real class list); arXiv:2104.03178 Table 1"}
   - {native: "ClippingVasDeferens", target: "clipping vas deferens", renderings: ["ClippingVasDeferens", "clipping the vas deferens"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
   - {native: "CuttingVasDeferens", target: "cutting vas deferens", renderings: ["CuttingVasDeferens", "cutting the vas deferens"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
@@ -111,16 +126,25 @@ metadata:
     system, which is integrated the binocular endoscope, with a diameter of 8 mm'; 'MESAD-Real represents the prostatectomy
     procedures recorded on human patients'; 'resolution [720 x 576]'); arXiv:2104.03178 section 3 (San Raffaele Hospital, Robotic
     Assisted Radical Prostatectomy) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/saras_mesad.py (module name = download_group; not written yet): paired bboxes.tsv / bboxes.labels.tsv per frame, temporal-block groups
+adapter: custom                      # data_engine/adapters/custom/saras_mesad.py (module = download_group): members read in place from the Drive zip, temporal-block groups
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout from the Dataset page"
-  split_from: "zip folder train/ -> train, val/ -> val (evaluation only)"
-  boxes: "<stem>.bboxes.tsv rows x1 y1 x2 y2 (absolute pixels) with labels in <stem>.bboxes.labels.tsv, same row order"
-  group_from: "re:(?P<session>real\\d+)_frame_(?P<frame>\\d+) -> (session, frame // 300)"
+  status: "VERIFIED 2026-11-26 on the downloaded mesad-real.zip (2,100,814,949 bytes = the Drive content-length; sha256 bafbb317...):
+    adapter written, tests tests/test_saras_mesad_adapter.py, contact sheet reviewed, compact cache built and verified"
+  archive: "_fetch/gdrive/mesad-real.zip"   # the gdrive fetcher does not extract; check_listing() verifies every member name first
+  expected_frames: {train: 23366, val: 2024}
+  split_from_folder: "mesad-real/train/ = official train (sessions real1 4,573, real2 4,603, real4 14,190 frames); mesad-real/val/ =
+    official validation (session real3, 2,024 frames), yielded with official_split val and never trained on"
+  boxes: "<stem>.bboxes.tsv rows x1 y1 x2 y2 (integer pixels of the 720 x 576 frame, x2/y2 exclusive: max 720/576) with labels in
+    <stem>.bboxes.labels.tsv, same row order; the label files hold the 21 natives verbatim (verified 2026-11-26); 1-4 boxes per
+    training frame, 1-5 per validation frame"
+  overlap_iou: 0.5                   # a box with IoU >= 0.5 against another box of its frame is dropped (44 boxes / 22 train frames, 2 / 1 val frame; all different actions)
   max_boxes: 10
-  overlap_note: "boxes of different actions overlap often ('the dataset contains many instances of action with overlapping
-    bounding boxes'); grounded rows only for boxes whose IoU with every other box is below 0.5"
-  layout_evidence: "https://saras-mesad.grand-challenge.org/dataset/ (Dataset structure section)"
+  block_frames: 300                  # group = '<session>_b<frame // 300>' (5 min at 1 fps)
+  neighbour_buffer: 1                # training blocks next to a held-out block (same session) are skipped
+  holdout_frac: 0.08
+  layout_evidence: "central directory of mesad-real.zip, read 2026-11-26 before the download (Drive range requests) and again by the
+    adapter: 76,177 entries = 7 folders + {train,val}/images/realS_frame_F.jpg + {train,val}/annotations/realS_frame_F.bboxes.tsv
+    and .bboxes.labels.tsv; no test folder"
 size_gb: 2.101
 notes: "MESAD-Real: four complete robot-assisted radical prostatectomies on patients (San Raffaele Hospital, Milan), annotated at 1
   fps with boxes around the acting tool and the operated organ, 21 action classes. Training records: 23,366 frames (detection),

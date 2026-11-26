@@ -3,10 +3,15 @@ uls23). One module serves the three entries: adapter_args.mode (bone | pancreas 
 
 Layout (verified 2026-11-26) under <raw> = /home/prachh/work/mmbu/raw/uls23, written by data_engine.download (spanned
 range fetch of the stored inner zips + the GitHub archive with its member list, fetch_lists/uls23_members.json):
-  ULS23/novel_data/<subset>/images/<stem>.nii.gz      one 256 x 256 x 128 CT volume of interest (VOI) per lesion; only the
-      VOIs with a label at the pinned commit were transferred, and for DeepLesion3D only VOIs of DeepLesion official
-      TRAINING key slices (the 250 VOIs of DeepLesion val/test patients were never requested).
-  ULS23-<sha>/annotations/ULS23/novel_data/<subset>/labels/<stem>.nii.gz.zip   one zipped NIfTI mask per VOI.
+  ULS23/novel_data/<subset>/images/<stem>.nii.gz      one 256 x 256 x 128 CT volume of interest (VOI) per lesion, stored
+      as float32 (256, 256, 128, 1) (vol3 drops the time axis); only the VOIs with a label at the pinned commit were
+      transferred, and for DeepLesion3D only VOIs of DeepLesion official TRAINING key slices (the 250 VOIs of DeepLesion
+      val/test patients were never requested).
+  ULS23-<sha>/annotations/ULS23/novel_data/<subset>/labels/<stem>.nii.gz.zip   one zipped NIfTI mask per VOI (<stem>.nii.gz,
+      float32 0/1 on the VOI's grid; compared on the raw affines and reoriented exactly as its VOI).
+Intensity (adapter_args.hu_offset_rule 'min>=0', to_hu): the release mixes two storage conventions. A VOI whose minimum
+is >= 0 stores HU + 1024 and is shifted by -1024 (stats hu_offset_1024); a VOI with a negative minimum is HU as stored
+(stats hu_as_stored).
 Splits: bone and pancreas are all official ULS23 training data. DeepLesion3D: a VOI is 'train' only when its key slice
 (<patient>_<study>_<series>_<slice>) is on the member list's dl3d table (DeepLesion DL_info.csv Train_Val_Test == 1, as
 applied by the deeplesion_lesion entry) and on fetch_lists/deeplesion_lesion_members.json; anything else is 'test' and is
@@ -76,17 +81,47 @@ def _write_png(arr: np.ndarray, path: Path) -> None:
     os.replace(tmp, path)
 
 
+def vol3(a: np.ndarray) -> np.ndarray | None:
+    """(x, y, z) or (x, y, z, 1) -> (x, y, z): the released VOIs and masks are 4D with one time point."""
+    if a.ndim == 4 and a.shape[3] == 1:
+        return a[..., 0]
+    return a if a.ndim == 3 else None
+
+
+def to_hu(data: np.ndarray, rule: str | None, st: Counter) -> np.ndarray:
+    """Stored values -> HU. rule 'min>=0': a VOI whose minimum is >= 0 stores HU + 1024 (unsigned CT values: air 0-50,
+    fat ~900, soft tissue ~1050) and is shifted by -1024; a VOI with a negative minimum (air ~ -1000, padding <= -1016)
+    is HU already. Measured 2026-11-26 on the bone VOIs: the two groups never overlap (minimum exactly 0 and no value
+    below 0, against minima of -1016 to -8477)."""
+    if rule not in (None, "min>=0"):
+        raise AdapterError(f"uls23: unknown hu_offset_rule {rule!r}")
+    if rule == "min>=0" and float(data.min()) >= 0:
+        st["hu_offset_1024"] += 1
+        return data - np.float32(1024.0)
+    st["hu_as_stored"] += 1
+    return data
+
+
 def slice_voi(job: dict) -> tuple[list[dict], dict]:
     import nibabel as nib
+    from nibabel.orientations import apply_orientation, io_orientation
     from scipy import ndimage
     st: Counter = Counter()
-    img = nib.as_closest_canonical(nib.load(job["image"]))
-    seg = nib.as_closest_canonical(load_label(Path(job["label"]), job["stem"]))
-    if img.shape != seg.shape or not np.allclose(img.affine, seg.affine, atol=1e-3):
+    raw_img = nib.load(job["image"])
+    raw_seg = load_label(Path(job["label"]), job["stem"])
+    # grids compared on the spatial axes: a few masks (9 bone, 2026-11-26) are (x, y, z) beside an (x, y, z, 1) VOI
+    if raw_img.shape[:3] != raw_seg.shape[:3] or not np.allclose(raw_img.affine, raw_seg.affine, atol=1e-3):
         st["skip:shape_or_affine_mismatch"] += 1
         return [], dict(st)
-    data = np.asanyarray(img.dataobj).astype(np.float32)
-    lab = np.asanyarray(seg.dataobj)
+    if raw_img.shape[3:] != raw_seg.shape[3:]:
+        st["mask_without_time_axis"] += 1
+    img = nib.as_closest_canonical(raw_img)
+    data = vol3(np.asanyarray(img.dataobj).astype(np.float32))
+    lab = vol3(apply_orientation(np.asanyarray(raw_seg.dataobj), io_orientation(raw_img.affine)))  # as the image
+    if data is None or lab is None:
+        st["skip:not_3d"] += 1
+        return [], dict(st)
+    data = to_hu(data, job.get("hu_offset_rule"), st)
     vals = set(np.unique(lab).tolist()) - {0}
     if not vals:
         st["skip:empty_label"] += 1
@@ -235,7 +270,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     for stem, g, img, lab in vois:
         job = {"image": str(img), "label": str(lab), "stem": stem, "mode": mode, "out_dir": str(out_dir),
                "min_area": int(a.get("min_area", 20)), "max_slices": int(a.get("max_slices_per_lesion", 3)),
-               "group": group_of[stem]}
+               "group": group_of[stem], "hu_offset_rule": a.get("hu_offset_rule")}
         if mode == "deeplesion3d":
             job["window_minmax"] = dl3d[stem]["window"]
         else:

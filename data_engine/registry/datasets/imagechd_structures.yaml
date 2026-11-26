@@ -65,25 +65,39 @@ split:
   group_key: case_id
   notes: "No official split: all 110 cases are training material; our holdout is case-level (one CT per patient: 'CT images
     captured by a Siemens biograph 64 machine from 110 patients', section 2). The same group's CHD68 segmentation dataset
-    (MICCAI 2019) may share patients; it is not registered, so no namespace is needed now."
+    (MICCAI 2019) may share patients; it is not registered, so no namespace is needed now. Verified on download 2026-11-26,
+    before any volume was listed: the central directory (223 entries) has no test or validation folder and neither xlsx
+    (CHD types per case; per-case DICOM header values) names a split or fold (fetch_lists/imagechd_members.py), so every
+    case is official 'train'. CHD_1170 is excluded (adapter_args.exclude_cases). Holdout (core group hash, 8%): 7 cases
+    (CHD_1017, 1075, 1081, 1099, 1103, 1140, 1150), 110 of 1,722 records."
 tasks:
   - type: grounded_mask
     label_source: "per-case label volume, values 1-7 = left ventricle, right ventricle, left atrium, right atrium, myocardium,
       aorta, pulmonary artery (Kaggle description: 'The label includes left ventricle (label: 1), right ventricle (label: 2),
       left atrium (label: 3), right atrium (label: 4), myocardium (label: 5), aorta (label: 6), and pulmonary artery (label:
       7). You notice other labels such 14 etc., you can just ignore them as they are labels corresponding to airways etc.').
-      Values above 7 are dropped (treated as background). Axial slices with >= min_area voxels of a class"
+      Values above 7 (adapter_args.ignore_values, measured) become background. The vessel extensions are unlabelled before
+      slicing (adapter_args.piece_floor: venae cavae labelled right atrium, pulmonary veins labelled left atrium,
+      intrapulmonary arteries labelled pulmonary artery) and only slices inside adapter_args.cardiac_band are rendered. Axial
+      slices with >= min_area px of a class. Measured (compact cache 2026-11-26), records per class: aorta 1,707, myocardium
+      1,304, right atrium 1,252, right ventricle 1,200, left ventricle 931, left atrium 907, pulmonary artery 810"
   - type: grounded_box
-    label_source: "one box per class over all its pixels on the rendered axial slice; up to two boxes for aorta and pulmonary
-      artery when a slice cuts two separate segments (e.g. ascending and descending aorta); myocardium is mask-only (a ring)"
+    label_source: "one box per class over all its remaining pixels on the rendered axial slice; up to two boxes for aorta and
+      pulmonary artery when a slice cuts two separate segments (e.g. ascending and descending aorta; smaller pieces join the
+      nearer); myocardium is mask-only (a ring around the ventricles). Measured boxes: aorta 2,621, right atrium 1,252, right
+      ventricle 1,200, pulmonary artery 1,093, left ventricle 931, left atrium 907. Known quirk: in some cases the aorta label
+      includes thin slivers along the heart border (most likely the coronary arteries), which join and enlarge its boxes;
+      60 of 1,707 aorta slices have boxes more than 4 times the bounding box of the largest aortic piece (a relative floor
+      cannot separate them from the descending aorta, adapter_args.piece_floor_evidence)"
   - type: detection
-    label_source: "boxes of the boxable classes present on the rendered axial slice, K <= 10"
+    label_source: "boxes of the boxable classes present on the rendered axial slice (the grounded_box boxes), K <= 10; 1,715
+      of 1,722 records are detection-eligible (the other 7 show the myocardium and no boxable class)"
 labels:
   - {native: "left ventricle", target: "left ventricle", renderings: ["left ventricle", "LV"], synonyms: [], provenance: "Kaggle description of xiaoweixumedicalai/imagechd ('left ventricle (label: 1)'); arXiv 2101.10799 section 2 ('The segmentation include seven substructures: LV, RV, LA, RA, Myo, AO and PA') and Fig. 1 caption ('LV-left ventricle')"}
   - {native: "right ventricle", target: "right ventricle", renderings: ["right ventricle", "RV"], synonyms: [], provenance: "Kaggle description ('right ventricle (label: 2)'); arXiv 2101.10799 section 2 and Fig. 1 caption ('RV-right ventricle')"}
   - {native: "left atrium", target: "left atrium", renderings: ["left atrium", "LA"], synonyms: [], provenance: "Kaggle description ('left atrium (label: 3)'); arXiv 2101.10799 Fig. 1 caption ('LA-left atrium')"}
   - {native: "right atrium", target: "right atrium", renderings: ["right atrium", "RA"], synonyms: [], provenance: "Kaggle description ('right atrium (label: 4)'); arXiv 2101.10799 Fig. 1 caption ('RA-right atrium')"}
-  - {native: "myocardium", target: "myocardium", renderings: ["myocardium", "Myo"], synonyms: ["left ventricular myocardium"], provenance: "Kaggle description ('myocardium (label: 5)'); arXiv 2101.10799 Fig. 1 caption ('Myo-myocardium'); synonym generic (the class is the ventricular wall)"}
+  - {native: "myocardium", target: "myocardium", renderings: ["myocardium", "Myo"], synonyms: ["ventricular myocardium"], provenance: "Kaggle description ('myocardium (label: 5)'); arXiv 2101.10799 Fig. 1 caption ('Myo-myocardium'); synonym from the label maps (checked 2026-11-26 on rendered slices: the class covers the walls of both ventricles and the septum, so the earlier synonym 'left ventricular myocardium' was dropped); absent from 13 of the 110 label maps"}
   - {native: "aorta", target: "aorta", renderings: ["aorta", "AO"], synonyms: [], provenance: "Kaggle description ('aorta (label: 6)'); arXiv 2101.10799 Fig. 1 caption ('AO-aorta')"}
   - {native: "pulmonary artery", target: "pulmonary artery", renderings: ["pulmonary artery", "PA"], synonyms: ["pulmonary trunk"], provenance: "Kaggle description ('pulmonary artery (label: 7)'); arXiv 2101.10799 Fig. 1 caption ('PA-pulmonary artery')"}
 question:
@@ -105,25 +119,99 @@ metadata:
     images is 512 x 512 x (129-357), and the typical voxel size is 0.25 x 0.25 x 0.5 mm3'; the baseline segments the 'blood
     pool' (sections 2-3), so the scans are contrast-enhanced, though the paper names no agent. Domains cardiology and
     radiology as for imagetaad. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/imagechd.py = split-ZIP members + the organ-slice recipe of custom/organ_slices.py (imagetaad pattern); labels > 7 dropped
+adapter: custom                      # data_engine/adapters/custom/imagechd.py (organ_slices recipe, imagetaad pattern); tests/test_imagechd_adapter.py
 adapter_args:
-  status: "PROPOSED: verify on download. Image/label file naming and format (NIfTI expected) unknown; fill from the central
-    directory"
+  status: "verified on download 2026-11-26 (data_engine.download, kaggle split_zip.wrapped: the 222 listed members; adapter
+    data_engine/adapters/custom/imagechd.py with piece_floor and cardiac_band, tests tests/test_imagechd_adapter.py;
+    data_engine.adapters.check: 1,722 records from 109 cases, no unknown label, no missing class, no test record; contact
+    sheet, box geometry and per-case orientation reviewed)"
+  root: _fetch/kaggle/ImageCHD_dataset   # written by fetchers.kaggle_split_zip_members (split_zip.wrapped): the 222 listed members only
+  images: "ct_<N>_image.nii.gz + ct_<N>_label.nii.gz below root (pairs by N)"
+  spacing_table: imagechd_dataset_image_info.xlsx   # key/value rows per case (idx = N - 1000): PixelSpacing, calculate_z_thick
+  case_ids: [1001, 1002, 1003, 1004, 1005, 1007, 1008, 1010, 1011, 1012, 1013, 1014, 1015, 1016, 1017, 1018, 1019,
+    1020, 1021, 1022, 1023, 1024, 1025, 1028, 1029, 1030, 1032, 1033, 1035, 1036, 1037, 1039, 1041, 1042, 1043, 1044,
+    1046, 1047, 1048, 1050, 1051, 1052, 1053, 1054, 1056, 1059, 1060, 1061, 1062, 1063, 1064, 1066, 1067, 1070, 1072,
+    1074, 1075, 1077, 1078, 1079, 1080, 1081, 1083, 1085, 1088, 1091, 1092, 1098, 1099, 1101, 1102, 1103, 1105, 1106,
+    1109, 1110, 1111, 1112, 1113, 1114, 1116, 1117, 1119, 1120, 1121, 1122, 1124, 1125, 1126, 1127, 1128, 1129, 1132,
+    1133, 1135, 1138, 1139, 1140, 1141, 1143, 1144, 1145, 1146, 1147, 1148, 1150, 1158, 1161, 1170, 1178]
+  exclude_cases:                     # reviewed defects, skipped before any read (scan of all 110 cases 2026-11-26: share of a class's voxels at its single most common intensity; every other case <= 0.022)
+    CHD_1170: "label regions painted into the image as constant intensities (myocardium 95.6% of 923,710 voxels at one value, pulmonary artery 74.5%, aorta 72.2%, left atrium 62.9%; the contact view shows a saturated white myocardial ring): the masks would be readable from the pixels"
+  group_from: "CHD_<N> (adapter group_override; one CT per patient)"
+  holdout_namespace: null
   mask_values: {1: "left ventricle", 2: "right ventricle", 3: "left atrium", 4: "right atrium", 5: "myocardium", 6: "aorta", 7: "pulmonary artery"}
-  ignore_values_above: 7             # Kaggle description: other values (e.g. 14) are airways etc.
-  group_from: "case id from the file name"
+  ignore_values: [8, 10, 12, 13, 14, 15]   # every value above 7 on the 110 label maps (cases: 8 in 1, 10 in 1, 12 in 3, 13 in 9, 14 in 2, 15 in 8); Kaggle: 'labels corresponding to airways etc.'
   intensity: ct
-  ct_windows: [[300, 800], [200, 600]]     # PROPOSED [center, width] HU cardiac/blood-pool windows
+  hu_offset: -1024                   # stored = HU + 1024: the minimum is 0 (air, -1024 HU) in all 110 cases; contrast blood pool about 1,600 (~580 HU)
+  stored_axes: LPS                   # the headers carry an identity affine (1 mm voxels); the arrays are stored i -> patient left, j -> posterior, k -> superior
+  stored_axes_evidence: "Measured 2026-11-26 per case on the stored arrays (label centroids, all 110 cases): the left atrium,
+    the most posterior chamber, lies at higher j than the right ventricle in all 110 (median +102 px), so j grows
+    posteriorly; the pulmonary artery lies at higher k than the ventricles in all 110 (median +48 slices) and the lowest
+    slices show the upper abdomen, so k grows superiorly; the left atrium lies at higher i than the right atrium in 107
+    (median +41 px), so i grows to the patient's left. Of the other three, 1117 and 1075 have side-by-side atria (within
+    9 px) with the liver on the viewer's left and the stomach on the right when rendered with LPS (normal situs), and 1051 is
+    mirrored throughout (ventricles on the right, right atrium on the left, stomach and spleen on the right: situs
+    inversus), so it is stored like the others and is shown as the patient's anatomy. The labelled region is wider along i
+    than along j in 109 of 110 (no transposed case). Views of 31 cases rendered with LPS (including 12 of the 24 whose
+    descending aorta lay at or right of the torso midline on its lowest slices, and 1051, 1075, 1077, 1117, 1148) show
+    anterior up, the spine at the bottom and, in normal situs, the liver on the viewer's left. identity_affine.write_pair rewrites each case with this affine and
+    the spacing table before slicing"
+  ct_windows: [[300, 800], [400, 1000], [250, 700]]   # [center, width] HU: blood pool bright, myocardium grey (reviewed on the contact sheet)
   axes: [axial]
+  per_class_slices: 2
   max_slices: 16
   min_area: 30
   box_min_area: 16
   mask_only_labels: [myocardium]
+  box_instances: {aorta: 2, pulmonary artery: 2}
+  piece_floor: {right atrium: 0.2, left atrium: 0.2, pulmonary artery: 0.1}
+  piece_floor_evidence: "Measured 2026-11-26 on the 109 kept cases (every axial 8-connected piece of a class, area relative
+    to the class's largest axial piece in the case), after the first contact sheet showed 'left atrium' boxes spanning
+    both lungs and slices whose only 'right atrium' was a vena cava: the release labels the right atrium together with
+    the superior and inferior venae cavae and the brachiocephalic veins (right atrium labelled on every slice from the neck
+    to the liver in most cases), the left atrium together with the pulmonary veins far into the lungs and the pulmonary
+    artery with its intrapulmonary branches. Pieces under 5% of the case maximum: left atrium 86.5% of 111,872, pulmonary
+    artery 85.4% of 121,780, right atrium 32.5% of 31,586 (the caval cross-sections sit at 5-15%, the atrial body at
+    50-100%). On the first adapter run the union box of the left atrium was more than 4 times the bounding box of its
+    largest piece on 659 of 1,332 rendered slices (pulmonary artery 569 of 1,248; under the two-instance rule). The floor
+    clears left atrium 20.7% of voxels (per case 2.5-45.4%; the class leaves a median 55% of its labelled slices, those with
+    veins only), right atrium 13.6% (3.7-30.0%; leaves 47%, the caval slices) and pulmonary artery 27.3% (1.1-50.6%; leaves
+    61%, the intrapulmonary branches); the cleared voxels are unlabelled (never outlined or boxed). Aorta has no floor: its
+    descending part measures about 5-20% of the arch's axial piece (a floor of 0.15 would drop the aorta from a median 43%
+    of its slices); the supra-aortic branches lie above the cardiac band. Reviewed on rendered slices of cases 1001, 1010, 1024, 1081, 1121 and
+    1127: cleared pieces are the venae cavae, the pulmonary veins and the intrapulmonary arteries; the chambers, the
+    pulmonary trunk with its hilar branches and the left atrium with its confluent veins stay"
+  cardiac_band: [left ventricle, right ventricle, left atrium, myocardium, pulmonary artery]
+  cardiac_band_evidence: "Candidate slices run from the lowest to the highest slice holding any of these classes after the
+    floor: from the cardiac apex (myocardium over the liver dome) to the top of the pulmonary arteries. Below lie the
+    abdomen (descending aorta, and the inferior vena cava labelled right atrium); above, the supra-aortic arteries labelled
+    aorta and the brachiocephalic veins labelled right atrium (seen on the first sheet: a neck slice with both). The right
+    atrium (caval extensions) and the aorta (neck to abdomen) do not set the band. Each record then shows the heart or its
+    great arteries, as the context sentence and metadata body_part 'heart' state; the top slice usually cuts the arch's
+    lower edge only, so the arch itself is rarely rendered"
+  workers: 3                         # adapter processes; compact runs with --workers 1 so a step never exceeds 4 processes (shared node)
 size_gb: 8.937
 notes: "110 cardiac CT volumes covering 16 CHD types (ASD, AVSD, PDA, PuA, VSD, CA, TOF, TGA, PAS, DORV, CAT, DAA, APVC, AAH,
   IAA, DSVC; paper section 2, Table 1) with severe structural variation (e.g. absent pulmonary trunk), so chamber and artery
-  shapes differ strongly from adult anatomy. Training records: about 1,760 rendered axial slices (16 x 110) before holdout.
-  It adds cardiac chambers on CT (absent from the registry's CT entries) and a paediatric cardiac CT domain. CHD-type labels:
-  candidate follow-up entry imagechd_diagnosis (multi-label per patient, from the release xlsx; read its columns at
-  download). MMBU link: none found; NC licence, so nc_hidden_only. Hash-dedup every rendered slice against the reference sets
-  before use (docs/compliance.md section 4)."
+  shapes differ strongly from adult anatomy. Downloaded 2026-11-26 (data_engine.download; fetch_config
+  imagechd.kaggle.split_zip.wrapped): Kaggle serves each of the 13 parts as a one-member deflated zip, as for ImageTBAD, so
+  the parts (about 8.94 GB) were streamed whole, unwrapped into _fetch/kaggle/_parts/ (deleted afterwards) and only the 222
+  listed members were written (fetch_lists/imagechd_members.json; 8,944,448,458 bytes in raw/imagechd/_fetch/kaggle/
+  ImageCHD_dataset/; not written: the folder entry). Records (data_engine.adapters.check and compact cache, 2026-11-26):
+  1,722 axial slices from 109 cases (train 1,612, holdout 110 from 7 cases; 12-16 per case), all official 'train'; per class
+  (records, train / holdout): aorta 1,707 (1,597 / 110), myocardium 1,304 (1,221 / 83), right atrium 1,252 (1,169 / 83),
+  right ventricle 1,200 (1,124 / 76), left ventricle 931 (871 / 60), left atrium 907 (847 / 60), pulmonary artery 810 (758 /
+  52); 1,715 detection-eligible, 740 msv_ok; slices 512 x 512 (16 of 181 x 170), pixel 0.21-0.92 mm, slice 0.75 mm in 1,580.
+  Compact cache (data_engine.compact, 2026-11-26): 108.7 MB, 0 errors, --verify ok (1,722 raw = 1,722 cached, 64
+  sampled, no problem). Quirks: the NIfTI headers carry an identity affine (orientation and spacing restored
+  from stored_axes and the image-info xlsx); case 1081 is stored cropped to 181 x 170 px around the heart (0.41 mm pixels);
+  case 1051 has situs inversus (rendered as acquired, mirrored); the myocardium is unlabelled in 13 cases; the right atrium,
+  left atrium and pulmonary artery labels extend into the great veins and the lung vessels (cleared, adapter_args.piece_floor);
+  the aorta label includes the supra-aortic arteries (outside the cardiac band) and in some cases slivers along the heart
+  border, most likely the coronary arteries (tasks.grounded_box). Human items: license.needs_human (1) was accepted with the ledger approval of 2026-11-26 (batch 4
+  checklist item 1; nc_hidden_only), and (2) together with the download ref's split-ZIP note is resolved by fetch_config
+  imagechd.kaggle.split_zip. It adds cardiac chambers on CT (absent from the registry's CT entries) and a paediatric cardiac
+  CT domain. CHD-type labels: candidate follow-up entry imagechd_diagnosis (multi-label per patient) from the release's
+  imageCHD_dataset_info.xlsx (110 rows; columns index and the 16 types ASD, VSD, AVSD, ToF, TGA, DORV, CAT, CA, AAH, DAA,
+  IAA, PA, APVC, DSVC, PDA, PAS; headers read at download, fetch_lists/imagechd_members.json). MMBU link: none found; NC
+  licence, so nc_hidden_only. Hash-dedup every rendered slice against the reference sets before use (docs/compliance.md
+  section 4)."

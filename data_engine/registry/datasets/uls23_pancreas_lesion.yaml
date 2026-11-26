@@ -179,11 +179,13 @@ metadata:
     msd_task07_pancreas. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/uls23.py (mode pancreas), shared with the two sibling entries
 adapter_args:
-  status: "DATA PENDING (2026-11-26): the member list (fetch_lists/uls23_members.json, built from the archive's central directories
-    and the GitHub tree: counts as registered), the spanned range-fetch route (download._spanned_members) and the adapter
-    (data_engine/adapters/custom/uls23.py, tests on synthetic VOIs in tests/test_uls23_adapter.py) are ready, but Zenodo
-    refused this network ('unusual traffic', HTTP 403) before the VOIs were fetched. Not yet checked on downloaded files:
-    label zip layout, label values, VOI affines (group_check), windows on the contact sheet"
+  status: "VERIFIED 2026-11-26: data_engine.download fetched the 120 labelled pancreas VOIs by HTTP range requests (spanned route;
+    the 4 unlabelled VOIs never transferred) and wrote their 120 label zips from the GitHub archive. Adapter check with
+    contact sheet reviewed (lesions in the pancreatic head/body under soft-tissue windows), compact cache built and
+    --verify ok. Measured: VOIs float32 (256, 256, 128, 1); all 120 stored as HU (minimum -10,405 to -1,019; no offset);
+    masks 0/1, one 26-connected lesion in all 120, 1 mask without the time axis. 358 records from 120 VOIs: train side
+    319, holdout 39. needs_human items 1-4 were settled by the 2026-10-31 approval ('Approve as recommended'); the PANORAMA
+    overlap note stays advisory (PANORAMA is not registered)"
   images_dir: "ULS23/novel_data/ULS23_Radboudumc_Pancreas/images"      # written by fetchers.spanned_inner_members
   labels_dir: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Pancreas/labels"   # <stem>.nii.gz.zip, extracted from the GitHub archive by its member list
   mode: pancreas
@@ -193,15 +195,18 @@ adapter_args:
     MB each, 1,532 MB uncompressed); inner central directory read 2026-10-24 (13,965 bytes)"
   images: "images/diag_pancreas_*_lesion_*.nii.gz (extracted from the inner images.zip)"
   labels: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Pancreas/labels/<stem>.nii.gz.zip,
-    each expected to hold <stem>.nii.gz with the image's shape and affine (verify)"
+    each holding <stem>.nii.gz on the VOI's grid (checked 2026-11-26)"
   require_label: true                # 4 VOIs have no label at the pinned commit (removed in b41cbcc); skipped before any read and counted
-  mask_rule: "lesion = every non-zero voxel; one connected lesion expected (verify)"
-  intensity: "Hounsfield units expected (README foreground statistics for ULS23_Radboudumc_Pancreas: median 68, mean 67.0,
-    0.5th percentile -52, 99.5th percentile 182); padding = the volume minimum minus 1, which renders black"
+  mask_rule: "lesion = every non-zero voxel; checked 2026-11-26: values {0, 1}, one 26-connected lesion in all 120 masks"
+  intensity: "Hounsfield units, checked 2026-11-26 (all 120 VOIs have a negative minimum, -10,405 to -1,019; README foreground
+    statistics for ULS23_Radboudumc_Pancreas: median 68, mean 67.0, 0.5th percentile -52, 99.5th percentile 182); padding =
+    the volume minimum minus 1, which renders black"
   orientation: "RAS before cropping (MONAI Orientationd 'RAS'); radiological display of axial slices, square pixels"
+  hu_offset_rule: "min>=0"           # as uls23_bone_lesion: a VOI stored as HU + 1024 (minimum >= 0) is shifted by -1024 (stats hu_offset_1024)
   ct_windows: [[40, 400], [50, 350], [60, 300]]   # [center, width] HU abdominal soft-tissue windows, one per slice, seeded by (download group, VOI, slice)
   min_area: 20
   max_slices_per_lesion: 3
+  workers: 4                         # VOIs sliced in parallel (shared node: at most 4 processes this round)
   group_from: 're:(?P<g>diag_pancreas_\d{4})_lesion_\d{2}'
   holdout_namespace: null            # core hash keyed by download_group uls23 (see the PANORAMA note in needs_human)
   records: "one per selected slice: labels ['pancreas lesion'], one box, label map of the VOI's lesion (mask_values {1:
@@ -216,4 +221,6 @@ notes: "Novel ULS23 data: 124 pancreas-lesion VOIs from 119 Radboudumc patients 
   patients, but PANORAMA (candidate) comes from the same Radboudumc team and may share patients (needs_human). Hash-dedup
   against the reference sets before use and drop the whole patient on a hit (docs/compliance.md section 4). size_gb counts the
   whole Part 1 download plus the GitHub archive once for the three uls23_* entries. Parts 2-6, public-list status and the
-  reason for nc_hidden_only are described in uls23_bone_lesion's notes."
+  reason for nc_hidden_only are described in uls23_bone_lesion's notes. Measured 2026-11-26 (compact cache, verified): 358
+  records from 120 lesions of 119 patients; train side 319 records / 107 lesions / 106 patients, holdout 39 / 13 / 13 (as
+  computed at registration). Transfer: 1,474,060,215 bytes of VOIs by range requests."

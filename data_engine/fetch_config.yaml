@@ -24,6 +24,139 @@ empiar_10994:
 prostatex_seg_zones:
   tcia:
     collection: "PROSTATEx"            # the manifest lists original PROSTATEx series; collection metadata gives PatientID
+# Manual drops (`data_engine.download --local <id>`; docs/manual_downloads_2026-11-26.md): a team member places the files
+# of login-, form- or browser-gated refs in raw/<group>/_downloads/. --local hashes them, checks declared bytes/checksums,
+# writes <archive>.members.txt (keep/skip per member under these rules) and extracts NOTHING until the coordinator has
+# compared that list with the rules and set manual_reviewed: true. The exclude globs below were written from the registry
+# notes and the official pages before any member list was seen (2026-11-26); they must be checked against the real list.
+# A loose file in _downloads/ that matches an exclude glob stops the group unread. Manual archives are never deleted.
+idrid:
+  extract:
+    manual_reviewed: false
+    # 'A. Segmentation.zip' (557.25 MB) and 'B. Disease Grading.zip' (202.57 MB), IEEE DataPort doi:10.21227/H25W98: each
+    # zip packs the official training set (Set-A) and testing set (Set-B) images, ground-truth masks or label CSVs
+    # (DataPort instructions: 'divided into train and test set'). In the release layout as commonly cited (unverified):
+    # '<part>/1. Original Images/{a. Training Set, b. Testing Set}/', '<part>/2. All Segmentation Groundtruths/b. Testing
+    # Set/', '2. Groundtruths/b. IDRiD_Disease Grading_Testing Labels.csv'. Every member naming the testing set is never
+    # written. The cross-part dedup in the registry notes (segmentation Set-A vs grading Set-B and the reverse) would need
+    # the other part's TEST images hashed as a reference set: a separate user decision (docs/compliance.md section 4).
+    exclude: ["*Testing*", "*testing*", "*TESTING*", "*Test Set*", "*test set*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+segpc2021:
+  extract:
+    manual_reviewed: false
+    # TCIA_SegPC_dataset.zip (4.49 GB, IEEE DataPort doi:10.21227/7np1-2q42): 'training set of 298 images, 2) Validation set
+    # of 200 images, and the test set of 277 images'; 'the GT of the test set will not be shared' (DataPort abstract). The
+    # folder names (train/, validation/, test/, x/ and y/ subfolders, or inner train.zip / validation.zip / test.zip) are
+    # unverified. Every test-named member is never written. The validation set is official validation: kept, tagged
+    # official_split=val by the adapter and never trained on. submission_and_evaluation_scripts_and_readme.zip is
+    # organiser code and is not a ref (never run organiser scripts, docs/compliance.md section 9).
+    exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+cataracts:
+  extract:
+    manual_reviewed: false
+    # IEEE DataPort doi:10.21227/ac97-8m18: ground_truth.zip (18.55 MB) and later Videos (117.8 GB; never
+    # CATARACTS2018_images). DataPort: 50 surgeries, 'Each surgery was recorded in two videos: the microscope video and the
+    # surgical tray video'; 'two sets (train, test) for the surgical tool presence detection task and 3 sets (train, dev,
+    # test) for the activity recognition task'; 'The ground truth of the test sets of these challenges are now released'.
+    # Never written: every test and dev/validation member (the 2017 test half = CATARACTS2020 dev + test; cataracts_step
+    # does not decode the 2020 dev videos either), the tray videos (no entry uses them) and the CaDIS test videos among the
+    # training videos (user ruling 4f, cataracts_tool adapter_args.train_videos: training videos 2, 12, 19, 22). Member
+    # names are unverified ('trainNN' / 'testNN' naming assumed); check the CaDIS globs against the real names.
+    exclude: ["*test*", "*Test*", "*TEST*", "*dev*", "*Dev*", "*DEV*", "*valid*", "*Valid*", "*VALID*", "*_val*", "*val_*",
+              "*/val/*", "*tray*", "*Tray*", "*TRAY*", "*train02[._]*", "*train12[._]*", "*train19[._]*", "*train22[._]*",
+              "*train02/*", "*train12/*", "*train19/*", "*train22/*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+chaoyang:
+  extract:
+    manual_reviewed: false
+    # The archive returned by the dataset-page form (https://bupt-ai-cz.github.io/HSA-NRL/): official train (4,021
+    # patches) and test (2,139 consensus-labelled patches) parts with their label files (README: '... samples for training
+    # and testing, respectively'); a train/ + test/ folder pair with train.json / test.json is expected (unverified).
+    # Every test member (images and the test label file) is never written.
+    exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+emidec:
+  extract:
+    manual_reviewed: false
+    # Only the training archive ('EMIDEC dataset': 100 cases Case_N*/Case_P* with Images/, Contours/ and a clinical text
+    # file; https://emidec.com/dataset) is downloaded; the 50-case 'test set' is a separate button that is never clicked.
+    # Guard: any test-named member is never written.
+    exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+edd2020:
+  extract:
+    manual_reviewed: false
+    # 'EndoCV2020 disease detection dataset (multi-center)' (57.36 MB) + class_list.txt (33 bytes), IEEE DataPort
+    # doi:10.21227/f8xg-wb80: the released training set only (386 frames; the 43 test frames were served through a docker
+    # set-up, MedIA 2021), so these globs are a guard. Conditional approval (checklist item 3a): before setting
+    # manual_reviewed, read EDD_readme.md from the archive (e.g. `unzip -p <archive> '*EDD_readme.md'`) and reject the
+    # entry if it limits use to the challenge.
+    exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+bracs_roi:
+  extract:
+    manual_reviewed: false
+    # Copied from the BRACS FTP server (folder tree, or archives if the server offers them): only 'Region of Interest
+    # Set/latest_version/train' and the summary .xlsx (user ruling 6c, 2026-11-26: tier B, use [train]). Never written or
+    # accepted: the val and test folders, 'previous_versions', the Whole Slide Image set (.svs) and the .qpdata
+    # annotations (bracs_roi_subtype adapter_args.never_read). No '*test*' glob: it would also match 'latest_version'.
+    exclude: ["test", "test/*", "*/test", "*/test/*", "val", "val/*", "*/val", "*/val/*", "*previous_version*",
+              "*Whole Slide Image*", "*Whole_Slide_Image*", "*.svs", "*.qpdata", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+deepfluoro_hip:
+  extract:
+    manual_reviewed: false
+    # ipcai_2020_ds_2x.zip (doi:10.7281/T1/IFSXNV/DYGPDX; --local checks the registry ref's 659,376,757 bytes): one HDF5
+    # (expected ipcai_2020_ds_2x.h5) with the six specimens '01'-'06'. No official split (leave-one-specimen-out in the
+    # paper), so there is no test material; the globs drop macOS metadata only.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
+cholect50:
+  extract:
+    manual_reviewed: false
+    # CholecT50 release from the CAMMA request form (~45 GB; videos/VIDxx/<frame>.png at 1 fps, labels/VIDxx.json,
+    # label_mapping.txt per docs/README-Format.md). Only the 12 usable videos of cholect50_verb / cholect50_target
+    # adapter_args (train 4, 13, 15, 18, 23, 25, 27, 31, 36, 40; holdout 1, 2; user ruling 4g) are ever written: the 38
+    # other video ids of the release (README-Splits: Rendezvous test and validation, CholecTriplet test, Cholec80 test policy)
+    # are excluded by id. If the link serves a zip that honours HTTP range requests, an include_from member list with
+    # range_members (no transfer of the other videos) is preferable to downloading the whole archive.
+    exclude: ["*VID05*", "*VID06*", "*VID08*", "*VID10*", "*VID12*", "*VID14*", "*VID22*", "*VID26*", "*VID29*",
+              "*VID32*", "*VID35*", "*VID42*", "*VID43*", "*VID47*", "*VID48*", "*VID49*", "*VID50*", "*VID51*",
+              "*VID52*", "*VID56*", "*VID57*", "*VID60*", "*VID62*", "*VID65*", "*VID66*", "*VID68*", "*VID70*",
+              "*VID73*", "*VID74*", "*VID75*", "*VID78*", "*VID79*", "*VID80*", "*VID92*", "*VID96*", "*VID103*",
+              "*VID110*", "*VID111*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+corn_pro:
+  extract:
+    manual_reviewed: false
+    # Zenodo 14263883 (restricted; files unseen until the access request is granted; conditional approval, checklist item
+    # 3b: download only if the grant accepts for-profit-affiliated non-commercial research use). No official split is
+    # described, so any test-named member would be official test material and is never written. Record the terms that
+    # come with the grant before the review.
+    exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+lld_mmri:
+  # HF wanglab/LLD-MMRI-MedSAM2 @ b7e8da56 holds all 498 patients (images/<case>_<k>_<phase>_0000.nii.gz and
+  # labels/<case>_<k>_<phase>.nii.gz; <case> = MR<digits> or MR-<digits>) with no split marker. Only the patients on the
+  # official training (316) and validation (78) lists are ever requested: `uv run python -m
+  # data_engine.adapters.custom.lld_mmri allow-list` reads the official split files a team member placed in
+  # raw/lld_mmri/_downloads/labels/ (OneDrive release, classification_dataset/labels/), checks them (counts, overlaps,
+  # annotation keys) and writes the id list below (both case-name forms of each patient; digits are unique across the
+  # 498). Until that list exists the hf ref is deferred and nothing is fetched; the 104 test patients are never requested.
+  # The list lives in the raw dir, not in git (LLD-MMRI Agreement: no further distribution of any part of the dataset).
+  hf:
+    allow_from: "_fetch/hf/allow_patients.json"
+    allow_templates: ["images/{id}_*", "labels/{id}_*"]
+    workers: 4
+  extract:
+    manual_reviewed: false
+    # The manual drop is the split label files only (plain text, nothing to extract); an archive dropped here is listed
+    # and never extracted before review.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
+red_lesion_endoscopy:
+  extract:
+    manual_reviewed: false
+    # Red Lesion Endoscopy Dataset (registry red_lesion_endoscopy; ledger row pending, user ruling 6h of 2026-11-26): the user
+    # drops dataset.zip (471,955,454 bytes) from https://rdm.inesctec.pt/dataset/nis-2018-003 into _downloads/. Its central
+    # directory was read 2026-11-26 BEFORE any download (HTTP range requests, 736,890 bytes, no member data): 7,190 files =
+    # 'Set 1/A/' 3,295 frames, 'Set 1/B/' 3,295 masks with the same names, 'Set 2/' 600 frames without masks. Set 2 is the
+    # paper's evaluation sequence (Coelho et al., ICIAR 2018: 'the model was evaluated with 600 consecutive new frames ...
+    # Set 2'), i.e. official test material: never extracted or opened. Every member is ZipCrypto-encrypted with the password
+    # the record page publishes (registry adapter_args.zip_password); download.extract() has no password option yet, so
+    # extraction, or an adapter reading the Set 1 members in place, is an engineering follow-up.
+    exclude: ["Set 2/", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # Archive members never written to disk (download.extract): official test material packed with the training files.
 livecell:
   extract:
@@ -604,6 +737,45 @@ imagetaad:
         - SegTAAD_Code/nnunet_segtaad/training/network_training/nnUNet_variants/SegTAAD/nnUNetTrainerV2_nFold.py
         - SegTAAD_Code/nnunet_segtaad/training/network_training/nnUNet_variants/SegTAAD/SegTAADTrainer.py
     range_workers: 3
+imagetbad:
+  # ImageTBAD (registry imagetbad, approved 2026-11-26, batch 4 item 1): the Kaggle record's 19 files are one split zip
+  # (imageTBAD.z01-z18 + imageTBAD.change2zip). Measured 2026-11-26: Kaggle serves every file (and the whole-version
+  # archive) as a one-member DEFLATED zip, so no byte range of the split archive can be requested and the imagetaad
+  # range fetch cannot skip any member. split_zip.wrapped (fetchers.kaggle_wrapped_source) streams the parts whole,
+  # unwraps them into _fetch/kaggle/_parts/ (transient: deleted once the listed members are written) and writes only
+  # the include_from members. Whole parts are acceptable only because this release has no official test or validation
+  # material: its central directory (203 entries: imageTBAD/<N>_image.nii.gz + <N>_label.nii.gz for 100 cases,
+  # TBAD_ct_info.xlsx and its AppleDouble shadow) has no split folder and the xlsx (patient_index, xy/z spacing) names
+  # no split or fold, both read before any volume was listed (fetch_lists/imagetbad_members.py).
+  extract:
+    resolves: ["member-wise range fetch built for imagetaad (data_engine.fetchers.kaggle_split_zip_members)"]
+  kaggle:
+    split_zip:
+      parts: [imageTBAD.z01, imageTBAD.z02, imageTBAD.z03, imageTBAD.z04, imageTBAD.z05, imageTBAD.z06, imageTBAD.z07,
+              imageTBAD.z08, imageTBAD.z09, imageTBAD.z10, imageTBAD.z11, imageTBAD.z12, imageTBAD.z13, imageTBAD.z14,
+              imageTBAD.z15, imageTBAD.z16, imageTBAD.z17, imageTBAD.z18, imageTBAD.change2zip]
+      wrapped: true
+    include_from: "fetch_lists/imagetbad_members.json"
+    range_workers: 3
+imagechd:
+  # ImageCHD (registry imagechd_structures, approved 2026-11-26, batch 4 item 1): the Kaggle record's 13 files are one
+  # split zip (ImageCHD_dataset.z01-z12 + ImageCHD_dataset.change2zip), served by Kaggle as one-member DEFLATED zips
+  # like ImageTBAD (measured 2026-11-26), so split_zip.wrapped streams the parts whole, unwraps them into
+  # _fetch/kaggle/_parts/ (transient) and writes only the include_from members. Acceptable only because the release has
+  # no official test or validation material: its central directory (223 entries: ImageCHD_dataset/ct_<N>_image.nii.gz +
+  # ct_<N>_label.nii.gz for 110 cases and two xlsx tables) has no split folder, and neither table (CHD types per case;
+  # per-case DICOM header values) names a split or fold, all read before any volume was listed
+  # (fetch_lists/imagechd_members.py).
+  extract:
+    resolves: ["member-wise split-ZIP range fetch built for imagetaad (data_engine.fetchers.kaggle_split_zip_members)"]
+  kaggle:
+    split_zip:
+      parts: [ImageCHD_dataset.z01, ImageCHD_dataset.z02, ImageCHD_dataset.z03, ImageCHD_dataset.z04, ImageCHD_dataset.z05,
+              ImageCHD_dataset.z06, ImageCHD_dataset.z07, ImageCHD_dataset.z08, ImageCHD_dataset.z09, ImageCHD_dataset.z10,
+              ImageCHD_dataset.z11, ImageCHD_dataset.z12, ImageCHD_dataset.change2zip]
+      wrapped: true
+    include_from: "fetch_lists/imagechd_members.json"
+    range_workers: 3
 uls23:
   extract:
     # ULS23 Part 1 (registry uls23_bone_lesion / uls23_pancreas_lesion / uls23_deeplesion3d_lesion, approved 2026-10-31):
@@ -622,6 +794,37 @@ uls23:
     # member (readahead covers a whole VOI, still bounded by the next member's header) and at least 3 s between requests.
     readahead_mb: 64
     min_request_interval: 3
+vestibular_schwannoma_seg:
+  # Vestibular-Schwannoma-SEG (registry vestibular_schwannoma_seg, approved 2026-11-26; registry batch 4 item 4c: the
+  # authors' params/split_TCIA.csv is the official split, 176 training / 20 validation / 46 test patients, vs_gk_<n> =
+  # VS-SEG-<nnn>). Both lists are built by fetch_lists/vestibular_schwannoma_seg_series.py from the NBIA getSeries
+  # metadata, the split CSV and the zips' central directories (names and sizes only), before any download.
+  tcia:
+    # Only the MR (ceT1 't1_*', hrT2 't2_*') and RTSTRUCT series of the 196 training and validation patients (776 series,
+    # 17.87 GB of the 28.19 GB manifest); RTDOSE / RTPLAN and every series of the 46 test patients are never requested.
+    collection: "Vestibular-Schwannoma-SEG"
+    series_allowlist: "fetch_lists/vestibular_schwannoma_seg_series.json"
+    workers: 4                         # series in flight (shared node)
+  extract:
+    # The contours and registration-matrix zips hold one folder per patient and sequence (contours/vs_gk_<n>_t{1,2}/
+    # contours.json, registration_matrices/vs_gk_<n>_t{1,2}/*.tfm; 484 members each; central directories read 2026-11-26
+    # by range requests, no member data). range_members: only the 784 include_from members of the training and
+    # validation patients are requested, so no contour or matrix of a test patient is transferred and neither zip is
+    # stored. One worker and 4 MB primed runs of byte-adjacent members (about 100 requests in all).
+    include_from: "fetch_lists/vestibular_schwannoma_seg_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 4194304
+fedbca:
+  extract:
+    # FedBCa (registry fedbca_muscle_invasion, approved 2026-11-26; registry batch 4 item 4d: group by image stem, and a
+    # train/test designation inside the RAR is official, train only). Zenodo 13622759 FedBCa.rar. A RAR has no central
+    # directory to read remotely, so it is listed after the download and BEFORE any member is written: pass 1 runs with
+    # an empty include_from list, nothing is extracted and data_engine.download keeps the archive for review
+    # (ExtractStop). The member names and the Center_X_label.xlsx spreadsheets then decide the split; pass 2 lists
+    # exactly the members to write (fetch_lists/fedbca_members.py). Done 2026-11-26: no member, folder or sheet column
+    # names a split, so all 500 files were written (221 T2WI, 275 masks, 4 sheets) and the archive deleted.
+    include_from: "fetch_lists/fedbca_members.json"
 bonemarrowwsi:
   # BoneMarrowWSI-PediatricLeukemia (registry bonemarrowwsi_cell_type / bonemarrowwsi_leukemia_type, approved 2026-10-31
   # 'as recommended': the new 'idc' method of license.needs_human (1)). Both 'idc' refs (s3://idc-open-data/) run
@@ -669,3 +872,203 @@ camelyon17:
     # data_engine.download run for the log): 23.38 GB requested of the 297.43 GB of objects (7.9%; 6.0-10.6% per slide),
     # 2-8 kept levels per slide; every object's size equalled the ref's bytes; all 100 ETags are multipart (no md5 check).
     tiff_levels: {min_downsample: 4, max_fraction: 0.2, keep_description: true, workers: 6}   # 6 concurrent 8 MB range requests per slide
+drac2022:
+  extract:
+    # DRAC 2022 (registry drac2022_lesions / drac2022_image_quality / drac2022_dr_grading, approved 2026-11-26): each of
+    # the three Zenodo zips (record 10280359) also packs its task's unlabelled official test images under
+    # '<root>/1. Original Images/b. Testing Set/' (65 / 438 / 386 PNGs). Central directories read 2026-11-26 BEFORE any
+    # download (fetch_lists/drac2022_members.py, range requests on the end records and directories only): only the
+    # official TRAINING members are listed (1,614: 109 + 665 + 611 images, 227 task-1 masks, 2 label CSVs) and
+    # range_members streams just those by HTTP range requests (fetchers.remote_zip_members), so no test byte is
+    # transferred and no archive is stored. exclude repeats the test folder as a second guard for the whole-archive path.
+    # Zenodo limits guest requests (OCELOT, 2026-11-26): one worker; byte-adjacent training members are requested
+    # together in runs of up to 16 MB (range_prime_bytes).
+    include_from: "fetch_lists/drac2022_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    exclude: ["*/b. Testing Set"]
+fumpe:
+  extract:
+    # FUMPE (registry fumpe, approved 2026-11-26): 36 figshare RARs (PAT001.rar-PAT035.rar = DICOM slices of Patient01-35,
+    # 'Ground Truth.rar' = MAT masks). No official split, so no test material. A RAR has no central directory to read
+    # first, so each archive is extracted into its own folder (<group>/<archive stem>/: PAT001/ ... PAT035/, 'Ground
+    # Truth/'): slices of different patients can never overwrite each other, whatever their member names.
+    into_stem: true
+hvsmr2:
+  extract:
+    # HVSMR-2.0 cropped (registry hvsmr2_whole_heart, approved 2026-11-26; checklist item 4b: skip the HVSMR 2016 test
+    # cases = hvsmr_technical.csv HVSMR2016 'test' = pat10-pat19). cropped.zip holds cropped/pat<N>_cropped.nii.gz,
+    # _cropped_seg.nii.gz and _cropped_seg_endpoints.nii.gz for pat0-pat59 plus __MACOSX forks (central directory read
+    # 2026-11-26: 3 range requests, no member data). range_members: only the include_from members
+    # (fetch_lists/hvsmr2_members.py: image + whole-heart label map of the 50 cases outside the HVSMR 2016 test split)
+    # are requested, by HTTP range requests through figshare's signed storage redirect (fetchers.figshare_file_source),
+    # so no byte of pat10-pat19 or of the unused endpoint files is transferred and the zip is never stored.
+    # INCIDENT 2026-11-26 17:50: one download run started before this block existed fetched the whole zip and extracted
+    # every member, pat10-pat19 included (download_log.jsonl, first line). No adapter or other reader opened them; the
+    # 30 files of pat10-pat19, the 50 unused endpoint files and __MACOSX/ were deleted at 17:51 and the remaining 100
+    # members were re-checked by size and CRC-32 against the central directory through this route (no re-transfer).
+    include_from: "fetch_lists/hvsmr2_members.json"
+    range_members: true
+    range_workers: 2
+ms3seg:
+  extract:
+    # MS3SEG v6 (registry ms3seg_brain_wmh, approved 2026-11-26): two figshare RARs, MS_100_patient_registered.rar
+    # (registered T1/T2/FLAIR NIfTI) and MS_100_patient_masks.rar (tri-masks). No official split, so no test material. A
+    # RAR has no central directory to read first, so each archive goes to its own folder (<group>/<archive stem>/).
+    into_stem: true
+umd_uterine_myoma:
+  extract:
+    # UMD (registry umd_uterine_myoma, approved 2026-11-26): UMD.zip (4,759,295,077 bytes; central directory read
+    # 2026-11-26 through figshare's signed storage redirect, no member data) holds UMD/UMD_221129_<NNN>/ for cases 001-300:
+    # the sagittal T2 NIfTI <case>_t2.nii.gz, the label map (<case>_seg.nii.gz in 266 cases, <case>_seq.nii.gz in 33 and
+    # UMD_2221129_037_seg.nii.gz in case 037: the authors' typos), the DICOM series (6,845 .dcm, 2.3 GB), .DS_Store files,
+    # 5 empty numbered sub-folders and __MACOSX forks. No official split, so no test material. range_members: only the
+    # include_from members (fetch_lists/umd_members.py: the 300 T2 volumes and 300 label maps) are requested by HTTP range
+    # requests (fetchers.figshare_file_source), so the DICOM copies are never transferred and the zip is never stored.
+    include_from: "fetch_lists/umd_members.json"
+    range_members: true
+    range_workers: 2
+arcade:
+  extract:
+    # ARCADE (registry arcade_syntax / arcade_stenosis, approved 2026-11-26, registry batch 4 item 1): Zenodo 10390295
+    # arcade.zip (451,573,813 bytes) packs both objectives with their official splits under
+    # arcade/{syntax,stenosis}/{train,val,test}/{images/<n>.png, annotations/<split>.json}. Its central directory was read
+    # first (2026-11-26, 3 range requests, no member data): 3,006 files, of which the two test folders hold 602
+    # (2 x 300 PNG + test.json). range_members: only the include_from members (fetch_lists/arcade_members.py: the train and
+    # val frames and annotation JSONs of both objectives, 2,404 files) are requested by HTTP range requests
+    # (fetchers.remote_zip_members), so no byte of syntax/test or stenosis/test is transferred and the zip is never
+    # stored. exclude repeats the test folders as a second guard (it applies on the whole-file route). One worker and
+    # 16 MB primed runs of byte-adjacent members, as for OCELOT (Zenodo rate-limits guests).
+    include_from: "fetch_lists/arcade_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    exclude: ["arcade/syntax/test/", "arcade/stenosis/test/", "*/test/*"]
+    resolves: ["arcade.extract.exclude rule for */test/*", "member-wise range fetch of"]   # both entries' zip-ref needs_human notes: handled above (Zenodo answers the fetchers' user agent again, 2026-11-26)
+bowen_colposcopy:
+  extract:
+    # Bowen colposcopy (registry bowen_colposcopy, approved 2026-11-26): the zip's central directory was read 2026-11-26
+    # before the download (range requests on the Mendeley ref's S3 redirect): 3,674 entries below
+    # Colposcopy_Data_In_Brief/, only 01_Normal/ (210 participant folders buth_NNN, 2,134 JPEGs) and 02_Abnormal/ (122,
+    # 1,222 JPEGs), 313 small per-participant .txt files and 5 macOS .DS_Store files. No split folders and no official
+    # split, so nothing is test material. The .DS_Store files are never written.
+    exclude: ["*.DS_Store"]
+czii_cryoet:
+  s3:
+    # CZII CryoET Object Identification, CryoET Data Portal DS-10440 (registry czii_cryoet_particles, approved 2026-11-26,
+    # batch 4 item 1). The one s3 ref (s3://cryoet-data-portal-public/10440/) holds 5,407 keys, 131.98 GB (listed
+    # 2026-11-26: frames, gains, alignments, four tomograms per run, zarr copies, membrain-seg masks, model annotations).
+    # Each run has Tomograms/100 and /101 at VoxelSpacing10.012 (292,119,424 bytes each) and /102, /103 at
+    # VoxelSpacing4.990 (2.34 GB each), all named <run>.mrc, so the file name alone cannot select one: include_keys
+    # (fetchers.s3_fetch, globs on the key below 10440/) keeps what the ref note names, the folder-100 tomogram of each
+    # of the 7 runs and the six ground-truth point files Annotations/100-105/<object>-2.0_point.ndjson (same ids in every
+    # run), plus their small metadata JSONs (tomogram_metadata.json, <object>-2.0.json with the ground-truth status) and
+    # dataset_metadata.json: 99 keys, 2.045 GB. Annotation 106 (membrain-seg) and 107-117 (Octopi / TopCup oriented
+    # points, '-1.0') are model output and are never fetched. DS-10440 holds only the 7 official training runs.
+    include_keys:
+      - "TS_*/Reconstructions/VoxelSpacing10.012/Tomograms/100/TS_*.mrc"
+      - "TS_*/Reconstructions/VoxelSpacing10.012/Tomograms/100/tomogram_metadata.json"
+      - "TS_*/Reconstructions/VoxelSpacing10.012/Annotations/10[0-5]/*-2.0_point.ndjson"
+      - "TS_*/Reconstructions/VoxelSpacing10.012/Annotations/10[0-5]/*-2.0.json"
+      - "dataset_metadata.json"
+wound_collagen:
+  extract:
+    # Wound-Healing Collagen Fiber Imaging Dataset (registry wound_collagen_shg_timepoint, role msv_ood, approved
+    # 2026-11-26, batch 4 item 3d): Zenodo 22161880 Wound_Healing_Collagen_Dataset.zip (1,068,027,527 bytes, 866 entries)
+    # holds the SHG part and the Masson's trichrome part (MT_dataset/, 532 files, not registered). Its central directory
+    # was read first (2026-11-26, 3 range requests, no member data; fetch_lists/wound_collagen_members.py): the ref note
+    # asks for the SHG members only, so include_from lists README.md, SHG_dataset/SHG_image_metadata.csv, the 8 SHG
+    # cross-validation fold lists and the 188 SHG PNGs (198 members, 750.6 MB), and range_members requests just those
+    # by HTTP range requests (fetchers.remote_zip_members): no MT byte is transferred and the zip is never stored. The
+    # record has no official split (the fold lists are the authors' animal-level CV folds). One worker and 16 MB primed
+    # runs of byte-adjacent members, as for the other Zenodo groups (Zenodo rate-limits guests).
+    include_from: "fetch_lists/wound_collagen_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    exclude: ["Wound_Healing_Collagen_Dataset/MT_dataset/"]
+saras_mesad:
+  gdrive:
+    # SARAS-MESAD MESAD-Real (registry saras_mesad_real, approved 2026-11-26): the ref is one Drive file, mesad-real.zip
+    # (2,100,814,949 bytes). Its central directory was read 2026-11-26 BEFORE the download (range requests on
+    # drive.usercontent.google.com): 76,177 entries, only mesad-real/train/{images,annotations}/ (sessions real1, real2,
+    # real4: 23,366 frames, 46,732 TSVs) and mesad-real/val/{images,annotations}/ (session real3: 2,024 frames, 4,048
+    # TSVs). The official test images and labels are separate Drive files that are not refs, so the whole file is fetched
+    # (gdrive_fetch, which does not extract) and the adapter reads its members in place (adapters/custom/saras_mesad.py).
+    # The official validation folder is kept and tagged official_split=val (never trained on).
+cadica:
+  extract:
+    # CADICA v5 (registry cadica_stenosis_grade, approved 2026-11-26, registry batch 4 item 1): one Mendeley file
+    # CADICA.zip (3,076,112,179 bytes, sha256 in the registry ref), no official split and no test material. Central
+    # directory read first (2026-11-26, 3 range requests on the S3 object the ref redirects to, no member data): 36,234
+    # files below CADICA/: metadata.xlsx, readme.txt, selectedVideos/ (CADICAprojections.json; per patient
+    # lesionVideos.txt and nonlesionVideos.txt; per video pX_vY_selectedFrames.txt, input/*.png (18,154 frames) and
+    # groundtruth/ (3,996 pX_vY_<frame>.txt box files, 269 .mat tables); 42 patients, 382 videos) and nonselectedVideos/
+    # (286 videos, 13,346 frames, 1.28 GB, no ground truth). The adapter reads selectedVideos only (registry
+    # adapter_args.skip_dirs), so nonselectedVideos/ is never written.
+    exclude: ["CADICA/nonselectedVideos/"]
+ccm_seg:
+  extract:
+    # CCM-Seg (registry ccm_seg_nerve_plexus, approved 2026-11-26): the zip's central directory was read 2026-11-26 before
+    # the download (Zenodo range requests): 845 entries below Dataset/: images/ and annotations/ (410 PNGs each, identical
+    # names), re-annotations/ (20 second-annotator masks of 10 images per set; never records) and data.xlsx (clinical
+    # variables; not a label source). No official split and no test material, so the whole zip is extracted.
+    exclude: ["__MACOSX", "*.DS_Store"]
+camelyon16:
+  s3:
+    # CAMELYON16 (registry camelyon16_tumor, approved 2026-11-26, batch 4 item 3c: low weight). The five s3 refs are glob
+    # refs (s3://camelyon-dataset/CAMELYON16/<folder>/<pattern>): fetchers.run_fetcher lists each ref's folder and keeps
+    # only the keys its glob matches, so a ref never reaches another folder and no 'test_*' key (images/, annotations/,
+    # masks/: 129 + 49 + 129 official test objects, listed 2026-11-26) can match; exclude repeats that as a second guard.
+    # include (file names) narrows the two normal_* refs to the 50 selected training normal slides (31 of normal_001-100,
+    # RUMC, and 19 of normal_101-160, UMCU, per the CAMELYON16 numbering: the first in sha1('camelyon16::<stem>') order
+    # within each block), mask and pyramid of the same slides; tumor_* keeps all 111 training tumour slides (images, masks,
+    # XMLs). tiff_levels: images/ objects are never downloaded whole; fetchers.tiff_levels_fetch reads each TIFF's header
+    # and IFDs and requests only the tiles of the pyramid levels downsampled at least 4x (about 1 um/px and coarser, as for
+    # camelyon17), as _fetch/s3/<slide>.levels.tif + .levels.json. max_fraction 0.115: a slide whose kept levels exceed
+    # 11.5% of the object is refused (camelyon17 measured 6.0-10.6%); s3_fetch counts that share of each object against the
+    # ref's byte cap (1.5 x size_gb: 111 tumour slides 234.09 GB -> at most 26.9 GB; 50 normal slides 86.44 GB -> 9.9 GB).
+    exclude: ["test_*"]
+    include: ["tumor_*", "normal_002*", "normal_005*", "normal_006*", "normal_010*", "normal_011*", "normal_013*",
+              "normal_014*", "normal_015*", "normal_018*", "normal_019*", "normal_021*", "normal_024*", "normal_028*",
+              "normal_029*", "normal_040*", "normal_041*", "normal_044*", "normal_046*", "normal_047*", "normal_052*",
+              "normal_053*", "normal_057*", "normal_059*", "normal_063*", "normal_065*", "normal_073*", "normal_078*",
+              "normal_079*", "normal_085*", "normal_087*", "normal_090*", "normal_101*", "normal_103*", "normal_104*",
+              "normal_105*", "normal_108*", "normal_119*", "normal_122*", "normal_124*", "normal_132*", "normal_135*",
+              "normal_136*", "normal_139*", "normal_141*", "normal_142*", "normal_143*", "normal_148*", "normal_150*",
+              "normal_155*", "normal_157*"]
+    tiff_levels: {prefix: "CAMELYON16/images/", min_downsample: 4, max_fraction: 0.115, keep_description: true, workers: 6}
+duke_breast_cancer_mri:
+  # Duke-Breast-Cancer-MRI supplemental breast / FGT segmentations (registry duke_breast_mri_breast_fgt_2d: ledger approval
+  # 2026-11-26 for an INSPECT-ONLY download of the SEG-only package, batch 4 item 6g; duke_breast_mri_breast_fgt_vessels_3d
+  # shares the group and is pending). The inspect-only fetch runs through
+  # data_engine.fetch_lists.duke_breast_fgt_2d_seg_series (the ID lists, then the SEG-only manifest narrowed to the 100
+  # official TRAIN subjects), not through data_engine.download, which would try every ref of the entry. Guards for any
+  # later run of the group: TCIA refs (also the 368 GB image manifest) can fetch only the allowlisted SEG series, and the
+  # Faspex NRRD package (all 127 subjects, the 27 test subjects included) is never received (aspera_fetch selects nothing
+  # and stops). Widen these only with a new approval (training use of the 2D set, or the 3D entry's split lists).
+  tcia:
+    collection: "Duke-Breast-Cancer-MRI"
+    modality: "SEG"
+    series_allowlist: "fetch_lists/duke_breast_fgt_2d_seg_series.json"
+  aspera:
+    exclude: ["*"]
+hc18:
+  extract:
+    # HC18 (registry hc18_fetal_head, approved 2026-11-26, registry batch 4 item 1): only the two official training files
+    # of Zenodo 1327317 are refs (training_set.zip, training_set_pixel_size_and_HC.csv); the official test set is two
+    # separate files (test_set.zip, test_set_pixel_size.csv) that are never fetched. Central directory of training_set.zip
+    # read first (2026-11-26, 3 range requests, no member data): 1,998 files, all training_set/<N>_[<k>]HC.png and
+    # training_set/<N>_[<k>]HC_Annotation.png (999 pairs, examinations 000-805), no other member. exclude is a guard only.
+    exclude: ["*test*", "*Test*", "*TEST*"]
+c_nmc_2019:
+  # C-NMC 2019 (registry c_nmc_2019, approved 2026-10-03; checklist item 4.1 of registry batch 4: the image package was skipped
+  # until an Aspera fetcher existed). The public TCIA Faspex package (id 734) holds /C-NMC_Leukemia.sums,
+  # /C-NMC_training_data/{.DS_Store, fold_0, fold_1, fold_2}, /C-NMC_test_prelim_phase_data and /C-NMC_test_final_phase_data
+  # (browse API, names only, 2026-11-26). receive_dirs: fetchers.aspera_fetch browses only /C-NMC_training_data and receives
+  # its three fold folders whole (the official training data: 73 subjects, 10,661 cells); the preliminary and final test
+  # folders and the checksum file are never browsed below the top level, listed or received. exclude is a guard only.
+  aspera:
+    receive_dirs: ["/C-NMC_training_data/fold_*"]
+    exclude: ["*test*", "*Test*", "*TEST*"]

@@ -79,7 +79,17 @@ split:
     and no patient or eye identifiers ('our dataset does not contain meta-information about the images ... This lack prevents us from
     providing statistics on the number of eyes and patients', paper Limitations), so the group unit is the image. Both eyes and
     repeat scans of one patient may exist under different image names; cluster near-duplicates by perceptual hash before the holdout
-    hash. Organizer scope (2026-10-19): official training split only. With 109 images, keep the holdout small (holdout_frac 0.08)."
+    hash. Organizer scope (2026-10-19): official training split only. With 109 images, keep the holdout small (holdout_frac 0.08).
+    Measured 2026-11-26 (download and adapter): the central directories of the three zips were read before any download; only the
+    1,614 official training members were transferred (range_members; '1. Original Images/b. Testing Set/' = 65 / 438 / 386 images
+    never requested), which resolves license.needs_human (3). Every file name shared by two zips is byte-identical, no training
+    name is a test name of any task, task-1 and task-3 training images are subsets of the task-2 training images. Groups: 33
+    near-duplicate clusters (31 pairs, 2 triples; long hash <= 0.39, same eye in every pair viewed) over the 665 distinct training
+    images, e.g. 072/400 and 130/210/418; the shared holdout is 58 distinct images in 53 groups, identical in the three entries
+    (checked on the compact caches). Task 1: 109 records, train 93 / holdout 16 images; images with IRMA 74 / 12, with
+    nonperfusion areas 90 / 16, with neovascularization 28 / 7; boxes (components >= 100 px, <= 10 per class) IRMA 382 / 75,
+    nonperfusion areas 402 / 78, neovascularization 68 / 18; detection_ok for 94 of 109 images (15 have more than 10 components of
+    one class: IRMA 13, nonperfusion areas 1, neovascularization 1)."
 tasks:
   - type: grounded_mask
     label_source: "binary PNG masks in '2. Groundtruths/a. Training Set/<k>. <lesion name>/<image name>', one folder per lesion type;
@@ -100,22 +110,21 @@ labels:
       Microvascular Abnormalities (1), Nonperfusion Areas (2), Neovascularization(3)'); paper PMC10935505 Dataset section ('there
       are three different lesions to be segmented: IRMA, non-perfusion area (NPA), and NV'); folder name
       '1. Intraretinal Microvascular Abnormalities' in vuno/DRAC22_MICCAI_FAI DR_Segmentation/src/data_modules/datasets/task1_dataset.py
-      and FDU-VTS/DRAC challenge1/vis.py. Verify on download"
+      and FDU-VTS/DRAC challenge1/vis.py. Verified 2026-11-26: this folder name and 0/255 masks in the downloaded zip"
   - native: "Nonperfusion Areas"
     target: "nonperfusion area"
     renderings: ["nonperfusion areas", "non-perfusion area", "NPA"]
     synonyms: ["NPA", "capillary nonperfusion", "non-perfusion area"]
     field: "mask folder '2. Nonperfusion Areas' (label value 2)"
     provenance: "https://drac22.grand-challenge.org/Data/ ('Nonperfusion Areas (2)'); paper PMC10935505 Dataset section ('non-perfusion
-      area (NPA)'); folder name '2. Nonperfusion Areas' in the two team loaders cited for IRMA. Verify on download"
+      area (NPA)'); folder name '2. Nonperfusion Areas' in the two team loaders cited for IRMA. Verified 2026-11-26: this folder name and 0/255 masks in the downloaded zip"
   - native: "Neovascularization"
     target: "neovascularization"
     renderings: ["neovascularization", "NV", "neovascularisation"]
     synonyms: ["NV", "retinal neovascularization"]
     field: "mask folder '3. Neovascularization' (label value 3)"
     provenance: "https://drac22.grand-challenge.org/Data/ ('Neovascularization(3)'); paper PMC10935505 Dataset section ('NV') and
-      Introduction ('neovascularization (NV)'); folder name '3. Neovascularization' in the two team loaders cited for IRMA. Verify on
-      download"
+      Introduction ('neovascularization (NV)'); folder name '3. Neovascularization' in the two team loaders cited for IRMA. Verified 2026-11-26: this folder name and 0/255 masks in the downloaded zip"
 question:
   options_name: "retinal lesion"
   context: "An ultra-wide-field swept-source optical coherence tomography angiography en face image of the human retina, covering a
@@ -134,26 +143,32 @@ metadata:
     the fovea. A total of 1,103 UW-OCTA images were collected with a resolution of 1,024 × 1,024 pixels'; 'The images were stored in
     gray png format'; ethics approval of Shanghai Sixth People's Hospital (2019-KY-052(K)-(3)) + data_engine/registry/taxonomy.yaml
     (arXiv 2606.06696: submodality 'oct angiography')"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/drac2022.py (module name = download_group; not written yet), mode lesions; shared with drac2022_image_quality and drac2022_dr_grading
+adapter: custom                      # data_engine/adapters/custom/drac2022.py (module = download_group), mode lesions; shared with drac2022_image_quality and drac2022_dr_grading
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Folder names come from the
-    top-ranked teams' loaders (archived by the paper), not from the files; the zip's top-level folder is unknown"
+  status: "VERIFIED 2026-11-26 on the downloaded training members: adapter written, tests tests/test_drac2022_adapter.py, contact
+    sheet reviewed, compact cache built and verified"
   mode: lesions
-  root: "A. Segmentation"            # expected top folder of the zip (team loaders join data_dir / 'A. Segmentation'); verify
-  images: "1. Original Images/a. Training Set/<image name>.png (109 gray PNG, 1024 x 1024)"
-  masks: "2. Groundtruths/a. Training Set/{1. Intraretinal Microvascular Abnormalities,2. Nonperfusion Areas,3. Neovascularization}/<image name>.png"
-  mask_classes:                      # folder -> registry native
-    "1. Intraretinal Microvascular Abnormalities": "Intraretinal Microvascular Abnormalities"
-    "2. Nonperfusion Areas": "Nonperfusion Areas"
-    "3. Neovascularization": "Neovascularization"
-  missing_masks: "a missing mask file means the lesion is absent from that image; the true label set per image = the classes whose
-    mask exists and is non-empty"
-  split_from: "folder 'a. Training Set' = train; 'b. Testing Set' = test (never extracted; the adapter raises if it appears)"
-  group_alignment: "the three drac2022_* entries share the holdout: groups = clusters of near-identical images (long-hash) across all
-    three tasks' training folders, so one image (or a re-crop of it) never trains in one entry and is held out in another, even if
-    the tasks name the same image differently"
+  root: "A. Segmentation"
+  root_layout: "verified 2026-11-26: the three Zenodo zips have the distinct top folders 'A. Segmentation', 'B. Image Quality
+    Assessment' and 'C. Diabetic Retinopathy Grading'; only their 1,614 official training members were received (range_members,
+    fetch_lists/drac2022_members.json); '1. Original Images/b. Testing Set/' (65 / 438 / 386 images) was never transferred"
+  cluster_roots: ["A. Segmentation", "B. Image Quality Assessment", "C. Diabetic Retinopathy Grading"]
+  near_dup_max_dist: 0.39            # long-hash clusters over the union of the three training folders (665 distinct names); see notes
+  split_from: 're:/(?P<s>a\. Training Set|b\. Testing Set)/'
+  split_map: {"a. Training Set": train, "b. Testing Set": test}
+  group_alignment: "group = near-duplicate cluster (smallest image stem) over the union of the three tasks' training images; every
+    shared file name is byte-identical across the zips, so one image (or a re-scan of the same eye) is held out in all three
+    entries or in none (core hash keyed by download_group drac2022)"
   holdout_namespace: drac2022
   holdout_frac: 0.08
+  mask_dirs: {"1. Intraretinal Microvascular Abnormalities": 1, "2. Nonperfusion Areas": 2, "3. Neovascularization": 3}
+  mask_values: {1: "Intraretinal Microvascular Abnormalities", 2: "Nonperfusion Areas", 3: "Neovascularization"}
+  paint_order: [2, 1, 3]             # overlapping masks: nonperfusion areas first, IRMA and neovascularization on top (label map in _derived/lesion_maps)
+  box_min_area: 100                  # px at 1024 x 1024; smaller components get no box (specks)
+  max_boxes: 10                      # per class, largest first; detection_ok false when a class has more (compliance section 7)
+  masks: "0/255 grey PNGs, one per present lesion (86 IRMA, 106 nonperfusion, 35 neovascularization); every image has at least one
+    mask. Overlaps (measured 2026-11-26): IRMA and nonperfusion areas in 73 images (215,065 px), nonperfusion areas and
+    neovascularization in 22 (7,566 px), IRMA and neovascularization never"
   expected_counts: {train_images: 109}
 size_gb: 0.171
 notes: "DRAC 2022: 1,103 ultra-wide swept-source OCTA images (VG200D, 12 x 12 mm, 1024 x 1024 gray PNG) from Shanghai Sixth People's

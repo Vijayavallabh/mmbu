@@ -60,7 +60,16 @@ split:
   notes: "Official split = 'a. Training Set' vs 'b. Testing Set'. This 665/438 division is the parent division of all three tasks
     (paper: 'For the DR-grading task and the DR lesion segmentation task, the data division method was the same as the task of image
     quality assessment'). No validation split and no patient or eye ids (paper Limitations), so group = image, after near-duplicate
-    clustering across the three drac2022_* entries (drac2022_lesions adapter_args.group_alignment)."
+    clustering across the three drac2022_* entries (drac2022_lesions adapter_args.group_alignment).
+    Measured 2026-11-26 (download and adapter): the central directories of the three zips were read before any download; only the
+    1,614 official training members were transferred (range_members; '1. Original Images/b. Testing Set/' = 65 / 438 / 386 images
+    never requested), which resolves license.needs_human (3). Every file name shared by two zips is byte-identical, no training
+    name is a test name of any task, task-1 and task-3 training images are subsets of the task-2 training images. Groups: 33
+    near-duplicate clusters (31 pairs, 2 triples; long hash <= 0.39, same eye in every pair viewed) over the 665 distinct training
+    images, e.g. 072/400 and 130/210/418; the shared holdout is 58 distinct images in 53 groups, identical in the three entries
+    (checked on the compact caches). Task 2: 665 records (train 607 / holdout 58): Excellent quality level 518 (476 / 42), Good
+    quality level 97 (89 / 8), Poor quality level 50 (42 / 8); code direction 0 poor, 1 good, 2 excellent confirmed by the 78%
+    share of code 2."
 tasks:
   - type: ungrounded_classification
     label_source: "'image quality level' column (codes 0, 1, 2) of '2. Groundtruths/a. DRAC2022_ Image Quality Assessment_Training
@@ -75,7 +84,7 @@ labels:
     provenance: "https://drac22.grand-challenge.org/Data/ ('three different image quality levels: Poor quality level (0), Good quality
       level (1), Excellent quality level (2)'); paper PMC10935505 Table 1 ('Poor | insufficient | severe | blurring': overall quality,
       artifacts, vascular quality) and Task 2 definition ('poor quality level, good quality level, and excellent quality level').
-      Verify the code direction on download"
+      Verified 2026-11-26: code 2 = 518 of 665 (paper: about 80% excellent)"
   - native: "Good quality level"
     target: "good quality level"
     renderings: ["good quality", "good image quality"]
@@ -106,24 +115,31 @@ metadata:
   provenance: "https://doi.org/10.1016/j.patter.2024.100929 (PMC10935505) Dataset section: VG200D UW swept-source OCTA device, '12 × 12
     mm area of the inner retinal layer, centered on the fovea', 1,024 × 1,024 px, 'gray png format'; Shanghai Sixth People's
     Hospital ethics approval + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/drac2022.py (module name = download_group; not written yet), mode quality; shared with drac2022_lesions and drac2022_dr_grading
+adapter: custom                      # data_engine/adapters/custom/drac2022.py (module = download_group), mode quality; shared with drac2022_lesions and drac2022_dr_grading
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). CSV and folder names come from the
-    top-ranked teams' loaders, not from the files"
+  status: "VERIFIED 2026-11-26 on the downloaded training members: adapter written, tests tests/test_drac2022_adapter.py, contact
+    sheet reviewed, compact cache built and verified"
   mode: quality
-  root: "B. Image Quality Assessment"   # expected top folder; verify
-  images: "1. Original Images/a. Training Set/<image name>"
-  table: "2. Groundtruths/a. DRAC2022_ Image Quality Assessment_Training Labels.csv"
-  image_col: "image name"
-  label_col: "image quality level"
-  label_codes: {0: "Poor quality level", 1: "Good quality level", 2: "Excellent quality level"}
-  split_from: "folder 'a. Training Set' = train; 'b. Testing Set' = test (never extracted; the adapter raises if it appears); any
-    label file whose name contains 'Testing' is never opened"
-  table_checks: "every CSV row names one file under 'a. Training Set' and every training file has one row (665); rows or files
-    without a partner are skipped and counted; any code outside 0-2 stops the run"
+  root: "B. Image Quality Assessment"
+  root_layout: "verified 2026-11-26: the three Zenodo zips have the distinct top folders 'A. Segmentation', 'B. Image Quality
+    Assessment' and 'C. Diabetic Retinopathy Grading'; only their 1,614 official training members were received (range_members,
+    fetch_lists/drac2022_members.json); '1. Original Images/b. Testing Set/' (65 / 438 / 386 images) was never transferred"
+  cluster_roots: ["A. Segmentation", "B. Image Quality Assessment", "C. Diabetic Retinopathy Grading"]
+  near_dup_max_dist: 0.39            # long-hash clusters over the union of the three training folders (665 distinct names); see notes
+  split_from: 're:/(?P<s>a\. Training Set|b\. Testing Set)/'
+  split_map: {"a. Training Set": train, "b. Testing Set": test}
+  group_alignment: "group = near-duplicate cluster (smallest image stem) over the union of the three tasks' training images; every
+    shared file name is byte-identical across the zips, so one image (or a re-scan of the same eye) is held out in all three
+    entries or in none (core hash keyed by download_group drac2022)"
   holdout_namespace: drac2022
   holdout_frac: 0.08
-  expected_counts: {train_images: 665}   # per-class counts are not published (paper: about 80% excellent); record them on first run
+  table: "2. Groundtruths/a. DRAC2022_ Image Quality Assessment_Training Labels.csv"   # CRLF CSV, 665 rows, header 'image name,image quality level'
+  image_col: "image name"
+  label_col: "image quality level"
+  label_codes: {0: "Poor quality level", 1: "Good quality level", 2: "Excellent quality level"}   # direction verified: code 2 = 518 of 665 (78%; paper 'about 80% excellent')
+  table_checks: "every CSV row names one file under 'a. Training Set' and every training file has exactly one row (665); any code
+    outside label_codes stops the run"
+  expected_counts: {train_images: 665, "Poor quality level": 50, "Good quality level": 97, "Excellent quality level": 518}
 size_gb: 1.083
 notes: "Three-level quality of UW-OCTA images (paper Table 1 criteria: overall quality, artifacts, vascular quality). A
   quality-assessment label space, not a diagnosis. The good and excellent images also feed tasks 1 and 3, so the same picture can

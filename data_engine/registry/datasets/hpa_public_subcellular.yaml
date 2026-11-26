@@ -1,0 +1,345 @@
+# Human Protein Atlas (HPA) subcellular resource, version 26.0: public confocal immunofluorescence images of cultured human
+# cells, labelled with HPA's own manual location annotations (registry batch 4, user ruling 6d of 2026-11-26: "register an HPA
+# public-images entry, tier A"; replaces the blocked Kaggle competition copy hpa_scc2021). One label space: the subcellular
+# location of the stained protein in single-location fields of view. Researched 2026-11-26 from primary sources only: the HPA
+# licence page, release history, downloadable-data page, subcellular data and methods pages, HTTP HEAD requests on the data
+# files and on the channel JPEGs of 21 fields (sizes only), the zip central directories of subcell_image_umap_features.tsv.zip and
+# subcellular_location.tsv.zip (one member each, 187 and 180 bytes read), the documented single-entry XML API for one gene
+# (ENSG00000134057, layout evidence), and gene counts from the HPA search API (HEAD requests, X-Total-Results header only, no
+# data rows). Papers read through alphaXiv / Paperclip for the source-risk check: Micro-Bench (arXiv 2407.01791), MicroVQA (arXiv
+# 2503.13399), GMAI-MMBench (arXiv 2408.03361), BIOMEDICA (arXiv 2501.07171), OmniMedVQA (arXiv 2402.09181), MMBU (arXiv
+# 2606.06696) and Le et al. 2022 (PMC9550622). No image, label table or archive member was downloaded.
+id: hpa_public_subcellular
+name: "Human Protein Atlas subcellular resource (v26.0) - single-location confocal immunofluorescence images of U2OS, A-431 and U-251MG cells"
+version: "Human Protein Atlas version 26.0 (released 2026-11-11, Ensembl 109; subcellular resource: 13,658 genes, 16,063
+  antibodies). Image table subcell_image_umap_features.tsv.zip (Last-Modified 2026-11-09, 633,560,106 bytes; 81,007 images of
+  13,372 genes per the data page) and subcellular_location.tsv.zip (Last-Modified 2026-11-10, 255,142 bytes), HTTP HEAD 2026-11-26"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.proteinatlas.org/humanproteome/subcellular/data
+  paper: https://doi.org/10.1126/science.aal3321
+  download_group: hpa_public
+  download:
+    - method: http
+      ref: "https://v26.proteinatlas.org/download/tsv/subcellular_locations.tsv.zip"
+      filename: subcellular_locations.tsv.zip
+      bytes: 799
+      size_gb: 0.000001
+      note: "The 49-location vocabulary with GO ids ('Download: subcellular_locations.tsv.zip | 49 lines', subcellular data page).
+        All refs use the versioned host v26.proteinatlas.org, which answers 302 to the same path on www.proteinatlas.org while
+        26.0 is current; archived versions keep their own files (https://www.proteinatlas.org/about/download: 'As of version 16 of
+        the Human Protein Atlas, the site can be reached using the url structure \"vXX.proteinatlas.org\"'; e.g.
+        v25.proteinatlas.org/download/subcell_image_umap_features.tsv.zip answers 200 with 632,515,574 bytes, Last-Modified
+        2026-01-27). Declared bytes catch a changed file."
+    - method: http
+      ref: "https://v26.proteinatlas.org/download/tsv/subcellular_location.tsv.zip"
+      filename: subcellular_location.tsv.zip
+      bytes: 255142
+      size_gb: 0.000255
+      note: "Gene-level table (one member subcellular_location.tsv, 2,072,348 bytes, CRC 961186c7, per the zip central directory
+        read 2026-11-26). Columns per the data page: Gene, Gene name, Reliability, Enhanced, Supported, Approved, Uncertain (the
+        locations at each reliability level), Single-cell variation intensity/spatial, Cell cycle dependency, GO id. Used for the
+        reliability filter of adapter_args.selection."
+    - method: http
+      ref: "https://v26.proteinatlas.org/download/subcell_image_umap_features.tsv.zip"
+      filename: subcell_image_umap_features.tsv.zip
+      bytes: 633560106
+      size_gb: 0.634
+      note: "Per-image table (one member subcell_image_umap_features.tsv, 2,132,858,019 bytes, CRC b5c79830, zip central directory
+        read 2026-11-26). Columns per the data page: 'url prefix for the image (file_prefix), the cell line (tissue), antibody used
+        for protein staining (antibody), genes targeted by the antibody (genes), annotated protein location on image pair
+        (locations)', UMAP coordinates and 1,024 image-feature columns (HPA-DenseNet features; not used, never labels)."
+    - method: http
+      ref: "https://v26.proteinatlas.org/download/proteinatlas.xml.gz"
+      filename: proteinatlas.xml.gz
+      bytes: 715522246
+      size_gb: 0.716
+      alternative: true
+      note: "Fallback per-image source, not fetched by default (alternative ref): the full XML (Last-Modified 2026-11-20) holds,
+        per antibody, the ICC-IF subAssay with cell line, per-cell-line location annotations and the two sample imageUrl entries
+        (layout read from the single-entry API https://www.proteinatlas.org/ENSG00000134057.xml on 2026-11-26). Use it only if
+        the image table lacks a field the selection needs."
+    - method: http
+      ref: "https://images.proteinatlas.org/"
+      size_gb: 3.5
+      needs_human: "per-image list fetch: request only the two channel JPEGs <file_prefix>green.jpg and <file_prefix>blue.jpg of
+        the rows selected by adapter_args.selection, never anything else on this host; download.py has no URL-list method, so do
+        not resolve this note until a list fetcher reads the selection list and checks every URL against this host"
+      note: "HPA public image server (the server root answers 403; no directory listing). Images are per-channel 8-bit JPEGs
+        named <antibody number>/<plate>_<well>_<field>_<channel>.jpg, e.g. https://images.proteinatlas.org/30741/800_A6_1_green.jpg
+        (276,582 bytes) and ..._blue.jpg (55,463 bytes), composite ..._blue_red_green.jpg (HEAD 2026-11-26). Over 20 sampled
+        fields of gene ENSG00000134057 (plates of 2011-2016) the green channel averaged 249,875 bytes and the blue 49,497 bytes,
+        so about 0.30 MB per selected field; 9,000-12,000 fields give about 3-4 GB (size_gb is that estimate). The red
+        (microtubules) and yellow (ER) reference channels and the TIFFs are never requested."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for all copyrightable parts of the Human Protein Atlas,
+    explicitly for research and commercial use, with HPA's citation guidelines (image credit 'Human Protein Atlas' and the URL
+    and version of each image or gene used)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.proteinatlas.org/about/licence (read 2026-11-26; HPA version 26.0) - 'The Human Protein Atlas is licensed
+    under the Creative Commons Attribution 4.0 International License for all copyrightable parts of our database. Data subject to
+    third-party constraints may also be included and it is the responsibility of users of the Human Protein Atlas to ensure that
+    their utilization of the data does not infringe any of the rights of such third parties.' and 'While we encourage you to use
+    our resource for your research and commercial purposes, we want to ensure that our content is given proper citation in all
+    cases where it is used.' (licence link https://creativecommons.org/licenses/by/4.0/). Citation guidelines on the same page:
+    'If you use images, or reference a specific gene, or other data downloaded from the site, in addition to citing the Human
+    Protein Atlas, please also cite the specific image, gene, or data used and the URL that links directly to that information'
+    - 'Include image credit: Human Protein Atlas' and 'image/gene/data available from v##.proteinatlas.org'. The page's
+    third-party table lists external sources (Ensembl, UniProt, GTEx, OpenCell, AlphaFold 3, ...); the ICC-IF images are HPA's
+    own ('The location of proteins is determined by indirect immunofluorescence (ICC-IF) staining followed by high-resolution
+    confocal microscopy imaging', https://www.proteinatlas.org/humanproteome/subcellular/method, read 2026-11-26), so no
+    third-party constraint applies to them."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Image credit: Human Protein Atlas (proteinatlas.org), version 26.0, images and data available from
+    v26.proteinatlas.org. Thul PJ, Åkesson L, Wiking M, et al. A subcellular map of the human proteome. Science 356(6340):eaal3321
+    (2017), doi:10.1126/science.aal3321. Per the HPA citation guidelines, the disclosure inventory also lists, per image used,
+    its image URL and the gene page URL (https://v26.proteinatlas.org/<Ensembl gene id>/subcellular)."
+  generator: null                    # 'All images are analysed manually' (HPA subcellular methods page); the UMAP feature columns are model output and are never used
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0, commercial use allowed). (1) Approve or reject the ledger row (user
+    ruling 6d asked for this entry; the coordinator approves after verification). (2) This is HPA's public release, not the
+    Kaggle 2021 competition data (hpa_scc2021 stays blocked under the competition rules); the competition training images were
+    sampled from the same public images (Le et al. 2022, PMC9550622: 'The training set was constructed by sampling images from the
+    17 listed cell lines from the training set of the previous Kaggle challenge'), but the labels here are HPA's own location
+    annotations, not the competition's merged codes. The competition's private test set (1,217 images, which 'has never been
+    published before', same paper) is a different release's test set, not official test material of this entry, and is not
+    identifiable in the public table.
+    (3) Attribution duty: keep the image URL and Ensembl gene id on every record so per-image citations can be generated. (4)
+    Default scope = Enhanced or Supported reliability (adapter_args.selection); adding Approved would roughly double the images
+    with noisier labels: decide only if more volume is wanted."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: gene
+  notes: "HPA publishes no split. Group = the gene targeted by the antibody (images table column 'genes', mapped to the Ensembl
+    gene id of subcellular_location.tsv; whether the column holds Ensembl ids or symbols is checked on download): all antibodies,
+    cell lines and fields of one gene fall on the same side, so no antibody or gene spans train and holdout. Antibodies whose
+    'genes' field names more than one gene are skipped, so every image has exactly one group. Core's group-hash holdout by
+    gene gives the MSV-ID images. 2,238 genes are in the default scope (2,221 in the 19 kept classes); classes with 5-12 genes may
+    get no holdout gene. Each antibody and cell line has two fields of view of the same well (XML assayImage), which look alike
+    and always share the gene group."
+tasks:
+  - type: ungrounded_classification
+    label_source: "images table column 'locations' (HPA's manual annotation of the image pair of one antibody in one cell line),
+      kept only when it names exactly one location that is also the gene's only location in subcellular_location.tsv at Enhanced
+      or Supported reliability (adapter_args.selection)"
+labels:
+  - native: "Nucleoplasm"
+    target: nucleoplasm
+    renderings: [nucleoplasm, Nucleoplasm]
+    synonyms: []
+    field: "868 genes in the default scope (gene-level single location, Enhanced/Supported, annotated in U2OS, A-431 or U-251MG)"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations (v26.0 location list: 'Nucleoplasm',
+      GO:0005654); gene count from the HPA search API 'subcell_location:Nucleoplasm;Localizing 1 AND
+      subcell_location:Nucleoplasm;Enhanced,Supported AND subcell_location_celline:Any;U2OS,A-431,U-251MG' (X-Total-Results, 2026-11-26)"
+  - native: "Cytosol"
+    target: cytosol
+    renderings: [cytosol, Cytosol]
+    synonyms: []
+    field: "362 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Cytosol', GO:0005829); search API count
+      as for Nucleoplasm (2026-11-26)"
+  - native: "Mitochondria"
+    target: mitochondria
+    renderings: [mitochondria, Mitochondria]
+    synonyms: [mitochondrion]
+    field: "288 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Mitochondria', GO:0005739); search API
+      count (2026-11-26)"
+  - native: "Vesicles"
+    target: vesicles
+    renderings: [vesicles, Vesicles]
+    synonyms: []
+    field: "145 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Vesicles', GO:0043231); search API count
+      (2026-11-26)"
+  - native: "Plasma membrane"
+    target: plasma membrane
+    renderings: [plasma membrane, Plasma membrane]
+    synonyms: [cell membrane]
+    field: "138 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Plasma membrane', GO:0005886); search API
+      count (2026-11-26)"
+  - native: "Endoplasmic reticulum"
+    target: endoplasmic reticulum
+    renderings: [endoplasmic reticulum, Endoplasmic reticulum, ER]
+    synonyms: []
+    field: "99 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Endoplasmic reticulum', GO:0005783);
+      search API count (2026-11-26)"
+  - native: "Nuclear speckles"
+    target: nuclear speckles
+    renderings: [nuclear speckles, Nuclear speckles]
+    synonyms: [splicing speckles]
+    field: "97 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nuclear speckles', GO:0016607); search API
+      count (2026-11-26)"
+  - native: "Golgi apparatus"
+    target: Golgi apparatus
+    renderings: [Golgi apparatus, golgi apparatus]
+    synonyms: [Golgi complex]
+    field: "88 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Golgi apparatus', GO:0005794); search API
+      count (2026-11-26)"
+  - native: "Nucleoli"
+    target: nucleoli
+    renderings: [nucleoli, Nucleoli]
+    synonyms: [nucleolus]
+    field: "33 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nucleoli', GO:0005730); search API count
+      (2026-11-26)"
+  - native: "Nuclear bodies"
+    target: nuclear bodies
+    renderings: [nuclear bodies, Nuclear bodies]
+    synonyms: []
+    field: "19 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nuclear bodies', GO:0016604); search API
+      count (2026-11-26)"
+  - native: "Nuclear membrane"
+    target: nuclear membrane
+    renderings: [nuclear membrane, Nuclear membrane]
+    synonyms: [nuclear envelope]
+    field: "16 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nuclear membrane', GO:0031965); search API
+      count (2026-11-26)"
+  - native: "Cell Junctions"
+    target: cell junctions
+    renderings: [cell junctions, Cell Junctions]
+    synonyms: []
+    field: "12 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Cell Junctions', GO:0030054); search API
+      count (2026-11-26)"
+  - native: "Nucleoli fibrillar center"
+    target: nucleoli fibrillar center
+    renderings: [nucleoli fibrillar center, Nucleoli fibrillar center]
+    synonyms: [nucleolar fibrillar center]
+    field: "11 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nucleoli fibrillar center', GO:0001650);
+      search API count (2026-11-26)"
+  - native: "Peroxisomes"
+    target: peroxisomes
+    renderings: [peroxisomes, Peroxisomes]
+    synonyms: [peroxisome]
+    field: "11 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Peroxisomes', GO:0005777); search API
+      count (2026-11-26)"
+  - native: "Intermediate filaments"
+    target: intermediate filaments
+    renderings: [intermediate filaments, Intermediate filaments]
+    synonyms: []
+    field: "10 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Intermediate filaments', GO:0045111);
+      search API count (2026-11-26)"
+  - native: "Centrosome"
+    target: centrosome
+    renderings: [centrosome, Centrosome]
+    synonyms: []
+    field: "8 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Centrosome', GO:0005813); search API count
+      (2026-11-26)"
+  - native: "Lipid droplets"
+    target: lipid droplets
+    renderings: [lipid droplets, Lipid droplets]
+    synonyms: []
+    field: "6 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Lipid droplets', GO:0005811); search API
+      count (2026-11-26)"
+  - native: "Actin filaments"
+    target: actin filaments
+    renderings: [actin filaments, Actin filaments]
+    synonyms: []
+    field: "5 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Actin filaments', GO:0015629); search API
+      count (2026-11-26)"
+  - native: "Cytoplasmic bodies"
+    target: cytoplasmic bodies
+    renderings: [cytoplasmic bodies, Cytoplasmic bodies]
+    synonyms: []
+    field: "5 genes in the default scope"
+    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Cytoplasmic bodies', GO:0036464); search
+      API count (2026-11-26)"
+question:
+  options_name: "protein subcellular location"
+  context: "A two-channel confocal immunofluorescence microscopy image of fixed, permeabilized cultured human cells, showing antibody
+    staining of one target protein in green and a nuclear counterstain in blue"
+metadata:
+  medical_domain: [biology]
+  modality: fluorescence microscopy
+  submodality: null
+  submodality_note: "Laser scanning confocal immunofluorescence, single optical section, 63x objective (HPA subcellular methods
+    page: 'The cells are imaged using a laser scanning confocal microscope ... with a 63X objective'; 'The resulting confocal
+    images are single slice images representing one optical section of the cells'). The paper taxonomy lists 'confocal' only under
+    light microscopy (MMBU Fig. 3b groups Confocal Microscopy with light microscopy), so no fluorescence submodality is asserted,
+    as in hpa_scc2021 and bbbc051; revisit if the team maps confocal fluorescence to 'light microscopy / confocal'."
+  specimen: homo sapiens
+  body_part: cells
+  stain: "indirect immunofluorescence: HPA antibody against the target protein (green) with DAPI nuclear counterstain (blue); the
+    anti-tubulin (red) and anti-calreticulin/KDEL (yellow) reference channels are not rendered; 4% formaldehyde (or methanol)
+    fixation, Triton X-100 permeabilization"
+  per_class_overrides: {}
+  provenance: "https://www.proteinatlas.org/humanproteome/subcellular/method (read 2026-11-26): 'The cells are grown in 96-well
+    glass bottom plates', 'The cells are fixed in 4% formaldehyde (or sometimes methanol) and permeabilized with Triton X-100',
+    reference markers '(i) DAPI for the nucleus, (ii) an anti-tubulin antibody for microtubules, and (iii) an anti-calreticulin or
+    anti-KDEL antibody for the endoplasmic reticulum (ER)', 'Alexa Fluor 488, Alexa Fluor 555 fand Alexa Fluor 647', 'the protein
+    of interest shown in green, the nucleus in blue'; cell lines U2OS (CVCL_0042, organ 'Mesenchymal'), A-431 (CVCL_0037,
+    'Skin') and U-251MG (CVCL_0021, 'Brain') per the XML cellLine elements. Field values from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom                      # proposed data_engine/adapters/custom/hpa_public.py: image table + gene table -> selected fields; green+blue JPEG pair -> RGB
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Columns, file layout and counts come from the HPA data pages, zip central
+    directories, one single-entry XML and search-API gene counts (2026-11-26); the image table itself was not read."
+  release: "26.0"
+  tables:
+    images: "subcell_image_umap_features.tsv (columns file_prefix, tissue, antibody, genes, locations, umap*, image feature 0..1023)"
+    genes: "subcellular_location.tsv (columns Gene, Gene name, Reliability, Enhanced, Supported, Approved, Uncertain, ...)"
+    vocabulary: "subcellular_locations.tsv (49 locations with GO ids)"
+  selection:
+    cell_lines: [U2OS, A-431, U-251MG]       # spellings of the HPA search form and XML cellLine; verify against the table's 'tissue' values
+    one_gene_per_antibody: true              # skip antibodies whose 'genes' lists more than one gene
+    image_single_location: true              # the row's 'locations' names exactly one location (split on ',' or ';', trim)
+    gene_single_location: true               # the gene's Enhanced+Supported+Approved+Uncertain columns together list only that location
+    reliability: [Enhanced, Supported]       # the location is in the gene's Enhanced or Supported column; 'Approved' is the documented extension (needs_human 4)
+    min_genes_per_class: 5                   # classes with fewer genes in scope are skipped and counted (adapter_stats)
+    standard_fields_only: "file_prefix of the form <antibody number>/<plate>_<well>_<field>_ (no 'si' siRNA-assay, mouse, hiPSC, ciliated or sperm images; the three cell lines exclude those assays anyway)"
+  expected:
+    genes_default_scope: 2238                # HPA search API, 2026-11-26 (all 35 standard-assay locations)
+    genes_kept_classes: 2221                 # 19 classes with >= 5 genes
+    gene_cell_line_pairs: {U2OS: 2174, A-431: 1263, U-251MG: 1231}   # genes of the default scope annotated in each line
+    images: "about 9,000-12,000 (two fields per antibody and cell line, about 1.1-1.3 antibodies per gene); measured on download"
+    approved_extension: {U2OS: 2178, A-431: 1033, U-251MG: 973}      # extra gene-cell-line pairs if Approved were added
+  render: "RGB with green = <file_prefix>green.jpg (target protein) and blue = <file_prefix>blue.jpg (DAPI), red channel empty;
+    never the red (microtubules) or yellow (ER) reference channels, whose names are class names and which the context does not
+    describe. Fields are 1728, 2048 or 3072 px square (hpa_scc2021 notes); downscale for training renders."
+  label_values: "the 'locations' string, matched case-insensitively against the vocabulary and emitted as the registry native
+    (e.g. 'Cell Junctions'); a location outside labels is skipped and counted"
+  group_from: "col:genes, mapped to the Ensembl gene id (ENSG...) of subcellular_location.tsv"
+  holdout_namespace: null            # no other trained entry holds these images; hpa_scc2021 (same image pool, blocked) would need a shared gene-keyed namespace if ever unblocked
+  keep_fields: [image_url, antibody, gene, cell_line]   # needed for the per-image HPA citation (license.attribution)
+  layout_evidence: "https://www.proteinatlas.org/humanproteome/subcellular/data (file list and column descriptions, read
+    2026-11-26); zip central directories of subcell_image_umap_features.tsv.zip (1 member, 2,132,858,019 bytes) and
+    subcellular_location.tsv.zip (1 member, 2,072,348 bytes); https://www.proteinatlas.org/ENSG00000134057.xml (antibody HPA030741:
+    cell lines A-431, U-251MG, U2OS, location 'cytosol', two sample images per line, scale 0.0801276 um/px, imageUrl
+    https://images.proteinatlas.org/30741/800_A6_1_blue_red_green.jpg; per-channel files ..._green.jpg and ..._blue.jpg answer HEAD 200)"
+size_gb: 4.2
+notes: "Fills confocal fluorescence of cultured cells, the weakest modality (registry batch 4 section 4.1, hpa_scc2021 row). Scope:
+  HPA 26.0, cell lines U2OS, A-431 and U-251MG, fields whose own annotation and whose gene's annotation are the same single location
+  at Enhanced or Supported reliability, 19 locations with at least 5 genes. Gene counts per class (HPA search API, 2026-11-26):
+  Nucleoplasm 868, Cytosol 362, Mitochondria 288, Vesicles 145, Plasma membrane 138, Endoplasmic reticulum 99, Nuclear speckles 97,
+  Golgi apparatus 88, Nucleoli 33, Nuclear bodies 19, Nuclear membrane 16, Cell Junctions 12, Nucleoli fibrillar center 11,
+  Peroxisomes 11, Intermediate filaments 10, Centrosome 8, Lipid droplets 6, Actin filaments 5, Cytoplasmic bodies 5. Skipped (fewer
+  than 5 genes): Focal adhesion sites 4, Centriolar satellite 3, Nucleoli rim 3, Microtubules 2, Endosomes 2, Lysosomes 1,
+  Cytokinetic bridge 1, Midbody 1; none in scope: Aggresome, Cleavage furrow, Kinetochore, Microtubule ends, Midbody ring, Mitotic
+  chromosome, Mitotic spindle, Rods & Rings; the 10 sperm and 4 cilia locations come from other assays. Context: 5,258 of the
+  13,658 genes are single-location; with Enhanced/Supported in the three lines 2,238. MMBU-source evidence (papers only): the MMBU
+  paper (arXiv 2606.06696v2) names no HPA source but has Confocal Microscopy items in Biology (Fig. 9) and shares authors with
+  GMAI-MMBench; GMAI-MMBench (arXiv 2408.03361v7, Table 4 p.32) uses 'Human Protein Atlas - Single Cell Classification' (2,927
+  items), whose training images were sampled from HPA's public images (Le et al. 2022); MicroVQA (arXiv 2503.13399v1, Appendix E.1 p.19) names 'established image
+  repositories' including ref. 72, Thul et al. 2017 (the HPA subcellular map), and shows an HPA-style example (CCNB1 in A-431, Fig.
+  1); Micro-Bench / uBench (arXiv 2407.01791v1, Table 3 p.17) lists 25 sources without HPA (its confocal images are OpenCell and the
+  colocalization benchmark, Tables 11-12); BIOMEDICA eval (arXiv 2501.07171v3, Table S8) and OmniMedVQA (arXiv 2402.09181v2,
+  Tables 8-9) contain no HPA set. Hence possible_source. Hash-dedup every field against all reference sets before use (compliance
+  section 4): GMAI-MMBench and MicroVQA overlaps are likely, uBench dedup applies as for every image; a hit drops the whole gene
+  group."

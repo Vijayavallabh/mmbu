@@ -1,0 +1,173 @@
+# Red Lesion Endoscopy Dataset (INESC TEC / C-BER Bioimaging, Coelho et al., ICIAR 2018): small-bowel video capsule endoscopy
+# frames with manually annotated red-lesion masks (registry batch 4, user ruling 6h of 2026-11-26: reject WCEBleedGen and register
+# this dataset from its original source instead). One label space: red lesion vs no lesion, with masks for the lesion frames.
+# Researched 2026-11-26 from primary sources only: the record page https://rdm.inesctec.pt/dataset/nis-2018-003 and its CKAN API
+# (package_show), the DataCite record of doi:10.25747/H131-XH63, an HTTP HEAD and the zip central directory of dataset.zip
+# (HTTP range requests, 736,890 bytes read, no member data; every member is encrypted, so no content could be read anyway), and
+# the paper's open-access full text (Polytechnic of Leiria repository, handle 10400.8/3645, DSpace text bitstream). Secondary
+# descriptions read through Paperclip: Lafraxo et al. 2023 (PMC10051085) and Khan & Tahir 2026 (arXiv 2603.22378). No frame or
+# mask was downloaded.
+id: red_lesion_endoscopy
+name: "Red Lesion Endoscopy Dataset (INESC TEC) - small-bowel video capsule endoscopy frames with manually annotated red-lesion masks"
+version: "INESC TEC research data record nis-2018-003 (doi:10.25747/H131-XH63; DataCite version 1.0, issued 2018-04-08; record
+  metadata last modified 2020-04-07). Resource 'Video capsule endoscopy frames' dataset.zip uploaded 2018-09-28 (471,955,454 bytes,
+  Last-Modified 2018-09-28 13:00:57 GMT, ETag 1538139657.7169383-471955454-3411811116; no checksum published: CKAN 'hash' empty)"
+mmbu_source_risk: possible_source
+source:
+  url: https://rdm.inesctec.pt/dataset/nis-2018-003
+  paper: https://doi.org/10.1007/978-3-319-93000-8_63
+  download_group: red_lesion_endoscopy
+  download:
+    - method: http
+      ref: "https://rdm.inesctec.pt/dataset/4b80534a-a8f7-472e-8ff7-f35d046c0f62/resource/e060aa66-fc99-4bf0-be59-92355d7ef73e/download/dataset.zip"
+      filename: dataset.zip
+      bytes: 471955454
+      size_gb: 0.472
+      note: "The record's only resource (CKAN resource e060aa66-fc99-4bf0-be59-92355d7ef73e, format ZIP, url_type upload); open
+        HTTP download, no login or form (HEAD 200, Content-Disposition 'inline; filename=dataset.zip'). Central directory read
+        2026-11-26: 7,194 entries = 4 folders + 7,190 files: 'Set 1/A/' 3,295 frames Set1_1..Set1_3295 (Set1_1-2108 .png,
+        Set1_2109-2827 .jpg, Set1_2828-3295 .bmp), 'Set 1/B/' 3,295 masks with the same names and extensions, and 'Set 2/' 600
+        frames Set2_1..Set2_600.png with no masks; 530,665,733 bytes uncompressed. All members are encrypted with traditional
+        PKWARE (ZipCrypto) encryption (general-purpose flag bit 0 on all 7,190 files; methods stored and deflate), with the
+        password the record page publishes (adapter_args.zip_password). 'Set 2/' is the paper's evaluation sequence (official test
+        material): exclude it at extraction (fetch_config red_lesion_endoscopy.extract.exclude 'Set 2/') and never open it."
+license:
+  terms: "CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike 4.0 International), the licence on the publisher's record page,
+    applied as the stricter of two statements (the DataCite metadata of the same DOI says CC BY 4.0); attribution and
+    share-alike for adapted material"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "https://rdm.inesctec.pt/dataset/nis-2018-003 (INESC TEC Open Research Data, CKAN; read 2026-11-26) - sidebar 'License
+    Creative Commons Attribution Share-Alike' linked to https://creativecommons.org/licenses/by-sa/4.0/, together with the Open
+    Definition 'Open Data' badge; https://rdm.inesctec.pt/api/3/action/package_show?id=nis-2018-003 (read 2026-11-26) - license_id
+    'cc-by-sa', license_title 'Creative Commons Attribution Share-Alike', license_url 'https://creativecommons.org/licenses/by-sa/4.0/',
+    isopen true, organization 'INESC TEC', author 'Antonio Cunha', notes '... To access the dataset please use this password:
+    <published password>'. Conflicting, more permissive: https://api.datacite.org/dois/10.25747/h131-xh63 (read 2026-11-26) -
+    rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'), and its 2018 description still says
+    'To access the dataset please request your password via the link http://bioimglab.inesctec.pt/?page_id=2059 and fill the form'
+    (superseded: the record page now publishes the password). Provenance of the images: Coelho et al. 2018 (open-access copy
+    http://hdl.handle.net/10400.8/3645) - 'For this study it was necessary to compile 2 custom datasets with frames from the small
+    bowel', footnote 'At the time of submission these datasets were waiting for publication approval from the Ethical Council. In
+    case of approval it will be available at https://rdm.inesctec.pt/dataset/nis-2018-003', co-author affiliation 'Centro
+    Hospitalar Porto, Porto, Portugal'; no third-party image source (atlas, web or other dataset) is named. The stricter
+    ShareAlike reading is applied (as for isles2022 and deepdrid_*), tier A."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Coelho P, Pereira A, Leite A, Salgado M, Cunha A. A Deep Learning Approach for Red Lesions Detection in Video Capsule
+    Endoscopies. In: Image Analysis and Recognition (ICIAR 2018), LNCS 10882, pp. 553-561. Springer (2018).
+    doi:10.1007/978-3-319-93000-8_63; data: Cunha A. Red Lesion Endoscopy Dataset. INESC TEC (2018), doi:10.25747/H131-XH63
+    (CC BY-SA 4.0)"
+  generator: null                    # 'All lesions were annotated manually' (paper section 3.1)
+  needs_human: "Advisory, not a block (tier A). (1) Licence check result: the expected CC BY-SA 4.0 is confirmed on the publisher's
+    record page and CKAN API; DataCite says CC BY 4.0 (more permissive). Registered under the stricter CC BY-SA 4.0, which stays
+    tier A; include it in the planned ShareAlike check (MMBU_PLAN model-card item) on whether released weights are Adapted
+    Material. (2) Access changed since the candidate list: no form is needed any more; the record page publishes the archive
+    password. (3) Set 2 (600 sequential PillCam SB3 frames, no masks in the archive) is the paper's evaluation set: excluded at
+    extraction, never opened. (4) Engineering: the archive is ZipCrypto-encrypted; data_engine.download.extract() calls
+    ZipFile.extractall without a password, so either extract() gains a password option or the adapter reads Set 1 members in place
+    with the published password (adapter_args.read_in_place). (5) Approve or reject the ledger row."
+  permission: null
+split:
+  official:
+    train: "Set 1: 3,295 non-sequential frames (1,131 with lesions, 2,164 without; paper Table 1) with masks in 'Set 1/B/'; the
+      paper split it randomly 80/20 for training and validation without publishing ids ('The U-Net network was trained from
+      scratch with Set 1, which was split randomly in 80% for training and 20% for validation')"
+    test: "Set 2: 600 consecutive frames of one PillCam SB3 video (439 lesion, 161 no lesion; paper Table 1), the paper's evaluation
+      set ('the model was evaluated with 600 consecutive new frames belonging to the small bowel and compared with SBI, Set 2'); the
+      archive holds the frames only. Excluded at extraction, never opened"
+  use: [train]
+  group_key: frame_block
+  notes: "Only Set 1 is used. No patient, video or device id is published, so groups approximate patients by frame order: group =
+    <format block>_<(n - 1) // 50>, with format blocks png (Set1_1-2108), jpg (Set1_2109-2827) and bmp (Set1_2828-3295), so no group
+    spans two blocks (68 groups: 43 png, 15 jpg, 10 bmp). Neighbouring indices hold related frames (the byte-identical empty masks
+    come in runs of 13-70 consecutive indices, i.e. export batches), so a block keeps them together. Set 1 also holds 56 pairs of
+    byte-identical frames (same size and CRC-32 of the uncompressed data in the central directory; 55 inside Set1_1335-2108,
+    e.g. Set1_1335 = Set1_1539, and Set1_2823 = Set1_2824), and 53 of these pairs fall in different blocks: merge each pair, and
+    near-duplicates found by long hash, into one group before the holdout (union of blocks, kvasir_seg pattern), keep one copy,
+    and drop both copies if their masks disagree. Core's group-hash holdout over the merged groups gives MSV-ID; it is optimistic
+    if one patient spans several blocks."
+tasks:
+  - type: grounded_mask
+    label_source: "'Set 1/B/<name>' binary red-lesion mask of the frame 'Set 1/A/<name>' (same file name and extension; .jpg masks
+      are lossy and need a threshold); frames whose mask is empty carry no mask item"
+  - type: detection
+    label_source: "boxes of the connected components of each non-empty mask (minimum area set on decode), at most K=10 per frame"
+  - type: grounded_box
+    label_source: "same mask-component boxes, one box and its label per item"
+  - type: ungrounded_classification
+    label_source: "frame-level 'Lesion' (non-empty mask) vs 'No lesion' (empty mask), the two rows of the paper's Table 1"
+labels:
+  - native: "Lesion"
+    target: red lesion
+    renderings: [red lesion, lesion, bleeding lesion]
+    synonyms: [red spot]
+    field: "non-empty 'Set 1/B' mask: 1,131 frames per the paper; masks cover angioectasias, angiodysplasias, bleeding and other red
+      lesions without per-frame type"
+    provenance: "https://rdm.inesctec.pt/dataset/nis-2018-003 ('anonymized video capsule endoscopy images with annotated red
+      lesions'); Coelho et al. 2018, doi:10.1007/978-3-319-93000-8_63, Table 1 row 'Lesion' (Set 1: 1,131) and section 3.1 ('with
+      different red lesions, such as angioectasias, angiodysplasias, bleeding and others')"
+  - native: "No lesion"
+    target: no red lesion
+    renderings: [no red lesion, no lesion, normal]
+    synonyms: [normal mucosa]
+    field: "empty 'Set 1/B' mask: 2,164 frames per the paper"
+    provenance: "Coelho et al. 2018, doi:10.1007/978-3-319-93000-8_63, Table 1 row 'No lesion' (Set 1: 2,164); Lafraxo et al. 2023
+      (PMC10051085, section 4.1.1): 'It contains 1131 bleeding lesions and 2164 normal images'"
+question:
+  options_name: "finding"
+  context: "A white-light video capsule endoscopy frame from the human small bowel"
+metadata:
+  medical_domain: [gastroenterology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: small intestine
+  stain: null
+  per_class_overrides: {}
+  provenance: "Coelho et al. 2018 (section 3.1: 'frames from the small bowel'; Set 1 'from different cameras, such as MiroCam,
+    PillCam SB1, SB2 and SB3'; Set 2 'a sequence of 600 images from a PillCam SB3 video') + arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml). The taxonomy has no capsule-endoscopy submodality; 'white-light endoscopy' is the closest
+    entry, as in kvasir_capsule and wcebleedgen."
+adapter: custom                      # proposed data_engine/adapters/custom/red_lesion_endoscopy.py: encrypted zip -> Set 1 frames + masks
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the zip central directory (2026-11-26); no member content was
+    read (all members are encrypted)."
+  archive: dataset.zip
+  frames: "Set 1/A/Set1_<n>.<ext>, n = 1..3295"
+  masks: "Set 1/B/Set1_<n>.<ext> (same name as the frame)"
+  never_open: ["Set 2/"]             # official evaluation sequence (split.official.test)
+  zip_password: "7PbuQHER"           # published on the record page and in the CKAN notes field (read 2026-11-26)
+  read_in_place: "if extraction stays without password support, read the Set 1 members from the archive with zipfile (ZipCrypto,
+    zip_password) and skip every 'Set 2/' member before reading it"
+  format_blocks: {png: [1, 2108], jpg: [2109, 2827], bmp: [2828, 3295]}
+  sizes: "Record and CKAN: 'All frames are 320x320 pixels wide'; paper: '320 x 320 or 512 x 512'. The 468 .bmp frames are 196,662
+    bytes each (= 54-byte header + 256 x 256 x 3) and their masks 8,254 bytes (= 62 + 256 x 256 / 8), i.e. probably 256 x 256;
+    check every frame's size on decode and keep the mask aligned with its frame"
+  mask_rule: "lesion = any mask pixel above threshold (masks may be 1-bit BMP, 8-bit PNG or lossy JPEG; threshold 128 on the
+    first channel, then drop specks below a minimum area set on decode)"
+  mask_signature: "central directory: 2,173 masks look empty (byte-identical tiny files: 698 .jpg of 4,220 bytes with one CRC in
+    Set1_2109-2806; 692 .png of 392 bytes with one CRC in Set1_1-921; 774 .png of 225 bytes in 15 CRC groups, each a consecutive
+    run inside Set1_1335-2108; 9 .bmp of one CRC) and 1,122 look non-empty (642 .png in Set1_670-1334, of which 44 come in 6
+    byte-identical runs of 1,810-2,471 bytes; 21 .jpg; 459 .bmp), vs the paper's 2,164 empty and 1,131 lesion frames: confirm on
+    decode"
+  duplicate_frames: "56 byte-identical frame pairs (size + CRC-32): 55 inside Set1_1335-2108 (png, the empty-mask range, e.g.
+    Set1_1335 = Set1_1539, Set1_1371 = Set1_2099) and Set1_2823 = Set1_2824 (jpg); merge each pair into one group, keep one copy,
+    drop both if their masks disagree"
+  label_values: {lesion: "Lesion", empty: "No lesion"}
+  group_from: "frame_block: <format>_<(n - 1) // 50>, merged over exact duplicates and long-hash near-duplicates (split.notes)"
+  holdout_namespace: null            # wcebleedgen (rejected, never ingested) holds 732 of these frames; no trained entry does
+  layout_evidence: "zip central directory of dataset.zip, read 2026-11-26 with HTTP range requests (736,890 bytes, 7,194 entries);
+    names, sizes, CRCs and flags only"
+size_gb: 0.472
+notes: "3,295 annotated small-bowel capsule frames (Set 1) from MiroCam and PillCam SB1/SB2/SB3 videos, compiled by the authors
+  (one co-author at Centro Hospitalar Porto; published after Ethical Council approval; the paper names no third-party image
+  source), with masks for the 1,131 red-lesion frames. Fills capsule
+  bleeding/red-lesion supervision with masks; replaces WCEBleedGen (rejected for third-party YouTube and Gastrolab frames), whose
+  732 'Set-1'/'Set-2' frames are these images. MMBU-source evidence (papers only): not named in MMBU (arXiv 2606.06696v2), not in
+  GMAI-MMBench (arXiv 2408.03361v7 Table 4, whose only capsule set is KvasirCapsule-SEG), OmniMedVQA (arXiv 2402.09181v2 Tables 8-9)
+  or the BIOMEDICA evaluation sets (arXiv 2501.07171v3 Table S8); it is a widely used public capsule benchmark (71 citations of the
+  paper, Semantic Scholar 2026-11-26) and MMBU has white-light endoscopy items in gastroenterology, hence possible_source.
+  Hash-dedup against all reference sets before use (compliance section 4); a hit drops the whole (merged) group. Not to be confused
+  with Kvasir-Capsule (blocked) or the KID atlas."

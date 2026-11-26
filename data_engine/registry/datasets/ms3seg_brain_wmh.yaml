@@ -30,7 +30,7 @@ split:
   official: none
   use: [train, val]
   group_key: patient_id
-  notes: "No official split: the descriptor reports 5-fold cross-validation only and publishes no fold list. 100 patients, one single-timepoint session each (IDs 001-100); group on the patient ID and take the holdout by group hash; all sequences and slices of a patient stay together."
+  notes: "No official split: the descriptor reports 5-fold cross-validation only and publishes no fold list. 100 patients, one single-timepoint session each (IDs 001-100); group on the patient ID and take the holdout by group hash; all sequences and slices of a patient stay together. MEASURED 2026-11-26: core's group-hash holdout (download_group ms3seg) holds patients 014, 031, 048, 057, 066, 069, 080 and 083 (282 records); 92 patients train (3,155 records). Every record is official_split train."
 tasks:
   - {type: grounded_mask, label_source: "patient tri-mask on the axial T2-FLAIR (descriptor Table 4: 0 background, 1 ventricles, 2 normal WMH, 3 abnormal WMH), axial slices"}
   - {type: grounded_box, label_source: "box around one connected component of a single class on the rendered axial slice, derived from the mask"}
@@ -52,15 +52,37 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "PMC13249843 Image acquisition ('All scans were acquired on a single 1.5 Tesla Toshiba Vantage MRI scanner (Canon Medical Systems, Japan)'; axial T1-w, T2-w and T2-FLAIR plus sagittal T2-FLAIR), Preprocessing step 3 ('T1-w and T2-w volumes were co-registered to the axial T2-FLAIR volume using FLIRT'); patients aged 18-55, Golgasht Medical Imaging Center, Tabriz, Iran, 2020-2021. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/ms3seg.py = generic nifti_seg slice recipe on the FLAIR grid (masks shared by the co-registered T1/T2)
+adapter: custom                      # data_engine/adapters/custom/ms3seg.py (slicing in custom/organ_slices.py)
 adapter_args:
-  status: "PROPOSED: verify on download. Archive layout and file names not read; the descriptor says data are 'organized hierarchically by patient identifier with subdirectories for imaging sequences and processing stages'."
-  mask_values: {1: "Ventricles", 2: "Normal WMH", 3: "Abnormal WMH"}   # descriptor Table 4; verify with np.unique on all 100 masks
-  sequences: [flair, t1, t2]         # axial only; the sagittal FLAIR has no masks and is not used
+  status: "verified on download 2026-11-26 (both figshare RARs through data_engine.download, md5 matched; each extracted into
+    <raw>/<archive stem>/ by fetch_config ms3seg.extract.into_stem; adapter tests tests/test_ms3seg_adapter.py)"
+  layout: "MS_100_patient_registered/MS_100_patient_registered/<NNN>/<NNN>_{FLAIR,T1WI_reg,T2WI_reg,FLAIR_brain,brain_mask}.nii.gz
+    and MS_100_patient_masks/MS_100_patient_masks/{Vent,nWMH,abWMH}_Masks/<NNN>/<NNN>_<kind>_Mask.nii.gz for NNN 001-100
+    (803 files). Axial volumes 256 x 256 x 18-20 (92 x 20, 7 x 18, 1 x 19), 0.898 mm pixels, 6.0-8.1 mm slices, header L-A-S;
+    T1WI_reg and T2WI_reg share the FLAIR grid (all 100 checked). The masks are the descriptor's tri-mask as three binary files
+    on the FLAIR grid (int16 with scl_slope/inter: Vent 0/1, nWMH and abWMH 0/255); all 300 are non-empty. The registered
+    archive was the right choice (registry download note): the masks sit on the registered FLAIR grid, not on a 256 x 256
+    standardised one"
+  images_root: MS_100_patient_registered/MS_100_patient_registered
+  masks_root: MS_100_patient_masks/MS_100_patient_masks
+  mask_files: {Vent: 1, nWMH: 2, abWMH: 3}   # file kind -> descriptor Table 4 value (ventricles, normal WMH, abnormal WMH)
+  mask_values: {1: "Ventricles", 2: "Normal WMH", 3: "Abnormal WMH"}   # descriptor Table 4
+  overlap_rule: "a voxel inside two masks is left unlabelled: 238 voxels in 19 patients (Vent & nWMH 2 voxels / 2 patients,
+    Vent & abWMH 9 / 4, nWMH & abWMH 227 / 13) of about 896,000 labelled voxels (measured 2026-11-26)"
+  sequences: {FLAIR: FLAIR.nii.gz, T1: T1WI_reg.nii.gz, T2: T2WI_reg.nii.gz}   # sequence -> file suffix; FLAIR_brain (skull-stripped copy) and the sagittal FLAIR (not released here) are not used
+  sequence_labels: {FLAIR: [Ventricles, Normal WMH, Abnormal WMH], T2: [Ventricles, Normal WMH, Abnormal WMH], T1: [Ventricles]}
+  sequence_labels_note: "the masks were drawn on FLAIR; white matter hyperintensities are visible on FLAIR and T2 but iso- or
+    barely hypointense on T1 (contact-sheet review of patients 001 and 099, 2026-11-26), so T1 slices carry only the ventricles
+    (no item names an invisible lesion; no T1 item claims a lesion is absent either)"
   axes: [axial]
-  max_slices: 12                     # ~20 annotated axial FLAIR slices per patient
+  select: even
+  max_slices: 12                     # per patient and sequence, evenly spaced over the slices with >= min_area labelled px
   min_area: 10
-  box_min_area: 9
-  group_from: "re:(?P<g>\\d{3})"     # PROPOSED: patient folders 001-100
+  mask_min_px: 9                     # pieces of a class under 9 px (about 7 mm^2) are erased on the rendered slice
+  box_min_area: 9                    # one box per remaining piece (components); detection_ok only with 1-10 boxes
+  max_boxes: 10
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # one window per volume, over voxels above the volume minimum
+  group_from: "re:/(?P<g>\\d{3})/"   # patient folder 001-100; the adapter passes it as group_override
+  workers: 4
 size_gb: 0.601
-notes: "100 patients with McDonald-2017 multiple sclerosis (74 F / 26 M, 18-55 years), single 1.5 T Toshiba Vantage session each; about 2,000 annotated axial FLAIR slices (mean 20 per patient). Expected records: 100 patients x up to 12 slices x 3 sequences = ~3,600 slices (~3,300 train after the holdout). Fills the weak MRI modality with MS / white-matter classes absent from the registry (no MS-lesion, WMH or ventricle label elsewhere). MMBU evidence: none found for MS3SEG itself; GMAI-MMBench Table 4 lists other MS lesion sources (MSSEG 2008 / 2016, ISBI 2015 longitudinal), so the label space is MMBU-plausible."
+notes: "100 patients with McDonald-2017 multiple sclerosis (74 F / 26 M, 18-55 years), single 1.5 T Toshiba Vantage session each; about 2,000 annotated axial FLAIR slices (mean 20 per patient). Expected records: 100 patients x up to 12 slices x 3 sequences = ~3,600 slices (~3,300 train after the holdout). Fills the weak MRI modality with MS / white-matter classes absent from the registry (no MS-lesion, WMH or ventricle label elsewhere). MMBU evidence: none found for MS3SEG itself; GMAI-MMBench Table 4 lists other MS lesion sources (MSSEG 2008 / 2016, ISBI 2015 longitudinal), so the label space is MMBU-plausible. MEASURED 2026-11-26 (adapter run and compact cache, both verified): 3,437 axial records (FLAIR 1,176, T2 1,176, T1 1,085; 3,155 train / 282 holdout); records with each class (train / holdout): Ventricles 2,695 / 242, Abnormal WMH 1,522 / 136 and Normal WMH 1,318 / 112 (FLAIR and T2 only, adapter_args.sequence_labels); boxes: Ventricles 7,885, Abnormal WMH 7,612, Normal WMH 7,342; all 3,437 eligible for grounded_mask and grounded_box, 2,567 for detection (870 slices have more than 10 pieces). The archives hold three binary masks per patient rather than one 0-3 tri-mask (adapter_args.layout). license.needs_human item 3 is resolved (both RARs extracted by data_engine.download through libarchive); items 1 and 2 stand (both WMH classes are kept and appear together in 1,078 records)."

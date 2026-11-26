@@ -1,12 +1,14 @@
 # MoNuSeg 2018 (Kumar et al., IEEE TMI 36(7):1550-1560, 2017; Kumar et al., IEEE TMI 39(5):1380-1391, 2020): H&E 1000 x 1000
 # crops at 40x from TCGA diagnostic slides of seven organs with hand-drawn nucleus boundaries. One label space (nucleus).
 # Researched 2026-11-26 from the challenge Data page (monuseg.grand-challenge.org/Data/, read with curl; WebFetch got HTTP 403),
-# the Google Drive file pages it links (file names only) and secondary papers that restate the dataset facts (Paperclip). No
-# image, annotation or archive byte was downloaded.
+# the Google Drive file pages it links (file names only) and secondary papers that restate the dataset facts (Paperclip).
+# Downloaded, inspected and adapted 2026-11-26 (adapter_args.layout).
 id: monuseg_nuclei
 name: "MoNuSeg 2018 - nucleus boundaries in H&E tissue images from TCGA slides of seven organs (training release)"
 version: "MoNuSeg 2018 Training Data (Google Drive file 'MoNuSeg 2018 Training Data.zip', linked from the Data page, read
-  2026-11-26)"
+  2026-11-26; fetched 2026-11-26: 125,778,974 B, sha256 25d3d318...e742, 37 slides (the 30 documented training slides plus 7
+  undocumented ones, adapter_args.undocumented_split); 'Training Patient Organ information.pdf' 65,894 B, sha256
+  212d8f53...521c)"
 mmbu_source_risk: nc_hidden_only
 source:
   url: https://monuseg.grand-challenge.org/Data/
@@ -65,7 +67,14 @@ split:
   notes: "Official train/test split of the challenge; no validation split, so core's group-hash holdout inside train serves
     MSV-ID. Group = TCGA patient barcode (each training image comes from a different patient's whole-slide image; PMC8226747 and
     arXiv 2305.08396 restate 'For each selected individual patient from TCGA, an image was extracted from a distinct whole slide
-    image'). Shared TCGA rules in license.needs_human item 2."
+    image'). Shared TCGA rules in license.needs_human item 2. Measured 2026-11-26: the zip holds 37 slides (37 patients): the 30 of
+    the organ PDF, the Data page and Kumar et al. 2020 Table II (official train) and 7 that no MoNuSeg document lists
+    (TCGA-BC-A217, -F9-A8NY, -FG-A87N, -MH-A561, -UZ-A9PJ, -UZ-A9PN, -XS-A8TJ; TIFFs dated 2019-07-18, uncompressed, annotation
+    layers without attributes; arXiv 2305.08396 section 4.1.1 calls them '7 validation images'). Those 7 get
+    adapter_args.undocumented_split 'val' (not in use, skipped unread) pending a ruling. Six patients are on the shared TCGA
+    test-patient list and are skipped unread (TCGA-A7-A13E, -A7-A13F, -CH-5767, -DK-A2I6, -RD-A8N9, -F9-A8NY), so 25 slides
+    are used. None of the 37 is a MoNuSeg test slide (the test release is a separate file; Kumar 2020: test organs breast 2,
+    kidney 3, prostate 2, bladder 2, colon 1, lung 2, brain 2)."
 tasks:
   - type: grounded_mask
     label_source: "Annotations/<image>.xml nucleus polygons (one Region per nucleus; Data page's MATLAB reader HE_to_binary_nary_masks.m)
@@ -85,15 +94,17 @@ labels:
       doi:10.1109/TMI.2017.2677499 (title: generalized nuclear segmentation)"
 question:
   options_name: "cellular structure"
-  context: "A 1000 x 1000 pixel region at 40x magnification from a whole slide image of a hematoxylin and eosin stained human tissue
-    section"
+  context: "An image region from a whole slide image of a hematoxylin and eosin stained human tissue section"   # records are
+                                     # 128-500 px windows of the 1000 x 1000 crops; XML MicronsPerPixel is 0.247-0.253 (40x) except
+                                     # 0.5005 (20x) for the three TCGA-HE slides, so neither the size nor the magnification is stated
 metadata:
   medical_domain: [pathology, oncology]
   modality: light microscopy
   submodality: whole slide imaging
   submodality_note: null
   specimen: homo sapiens
-  body_part: "multiple organs (breast, kidney, liver, prostate, bladder, colon, stomach; per-image organ from the organ-information PDF)"
+  body_part: null                    # varies per slide (organ PDF: breast, kidney, 'liver' (lung disease types), prostate, bladder, colon,
+                                     # stomach); kept per record (field organ) because metadata cards hold one value per entry or class
   stain: hematoxylin and eosin
   per_class_overrides: {}
   provenance: "https://monuseg.grand-challenge.org/Data/: 'tissue images of several patients with tumors of different organs and who
@@ -101,17 +112,79 @@ metadata:
     magnification from TCGA archive'; organ list and 1000 x 1000 size from secondary sources restating Kumar et al. (PMC13412948
     section 4.1.1; arXiv 2305.08396 section 4.1.1; arXiv 2407.19186). Modality/submodality as for monusac2020_* and pcam
     (data_engine/registry/taxonomy.yaml, arXiv 2606.06696)"
-adapter: custom                      # proposed data_engine/adapters/custom/monuseg.py (XML polygons; TCGA barcode group and shared test-patient list)
+adapter: custom                      # data_engine/adapters/custom/monuseg.py (XML polygons read in the zip; TCGA barcode group; shared test-patient list)
 adapter_args:
-  status: "PROPOSED: verify on download. Zip layout (expected 'Tissue Images/*.tif' and 'Annotations/*.xml') not yet read."
-  group_from: 're:(?P<g>TCGA-[A-Z0-9]{2}-[A-Z0-9]{4})'
-  holdout_namespace: tcga            # hash 'tcga::<barcode>' as bcss, nucls, tcga_ut and monusac2020_*
-  test_patients: tcga_test_patients.json   # data_engine/fetch_lists/: skip patients + extra_patients before reading
+  # Operational args (module data_engine.adapters.custom.monuseg; see its docstring). Layout verified on the downloaded zip
+  # 2026-11-26.
+  status: "IMPLEMENTED 2026-11-26 (downloaded, checked, compacted and verified; layout and counts in split.notes and notes)"
+  archive: "_fetch/gdrive/MoNuSeg 2018 Training Data.zip"   # read in place: the gdrive fetcher does not extract it
+  root: "MoNuSeg 2018 Training Data"
+  archive_check: {images: 37}        # checked from member names (37 tif/xml pairs); any other archive is refused
   label: nucleus
-  tile: {size: 256, max_boxes: 10}
-size_gb: 0.05
+  organ_info:                        # 'Training Patient Organ information.pdf' rows: [Organ, Disease type] (the 30 documented training slides)
+    TCGA-A7-A13E-01Z-00-DX1: [Breast, Breast invasive carcinoma]
+    TCGA-A7-A13F-01Z-00-DX1: [Breast, Breast invasive carcinoma]
+    TCGA-AR-A1AK-01Z-00-DX1: [Breast, Breast invasive carcinoma]
+    TCGA-AR-A1AS-01Z-00-DX1: [Breast, Breast invasive carcinoma]
+    TCGA-E2-A1B5-01Z-00-DX1: [Breast, Breast invasive carcinoma]
+    TCGA-E2-A14V-01Z-00-DX1: [Breast, Breast invasive carcinoma]
+    TCGA-B0-5711-01Z-00-DX1: [Kidney, Kidney renal clear cell carcinoma]
+    TCGA-HE-7128-01Z-00-DX1: [Kidney, Kidney renal papillary cell carcinoma]
+    TCGA-HE-7129-01Z-00-DX1: [Kidney, Kidney renal papillary cell carcinoma]
+    TCGA-HE-7130-01Z-00-DX1: [Kidney, Kidney renal papillary cell carcinoma]
+    TCGA-B0-5710-01Z-00-DX1: [Kidney, Kidney renal clear cell carcinoma]
+    TCGA-B0-5698-01Z-00-DX1: [Kidney, Kidney renal clear cell carcinoma]
+    TCGA-18-5592-01Z-00-DX1: [Liver, Lung squamous cell carcinoma]     # PDF organ 'Liver' vs disease type lung (TCGA lung sites 18/21/38/49/50)
+    TCGA-38-6178-01Z-00-DX1: [Liver, Lung adenocarcinoma]
+    TCGA-49-4488-01Z-00-DX1: [Liver, Lung adenocarcinoma]
+    TCGA-50-5931-01Z-00-DX1: [Liver, Lung adenocarcinoma]
+    TCGA-21-5784-01Z-00-DX1: [Liver, Lung squamous cell carcinoma]
+    TCGA-21-5786-01Z-00-DX1: [Liver, Lung squamous cell carcinoma]
+    TCGA-G9-6336-01Z-00-DX1: [Prostate, Prostate adenocarcinoma]
+    TCGA-G9-6348-01Z-00-DX1: [Prostate, Prostate adenocarcinoma]
+    TCGA-G9-6356-01Z-00-DX1: [Prostate, Prostate adenocarcinoma]
+    TCGA-G9-6363-01Z-00-DX1: [Prostate, Prostate adenocarcinoma]
+    TCGA-CH-5767-01Z-00-DX1: [Prostate, Prostate adenocarcinoma]
+    TCGA-G9-6362-01Z-00-DX1: [Prostate, Prostate adenocarcinoma]
+    TCGA-DK-A2I6-01A-01-TS1: [Bladder, Bladder Urothelial Carcinoma]
+    TCGA-G2-A2EK-01A-02-TSB: [Bladder, Bladder Urothelial Carcinoma]
+    TCGA-AY-A8YK-01A-01-TS1: [Colon, Colon adenocarcinoma]
+    TCGA-NH-A8F7-01A-01-TS1: [Colon, Colon adenocarcinoma]
+    TCGA-KB-A93J-01A-01-TS1: [Stomach, Stomach adenocarcinoma]
+    TCGA-RD-A8N9-01A-01-TS1: [Stomach, Stomach adenocarcinoma]
+  undocumented_split: val            # the 7 zip slides missing from the PDF, the Data page and the paper; 'val' is not in split.use,
+                                     # so they are skipped unread until a ruling (needs a decision: train / val / drop)
+  test_patients: tcga_test_patients.json   # data_engine/fetch_lists/: shared TCGA test-patient list; patients U extra_patients are skipped by name
+  test_patients_sha256: "8f1025725594fa84e13c0531b27b1124174348f11bcc8577f2f56c71bc064a72"   # the adapter refuses another list
+  min_area: 16                       # px: smaller polygons are dropped; a nucleus with fewer px inside a mask window is painted 255
+  min_width: 1.5                     # px: thinner polygons (mean width 2 x area / perimeter) are pen strokes, dropped
+  dup_frac: 0.8                      # same-label overlap fraction that marks a double outline (as monusac2020_*)
+  mask_tile: 512                     # mask records: even grid of <= 512 px windows (2 x 2 windows of 500 px per slide)
+  count_windows: {sizes: [128, 160, 192, 256, 384], stride: 16, in_frac: 0.7, out_frac: 0.2, max_count: 10, max_per_image: 8, max_iou: 0.3, margin: 6, max_tries: 400}
+  unannotated_blobs: {enabled: true, pct: 30, min_frac: 0.5, max_cover: 0.1, window_frac: 0.25}   # count windows avoid dark unannotated nuclei
+  jpeg_quality: 95                   # window crops: JPEG q95 4:4:4 in <raw>/_derived/crops_q95/
+  group_from: 're:(?P<g>TCGA-[A-Z0-9]{2}-[A-Z0-9]{4})'   # TCGA patient barcode (the adapter sets it from the slide name)
+  holdout_namespace: tcga            # hash 'tcga::<barcode>' as bcss, nucls, tcga_ut and monusac2020_*
+  holdout_frac: 0.08                 # = core DEFAULT_HOLDOUT_FRAC; one value for every namespace-tcga entry
+size_gb: 0.126
 notes: "30 H&E crops (1000 x 1000, 40x) from 30 TCGA patients at 18 hospitals with about 22,000 manually traced nucleus boundaries;
   dense, so detection and counting need tiles. IMAGES ARE NOT NEW: crops of TCGA diagnostic slides, which other registry entries
   also sample (monusac2020_*, tcga_ut, bcss, nucls, pannuke_* without slide ids), hence the shared tcga holdout namespace and
   hash-dedup across entries. MoNuSAC 2020 (monusac2020_*) is the same group's different, later TCGA set. Fills little new label
-  space (nucleus only); its value is extra organs and hospitals for nucleus grounding."
+  space (nucleus only); its value is extra organs and hospitals for nucleus grounding.
+  Measured 2026-11-26 (module data_engine/adapters/custom/monuseg.py, archive read in place):
+  - zip layout: 'MoNuSeg 2018 Training Data/{Tissue Images/<slide>.tif, Annotations/<slide>.xml}' x 37, .DS_Store, __MACOSX/
+    (never read); TIFFs 1000 x 1000 RGB (LZW or raw); XML = Aperio ImageScope, one layer per slide (TCGA-HE-7129 has a second,
+    empty one) with attribute 'Description' (documented slides) or none (undocumented), one Type-0 Region per nucleus.
+  - 25 slides used, 14,481 nuclei kept (dropped: 5 two-vertex regions, 3 below 16 px, 1 pen stroke, 5 double outlines; 1
+    NegativeROA region kept as an ordinary outline, as in monusac2020).
+  - records: 273 = 100 mask windows (2 x 2 grid of 500 px per slide) + 173 count windows (128-384 px, 2-10 whole nuclei each,
+    boxes = detection answers); split train 225 / holdout 48 (patients TCGA-21-5784, -21-5786, -E2-A1B5, -G9-6336 hold out,
+    under the shared tcga namespace); counts per window: 10: 31, 9: 29, 8: 30, 7: 20, 6: 25, 5: 20, 4: 12, 3: 3, 2: 3.
+    Compact cache 21 MB, verified against raw.
+  - annotation completeness: overlays show missed nuclei (dark spindle-shaped stromal nuclei; some pale or out-of-focus
+    nuclei). 139 dark unannotated blobs were found on the 25 slides; count windows holding a quarter of one are not used
+    (adapter_args.unannotated_blobs), but faint misses remain, so a count can be low by one or two in some windows.
+  - organ PDF: rows 13-18 say organ 'Liver' but disease type lung squamous cell carcinoma / lung adenocarcinoma, and the
+    slides come from TCGA lung tissue source sites (18, 21, 38, 49, 50); Kumar 2020 Table II also says 6 liver. Kept verbatim
+    per record (fields organ, disease_type); metadata.body_part is null because it differs per slide."

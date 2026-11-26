@@ -90,7 +90,9 @@ split:
   notes: "No official split, so the whole release is training material and our validation is a seeded patient-level holdout
     (group = PatNNN, one CTA volume per patient: '35 PE-CTA images of 35 different subjects', Abstract). Patient24 and
     Patient32 have no clot ('only Patient24 and Patient32 have no PE-clots (false positives) in both the main and peripheral
-    arteries', Technical Validation): they yield slices without the class and must not produce grounded items for it."
+    arteries', Technical Validation): they yield slices without the class and must not produce grounded items for it. Measured 2026-11-26: core's group-hash
+    holdout (download_group fumpe) holds PAT005, PAT013 and PAT022 (48 records); 30 patients train (470 records); PAT024 and
+    PAT032 yield no record. Every record is official_split train."
 tasks:
   - type: grounded_mask
     label_source: "Ground Truth.rar: one 3D MAT mask per patient on the CTA grid, foreground 1 = pulmonary embolism region,
@@ -135,26 +137,49 @@ metadata:
     female patients (aged 24-82 years)'. Domains pulmonology and radiology follow the MMBU paper example item this dataset may
     have supplied (docs/mmbu_source_coverage.csv: v2 Fig. 8 row 2, spiral CT of the lungs, Pulmonology; Radiology). Field
     values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/fumpe.py = per-patient RAR of DICOM slices (pydicom, sorted by ImagePositionPatient) + MAT mask (scipy.io.loadmat or h5py for v7.3) + the generic organ-slice recipe
+adapter: custom                      # data_engine/adapters/custom/fumpe.py (DICOM series + MAT mask; slice helpers from custom/organ_slices.py)
 adapter_args:
-  status: "PROPOSED: verify on download. Archive layout inferred from the paper (DICOM slices per patient, one MAT per patient)
-    and the figshare file names; no archive listing was read"
-  images: "PAT0NN.rar -> DICOM series of patient NN (one axial series per archive; verify)"
-  masks: "Ground Truth.rar -> one MAT file per patient (variable name and file naming unknown; MAT v7 or v7.3 to be checked)"
+  status: "verified on download 2026-11-26 (36 figshare RARs through data_engine.download, md5 of every ref matched; each RAR
+    extracted into <raw>/<archive stem>/ by fetch_config fumpe.extract.into_stem; adapter tests tests/test_fumpe_adapter.py)"
+  layout: "PAT<NNN>/PAT<NNN>/D<kkkk>.dcm (35 axial CTA series, 8,792 slices: 139-475 per patient; kkkk = InstanceNumber 1..n
+    without gaps) and 'Ground Truth/label-edited/PAT<NNN>.mat' (MATLAB 5.0 MAT, variable 'Mask', uint8 rows x cols x n, values
+    {0, 1}). Every slice: 512 x 512, uint16 with RescaleSlope 1 / RescaleIntercept -1024 (HU), ImageOrientationPatient
+    (1,0,0,0,1,0), square pixels 0.57-0.67 mm, 1 mm slices (2 mm in PAT024 and PAT032). The stored pixel array already is the
+    radiological display (rows anterior -> posterior, columns patient right -> left)"
+  mask_dir: "Ground Truth/label-edited"
+  mat_var: Mask
   mask_values: {1: "Pulmonary Embolism"}
-  pairing_rule: "patient number from the archive / MAT file name; require the mask shape to equal (rows, cols, number of DICOM
-    slices) and its slice order to match the DICOM order. The paper contradicts itself on imaging direction: Methods
-    (Imaging) says caudocranial 'except for Patient12 and Patient13 with the craniocaudal direction', while Table 1 lists
-    Patient12 and Patient31 as Craniocaudal and Patient13 as Caudocranial (verifier, 2026-11-26). Check the slice order of
-    Patient12, Patient13 and Patient31 explicitly on a contact sheet, and of every case by ImagePositionPatient; a case
-    whose shape or order cannot be matched is skipped and logged"
-  group_from: "patient number (PatNN)"
+  pairing: "Mask[:, :, k] belongs to the slice with InstanceNumber k + 1 (file D<k+1>), rows and columns as stored; checked on all
+    35 cases (shape (rows, cols, n) equal in every case). Measured 2026-11-26: mean HU inside the masks is clot-like under this
+    mapping (-135 to +150 HU per case; 33 cases with clot) while the z-reversed mapping lands on lung (mostly -100 to -750 HU)
+    and the transposed one on chest wall or heart; overlays of PAT001, 002, 006, 012, 015 and 031 show the masks as filling
+    defects inside pulmonary arteries (PAT031: bilateral main-artery clots). Slice order = InstanceNumber order whatever the
+    table direction: ImagePositionPatient z rises with InstanceNumber (caudocranial) in 33 cases and falls (craniocaudal) in
+    PAT012 and PAT031, as paper Table 1 says (the Methods text names PAT013, which is caudocranial). A case whose shape,
+    file numbering or orientation does not match is skipped and counted (none)"
+  spurious_mask_slices: {PAT003: [11], PAT014: [11], PAT019: [11], PAT021: [84], PAT028: [11], PAT029: [11], PAT031: [11], PAT034: [11], PAT035: [11]}   # InstanceNumbers whose mask foreground is erased before slice choice (spurious_check)
+  spurious_check: "reviewed 2026-11-26 on all 35 masks: these 9 slices are z-isolated (both neighbouring slices empty) and their
+    mask is a copy of the mask of a slice 16-91 slices away (IoU 0.48-0.84: PAT003 instance 11 ~ 100, PAT014 11 ~ 102, PAT019
+    11 ~ 102, PAT021 84 ~ 100, PAT028 11 ~ 102, PAT029 11 ~ 100, PAT031 11 ~ 102, PAT034 11 ~ 99, PAT035 11 ~ 100), drawn where
+    that anatomy is absent: PAT028 instance 11 marks liver at the level of the stomach, PAT031 instance 11 the thoracic inlet next
+    to the contrast-filled subclavian vein, PAT021 instance 84 the left atrium below its right-PA clot. An export artefact
+    (mostly instance 11 copying a slice near 100), so the copies are erased. The only other z-isolated mask slice, PAT014
+    instance 66 (14 px), is a peripheral left-lower-lobe clot continuous with instances 68-78 and is kept. The adapter raises on
+    any unlisted z-isolated slice of >= dup_min_px px with IoU >= dup_iou to a slice more than 5 away"
+  dup_min_px: 30
+  dup_iou: 0.4
+  expected_slices: 8792
+  expected_cases: 35
+  group_from: "re:^(?P<g>PAT\\d{3})/"   # case folder PAT<NNN> (one series per patient); the adapter also passes it as group_override
   intensity: ct
-  ct_windows: [[100, 700], [50, 600], [-600, 1500]]    # PROPOSED [center, width] HU: two vascular (CTA) windows and one lung window; the paper reports no display window
+  ct_windows: [[100, 700], [50, 600], [300, 2400]]    # [center, width] HU, one per slice (seeded by case and slice): two vascular windows and one wide window (about -900 to +1500 HU). The proposal's lung window (-600, 1500) was replaced after a window test on PAT015 and PAT031 (2026-11-26): in it the clot (about 50 HU) and the opacified lumen (about 300 HU) both render near white, so the outlined filling defect is not visible; the wide window keeps them apart and still shows the lung
   axes: [axial]
-  max_slices: 16                     # PROPOSED: evenly spaced over slices with >= min_area embolus voxels, plus up to 2 class-free slices for the two clot-free patients' coverage (no grounded items)
-  min_area: 10                       # PROPOSED: peripheral emboli are small ('the size of PE regions was significantly various from few to hundreds of voxels', Technical Validation)
-  box_min_area: 6
+  max_slices: 16                     # evenly spaced over the slices with >= min_area embolus pixels; clot-free patients (PAT024, PAT032) yield no record
+  min_area: 10                       # embolus pixels for a slice to be a candidate ('the size of PE regions was significantly various from few to hundreds of voxels', Technical Validation)
+  speck_area: 6                      # 8-connected embolus pieces under 6 px are erased on the rendered slice, so every outlined piece is visible and boxed
+  box_min_area: 6                    # one box per remaining piece (components rule)
+  max_boxes: 10                      # detection_ok only with 1-10 boxes (compliance section 7, K = 10)
+  workers: 4
 size_gb: 1.902
 notes: "35 CT pulmonary angiography volumes from Emam-Reza and Ghaem Medical Centers, Mashhad, Iran (17 M / 18 F, 24-82 years),
   selected from 400 recorded PE-CTA scans; 8,792 axial slices (139-475 per patient), slice thickness <= 1 mm except Patient24
@@ -165,4 +190,9 @@ notes: "35 CT pulmonary angiography volumes from Emam-Reza and Ghaem Medical Cen
   example (spiral CT of the lungs, answer 'pulmonary embolism'; docs/mmbu_source_coverage.csv), hence possible_source; CAD-PE
   is the alternative candidate there. Hash-dedup every rendered slice against the reference sets before use
   (docs/compliance.md section 4). Records: about 500 (16 slices x 33 patients with clots) to about 2,000 rendered axial slices
-  depending on max_slices."
+  depending on max_slices. MEASURED 2026-11-26 (adapter run and compact cache, both verified): 518 axial records from 33
+  patients (16 each, except PAT006 14 and PAT010 8), class 'Pulmonary Embolism' on all 518 (470 train / 48 holdout), 767 boxes
+  (699 / 68; 1 box on 331 slices, 2 on 137, 3 on 39, 4 on 10, 5 on 1), every record eligible for grounded_mask, grounded_box and
+  detection; windows (100, 700) 188, (50, 600) 161, (300, 2400) 169. Archive quirks: each patient RAR holds PAT<NNN>/D<kkkk>.dcm
+  and the ground-truth RAR holds label-edited/PAT<NNN>.mat; 9 mask slices that copy another slice's mask were erased
+  (adapter_args.spurious_check); the scan direction follows paper Table 1, not its Methods text (adapter_args.pairing)."

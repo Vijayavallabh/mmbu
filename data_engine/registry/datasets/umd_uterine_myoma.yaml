@@ -28,12 +28,12 @@ split:
   official: none
   use: [train, val]
   group_key: patient_id
-  notes: "No official split: the descriptor defines none (300 cases, one sagittal T2WI series per patient, 6,845 slices). Group on the case folder UMD_221129_ID (one patient each) and take the holdout by group hash; all slices of a case stay together."
+  notes: "No official split: the descriptor defines none (300 cases, one sagittal T2WI series per patient, 6,845 slices). Group on the case folder UMD_221129_ID (one patient each) and take the holdout by group hash; all slices of a case stay together. MEASURED 2026-11-26: core's group-hash holdout (download_group umd_uterine_myoma) holds 28 cases (206 records: 005, 025, 026, 049, 057, 066, 067, 099, 105, 119, 127, 138, 153, 155, 162, 173, 177, 185, 196, 210, 217, 222, 253, 257, 268, 283, 294, 300); 272 cases train (1,999 records). Every record is official_split train."
 tasks:
   - {type: grounded_mask, label_source: "UMD_221129_ID_seg.nii.gz (descriptor Data Records: 'label 1 means uterine wall, label 2 means uterine cavity, label 3 means myoma and label 4 means nabothian cyst'), sagittal slices"}
   - {type: grounded_box, label_source: "box around one connected component of a single class on the rendered sagittal slice, derived from the label map"}
   - {type: detection, label_source: "boxes of the connected components of one class on the rendered slice (up to 9 myomas on one slice, descriptor Table 3); K<=10"}
-  - {type: counting, label_source: "number of 2D connected components of label 3 (myoma) on the rendered slice (descriptor Table 3 counts myomas per slice)"}
+  - {type: counting, objects: "uterine myomas", singular: "uterine myoma", label_source: "number of 2D connected components of label 3 (myoma) on the rendered slice (descriptor Table 3 counts myomas per slice); objects/singular name the myomas, so the question never counts another class's pieces"}
 labels:
   - {native: "uterine wall", target: "uterine wall", renderings: ["uterine wall", "uterine muscular wall", "myometrium"], synonyms: ["uterine muscle wall"], provenance: "PMC11035617 Data Records ('label 1 means uterine wall'); Table 2 Category 'uterine wall'; Artefact labelling ('the four regions of the muscle wall, uterine cavity (including the junctional zone), uterine myoma, and nacelle')"}
   - {native: "uterine cavity", target: "uterine cavity", renderings: ["uterine cavity", "endometrial cavity"], synonyms: ["uterine cavity including the junctional zone"], provenance: "https://doi.org/10.1038/s41597-024-03170-x (PMC11035617 Data Records: 'label 2 means uterine cavity'); Artefact labelling ('uterine cavity (including the junctional zone)')"}
@@ -52,16 +52,39 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "PMC11035617 Image acquisition ('PHILIPS INGENIA 3.0 T ultra-high field magnetic resonance imaging system equipped with 16-channel coils. The uterine body is positioned at the center, and the scanning range covers the vagina, uterus and bilateral adnexal areas'), Raw data ('The original data of female uterine MRI published in this article are T2WI standard sagittal images'); patients aged 21-86 years. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/umd_uterine_myoma.py = generic nifti_seg slice recipe, sagittal plane only
+adapter: custom                      # data_engine/adapters/custom/umd_uterine_myoma.py (sagittal slicer; helpers from custom/organ_slices.py)
 adapter_args:
-  status: "PROPOSED: verify on download. File names from descriptor Data Records; zip layout not read."
-  images: "**/UMD_221129_*_t2.nii.gz"
-  label_pair: {from: "_t2.nii.gz", to: "_seg.nii.gz"}
-  mask_values: {1: "uterine wall", 2: "uterine cavity", 3: "myoma", 4: "nabothian cyst"}   # verify with np.unique on all 300 maps
-  axes: [sagittal]                   # acquired plane (voxels 0.8 x 0.8 mm in plane, 4 mm slices): render only the acquired sagittal slices
+  status: "verified on download 2026-11-26 (only the 600 NIfTI members of UMD.zip, 2.43 GB, by HTTP range requests through
+    figshare's storage redirect: fetch_config umd_uterine_myoma.extract, fetch_lists/umd_members.py; the 6,845 DICOM copies
+    were never transferred; adapter tests tests/test_umd_uterine_myoma_adapter.py)"
+  layout: "<raw>/UMD/UMD_221129_<NNN>/ for NNN 001-300: <case>_t2.nii.gz (sagittal T2; 512-800 px square slices, 0.31-0.75 mm
+    pixels, 18-30 slices of 4.4-6.6 mm; header P-I-R, i.e. slices run right-left; int16 / uint16 / float32 / float64) and one
+    label map of the same shape, values 0-4: <case>_seg.nii.gz in 266 cases, <case>_seq.nii.gz in 33 and
+    UMD_2221129_037_seg.nii.gz in case 037 (authors' typos). The 33 '_seq' files and case 037's file are plain (uncompressed)
+    NIfTI-1 despite the .gz suffix; the 33 '_seq' files also carry a default header (identity affine, 1 mm voxels, sform code
+    2) instead of the T2 geometry"
+  root: UMD
+  images: "UMD/UMD_221129_*/UMD_221129_*_t2.nii.gz"
+  label_names: "UMD_221129_<NNN>_seg.nii.gz | UMD_221129_<NNN>_seq.nii.gz | UMD_2221129_<NNN>_seg.nii.gz (exactly one per case)"
+  label_grid_check: "the '_seq' arrays are index-aligned with their T2 (same shape) and are placed on the T2's affine. Measured
+    2026-11-26: under the identity index mapping the label boundaries have the strongest T2 edges of the identity and the 7 axis
+    flips in 29 of the 33 cases, as often as in the 267 cases whose label header equals the T2 header (208 of 267; the edge
+    score is noisy there too), and contact-sheet overlays of '_seq' cases sit on the uterus. A label map with another shape or
+    another non-default header would be skipped (none)"
+  mask_values: {1: "uterine wall", 2: "uterine cavity", 3: "myoma", 4: "nabothian cyst"}   # descriptor Data Records; values on the 300 maps: {0,1,2,3} in 173, {0,1,2,3,4} in 127
+  class_presence: "cases with each class: uterine wall 300, uterine cavity 300, myoma 300, nabothian cyst 127; sagittal slices
+    with each class: 3,636 / 1,785 / 2,689 / 315 (of 6,845)"
+  axes: [sagittal]                   # the acquired plane only (canonical RAS axis 0, the thick axis), superior up, anterior left
+  select: per_class                  # per class: its largest sagittal section + per_class_slices more, rarest classes first
+  per_class_slices: 2
   max_slices: 10
-  min_area: 30
-  box_min_area: 16
-  group_from: "re:(?P<g>UMD_221129_\\d+)"
+  min_area: 30                       # labelled px for a candidate slice
+  mask_min_px: 16                    # pieces of a class under 16 px are erased on the rendered slice
+  box_min_area: 16                   # one box per remaining piece (components)
+  max_boxes: 10
+  count_label: myoma                 # count = myoma pieces on the slice (registry counting task), None without a myoma
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # one window per volume, over voxels above the volume minimum
+  group_from: "re:(?P<g>UMD_221129_\\d{3})/"   # case folder (one series per patient); the adapter passes it as group_override
+  workers: 4
 size_gb: 4.759
-notes: "300 women (21-86 years) with surgically and pathologically confirmed uterine myomas, sagittal T2WI on a Philips Ingenia 3.0 T, 2015-2023; 6,845 slices, 36% with a myoma, up to 9 myomas per slice. Expected records: 300 cases x up to 10 labelled slices = ~2,700 slices (~2,500 train after the holdout). Fills the weak MRI modality with a gynaecological pelvic label space not present in the registry (no uterus / myoma classes elsewhere). MMBU evidence: none found (not in docs/mmbu_source_coverage.csv or GMAI-MMBench Table 4); value is label-space coverage."
+notes: "300 women (21-86 years) with surgically and pathologically confirmed uterine myomas, sagittal T2WI on a Philips Ingenia 3.0 T, 2015-2023; 6,845 slices, 36% with a myoma, up to 9 myomas per slice. Expected records: 300 cases x up to 10 labelled slices = ~2,700 slices (~2,500 train after the holdout). Fills the weak MRI modality with a gynaecological pelvic label space not present in the registry (no uterus / myoma classes elsewhere). MMBU evidence: none found (not in docs/mmbu_source_coverage.csv or GMAI-MMBench Table 4); value is label-space coverage. MEASURED 2026-11-26 (adapter run and compact cache, both verified): 2,205 sagittal records from 300 cases (1,999 train / 206 holdout); records with each class (train / holdout): uterine wall 1,903 / 196, myoma 1,362 / 134, uterine cavity 1,112 / 117, nabothian cyst 227 / 27; boxes: myoma 2,375, uterine wall 2,387, uterine cavity 1,559, nabothian cyst 417; all 2,205 eligible for grounded_mask and grounded_box, 2,201 for detection (4 slices with 11-13 boxes), 1,496 for counting (myomas per slice: 1 x 1,004, 2 x 265, 3 x 126, 4 x 59, 5 x 30, 6 x 8, 7 x 3, 8 x 1). license.needs_human item 1: UMD.zip holds no per-case FIGO table (its central directory lists only the T2 and label NIfTI files, the DICOM series, .DS_Store files and __MACOSX forks), so no umd_uterine_myoma_figo entry is possible from this release; item 2 stands. Quirks: label-map names and headers (adapter_args.layout, label_grid_check)."

@@ -31,7 +31,7 @@ split:
   official: none
   use: [train, val]
   group_key: patient_id
-  notes: "No official split (descriptor Usage Notes: 'Users can split the 60 cases into training, validation and testing datasets at their discretion ... We do provide the splits used in our previous research'). One scan per subject (60 subjects, 60 images). Skip, by file name before any read, every case whose hvsmr_technical.csv 'HVSMR2016' value marks the 2016 challenge test split (expected 10 of the first 20 cases; see license.needs_human item 1). Carve val from the remaining cases by patient, stratified by the clinical severity category. Expected trainable cases: 50 (about 46 train / 4 val)."
+  notes: "No official split (descriptor Usage Notes: 'Users can split the 60 cases into training, validation and testing datasets at their discretion ... We do provide the splits used in our previous research'). One scan per subject (60 subjects, 60 images). Skip, by file name before any read, every case whose hvsmr_technical.csv 'HVSMR2016' value marks the 2016 challenge test split (expected 10 of the first 20 cases; see license.needs_human item 1). Carve val from the remaining cases by patient, stratified by the clinical severity category. Expected trainable cases: 50 (about 46 train / 4 val). MEASURED 2026-11-26: hvsmr_technical.csv marks Pat 10-19 as HVSMR2016 'test' (user ruling, checklist item 4b, 2026-11-26: skipped): their files were never fetched by the range route (fetch_lists/hvsmr2_members.json; see adapter_args.skip_evidence for the first run) and the adapter maps them to split 'test' before any read. The holdout is core's group hash over the 50 kept cases (download_group hvsmr2), as for every other entry, not a severity-stratified carve-out: pat2 (mild), pat21, pat36, pat38 (severe), 62 records; 46 cases train (676 records). The kept cases are 35 severe, 7 moderate, 7 mild and pat59 without a clinical row (hvsmr_clinical.csv lists Pat 0-58 only). The PaceMEDIA2022 'test' cases (12 of the kept 50) stay trainable, as the registry note proposes."
 tasks:
   - {type: grounded_mask, label_source: "pat#_cropped_seg.nii.gz label map (descriptor Data Records: 'labels 1-LV, 2-RV, 3-LA, 4-RA, 5-AO, 6-PA, 7-SVC, and 8-IVC'), axial slices of the 3D volume"}
   - {type: grounded_box, label_source: "box around one connected component of a single structure on the rendered axial slice, derived from the label map"}
@@ -58,18 +58,43 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "PMC11219801 Methods ('3D CMR images were acquired in an axial view on a clinical 1.5 T scanner (Philips Achieva) during clinical routine at Boston Children's Hospital. Most images were acquired using a respiratory navigator technique during a free-breathing acquisition using a steady-state free precession (SSFP) pulse sequence, with prospective ECG gating'; 'Intravenous gadolinium-based contrast agent ... was used in many patients'; 'The images were manually cropped to a tight region around the heart'; subjects aged <1 to 52 years). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/hvsmr2.py = generic nifti_seg slice recipe (axial slices) + HVSMR2016-test skip from hvsmr_technical.csv
+adapter: custom                      # data_engine/adapters/custom/hvsmr2.py (slicing in custom/organ_slices.py)
 adapter_args:
-  status: "PROPOSED: verify on download. File names come from the descriptor's Data Records; the zip's folder layout was not read."
-  images: "**/pat*_cropped.nii.gz"   # must never match *_seg.nii.gz or *_seg_endpoints.nii.gz
+  status: "verified on download 2026-11-26 (the two CSVs whole, then only the 100 cropped.zip members of the 50 cases outside the
+    HVSMR 2016 test split by HTTP range requests through figshare's storage redirect: fetch_config hvsmr2.extract,
+    fetch_lists/hvsmr2_members.py; adapter tests tests/test_hvsmr2_adapter.py). See skip_evidence for the first download run"
+  layout: "<raw>/cropped/pat<N>_cropped.nii.gz + pat<N>_cropped_seg.nii.gz for N in 0-9 and 20-59 (zip folder cropped/;
+    pat<N>_cropped_seg_endpoints.nii.gz and __MACOSX/ not kept); <raw>/_downloads/hvsmr_technical.csv and hvsmr_clinical.csv.
+    Volumes float64, 0 to about 4,200 (no intensity normalisation), header orientation P-I-R, voxels 0.38-1.6 mm (canonical
+    shapes 77-220 x 83-273 x 95-322); label maps int16 on the same grid, values 0-8 (some cases lack RA or RV: single ventricle
+    or common atrium labelled LV / LA by convention)"
+  root: cropped
+  images: "cropped/pat<N>_cropped.nii.gz"   # never *_seg.nii.gz or *_seg_endpoints.nii.gz
   label_pair: {from: "_cropped.nii.gz", to: "_cropped_seg.nii.gz"}
-  mask_values: {1: "LV", 2: "RV", 3: "LA", 4: "RA", 5: "AO", 6: "PA", 7: "SVC", 8: "IVC"}
-  not_used: "pat#_cropped_seg_endpoints.nii.gz (optional vessel zones, evaluation aid only; the descriptor says to train on the whole-heart segmentations)"
-  skip_rule: "read hvsmr_technical.csv first; cases marked as HVSMR 2016 test are skipped by file name before any image is opened"
+  technical_csv: _downloads/hvsmr_technical.csv
+  clinical_csv: _downloads/hvsmr_clinical.csv   # Category (mild / moderate / severe) is copied into records as 'severity'; never a label
+  skip_hvsmr2016: [test]             # registry batch 4 checklist item 4b (user, 2026-11-26): HVSMR2016 = test (pat10-pat19) is split 'test', never opened
+  skip_evidence: "hvsmr_technical.csv (read 2026-11-26): HVSMR2016 = train for Pat 0-9, test for Pat 10-19, no for Pat 20-59.
+    The member list excludes pat10-pat19, so their files are not on disk; the adapter also maps them to split 'test' before any
+    read. Incident: the first download run (17:50, before the fetch_config block existed) fetched the whole zip and extracted
+    every member; the files of pat10-pat19 were deleted unread at 17:51 and the remaining 100 members re-checked by CRC-32
+    through the range route (fetch_config hvsmr2 comment, raw download_log.jsonl)"
+  mask_values: {1: "LV", 2: "RV", 3: "LA", 4: "RA", 5: "AO", 6: "PA", 7: "SVC", 8: "IVC"}   # descriptor Data Records; values found on the 50 maps: 0-8 only
+  orientation_check: "RAS-canonical label maps of all 50 cases (2026-11-26): SVC above IVC 50/50, AO above LV and PA above RV in
+    every case with both, RV anterior of LA 49/50 (pat21 not). RA lies left of LA in pat21, 31, 35, 38, 40, 52, 57 (labels
+    follow chamber conventions, not body side), so no lateral check is applied"
+  not_used: "pat#_cropped_seg_endpoints.nii.gz (optional vessel zones, evaluation aid only; the descriptor says to train on the
+    whole-heart segmentations); never fetched"
   axes: [axial]
+  select: per_class                  # per structure: its largest axial section + per_class_slices more, rarest structures first
+  per_class_slices: 1
   max_slices: 16
-  min_area: 30
-  box_min_area: 16
-  group_from: "re:(?P<g>pat\\d+)"
+  min_area: 30                       # labelled px for a candidate slice
+  mask_min_px: 16                    # pieces of a structure under 16 px are erased on the rendered slice
+  box_min_area: 16                   # one box per remaining piece (components): ascending / descending aorta, bilateral SVC, PA branches
+  max_boxes: 10
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # one window per volume, over voxels above the volume minimum
+  group_from: "re:(?P<g>pat\\d+)_"   # one scan per subject; the adapter passes 'pat<N>' as group_override
+  workers: 4
 size_gb: 0.462
-notes: "60 subjects (mean age 11.6 years; 24 aged 0-4) with a wide range of congenital heart disease and prior surgery (12 mild, 11 moderate, 37 severe anatomical malformation; Table 1: e.g. single ventricle, D- and L-loop TGA, DORV, bilateral SVC, Glenn / Fontan circulation). Labels follow fixed conventions: a single ventricle is labelled LV and a common atrium LA, so the side of the body does not decide LV/RV or LA/RA (inverted ventricles in 25% of subjects); keep those conventions in rendered questions. Expected records: ~50 trainable cases x up to 16 axial slices = ~800 slices, each with several of the 8 structures. Cropped images are 83-273 x 95-322 x 77-220 voxels at native resolution. MMBU evidence: GMAI-MMBench Table 4 lists 'HVSMR 2016 | 1 | MRI | 3D | Seg | 16' (arXiv 2408.03361), and HVSMR-2.0's first 20 images are the HVSMR 2016 images (descriptor: 'The first 20 images come from the original HVSMR dataset'); fills the weak MRI modality with structures (great vessels, atria, SVC, IVC) absent from the other cardiac entries (acdc_*, mnms_*, msd_task02_heart, emidec_structures)."
+notes: "60 subjects (mean age 11.6 years; 24 aged 0-4) with a wide range of congenital heart disease and prior surgery (12 mild, 11 moderate, 37 severe anatomical malformation; Table 1: e.g. single ventricle, D- and L-loop TGA, DORV, bilateral SVC, Glenn / Fontan circulation). Labels follow fixed conventions: a single ventricle is labelled LV and a common atrium LA, so the side of the body does not decide LV/RV or LA/RA (inverted ventricles in 25% of subjects); keep those conventions in rendered questions. Expected records: ~50 trainable cases x up to 16 axial slices = ~800 slices, each with several of the 8 structures. Cropped images are 83-273 x 95-322 x 77-220 voxels at native resolution. MMBU evidence: GMAI-MMBench Table 4 lists 'HVSMR 2016 | 1 | MRI | 3D | Seg | 16' (arXiv 2408.03361), and HVSMR-2.0's first 20 images are the HVSMR 2016 images (descriptor: 'The first 20 images come from the original HVSMR dataset'); fills the weak MRI modality with structures (great vessels, atria, SVC, IVC) absent from the other cardiac entries (acdc_*, mnms_*, msd_task02_heart, emidec_structures). MEASURED 2026-11-26 (adapter run and compact cache, both verified): 738 axial records from 50 cases (676 train / 62 holdout); records with each structure (train / holdout): AO 666 / 60, LA 435 / 42, LV 404 / 40, RV 401 / 43, RA 393 / 37, IVC 236 / 15, SVC 225 / 19, PA 192 / 24; boxes: AO 1,019, LA 755, RV 574, LV 488, RA 440, SVC 280, IVC 278, PA 257; all 738 eligible for grounded_mask and grounded_box, 735 for detection (3 slices with 11 boxes). license.needs_human item 1 is settled by the user's ruling (HVSMR 2016 test cases skipped); item 2 stands (hash-dedup against the reference sets is mandatory, possible_source)."

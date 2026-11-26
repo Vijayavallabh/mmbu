@@ -185,17 +185,21 @@ metadata:
     image filters, contrast phases, etc.', so stain is null), as in deeplesion_lesion. body_part 'chest, abdomen and pelvis'
     (free text) follows the README's selection rule ('representative of the entire thorax-abdomen area'; categories
     Abdominal, Bone, Kidney, Liver, Lung, Mediastinal and Other) and the paper's chest-abdomen-pelvis scope. deeplesion_lesion
-    leaves body_part null because its slices also come from neck and limb studies, and the 102 usable 'Other' VOIs may still
-    include such regions: verify on the contact sheet, and if they do, set body_part null and widen the context as
-    deeplesion_lesion does. Helical acquisition is not documented, so 'conventional ct'. Field values from the arXiv
+    leaves body_part null because its slices also come from neck and limb studies, and the 102 usable 'Other' VOIs could
+    include such regions. Checked 2026-11-26 on the largest cross-sections of 16 of the 102 'Other' VOIs (overlay review):
+    axillary, supraclavicular / thoracic-inlet, abdominal-wall, pelvic and groin / proximal-thigh lesions, all inside a
+    chest-abdomen-pelvis CT field and none from a head, neck or distal-limb study, so body_part is kept. Helical acquisition is not documented, so 'conventional ct'. Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/uls23.py (mode deeplesion3d), shared with the two sibling entries
 adapter_args:
-  status: "DATA PENDING (2026-11-26): the member list (fetch_lists/uls23_members.json, built from the archive's central directories
-    and the GitHub tree: counts as registered), the spanned range-fetch route (download._spanned_members) and the adapter
-    (data_engine/adapters/custom/uls23.py, tests on synthetic VOIs in tests/test_uls23_adapter.py) are ready, but Zenodo
-    refused this network ('unusual traffic', HTTP 403) before the VOIs were fetched. Not yet checked on downloaded files:
-    label zip layout, label values, VOI affines (group_check), windows on the contact sheet"
+  status: "VERIFIED 2026-11-26: data_engine.download fetched the 493 labelled DeepLesion3D VOIs of DeepLesion official-TRAINING key
+    slices by HTTP range requests (spanned route, 2,449,070,482 bytes; the 250 VOIs of DeepLesion val/test patients, the 7
+    unlabelled VOIs and categories.zip never transferred) and wrote their 493 label zips from the GitHub archive. Adapter
+    check with contact sheet reviewed (mediastinal, hepatic, abdominal, pelvic, chest-wall lesions under the key slices'
+    DICOM windows), compact cache built and --verify ok. Measured: VOIs float32 (256, 256, 128, 1), all 493 stored as HU
+    (minimum -3,024 to -1,024); masks 0/1, one 26-connected lesion in all 493, 3 masks without the time axis. 1,376 records
+    from 493 VOIs: train side 1,273, holdout 103 (holdout_namespace deeplesion_lesion). needs_human items 1-5 settled by the
+    2026-10-31 approval ('Approve as recommended'); item 6 is a past disclosure with no field depending on it"
   images_dir: "ULS23/novel_data/ULS23_DeepLesion3D/images"      # written by fetchers.spanned_inner_members
   labels_dir: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_DeepLesion3D/labels"   # <stem>.nii.gz.zip, extracted from the GitHub archive by its member list
   mode: deeplesion3d
@@ -208,34 +212,38 @@ adapter_args:
   split_table: "DeepLesion DL_info.csv (deeplesion_lesion download, sha256 above): File_name = VOI stem minus '_lesion_NN' +
     '.png'; Train_Val_Test 1 -> train (used), 2 -> val (skipped, never extracted), 3 -> test (never extracted). A VOI whose key
     is not in the table, or whose rows disagree, is treated as test"
-  member_list: "PROPOSED data_engine/fetch_lists/uls23_members.json (built from DL_info.csv by a uls23_members.py, not yet
-    written; fetch_config.yaml uls23.extract.include_from): the exact inner-zip and GitHub-archive members to write. That is
+  member_list: "BUILT data_engine/fetch_lists/uls23_members.json (fetch_lists/uls23_members.py, from the inner central directories,
+    the GitHub tree and the deeplesion_lesion training key-slice list; fetch_config.yaml uls23.extract.include_from): the
+    exact inner-zip and GitHub-archive members to write. That is
     all labelled bone (697) and pancreas (120) VOIs and their label zips, plus the 493 labelled DeepLesion3D VOIs of
     DeepLesion official-train patients and their label zips. The 256 DL3D VOIs and 250 label zips of DeepLesion val/test
     patients, categories.zip and the processed_data labels are never written. The list stores, per DL3D VOI, the patient,
     split, DICOM window and category, so the adapter does not need the DeepLesion raw folder (which may be released). When
     DL_info.csv is present it re-checks the split before reading a VOI"
-  range_fetch: "optional: the inner zips are STORED in the outer archive and their members are separate deflate streams, so
-    each wanted VOI can be fetched by HTTP range from the Zenodo segments (inner data offset + local header offset from the
-    inner central directory). That avoids downloading the val/test VOIs at all; otherwise download the four segments (15.88
-    GB) and extract by the member list"
+  range_fetch: "USED 2026-11-26 (fetch_config uls23.extract.spanned): the inner zips are STORED in the outer archive and their
+    members are separate deflate streams, so each listed VOI was fetched by HTTP range requests on the Zenodo segments (one
+    request per member, at least 3 s apart); the 257 VOIs of DeepLesion val/test patients or without a label and
+    categories.zip were never transferred, and no segment was downloaded whole"
   images: "images/<6-digit patient>_<study>_<series>_<slice>_lesion_01.nii.gz (DL3D members on the member list only)"
   labels: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_DeepLesion3D/labels/<stem>.nii.gz.zip,
-    each expected to hold <stem>.nii.gz with the image's shape and affine (verify)"
+    each holding <stem>.nii.gz on the VOI's grid (checked 2026-11-26)"
   require_label: true                # 7 VOIs have no label at the pinned commit (1 train: 003426_01_01_020; 5 val; 1 test)
-  mask_rule: "lesion = every non-zero voxel; one connected lesion expected (verify). On key slices with 2-3 DeepLesion rows the
-    mask, not the table, says which lesion was segmented"
-  intensity: "Hounsfield units (data_processing dl_preprocessing.read_DL_slice: 'For DeepLesion we must subtract 32768 from
-    pixel intensities to obtain HUs'; README foreground statistics for ULS23_DeepLesion3D: median 67, 0.5th percentile -816,
-    99.5th percentile 1219); padding = the volume minimum minus 1"
+  mask_rule: "lesion = every non-zero voxel; checked 2026-11-26: values {0, 1}, one 26-connected lesion in all 493 masks. On key
+    slices with 2-3 DeepLesion rows the mask, not the table, says which lesion was segmented"
+  intensity: "Hounsfield units, checked 2026-11-26: every VOI has a negative minimum (-3,024 to -1,024) (data_processing
+    dl_preprocessing.read_DL_slice: 'For DeepLesion we must subtract 32768 from pixel intensities to obtain HUs'; README
+    foreground statistics for ULS23_DeepLesion3D: median 67, 0.5th percentile -816, 99.5th percentile 1219); padding = the
+    volume minimum minus 1"
   volume_note: "each VOI stacks DeepLesion's context slices around the key slice (Slice_range; usually 30 mm above and below)
     and is padded to 128 slices; slice interval of the usable VOIs (DL_info Spacing_mm_px_ z): 5 mm 253, 1 mm 215, 2 mm 22, 3
     mm 2, 0.6 mm 1. The masks were drawn slice by slice in the axial plane"
   ct_windows: "the key slice's DICOM_windows from DL_info.csv ('A, B' = [min, max] HU, as deeplesion_lesion; FAQ Q3). Usable
     VOIs: '-175, 275' 392, '-1500, 500' 85, '-1400, 200' 6, five others with 1-2 each"
   orientation: "RAS before cropping (MONAI Orientationd 'RAS'); radiological display of axial slices, square pixels"
+  hu_offset_rule: "min>=0"           # as uls23_bone_lesion: a VOI stored as HU + 1024 (minimum >= 0) is shifted by -1024 (stats hu_offset_1024)
   min_area: 20
   max_slices_per_lesion: 3
+  workers: 4                         # VOIs sliced in parallel (shared node: at most 4 processes this round)
   group_from: 're:(?P<g>\d{6})_\d{2}_\d{2}_\d{3,4}_lesion_\d{2}'   # DeepLesion slice numbers have 4 digits above 999 (none among the 743 labelled keys)
   holdout_namespace: deeplesion_lesion   # hash 'deeplesion_lesion::<6-digit Patient_index>' = the deeplesion_lesion holdout
   category_field: "record field 'category' = the categories.zip folder of the VOI's key (names only). Usable VOIs: Abdominal
@@ -258,4 +266,8 @@ notes: "Re-annotation of DeepLesion (registered as deeplesion_lesion, which has 
   source (deeplesion_lesion is possible_source); here the NC licence sets nc_hidden_only. Hash-dedup against the reference
   sets before use and drop the whole patient on a hit (docs/compliance.md section 4). size_gb counts the whole Part 1 download
   plus the GitHub archive once for the three uls23_* entries. Parts 2-6, including the DeepLesion GrabCut pseudo-masks, are not
-  registered (see uls23_bone_lesion's notes)."
+  registered (see uls23_bone_lesion's notes). Measured 2026-11-26 (compact cache, verified): 1,376 records from 493 lesions
+  of 370 DeepLesion official-train patients; train side 1,273 records / 455 lesions / 341 patients, holdout 103 / 38 / 29
+  (as computed at registration). Categories (VOIs): Abdominal 130, Other 102, Mediastinal 70, Lung 66, Bone 59, Kidney 33,
+  Liver 33. Transfer: 2,449,070,482 bytes of VOIs by range requests; no VOI of a DeepLesion val/test patient was
+  transferred."

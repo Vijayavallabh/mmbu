@@ -58,4 +58,9 @@ def test_registry_isic_and_tcga_exclusion_lists():
         assert E[eid]["training_exclude"]["ids_file"] == "isic2016_test_candidates.json", eid
     extra = json.loads(TCGA_EXTRA_TEST.read_text())
     shared = json.loads((FETCH_LISTS / "tcga_test_patients.json").read_text())
-    assert len(extra["patients"]) == 38 and not set(extra["patients"]) & (set(shared["patients"]) | set(shared["extra_patients"]))
+    assert len(extra["patients"]) == 50 and not set(extra["patients"]) & (set(shared["patients"]) | set(shared["extra_patients"]))
+    # MoNuSeg 2018 test images (Kumar et al. 2020 Table S1): 12 new here, 2 (AO-A0J2, FG-A4MU) already on the shared list
+    mon = extra["sources"]["monuseg_test"]
+    assert mon["test_patients"] == 14 and mon["already_on_shared_list"] == 2
+    assert {"TCGA-CU-A0YN", "TCGA-HT-8564", "TCGA-2Z-A9J9"} <= set(extra["patients"])
+    assert {"TCGA-AO-A0J2", "TCGA-FG-A4MU"} <= set(shared["patients"]) | set(shared["extra_patients"])

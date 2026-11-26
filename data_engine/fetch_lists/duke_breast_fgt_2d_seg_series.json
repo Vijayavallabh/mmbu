@@ -1,0 +1,611 @@
+{
+ "collection": "Duke-Breast-Cancer-MRI",
+ "manifest": "BreastAndFGT_MRI_SEG_only_20220609.tcia",
+ "manifest_series": 127,
+ "train_subjects": 100,
+ "test_subjects": 27,
+ "test_series_excluded": 27,
+ "series": [
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.250547678693659073523168322625615470895",
+   "patient": "Breast_MRI_002",
+   "description": "Segmentation",
+   "bytes": 204908
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.192023412659918413052652225978707794158",
+   "patient": "Breast_MRI_008",
+   "description": "Segmentation",
+   "bytes": 158904
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.143296871468956897235524931632206328493",
+   "patient": "Breast_MRI_018",
+   "description": "Segmentation",
+   "bytes": 158928
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.339223146880143647409859094365038798950",
+   "patient": "Breast_MRI_020",
+   "description": "Segmentation",
+   "bytes": 204802
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.153964117909073537214671565422880395239",
+   "patient": "Breast_MRI_047",
+   "description": "Segmentation",
+   "bytes": 204944
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.115336763783658436701663754570489697961",
+   "patient": "Breast_MRI_048",
+   "description": "Segmentation",
+   "bytes": 158872
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.74667310252987525531160340713980104128",
+   "patient": "Breast_MRI_053",
+   "description": "Segmentation",
+   "bytes": 204816
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.199653597623962504922718921155286537203",
+   "patient": "Breast_MRI_057",
+   "description": "Segmentation",
+   "bytes": 158942
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.331356349485195874154358269824718147733",
+   "patient": "Breast_MRI_059",
+   "description": "Segmentation",
+   "bytes": 171256
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.182094112220526673438106795405143992086",
+   "patient": "Breast_MRI_061",
+   "description": "Segmentation",
+   "bytes": 171260
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.169760426117347434444775748089476701803",
+   "patient": "Breast_MRI_064",
+   "description": "Segmentation",
+   "bytes": 205026
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.324769986761146682428956789794363023582",
+   "patient": "Breast_MRI_091",
+   "description": "Segmentation",
+   "bytes": 132912
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.319577625997229299674511941898593740041",
+   "patient": "Breast_MRI_092",
+   "description": "Segmentation",
+   "bytes": 85290
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.324884126149121106702752248458071865040",
+   "patient": "Breast_MRI_102",
+   "description": "Segmentation",
+   "bytes": 204818
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.82420562552727046264564773294151726789",
+   "patient": "Breast_MRI_117",
+   "description": "Segmentation",
+   "bytes": 204920
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.304158828497484586512537280050167686738",
+   "patient": "Breast_MRI_137",
+   "description": "Segmentation",
+   "bytes": 158902
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.270924305018471388540849302076537720002",
+   "patient": "Breast_MRI_145",
+   "description": "Segmentation",
+   "bytes": 204930
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.182995151416748348715594192203002097371",
+   "patient": "Breast_MRI_153",
+   "description": "Segmentation",
+   "bytes": 132782
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.297827132525482549958506830616141358412",
+   "patient": "Breast_MRI_154",
+   "description": "Segmentation",
+   "bytes": 204964
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.212753531422459260778888501265625696961",
+   "patient": "Breast_MRI_162",
+   "description": "Segmentation",
+   "bytes": 204944
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.211452698767361290012586922253121679044",
+   "patient": "Breast_MRI_180",
+   "description": "Segmentation",
+   "bytes": 132754
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.20555989617298336911245676188955453786",
+   "patient": "Breast_MRI_185",
+   "description": "Segmentation",
+   "bytes": 205064
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.217999131431945463560408311693893354097",
+   "patient": "Breast_MRI_196",
+   "description": "Segmentation",
+   "bytes": 158918
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.157665131015832078841909071225530438486",
+   "patient": "Breast_MRI_208",
+   "description": "Segmentation",
+   "bytes": 205086
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.111102811420224275693826264752208054775",
+   "patient": "Breast_MRI_221",
+   "description": "Segmentation",
+   "bytes": 132736
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.292091823430508333465569388963100991978",
+   "patient": "Breast_MRI_222",
+   "description": "Segmentation",
+   "bytes": 205078
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.250898638881083338806541172898587283997",
+   "patient": "Breast_MRI_227",
+   "description": "Segmentation",
+   "bytes": 158918
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.235193918221144498922420218371494249657",
+   "patient": "Breast_MRI_233",
+   "description": "Segmentation",
+   "bytes": 204774
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.26126670354903000461756188017411531662",
+   "patient": "Breast_MRI_243",
+   "description": "Segmentation",
+   "bytes": 204970
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.119079284487830098660101279220307323501",
+   "patient": "Breast_MRI_246",
+   "description": "Segmentation",
+   "bytes": 158816
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.245434136958805162483436023539665923325",
+   "patient": "Breast_MRI_251",
+   "description": "Segmentation",
+   "bytes": 204944
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.233866725786854336570989024814410993876",
+   "patient": "Breast_MRI_255",
+   "description": "Segmentation",
+   "bytes": 204954
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.288822112253021049201124328522873410902",
+   "patient": "Breast_MRI_257",
+   "description": "Segmentation",
+   "bytes": 204972
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.219312305215918841958541097117457149872",
+   "patient": "Breast_MRI_284",
+   "description": "Segmentation",
+   "bytes": 204940
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.71998010760128053940081707262312588872",
+   "patient": "Breast_MRI_286",
+   "description": "Segmentation",
+   "bytes": 204840
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.153734972232896367870996786475296448927",
+   "patient": "Breast_MRI_295",
+   "description": "Segmentation",
+   "bytes": 171140
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.112518327093122844637087468409062295138",
+   "patient": "Breast_MRI_311",
+   "description": "Segmentation",
+   "bytes": 204810
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.206792876358865287165095001446702604361",
+   "patient": "Breast_MRI_316",
+   "description": "Segmentation",
+   "bytes": 158914
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.157358339856133308501406571666306194441",
+   "patient": "Breast_MRI_318",
+   "description": "Segmentation",
+   "bytes": 204952
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.103837283603303321433659312864095042977",
+   "patient": "Breast_MRI_322",
+   "description": "Segmentation",
+   "bytes": 171252
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.251643341622600475928857073474830675534",
+   "patient": "Breast_MRI_329",
+   "description": "Segmentation",
+   "bytes": 204918
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.219424174635421190106722559853850999020",
+   "patient": "Breast_MRI_340",
+   "description": "Segmentation",
+   "bytes": 204818
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.9035669488583032764697282853239344788",
+   "patient": "Breast_MRI_348",
+   "description": "Segmentation",
+   "bytes": 171124
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.227000455182811946784180297461673935820",
+   "patient": "Breast_MRI_351",
+   "description": "Segmentation",
+   "bytes": 158800
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.279870925848322202837314351157426858513",
+   "patient": "Breast_MRI_352",
+   "description": "Segmentation",
+   "bytes": 205062
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.150621222213439762749295963430088708921",
+   "patient": "Breast_MRI_354",
+   "description": "Segmentation",
+   "bytes": 204948
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.35168568675116190915249945371676476373",
+   "patient": "Breast_MRI_355",
+   "description": "Segmentation",
+   "bytes": 204816
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.52627046588192600725923426233840237836",
+   "patient": "Breast_MRI_359",
+   "description": "Segmentation",
+   "bytes": 204966
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.104455731516394669693214382971288163346",
+   "patient": "Breast_MRI_375",
+   "description": "Segmentation",
+   "bytes": 159014
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.318197528314467244349418712082000267966",
+   "patient": "Breast_MRI_383",
+   "description": "Segmentation",
+   "bytes": 171230
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.117084014578885919482008295794013709391",
+   "patient": "Breast_MRI_415",
+   "description": "Segmentation",
+   "bytes": 205064
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.228072738669277429962285037569973284440",
+   "patient": "Breast_MRI_419",
+   "description": "Segmentation",
+   "bytes": 205046
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.79991096175844608986796224320493127375",
+   "patient": "Breast_MRI_423",
+   "description": "Segmentation",
+   "bytes": 205060
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.257980228089603000385030315722473916593",
+   "patient": "Breast_MRI_424",
+   "description": "Segmentation",
+   "bytes": 205062
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.330738667600820067960046657301160312633",
+   "patient": "Breast_MRI_425",
+   "description": "Segmentation",
+   "bytes": 205060
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.290812255474229002515046518729367941818",
+   "patient": "Breast_MRI_434",
+   "description": "Segmentation",
+   "bytes": 171040
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.313340665002118512091661374101654478187",
+   "patient": "Breast_MRI_435",
+   "description": "Segmentation",
+   "bytes": 205058
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.802961041610520599549975319507985540",
+   "patient": "Breast_MRI_438",
+   "description": "Segmentation",
+   "bytes": 170986
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.232946754713247502224824469134393520415",
+   "patient": "Breast_MRI_444",
+   "description": "Segmentation",
+   "bytes": 205102
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.230161187046142005323510163501217294767",
+   "patient": "Breast_MRI_446",
+   "description": "Segmentation",
+   "bytes": 158932
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.266039719508875191475200315822361105400",
+   "patient": "Breast_MRI_456",
+   "description": "Segmentation",
+   "bytes": 158870
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.327676846959789028769081770934506884363",
+   "patient": "Breast_MRI_462",
+   "description": "Segmentation",
+   "bytes": 204946
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.134685083720346307758951851838054268170",
+   "patient": "Breast_MRI_483",
+   "description": "Segmentation",
+   "bytes": 204932
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.66199177090782850867992098874358698354",
+   "patient": "Breast_MRI_492",
+   "description": "Segmentation",
+   "bytes": 204948
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.97183999624414537391401576306174791112",
+   "patient": "Breast_MRI_516",
+   "description": "Segmentation",
+   "bytes": 158948
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.108173663136588028369946508166578740457",
+   "patient": "Breast_MRI_534",
+   "description": "Segmentation",
+   "bytes": 132700
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.76649721495927698501631592201069907144",
+   "patient": "Breast_MRI_550",
+   "description": "Segmentation",
+   "bytes": 204826
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.200749184148458833370658889999179799766",
+   "patient": "Breast_MRI_552",
+   "description": "Segmentation",
+   "bytes": 204944
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.270399037138699642997353257090701784406",
+   "patient": "Breast_MRI_555",
+   "description": "Segmentation",
+   "bytes": 171284
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.19316401996593807735766965857406353822",
+   "patient": "Breast_MRI_561",
+   "description": "Segmentation",
+   "bytes": 204832
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.244127540752001938739907366019965847606",
+   "patient": "Breast_MRI_565",
+   "description": "Segmentation",
+   "bytes": 171114
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.257347942583593109332024660642842382442",
+   "patient": "Breast_MRI_571",
+   "description": "Segmentation",
+   "bytes": 137258
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.329597938095410751468938494355625058318",
+   "patient": "Breast_MRI_579",
+   "description": "Segmentation",
+   "bytes": 204960
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.151084744459512141703070740147346182985",
+   "patient": "Breast_MRI_590",
+   "description": "Segmentation",
+   "bytes": 204956
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.168708681319595211752984726858727660495",
+   "patient": "Breast_MRI_612",
+   "description": "Segmentation",
+   "bytes": 158748
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.189929568856989047372752671335136401630",
+   "patient": "Breast_MRI_639",
+   "description": "Segmentation",
+   "bytes": 204938
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.150067326702522746763668940622017801464",
+   "patient": "Breast_MRI_657",
+   "description": "Segmentation",
+   "bytes": 171134
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.188972700737557123080673856155157116118",
+   "patient": "Breast_MRI_658",
+   "description": "Segmentation",
+   "bytes": 103584
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.102332341258688468134870664867969866433",
+   "patient": "Breast_MRI_662",
+   "description": "Segmentation",
+   "bytes": 158768
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.144633370172487348263508055504325270071",
+   "patient": "Breast_MRI_664",
+   "description": "Segmentation",
+   "bytes": 171042
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.308285654432587855580201287307244483824",
+   "patient": "Breast_MRI_677",
+   "description": "Segmentation",
+   "bytes": 204928
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.86477123768609378123192272630373452786",
+   "patient": "Breast_MRI_694",
+   "description": "Segmentation",
+   "bytes": 171132
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.47335273764825110557090955729054471348",
+   "patient": "Breast_MRI_709",
+   "description": "Segmentation",
+   "bytes": 204944
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.158152058346749715125051890764216259693",
+   "patient": "Breast_MRI_722",
+   "description": "Segmentation",
+   "bytes": 205072
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.210761044317819824680833719049940035002",
+   "patient": "Breast_MRI_731",
+   "description": "Segmentation",
+   "bytes": 158926
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.106615699874590696545707833283129571304",
+   "patient": "Breast_MRI_741",
+   "description": "Segmentation",
+   "bytes": 158912
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.301465951850631329258144704472412309200",
+   "patient": "Breast_MRI_755",
+   "description": "Segmentation",
+   "bytes": 171120
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.34862961887210373987286254084386909806",
+   "patient": "Breast_MRI_776",
+   "description": "Segmentation",
+   "bytes": 158930
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.153917802499377314132566454795873603789",
+   "patient": "Breast_MRI_780",
+   "description": "Segmentation",
+   "bytes": 158758
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.130149701898390705852524718857411165683",
+   "patient": "Breast_MRI_795",
+   "description": "Segmentation",
+   "bytes": 204822
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.100831636342510379233288385537587934828",
+   "patient": "Breast_MRI_810",
+   "description": "Segmentation",
+   "bytes": 171260
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.189750636990890134944880126775797789232",
+   "patient": "Breast_MRI_821",
+   "description": "Segmentation",
+   "bytes": 204944
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.10189686825102434117078401964594124527",
+   "patient": "Breast_MRI_828",
+   "description": "Segmentation",
+   "bytes": 204990
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.113651495965724766930050140745163608714",
+   "patient": "Breast_MRI_831",
+   "description": "Segmentation",
+   "bytes": 204960
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.41472967761214272936108599242278455152",
+   "patient": "Breast_MRI_861",
+   "description": "Segmentation",
+   "bytes": 204814
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.336716453957204750208660516063820971577",
+   "patient": "Breast_MRI_873",
+   "description": "Segmentation",
+   "bytes": 205094
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.279285434093657606820857621436991764256",
+   "patient": "Breast_MRI_876",
+   "description": "Segmentation",
+   "bytes": 205072
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.155293779642862572224550619970345299275",
+   "patient": "Breast_MRI_886",
+   "description": "Segmentation",
+   "bytes": 132612
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.28720472366971615685597058605796788512",
+   "patient": "Breast_MRI_906",
+   "description": "Segmentation",
+   "bytes": 171240
+  },
+  {
+   "uid": "1.3.6.1.4.1.14519.5.2.1.301117737101406075079682080888469772653",
+   "patient": "Breast_MRI_921",
+   "description": "Segmentation",
+   "bytes": 204938
+  }
+ ],
+ "bytes": 18311258
+}

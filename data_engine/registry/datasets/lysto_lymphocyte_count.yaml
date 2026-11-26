@@ -53,11 +53,18 @@ split:
   group_key: slide_id
   notes: "Official train/test split by slide and centre (paper section III.A: 'we split the set of slides into a training set
     (n=43 slides) and a test set (n=40 slides)'). No validation split: core's group-hash holdout inside train serves MSV-ID, by slide
-    if the release identifies slides (license.needs_human 3)."
+    if the release identifies slides (license.needs_human 3). Measured 2026-11-26 (license.needs_human 3 resolved): the release
+    identifies slides. training_labels.csv / training.h5 'organ' = '<cancer type>_<n>' takes 43 values (breast_1-18, colon_1-13,
+    prostate_1-12), exactly the paper's 43 training slides (breast 18, colon 13, prostate 12); group = that slide id. Holdout:
+    4 slides (breast_3, colon_5, prostate_6, prostate_8) = 2,085 patches; train 39 slides = 17,915 patches (per bin, train /
+    holdout: 0 3,564 / 644; 1-5 11,410 / 1,176; 6-10 1,845 / 163; 11-20 839 / 61; 21-50 251 / 39; 51-200 6 / 2)."
 tasks:
   - type: counting
+    objects: "positive lymphocytes"
+    singular: "positive lymphocyte"
     label_source: "training_labels.csv / training.h5 per-patch count y = 'the number of annotated lymphocytes within it' in the central
-      267 x 267 px (annotations within 4 um of the border ignored; paper section III.A and Fig. 1). Image-level count only, no points"
+      267 x 267 px (annotations within 4 um of the border ignored; paper section III.A and Fig. 1). Image-level count only, no points.
+      The record image is that central 267 x 267 px crop, so the count refers to the whole image shown (adapter_args.border_px)"
   - type: ungrounded_classification
     label_source: "the paper's official count bins applied to y: 0, 1-5, 6-10, 11-20, 21-50, 51-200, >200 ('all the patches were tagged
       with a group label, indicating whether 0, 1~5, 6~10, 11~20, 21~50, 51~200, and >200 positive cells are presented', section
@@ -70,8 +77,8 @@ labels:
   - {native: "21-50", target: "21-50 positive lymphocytes", renderings: ["21-50", "21 to 50 positive lymphocytes"], synonyms: [], field: "21 <= y <= 50 (290)", provenance: "arXiv 2301.06304 Table I ('21~50: 290 (1%)') and section III.A"}
   - {native: "51-200", target: "51-200 positive lymphocytes", renderings: ["51-200", "51 to 200 positive lymphocytes"], synonyms: [], field: "51 <= y <= 200 (8)", provenance: "arXiv 2301.06304 Table I ('51~200: 8 (~0%)'; training maximum 70) and section III.A"}
 question:
-  options_name: "number of positive lymphocytes in the central region"
-  context: "A 299 x 299 pixel patch at about 0.24 micrometres per pixel of a human tissue section stained by immunohistochemistry
+  options_name: "number of positive lymphocytes"   # the image is the counted central region (was '... in the central region')
+  context: "A 267 x 267 pixel region at about 0.24 micrometres per pixel of a human tissue section stained by immunohistochemistry
     for a T-cell surface marker with a brown chromogen and hematoxylin counterstain, from a whole slide image"   # marker names (CD3/CD8) kept in metadata.stain: the QA flags acronyms in contexts
 metadata:
   medical_domain: [pathology, oncology]
@@ -79,7 +86,8 @@ metadata:
   submodality: whole slide imaging
   submodality_note: null
   specimen: homo sapiens
-  body_part: "breast, colon or prostate (per-patch cancer type in training_labels.csv)"
+  body_part: null                    # varies per slide (breast, colon or prostate: training_labels.csv 'organ'); kept per record
+                                     # (field cancer_type) because metadata cards hold one value per entry or class
   stain: "CD3 or CD8 immunohistochemistry (DAB) with hematoxylin"
   per_class_overrides: {}
   provenance: "arXiv 2301.06304 section III.A: '83 digital pathology whole-slide images (WSIs) of colon (n=28), breast (n=33) and
@@ -87,17 +95,33 @@ metadata:
     scanner (3DHistech, Hungary), resulting in WSIs with a pixel size of 0.24 um/pixel', 'patches of size 299 x 299 pixel at full
     resolution (approximately 75 x 75 um tissue region)'; section II.C (CD3/CD8 'brown ring-shaped membrane in positive cells'; DAB
     and hematoxylin channels). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed data_engine/adapters/custom/lysto.py (HDF5 patches + CSV counts)
+adapter: custom                      # data_engine/adapters/custom/lysto.py (HDF5 patches + CSV counts; needs h5py, added with uv add)
 adapter_args:
-  status: "PROPOSED: verify on download. HDF5 dataset names and CSV columns not seen; nothing was downloaded."
+  status: "IMPLEMENTED 2026-11-26 (downloaded, checked, compacted and verified; see layout)"
+  h5: _downloads/training.h5
+  labels_csv: _downloads/training_labels.csv
   bins: {"0": [0, 0], "1-5": [1, 5], "6-10": [6, 10], "11-20": [11, 20], "21-50": [21, 50], "51-200": [51, 200]}   # '>200' has no training patch (Table I) and is not registered
-  count_region: "central 267 x 267 px of the 299 x 299 patch: crop or outline it, because the count ignores the 16 px border"
-  group_from: slide_id               # from the release if present (license.needs_human 3)
+  border_px: 16                      # the count ignores a 4 um (16 px) border: the record image is the central 267 x 267 px crop
+  jpeg_quality: 95                   # crops written once to <raw>/_derived/center267_q95/training_<k>.jpg (JPEG 4:4:4)
+  expected_patches: 20000
+  expected_slides: 43
+  group_from: 'col:organ'            # the adapter sets the group to the slide id '<cancer type>_<n>' of the CSV / HDF5 'organ' field
   holdout_namespace: null            # no other registry entry holds LYSTO/LYON images (checked 2026-11-26)
+  layout: "verified 2026-11-26 (data_engine.download, download_log.jsonl; md5s equal the registered ones): training.h5
+    (5,365,019,104 B, sha256 547b3572...36d5) holds x (20000, 299, 299, 3) uint8 RGB, y (20000,) int32 and organ (20000,)
+    strings, contiguous and uncompressed; training_labels.csv (620,066 B, sha256 4d961e7a...1ecf) has the header 'x,y,organ' and
+    rows 'training_<k>.png,<y>,<organ>' for k = 1..20000 in file order; its y and organ equal the HDF5 datasets row by row.
+    y = 0-70; bins 0: 4,208 / 1-5: 12,586 / 6-10: 2,008 / 11-20: 900 / 21-50: 290 / 51-200: 8 (exactly paper Table I)"
 size_gb: 5.366
 notes: "20,000 training patches of CD3/CD8 IHC (two Dutch centres; 43 slides) with weakly supervised counts; labels are counts
   derived from exhaustive manual point annotations of LYON ROIs. Adds an immunohistochemistry label space (positive T-cell count)
   that the registry lacks (tiger_lymphocytes is H&E). The bin '>200' of the official scheme has no training patch and is left out;
   '51-200' has only 8 training patches. A second label space (cancer type: breast / colon / prostate) could be split off later
-  with data_engine/registry/split_spaces.py once the CSV strings are seen. Hash-dedup against the reference sets before use
-  (compliance section 4)."
+  with data_engine/registry/split_spaces.py: the CSV 'organ' strings are breast_<n>, colon_<n>, prostate_<n> (7,404 / 7,616 /
+  4,980 patches). Hash-dedup against the reference sets before use (compliance section 4). LYSTO is in GMAI-MMBench Table 4
+  and build_shards drops a whole GROUP on a reference hit; with group = slide (43 groups of 44-1,222 patches) a few hits can
+  remove most of the yield (the Kather 2016 precedent, checklist item 6e), so check the dedup statistics at the next build.
+  Measured 2026-11-26: 20,000 records (one per patch, central 267 x 267 px crop), train 17,915 / holdout 2,085 (4 slides;
+  split.notes); counting is eligible for the 15,792 patches with y > 0; compact cache verified against raw. Contact sheet
+  /home/prachh/work/mmbu/scratch/qa/lysto_lymphocyte_count/sheet.png and a 24-patch review grid checked: brown membrane-stained
+  lymphocytes, counts plausible for the crop."

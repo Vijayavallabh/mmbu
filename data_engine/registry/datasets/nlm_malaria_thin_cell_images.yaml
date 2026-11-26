@@ -48,7 +48,31 @@ metadata:
   stain: "giemsa"
   per_class_overrides: {}
   provenance: "https://lhncbc.nlm.nih.gov/LHC-downloads/downloads.html ('We acquired cell images from 150 P. falciparum-infected and 50 uninfected patients in Giemsa-stained thin blood smears that were collected and photographed at Chittagong Medical College Hospital, Bangladesh'; 'a standard Android smartphone attached to a conventional light microscope'); Rajaraman et al. PeerJ 2018 Methods ('We applied a level-set based algorithm to detect and segment the red blood cells'); vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: imagefolder
-adapter_args: {root: "cell_images", label_from: "leaf folder name", skip: "Thumbs.db", group_from: "patient-mapping CSVs (fallback: file-name prefix before '_IMG_'), normalized to the C<case>[P<patient>] token", layout_evidence: "central directory of https://data.lhncbc.nlm.nih.gov/public/Malaria/cell_images.zip read via HTTP range requests (cell_images/Parasitized 13,779 PNG + Thumbs.db; cell_images/Uninfected 13,779 PNG + Thumbs.db); CSV header rows from https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_parasitized.csv ('C100P61ThinF,[...cell file names...]')"}
+adapter: custom                      # data_engine/adapters/custom/nlm_malaria_thin_cell_images.py: class folders + patient-mapping CSVs
+adapter_args:
+  status: "IMPLEMENTED 2026-11-26 (downloaded, checked, compacted and verified; see layout / groups)"
+  root: cell_images
+  class_folders: {Parasitized: Parasitized, Uninfected: Uninfected}
+  mapping_csvs: {Parasitized: _downloads/patientid_cellmapping_parasitized.csv, Uninfected: _downloads/patientid_cellmapping_uninfected.csv}
+  expected_counts: {Parasitized: 13779, Uninfected: 13779}
+  expected_groups: 200
+  token_regex: 'C\d+A?(?:P\d+)?'     # the patient-token regex of nlm_malaria_thin_pf_smears (adapter_args.group_from there)
+  holdout_namespace: nlm_malaria_thin_pf_smears   # shared Chittagong patients take that entry's side (as nlm_malaria_thick_pf does)
+  layout: "verified 2026-11-26 (data_engine.download, download_log.jsonl): cell_images.zip (353,452,851 B, sha256 0a949556...c668)
+    -> cell_images/Parasitized/ and cell_images/Uninfected/, 13,779 PNG + one Thumbs.db each (never read); names
+    '<patient id>_IMG_<date>_<time>[a]_cell_<n>.png'. The mapping CSVs (761,124 B and 667,059 B) hold one row per patient id,
+    'C100P61ThinF,['<file>', ...],,,' (a Python list spread over the comma-separated fields, padded with empty fields): 151
+    rows / 13,779 names (parasitized) and 201 rows / 13,779 names (uninfected); every file of a class folder is listed exactly
+    once in its class's CSV, no name is in both CSVs, and every name's prefix before '_IMG_' equals its row's id"
+  groups: "patient token = token_regex at the start of the CSV patient id (C100P61ThinF -> C100P61, C51AP12thinF -> C51AP12,
+    C167P128ReThinF -> C167P128, C37BP2_thinF -> C37, C1_thinF -> C1): 201 ids -> 200 tokens (C47P8thinOriginalOlympusCX21
+    and C47P8thin_Original_Motic merge), 150 with parasitized cells and 50 uninfected-only (C1-C7, C12, C13, C201-C241);
+    65-702 cells per patient (median 86). Patient overlap (2026-11-26): all 154 patient tokens of the nlm_malaria_thin_pf_smears
+    compact cache are patients here (24,352 of the 27,558 cells); 17 tokens of nlm_malaria_thick_pf (C49P10, C58P19, C64P25,
+    C65P26, ...) and one of nlm_malaria_thick_uninfected (C1, folder TF244_C1, 2017; identity with the 2015 thin-smear C1 not
+    documented) also occur. The holdout is hashed under holdout_namespace nlm_malaria_thin_pf_smears, the key the thin-smear
+    entry and nlm_malaria_thick_pf already use, so every shared patient takes one side in all of them (C1 is train under both
+    keys)"
+  layout_evidence: "central directory of https://data.lhncbc.nlm.nih.gov/public/Malaria/cell_images.zip read via HTTP range requests (cell_images/Parasitized 13,779 PNG + Thumbs.db; cell_images/Uninfected 13,779 PNG + Thumbs.db); CSV header rows from https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_parasitized.csv ('C100P61ThinF,[...cell file names...]'); confirmed on the downloaded files 2026-11-26"
 size_gb: 0.354
-notes: "27,558 segmented single-cell PNGs, balanced 13,779 / 13,779, from Giemsa thin smears of 150 P. falciparum-infected and 50 uninfected patients (Chittagong; annotated at MORU, Bangkok; IRB#12972). Widely re-hosted (TFDS 'malaria', Kaggle 'cell-images-for-detecting-malaria'); those mirrors are not authoritative for licensing. Spot-check label quality during the contact-sheet review. Blocked as tier C until license.needs_human is resolved."
+notes: "27,558 segmented single-cell PNGs, balanced 13,779 / 13,779, from Giemsa thin smears of 150 P. falciparum-infected and 50 uninfected patients (Chittagong; annotated at MORU, Bangkok; IRB#12972). Widely re-hosted (TFDS 'malaria', Kaggle 'cell-images-for-detecting-malaria'); those mirrors are not authoritative for licensing. Licence ruling of 2026-11-26 (tier A) in license.needs_human; ledger row approved. Shares its Chittagong patients with nlm_malaria_thin_pf_smears (all 154 cached tokens) and partly with nlm_malaria_thick_pf (adapter_args.groups), so whole-image hash dedup cannot see cross-entry identity; the shared holdout namespace keeps MSV-ID patients out of training in all three entries."

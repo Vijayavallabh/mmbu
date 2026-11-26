@@ -89,7 +89,12 @@ split:
   group_key: slide_id
   notes: "Official train/test split of the challenge by file name ('normal_*' / 'tumor_*' = train, 'test_*' = test). No official
     validation split. Patients are not identified; one slide per lymph node and patient as far as documented, so group = slide,
-    keyed 'camelyon16_train_<stem>' under holdout_namespace pcam (license.needs_human 1)."
+    keyed 'camelyon16_train_<PCam name>' under holdout_namespace pcam (license.needs_human 1). Verified 2026-11-26: the pcam
+    cache's 270 groups are camelyon16_train_normal_001-160 and _tumor_001-110 with the pre-rename name, so tumor_111 is keyed
+    camelyon16_train_normal_086 (adapter_args.group_aliases) and every slide falls on the same side in both entries. Held out
+    here (pcam's side): 20 slides, normal_011, _029, _079, _119, _141, _157 and tumor_002, _004, _008, _014, _021, _028, _050,
+    _051, _060, _065, _079, _100, _104, _107; no other slide of this entry is a pcam holdout slide. build_shards trains pcam on
+    its official train only, so a slide held out here is trained by neither entry."
 tasks:
   - type: ungrounded_classification
     label_source: "patch label: 'Tumor' when at least 50% of the patch lies inside the slide's Tumor polygons minus Exclusion
@@ -140,23 +145,65 @@ metadata:
     metastases in hematoxylin and eosin (H&E) stained whole-slide images of lymph node sections'); GigaScience 2018 data note
     (scanners, 0.23-0.25 um/px), as in camelyon17_tumor. Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed: reuse data_engine/adapters/custom/camelyon17.py (Pyramid reader, polygon rasterization, sampling) under download_group camelyon16
+adapter: custom                      # data_engine/adapters/custom/camelyon16.py (camelyon17's reader and samplers)
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from the S3 listing and README of 2026-11-26; nothing was downloaded."
-  split_rule: "parse the stem before any file is opened: 'normal_NNN' / 'tumor_NNN' = official train, 'test_NNN' = official test,
-    never fetched (none is a ref; an error if one is on disk)"
-  slide_roles: "annotated = the 111 tumor_* slides with an XML (Tumor positives, grounded_mask, grounded_box, detection; detection
-    only on the 91 exhaustively annotated ones); negative pool = the hash-selected 50 normal_* slides (ungrounded 'normal' only)"
+  status: "VERIFIED 2026-11-26 on the download of 2026-11-26 (uv run python -m data_engine.download camelyon16_tumor; fetch_config
+    camelyon16.s3: each glob ref lists only its own folder, so no test_* key could match). Fetched: README.md, license.txt and
+    checksums.md5; the 111 tumour XMLs, 111 tumour masks and 50 selected normal masks whole (all 272 equal to checksums.md5);
+    the 161 slides as their pyramid levels downsampled >= 4x only, never a whole slide. XML groups 'Tumor' (2,171 polygons)
+    and 'Exclusion' (425 polygons, 23 slides) only. Level 0 carries no resolution tags: pixel size and scanner come from level
+    0's ImageDescription XML (module scanner_and_mpp). Polygon raster vs mask value 2 checked on every annotated slide.
+    Contact sheet and a montage of mask, detection and negative patches reviewed (tumour outlines on the pale metastatic
+    cell clusters; negatives are lymph node and fat). Measured numbers (bytes, pixel sizes, mask agreement, records) are in
+    notes, outside adapter_args, so that adding them does not invalidate the compact cache"
+  # Operational args (module data_engine.adapters.custom.camelyon16; geometry, mask check and samplers as camelyon17_tumor)
+  slides_root: _fetch/s3             # <slide>.levels.tif + .levels.json (tiff_levels, glob refs images/tumor_*.tif, images/normal_*.tif)
+  xml_root: _fetch/s3
+  masks_root: _fetch/s3
+  expected_slides: {annotated: 111, negative: 50}   # checked on file names before any image is read
+  split_rule: "the slide name decides before any file is opened: normal_NNN / tumor_NNN = official train; a test_NNN file in the
+    fetch folder stops the adapter (none is a ref; images/test_*, annotations/test_*.xml and masks/test_* were never fetched)"
+  slide_roles: "annotated = the 111 tumor_* slides, each with its XML (Tumor positives, grounded_mask, grounded_box; detection on
+    the 91 exhaustively annotated ones); negative pool = the 50 selected normal_* slides, each with its mask and never an XML
+    (ungrounded 'normal' only). Selection of the 50 (fetch_config camelyon16.s3.include): the first 31 of normal_001-100 (RUMC)
+    and the first 19 of normal_101-160 (UMCU) in sha1('camelyon16::<stem>') order, so the normal pool keeps the training set's
+    centre mix (99 : 60) close to the tumour slides' (71 : 40)"
   non_exhaustive: [tumor_010, tumor_015, tumor_018, tumor_020, tumor_025, tumor_029, tumor_033, tumor_034, tumor_044, tumor_046,
-    tumor_051, tumor_054, tumor_055, tumor_056, tumor_067, tumor_079, tumor_085, tumor_092, tumor_095, tumor_110]   # README list
+    tumor_051, tumor_054, tumor_055, tumor_056, tumor_067, tumor_079, tumor_085, tumor_092, tumor_095, tumor_110]   # README list: no detection patches
   xml_groups: {Tumor: tumor, Exclusion: exclusion}
   label_values: {Tumor: Tumor, normal: normal}
   mask_values: {"1": Tumor}          # per-patch label map, as camelyon17_tumor
+  mask_check_downsample: 8
+  mask_check_max_px: 120000000          # tumor_044's merged polygon box on the 8x mask page is 44.7 MP (camelyon17 used 40 MP)
+  mask_check_min_agreement: 0.95
+  mask_check_max_outside_px: 0
+  mask_check_min_side: 2000
+  tissue_min_frac: 0.5
+  tissue_min_saturation: 0.07
   patch: {size: 1024, mpp: 1.0}
-  group_from: 're:(?P<g>(?:normal|tumor)_\d{3})'   # group string 'camelyon16_train_<g>' to match the pcam meta 'wsi' column
-  holdout_namespace: pcam
-  never_read: "images/test_*, annotations/test_*.xml, masks/test_*, background_tissue/test_*, evaluation/ (evaluate.py, example.csv,
-    reference.csv)"
+  detection_patch: {size: 1024, mpp: 2.0}
+  tumor_min_frac: 0.5
+  mask_frac: [0.05, 0.95]
+  min_area: 400
+  min_component_diameter_mm: 0.2
+  detection_margin: 256
+  min_inside_fraction: 0.5
+  max_box_patch_fraction: 0.5
+  black_max_frac: 0.01
+  max_boxes: 10
+  min_center_dist: 512
+  map_downsample: 32
+  sampling: {tumor: 40, mask: 20, detection: 10, negative: 40, attempts: 200, negative_attempts: 120}
+  group_from: 're:(?P<g>(?:normal|tumor)_\d{3})'
+  group_prefix: camelyon16_train_    # group = prefix + PCam slide name = the pcam meta 'wsi' value
+  group_aliases: {tumor_111: normal_086}   # README 'normal_86: Originally misclassified, renamed to tumor_111'; pcam keeps camelyon16_train_normal_086
+  holdout_namespace: pcam            # core's group hash keyed 'pcam::<group>': every slide on the same side as in pcam
+  centre_evidence: "Litjens G, et al. '1399 H&E-stained sentinel lymph node sections of breast cancer patients: the CAMELYON
+    dataset', GigaScience 2018, doi:10.1093/gigascience/giy065 (PMC6007545, read through Paperclip 2026-11-26), content.lines
+    L49-L54 (CAMELYON16 = RUMC 249 + UMCU 150 slides) and L73 (RUMC slides scanned on a 3DHistech Pannoramic Flash II 250, UMCU
+    on a Hamamatsu NanoZoomer-XR C12000-01); each slide's DICOM_MANUFACTURER agrees with the numbering rule"
+  never_read: "images/test_*, annotations/test_*.xml, masks/test_*, background_tissue/, evaluation/ (evaluate.py, example.csv,
+    reference.csv): never fetched"
 size_gb: 30.3
 notes: "CAMELYON16: 399 H&E sentinel lymph node WSIs (RUMC and UMCU; 270 training slides, 129 test). Training: 159 tumour-free and
   111 tumour slides with exhaustive lesion polygons on 91 of them. IMAGES ARE NOT NEW TO THE REGISTRY: pcam (trained) is 96 x 96 px
@@ -164,4 +211,5 @@ notes: "CAMELYON16: 399 H&E sentinel lymph node WSIs (RUMC and UMCU; 270 trainin
   so its value is the grounded tasks, not new images (priority medium-low). CAMELYON17 (camelyon17_tumor) is a separate set of
   1,000 slides ('1399 unique' slides across both, GigaScience). The MMBU paper's Fig. 1 word cloud lists CAMELYON16 among commonly
   used datasets (docs/mmbu_source_coverage.csv; context only). size_gb = estimated coarse levels (18.6 + 7.9 GB) + masks (2.54 GB
-  tumour + about 1.18 GB for the 50 selected normal slides) + XMLs. Hash-dedup against the reference sets before use (compliance section 4)."
+  tumour + about 1.18 GB for the 50 selected normal slides) + XMLs. Hash-dedup against the reference sets before use (compliance section 4).
+ WEIGHT: low (user ruling 2026-11-26, registry batch 4 checklist item 3c: approved despite re-cutting the slides pcam already trains on); the scale itself belongs in configs/mixture.yaml dataset_scale (not edited here). Measured on download (2026-11-26): 161 level files, 24.65 GB requested of 320.53 GB of objects (4.9-10.3% per slide, mean 7.6%); level-0 pixel size from the TIFF description: 102 x RUMC 3D Histech 0.2439 um; 59 x UMCU Hamamatsu 0.2273 um; centre_scanner_mismatch 0; polygon raster vs mask value 2 on the 111 annotated slides: agreement >=0.99: 111; IoU >=0.9: 111; 0 mask tumour px outside the polygons; 3573 records (train 3266 / holdout 307; detection 112, mask 1036, negative 1454, tumor 971); ungrounded normal 1454, Tumor 971; grounded_mask 1036, grounded_box 1148, detection 112 eligible; by kind, train | holdout: tumor 928 | 43, negative 1269 | 185, mask 960 | 76 (3125 | 186 boxes), detection 109 | 3 (128 | 3 boxes; 1-3 boxes per patch, exhaustively annotated slides only); records come from 128 train and 18 holdout slides (15 slides gave no patch that met the fraction rules). pcam knows tumor_111 as normal_086: its 64 pcam training patches are all label 0, and by tumor_111's polygons 1 or 2 of them (depending on whether pcam coordinates are patch corners or centres) have tumour in the central 32 px: minor pcam label noise."

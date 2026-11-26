@@ -29,14 +29,14 @@ split:
   official: none
   use: [train, val]
   group_key: patient_id
-  notes: "No official split found in the public metadata (the FL baselines used random 40% (classification) / 30%-of-patients (segmentation) test subsets per centre, PMC11489429 Methods, not published as lists). However the descriptor Discussion states 'we have segregated the data into training and testing sets': check the RAR listing and the spreadsheets first, and if a train/test designation exists use only its training part (test never opened). Each Center_X_label.xlsx row maps an image file and its annotation file to the MIBC label. Group by patient: the image file stem that the annotation name prefix points to (<case>_<k>.nii.gz -> <case>.nii.gz, authors' preprocessing code), merged with voxel-identical images within a centre. Holdout by group hash, stratified by centre and label if possible."
+  notes: "No official split (checked 2026-11-26 before any image was opened; user ruling 2026-11-26, registry batch 4 item 4d). The descriptor Discussion says 'we have segregated the data into training and testing sets', but the FL baselines' random test subsets (40% classification / 30% of patients segmentation per centre, PMC11489429 Methods) were never published, and the release carries no designation: FedBCa.rar (Zenodo 13622759, md5 350e81f66ed67413438eac544f1be70c) was fetched unextracted (pass 1), its 500 member names (Center<k>/Center<k>/{T2WI, Annotation}/*.nii.gz and Center<k>_label.xlsx) and the four spreadsheets' columns (label, image/mask names, age, gender, pathological T stage and grade, tumour number) were read, and none names a train/test/validation split; so every case is official 'train' and every member was extracted (pass 2). Group (item 4d) = 'Center<k>/<case>', the image stem each tumour row names (every mask stem equals its row's image stem; 27 cases hold several tumours), merged with voxel-identical images of the same centre (none found). Core group-hash holdout: 16 of the 221 cases."
 tasks:
-  - {type: ungrounded_classification, label_source: "Center_X_label.xlsx MIBC label (descriptor: 'includes the pathological labels of MIBC'), applied to axial slices that contain the tumour mask; scans whose label is missing are skipped"}
-  - {type: grounded_mask, label_source: "Annotation/<file>.nii.gz tumour mask (any non-zero voxel = tumour); the question asks the muscle-invasion status of the outlined tumour; class = the row's MIBC label"}
-  - {type: grounded_box, label_source: "box around the tumour component on the rendered axial slice, derived from the mask; class = the row's MIBC label"}
+  - {type: ungrounded_classification, label_source: "the case's class from Center<k>_label.xlsx 'label' (0 NMIBC, 1 MIBC) on axial slices that show a tumour mask; labels list every class among all the case's tumours, so the 4 cases whose tumours have both classes (Center1 042, 055, 076; Center3 22) give no ungrounded item"}
+  - {type: grounded_mask, label_source: "Annotation/<case>[_<j>].nii.gz tumour mask (any non-zero voxel), one per spreadsheet row; label map value 1 = NMIBC, 2 = MIBC by the row's label, so the question asks the muscle-invasion status of the outlined tumour(s)"}
+  - {type: grounded_box, label_source: "one box per tumour around all its pixels on the rendered axial slice (>= box_min_area px), labelled with the row's class"}
 labels:
-  - {native: "NMIBC", target: "non-muscle-invasive bladder cancer", renderings: ["non-muscle-invasive bladder cancer", "NMIBC", "non-muscle invasive"], synonyms: ["superficial bladder cancer"], provenance: "PMC11489429 Background ('BCa is typically categorized into non-muscle invasive bladder cancer (NMIBC) and muscle invasive bladder cancer (MIBC), depending on how deeply the tumor has grown into the bladder's muscle wall'); Table 1 rows 'NMIBC'; the spreadsheet coding (e.g. 0/1) is to be verified on download and mapped to this native string"}
-  - {native: "MIBC", target: "muscle-invasive bladder cancer", renderings: ["muscle-invasive bladder cancer", "MIBC", "muscle invasive"], synonyms: [], provenance: "PMC11489429 Background (as above); Table 1 rows 'MIBC'; Data Records ('“Center_X_label.xlsx” records the filenames of the image data, their corresponding annotation filenames, and includes the pathological labels of MIBC')"}
+  - {native: "NMIBC", target: "non-muscle-invasive bladder cancer", renderings: ["non-muscle-invasive bladder cancer", "NMIBC", "non-muscle invasive"], synonyms: ["superficial bladder cancer"], field: "Center<k>_label.xlsx 'label' == 0 (adapter_args.label_values). Checked 2026-11-26: 0 on exactly the 190 rows whose pathological T stage is Ta or T1", provenance: "PMC11489429 Background ('BCa is typically categorized into non-muscle invasive bladder cancer (NMIBC) and muscle invasive bladder cancer (MIBC), depending on how deeply the tumor has grown into the bladder's muscle wall'); Table 1 rows 'NMIBC' (190); the four downloaded Center<k>_label.xlsx sheets (2026-11-26)"}
+  - {native: "MIBC", target: "muscle-invasive bladder cancer", renderings: ["muscle-invasive bladder cancer", "MIBC", "muscle invasive"], synonyms: [], field: "Center<k>_label.xlsx 'label' == 1. Checked 2026-11-26: 1 on exactly the 85 rows whose pathological T stage is T2, T3 or T4", provenance: "PMC11489429 Background (as above); Table 1 rows 'MIBC' (85); Data Records ('“Center_X_label.xlsx” records the filenames of the image data, their corresponding annotation filenames, and includes the pathological labels of MIBC'); the downloaded sheets (2026-11-26)"}
 question:
   options_name: "diagnosis"
   context: "An axial T2-weighted magnetic resonance image of the adult human urinary bladder acquired at 3 tesla"
@@ -50,18 +50,33 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "PMC11489429 Methods ('bladder T2WI data ... from Dongguan Hospital ... Sun Yat-Sen University Cancer Centre ... Zhuhai Hospital ... Fifth Affiliated Hospital of Sun Yat-Sen University ... between November 2019 and July 2022'; 'the T2WIs are all performed in 3.0 T (100%)', in-plane 1 x 1 mm or less, slice thickness 3-5 mm). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/fedbca.py = spreadsheet join + generic nifti_seg slice recipe (tumour slices only) + image-stem patient grouping
+adapter: custom                      # data_engine/adapters/custom/fedbca.py (spreadsheet join + axial tumour slices + image-stem groups; tests/test_fedbca_adapter.py)
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from descriptor Data Records; the RAR listing, spreadsheet columns and label coding were not read."
-  label_tables: "FedBCa/Center */Center_*_label.xlsx"
-  images: "FedBCa/Center */Image/*.nii.gz"
-  annotations: "FedBCa/Center */Annotation/*.nii.gz"
-  label_coding: "PROPOSED: the authors' preprocessing code reads the label from spreadsheet column 0 as an integer and matches the annotation file name in column 2 (Center1_label_list[:, 2] == filename, column 0); which integer means MIBC is not documented: verify on download (e.g. against Table 1 counts NMIBC 190 / MIBC 85) and map to 'NMIBC' / 'MIBC'"
-  split_guard: "list the RAR members and spreadsheet columns before opening any image; any train/test folder or column found makes this entry's split official (training part only)"
-  axes: [axial]
-  max_slices: 6                      # tumour-bearing slices per scan
-  min_area: 20
+  status: "VERIFIED 2026-11-26: FedBCa.rar (1,028,171,551 bytes, md5 as registered, sha256 781379b9...) fetched through
+    data_engine.download, listed before extraction (pass 1) and extracted by fetch_lists/fedbca_members.json (pass 2: 500
+    members, archive deleted); adapter check with contact sheet reviewed (masks on the bladder-wall tumours, labels per row);
+    compact cache built and --verify ok. 692 records from 221 cases (train side 636, holdout 56; 16 holdout cases), all
+    official 'train'. Per centre 374 / 140 / 82 / 96. Image-level labels: NMIBC 430, MIBC 240, both 22 (no ungrounded
+    item); mask label sets: NMIBC 442, MIBC 244, both 6; boxes NMIBC 513, MIBC 253. needs_human (1) grouping: image stem
+    (item 4d); (2) split: none in the release (split.notes); (3) T stage: the sheets carry 'Pathological T stage' (Ta / T1 /
+    T2 / T3 / T4) and 'Pathological grade' (High / Low) per tumour, not registered here (a decision for a later entry)"
+  label_tables: "Center<k>/Center<k>/Center<k>_label.xlsx"   # one row per tumour; centres 2-4: label, image_name, mask_name, ...; centre 1: mask_name (row number), label, image, mask_new, ...
+  images: "Center<k>/Center<k>/T2WI/<case>.nii.gz"           # 221 volumes (119 / 47 / 24 / 31)
+  annotations: "Center<k>/Center<k>/Annotation/<case>[_<j>].nii.gz"   # 275 binary tumour masks on the image grid (same shape for all 275; the masks store the affine as a qform, up to 5e-4 off the image's sform, so raw affines are compared and each mask is reoriented like its image)
+  label_values: {0: NMIBC, 1: MIBC}  # spreadsheet 'label'; checked 2026-11-26: 1 on exactly the T2/T3/T4 rows and 0 on the Ta/T1 rows (275 of 275), totals 190 / 85 = descriptor Table 1
+  mask_values: {1: NMIBC, 2: MIBC}
+  split_guard: "done 2026-11-26 before any image was opened: the RAR was fetched unextracted (pass 1, empty member list), its 500 member names and the four spreadsheets were read (fetch_lists/fedbca_members.py); no member, folder or column names a train/test/validation split, so there is no official split and every member was extracted (pass 2)"
+  centres: [1, 2, 3, 4]
+  axes: [axial]                      # every volume is an axial acquisition (thickest voxel axis = canonical z: 3-7 mm; two centre-1 volumes are 1 mm isotropic)
+  min_area: 20                       # tumour pixels for a slice to be a candidate
+  per_class_slices: 2                # per tumour: its largest cross-section + 2 evenly spaced slices
+  max_slices: 6                      # per case
+  speck_px: 3
+  min_px: 20                         # a tumour section smaller than this on a rendered slice is not labelled
   box_min_area: 16
-  group_rule: "patient group = image file stem <case> referenced by annotation <case>_<k>.nii.gz (authors' preprocessing_for_classification.py); additionally merge image files whose voxel arrays are identical within a centre"
+  mri_percentiles: [[0.5, 1.0], [99.0, 99.8]]
+  merge_identical: true
+  workers: 4                         # cases in parallel (capped at 4 in code: shared node), yielded in case order
+  group_rule: "patient group = 'Center<k>/<case>', the image stem the tumour row names (the authors' preprocessing_for_classification.py: <case>_<j>.nii.gz -> <case>.nii.gz; checked: every mask stem equals its row's image stem), merged with voxel-identical images of the same centre"
 size_gb: 1.028
-notes: "228 patients with pathologically confirmed urothelial bladder carcinoma (TURBT or cystectomy within 2 weeks of mpMRI), 275 tumour entries from four centres (160 / 48 / 32 / 35), all 3.0 T T2WI from four vendors / protocols; NMIBC 190 vs MIBC 85 by Table 1 (centre 1 is 81% NMIBC). Expected records: 275 tumours x up to 6 slices = ~1,500 slices (~1,400 train after the holdout). Fills the weak MRI modality with a urologic oncology diagnosis (muscle invasion) absent from the registry. MMBU evidence: none found (not in docs/mmbu_source_coverage.csv or GMAI-MMBench Table 4)."
+notes: "228 patients with pathologically confirmed urothelial bladder carcinoma (TURBT or cystectomy within 2 weeks of mpMRI), 275 tumour entries from four centres (160 / 48 / 32 / 35), all 3.0 T T2WI from four vendors / protocols; NMIBC 190 vs MIBC 85 by Table 1 (centre 1 is 81% NMIBC). Measured 2026-11-26: 221 image files (not 228: the release has one image per case and does not link cases of one patient), 275 masks, 190 NMIBC / 85 MIBC rows; volumes stored as uint8 (11), int16, uint16 or float32, axial, 3-7 mm slices; per-case windowing handles the mixed ranges. Records: 692 (adapter_args.status); fewer than the ~1,500 estimated because each tumour gives its largest cross-section plus 2 evenly spaced slices (at most 6 per case), and 78 of the 275 tumours span at most 3 slices of >= 20 px. Fills the weak MRI modality with a urologic oncology diagnosis (muscle invasion) absent from the registry. MMBU evidence: none found (not in docs/mmbu_source_coverage.csv or GMAI-MMBench Table 4)."

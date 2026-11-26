@@ -58,7 +58,9 @@ split:
     interchangeably as training and testing datasets'), with a subject-level 10% validation draw; no file lists are published.
     Group = participant: the first three digits of the five-digit file name 'SPPII' (S = set 1 or 2, PP = participant within the
     set, II = image), e.g. 25104.png = set 2, participant 51, image 04 (paper Data Records). Core's hash of 'ccm_seg::<SPP>' holds
-    out about 8% of the 88 participants for MSV-ID; the rest is train."
+    out about 8% of the 88 participants for MSV-ID; the rest is train.
+    Measured 2026-11-26: 410 records (Set1 210, Set2 200), 88 participants (Set1 34, Set2 54); the group hash holds out 2
+    participants (123, 206) with 12 images, train 86 participants / 398 images. Every mask is 0/255 and non-empty."
 tasks:
   - type: grounded_mask
     label_source: "annotations/<name>.png binary mask: 'white pixels represent corneal nerve fibres, and black pixels represented
@@ -69,7 +71,7 @@ labels:
     target: "corneal nerve fibre"
     renderings: ["corneal nerve fibre", "corneal nerve fiber", "sub-basal nerve fibres", "nerve fibers"]
     synonyms: ["sub-basal nerve plexus", "corneal nerves"]
-    field: "mask value 255 (white) in annotations/<name>.png; verify the value on download"
+    field: "mask value 255 (white) in annotations/<name>.png (verified 2026-11-26: all 410 masks are 0/255)"
     provenance: "https://doi.org/10.1038/s41597-026-07418-6 (PMC13369341) Image annotation ('A Python script was used to batch process
       the outputs ... into binary images ... white pixels represent corneal nerve fibres, and black pixels represented the
       background'; 'The foreground category was defined as all visible structures of the sub-basal nerve plexus, regardless of
@@ -93,16 +95,18 @@ metadata:
     diabetes and 27 healthy subjects); image selection 'Full coverage of the SBP'. The paper does not name the microscope (it cites
     the group's earlier protocol); the context therefore says only 'corneal confocal microscope'. 'confocal' is a light-microscopy
     submodality and 'eye' a body-part example in data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # proposed: generic image_mask would do if the mask is strictly binary; custom only for the SPP group key
+adapter: custom                      # data_engine/adapters/custom/ccm_seg.py (module = download_group): image/mask pairs, participant groups
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from the paper's Data Records; nothing was downloaded."
-  images_root: "images"
-  masks_root: "annotations"
-  pair_by: "identical file name"
-  mask_values: {"255": "corneal nerve fibre"}   # verify (0/255 binary PNG expected)
-  group_from: 're:(?P<g>[12]\d{2})\d{2}\.png$'   # S + PP = participant
-  not_items: "re-annotations/ (inter-annotator copies of 20 images; never a second record of the same image), data.xlsx (clinical
-    variables; not used as labels)"
+  status: "VERIFIED 2026-11-26 on the downloaded Dataset.zip (md5 f486e486... = source.download): adapter written, tests
+    tests/test_ccm_seg_adapter.py, contact sheet reviewed, compact cache built and verified"
+  images_root: "Dataset/images"      # 410 PNGs, 384 x 384 RGB with three equal channels
+  masks_root: "Dataset/annotations"  # 410 PNGs with the same names, 8-bit grey, values exactly {0, 255}
+  pair_by: "identical file name (all 410 pair; checked by the adapter)"
+  mask_values: {"255": "corneal nerve fibre"}   # verified 2026-11-26: every mask is 0/255 and non-empty (2.6-17.6% nerve pixels, 1-20 components)
+  group_from: 're:(?P<g>[12]\d{2})\d{2}\.png$'   # S + PP = participant: 88 (Set1 34, Set2 54), 1-15 images each
+  expected_counts: {images: 410, participants: 88}
+  not_items: "re-annotations/ (20 second-annotator masks of 10 images per set: 10203-10208, 10301-10304, 22101-22105, 22201,
+    22202, 22301, 22302, 22401; never a second record of the same image), data.xlsx (clinical variables; never read)"
   holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
 size_gb: 0.068
 notes: "410 CCM images (Set1 210, Set2 200) from 88 participants with expert-reviewed pixel-level nerve masks drawn as polygons

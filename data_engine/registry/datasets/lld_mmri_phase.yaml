@@ -59,6 +59,18 @@ metadata:
   provenance: "arXiv 2402.17246 section 4.1 (eight phases per lesion; Ningbo Medical Center Lihuili Hospital); stain is null because contrast is the label for four of the eight classes and the agent is not named; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom
 adapter_args:
+  status: "WRITTEN 2026-11-26 (data_engine/adapters/custom/lld_mmri.py mode phase, tests/test_lld_mmri_adapter.py on synthetic fixtures); NOT RUN on real data: the official split files are not in raw/lld_mmri/_downloads/labels/ yet, so no image was downloaded"
+  mode: phase
+  hf_root: "_hf/wanglab__LLD-MMRI-MedSAM2"
+  annotation_file: "_downloads/LLD_MMRI_Annotation.json"
+  split_lists: {train: "_downloads/labels/labels.txt", val: "_downloads/labels/labels_val_inaccessible.txt", test: "_downloads/labels/labels_test_inaccessible.txt"}   # same official files as lld_mmri_lesion_type; the adapter refuses to run without train and val
+  expected_counts: {train: 316, val: 78, test: 104}
+  phase_name_map: {"InPhase": "In Phase", "OutPhase": "Out Phase"}   # file-name phase -> annotation 'phase' (the item of each volume is found by it)
+  min_area_frac: 0.25
+  canvas: 512                        # every phase rendered to the same 512 x 512 canvas, so matrix size and spacing do not give the phase away
+  pad_square: true
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]
+  workers: 4
   images: "images/<case>_<k>_<phase>_0000.nii.gz (HF); label = <phase>, with InPhase -> 'In Phase' and OutPhase -> 'Out Phase'"
   label_values: {"C-pre": "C-pre", "C+A": "C+A", "C+V": "C+V", "C+Delay": "C+Delay", "T2WI": "T2WI", "DWI": "DWI", "InPhase": "In Phase", "OutPhase": "Out Phase"}
   cross_check: "LLD_MMRI_Annotation.json 'phase' of the series; drop a volume when file name and JSON disagree"

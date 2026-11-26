@@ -65,7 +65,9 @@ split:
   notes: "No official split: all 42 patients are training material and the holdout is patient-level (group = pX from the
     folder name). Frames of one video are near-identical and a patient has several videos and projections, so a video- or
     frame-level holdout would leak. Only selectedVideos/ are used: the medical team selected 382 of 668 videos 'where CAD can be
-    visually classified correctly' (section 3.3); nonselectedVideos/ have no ground truth and are never read."
+    visually classified correctly' (section 3.3); nonselectedVideos/ have no ground truth and were never extracted
+    (fetch_config cadica.extract.exclude). Measured 2026-11-26: 42 patient folders p1-p42; the holdout (core's group hash
+    keyed by download_group cadica) holds 5 patients (p2, p15, p23, p37, p42) with 133 of the 1,329 records."
 tasks:
   - type: grounded_box
     label_source: "groundtruth/pX_vY_000ZZ.txt: one row per lesion, box [x, y, w, h] (top-left corner, width, height) and its
@@ -75,7 +77,7 @@ tasks:
     label_source: "the boxes of one category on a keyframe, K <= 10 (several lesions per keyframe are possible: 6,161 labels on
       3,996 lesion keyframes, Table 3)"
 labels:
-  - {native: "p0_20", target: "less than 20% stenosis", renderings: ["p0_20", "<20% stenosis"], synonyms: ["minimal stenosis"], provenance: "arXiv 2402.00570 Table 2 ('Label: p0_20, Lesion range: <20%') and Table 3 (1,944 labels); groundtruth/pX_vY_000ZZ.txt category strings per the Mendeley description (verify verbatim spelling on download)"}
+  - {native: "p0_20", target: "less than 20% stenosis", renderings: ["p0_20", "<20% stenosis"], synonyms: ["minimal stenosis"], provenance: "arXiv 2402.00570 Table 2 ('Label: p0_20, Lesion range: <20%') and Table 3 (1,944 labels); groundtruth/pX_vY_000ZZ.txt category strings, verified verbatim 2026-11-26 (all seven, with exactly the Table 3 counts)"}
   - {native: "p20_50", target: "20-49% stenosis", renderings: ["p20_50", "20 to 49% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p20_50, [20%, 49%]') and Table 3 (1,128 labels)"}
   - {native: "p50_70", target: "50-69% stenosis", renderings: ["p50_70", "50 to 69% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p50_70, [50%, 69%]') and Table 3 (999 labels)"}
   - {native: "p70_90", target: "70-89% stenosis", renderings: ["p70_90", "70 to 89% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p70_90, [70%, 89%]') and Table 3 (893 labels)"}
@@ -92,7 +94,7 @@ metadata:
   submodality: fluoroscopy
   submodality_note: "Invasive coronary angiography frames from an angiography (fluoroscopy) system; the MMBU paper's x-ray
     submodalities are only chest x-ray, fluoroscopy and mammography (arXiv 2606.06696 Fig. 3b/10), so 'fluoroscopy' is the
-    closest value (same open question as arcade_syntax)."
+    closest value. Decided: 'fluoroscopy' (user, 2026-11-26, registry batch 4 checklist item 4a)."
   specimen: homo sapiens
   body_part: heart
   stain: "radiocontrast injected through a percutaneous femoral or brachial catheter into the coronary arteries"
@@ -103,24 +105,29 @@ metadata:
     was Artis Zee (Siemens AG, Muenchen, Germany)'; projections RAO and LAO with cranial and caudal angulation; Introduction:
     'ICA acquisition is based on introducing radiocontrast through a catheter inserted by a percutaneous incision in the
     femoral or brachial artery'. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/cadica.py = selectedVideos keyframe lists + per-frame box TXT files, patient groups
+adapter: custom                      # data_engine/adapters/custom/cadica.py (module name = download_group): keyframe lists + per-keyframe box TXT files, patient groups
 adapter_args:
-  status: "PROPOSED: verify on download (layout from the Mendeley description and paper section 3.3; zip listing not read)"
-  root: "CADICA (expected top-level folder; verify)"
-  videos_dir: selectedVideos
-  keyframes: "pX/vY/pX_vY_selectedFrames.txt -> frame ids; image pX/vY/input/<frame>.png (name pattern to verify)"
-  boxes: "pX/vY/groundtruth/pX_vY_000ZZ.txt rows 'x y w h category' (delimiter and column order to verify; the .mat table is a
-    cross-check only)"
-  lesion_lists: ["pX/lesionVideos.txt", "pX/nonlesionVideos.txt"]
+  status: "WRITTEN 2026-11-26 (data_engine/adapters/custom/cadica.py, tests/test_cadica_adapter.py): layout, keyframe lists,
+    box rows and counts verified on the downloaded release (sha256 as registered)"
+  root: CADICA/selectedVideos        # <raw>/CADICA/selectedVideos/p<X>/v<Y>/{input/*.png, p<X>_v<Y>_selectedFrames.txt, groundtruth/}
+  keyframes: "verified: p<X>_v<Y>_selectedFrames.txt lists ids p<X>_v<Y>_<NNNNN> (CRLF or LF); image input/<id>.png
+    (512 x 512, 8-bit L)"
+  boxes: "verified: groundtruth/<id>.txt holds one row per lesion, 'x y w h <category>' (space-separated integers, CRLF),
+    one file per keyframe of every lesion video and none in non-lesion videos. The p<X>_v<Y>_groundTruthTable.mat files
+    are MATLAB table objects that scipy cannot decode; not read"
+  lesion_lists: ["p<X>/lesionVideos.txt", "p<X>/nonlesionVideos.txt"]   # verified: they partition each patient's video folders
   label_values: {p0_20: p0_20, p20_50: p20_50, p50_70: p50_70, p70_90: p70_90, p90_98: p90_98, p99: p99, p100: p100}
-  group_from: "re:selectedVideos/(?P<g>p\\d+)/"
-  skip_dirs: [nonselectedVideos]
-  keyframe_subsample: "PROPOSED: keyframes of one video are near-duplicates (1-151 frames per video); keep at most 4 evenly
-    spaced keyframes per video per box configuration to limit duplication"
+  groups: "the patient folder p<X>, set by the adapter (42 patients)"
+  skip_dirs: [nonselectedVideos]     # never extracted (fetch_config cadica.extract.exclude)
+  keyframes_per_config: 4            # at most 4 evenly spaced keyframes per video and label multiset (counts in notes)
 size_gb: 3.076
 notes: "42 patients, 668 videos (382 selected), 6,126 keyframes in selected videos (3,996 with lesions, 2,130 without) and 6,161
-  lesion boxes (Table 3); 512 x 512 PNG frames, Siemens Artis Zee. Training records: up to 6,161 grounded boxes on 3,996
-  keyframes, about 1,500 boxes after per-video keyframe subsampling; patient-level holdout. The seven categories are an
+  lesion boxes (Table 3); 512 x 512 PNG frames, Siemens Artis Zee. Verified 2026-11-26 on the release: 382 selected videos
+  (269 lesion, 113 non-lesion), 6,126 keyframes (3,996 with boxes), 6,161 boxes: p0_20 1,944, p20_50 1,128, p50_70 999,
+  p70_90 893, p90_98 930, p99 63, p100 204 (exactly Table 3); boxes 10-162 x 11-181 px, all inside the frame. Records
+  (adapter, keyframes_per_config 4: at most 4 evenly spaced keyframes per video and label multiset): 1,329 keyframes with
+  2,141 boxes (p0_20 552, p20_50 425, p50_70 337, p70_90 368, p90_98 374, p99 37, p100 48), 1,196 train / 133 holdout;
+  p99 comes from 13 videos of 8 patients and p100 from 11 videos of 3 patients. The seven categories are an
   ordinal stenosis-degree scale; p99 (63) and p100 (204) are rare. It adds a coronary lesion-grading label space (ARCADE has
   only stenosis yes/no at >= 50%). MMBU link: none found (not named in the paper or the coverage table beyond being a
   coronary-angiography candidate); it fills the unsourced Fluoroscopy submodality and Cardiology/X-ray, so mmbu_source_risk

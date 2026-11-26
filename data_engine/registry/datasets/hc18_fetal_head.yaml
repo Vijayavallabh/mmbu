@@ -74,14 +74,19 @@ split:
     There are 999 images in the trainingset, but the filenames only go to 805. Some ultrasound images were made during the same
     echoscopic examination and have therefore a very similar appearance. These images have an additional number in the filename in
     between \"_\" and \"HC\" (for example 010_HC.png and 010_2HC.png)' (challenge page). Hold out by the leading number. The images
-    come from 551 women; a woman may have more than one examination (different numbers), which the file names do not reveal, so
-    cluster near-duplicates by perceptual hash as a second guard. Organizer scope (2026-10-19): official training split only."
+    come from 551 women; a woman may have more than one examination (different numbers), which the file names do not reveal.
+    Near-duplicate check instead of a hash grouping (2026-11-26, 1023-bit long hash over all 999 training images): no two images
+    of different examinations are closer than 0.2815 (the six closest pairs, inspected, show different fetuses), while 9 of the
+    228 same-examination pairs are within 0.1, so the examination grouping already holds every near-duplicate. Measured: 806
+    examinations (000-805; 642 with 1 image, 141 with 2, 17 with 3, 6 with 4); the holdout (core's hash keyed by download_group
+    hc18) holds 52 examinations with 66 images. Organizer scope (2026-10-19): official training split only."
 tasks:
   - type: grounded_mask
-    label_source: "derived from the native annotation image <N>_HC_Annotation.png or <N>_<k>HC_Annotation.png (expected name; a third-party
-      listing shows training_set/000_HC.png + 000_HC_Annotation.png; verify on download), which
-      draws the sonographer's ellipse ('the sonographer manually annotated the HC. This was done by drawing an ellipse that best fits
-      the circumference of the head', paper Materials); the mask is the filled ellipse"
+    label_source: "derived from the native annotation image training_set/<N>_HC_Annotation.png or <N>_<k>HC_Annotation.png
+      (verified 2026-11-26: one 0/255 image per training image, same size), which draws the sonographer's ellipse as a ring
+      ('the sonographer manually annotated the HC. This was done by drawing an ellipse that best fits the circumference of the
+      head', paper Materials); the mask is the inside of the least-squares ellipse fitted to the ring plus the ring, which equals
+      the hole-filled ring wherever the ring is closed (995 of 999) and also fills the 4 rings cut by the frame border"
   - type: grounded_box
     label_source: "derived, not native: the box around the filled ellipse (one per image)"
   - type: detection
@@ -115,25 +120,32 @@ metadata:
     Netherlands', '551 pregnant women who received a routine ultrasound screening exam between May 2014 and May 2015', 'Voluson E8 or
     the Voluson 730 ultrasound device (General Electric, Austria)', '800 by 540 pixels with a pixel size ranging from 0.052 to 0.326
     mm'; Table 1 (all three trimesters) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/hc18.py (module name = download_group; not written yet): image + annotation-image pairing, ellipse filling, examination groups
+adapter: custom                      # data_engine/adapters/custom/hc18.py (module name = download_group): image + annotation pairing, ellipse fit and fill, examination groups
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Image naming comes from the challenge
-    page; the annotation file suffix and the CSV header are expected, not read"
-  images: "training_set/<N>_HC.png and training_set/<N>_<k>HC.png (expected folder name; 999 images, 800 x 540 px)"
-  annotations: "training_set/<N>_HC_Annotation.png and training_set/<N>_<k>HC_Annotation.png (expected): the drawn ellipse outline; fill the closed contour (largest
-    contour, holes filled) to get the head mask. Stop if any image lacks exactly one annotation image or if a filled region covers
-    less than 1% or more than 90% of the frame"
-  table: "_downloads/training_set_pixel_size_and_HC.csv (expected columns: filename, pixel size(mm), head circumference (mm)):
-    cross-check only, every training image must have one row; not a label"
-  group_from: "re:/(?P<g>\\d{3})_(?:\\d+)?HC\\.png$"   # leading number = echographic examination (challenge page)
+  status: "WRITTEN 2026-11-26 (data_engine/adapters/custom/hc18.py, tests/test_hc18_adapter.py): layout, annotation format,
+    CSV header and counts verified on the downloaded training files (md5 as registered)"
+  root: training_set                 # verified: <raw>/training_set/<N>_[<k>]HC.png + <N>_[<k>]HC_Annotation.png, 999 pairs
+  table: _downloads/training_set_pixel_size_and_HC.csv   # verified header 'filename,pixel size(mm),head circumference (mm)', 999 rows; cross-check only
+  label: HC
+  annotations: "verified: each annotation is a 0/255 image of the image's size that holds the sonographer's ellipse as one
+    ring (1,116-4,524 px). Mask = inside the least-squares ellipse fitted to the ring, plus the ring: identical to the
+    hole-filled ring on the 995 closed rings (IoU 1.0000 each), and it also covers the 4 rings cut by the frame border
+    (186, 346, 628_2, 787), where hole filling finds no interior"
+  max_hc_rel_error: 0.001            # fitted circumference x pixel size vs the CSV head circumference (measured max 0.00024)
+  groups: "examination = the leading number N of the file name (806 examinations: 642 with 1 image, 141 with 2, 17 with 3,
+    6 with 4), set by the adapter"
   holdout_frac: 0.08
-  never_read: "test_set.zip and test_set_pixel_size.csv (the official test split; not download refs)"
-  expected_counts: {train_images: 999, examinations_max: 806}   # numbers 000-805 (training_set starts at 000_HC.png), so at most 806 examinations
+  never_read: "test_set.zip and test_set_pixel_size.csv (the official test split; not download refs, never fetched)"
+  expected_counts: {train_images: 999, examinations: 806}
 size_gb: 0.133
 notes: "HC18: 1,334 2D fetal head ultrasound images from routine screening at Radboud UMC (Netherlands), all trimesters (most around
   12 and 20 weeks, the Dutch screening time points), fetuses without growth abnormalities; one ellipse per image drawn by the
   examining sonographer (training set). First-trimester skulls are soft and not always bright ('the skull is not yet visible as a
-  bright structure in the first trimester', paper Fig. 1), so masks there are harder. The trimester is not stored per image (the
+  bright structure in the first trimester', paper Fig. 1), so masks there are harder. Downloaded 2026-11-26 directly from
+  Zenodo (md5 of both refs as registered; Zenodo answered the fetchers' user agent): 999 images (975 at 800 x 540, the others
+  782-800 x 540-544), each with one annotation ring; the fitted ellipse circumference times the CSV pixel size equals the CSV
+  head circumference within 0.024% for every image; head masks cover 3.7-58% of the frame. Records (adapter): 999, one mask
+  and one box each, 933 train / 66 holdout. The trimester is not stored per image (the
   CSV gives only pixel size and HC), so no trimester label space is registered. Different population and devices from the
   registered prenatal entries (fetal_planes_db_*: Barcelona, 18-40 weeks), so it adds first-trimester and Dutch screening images
   to ultrasound, a weak modality (public-dev accuracy 0.10/0.16). MMBU evidence: none found; HC18 is not named in the MMBU paper

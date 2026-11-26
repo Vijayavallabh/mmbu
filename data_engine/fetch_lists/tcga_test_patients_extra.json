@@ -7,10 +7,22 @@
    "rule": "coordinator task 2026-11-26: OCELOT official-test TCGA patients onto the test-patient exclusion",
    "test_patients": 57,
    "already_on_shared_list": 19
+  },
+  "monuseg_test": {
+   "file": "Kumar et al., IEEE TMI 2020 (doi:10.1109/TMI.2019.2947628), Supplementary Information SupplementaryInfo_Complete_11Oct2019.pdf (21,907,900 bytes, sha256 6157ccbcb52c9741578f...; linked from monuseg.grand-challenge.org), Table S1 'Testing Data', rows 1-14; read 2026-11-26 (document only; no test image fetched)",
+   "rule": "user ruling 2026-11-26 (registry batch 4 checklist item 4j): MoNuSeg's 14 test-patient barcodes join the TCGA test list",
+   "test_patients": 14,
+   "already_on_shared_list": 2,
+   "already_on_extra_list": 0
   }
  },
  "patients": [
+  "TCGA-2Z-A9J9",
+  "TCGA-44-2665",
+  "TCGA-69-7764",
   "TCGA-A5-A0VQ",
+  "TCGA-A6-6782",
+  "TCGA-AC-A2FO",
   "TCGA-AX-A05T",
   "TCGA-AX-A06D",
   "TCGA-BG-A220",
@@ -21,10 +33,12 @@
   "TCGA-BP-4353",
   "TCGA-BP-4988",
   "TCGA-BP-5006",
+  "TCGA-CU-A0YN",
   "TCGA-D6-8568",
   "TCGA-D7-6526",
   "TCGA-D7-8578",
   "TCGA-DQ-7594",
+  "TCGA-EJ-A46H",
   "TCGA-FJ-A3Z7",
   "TCGA-FJ-A871",
   "TCGA-G2-A2EF",
@@ -32,7 +46,11 @@
   "TCGA-G2-A3IB",
   "TCGA-G2-AA3B",
   "TCGA-G2-AA3C",
+  "TCGA-GL-6846",
+  "TCGA-HC-7209",
   "TCGA-HF-7131",
+  "TCGA-HT-8564",
+  "TCGA-IZ-8196",
   "TCGA-JU-AAVI",
   "TCGA-KM-A7QA",
   "TCGA-KM-A7QD",
@@ -47,11 +65,27 @@
   "TCGA-UW-A72I",
   "TCGA-UW-A72M",
   "TCGA-UW-A72P",
-  "TCGA-UW-A7GY"
+  "TCGA-UW-A7GY",
+  "TCGA-ZF-A9R5"
  ],
  "organs": {
+  "TCGA-2Z-A9J9": [
+   "kidney"
+  ],
+  "TCGA-44-2665": [
+   "lung"
+  ],
+  "TCGA-69-7764": [
+   "lung"
+  ],
   "TCGA-A5-A0VQ": [
    "endometrium"
+  ],
+  "TCGA-A6-6782": [
+   "colon"
+  ],
+  "TCGA-AC-A2FO": [
+   "breast"
   ],
   "TCGA-AX-A05T": [
    "endometrium"
@@ -83,6 +117,9 @@
   "TCGA-BP-5006": [
    "kidney"
   ],
+  "TCGA-CU-A0YN": [
+   "bladder"
+  ],
   "TCGA-D6-8568": [
    "head-and-neck"
   ],
@@ -94,6 +131,9 @@
   ],
   "TCGA-DQ-7594": [
    "head-and-neck"
+  ],
+  "TCGA-EJ-A46H": [
+   "prostate"
   ],
   "TCGA-FJ-A3Z7": [
    "bladder"
@@ -116,8 +156,20 @@
   "TCGA-G2-AA3C": [
    "bladder"
   ],
+  "TCGA-GL-6846": [
+   "kidney"
+  ],
+  "TCGA-HC-7209": [
+   "prostate"
+  ],
   "TCGA-HF-7131": [
    "stomach"
+  ],
+  "TCGA-HT-8564": [
+   "brain"
+  ],
+  "TCGA-IZ-8196": [
+   "kidney"
   ],
   "TCGA-JU-AAVI": [
    "endometrium"
@@ -163,6 +215,9 @@
   ],
   "TCGA-UW-A7GY": [
    "kidney"
+  ],
+  "TCGA-ZF-A9R5": [
+   "bladder"
   ]
  }
 }

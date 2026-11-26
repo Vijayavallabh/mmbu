@@ -68,17 +68,25 @@ split:
   use: [train]
   group_key: run_id
   notes: "Only the official training runs exist in this dataset, so everything comes from the training split. Group = run
-    (tomogram); core's group-hash holdout over 7 runs is coarse (expect 0-1 held-out run): set holdout_frac so that exactly one run
-    (e.g. hash-selected) serves MSV-ID, or keep all seven in train and evaluate only qualitatively. Neighbouring z-slices are
-    near-duplicates: sample slices at least one particle diameter apart."
+    (tomogram). Core's group hash over the 7 runs (key 'czii_cryoet::<run>', measured 2026-11-26): TS_73_6 0.176, TS_86_3 0.350,
+    TS_5_4 0.459, TS_6_4 0.817, TS_6_6 0.897, TS_69_2 0.939, TS_99_9 0.991, so the default 0.08 would hold out no run;
+    adapter_args.holdout_frac 0.2 holds out exactly one, TS_73_6 (215 particles), for MSV-ID. Neighbouring z-slices are
+    near-duplicates: classification crops of one species closer than 48 px in x and y and 7 slices in z are not repeated, and
+    box crops are anchored on particles that no earlier crop already boxed."
 tasks:
-  - type: detection
-    label_source: "ground-truth point annotations (x, y, z particle centres, origin at the tomogram corner; paper 'Ground truth
-      labels ... x,y,z coordinates of the center of each particle') projected onto z-slices or thin slab projections of the
-      10.012 A denoised tomogram; box = particle-radius square around each centre whose z lies within the slab. Radii from the
-      paper's Table 1 / the competition's per-class radii (verify on download); at most K=10 boxes per item, tiled crops"
+  - type: grounded_box
+    label_source: "ground-truth point annotations (particle centres in voxels of the 10.012 A tomogram) of the particles whose
+      centre lies within half a radius of the centre of a 7-slice slab mean (256 x 256 px crop); box = square of the particle's
+      visible diameter in the slab, radii 60 / 65 / 90 / 150 / 130 / 135 A (ferritin, beta-amylase, beta-galactosidase,
+      ribosome, thyroglobulin, VLP: Peck et al. 2025, the challenge's distance thresholds of half a radius). One box is
+      outlined per item. CHANGED from the proposed detection task on download (2026-11-26): the authors report that the ground
+      truth misses valid particles (Peck et al. 2024 'our ground truth labels very likely missed some true positives'; Peck
+      et al. 2025 Extended Data Fig. 7: 11,099 apoferritin, 2,624 beta-galactosidase, 9,931 thyroglobulin and 238 VLP particles
+      missing; only score-1 ribosomes kept), and the box crops show unboxed particles of the same species, so no crop can be
+      claimed complete: records carry detection_ok false (data_engine.build_shards keeps them out of detection)"
   - type: ungrounded_classification
-    label_source: "species of a single particle-centred crop (subvolume slab projection) of one ground-truth point"
+    label_source: "species of the ground-truth particle at the centre of a 96 x 96 px crop of a 7-slice slab mean centred on its
+      z; crops in which half or more of a visible particle of another (annotated) species lies are dropped"
 labels:
   - native: "ferritin complex"
     target: ferritin complex
@@ -146,23 +154,61 @@ metadata:
     and ctf corrected tomograms'; tomogram voxelSpacing 10.012 A; Peck et al. 2024 (phantom sample, functionalized grids). Field
     values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml: 'cryo-electron tomography' under electron
     microscopy; specimen example 'in vitro')"
-adapter: custom                      # proposed data_engine/adapters/custom/czii_cryoet.py (MRC volume + ndjson points)
+adapter: custom                      # data_engine/adapters/custom/czii_cryoet.py (MRC volume + ndjson points)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout and counts from the GraphQL API (runs, tomogram ids, annotation
-    file paths) read 2026-11-26; nothing was downloaded."
-  runs: [TS_5_4, TS_69_2, TS_6_4, TS_6_6, TS_73_6, TS_86_3, TS_99_9]
-  tomogram: "Reconstructions/VoxelSpacing10.012/Tomograms/100/<run>.mrc (denoised; 630 x 630 x 184; verify the MRC mode and header
-    voxel size on download)"
-  points: "Reconstructions/VoxelSpacing10.012/Annotations/<id>/<object>-2.0_point.ndjson, one JSON object per point with a location
-    {x, y, z} (verify units: voxels at 10.012 A vs Angstrom; the competition files used Angstrom)"
+  status: "VERIFIED 2026-11-26 on the download of 2026-11-26 (uv run python -m data_engine.download czii_cryoet_particles:
+    fetch_config czii_cryoet.s3.include_keys selected 99 keys, 2,045,280,343 bytes, of the 5,407 keys / 131.98 GB under
+    10440/). Every tomogram header and metadata file and every ground-truth point file was read; records counted by the
+    adapter; the contact sheet of uv run python -m data_engine.adapters.check czii_cryoet_particles --sheet, two full
+    7-slice slabs with every ground-truth particle circled, 12 box crops and 36 classification crops were viewed (boxes sit
+    on the particles; ferritin small rings, VLP capsids and one tubular VLP, ribosomes large blobs; many visible particles of
+    the same species carry no ground-truth point)"
+  evidence: "Radii and ground-truth caveats read through Paperclip (research reads, 2026-11-26): Peck A, et al. 'Lessons learned
+    from a Kaggle challenge for particle picking in cryo-electron tomography', bioRxiv doi:10.1101/2025.11.03.686153,
+    content.lines L56 (distance thresholds of half the radius: 30 / 32.5 / 45 / 75 / 65 / 67.5 A) and L82 (Extended Data
+    Fig. 7: valid particles missing from the ground truth); Peck A, et al. 'Annotating CryoET Volumes: A Machine Learning
+    Challenge', bioRxiv doi:10.1101/2024.11.04.621686, content.lines L41 ('our ground truth labels very likely missed some
+    true positives'; partial particles at boundaries kept; VLP tubes kept) and L80 (only score-1 ribosomes retained)"
+  # Operational args (module data_engine.adapters.custom.czii_cryoet, whose docstring states the layout and rules)
+  root: _fetch/s3
+  runs: [TS_5_4, TS_69_2, TS_6_4, TS_6_6, TS_73_6, TS_86_3, TS_99_9]   # the run folders on disk must be exactly these
+  voxel_A: 10.012
+  voxel_dir: "10.012"                # Reconstructions/VoxelSpacing10.012/
+  size_xyz: [630, 630, 184]          # tomogram_metadata.json size and the MRC header (mode 2 float32, map order 1 2 3)
   label_values: {ferritin_complex: "ferritin complex", beta_amylase: "Beta-amylase", beta_galactosidase: "Beta-galactosidase",
-    cytosolic_ribosome: "cytosolic ribosome", thyroglobulin: "Thyroglobulin", pp7_vlp: "virus-like capsid"}
-  ground_truth_only: "use only annotations whose groundTruthStatus is true (annotation ids 100-105 in TS_5_4); the Octopi, TopCup
-    and membrain-seg annotations are model output and are never labels"
-  group_from: run
+    cytosolic_ribosome: "cytosolic ribosome", thyroglobulin: "Thyroglobulin", pp7_vlp: "virus-like capsid"}   # <object> of <object>-2.0_point.ndjson -> native
+  object_names: {ferritin_complex: "ferritin complex", beta_amylase: "Beta-amylase", beta_galactosidase: "Beta-galactosidase",
+    cytosolic_ribosome: "cytosolic ribosome", thyroglobulin: "Thyroglobulin", pp7_vlp: "virus-like capsid"}   # annotation_object.name each <object>-2.0.json must state
+  radius_A: {ferritin_complex: 60, beta_amylase: 65, beta_galactosidase: 90, cytosolic_ribosome: 150, thyroglobulin: 130,
+    pp7_vlp: 135}                    # Peck et al. 2025 (doi:10.1101/2025.11.03.686153), scoring: thresholds of half the radius = 30 / 32.5 / 45 / 75 / 65 / 67.5 A
+  expected_points: {ferritin_complex: 375, beta_amylase: 83, beta_galactosidase: 103, cytosolic_ribosome: 331, thyroglobulin: 244,
+    pp7_vlp: 113}                    # ground-truth points over the 7 runs (object_count of every annotation file = its lines)
+  group_from: 're:^_fetch/s3/(?P<g>TS_\d+_\d+)/'
+  holdout_frac: 0.2                  # holds out exactly one run, TS_73_6 (split.notes)
+  slab: 7                            # slices averaged per image (7 x 1.0012 nm)
+  window: [1, 99]                    # percentiles of the whole 630 x 630 slab mapped to 0 and 255
+  strong_frac: 0.5                   # boxed / anchored only when the centre lies within half a radius of the slab centre
+  box_crop: 256
+  box_margin: 24                     # the anchor particle lies at least this far inside its box crop
+  cls_crop: 96
+  ground_truth_only: "only Annotations/100-105 (<object>-2.0, ground_truth_status true) are fetched and read; the Octopi /
+    TopCup oriented points (107-117, '-1.0') and the membrain-seg mask (106) are model output and are never fetched"
   holdout_namespace: null            # no other registry entry holds these tomograms (checked 2026-11-26: no cryo-ET entry exists)
-  rendering: "z-slab mean projections (thickness about one particle radius) of the denoised tomogram, 8-bit by robust percentile
-    windowing; crops 256-630 px"
+  layout_evidence: "On disk 2026-11-26 (raw dir /home/prachh/work/mmbu/raw/czii_cryoet/_fetch/s3): dataset_metadata.json and, per
+    run, Reconstructions/VoxelSpacing10.012/Tomograms/100/<run>.mrc (292,119,424 bytes; MRC2014 mode 2, 630 x 630 x 184, cell
+    6307.56 x 6307.56 x 1842.21 A = 10.012 A voxels, origin 0, no extended header, label 'Validated by cryoET data portal.')
+    with tomogram_metadata.json (processing 'denoised', processing_software 'DenoisET', ctf_corrected true, reconstruction
+    'WBP' with AreTomo3 v1.0.23, voxel_spacing 10.012), and Annotations/100-105/<object>-2.0_point.ndjson (lines
+    {\"type\": \"point\", \"location\": {x, y, z}} in voxels: x 7.8-623.0, y 4.1-621.4, z 29.8-180.7) with <object>-2.0.json
+    (ground_truth_status true, method_type 'hybrid', version 2.0, object_count = lines). 1,249 points: ferritin 375,
+    ribosome 331, thyroglobulin 244, VLP 113, beta-galactosidase 103, beta-amylase 83; per run TS_5_4 136, TS_69_2 141,
+    TS_6_4 191, TS_6_6 143, TS_73_6 215, TS_86_3 221, TS_99_9 202"
+  records: "1,074 records (2026-11-26; train 894 / holdout 180, the holdout = run TS_73_6): 491 box records with 2,076 boxes
+    (train 410 records / holdout 81) and 583 classification crops (train 484 / holdout 99). Boxes, train | holdout: ribosome
+    577 | 105, thyroglobulin 391 | 54, ferritin 369 | 128, VLP 156 | 42, beta-galactosidase 132 | 18, beta-amylase 91 | 13;
+    1-14 boxes per crop. Classification crops, train | holdout: ribosome 155 | 29, thyroglobulin 119 | 12, ferritin 101 | 43,
+    VLP 43 | 9, beta-amylase 34 | 1, beta-galactosidase 32 | 5. Dropped: 194 border boxes, 2 boxes overlapping another
+    species, 1 anchor box; 471 classification crops with half of another species' particle inside, 195 near-duplicates"
 size_gb: 2.05
 notes: "Seven 630 x 630 x 184 denoised tomograms (10 A voxels, 6,300 x 6,300 A field) of a 'phantom' sample: HEK293T lysate with
   lysosomes captured on GFP-nanobody grids plus apoferritin, beta-amylase, beta-galactosidase, thyroglobulin, human serum albumin
@@ -171,4 +217,7 @@ notes: "Seven 630 x 630 x 184 denoised tomograms (10 A voxels, 6,300 x 6,300 A f
   shows a Cryo-Electron Tomography bar in Fig. 3b without naming a source (docs/mmbu_source_coverage.csv row '[unnamed source(s)]
   Cryo-Electron Tomography', candidate cziicryoetobjectidentificationexperimentaltrainingdata). The portal's public 2024 release
   makes it a plausible MMBU source (possible_source). Particles are small (ferritin about 6 nm radius = 6 voxels), so crops must
-  stay near native resolution. Hash-dedup slices against the reference sets before use (docs/compliance.md section 4)."
+  stay near native resolution. Hash-dedup slices against the reference sets before use (docs/compliance.md section 4).
+  On download (2026-11-26) the proposed detection task became grounded_box (tasks: the ground truth misses valid particles, so a
+  crop's box set is never complete); records and counts in adapter_args.records. Crops are native 1 nm/px (256 px box crops,
+  96 px classification crops), dark protein on grey."

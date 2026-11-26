@@ -64,13 +64,16 @@ split:
     images per woman (1x, 3x, 5x, 7x, before and after acetic acid), so splitting by image would leak. Holdout by core hash of
     the participant id (default holdout_frac). Participant count differs between sources: the Mendeley description says 'image
     samples collected from a total of 345 individuals' and the folder range is buth_001-buth_345, while the data article Table 2
-    gives 332 women (210 Normal + 122 Abnormal); count participant folders on download and report the difference. The article is
-    itself CC BY-NC (journal licence), which does not govern the Mendeley data record (CC BY 4.0)."
+    gives 332 women (210 Normal + 122 Abnormal). Measured on download (2026-11-26): 332 participant folders (210 in 01_Normal,
+    122 in 02_Abnormal), numbered buth_001-buth_345 with 13 numbers unused, so the article's 332 is right and '345' is the
+    highest folder number. The article is itself CC BY-NC (journal licence), which does not govern the Mendeley data record (CC
+    BY 4.0). Records (2026-11-26, after dropping 35 byte-identical duplicates): 3,321 (Normal 2,110, Abnormal 1,211), all
+    official 'train' (no official split); holdout = core group hash of the participant (default 0.08)."
 tasks:
-  - {type: ungrounded_classification, label_source: "class folder of the image (data article: 'two primary folders: 01_Normal and 02_Abnormal'); image file names '[PatientID]_[p/po]_[magnification].jpg' with optional a/b/c suffixes"}
+  - {type: ungrounded_classification, label_source: "class folder of the image (data article: 'two primary folders: 01_Normal and 02_Abnormal'); verified 2026-11-26: exactly the two folders 01_Normal and 02_Abnormal; file names '<p|po><k>[a-d].jpg', see adapter_args.file_names"}
 labels:
-  - {native: "Normal", target: "normal cervix", renderings: ["normal", "normal cervix"], synonyms: ["no cervical abnormality"], field: "folder '01_Normal'", provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Folder structure: 'two primary folders: 01_Normal and 02_Abnormal'; Table 2 'Normal | 210 (63.3 %) | 2134'; 'Normal (no cervical abnormalities)'); https://data.mendeley.com/datasets/j5mhfhxrwj/1 ('Normal'). Verify on download"}
-  - {native: "Abnormal", target: "abnormal cervix", renderings: ["abnormal", "abnormal cervix", "cervical lesion present"], synonyms: ["colposcopically abnormal"], field: "folder '02_Abnormal'", provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Table 2 'Abnormal | 122 (36.7 %) | 1222'; 'Abnormal (cervical lesions identified by colposcopic features including acetowhite changes, punctation, and mosaicism)'; 'The Abnormal category encompasses cervical lesions'). Verify on download"}
+  - {native: "Normal", target: "normal cervix", renderings: ["normal", "normal cervix"], synonyms: ["no cervical abnormality"], field: "folder '01_Normal'", provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Folder structure: 'two primary folders: 01_Normal and 02_Abnormal'; Table 2 'Normal | 210 (63.3 %) | 2134'; 'Normal (no cervical abnormalities)'); https://data.mendeley.com/datasets/j5mhfhxrwj/1 ('Normal'). Verified 2026-11-26: folder 01_Normal, 210 participants, 2,134 images"}
+  - {native: "Abnormal", target: "abnormal cervix", renderings: ["abnormal", "abnormal cervix", "cervical lesion present"], synonyms: ["colposcopically abnormal"], field: "folder '02_Abnormal'", provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Table 2 'Abnormal | 122 (36.7 %) | 1222'; 'Abnormal (cervical lesions identified by colposcopic features including acetowhite changes, punctation, and mosaicism)'; 'The Abnormal category encompasses cervical lesions'). Verified 2026-11-26: folder 02_Abnormal, 122 participants, 1,222 images"}
 question:
   options_name: "colposcopic impression"
   context: "A digital colposcopy photograph of the human uterine cervix viewed through a vaginal speculum at 1x to 7x magnification, before or after application of 5% acetic acid"
@@ -89,24 +92,42 @@ metadata:
     'The cervix was visualized using a sterile vaginal speculum'; '2048 × 1536 pixel resolution in JPEG format using medical-grade
     digital colposcopy equipment with integrated LED illumination') + arXiv 2606.06696 taxonomy (submodality 'colposcopy' under
     modality 'endoscopy' in data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/bowen_colposcopy.py (not written yet): class folders, participant groups from buth_NNN, acetic-acid phase and magnification parsed from the file name for optional context
+adapter: custom                      # data_engine/adapters/custom/bowen_colposcopy.py: class folders, participant groups, byte-identical duplicates dropped
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout from the data article"
-  class_dirs: {"01_Normal": Normal, "02_Abnormal": Abnormal}   # any other top-level class folder -> stop and re-register the label space (license.needs_human (2))
-  group_from: "re:(?P<g>buth_\\d{3})"
-  filename_fields: "re:^(?P<pid>buth_\\d{3})_(?P<phase>p|po)_(?P<mag>[1357])x(?P<variant>[a-c])?\\.jpg$ (p = pre-acetic acid, po =
-    post; verify on download)"
-  quality_flags: "quality_flags.csv lists 82 images below the sharpness threshold (72 at 7x); keep them unless the contact sheet
-    shows them unreadable"
-  annotations: "CVAT polygon JSON (lesion boundaries, acetowhite regions, cervical os, transformation zone) mentioned by the article;
-    not registered as a task until its labels are read from the files"
-  expected_counts: {Normal: 2134, Abnormal: 1222}   # data article Table 2; stop if the archive holds far fewer images (possible multi-part export)
-  layout_evidence: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Folder structure and file organization)"
+  status: "VERIFIED 2026-11-26 on the downloaded Mendeley v1 zip (sha256 11ca3393... = source.download): adapter written, tests
+    tests/test_bowen_colposcopy_adapter.py, contact sheet reviewed, compact cache built and verified"
+  root: "Colposcopy_Data_In_Brief"
+  class_dirs: {"01_Normal": Normal, "02_Abnormal": Abnormal}   # exactly these two class folders exist; any other one raises (license.needs_human (2): 2 classes, not 3)
+  expected_counts: {Normal: 2134, Abnormal: 1222}   # JPEG files per class folder before de-duplication (= data article Table 2); a difference raises
+  expected_participants: {Normal: 210, Abnormal: 122}   # participant folders per class (= data article Table 2, 332 women); a difference raises
+  group: "participant folder buth_NNN (group_override in the adapter); no participant folder occurs in both classes"
+  duplicates: "35 JPEGs are byte-identical to another file of the same participant (34 groups, e.g. buth_161/p1(1).jpg = p1.jpg,
+    buth_228/p2.jpg = po2.jpg): one file per group is kept, a name without a '(n)' copy suffix first, then sorted order (stat
+    skip:byte_identical_duplicate); no file is byte-identical across participants"
+  file_names: "measured 2026-11-26: '<p|po><k>[a-d].jpg' (p = before, po = after acetic acid; k = view 1-4, three 'po7' and one
+    'p5') plus 16 irregular names ('p1(1).jpg' copies, 'p.jpg', 'p01.jpg', 'pb.jpg', '-2a.jpg', 'buth_304.jpg'); NOT the data
+    article's '[PatientID]_[p/po]_[magnification].jpg'. k 1/2/3/4 showed the burned-in magnification X1/X3/X5/X7 on all 12
+    images of a visual check. Not parsed and not a label (some p/po pairs are byte-identical files)"
+  overlays: "every image carries burned-in text from the colposcope: a red date/time stamp along the top (2025-06-16 to 2025-07-25,
+    both classes over the whole range in the visual check) and the magnification 'X1' / 'X3' / 'X5' / 'X7' at the top left.
+    Kept as is (no class information; the question context names the 1x to 7x range)"
+  not_in_archive: "the data article's quality_flags.csv (82 blurred images) and CVAT polygon JSON are not in the Mendeley zip (central
+    directory 2026-11-26: only .jpg, .txt and .DS_Store); so no quality filter and no polygon task"
+  text_files: "313 per-participant buth_NNN.txt files (201 of the 210 Normal and 111 of the 122 Abnormal participants; buth_161 has
+    two) hold a free-text cervical cytology result in Bethesda terms (NILM, ASCUS, LSIL, HSIL / CIN II-III, atrophic, reactive,
+    inadequate). Not a registry label and never read by the adapter (a possible later label space; colposcopic impression and
+    cytology disagree for some women, e.g. Normal-folder participants with ASCUS)"
+  layout_evidence: "central directory of the Mendeley zip (read 2026-11-26 before the download) and the extracted files; data article
+    https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Folder structure and file organization)"
 size_gb: 0.119
 notes: "3,356 digital colposcopy images of 332 women (Bowen University Teaching Hospital, June-July 2025; first public 2025-12-04,
-  before the MMBU paper of 2026-06), two colposcopic-impression classes judged by four gynaecologists with consensus. Training
-  records about 3,100 images (about 92% of 3,356 after the patient holdout). The magnification and acetic-acid phase in the file
-  names could feed optional context or a separate label space later; not registered now. MMBU evidence: MMBU has about 90
+  before the MMBU paper of 2026-06), two colposcopic-impression classes judged by four gynaecologists with consensus. Measured
+  2026-11-26 (compact cache verified): 3,321 records after dropping 35 byte-identical duplicates, all 640 x 480 RGB JPEGs (the
+  Mendeley copy is downscaled from the article's 2048 x 1536, which explains the small 118.9 MB file: the '-1-001' zip is the
+  complete set, 3,356 images = article Table 2, not the first part of a multi-part export); train 3,066 (Normal 1,948 from 195 women, Abnormal 1,118 from
+  112) and holdout 255 (Normal 162 from 15 women, Abnormal 93 from 10). The magnification and acetic-acid phase in the file
+  names could feed optional context or a separate label space later; not registered now, nor the per-participant cytology
+  text (adapter_args.text_files). MMBU evidence: MMBU has about 90
   colposcopy items (Fig. 3b) and names no source (docs/mmbu_source_coverage.csv row '[unnamed source(s)] Colposcopy'); this is the
   candidate the coverage file lists for that gap and our registry has no colposcopy entry, hence possible_source. Other colposcopy
   leads: INTELKAMAT (first public 2026-07-19, after MMBU curation: MSV-OOD only, docs/msv_ood_candidates.md) and the Intel &

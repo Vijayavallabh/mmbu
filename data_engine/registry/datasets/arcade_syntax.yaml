@@ -60,18 +60,29 @@ split:
   official:
     train: "syntax/train: 1,000 images + annotations/train.json ('These frames were then split into training, public
       validation, and private testing sets, with 1000, 200, and 300 samples in each partition', Methods)"
-    val: "syntax/val: 200 images + val.json (the challenge's public validation set). Evaluation only (organizer clarification
-      2026-10-19), not in split.use"
+    val: "syntax/val: 200 images + val.json (the challenge's public validation set; 1,168 instances). Evaluation only
+      (organizer clarification 2026-10-19), not in split.use: fetched and kept on disk (2026-11-26), never read while
+      split.use is [train]; the adapter tags val records official_split=val"
     test: "syntax/test: 300 images + test.json (the challenge's private test set, released with annotations after the
-      challenge; Table 2 reports results on it). Never extracted, never opened"
+      challenge; Table 2 reports results on it). Never fetched: the range fetch requested only the train and val members
+      (fetch_config arcade.extract, fetch_lists/arcade_members.json), so no test byte was transferred; the adapter raises
+      if a test folder is ever on disk"
   use: [train]
   group_key: image
-  notes: "Official split by folder. Patient ids are not released: a patient contributes 0-2 frames per viewing angle and
-    '0 to 12 frames from a single patient' (Methods), and file names carry only an image id, so group = image with a
-    near-duplicate hash grouping before the holdout is carved (kvasir_seg long-hash pattern), to keep frames of one patient's
-    run from straddling train and holdout. The syntax and stenosis objectives use different frames ('a different set of 1500
-    images', Background) from one cohort of 1,500 patients, so the two entries may share patients; the stenosis entry uses the
-    same holdout hash namespace (holdout_namespace arcade_syntax)."
+  notes: "Official split by folder (verified 2026-11-26: arcade/syntax/{train,val}/images/<n>.png, n = 1..1,000 / 1..200,
+    plus one COCO JSON per split). Patient ids are not released: a patient contributes 0-2 frames per viewing angle and
+    '0 to 12 frames from a single patient' (Methods), and file names carry only an image id, so group = image, joined into
+    near-duplicate clusters (1023-bit long hash, union-find at distance <= 0.33) before the holdout is carved. The paper says
+    the stenosis objective uses 'a different set of 1500 images' (Background), but the objectives share frames: measured on
+    the 2,400 fetched train and val frames, 339 cross-objective pairs are one frame exported twice (long-hash distance
+    < 0.025, mean pixel difference 1.5-2.8 grey levels, never byte-identical): stenosis train / syntax train 249, stenosis
+    train / syntax val 71, stenosis val / syntax train 18, stenosis val / syntax val 1. The clusters therefore span both
+    objectives, and one clustering serves both entries; core's holdout hash is keyed by the shared download_group arcade.
+    Threshold: every pair inspected up to 0.330 showed one patient and projection (frames of one run), and the first
+    different-patient pairs appear at 0.332-0.334. On the 2,000 train frames of both objectives this gives 281 clusters
+    (276 pairs, 5 triples). This entry: 995 records in 991 groups, 248 of them shared with arcade_stenosis; holdout 77
+    records in 77 groups. Byte-identical frames within syntax train (20 = 214, 168 = 793, 337 = 972, 478 = 887,
+    501 = 612) yield one record each. The official test folders cannot be compared (never fetched): see training_hold."
 tasks:
   - type: grounded_mask
     label_source: "annotations/train.json 'segmentation' polygons ('coordinates of mask edge points'), one instance per
@@ -79,7 +90,8 @@ tasks:
       annotated ('only approximately 60-80% of the total area of the vasculature is annotated in the masks', Technical
       Validation), so unlabeled vessels are not negatives"
   - type: grounded_box
-    label_source: "annotations 'bbox' (XYWH) of one segment instance; verify against the polygon extent"
+    label_source: "annotations 'bbox' (XYWH) of one segment instance; equal to the polygon's extent (verified 2026-11-26),
+      which the adapter uses"
   - type: detection
     label_source: "boxes of the segment instances on the frame, K <= 10; frames with more than K instances of the asked class
       are not detection items"
@@ -95,7 +107,7 @@ labels:
   - {native: "9", target: "first diagonal branch (segment 9)", renderings: ["first diagonal", "segment 9"], synonyms: ["D1"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '9'; SYNTAX definitions ('9. First diagonal')"}
   - {native: "9a", target: "first diagonal a branch (segment 9a)", renderings: ["first diagonal a", "segment 9a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '9a'; SYNTAX definitions ('9a. First diagonal a')"}
   - {native: "10", target: "second diagonal branch (segment 10)", renderings: ["second diagonal", "segment 10"], synonyms: ["D2"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '10'; SYNTAX definitions ('10. Second diagonal')"}
-  - {native: "10a", target: "second diagonal a branch (segment 10a)", renderings: ["second diagonal a", "segment 10a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Methods (identifiers 'ranging from 1 to 16c'; 25 SYNTAX regions, Background); not in Table 2 (presumably no instance in the 300 test images; verify presence in train.json); SYNTAX definitions ('10a. Second diagonal a')"}
+  - {native: "10a", target: "second diagonal a branch (segment 10a)", renderings: ["second diagonal a", "segment 10a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Methods (identifiers 'ranging from 1 to 16c'; 25 SYNTAX regions, Background); not in Table 2 (presumably no instance in the 300 test images); measured 2026-11-26: 1 instance in train.json, 6 in val.json; SYNTAX definitions ('10a. Second diagonal a')"}
   - {native: "11", target: "proximal circumflex artery (segment 11)", renderings: ["proximal circumflex", "segment 11"], synonyms: ["proximal LCX"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '11'; SYNTAX definitions ('11. Proximal circumflex')"}
   - {native: "12", target: "intermediate or anterolateral branch (segment 12)", renderings: ["intermediate/anterolateral", "segment 12"], synonyms: ["ramus intermedius"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '12'; SYNTAX definitions ('12. Intermediate/anterolateral')"}
   - {native: "12a", target: "obtuse marginal a branch (segment 12a)", renderings: ["obtuse marginal a", "segment 12a"], synonyms: ["first obtuse marginal"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '12a' and Methods ('obtuse margins in LCX'); SYNTAX definitions ('12a. Obtuse marginal a')"}
@@ -122,7 +134,8 @@ metadata:
     and mammography under x-ray and contain no angiography value, so 'fluoroscopy' is the closest paper value. The paper's own
     label for its coronary-angiogram items is not shown (docs/mmbu_source_coverage.csv, '[unidentified] X-ray coronary
     angiography classification source'), and v2 Fig. 9 shows no Cardiology domain, so the approver may prefer null + note
-    if fluoroscopy supervision for angiograms is judged unsafe."
+    if fluoroscopy supervision for angiograms is judged unsafe. Decided: 'fluoroscopy' (user, 2026-11-26, registry batch 4
+    checklist item 4a)."
   specimen: homo sapiens
   body_part: heart
   stain: "iodinated contrast (Omnipaque-type agent) injected into the coronary arteries through a femoral catheter"
@@ -134,31 +147,45 @@ metadata:
     to 120 frames per video'; patient cohort 'The total number of patients is 1500' (Research Institute of Cardiology and
     Internal Diseases, Almaty, Kazakhstan; ages 19-90). Domain cardiology (coronary artery disease); radiology as for the other
     imaging entries. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/arcade.py (module name = download_group), mode syntax, shared with arcade_stenosis: generic COCO reading (one JSON per official subset) + near-duplicate long-hash groups, which the generic coco adapter (regex group_from) cannot express
+adapter: custom                      # data_engine/adapters/custom/arcade.py (module name = download_group), shared with arcade_stenosis
 adapter_args:
-  mode: syntax
-  status: "PROPOSED: verify on download. Layout from the paper's Data Records and the Zenodo description; archive listing not
-    read"
-  root: "syntax"                     # PROPOSED: the zip's top-level folder name (e.g. arcade/syntax) must be checked
-  split_files: {train: "train/annotations/train.json", val: "val/annotations/val.json", test: "test/annotations/test.json"}
-  images_dirs: {train: "train/images", val: "val/images", test: "test/images"}
-  skip_splits: [test]                # never extracted (fetch_config arcade.extract.exclude */test/*) and never opened
-  category_names: "expected categories[].name = the SYNTAX ids '1' ... '16c' (25 values) plus 'stenosis' (id 26, the other
-    objective, never present in syntax JSONs; drop if seen). Expected id order (from community code, NOT verified): 1-9 -> '1'-'9',
-    10 '9a', 11 '10', 12 '10a', 13 '11', 14 '12', 15 '12a', 16 '13', 17 '14', 18 '14a', 19 '15', 20 '16', 21 '16a', 22 '16b',
-    23 '16c', 24 '12b', 25 '14b', 26 'stenosis'. Map by name, never by id; fail on any unknown name"
-  group_from: "near-duplicate long-hash clusters of the frames (no patient id in the release)"
-  polygon_format: "paper: segmentation 'coordinates of mask edge points in XYXY format' (flattened x,y pairs, COCO style);
-    bbox XYWH"
+  mode: syntax                       # objective folder arcade/syntax/; the near-duplicate groups span both objectives
+  status: "WRITTEN 2026-11-26 (data_engine/adapters/custom/arcade.py, tests/test_arcade_adapter.py): layout, categories, ids
+    and counts verified on the fetched train and val members; the official test folders were never fetched"
+  root: arcade                       # <raw>/arcade/{syntax,stenosis}/{train,val}/{images/<n>.png, annotations/<split>.json}
+  near_dup_max_dist: 0.33            # long-hash distance linking frames of one run (measured 2026-11-26, see split.notes)
+  double_iou: 0.5                    # same-label instances overlapping at IoU >= 0.5 are one object annotated twice
+  category_ids: "verified 2026-11-26 in all four JSONs (the same 26 categories): 1-9 -> '1'-'9', 10 '9a', 11 '10', 12 '10a',
+    13 '11', 14 '12', 15 '12a', 16 '13', 17 '14', 18 '14a', 19 '15', 20 '16', 21 '16a', 22 '16b', 23 '16c', 24 '12b',
+    25 '14b', 26 'stenosis' (no syntax annotation uses 26). The adapter maps by name and raises on any other annotated name"
+  polygon_format: "verified: one flat polygon [x0, y0, x1, y1, ...] per annotation (12-1,718 coordinates, all within 0-512);
+    bbox XYWH equals the polygon's extent (largest difference 6e-14 px); iscrowd 0; attributes {occluded: false} only"
 size_gb: 0.452
 notes: "3,000 frames (512 x 512, 8-bit PNG) from 1,500 patients with suspected coronary artery disease, Research Institute of
   Cardiology and Internal Diseases, Almaty (Philips Azurion 3 / Siemens Artis Zee per citing works; the descriptor names no
-  vendor). Objective 1 (this entry): 1,500 frames, 1,000 / 200 / 300. Training records: about 1,000 frames, with about 5-6
-  annotated segment instances per frame (Table 2: 1,672 vessel instances in the 300 test frames), so roughly 5,500 grounded
-  instances. Class frequencies are skewed: segments 10, 12, 15 and the letter branches are rare (Table 2 test counts 11-49).
+  vendor). Objective 1 (this entry): 1,500 frames, 1,000 / 200 / 300. Measured 2026-11-26 (adapter, official train split):
+  995 records (1,000 frames minus 5 byte-identical copies) with 4,948 segment instances (2-9 per frame; 3 double
+  annotations dropped), 918 train / 77 holdout. Instances per class: 1 373, 2 374, 3 368, 4 302, 5 522, 6 533, 7 338,
+  8 308, 9 197, 9a 69, 10 21, 10a 1, 11 317, 12 61, 12a 129, 13 302, 14 106, 14a 49, 15 38, 16 230, 16a 43, 16b 48,
+  16c 31, 12b 62, 14b 126. Frame 168 is not a detection target (detection_ok false: its byte-identical copy 793 lists
+  other segments). Class frequencies are skewed: segments 10, 12, 15 and the letter branches are rare (Table 2 test counts 11-49).
   MMBU link (weak): the paper's Fig. 2 Cardiology/Classification thumbnail is a coronary angiogram (visual guess,
   docs/mmbu_source_coverage.csv), and the registry has no angiography or fluoroscopy entry; MMBU's Fluoroscopy submodality
   holds about 870 items (Fig. 3b) with no registered source. Note that the orchestrating hint 'MMBU has an X-ray angiography
   submodality' is not supported by the paper text: its 35 submodalities include Fluoroscopy but no angiography value.
   possible_source. A Hugging Face copy (MesserMMP/coronary-angiography-syntax, candidates.csv) is a third-party re-host and is
   not used. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."
+training_hold:                       # build_shards refuses an entry with a training_hold; the compact cache stays for audits
+  since: "2026-11-26"
+  reason: "docs/compliance.md section 4 cross-dataset test rule, applied between the two ARCADE objectives, which share
+    frames. On the fetched train and val frames, 339 cross-objective pairs are one frame exported twice (long-hash distance
+    < 0.025), among them 71 of the 200 syntax/val frames, which recur in stenosis/train, and 18 of the 200 stenosis/val
+    frames, which recur in syntax/train. The official test folders were never fetched. Their central directory shows 123
+    byte-identical frames shared by the two test folders and no train or val frame byte-identical to a test frame, but the
+    re-exported copies are never byte-identical, so CRCs cannot find them. At the validation rates (35.5% and 9%, applied to
+    the 177-300 test frames not shared between the test folders), roughly 60-110 of the 1,000 stenosis/train frames would
+    be syntax/test frames and roughly 15-30 of the 1,000 syntax/train frames stenosis/test frames, and they cannot be
+    identified from held data. Lifting the hold needs a user decision: either hash the 600
+    official test frames as a reference set (hash only, never trained on; a TEST_SPLIT_SETS entry in
+    data_engine/decontam/build_reference_hashes.py, as for msd01_test; the 602 test members are known from the central
+    directory and can be range-fetched alone), so that dedup drops the shared frames, or accept the overlap."

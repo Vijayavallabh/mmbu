@@ -1,6 +1,6 @@
 # BBBC030v1 - Chinese hamster ovary (CHO) cells imaged by differential interference contrast (DIC), Broad Bioimage Benchmark
 # Collection (Koos et al., Sci Rep 2016). One label space: hand-segmented cell outlines. Researched 2026-11-26 from the BBBC030
-# page and HTTP HEAD requests on its two files (sizes only). No image or ground-truth byte was downloaded.
+# page and HTTP HEAD requests on its two files (sizes only); downloaded, inspected and adapted 2026-11-26 (adapter_args.layout).
 id: bbbc030_cho_dic
 name: "BBBC030 - Chinese hamster ovary cells imaged by differential interference contrast (DIC), hand-segmented cell outlines"
 version: "v1 (images.zip and ground_truth.zip, last modified 2016-01-06 per HTTP HEAD 2026-11-26)"
@@ -36,8 +36,8 @@ split:
   group_key: image
   notes: "No official split (the page suggests ROC/AUC ranking of DIC reconstruction methods on all 60 images). Images are fields of
     one experiment ('taken ... at the time when the cell initiated their attachment to the bottom of the dish'); no dish or
-    time-series id is published, so group = image (optimistic for MSV-ID if fields overlap). Core's default holdout gives about 5
-    MSV-ID images."
+    time-series id is published, so group = image. Measured 2026-11-26: no two fields show the same cells (pairwise IoU of the
+    filled masks <= 0.08), so fields do not overlap; core's default group-hash holdout holds 3 of the 60 fields (MSV-ID)."
 tasks:
   - type: grounded_mask
     label_source: "ground_truth.zip hand-segmented cell contours rasterized to a mask per image; one label"
@@ -46,7 +46,7 @@ labels:
     target: "Chinese hamster ovary cell"
     renderings: ["CHO cell", cell, "Chinese hamster ovary cell"]
     synonyms: ["CHO cells"]
-    field: "inside of a hand-segmented contour (verify the encoding on download)"
+    field: "inside of a hand-drawn 1-px outline in ground_truth/<stem>.png, filled by the adapter (adapter_args.ground_truth)"
     provenance: "https://bbbc.broadinstitute.org/BBBC030 ('The image set consists of 60 Differential Interference Contrast (DIC)
       images of Chinese Hamster Ovary (CHO) cells'; 'We have hand-segmented the images and saved their contours.')"
 question:
@@ -66,14 +66,34 @@ metadata:
     (CHO) cells. The images are taken on an Olympus Cell-R microscope with a 20x lens at the time when the cell initiated their
     attachment to the bottom of the dish.' CHO cells derive from the Chinese hamster (Cricetulus griseus). 'contrast' (synonym
     'dic') is a light-microscopy submodality in data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # proposed data_engine/adapters/custom/bbbc030.py: contour files -> label maps (format unknown until download)
+adapter: custom                      # data_engine/adapters/custom/bbbc030.py: 1-px hand-drawn outlines -> filled single-class label maps
 adapter_args:
-  status: "PROPOSED: verify on download. Zip layouts and the contour format were not read; nothing was downloaded."
+  status: "IMPLEMENTED 2026-11-26 (downloaded, checked, compacted and verified; see layout / ground_truth)"
   label: cell
+  images_root: images
+  masks_root: ground_truth
+  expected_images: 60
+  max_region_frac: 0.05              # an enclosed area above 5% of the field is background, not a cell (largest cell ~18,000 px = 1.3%)
+  max_gap: 3                         # px of dilation tried to close a gap in a hand-drawn outline
+  min_component_px: 10               # smaller outline components are stray marks
   group_from: image
   holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
+  layout: "verified 2026-11-26 (data_engine.download, download_log.jsonl): images.zip (51,142,753 B, sha256 a6c3e4e5...df0c) ->
+    images/cho01.png..cho60.png (60 RGB PNG, 1376 x 1032, grey DIC stored as RGB); ground_truth.zip (233,932 B, sha256
+    6748fa1c...4711) -> ground_truth/cho01.png..cho60.png (60 8-bit L PNG, same stems and size). Both zips also held
+    __MACOSX/ AppleDouble entries ('._cho01.png' ..., extracted to <raw>/__MACOSX/, never read). No test material exists"
+  ground_truth: "license.needs_human (2) resolved on download: the files hold 1-px closed cell OUTLINES (255 on 0; one stray
+    191 px in cho01), not filled masks and not per-cell values. 744 8-connected outline components: 727 enclose their cell
+    on their own, 7 are arcs of cells cut by the image edge (closed by the image frame), 9 have a 1-2 px gap (closed by 1-2 px
+    dilation), 1 is a stray pixel (cho60, dropped); 42 enclose two or three touching cells sharing a line (e.g. a large
+    spread cell beside a rounded one in cho14). The adapter fills them into one label map per field (0 background, 1 cell;
+    touching cells not separated; 787 enclosed cell regions in all). Some visible cells carry no outline (e.g. the haloed
+    cell at about x 1270, y 620 of cho01), so no detection or counting task is derived; mask-overlay questions stay correct"
 size_gb: 0.0513
 notes: "60 DIC images of CHO cells with hand-drawn outlines. Covers the 'contrast' (DIC) submodality, which has no registry entry;
   MMBU Fig. 3b shows about 210 Contrast Microscopy items (docs/mmbu_source_coverage.csv). Not the MMBU mouse-embryo DIC source
   (that candidate is bbbc003_mouse_embryo); listed in candidates.csv as bbbc030chinesehamsterovarycells. Hash-dedup against the
-  reference sets before use (compliance section 4)."
+  reference sets before use (compliance section 4). Measured 2026-11-26: 60 records (one per field, grounded_mask 'cell'),
+  split train 57 / holdout 3; compact cache 29 MB, verified against raw. Contact sheet
+  /home/prachh/work/mmbu/scratch/qa/bbbc030_cho_dic/sheet.png and close-ups reviewed: filled masks follow the outlines;
+  edge-cut and gap-closed cells are filled correctly."

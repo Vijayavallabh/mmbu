@@ -60,7 +60,15 @@ split:
   notes: "Official split = 'a. Training Set' vs 'b. Testing Set', a subset of the shared 665/438 division (so no task-3 training
     image is a task-1 or task-2 test image). No validation split and no patient or eye ids (paper Limitations), so group = image,
     after near-duplicate clustering across the three drac2022_* entries (drac2022_lesions adapter_args.group_alignment). PDR is
-    'only about 11% (70 images)' of the training set (paper Discussion); keep most PDR images in train."
+    'only about 11% (70 images)' of the training set (paper Discussion); keep most PDR images in train.
+    Measured 2026-11-26 (download and adapter): the central directories of the three zips were read before any download; only the
+    1,614 official training members were transferred (range_members; '1. Original Images/b. Testing Set/' = 65 / 438 / 386 images
+    never requested), which resolves license.needs_human (3). Every file name shared by two zips is byte-identical, no training
+    name is a test name of any task, task-1 and task-3 training images are subsets of the task-2 training images. Groups: 33
+    near-duplicate clusters (31 pairs, 2 triples; long hash <= 0.39, same eye in every pair viewed) over the 665 distinct training
+    images, e.g. 072/400 and 130/210/418; the shared holdout is 58 distinct images in 53 groups, identical in the three entries
+    (checked on the compact caches). Task 3: 611 records (train 561 / holdout 50): Non-DR 329 (309 / 20), NPDR 212 (192 / 20), PDR
+    70 (60 / 10); code 2 = 70 images = the paper's PDR count, so the code direction is confirmed."
 tasks:
   - type: ungrounded_classification
     label_source: "'DR grade' column (codes 0, 1, 2) of '2. Groundtruths/a. DRAC2022_ Diabetic Retinopathy Grading_Training
@@ -74,7 +82,7 @@ labels:
     field: "DR grade = 0"
     provenance: "https://drac22.grand-challenge.org/Data/ ('three different diabetic retinopathy grades: Non-DR (0), NPDR (1), PDR
       (2)'); paper PMC10935505 Task 3 definition ('Classification of DR grades according to the severity level of DR, including
-      non-DR, NPDR, and PDR'). Verify the code direction on download"
+      non-DR, NPDR, and PDR'). Verified 2026-11-26: code 2 = 70 images = the paper's PDR count"
   - native: "NPDR"
     target: "non-proliferative diabetic retinopathy"
     renderings: ["NPDR", "non-proliferative DR"]
@@ -105,24 +113,31 @@ metadata:
   provenance: "https://doi.org/10.1016/j.patter.2024.100929 (PMC10935505) Dataset section: VG200D UW swept-source OCTA device, '12 × 12
     mm area of the inner retinal layer, centered on the fovea', 1,024 × 1,024 px, 'gray png format'; Shanghai Sixth People's
     Hospital ethics approval + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/drac2022.py (module name = download_group; not written yet), mode grading; shared with drac2022_lesions and drac2022_image_quality
+adapter: custom                      # data_engine/adapters/custom/drac2022.py (module = download_group), mode grading; shared with drac2022_lesions and drac2022_image_quality
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). CSV and folder names come from the
-    top-ranked teams' loaders, not from the files"
+  status: "VERIFIED 2026-11-26 on the downloaded training members: adapter written, tests tests/test_drac2022_adapter.py, contact
+    sheet reviewed, compact cache built and verified"
   mode: grading
-  root: "C. Diabetic Retinopathy Grading"   # expected top folder; verify
-  images: "1. Original Images/a. Training Set/<image name>"
-  table: "2. Groundtruths/a. DRAC2022_ Diabetic Retinopathy Grading_Training Labels.csv"
-  image_col: "image name"
-  label_col: "DR grade"
-  label_codes: {0: "Non-DR", 1: "NPDR", 2: "PDR"}
-  split_from: "folder 'a. Training Set' = train; 'b. Testing Set' = test (never extracted; the adapter raises if it appears); any
-    label file whose name contains 'Testing' is never opened"
-  table_checks: "every CSV row names one file under 'a. Training Set' and every training file has one row (611); rows or files
-    without a partner are skipped and counted; any code outside 0-2 stops the run"
+  root: "C. Diabetic Retinopathy Grading"
+  root_layout: "verified 2026-11-26: the three Zenodo zips have the distinct top folders 'A. Segmentation', 'B. Image Quality
+    Assessment' and 'C. Diabetic Retinopathy Grading'; only their 1,614 official training members were received (range_members,
+    fetch_lists/drac2022_members.json); '1. Original Images/b. Testing Set/' (65 / 438 / 386 images) was never transferred"
+  cluster_roots: ["A. Segmentation", "B. Image Quality Assessment", "C. Diabetic Retinopathy Grading"]
+  near_dup_max_dist: 0.39            # long-hash clusters over the union of the three training folders (665 distinct names); see notes
+  split_from: 're:/(?P<s>a\. Training Set|b\. Testing Set)/'
+  split_map: {"a. Training Set": train, "b. Testing Set": test}
+  group_alignment: "group = near-duplicate cluster (smallest image stem) over the union of the three tasks' training images; every
+    shared file name is byte-identical across the zips, so one image (or a re-scan of the same eye) is held out in all three
+    entries or in none (core hash keyed by download_group drac2022)"
   holdout_namespace: drac2022
   holdout_frac: 0.08
-  expected_counts: {train_images: 611, PDR: 70}   # paper: PDR 'about 11% (70 images)' of the training set; other per-class counts unpublished
+  table: "2. Groundtruths/a. DRAC2022_ Diabetic Retinopathy Grading_Training Labels.csv"   # CRLF CSV, 611 rows, header 'image name,DR grade'
+  image_col: "image name"
+  label_col: "DR grade"
+  label_codes: {0: "Non-DR", 1: "NPDR", 2: "PDR"}   # direction verified: code 2 = 70 images = the paper's PDR count
+  table_checks: "every CSV row names one file under 'a. Training Set' and every training file has exactly one row (611); any code
+    outside label_codes stops the run"
+  expected_counts: {train_images: 611, "Non-DR": 329, "NPDR": 212, "PDR": 70}
 size_gb: 0.984
 notes: "Three-grade DR severity on UW-OCTA (non-DR / NPDR / PDR); the grade comes from the paired fundus photograph, so some NPDR/PDR
   distinctions rest on findings that may be subtle on OCTA (paper: 'NV regions are often small and are difficult to detect'). Coarser

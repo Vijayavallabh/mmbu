@@ -51,40 +51,79 @@ split:
   official: none
   use: [train]
   group_key: animal_id
-  notes: "No train/test split; the record ships animal-level cross-validation folds ('all images from the same animal go in the same
-    fold'), four-fold for SHG. As msv_ood the entry is evaluation-only anyway. Group = animal identifier from the metadata."
+  notes: "No train/test split (verified on download 2026-11-26: README Part III 'Recommended Data Splitting' offers the authors'
+    animal-level cross-validation folds or 'new splits using animal_id as the grouping variable'). The four SHG folds
+    (SHG_animal_level_cross_validation_splits/fold1-4_{train,test}.txt, '<relative_path> <class id>' lines, class ids 0day 0,
+    3day 1, 7day 2, 10day 3) put every image in exactly one test fold; they are a cross-check only. Every record is official
+    'train'; group = animal_id ('<d>day_mice<n>', 38 animals: the SHG mice are a distinct cohort per time point, README
+    section 15). Evaluation only (role msv_ood): data_engine.msv.build_msv uses every record whatever its group-hash side
+    and data_engine.build_shards refuses the entry; the default holdout_frac (0.08, 2 animals) is kept so that
+    data_engine.adapters.check can sample its contact sheet from the train side, as for firat_lumbar_mri_*."
 tasks:
   - type: ungrounded_classification
-    label_source: "post-injury time point of each SHG image from the archive's image-level metadata (Day 0, Day 3, Day 7, Day 10);
-      column name and strings to verify on download"
+    label_source: "post-injury time point of each SHG image: SHG_dataset/SHG_image_metadata.csv column class_name ('0day', '3day',
+      '7day', '10day', identical to the image's folder), mapped to the README's group names Day 0 / Day 3 / Day 7 / Day 10"
 labels:
-  - {native: "Day 0", target: "day 0 after injury", renderings: ["Day 0", "day 0"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description: SHG images acquired at four post-injury time points: Day 0, Day 3, Day 7 and Day 10)"}
-  - {native: "Day 3", target: "day 3 after injury", renderings: ["Day 3", "day 3"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description, as above)"}
-  - {native: "Day 7", target: "day 7 after injury", renderings: ["Day 7", "day 7"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description, as above)"}
-  - {native: "Day 10", target: "day 10 after injury", renderings: ["Day 10", "day 10"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description, as above)"}
+  - {native: "Day 0", target: "day 0 after injury", renderings: ["Day 0", "day 0"], synonyms: [], field: "SHG_image_metadata.csv class_name '0day' (folder SHG_images/0day/); 21 images, 4 animals", provenance: "Wound_Healing_Collagen_Dataset/README.md (Zenodo 22161880 v1.0) sections 12-14: 'four post-injury wound-healing statuses: Day 0, Day 3, Day 7, Day 10', table Day 0 = 4 animals / 21 images, 'Day 0 represents the wound status at the initial post-injury time point', and 'Directory names use machine-friendly labels such as 0day, 3day, 7day ... referred to as Day 0, Day 3, Day 7 ... in the documentation and associated manuscript'"}
+  - {native: "Day 3", target: "day 3 after injury", renderings: ["Day 3", "day 3"], synonyms: [], field: "SHG_image_metadata.csv class_name '3day'; 67 images, 13 animals", provenance: "README.md sections 13-14 (Day 3 = 13 animals / 67 images; 'the wound status at 3 days post-injury')"}
+  - {native: "Day 7", target: "day 7 after injury", renderings: ["Day 7", "day 7"], synonyms: [], field: "SHG_image_metadata.csv class_name '7day'; 63 images, 12 animals", provenance: "README.md sections 13-14 (Day 7 = 12 animals / 63 images; 'the wound status at 7 days post-injury')"}
+  - {native: "Day 10", target: "day 10 after injury", renderings: ["Day 10", "day 10"], synonyms: [], field: "SHG_image_metadata.csv class_name '10day'; 37 images, 9 animals", provenance: "README.md sections 12-14 (Day 10 = 9 animals / 37 images; 'Day 10 remains a post-injury wound-healing status and is not treated as normal skin')"}
 question:
   options_name: "time since wounding"
-  context: "A second-harmonic generation multiphoton microscopy image of collagen fibres in an animal skin wound"
+  context: "A second-harmonic generation image of collagen fibres in an excisional full-thickness skin wound of a nude mouse,
+    acquired label-free on a multiphoton microscope with a 40x water-immersion objective at 1060 nm excitation"
 metadata:
   medical_domain: [dermatology]
   modality: fluorescence microscopy
   submodality: multiphoton
   submodality_note: "second-harmonic generation is a label-free nonlinear (multiphoton) contrast, not fluorescence; the paper
     taxonomy files multiphoton microscopy under fluorescence microscopy"
-  specimen: "laboratory animal (species to verify on download)"
+  specimen: mus musculus
   body_part: skin
   stain: null                        # label-free SHG
   per_class_overrides: {}
   provenance: "https://zenodo.org/api/records/22161880 description (SHG images, 38 animals, wound healing time points, collagen
-    fibres); 'multiphoton' is a fluorescence-microscopy submodality and 'skin' a body-part example in
-    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
-adapter: custom                      # proposed: csv adapter over the metadata table once its columns are known
+    fibres); Wound_Healing_Collagen_Dataset/README.md (read on download 2026-11-26): section 15 'The SHG dataset was generated
+    using a distinct group of male nude mice following the same excisional wound model', section 5 (two full-thickness
+    dorsal wounds of about 5 mm with a silicone splint; protocol UMARE-019-2022), section 16 (Nikon A1MP+ / Eclipse Ti-2E
+    inverted multiphoton microscope, 40x water-immersion objective NA 1.15, 1060 nm excitation, SHG collected at 506-593 nm).
+    'multiphoton' is a fluorescence-microscopy submodality, 'mus musculus' a specimen example and 'skin' a body-part example
+    in data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/wound_collagen.py (metadata table + PNGs)
 adapter_args:
-  status: "PROPOSED: verify on download. Archive layout and metadata columns unknown; nothing was downloaded."
-  group_from: animal_id
+  status: "VERIFIED 2026-11-26 on the download of 2026-11-26 (uv run python -m data_engine.download wound_collagen_shg_timepoint:
+    fetch_config wound_collagen.extract.range_members requested only the 198 SHG members of the zip, 750,749,296 bytes; no
+    MT_dataset byte was transferred and the zip was never stored). The README, the metadata table and the fold lists were read
+    and every PNG was opened; the contact sheet of uv run python -m data_engine.adapters.check wound_collagen_shg_timepoint
+    --sheet and thumbnails of each size and batch were viewed (green-channel SHG collagen fibres; the batch-1 4096 px images
+    are smoother, lower-contrast fields). license.needs_human items resolved on download: (3) species = mouse (male nude
+    mice), wound model and microscope settings from the README (metadata.provenance); (4) the MT part's seven groups are
+    Control, Day 0, Day 3, Day 7, Day 10, Day 14 and Day 14-Delay (diabetic B6.Cg-Lepob/J mice), README sections 2-4 (not
+    registered here)"
+  # Operational args (module data_engine.adapters.custom.wound_collagen, whose docstring states the layout and checks)
+  root: Wound_Healing_Collagen_Dataset/SHG_dataset
+  table: SHG_image_metadata.csv
+  images: SHG_images
+  folds: SHG_animal_level_cross_validation_splits     # cross-check only (one test fold per image, one class id per class)
+  label_values: {"0day": "Day 0", "3day": "Day 3", "7day": "Day 7", "10day": "Day 10"}   # class_name -> native; any other value raises
+  expected_counts: {"0day": 21, "3day": 67, "7day": 63, "10day": 37}                     # README section 13
+  expected_animals: 38
+  group_from: 're:/(?P<g>\d+day_mice\d+)_image\d+\.png$'                               # = animal_id (checked per row)
   holdout_namespace: null
+  layout_evidence: "On disk 2026-11-26 (raw dir /home/prachh/work/mmbu/raw/wound_collagen): Wound_Healing_Collagen_Dataset/
+    README.md; SHG_dataset/SHG_image_metadata.csv (188 rows, header class_name,animal_id,image_name,relative_path,data_batch;
+    animal_id '<d>day_mice<n>', data_batch 'batch1' / 'batch2'); SHG_dataset/SHG_images/<d>day/mice<n>/<d>day_mice<n>_image<i>.png
+    (188 RGB PNGs, SHG in the green channel; 159 x 1024 x 1024, 28 x 4096 x 4096 (all batch 1: Day 0 12, Day 7 16), 1 x 512
+    x 512 (Day 3, batch 2)); 25 of the 4096 px images (Day 0 9, Day 7 16) carry a burned-in light-blue '10 um' scale bar
+    near the lower right (record field scale_bar); SHG_animal_level_cross_validation_splits/fold1-4_{train,test}.txt (46-48
+    test images per fold)"
+  records: "188 records (2026-11-26), all official train: Day 0 21 (4 animals), Day 3 67 (13), Day 7 63 (12), Day 10 37 (9);
+    batch 1 93 / batch 2 95 images; group-hash holdout side (irrelevant for msv_ood) 2 animals / 14 images (0day_mice2,
+    3day_mice13)"
 size_gb: 1.068
 notes: "188 SHG images of collagen in healing skin wounds from 38 animals at four time points (plus 521 Masson's trichrome images of
   80 animals in seven groups, not registered). Only candidate found for the multiphoton submodality (MMBU Fig. 3b shows a
   Multiphoton Microscopy bar with no named source; docs/mmbu_source_coverage.csv notes this record postdates MMBU v1). Registered as
-  msv_ood for that reason. Small; time-point labels are a hard, ordinal task."
+  msv_ood for that reason. Small; time-point labels are a hard, ordinal task. Measured on download (2026-11-26): image size and
+  the burned-in scale bar follow the acquisition batch, not the label alone (4096 px fields only in batch 1 of Day 0 and Day 7),
+  so per-class MSV-OOD scores on this set should be read together with adapter_args.layout_evidence."

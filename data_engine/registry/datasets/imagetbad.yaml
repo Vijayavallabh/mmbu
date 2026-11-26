@@ -77,19 +77,23 @@ split:
   notes: "No official split, so all 100 cases are training material and our validation is a seeded case-level holdout. One
     image per patient ('The segmentation labeling of each patient is fulfilled by one radiologist', GitHub readme), so case =
     patient. Same hospital as imagetaad (Type-A cases, different disease and acquisition years); no shared cases are expected,
-    and the hash dedup covers accidental overlap. If the archive turns out to hold a test folder or split file, re-register
-    the split before any volume is opened."
+    and the hash dedup covers accidental overlap. Verified on download 2026-11-26, before any volume was listed: the central
+    directory (203 entries) has no test or validation folder and no split file, and TBAD_ct_info.xlsx has only patient_index,
+    xy_pixel_spacing and z_pixel_spacing (fetch_lists/imagetbad_members.py), so all 100 cases are official 'train'. Holdout
+    (core group hash, 8%): 4 cases (TBAD_6, 29, 72, 76), 48 of 1,133 records."
 tasks:
   - type: grounded_mask
-    label_source: "per-case NIfTI label volume (expected; file layout not read): voxel classes true lumen, false lumen and
-      false-lumen thrombus (paper section 2: 'The segmentation includes three substructures: TL, FL, and FLT'). Label values
-      to be read from the release (expected 1 = TL, 2 = FL, 3 = FLT; verify on download against a contact sheet). Axial slices
-      with >= min_area voxels of a class"
+    label_source: "<N>_label.nii.gz: float64 label map on the image grid, 0 = background, 1 = TL, 2 = FL, 3 = FLT
+      (adapter_args.mask_values, checked on the volumes 2026-11-26: mask_values_evidence). Axial slices at or above the lung
+      floor; every class with >= min_area px on the slice is outlined (smaller pieces erased). Measured: TL in 1,035 records
+      (100 cases), FL in 972 (98 cases), FLT in 459 (58 cases)"
   - type: grounded_box
-    label_source: "one box per class over all its pixels on the rendered axial slice (each lumen is one tubular object per
-      slice level; up to two boxes when the slice cuts both the arch-level and descending aorta), derived from the label map"
+    label_source: "boxes from the label-map pixels on the rendered axial slice, up to two per class (adapter_args.box_instances:
+      an axial slice can cut a lumen or the thrombus twice, e.g. the arch's ascending and descending limbs; smaller pieces join
+      the nearer of the two largest)"
   - type: detection
-    label_source: "boxes of the classes present on the rendered axial slice (the grounded_box boxes), K <= 10"
+    label_source: "boxes of the classes present on the rendered axial slice (the grounded_box boxes), K <= 10; every record is
+      detection-eligible (no class left unboxed)"
 labels:
   - {native: "TL", target: "true lumen", renderings: ["true lumen", "TL"], synonyms: ["aortic true lumen"], provenance: "arXiv 2109.00374 section 2 ('The segmentation includes three substructures: TL, FL, and FLT') and section 1 (Fig. 1: true lumen, false lumen); Kaggle description of xiaoweixumedicalai/imagetbad ('The segmentation include three substructures: TL, FL, and FLT')"}
   - {native: "FL", target: "false lumen", renderings: ["false lumen", "FL"], synonyms: ["aortic false lumen"], provenance: "arXiv 2109.00374 section 2 and section 1 ('creation of a false lumen (channel)'); Kaggle description ('TL, FL, and FLT')"}
@@ -114,23 +118,95 @@ metadata:
     images whose top and bottom are around the neck and the brachiocephalic vessels'. The GitHub readme and Kaggle description
     say instead 'from January 1,2013 to April 23, 2019' and 'a variety of scanners (GE Medical Systems, Siemens, Philips)'
     (conflict noted; the release text may describe the updated release). body_part chest: the dissection and labels lie in
-    the thoracic and abdominal aorta; the scan extent beyond the chest is not stated precisely. Domains cardiology and
-    radiology as for imagetaad. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/imagetbad.py = split-ZIP members (kaggle_split_zip_members) + the organ-slice recipe of custom/organ_slices.py (imagetaad pattern)
+    the thoracic and abdominal aorta; the scan extent beyond the chest is not stated precisely. Measured 2026-11-26: the
+    scans reach 0-183 mm (median 50) below the lung bases, so the adapter keeps only slices at or above the lung floor
+    (adapter_args.lung_floor) and body_part chest holds for every record. Domains cardiology and radiology as for imagetaad. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/imagetbad.py (organ_slices recipe, imagetaad pattern; identity_affine.py); tests/test_imagetbad_adapter.py
 adapter_args:
-  status: "PROPOSED: verify on download. Image/label file layout, naming and label values are unknown (no member listing was
-    read); fill images, labels and mask_values from the central directory and one label volume's unique values"
-  mask_values: {1: "TL", 2: "FL", 3: "FLT"}     # PROPOSED, unverified
-  group_from: "case id from the file name"
+  status: "verified on download 2026-11-26 (data_engine.download, kaggle split_zip.wrapped: the 201 listed members; adapter
+    data_engine/adapters/custom/imagetbad.py, tests tests/test_imagetbad_adapter.py; data_engine.adapters.check: 1,133 records
+    from 100 cases, no unknown label, no test record; contact sheet and per-case orientation reviewed)"
+  root: _fetch/kaggle/imageTBAD      # written by fetchers.kaggle_split_zip_members (split_zip.wrapped): the 201 listed members only
+  images: "<N>_image.nii.gz + <N>_label.nii.gz below root (pairs by N)"
+  spacing_table: TBAD_ct_info.xlsx   # patient_index, xy_pixel_spacing (0.64-0.98 mm), z_pixel_spacing (0.45-5 mm; 0.75 mm in 70 cases) for exactly case_ids (the adapter checks)
+  case_ids: [2, 3, 4, 5, 6, 7, 8, 12, 13, 14, 22, 26, 27, 29, 31, 34, 36, 38, 40, 41, 42, 43, 44, 45, 47, 50, 51, 52,
+    58, 63, 66, 67, 68, 69, 70, 72, 73, 74, 75, 76, 77, 78, 79, 80, 82, 83, 85, 86, 90, 91, 93, 98, 99, 101, 102,
+    103, 104, 106, 107, 108, 109, 110, 112, 113, 114, 115, 117, 122, 125, 126, 127, 129, 130, 133, 136, 137, 139,
+    143, 145, 150, 151, 152, 154, 155, 157, 159, 160, 161, 162, 163, 164, 165, 173, 175, 180, 181, 186, 189, 191,
+    192]
+  exclude_cases: {}                  # scan of all 100 cases 2026-11-26: image and label grids agree; no label painted into the image (largest share of a class's voxels at one intensity 0.045, except FLT specks of 2 and 8 voxels on saturated voxels in cases 45 and 50, erased by min_area)
+  group_from: "TBAD_<N> (adapter group_override; one CT per patient, paper section 2)"
+  holdout_namespace: null            # no other registry entry holds ImageTBAD patients; ImageTAAD (same hospital, Type-A cohort) shares no case
+  mask_values: {1: TL, 2: FL, 3: FLT}
+  mask_values_evidence: "the order of the paper ('The segmentation includes three substructures: TL, FL, and FLT', section 2)
+    and of the Kaggle description, checked on the volumes 2026-11-26: TL and FL are labelled in all 100 cases and FLT in 68
+    (the paper: 'There are 68 images containing FLT while 32 images are free of FLT'); on 12 cases the thrombus (3) borders
+    value 2 wherever the false lumen is patent at the thrombus level (in cases 127 and 130 the false lumen is thrombosed over
+    most of its length, so the thrombus abuts the true lumen across the flap); value 1 has the higher median attenuation in 86
+    of 100 cases (median 317 vs 282 HU; the arterial-phase true lumen). The contact sheet shows the ascending aorta and arch
+    labelled TL above the dissection. FLT medians are 39-329 HU (median 75); cases 80, 165 and 191 have thrombus labels at
+    274-329 HU (on enhancing blood: kept as labelled)"
   intensity: ct
-  ct_windows: [[100, 700], [50, 600]]           # PROPOSED [center, width] HU vascular windows; the paper reports none
+  hu_offset: -1024                   # stored = HU + 1024 in all 100 cases: air 0 (-1024 HU), TL median 165-482 HU; 18 cases pad outside the field of view with -2000 (-3024 HU)
+  stored_axes: LPS                   # the headers carry an identity affine (sform code 2, 1 mm zooms); the arrays are stored i -> patient left, j -> posterior, k -> superior
+  stored_axes_evidence: "2026-11-26: the first contact sheet, rendered from the identity header, showed every slice rotated by
+    180 degrees (table and spine at the top, liver on the viewer's right). Per case on the stored arrays: the descending aorta
+    lies at higher i than the torso centre in 97 of 100 cases (median +25 px; the other 3 at the midline, -3 to -1 px) and the
+    largest cortical-bone region of the central band (the vertebra) at higher j in 89 (median +77 px; the 11 others picked
+    dense contrast in the heart); 24 cases rendered with LPS (the 14 off-cue cases and 10 others) show anterior up, the table
+    under the back, the liver on the viewer's left and the descending aorta left of the spine. Along k the arch ends below the
+    lung apex in every case and the labels continue below the lung base in 77 (the 23 others end at the scan's lower edge
+    inside the lungs), so k grows superiorly. identity_affine.write_pair rewrites each case with this affine and the
+    spacing table before slicing"
+  ct_windows: [[150, 600], [200, 700], [100, 500]]   # [center, width] HU vascular windows (lumen bright, thrombus grey; reviewed on the contact sheet)
   axes: [axial]
-  max_slices: 16                     # PROPOSED: evenly spaced over slices with >= min_area labelled voxels; slices with FLT oversampled (only 68 of 100 cases have FLT)
+  slice_selection: "per class present in the case (>= min_area px on a slice): its largest axial cross-section plus up to
+    per_class_slices more, evenly spaced over its slices at or above the lung floor; union capped at max_slices per case,
+    rarest class first (FLT)"
+  per_class_slices: 4
+  max_slices: 16
   min_area: 30
   box_min_area: 16
+  box_instances: {TL: 2, FL: 2, FLT: 2}   # an axial slice can cut a lumen or the thrombus twice (the arch's two limbs; up to 25 pieces on thick 5 mm slices): the two largest pieces are boxes, smaller ones join the nearer
+  lung_floor: {min_lung: 0.05}
+  lung_floor_evidence: "measured 2026-11-26 on all 100 cases: the scans cover 193-561 mm (median 270) from the neck vessels into
+    the abdomen and the labels follow the aorta to the scan's lower edge in most cases; the floor (lowest slice on which the
+    lungs, the largest 3D air region inside the body, cover >= 5% of the body cross-section) lies 0-183 mm (median 50) above
+    the lowest slice. 22,390 of 29,106 labelled axial slices (76.9%) lie at or above it (TL 76.6%, FL 76.1%, FLT 82.4%), and
+    FLT keeps slices above it in 64 of its 68 cases (cases 41, 50, 58 and 74 have FLT only below it; 41 and 50 only specks).
+    Without the floor about a quarter of the records would show the abdominal aorta under metadata body_part 'chest'"
+  msv_rule: "MSV items should use only slices that are some class's largest cross-section (record field msv_ok)"
+  render: "rewritten with stored_axes and the spacing table, reoriented to RAS (nibabel as_closest_canonical) and shown in
+    radiological convention (patient right on the viewer's left, anterior up); square pixels already (in-plane spacing is
+    isotropic)"
+  workers: 3                         # adapter processes; compact runs with --workers 1 so a step never exceeds 4 processes (shared node)
+  extraction: "Not extracted as an archive. Measured 2026-11-26: Kaggle serves each of the record's 19 files (the parts
+    imageTBAD.z01-z18 and imageTBAD.change2zip of one split zip) as a one-member DEFLATED zip, and the whole-version archive
+    deflates them as well, so no byte range of the split archive can be requested and the imagetaad range fetch cannot skip
+    any member. fetch_config imagetbad.kaggle.split_zip.wrapped (fetchers.kaggle_wrapped_source) streamed the 19 wrappers
+    whole (13,381,321,743 bytes), unwrapped each part into _fetch/kaggle/_parts/ (CRC-checked), wrote only the 201 members of
+    fetch_lists/imagetbad_members.json (14,073,838,707 bytes) and deleted the parts. The central directory (last part) and
+    TBAD_ct_info.xlsx (first part) were read before any volume was listed: no test or validation folder and no split column.
+    Not written: the folder entry and the AppleDouble shadow imageTBAD/._TBAD_ct_info.xlsx"
+  layout_evidence: "central directory read 2026-11-26 (fetch_lists/imagetbad_members.py): 203 entries, imageTBAD/ + TBAD_ct_info.xlsx
+    + ._TBAD_ct_info.xlsx + <N>_image.nii.gz and <N>_label.nii.gz for 100 ids (2-192); members dated 2023-10-25, 2023-12-04 and
+    2024-01-04 (the 2023-12-06 update of the Kaggle description); images 20,350,135-333,839,449 bytes (median 138,034,835),
+    label maps 521,878-6,775,876 bytes. Volumes float64 512 x 512 x 54-691 slices, label maps float64 on the same grid"
 size_gb: 13.378
-notes: "100 pre-operative Type-B aortic dissection CTA volumes (68 with false-lumen thrombus, 32 without). Paper baseline:
-  3D U-Net, three-fold CV. Training records: about 1,600 rendered axial slices (16 x 100) before holdout. MMBU link: the token
-  'Imagetbad' appears in the paper's Fig. 1 right-panel discovery word cloud (docs/mmbu_source_coverage.csv), which shows
-  datasets considered, not necessarily kept; NC licence, so nc_hidden_only like imagetaad. Hash-dedup every rendered slice
-  against the reference sets before use (docs/compliance.md section 4)."
+notes: "100 pre-operative Type-B aortic dissection CTA volumes (68 with false-lumen thrombus, 32 without; both confirmed on
+  the label maps). Paper baseline: 3D U-Net, three-fold CV. Downloaded 2026-11-26 (data_engine.download; adapter_args.extraction):
+  14,073,838,707 bytes in raw/imagetbad/_fetch/kaggle/ (201 members). Records (data_engine.adapters.check, 2026-11-26): 1,133
+  axial slices from 100 cases (train 1,085, holdout 48 from 4 cases), all official 'train'; label sets FL+TL 582, FL+FLT+TL
+  317, FLT+TL 106, FL 62, TL 30, FLT 25, FL+FLT 11; slices 512 x 512, pixel 0.64-0.98 mm. Per class (records / boxes):
+  TL 1,035 / 1,566 (train 991, holdout 44), FL 972 / 1,002 (928, 44), FLT 459 / 475 (438, 21); every record
+  detection-eligible, 255 msv_ok. Compact cache (data_engine.compact, 2026-11-26): 1,133 records, 71.3 MB, --verify ok
+  (1,133 raw = 1,133 cached, 64 sampled, no problem). Fewer than the 1,600 estimated:
+  per_class picks of TL and FL coincide and the lung floor removes the abdominal quarter of the labelled slices. Quirks: the
+  NIfTI headers carry an identity affine (orientation and spacing restored from stored_axes and TBAD_ct_info.xlsx); three
+  cases label enhancing blood as thrombus (adapter_args.mask_values_evidence). Human items: license.needs_human (1) was
+  accepted with the ledger approval of 2026-11-26 (batch 4 checklist item 1; nc_hidden_only), and (2) together with the
+  download ref's split-ZIP note is resolved by fetch_config imagetbad.kaggle.split_zip (wrapped; adapter_args.extraction).
+  MMBU link: the token 'Imagetbad' appears in the
+  paper's Fig. 1 right-panel discovery word cloud (docs/mmbu_source_coverage.csv), which shows datasets considered, not
+  necessarily kept; NC licence, so nc_hidden_only like imagetaad. Hash-dedup every rendered slice against the reference sets
+  before use (docs/compliance.md section 4)."
