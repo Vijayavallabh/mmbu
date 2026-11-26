@@ -45,7 +45,10 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   test (renamed NIH ChestX-ray14 images) and the NIH ChestX-ray14 official test split
   (`data_engine/decontam/build_reference_hashes.py` TEST_SPLIT_SETS). Added 2026-11-01 (user approval): the Medical
   Segmentation Decathlon Task01 BrainTumour official test images (imagesTs), which are BraTS cases that may also be
-  in the BraTS 2021 training set (`msd01_test`).
+  in the BraTS 2021 training set (`msd01_test`). Added 2026-11-26 (user approval): `msd01_test` alone uses a
+  set-specific long-hash cutoff (normalized distance ≤ 0.12, calibrated on training data only), because
+  skull-stripped, atlas-registered brain MRIs collide under the standard thresholds; every other reference set keeps
+  the standard thresholds.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.

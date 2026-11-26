@@ -2,13 +2,13 @@
 
 ## 1. Context
 **Goal.** Win the MMBU Challenge (Stanford MARVL) in two tracks, each with its own checkpoint:
-- **Track 3:** ≤4B active / ≤12B total parameters; score S = base·(4e9/P)^α.
+- **Track 3:** ≤4B active / ≤12B total parameters; score S = base·(4.66e9/P)^0.1 (brief of 2026-11-06; see §12).
 - **Track 2:** domain adaptation; score S = base·(T − T_base).
 
 Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip it.
 
 **Constraints and decisions so far**
-- **Deadline:** end of competition **2026-12-31** (Luma: 23:30 PST); the exact submission time still needs confirming.
+- **Deadline:** Step-1 team/track form **2026-12-10 23:59:59 PST**; final submission form **2026-12-31 23:59:59 PST** (Submission Guide; see §12).
 - **Status:** team accepted. No harness or JSON schema has been published yet.
 - **Data:** research and NC data are allowed. The model will be released under an NC license with full disclosure. Credentialed data (PhysioNet) is excluded.
 - **RadImageNet:** you have **requested permission and are awaiting the reply**. We build MRI/CT substitutes in parallel and use RadImageNet only after written permission from RadImageNet LLC *and* organizer clearance (see §7 WS3, contingency).
@@ -411,6 +411,109 @@ Details, evidence levels and sources: `docs/strategy_update_2026-10-11.md`.
   MSV-ID/Hard/unseen comparisons.
 - **Pilot evidence (feat-018):** 2B-instruct beats 2B-Base (+0.013 on MSV v0, +0.028 on unseen datasets); models score
   about 4% on datasets they never trained on, so coverage and the source-dataset ruling (email Q1) dominate.
+
+## 12. Plan update 2026-11-26 (Submission Guide, brief of 2026-11-06, Discord through 2026-11-17)
+This section supersedes earlier sections where they conflict. Drafted by the assistant from the sources below; the
+four user decisions in 12.4 were made by the user on 2026-11-26.
+
+### 12.1 Sources and how far each is verified
+| Id | Source | Date | Verification |
+|---|---|---|---|
+| S1 | Organizers' **Submission Guide** ("MMBU Challenge — Submission Guide.md", repo root) | copy saved 2026-11-26 | User-supplied copy of an organizer document; no public URL found on the challenge site (2026-11-26). Treated as the release that the Nov 17 message announced. Re-check against the original link when the user shares it. |
+| S2 | Public brief `akiranishii.github.io/mmbu-challenge/MMBU_challenge_update.pdf` | PDF created 2026-11-06 (sha256 c3daa02f…) | Fetched by us 2026-11-26. Word diff against the 2026-10-07 copy: (a) rule 8 adds "Models produced through the challenge will be published openly (e.g., open repositories / public release)"; (b) rule 11 adds "No purchase is necessary to enter." and "Challenge sponsors (and their employees) are not eligible to enter or win."; (c) one affiliation fix. Scoring text unchanged. |
+| S3 | MMBU Discord, Oct 19 – Nov 17, as summarized by the user on 2026-11-26 | — | Relayed, not independently verified (we have no Discord access). Participant statements in that summary are kept apart from organizer statements. |
+
+### 12.2 Every guidance item, classified
+Classes: **R** = organizer ruling; **Rec** = organizer recommendation or caution; **P** = provisional guidance;
+**O** = open question. "Superseded" marks items that S1 or S2 now settles in writing.
+
+| # | Item | Class | Source (date) | Wording (short) | What it changes |
+|---|---|---|---|---|---|
+| 1 | Official training splits of MMBU source datasets allowed in **all** tracks, incl. Track 2, with disclosure | R | S3 (Oct 19 ruling; later Discord clarification) | permits official training splits ... in all tracks, including Track 2, with disclosure | Organizer question 1 answered. The Track 2 9B trains on the same v7 data. |
+| 2 | Organizers will not publish the source-dataset list; disclose what we used | R | S3; S1 Step 2 item 6 | "major pretraining, continued-pretraining, fine-tuning, synthetic and distillation sources (including teacher models)" | `docs/training_data_inventory.*` must also name the base checkpoints, the KD teacher (our 9B v7) and the text generators. |
+| 3 | No official split: exclude copies of public-dev examples; official test splits stay eval-only | Rec (endorsed by Ryan) | S3 | permission to use a source dataset is not permission to train on benchmark examples | No change (our dedup + test-split rule already do this). |
+| 4 | RadImageNet allowed with disclosure | R | S3 | challenge approval does not replace its DUA | Still blocked: the DUA (IIT Madras ↔ RadImageNet LLC) is unsigned and the order unprocessed. After signature: ledger row + compliance §5 update (user). |
+| 5 | GMAI-VL-5.5M allowed; labels noisy, some class names wrong | R + Rec | S3 | allowed, but noisy labels and incorrect class names | Audit-only sample approved by the user (2026-11-26); training use is a later user decision (`docs/gmai_vl_audit_2026-11-26.md`). |
+| 6 | CC BY-NC-SA data and model release: general "OK", check licences before release | Rec | S3; S2 rule 8; S1 "public, ungated Hugging Face repo" | — | Not a legal determination. Model licence for the HF repo is a user decision (plan: NC licence with full disclosure). |
+| 7 | Public-dev scores may inform **checkpoint selection** and **which datasets to add** | R | S3; S1 Step 2 item 6 | "how the public dev set was used (checkpoint or data selection only)" | Meets compliance §2's "until a written organizer ruling" condition for these two uses. Implemented only in `eval/harness_replica/sanity/`; only aggregate dev numbers leave the quarantine; still no training on dev, no prompt/decoding/processor tuning on dev, no dev strings anywhere, no hash-hit-driven decisions. Wording amendment for compliance §2 proposed in 12.5 (needs user approval). |
+| 8 | Published private-set modality shares may inform the mix | R | S3 | one input, not the sole target | No change (compliance §3 already allows public aggregates). |
+| 9 | How volumetric sources were sliced into 2D (plane, slice choice), public vs private | O | S3 | excerpt does not establish a policy | Literature check running (`docs/research/volumetric_slicing_2026-11-26.md`); pipeline changes only on evidence. |
+| 10 | Track 2 base may change from registration; must be an instruct model | R | S3; S1 Step 1 | "Track 2 bases must be instruct models" | Qwen3.5-9B instruct stays the Track 2 base. |
+| 11 | Teams may use their own processor for base evaluation | R | S3 | — | Compliance §8: ask organizers to run Acc_base with our processor/template symmetrically. |
+| 12 | No teacher restriction; distillation should target hard cases or add information | Rec | S3 | rather than merely imitate a frontier model | KD stays from our own 9B (trained on the same data, Qwen3.5 Apache-2.0); measure gains on hard/failed slices; disclose the teacher. |
+| 13 | The brief controls where its parameter wording conflicts with the rules | R | S3 | — | Use S2: Pmax = 4.66B, α = 0.1. |
+| 14 | Physically removing unused vocabulary rows reduces P | R | S3 | — | Vocabulary trimming for the 0.8B, with tokenizer/embedding/special-token tests and a P count on the final artifact. |
+| 15 | α and the parameter limit | Superseded (resolved) | S2 (2026-11-06), lines quoted | "α = 0.1 will be used for the challenge"; "The largest base model allowed is a 4B model, and parameter count is set to the largest total parameters in 4B models (4.66B from Qwen3.5-4B)" | No longer open. Track 3 multiplier (4.66e9/P)^0.1: 0.8B 1.185 untrimmed. |
+| 16 | Processor code may live in the submission repo and receives the original image | R | S3; S1 "Images" and "Custom code" | "The original image is passed to your processor, which handles resizing"; custom processor code allowed with `trust_remote_code: true`, declared in Step 1, reviewed by organizers | Organizer question 2 answered. Size line needs custom processor code (a Jinja template cannot read the image size). Decide by measurement (v6r now, v7 later) before the Dec 10 form. |
+| 17 | No crop-and-reinspect during generation | R | S3; S1 model requirements | "may not crop and re-inspect parts of the image during generation" | No tiling, no SAHI. |
+| 18 | Hardware ≤ H200, fully reproducible; no fixed Transformers version | Rec (Nov 4) | S3; S1 runtime row | S1: "Average ≤ 10 s per question on organizer hardware (no stronger than H200)" | Treat ≤10 s/question as a requirement; measure on H100; pin vLLM/transformers versions in MMBU_EVAL.md. |
+| 19 | No hard Track 3 latency cutoff; latency not a tiebreaker | Superseded in part | S3 (Nov 9) vs S1 | S1 lists the 10 s average | 10 s average applies; tie-break stays "highest T" (S2 rule 10). |
+| 20 | B200 eval hardware; <10 s ballpark; 4,096 tokens | P → partly settled | S3; S1 | S1: max_new_tokens 4,096 incl. thinking; ≤10 s average | Don't depend on B200; 4,096 is now fixed. |
+| 21 | Organizers provide no GPU compute; GXL credits cover search and datasets | Information | S3 | — | None. |
+| 22 | Pass-2 keys `body_part` or `body part` both accepted | R | S3; S1 parsing | "Pass 2 keys may use spaces or underscores" | Keep plain-word keys (as the official prompt lists them). |
+| 23 | 'unknown' scoring | Superseded (resolved) | S1 | "A metadata field answered `unknown` scores 0" | Never emit 'unknown'; v7 renders never train it. |
+| 24 | No technical report required | Rec (earlier) vs written docs | S3; S1; rules PDF item 6 ("short method write-up") | S1: code repo optional; MMBU_EVAL.md required | Prepare MMBU_EVAL.md and a short model card; keep a write-up ready. |
+| 25 | Deadline | Superseded | S3 (23:30 PST) vs S1 | S1: Step 1 form **Dec 10, 11:59:59 PM PST**; final form **Dec 31, 11:59:59 PM PST** | S1 governs; internal freeze stays ~Dec 15. |
+| 26 | Final submission details "in the next week" (Nov 17) | Superseded (released as S1) | S3; S1 | one frozen model per track, public ungated HF repo pinned to a 40-char SHA | Organizers run our model; no outputs are submitted. |
+| 27 | Final Pass-2 context prompt and field vocabulary | O | S3 | still forthcoming | Keep training on the brief's Pass-2 prompt plus paraphrases; re-run format tests when released. |
+| 28 | System One decision model and judging prompt | O | S3 (announced Nov 17) | announcement only | S1 says only the answer (Pass 1) and metadata values (Pass 2) reach the judge; no other change. |
+| 29 | Several tracks need organizer approval and a distinct checkpoint per track; one track recommended | R + Rec | S1 Step 1 | "we highly recommend just focusing and submitting to one track" | User decision 2026-11-26: declare Track 3 + Track 2 and request approval. |
+| 30 | Model type: one end-to-end autoregressive VLM; no ensembles, cascades, auxiliary models, retrieval, OCR, tools, looping, learned pre/post-processing | R | S1 | — | Our design complies (processor only resizes and may add the size line). |
+| 31 | Weights `.safetensors` only; BF16/FP16; no quantized checkpoints; public ungated HF repo | R | S1 | — | Validator in `package/`. Open: our exports keep a few FP32 linear-attention tensors as stock Qwen3.5 does (organizer question below). |
+| 32 | `mmbu_eval.yaml` key whitelist; `MMBU_EVAL.md` contents incl. three dev examples with exact expected outputs | R | S1 | "only these keys are accepted" | Package builder writes both; the three dev examples come from the sanity module (compliance §2 use b). |
+| 33 | Teams cannot set sampling, system prompt, task prompt, retries or number of generations; greedy, n = 1; Pass 1 and Pass 2 separate; thinking allowed and stripped | R | S1 | — | Matches our replica; check `enable_thinking` default in the yaml. |
+| 34 | Output parsing: think blocks and code fences removed; last JSON object scored; no raw fallback; detection `[x, y, width, height]` in original pixels, IoU ≥ 0.5 in code | R | S1 | — | Strict parser in the harness replica; re-score all candidates strictly. |
+| 35 | Evaluation offline; tokenizer, processor, template and custom code must be in the repo | R | S1 | — | Offline load test in the package dry run. |
+
+### 12.3 Plan changes
+- **Track 3 (primary): the 0.8B line.** At α = 0.1 the 0.8B beats the 2B and the pruned 4B on MSV (multipliers
+  1.185 / 1.077 / 1.016). Vocabulary trimming raises the 0.8B multiplier further at no accuracy cost if the identity
+  tests pass. Recipe: SFT on v7 → KD from the 9B v7 teacher → trim → package.
+- **Track 2 (secondary, needs organizer approval): the 9B v7 SFT** from Qwen3.5-9B instruct, which is also the KD teacher.
+- **Selection protocol (replaces §8 "Dev: parse and format sanity only"):** each candidate gets MSV v1-cu_f, Hard_f,
+  new_v5, MSV-OOD and the **public dev set** (strict official parser). A change is adopted only if MSV/OOD agree with
+  dev or dev gains are within noise; any dev-only gain is flagged and not trusted.
+- **Format:** strict parser everywhere; official Pass-2 schema; never 'unknown'; Pass-1 JSON exactly as the prompt
+  asks.
+- **Size line / custom processor:** keep it only if the trained size line measurably improves detection with
+  unpadded inputs and works through vLLM's processing path; else ship no custom code (`trust_remote_code: false`).
+  The decision is due before the Dec 10 Step-1 form, which asks about `trust_remote_code`.
+- **Data:** v7 = v6 + batch 8 (+ UCSF-PDGM / UPENN-GBM if ready) with the brain-MRI cutoff, size line 50% and official
+  Pass-2 60%. v8 (if time) = v7 + W2 groups + coverage additions chosen with dev per-modality scores + GMAI-VL
+  sources (only if the user approves after the audit).
+- **Release:** the HF repo must be public and ungated at submission. Creating it and making it public are user actions
+  (compliance §10: test privately, go public with ≥48 h buffer, then push nothing more).
+
+### 12.4 Decisions made by the user (2026-11-26)
+1. Git: commit and push the MMBU repo as Vijayavallabh with the token in `/home/prachh/v/.gh_pat`.
+2. Brain MRI dedup: set-specific long-hash cutoff ≤ 0.12 for the `msd01_test` reference set (recorded in compliance §4).
+3. GMAI-VL-5.5M: audit-only sample approved (3 annotation files + 1 image archive); no training use yet.
+4. Tracks: declare Track 3 + Track 2 on the Dec 10 Step-1 form (organizer approval needed).
+
+### 12.5 Proposed compliance §2 wording (needs the user's approval before it is written into compliance.md)
+Add under "Allowed uses only": "(e) judge-scoring our checkpoints and the stock bases with the strict official parser
+to choose among checkpoints and to decide which datasets to add (organizer Submission Guide, Step 2 item 6:
+'checkpoint or data selection only'; disclosed in the final form). Only aggregate scores leave the quarantine." and
+remove "judge-scoring our checkpoints on dev" and "any selection ... on dev" from the forbidden list (keep "tuning").
+
+### 12.6 Schedule to the freeze
+| Dates | Work |
+|---|---|
+| Nov 26–28 | v6r size-line/official-format test (GPU 0); strict parser + strict re-scores; dev scores of v6 candidates; vocab trimming + package dry run; GMAI-VL audit; v7 build |
+| Nov 28–30 | 9B v7 SFT (3–4 GPUs, ~8 h) and 0.8B v7 SFT (1 GPU, ~4.5 h); W2 adapters |
+| Dec 1–3 | KD 0.8B ← 9B v7; evaluations (MSV, OOD, dev); size-line decision |
+| Dec 4–8 | v8 data + final training runs if they beat v7; Track 2 packaging |
+| Dec 10 | **Step-1 form (user, POC Google account):** roster, tracks (3 + 2), bases (Qwen3.5-0.8B, Qwen3.5-9B instruct), total/active params, trust_remote_code, not >27B |
+| Dec 10–15 | Final selection, trimming, package validation, MMBU_EVAL.md with three dev examples; freeze ~Dec 15 |
+| Dec 15–29 | Private HF upload test → public ungated repos (user) with ≥48 h buffer → fill the final form (user) |
+
+### 12.7 Still open
+- Final Pass-1/Pass-2 prompts and the Pass-2 field vocabulary (announced, not released).
+- The decision model and its prompt (announced Nov 17, not released).
+- The vLLM version in the official eval image (S1 mentions a pinned image; tag not found).
+- Whether the few FP32 tensors that stock Qwen3.5 checkpoints keep (linear-attention `A_log`, norms) pass the
+  "BF16 or FP16" rule, or must be cast.
+- Whether vLLM keeps text that a custom processor inserts (size line) on every code path, incl. its processor cache.
 
 ## Appendix A: organizer email (send this week; needed-by dates)
 1. **(Oct 20)** May we train on official train/val splits of public datasets that may overlap MMBU sources, including NC/hidden-only sources, with full disclosure and dedup against dev, GMAI-MMBench and uBench? Would you run a hash check of our image manifest (pass/fail only)?

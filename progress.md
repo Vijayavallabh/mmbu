@@ -405,3 +405,68 @@
   WiSE-FT merges (train/merge_wise.py; 2B alpha 0.3/0.5/0.7, 0.8B 0.5; chain_wise.sh). Coverage expansion continues
   (batch 8 running). Registry batch 3: 26 rows approved, 3 rejected, OCELOT x12 held (user, 2026-10-31); AML-LMU and
   Osteosarcoma use their already-approved Faspex refs (no route change needed).
+- 2026-11-01 RadImageNet (user's email, read at the user's request): two free orders for the "Open source RIN key image
+  dataset" (1.3 M images): #8880413711 (2026-10-03) and #8769920076 (2026-11-01), both status "Received". The attached
+  contract is a Data Use Agreement between Indian Institute of Technology Madras (Data User) and RadImageNet, LLC:
+  non-exclusive right to use, copy and create derivative works (2.1); project "algorithms for the analysis of medical
+  images for exploratory, research or commercial applications" (Exhibit A); the Data User owns all Results incl.
+  derivative works (4.2); the data set stays confidential, agents bound by the same terms (3.2, 3.5); no
+  re-identification (3.6); the Data User indemnifies RadImageNet (5.2). Unsigned; template errors (effective date
+  "5 day of June 2023", "AI Theta" in 3.2). Use only after: signature by an authorized IIT Madras representative,
+  order processed, and organizer confirmation (plan Appendix A item 10); then official training split only, dedup,
+  disclosure; weights may be released, images never.
+- 2026-11-01 commit 09a7a03 on registry-v1 (user-approved; no AI attribution per the user). ./init.sh afterwards:
+  899 passed, 7 failed, 11 skipped; all 7 failures are registry-entry tests of batch-8 groups still being written
+  (aml_cytomorphology_lmu, isic2020 x2, sics155, ucsf_pdgm x2, upenn_gbm); check_forbidden 0 findings.
+- 2026-11-01 WiSE-FT (train/merge_wise.py; stock + alpha * (fine-tuned - stock)), 2B (MSV-OOD / v1-cu_f / Hard_f /
+  new_v5 / metadata credit): stock 0.076 / 0.122 / 0.052 / - / -; alpha 0.3 0.101 / 0.519 / 0.481 / 0.454 / 0.936;
+  0.5 0.052 / 0.661 / 0.638 / 0.581 / 0.966; 0.7 0.061 / 0.703 / 0.686 / 0.643 / 0.978; KD (alpha 1) 0.049 / 0.723 /
+  0.710 / 0.651 / 0.981. 0.8B alpha 0.5: OOD 0.055 (stock 0.049, KD 0.034), ID 0.629 (KD 0.696). Only alpha 0.3 beats
+  stock on OOD, at -20 points ID; alpha 0.5-0.7 is within OOD noise (328 items) at -2..-6 ID. Not adopted. All models
+  score ~4-10% on unseen datasets, so coverage of MMBU source datasets stays the main lever (source-coverage research
+  running). Also measured on OOD: SFT 2B v6 0.040, 9B v6 0.049, SFT/KD 0.8B 0.034.
+- 2026-11-01 evening: official Pass-2 prompt (eval/metadata_eval.py --instruction official) on current models: field
+  credit 0.977 (0.8B KD), 0.909 (2B KD, parse 0.928), 0.981 (9B) BUT the models answer with our old flat snake_case
+  JSON ({"body_part": ...}), not the official {"predicted_metadata": {...}, "perception_rationale": ...}; our scorer is
+  lenient (it accepts flat objects), the official parser may give no credit -> v7 MUST train the official schema
+  (done in code: data_engine/tasks/build.py OFFICIAL_META_WEIGHTS 0.6, rewards/prepare_rl/contact_sheet support
+  json:metadata_official; tests pass). TODO: add a strict official-schema score (require predicted_metadata).
+- Running at the usage limit: chain_v6r.sh (0.8B SFT on v6 + size line 50% + official Pass-2 60%, GPUs 5-7, then
+  detgeom/official-meta/OOD evals vs sft_t3_08b_v6; logs/chain_v6r.log V6R-DONE); workflow mmbu-data-batch8
+  (wf_6de91914-bc2). NEXT: v7 = v6 + batch 8 (+ W2: uls23, imagetaad, topcow, word, ct_kidney, cbs, camelyon17,
+  bonemarrowwsi, catch via IDC) with size_line_prob 0.5 and official Pass-2; Track 3 primary = 0.8B (alpha 0.1,
+  Pmax 4.66B): SFT -> KD from 9B v7; consider P cuts (vocab trim / FFN prune) for the 0.8B; Track 2 = 9B v7.
+- 2026-11-01 22:20 PAUSED at the user's request (CPU needed for ~15 h): workflow mmbu-data-batch8 stopped
+  (wf_6de91914-bc2; resume with resumeFromRunId to replay finished agents); chain_v6r.sh killed during packing (its
+  ckpt was empty; relaunch $SCRATCH/v6jobs/chain_v6r.sh, single GPU). No MMBU process is running.
+  Batch 8 finished before the stop (all cached + verified, audits not run): osteosarcoma (1,091 tiles; holdout Case-4;
+  'viable: non-viable' 53 tiles dropped, not merged), isic2017_task1_3 (2,000), bmcells49_cell_type (43,550 records;
+  detection/counting dropped: incomplete outlines), glenda_endometriosis (820), surgicalactions160 (742; 11 clips of
+  LapGyn4 held-out cases dropped), sics155_phase (15,727), multibypass140 x3 (phase 13,470; BBP38 excluded),
+  cric_cervix_cells (2,058), isic2020 x2 (32,693), tiger x3, aml_cytomorphology_lmu (18,358), brain-tumour fixes
+  (crosswalk with same-patient twins, sha256 19e36457...; msd01_test reference hashes built from MSD Task01 imagesTs,
+  re-fetched archive deleted). Not built: ucsf_pdgm, upenn_gbm.
+  OPEN DECISIONS: (1) msd01_test under the standard dedup rule would drop 1,077/1,251 BraTS, 314/577 BraTS-MGMT and
+  346/368 MSD01 training cases and 90/98 BraTS MSV holdout cases (false positives between atlas-registered,
+  skull-stripped brains); a set-specific long-hash threshold of 0.12 (calibrated on training data only) isolates 75
+  true MSD-test scans -> a compliance section 4 change, needs the user's approval; until then the standard rule stands
+  and every shard rebuild applies it. (2) ISIC 2017: 305 of 2,000 training ids are probably ISIC 2016 test images;
+  under the cross-dataset rule they should be excluded (needs an id-only ISIC 2016 test listing or hashing).
+  (3) AML-LMU: 30 raw TIFFs carry a DocumentName tag with what look like hospital case numbers (TCIA
+  de-identification miss); compact PNGs drop it; raw release would delete them; reporting to TCIA = user's call.
+- 2026-11-26 RESUMED (25 days after the 2026-11-01 pause). New inputs: the organizers' Submission Guide (copy at repo
+  root), the public brief re-issued 2026-11-06 (scoring unchanged: alpha 0.1, Pmax 4.66B; adds open publication of
+  models), the user's summary of Discord rulings through 2026-11-17. Classified item by item in MMBU_PLAN.md §12
+  (rulings / recommendations / provisional / open) and logged in docs/office_hours_log.md.
+  USER DECISIONS: git as Vijayavallabh with the /home/prachh/v/.gh_pat token (memory feedback-mmbu-git-identity);
+  msd01_test long-hash cutoff <= 0.12 (compliance §4 updated); GMAI-VL-5.5M audit-only sample approved; Track 3 +
+  Track 2 on the Dec 10 Step-1 form.
+  Commits f0fa854 / 8e866df / 7397d04 (brain-tumour crosswalk + msd01_test hashes; batch-8 adapters; official Pass-2
+  schema) pushed to origin/registry-v1 (first push; remote was empty).
+  RUNNING: chain_v6r2.sh (0.8B v6r SFT + evals, GPU 0; logs/chain_v6r2.outer.log, V6R2-DONE in logs/chain_v6r.log);
+  agents: data (msd01 cutoff, UCSF-PDGM/UPENN-GBM, isic2017 exclusion, no-'unknown' renders, v7 build), eval (strict
+  official parser, strict re-scores, public-dev scoring in eval/harness_replica/sanity for checkpoint/data selection,
+  GPUs 1-2), package (vocabulary trimming + submission builder/validator + offline dry run, GPU 7), GMAI-VL audit,
+  Paperclip slicing research. Node: GPUs 3-6 run a user vLLM job; /home 1.2 TB free.
+  Verified: stock Qwen3.5-0.8B stores 36 tensors in F32 (linear_attn.A_log and linear_attn.norm.weight) -> organizer
+  question on the BF16/FP16 rule (docs/organizer_questions_2026-11-01.md).
