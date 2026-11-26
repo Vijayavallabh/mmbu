@@ -654,3 +654,17 @@
   (4) Wait until the team places the manual-download datasets: v8 training is on hold (chain_v8.sh stopped before
       any launch). The v8 base data build continues and is extended with those datasets, ARCADE, Duke 2D FGT, HPA,
       Red Lesion and LLD-MMRI before training starts.
+- 2026-11-27 00:00 ShareAlike conflict (raised by a side agent, relayed by the user). If trained weights count as
+  Adapted Material, CC BY-SA requires the model under BY-SA (commercial use allowed) and CC BY-NC-SA requires
+  BY-NC-SA; no single licence satisfies both.
+  Scope from the ledger and the v7 inventory:
+  - 19 BY-SA entries. 17 are in v7 training, 13,538 samples (2.3%): msd_task01/02/04/05/06/07/08/09/10, deepdrid x6,
+    isles2022, opencell (confirmed MMBU source; the MSD tasks, ISLES and DeepDRiD are possible sources).
+  - Plus red_lesion_endoscopy (being built) and shiraz_petct_lung (msv_ood, evaluation only, so no conflict).
+  - isles2022 and red_lesion carry CC BY 4.0 on their primary data records (Zenodo/Sci Data; DataCite); BY-SA was
+    applied as the stricter reading.
+  - BY-NC-SA: 64 entries, 26.8% of v7 samples. Any NC: 117 entries, 47.9%. So the released model needs an NC
+    licence anyway, and the BY-SA group is the one in conflict.
+  - Dropping only red_lesion and isles2022 would not remove the conflict.
+  Options for the user: accept and document; drop all BY-SA entries from training before v8 training; or ask the
+  owners. Whichever is chosen is applied in the v8 extension build before any training starts.
