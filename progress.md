@@ -668,3 +668,7 @@
   - Dropping only red_lesion and isles2022 would not remove the conflict.
   Options for the user: accept and document; drop all BY-SA entries from training before v8 training; or ask the
   owners. Whichever is chosen is applied in the v8 extension build before any training starts.
+- 2026-11-27 USER decision: ShareAlike mixing, option 1. Keep all CC BY-SA and CC BY-NC-SA data; model licence
+  CC BY-NC-SA 4.0 for both tracks; disclose the tension. Recorded in docs/licence_compatibility_2026-11-27.md
+  (analysis, scope and model-card text), compliance section 5, MMBU_PLAN section 12.4b and the ledger notes of all 19
+  BY-SA rows (approvals and terms hashes unchanged). No data change.

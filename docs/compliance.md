@@ -75,6 +75,12 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   - B: CC-BY-NC / NC-SA or a research-only license that permits model training. Use.
   - C: excluded unless written permission exists. Covers no-derivatives, no-redistribution, academic-institution-only, unclear terms, competition-only without research permission, and credentialed (PhysioNet) data.
 - Excluded outright: Fitzpatrick17k (URL-only, third-party copyright) and RadImageNet. RadImageNet was abandoned by the user on 2026-11-26 (no data-use agreement will be signed; it stays excluded and is not pursued further).
+- **ShareAlike mixing (user decision 2026-11-27):** CC BY-SA entries and CC BY-NC-SA entries are both trained on.
+  - The BY-SA entries are the MSD tasks, DeepDRiD, ISLES 2022, OpenCell and Red Lesion Endoscopy.
+  - If trained weights counted as Adapted Material, no single licence could satisfy both ShareAlike clauses. The user
+    accepted that risk.
+  - The released models are licensed CC BY-NC-SA 4.0, matching the non-commercial majority of the data. The tension is
+    disclosed in the data disclosure (`docs/licence_compatibility_2026-11-27.md`).
 - **Denylisted mirrors** are listed in `configs/denylist.yaml`.
 
 ## 6. Synthetic data and external APIs

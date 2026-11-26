@@ -490,6 +490,17 @@ Classes: **R** = organizer ruling; **Rec** = organizer recommendation or caution
 3. GMAI-VL-5.5M: audit-only sample approved (3 annotation files + 1 image archive); no training use yet.
 4. Tracks: declare Track 3 + Track 2 on the Dec 10 Step-1 form (organizer approval needed).
 
+### 12.4b Later decisions by the user (2026-11-26 evening to 2026-11-27)
+5. Registry batch 4: every checklist default accepted (`docs/registry_batch_2026-11-27.md` section 7). The team
+   downloads the login and form files itself (`docs/manual_downloads_2026-11-26.md`).
+6. ARCADE: its official test frames are hashed as a reference set (compliance section 4). Duke 2D: train the
+   fibroglandular label only (the "fat" label is dropped). HVSMR 2016 test-file incident: disclosure only.
+7. v8 training waits until the team has placed the manual-download datasets and they are ingested.
+8. ShareAlike mixing: keep the CC BY-SA and CC BY-NC-SA data together; **model licence CC BY-NC-SA 4.0** (both tracks);
+   disclose the tension (`docs/licence_compatibility_2026-11-27.md`, compliance section 5).
+9. trust_remote_code: No. The size-line gate was not met (`docs/step1_form_draft.md`; coordinator decision under the
+   pre-set gate).
+
 ### 12.5 Compliance §2 amendment (approved by the user 2026-11-26; now in docs/compliance.md §2 use (e))
 Add under "Allowed uses only": "(e) judge-scoring our checkpoints and the stock bases with the strict official parser
 to choose among checkpoints and to decide which datasets to add (organizer Submission Guide, Step 2 item 6:
