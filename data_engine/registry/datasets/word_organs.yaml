@@ -165,118 +165,121 @@ tasks:
   - type: detection
     label_source: "boxes of the boxable organs present on the rendered axial slice (the grounded_box boxes), K<=10"
 labels:
-  - native: Liver
+  - native: liver
     target: liver
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 1 'liver' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (README figure = paper Fig. 1 organ table, row 1 after Background) + arXiv 2111.02403v5 Table 3 ('Liver'); verify the
       dataset.json 'labels' string on download"
-  - native: Spleen
+  - native: spleen
     target: spleen
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 2 'spleen' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 2) + arXiv 2111.02403v5 Table 3 ('Spleen'); verify on download"
-  - native: Kidney (L)
+  - native: left_kidney
     target: left kidney
     renderings: [Kidney (L), kidney (L)]
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 3 'left_kidney' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 3, 'Kidney (L)'; in the axial panel it lies on the viewer's right, i.e. patient left) + arXiv
       2111.02403v5 Table 3 ('Kidney (L)') and section 3.1 ('kidney (L)'); verify on download"
-  - native: Kidney (R)
+  - native: right_kidney
     target: right kidney
     renderings: [Kidney (R), kidney (R)]
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 4 'right_kidney' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 4, 'Kidney (R)'; on the viewer's left beside the liver in the axial panel) + arXiv
       2111.02403v5 Table 3 ('Kidney (R)'); verify on download"
-  - native: Stomach
+  - native: stomach
     target: stomach
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 5 'stomach' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 5) + arXiv 2111.02403v5 Table 3 ('Stomach'); verify on download"
-  - native: Gallbladder
+  - native: gallbladder
     target: gallbladder
     renderings: []
     synonyms: [gall bladder]
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 6 'gallbladder' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 6) + arXiv 2111.02403v5 Table 3 ('Gallbladder'); verify on download"
-  - native: Esophagus
+  - native: esophagus
     target: esophagus
     renderings: []
     synonyms: [oesophagus]
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 7 'esophagus' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 7) + arXiv 2111.02403v5 Table 3 ('Esophagus'); verify on download"
-  - native: Pancreas
+  - native: pancreas
     target: pancreas
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 8 'pancreas' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 8) + arXiv 2111.02403v5 Table 3 ('Pancreas'; the section 3.1 organ sentence omits it, while
       Fig. 1, Fig. 2 and Table 3 list 16 organs with it); verify on download"
-  - native: Duodenum
+  - native: duodenum
     target: duodenum
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 9 'duodenum' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 9) + arXiv 2111.02403v5 Table 3 ('Duodenum'); verify on download"
-  - native: Colon
+  - native: colon
     target: colon
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 10 'colon' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 10) + arXiv 2111.02403v5 Table 3 ('Colon'); rectum is a separate class; verify on download"
-  - native: Intestine
+  - native: intestine
     target: intestine
     renderings: []
     synonyms: [small intestine, small bowel]
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 11 'intestine' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 11, shown as the central small-bowel loops framed by the colon) + arXiv 2111.02403v5 Table 3
       ('Intestine'); RAOS (arXiv 2406.13674, same group) also says 'intestine (Int)'. Neither paper defines the class; the
       synonyms rest on exclusion (duodenum, colon and rectum are separate classes), so check them on the contact sheet. Verify
       the string on download"
-  - native: Adrenal
+  - native: adrenal
     target: adrenal gland
     renderings: [Adrenal, adrenal glands]
     synonyms: [suprarenal gland]
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 12 'adrenal' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 12, one 'Adrenal' class) + arXiv 2111.02403v5 Table 3 ('Adrenal'). One class covers both glands:
       Fig. 1, Table 3 and word_metrics_computing.py (16 classes) agree, Table 1's 'Adrenal(L), Adrenal(R)' is inconsistent
       with them, and RAOS 'extended from 16 classes to 19 classes' partly by splitting it into 'left and right adrenal'. Verify
       on download"
-  - native: Rectum
+  - native: rectum
     target: rectum
     renderings: []
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 13 'rectum' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 13) + arXiv 2111.02403v5 Table 3 ('Rectum'); verify on download"
-  - native: Bladder
+  - native: bladder
     target: urinary bladder
     renderings: [Bladder, bladder]
     synonyms: []
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 14 'bladder' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 14) + arXiv 2111.02403v5 Table 3 ('Bladder'); verify on download"
-  - native: Head of femur (L)
+  - native: Head_of_femur_L
     target: left femoral head
     renderings: [Head of femur (L), Head of Femur (L), head of the femur (L)]
     synonyms: [head of the left femur, left head of femur]
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 15 'Head_of_femur_L' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 15, 'Head of femur (L)') + arXiv 2111.02403v5 Table 3 ('Head of Femur (L)') and section 3.1
       ('head of the femur (L)'); verify on download"
-  - native: Head of femur (R)
+  - native: Head_of_femur_R
     target: right femoral head
     renderings: [Head of femur (R), Head of Femur (R), head of the femur (R)]
     synonyms: [head of the right femur, right head of femur]
-    provenance: "https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
+    provenance: "dataset.json 'labels' value 16 'Head_of_femur_R' (WORD-V0.1.0/dataset.json, read 2026-11-26); https://github.com/HiLab-git/WORD/blob/c5ab3973ff74188b2f7bdf666bff8b583878ace7/figures/show_data_info.png
       (Fig. 1 organ table, row 16, 'Head of femur (R)') + arXiv 2111.02403v5 Table 3 ('Head of Femur (R)'); verify on
       download"
 question:
   options_name: anatomical structure
-  context: "An axial slice from a non-contrast computed tomography scan of the adult human abdomen and pelvis, with 2.5-3 mm
-    slice spacing"
+  context: "An axial slice from a computed tomography scan of the adult human abdomen and pelvis, with 2.5-3 mm slice spacing"
+  context_note: "Corrected 2026-11-26 on download: 'non-contrast' removed. Despite the paper's 'without appearance enhancement',
+    84 of the 100 training CTs show contrast enhancement (median kidney attenuation > 80 HU in 84 cases, > 120 HU in 39; median
+    spleen 112 HU; unenhanced kidney and spleen are about 30-45 HU), and the contact sheet shows enhanced kidney cortex and
+    blood pool. The phase is not documented, so stain stays null (not stated) and the context names no contrast state"
 metadata:
   medical_domain: [radiology]
   modality: ct
@@ -284,12 +287,12 @@ metadata:
   submodality_note: null
   specimen: homo sapiens
   body_part: abdomen
-  stain: null                        # non-contrast CT ('scanned by a SIEMENS CT scanner without appearance enhancement'), as leon_ncct_stroke
+  stain: null                        # not stated: the paper says 'without appearance enhancement', but most training CTs are contrast-enhanced (question.context_note); phase undocumented
   per_class_overrides:
-    "Rectum": {body_part: pelvis}
-    "Bladder": {body_part: pelvis}
-    "Head of femur (L)": {body_part: pelvis}
-    "Head of femur (R)": {body_part: pelvis}
+    "rectum": {body_part: pelvis}
+    "bladder": {body_part: pelvis}
+    "Head_of_femur_L": {body_part: pelvis}
+    "Head_of_femur_R": {body_part: pelvis}
   provenance: "arXiv 2111.02403v5 section 3.1: 'The 150 CT scans in the WORD dataset were collected from 150 patients before
     the radiation therapy in a single center.'; 'All of them are scanned by a SIEMENS CT scanner without appearance
     enhancement.'; 'Each CT volume consists of 159 to 330 slices of 512 x 512 pixels, with an in-plane resolution of 0.976 mm
@@ -304,27 +307,28 @@ metadata:
     Helical acquisition is not stated, so submodality 'conventional ct' (as flare22 and ribfrac_fracture). Domain radiology
     as for amos22_ct, flare22 and pediatric_ct_seg. per_class_overrides follow pediatric_ct_seg (pelvic structures). Field
     values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); body_part is free text"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/word.py: nnU-Net layout as custom/amos22.py, box rules as custom/pediatric_ct_seg.py
+adapter: custom                      # data_engine/adapters/custom/word.py (slicing in custom/organ_slices.py)
 adapter_args:
-  status: "PROPOSED: verify on download. Written at registration (2026-10-25) from the central directory and the paper;
-    nothing downloaded"
-  root: WORD-V0.1.0
+  status: "verified on download 2026-11-26 (gdrive range_members fetch of the 202 listed training members, AES decrypted
+    while streaming; adapter data_engine/adapters/custom/word.py, tests tests/test_word_adapter.py)"
+  root: _fetch/gdrive/WORD-V0.1.0       # written by fetchers.gdrive_zip_members (training members only)
   split_dirs: {imagesTr: train, imagesVal: val, imagesTs: test}     # decided from the folder name before any file of the case is opened
   label_dirs: {imagesTr: labelsTr, imagesVal: labelsVal}
   group_from: 're:(?P<g>word_\d{4})'
   val_ids: [1, 7, 15, 25, 31, 35, 39, 45, 48, 66, 75, 80, 83, 85, 98, 112, 137, 139, 141, 149]   # official val (evaluation only; skipped while split.use is [train])
   test_ids: [14, 16, 17, 19, 21, 23, 24, 33, 34, 37, 43, 50, 52, 54, 57, 60, 69, 74, 76, 77, 88, 92, 97, 99, 103, 110, 120, 124, 129, 131]   # guard: never opened, whatever folder they appear in
   holdout_namespace: null            # no other registry entry holds WORD patients (checked 2026-10-25, re-checked 2026-10-31); RAOS, which reuses some, is not registered
-  mask_values: {1: Liver, 2: Spleen, 3: "Kidney (L)", 4: "Kidney (R)", 5: Stomach, 6: Gallbladder, 7: Esophagus, 8: Pancreas, 9: Duodenum, 10: Colon, 11: Intestine, 12: Adrenal, 13: Rectum, 14: Bladder, 15: "Head of femur (L)", 16: "Head of femur (R)"}
-  mask_values_evidence: "PROPOSED from the README figure legend order (Background first, then the 16 organs) and the paper's
-    Table 3 column order, which agree. Verify on download against WORD-V0.1.0/dataset.json 'labels' (13,617 bytes, not read at
-    registration, nor at the 2026-10-31 review), and set every native to its verbatim dataset.json string (as amos22_ct did),
-    renaming the keys of per_class_overrides, mask_only_labels, box_instances and lateral_pairs with it; the adapter must
-    refuse to run if mask_values and dataset.json differ, or if a label map holds a value above 16 (the metric script takes
-    the class count from gt.max() + 1 and expects 16)"
-  mask_only_labels: [Colon, Intestine]   # bowel loops: outlined, never boxed (as pediatric_ct_seg); one box per other organ
-  box_instances: {Adrenal: 2}        # one class holds both adrenal glands: up to two boxes per slice
-  lateral_pairs: [["Kidney (L)", "Kidney (R)"], ["Head of femur (L)", "Head of femur (R)"]]   # left structure must lie on the patient's left after reorientation, else drop the case and report it
+  mask_values: {1: liver, 2: spleen, 3: left_kidney, 4: right_kidney, 5: stomach, 6: gallbladder, 7: esophagus, 8: pancreas, 9: duodenum, 10: colon, 11: intestine, 12: adrenal, 13: rectum, 14: bladder, 15: Head_of_femur_L, 16: Head_of_femur_R}
+  mask_values_evidence: "WORD-V0.1.0/dataset.json 'labels' verbatim (read 2026-11-26: '1': 'liver' ... '16': 'Head_of_femur_R';
+    licence 'GNU General Public License v3.0', description '... just for research use !!!'). The value order equals the
+    README figure legend and the paper's Table 3 column order, which the registry natives followed before the download; the
+    natives are now the dataset.json strings (the paper's display names stay as renderings where they differ). The adapter
+    refuses to run if mask_values and dataset.json differ"
+  mask_only_labels: [colon, intestine]   # bowel loops: outlined, never boxed (as pediatric_ct_seg); one box per other organ
+  box_instances: {adrenal: 2}        # one class holds both adrenal glands: up to two boxes per slice
+  lateral_pairs: [[right_kidney, left_kidney], [Head_of_femur_R, Head_of_femur_L]]   # [right, left]: in RAS voxel coordinates the right structure's mean x index must exceed the left one's, else the case is skipped and reported
+  label_band_mm: {Head_of_femur_L: 50, Head_of_femur_R: 50}   # planning-convention femoral-head contours (head, neck, trochanters to the proximal shaft; median z extent 85 mm on 20 training cases, 51-105 mm): labelled only on the top 50 mm of the largest 3D piece (head and neck), as prostate_aec_anatomy label_band_mm 50
+  label_band_groups: [[Head_of_femur_L, Head_of_femur_R]]   # both heads labelled down to the higher of their two limits (pediatric_ct_seg rule)
   superior_limit_values: [1, 2, 5]   # Liver, Spleen, Stomach: slices above their highest voxel are thoracic (only Esophagus labelled), contradicting the 'abdomen and pelvis' context; skip them (as amos22_ct)
   intensity: ct
   ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]   # [center, width] HU abdominal soft-tissue windows, one per slice from a seeded generator
