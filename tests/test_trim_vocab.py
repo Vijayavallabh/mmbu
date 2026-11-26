@@ -1,0 +1,422 @@
+"""Vocabulary trimming (train/trim_vocab.py) on a tiny synthetic byte-level BPE tokenizer and a toy tied-embedding model.
+
+The pure-Python BPE reference runs everywhere; the cross-checks against the `tokenizers` library run where it is
+installed (Env A: `uv run --project envs/train --no-sync pytest tests/test_trim_vocab.py`).
+"""
+from __future__ import annotations
+
+import json
+import random
+import struct
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from package.safetensors_io import iter_tensors, read_header
+from train import trim_vocab as T
+
+ADDED = ["<|endoftext|>", "<|im_start|>", "<|im_end|>", "<|vision_start|>", "<|vision_end|>", "<|image_pad|>",
+         "<think>", "</think>"]
+EXTRA_DECODER_ONLY = ["<|audio_pad|>"]            # like Qwen3.5: in tokenizer_config.json only
+PAD_ROWS = 5                                      # embedding rows past the tokenizer (vocab padding)
+HIDDEN = 4
+
+WORDS = {"cyst": 9, "cystic": 5, "lesion": 8, "normal": 7, "benign": 6, "malignant": 4, "answer": 6, "rationale": 4,
+         "αβγ": 5, "μm": 4, "中文": 6, "中国": 5, "привет": 4, "naïve": 3, "≤5": 3, "中≤": 2}
+TEMPLATE = ("{%- for m in messages %}{{- '<|im_start|>' + m.role + '\\n' }}{%- if m.content is string %}{{- m.content }}"
+            "{%- else %}{%- for c in m.content %}{%- if c.type == 'image' %}{{- '<|vision_start|><|image_pad|><|vision_end|>' }}"
+            "{%- else %}{{- c.text }}{%- endif %}{%- endfor %}{%- endif %}{{- '<|im_end|>\\n' }}{%- endfor %}"
+            "{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n<think>\\n\\n</think>\\n\\n' }}{%- endif %}")
+
+
+# ---------------------------------------------------------------------------------------------- synthetic tokenizer
+def _pretokenize(text: str) -> list[str]:
+    """Simplified GPT-2 style pre-tokenizer for the reference encoder: words keep their leading space."""
+    out, cur = [], ""
+    for ch in text:
+        if ch == " " and cur:
+            out.append(cur)
+            cur = ""
+        cur += ch
+    if cur:
+        out.append(cur)
+    return [T.bytes_token(w.encode("utf-8")) for w in out]
+
+
+def _train_bpe(words: dict[str, int], n_merges: int) -> list[tuple[str, str]]:
+    seqs = {tuple(T.bytes_token(w.encode())): f for w, f in words.items()}
+    seqs.update({tuple(T.bytes_token((" " + w).encode())): f for w, f in words.items()})
+    merges = []
+    for _ in range(n_merges):
+        pairs = Counter()
+        for s, f in seqs.items():
+            for a, b in zip(s, s[1:]):
+                pairs[(a, b)] += f
+        if not pairs:
+            break
+        (a, b), _ = max(pairs.items(), key=lambda kv: (kv[1], kv[0]))
+        merges.append((a, b))
+        new = {}
+        for s, f in seqs.items():
+            out, i = [], 0
+            while i < len(s):
+                if i + 1 < len(s) and s[i] == a and s[i + 1] == b:
+                    out.append(a + b)
+                    i += 2
+                else:
+                    out.append(s[i])
+                    i += 1
+            new[tuple(out)] = new.get(tuple(out), 0) + f
+        seqs = new
+    return merges
+
+
+def _tokenizer_json(merges) -> dict:
+    vocab = {T.BYTE_ENCODER[b]: i for i, b in enumerate(sorted(T.BYTE_ENCODER))}
+    for a, b in merges:
+        vocab.setdefault(a + b, len(vocab))
+    n = len(vocab)
+    added = [{"id": n + k, "content": c, "single_word": False, "lstrip": False, "rstrip": False, "normalized": False,
+              "special": not c.startswith("<think") and not c.startswith("</think")} for k, c in enumerate(ADDED)]
+    return {"version": "1.0", "truncation": None, "padding": None, "added_tokens": added,
+            "normalizer": {"type": "NFC"},
+            "pre_tokenizer": {"type": "ByteLevel", "add_prefix_space": False, "trim_offsets": False, "use_regex": True},
+            "post_processor": {"type": "ByteLevel", "add_prefix_space": False, "trim_offsets": False, "use_regex": False},
+            "decoder": {"type": "ByteLevel", "add_prefix_space": False, "trim_offsets": False, "use_regex": False},
+            "model": {"type": "BPE", "dropout": None, "unk_token": None, "continuing_subword_prefix": "",
+                      "end_of_word_suffix": "", "fuse_unk": False, "byte_fallback": False, "ignore_merges": False,
+                      "vocab": vocab, "merges": [f"{a} {b}" for a, b in merges]}}
+
+
+def _write_st(path: Path, tensors: dict):
+    dt = {np.dtype("float32"): "F32", np.dtype("float16"): "F16"}
+    header, blobs, off = {}, [], 0
+    for name, arr in tensors.items():
+        b = arr.tobytes()
+        header[name] = {"dtype": dt[arr.dtype], "shape": list(arr.shape), "data_offsets": [off, off + len(b)]}
+        blobs.append(b)
+        off += len(b)
+    raw = json.dumps(header).encode()
+    with open(path, "wb") as f:
+        f.write(struct.pack("<Q", len(raw)))
+        f.write(raw)
+        for b in blobs:
+            f.write(b)
+
+
+def _read_tensor(d: Path, name: str) -> np.ndarray:
+    for fp in sorted(d.glob("*.safetensors")):
+        header, base = read_header(fp)
+        if name in header:
+            meta = header[name]
+            s, e = meta["data_offsets"]
+            with open(fp, "rb") as f:
+                f.seek(base + s)
+                buf = f.read(e - s)
+            dt = {"F32": np.float32, "F16": np.float16}[meta["dtype"]]
+            return np.frombuffer(buf, dtype=dt).reshape(meta["shape"])
+    raise KeyError(name)
+
+
+@pytest.fixture(scope="module")
+def export(tmp_path_factory) -> Path:
+    d = tmp_path_factory.mktemp("export")
+    merges = _train_bpe(WORDS, 60)
+    tok = _tokenizer_json(merges)
+    (d / "tokenizer.json").write_text(json.dumps(tok, indent=2, ensure_ascii=False))
+    n_base = len(tok["model"]["vocab"])
+    decoder = {str(a["id"]): {k: v for k, v in a.items() if k != "id"} for a in tok["added_tokens"]}
+    for k, c in enumerate(EXTRA_DECODER_ONLY):
+        decoder[str(n_base + len(ADDED) + k)] = {"content": c, "lstrip": False, "normalized": False, "rstrip": False,
+                                                 "single_word": False, "special": True}
+    (d / "tokenizer_config.json").write_text(json.dumps({
+        "added_tokens_decoder": decoder, "eos_token": "<|im_end|>", "pad_token": "<|endoftext|>", "bos_token": None,
+        "additional_special_tokens": ["<|im_start|>", "<|im_end|>", "<|image_pad|>"],
+        "extra_special_tokens": {"image_token": "<|image_pad|>", "audio_token": "<|audio_pad|>"},
+        "chat_template": TEMPLATE, "padding_side": "left", "tokenizer_class": "Qwen2Tokenizer"}, indent=2))
+    (d / "chat_template.jinja").write_text(TEMPLATE)
+    (d / "vocab.json").write_text(json.dumps(tok["model"]["vocab"], indent=4, ensure_ascii=False))
+    (d / "merges.txt").write_text("\n".join(tok["model"]["merges"]) + "\n", encoding="utf-8")
+    ids = {a["content"]: a["id"] for a in tok["added_tokens"]}
+    n_tokens = n_base + len(ADDED) + len(EXTRA_DECODER_ONLY)
+    n_rows = n_tokens + PAD_ROWS
+    (d / "config.json").write_text(json.dumps({
+        "architectures": ["Qwen3_5ForConditionalGeneration"], "eos_token_id": ids["<|im_end|>"],
+        "pad_token_id": ids["<|endoftext|>"], "bos_token_id": None, "image_token_id": ids["<|image_pad|>"],
+        "vision_start_token_id": ids["<|vision_start|>"], "vision_end_token_id": ids["<|vision_end|>"],
+        "tie_word_embeddings": True,
+        "text_config": {"vocab_size": n_rows, "eos_token_id": ids["<|endoftext|>"], "pad_token_id": ids["<|endoftext|>"],
+                        "tie_word_embeddings": True, "hidden_size": HIDDEN},
+        "vision_config": {"depth": 1, "hidden_size": 2}}, indent=2))
+    (d / "generation_config.json").write_text(json.dumps({
+        "bos_token_id": ids["<|endoftext|>"], "eos_token_id": [ids["<|im_end|>"], ids["<|endoftext|>"]],
+        "pad_token_id": ids["<|endoftext|>"], "temperature": 0.7}))
+    (d / "preprocessor_config.json").write_text(json.dumps({"patch_size": 16, "merge_size": 2}))
+    rng = np.random.default_rng(0)
+    emb = (np.arange(n_rows, dtype=np.float32)[:, None] * 10 + np.arange(HIDDEN, dtype=np.float32)[None, :])
+    _write_st(d / "model.safetensors", {
+        "model.language_model.embed_tokens.weight": emb,
+        "model.language_model.layers.0.linear_attn.A_log": rng.random(3).astype(np.float32),
+        "model.language_model.layers.0.mlp.weight": rng.random((HIDDEN, HIDDEN)).astype(np.float16),
+        "model.visual.patch.weight": rng.random((2, 2)).astype(np.float16)})
+    return d
+
+
+def _ranks(tok_json) -> dict[tuple[str, str], int]:
+    return {T.split_merge(m): r for r, m in enumerate(tok_json["model"]["merges"])}
+
+
+def _encode(tok_json, text: str) -> list[int]:
+    """Reference encoder (simplified pre-tokenizer, real BPE semantics); added tokens are not matched."""
+    ranks, vocab = _ranks(tok_json), tok_json["model"]["vocab"]
+    out = []
+    for w in _pretokenize(text):
+        out += [vocab[s] for s in T.bpe_encode_word(list(w), ranks)]
+    return out
+
+
+def _decode(tok_json, ids: list[int]) -> str:
+    inv = {i: t for t, i in tok_json["model"]["vocab"].items()}
+    return b"".join(T.token_bytes(inv[i]) for i in ids).decode("utf-8", "replace")
+
+
+CORPUS = ["the cyst is benign", " answer: normal lesion", "rationale cystic"]
+
+
+@pytest.fixture(scope="module")
+def trimmed(export, tmp_path_factory):
+    out = tmp_path_factory.mktemp("trimmed")
+    tok = json.loads((export / "tokenizer.json").read_text())
+    corpus_ids = {i for s in CORPUS for i in _encode(tok, s)}
+    plan = T.plan_keep(tok, T.added_tokens(export), T.embedding_rows(export), corpus_ids,
+                       T.referenced_ids(export).values())
+    report = T.write_trimmed(export, out, plan)
+    return out, plan, report
+
+
+# ----------------------------------------------------------------------------------------------------------- tests
+def test_margin_test_accepts_partial_characters_of_allowed_text_only():
+    m = T.MarginTest()
+    assert m(b"Hello, world!\n") and m(" cyst".encode())
+    assert m("αβ".encode()) and m("≤".encode()) and m("naïve".encode()) and m("µm ±".encode())
+    assert m(b" \xce") and m(b"\xb1\xce")                  # space + head of alpha; tail of alpha + head of the next
+    assert m("≤".encode()[1:2])                            # piece strictly inside a 3-byte allowed character
+    assert not m("中".encode()) and not m("中".encode()[:2]) and not m("при".encode())
+    assert not m(b"\xff") and not m(b"")
+    assert T.MarginTest(T.ASCII_ONLY_RANGES)(b"abc") and not T.MarginTest(T.ASCII_ONLY_RANGES)("α".encode())
+
+
+def test_bpe_reference_matches_greedy_lowest_rank_semantics():
+    ranks = {("a", "b"): 0, ("b", "c"): 1, ("ab", "c"): 2, ("a", "a"): 3}
+    assert T.bpe_encode_word(list("abc"), ranks) == ["abc"]
+    assert T.bpe_encode_word(list("bcab"), ranks) == ["bc", "ab"]
+    assert T.bpe_encode_word(list("aaa"), ranks) == ["aa", "a"]          # leftmost on ties
+
+
+def test_merge_closure_keeps_every_parent():
+    merges = ["a b", "ab c", "x y", "xy z"]
+    closed = T.merge_closure({"abc", "q"}, T.merges_by_result(merges))
+    assert closed == {"abc", "ab", "a", "b", "c", "q"}
+    assert T.filter_merges(merges, closed) == ["a b", "ab c"]
+
+
+def test_remap_token_ids_handles_nesting_lists_and_vocab_size():
+    cfg = {"eos_token_id": [5, 7], "text_config": {"pad_token_id": 7, "vocab_size": 99, "bos_token_id": None},
+           "vision_config": {"x": {"image_token_id": 5}}, "tie_word_embeddings": True}
+    out = T.remap_token_ids(cfg, {5: 0, 7: 1}, 2)
+    assert out == {"eos_token_id": [0, 1], "text_config": {"pad_token_id": 1, "vocab_size": 2, "bos_token_id": None},
+                   "vision_config": {"x": {"image_token_id": 0}}, "tie_word_embeddings": True}
+    with pytest.raises(KeyError):
+        T.remap_token_ids({"eos_token_id": 9}, {5: 0})
+
+
+def test_plan_keeps_corpus_specials_bytes_margin_and_drops_unused_scripts(export, trimmed):
+    out, plan, report = trimmed
+    tok = json.loads((export / "tokenizer.json").read_text())
+    vocab = tok["model"]["vocab"]
+    kept = {t for t, i in vocab.items() if i in set(plan.keep)}
+    assert all(T.BYTE_ENCODER[b] in kept for b in range(256))
+    assert T.bytes_token(" cyst".encode()) in kept and T.bytes_token("αβγ".encode()) in kept
+    dropped = set(vocab) - kept
+    assert dropped and all(not T.MarginTest()(T.token_bytes(t)) for t in dropped)
+    assert any("中".encode() in T.token_bytes(t) for t in dropped)
+    added = T.added_tokens(export)
+    assert set(added) <= set(plan.keep) and "<|audio_pad|>" in added.values()
+    n_rows = T.embedding_rows(export)
+    assert plan.keep[-1] < n_rows - PAD_ROWS              # padding rows never kept
+    assert plan.keep == sorted(plan.keep) and len(set(plan.keep)) == len(plan.keep)
+    assert report["kept"] == len(plan.keep) and report["reasons"]["corpus"] > 0
+
+
+def test_corpus_and_margin_text_encode_identically_and_other_text_still_round_trips(export, trimmed):
+    out, plan, _ = trimmed
+    old = json.loads((export / "tokenizer.json").read_text())
+    new = json.loads((out / "tokenizer.json").read_text())
+    remap = plan.remap
+    rng = random.Random(0)
+    alphabet = "abcdefghijklmnopqrstuvwxyz .,:;()[]{}\"'0123456789αβγμ≤≥±°µ–"
+    margin_texts = ["".join(rng.choice(alphabet) for _ in range(rng.randint(1, 40))) for _ in range(300)]
+    for s in CORPUS + margin_texts + [w for w in WORDS if T.MarginTest()(w.encode())]:
+        o = _encode(old, s)
+        assert [remap[i] for i in o] == _encode(new, s), s
+        assert _decode(new, _encode(new, s)) == _decode(old, o) == s
+    for s in ["中文", " 中国", "привет"]:                   # removed scripts: different (byte) ids, same text
+        o, n = _encode(old, s), _encode(new, s)
+        assert _decode(new, n) == _decode(old, o) == s
+        assert len(n) > len(o)
+
+
+def test_trimmed_files_are_consistent(export, trimmed):
+    out, plan, _ = trimmed
+    remap = plan.remap
+    n = len(plan.keep)
+    tok = json.loads((out / "tokenizer.json").read_text())
+    vocab = tok["model"]["vocab"]
+    assert sorted(vocab.values()) == list(range(len(vocab)))
+    assert [a["id"] for a in tok["added_tokens"]] == list(range(len(vocab), len(vocab) + len(ADDED)))
+    for m in tok["model"]["merges"]:
+        a, b = T.split_merge(m)
+        assert a in vocab and b in vocab and a + b in vocab
+    old_merges = json.loads((export / "tokenizer.json").read_text())["model"]["merges"]
+    assert tok["model"]["merges"] == [m for m in old_merges if m in set(tok["model"]["merges"])]   # order kept
+    assert json.loads((out / "vocab.json").read_text()) == vocab
+    assert [ln for ln in (out / "merges.txt").read_text(encoding="utf-8").split("\n") if ln] == tok["model"]["merges"]
+    tcfg = json.loads((out / "tokenizer_config.json").read_text())
+    assert sorted(int(k) for k in tcfg["added_tokens_decoder"]) == list(range(len(vocab), n))
+    assert tcfg["chat_template"] == TEMPLATE and (out / "chat_template.jinja").read_bytes() == (export / "chat_template.jinja").read_bytes()
+    cfg_old = json.loads((export / "config.json").read_text())
+    cfg = json.loads((out / "config.json").read_text())
+    assert cfg["text_config"]["vocab_size"] == n
+    assert cfg["image_token_id"] == remap[cfg_old["image_token_id"]] and cfg["bos_token_id"] is None
+    assert cfg["text_config"]["eos_token_id"] == remap[cfg_old["text_config"]["eos_token_id"]]
+    gen = json.loads((out / "generation_config.json").read_text())
+    assert set(gen) == {"bos_token_id", "eos_token_id", "pad_token_id"}          # sampling field dropped
+    assert (out / "preprocessor_config.json").read_bytes() == (export / "preprocessor_config.json").read_bytes()
+    assert json.loads((out / "vocab_remap.json").read_text())["keep"] == plan.keep
+
+
+def test_weights_slice_embedding_rows_and_keep_everything_else_byte_exact(export, trimmed):
+    out, plan, _ = trimmed
+    name = "model.language_model.embed_tokens.weight"
+    old, new = _read_tensor(export, name), _read_tensor(out, name)
+    assert new.shape == (len(plan.keep), HIDDEN)
+    assert np.array_equal(new, old[plan.keep])
+    for n in ("model.language_model.layers.0.linear_attn.A_log", "model.language_model.layers.0.mlp.weight",
+              "model.visual.patch.weight"):
+        a, b = _read_tensor(export, n), _read_tensor(out, n)
+        assert a.dtype == b.dtype and a.tobytes() == b.tobytes()
+    dtypes = {n: dt for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors")))}
+    assert dtypes["model.language_model.layers.0.linear_attn.A_log"] == "F32"
+
+
+def test_sharded_row_slicing_writes_consistent_index(tmp_path):
+    from package.safetensors_io import write_sharded
+    src = tmp_path / "src"
+    src.mkdir()
+    emb = np.arange(40, dtype=np.float32).reshape(10, 4)
+    _write_st(src / "a.safetensors", {"embed_tokens.weight": emb, "w": np.ones(300, np.float32)})
+    out = tmp_path / "out"
+    out.mkdir()
+    rows = [0, 1, 2, 5, 9]
+    files = write_sharded(sorted(src.glob("*.safetensors")), out, keep=lambda n: True, max_shard_bytes=600,
+                          row_select={"embed_tokens.weight": rows})
+    assert len(files) == 2
+    idx = json.loads((out / "model.safetensors.index.json").read_text())
+    assert idx["metadata"]["total_size"] == 5 * 16 + 1200
+    assert np.array_equal(_read_tensor(out, "embed_tokens.weight"), emb[rows])
+    with pytest.raises(ValueError):
+        write_sharded(sorted(src.glob("*.safetensors")), out, keep=lambda n: True,
+                      row_select={"embed_tokens.weight": [3, 2]})
+
+
+def test_toy_tied_model_greedy_decoding_is_identical_unless_argmax_was_removed(export, trimmed):
+    """Toy LM: hidden = tanh(W @ mean(embeddings of the context)); logits = E @ hidden (tied). Integer-valued weights
+    and float64 keep every dot product exact, so kept logits are bit-identical after slicing."""
+    out, plan, _ = trimmed
+    rng = np.random.default_rng(1)
+    name = "model.language_model.embed_tokens.weight"
+    e_old = rng.integers(-3, 4, size=_read_tensor(export, name).shape).astype(np.float64)
+    e_new = e_old[plan.keep]
+    w = rng.integers(-2, 3, size=(HIDDEN, HIDDEN)).astype(np.float64)
+    keep_set, remap = set(plan.keep), plan.remap
+
+    def step(emb, ctx):
+        h = np.round(np.tanh(w @ emb[ctx].mean(0)) * 8)
+        return emb @ h
+
+    tok = json.loads((export / "tokenizer.json").read_text())
+    agree = diverged_on_removed = 0
+    for s in CORPUS + ["benign cyst", "normal"]:
+        ctx_old = _encode(tok, s)
+        ctx_new = [remap[i] for i in ctx_old]
+        for _ in range(8):
+            lo, ln = step(e_old, ctx_old), step(e_new, ctx_new)
+            assert np.array_equal(ln, lo[plan.keep])                      # kept logits bit-identical
+            a = int(np.argmax(lo))
+            if a not in keep_set:
+                diverged_on_removed += 1
+                break
+            assert plan.keep[int(np.argmax(ln))] == a                    # same greedy token
+            agree += 1
+            ctx_old, ctx_new = ctx_old + [a], ctx_new + [remap[a]]
+    assert agree > 0 and agree + diverged_on_removed > 0
+
+
+def test_template_literals_decode_jinja_escapes():
+    lits = T.template_literals("{{- '<|im_start|>' + m.role + '\\n' }}{{ \"a\\tb\" }}{{ 'αβ' }}")
+    assert lits == ["<|im_start|>", "\n", "a\tb", "αβ"]
+
+
+def test_compare_predictions_counts_and_locates_differences(tmp_path):
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    a.write_text("\n".join(json.dumps({"id": i, "raw": r}) for i, r in [("1", "x"), ("2", "hello world")]) + "\n")
+    b.write_text("\n".join(json.dumps({"id": i, "raw": r}) for i, r in [("1", "x"), ("2", "hello there")]) + "\n")
+    res = T.compare_predictions(a, b)
+    assert res["compared"] == 2 and res["identical"] == 1 and res["different"] == 1
+    assert res["examples"][0]["first_diff_char"] == 6
+
+
+def test_track3_multiplier():
+    assert T.track3_multiplier(4.66e9) == pytest.approx(1.0)
+    assert T.track3_multiplier(852_985_920) == pytest.approx((4.66e9 / 852_985_920) ** 0.1)
+
+
+# --------------------------------------------------------------------------- cross-checks with the real tokenizers
+def test_reference_bpe_matches_tokenizers_library_and_trimmed_tokenizer_is_identical(export, trimmed):
+    tokenizers = pytest.importorskip("tokenizers")
+    out, plan, _ = trimmed
+    old = tokenizers.Tokenizer.from_file(str(export / "tokenizer.json"))
+    new = tokenizers.Tokenizer.from_file(str(out / "tokenizer.json"))
+    old_json = json.loads((export / "tokenizer.json").read_text())
+    rng = random.Random(1)
+    alphabet = "abcdefghijklmnopqrstuvwxyz αβγμ≤"
+    texts = CORPUS + ["".join(rng.choice(alphabet) for _ in range(30)) for _ in range(200)]
+    for s in texts:
+        if "  " in s:
+            continue                                 # the simplified reference pre-tokenizer differs on runs of spaces
+        assert old.encode(s, add_special_tokens=False).ids == _encode(old_json, s), s
+    stats = T.prove_corpus(old, new, plan.remap, [("t", s) for s in texts + ["中文 привет", "<|im_start|>user\nq<|im_end|>"]],
+                           log=lambda m: None)
+    assert stats["strings"] == len(texts) + 2
+    assert stats["encode_mismatch"] == 1                                   # only the CJK/Cyrillic string differs
+    assert stats["decode_mismatch"] == 0 and stats["roundtrip_not_input"] == 0
+    v = T.prove_vocab(old, new, plan.keep)
+    assert v["token_string_mismatch"] == 0 and v["decode_mismatch"] == 0
+    assert v["new_vocab_size"] == len(plan.keep) - len(EXTRA_DECODER_ONLY)  # decoder-only tokens live in tokenizer_config
+
+
+def test_compare_tokens_reports_divergence_step_margin_and_removed_argmax(tmp_path):
+    a, b = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    rows_a = [{"id": "1", "raw": "xy", "ids": [5, 6], "top": [[[5, -0.1], [7, -3.0]], [[6, -0.5], [8, -0.50001]]]},
+              {"id": "2", "raw": "z", "ids": [9], "top": [[[9, -0.2], [5, -2.0]]]}]
+    rows_b = [{"id": "1", "raw": "xq", "ids": [5, 8], "top": [[[5, -0.1], [7, -3.0]], [[8, -0.5], [6, -0.50002]]]},
+              {"id": "2", "raw": "z", "ids": [9], "top": [[[9, -0.2], [5, -2.0]]]}]
+    a.write_text("".join(json.dumps(r) + "\n" for r in rows_a))
+    b.write_text("".join(json.dumps(r) + "\n" for r in rows_b))
+    res = T.compare_tokens(a, b, keep=[5, 6, 7, 8])
+    assert res["compared"] == 2 and res["identical_ids"] == 1 and res["n_diverged"] == 1
+    d = res["diverged"][0]
+    assert d["step"] == 1 and d["a_token"] == 6 and d["b_token"] == 8 and d["a_token_removed"] is False
+    assert d["a_margin"] == pytest.approx(1e-5) and res["removed_argmax_steps"] == 1        # token 9 is not kept

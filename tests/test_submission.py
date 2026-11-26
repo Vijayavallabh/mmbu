@@ -1,0 +1,249 @@
+"""Submission folder builder (package/submission.py) and validator (package/validate_submission.py)."""
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+from package import submission as S
+from package.validate_submission import ALLOWED_KEYS, check_yaml, validate
+
+TEMPLATE = ("{%- for m in messages %}{{- '<|im_start|>' + m.role + '\\n' + m.content + '<|im_end|>\\n' }}{%- endfor %}"
+            "{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n' }}{%- if enable_thinking is defined and "
+            "enable_thinking is true %}{{- '<think>\\n' }}{%- else %}{{- '<think>\\n\\n</think>\\n\\n' }}{%- endif %}"
+            "{%- endif %}")
+
+
+def _write_st(path: Path, tensors: dict):
+    dt = {np.dtype("float32"): "F32", np.dtype("float16"): "F16", np.dtype("int8"): "I8"}
+    header, blobs, off = {}, [], 0
+    for name, arr in tensors.items():
+        b = arr.tobytes()
+        header[name] = {"dtype": dt[arr.dtype], "shape": list(arr.shape), "data_offsets": [off, off + len(b)]}
+        blobs.append(b)
+        off += len(b)
+    raw = json.dumps(header).encode()
+    with open(path, "wb") as f:
+        f.write(struct.pack("<Q", len(raw)))
+        f.write(raw)
+        for b in blobs:
+            f.write(b)
+
+
+def _export(d: Path, vocab: int = 12, extra_tensors: dict | None = None) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    tensors = {"model.language_model.embed_tokens.weight": np.ones((vocab, 4), np.float16),
+               "model.language_model.layers.0.linear_attn.A_log": np.array([0.5, -1.25, 3.0], np.float32),
+               "model.language_model.layers.0.linear_attn.norm.weight": np.ones(4, np.float32),
+               "model.language_model.layers.0.mlp.weight": np.ones((4, 4), np.float16),
+               "model.visual.patch.weight": np.ones((2, 2), np.float16)}
+    tensors.update(extra_tensors or {})
+    _write_st(d / "model.safetensors", tensors)
+    (d / "config.json").write_text(json.dumps({
+        "architectures": ["Qwen3_5ForConditionalGeneration"], "model_type": "qwen3_5", "dtype": "bfloat16",
+        "eos_token_id": 10, "pad_token_id": 9, "image_token_id": 11, "tie_word_embeddings": True,
+        "text_config": {"vocab_size": vocab, "num_hidden_layers": 4, "hidden_size": 4, "intermediate_size": 8,
+                        "max_position_embeddings": 262144, "tie_word_embeddings": True, "eos_token_id": 9,
+                        "layer_types": ["linear_attention"] * 3 + ["full_attention"]},
+        "vision_config": {"depth": 1, "hidden_size": 2, "patch_size": 16, "spatial_merge_size": 2}}))
+    (d / "generation_config.json").write_text(json.dumps({"bos_token_id": 9, "eos_token_id": [10, 9], "pad_token_id": 9}))
+    vocab_map = {chr(97 + i): i for i in range(9)}
+    (d / "tokenizer.json").write_text(json.dumps({
+        "added_tokens": [{"id": 9, "content": "<|endoftext|>"}, {"id": 10, "content": "<|im_end|>"},
+                         {"id": 11, "content": "<|image_pad|>"}],
+        "model": {"type": "BPE", "vocab": vocab_map, "merges": []}}))
+    (d / "tokenizer_config.json").write_text(json.dumps({"chat_template": TEMPLATE, "eos_token": "<|im_end|>"}))
+    (d / "chat_template.jinja").write_text(TEMPLATE)
+    (d / "preprocessor_config.json").write_text(json.dumps({"patch_size": 16}))
+    (d / "export_report.json").write_text("{}")
+    (d / "vocab_remap.json").write_text("{}")
+    (d / "LICENSE").write_text("Apache-2.0")
+    return d
+
+
+@pytest.fixture
+def built(tmp_path):
+    exp = _export(tmp_path / "export")
+    out = tmp_path / "sub"
+    rep = S.build(exp, out, base="Qwen/Qwen3.5-0.8B")
+    return out, rep
+
+
+def test_build_writes_only_repo_files_and_validates_with_warnings(built):
+    out, rep = built
+    assert rep["ok"], rep["errors"]
+    names = {p.name for p in out.iterdir()}
+    assert {"mmbu_eval.yaml", "MMBU_EVAL.md", "model.safetensors", "config.json", "tokenizer.json",
+            "tokenizer_config.json", "chat_template.jinja", "preprocessor_config.json", "generation_config.json"} <= names
+    assert "export_report.json" not in names and "vocab_remap.json" not in names
+    assert any(w.startswith("PRECISION") for w in rep["warnings"])
+    assert any("team_name" in w for w in rep["warnings"]) and any("MMBU_EVAL.md" in w for w in rep["warnings"])
+    assert rep["params"]["total"] == 12 * 4 + 3 + 4 + 16 + 4
+    final = validate(out, final=True)
+    assert not final["ok"] and any("team_name" in e for e in final["errors"])
+    assert not validate(out, strict_precision=True)["ok"]
+
+
+def test_yaml_has_exactly_the_guide_keys_in_order_and_round_trips(built):
+    out, _ = built
+    text = (out / "mmbu_eval.yaml").read_text()
+    cfg = yaml.safe_load(text)
+    assert list(cfg) == list(ALLOWED_KEYS)
+    assert cfg == dict(S.YAML_DEFAULTS)
+    assert cfg["limit_mm_per_prompt"] == {"image": 1} and cfg["mm_processor_kwargs"] == {}
+    assert cfg["transformers_version"] is None and cfg["enable_thinking"] is False and cfg["track"] == 3
+    with pytest.raises(ValueError):
+        S.render_yaml({"team_name": "x", "seed": 1})
+
+
+def test_markdown_has_the_guide_sections(built):
+    out, _ = built
+    md = (out / "MMBU_EVAL.md").read_text()
+    for s in ("Architecture summary", "Runner and versions", "processor and chat template", "Known issues",
+              "GPU memory and seconds per question", "Dev-set examples"):
+        assert s in md
+    assert "TODO(dev-sanity)" in md and "Qwen/Qwen3.5-0.8B" in md
+
+
+@pytest.mark.parametrize("patch,needle", [
+    ({"seed": 0}, "not accepted"),
+    ({"max_new_tokens": 5000}, "max_new_tokens"),
+    ({"max_new_tokens": True}, "max_new_tokens"),
+    ({"dtype": "float32"}, "dtype"),
+    ({"track": "3"}, "track"),
+    ({"runner": "sglang"}, "runner"),
+    ({"runner": "transformers"}, "transformers_version"),
+    ({"model_impl": "custom"}, "model_impl"),
+    ({"chat_template": "file:../x.jinja"}, "chat_template"),
+    ({"chat_template": "mine"}, "chat_template"),
+    ({"enable_thinking": "no"}, "enable_thinking"),
+    ({"trust_remote_code": 0}, "trust_remote_code"),
+    ({"limit_mm_per_prompt": {"image": 0}}, "limit_mm_per_prompt"),
+    ({"limit_mm_per_prompt": {"pdf": 1}}, "limit_mm_per_prompt"),
+    ({"mm_processor_kwargs": [1]}, "mm_processor_kwargs"),
+    ({"tensor_parallel_size": 0}, "tensor_parallel_size"),
+    ({"max_model_len": -1}, "max_model_len"),
+    ({"transformers_version": 4.57}, "transformers_version"),
+])
+def test_yaml_rules(tmp_path, patch, needle):
+    cfg = dict(S.YAML_DEFAULTS, team_name="T042", **patch)
+    errors, _ = check_yaml(cfg, tmp_path)
+    assert any(needle in e for e in errors), errors
+
+
+def test_yaml_missing_key_and_valid_variants(tmp_path):
+    cfg = dict(S.YAML_DEFAULTS, team_name="T042")
+    del cfg["tensor_parallel_size"]
+    assert any("missing" in e for e in check_yaml(cfg, tmp_path)[0])
+    (tmp_path / "t.jinja").write_text("x")
+    ok = dict(S.YAML_DEFAULTS, team_name="T042", runner="transformers", transformers_version="4.57.1",
+              chat_template="file:t.jinja", dtype="float16", enable_thinking=True, mm_processor_kwargs={"max_pixels": 1})
+    assert check_yaml(ok, tmp_path) == ([], [])
+
+
+def test_forbidden_files_anywhere_fail(built):
+    out, _ = built
+    (out / "sub").mkdir()
+    (out / "sub" / "optimizer.pt").write_bytes(b"x")
+    (out / "pytorch_model.bin").write_bytes(b"x")
+    r = validate(out)
+    assert not r["ok"] and any("forbidden" in e and "optimizer.pt" in e and "pytorch_model.bin" in e for e in r["errors"])
+
+
+def test_non_bf16_tensors_and_quantization_fail(tmp_path):
+    exp = _export(tmp_path / "e", extra_tensors={"model.language_model.layers.0.q_proj.weight": np.ones(4, np.float32),
+                                                 "model.language_model.layers.0.k_proj.qweight": np.ones(4, np.int8)})
+    rep = S.build(exp, tmp_path / "s", base="b")
+    assert not rep["ok"] and any("not BF16/FP16" in e for e in rep["errors"])
+    cfg = json.loads((tmp_path / "s" / "config.json").read_text())
+    cfg["quantization_config"] = {"quant_method": "awq"}
+    (tmp_path / "s" / "config.json").write_text(json.dumps(cfg))
+    assert any("quantization" in e for e in validate(tmp_path / "s")["errors"])
+
+
+def test_generation_config_vocab_and_template_checks(built):
+    out, _ = built
+    gen = json.loads((out / "generation_config.json").read_text())
+    (out / "generation_config.json").write_text(json.dumps(dict(gen, temperature=0.6, eos_token_id=[10, 99])))
+    r = validate(out)
+    assert any("beyond bos/eos/pad" in e for e in r["errors"]) and any("outside the vocabulary" in e for e in r["errors"])
+    cfg = json.loads((out / "config.json").read_text())
+    cfg["text_config"]["vocab_size"] = 20
+    (out / "config.json").write_text(json.dumps(cfg))
+    assert any("embedding rows" in e for e in validate(out)["errors"])
+    (out / "chat_template.jinja").unlink()
+    tc = json.loads((out / "tokenizer_config.json").read_text())
+    tc.pop("chat_template")
+    (out / "tokenizer_config.json").write_text(json.dumps(tc))
+    assert any("no chat template" in e for e in validate(out)["errors"])
+
+
+def test_missing_root_files_and_markdown_sections(built):
+    out, _ = built
+    (out / "MMBU_EVAL.md").write_text("# notes\n")
+    (out / "preprocessor_config.json").unlink()
+    r = validate(out)
+    assert any("misses sections" in e for e in r["errors"]) and any("preprocessor_config" in e for e in r["errors"])
+    (out / "mmbu_eval.yaml").unlink()
+    assert any("mmbu_eval.yaml" in e for e in validate(out)["errors"])
+
+
+def test_build_refuses_non_empty_out_without_force(tmp_path, built):
+    out, _ = built
+    with pytest.raises(SystemExit):
+        S.build(tmp_path / "export", out, base="b")
+    assert S.build(tmp_path / "export", out, base="b", force=True)["ok"]
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "keep.txt").write_text("x")
+    with pytest.raises(SystemExit):
+        S.build(tmp_path / "export", other, base="b", force=True)       # not a previous submission folder
+
+
+def test_f32_to_bf16_rounds_to_nearest_even():
+    vals = np.array([1.0, -2.5, 1 + 2 ** -8, 1 + 3 * 2 ** -8, 3.4e38, np.inf, -np.inf, 0.0, -0.0, 1e-40],
+                    dtype=np.float32)
+    got = np.frombuffer(S.f32_to_bf16_bytes(vals.tobytes()), dtype=np.uint16)
+    assert [hex(x) for x in got] == ["0x3f80", "0xc020", "0x3f80", "0x3f82", "0x7f80", "0x7f80", "0xff80", "0x0",
+                                     "0x8000", "0x1"]           # 1e-40 -> nearest bf16 subnormal
+    nan = np.frombuffer(S.f32_to_bf16_bytes(np.array([np.nan], np.float32).tobytes()), dtype=np.uint16)[0]
+    assert (nan & 0x7F80) == 0x7F80 and (nan & 0x7F) != 0
+
+
+def test_f32_to_bf16_matches_torch():
+    torch = pytest.importorskip("torch")
+    x = torch.randn(10000, dtype=torch.float32) * torch.logspace(-30, 30, 10000)
+    ours = np.frombuffer(S.f32_to_bf16_bytes(x.numpy().tobytes()), dtype=np.uint16)
+    ref = x.to(torch.bfloat16).view(torch.int16).numpy().view(np.uint16)
+    assert np.array_equal(ours, ref)
+
+
+def test_cast_fp32_build_makes_every_tensor_half_precision(tmp_path):
+    from package.safetensors_io import iter_tensors
+    exp = _export(tmp_path / "e")
+    rep = S.build(exp, tmp_path / "s", base="b", cast_fp32=True)
+    assert rep["ok"] and rep["cast_fp32_tensors"] == 2 and not any(w.startswith("PRECISION") for w in rep["warnings"])
+    dts = {n: dt for n, dt, *_ in iter_tensors([tmp_path / "s" / "model.safetensors"])}
+    assert set(dts.values()) == {"BF16", "F16"}
+    from package.safetensors_io import read_header
+    h, base = read_header(tmp_path / "s" / "model.safetensors")
+    m = h["model.language_model.layers.0.linear_attn.A_log"]
+    with open(tmp_path / "s" / "model.safetensors", "rb") as f:
+        f.seek(base + m["data_offsets"][0])
+        assert np.frombuffer(f.read(6), np.uint16).tolist() == [0x3F00, 0xBFA0, 0x4040]    # 0.5, -1.25, 3.0
+
+
+def test_markdown_states_identity_with_a_base_snapshot(tmp_path):
+    exp = _export(tmp_path / "e")
+    base = tmp_path / "base"
+    base.mkdir()
+    (base / "chat_template.jinja").write_text(TEMPLATE)
+    (base / "preprocessor_config.json").write_text(json.dumps({"patch_size": 14}))
+    S.build(exp, tmp_path / "s", base="b", base_dir=base)
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    assert "`chat_template.jinja` (also in `tokenizer_config.json`) is byte-identical to the base model's" in md
+    assert "`preprocessor_config.json` is different from the base model's" in md

@@ -26,9 +26,15 @@ def _token() -> str:
 def upload(folder: Path, repo: str, message: str) -> str:
     from huggingface_hub import HfApi
 
-    report = folder / "export_report.json"
-    if not report.exists() or not json.loads(report.read_text()).get("ok"):
-        raise SystemExit(f"{folder} has no passing export_report.json; run package.export first")
+    if (folder / "mmbu_eval.yaml").exists():          # a submission folder (package.submission)
+        from package.validate_submission import validate
+        v = validate(folder)
+        if not v["ok"]:
+            raise SystemExit(f"{folder} fails package.validate_submission: {v['errors']}")
+    else:
+        report = folder / "export_report.json"
+        if not report.exists() or not json.loads(report.read_text()).get("ok"):
+            raise SystemExit(f"{folder} has no passing export_report.json; run package.export first")
     api = HfApi(token=_token())
     api.create_repo(repo, repo_type="model", private=True, exist_ok=True)
     info = api.model_info(repo)
