@@ -15,6 +15,9 @@ LOG=/home/prachh/work/mmbu/logs/sft_$RUN.log
 SAVE_STEPS=${SAVE_STEPS:-1000}
 mkdir -p "$OUT" "$(dirname "$LOG")"
 source envs/train/env.sh
+# Cap per-process BLAS/OpenMP threads (callers may override): data-map workers x default 192 threads oversubscribed the
+# node (load ~560, 150x slower preprocessing) on 2026-11-26.
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} NUMEXPR_NUM_THREADS=${NUMEXPR_NUM_THREADS:-4}
 export MASTER_PORT=${MASTER_PORT:-$((29500 + RANDOM % 1000))}   # concurrent runs must not share torchrun's port
 uv run --project envs/train --no-sync python -c "
 from data_engine.guard import assert_allowed_hf_repo, assert_not_quarantined

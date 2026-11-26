@@ -477,3 +477,7 @@
   checkpoints and the stock bases on dev for checkpoint and data selection (Submission Guide Step 2 item 6),
   aggregates only out of the quarantine; forbidden: any tuning/training on dev and copying dev strings. MMBU_PLAN.md
   §8/§10 dev line and §12.5 updated.
+- 2026-11-26 08:00 v6r relaunch #1 crawled in ms-swift's dataset map (38 examples/s, node load ~560): 16 map workers each
+  ran torch/BLAS with the default 192 threads. Killed my run (session group only) and relaunched with
+  OMP/MKL/OPENBLAS/NUMEXPR threads = 4 -> ~1,500 examples/s, load ~100. train/sft.sh, kd.sh, grpo.sh now default to 4
+  threads per process (overridable). Likely also explains the "7x slower" 3-GPU v6r run of 2026-11-01.
