@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import re
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -35,6 +36,44 @@ def required_reference_sets() -> set[str]:
     from data_engine.decontam.build_reference_hashes import DEV_SET, REFERENCE_SETS, TEST_SPLIT_SETS
     return set(REFERENCE_SETS) | set(TEST_SPLIT_SETS) | {DEV_SET}
 REGISTRY = Path(__file__).resolve().parent / "registry" / "datasets"
+FETCH_LISTS = Path(__file__).resolve().parent / "fetch_lists"
+# Official-test TCGA patients of training datasets that are not on the adapter-pinned tcga_test_patients.json (OCELOT
+# test, 2026-11-26): every entry drops their record groups at shard build (apply_exclusions).
+TCGA_EXTRA_TEST = FETCH_LISTS / "tcga_test_patients_extra.json"
+TCGA_BARCODE = re.compile(r"TCGA-[A-Z0-9]{2}-[A-Z0-9]{4}")
+
+
+def _ids_in(rec: dict, pattern: re.Pattern) -> set[str]:
+    return set(pattern.findall(" ".join(str(rec.get(k) or "") for k in ("group", "relpath", "image_source"))))
+
+
+def apply_exclusions(entry: dict, records: list[dict], stats: Counter | None = None) -> list[dict]:
+    """Shard-build exclusions that leave the compact caches valid (their raw files may be released): drop every record
+    GROUP (patient / lesion / case) that holds
+      - a TCGA participant barcode of TCGA_EXTRA_TEST (all entries), or
+      - an id of the entry's registry `training_exclude` ({ids_file: <file in data_engine/fetch_lists/ with an 'ids'
+        list>, pattern: <regex finding ids in group / relpath / image_source>, since, reason}).
+    Counts go to stats (training_exclude:*)."""
+    stats = Counter() if stats is None else stats
+    rules = []
+    if TCGA_EXTRA_TEST.exists():
+        rules.append(("tcga_extra_test", TCGA_BARCODE, set(json.loads(TCGA_EXTRA_TEST.read_text())["patients"])))
+    te = entry.get("training_exclude")
+    if te:
+        name = Path(te["ids_file"]).name
+        if name != te["ids_file"] or not (FETCH_LISTS / name).is_file():
+            raise SystemExit(f"{entry['id']}: training_exclude.ids_file must name a file in {FETCH_LISTS}")
+        rules.append((name, re.compile(te["pattern"]), set(json.loads((FETCH_LISTS / name).read_text())["ids"])))
+    if not rules or not records:
+        return records
+    bad = set()
+    for name, pat, ids in rules:
+        hit = {r["group"] for r in records if _ids_in(r, pat) & ids}
+        stats[f"training_exclude:{name}:groups"] += len(hit)
+        bad |= hit
+    kept = [r for r in records if r["group"] not in bad]
+    stats["training_exclude:records"] += len(records) - len(kept)
+    return kept
 
 
 @dataclass
@@ -158,6 +197,7 @@ def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, de
     allowed = set(cfg.train_official_splits)
     stats["official_split_excluded"] = sum(1 for r in records if r.get("official_split", "train") not in allowed)
     records = [r for r in records if r.get("official_split", "train") in allowed]
+    records = apply_exclusions(entry, records, stats)
     n_adapted = len(records)
     dedup_before = Counter(deduper.stats) if deduper is not None else None
     if deduper is not None:

@@ -20,3 +20,42 @@ def test_isic2017_is_on_hold():
     assert e["training_hold"]["since"] == "2026-11-26" and "ISIC 2016" in e["training_hold"]["reason"]
     with pytest.raises(SystemExit, match="training_hold"):
         build_dataset(e, Path("/nonexistent"), Path("/nonexistent"), MixConfig())
+
+
+def test_apply_exclusions_drops_whole_groups(tmp_path, monkeypatch):
+    """Shard-build exclusions (2026-11-26): an entry's training_exclude ids (ISIC 2016 test candidates) and the extra
+    official-test TCGA patients drop every record of the group that holds them; caches are untouched."""
+    import json
+    from collections import Counter
+    from data_engine import build_shards as B
+    lists = tmp_path / "fetch_lists"
+    lists.mkdir()
+    (lists / "ids.json").write_text(json.dumps({"ids": ["ISIC_0000001"]}))
+    (lists / "extra.json").write_text(json.dumps({"patients": ["TCGA-AB-1234"]}))
+    monkeypatch.setattr(B, "FETCH_LISTS", lists)
+    monkeypatch.setattr(B, "TCGA_EXTRA_TEST", lists / "extra.json")
+    recs = [{"group": "lesion1", "relpath": "x/ISIC_0000001.jpg"}, {"group": "lesion1", "relpath": "x/ISIC_0000009.jpg"},
+            {"group": "lesion2", "relpath": "x/ISIC_0000002.jpg"},
+            {"group": "TCGA-AB-1234", "relpath": "slide/TCGA-AB-1234-01Z-00-DX1/0.jpg"},
+            {"group": "TCGA-CD-5678", "relpath": "slide/TCGA-CD-5678-01Z-00-DX1/0.jpg"}]
+    entry = {"id": "toy", "training_exclude": {"ids_file": "ids.json", "pattern": r"ISIC_\d{7}"}}
+    st = Counter()
+    kept = B.apply_exclusions(entry, recs, st)
+    assert [r["relpath"] for r in kept] == ["x/ISIC_0000002.jpg", "slide/TCGA-CD-5678-01Z-00-DX1/0.jpg"]
+    assert st["training_exclude:ids.json:groups"] == 1 and st["training_exclude:tcga_extra_test:groups"] == 1
+    assert st["training_exclude:records"] == 3
+    with pytest.raises(SystemExit, match="ids_file"):
+        B.apply_exclusions({"id": "toy", "training_exclude": {"ids_file": "../ids.json", "pattern": "x"}}, recs)
+
+
+def test_registry_isic_and_tcga_exclusion_lists():
+    import json
+    from data_engine.build_shards import FETCH_LISTS, TCGA_EXTRA_TEST
+    E = load_entries()
+    ids = json.loads((FETCH_LISTS / "isic2016_test_candidates.json").read_text())["ids"]
+    assert len(ids) == 305 and all(i.startswith("ISIC_") and int(i[5:]) <= 11402 for i in ids)
+    for eid in ("isic2019", "isic2018_task1_2"):
+        assert E[eid]["training_exclude"]["ids_file"] == "isic2016_test_candidates.json", eid
+    extra = json.loads(TCGA_EXTRA_TEST.read_text())
+    shared = json.loads((FETCH_LISTS / "tcga_test_patients.json").read_text())
+    assert len(extra["patients"]) == 38 and not set(extra["patients"]) & (set(shared["patients"]) | set(shared["extra_patients"]))

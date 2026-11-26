@@ -1,0 +1,168 @@
+{
+ "description": "TCGA participant barcodes in an official TEST split of a training dataset that are not on tcga_test_patients.json; every training entry drops, at shard build (data_engine.build_shards.apply_exclusions), every record group whose group, relpath or image_source names one of them (whole patient), so no crop of their slides is trained on.",
+ "why_not_on_the_shared_list": "tcga_test_patients.json is pinned by sha256 in the adapter_args of bcss, nucls, tcga_ut, monusac2020_*, tiger_* and ocelot_*; changing it would invalidate their compact caches, whose raw files are released. The build-time exclusion has the same effect on training data without re-downloading.",
+ "sources": {
+  "ocelot_test": {
+   "file": "ocelot2023_v1.0.1.zip member metadata.json (480,202 bytes; Zenodo record 8417503, fetched by HTTP range request 2026-11-26, read for subset / slide_name / organ only)",
+   "rule": "coordinator task 2026-11-26: OCELOT official-test TCGA patients onto the test-patient exclusion",
+   "test_patients": 57,
+   "already_on_shared_list": 19
+  }
+ },
+ "patients": [
+  "TCGA-A5-A0VQ",
+  "TCGA-AX-A05T",
+  "TCGA-AX-A06D",
+  "TCGA-BG-A220",
+  "TCGA-BK-A13C",
+  "TCGA-BL-A5ZZ",
+  "TCGA-BP-4342",
+  "TCGA-BP-4344",
+  "TCGA-BP-4353",
+  "TCGA-BP-4988",
+  "TCGA-BP-5006",
+  "TCGA-D6-8568",
+  "TCGA-D7-6526",
+  "TCGA-D7-8578",
+  "TCGA-DQ-7594",
+  "TCGA-FJ-A3Z7",
+  "TCGA-FJ-A871",
+  "TCGA-G2-A2EF",
+  "TCGA-G2-A2ES",
+  "TCGA-G2-A3IB",
+  "TCGA-G2-AA3B",
+  "TCGA-G2-AA3C",
+  "TCGA-HF-7131",
+  "TCGA-JU-AAVI",
+  "TCGA-KM-A7QA",
+  "TCGA-KM-A7QD",
+  "TCGA-KM-A7QE",
+  "TCGA-KM-A7QL",
+  "TCGA-KV-A6GD",
+  "TCGA-NP-A5H7",
+  "TCGA-PG-A5BC",
+  "TCGA-PG-A916",
+  "TCGA-PG-A917",
+  "TCGA-QK-A64Z",
+  "TCGA-UW-A72I",
+  "TCGA-UW-A72M",
+  "TCGA-UW-A72P",
+  "TCGA-UW-A7GY"
+ ],
+ "organs": {
+  "TCGA-A5-A0VQ": [
+   "endometrium"
+  ],
+  "TCGA-AX-A05T": [
+   "endometrium"
+  ],
+  "TCGA-AX-A06D": [
+   "endometrium"
+  ],
+  "TCGA-BG-A220": [
+   "endometrium"
+  ],
+  "TCGA-BK-A13C": [
+   "endometrium"
+  ],
+  "TCGA-BL-A5ZZ": [
+   "bladder"
+  ],
+  "TCGA-BP-4342": [
+   "kidney"
+  ],
+  "TCGA-BP-4344": [
+   "kidney"
+  ],
+  "TCGA-BP-4353": [
+   "kidney"
+  ],
+  "TCGA-BP-4988": [
+   "kidney"
+  ],
+  "TCGA-BP-5006": [
+   "kidney"
+  ],
+  "TCGA-D6-8568": [
+   "head-and-neck"
+  ],
+  "TCGA-D7-6526": [
+   "stomach"
+  ],
+  "TCGA-D7-8578": [
+   "stomach"
+  ],
+  "TCGA-DQ-7594": [
+   "head-and-neck"
+  ],
+  "TCGA-FJ-A3Z7": [
+   "bladder"
+  ],
+  "TCGA-FJ-A871": [
+   "bladder"
+  ],
+  "TCGA-G2-A2EF": [
+   "bladder"
+  ],
+  "TCGA-G2-A2ES": [
+   "bladder"
+  ],
+  "TCGA-G2-A3IB": [
+   "bladder"
+  ],
+  "TCGA-G2-AA3B": [
+   "bladder"
+  ],
+  "TCGA-G2-AA3C": [
+   "bladder"
+  ],
+  "TCGA-HF-7131": [
+   "stomach"
+  ],
+  "TCGA-JU-AAVI": [
+   "endometrium"
+  ],
+  "TCGA-KM-A7QA": [
+   "kidney"
+  ],
+  "TCGA-KM-A7QD": [
+   "kidney"
+  ],
+  "TCGA-KM-A7QE": [
+   "kidney"
+  ],
+  "TCGA-KM-A7QL": [
+   "kidney"
+  ],
+  "TCGA-KV-A6GD": [
+   "kidney"
+  ],
+  "TCGA-NP-A5H7": [
+   "kidney"
+  ],
+  "TCGA-PG-A5BC": [
+   "endometrium"
+  ],
+  "TCGA-PG-A916": [
+   "endometrium"
+  ],
+  "TCGA-PG-A917": [
+   "endometrium"
+  ],
+  "TCGA-QK-A64Z": [
+   "head-and-neck"
+  ],
+  "TCGA-UW-A72I": [
+   "kidney"
+  ],
+  "TCGA-UW-A72M": [
+   "kidney"
+  ],
+  "TCGA-UW-A72P": [
+   "kidney"
+  ],
+  "TCGA-UW-A7GY": [
+   "kidney"
+  ]
+ }
+}

@@ -66,5 +66,13 @@ adapter_args:
   exclude_id_files: []               # TODO before shard build (split.notes DEDUP REQUIRED): ISIC ids in any ISIC challenge's official test split (2016, 2017, 2018 Tasks 1-3, 2020); no such list exists locally yet - same list as the other ISIC entries
   layout_evidence: "CSV headers fetched 2026-10-03 from https://isic-archive.s3.amazonaws.com/challenges/2019/ISIC_2019_Training_GroundTruth.csv ('image,MEL,NV,BCC,AK,BKL,DF,VASC,SCC,UNK') and ISIC_2019_Training_Metadata.csv ('image,age_approx,anatom_site_general,lesion_id,sex')"
   layout_verified: "2026-10-04, training files only: ISIC_2019_Training_Input/ holds 25,331 JPEGs <image>.jpg (2,074 named ISIC_<id>_downsampled) + ATTRIBUTION.txt + LICENSE.txt; both CSVs sit in _downloads/ and name exactly those 25,331 images in the same order. Every ground-truth row has exactly one '1.0': NV 12,875, MEL 4,522, BCC 3,323, BKL 2,624, AK 867, SCC 628, VASC 253, DF 239, UNK 0 (= registry notes). Metadata lesion_id: BCN_ 12,413, HAM_ 10,015, MSK4_ 819, empty 2,084; 11,847 lesions, 5,059 with several images, all label-consistent. The HAM_ lesion_ids equal ISIC2018_Task3_Training_LesionGroupings.csv for all 10,015 shared images. Only the official training split exists on disk, so no split_from"
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-26); the compact cache stays as it is
+  ids_file: isic2016_test_candidates.json
+  pattern: "ISIC_\\d{7}"
+  since: "2026-11-26"
+  reason: "docs/compliance.md section 4 cross-dataset test rule: 305 of this entry's training ids are among the 305 probable ISIC
+    2016 official test images (ISIC 2017 training ids <= ISIC_0011402 that are not ISIC 2016 training ids; the ISIC 2016 test
+    listing was never downloaded, so the list is the conservative candidate set). Their record groups (whole lesions) are
+    dropped at shard build (coordinator task 2026-11-26; isic2017_task1_3 is on training_hold for the same reason)."
 size_gb: 9.1
 notes: "Training class counts (from the official ground-truth CSV): NV 12,875, MEL 4,522, BCC 3,323, BKL 2,624, AK 867, SCC 628, VASC 253, DF 239 (UNK 0). 'None of the others' (UNK) exists only in the test set and is not a training label. ISIC 2019 lists AK and SCC separately, unlike ISIC 2018 Task 3 (AKIEC = actinic keratosis / Bowen's disease), so do not merge the two label spaces. Metadata column anatom_site_general (anterior torso, head/neck, palms/soles, oral/genital, ...) can drive optional anatomical-site context. The HAM10000 portion's Dataverse description says it 'can serve as a training set for academic machine learning purposes'; the binding terms are CC BY-NC 4.0."
