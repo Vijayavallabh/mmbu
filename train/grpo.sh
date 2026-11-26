@@ -16,6 +16,9 @@ source envs/train/env.sh
 # Cap per-process BLAS/OpenMP threads (callers may override): data-map workers x default 192 threads oversubscribed the
 # node (load ~560, 150x slower preprocessing) on 2026-11-26.
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} NUMEXPR_NUM_THREADS=${NUMEXPR_NUM_THREADS:-4}
+# NumPy madvises transparent huge pages for large arrays; with THP defrag 'madvise' that forces synchronous memory
+# compaction, which stalled the whole node (memory PSI 'full' 50-60%) on 2026-11-26.
+export NUMPY_MADVISE_HUGEPAGE=${NUMPY_MADVISE_HUGEPAGE:-0}
 uv run --project envs/train --no-sync python -c "
 from data_engine.guard import assert_not_quarantined; assert_not_quarantined('$DATA')"
 CUDA_VISIBLE_DEVICES=$DEVICES NPROC_PER_NODE=$NPROC IMAGE_MIN_TOKEN_NUM=64 IMAGE_MAX_TOKEN_NUM=16384 \

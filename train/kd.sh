@@ -41,6 +41,9 @@ source envs/train/env.sh
 # Cap per-process BLAS/OpenMP threads (callers may override): data-map workers x default 192 threads oversubscribed the
 # node (load ~560, 150x slower preprocessing) on 2026-11-26.
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-4} MKL_NUM_THREADS=${MKL_NUM_THREADS:-4} OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-4} NUMEXPR_NUM_THREADS=${NUMEXPR_NUM_THREADS:-4}
+# NumPy madvises transparent huge pages for large arrays; with THP defrag 'madvise' that forces synchronous memory
+# compaction, which stalled the whole node (memory PSI 'full' 50-60%) on 2026-11-26.
+export NUMPY_MADVISE_HUGEPAGE=${NUMPY_MADVISE_HUGEPAGE:-0}
 export MASTER_PORT=${MASTER_PORT:-$((29500 + RANDOM % 1000))}   # concurrent runs must not share torchrun's port
 export TORCH_EXTENSIONS_DIR=${TORCH_EXTENSIONS_DIR:-/home/prachh/work/cache/torch_extensions}   # cpu_adam JIT build
 uv run --project envs/train --no-sync python -c "

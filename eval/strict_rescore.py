@@ -36,7 +36,10 @@ PASS1_RUNS = [("v1cu", "v1cu", V1 / "items.jsonl"), ("v1cu_f", "v1cu", V1 / "ite
               for t in ("nopad", "nopad_pre", "nopad_pre_size", "nopad_size", "pad_pre", "pad_size")] + \
              [("official_v1cu_f", "official_v1cu_f", V1 / "items_f.jsonl"),
               ("official_hard_f", "official_v1cu_f", V1 / "items_hard_f.jsonl"),
-              ("official_ood_v1", "official_ood_v1", MSV / "ood_v1" / "items.jsonl")]
+              ("official_ood_v1", "official_ood_v1", MSV / "ood_v1" / "items.jsonl")] + \
+             [(lab, run, path) for lab, run, path in            # *_f2: reference-hit items removed (2026-11-26)
+              [("official_v1cu_f2", "official_v1cu_f", V1 / "items_f2.jsonl"),
+               ("official_hard_f2", "official_v1cu_f", V1 / "items_hard_f2.jsonl")] if path.exists()]
 PASS2_RUNS = [("v1cu_meta_official", "v1cu_meta_official", V1 / "metadata_items.jsonl"),
               ("v1cu_meta_fields", "v1cu_meta_fields", V1 / "metadata_items.jsonl"),
               ("ood_v1_meta (fields prompt)", "ood_v1_meta", MSV / "ood_v1" / "metadata_items.jsonl"),

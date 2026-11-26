@@ -1,0 +1,40 @@
+#!/bin/bash
+# Official-protocol evaluation of one export (Submission Guide "Inference settings" + "Output parsing"):
+#   1. MSV proxy items: v1cu items_f (Pass 1 JSON prompt + official Pass 2) and MSV-OOD, via run_official;
+#   2. strict scoring (official_parse) with the local judge for prompts not judged before (strict_rescore twice);
+#   3. public-dev scoring for checkpoint/data selection (compliance.md §2 (e)): infer, judge, judge-meta, score;
+#      only aggregates leave the quarantine (logs/dev_scores/<run>.json).
+# Usage: eval/eval_official.sh <run> <gpu> [model_dir]     (model_dir defaults to ckpt/<run>/export)
+set -o pipefail
+cd "$(dirname "$0")/.."
+R=$1; G=$2; MODEL=${3:-/home/prachh/work/mmbu/ckpt/$R/export}
+[ -n "$R" ] && [ -n "$G" ] || { echo "usage: eval/eval_official.sh <run> <gpu> [model_dir]"; exit 2; }
+source envs/train/env.sh
+export HF_HUB_OFFLINE=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 NUMEXPR_NUM_THREADS=4 NUMPY_MADVISE_HUGEPAGE=0
+E=/home/prachh/work/mmbu/eval; M=/home/prachh/work/mmbu/msv; L=/home/prachh/work/mmbu/logs/eval_official_$R.log
+J=$(ls -d "$HF_HOME"/hub/models--Qwen--Qwen3.5-35B-A3B-FP8/snapshots/* | head -1)
+gpu() { CUDA_VISIBLE_DEVICES=$G uv run --project envs/train --no-sync python -m "$@"; }
+cpu() { CUDA_VISIBLE_DEVICES="" uv run --project envs/train --no-sync python -m "$@"; }
+log() { echo "$(date -Is) $*" >> "$L"; }
+mkdir -p "$E/$R"/{official_v1cu_f,official_v1cu_meta,official_ood_v1,official_ood_meta,strict}
+log "start $R on GPU $G ($MODEL)"
+[ -s "$E/$R/official_v1cu_f/preds.jsonl" ] || gpu eval.harness_replica.run_official --model "$MODEL" \
+  --items "$M/v1cu/items_f.jsonl" --out "$E/$R/official_v1cu_f/preds.jsonl" \
+  --meta-items "$M/v1cu/metadata_items.jsonl" --meta-out "$E/$R/official_v1cu_meta/preds.jsonl" >> "$L" 2>&1 || log "FAILED msv v1cu"
+[ -s "$E/$R/official_ood_v1/preds.jsonl" ] || gpu eval.harness_replica.run_official --model "$MODEL" \
+  --items "$M/ood_v1/items.jsonl" --out "$E/$R/official_ood_v1/preds.jsonl" \
+  --meta-items "$M/ood_v1/metadata_items.jsonl" --meta-out "$E/$R/official_ood_meta/preds.jsonl" >> "$L" 2>&1 || log "FAILED msv ood"
+S=$E/$R/strict
+cpu eval.strict_rescore --models "$R" --out "$S/pass_a.json" --pending "$S/pending.jsonl" > "$S/pass_a.txt" 2>&1 || log "FAILED strict pass a"
+EXTRA=()
+if [ -s "$S/pending.jsonl" ]; then
+  gpu eval.judge.run_local_judge --model "$J" --requests "$S/pending.jsonl" --out "$S/verdicts.jsonl" >> "$L" 2>&1 || log "FAILED judge"
+  [ -s "$S/verdicts.jsonl" ] && EXTRA=(--extra-verdicts "$S/pending.jsonl,$S/verdicts.jsonl")
+fi
+cpu eval.strict_rescore --models "$R" --out "$S/report.json" --pending "$S/pending_left.jsonl" "${EXTRA[@]}" > "$S/report.txt" 2>&1 || log "FAILED strict report"
+log "msv strict done: $S/report.txt"
+gpu eval.harness_replica.sanity.dev_score infer --model "$MODEL" --run "$R" >> "$L" 2>&1 || log "FAILED dev infer"
+gpu eval.harness_replica.sanity.dev_score judge --run "$R" --model "$J" >> "$L" 2>&1 || log "FAILED dev judge"
+gpu eval.harness_replica.sanity.dev_score judge-meta --run "$R" --model "$J" >> "$L" 2>&1 || log "FAILED dev judge-meta"
+cpu eval.harness_replica.sanity.dev_score score --run "$R" >> "$L" 2>&1 || log "FAILED dev score"
+log "EVAL-OFFICIAL-DONE $R"
