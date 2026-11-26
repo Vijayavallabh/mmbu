@@ -17,13 +17,13 @@ license:
   terms: "CC BY-NC 4.0 per the README 'License' section, plus the README 'Agreement': noncommercial research purposes only; no commercial exploitation of images or derived data; no further copying, publishing or distribution of any part of the dataset except internal use at a single site within the same organization. The stricter Agreement is applied."
   url: https://creativecommons.org/licenses/by-nc/4.0/
   evidence: "https://github.com/LMMMEng/LLD-MMRI-Dataset README (commit 8ca3e50c) - 'The LLD-MMRI dataset is provided solely for noncommercial research purposes.'; 'You agree not to further copy, publish, or distribute any part of the LLD-MMRI dataset, except for internal use at a single site within the same organization, where making copies is permitted.'; 'The LLD-MMRI dataset is licensed under CC BY-NC 4.0'; https://github.com/LMMMEng/LLD-MMRI2023 README - 'The dataset is restricted to research use only, you can not use this data for commercial purposes.' (accessed 2026-10-04)"
-  tier: C
+  tier: B
   redistribution_ok: false
   derivatives_ok: true
   commercial_ok: false
   attribution: "Lou M, Ying H, Liu X, Zhou H-Y, Zhang Y, Yu Y. SDR-Former: A Siamese Dual-Resolution Transformer for Liver Lesion Classification Using 3D Multi-Phase Imaging. Neural Networks 107228 (2025). arXiv:2402.17246; data provided by Ningbo Medical Center Lihuili Hospital"
   generator: null
-  needs_human: "BLOCKED (tier C); same no-redistribution clause and unblock path as lld_mmri_lesion_type: a ledger ruling that training and releasing non-commercially licensed weights is not distribution of 'any part of the LLD-MMRI dataset' (then tier B, nc_hidden_only), or written permission from lld_mmri@yeah.net. Contact them only as authorized in MMBU_PLAN.md section 7 WS0."
+  needs_human: "Ruling (user, 2026-11-26, registry batch 4 checklist item 6a): the README Agreement clause 'You agree not to further copy, publish, or distribute any part of the LLD-MMRI dataset, except for internal use at a single site within the same organization' covers copies of the data (images, masks, annotations), not non-commercially licensed model weights; re-tiered C -> B (CC BY-NC 4.0, nc_hidden_only). Never redistribute any part of the data. Train on the official training cases only; the official validation cases are evaluation-only and the official test patients are never fetched or used."
   permission: null
 split:
   official:

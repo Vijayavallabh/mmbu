@@ -269,3 +269,27 @@ Reply with item numbers. "Defaults" means accept every default shown in brackets
 
    Replies after about Dec 1 will miss the v3 ingestion window.
 8. **Rotation and flip augmentation.** Add it to about 20% of CT and MRI training renders (laterality-free records only), gated on the rotation probe as in section 5? [default: yes]
+
+## 7. Decisions (user, 2026-11-26: "defaults on the batch-4 checklist")
+
+- **Items 1-3, 4, 6 and 8:** every bracketed default is accepted.
+  - Ledger: the 34 new rows, LLD-MMRI x2, NLM malaria cells, BRACS x2 and Duke 2D (inspect-only download) are approved
+    (`approved_by` Vijayavallabh, 2026-11-26). Each row's note names its checklist item. WCEBleedGen is `rejected`.
+  - The ledger now has 316 approved, 1 pending (Duke 3D, waiting for the split lists), 43 blocked and 10 rejected rows.
+  - Conditional approvals:
+    - edd2020: read EDD_readme.md first; reject if it limits use to the challenge.
+    - corn_pro_ccm_cells: download only if the access grant accepts for-profit-affiliated NC research use.
+- **YAML changes from item 6:**
+  - LLD-MMRI: tier C to B; the ruling is in `license.needs_human`.
+  - NLM malaria cells: tier A under the NLM data licence.
+  - BRACS: CC BY-NC 4.0 from the website (checked 2026-11-26), tier B, `nc_hidden_only`, `use: [train]`.
+- **Item 4h:** recorded in `docs/compliance.md` section 4 ("Corneal Nerve" = the Padova BioImLab set only).
+- **Item 5:** the user downloads the login, form and browser files. The list with links and drop folders is
+  `docs/manual_downloads_2026-11-26.md`.
+- **Zenodo:** Zenodo answers this node again (checked 2026-11-26 17:30), so the Zenodo entries are fetched directly.
+- **Item 6e (Kather 2016):** had no default and no answer, so it stays excluded.
+- **Item 6d (HPA public images) and item 6h (Red Lesion Endoscopy):** registration is pending. Both rows will be
+  approved once a verifier confirms the stated licence (CC BY 4.0, CC BY-SA 4.0).
+- **Item 7:** drafts 1-6 are in `docs/permission_emails_2026-11-26.md`, for a team member to send.
+- **Item 8:** already in v7 (dihedral augmentation p=0.3 for CT/MRI, laterality-labelled datasets skipped; 19.7% of
+  CT/MRI rows transformed).

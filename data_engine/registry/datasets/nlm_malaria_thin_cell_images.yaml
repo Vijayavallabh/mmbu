@@ -15,16 +15,16 @@ source:
     - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_parasitized.csv", size_gb: 0.0008, bytes: 761124, note: "patient ID -> list of parasitized cell file names (151 entries)"}
     - {method: http, ref: "https://data.lhncbc.nlm.nih.gov/public/Malaria/patientid_cellmapping_uninfected.csv", size_gb: 0.0007, bytes: 667059, note: "patient ID -> list of uninfected cell file names (201 entries)"}
 license:
-  terms: "unclear - no license or terms stated for this file; NLM's general web policy covers U.S. government works only"
-  url: https://www.nlm.nih.gov/web_policies.html
+  terms: "NLM data license (BSD-style), by the user's ruling of 2026-11-26: free for any commercial or non-commercial purpose; redistributions must retain the Informational Notice; no endorsement; acknowledge NLM and cite Rajaraman et al. 2018"
+  url: https://data.lhncbc.nlm.nih.gov/public/Malaria/NIH-NLM-ThinBloodSmearsPf/Data%20License%20Agreement.docx
   evidence: "https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html - row 'Single cell dataset: NLM-Falciparum-Thin-Cell-Images' (no license text); cell_images.zip holds only cell_images/Parasitized and cell_images/Uninfected PNGs plus two Thumbs.db (central directory listing, no readme or license member); https://doi.org/10.7717/peerj.4568 data statement - 'The segmented cells from the thin blood smear slide images for the parasitized and uninfected classes are made available at https://ceb.nlm.nih.gov/repositories/malaria-datasets/' (no terms); https://www.nlm.nih.gov/web_policies.html - 'Works produced by the U.S. government are not subject to copyright protection in the United States' but 'you may encounter documents, illustrations, photographs, or other content contributed by or licensed from private individuals, companies, or organizations that may be protected' (accessed 2026-10-03)"
-  tier: C
-  redistribution_ok: false           # unknown until terms are confirmed; conservative
-  derivatives_ok: false              # unknown; conservative
-  commercial_ok: false               # unknown; conservative
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
   attribution: "Source: U.S. National Library of Medicine (NLM-Falciparum-Thin-Cell-Images). Rajaraman S, Antani SK, Poostchi M, Silamut K, Hossain MA, Maude RJ, Jaeger S, Thoma GR. Pre-trained convolutional neural networks as feature extractors toward improved malaria parasite detection in thin blood smear images. PeerJ 6:e4568 (2018), doi:10.7717/peerj.4568"
   generator: null                    # cells segmented by a level-set algorithm; labels from an expert slide reader's manual annotations
-  needs_human: "License unclear, but the intent is very likely open. Every sibling NLM malaria set states permissive terms: the thin-smear slide images of the same Chittagong project (nlm_malaria_thin_pf_smears) carry an NLM licence 'for any commercial or non-commercial purpose', and the thick-smear sets are CC BY 4.0. This file carries no statement, though, and NLM's web policy covers only U.S.-government works, while these photographs were taken at Chittagong Medical College Hospital and annotated by an expert slide reader at the Mahidol-Oxford Tropical Medicine Research Unit. Either have the license approver accept the NLM/U.S.-government-work reading (then switch to tier A), or ask NLM (Stefan Jaeger / Sameer Antani, LHNCBC) to confirm in writing that cell_images.zip falls under the same terms as NIH-NLM-ThinBloodSmearsPf, and record that in license.permission."
+  needs_human: "Ruling (user, 2026-11-26, registry batch 4 checklist item 6b): tier A. The PeerJ article (doi:10.7717/peerj.4568, PMC5907772) shows that NLM segmented these cells from its own archived thin-smear slide images of the Chittagong project, which the NLM Data License Agreement of NIH-NLM-ThinBloodSmearsPf makes available 'for any commercial or non-commercial purpose'; the same terms are applied to cell_images.zip."
   permission: null
 split:
   official: none

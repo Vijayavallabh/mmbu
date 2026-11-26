@@ -60,6 +60,8 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
 - **On a hit:** drop the image, or the whole case for 3D data.
 - **Hit statistics never influence data weighting or prioritization.** They are logged only as counts.
 - **Dropped datasets (GMAI-heavy):** MIAS, PH2, TCB, JSIEC, GAMMA, AV-nicking, Corneal Nerve, MED-NODE, HRF, ACRIMA.
+  "Corneal Nerve" means the Padova BioImLab corneal-nerve set only (user ruling 2026-11-26, registry batch 4 checklist
+  item 4h); other corneal confocal datasets such as CCM-Seg are not covered by this drop.
 - Every sample carries `mmbu_source_risk` ∈ {`none`, `possible_source`, `confirmed_source`, `nc_hidden_only`}, so a clean mixture is a filter, not a rebuild.
 
 ## 5. Licenses

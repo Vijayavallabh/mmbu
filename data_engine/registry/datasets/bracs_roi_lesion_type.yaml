@@ -2,7 +2,7 @@ id: bracs_roi_lesion_type
 name: BRACS - breast lesion type of H&E regions of interest (benign / atypical / malignant)
 version: latest version of the RoI set (Database 2022 paper; 4,539 RoIs from 387 WSIs of 151 patients); never the 'previous_versions'
   archive
-mmbu_source_risk: possible_source
+mmbu_source_risk: nc_hidden_only
 source:
   url: https://www.bracs.icar.cnr.it/
   paper: https://doi.org/10.1093/database/baac093
@@ -15,20 +15,19 @@ source:
       -> ''Download'' -> ''Regions of Interest Set'' over FTP. Take only the latest RoI set (train and val folders) and the
       summary .xlsx; skip the WSI set, the test folder and ''previous_versions''. Archive size is not published.'
 license:
-  terms: CC0 1.0 (terms of use stated in the dataset paper); registration with real identity required; citation required for
-    publications
-  url: https://creativecommons.org/publicdomain/zero/1.0/
-  evidence: https://doi.org/10.1093/database/baac093 (Dataset organization, read via PMC9575967) - 'The BRACS dataset can
+  terms: "CC BY-NC 4.0 per the BRACS website (background page); the dataset paper's CC0 statement is superseded (stricter reading); registration with real identity required; citation required for publications"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: https://www.bracs.icar.cnr.it/background/ - 'This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International License.' (accessed 2026-11-26; supersedes the paper's CC0 statement, stricter reading applied); https://doi.org/10.1093/database/baac093 (Dataset organization, read via PMC9575967) - 'The BRACS dataset can
     be publicly accessed and downloaded via the BRACS website. Anyone registering and agreeing with the terms of use (Creative
     Commons CC0 license) can freely download it.'; https://www.bracs.icar.cnr.it/rules/ - 'The rules below apply to those
     who register a person and download the data. All information entered when registering a person ... must be complete and
     correct. In other words, anonymous registration is not allowed.' and 'Using the BRACS dataset for scientific publications
     ... requires the reference to this paper' (Brancati et al. 2022). The registration form (https://www.bracs.icar.cnr.it/registration/)
     has no further terms (all accessed 2026-10-04).
-  tier: A
+  tier: B
   redistribution_ok: true
   derivatives_ok: true
-  commercial_ok: true
+  commercial_ok: false
   attribution: 'Brancati N, Anniciello AM, Pati P, Riccio D, Scognamiglio G, Jaume G, De Pietro G, Di Bonito M, Foncubierta
     A, Botti G, Gabrani M, Feroce F, Frucci M. BRACS: A Dataset for BReAst Carcinoma Subtyping in H&E Histology Images. Database
     (Oxford) 2022, baac093. doi:10.1093/database/baac093'
@@ -44,7 +43,6 @@ split:
     test: Region of Interest Set / test (570 RoIs from 30 patients); never downloaded or used
   use:
   - train
-  - val
   group_key: patient_id
   notes: Same patient-level official split as bracs_roi_subtype (paper Table 6 'ROI-level split according to the lesion type').
     patient_id from the summary .xlsx; until it is joined, group by the WSI id in the file name. Never mix in 'previous_versions'.
