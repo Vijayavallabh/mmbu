@@ -530,3 +530,69 @@ msd_task01_braintumour:
     # The registry's Google Drive ref is the MSD folder holding the tars of all ten tasks (a mirror of the AWS tars);
     # none of its files is ever requested (the folder is only listed, names and ids).
     exclude: ["*"]
+topcow:
+  extract:
+    # TopCoW 2024 training release (registry topcow_cta_vessels / topcow_mra_vessels, approved 2026-10-31): one stored
+    # ZIP64 on Zenodo that also holds imagesVal/ (the 5 unlabelled official validation pairs) and antpos_edges_labelsTr/.
+    # range_members: only the members on the list (fetch_lists/topcow_members.py: imagesTr, cow_seg_labelsTr and
+    # roi_loc_labelsTr of the 125 official training patients, README.txt, License.txt) are requested by HTTP range
+    # requests (fetchers.remote_zip_members); imagesVal is never transferred and the zip itself is never stored.
+    include_from: "fetch_lists/topcow_members.json"
+    range_members: true
+    range_workers: 3
+word:
+  extract:
+    # WORD-V0.1.0 (registry word_organs, approved 2026-10-31 with the recommended route of license.needs_human (4)): the
+    # Drive file is a WinZip-AES zip that also packs the official test images. The gdrive ref's needs_human asks for this
+    # member-wise route, which gdrive.range_members below implements, so the ref is fetched (download.needs_human_resolved).
+    resolves: ["member-wise HTTP range fetch of imagesTr/ + labelsTr/"]
+  gdrive:
+    # range_members: only the members on the list (fetch_lists/word_members.py: imagesTr + labelsTr of the 100 official
+    # training cases, dataset.json, readme.txt) are requested by HTTP range requests on drive.usercontent.google.com
+    # (fetchers.gdrive_zip_members -> remote_zip_members) and decrypted while they stream (pyzipper; the unzip password is
+    # the one the authors publish in their README). No byte of imagesTs/, imagesVal/, labelsVal/ or the other folders is
+    # transferred, and the zip is never stored.
+    range_members: true
+    include_from: "fetch_lists/word_members.json"
+    aes_password: "word@uestc"
+    bytes: 6809125051
+    range_workers: 3
+imagetaad:
+  extract:
+    # ImageTAAD (registry imagetaad, approved 2026-10-31): the Kaggle record's 7 files are one split zip that also packs
+    # the 20 official test cases (imagesTs/, labelsTs/). The kaggle ref's needs_human names the member-wise range fetch
+    # as the alternative to a join-and-extract; kaggle.split_zip below implements it (download.needs_human_resolved), so
+    # no test byte is transferred (stricter than the join route).
+    resolves: ["member-wise range fetch of imagesTr/ and labelsTr/ only"]
+  kaggle:
+    # split_zip: fetchers.kaggle_split_zip_members reads the end records and central directory across the parts (Kaggle
+    # API file download -> signed storage URL, HTTP range requests; the token goes only to www.kaggle.com) and requests
+    # only the include_from members (fetch_lists/imagetaad_members.py: dataset.json, then imagesTr + labelsTr of the
+    # official training cases). extra_members: the two SegTAAD trainer sources of the code zip, read before any volume
+    # is listed (registry split.official.val). model_best.model is never requested.
+    split_zip:
+      parts: [imageTAAD.z01, imageTAAD.z02, imageTAAD.z03, imageTAAD.z04, imageTAAD.z05, imageTAAD.z06, imageTAAD.change2zip]
+    include_from: "fetch_lists/imagetaad_members.json"
+    extra_members:
+      SegTAAD_Code.change2zip:
+        - SegTAAD_Code/nnunet_segtaad/training/network_training/nnUNet_variants/SegTAAD/nnUNetTrainerV2_nFold.py
+        - SegTAAD_Code/nnunet_segtaad/training/network_training/nnUNet_variants/SegTAAD/SegTAADTrainer.py
+    range_workers: 3
+uls23:
+  extract:
+    # ULS23 Part 1 (registry uls23_bone_lesion / uls23_pancreas_lesion / uls23_deeplesion3d_lesion, approved 2026-10-31):
+    # the four Zenodo segments form one spanned zip whose inner zips (images.zip per subset, categories.zip) are STORED.
+    # spanned: no segment is downloaded whole; download._spanned_members -> fetchers.spanned_inner_members reads the outer
+    # and inner central directories and requests only the include_from 'inner' members (fetch_lists/uls23_members.py:
+    # the labelled bone and pancreas VOIs and the labelled DeepLesion3D VOIs of DeepLesion official-TRAINING key slices)
+    # by HTTP range requests, so the 250 DeepLesion val/test VOIs, the unlabelled VOIs and categories.zip are never
+    # transferred. The GitHub archive is fetched whole (75 MB) and only its include_from 'members' are written (the label
+    # zips of the selected VOIs, README.md, baseline_model/train_test_split.json).
+    include_from: "fetch_lists/uls23_members.json"
+    spanned:
+      parts: [ULS23_Part1.z01, ULS23_Part1.z02, ULS23_Part1.z03, ULS23_Part1.zip]
+    range_workers: 2
+    # Zenodo restricted this network on 2026-11-26 after the TopCoW member fetch ('unusual traffic'): one request per
+    # member (readahead covers a whole VOI, still bounded by the next member's header) and at least 3 s between requests.
+    readahead_mb: 64
+    min_request_interval: 3

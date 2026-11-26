@@ -252,13 +252,18 @@ metadata:
     Table 1 (age 24.2-91.8 years, median 74; 59.5% male). No contrast agent is reported (time-of-flight relies on inflow
     enhancement), so stain null. body_part 'brain' (the images are cropped to the braincase; the circle of Willis lies at the base
     of the brain). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/topcow.py (download_group topcow), shared with topcow_cta_vessels (modality ct)
+adapter: custom                      # data_engine/adapters/custom/topcow.py (slicing in custom/organ_slices.py), shared by both entries
 adapter_args:
   # PROPOSED: verify on download. Same module, layout and guards as topcow_cta_vessels (see its comment: nifti_seg's
   # '<group>_axiNNNN.png' names would collide between the two entries in the shared <raw>/topcow__work/, hence a custom module
   # that names slices by the image stem and sets the group to the patient id). Only modality, images, intensity and the pixel
   # thresholds differ.
-  status: "PROPOSED: verify on download"
+  status: "verified on download 2026-11-26 (range_members fetch of the 752 listed training members, fetch_lists/topcow_members.json;
+    adapter data_engine/adapters/custom/topcow.py, tests tests/test_topcow_adapter.py)"
+  root: TopCoW2024_Data_Release
+  label_dir: cow_seg_labelsTr
+  roi_dir: roi_loc_labelsTr          # '--- ROI Meta Data ---', 'Size (Voxels): X Y Z', 'Location (Voxels): X Y Z' (stored LPS voxel grid; checked 2026-11-26)
+  roi_margin_mm: 15
   modality: mr                       # file-name token: topcow_mr_* = MRA (README 'modality: mr for MRA, ct for CTA')
   images: "TopCoW2024_Data_Release/images*/topcow_mr_*_0000.nii.gz"     # imagesVal volumes match only to be skipped by split (val; no labels)
   label_pair: {from: imagesTr, to: cow_seg_labelsTr, strip_suffix: "_0000"}

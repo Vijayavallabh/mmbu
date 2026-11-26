@@ -177,9 +177,15 @@ metadata:
     Contrast phase is not reported, so stain is null (the README foreground intensity median of 68 HU does not establish
     it); helical acquisition is not named, so 'conventional ct'. body_part 'pancreas' and the domains follow
     msd_task07_pancreas. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/uls23.py (mode pancreas), shared with the two sibling entries
+adapter: custom                      # data_engine/adapters/custom/uls23.py (mode pancreas), shared with the two sibling entries
 adapter_args:
-  # PROPOSED: verify on download. Nothing below has been checked against downloaded files.
+  status: "DATA PENDING (2026-11-26): the member list (fetch_lists/uls23_members.json, built from the archive's central directories
+    and the GitHub tree: counts as registered), the spanned range-fetch route (download._spanned_members) and the adapter
+    (data_engine/adapters/custom/uls23.py, tests on synthetic VOIs in tests/test_uls23_adapter.py) are ready, but Zenodo
+    refused this network ('unusual traffic', HTTP 403) before the VOIs were fetched. Not yet checked on downloaded files:
+    label zip layout, label values, VOI affines (group_check), windows on the contact sheet"
+  images_dir: "ULS23/novel_data/ULS23_Radboudumc_Pancreas/images"      # written by fetchers.spanned_inner_members
+  labels_dir: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Pancreas/labels"   # <stem>.nii.gz.zip, extracted from the GitHub archive by its member list
   mode: pancreas
   inner_zips:                        # same table as uls23_bone_lesion: [absolute byte offset of the member data in z01+z02+z03+zip, size]
     ULS23/novel_data/ULS23_Radboudumc_Pancreas/images.zip: [628, 1517248230]

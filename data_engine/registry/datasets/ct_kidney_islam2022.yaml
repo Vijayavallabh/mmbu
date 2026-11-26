@@ -120,39 +120,38 @@ metadata:
     (as kits23_* and ribfrac_*) and specimen 'homo sapiens' without an age qualifier. Domains: stones and cysts (urology,
     nephrology), tumors (oncology), CT reading (radiology). Vocabulary from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine.adapters.custom.ct_kidney_islam2022 (not written yet): imagefolder-style labels plus slice-run groups, which core's group_from cannot express
+adapter: custom                      # data_engine/adapters/custom/ct_kidney_islam2022.py: folder labels plus slice-run groups, which core's group_from cannot express
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing here has been checked against files on disk. The layout comes from the Kaggle
-    file listing (names and byte counts of all 12,447 files, read 2026-10-25)"
-  root: "CT-KIDNEY-DATASET-Normal-Cyst-Tumor-Stone/CT-KIDNEY-DATASET-Normal-Cyst-Tumor-Stone"
+  status: "verified on download 2026-11-26 (Kaggle v1 through data_engine.download -> fetchers.kaggle_fetch; 12,446 JPEGs +
+    kidneyData.csv on disk; adapter tests tests/test_ct_kidney_islam2022_adapter.py)"
+  root: "_fetch/kaggle/CT-KIDNEY-DATASET-Normal-Cyst-Tumor-Stone/CT-KIDNEY-DATASET-Normal-Cyst-Tumor-Stone"
+  csv: "_fetch/kaggle/kidneyData.csv"   # 12,446 rows (image_id '<Class>- (<n>)', Class): cross-checked against every folder (no conflict); never a label source
   folder_labels: {Cyst: Cyst, Normal: Normal, Stone: Stone, Tumor: Tumor}   # class folder -> native; any other folder, or a file whose name prefix differs from its folder, raises
   file_regex: '^(?P<cls>Cyst|Normal|Stone|Tumor)- \((?P<n>\d+)\)\.jpg$'
-  expected_counts: {Cyst: 3709, Normal: 5077, Stone: 1377, Tumor: 2283}   # listing = Kaggle description = paper; numbers run 1..count without gaps
+  expected_counts: {Cyst: 3709, Normal: 5077, Stone: 1377, Tumor: 2283}   # listing = Kaggle description = paper = files on disk; numbers run 1..count without gaps
   split: "no official split: every image is official train (split_default train); no file is test material, so nothing is skipped"
   group_rule: "series proxy. Within each class folder, sort by n and start a new run where the byte sizes of n and n+1 differ
-    by more than run_break_rel_size (relative to their mean). Confirm each break and each kept pair with run_pixel_check.
-    group = '<Class>/run<first n of the run>' (e.g. 'Stone/run34')"
-  run_break_rel_size: 0.12           # the gap in the bimodal neighbour-size distribution of the listing (26 pairs at 2-12%, 199 above): 203 runs
-  run_pixel_check: "long-hash distance (data_engine.decontam.hashing.long_hash) of every neighbour pair: pairs inside a run should
-    be near-identical, and a break whose two sides are as close as typical within-run pairs is merged back. Record the final
-    runs per class and their lengths here before first use"
-  expected_runs: {Cyst: 68, Normal: 48, Stone: 60, Tumor: 27}   # from listing sizes at 0.12; median 34 / 108 / 13 / 65 slices per run
-  holdout_frac: 0.08                 # listing estimate: 18 runs, 997 images, every class present (split.notes)
-  neighbour_buffer: 0                # OPTIONAL (license.needs_human item 2): 1 = the runs just before and after a held-out run in the same folder are kept out of training too
+    by more than run_break_rel_size (relative to their mean); a break whose two images are as close as within-run neighbours
+    (long-hash distance <= run_merge_max_dist) is merged back. group = '<Class>/run<first n of the run>' (e.g. 'Stone/run34')"
+  run_break_rel_size: 0.12           # the gap in the bimodal neighbour-size distribution: 199 breaks, 203 runs
+  run_merge_max_dist: 0.15           # long-hash distance at or below which a break is merged back (none is: see run_pixel_check)
+  run_pixel_check: "done 2026-11-26 on all 12,442 neighbour pairs (long hash, data_engine.decontam.hashing.long_hash): the
+    12,243 within-run pairs have median distance 0.039, 99th percentile 0.076, 99.9th 0.372 (about a dozen pairs of similar
+    byte size but different content stay together, which only enlarges their dedup group); the 199 breaks have distances 0.360
+    to 0.497 (1st percentile 0.451), far above the within-run pairs, so every break is confirmed and none is merged. Final runs
+    (= expected_runs): Cyst 68, Normal 48, Stone 60, Tumor 27"
+  expected_runs: {Cyst: 68, Normal: 48, Stone: 60, Tumor: 27}   # confirmed on disk (run_pixel_check); median 34 / 108 / 13 / 65 slices per run
+  holdout_frac: 0                    # registry batch decision 2026-10-31 ('slice-run groups, no MSV-ID items', docs/registry_batch_2026-10-31.md): no patient ids, so the whole release trains and no run is held out
+  neighbour_buffer: 0                # only used with holdout_frac > 0: k runs before and after a held-out run (same folder) are kept out of training too
   holdout_namespace: null            # no other registry entry holds these patients (KiTS23, TotalSegmentator and the other kidney entries are different cohorts)
   sampling: "neighbouring slices are near-duplicates (median byte-size difference 0.2%): cap items per run (build_shards / MSV
     max_per_group) or take every k-th slice of a run"
-  csv_check: "kidneyData.csv (1,505,319 bytes, top level) is not read before ledger approval. About 120 bytes per row for 12,446
-    rows suggests a per-image index with the class; if so, cross-check it against the folders. Never a label source"
-  content_checks: "contact sheet per class: (a) burned-in marks or text (the paper's Fig. 2 has red ROI marks: 'The red marks
-    represent the finding area or region of interest'); drop or mask any image whose overlay reveals the class, and any burned-in
-    patient name, ID or date (paper: 'we excluded each patient's information and meta data from the Dicom images' before the
-    JPEG export; confirm that no overlay text survived); (b) Normal runs
-    reach about 190 slices of whole-abdomen series: check that sampled Normal slices include the kidneys (the context says so);
-    (c) slices at the ends of Cyst/Stone/Tumor runs may not show the finding: check a sample; (d) image mode and size (JPEG
-    exports from the Sante DICOM editor; NephroNet reports aspect ratios near 1.00 and 1.23); (e) exact and near duplicates
-    within and across class folders, dropping cross-class conflicts"
-  fallback_group_from: 're:/(?P<g>(?:Cyst|Normal|Stone|Tumor)- \(\d*?)\d{1,2}\)\.jpg$'   # NOT the plan: only if the custom module is never written (adapter imagefolder, root as above, label_level -1). Blocks of 100 numbers per folder; leakier, because block edges cut runs in two
+  content_checks: "done 2026-11-26: (a) no coloured pixel in any of the 12,446 images (all three channels equal), so no red ROI
+    mark of the paper's Fig. 2 survives; a 36-tile per-class contact sheet shows no burned-in text, name, ID or date; (b) Normal
+    and finding slices show the kidneys in most tiles (axial and coronal cuts; a few posterior coronal cuts show them only
+    partly); (c) run-end slices kept (the folder label is the radiologist-verified case diagnosis, as published); (d) 8-bit RGB
+    JPEGs with equal channels, 512 x 512 or wider exports (e.g. 808 x 654, 1371 x 1110); (e) cross-class near-duplicates
+    (long-hash distance <= 0.10 between images of different class folders): none (34,973 within-class pairs, the slice runs)"
   layout_evidence: "https://www.kaggle.com/api/v1/datasets/list/nazmul0087/ct-kidney-dataset-normal-cyst-tumor-and-stone (63 pages,
     read 2026-10-25): 12,446 .jpg in the four class folders plus kidneyData.csv; every file created 2021-11-01; per-class
     numbers contiguous from 1"

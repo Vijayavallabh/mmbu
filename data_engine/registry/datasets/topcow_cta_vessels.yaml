@@ -257,14 +257,19 @@ metadata:
     male). CT angiography implies an intravenous contrast bolus; agent, dose and timing are not reported. body_part 'brain' (the
     images are cropped to the braincase; the circle of Willis lies at the base of the brain). Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/topcow.py (download_group topcow), shared with topcow_mra_vessels (modality mr)
+adapter: custom                      # data_engine/adapters/custom/topcow.py (slicing in custom/organ_slices.py), shared by both entries
 adapter_args:
   # PROPOSED: verify on download. Layout from the zip central directory and README.txt (read 2026-10-25 via HTTP range
   # requests); no member has been extracted or opened. The layout is the generic nifti_seg one (images + label maps paired by
   # path), but nifti_seg names slice PNGs '<group>_axiNNNN.png' in <raw>/topcow__work/slices, which both entries share (check.py
   # passes no work_dir): with patient-level groups the CTA and MRA slices of one patient would overwrite each other. Hence a
   # small custom module: nifti_seg slicing, PNGs named by the image stem, group set to the patient id, ROI crop.
-  status: "PROPOSED: verify on download"
+  status: "verified on download 2026-11-26 (range_members fetch of the 752 listed training members, fetch_lists/topcow_members.json;
+    adapter data_engine/adapters/custom/topcow.py, tests tests/test_topcow_adapter.py)"
+  root: TopCoW2024_Data_Release
+  label_dir: cow_seg_labelsTr
+  roi_dir: roi_loc_labelsTr          # '--- ROI Meta Data ---', 'Size (Voxels): X Y Z', 'Location (Voxels): X Y Z' (stored LPS voxel grid; checked 2026-11-26)
+  roi_margin_mm: 15
   modality: ct                       # file-name token: topcow_ct_* = CTA, topcow_mr_* = MRA (README 'modality: mr for MRA, ct for CTA')
   images: "TopCoW2024_Data_Release/images*/topcow_ct_*_0000.nii.gz"     # imagesVal volumes match only to be skipped by split (val; no labels)
   label_pair: {from: imagesTr, to: cow_seg_labelsTr, strip_suffix: "_0000"}
@@ -298,10 +303,11 @@ adapter_args:
     question.context to 'An axial thin-slab maximum intensity projection from a computed tomography angiography scan ...'"
   never_use: "roi_loc_labelsTr (except for the crop) and antpos_edges_labelsTr (variant edge lists) are not label sources of this
     entry; imagesVal is the unlabelled official validation set"
-  ica_extent: "PROPOSED check: on CTA 'the ICAs were not labelled through the anterior clinoid and sphenoid bone regions, but were
-    labeled starting from the C7 segment in Bouthillier classification system' (paper Supplementary S6), so at the lowest ROI
-    slices an enhanced ICA lumen inside the skull base can be visible but unlabelled. Check on the contact sheet; if it is
-    frequent, start each side's rendered range at its lowest labelled ICA slice rather than mislabel a visible ICA as absent"
+  ica_extent: "Checked 2026-11-26: on CTA 'the ICAs were not labelled through the anterior clinoid and sphenoid bone regions, but
+    were labeled starting from the C7 segment in Bouthillier classification system' (paper Supplementary S6), so below the
+    lowest labelled slice of an ICA its enhanced lumen can be visible but unlabelled. Frequent: before the rule, 217 of the
+    1,500 rendered CTA slices (99 of 125 cases) lay below the start of at least one labelled ICA. Hence ica_floor"
+  ica_floor: [R-ICA, L-ICA]          # CTA only: slices below the higher of the two ICAs' lowest labelled slices are not rendered (ROI floor raised)
 size_gb: 10.513
 notes: "Circle of Willis vessel-segment label space of the TopCoW 2024 release (challenge Task 1), CTA half; topcow_mra_vessels is
   the MRA half of the same 125 training patients (download_group topcow; size counted once; the CTA training members are about

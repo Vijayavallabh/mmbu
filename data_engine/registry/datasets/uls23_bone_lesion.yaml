@@ -210,9 +210,15 @@ metadata:
     'conventional ct'. body_part 'bone' = the labelled structure (free text, as ribfrac_fracture uses 'ribs'). Domains: the
     challenge's oncological purpose ('evaluating treatment outcomes in cancer patients') plus orthopedics for skeletal lesions,
     as spine_mets_ct_lesion_type. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/uls23.py (mode bone), shared with the two sibling entries
+adapter: custom                      # data_engine/adapters/custom/uls23.py (mode bone), shared with the two sibling entries
 adapter_args:
-  # PROPOSED: verify on download. Nothing below has been checked against downloaded files.
+  status: "DATA PENDING (2026-11-26): the member list (fetch_lists/uls23_members.json, built from the archive's central directories
+    and the GitHub tree: counts as registered), the spanned range-fetch route (download._spanned_members) and the adapter
+    (data_engine/adapters/custom/uls23.py, tests on synthetic VOIs in tests/test_uls23_adapter.py) are ready, but Zenodo
+    refused this network ('unusual traffic', HTTP 403) before the VOIs were fetched. Not yet checked on downloaded files:
+    label zip layout, label values, VOI affines (group_check), windows on the contact sheet"
+  images_dir: "ULS23/novel_data/ULS23_Radboudumc_Bone/images"      # written by fetchers.spanned_inner_members
+  labels_dir: "ULS23-06a2bffc433418f72d04f7ecbb23b28694c81e6b/annotations/ULS23/novel_data/ULS23_Radboudumc_Bone/labels"   # <stem>.nii.gz.zip, extracted from the GitHub archive by its member list
   mode: bone
   inner_zips:                        # stored members of the spanned outer archive: [absolute byte offset of the member data in the concatenation z01+z02+z03+zip, size]
     ULS23/novel_data/ULS23_Radboudumc_Bone/images.zip: [5891746900, 9986381111]

@@ -359,13 +359,62 @@ def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None):
                     raise http.client.IncompleteRead(data, end - start + 1 - len(data))
                 return data
             except urllib.error.HTTPError as e:
-                if e.code < 500 or i == attempts - 1:
+                if (e.code < 500 and e.code != 429) or i == attempts - 1:
                     raise FetchError(f"{url}: HTTP {e.code} for bytes {start}-{end}") from e
+                if e.code == 429:                        # rate limited: honour Retry-After, else back off longer
+                    ra = str(e.headers.get("Retry-After") or "")
+                    (pause or time.sleep)(max(int(ra) if ra.isdigit() else 0, 30 * (i + 1)))
+                    continue
             except (OSError, http.client.HTTPException):
                 if i == attempts - 1:
                     raise
             (pause or time.sleep)(10 * (i + 1))
     return fetch
+
+
+def _readahead(fetch, size: int, bounds: list[int], block: int = 1 << 16):
+    """fetch(start, end) where a small read is served from one request of up to `block` bytes (kept for the next small
+    reads): zipfile reads a member's local header in three small pieces, which would otherwise be three requests per
+    member (rate limits on many-member archives). A read-ahead never crosses the next offset in `bounds` (the sorted
+    local-header offsets of ALL members plus the central directory start), so it never requests a byte of another
+    member. Large reads go straight through."""
+    import bisect
+    import threading
+    local = threading.local()                            # one cached block per worker thread (each has its own zip view)
+
+    def f(start: int, end: int) -> bytes:
+        if end - start + 1 >= block:
+            return fetch(start, end)
+        s0, data = getattr(local, "blk", (-1, b""))
+        if s0 <= start and end < s0 + len(data):
+            return data[start - s0:end - s0 + 1]
+        k = bisect.bisect_right(bounds, start)
+        stop = min(size, start + block, bounds[k] if k < len(bounds) else size)
+        if stop <= end:                                  # the read itself reaches the next boundary: as asked
+            return fetch(start, end)
+        data = fetch(start, stop - 1)
+        local.blk = (start, data)
+        return data[:end - start + 1]
+    return f
+
+
+def _paced(fetch, min_interval: float):
+    """fetch with at least min_interval seconds between the starts of consecutive requests (all threads together), for
+    hosts that restrict bursts of requests."""
+    import threading
+    import time
+    if not min_interval:
+        return fetch
+    lock, last = threading.Lock(), [0.0]
+
+    def f(start: int, end: int) -> bytes:
+        with lock:
+            wait = last[0] + min_interval - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            last[0] = time.monotonic()
+        return fetch(start, end)
+    return f
 
 
 def _http_size(url: str) -> int:
@@ -389,7 +438,8 @@ def _file_crc(path: Path) -> int:
 
 
 def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, max_bytes: float | None = None,
-                       fetch=None, size: int | None = None, workers: int = 2, chunk: int = 1 << 26) -> dict:
+                       fetch=None, size: int | None = None, workers: int = 2, chunk: int = 1 << 26,
+                       opener=None, readahead: int = 1 << 16) -> dict:
     """Stream the members of a remote zip whose names are in `names` (exact member names, leading '/' ignored) to
     dest/<member name> through HTTP range requests on the end records, the central directory and those members only:
     no byte of any other member is requested, so official test members packed into the same archive are never
@@ -399,7 +449,8 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     were extracted). `budget(gb)` is called before each member (with the bytes still in flight) and raises when it
     does not fit; the members fetched until then stay recorded. `max_bytes` caps this call's transfer: members that
     would exceed it are left for a later call and counted in "deferred". Members are fetched `workers` at a time, each
-    worker reading through its own zip view."""
+    worker reading through its own zip view. `opener(fileobj)` builds that view (default zipfile.ZipFile; e.g. a
+    pyzipper.AESZipFile with its password set for WinZip-AES members, see aes_opener)."""
     import shutil
     import threading
     import zipfile
@@ -407,8 +458,11 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     want = {str(n).lstrip("/") for n in names}
     fetch = fetch or _pinned_range(url)
     size = size or _http_size(url)
-    with zipfile.ZipFile(_RangeFile(size, fetch)) as z:
+    opener = opener or zipfile.ZipFile
+    with opener(_RangeFile(size, fetch)) as z:
         infos = [i for i in z.infolist() if not i.is_dir() and i.filename.lstrip("/") in want]
+        bounds = sorted({i.header_offset for i in z.infolist()} | {z.start_dir})
+    fetch = _readahead(fetch, size, bounds, block=readahead)   # readahead >= a member's size: one request per member
     for i in infos:
         if ".." in Path(i.filename.lstrip("/")).parts:
             raise FetchError(f"{url}: unsafe member path {i.filename!r}")
@@ -430,7 +484,7 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
         target.parent.mkdir(parents=True, exist_ok=True)
         part = target.with_name(target.name + ".part")
         if not hasattr(local, "zip"):
-            local.zip = zipfile.ZipFile(_RangeFile(size, fetch))
+            local.zip = opener(_RangeFile(size, fetch))
         with local.zip.open(info) as src, open(part, "wb") as dst:      # zipfile raises on a CRC mismatch at EOF
             shutil.copyfileobj(src, dst, chunk)
         if part.stat().st_size != info.file_size:
@@ -473,6 +527,313 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
         finally:
             for f in running:
                 f.cancel()
+    return out
+
+
+# ---- Split / spanned zips and stored inner zips over remote parts (HTTP range requests) -----------------
+ZIP_EOCD, ZIP_EOCD64, ZIP_LOC64, ZIP_CDH = b"PK\x05\x06", b"PK\x06\x06", b"PK\x06\x07", b"PK\x01\x02"
+KAGGLE_STORAGE_HOSTS = {"storage.googleapis.com"}       # where the Kaggle API redirects a dataset file download
+
+
+def concat_fetch(parts: list[tuple]) -> tuple:
+    """(fetch, total size) over the concatenation of remote parts [(fetch, size), ...], e.g. the disks of a split or
+    spanned zip in disk order; a range crossing a part boundary is served by one request per part."""
+    starts, total = [], 0
+    for _, size in parts:
+        starts.append(total)
+        total += int(size)
+
+    def fetch(start: int, end: int) -> bytes:
+        if start < 0 or end < start or end >= total:
+            raise FetchError(f"bytes {start}-{end} outside the {total}-byte concatenation")
+        out = []
+        for (f, size), s0 in zip(parts, starts):
+            lo, hi = max(start, s0), min(end, s0 + int(size) - 1)
+            if lo <= hi:
+                out.append(f(lo - s0, hi - s0))
+        return b"".join(out)
+    return fetch, total
+
+
+def window_fetch(fetch, offset: int, size: int):
+    """fetch(start, end) over bytes offset .. offset + size - 1 of another fetch (e.g. a zip STORED inside a zip)."""
+    def f(start: int, end: int) -> bytes:
+        if start < 0 or end < start or end >= size:
+            raise FetchError(f"bytes {start}-{end} outside the {size}-byte window")
+        return fetch(offset + start, offset + end)
+    return f
+
+
+def _zip64_fields(extra: bytes, usize: int, csize: int, offset: int, disk: int) -> tuple[int, int, int, int, bytes]:
+    """Resolve 0xFFFFFFFF / 0xFFFF fields of a central directory entry from its ZIP64 extra block (tag 1); returns the
+    four values and the extra field without that block."""
+    import struct
+    rest, z64, q = b"", b"", 0
+    while q + 4 <= len(extra):
+        tag, ln = struct.unpack_from("<2H", extra, q)
+        if tag == 1:
+            z64 = extra[q + 4:q + 4 + ln]
+        else:
+            rest += extra[q:q + 4 + ln]
+        q += 4 + ln
+    k = 0
+    vals = []
+    for v in (usize, csize, offset):
+        if v == 0xFFFFFFFF:
+            if k + 8 > len(z64):
+                raise FetchError("truncated ZIP64 extra field")
+            v = struct.unpack_from("<Q", z64, k)[0]
+            k += 8
+        vals.append(v)
+    if disk == 0xFFFF:
+        disk = struct.unpack_from("<L", z64, k)[0]
+    return vals[0], vals[1], vals[2], disk, rest
+
+
+def split_zip_view(parts: list[tuple]) -> tuple:
+    """A split ('zip -s') or spanned zip whose disks are given as remote parts [(fetch, size), ...] in disk order, seen as
+    one single-disk ZIP64 archive that zipfile can read: the parts' bytes followed by a rewritten central directory whose
+    entries point at absolute offsets in the concatenation (disk 0, sizes and offsets in ZIP64 extra fields). Only the end
+    records and the central directory are requested here. Returns (fetch, size, {member name: absolute offset})."""
+    import struct
+    fetch, total = concat_fetch(parts)
+    starts = [0]
+    for _, size in parts[:-1]:
+        starts.append(starts[-1] + int(size))
+    # The end record first (22 bytes, as zipfile does): a blind 64 KiB tail read would reach into the last member's data
+    # when the central directory is small. Only an archive comment makes the longer read necessary.
+    n_tail = min(total, 22)
+    tail = fetch(total - n_tail, total - 1)
+    i = 0 if tail[:4] == ZIP_EOCD else -1
+    if i < 0:
+        n_tail = min(total, (1 << 16) + 22)
+        tail = fetch(total - n_tail, total - 1)
+        i = tail.rfind(ZIP_EOCD)
+    if i < 0:
+        raise FetchError("no end of central directory record in the last part")
+    _, disk, cd_disk, _, n_total, cd_size, cd_off, _ = struct.unpack_from("<4s4H2LH", tail, i)
+    eocd = total - n_tail + i
+    if 0xFFFF in (disk, cd_disk, n_total) or 0xFFFFFFFF in (cd_size, cd_off):
+        sig, d64, off64, _ = struct.unpack("<4sLQL", fetch(eocd - 20, eocd - 1))
+        if sig != ZIP_LOC64:
+            raise FetchError("ZIP64 end record locator missing")
+        rec = fetch(starts[d64] + off64, starts[d64] + off64 + 55)
+        sig, _, _, _, disk, cd_disk, _, n_total, cd_size, cd_off = struct.unpack("<4sQ2H2L4Q", rec)
+        if sig != ZIP_EOCD64:
+            raise FetchError("ZIP64 end of central directory record missing")
+    if disk + 1 != len(parts):
+        raise FetchError(f"the archive has {disk + 1} disks, {len(parts)} parts given")
+    cd = fetch(starts[cd_disk] + cd_off, starts[cd_disk] + cd_off + cd_size - 1)
+    out, entries, p = bytearray(), {}, 0
+    for _ in range(n_total):
+        if cd[p:p + 4] != ZIP_CDH:
+            raise FetchError(f"bad central directory entry at {p}")
+        (made, need, flags, method, mtime, mdate, crc, csize, usize, nlen, xlen, clen, dstart, iattr, eattr,
+         loff) = struct.unpack_from("<6H3L5H2L", cd, p + 4)
+        name = cd[p + 46:p + 46 + nlen]
+        extra = cd[p + 46 + nlen:p + 46 + nlen + xlen]
+        comment = cd[p + 46 + nlen + xlen:p + 46 + nlen + xlen + clen]
+        p += 46 + nlen + xlen + clen
+        usize, csize, loff, dstart, rest = _zip64_fields(extra, usize, csize, loff, dstart)
+        if dstart >= len(parts):
+            raise FetchError(f"entry {name[:60]!r} starts on disk {dstart} of {len(parts)}")
+        absolute = starts[dstart] + loff
+        entries[name.decode("utf-8" if flags & 0x800 else "cp437")] = absolute
+        x = struct.pack("<2H3Q", 1, 24, usize, csize, absolute) + rest
+        out += ZIP_CDH + struct.pack("<6H3L5H2L", made, max(need, 45), flags, method, mtime, mdate, crc, 0xFFFFFFFF,
+                                     0xFFFFFFFF, nlen, len(x), clen, 0, iattr, eattr, 0xFFFFFFFF) + name + x + comment
+    cd_new = bytes(out)
+    synth = cd_new + ZIP_EOCD64 + struct.pack("<Q2H2L4Q", 44, 45, 45, 0, 0, n_total, n_total, len(cd_new), total)
+    synth += ZIP_LOC64 + struct.pack("<LQL", 0, total + len(cd_new), 1)
+    synth += ZIP_EOCD + struct.pack("<4H2LH", 0, 0, 0xFFFF, 0xFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0)
+
+    def view(start: int, end: int) -> bytes:
+        got = []
+        if start < total:
+            got.append(fetch(start, min(end, total - 1)))
+        if end >= total:
+            got.append(synth[max(start, total) - total:end - total + 1])
+        return b"".join(got)
+    return view, total + len(synth), entries
+
+
+def stored_member_view(fetch, size: int, name: str) -> tuple:
+    """(fetch, size) over the data of one STORED member of a zip read through fetch, e.g. an inner zip packed without
+    compression in a spanned archive (its central directory and members are then read with range requests too)."""
+    import struct
+    import zipfile
+    with zipfile.ZipFile(_RangeFile(size, fetch)) as z:
+        info = z.getinfo(name)
+    if info.compress_type != zipfile.ZIP_STORED or info.flag_bits & 1:
+        raise FetchError(f"{name}: not a stored, unencrypted member")
+    head = fetch(info.header_offset, info.header_offset + 29)
+    if head[:4] != b"PK\x03\x04":
+        raise FetchError(f"{name}: no local header at {info.header_offset}")
+    nlen, xlen = struct.unpack_from("<2H", head, 26)
+    return window_fetch(fetch, info.header_offset + 30 + nlen + xlen, info.compress_size), info.compress_size
+
+
+def _range_total(url: str) -> int:
+    """Total size from the Content-Range of a one-byte range request (signed URLs do not answer HEAD)."""
+    req = urllib.request.Request(url, headers={"Range": "bytes=0-0", "User-Agent": "mmbu-data-engine"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        if r.status != 206:
+            raise FetchError(f"{url[:80]}: server ignored the Range header (HTTP {r.status})")
+        m = re.search(r"/(\d+)$", r.headers.get("Content-Range") or "")
+        if urllib.parse.urlparse(r.geturl()).netloc.lower() != urllib.parse.urlparse(url).netloc.lower():
+            raise FetchError(f"{url[:80]}: redirected off its host")
+    if not m:
+        raise FetchError(f"{url[:80]}: no total size in Content-Range")
+    return int(m.group(1))
+
+
+def kaggle_file_source(ref: str, file_name: str, token: str | None = None) -> tuple:
+    """(fetch, size) for ONE file of a Kaggle dataset version ('owner/slug[/version]'), read by HTTP range requests on
+    the storage URL the Kaggle API redirects that file's download to. The token goes only to www.kaggle.com, in an
+    unredirected header; the signed storage URL is pinned (no further redirect) and resolved again when it expires."""
+    parts = ref.strip("/").split("/")
+    if ref.startswith("competitions/") or len(parts) not in (2, 3):
+        raise FetchError(f"bad Kaggle dataset ref {ref!r} (expected owner/slug[/version])")
+    token = token or kaggle_token()
+    if not token:
+        raise FetchError(f"no Kaggle API token in {KAGGLE_TOKEN_FILE}")
+    api = f"{KAGGLE_API}/datasets/download/{parts[0]}/{parts[1]}/{urllib.parse.quote(file_name)}" + \
+        (f"?datasetVersionNumber={parts[2]}" if len(parts) == 3 else "")
+
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+    state: dict = {}
+
+    def resolve() -> None:
+        req = urllib.request.Request(api, headers={"User-Agent": "mmbu-data-engine"})
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+        try:
+            with urllib.request.build_opener(_NoRedirect).open(req, timeout=120) as r:
+                raise FetchError(f"{api}: expected a redirect to storage, got HTTP {r.status}")
+        except urllib.error.HTTPError as e:
+            if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
+                raise FetchError(f"{api}: HTTP {e.code}") from e
+            loc = e.headers["Location"]
+        u = urllib.parse.urlparse(loc)
+        if u.scheme != "https" or (u.hostname or "").lower() not in KAGGLE_STORAGE_HOSTS:
+            raise FetchError(f"{api}: redirected to an unexpected host ({u.netloc})")
+        state.update(url=loc, fetch=_pinned_range(loc))
+
+    def fetch(start: int, end: int) -> bytes:
+        if "fetch" not in state:
+            resolve()
+        try:
+            return state["fetch"](start, end)
+        except FetchError as e:
+            if not isinstance(e.__cause__, urllib.error.HTTPError) or e.__cause__.code not in (400, 401, 403):
+                raise
+            resolve()                                    # the signed URL expired
+            return state["fetch"](start, end)
+    resolve()
+    return fetch, _range_total(state["url"])
+
+
+def gdrive_file_source(ref: str, size: int | None = None) -> tuple:
+    """(fetch, size) for one public Google Drive file by HTTP range requests on drive.usercontent.google.com (the
+    download host, which serves byte ranges with HTTP 206 and needs no virus-scan confirmation step)."""
+    fid = ref.rstrip("/").split("/")[-1].split("id=")[-1]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{10,}", fid):
+        raise FetchError(f"bad Google Drive file ref {ref!r}")
+    url = f"https://drive.usercontent.google.com/download?id={fid}&export=download&confirm=t"
+    return _pinned_range(url), int(size or _range_total(url))
+
+
+def aes_opener(password: str):
+    """Zip view factory for remote_zip_members over WinZip-AES members (pyzipper; AE-1/AE-2, any key length)."""
+    import pyzipper
+
+    def opener(fileobj):
+        z = pyzipper.AESZipFile(fileobj)
+        z.setpassword(password.encode())
+        return z
+    return opener
+
+
+def _member_names(cfg: dict, key: str = "members"):
+    from data_engine.download import include_path
+    data = json.loads(include_path(cfg).read_text())
+    return data[key] if isinstance(data, dict) else data
+
+
+def _throttled_budget(budget, every_gb: float = 2.0):
+    """A budget check that re-measures the disk only after every_gb of new requests (du over the raw tree is slow when
+    called once per member of a many-member archive)."""
+    if budget is None:
+        return None
+    pending = {"gb": every_gb}
+
+    def check(gb: float) -> None:
+        pending["gb"] += gb
+        if pending["gb"] >= every_gb:
+            budget(max(gb, every_gb))
+            pending["gb"] = 0.0
+    return check
+
+
+def gdrive_zip_members(ref: str, dest: Path, cfg: dict, budget=None) -> list[Path]:
+    """fetch_config <group>.gdrive.range_members: only the include_from members of a zip stored as one Drive file are
+    requested (remote_zip_members over gdrive_file_source); with aes_password (published by the dataset authors) the
+    WinZip-AES members are decrypted while they stream. No other member byte is transferred."""
+    fetch, size = gdrive_file_source(ref, cfg.get("bytes"))
+    names = _member_names(cfg)
+    opener = aes_opener(cfg["aes_password"]) if cfg.get("aes_password") else None
+    rec = remote_zip_members(ref, names, dest, dest / "_members.json", _throttled_budget(budget), fetch=fetch,
+                             size=size, workers=int(cfg.get("range_workers") or 2), opener=opener)
+    if rec["selected"] != len(set(names)):
+        raise FetchError(f"{ref}: {rec['selected']} of {len(set(names))} listed members found in the archive")
+    return [dest / n.lstrip("/") for n in names]
+
+
+def kaggle_split_zip_members(ref: str, dest: Path, cfg: dict, budget=None) -> list[Path]:
+    """fetch_config <group>.kaggle.split_zip {parts: [file names in disk order]}: the files of a Kaggle dataset version
+    form one split zip; only its include_from members are requested, by range requests across the parts (split_zip_view),
+    so no other member (e.g. official test volumes in the same archive) is transferred. extra_members {file: [members]}
+    reads single members of other zip files of the record the same way (e.g. two source files of a code archive)."""
+    sources = [kaggle_file_source(ref, name) for name in cfg["split_zip"]["parts"]]
+    fetch, size, _ = split_zip_view(sources)
+    names = _member_names(cfg)
+    rec = remote_zip_members(f"kaggle:{ref}", names, dest, dest / "_members.json", _throttled_budget(budget),
+                             fetch=fetch, size=size, workers=int(cfg.get("range_workers") or 2))
+    if rec["selected"] != len(set(names)):
+        raise FetchError(f"{ref}: {rec['selected']} of {len(set(names))} listed members found in the split zip")
+    got = [dest / n.lstrip("/") for n in names]
+    for file_name, members in (cfg.get("extra_members") or {}).items():
+        f, n = kaggle_file_source(ref, file_name)
+        for member in members:
+            out = dest / "_extra" / file_name / member
+            if not out.exists():
+                remote_zip_member(file_name, n, member, out, fetch=f)
+            got.append(out)
+    return got
+
+
+def spanned_inner_members(urls: list[str], inner: dict, dest: Path, state_dir: Path, budget=None,
+                          workers: int = 2, fetch_for=None, min_interval: float = 0.0,
+                          readahead: int = 1 << 16) -> dict:
+    """Members of zips STORED inside a spanned/split zip whose disks are the given URLs (in disk order): for each inner
+    zip name -> [member names], the outer central directory (split_zip_view), the inner zip's central directory and the
+    listed members are read by HTTP range requests; no part is downloaded whole and no other member byte is requested.
+    Members land in dest/<inner zip folder>/<member>; per inner zip a state file in state_dir lists the fetched members.
+    min_interval paces all requests (seconds between request starts); readahead >= the member size makes one request
+    per member (bounded by the next member's header)."""
+    fetch_for = fetch_for or (lambda u: (_paced(_pinned_range(u), min_interval), _http_size(u)))
+    view, size, _ = split_zip_view([fetch_for(u) for u in urls])
+    check = _throttled_budget(budget)
+    out = {"refs": urls, "inner": {}}
+    for name, members in inner.items():
+        f, n = stored_member_view(view, size, name)
+        tag = re.sub(r"[^A-Za-z0-9_.-]+", "_", name)
+        rec = remote_zip_members(name, members, dest / Path(name).parent, state_dir / f"{tag}.members.json", check,
+                                 fetch=f, size=n, workers=workers, readahead=readahead)
+        if rec["selected"] != len(set(members)):
+            raise FetchError(f"{name}: {rec['selected']} of {len(set(members))} listed members found")
+        out["inner"][name] = rec
     return out
 
 
@@ -822,6 +1183,10 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
             raise FetchError(f"bad s3 ref {ref!r}")
         files = s3_fetch(m.group(1), cfg.get("prefix", m.group(2)), dest, cfg.get("include"), cfg.get("exclude"), cap,
                          tiff_levels=cfg.get("tiff_levels"))
+    elif method == "gdrive" and cfg.get("range_members"):      # listed zip members only (no whole-file download)
+        files = gdrive_zip_members(ref, dest, cfg, budget)
+    elif method == "kaggle" and cfg.get("split_zip"):          # listed members of a split zip only
+        files = kaggle_split_zip_members(ref, dest, cfg, budget)
     elif method == "gdrive":
         files = gdrive_fetch(ref if ref.startswith("http") else f"https://drive.google.com/drive/folders/{ref}", dest,
                              exclude=cfg.get("exclude"))
