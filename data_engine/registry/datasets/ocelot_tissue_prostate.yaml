@@ -253,11 +253,10 @@ metadata:
     vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
 adapter: custom
 adapter_args:
-  status: 'PROPOSED: verify on download. Written at registration (2026-10-25) from the dataset page, the challenge pages and code,
-    the papers and the zip''s central directory; nothing downloaded. Module data_engine/adapters/custom/ocelot.py (to be written),
-    shared by the 12 ocelot_* entries; mode and organ select the entry'
+  status: 'VERIFIED on the download of 2026-11-26 (data_engine/adapters/custom/ocelot.py). Only the 1,601 official-train members (the four files of ids 001-400 and metadata.json) were fetched, by HTTP range requests (fetch_config ocelot; no val or test byte). metadata.json: dict with general_info, label_info, field_description and sample_pairs keyed by ''NNN''; label_info cell {1: BC, 2: TC}, tissue {1: BG, 2: CA, 255: UNK}; organs bladder, endometrium, head-and-neck, kidney, prostate, stomach; every subset equals its id range. This organ: 47 train pairs; skipped 19 (shared TCGA test-patient list), 0 (patient also in val/test), 0 (sample type not 01); used 28 pairs from 13 slides / 7 patients; 61 records (train 56, holdout 5; {''patch'': 28, ''quadrant'': 33}; labels {''Background'': 31, ''Cancer Area'': 2})'
   mode: tissue
   organ: prostate
+  expected_organs: [bladder, endometrium, head-and-neck, kidney, prostate, stomach]   # metadata.json organs (verified 2026-11-26)
   root: ocelot2023_v1.0.1
   metadata_file: ocelot2023_v1.0.1/metadata.json
   split_ids:
