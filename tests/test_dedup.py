@@ -168,7 +168,7 @@ def test_reference_builder_formats_cleanup_and_guard(tmp_path, monkeypatch):
     idx = RefIndex.load([tmp_path / "out" / "gmai_test.npz"])
     assert len(set(idx.ref_id)) == 5 and set(idx.ref_set) == {"gmai_test"}
     stored = np.load(tmp_path / "out" / "gmai_test.npz")
-    assert set(stored.files) == {"ph", "dh", "lh", "ref_set", "ref_id"}       # hashes and opaque ids only
+    assert set(stored.files) == {"ph", "dh", "lh", "ref_set", "ref_id", "variant"}   # hashes, opaque ids, variant names
     with pytest.raises(ComplianceError):                                        # only reference-only repos
         BR.assert_allowed_hf_repo("nirschl-lab/acevedo_et_al_2020", purpose="reference")
 

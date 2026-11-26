@@ -9,6 +9,7 @@ import yaml
 from PIL import Image
 
 import data_engine.decontam.build_reference_hashes as B
+from data_engine.decontam.hashing import DIHEDRAL
 from data_engine.decontam.index import RefIndex
 
 
@@ -76,7 +77,8 @@ def test_volume_test_split_hashes_every_brain_slice(tmp_path, monkeypatch):
     res = B.build_test_split("toy_vol", scratch_root=tmp_path / "scratch", out_dir=tmp_path / "out")
     assert res["files"] == 2 and res["images"] == 2 * 2 * 3 and res["unreadable"] == 0
     idx = RefIndex.load([tmp_path / "out" / "toy_vol.npz"])
-    assert len(idx) == 2 * res["images"] and set(idx.ref_set.tolist()) == {"toy_vol"}   # raw + depad variants
+    # raw + depad variants + the 7 non-identity dihedral transforms of the raw slice (VOLUME_DIHEDRAL_BASES)
+    assert len(idx) == (2 + 7) * res["images"] and set(idx.ref_set.tolist()) == {"toy_vol"}
     assert len(set(idx.ref_id.tolist())) == res["images"] and all(len(r) == 16 for r in idx.ref_id.tolist())
     (folder / "Task" / "imagesTs" / "BRATS_902.nii.gz").write_bytes(b"not a volume")
     assert B.build_test_split("toy_vol", out_dir=tmp_path / "out")["unreadable"] == 1
@@ -134,11 +136,13 @@ def test_extract_into_writes_only_the_kept_members_below_the_folder(tmp_path):
 
 
 def test_msd01_test_reference_holds_hashes_only():
-    """Once built, the reference set holds hashes and opaque ids only (no file names, no pixels)."""
+    """Once built, the reference set holds hashes, opaque ids and variant names only (no file names, no pixels); since
+    2026-11-26 every slice also carries the 7 dihedral rows of its raw render."""
     out = B.OUT_DIR / "msd01_test.npz"
     if not out.exists():
         pytest.skip("msd01_test.npz not built yet")
     z = np.load(out, allow_pickle=False)
-    assert sorted(z.files) == ["dh", "lh", "ph", "ref_id", "ref_set"]
+    assert sorted(z.files) == ["dh", "lh", "ph", "ref_id", "ref_set", "variant"]
+    assert set(z["variant"].tolist()) == {"raw", "depad"} | {f"raw@{op}" for op in DIHEDRAL}
     assert set(z["ref_set"].tolist()) == {"msd01_test"} and z["lh"].shape[1] == 128 and len(z["ph"]) > 0
     assert all(len(r) == 16 and "BRATS" not in r for r in z["ref_id"][:1000].tolist())

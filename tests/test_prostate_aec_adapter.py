@@ -408,7 +408,9 @@ def test_label_band_keeps_femoral_heads_near_their_top(tmp_path):
 
 def _toy_refs(refdir, copies):
     """One .npz per reference set build_shards requires: the first holds the reference-side hashes of `copies` (PIL
-    images), the others random rows."""
+    images), the others random rows. The copies are hashed WITHOUT the dihedral reference variants (2026-11-26), so the
+    test still exercises the adapter's own orientation sweep (with them, the displayed orientation already matches a
+    transposed copy: tests/test_dedup_dihedral.py)."""
     from PIL import Image
     from data_engine.build_shards import required_reference_sets
     from data_engine.decontam.hashing import hash_image
@@ -418,7 +420,7 @@ def _toy_refs(refdir, copies):
     for i, name in enumerate(names):
         if i == 0:
             rows = [(name, f"c{j}", v, ph, dh, lh) for j, img in enumerate(copies)
-                    for v, ph, dh, lh in hash_image(Image.fromarray(img), reference=True)]
+                    for v, ph, dh, lh in hash_image(Image.fromarray(img), reference=True, dihedral_bases=None)]
         else:
             rows = [(name, f"x{j}", "raw", int(rng.integers(0, 2 ** 63)), int(rng.integers(0, 2 ** 63)),
                      np.packbits(rng.integers(0, 2, 1023).astype(bool))) for j in range(4)]

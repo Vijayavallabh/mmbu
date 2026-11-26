@@ -7,8 +7,12 @@
   the deciding signal (measured on synthetic same-family scans: positives <= 0.24 normalized Hamming, hard
   negatives >= 0.33). Brute force via +/-1 matrix products is cheap (index.py).
 Reference-side variants undo what benchmark builders do to source images: right/bottom black padding
-(pad_to_512) and drawn region overlays (boxes / mask contours in saturated primaries). Candidates (training /
-MSV / calibration / RL images) are hashed as they are. Only hashes are stored, never pixels.
+(pad_to_512), drawn region overlays (boxes / mask contours in saturated primaries) and, since 2026-11-26 (user
+approval; docs/research/volumetric_slicing_2026-11-26.md: MMBU shows 90-degree-rotated CT and transposed MRI slices),
+any rotation / flip: the 7 non-identity dihedral transforms (DIHEDRAL) of each distinct de-overlaid base image
+(dihedral_bases: raw, depad when it crops something, depad_nooverlay when overlays were found), so a copy that was
+rotated / flipped / transposed before or after padding and overlay drawing still meets its source. Candidates
+(training / MSV / calibration / RL images) are hashed as they are. Only hashes are stored, never pixels.
 """
 from __future__ import annotations
 
@@ -18,6 +22,11 @@ from scipy import ndimage
 from scipy.fft import dctn
 
 REFERENCE_VARIANTS = ("raw", "depad", "nooverlay", "depad_nooverlay")
+# The dihedral group D4 minus the identity (PIL transposes are lossless pixel permutations).
+DIHEDRAL = {"r90": Image.Transpose.ROTATE_90, "r180": Image.Transpose.ROTATE_180, "r270": Image.Transpose.ROTATE_270,
+            "fliplr": Image.Transpose.FLIP_LEFT_RIGHT, "fliptb": Image.Transpose.FLIP_TOP_BOTTOM,
+            "transpose": Image.Transpose.TRANSPOSE, "transverse": Image.Transpose.TRANSVERSE}
+DIHEDRAL_BASES = ("raw", "depad", "depad_nooverlay")      # default reference bases that get the 7 transforms
 
 
 def _gray(img: Image.Image, size: tuple[int, int]) -> np.ndarray:
@@ -77,7 +86,12 @@ def suppress_overlay(img: Image.Image) -> Image.Image:
     return Image.fromarray(a[iy, ix])
 
 
-def variants(img: Image.Image, reference: bool) -> list[tuple[str, Image.Image]]:
+def variants(img: Image.Image, reference: bool, dihedral_bases: tuple[str, ...] | None = DIHEDRAL_BASES
+             ) -> list[tuple[str, Image.Image]]:
+    """[(name, image)]. Candidates: the image itself. References: raw, depad, (nooverlay, depad_nooverlay), plus the 7
+    non-identity dihedral transforms '<base>@<op>' of each base in dihedral_bases that exists and differs from the bases
+    before it (depad only when it cropped something; depad_nooverlay only when overlay strokes were found). None or ()
+    switches the dihedral variants off."""
     img = img.convert("RGB")
     if not reference:
         return [("raw", img)]
@@ -85,6 +99,14 @@ def variants(img: Image.Image, reference: bool) -> list[tuple[str, Image.Image]]
     out = [("raw", img), ("depad", dp)]
     if overlay_mask(img).mean() > 0.0005:
         out += [("nooverlay", suppress_overlay(img)), ("depad_nooverlay", suppress_overlay(dp))]
+    have = dict(out)
+    bases = []
+    for b in dihedral_bases or ():
+        if b not in have or (b == "depad" and dp.size == img.size):
+            continue
+        bases.append(b)
+    for b in bases:
+        out += [(f"{b}@{op}", have[b].transpose(t)) for op, t in DIHEDRAL.items()]
     return out
 
 
@@ -99,9 +121,10 @@ def long_hash(img: Image.Image) -> np.ndarray:
     return c > np.median(c)
 
 
-def hash_image(img: Image.Image, reference: bool = False) -> list[tuple[str, int, int, np.ndarray]]:
+def hash_image(img: Image.Image, reference: bool = False, dihedral_bases: tuple[str, ...] | None = DIHEDRAL_BASES
+               ) -> list[tuple[str, int, int, np.ndarray]]:
     """[(variant, phash, dhash, packed long hash uint8[128])]."""
-    return [(name, phash(v), dhash(v), np.packbits(long_hash(v))) for name, v in variants(img, reference)]
+    return [(name, phash(v), dhash(v), np.packbits(long_hash(v))) for name, v in variants(img, reference, dihedral_bases)]
 
 
 def hamming(a: np.ndarray, b: int | np.ndarray) -> np.ndarray:

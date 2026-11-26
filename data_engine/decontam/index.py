@@ -6,6 +6,9 @@
   near-exact 64-bit hashes (pHash <= P_EXACT and dHash <= D_EXACT). The long hash is robust to gamma (<= 0.10),
   CT-style windowing (<= 0.14) and grayscale conversion (~0) on the calibration scans. Thresholds come from the calibration in tests/test_dedup.py and are re-checked on real
   data against the aggregate distance distribution (a gap between the duplicate mode and the rest).
+  Per-reference-set rules: a set listed in build_reference_hashes.SET_MATCH_RULES (the module that names the sets) uses
+  its own long-hash cutoff (never looser than LONG_T) and may switch the near-exact rule off; every other set keeps the
+  standard rule. The rule is applied per reference ROW, so a candidate can match set A under A's rule and set B under B's.
   An optional embedding stage (DINOv2, Env A) adds hits for intensity-remapped copies.
 - Deduper.filter(records): on any hit, drop the whole group (case / volume / video / slide) the record belongs
   to. Only counts are reported; hit statistics never feed data weighting (docs/compliance.md section 4).
@@ -21,17 +24,55 @@ from typing import Callable, Iterable
 import numpy as np
 from PIL import Image
 
-from data_engine.decontam.hashing import LONG_BITS, hamming, hash_image
+from data_engine.decontam.hashing import LONG_BITS, hash_image
 
 LONG_T = 0.28
 P_EXACT, D_EXACT = 3, 3
 BLOCK = 4096
+BLOCK_CELLS = 1_500_000_000      # candidates x reference rows per block (float32 dot products: ~6 GB)
 
 
 def _signs(packed: np.ndarray) -> np.ndarray:
     """packed uint8 [N, 128] -> float32 +/-1 [N, LONG_BITS]."""
     bits = np.unpackbits(packed, axis=1)[:, :LONG_BITS].astype(np.float32)
     return bits * 2.0 - 1.0
+
+
+def _signs64(u: np.ndarray) -> np.ndarray:
+    """uint64 [N] -> float32 +/-1 [N, 64] (one fixed bit order, the same for candidates and references)."""
+    b = np.unpackbits(np.ascontiguousarray(u, dtype=np.uint64).reshape(-1, 1).view(np.uint8), axis=1)
+    return b.astype(np.float32) * 2.0 - 1.0
+
+
+def default_set_rules() -> dict[str, dict]:
+    """Per-reference-set overrides of the standard rule (build_reference_hashes.SET_MATCH_RULES; imported lazily because
+    that module imports this one)."""
+    from data_engine.decontam.build_reference_hashes import SET_MATCH_RULES
+    return SET_MATCH_RULES
+
+
+def set_rule(name: str, rules: dict[str, dict] | None = None) -> tuple[float, bool, float, bool]:
+    """(long-hash cutoff, near-exact rule on?, cutoff of the rotation / flip rows, near-exact on those rows?) for one
+    reference set: its own entry in the rules, else the '*' entry, else the standard rule (LONG_T, near-exact on).
+    Rows whose variant name holds '@' are the dihedral variants (hashing.DIHEDRAL)."""
+    rules = default_set_rules() if rules is None else rules
+    r = rules.get(str(name), rules.get("*"))
+    if r is None:
+        return LONG_T, True, LONG_T, True
+    t = float(r["long_t"])
+    td = float(r.get("long_t_dihedral", t))
+    for x in (t, td):
+        if not 0.0 < x <= LONG_T:
+            raise ValueError(f"reference set {name}: long_t {x} must lie in (0, {LONG_T}] (a set rule may only be "
+                             "stricter than the standard long-hash cutoff)")
+    near = bool(r.get("near_exact", True))
+    return t, near, td, bool(r.get("near_exact_dihedral", near))
+
+
+def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
+    """[start, stop) runs of True in a bool vector."""
+    d = np.diff(np.concatenate([[0], mask.astype(np.int8), [0]]))
+    return list(zip(np.flatnonzero(d == 1).tolist(), np.flatnonzero(d == -1).tolist()))
 
 
 @dataclass
@@ -41,7 +82,34 @@ class RefIndex:
     lh: np.ndarray                        # uint8 [N, 128] packed long hashes
     ref_set: np.ndarray                   # str [N]  reference set name (see build_reference_hashes.REFERENCE_SETS)
     ref_id: np.ndarray                    # str [N]  opaque per-image id
+    variant: np.ndarray | None = None     # str [N]  hashing variant name ('raw', 'depad', 'raw@r90', ...); None: unknown
     _signs: np.ndarray | None = field(default=None, repr=False)
+    rules: dict | None = field(default=None, repr=False)       # None: build_reference_hashes.SET_MATCH_RULES
+    _row_rules: tuple | None = field(default=None, repr=False)
+    _cut: np.ndarray | None = field(default=None, repr=False)
+    _near: list | None = field(default=None, repr=False)
+
+    def is_dihedral(self) -> np.ndarray:
+        """bool [N]: the row is a rotation / flip variant (its variant name holds '@')."""
+        if self.variant is None:
+            return np.zeros(len(self.ph), dtype=bool)
+        return np.char.find(self.variant.astype(str), "@") >= 0
+
+    def row_rules(self) -> tuple[np.ndarray, list[tuple[int, int]], bool]:
+        """(long-hash cutoff per row float32 [N], [start, stop) runs of rows under the near-exact rule, every row on the
+        standard rule?)."""
+        if self._row_rules is None:
+            lt = np.full(len(self.ref_set), LONG_T, dtype=np.float32)
+            ne = np.ones(len(self.ref_set), dtype=bool)
+            dih = self.is_dihedral()
+            for n in (np.unique(self.ref_set).tolist() if len(self.ref_set) else []):
+                t, near, td, near_d = set_rule(n, self.rules)
+                if (t, near, td, near_d) != (LONG_T, True, LONG_T, True):
+                    sel = self.ref_set == n
+                    lt[sel & ~dih], ne[sel & ~dih] = t, near
+                    lt[sel & dih], ne[sel & dih] = td, near_d
+            self._row_rules = (lt, _runs(ne), bool(ne.all() and (lt == np.float32(LONG_T)).all()))
+        return self._row_rules
 
     @classmethod
     def from_rows(cls, rows: Iterable[tuple]) -> "RefIndex":
@@ -49,17 +117,22 @@ class RefIndex:
         rows = list(rows)
         return cls(np.array([r[3] for r in rows], dtype=np.uint64), np.array([r[4] for r in rows], dtype=np.uint64),
                    np.stack([r[5] for r in rows]).astype(np.uint8) if rows else np.zeros((0, 128), np.uint8),
-                   np.array([r[0] for r in rows]), np.array([r[1] for r in rows]))
+                   np.array([r[0] for r in rows]), np.array([r[1] for r in rows]), np.array([str(r[2]) for r in rows]))
 
     @classmethod
     def load(cls, paths: Iterable[Path]) -> "RefIndex":
         parts = [np.load(p, allow_pickle=False) for p in paths]
         cat = lambda k: np.concatenate([p[k] for p in parts])       # noqa: E731
-        return cls(cat("ph"), cat("dh"), cat("lh"), cat("ref_set"), cat("ref_id"))
+        variant = None
+        if parts and any("variant" in p.files for p in parts):     # older files carry no variant: none of them dihedral
+            variant = np.concatenate([p["variant"].astype(str) if "variant" in p.files
+                                      else np.full(len(p["ph"]), "?", dtype=str) for p in parts])
+        return cls(cat("ph"), cat("dh"), cat("lh"), cat("ref_set"), cat("ref_id"), variant)
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, ph=self.ph, dh=self.dh, lh=self.lh, ref_set=self.ref_set, ref_id=self.ref_id)
+        extra = {} if self.variant is None else {"variant": self.variant.astype(str)}
+        np.savez_compressed(path, ph=self.ph, dh=self.dh, lh=self.lh, ref_set=self.ref_set, ref_id=self.ref_id, **extra)
 
     def __len__(self) -> int:
         return len(self.ph)
@@ -72,15 +145,30 @@ class RefIndex:
         return (LONG_BITS - q @ self._signs.T) / (2.0 * LONG_BITS)
 
     def match(self, ph: np.ndarray, dh: np.ndarray, lh: np.ndarray) -> list[list[int]]:
-        """For each candidate i return indices of matching reference rows."""
+        """For each candidate i return indices of matching reference rows (each row under its set's rule).
+        Computed on exact +/-1 dot products (integers in float32): long-hash Hamming h = (L - x.y) / 2, so normalized
+        distance <= t or >= 1 - t  <=>  |x.y| >= L - 2 floor(t L); 64-bit Hamming <= k  <=>  x.y >= 64 - 2k."""
         ph, dh = np.asarray(ph, dtype=np.uint64), np.asarray(dh, dtype=np.uint64)
+        lt, near_runs, standard = self.row_rules()
+        if self._signs is None:
+            self._signs = _signs(self.lh)
+        if self._cut is None:
+            hmax = np.floor(lt.astype(np.float64) * LONG_BITS + 1e-6)
+            self._cut = (LONG_BITS - 2.0 * hmax).astype(np.float32)
+            self._near = [(a, b, _signs64(self.ph[a:b]), _signs64(self.dh[a:b])) for a, b in near_runs]
+        cut = self._cut[0] if standard and len(self._cut) else self._cut[None, :]
         out: list[list[int]] = []
-        for s in range(0, len(ph), BLOCK):
-            e = s + BLOCK
-            near_exact = (hamming(self.ph[None, :], ph[s:e, None]) <= P_EXACT) & \
-                         (hamming(self.dh[None, :], dh[s:e, None]) <= D_EXACT)
-            dl = self.long_distances(lh[s:e])
-            hit = near_exact | (dl <= LONG_T) | (dl >= 1.0 - LONG_T)    # >= 1-T: intensity-inverted copy (MONOCHROME1)
+        block = max(64, min(BLOCK, BLOCK_CELLS // max(1, len(self.ph))))   # memory stays flat as the index grows
+        for s in range(0, len(ph), block):
+            e = s + block
+            dot = _signs(np.asarray(lh[s:e], dtype=np.uint8)) @ self._signs.T
+            np.abs(dot, out=dot)                                        # >= cut at -x.y: intensity-inverted copy
+            hit = dot >= cut
+            del dot
+            if self._near:
+                qp, qd = _signs64(ph[s:e]), _signs64(dh[s:e])
+                for a, b, rp, rd in self._near:                         # rows whose set keeps the near-exact rule
+                    hit[:, a:b] |= ((qp @ rp.T) >= 64 - 2 * P_EXACT) & ((qd @ rd.T) >= 64 - 2 * D_EXACT)
             out += [np.nonzero(row)[0].tolist() for row in hit]
         return out
 

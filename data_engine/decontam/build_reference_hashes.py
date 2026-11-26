@@ -83,6 +83,42 @@ TEST_SPLIT_SETS = {
 VOLUME_WINDOW = (0.5, 99.45)
 VOLUME_MIN_BRAIN = 500
 VOLUME_WORKERS = 8
+# Rotation / flip variants (hashing.DIHEDRAL, user approval 2026-11-26): every reference image gets the 7 non-identity
+# dihedral transforms. 'volumes' sets are our own renders (never padded, never overlaid), so only their raw slice is
+# transformed; image sets from benchmark files also transform the de-padded and de-overlaid bases (hashing.DIHEDRAL_BASES).
+VOLUME_DIHEDRAL_BASES = ("raw",)
+
+# Per-reference-set match rules (data_engine.decontam.index.RefIndex.match). A set not listed here uses the standard
+# rule: near-exact 64-bit hashes (pHash <= P_EXACT and dHash <= D_EXACT) or long-hash normalized Hamming <= LONG_T
+# (>= 1 - LONG_T: an intensity-inverted copy). A listed set replaces it with {"long_t": <cutoff>, "near_exact": bool}.
+#   msd01_test (user approval 2026-11-26): MSD Task01 imagesTs vs BraTS-family training slices are atlas-registered,
+#     skull-stripped brains whose 64-bit hashes and long hashes collide at the standard rule for different scans of
+#     different patients (it would drop 1,077 / 1,251 BraTS 2021, 314 / 577 BraTS-MGMT, 346 / 368 MSD Task01 cases and
+#     90 / 98 BraTS MSV holdout cases). The 2026-11-01 calibration on TRAINING data only (BraTS 2021 vs MSD Task01
+#     training scans of the same patients, data_engine/fetch_lists/brain_tumour_msd01_match.json) puts true copies at
+#     long-hash distance <= 0.12 and different scans above it; at 0.12 the long hash alone isolates the ~75 BraTS 2021
+#     cases that are MSD test scans (TCGA-LGG and 'Collection 4' cases). Long hash only, both polarities.
+#     Recalibrated 2026-11-26 with the dihedral rows (same pseudo-reference method: volume_slices renders of the 262
+#     BraTS 2021 training volumes that are MSD Task01 training scans, raw + depad + 7 dihedral rows of the raw slice,
+#     1,254,357 rows; candidates = cached BraTS 2021 / MSD Task01 training records): at 0.12 the case-level false
+#     positives are unchanged (BraTS 0 / 989 negative cases, MSD 29 / 106, as without the dihedral rows) and all 262
+#     positive cases are hit; 0.15 adds 2 BraTS false positives. Cutoff kept at 0.12, dihedral rows included.
+#   '*' (every other set; user approval 2026-11-26 of the dihedral variants with a recalibrated cutoff): with ~6x more
+#     rows per reference image the standard 0.28 cutoff raises the false-positive rate, so the cutoff is recalibrated
+#     on TRAINING images only (40 compact caches across CT, MRI, X-ray, mammography, ultrasound, dermoscopy, endoscopy,
+#     fundus, OCT, histology, cytology, microscopy, EM, surgical video; 5,698 benchmark-style copies as pseudo-references
+#     vs 5,705 other training images of the same datasets: 1,058,309 hard-negative pairs). False-positive rate (pair
+#     level, same dataset) at the old rule without dihedral rows: 5.70e-4 (candidate level 3.94%); with dihedral rows
+#     at 0.28: 6.59e-4 (4.10%); at 0.275: 5.26e-4 (3.47%). Long-hash distances between two hashes are always even
+#     multiples of 1/1023 (511 bits set in every hash), so 0.275 admits distances <= 280/1023. Recall of non-rotated
+#     copies 0.816 (old 0.818), of rotated / flipped copies 0.802 (old 0.0). Near-exact rule unchanged.
+SET_MATCH_RULES: dict[str, dict] = {
+    "*": {"long_t": 0.275, "near_exact": True,
+          "provenance": "user approval 2026-11-26 (dihedral variants); calibration 2026-11-26 on training images only"},
+    "msd01_test": {"long_t": 0.12, "near_exact": False,
+                   "provenance": "user approval 2026-11-26; calibration 2026-11-01 on training data, re-checked with "
+                                 "the dihedral rows 2026-11-26 (progress.md)"},
+}
 
 
 def volume_slices(path: Path, window=VOLUME_WINDOW, min_brain: int = VOLUME_MIN_BRAIN) -> Iterator[tuple[str, Image.Image]]:
@@ -124,7 +160,8 @@ def _hash_volume(job: tuple[str, str]) -> tuple[list[tuple], dict]:
         for key, im in volume_slices(Path(path), VOLUME_WINDOW, VOLUME_MIN_BRAIN):
             st["images"] += 1
             rid = _opaque(set_name, key)
-            rows += [(set_name, rid, variant, ph, dh, lh) for variant, ph, dh, lh in hash_image(im, reference=True)]
+            rows += [(set_name, rid, variant, ph, dh, lh)
+                     for variant, ph, dh, lh in hash_image(im, reference=True, dihedral_bases=VOLUME_DIHEDRAL_BASES)]
     except Exception:                                    # a volume that cannot be read is counted (and reviewed)
         st["unreadable"] += 1
     return rows, dict(st)
@@ -292,21 +329,52 @@ def iter_images(path: Path) -> Iterator[tuple[str, Image.Image | None]]:
                     yield f"{path.name}:{name}", _open(z.read(name))
 
 
-def hash_files(set_name: str, files: list[Path]) -> tuple[list[tuple], dict]:
+HASH_WORKERS = 12                    # worker processes for image hashing (each reference image: up to ~25 variants)
+HASH_BATCH = 384
+
+
+def _hash_ref(job: tuple[str, Image.Image]) -> tuple[str, list[tuple]]:
+    rid, im = job
+    return rid, hash_image(im, reference=True)
+
+
+def hash_files(set_name: str, files: list[Path], workers: int | None = None) -> tuple[list[tuple], dict]:
+    """Hash rows (all reference variants) of every image inside `files`, in file / member order (deterministic);
+    images are decoded here and hashed in a process pool."""
+    workers = HASH_WORKERS if workers is None else workers
     rows, stats = [], {"files": len(files), "images": 0, "unreadable": 0}
     seen = set()
-    for f in sorted(files):
-        for key, im in iter_images(f):
-            if im is None:
-                stats["unreadable"] += 1
-                continue
-            rid = _opaque(set_name, key)
-            if rid in seen:
-                continue
-            seen.add(rid)
-            stats["images"] += 1
-            for variant, ph, dh, lh in hash_image(im, reference=True):
-                rows.append((set_name, rid, variant, ph, dh, lh))
+
+    def jobs():
+        for f in sorted(files):
+            for key, im in iter_images(f):
+                if im is None:
+                    stats["unreadable"] += 1
+                    continue
+                rid = _opaque(set_name, key)
+                if rid in seen:
+                    continue
+                seen.add(rid)
+                stats["images"] += 1
+                yield rid, im
+
+    def emit(results):
+        for rid, hashed in results:
+            rows.extend((set_name, rid, variant, ph, dh, lh) for variant, ph, dh, lh in hashed)
+
+    if workers <= 1:
+        emit(_hash_ref(j) for j in jobs())
+        return rows, stats
+    from data_engine.adapters.custom.brats2021 import mp_context      # fork, or forkserver beside other threads
+    with ProcessPoolExecutor(workers, mp_context=mp_context()) as ex:
+        batch = []
+        for job in jobs():
+            batch.append(job)
+            if len(batch) >= HASH_BATCH:
+                emit(ex.map(_hash_ref, batch, chunksize=8))
+                batch = []
+        if batch:
+            emit(ex.map(_hash_ref, batch, chunksize=8))
     return rows, stats
 
 
@@ -340,13 +408,15 @@ def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR) -> dict:
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", required=True, choices=sorted(REFERENCE_SETS) + sorted(TEST_SPLIT_SETS) + ["mmbu_dev"])
+    ap.add_argument("--out-dir", default=str(OUT_DIR), help="where <set>.npz is written (default: the live reference dir)")
     a = ap.parse_args(argv)
+    out = Path(a.out_dir)
     if a.set == "mmbu_dev":
-        res = build_dev()
+        res = build_dev(out_dir=out)
     elif a.set in TEST_SPLIT_SETS:
-        res = build_test_split(a.set)
+        res = build_test_split(a.set, out_dir=out)
     else:
-        res = build_hf(a.set)
+        res = build_hf(a.set, out_dir=out)
     print(res)
     if res["images"] == 0:
         print("warning: no images hashed - check the repo layout / allow_patterns")
