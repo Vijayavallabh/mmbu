@@ -16,5 +16,5 @@ are updated after the final models are chosen.
 | Approximate total and active parameters, Track 3 | ~0.85B total = active (852,985,920 before vocabulary trimming; *provisional* ~0.7B after trimming), dense, vision encoder included |
 | Approximate total and active parameters, Track 2 | ~9.41B total = active (9,409,813,744), dense, vision encoder included |
 | Architecture family | Qwen3.5 vision-language model (`Qwen3_5ForConditionalGeneration`: hybrid Gated DeltaNet / attention decoder + ViT), natively supported by vLLM |
-| Will the model need `trust_remote_code`? | *Provisional:* **No**. Change to "Yes — custom processor that adds the original image size to the prompt" only if the size-line test (v6r/v7) shows a clear detection gain and the processor works in vLLM; decision by Dec 8. |
+| Will the model need `trust_remote_code`? | **No** (decided 2026-11-26). The size-line test did not meet its gate (a clear detection gain). On the v7 0.8B under the official protocol, adding the original image size to the prompt moved detection accuracy from 0.616 to 0.622 (+0.6 points, 95% CI -0.5 to +1.7; 1,551 MSV detection items). On v6r it moved -0.4 points. So we ship the base's processor unchanged and no custom code. |
 | Over 27B active parameters (API evaluation)? | No (both models) |

@@ -52,3 +52,13 @@ def test_pass2_fields_in_brief_order():
 
 def test_protocol_constants():
     assert R.MAX_NEW_TOKENS == 4096 and R.MAX_MODEL_LEN == 16384
+
+
+def test_size_line_follows_the_image_like_training_renders():
+    from PIL import Image
+    msgs = pass1_messages("Locate the lesion.", "object detection | x")
+    out = R.add_size_line(msgs, Image.new("RGB", (640, 480)))
+    assert out[-1]["content"].startswith("Original image size: width=640 pixels, height=480 pixels.\nLocate the lesion.")
+    assert msgs[-1]["content"].startswith("Locate the lesion.")          # input messages untouched
+    conv = R.with_image(out, Image.new("RGB", (640, 480)))[-1]["content"]
+    assert conv[0]["type"] == "image_pil" and conv[1]["text"].startswith("Original image size:")

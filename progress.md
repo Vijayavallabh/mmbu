@@ -576,3 +576,18 @@
   the size line at 50%: scratchpad v7jobs/v7_detgeom.sh repeats the test on the v7 0.8B after its official eval
   (logs/chain_v7.log "v7 detgeom done"). The trust_remote_code answer (Step-1 form) follows from that run; if v7
   shows no clear gain, ship no custom code.
+- 2026-11-26 18:35-18:50 v7 0.8B SFT (sft_t3_08b_v7) results, official protocol (eval/eval_official.sh):
+  public dev base score 0.8T + 0.2C = 0.2822 (T = Pass-1 strict 0.1811, C = Pass-2 judged field credit 0.6863;
+  Pass-2 parse ok 0.9501). For comparison, the v6 0.8B KD scored dev base 0.150 (T 0.186; C = 0 because of the flat
+  Pass-2 schema), so the official Pass-2 schema nearly doubles the base score.
+  MSV strict: v1cu_f 0.6816, hard_f 0.6675, v1cu_f2 0.6802, OOD 0.0213; Pass-2 official: v1cu meta 0.9509 (2.75%
+  flat-format failures), OOD meta 0.5430.
+  Size line (gate for trust_remote_code), official protocol, 1,551 detection items, paired:
+  - no line 0.6157 -> line 0.6215 (+0.0058, 95% cluster CI [-0.0047, +0.0167]; up 39 / down 30);
+  - the tags-prompt replica gave +0.0090 [-0.0012, +0.0193].
+  The gate is not met, so the Step-1 answer is trust_remote_code: No (docs/step1_form_draft.md).
+  eval/harness_replica/run_official.py gained --size-line (eval only; test added).
+  Cross-model detection on the old tags prompt (detgeom) is confounded by the prompt format (v6r/v7 train the
+  official JSON container), so compare v6 and v7 only under the official protocol.
+  v8 recommendations: size_line_prob 0 (it will not ship) and official Pass-2 format for 100% of metadata rows (the
+  remaining 40% flat-format rows cause 3-5% flat answers under the official instruction).

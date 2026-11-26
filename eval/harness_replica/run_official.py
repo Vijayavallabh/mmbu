@@ -22,7 +22,7 @@ from pathlib import Path
 from data_engine.guard import assert_not_quarantined
 from eval.harness_replica.images import to_rgb_like_qwen_vl_utils
 from eval.harness_replica.official_parse import PASS2_FIELDS
-from eval.harness_replica.prompts import PASS1_CONTAINER, pass1_messages, pass2_messages
+from eval.harness_replica.prompts import PASS1_CONTAINER, pass1_messages, pass2_messages, size_line
 
 MAX_NEW_TOKENS = 4096
 MAX_MODEL_LEN = 16384
@@ -72,6 +72,14 @@ def generate(llm, text_msgs: list[list[dict]], images: list, sp=None) -> tuple[l
     return rows, opened, time.time() - t0
 
 
+def add_size_line(msgs: list[dict], img) -> list[dict]:
+    """Prepend prompts.size_line(W, H) of the original image to the user text, i.e. right after the image, as the
+    training renders place it (data_engine/render.py _add_size_line) and as a custom processor would (eval only)."""
+    msgs = [dict(m) for m in msgs]
+    msgs[-1]["content"] = f"{size_line(*img.size)}\n{msgs[-1]['content']}"
+    return msgs
+
+
 def load_image(path: str):
     from PIL import Image
     assert_not_quarantined(path)
@@ -102,13 +110,18 @@ def main():
     ap.add_argument("--meta-items", default=None, help="Pass-2 items (MSV metadata_items.jsonl)")
     ap.add_argument("--meta-out", default=None)
     ap.add_argument("--gpu-mem", type=float, default=0.85)
+    ap.add_argument("--size-line", action="store_true",
+                    help="Pass 1 only: add the original image size after the image (custom-processor test; not official)")
     a = ap.parse_args()
     llm = load_llm(a.model, a.gpu_mem)
     timing = {}
     if a.items:
         rows = [json.loads(l) for l in open(a.items)]
-        out, opened, sec = generate(llm, [pass1_messages(r["question"], r["task"]) for r in rows],
-                                    [load_image(r["image"]) for r in rows])
+        images = [load_image(r["image"]) for r in rows]
+        msgs = [pass1_messages(r["question"], r["task"]) for r in rows]
+        if a.size_line:
+            msgs = [add_size_line(m, im) for m, im in zip(msgs, images)]
+        out, opened, sec = generate(llm, msgs, images)
         _write(Path(a.out), [r["id"] for r in rows], out, f"json:{PASS1_CONTAINER}", opened)
         timing["pass1"] = round(sec, 1)
     if a.meta_items:
