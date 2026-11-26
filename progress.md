@@ -481,3 +481,4 @@
   ran torch/BLAS with the default 192 threads. Killed my run (session group only) and relaunched with
   OMP/MKL/OPENBLAS/NUMEXPR threads = 4 -> ~1,500 examples/s, load ~100. train/sft.sh, kd.sh, grpo.sh now default to 4
   threads per process (overridable). Likely also explains the "7x slower" 3-GPU v6r run of 2026-11-01.
+- 2026-11-26 User approved rotation/flip dedup: compliance §4 now requires all 8 dihedral variants of every reference image, cutoff recalibrated on training-only pairs; implementation + v7 re-dedup assigned to the data agent before v7 shards are final.
