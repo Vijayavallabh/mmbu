@@ -437,14 +437,18 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             log["deferred"].append(f"{target}: extract.include_from {xcfg['include_from']} is not built yet "
                                    "(this group's archives are extracted only by that member list)")
             return
+        if out.name in ((xcfg.get("spanned") or {}).get("parts") or []):
+            _spanned_members(ds_id, entry, dest, raw_root, ledger, entries, xcfg, log, target)
+            return
         if inc is not None and xcfg.get("range_members") and out.name.lower().endswith(".zip"):
             # <group>.extract.range_members: only this zip's include_from members are requested, by HTTP range requests
             # (fetchers.remote_zip_members); the archive and its other members (e.g. official test videos) are never
             # downloaded. extract.max_gb_per_run bounds one run's new bytes; the remaining members are deferred.
-            from data_engine.fetchers import remote_zip_members
+            from data_engine.fetchers import _throttled_budget, remote_zip_members
             left = float(xcfg.get("max_gb_per_run") or 1e6) * 1e9 - log.setdefault("range_bytes", 0)
             rec = remote_zip_members(target, include_names(xcfg), extract_dest(dest, out.name, xcfg),
-                                     out.with_name(out.name + ".members.json"), lambda gb: check_budget(gb, raw_root),
+                                     out.with_name(out.name + ".members.json"),
+                                     _throttled_budget(lambda gb: check_budget(gb, raw_root)),
                                      max_bytes=left, workers=int(xcfg.get("range_workers") or 2))
             log["range_bytes"] += rec["bytes"]
             if not rec["selected"]:
@@ -508,6 +512,31 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
         done_marker.parent.mkdir(parents=True, exist_ok=True)
         done_marker.write_text(json.dumps(rec))
         log["files"].append(rec)
+
+
+def _spanned_members(ds_id, entry, dest, raw_root, ledger, entries, xcfg, log, target) -> None:
+    """fetch_config <group>.extract.spanned {parts: [part file names in disk order]} with an include_from list
+    {"inner": {stored inner zip: [members]}}: the parts form one spanned/split zip whose inner zips are STORED, and only
+    the listed members are requested, by HTTP range requests across the parts (fetchers.spanned_inner_members). No part
+    is downloaded whole. The first part ref of a run does the work; the others are logged as covered by it."""
+    marker = dest / "_downloads" / "spanned.done"
+    if marker.exists():
+        log["files"].append({"ref": target, "spanned_part": True, "covered_by": str(marker.name)})
+        return
+    by_name = {_filename(r): r for r in entry["source"].get("download", [])}
+    urls = [str(by_name[n]["ref"]) for n in xcfg["spanned"]["parts"]]
+    for u in urls:                                       # every part of the archive passes the ledger gate
+        assert_download_allowed(ds_id, u, ledger, entries)
+    from data_engine.fetchers import spanned_inner_members
+    inner = json.loads(include_path(xcfg).read_text())["inner"]
+    rec = spanned_inner_members(urls, inner, dest, dest / "_downloads", lambda gb: check_budget(gb, raw_root),
+                                workers=int(xcfg.get("range_workers") or 2),
+                                min_interval=float(xcfg.get("min_request_interval") or 0),
+                                readahead=int(float(xcfg.get("readahead_mb") or 0.0625) * (1 << 20)))
+    rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text(json.dumps(rec))
+    log["files"].append(rec)
 
 
 def approved_groups(ledger=None, entries=None) -> list[str]:
