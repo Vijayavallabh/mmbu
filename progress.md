@@ -505,3 +505,12 @@
   coverage gap dominates. Weakest dev modalities (0.8B / 9B): MRI 0.081/0.065, fluorescence 0.047/0.088, CT
   0.072/0.145, US 0.096/0.164, EM 0.070/0.116. Ranking on dev = MSV ranking; Track 3 S at alpha 0.1 is within noise
   across 0.8B/2B/4B on dev (0.177/0.178/0.180, SE ~0.007). Track 2 dev delta 9B v6 - stock = +0.102.
+- 2026-11-26 afternoon: v7 first build done (230 datasets, 510,479 samples; dihedral dedup: standard cutoff 0.275,
+  msd01_test 0.12; BraTS drops 243/1,251 cases instead of 1,077). UCSF-PDGM/UPENN-GBM cached (7 entries). ISIC 2017
+  held out. W2 merged (16fc61b radiology: ct_kidney, word, topcow x2, imagetaad; uls23 blocked by a Zenodo rate block;
+  28ea57f pathology: bonemarrowwsi x2, camelyon17, catch x2, ocelot x12; cbs 0 records after dedup). Tests 1274 passed.
+  NEXT (data agent): final v7 = + W2 datasets, candidate-side de-pad hash (padded-copy recall gap), exclude probable
+  ISIC 2016 test ids from isic2019 (305) / isic2018 (292), OCELOT test patients onto the TCGA test-patient list,
+  filtered MSV sets (*_f2). Then 9B v7 SFT (GPUs 1,2,7) and 0.8B v7 SFT (GPU 0 after v6r).
+  Open for the user: CATCH staged slide deletion before the group was fully cached; ImageTAAD test-label bytes read
+  into memory (never written) by a split-zip tail read, fixed + recorded; ULS23 waits for Zenodo; Zenodo rate block.
