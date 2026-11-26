@@ -487,3 +487,13 @@
   "fizpatrick17k" misspelling (user approval). The 14 GB audit sample stays for re-running the overlap check; GMAI's
   source list is a discovery aid only (candidate primary releases: EyePACS, EDD2020, Mpox MSLD, DRAC 2022, SARAS-MESAD,
   LYSTO -> normal registry + ledger approval).
+- 2026-11-26 Packaging done (commit 72b7798): vocabulary trimming 852,985,920 -> 741,001,280 params (multiplier
+  1.185 -> 1.202), one-at-a-time greedy outputs identical (1,000 Pass-1 + 600 Pass-2 MSV items). DECISION (assistant,
+  technical): final builds use the ASCII-only safety margin (127,960 rows, P ~729.7M, x1.204; 0/2,721 held-out
+  strings tokenize differently); the no-margin variant (x1.227) changes 11% of held-out strings -> rejected.
+  Release candidate rc0 (/home/prachh/work/mmbu/release/rc0_t3_08b/) validates and loads offline; 0.04-0.27
+  s/question. Findings: (1) kd96_t3_08b_v6 answers Pass 2 with flat JSON -> C = 0 under the official parser; the final
+  model must be trained with the official schema (v6r/v7). (2) vLLM 0.19.1 (envs/train) crashes in the FlashInfer GDN
+  prefill kernel with the yaml settings; vLLM 0.30.0 works -> organizer question 2 (eval image version). (3) Casting the
+  36 stock-FP32 tensors to BF16 costs no measurable accuracy (builder --cast-fp32 ready). (4) Batched greedy Pass-1 is
+  not bit-stable (87/1000 self-differences) -> MMBU_EVAL.md dev examples from one-at-a-time runs, preferably Pass 2.

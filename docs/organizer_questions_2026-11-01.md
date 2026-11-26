@@ -20,3 +20,5 @@ Only questions whose answer changes what we build or submit. Rulings and documen
 2. **Eval image.** Which vLLM version (or eval image tag) should we test against? `MMBU_EVAL.md` asks for it, and
    whether text added by a custom processor survives vLLM's processing path can depend on the version.
    *Decides whether we ship the image-size line (custom processor) or no custom code.*
+   Evidence (2026-11-26): our Qwen3.5 0.8B package runs with exactly the yaml settings in vLLM 0.30.0, but vLLM 0.19.1
+   crashes in its default FlashInfer GDN prefill kernel, a backend the yaml cannot select.
