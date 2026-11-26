@@ -303,10 +303,11 @@ adapter_args:
     question.context to 'An axial thin-slab maximum intensity projection from a computed tomography angiography scan ...'"
   never_use: "roi_loc_labelsTr (except for the crop) and antpos_edges_labelsTr (variant edge lists) are not label sources of this
     entry; imagesVal is the unlabelled official validation set"
-  ica_extent: "PROPOSED check: on CTA 'the ICAs were not labelled through the anterior clinoid and sphenoid bone regions, but were
-    labeled starting from the C7 segment in Bouthillier classification system' (paper Supplementary S6), so at the lowest ROI
-    slices an enhanced ICA lumen inside the skull base can be visible but unlabelled. Check on the contact sheet; if it is
-    frequent, start each side's rendered range at its lowest labelled ICA slice rather than mislabel a visible ICA as absent"
+  ica_extent: "Checked 2026-11-26: on CTA 'the ICAs were not labelled through the anterior clinoid and sphenoid bone regions, but
+    were labeled starting from the C7 segment in Bouthillier classification system' (paper Supplementary S6), so below the
+    lowest labelled slice of an ICA its enhanced lumen can be visible but unlabelled. Frequent: before the rule, 217 of the
+    1,500 rendered CTA slices (99 of 125 cases) lay below the start of at least one labelled ICA. Hence ica_floor"
+  ica_floor: [R-ICA, L-ICA]          # CTA only: slices below the higher of the two ICAs' lowest labelled slices are not rendered (ROI floor raised)
 size_gb: 10.513
 notes: "Circle of Willis vessel-segment label space of the TopCoW 2024 release (challenge Task 1), CTA half; topcow_mra_vessels is
   the MRA half of the same 125 training patients (download_group topcow; size counted once; the CTA training members are about

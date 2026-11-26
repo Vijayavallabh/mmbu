@@ -18,12 +18,17 @@ candidates, and each is cropped to the ROI x/y extent plus roi_margin_mm on ever
 min_area labelled px; a segment counts as present with >= mask_min_px px (smaller pieces erased); one box per segment
 class over all its pixels (box_rule). Laterality: every R-/L- pair present in a case must lie on its own side (RAS x);
 a case that fails is skipped and reported. CTA: one of ct_windows per slice; MRA: one percentile window per volume.
+ica_floor (CTA): the ICAs are labelled only from the C7 segment on CTA (paper Supplementary S6), so below the lowest
+labelled slice of either ICA an enhanced ICA lumen is visible but unlabelled; such slices are not rendered (the ROI floor
+is raised to the higher of the two ICA starts). Measured before the rule: 217 of 1,500 CTA records in 99 of 125 cases.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
 from typing import Iterator
+
+import numpy as np
 
 from data_engine.adapters.core import AdapterError, Context
 from data_engine.adapters.custom.organ_slices import run_jobs
@@ -134,6 +139,14 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             hdr = nib.load(str(img))                        # header only
             crop = roi_to_canonical(hdr.shape[:3], hdr.affine, size, loc,
                                     [float(z) for z in hdr.header.get_zooms()[:3]], float(a.get("roi_margin_mm", 15)))
+            if a.get("ica_floor"):                          # CTA: no slice below the start of either labelled ICA
+                inv = {v: k for k, v in ctx.mask_value_map().items()}
+                lab_c = np.asanyarray(nib.as_closest_canonical(nib.load(str(lab))).dataobj)
+                lows = [int(z.min()) for v in a["ica_floor"]
+                        if len(z := np.nonzero((lab_c == inv[v]).any(axis=(0, 1)))[0])]
+                if lows and max(lows) > crop["z0"]:
+                    ctx.stats["ica_floor_raised"] += 1
+                    crop["z0"] = max(lows)
             jobs.append({"image": str(img), "label": str(lab), "case": stem, "out_dir": str(ctx.raw / "_derived" / "slices"),
                          "params": p, "seed": f"topcow::{stem}", "crop": crop, "meta": (split, m["id"])})
     for job, (slices, stats) in run_jobs(jobs, int(a.get("workers", 6))):

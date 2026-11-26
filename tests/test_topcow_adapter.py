@@ -67,7 +67,9 @@ def test_records_guards_and_shared_groups(tmp_path):
         assert recs and {r["group"] for r in recs} == {"001", "002"}
         assert all(r["relpath"].startswith(f"TopCoW2024_Data_Release/imagesTr/topcow_{mod}_") for r in recs)
         for r in recs:
-            assert set(r["mask_labels"]) <= {"BA", "R-ICA", "L-ICA"} and r["roi_crop"]["z0"] == 6
+            # CTA: ica_floor raises the ROI floor (6) to the ICAs' first labelled slice (8); MRA keeps the ROI floor
+            assert set(r["mask_labels"]) <= {"BA", "R-ICA", "L-ICA"} and r["roi_crop"]["z0"] == (8 if mod == "ct" else 6)
+            assert r["z"] >= r["roi_crop"]["z0"]
             assert ("ct_window" in r) == (mod == "ct") and ("mri_window" in r) == (mod == "mr")
         out[k] = {r["group"]: r["split"] for r in recs}
         if mod == "ct":
