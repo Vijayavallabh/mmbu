@@ -113,3 +113,26 @@ def build_messages(question: str, task: str, container: str = "tags", system: bo
     msgs = [{"role": "system", "content": sys_text}] if system else []
     msgs.append({"role": "user", "content": user})
     return msgs
+
+
+# --- official two-pass protocol (MMBU Challenge Submission Guide; challenge brief, public copy of 2026-10-07) ----------
+# Pass 1: the official prompt text is not published; the brief says the model "returns a JSON object containing a final
+# answer and a rationale" and the Guide calls the scored value "the answer". The replica's stand-in is the JSON container
+# whose keys follow the brief's wording ("final_answer", then "rationale"), fixed a priori (never chosen on dev data).
+# official_parse.parse_pass1 reads only this key. Switch here once the official prompt is published.
+PASS1_CONTAINER = "final_answer_rationale"
+PASS1_ANSWER_KEY = next(c.answer_key for c in JSON_CONTAINERS if c.name == PASS1_CONTAINER)
+
+
+def pass1_messages(question: str, task: str) -> list[dict]:
+    """Pass-1 chat messages (text only; the runner attaches the image to the last user turn)."""
+    return build_messages(question, task, container=PASS1_CONTAINER, system=True)
+
+
+def pass2_messages(fields) -> list[dict]:
+    """Pass-2 chat messages: the brief's published Pass-2 prompt (eval.metadata_eval.OFFICIAL_PASS2, verbatim except the
+    field list) naming the example's annotated fields in plain words ("body part"). No system prompt, as in
+    eval.metadata_eval --instruction official."""
+    from eval.metadata_eval import OFFICIAL_PASS2
+    words = ", ".join(str(f).replace("_", " ") for f in fields)
+    return [{"role": "user", "content": OFFICIAL_PASS2.format(fields=words)}]

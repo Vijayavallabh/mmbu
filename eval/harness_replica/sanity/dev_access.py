@@ -2,8 +2,13 @@
 
 The MMBU dev set may be used ONLY for (docs/compliance.md section 2): (a) aggregate design statistics with no
 per-item strings, (b) parse/format sanity checks of our outputs, (c) perceptual-hash decontamination, (d) one
-judge-scored run of the frozen final model. Never: judge-scoring checkpoints, selection/tuning, or copying any label,
-option, question text or metadata value anywhere. Every access is logged by data_engine.guard to dev_access.log.
+judge-scored run of the frozen final model, (e) judge-scoring our checkpoints and the stock bases with the strict
+official parser, to choose among checkpoints and to decide which datasets to add (sanity/dev_score.py; basis:
+docs/compliance.md section 2 (e), user approval 2026-11-26, after the organizers' Submission Guide asked teams to
+disclose "how the public dev set was used (checkpoint or data selection only)"). Only aggregate scores leave the
+quarantine; per-item predictions and judgments stay inside it. Never: tuning on dev (prompts, decoding, processor or
+training settings), training on dev, or copying any label, option, question text or metadata value into code, the
+registry, generators, prompts or training data. Every access is logged by data_engine.guard to dev_access.log.
 
   uv run python -m eval.harness_replica.sanity.dev_access fetch      # snapshot into /home/prachh/work/mmbu/dev_quarantine
   uv run python -m eval.harness_replica.sanity.dev_access schema     # column names/types only
