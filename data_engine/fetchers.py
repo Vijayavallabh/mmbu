@@ -413,6 +413,19 @@ def _http_size(url: str) -> int:
     return int(size)
 
 
+def http_head(url: str) -> dict:
+    """{"bytes", "etag", "last_modified"} of a remote object from one HEAD request on its own host (a redirect to
+    another host is refused). S3 gives the md5 of a single-part upload as its ETag (no '-')."""
+    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mmbu-data-engine"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        if urllib.parse.urlparse(r.geturl()).netloc.lower() != urllib.parse.urlparse(url).netloc.lower():
+            raise FetchError(f"{url}: redirected off its host ({r.geturl()[:80]!r})")
+        size, etag, modified = r.headers.get("Content-Length"), r.headers.get("ETag"), r.headers.get("Last-Modified")
+    if not size:
+        raise FetchError(f"{url}: no Content-Length")
+    return {"bytes": int(size), "etag": (etag or "").strip('"') or None, "last_modified": modified}
+
+
 def _file_crc(path: Path) -> int:
     import zlib
     crc = 0
@@ -621,20 +634,33 @@ def tiff_ints(f, bo: str, entry: list) -> list[int]:
     return list(struct.unpack(f"{bo}{entry[1]}{TIFF_INT_FMT[entry[0]]}", tiff_bytes(f, entry)))
 
 
-def _fetch_spans(fetch, offsets: list[int], counts: list[int], gap: int = 1 << 16, max_span: int = 1 << 26) -> list[bytes]:
+def _fetch_spans(fetch, offsets: list[int], counts: list[int], gap: int = 1 << 16, max_span: int = 1 << 26,
+                 workers: int = 1) -> list[bytes]:
     """The byte ranges (offset, count) in as few requests as possible: ranges less than `gap` apart are merged into
-    one request of at most max_span bytes. Empty ranges (sparse tiles) give b''."""
+    one request of at most max_span bytes. Empty ranges (sparse tiles) give b''. With workers > 1 the merged requests
+    run that many at a time (same requests, same result)."""
     order = sorted((o, c, i) for i, (o, c) in enumerate(zip(offsets, counts)) if c)
     out = [b""] * len(offsets)
-    k = 0
+    spans, k = [], 0
     while k < len(order):
         start, end, j = order[k][0], order[k][0] + order[k][1], k + 1
         while j < len(order) and order[j][0] - end <= gap and order[j][0] + order[j][1] - start <= max_span:
             end, j = max(end, order[j][0] + order[j][1]), j + 1
+        spans.append((start, end, k, j))
+        k = j
+
+    def one(span) -> None:
+        start, end, k, j = span
         data = fetch(start, end - 1)
         for o, c, i in order[k:j]:
             out[i] = data[o - start:o - start + c]
-        k = j
+    if workers > 1 and len(spans) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(workers) as ex:
+            list(ex.map(one, spans))
+    else:
+        for s in spans:
+            one(s)
     return out
 
 
@@ -682,13 +708,16 @@ def tiff_subset_bytes(bo: str, levels: list[tuple[dict, list[bytes]]]) -> bytes:
 
 
 def tiff_levels_fetch(url: str, size: int, out: Path, min_downsample: float, etag: str | None = None, fetch=None,
-                      max_fraction: float = 0.2) -> Path:
+                      max_fraction: float = 0.2, keep_description: bool = False, workers: int = 1) -> Path:
     """Only the coarse pyramid levels of a remote tiled TIFF (classic or BigTIFF, pyramid in the main IFD chain): the
     tiled IFDs with level 0's aspect ratio whose downsample (level-0 width / width) is at least min_downsample, with
     their original compressed tiles and tags (no re-encoding), written as the classic TIFF `out` (<name>.levels.tif) and
     <name>.levels.json (source object, level-0 size and resolution tags, each kept IFD's index, size and downsample).
     Requested: the header, the IFDs and the kept levels' tiles only; refused when those tiles exceed max_fraction of
-    the object (a wrong level choice must not turn into a whole-slide download)."""
+    the object (a wrong level choice must not turn into a whole-slide download). keep_description also stores level
+    0's ImageDescription text in the JSON as level0_description (e.g. a Philips TIFF's XML, which holds the pixel
+    spacing that such files do not write into the resolution tags). workers > 1 requests the tiles in spans of at most
+    8 MB, that many at a time."""
     import struct
     import time
     fetch = fetch or _pinned_range(url)
@@ -721,7 +750,8 @@ def tiff_levels_fetch(url: str, size: int, out: Path, min_downsample: float, eta
         for tag, e in tags.items():
             if tag not in TIFF_DROP_TAGS and e[0] not in (13, 18):
                 tiff_bytes(f, e)
-        levels.append((tags, _fetch_spans(fetch, offs, cnts)))
+        levels.append((tags, _fetch_spans(fetch, offs, cnts, workers=workers,
+                                          max_span=1 << 26 if workers <= 1 else 1 << 23)))
         k.update(tiles=len(offs), tile_bytes=sum(cnts))
     res = {}
     for tag, name in ((282, "x_resolution"), (283, "y_resolution"), (296, "resolution_unit")):
@@ -734,6 +764,8 @@ def tiff_levels_fetch(url: str, size: int, out: Path, min_downsample: float, eta
     meta = {"source": url, "bytes": size, "etag": etag, "level0": [w0, h0], "level0_resolution": res,
             "min_downsample": min_downsample, "levels": keep, "fetched_bytes": want,
             "fetched": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    if keep_description and 270 in ifds[0]:
+        meta["level0_description"] = tiff_bytes(f, ifds[0][270]).rstrip(b"\0").decode("utf-8", "replace")
     out.parent.mkdir(parents=True, exist_ok=True)
     side = out.with_name(f"{out.name.removesuffix('.tif')}.json")
     for path, data in ((side, json.dumps(meta, indent=1).encode()), (out, tiff_subset_bytes(bo, levels))):

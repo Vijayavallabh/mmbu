@@ -13,6 +13,8 @@
 - fetch_config.yaml <group>.extract.include_from names a JSON list of exact archive member names: only those members
   are written (for archives whose wanted members are too scattered for exclude globs). Until that list is built, refs
   with an archive file name are deferred; an archive that matches none of its names is kept and stops the dataset.
+- fetch_config.yaml <group>.extract.tiff_levels: http refs of tiled pyramid TIFFs are fetched as their coarse levels
+  only, by HTTP range requests (_fetch_tiff_levels -> fetchers.tiff_levels_fetch), never as whole files.
 - Never attempted: refs needing a login / form / gate (reported as human actions), refs marked optional or as an
   alternative to another ref (e.g. a second copy of the same slides), and tool-based methods not supported here
   (aspera, tcia, gdrive, baidu, osf, s3), which are listed for their own fetchers. A response that turns out to
@@ -371,6 +373,40 @@ def extract_dest(dest: Path, archive_name: str, cfg: dict) -> Path:
     return dest / stem
 
 
+def _fetch_tiff_levels(target: str, ref: dict, out: Path, done_marker: Path, cfg: dict, raw_root: Path, log: dict,
+                       head=None, levels=None) -> None:
+    """fetch_config <group>.extract.tiff_levels {min_downsample, max_fraction, keep_description, workers}: an http ref
+    of a tiled pyramid TIFF (e.g. a whole slide image) is read by HTTP range requests (fetchers.tiff_levels_fetch): its
+    header, IFDs and the tiles of the pyramid levels downsampled at least min_downsample, written as <stem>.levels.tif +
+    <stem>.levels.json next to where the whole file would have gone; the object is never downloaded whole. A partial
+    read cannot be checked against the ref's md5, so the object's size (HEAD) must equal the ref's 'bytes' and an S3
+    single-part ETag (no '-') must equal its md5; otherwise nothing is fetched and the ref is flagged for review."""
+    from data_engine import fetchers
+    h = (head or fetchers.http_head)(target)
+    etag = h.get("etag") or ""
+    md5_check = None if not (ref.get("md5") and etag and "-" not in etag) else etag.lower() == str(ref["md5"]).lower()
+    bad = [f"object size {h['bytes']} != registered bytes {ref['bytes']}"] if ref.get("bytes") and \
+        h["bytes"] != int(ref["bytes"]) else []
+    bad += ["single-part ETag differs from the registered md5"] if md5_check is False else []
+    if bad:
+        log["flags"].append(f"{out.name}: {'; '.join(bad)} (levels not fetched; review)")
+        return
+    frac = float(cfg.get("max_fraction", 0.2))
+    check_budget(frac * h["bytes"] / 1e9, raw_root)                       # upper bound: tiff_levels_fetch refuses more
+    lv = out.with_name(f"{out.stem}.levels.tif")
+    (levels or fetchers.tiff_levels_fetch)(target, h["bytes"], lv, float(cfg["min_downsample"]), etag=h.get("etag"),
+                                           max_fraction=frac, keep_description=bool(cfg.get("keep_description")),
+                                           workers=int(cfg.get("workers") or 1))
+    meta = json.loads(lv.with_name(f"{out.stem}.levels.json").read_text())
+    rec = {"ref": target, "method": "tiff_levels", "file": lv.name, "bytes": lv.stat().st_size, "object_bytes": h["bytes"],
+           "etag": h.get("etag"), "etag_equals_md5": md5_check, "fetched_bytes": meta.get("fetched_bytes"),
+           "levels_downsample": [lv_["downsample"][0] for lv_ in meta.get("levels", [])],
+           "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    done_marker.parent.mkdir(parents=True, exist_ok=True)
+    done_marker.write_text(json.dumps(rec))
+    log["files"].append(rec)
+
+
 def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log) -> None:
     if True:
         method, target = str(ref.get("method", "http")).lower(), str(ref.get("ref", ""))
@@ -436,6 +472,9 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             log["files"].append(json.loads(done_marker.read_text()))
             return
         xcfg = _extract_cfg(dest.name)
+        if xcfg.get("tiff_levels") and out.name.lower().endswith((".tif", ".tiff")):
+            _fetch_tiff_levels(target, ref, out, done_marker, xcfg["tiff_levels"], raw_root, log)
+            return
         inc = include_path(xcfg)
         if inc is not None and not inc.exists() and out.name.lower().endswith(ARCHIVE_SUFFIXES):
             log["deferred"].append(f"{target}: extract.include_from {xcfg['include_from']} is not built yet "
