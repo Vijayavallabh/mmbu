@@ -221,6 +221,18 @@ adapter_args:
     'malignant' for 144 of 147 melanoma and 'benign' for all 599 nevi; the other 3 melanoma (ISIC_0000077, ISIC_0000511,
     ISIC_0010094) are 'benign' there but MEL in isic2019, so the 2016 label is the odd one out. No shared id is a seborrheic keratosis"
 size_gb: 6.24
+training_hold:                       # build_shards refuses an entry with a training_hold (2026-11-26); the cache stays for audits
+  since: "2026-11-26"
+  reason: "docs/compliance.md section 4 cross-dataset test rule: about 305 of the 2,000 official training images are probably
+    ISIC 2016 official test images (Parts 1/3, 379 images). The concrete ids cannot be derived from data or metadata the
+    team holds: the 305 candidates are the training ids <= ISIC_0011402 (the largest ISIC 2016 training id) that are not
+    ISIC 2016 Part 3B training ids (isic2016_task1_3 compact cache, 900 ids; none is an isic2016_task2b id either), but the
+    ISIC 2016 test id list was never downloaded (test packages are never fetched) and no held file names ISIC 2016 test
+    membership, so an id-level exclusion could be neither exact nor complete. Decision (task brief 2026-11-26): the whole
+    entry stays out of training (v7 onwards) until an id-only ISIC 2016 test listing or ISIC 2016 test reference hashes
+    (msd01_test-style, hash only) are approved by the user and applied."
+  related: "The same 305 candidate ids are all isic2019 training images (25,331 ids) and 292 of them are isic2018_task1_2
+    training images (2,694 ids), both in shards v6; whether those entries need the same exclusion is a user decision."
 notes: "ISIC 2017 challenge (ISBI 2017; training data released 2016-12-09): 2,000 training, 150 validation and 600 test dermoscopic
   images from the ISIC Archive ('more than 20,000 images from leading clinical centers internationally, acquired from a variety of
   devices'). The challenge has three parts: Part 1 lesion masks, Part 2 superpixel dermoscopic-feature annotations and Part 3

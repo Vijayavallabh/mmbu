@@ -196,19 +196,38 @@ def counting(entry, rec, rng, objects: str, singular: str) -> dict:
 # Pass-2 prompt styles: the official prompt (challenge brief, public copy of 2026-10-07) and, for robustness, the
 # earlier containers. Before 2026-11-01 the weights were 0 / 0.4 / 0.35 / 0.25.
 OFFICIAL_META_WEIGHTS = [0.6, 0.15, 0.15, 0.1]
+# Official Submission Guide: "A metadata field answered `unknown` scores 0". A training answer therefore never holds
+# 'unknown' (or another no-value placeholder) as a field value: a field without a ground-truth value is left out of the
+# requested list instead.
+NO_VALUE = {"unknown", "n/a", "na", "not available", "not applicable", "unspecified", "not reported"}
+
+
+def _gt_value(v):
+    """The field's ground-truth value with no-value placeholders removed (None when nothing is left)."""
+    if isinstance(v, (list, tuple)):
+        vals = [x for x in v if _gt_value(x) is not None]
+        return vals or None
+    if v is None or (isinstance(v, str) and (not v.strip() or v.strip().lower() in NO_VALUE)):
+        return None
+    return v
 
 
 def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
-    """Pass 2: image only (no question context); random subset of annotated fields; snake_case keys."""
+    """Pass 2: image only (no question context); random subset of annotated fields; snake_case keys. Only fields with a
+    ground-truth value are requested (never answered 'unknown')."""
     meta = dict(entry["metadata"])
     native = (rec.get("labels") or [None])[0]
     meta.update((entry["metadata"].get("per_class_overrides") or {}).get(native, {}))
-    available = [f for f in META_FIELDS if meta.get(f) not in (None, "", [])]
+    meta = {f: _gt_value(meta.get(f)) for f in META_FIELDS}
+    available = [f for f in META_FIELDS if meta[f] is not None]
+    if not available:
+        raise ValueError(f"{entry['id']}: no metadata field has a ground-truth value")
     k = rng.randint(max(1, len(available) - 2), len(available))
     fields = sorted(rng.sample(available, k))
     intro = _stem("METADATA_INTRO", rng).format(fields=", ".join(fields))
     if vocab and rng.random() < 0.28:  # candidate-value lists, in case the official prompt provides vocabularies
-        intro += " " + " ".join(f"Allowed {f} values: {', '.join(vocab[f])}." for f in fields if f in vocab)
+        intro += " " + " ".join(f"Allowed {f} values: {', '.join(v for v in vocab[f] if _gt_value(v) is not None)}."
+                                for f in fields if f in vocab)
     values = {f: (", ".join(meta[f]) if isinstance(meta[f], list) else meta[f]) for f in fields}
     rationale = rng.choice(T.RATIONALE_META)
     keys = ", ".join(f'"{f}"' for f in fields)

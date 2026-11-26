@@ -148,6 +148,9 @@ def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, de
                   view: ViewConfig | None = None, reference_sets: list[str] | None = None) -> dict:
     if entry.get("role", "train") != "train":
         raise SystemExit(f"{entry['id']}: role {entry.get('role')!r} is evaluation-only and never enters training shards")
+    if entry.get("training_hold"):          # registry decision (e.g. a cross-dataset test overlap that cannot be removed)
+        raise SystemExit(f"{entry['id']}: training_hold since {entry['training_hold'].get('since')}: "
+                         f"{str(entry['training_hold'].get('reason', ''))[:200]}")
     assert_dataset_not_excluded(entry["name"])
     assert_not_quarantined(raw_dir)
     stats = Counter()
