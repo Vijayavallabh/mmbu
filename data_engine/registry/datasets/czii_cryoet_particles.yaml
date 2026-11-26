@@ -1,0 +1,174 @@
+# CZII CryoET Object Identification - experimental training data (CryoET Data Portal DS-10440; Peck et al., bioRxiv
+# 2024.11.04.621686). One label space: the six annotated particle species of the 'phantom' sample (purified proteins and a
+# virus-like particle added to HEK293T cell lysate), point-annotated in seven cryo-electron tomograms. Researched 2026-11-26
+# from primary sources only: the portal dataset page and its public GraphQL API (dataset, runs, tomograms, annotation files:
+# metadata only), the portal Terms and Data Submission Policy, the AWS Open Data registry entry (awslabs/open-data-registry
+# datasets/cryoet-data-portal.yaml) and the dataset paper (bioRxiv, read through Paperclip). No tomogram, tilt series, frame
+# or annotation byte was downloaded.
+id: czii_cryoet_particles
+name: "CZII CryoET Object Identification - particle species in cryo-electron tomograms of a lysate phantom (experimental training data DS-10440)"
+version: "CryoET Data Portal dataset 10440 (deposition 10358), released 2024-10-30; 7 runs TS_5_4, TS_69_2, TS_6_4, TS_6_6,
+  TS_73_6, TS_86_3, TS_99_9 (GraphQL API, read 2026-11-26)"
+mmbu_source_risk: possible_source
+source:
+  url: https://cryoetdataportal.czscience.com/datasets/10440
+  paper: https://doi.org/10.1101/2024.11.04.621686
+  download_group: czii_cryoet
+  download:
+    - method: s3
+      ref: s3://cryoet-data-portal-public/10440/
+      size_gb: 2.05
+      note: "Public bucket (AWS Open Data, us-west-2, anonymous), mirrored at https://files.cryoetdataportal.cziscience.com/10440/.
+        Fetch ONLY, per run: Reconstructions/VoxelSpacing10.012/Tomograms/100/<run>.mrc (the denoised 10.012 A tomogram, 630 x
+        630 x 184 voxels, 292,119,424 bytes each; 7 x 0.292 GB = 2.05 GB) and the six ground-truth point files
+        Reconstructions/VoxelSpacing10.012/Annotations/10[0-5]/<object>-2.0_point.ndjson (ferritin_complex, beta_amylase,
+        beta_galactosidase, cytosolic_ribosome, thyroglobulin, pp7_vlp; paths read from the GraphQL annotationFiles of TS_5_4,
+        identical scheme for every run). The dataset's full 131,977,022,573 bytes (frames, tilt series, 4.99 A tomograms of 2.34 GB
+        each, other processings) are not needed. The automated (Octopi / TopCup) and membrain-seg annotations of the same runs are
+        NOT ground truth (groundTruthStatus false) and are never used"
+license:
+  terms: "CC0 1.0 (public domain dedication) for all data and annotations on the CryoET Data Portal, stated by the portal's Data
+    Submission Policy, the AWS Open Data registry entry and the dataset paper. The Kaggle competition rules govern only the
+    Kaggle copy, which is not used"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://cryoetdataportal.czscience.com/data-submission-policy - submitted data become public and 'anyone will be able
+    to access it subject to a CC0 license', 'meaning they can download, share, and use the data without restriction';
+    https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/cryoet-data-portal.yaml - 'License: CC0',
+    'ManagedBy: [Biohub](https://biohub.org)', resource 'arn:aws:s3:::cryoet-data-portal-public'; https://doi.org/10.1101/2024.11.04.621686
+    (Peck et al. 2024, 'Annotating CryoET Volumes: A Machine Learning Challenge') - 'All training data described here (7
+    tomograms) ... are available on the CZ CryoET Data Portal ... under dataset IDs 10440 (experimental data)' and the portal
+    provides 'curated and standardized datasets and annotations under public domain (Creative Commons 0) license';
+    https://github.com/chanzuckerberg/cryoet-data-portal docs/contributing_data.md - 'all data has a CC0 license'.
+    https://cryoetdataportal.czscience.com/terms - site terms grant 'a limited right to access and use the Site', describe the
+    data as usable 'to retrain or develop new annotation models and algorithms', and forbid re-identification; no use,
+    commercial or redistribution restriction on the data. The dataset page itself shows no separate licence field. All
+    accessed 2026-11-26."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Peck A, Yu Y, Schwartz J, Cheng A, Ermel UH, Kandel S, Kimanius D, Montabana E, Serwas D, Siems H, Zhao Z, Zheng S,
+    Haury M, Agard D, Potter C, Carragher B, Harrington KIS, Paraan M. Annotating CryoET Volumes: A Machine Learning Challenge.
+    bioRxiv 2024.11.04.621686 (2024); data: CryoET Data Portal DS-10440 (CC0; the portal asks users to acknowledge data providers
+    and publications)"
+  generator: null                    # ground truth = hybrid manual + ML-assisted curation (CellCanvas, copick), expert-reviewed (paper Fig. 3)
+  needs_human: "Advisory, not a licence block: CC0, tier A, commercial use allowed. (1) Approve or reject the ledger row. (2) Note
+    that the Kaggle competition copy (CZII - CryoET Object Identification) is not used; the portal copy is the publisher's own
+    release under CC0. (3) Test material: the competition's public/private test tomograms (485 of the 492 curated phantom
+    tomograms) are not part of DS-10440 and are never fetched; if the organisers later published them as other portal datasets,
+    those datasets are official test material and must stay unregistered."
+  permission: null
+split:
+  official:
+    train: "DS-10440: 7 tomograms (runs) with ground truth ('we opted to submit only seven tomograms to be used for training',
+      paper 'Dataset split')"
+    val: "none released"
+    test: "the remaining phantom tomograms: '25% of the remaining tomograms are used for public evaluation and 75% are used for
+      private evaluation' (paper); not in DS-10440, never fetched"
+  use: [train]
+  group_key: run_id
+  notes: "Only the official training runs exist in this dataset, so everything comes from the training split. Group = run
+    (tomogram); core's group-hash holdout over 7 runs is coarse (expect 0-1 held-out run): set holdout_frac so that exactly one run
+    (e.g. hash-selected) serves MSV-ID, or keep all seven in train and evaluate only qualitatively. Neighbouring z-slices are
+    near-duplicates: sample slices at least one particle diameter apart."
+tasks:
+  - type: detection
+    label_source: "ground-truth point annotations (x, y, z particle centres, origin at the tomogram corner; paper 'Ground truth
+      labels ... x,y,z coordinates of the center of each particle') projected onto z-slices or thin slab projections of the
+      10.012 A denoised tomogram; box = particle-radius square around each centre whose z lies within the slab. Radii from the
+      paper's Table 1 / the competition's per-class radii (verify on download); at most K=10 boxes per item, tiled crops"
+  - type: ungrounded_classification
+    label_source: "species of a single particle-centred crop (subvolume slab projection) of one ground-truth point"
+labels:
+  - native: "ferritin complex"
+    target: ferritin complex
+    renderings: [apoferritin, apo-ferritin, ferritin complex]
+    synonyms: [ferritin]
+    field: "annotation objectName (GO:0070288), file ferritin_complex-2.0_point.ndjson; 375 points over the 7 runs"
+    provenance: "CryoET Data Portal GraphQL API, dataset 10440 runs/annotations (objectName 'ferritin complex', groundTruthStatus
+      true, annotationMethod 'hybrid curation using CellCanvas, copick'; objectCount summed over runs = 375, read 2026-11-26);
+      dataset description ('point labels for Apo-ferritin, Beta-amylase, Beta-galactosidase, cytosolic ribosomes, thyroglobulin
+      and VLP'); Peck et al. 2024 Table 1 (apoferritin)"
+  - native: "Beta-amylase"
+    target: beta-amylase
+    renderings: [beta-amylase, β-amylase]
+    synonyms: []
+    field: "objectName (UniProtKB:P10537), beta_amylase-2.0_point.ndjson; 83 points"
+    provenance: "CryoET Data Portal GraphQL API, dataset 10440 (objectName 'Beta-amylase', groundTruthStatus true, 83 points);
+      Peck et al. 2024 ('A weight of 0 is assigned to Beta-amylase, because it's not part of the challenge, although annotations are
+      provided for training purposes')"
+  - native: "Beta-galactosidase"
+    target: beta-galactosidase
+    renderings: [beta-galactosidase, β-galactosidase]
+    synonyms: []
+    field: "objectName (UniProtKB:P00722), beta_galactosidase-2.0_point.ndjson; 103 points"
+    provenance: "CryoET Data Portal GraphQL API, dataset 10440 (objectName 'Beta-galactosidase', groundTruthStatus true, 103
+      points); Peck et al. 2024 Table 1 and 'Four target particles ... Beta-galactosidase'"
+  - native: "cytosolic ribosome"
+    target: cytosolic ribosome
+    renderings: [ribosome, 80S ribosome, cytosolic ribosome]
+    synonyms: [80S ribosome]
+    field: "objectName (GO:0022626), cytosolic_ribosome-2.0_point.ndjson; 331 points"
+    provenance: "CryoET Data Portal GraphQL API, dataset 10440 (objectName 'cytosolic ribosome', groundTruthStatus true, 331
+      points); Peck et al. 2024 ('cellular lysate, which naturally contains the fifth particle, 80S ribosomes')"
+  - native: "Thyroglobulin"
+    target: thyroglobulin
+    renderings: [thyroglobulin]
+    synonyms: [THG]
+    field: "objectName (UniProtKB:P01267), thyroglobulin-2.0_point.ndjson; 244 points"
+    provenance: "CryoET Data Portal GraphQL API, dataset 10440 (objectName 'Thyroglobulin', groundTruthStatus true, 244 points);
+      Peck et al. 2024 Table 1 ('Thyroglobulin (THG)')"
+  - native: "virus-like capsid"
+    target: virus-like capsid
+    renderings: [virus-like particle, VLP, virus-like capsid]
+    synonyms: [VLP]
+    field: "objectName (GO:0170047), pp7_vlp-2.0_point.ndjson; 113 points"
+    provenance: "CryoET Data Portal GraphQL API, dataset 10440 (objectName 'virus-like capsid', file pp7_vlp-2.0_point.ndjson,
+      groundTruthStatus true, 113 points); Peck et al. 2024 ('Virus-like Particles (VLPs)'; 'we retained not only the abundant 29
+      nm diameter icosahedral form but also other spherical particles and tubular species')"
+question:
+  options_name: "macromolecular particle"
+  context: "A slice through a denoised cryo-electron tomogram of a vitrified in vitro sample of human cell lysate mixed with
+    purified proteins on a functionalized grid, reconstructed at about 1 nanometre per voxel"
+metadata:
+  medical_domain: [biology]
+  modality: electron microscopy
+  submodality: cryo-electron tomography
+  submodality_note: null
+  specimen: in vitro
+  body_part: "macromolecular complexes (cell lysate phantom)"
+  stain: null                        # unstained vitrified sample (cryo-EM)
+  per_class_overrides: {}
+  provenance: "CryoET Data Portal GraphQL API dataset 10440: sampleType 'in_vitro', organismName 'not_reported', samplePreparation
+    'Use HEK293T cells with LAMP1-GFP tag ... Lyse cells using hypotonic buffer', gridPreparation '... Add sequentially 1 uL each:
+    THG ..., Apoferritin ..., beta-galactosidase ..., beta-amylase ..., HSA ..., VLP ... Plunge-freeze in liquid ethane',
+    description 'acquired on a Krios G4 using a Falcon 4i detector ... reconstructed using AreTomo3 ... Each run provides denoised
+    and ctf corrected tomograms'; tomogram voxelSpacing 10.012 A; Peck et al. 2024 (phantom sample, functionalized grids). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml: 'cryo-electron tomography' under electron
+    microscopy; specimen example 'in vitro')"
+adapter: custom                      # proposed data_engine/adapters/custom/czii_cryoet.py (MRC volume + ndjson points)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout and counts from the GraphQL API (runs, tomogram ids, annotation
+    file paths) read 2026-11-26; nothing was downloaded."
+  runs: [TS_5_4, TS_69_2, TS_6_4, TS_6_6, TS_73_6, TS_86_3, TS_99_9]
+  tomogram: "Reconstructions/VoxelSpacing10.012/Tomograms/100/<run>.mrc (denoised; 630 x 630 x 184; verify the MRC mode and header
+    voxel size on download)"
+  points: "Reconstructions/VoxelSpacing10.012/Annotations/<id>/<object>-2.0_point.ndjson, one JSON object per point with a location
+    {x, y, z} (verify units: voxels at 10.012 A vs Angstrom; the competition files used Angstrom)"
+  label_values: {ferritin_complex: "ferritin complex", beta_amylase: "Beta-amylase", beta_galactosidase: "Beta-galactosidase",
+    cytosolic_ribosome: "cytosolic ribosome", thyroglobulin: "Thyroglobulin", pp7_vlp: "virus-like capsid"}
+  ground_truth_only: "use only annotations whose groundTruthStatus is true (annotation ids 100-105 in TS_5_4); the Octopi, TopCup
+    and membrain-seg annotations are model output and are never labels"
+  group_from: run
+  holdout_namespace: null            # no other registry entry holds these tomograms (checked 2026-11-26: no cryo-ET entry exists)
+  rendering: "z-slab mean projections (thickness about one particle radius) of the denoised tomogram, 8-bit by robust percentile
+    windowing; crops 256-630 px"
+size_gb: 2.05
+notes: "Seven 630 x 630 x 184 denoised tomograms (10 A voxels, 6,300 x 6,300 A field) of a 'phantom' sample: HEK293T lysate with
+  lysosomes captured on GFP-nanobody grids plus apoferritin, beta-amylase, beta-galactosidase, thyroglobulin, human serum albumin
+  (not annotated) and PP7 virus-like particles; 1,249 ground-truth points (ferritin 375, ribosome 331, thyroglobulin 244, VLP 113,
+  beta-galactosidase 103, beta-amylase 83). Fills the cryo-electron tomography submodality, which has no registry entry; MMBU
+  shows a Cryo-Electron Tomography bar in Fig. 3b without naming a source (docs/mmbu_source_coverage.csv row '[unnamed source(s)]
+  Cryo-Electron Tomography', candidate cziicryoetobjectidentificationexperimentaltrainingdata). The portal's public 2024 release
+  makes it a plausible MMBU source (possible_source). Particles are small (ferritin about 6 nm radius = 6 voxels), so crops must
+  stay near native resolution. Hash-dedup slices against the reference sets before use (docs/compliance.md section 4)."

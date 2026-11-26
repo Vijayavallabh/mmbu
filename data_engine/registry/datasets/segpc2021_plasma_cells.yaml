@@ -1,0 +1,110 @@
+# SegPC-2021 (Gupta et al., Medical Image Analysis 84:102677, 2023): bone marrow aspirate smear images with instance masks of
+# the nucleus and cytoplasm of plasma cells marked by an oncologist (ISBI 2021 challenge, IIIT-Delhi / AIIMS New Delhi). One
+# label space (nucleus vs cytoplasm of the marked cells). Researched 2026-11-26 from the IEEE DataPort dataset page (read through
+# WebFetch), the challenge-winner paper (arXiv 2111.05125, Paperclip) and Crossref metadata of the dataset paper. No image, mask
+# or archive byte was downloaded.
+id: segpc2021_plasma_cells
+name: "SegPC-2021 - nucleus and cytoplasm instance masks of plasma cells in bone marrow aspirate smear images"
+version: "IEEE DataPort doi:10.21227/7np1-2q42 (TCIA_SegPC_dataset.zip, listed at 4.49 GB), released 2021"
+mmbu_source_risk: possible_source
+source:
+  url: https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images
+  paper: https://doi.org/10.1016/j.media.2022.102677
+  download_group: segpc2021
+  download:
+    - method: registration
+      ref: https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images
+      size_gb: 4.49
+      note: "HUMAN STEP: 'Open Access dataset files are accessible to all logged in users' (page): log in with a free IEEE account
+        (no IEEE membership or subscription needed for open-access files), then download TCIA_SegPC_dataset.zip (listed 4.49 GB).
+        Creating the account is an outward-facing action for the user. After login the file is served from a signed URL; if it
+        honours HTTP range requests, fetch only the train/ and validation/ members (central directory first) and never the test/
+        images. submission_and_evaluation_scripts_and_readme.zip is organiser code: never run it (compliance section 9)"
+license:
+  terms: "CC BY 4.0 (IEEE DataPort licence field 'Creative Commons Attribution')"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images (read
+    2026-11-26) - licence field 'Creative Commons Attribution' linking to the CC BY 4.0 deed; 'Open Access dataset files are
+    accessible to all logged in users'; the page asks users to cite the PCSeg paper (PLoS ONE 2018) and the SegPC-2021 Medical Image
+    Analysis paper. data_engine/registry/candidates.csv (segpc2021) records the DataCite rights 'Creative Commons Attribution 4.0
+    International' for doi:10.21227/7np1-2q42 (https://api.datacite.org/dois/10.21227/7np1-2q42; re-check at approval)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Gupta A, Gehlot S, Goswami S, Motwani S, et al. SegPC-2021: A challenge & dataset on segmentation of Multiple
+    Myeloma plasma cells from microscopic images. Medical Image Analysis 84:102677 (2023), doi:10.1016/j.media.2022.102677; data:
+    IEEE DataPort doi:10.21227/7np1-2q42 (CC BY 4.0)"
+  generator: null                    # oncologist-marked cells; nucleus by an in-house CNN, cytoplasm by MATLAB Local Graph Cut, then refined (arXiv 2111.05125 section 2): semi-automatic, noisy
+  needs_human: "(1) Licence CC BY 4.0, tier A; approve or reject the row. (2) Access: create a free IEEE account and download the
+    zip (user action; no terms beyond the CC BY licence are shown for open-access files, but read any click-through at login and
+    record it). (3) Label quality: the masks are semi-automatic and noisy (spiky contours, missed pale cytoplasm; arXiv 2111.05125
+    Fig. 2); keep them for grounded_mask only, no detection or counting (only oncologist-selected cells are annotated, not every
+    cell). (4) Possible image overlap with the same group's TCIA collections MiMM_SBILab and SN-AM (same microscope, stain and
+    hospital; not registered): hash-dedup if those are ever added."
+  permission: null
+split:
+  official:
+    train: "298 images with ground truth (IEEE DataPort description)"
+    val: "200 images with ground truth (used only for evaluation, organizer clarification 2026-10-19)"
+    test: "277 images, ground truth not shared; never fetched or opened"
+  use: [train]
+  group_key: image
+  notes: "Official train / validation / test split from the release (775 stain-normalized images: 298 / 200 / 277). Patient ids are
+    not published, so group = image for core's holdout inside train; images of one patient may fall on both sides (optimistic
+    MSV-ID). The challenge-winner paper notes 'The competition training data for the final phase consisted of 498 images' (train
+    + validation)."
+tasks:
+  - type: grounded_mask
+    label_source: "per-instance mask images of the training split: each marked plasma cell has its own mask in which nucleus and
+      cytoplasm pixels carry different values ('nucleus and cytoplasm are marked separately', page; 'masks are provided for each
+      instance separately', arXiv 2111.05125 Fig. 1); merged per image into a label map nucleus / cytoplasm. Verify the pixel
+      values and file naming on download"
+labels:
+  - native: "nucleus"
+    target: "plasma cell nucleus"
+    renderings: ["plasma cell nucleus", nucleus]
+    synonyms: []
+    field: "nucleus value of the per-instance masks (verify)"
+    provenance: "https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images
+      ('nucleus and cytoplasm are marked separately'); arXiv 2111.05125 section 3.1 ('In the SegPC-2021 challenge, pixels belong to
+      one of two classes, apart from the background: nucleus or cytoplasm')"
+  - native: "cytoplasm"
+    target: "plasma cell cytoplasm"
+    renderings: ["plasma cell cytoplasm", cytoplasm]
+    synonyms: []
+    field: "cytoplasm value of the per-instance masks (verify)"
+    provenance: "https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images
+      ('nucleus and cytoplasm are marked separately'); arXiv 2111.05125 section 2 ('their cytoplasm was segmented using MATLAB's
+      Local Graph Cut tool') and 3.1"
+question:
+  options_name: "cell compartment"
+  context: "A brightfield light microscopy image at 1000x magnification of a Jenner-Giemsa stained human bone marrow aspirate smear,
+    colour-normalized"
+metadata:
+  medical_domain: [hematology, oncology]
+  modality: light microscopy
+  submodality: brightfield
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bone marrow
+  stain: Jenner-Giemsa
+  per_class_overrides: {}
+  provenance: "IEEE DataPort description (microscopic images captured from bone marrow aspirate slides of patients diagnosed with
+    multiple myeloma, stained with Jenner-Giemsa; 775 stain-color-normalized images captured with two cameras); arXiv 2111.05125
+    section 2 ('images captured from slides of bone marrow aspirates collected from patients suffering from MM. The competition
+    organizers used stain color normalization'); TCIA MiMM_SBILab / SN-AM pages of the same group (Nikon Eclipse-200, 1000x).
+    Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/segpc2021.py (per-instance masks -> one label map per image)
+adapter_args:
+  status: "PROPOSED: verify on download. Zip layout, file naming and mask values were not read; nothing was downloaded."
+  split_rule: "official folders train/ and validation/ (names to verify); validation is evaluation-only and test/ is never extracted
+    (fetch_config segpc2021.extract.exclude ['*test*'])"
+  group_from: image
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
+size_gb: 4.49
+notes: "775 stain-normalized bone marrow aspirate images (two cameras) of multiple myeloma patients with instance masks of
+  oncologist-selected plasma cells (nucleus and cytoplasm). Matches the 'bone-marrow smear instance segmentation' hint of the batch
+  request; the registry's bone-marrow entries (bone_marrow_cytomorphology_mll, bmcells49_cell_type, bonemarrowwsi_*) are cell-type
+  classification or boxes, not cytoplasm/nucleus masks. Listed in GMAI-MMBench Table 4 (arXiv 2408.03361), so hash-dedup against
+  the reference sets is essential (compliance section 4). Training records: 298 images x a few marked cells each."

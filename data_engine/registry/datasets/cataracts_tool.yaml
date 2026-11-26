@@ -1,0 +1,163 @@
+# CATARACTS (Brest University Hospital cataract surgery videos, CATARACTS 2017/2018/2020 challenges): the 21-tool usage label space
+# of the 25 official training microscope videos. Registered 2026-11-26 (registry batch 4 candidate) from primary sources only: the
+# IEEE DataPort open-access record (licence, access, file list), the DataCite record of doi:10.21227/ac97-8m18, the CATARACTS2020
+# challenge page, the dataset papers (Al Hajj et al., Medical Image Analysis 52 (2019) 24-41; Al Hajj et al., MedIA 2018,
+# arXiv:1710.01559, section 5.1 and Table 1) and a systematic review quoting the tool list (PMC11033603). No video, image or
+# ground-truth file was downloaded (the DataPort files need a login).
+id: cataracts_tool
+name: "CATARACTS: cataract surgery microscope videos (Brest) - surgical tool in use (21 tools), official training videos"
+version: "IEEE DataPort open-access record doi:10.21227/ac97-8m18 (DataCite publicationYear 2021; the ground truth of the 2017,
+  2018 and 2020 challenge test sets has since been released). Files listed on the page: Videos (117.8 GB), CATARACTS2018_images
+  (691.2 GB), ground_truth.zip (18.55 MB), evaluation_scripts.zip (7.84 KB)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://ieee-dataport.org/open-access/cataracts
+  paper: https://doi.org/10.1016/j.media.2018.11.008
+  download_group: cataracts
+  download:
+    - method: registration
+      ref: https://ieee-dataport.org/open-access/cataracts
+      filename: "Videos"
+      size_gb: 117.8
+      note: "Listed on the DataPort page as 'Videos (117.8 GB)': the 50 microscope (tool-tissue) videos and, per the page text, the
+        surgical-tray videos of the 2018 edition. 'Open Access dataset files are accessible to all logged in users'; 'IEEE
+        Membership is not required.' A human logs in with a free IEEE account (license.needs_human). Fetch only the 25 official
+        training microscope videos (train01..train25, naming to be verified) if the item is a folder of per-video files; if it is
+        one archive, list it first and extract only training microscope videos (fetch_config extract.include), never the test
+        videos or the tray videos. Size of the training microscope subset is about half of the microscope total (estimate). The record's file keys
+        ('videos_zip', 'ground_truth_zip') and data format ('*.zip; *.csv; *.mp4') suggest Videos is a single zip; if so the whole
+        117.8 GB must be fetched transiently (check /home free space >= 300 GB after it) and only training microscope members
+        extracted; size_gb 59 is the kept share, not the transfer."
+    - method: registration
+      ref: https://ieee-dataport.org/open-access/cataracts
+      filename: "ground_truth.zip"
+      size_gb: 0.019
+      note: "'ground_truth.zip (18.55 MB)': per-frame tool-usage annotations (and the 2020 step annotations used by cataracts_step).
+        It also holds the released test-set ground truth: extract only the training-video files (fetch_config extract.include);
+        test files are never extracted or opened. The 691.2 GB CATARACTS2018_images item (frames of the 2018 tray/microscope
+        edition) is not a download ref."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the IEEE DataPort record and its DataCite rights; the page
+    asks users to cite Al Hajj et al. (MedIA 2019). BUT the official challenge Download page (the data owners' own terms page,
+    which links to the DataPort record) says 'This dataset must not be used for commercial purposes.' Two statements for one
+    dataset: the stricter non-commercial reading is applied (tier B, as for edd2020), i.e. CC BY 4.0 attribution terms plus a
+    no-commercial-use condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://ieee-dataport.org/open-access/cataracts - licence 'Creative Commons Attribution'
+    (https://creativecommons.org/licenses/by/4.0/); 'Open Access dataset files are accessible to all logged in users.'; 'IEEE
+    Membership is not required.' https://api.datacite.org/dois/10.21227/ac97-8m18 - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0'); description 'This dataset consists of 50 cataract surgery. It was annotated for
+    two main tasks: surgical tool presence detection and surgical activity recognition. It was divided into two sets (train, test)
+    for the surgical tool presence detection task and 3 sets (train, dev, test) for the activity recognition task.' and 'The ground
+    truth of the test sets of these challenges are now released so the community can use it to benchmark algorithms'. Accessed
+    2026-11-26. https://cataracts.grand-challenge.org/Download/ (official CATARACTS challenge site, 'This dataset has been
+    published on IEEE dataport') - 'This dataset must not be used for commercial purposes. Scientific publications (journal
+    publications, conference papers, technical reports) based on CATARACTS data must cite the following paper: Al Hajj H ...'
+    (accessed 2026-11-26; the earlier registration missed this page). A user comment on the DataPort page is titled 'for
+    research only' (body 'Thank you for sharing!'); it is not an official term"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Al Hajj H, Lamard M, Conze P-H, Roychowdhury S, Hu X, Maršalkaitė G, Zisimopoulos O, Dedmari MA, Zhao F, Prellberg
+    J, et al., Quellec G. CATARACTS: Challenge on automatic tool annotation for cataRACT surgery. Medical Image Analysis 52, 24-41
+    (2019), doi:10.1016/j.media.2018.11.008. Dataset: CATARACTS, IEEE DataPort (2021), doi:10.21227/ac97-8m18, licensed under CC BY
+    4.0 (https://creativecommons.org/licenses/by/4.0/); frames extracted, cropped and resized by us"
+  generator: null
+  needs_human: "(1) ACCESS (human step): log in to IEEE DataPort with a free IEEE account (no membership needed) and fetch only the
+    training microscope videos and the training part of ground_truth.zip (source.download notes). (2) CROSS-DATASET TEST OVERLAP
+    (decision): insegcat_2_cadis holds CaDIS frames sampled from these same 25 training videos; CaDIS's official test videos (2, 12,
+    22 per the CaDIS paper; folder test/ also holds video 19) and validation videos (5, 7, 16) are CATARACTS training videos.
+    Proposed, as for the Cholec80 / Endoscapes / m2caiseg rulings: never decode CaDIS test videos 2, 12, 19, 22; hold out CaDIS
+    validation videos 5, 7, 16 together with the insegcat_2_cadis holdout video(s) under one shared holdout namespace by video.
+    Confirm that CaDIS 'VideoN' equals CATARACTS training video N before the first build. (3) LICENCE (decision): DataPort/DataCite say CC BY 4.0, but the
+    official challenge Download page says 'This dataset must not be used for commercial purposes'; registered under the stricter
+    non-commercial reading (tier B, nc_hidden_only, commercial_ok false). For-profit affiliation: NC research use with an
+    NC-licensed released model and full disclosure, as for the other NC entries. Tier-A-only uses (external APIs,
+    docs/compliance.md section 6) are not allowed for these frames."
+  permission: null
+split:
+  official:
+    train: "25 training videos (tool-presence task; arXiv:1710.01559 section 5.1: 'The dataset was divided into a training set (25
+      videos) and a test set (25 videos). Division was made in such a way that each tool appears in the same number of videos from
+      both subsets (plus or minus one)'). The CATARACTS2020 step task keeps the same 25 videos for training (arXiv:2309.14538: 'train
+      set (25 videos), val set (5 videos), and test set (20 videos)')"
+    test: "25 test videos (2017 tool task); in 2020 re-split into 5 validation and 20 test videos (all from the 2017 test half).
+      Never decoded"
+  use: [train]
+  group_key: video_id
+  notes: "One video = one surgery of one patient (challenge Data page: 50 surgeries; 'Patients were 61 years old on average ...
+    There were 38 females and 12 males', i.e. 50 patients; treat a video as the group).
+    Organizer scope (2026-10-19, docs/compliance.md section 4): official training videos only. Holdout by video hash under a
+    namespace shared with insegcat_2_cadis and cataracts_step (proposed holdout_namespace cataracts), with the CaDIS test videos
+    excluded and the CaDIS validation videos held out (license.needs_human (2)). The tool labels of the training videos are
+    adjudicated per frame; 'The classification performance for theta was assessed only in frames where experts agreed'."
+tasks:
+  - {type: ungrounded_classification, label_source: "per-frame tool-usage vectors of the training videos in ground_truth.zip (21 binary columns, one per tool; arXiv:1710.01559: 'A tool was considered to be in use whenever it was in contact with the eyeball'); a frame becomes a record only when exactly one tool is in use and both annotators agreed (columns and agreement encoding verified on download)"}
+labels:
+  - {native: "biomarker", target: "biomarker", renderings: ["biomarker"], synonyms: ["surgical marker"], provenance: "arXiv:1710.01559 Table 1 (CATARACTS tool list, prevalence 0.0168 % of training frames); PMC11033603 ('The presence of the following 21 instruments is labeled in the dataset: biomarker, ...'). Native column name verified on download"}
+  - {native: "Charleux cannula", target: "Charleux cannula", renderings: ["Charleux cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "hydrodissection cannula", target: "hydrodissection cannula", renderings: ["hydrodissection cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "Rycroft cannula", target: "Rycroft cannula", renderings: ["Rycroft cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "viscoelastic cannula", target: "viscoelastic cannula", renderings: ["viscoelastic cannula"], synonyms: ["OVD cannula"], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "cotton", target: "cotton", renderings: ["cotton", "cotton swab"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "capsulorhexis cystotome", target: "capsulorhexis cystotome", renderings: ["capsulorhexis cystotome", "cystotome"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "Bonn forceps", target: "Bonn forceps", renderings: ["Bonn forceps"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "capsulorhexis forceps", target: "capsulorhexis forceps", renderings: ["capsulorhexis forceps"], synonyms: ["rhexis forceps"], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "Troutman forceps", target: "Troutman forceps", renderings: ["Troutman forceps"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "needle holder", target: "needle holder", renderings: ["needle holder"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "irrigation/aspiration handpiece", target: "irrigation/aspiration handpiece", renderings: ["irrigation/aspiration handpiece", "I/A handpiece"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "phacoemulsifier handpiece", target: "phacoemulsifier handpiece", renderings: ["phacoemulsifier handpiece", "phaco handpiece"], synonyms: ["phacoemulsification handpiece"], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "vitrectomy handpiece", target: "vitrectomy handpiece", renderings: ["vitrectomy handpiece"], synonyms: ["vitrector handpiece"], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "implant injector", target: "implant injector", renderings: ["implant injector", "lens injector"], synonyms: ["intraocular lens injector"], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "primary incision knife", target: "primary incision knife", renderings: ["primary incision knife", "primary knife"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "secondary incision knife", target: "secondary incision knife", renderings: ["secondary incision knife", "secondary knife"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "micromanipulator", target: "micromanipulator", renderings: ["micromanipulator"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "suture needle", target: "suture needle", renderings: ["suture needle"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "Mendez ring", target: "Mendez ring", renderings: ["Mendez ring"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "Vannas scissors", target: "Vannas scissors", renderings: ["Vannas scissors"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+question:
+  options_name: "surgical instrument"
+  context: "A color video frame of the anterior segment of a human eye captured through an ophthalmic operating microscope during lens surgery"
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Ophthalmic operating-microscope video frames (Zeiss OPMI Lumera T microscope, Toshiba 180I camera, MediCap
+    USB200 recorder, 1920 x 1080 at about 30 fps). Mapped like insegcat_1, insegcat_2_cadis, sics155_phase and migs_goniotomy_*:
+    the paper taxonomy has no surgical-microscope entry, and its endoscopy submodalities denote inserted scopes"
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:1710.01559 section 5.1 ('The CATARACTS dataset contains 50 videos of cataract surgeries performed in Brest
+    University Hospital'; 'Surgeries were monitored through an OPMI Lumera T microscope (Carl Zeiss Meditec, Jena, Germany). Videos
+    were recorded with a 180I camera (Toshiba, Tokyo, Japan) and a MediCap USB200 recorder'; 'The frame definition was 1920x1080
+    pixels and the frame rate was approximately 30 frames per second'); IEEE DataPort page (patients 61 years old on average) +
+    arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/cataracts.py (module name = download_group; not written yet), mode tool; shared with cataracts_step (mode step); frames sampled from the training microscope videos, labels from ground_truth.zip
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). File names, CSV columns and the
+    disagreement encoding come from the papers, not from the files"
+  mode: tool
+  train_videos: "the 25 official training microscope videos minus CaDIS test videos 2, 12, 19, 22 (license.needs_human (2))"
+  holdout_videos: "CaDIS validation videos 5, 7, 16 plus the shared-namespace hash holdout"
+  holdout_namespace: cataracts        # proposed; shared with cataracts_step and (after the user's decision) insegcat_2_cadis
+  frame_sampling: "1 frame per second; keep a frame only when exactly one tool is in use with annotator agreement; cap per tool
+    and video to limit near-duplicates"
+  never_decode: "every test video (2017 test half = 2020 validation + test) and every surgical-tray video, decided from the file
+    name before any decoding"
+  layout_evidence: "https://ieee-dataport.org/open-access/cataracts (file list); arXiv:1710.01559 section 5.1 (annotation protocol)"
+size_gb: 59.0
+notes: "50 phacoemulsification cataract surgeries recorded at Brest University Hospital (2015), 21 tools annotated per frame by two
+  experts with adjudication. Records: about 25 videos x 11 min x 60 s = 16,400 frames at 1 fps; frames with a single agreed tool are
+  perhaps a third to a half of them, so roughly 5,000-8,000 training records before per-class capping (estimate). Rare tools
+  (biomarker 0.017 %, Vannas scissors 0.044 %, needle holder 0.082 % of training frames, arXiv:1710.01559 Table 1) may yield only
+  a handful of frames. size_gb is the estimated training-microscope share of the 117.8 GB Videos item plus ground_truth.zip.
+  Relation to registered entries: insegcat_2_cadis (CaDIS-derived instance masks, 15 instrument classes) uses frames of the same
+  training videos; this entry adds whole-frame 'which tool is in use' labels over all 21 tools, including six absent from
+  insegcat_2_cadis (biomarker, cotton, Troutman forceps, needle holder, Mendez ring, Vannas scissors). sics155_phase (manual
+  small-incision surgery) and insegcat_1 (Cataract-101 frames, Klagenfurt) are other centres. MMBU evidence: CATARACTS appears in
+  the MMBU paper's Fig. 1 word cloud of commonly used datasets in existing VLM evaluation sets (docs/mmbu_source_coverage.csv; context
+  only, MMBU does not say it uses CATARACTS), (source evidence: possible_source; registered nc_hidden_only because the challenge terms forbid commercial use). Optical imaging is a weak public-dev modality (0.22 / 0.23).
+  Hash-dedup every frame against the reference sets and against insegcat_2_cadis before use (docs/compliance.md section 4)."

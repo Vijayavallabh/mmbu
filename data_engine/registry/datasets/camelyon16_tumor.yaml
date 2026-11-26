@@ -1,0 +1,167 @@
+# CAMELYON16 (Ehteshami Bejnordi et al., JAMA 318(22):2199-2210, 2017; Litjens et al., GigaScience 7(6):giy065, 2018): H&E
+# whole-slide images of sentinel lymph node sections from Radboud UMC and UMC Utrecht. One label space: lesion-level 'Tumor'
+# regions of the 111 annotated training tumour slides, plus 'normal' regions of the 159 tumour-free training slides. Researched
+# 2026-11-26 from the publisher's AWS Open Data bucket s3://camelyon-dataset (anonymous ListObjectsV2 of prefix CAMELYON16/: 1,366
+# keys with sizes; README.md, license.txt and checksums.md5 read), plus the CAMELYON17 Data page and AWS registry evidence already
+# recorded in camelyon17_tumor.yaml. No slide, mask, annotation XML or label byte was downloaded.
+id: camelyon16_tumor
+name: "CAMELYON16 - H&E sentinel lymph node whole-slide images (lesion-level tumor regions and tumor-free slides, training set)"
+version: "Publisher's AWS Open Data copy s3://camelyon-dataset/CAMELYON16/ as listed 2026-11-26: 1,366 keys (images/ 399 slides =
+  normal 159 + tumor 111 + test 129; annotations/ 160 XML = tumor 111 + test 49; masks/ 399; background_tissue/ 400; evaluation/
+  3; README.md, license.txt, checksums.md5, pathology-tissue-background-segmentation.json), objects dated 2022-09-28. README:
+  normal_86 'Originally misclassified, renamed to tumor_111'; test_049 removed as a duplicate"
+mmbu_source_risk: possible_source
+source:
+  url: https://camelyon16.grand-challenge.org/
+  paper: https://doi.org/10.1001/jama.2017.14585
+  download_group: camelyon16
+  download:
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/README.md", size_gb: 0.000004, bytes: 3642, md5: "294379eb7070edaa110ad4b58f5ab242", note: "S3 README (read 2026-11-26): 399 WSIs from RUMC and UMCU, ASAP XML groups 'Tumor' / 'Exclusion', masks (1 = normal tissue, 2 = tumour), the 20 non-exhaustively annotated tumour slides, removed files"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/license.txt", size_gb: 0.000007, bytes: 7260, md5: "ea475f078dcd6ddba96e155a89bc33ee", note: "'CAMELYON16 data set is available under CC0.' followed by the CC0 1.0 legal code (read 2026-11-26)"}
+    - {method: http, ref: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/checksums.md5", size_gb: 0.00006, bytes: 55360, note: "MD5 list of the S3 files (963 lines); used to check the XMLs and masks"}
+    - method: s3
+      ref: "s3://camelyon-dataset/CAMELYON16/annotations/tumor_*.xml"
+      size_gb: 0.0619
+      bytes: 61925088
+      note: "The 111 training lesion XMLs tumor_001-tumor_111 only (61.9 MB in total per the listing). The same prefix also holds
+        49 test_*.xml (official test reference annotations): the glob excludes them and they are never fetched or read"
+    - method: s3
+      ref: "s3://camelyon-dataset/CAMELYON16/masks/tumor_*_mask.tif"
+      size_gb: 2.537
+      bytes: 2537013340
+      note: "111 training tumour-slide masks (value 2 = tumour rasterized from the polygons; value 1 = automatically detected normal
+        tissue only where annotation is exhaustive, README). test_*_mask.tif (129) are never fetched"
+    - method: s3
+      ref: "s3://camelyon-dataset/CAMELYON16/masks/normal_*_mask.tif"
+      size_gb: 1.18
+      note: "Masks of the 50 hash-selected normal slides only (value 1 = tissue, automatically detected; used to sample negative
+        patches). All 159 normal masks are 3.756 GB (3,755,899,646 bytes); the other 109 are not needed and are not fetched;
+        size_gb = 50/159 of the total, an estimate"
+    - method: s3
+      ref: "s3://camelyon-dataset/CAMELYON16/images/tumor_*.tif"
+      size_gb: 18.6
+      note: "111 training tumour slides, 234.09 GB as whole objects (0.33-3.97 GB each). Fetch only the pyramid levels downsampled
+        >= 4x by HTTP range requests, as fetch_config camelyon17.extract.tiff_levels does (camelyon17 kept 23.38 GB of 297.43 GB,
+        7.9%; size_gb here is that fraction of the objects, an estimate)"
+    - method: s3
+      ref: "s3://camelyon-dataset/CAMELYON16/images/normal_*.tif"
+      size_gb: 7.9
+      note: "Proposed: 50 of the 159 training normal slides (hash-selected; 297.75 GB as whole objects for all 159), coarse levels
+        only as above; about 7.9 GB. images/test_*.tif (129 slides, 220.67 GB) are official test material and are never fetched"
+license:
+  terms: "CC0 1.0 Universal (public domain dedication) for the CAMELYON16 data set (slides, annotations, masks), stated in the
+    bucket's license.txt and on the publisher's CAMELYON Data page and AWS Open Data registry entry"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/license.txt (read 2026-11-26; md5 ea475f078dcd6ddba96e155a89bc33ee
+    as in checksums.md5) - 'CAMELYON16 data set by Computational Pathology Group of Radboud University Medical Centre' / 'CAMELYON16
+    data set is available under CC0.' followed by 'Creative Commons Legal Code CC0 1.0 Universal'; https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/README.md
+    - 'See *license.txt* for licensing information.'; https://camelyon17.grand-challenge.org/Data/ (as recorded in camelyon17_tumor.yaml,
+    read 2026-10-25) - 'CAMELYON16 and CAMELYON17 data sets are open access and shared publicly on GigaScience, Google Drive and on
+    Baidu Pan.' and 'This work is made available under CC0.'; https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/camelyon.yaml
+    - 'License: CC0', 'ManagedBy: Radboud University Medical Center'."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ehteshami Bejnordi B, Veta M, Johannes van Diest P, van Ginneken B, Karssemeijer N, Litjens G, van der Laak JAWM, et
+    al. Diagnostic Assessment of Deep Learning Algorithms for Detection of Lymph Node Metastases in Women With Breast Cancer. JAMA
+    318(22):2199-2210 (2017), doi:10.1001/jama.2017.14585; Litjens G, et al. 1399 H&E-stained sentinel lymph node sections of breast
+    cancer patients: the CAMELYON dataset. GigaScience 7(6):giy065 (2018), doi:10.1093/gigascience/giy065 (CC0 requires no
+    attribution; cited as a courtesy)"
+  generator: null                    # hand-drawn ASAP polygons; masks' normal-tissue class is automatic (README) and is used only for sampling
+  needs_human: "Advisory, not a licence block (CC0, tier A). (1) PCam overlap: PCam (registered, trained, use [train, val]) is cut
+    from these same training slides (PCam meta 'wsi' = 'camelyon16_train_<slide>'). This entry therefore uses holdout_namespace pcam
+    with the identical group string, so every slide falls on the same side in both entries; confirm. Because pcam trains on its
+    validation slides too, a CAMELYON16 slide held out here could still have been seen through pcam: either accept that MSV-ID on
+    this entry is optimistic, or change pcam to use [train] only. (2) Storage: coarse pyramid levels of 111 + 50 slides, about 26.5 GB
+    (estimate from the camelyon17 fraction), plus masks of the same 161 slides (about 3.7 GB). (3) The 20 tumour slides with non-exhaustive annotations (README list) give Tumor
+    positives and masks only inside the annotated section; no negative patches are drawn from tumour slides. (4) The CAMELYON16
+    evaluation/reference.csv (test labels) and test_*.xml are official test material and are never read."
+  permission: null
+split:
+  official:
+    train: "270 training slides: normal_001-normal_160 without normal_086 (159; renamed to tumor_111) and tumor_001-tumor_111 (111),
+      from RUMC and UMCU (S3 listing and README)"
+    val: none
+    test: "129 slides test_001-test_130 without test_049 (S3 images/test_*.tif, annotations/test_*.xml for the 49 tumour test slides,
+      evaluation/reference.csv); never fetched or opened"
+  use: [train]
+  group_key: slide_id
+  notes: "Official train/test split of the challenge by file name ('normal_*' / 'tumor_*' = train, 'test_*' = test). No official
+    validation split. Patients are not identified; one slide per lymph node and patient as far as documented, so group = slide,
+    keyed 'camelyon16_train_<stem>' under holdout_namespace pcam (license.needs_human 1)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "patch label: 'Tumor' when at least 50% of the patch lies inside the slide's Tumor polygons minus Exclusion
+      polygons (tumour slides only); 'normal' for patches with at least 50% tissue from a normal_* slide (whole slide tumour-free).
+      Tumour-free patches of tumour slides get no label"
+  - type: grounded_mask
+    label_source: "Tumor region on patches of tumour slides with 5-95% tumour pixels (polygons rasterized at patch scale, Exclusion
+      cleared); one label 'Tumor'"
+  - type: grounded_box
+    label_source: "box of one connected Tumor component on a grounded_mask patch"
+  - type: detection
+    label_source: "boxes of every connected Tumor component on a patch of an exhaustively annotated tumour slide (the 20 README-listed
+      slides excluded), K <= 10, components below 0.2 mm equivalent diameter make the patch ineligible, as in camelyon17_tumor"
+labels:
+  - native: Tumor
+    target: tumor
+    renderings: [Tumor, tumor tissue, tumour]
+    synonyms: [metastasis, metastases, metastatic tumor, tumor cells]
+    field: "ASAP XML Annotation/@PartOfGroup 'Tumor' minus 'Exclusion' cut-outs; mask value 2"
+    provenance: "https://camelyon-dataset.s3.amazonaws.com/CAMELYON16/README.md ('The provided XML files may have two groups of
+      annotations (\"Tumor\", or \"Exclusion\") ... Annotations belonging to group \"Tumor\" represent tumor areas and annotations within
+      group \"Exclusion\" are non-tumor areas which have been cut-out from the original annotations in the \"Tumor\" group.'; 'The maks
+      files have value 1 for normal tissue, and 2 for tumor'); verify the PartOfGroup strings on download"
+  - native: normal
+    target: normal lymph node tissue
+    renderings: [normal, normal tissue, no tumor]
+    synonyms: [tumor-free, negative for tumor]
+    field: "slide name prefix 'normal_' (tumour-free training slide; whole slide inherited by its patches); mask value 1 'normal
+      tissue' on those slides"
+    provenance: "S3 listing of CAMELYON16/images/ (159 'normal_NNN.tif' and 111 'tumor_NNN.tif' training slides, 2026-11-26) and
+      README ('normal_86: Originally misclassified, renamed to tumor_111'; 'The maks files have value 1 for normal tissue'); JAMA 2017
+      (doi:10.1001/jama.2017.14585): slides with and without nodal metastases"
+question:
+  options_name: finding
+  context: "A region of a whole slide image of a hematoxylin and eosin stained tissue section of an excised human sentinel lymph
+    node, digitized on a brightfield slide scanner"
+metadata:
+  medical_domain: [oncology, pathology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: lymph nodes
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "CAMELYON16 README ('399 whole-slide images (WSIs) of sentinel lymph node from two independent data sets collected in
+    Radboud University Medical Center (Nijmegen, The Netherlands), and the University Medical Center Utrecht'; 'detection of
+    metastases in hematoxylin and eosin (H&E) stained whole-slide images of lymph node sections'); GigaScience 2018 data note
+    (scanners, 0.23-0.25 um/px), as in camelyon17_tumor. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed: reuse data_engine/adapters/custom/camelyon17.py (Pyramid reader, polygon rasterization, sampling) under download_group camelyon16
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the S3 listing and README of 2026-11-26; nothing was downloaded."
+  split_rule: "parse the stem before any file is opened: 'normal_NNN' / 'tumor_NNN' = official train, 'test_NNN' = official test,
+    never fetched (none is a ref; an error if one is on disk)"
+  slide_roles: "annotated = the 111 tumor_* slides with an XML (Tumor positives, grounded_mask, grounded_box, detection; detection
+    only on the 91 exhaustively annotated ones); negative pool = the hash-selected 50 normal_* slides (ungrounded 'normal' only)"
+  non_exhaustive: [tumor_010, tumor_015, tumor_018, tumor_020, tumor_025, tumor_029, tumor_033, tumor_034, tumor_044, tumor_046,
+    tumor_051, tumor_054, tumor_055, tumor_056, tumor_067, tumor_079, tumor_085, tumor_092, tumor_095, tumor_110]   # README list
+  xml_groups: {Tumor: tumor, Exclusion: exclusion}
+  label_values: {Tumor: Tumor, normal: normal}
+  mask_values: {"1": Tumor}          # per-patch label map, as camelyon17_tumor
+  patch: {size: 1024, mpp: 1.0}
+  group_from: 're:(?P<g>(?:normal|tumor)_\d{3})'   # group string 'camelyon16_train_<g>' to match the pcam meta 'wsi' column
+  holdout_namespace: pcam
+  never_read: "images/test_*, annotations/test_*.xml, masks/test_*, background_tissue/test_*, evaluation/ (evaluate.py, example.csv,
+    reference.csv)"
+size_gb: 30.3
+notes: "CAMELYON16: 399 H&E sentinel lymph node WSIs (RUMC and UMCU; 270 training slides, 129 test). Training: 159 tumour-free and
+  111 tumour slides with exhaustive lesion polygons on 91 of them. IMAGES ARE NOT NEW TO THE REGISTRY: pcam (trained) is 96 x 96 px
+  patches of these training slides; this entry adds region-level masks, boxes and larger fields at 1 um/px from the same slides,
+  so its value is the grounded tasks, not new images (priority medium-low). CAMELYON17 (camelyon17_tumor) is a separate set of
+  1,000 slides ('1399 unique' slides across both, GigaScience). The MMBU paper's Fig. 1 word cloud lists CAMELYON16 among commonly
+  used datasets (docs/mmbu_source_coverage.csv; context only). size_gb = estimated coarse levels (18.6 + 7.9 GB) + masks (2.54 GB
+  tumour + about 1.18 GB for the 50 selected normal slides) + XMLs. Hash-dedup against the reference sets before use (compliance section 4)."

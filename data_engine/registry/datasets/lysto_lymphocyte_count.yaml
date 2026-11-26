@@ -1,0 +1,103 @@
+# LYSTO - Lymphocyte Assessment Hackathon (Jiao et al., IEEE JBHI 28(3):1161-1172, 2024, doi:10.1109/JBHI.2023.3327489; arXiv
+# 2301.06304): 299 x 299 patches of CD3 / CD8 immunohistochemistry slides of breast, colon and prostate cancer with the number of
+# positive lymphocytes per patch. One label space: the official count bins. Researched 2026-11-26 from the Zenodo record 3513571
+# (API metadata through WebFetch; Zenodo answered this host with HTTP 403 'unusual traffic'), the challenge home page
+# (lysto.grand-challenge.org, read with curl; the Data page is closed to non-participants) and the paper (Paperclip). No image or
+# label byte was downloaded.
+id: lysto_lymphocyte_count
+name: "LYSTO - CD3/CD8 immunohistochemistry patches with positive lymphocyte count bins (breast, colon, prostate cancer)"
+version: "Zenodo record 3513571 (doi:10.5281/zenodo.3513571, concept 3473557), published 2019-10-04: training.h5 5,365,019,104 B
+  (md5 7273788230d17ba1a6b809f99c92c2ba), training_labels.csv 620,066 B (md5 24a9854eda8144c87d4293174a81a77d)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://lysto.grand-challenge.org/
+  paper: https://doi.org/10.1109/JBHI.2023.3327489
+  download_group: lysto
+  download:
+    - {method: http, ref: "https://zenodo.org/records/3513571/files/training.h5?download=1", size_gb: 5.365, bytes: 5365019104, md5: 7273788230d17ba1a6b809f99c92c2ba, note: "official training set, 20,000 patches (HDF5). Open, no login. Zenodo answered this host with HTTP 403 ('unusual traffic') on 2026-11-26: retry later. The record's test.h5 (3,218,957,728 B) is official test material: never a ref, never fetched"}
+    - {method: http, ref: "https://zenodo.org/records/3513571/files/training_labels.csv?download=1", size_gb: 0.0006, bytes: 620066, md5: 24a9854eda8144c87d4293174a81a77d, note: "per-patch lymphocyte count and cancer type ('the cancer type are also recorded as optional information in the training set', paper); columns to verify on download"}
+license:
+  terms: "Conflicting official statements: the Zenodo record says CC BY 4.0, the challenge website says CC BY-NC 4.0. Registered
+    under the stricter reading, CC BY-NC 4.0 (non-commercial)"
+  url: http://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://zenodo.org/api/records/3513571 - metadata.license.id 'cc-by-4.0', access_right 'open', creators Ciompi F, Jiao Y,
+    van der Laak J (Radboud University Medical Center), title 'Lymphocyte Assessment Hackathon (LYSTO)'; https://lysto.grand-challenge.org/
+    (home page, read 2026-11-26) - 'This work is licensed under a Creative Commons Attribution-NonCommercial 4.0 International
+    License.' (link http://creativecommons.org/licenses/by-nc/4.0/), and 'If you are using the LYSTO dataset, you can cite it as
+    follows: Y. Jiao et al., \"LYSTO: The Lymphocyte Assessment Hackathon and Benchmark Dataset\" ...'; arXiv 2301.06304 section III
+    ('After the event, both training and test set were released publicly via the Zenodo platform. (https://zenodo.org/record/3513571)').
+    Whether the website notice covers the data or only the page content is not stated, hence the strict reading."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Jiao Y, van der Laak J, Albarqouni S, Li Z, Tan T, Bhalerao A, et al., Ciompi F. LYSTO: The Lymphocyte Assessment
+    Hackathon and Benchmark Dataset. IEEE Journal of Biomedical and Health Informatics 28(3):1161-1172 (2024),
+    doi:10.1109/JBHI.2023.3327489; data: Zenodo doi:10.5281/zenodo.3513571"
+  generator: null                    # manual exhaustive point annotation of CD3/CD8-positive cells in ROIs (paper section III, via the LYON annotations)
+  needs_human: "(1) LICENCE CONFLICT: Zenodo CC BY 4.0 vs website CC BY-NC 4.0. Registered as tier B, nc_hidden_only (the registry
+    convention for conflicting terms, e.g. flare22). The approver may upgrade to tier A / possible_source after written confirmation
+    from the organisers (Francesco Ciompi, Radboudumc; outward-facing, user sends). (2) Benchmark overlap: LYSTO is listed in
+    GMAI-MMBench Table 4 (arXiv 2408.03361), so hash-dedup will drop matched groups; decide whether LYSTO belongs on the GMAI-heavy
+    drop list (docs/compliance.md section 4) instead. (3) Group key: the paper reports 43 training slides, but the training.h5 /
+    training_labels.csv slide or patient field is not documented; verify on download. If no slide id exists, group by image only
+    (patches overlap: stride 200 px for 299 px patches, so neighbours share content and MSV-ID would leak)."
+  permission: null
+split:
+  official:
+    train: "20,000 patches from 43 slides (breast 18, colon 13, prostate 12) of two centres (paper Table I and section III.A)"
+    val: none
+    test: "12,000 patches from 40 slides of eight centres ('no overlap of data from the same patient was present in the two sets');
+      test.h5, never fetched"
+  use: [train]
+  group_key: slide_id
+  notes: "Official train/test split by slide and centre (paper section III.A: 'we split the set of slides into a training set
+    (n=43 slides) and a test set (n=40 slides)'). No validation split: core's group-hash holdout inside train serves MSV-ID, by slide
+    if the release identifies slides (license.needs_human 3)."
+tasks:
+  - type: counting
+    label_source: "training_labels.csv / training.h5 per-patch count y = 'the number of annotated lymphocytes within it' in the central
+      267 x 267 px (annotations within 4 um of the border ignored; paper section III.A and Fig. 1). Image-level count only, no points"
+  - type: ungrounded_classification
+    label_source: "the paper's official count bins applied to y: 0, 1-5, 6-10, 11-20, 21-50, 51-200, >200 ('all the patches were tagged
+      with a group label, indicating whether 0, 1~5, 6~10, 11~20, 21~50, 51~200, and >200 positive cells are presented', section
+      III.C); the bin is the label"
+labels:
+  - {native: "0", target: "0 positive lymphocytes", renderings: ["0", "no positive lymphocytes"], synonyms: [], field: "y == 0 (4,208 training patches)", provenance: "arXiv 2301.06304 (doi:10.1109/JBHI.2023.3327489) Table I ('No. of sample 0: 4,208 (21%)') and section III.C bins"}
+  - {native: "1-5", target: "1-5 positive lymphocytes", renderings: ["1-5", "1 to 5 positive lymphocytes"], synonyms: [], field: "1 <= y <= 5 (12,586)", provenance: "arXiv 2301.06304 Table I ('1~5: 12,586 (63%)') and section III.A ('We defined several bins to discrete lymphocytes counts, namely 1~5, 6~10, 11~20, 21~50, 51~200, and >200')"}
+  - {native: "6-10", target: "6-10 positive lymphocytes", renderings: ["6-10", "6 to 10 positive lymphocytes"], synonyms: [], field: "6 <= y <= 10 (2,008)", provenance: "arXiv 2301.06304 Table I ('6~10: 2,008 (10%)') and section III.A"}
+  - {native: "11-20", target: "11-20 positive lymphocytes", renderings: ["11-20", "11 to 20 positive lymphocytes"], synonyms: [], field: "11 <= y <= 20 (900)", provenance: "arXiv 2301.06304 Table I ('11~20: 900 (5%)') and section III.A"}
+  - {native: "21-50", target: "21-50 positive lymphocytes", renderings: ["21-50", "21 to 50 positive lymphocytes"], synonyms: [], field: "21 <= y <= 50 (290)", provenance: "arXiv 2301.06304 Table I ('21~50: 290 (1%)') and section III.A"}
+  - {native: "51-200", target: "51-200 positive lymphocytes", renderings: ["51-200", "51 to 200 positive lymphocytes"], synonyms: [], field: "51 <= y <= 200 (8)", provenance: "arXiv 2301.06304 Table I ('51~200: 8 (~0%)'; training maximum 70) and section III.A"}
+question:
+  options_name: "number of positive lymphocytes in the central region"
+  context: "A 299 x 299 pixel patch at about 0.24 micrometres per pixel of a human tissue section stained by immunohistochemistry
+    for a T-cell surface marker with a brown chromogen and hematoxylin counterstain, from a whole slide image"   # marker names (CD3/CD8) kept in metadata.stain: the QA flags acronyms in contexts
+metadata:
+  medical_domain: [pathology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: "breast, colon or prostate (per-patch cancer type in training_labels.csv)"
+  stain: "CD3 or CD8 immunohistochemistry (DAB) with hematoxylin"
+  per_class_overrides: {}
+  provenance: "arXiv 2301.06304 section III.A: '83 digital pathology whole-slide images (WSIs) of colon (n=28), breast (n=33) and
+    prostate (n=22) cancer slides', 'stained with either CD3 or CD8 immunohistochemistry, and digitized using a Pannoramic 250 Flash II
+    scanner (3DHistech, Hungary), resulting in WSIs with a pixel size of 0.24 um/pixel', 'patches of size 299 x 299 pixel at full
+    resolution (approximately 75 x 75 um tissue region)'; section II.C (CD3/CD8 'brown ring-shaped membrane in positive cells'; DAB
+    and hematoxylin channels). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/lysto.py (HDF5 patches + CSV counts)
+adapter_args:
+  status: "PROPOSED: verify on download. HDF5 dataset names and CSV columns not seen; nothing was downloaded."
+  bins: {"0": [0, 0], "1-5": [1, 5], "6-10": [6, 10], "11-20": [11, 20], "21-50": [21, 50], "51-200": [51, 200]}   # '>200' has no training patch (Table I) and is not registered
+  count_region: "central 267 x 267 px of the 299 x 299 patch: crop or outline it, because the count ignores the 16 px border"
+  group_from: slide_id               # from the release if present (license.needs_human 3)
+  holdout_namespace: null            # no other registry entry holds LYSTO/LYON images (checked 2026-11-26)
+size_gb: 5.366
+notes: "20,000 training patches of CD3/CD8 IHC (two Dutch centres; 43 slides) with weakly supervised counts; labels are counts
+  derived from exhaustive manual point annotations of LYON ROIs. Adds an immunohistochemistry label space (positive T-cell count)
+  that the registry lacks (tiger_lymphocytes is H&E). The bin '>200' of the official scheme has no training patch and is left out;
+  '51-200' has only 8 training patches. A second label space (cancer type: breast / colon / prostate) could be split off later
+  with data_engine/registry/split_spaces.py once the CSV strings are seen. Hash-dedup against the reference sets before use
+  (compliance section 4)."

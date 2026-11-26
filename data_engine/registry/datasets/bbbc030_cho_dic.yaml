@@ -1,0 +1,79 @@
+# BBBC030v1 - Chinese hamster ovary (CHO) cells imaged by differential interference contrast (DIC), Broad Bioimage Benchmark
+# Collection (Koos et al., Sci Rep 2016). One label space: hand-segmented cell outlines. Researched 2026-11-26 from the BBBC030
+# page and HTTP HEAD requests on its two files (sizes only). No image or ground-truth byte was downloaded.
+id: bbbc030_cho_dic
+name: "BBBC030 - Chinese hamster ovary cells imaged by differential interference contrast (DIC), hand-segmented cell outlines"
+version: "v1 (images.zip and ground_truth.zip, last modified 2016-01-06 per HTTP HEAD 2026-11-26)"
+mmbu_source_risk: possible_source
+source:
+  url: https://bbbc.broadinstitute.org/BBBC030
+  paper: https://doi.org/10.1038/srep30420
+  download_group: bbbc030
+  download:
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC030/images.zip", size_gb: 0.0511, bytes: 51142753, note: "60 DIC images (page)"}
+    - {method: http, ref: "https://data.broadinstitute.org/bbbc/BBBC030/ground_truth.zip", size_gb: 0.0002, bytes: 233932, note: "hand-segmented cell contours (page: 'We have hand-segmented the images and saved their contours')"}
+license:
+  terms: "CC BY 3.0 Unported (Peter Horvath and Krisztian Koos)"
+  url: http://creativecommons.org/licenses/by/3.0/
+  evidence: "https://bbbc.broadinstitute.org/BBBC030 (read 2026-11-26) - 'Copyright The BBBC030v1 image set are licensed under a
+    Creative Commons Attribution 3.0 Unported License by Peter Horvath and Krisztián Koós.' (link http://creativecommons.org/licenses/by/3.0/)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "We used image set BBBC030v1 [Koos K, Molnár J, Kelemen L, Tamás G, Horvath P. DIC image reconstruction using an
+    energy minimization framework to visualize optical path length distribution. Scientific Reports 6:30420 (2016),
+    doi:10.1038/srep30420] from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature Methods 9:637 (2012),
+    doi:10.1038/nmeth.2083]; licensed CC BY 3.0 by Peter Horvath and Krisztián Koós"
+  generator: null                    # hand segmentation (page)
+  needs_human: "(1) Licence: CC BY 3.0, tier A, commercial use allowed; approve or reject the row. (2) The ground-truth format
+    ('contours') is not described on the page: if it holds only outlines without per-cell instance identity, the entry yields
+    foreground masks (grounded_mask) only and no detection; decided on download."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "No official split (the page suggests ROC/AUC ranking of DIC reconstruction methods on all 60 images). Images are fields of
+    one experiment ('taken ... at the time when the cell initiated their attachment to the bottom of the dish'); no dish or
+    time-series id is published, so group = image (optimistic for MSV-ID if fields overlap). Core's default holdout gives about 5
+    MSV-ID images."
+tasks:
+  - type: grounded_mask
+    label_source: "ground_truth.zip hand-segmented cell contours rasterized to a mask per image; one label"
+labels:
+  - native: "cell"
+    target: "Chinese hamster ovary cell"
+    renderings: ["CHO cell", cell, "Chinese hamster ovary cell"]
+    synonyms: ["CHO cells"]
+    field: "inside of a hand-segmented contour (verify the encoding on download)"
+    provenance: "https://bbbc.broadinstitute.org/BBBC030 ('The image set consists of 60 Differential Interference Contrast (DIC)
+      images of Chinese Hamster Ovary (CHO) cells'; 'We have hand-segmented the images and saved their contours.')"
+question:
+  options_name: "structure"
+  context: "A differential interference contrast light microscopy image, taken with a 20x objective, of living adherent cultured
+    cells shortly after plating in a dish"
+metadata:
+  medical_domain: [biology]
+  modality: light microscopy
+  submodality: contrast
+  submodality_note: null
+  specimen: cricetulus griseus
+  body_part: cells
+  stain: null                        # label-free DIC
+  per_class_overrides: {}
+  provenance: "https://bbbc.broadinstitute.org/BBBC030: '60 Differential Interference Contrast (DIC) images of Chinese Hamster Ovary
+    (CHO) cells. The images are taken on an Olympus Cell-R microscope with a 20x lens at the time when the cell initiated their
+    attachment to the bottom of the dish.' CHO cells derive from the Chinese hamster (Cricetulus griseus). 'contrast' (synonym
+    'dic') is a light-microscopy submodality in data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # proposed data_engine/adapters/custom/bbbc030.py: contour files -> label maps (format unknown until download)
+adapter_args:
+  status: "PROPOSED: verify on download. Zip layouts and the contour format were not read; nothing was downloaded."
+  label: cell
+  group_from: image
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
+size_gb: 0.0513
+notes: "60 DIC images of CHO cells with hand-drawn outlines. Covers the 'contrast' (DIC) submodality, which has no registry entry;
+  MMBU Fig. 3b shows about 210 Contrast Microscopy items (docs/mmbu_source_coverage.csv). Not the MMBU mouse-embryo DIC source
+  (that candidate is bbbc003_mouse_embryo); listed in candidates.csv as bbbc030chinesehamsterovarycells. Hash-dedup against the
+  reference sets before use (compliance section 4)."

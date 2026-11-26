@@ -1,0 +1,117 @@
+# MoNuSeg 2018 (Kumar et al., IEEE TMI 36(7):1550-1560, 2017; Kumar et al., IEEE TMI 39(5):1380-1391, 2020): H&E 1000 x 1000
+# crops at 40x from TCGA diagnostic slides of seven organs with hand-drawn nucleus boundaries. One label space (nucleus).
+# Researched 2026-11-26 from the challenge Data page (monuseg.grand-challenge.org/Data/, read with curl; WebFetch got HTTP 403),
+# the Google Drive file pages it links (file names only) and secondary papers that restate the dataset facts (Paperclip). No
+# image, annotation or archive byte was downloaded.
+id: monuseg_nuclei
+name: "MoNuSeg 2018 - nucleus boundaries in H&E tissue images from TCGA slides of seven organs (training release)"
+version: "MoNuSeg 2018 Training Data (Google Drive file 'MoNuSeg 2018 Training Data.zip', linked from the Data page, read
+  2026-11-26)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://monuseg.grand-challenge.org/Data/
+  paper: https://doi.org/10.1109/TMI.2017.2677499
+  download_group: monuseg
+  download:
+    - method: gdrive
+      ref: "https://drive.google.com/file/d/1ZgqFJomqQGNnsx7w7QBzQQMVA16lbVCA"
+      filename: "MoNuSeg 2018 Training Data.zip"
+      size_gb: null
+      note: "Official training release, linked from the Data page as 'MoNuSeg 2018 Training data'; public Drive file, no form or
+        account. Size not read (a HEAD on drive.usercontent.google.com returned content-length 0 on 2026-11-26); 30 TIFF crops of
+        1000 x 1000 px plus XML annotations, expected well under 0.1 GB. The Data page's 'MoNuSeg 2018 Testing data'
+        (MoNuSegTestData.zip, Drive 1NKkSQ5T0ZNQ8aUhh0a8Dt2YKYCQXIViw) is official test material: never a ref, never fetched"
+    - method: gdrive
+      ref: "https://drive.google.com/file/d/1xYyQ31CHFRnvTCTuuHdconlJCMk2SK7Z"
+      filename: "Training Patient Organ information.pdf"
+      size_gb: null
+      note: "Supplementary document 'Training data organ information' (organ per training image); metadata only"
+license:
+  terms: "CC BY-NC-SA 4.0 (challenge data, Data page)"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+  evidence: "https://monuseg.grand-challenge.org/Data/ (read 2026-11-26) - 'The challenge data is released under the creative
+    commons license ( CC BY-NC-SA 4.0 ).' (link https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode); 'Training data
+    containing 30 images and around 22,000 nuclear boundary annotations has been released to the public previously as a dataset
+    article in IEEE Transactions on Medical imaging in 2017'; 'Please cite the following papers if you use the training and testing
+    datasets of this challenge'. The page's 'No external data should be used for training, it is the violation of the spirit and
+    rules of challenge' governs challenge participants only. The underlying slides are TCGA diagnostic images (TCGA data policy:
+    open-access tier, no use restriction)."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Kumar N, Verma R, Sharma S, Bhargava S, Vahadane A, Sethi A. A Dataset and a Technique for Generalized Nuclear
+    Segmentation for Computational Pathology. IEEE TMI 36(7):1550-1560 (2017), doi:10.1109/TMI.2017.2677499; Kumar N, Verma R,
+    Anand D, et al. A Multi-Organ Nucleus Segmentation Challenge. IEEE TMI 39(5):1380-1391 (2020), doi:10.1109/TMI.2019.2947628;
+    licensed CC BY-NC-SA 4.0; images from The Cancer Genome Atlas"
+  generator: null                    # manual nucleus boundaries (Data page: 'carefully annotating tissue images')
+  needs_human: "(1) Licence CC BY-NC-SA 4.0: tier B, nc_hidden_only; ShareAlike is met by the NC release of the weights (project
+    policy); raw data are not redistributed (redistribution_ok false). (2) TCGA overlap: every image is a crop of a TCGA diagnostic
+    slide, one patient per image; the TCGA barcode is in the file name. Proposed (as monusac2020_breast notes say for MoNuSeg):
+    group by 12-character TCGA patient barcode under holdout_namespace tcga with the same holdout_frac as the other TCGA entries, and
+    skip patients on data_engine/fetch_lists/tcga_test_patients.json (patients + extra_patients) before any image is read. (3)
+    Decide whether the 14 MoNuSeg official test patients join the shared TCGA test-patient list (their barcodes are needed; read
+    them from the Kumar 2020 supplementary table, not from the test zip, which is never fetched); until decided, they are only known
+    to be outside this entry. (4) Fig. 1 of the MMBU paper lists MoNuSeg among commonly used datasets (context only)."
+  permission: null
+split:
+  official:
+    train: "'MoNuSeg 2018 Training Data.zip': 30 images, about 22,000 annotated nuclei (Data page; 21,623 nuclei in secondary
+      sources), seven organs (breast, kidney, liver, prostate, bladder, colon, stomach)"
+    val: none
+    test: "14 images with about 7,000 nuclei, including lung and brain (Data page 'Testing Data'; secondary sources); never fetched"
+  use: [train]
+  group_key: patient_id
+  notes: "Official train/test split of the challenge; no validation split, so core's group-hash holdout inside train serves
+    MSV-ID. Group = TCGA patient barcode (each training image comes from a different patient's whole-slide image; PMC8226747 and
+    arXiv 2305.08396 restate 'For each selected individual patient from TCGA, an image was extracted from a distinct whole slide
+    image'). Shared TCGA rules in license.needs_human item 2."
+tasks:
+  - type: grounded_mask
+    label_source: "Annotations/<image>.xml nucleus polygons (one Region per nucleus; Data page's MATLAB reader HE_to_binary_nary_masks.m)
+      rasterized to a label map; one label"
+  - type: detection
+    label_source: "boxes of the nucleus polygons on tiled crops (at most K=10 per item)"
+  - type: counting
+    label_source: "number of nucleus polygons fully inside a tile"
+labels:
+  - native: "nucleus"
+    target: "cell nucleus"
+    renderings: [nucleus, nuclei, "cell nucleus"]
+    synonyms: [nuclei]
+    field: "XML Region polygons (every region is a nucleus boundary; verify the XML attributes on download)"
+    provenance: "https://monuseg.grand-challenge.org/Data/ ('Training data containing 30 images and around 22,000 nuclear boundary
+      annotations'; 'The dataset (images and annotations) can be downloaded using the following links'); Kumar et al. 2017,
+      doi:10.1109/TMI.2017.2677499 (title: generalized nuclear segmentation)"
+question:
+  options_name: "cellular structure"
+  context: "A 1000 x 1000 pixel region at 40x magnification from a whole slide image of a hematoxylin and eosin stained human tissue
+    section"
+metadata:
+  medical_domain: [pathology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: "multiple organs (breast, kidney, liver, prostate, bladder, colon, stomach; per-image organ from the organ-information PDF)"
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "https://monuseg.grand-challenge.org/Data/: 'tissue images of several patients with tumors of different organs and who
+    were diagnosed at multiple hospitals. This dataset was created by downloading H&E stained tissue images captured at 40x
+    magnification from TCGA archive'; organ list and 1000 x 1000 size from secondary sources restating Kumar et al. (PMC13412948
+    section 4.1.1; arXiv 2305.08396 section 4.1.1; arXiv 2407.19186). Modality/submodality as for monusac2020_* and pcam
+    (data_engine/registry/taxonomy.yaml, arXiv 2606.06696)"
+adapter: custom                      # proposed data_engine/adapters/custom/monuseg.py (XML polygons; TCGA barcode group and shared test-patient list)
+adapter_args:
+  status: "PROPOSED: verify on download. Zip layout (expected 'Tissue Images/*.tif' and 'Annotations/*.xml') not yet read."
+  group_from: 're:(?P<g>TCGA-[A-Z0-9]{2}-[A-Z0-9]{4})'
+  holdout_namespace: tcga            # hash 'tcga::<barcode>' as bcss, nucls, tcga_ut and monusac2020_*
+  test_patients: tcga_test_patients.json   # data_engine/fetch_lists/: skip patients + extra_patients before reading
+  label: nucleus
+  tile: {size: 256, max_boxes: 10}
+size_gb: 0.05
+notes: "30 H&E crops (1000 x 1000, 40x) from 30 TCGA patients at 18 hospitals with about 22,000 manually traced nucleus boundaries;
+  dense, so detection and counting need tiles. IMAGES ARE NOT NEW: crops of TCGA diagnostic slides, which other registry entries
+  also sample (monusac2020_*, tcga_ut, bcss, nucls, pannuke_* without slide ids), hence the shared tcga holdout namespace and
+  hash-dedup across entries. MoNuSAC 2020 (monusac2020_*) is the same group's different, later TCGA set. Fills little new label
+  space (nucleus only); its value is extra organs and hospitals for nucleus grounding."

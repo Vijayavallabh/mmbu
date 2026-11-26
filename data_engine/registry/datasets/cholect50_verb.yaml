@@ -1,0 +1,134 @@
+# CholecT50 (CAMMA, University of Strasbourg / IHU Strasbourg): the surgical-verb component of the <instrument, verb, target>
+# action triplets, laparoscopic cholecystectomy frames at 1 fps. Registered 2026-11-26 (registry batch 4 candidate) from primary
+# sources only: the CholecT50 GitHub README, LICENSE, docs/README-Downloads.md, docs/README-Splits.md and docs/README-Format.md
+# (github.com/CAMMA-public/cholect50), the dataset paper (Nwoye et al., Rendezvous, Medical Image Analysis 78, 102433, 2022;
+# arXiv:2109.03223, Table 1) and the split paper (Nwoye & Padoy, arXiv:2204.05235, Tables 2-4). Nothing was downloaded; the
+# dataset is released through a request form, which a human must fill in.
+id: cholect50_verb
+name: "CholecT50: laparoscopic cholecystectomy action triplets - surgical action verb (10-verb vocabulary)"
+version: "CholecT50 official release of 2023-02-20 (README: 'CholecT50 dataset is released for public use under CC BY-NC-SA 4.0
+  Licence'): 50 videos as 1-fps PNG frames (854 x 480), labels/VIDxx.json, label_mapping.txt"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/cholect50
+  paper: https://doi.org/10.1016/j.media.2022.102433
+  download_group: cholect50
+  download:
+    - method: form
+      ref: https://forms.gle/GbMj8TwNoNpMUJuv9
+      size_gb: 45.0
+      note: "CholecT50 'Download access: Request form' (docs/README-Downloads.md). A human fills in the CAMMA request form; the
+        download link arrives by e-mail. Size not published: 100.9K PNG frames at 854 x 480 (README-Format), estimated 30-60 GB.
+        Fetch or extract only the folders videos/VIDxx and labels/VIDxx.json of the usable training videos listed in
+        adapter_args.train_videos and adapter_args.holdout_videos (fetch_config extract.include); every other video is never
+        extracted or decoded. The 'CholecT50 Challenge Validation set' zip on s3.unistra.fr (clips used as challenge validation)
+        is not a download ref."
+license:
+  terms: "CC BY-NC-SA 4.0 (README License section and LICENSE file): non-commercial use; transformations allowed; redistribution
+    only under the same licence with citation. 'By downloading and using this dataset, you agree on these terms and conditions.'"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/cholect50 (README.md, License section) - 'The cholecT50 dataset is publicly released
+    under the Creative Commons license CC BY-NC-SA 4.0 LICENSE . This implies that: - the dataset cannot be used for commercial
+    purposes, - the dataset can be transformed (additional annotations, etc.), - the dataset can be redistributed as long as it is
+    redistributed under the same license with the obligation to cite the contributing work which led to the generation of the
+    cholecT45 dataset (mentioned above). By downloading and using this dataset, you agree on these terms and conditions.'; News
+    '[ 20/02/2023 ]: CholecT50 dataset is released for public use under CC BY-NC-SA 4.0 Licence.'; LICENSE file
+    'Attribution-NonCommercial-ShareAlike 4.0 International'. docs/README-Downloads.md - 'If you wish to have access to any of the
+    CholecTriplet datasets, kindly fill the request form associated with it.' All accessed 2026-11-26"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Nwoye CI, Yu T, Gonzalez C, Seeliger B, Mascagni P, Mutter D, Marescaux J, Padoy N. Rendezvous: Attention Mechanisms
+    for the Recognition of Surgical Action Triplets in Endoscopic Videos. Medical Image Analysis 78, 102433 (2022); Nwoye CI, Padoy
+    N. Data Splits and Metrics for Method Benchmarking on Surgical Action Triplet Datasets. arXiv:2204.05235 (2022); Twinanda AP et
+    al. EndoNet. IEEE TMI 2016 (Cholec80). CholecT50 (c) CAMMA, University of Strasbourg, CC BY-NC-SA 4.0"
+  generator: null
+  needs_human: "(1) ACCESS (human step): fill in the CholecT50 request form (https://forms.gle/GbMj8TwNoNpMUJuv9) as authorized in
+    MMBU_PLAN.md section 7 WS0; the form is an access request, not a separate licence, but read it before submitting and record
+    any extra condition in the ledger. Read-only check 2026-11-26: the linked form is titled 'Dataset Request' and says 'Please
+    fill the form if you want to gain access to the CholecT45 dataset. Access will be denied on invalid response!'; it asks for
+    name, e-mail, organisation (with country) and 'Use for the dataset - Justify your need for the dataset', and states no
+    further licence terms. All 12 videos this entry uses are Cholec80 videos inside CholecT45, so either release suffices. The
+    stated use must be truthful: non-commercial research by a team affiliated with a for-profit company, NC-licensed model,
+    full disclosure. (2) LICENCE: CC BY-NC-SA 4.0 (tier B, nc_hidden_only), the same terms as the approved
+    cholec80_* rows; run the planned NC-SA ShareAlike check (MMBU_PLAN model-card item) before releasing weights. (3) SPLIT POLICY
+    (decision): 45 of the 50 videos are Cholec80 videos (same ids). Proposed rule, consistent with the 2026-10-18 Cholec80 policy:
+    use only Rendezvous-split training videos that lie in Cholec80 1-40 and are not test or validation in any Cholec80-derived
+    split. That leaves 12 videos (adapter_args), with videos 1 and 2 held out because cholec80_* hold them out under
+    holdout_namespace cholecseg8k. Approve, or widen to all CholecT45 training videos (adds Cholec80 videos 43-79, which the
+    Cholec80 policy never uses)."
+  permission: null
+split:
+  official:
+    rendezvous: "arXiv:2204.05235 Table 2 (split of the paper that introduced the dataset): training 35 videos (VID01, 02, 04, 05,
+      13, 15, 18, 22, 23, 25, 26, 27, 31, 35, 36, 40, 43, 47, 48, 49, 52, 56, 57, 60, 62, 65, 66, 68, 70, 75, 79, 92, 96, 103, 110),
+      validation 5 (VID08, 12, 29, 50, 78), testing 10 (VID06, 10, 14, 32, 42, 51, 73, 74, 80, 111)"
+    challenge: "arXiv:2204.05235 Table 3 (CholecTriplet2021/2022): trainval = CholecT45 (45 Cholec80 videos), testing VID92, 96,
+      103, 110, 111 ('not in the public domain' at the time)"
+    cross_val: "arXiv:2204.05235 Table 4: five folds of ten videos (recommended for research; every video is a test fold once, so
+      it defines no fixed training split)"
+    test: "union of the Rendezvous test videos, the challenge test videos, and the Cholec80 test policy (videos 41-80 and the
+      Cholec80-derived test videos inside 1-40) - never extracted or decoded"
+  use: [train]
+  group_key: video_id
+  notes: "Organizer scope (2026-10-19, docs/compliance.md section 4): official training split only. The Rendezvous split is the
+    only fixed train/val/test split of CholecT50 whose test set is public; its training videos that also avoid the challenge test
+    videos and the Cholec80 policy (cholec80_phase split.notes: 'no Cholec80-derived entry ever uses videos 49-80'; Cholec80-CVS
+    baseline test videos 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35, 39 excluded) are VID01, 02, 04, 13, 15, 18, 23, 25, 27, 31, 36,
+    40. One video = one patient; video ids are shared with Cholec80 ('The video IDs ... are consistent across these datasets',
+    README-Splits), so the holdout uses holdout_namespace cholecseg8k with groups 'videoNN', and VID01 / VID02 (cholec80_* val
+    videos) are holdout here too."
+tasks:
+  - {type: ungrounded_classification, label_source: "labels/VIDxx.json annotations: per frame a list of triplet instance vectors whose verb ID maps to categories.verb (README-Format); a frame becomes a record only when all its triplet instances share one verb other than the null verb"}
+labels:
+  - {native: "grasp", target: "grasp", renderings: ["grasp", "grasping"], synonyms: ["hold"], provenance: "arXiv:2109.03223 Table 1 (verb labels and counts: aspirate 3122, clip 3070, coagulate 5202, cut 1897, dissect 49247, grasp 15931, irrigate 572, null-verb 10841, pack 328, retract 70795); github.com/CAMMA-public/cholect50 README ('10 verbs'). Native strings from categories.verb in the JSON, verify on download"}
+  - {native: "retract", target: "retract", renderings: ["retract", "retraction"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (retract 70795)"}
+  - {native: "dissect", target: "dissect", renderings: ["dissect", "dissection"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (dissect 49247)"}
+  - {native: "coagulate", target: "coagulate", renderings: ["coagulate", "coagulation"], synonyms: ["cauterize"], provenance: "arXiv:2109.03223 Table 1 (coagulate 5202)"}
+  - {native: "clip", target: "clip", renderings: ["clip", "clipping"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (clip 3070)"}
+  - {native: "cut", target: "cut", renderings: ["cut", "cutting"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (cut 1897)"}
+  - {native: "aspirate", target: "aspirate", renderings: ["aspirate", "aspiration"], synonyms: ["suction"], provenance: "arXiv:2109.03223 Table 1 (aspirate 3122)"}
+  - {native: "irrigate", target: "irrigate", renderings: ["irrigate", "irrigation"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (irrigate 572)"}
+  - {native: "pack", target: "pack", renderings: ["pack", "packing"], synonyms: ["bag the specimen"], provenance: "arXiv:2109.03223 Table 1 (pack 328; '<grasper, pack, gallbladder> ∪ <grasper, store, gallbladder> → <grasper, pack, gallbladder>')"}
+question:
+  options_name: "surgical action"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "github.com/CAMMA-public/cholect50 README ('CholecT50 is a dataset of endoscopic videos of laparoscopic
+    cholecystectomy surgery'; 'The videos are collected in Strasbourg, France'; 'The images are extracted at 1 fps'); README-Format
+    ('frames corresponding to out-of-body views are entirely blacked') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml);
+    field values identical to cholec80_tool"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/cholect50.py (module name = download_group; not written yet), mode verb; shared with cholect50_target (mode target)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout from README-Format, not from
+    the files"
+  mode: verb
+  train_videos: [4, 13, 15, 18, 23, 25, 27, 31, 36, 40]
+  holdout_videos: [1, 2]              # cholec80_* val videos under holdout_namespace cholecseg8k
+  holdout_namespace: cholecseg8k
+  group_from: "VIDxx folder -> group 'videoNN' (same ids as Cholec80)"
+  never_decode: "every VIDxx not in train_videos or holdout_videos, decided from the folder name before any frame or JSON is read"
+  record_rule: "frames with at least one triplet instance whose verbs are all the same non-null verb; blacked-out (all-zero)
+    frames dropped; stride per class for balance"
+  label_values: {null-verb: null}     # instrument present but no action: never a class
+  layout_evidence: "https://github.com/CAMMA-public/cholect50/blob/master/docs/README-Format.md (videos/VIDxx/NNNNNN.png at 1 fps,
+    labels/VIDxx.json with categories.verb and per-frame 15-value instance vectors, label_mapping.txt)"
+size_gb: 45.0
+notes: "CholecT50: 50 cholecystectomy videos (45 from Cholec80, 5 from the in-house Cholec120), 100.9K frames at 1 fps, 151K
+  triplet instances over 100 triplet classes composed from 6 instruments, 10 verbs and 15 targets, plus 7 phases. This entry uses
+  the verb component only (instrument and phase repeat cholec80_tool / cholec80_phase; the target component is cholect50_target).
+  Records: the 12 usable videos hold roughly 24,000 frames (about 2,000 per video); frames with a single non-null verb are the
+  majority, so about 10,000-15,000 candidate frames before per-class capping (estimate). Same frames as cholec80_* (Cholec80 videos
+  at 1 fps vs. 25 fps sampling), so hash-dedup across the Cholec80 family and keep one holdout side per video. MMBU evidence:
+  CholecT50 is in the MMBU paper's Fig. 1 word cloud of commonly used datasets (docs/mmbu_source_coverage.csv; context only), and
+  MMBU excludes datasets frequently used to train VLMs, so it is unlikely to be an MMBU source; its value is the new verb label space
+  in a weak modality (endoscopy 0.18 / 0.24). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

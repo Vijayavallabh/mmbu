@@ -1,0 +1,133 @@
+# DRAC 2022 (Diabetic Retinopathy Analysis Challenge, MICCAI 2022), ultra-wide swept-source OCT angiography, TASK 3 label space:
+# diabetic retinopathy grade (non-DR / NPDR / PDR). Siblings: drac2022_lesions (task 1), drac2022_image_quality (task 2); same
+# download group, licence, sources and holdout (see drac2022_lesions for the full research note). Researched 2026-11-26 from the
+# Zenodo record API (record 10280359), the challenge paper (PMC10935505 via Paperclip: Dataset section, Task 3 results, Discussion),
+# the Grand Challenge Data and Rules pages, and the CSV/folder names used by the top-ranked teams' loaders archived by the paper
+# (vuno/DRAC22_MICCAI_FAI DR_Grading; FDU-VTS/DRAC challenge2&3/dataset.py). No image, CSV or archive bytes were downloaded.
+id: drac2022_dr_grading
+name: "DRAC 2022: Diabetic Retinopathy Analysis Challenge (UW-OCTA) - Task 3 diabetic retinopathy grading"
+version: "Zenodo record 10280359 (doi:10.5281/zenodo.10280359; concept doi:10.5281/zenodo.10280358; publication year 2023;
+  latest version): 'C. Diabetic Retinopathy Grading.zip' (984,498,123 bytes, md5 986e94f434362852a82162d27a830b79)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.10280358
+  paper: https://doi.org/10.1016/j.patter.2024.100929
+  download_group: drac2022
+  download:
+    - method: http
+      ref: "https://zenodo.org/records/10280359/files/C.%20Diabetic%20Retinopathy%20Grading.zip?download=1"
+      filename: "C. Diabetic Retinopathy Grading.zip"
+      size_gb: 0.984
+      md5: 986e94f434362852a82162d27a830b79
+      note: "Official Zenodo deposit by 'DRAC Challenge' (paper, Data and code availability). Open access, no login. Size and md5 from
+        the record API (2026-11-26). Expected to hold '1. Original Images/a. Training Set' (611 images), '1. Original Images/b.
+        Testing Set' (386 unlabelled official test images) and '2. Groundtruths/a. DRAC2022_ Diabetic Retinopathy Grading_Training
+        Labels.csv'. The test folder must be excluded at extraction (fetch_config.yaml drac2022.extract.exclude) and never opened;
+        a member range fetch of the training folder and the CSV only would save about 0.38 GB. Zenodo refused this network on
+        2026-11-26 (HTTP 403)"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the organizers' Zenodo release of the DRAC
+    dataset; the record asks users to cite Qian et al. (Patterns 2024)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/10280359 - title 'Diabetic Retinopathy Analysis Challenge Dataset', creator 'DRAC
+    Challenge', license id 'cc-by-4.0', access_right 'open'; description 'If you use this dataset for your research, please cite our
+    paper:' (accessed 2026-11-26). https://doi.org/10.1016/j.patter.2024.100929 (PMC10935505), Data and code availability - 'The DRAC
+    dataset has been deposited to the Zenodo data repository under https://doi.org/10.5281/zenodo.10280358.' Same licence and
+    evidence as drac2022_lesions."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Qian B, Chen H, Wang X, Guan Z, Li T, Jin Y, Wu Y, Wen Y, Che H, Kwon G, Kim J, Choi S, Shin S, Krause F, Unterdechler
+    M, Hou J, Feng R, Li Y, El Habib Daho M, Yang D, Wu Q, Zhang P, Yang X, Cai Y, Tan GSW, Cheung CY, Jia W, Li H, Tham YC, Wong TY,
+    Sheng B. DRAC 2022: A public benchmark for diabetic retinopathy analysis on ultra-wide optical coherence tomography angiography
+    images. Patterns 5:100929 (2024). doi:10.1016/j.patter.2024.100929; data: DRAC Challenge, Diabetic Retinopathy Analysis
+    Challenge Dataset, Zenodo (2023), doi:10.5281/zenodo.10280359 (CC BY 4.0)"
+  generator: null                    # grade from the matching fundus photograph, international clinical DR severity scale, by ophthalmologists (paper Dataset section)
+  needs_human: "Advisory, not a block (tier A): same items as drac2022_lesions (CC BY 4.0, no for-profit restriction; Zenodo refuses
+    this network, so the download may need another network; confirm the extract.exclude pattern for 'b. Testing Set' on the real
+    member list)."
+  permission: null
+split:
+  official:
+    train: "C. Diabetic Retinopathy Grading training set: 611 images with labels in the training CSV (paper Dataset section: poor
+      quality images and 'images that caused considerable controversies about the DR grade' removed from the 665/438 division, 'the
+      rest of the images were retained as the training set (611 images) and the test set (386 images)'; Data page 'Training set
+      consists of 611 images')"
+    test: "386 images, released 2022-08-08 without labels: never extracted, never used"
+  use: [train]
+  group_key: image
+  notes: "Official split = 'a. Training Set' vs 'b. Testing Set', a subset of the shared 665/438 division (so no task-3 training
+    image is a task-1 or task-2 test image). No validation split and no patient or eye ids (paper Limitations), so group = image,
+    after near-duplicate clustering across the three drac2022_* entries (drac2022_lesions adapter_args.group_alignment). PDR is
+    'only about 11% (70 images)' of the training set (paper Discussion); keep most PDR images in train."
+tasks:
+  - type: ungrounded_classification
+    label_source: "'DR grade' column (codes 0, 1, 2) of '2. Groundtruths/a. DRAC2022_ Diabetic Retinopathy Grading_Training
+      Labels.csv', keyed by 'image name' (column names from FDU-VTS/DRAC challenge2&3/dataset.py); one grade per image, from 'the
+      fundus photograph corresponding to the UW-OCTA image ... referring to the international clinical DR severity scale' (paper)"
+labels:
+  - native: "Non-DR"
+    target: "no diabetic retinopathy"   # verifier 2026-11-26: was 'non-diabetic retinopathy' (= retinopathy of non-diabetic cause, the wrong concept); now matches ddr_grading / idrid_dr_grading
+    renderings: ["Non-DR", "no DR", "no diabetic retinopathy"]
+    synonyms: ["no DR", "non-DR"]
+    field: "DR grade = 0"
+    provenance: "https://drac22.grand-challenge.org/Data/ ('three different diabetic retinopathy grades: Non-DR (0), NPDR (1), PDR
+      (2)'); paper PMC10935505 Task 3 definition ('Classification of DR grades according to the severity level of DR, including
+      non-DR, NPDR, and PDR'). Verify the code direction on download"
+  - native: "NPDR"
+    target: "non-proliferative diabetic retinopathy"
+    renderings: ["NPDR", "non-proliferative DR"]
+    synonyms: ["nonproliferative diabetic retinopathy"]
+    field: "DR grade = 1"
+    provenance: "https://drac22.grand-challenge.org/Data/ ('NPDR (1)'; 'NPDR: non-proliferatived diabetic retinopathy'); paper
+      PMC10935505 Introduction ('non-proliferative DR (NPDR)')"
+  - native: "PDR"
+    target: "proliferative diabetic retinopathy"
+    renderings: ["PDR", "proliferative DR"]
+    synonyms: ["proliferative diabetic retinopathy"]
+    field: "DR grade = 2"
+    provenance: "https://drac22.grand-challenge.org/Data/ ('PDR (2)'; 'PDR: proliferatived diabetic retinopathy'); paper PMC10935505
+      Discussion ('only about 11% (70 images) fall into the PDR category in the training set')"
+question:
+  options_name: "diabetic retinopathy grade"
+  context: "An ultra-wide-field swept-source optical coherence tomography angiography en face image of the human retina, covering a
+    12 x 12 mm area of the inner retinal layer centered on the fovea"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct angiography
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.patter.2024.100929 (PMC10935505) Dataset section: VG200D UW swept-source OCTA device, '12 × 12
+    mm area of the inner retinal layer, centered on the fovea', 1,024 × 1,024 px, 'gray png format'; Shanghai Sixth People's
+    Hospital ethics approval + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/drac2022.py (module name = download_group; not written yet), mode grading; shared with drac2022_lesions and drac2022_image_quality
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). CSV and folder names come from the
+    top-ranked teams' loaders, not from the files"
+  mode: grading
+  root: "C. Diabetic Retinopathy Grading"   # expected top folder; verify
+  images: "1. Original Images/a. Training Set/<image name>"
+  table: "2. Groundtruths/a. DRAC2022_ Diabetic Retinopathy Grading_Training Labels.csv"
+  image_col: "image name"
+  label_col: "DR grade"
+  label_codes: {0: "Non-DR", 1: "NPDR", 2: "PDR"}
+  split_from: "folder 'a. Training Set' = train; 'b. Testing Set' = test (never extracted; the adapter raises if it appears); any
+    label file whose name contains 'Testing' is never opened"
+  table_checks: "every CSV row names one file under 'a. Training Set' and every training file has one row (611); rows or files
+    without a partner are skipped and counted; any code outside 0-2 stops the run"
+  holdout_namespace: drac2022
+  holdout_frac: 0.08
+  expected_counts: {train_images: 611, PDR: 70}   # paper: PDR 'about 11% (70 images)' of the training set; other per-class counts unpublished
+size_gb: 0.984
+notes: "Three-grade DR severity on UW-OCTA (non-DR / NPDR / PDR); the grade comes from the paired fundus photograph, so some NPDR/PDR
+  distinctions rest on findings that may be subtle on OCTA (paper: 'NV regions are often small and are difficult to detect'). Coarser
+  than the five-grade fundus entries (idrid_dr_grading, deepdrid_dr_grading, ddr_grading, paraguay_dr_fundus) and a different
+  submodality, so its natives (Non-DR / NPDR / PDR) are kept verbatim and never merged with those label spaces. MMBU evidence: see
+  drac2022_lesions (inferred OCTA source; OCTA has no registry coverage); docs/mmbu_source_coverage.csv also lists 'PDR' as a native
+  answer of an inferred DR grading source (fundus). Hash-dedup every image against the reference sets before use
+  (docs/compliance.md section 4)."

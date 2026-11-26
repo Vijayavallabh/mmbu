@@ -1,0 +1,129 @@
+# ImageCHD (Xu et al., MICCAI 2020, doi:10.1007/978-3-030-59719-1_8; arXiv 2101.10799): 110 cardiac CT volumes of
+# congenital heart disease patients (mostly infants; the paper does not name the hospital) with 7-substructure voxel
+# labels and CHD-type diagnoses. This entry registers the 7 cardiac substructures (label space: cardiac structure); the
+# per-patient CHD types (16 types, multi-label, in the release's xlsx) are a separate label space left for a later entry
+# once the xlsx columns are read. Written from primary sources only, accessed 2026-11-26:
+# - the Kaggle metadata API (team token, metadata endpoints only): datasets/view and datasets/list for
+#   xiaoweixumedicalai/imagechd (description, licence, file names, byte counts); no file content;
+# - the paper arXiv 2101.10799 (Paperclip /papers/arx_2101.10799), sections 2-3;
+# - data_engine/registry/candidates.csv (key imagechd).
+# No image, label volume or archive byte was downloaded. Not registered before: the registry YAMLs and
+# docs/license_ledger.csv were grepped for ImageCHD, CHD, congenital, ventricle and the Kaggle slug (no CT entry; the cardiac
+# MRI entries acdc_structures, mnms_structures and msd_task02_heart are other modalities; totalsegmentator_ct has only
+# 'heart' and 'atrial_appendage_left', no chambers).
+id: imagechd_structures
+name: "ImageCHD (congenital heart disease cardiac CT): cardiac chamber and great artery segmentation"
+version: "Kaggle dataset xiaoweixumedicalai/imagechd, version 1 ('Initial release', created 2023-11-03T00:02:19Z; the only
+  version): 13 files, 8,937,104,447 bytes (datasets/view and datasets/list API, read 2026-11-26)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/xiaoweixumedicalai/imagechd
+  paper: https://doi.org/10.1007/978-3-030-59719-1_8
+  download_group: imagechd
+  download:
+    - method: kaggle
+      ref: xiaoweixumedicalai/imagechd/1
+      size_gb: 8.937
+      bytes: 8937104447
+      needs_human: "Split ZIP: one 13-part archive (ImageCHD_dataset.z01-z12 at 734,003,200 bytes each plus the last part
+        renamed ImageCHD_dataset.change2zip, 129,066,047 bytes). Fetch with the member-wise split-ZIP range fetch built for
+        imagetaad (data_engine.fetchers.kaggle_split_zip_members) after a fetch_config imagechd.kaggle.split_zip entry lists
+        the parts in disk order; no official test material is known"
+      note: "The publisher's own record (owner and creator Xiaowei XU, corresponding author of the paper; his GitHub readmes
+        point to https://www.kaggle.com/xiaoweixumedicalai/datasets). Kaggle API with the team token; a dataset needs no rules
+        acceptance. Description: 'Update May 10th 2021: The diagnosis info of the dataset is updated ... Please check the xlsx
+        file in the download dataset for more details.' Archive members not read."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International): the licence the dataset's
+    corresponding author set on his Kaggle record. Non-commercial sharing and adaptation with attribution."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://www.kaggle.com/api/v1/datasets/view/xiaoweixumedicalai/imagechd (read 2026-11-26) - licenseName
+    'Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)', creator/owner 'Xiaowei XU' (ownerRef xiaoweixumedicalai),
+    currentVersionNumber 1; description: 'A dataset of A 3D Computed Tomography (CT) image dataset, ImageChD, for classification
+    of Congenital Heart Disease (CHD) is published.' and 'If you used our dataset, please consider to cite our paper in MICCAI
+    2020 ...'. Same publisher account and licence as imagetaad (approved 2026-10-31) and imagetbad (this batch)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Xu X, Wang T, Zhuang J, Yuan H, Huang M, Cen J, Jia Q, Dong Y, Shi Y. ImageCHD: A 3D Computed Tomography Image
+    Dataset for Classification of Congenital Heart Disease. MICCAI 2020 (LNCS), pp. 77-87, doi:10.1007/978-3-030-59719-1_8 (arXiv 2101.10799);
+    dataset: Xu X. ImageCHD. Kaggle (2023), https://www.kaggle.com/datasets/xiaoweixumedicalai/imagechd (CC BY-NC 4.0)"
+  generator: null                    # human labels: segmentation by one of four cardiovascular radiologists per image (paper section 2)
+  needs_human: "(1) Non-commercial licence: CC BY-NC 4.0, tier B; nc_hidden_only for the for-profit-affiliated team (as
+    imagetaad). No academic-only, ShareAlike or no-derivatives condition. (2) Route: approve the member-wise split-ZIP fetch and
+    add its fetch_config entry. (The attribution author order matches the MICCAI version of record per Crossref,
+    https://api.crossref.org/works/10.1007/978-3-030-59719-1_8, checked by the verifier 2026-11-26; the Kaggle/GitHub
+    citation text lists a different order.)"
+  permission: null
+split:
+  official:
+    train: "none: the release has no split. The paper uses 'three-fold cross validation ... (about 37 images for testing, and
+      73 images for training). We split the dataset such that all types of CHD are present in each subset' (section 3) and
+      publishes no fold lists"
+  use: [train]
+  group_key: case_id
+  notes: "No official split: all 110 cases are training material; our holdout is case-level (one CT per patient: 'CT images
+    captured by a Siemens biograph 64 machine from 110 patients', section 2). The same group's CHD68 segmentation dataset
+    (MICCAI 2019) may share patients; it is not registered, so no namespace is needed now."
+tasks:
+  - type: grounded_mask
+    label_source: "per-case label volume, values 1-7 = left ventricle, right ventricle, left atrium, right atrium, myocardium,
+      aorta, pulmonary artery (Kaggle description: 'The label includes left ventricle (label: 1), right ventricle (label: 2),
+      left atrium (label: 3), right atrium (label: 4), myocardium (label: 5), aorta (label: 6), and pulmonary artery (label:
+      7). You notice other labels such 14 etc., you can just ignore them as they are labels corresponding to airways etc.').
+      Values above 7 are dropped (treated as background). Axial slices with >= min_area voxels of a class"
+  - type: grounded_box
+    label_source: "one box per class over all its pixels on the rendered axial slice; up to two boxes for aorta and pulmonary
+      artery when a slice cuts two separate segments (e.g. ascending and descending aorta); myocardium is mask-only (a ring)"
+  - type: detection
+    label_source: "boxes of the boxable classes present on the rendered axial slice, K <= 10"
+labels:
+  - {native: "left ventricle", target: "left ventricle", renderings: ["left ventricle", "LV"], synonyms: [], provenance: "Kaggle description of xiaoweixumedicalai/imagechd ('left ventricle (label: 1)'); arXiv 2101.10799 section 2 ('The segmentation include seven substructures: LV, RV, LA, RA, Myo, AO and PA') and Fig. 1 caption ('LV-left ventricle')"}
+  - {native: "right ventricle", target: "right ventricle", renderings: ["right ventricle", "RV"], synonyms: [], provenance: "Kaggle description ('right ventricle (label: 2)'); arXiv 2101.10799 section 2 and Fig. 1 caption ('RV-right ventricle')"}
+  - {native: "left atrium", target: "left atrium", renderings: ["left atrium", "LA"], synonyms: [], provenance: "Kaggle description ('left atrium (label: 3)'); arXiv 2101.10799 Fig. 1 caption ('LA-left atrium')"}
+  - {native: "right atrium", target: "right atrium", renderings: ["right atrium", "RA"], synonyms: [], provenance: "Kaggle description ('right atrium (label: 4)'); arXiv 2101.10799 Fig. 1 caption ('RA-right atrium')"}
+  - {native: "myocardium", target: "myocardium", renderings: ["myocardium", "Myo"], synonyms: ["left ventricular myocardium"], provenance: "Kaggle description ('myocardium (label: 5)'); arXiv 2101.10799 Fig. 1 caption ('Myo-myocardium'); synonym generic (the class is the ventricular wall)"}
+  - {native: "aorta", target: "aorta", renderings: ["aorta", "AO"], synonyms: [], provenance: "Kaggle description ('aorta (label: 6)'); arXiv 2101.10799 Fig. 1 caption ('AO-aorta')"}
+  - {native: "pulmonary artery", target: "pulmonary artery", renderings: ["pulmonary artery", "PA"], synonyms: ["pulmonary trunk"], provenance: "Kaggle description ('pulmonary artery (label: 7)'); arXiv 2101.10799 Fig. 1 caption ('PA-pulmonary artery')"}
+question:
+  options_name: cardiac structure
+  context: "An axial slice from a contrast-enhanced cardiac computed tomography scan of a human patient, most often an infant,
+    covering the heart and the great arteries"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: "Cardiac CT; acquisition mode not reported (Siemens Biograph 64), so 'conventional ct' as for the other
+    CT entries without a stated helical mode."
+  specimen: homo sapiens
+  body_part: heart
+  stain: "intravenous contrast (blood pool enhanced; agent and timing not reported)"
+  per_class_overrides: {}
+  provenance: "arXiv 2101.10799 section 2: 'The ImageCHD dataset consists of 3D CT images captured by a Siemens biograph 64
+    machine from 110 patients, with age between 1 month and 40 years (mostly between 1 month and 2 years). The size of the
+    images is 512 x 512 x (129-357), and the typical voxel size is 0.25 x 0.25 x 0.5 mm3'; the baseline segments the 'blood
+    pool' (sections 2-3), so the scans are contrast-enhanced, though the paper names no agent. Domains cardiology and
+    radiology as for imagetaad. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/imagechd.py = split-ZIP members + the organ-slice recipe of custom/organ_slices.py (imagetaad pattern); labels > 7 dropped
+adapter_args:
+  status: "PROPOSED: verify on download. Image/label file naming and format (NIfTI expected) unknown; fill from the central
+    directory"
+  mask_values: {1: "left ventricle", 2: "right ventricle", 3: "left atrium", 4: "right atrium", 5: "myocardium", 6: "aorta", 7: "pulmonary artery"}
+  ignore_values_above: 7             # Kaggle description: other values (e.g. 14) are airways etc.
+  group_from: "case id from the file name"
+  intensity: ct
+  ct_windows: [[300, 800], [200, 600]]     # PROPOSED [center, width] HU cardiac/blood-pool windows
+  axes: [axial]
+  max_slices: 16
+  min_area: 30
+  box_min_area: 16
+  mask_only_labels: [myocardium]
+size_gb: 8.937
+notes: "110 cardiac CT volumes covering 16 CHD types (ASD, AVSD, PDA, PuA, VSD, CA, TOF, TGA, PAS, DORV, CAT, DAA, APVC, AAH,
+  IAA, DSVC; paper section 2, Table 1) with severe structural variation (e.g. absent pulmonary trunk), so chamber and artery
+  shapes differ strongly from adult anatomy. Training records: about 1,760 rendered axial slices (16 x 110) before holdout.
+  It adds cardiac chambers on CT (absent from the registry's CT entries) and a paediatric cardiac CT domain. CHD-type labels:
+  candidate follow-up entry imagechd_diagnosis (multi-label per patient, from the release xlsx; read its columns at
+  download). MMBU link: none found; NC licence, so nc_hidden_only. Hash-dedup every rendered slice against the reference sets
+  before use (docs/compliance.md section 4)."

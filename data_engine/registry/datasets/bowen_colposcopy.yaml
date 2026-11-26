@@ -1,0 +1,114 @@
+# Bowen University Teaching Hospital (Ogbomoso, Nigeria) multi-magnification digital colposcopy images, Mendeley Data CC BY 4.0.
+# Registered 2026-11-26 (registry batch 4 candidate) from primary sources only: the Mendeley Data record j5mhfhxrwj v1 (public API:
+# licence, description, file list with sha256 and size) and the data article (Ogunlaja et al., 'A multi-magnification digital
+# colposcopy image datasets for cervical cancer screening in Nigeria', Data in Brief 2026, PMC12992497). No image, archive or
+# metadata file was downloaded.
+id: bowen_colposcopy
+name: "Datasets for AI-assisted Cervical Cancer Screening (Bowen University, Nigeria) - digital colposcopy, normal vs abnormal"
+version: "Mendeley Data j5mhfhxrwj version 1 (doi:10.17632/j5mhfhxrwj.1, published 2025-12-04): one file
+  Colposcopy_Data_In_Brief-20251130T051652Z-1-001-iTMAEm.zip, 118,886,057 bytes, sha256
+  11ca3393318c5c80a27fa20f6530d0f5e4718d9112e38eeebf4254852b6e3759"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/j5mhfhxrwj/1
+  paper: https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/
+  download_group: bowen_colposcopy
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/j5mhfhxrwj/files/704ef9a8-e81e-4944-9c37-f0a274c3d950/file_downloaded
+      filename: Colposcopy_Data_In_Brief-20251130T051652Z-1-001-iTMAEm.zip
+      size_gb: 0.119
+      sha256: 11ca3393318c5c80a27fa20f6530d0f5e4718d9112e38eeebf4254852b6e3759
+      note: "Official Mendeley Data v1 file (size and sha256 from https://data.mendeley.com/public-api/datasets/j5mhfhxrwj). Redirects
+        (302) to prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com (HEAD 2026-11-26). No login. The record has
+        no official split, so there is no test material to exclude. The file name ends '-1-001', which can mark the first part
+        of a multi-part Google Drive export: 118.9 MB is small for 3,356 JPEGs at 2048 x 1536 (about 35 KB each); count the
+        images on download and stop if the archive is a subset (adapter_args.expected_counts)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Mendeley Data record; the data article
+    adds that users 'must accept the repository's terms of use'"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/j5mhfhxrwj (landing page https://data.mendeley.com/datasets/j5mhfhxrwj/1) -
+    data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', description 'You can share,
+    copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if
+    changes were made'; institution Bowen University. https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Data in Brief 2026,
+    Specifications Table) - 'Repository name: Mendeley Data; Data identification number: doi: 10.17632/j5mhfhxrwj.1 ... The dataset
+    is publicly available for download. Users must accept the repository's terms of use.'; Ethics Statement - 'We also acknowledge
+    the women who participated in this screening program and consented to the use of their anonymized images for research
+    purposes.' Accessed 2026-11-26"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ogunlaja AO, Adeleke OT, Ughonu PC, Oyelami MO, Ano-Edward G, Bakare YT, Bobo IT, Atanda GO, Oyebade IA, Afolabi AO,
+    Adeniji OD, Bello GO, Okunoye OO, Ladoye OO. A multi-magnification digital colposcopy image datasets for cervical cancer
+    screening in Nigeria. Data in Brief (2026), PMC12992497. Dataset: Adeleke O. Datasets for Artificial Intelligence
+    (AI)-assisted Cervical Cancer Screening. Mendeley Data v1 (2025), doi:10.17632/j5mhfhxrwj.1, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); images resized and re-encoded by us"
+  generator: null
+  needs_human: "Advisory, not a licence block (CC BY 4.0, tier A). (1) Consent wording: participants 'consented to the use of their
+    anonymized images for research purposes' (data article); the only licence text is CC BY 4.0, which permits commercial use.
+    Our use is research with an NC-licensed model and disclosure; confirm that CC BY 4.0 governs. (2) LABEL SPACE (verify on
+    download): the data article describes two folders, '01_Normal' and '02_Abnormal' (210 / 122 women, 2,134 / 1,222 images),
+    while the Mendeley description names three categories ('Normal, Precancerous, and Cancerous'). This entry registers the
+    article's two classes; if the archive holds three class folders, the labels are re-registered from the files before any
+    shard build. (3) Labels are colposcopic impressions, not histology (data article Limitations)."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split. The data article recommends a patient-level 70/15/15 split ('232 participants, ∼2349 images for
+    training, 50 / ∼504 validation, 50 / ∼503 testing') but publishes no lists. Group = participant folder buth_NNN (data article:
+    'subfolders named by participant identifier (buth_001 through buth_345) contain all images for that individual'); about 10
+    images per woman (1x, 3x, 5x, 7x, before and after acetic acid), so splitting by image would leak. Holdout by core hash of
+    the participant id (default holdout_frac). Participant count differs between sources: the Mendeley description says 'image
+    samples collected from a total of 345 individuals' and the folder range is buth_001-buth_345, while the data article Table 2
+    gives 332 women (210 Normal + 122 Abnormal); count participant folders on download and report the difference. The article is
+    itself CC BY-NC (journal licence), which does not govern the Mendeley data record (CC BY 4.0)."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of the image (data article: 'two primary folders: 01_Normal and 02_Abnormal'); image file names '[PatientID]_[p/po]_[magnification].jpg' with optional a/b/c suffixes"}
+labels:
+  - {native: "Normal", target: "normal cervix", renderings: ["normal", "normal cervix"], synonyms: ["no cervical abnormality"], field: "folder '01_Normal'", provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Folder structure: 'two primary folders: 01_Normal and 02_Abnormal'; Table 2 'Normal | 210 (63.3 %) | 2134'; 'Normal (no cervical abnormalities)'); https://data.mendeley.com/datasets/j5mhfhxrwj/1 ('Normal'). Verify on download"}
+  - {native: "Abnormal", target: "abnormal cervix", renderings: ["abnormal", "abnormal cervix", "cervical lesion present"], synonyms: ["colposcopically abnormal"], field: "folder '02_Abnormal'", provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Table 2 'Abnormal | 122 (36.7 %) | 1222'; 'Abnormal (cervical lesions identified by colposcopic features including acetowhite changes, punctation, and mosaicism)'; 'The Abnormal category encompasses cervical lesions'). Verify on download"}
+question:
+  options_name: "colposcopic impression"
+  context: "A digital colposcopy photograph of the human uterine cervix viewed through a vaginal speculum at 1x to 7x magnification, before or after application of 5% acetic acid"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: endoscopy
+  submodality: colposcopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cervix
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ ('3356 high-resolution digital colposcopy images collected from 332
+    women who attended cervical cancer screening at Bowen University Teaching Hospital, Ogbomoso, Nigeria, between June and July
+    2025'; 'four magnification levels (1 ×, 3 ×, 5 ×, and 7 ×) both before and after the application of 5% acetic acid solution';
+    'The cervix was visualized using a sterile vaginal speculum'; '2048 × 1536 pixel resolution in JPEG format using medical-grade
+    digital colposcopy equipment with integrated LED illumination') + arXiv 2606.06696 taxonomy (submodality 'colposcopy' under
+    modality 'endoscopy' in data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/bowen_colposcopy.py (not written yet): class folders, participant groups from buth_NNN, acetic-acid phase and magnification parsed from the file name for optional context
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout from the data article"
+  class_dirs: {"01_Normal": Normal, "02_Abnormal": Abnormal}   # any other top-level class folder -> stop and re-register the label space (license.needs_human (2))
+  group_from: "re:(?P<g>buth_\\d{3})"
+  filename_fields: "re:^(?P<pid>buth_\\d{3})_(?P<phase>p|po)_(?P<mag>[1357])x(?P<variant>[a-c])?\\.jpg$ (p = pre-acetic acid, po =
+    post; verify on download)"
+  quality_flags: "quality_flags.csv lists 82 images below the sharpness threshold (72 at 7x); keep them unless the contact sheet
+    shows them unreadable"
+  annotations: "CVAT polygon JSON (lesion boundaries, acetowhite regions, cervical os, transformation zone) mentioned by the article;
+    not registered as a task until its labels are read from the files"
+  expected_counts: {Normal: 2134, Abnormal: 1222}   # data article Table 2; stop if the archive holds far fewer images (possible multi-part export)
+  layout_evidence: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12992497/ (Folder structure and file organization)"
+size_gb: 0.119
+notes: "3,356 digital colposcopy images of 332 women (Bowen University Teaching Hospital, June-July 2025; first public 2025-12-04,
+  before the MMBU paper of 2026-06), two colposcopic-impression classes judged by four gynaecologists with consensus. Training
+  records about 3,100 images (about 92% of 3,356 after the patient holdout). The magnification and acetic-acid phase in the file
+  names could feed optional context or a separate label space later; not registered now. MMBU evidence: MMBU has about 90
+  colposcopy items (Fig. 3b) and names no source (docs/mmbu_source_coverage.csv row '[unnamed source(s)] Colposcopy'); this is the
+  candidate the coverage file lists for that gap and our registry has no colposcopy entry, hence possible_source. Other colposcopy
+  leads: INTELKAMAT (first public 2026-07-19, after MMBU curation: MSV-OOD only, docs/msv_ood_candidates.md) and the Intel &
+  MobileODT Kaggle competition data (competition rules, not registered). Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

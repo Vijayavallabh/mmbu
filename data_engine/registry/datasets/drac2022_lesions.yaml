@@ -1,0 +1,169 @@
+# DRAC 2022 (Diabetic Retinopathy Analysis Challenge, MICCAI 2022), ultra-wide swept-source OCT angiography, TASK 1 label space:
+# the three diabetic retinopathy lesion masks (intraretinal microvascular abnormalities, nonperfusion areas, neovascularization).
+# Sibling entries (same download group, same image pool, shared holdout): drac2022_image_quality (task 2), drac2022_dr_grading
+# (task 3). Researched 2026-11-26 from primary sources only: the Zenodo record API (https://zenodo.org/api/records/10280359,
+# licence, files, md5s), the challenge paper (Qian et al., Patterns 5:100929, 2024, doi:10.1016/j.patter.2024.100929, full text
+# PMC10935505 via Paperclip: Dataset section, Table 1, Challenge setup, Data and code availability), the challenge pages
+# https://drac22.grand-challenge.org/Data/ and /Rules/, and the data loaders of two top-ranked teams whose code the paper archives
+# (vuno/DRAC22_MICCAI_FAI = methods A1/B1/C1, Zenodo 10.5281/zenodo.10254200; FDU-VTS/DRAC = method B3, Zenodo
+# 10.5281/zenodo.10210181) for folder and CSV names. No image, mask, CSV or archive bytes were downloaded; Zenodo's file host refuses
+# this network (HTTP 403 'unusual traffic', 2026-11-26), so the zip central directories were not read either.
+id: drac2022_lesions
+name: "DRAC 2022: Diabetic Retinopathy Analysis Challenge (UW-OCTA) - Task 1 diabetic retinopathy lesion segmentation"
+version: "Zenodo record 10280359 (doi:10.5281/zenodo.10280359; concept doi:10.5281/zenodo.10280358; publication year 2023;
+  latest version): 'A. Segmentation.zip' (170,762,615 bytes, md5 f886363894b6756ff419ba11f8a43196)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.10280358
+  paper: https://doi.org/10.1016/j.patter.2024.100929
+  download_group: drac2022
+  download:
+    - method: http
+      ref: "https://zenodo.org/records/10280359/files/A.%20Segmentation.zip?download=1"
+      filename: "A. Segmentation.zip"
+      size_gb: 0.171
+      md5: f886363894b6756ff419ba11f8a43196
+      note: "Official Zenodo deposit by 'DRAC Challenge' (the paper's Data and code availability: 'The DRAC dataset has been deposited
+        to the Zenodo data repository under https://doi.org/10.5281/zenodo.10280358'). Open access, no login. Size and md5 from the
+        record API (2026-11-26). The zip is expected to hold both '1. Original Images/a. Training Set' and '1. Original Images/b.
+        Testing Set' (65 unlabelled official test images; inferred from the zip size: 170.8 MB is about 174 1024 x 1024 gray PNGs
+        plus small masks, i.e. 109 + 65 images, while the 2022 team loaders read the test images from a separate
+        'DRAC2022_Testing_Set' tree (FDU-VTS/DRAC challenge2&3/dataset.py), so the test folder name inside the Zenodo zip is
+        unverified); the official
+        test folder must be excluded at extraction (fetch_config.yaml drac2022.extract.exclude: '*/b. Testing Set/*' and any
+        'Testing' label file) and never opened. Whole-zip download (0.17 GB) is simplest; a member range fetch of the training
+        folders only is possible with the existing Zenodo range-read fetcher (OCELOT pattern). Zenodo refused this network on
+        2026-11-26 (HTTP 403), as it did for ULS23: the download may need another network or a retry later"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the organizers' Zenodo release of the DRAC
+    dataset; the record asks users to cite Qian et al. (Patterns 2024)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/10280359 (landing page https://zenodo.org/records/10280359) - title 'Diabetic
+    Retinopathy Analysis Challenge Dataset', creator 'DRAC Challenge', license id 'cc-by-4.0', access_right 'open', files 'A.
+    Segmentation.zip', 'B. Image Quality Assessment.zip', 'C. Diabetic Retinopathy Grading.zip'; description 'If you use this dataset
+    for your research, please cite our paper:' (Qian et al., Patterns 2024) (accessed 2026-11-26). https://doi.org/10.1016/j.patter.2024.100929
+    (PMC10935505), Data and code availability - 'The DRAC dataset has been deposited to the Zenodo data repository under
+    https://doi.org/10.5281/zenodo.10280358.'; Conclusions - 'The dataset has been released to support the development of
+    computer-aided diagnostic systems for DR evaluation.' The 2022 challenge distribution required registration and 'the challenge
+    rule agreement' (paper, Challenge setup); https://drac22.grand-challenge.org/Rules/ contains no data-licence or non-commercial
+    clause (read 2026-11-26)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Qian B, Chen H, Wang X, Guan Z, Li T, Jin Y, Wu Y, Wen Y, Che H, Kwon G, Kim J, Choi S, Shin S, Krause F, Unterdechler
+    M, Hou J, Feng R, Li Y, El Habib Daho M, Yang D, Wu Q, Zhang P, Yang X, Cai Y, Tan GSW, Cheung CY, Jia W, Li H, Tham YC, Wong TY,
+    Sheng B. DRAC 2022: A public benchmark for diabetic retinopathy analysis on ultra-wide optical coherence tomography angiography
+    images. Patterns 5:100929 (2024). doi:10.1016/j.patter.2024.100929; data: DRAC Challenge, Diabetic Retinopathy Analysis
+    Challenge Dataset, Zenodo (2023), doi:10.5281/zenodo.10280359 (CC BY 4.0)"
+  generator: null                    # masks drawn by ophthalmologists (two independent annotators, consensus with two senior ophthalmologists; paper Dataset section)
+  needs_human: "Advisory, not a block (tier A). (1) Licence: the Zenodo release is CC BY 4.0, so the for-profit affiliation needs no
+    waiver and there is no NC, ShareAlike or academic-only clause; the 2022 Grand Challenge copy came with a challenge rule agreement,
+    which does not apply to the Zenodo copy this entry downloads. The author list in license.attribution matches the PMC10935505 metadata (31 authors,
+    checked 2026-11-26). (2) Access: no login, form or agreement; Zenodo currently refuses this machine's network (HTTP 403), so a human may
+    need to run the download from another network or retry later. (3) The official test images ship inside the same zips: confirm
+    the extract.exclude pattern against the real member list before the first extraction."
+  permission: null
+split:
+  official:
+    train: "A. Segmentation training set: 109 images ('In the DR lesion segmentation task, we only retained images that show
+      representative lesions to form the training set (109 images)', paper Dataset section; Grand Challenge Data page 'Training set
+      consists of 109 images')"
+    test: "A. Segmentation test set: 65 images (paper; Data page 'test set consists of 65 images'), released 2022-08-08 without
+      masks for result submission: never extracted, never used"
+  use: [train]
+  group_key: image
+  notes: "Official split = folder 'a. Training Set' vs 'b. Testing Set'. The three tasks share one data division ('For the DR-grading
+    task and the DR lesion segmentation task, the data division method was the same as the task of image quality assessment', paper
+    Dataset section: 665 / 438 images, 60/40), so a task-1 training image is never a task-2 or task-3 test image. No validation split
+    and no patient or eye identifiers ('our dataset does not contain meta-information about the images ... This lack prevents us from
+    providing statistics on the number of eyes and patients', paper Limitations), so the group unit is the image. Both eyes and
+    repeat scans of one patient may exist under different image names; cluster near-duplicates by perceptual hash before the holdout
+    hash. Organizer scope (2026-10-19): official training split only. With 109 images, keep the holdout small (holdout_frac 0.08)."
+tasks:
+  - type: grounded_mask
+    label_source: "binary PNG masks in '2. Groundtruths/a. Training Set/<k>. <lesion name>/<image name>', one folder per lesion type;
+      a mask file exists only when that lesion is present in the image (team loader vuno task1_dataset.py: 'if
+      os.path.exists(lbl_path)')"
+  - type: grounded_box
+    label_source: "derived, not native: one box per connected component of a lesion mask (largest K=10 per image and class,
+      docs/compliance.md section 7)"
+  - type: detection
+    label_source: "derived, not native: connected-component boxes of the lesion masks, as for grounded_box"
+labels:
+  - native: "Intraretinal Microvascular Abnormalities"
+    target: "intraretinal microvascular abnormalities"
+    renderings: ["intraretinal microvascular abnormality", "IRMA"]
+    synonyms: ["IRMA"]
+    field: "mask folder '1. Intraretinal Microvascular Abnormalities' (label value 1)"
+    provenance: "https://drac22.grand-challenge.org/Data/ ('three different Diabetic Retinopathy Lesions: Intraretinal
+      Microvascular Abnormalities (1), Nonperfusion Areas (2), Neovascularization(3)'); paper PMC10935505 Dataset section ('there
+      are three different lesions to be segmented: IRMA, non-perfusion area (NPA), and NV'); folder name
+      '1. Intraretinal Microvascular Abnormalities' in vuno/DRAC22_MICCAI_FAI DR_Segmentation/src/data_modules/datasets/task1_dataset.py
+      and FDU-VTS/DRAC challenge1/vis.py. Verify on download"
+  - native: "Nonperfusion Areas"
+    target: "nonperfusion area"
+    renderings: ["nonperfusion areas", "non-perfusion area", "NPA"]
+    synonyms: ["NPA", "capillary nonperfusion", "non-perfusion area"]
+    field: "mask folder '2. Nonperfusion Areas' (label value 2)"
+    provenance: "https://drac22.grand-challenge.org/Data/ ('Nonperfusion Areas (2)'); paper PMC10935505 Dataset section ('non-perfusion
+      area (NPA)'); folder name '2. Nonperfusion Areas' in the two team loaders cited for IRMA. Verify on download"
+  - native: "Neovascularization"
+    target: "neovascularization"
+    renderings: ["neovascularization", "NV", "neovascularisation"]
+    synonyms: ["NV", "retinal neovascularization"]
+    field: "mask folder '3. Neovascularization' (label value 3)"
+    provenance: "https://drac22.grand-challenge.org/Data/ ('Neovascularization(3)'); paper PMC10935505 Dataset section ('NV') and
+      Introduction ('neovascularization (NV)'); folder name '3. Neovascularization' in the two team loaders cited for IRMA. Verify on
+      download"
+question:
+  options_name: "retinal lesion"
+  context: "An ultra-wide-field swept-source optical coherence tomography angiography en face image of the human retina, covering a
+    12 x 12 mm area of the inner retinal layer centered on the fovea"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct angiography
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1016/j.patter.2024.100929 (PMC10935505) Dataset section: 'All the images in the DRAC dataset were
+    acquired with the VG200D UW swept-source OCTA device. The scan captures a 12 × 12 mm area of the inner retinal layer, centered on
+    the fovea. A total of 1,103 UW-OCTA images were collected with a resolution of 1,024 × 1,024 pixels'; 'The images were stored in
+    gray png format'; ethics approval of Shanghai Sixth People's Hospital (2019-KY-052(K)-(3)) + data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696: submodality 'oct angiography')"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/drac2022.py (module name = download_group; not written yet), mode lesions; shared with drac2022_image_quality and drac2022_dr_grading
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Folder names come from the
+    top-ranked teams' loaders (archived by the paper), not from the files; the zip's top-level folder is unknown"
+  mode: lesions
+  root: "A. Segmentation"            # expected top folder of the zip (team loaders join data_dir / 'A. Segmentation'); verify
+  images: "1. Original Images/a. Training Set/<image name>.png (109 gray PNG, 1024 x 1024)"
+  masks: "2. Groundtruths/a. Training Set/{1. Intraretinal Microvascular Abnormalities,2. Nonperfusion Areas,3. Neovascularization}/<image name>.png"
+  mask_classes:                      # folder -> registry native
+    "1. Intraretinal Microvascular Abnormalities": "Intraretinal Microvascular Abnormalities"
+    "2. Nonperfusion Areas": "Nonperfusion Areas"
+    "3. Neovascularization": "Neovascularization"
+  missing_masks: "a missing mask file means the lesion is absent from that image; the true label set per image = the classes whose
+    mask exists and is non-empty"
+  split_from: "folder 'a. Training Set' = train; 'b. Testing Set' = test (never extracted; the adapter raises if it appears)"
+  group_alignment: "the three drac2022_* entries share the holdout: groups = clusters of near-identical images (long-hash) across all
+    three tasks' training folders, so one image (or a re-crop of it) never trains in one entry and is held out in another, even if
+    the tasks name the same image differently"
+  holdout_namespace: drac2022
+  holdout_frac: 0.08
+  expected_counts: {train_images: 109}
+size_gb: 0.171
+notes: "DRAC 2022: 1,103 ultra-wide swept-source OCTA images (VG200D, 12 x 12 mm, 1024 x 1024 gray PNG) from Shanghai Sixth People's
+  Hospital, annotated by two ophthalmologists with consensus by two more experienced ophthalmologists. Task 1 keeps only images with
+  representative lesions (109 train / 65 test). IRMA masks are thin vessel structures (top-ten DSC 29.5-47.0%, paper), so check mask
+  visibility after the harness resize before keeping a grounded item; NPA regions are large and may cover several disjoint areas.
+  MMBU evidence: docs/mmbu_source_coverage.csv row '[inferred, unconfirmed] OCT-angiography lesion box source (most likely DRAC 2022
+  UW-OCTA; alternative OCTA-500)': v2 Fig. 8 row 4 box-grounded OCTA example with answer 'Lesion', and Fig. 3b shows about 475 OCTA
+  images in MMBU; the registry has no OCTA entry, so this fills an uncovered submodality (optical imaging scores 0.22/0.23). The
+  natives here are the three lesion names; the MMBU example's generic answer string is not copied (docs/compliance.md section 3).
+  Public lists: not in the GMAI-MMBench or OmniMedVQA dataset tables as far as candidates.csv records (key
+  drac2022diabeticretinopathyanalysischallenge). Hash-dedup every image against the reference sets before use (docs/compliance.md
+  section 4)."

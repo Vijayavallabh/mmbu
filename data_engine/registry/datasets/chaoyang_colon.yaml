@@ -1,0 +1,126 @@
+# Chaoyang dataset (Zhu et al., 'Hard Sample Aware Noise Robust Learning for Histopathology Image Classification', IEEE TMI
+# 41(4):881-894, 2022, doi:10.1109/TMI.2021.3125459): 512 x 512 H&E patches of colon slides from Beijing Chaoyang Hospital with
+# four tissue classes. One label space. Researched 2026-11-26 from primary sources only: the official GitHub README
+# (bupt-ai-cz/HSA-NRL), the dataset page https://bupt-ai-cz.github.io/HSA-NRL/ (download form and licence) and the paper (arXiv
+# 2112.03694, Paperclip). No image or label byte was downloaded.
+id: chaoyang_colon
+name: "Chaoyang dataset - four-class H&E colon tissue patches (normal, serrated, adenocarcinoma, adenoma)"
+version: "release of 2021-11-20 (README 'News': 'Chaoyang dataset was released')"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://bupt-ai-cz.github.io/HSA-NRL/
+  paper: https://doi.org/10.1109/TMI.2021.3125459
+  download_group: chaoyang
+  download:
+    - method: form
+      ref: "https://bupt-ai-cz.github.io/HSA-NRL/ (section 'Download Chaoyang Dataset': 'Provide your information to get access to
+        the dataset, before this please check and agree the license' - Full Name, Email, Company/Institution, Country/Region)"
+      size_gb: null
+      note: "HUMAN STEP: the user reads and agrees to the licence (https://github.com/bupt-ai-cz/HSA-NRL#license) and submits the
+        form with real name, e-mail and the company/institution (state the for-profit affiliation and the non-commercial research
+        purpose). The download link it returns was not seen, so the host, archive layout and size are unknown (6,160 patches of
+        512 x 512 px, roughly 1-3 GB as PNG/JPEG). Fetch only the training images and the training label file if the release
+        separates them; the test part is official test material"
+license:
+  terms: "Custom Chaoyang licence (GitHub README 'License' and dataset page): free for academic and non-academic entities for
+    non-commercial purposes such as academic research; cite the paper; do not distribute the dataset or modified versions, but
+    derivative works that are abstract representations, such as models trained on it, may be distributed; no commercial use of the
+    dataset or any derivative work; all other rights reserved"
+  url: https://github.com/bupt-ai-cz/HSA-NRL#license
+  evidence: "https://github.com/bupt-ai-cz/HSA-NRL (README, 'License', read 2026-11-26) - 'This project is made freely available to
+    academic and non-academic entities for non-commercial purposes such as academic research, teaching, scientific publications, or
+    personal experimentation.'; '2. That you do not distribute this dataset or modified versions. It is permissible to distribute
+    derivative works in as far as they are abstract representations of this dataset (such as models trained on it or additional
+    annotations that do not directly include any of our data).'; '3. That you may not use the dataset or any derivative work for
+    commercial purposes as, for example, licensing or selling the data, or using the data with a purpose to procure a commercial
+    gain.'; '4. That all rights not expressly granted to you are reserved by us.' https://bupt-ai-cz.github.io/HSA-NRL/ - 'This
+    Chaoyang Dataset is made freely available to academic and non-academic entities for non-commercial purposes such as academic
+    research, teaching, scientific publications, or personal experimentation. Permission is granted to use the data given that you
+    agree to our license terms.' The GitHub API reports no SPDX licence for the repository (license null)."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Zhu C, Chen W, Peng T, Wang Y, Jin M. Hard Sample Aware Noise Robust Learning for Histopathology Image Classification.
+    IEEE Transactions on Medical Imaging 41(4):881-894 (2022), doi:10.1109/TMI.2021.3125459; https://github.com/bupt-ai-cz/HSA-NRL"
+  generator: null                    # three pathologists' labels (paper section 'Dataset')
+  needs_human: "(1) Licence: research-only, non-commercial, no redistribution of the data, but models trained on it may be
+    distributed (clause 2). That is a research licence that permits model training (tier B, nc_hidden_only) under the project's NC
+    release of the weights, like kvasir_v2. Clause 3 also bars commercial use of 'any derivative work', so the released model must
+    stay non-commercial; the team's for-profit affiliation is allowed ('academic and non-academic entities') for non-commercial
+    research. Approve or downgrade. (2) Access: submit the dataset-page form (outward-facing; user action) and record the link and
+    any extra terms shown. (3) Label noise: about 40% of training patches had pathologist disagreement and carry one randomly chosen
+    pathologist's label; only the test set is consensus-labelled. Decide whether to train on all training labels or only on a
+    cleaner subset (no consensus flag is documented in the release; verify on download)."
+  permission: null
+split:
+  official:
+    train: "4,021 patches: normal 1,111, serrated 842, adenocarcinoma 1,404, adenoma 664 (README; paper section A.3)"
+    val: none
+    test: "2,139 consensus-labelled patches: normal 705, serrated 321, adenocarcinoma 840, adenoma 273; never fetched or opened"
+  use: [train]
+  group_key: image
+  notes: "Official train/test split by label agreement ('We took the parts of labeled patches with consensus results from 3
+    pathologists as the testing set. Others we used as the training set.', paper). No slide or patient id is documented, so patches
+    of one slide may lie in train and test, and core's holdout must group by image (the finest available unit; optimistic MSV-ID).
+    If the release's file names carry a slide id, switch group_key to it on download."
+tasks:
+  - type: ungrounded_classification
+    label_source: "training label file of the release (README: '\"0\" means normal, \"1\" means serrated, \"2\" means adenocarinoma, and
+      \"3\" means adenoma in our dataset files'); one label per 512 x 512 patch"
+labels:
+  - native: "0"
+    target: normal
+    renderings: [normal, "normal colon tissue"]
+    synonyms: []
+    field: "label value 0"
+    provenance: "https://github.com/bupt-ai-cz/HSA-NRL README Data ('\"0\" means normal'; 1,111 training / 705 test); arXiv 2112.03694
+      section A.3"
+  - native: "1"
+    target: serrated
+    renderings: [serrated, "serrated lesion"]
+    synonyms: []
+    field: "label value 1"
+    provenance: "https://github.com/bupt-ai-cz/HSA-NRL README Data ('\"1\" means serrated'; 842 / 321); arXiv 2112.03694 section A.3"
+  - native: "2"
+    target: adenocarcinoma
+    renderings: [adenocarcinoma]
+    synonyms: []
+    field: "label value 2"
+    provenance: "https://github.com/bupt-ai-cz/HSA-NRL README Data ('\"2\" means adenocarinoma' [sic]; 1,404 / 840); arXiv 2112.03694
+      section A.3"
+  - native: "3"
+    target: adenoma
+    renderings: [adenoma]
+    synonyms: []
+    field: "label value 3"
+    provenance: "https://github.com/bupt-ai-cz/HSA-NRL README Data ('\"3\" means adenoma'; 664 / 273); arXiv 2112.03694 section A.3"
+question:
+  options_name: "tissue type"
+  context: "A 512 x 512 pixel patch of a hematoxylin and eosin stained human colon tissue section from a whole slide image scanned at
+    20x"
+metadata:
+  medical_domain: [pathology, gastroenterology, oncology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: colon
+  stain: hematoxylin and eosin
+  per_class_overrides: {}
+  provenance: "arXiv 2112.03694 section A.3 ('Colon slides from Chaoyang hospital, the patch size is 512 x 512'); dataset page ('The
+    original WSIs are scanned at X20 objective magnification'); H&E per the paper's histopathology setting and Fig. 5(c) (verify on
+    download). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed: csv or imagefolder once the release layout is known
+adapter_args:
+  status: "PROPOSED: verify on download. The release layout (expected a train/test folder pair with a JSON or CSV label file) is
+    unknown until the form is answered; nothing was downloaded."
+  label_values: {"0": "0", "1": "1", "2": "2", "3": "3"}
+  group_from: image
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
+size_gb: null
+notes: "6,160 patches (512 x 512, 20x) of colon slides from Beijing Chaoyang Hospital, labelled by three pathologists; the training
+  part carries real-world label noise (about 40% disagreement resolved at random). Adds a four-class colon label space (normal /
+  serrated / adenocarcinoma / adenoma) not covered by kather2016_crc_textures, nct_crc_he_100k, mhist (HP vs SSA) or lc25000_colon.
+  The MMBU paper's Fig. 1 word cloud lists Chaoyang among commonly used datasets (docs/mmbu_source_coverage.csv; context only).
+  Hash-dedup against the reference sets before use (compliance section 4)."

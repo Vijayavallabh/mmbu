@@ -1,0 +1,150 @@
+# Annotated hip fluoroscopy dataset ("DeepFluoro"; Grupp et al., IJCARS 2020, doi:10.1007/s11548-020-02162-7, IPCAI 2020; arXiv 1911.07042): 366
+# real intraoperative-style C-arm fluoroscopy images of six cadaveric lower torsos with 2D segmentation labels of six bone
+# structures, obtained by projecting CT segmentations through verified 2D/3D registrations. Label space: skeletal structure
+# (6 classes). Written from primary sources only, accessed 2026-11-26:
+# - the DataCite records of doi:10.7281/T1/IFSXNV (Johns Hopkins Research Data Repository, version 1.2; rightsList, sizes,
+#   description) and of its file DOIs (/DEZWK8, /DYGPDX, /SBORQA, /RM0YBV, /EAN9GH, /HNV0ZM, /17UZYL; titles and
+#   descriptions). The repository's own pages (archive.data.jhu.edu) answer this node with 403, so the Dataverse terms tab
+#   was not read;
+# - the authors' GitHub repository rg2/DeepFluoroLabeling-IPCAI2020, README.md and hdf5_layouts/Readme.md at commit
+#   d28af72ac73b2d0ff4991e5ab633958ec46b4455 (2023-03-20);
+# - the paper arXiv 1911.07042 (Paperclip /papers/arx_1911.07042), sections 2-3;
+# - data_engine/registry/candidates.csv (key annotatedhipfluoroscopydataset) and docs/mmbu_source_coverage.csv (Fluoroscopy row).
+# No HDF5, zip or image byte was downloaded. Not registered before: the registry YAMLs and docs/license_ledger.csv were
+# grepped for fluoroscopy, DeepFluoro, hemipelvis, IFSXNV and Grupp (no hit).
+id: deepfluoro_hip_anatomy
+name: "Annotated hip fluoroscopy (JHU DeepFluoro, six cadaveric specimens): skeletal structure segmentation"
+version: "JHU Research Data Repository dataset doi:10.7281/T1/IFSXNV, version 1.2 (DataCite); file ipcai_2020_ds_2x.zip
+  (doi:10.7281/T1/IFSXNV/DYGPDX, 659,376,757 bytes per the dataset's DataCite sizes list and the README '659 MB'); README of
+  rg2/DeepFluoroLabeling-IPCAI2020 at commit d28af72a"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://doi.org/10.7281/T1/IFSXNV
+  paper: https://doi.org/10.1007/s11548-020-02162-7
+  download_group: deepfluoro_hip
+  download:
+    - method: http
+      ref: "https://archive.data.jhu.edu/api/access/datafile/:persistentId?persistentId=doi:10.7281/T1/IFSXNV/DYGPDX"
+      filename: ipcai_2020_ds_2x.zip
+      size_gb: 0.659
+      bytes: 659376757
+      needs_human: "(a) archive.data.jhu.edu returned HTTP 403 to this node's plain API and page requests (2026-11-26); a
+        human should open https://doi.org/10.7281/T1/IFSXNV in a browser, confirm the file list, the CC BY-NC 4.0 licence on
+        the Terms tab and that the file is not restricted (no request/guestbook), and check whether the API download works
+        from the node. (b) The ref uses the Dataverse persistent-id access pattern; confirm the exact URL and the byte size of
+        the 2x file before the ledger row is approved"
+      note: "Preprocessed 2D dataset downsampled 2x ('Pre-processed 2D dataset with annotations that may be used to train/test
+        models. Downsampled by 2x', DataCite /DYGPDX): one HDF5 with, per specimen '01'-'06', projs (N x R x C), segs (N x R x C)
+        and lands (N x 2 x 14), after cropping 50 border pixels, log transform ('bone is bright'), rotation to patient-up and
+        downsampling (README Datasets). Alternatives on the same record: 4x (165 MB, /SBORQA), 8x (42 MB, /RM0YBV; used in the
+        paper), 16x (11 MB, /HNV0ZM), and the full-resolution file with CT volumes, 3D segmentations and poses (2.5 GB,
+        /EAN9GH). Only the 2x file is needed: about 718 x 718 px images, sharper than the paper's 192 x 192"
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International): stated for the datasets in the authors'
+    repository README and recorded as the rights of the repository record in DataCite. Non-commercial use and adaptation with
+    attribution. The Python code in the GitHub repository is GPLv3 and is not used."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://github.com/rg2/DeepFluoroLabeling-IPCAI2020/blob/d28af72ac73b2d0ff4991e5ab633958ec46b4455/README.md
+    (section Licensing): 'The datasets are provided under a CC BY-NC 4.0 license (Attribution and Noncommercial). The Python
+    code in this repository is provided under a GPLv3 license.' The same README links the data files to
+    https://doi.org/10.7281/T1/IFSXNV/EAN9GH, /DYGPDX, /SBORQA, /RM0YBV and /HNV0ZM ('These files are graciously hosted by the
+    JHU Data Archive'). https://api.datacite.org/dois/10.7281/t1/ifsxnv (version 1.2, publisher 'Johns Hopkins Research Data
+    Repository') rightsList: 'Creative Commons Attribution Non Commercial 4.0 International',
+    https://creativecommons.org/licenses/by-nc/4.0/legalcode, rightsIdentifier 'cc-by-nc-4.0', plus
+    'info:eu-repo/semantics/openAccess'. (read 2026-11-26; the repository's Terms tab could not be read from this node, HTTP
+    403.) candidates.csv recorded 'unclear (no rights in DataCite record)'; the DataCite record now carries the CC BY-NC 4.0
+    rights."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Grupp RB, Unberath M, Gao C, Hegeman RA, Murphy RJ, Alexander CP, Otake Y, McArthur BA, Armand M, Taylor RH.
+    Automatic annotation of hip anatomy in fluoroscopy for robust and efficient 2D/3D registration. International Journal of
+    Computer Assisted Radiology and Surgery 15(5):759-769 (2020), doi:10.1007/s11548-020-02162-7; data: Johns Hopkins Research Data
+    Repository, doi:10.7281/T1/IFSXNV (CC BY-NC 4.0)"
+  generator: null                    # labels: CT bones segmented semi-automatically and landmarks digitized manually in 3D, projected to 2D through an offline 2D/3D registration; 'The 2D labels and landmarks for each projection are manually inspected and verified' (paper section 2.3)
+  needs_human: "(1) Non-commercial licence: CC BY-NC 4.0, tier B; nc_hidden_only for the for-profit-affiliated team, as for the
+    other NC entries. No academic-only, ShareAlike or no-derivatives condition. (2) The repository's own Terms tab was not
+    readable from this node (403): confirm in a browser that it shows CC BY-NC 4.0 (as DataCite and the README do) and no
+    additional terms or access request. (3) Label provenance: 2D masks are projections of semi-automatic 3D CT segmentations
+    through registered poses, manually verified per image, not drawn in 2D; approve them as expert-verified labels. (4) Host
+    access (source.download needs_human)."
+  permission: null
+split:
+  official:
+    train: "none: the paper uses a leave-one-specimen-out experiment ('A total of six networks were trained in a
+      leave-one-specimen-out experiment. For each network, the training and validation data consisted of all labeled images
+      from five specimens and all labeled images from the remaining specimen were used as test data', Results), so every
+      specimen is a test fold once and there is no fixed test set"
+  use: [train]
+  group_key: specimen_id
+  notes: "No fixed official split: all 366 images are training material and the holdout is one whole specimen (group =
+    specimen index '01'-'06' of the preprocessed file = specimen ids 17-1882, 18-1109, 18-0725, 18-2799, 18-2800, 17-1905 per the
+    README). Images of one specimen share anatomy and often C-arm poses, so specimen-level grouping is required. The
+    paper reports that 'For specimens 3 and 6, there were no images which had sufficient views of the left femur needed to
+    evaluate registration' and that specimen 3 had only two such right-femur views (section 3.1; Supp. Table S-6: specimen 3
+    30 images / 24 used, specimen 6 26 / 24). That is a registration-visibility count, not a statement that the femur masks
+    are empty, but the femur classes are likely sparse there, so prefer specimen 1, 2, 4 or 5 as the holdout if femur
+    classes must be evaluated (check class pixel counts per specimen on download)."
+tasks:
+  - type: grounded_mask
+    label_source: "segs array of the 2x HDF5 (per specimen N x R x C), label values 1-6 = Left Hemipelvis, Right Hemipelvis,
+      Vertebrae, Upper Sacrum, Left Femur, Right Femur, 0 = background (README Annotations: 'Label values are consistent
+      across 2D and 3D segmentations'). Classes present with >= min_area pixels"
+  - type: grounded_box
+    label_source: "one box per class over all its pixels on the image, derived from segs; Vertebrae is mask-only (several
+      separate vertebral bodies in one class)"
+  - type: detection
+    label_source: "boxes of the boxable classes present on the image, K <= 10"
+labels:
+  - {native: "Left Hemipelvis", target: "left hemipelvis", renderings: ["left hemipelvis", "left-hemipelvis"], synonyms: ["left hip bone", "left innominate bone"], provenance: "https://github.com/rg2/DeepFluoroLabeling-IPCAI2020 README (commit d28af72a) Annotations: 'Left Hemipelvis (1)'; hdf5_layouts/Readme.md labels-def example '1 --> left-hemipelvis'; arXiv 1911.07042 Fig. 1 ('The L. hemipelvis is shown in green'); synonyms are generic anatomical equivalents"}
+  - {native: "Right Hemipelvis", target: "right hemipelvis", renderings: ["right hemipelvis", "right-hemipelvis"], synonyms: ["right hip bone", "right innominate bone"], provenance: "README Annotations: 'Right Hemipelvis (2)'; arXiv 1911.07042 Fig. 1 ('the R. hemipelvis in red')"}
+  - {native: "Vertebrae", target: "vertebrae", renderings: ["vertebrae", "lumbar vertebrae"], synonyms: [], provenance: "README Annotations: 'Vertebrae (3)'; arXiv 1911.07042 Fig. 1 ('vertebrae in blue') and section 3.2 ('vertebra')"}
+  - {native: "Upper Sacrum", target: "upper sacrum", renderings: ["upper sacrum", "sacrum"], synonyms: [], provenance: "README Annotations: 'Upper Sacrum (4)' and 'We did not attempt to model the lower sacrum'; arXiv 1911.07042 section 2.1 ('any sacrum labels inferior to the sacroiliac joint are discarded')"}
+  - {native: "Left Femur", target: "left femur", renderings: ["left femur", "left-femur"], synonyms: ["left proximal femur"], provenance: "README Annotations: 'Left Femur (5)'; arXiv 1911.07042 Fig. 1 ('L. femur in cyan')"}
+  - {native: "Right Femur", target: "right femur", renderings: ["right femur", "right-femur"], synonyms: ["right proximal femur"], provenance: "README Annotations: 'Right Femur (6)'; arXiv 1911.07042 Fig. 1 ('R. femur in orange')"}
+question:
+  options_name: skeletal structure
+  context: "An intraoperative-style X-ray fluoroscopy image of the lower torso and hip region of a human cadaver, acquired with
+    a mobile C-arm at varying poses and shown log-transformed so that bone appears bright"
+metadata:
+  medical_domain: [orthopedics, surgery]
+  modality: x-ray
+  submodality: fluoroscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: hip
+  stain: null
+  per_class_overrides:
+    "Vertebrae": {body_part: lumbar spine}
+  provenance: "arXiv 1911.07042 section 2.1: 'Fluoroscopy is collected with a Siemens CIOS Fusion mobile C-arm with 30 x 30 cm2
+    detector. Images are 1536 x 1536 pixels with 0.194 mm pixel spacings. Each image is cropped by 50 pixels along each border
+    to remove collimator artifacts and intensity values are log-corrected (bone is bright)'; section 3.1: 'Lower torso CT
+    scans were obtained for three male and three female cadaveric specimens with median age 88 and ranging 57-94 years ... A
+    total of 399 fluoroscopic images were collected at various C-arm poses ... a total of 366 images were verified';
+    Introduction: 'Fluoroscopy is the standard imaging modality used to guide hip surgery'. Domains orthopedics and surgery
+    (hip surgery navigation); MMBU v2 Fig. 9 places Fluoroscopy under Orthopedics (docs/mmbu_source_coverage.csv). Field values
+    from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/deepfluoro_hip.py = h5py read of projs/segs per specimen + windowing of the log-transformed float projections + per-class masks/boxes
+adapter_args:
+  status: "PROPOSED: verify on download. HDF5 layout from hdf5_layouts/Readme.md (preprocessed file: land-names, then per
+    specimen '01'-'06': projs, segs, lands); dtype and value range of projs not documented"
+  hdf5_member: "ipcai_2020_ds_2x.h5 (expected name inside the zip; verify)"
+  mask_values: {1: "Left Hemipelvis", 2: "Right Hemipelvis", 3: "Vertebrae", 4: "Upper Sacrum", 5: "Left Femur", 6: "Right Femur"}
+  group_from: "specimen group name ('01'-'06')"
+  intensity_rule: "projs are log-transformed line integrals ('bone is bright'); render with a per-image percentile window
+    (e.g. 1st-99th) to 8-bit; optionally also an inverted copy to mimic the raw C-arm display, decided on the contact sheet"
+  min_area: 200
+  mask_only_labels: [Vertebrae]
+  laterality_note: "Left/right labels refer to patient sides. The README rotates images 180 degrees where needed for
+    patient-up, but no horizontal flip is applied, so the image left-right axis follows the C-arm view; keep labels as given and
+    never mirror-augment"
+size_gb: 0.659
+notes: "Real (not simulated) hip fluoroscopy: 366 verified images of six cadaveric lower torsos (3 M / 3 F, 57-94 years) at
+  various C-arm poses, with six bone classes and 14 bilateral landmarks (FH, GSN, IOF, MOF, SPS, IPS, ASIS; landmarks not
+  registered, no point task type). Training records: 366 images (about 300 after a one-specimen holdout), each with 4-6
+  classes. MMBU link: Fluoroscopy is an MMBU submodality with about 870 items (Fig. 3b) and no registered source; Fig. 9
+  lists it under Orthopedics, which this hip dataset fits (docs/mmbu_source_coverage.csv, candidates
+  annotatedhipfluoroscopydataset). NC licence, so nc_hidden_only. The full-resolution file (also CC BY-NC 4.0) holds the
+  CT volumes of the same specimens; not needed here. Hash-dedup every image against the reference sets before use
+  (docs/compliance.md section 4)."

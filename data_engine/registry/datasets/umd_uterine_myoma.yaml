@@ -1,0 +1,67 @@
+# UMD (Uterine Myoma MRI Dataset, Beijing Shijitan Hospital), label space: sagittal T2-weighted pelvic MRI masks of the uterine
+# wall, uterine cavity, uterine myoma and nabothian cyst. Registry batch 4 (MRI), researched 2026-11-26 from primary sources only:
+# the figshare API record 23541312 (licence, file, md5) and the data descriptor (Pan et al., Sci Data 2024, doi:10.1038/s41597-024-03170-x; full text
+# PMC11035617 via Paperclip: Methods, Data Records, Usage Notes). No image, mask or archive member was downloaded.
+id: umd_uterine_myoma
+name: "UMD: uterine myoma MRI dataset (sagittal T2-weighted pelvic MRI; uterine wall, uterine cavity, myoma, nabothian cyst masks)"
+version: "figshare 10.6084/m9.figshare.23541312.v3 (published 2024-01-18): UMD.zip 4,759,295,077 bytes (md5 f52985246c363a7fb9c8f6ae33dcde84), the only file"
+mmbu_source_risk: none
+source:
+  url: https://doi.org/10.6084/m9.figshare.23541312.v3
+  paper: https://doi.org/10.1038/s41597-024-03170-x
+  download_group: umd_uterine_myoma
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/44111183", filename: UMD.zip, size_gb: 4.759, md5: f52985246c363a7fb9c8f6ae33dcde84, note: "Whole dataset in one zip (300 cases; each case folder UMD_221129_ID holds the DICOM series, the NIfTI image UMD_221129_ID_t2.nii.gz and the label map UMD_221129_ID_seg.nii.gz per descriptor Data Records). No login. There is no test material, so no extract.exclude is needed; the DICOM members can be excluded from extraction to save space (only *_t2.nii.gz and *_seg.nii.gz are read). HTTP range requests on the central directory could confirm the layout before the full fetch."}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the figshare record; attribution required."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/23541312 (accessed 2026-11-26) - title 'UMD.zip', license {'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'}, doi 10.6084/m9.figshare.23541312.v3, description 'The UMD is the uterine MRI dataset to date including 300 cases of uterine myoma T2-weighted imaging (T2WI) sagittal patient images and their corresponding annotation files.'; PMC11035617 (Participants) - 'the scientific research ethics committee allowed for the open publication of the data.'; Data Records - 'The UMD dataset had been uploaded to Figshare'. No usage restriction is stated anywhere in the descriptor."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Pan H, Chen M, Bai W, Li B, Zhao X, Zhang M, Zhang D, Li Y, Wang H, Geng H, Kong W, Yin C, Han L, Lan J, Zhao T. Large-scale uterine myoma MRI dataset covering all FIGO types with pixel-level annotations. Sci Data (2024), doi:10.1038/s41597-024-03170-x; data: Pan H et al., figshare (2023), doi:10.6084/m9.figshare.23541312.v3 (CC BY 4.0)"
+  generator: null                    # manual ITK-SNAP annotation by 8 clinicians, double-labelled and reviewed by 3 radiologists (descriptor 'Artefact labelling')
+  needs_human: "Advisory, not a licence block (tier A, no registration). (1) The descriptor says the release also covers FIGO types 0-8 and hybrid myomas ('all classification results were verified by surgical records and postoperative pathology'), but the Data Records section lists only images and 4-class masks; if a per-case FIGO table is found in the zip, register it as a separate label space (umd_uterine_myoma_figo) rather than adding it here. (2) The authors' earlier instance-segmentation study (PMC10177878, 143 patients, same hospital and scanner) used part of these cases; it released no data, so there is no cross-dataset overlap in the registry."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: the descriptor defines none (300 cases, one sagittal T2WI series per patient, 6,845 slices). Group on the case folder UMD_221129_ID (one patient each) and take the holdout by group hash; all slices of a case stay together."
+tasks:
+  - {type: grounded_mask, label_source: "UMD_221129_ID_seg.nii.gz (descriptor Data Records: 'label 1 means uterine wall, label 2 means uterine cavity, label 3 means myoma and label 4 means nabothian cyst'), sagittal slices"}
+  - {type: grounded_box, label_source: "box around one connected component of a single class on the rendered sagittal slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one class on the rendered slice (up to 9 myomas on one slice, descriptor Table 3); K<=10"}
+  - {type: counting, label_source: "number of 2D connected components of label 3 (myoma) on the rendered slice (descriptor Table 3 counts myomas per slice)"}
+labels:
+  - {native: "uterine wall", target: "uterine wall", renderings: ["uterine wall", "uterine muscular wall", "myometrium"], synonyms: ["uterine muscle wall"], provenance: "PMC11035617 Data Records ('label 1 means uterine wall'); Table 2 Category 'uterine wall'; Artefact labelling ('the four regions of the muscle wall, uterine cavity (including the junctional zone), uterine myoma, and nacelle')"}
+  - {native: "uterine cavity", target: "uterine cavity", renderings: ["uterine cavity", "endometrial cavity"], synonyms: ["uterine cavity including the junctional zone"], provenance: "https://doi.org/10.1038/s41597-024-03170-x (PMC11035617 Data Records: 'label 2 means uterine cavity'); Artefact labelling ('uterine cavity (including the junctional zone)')"}
+  - {native: "myoma", target: "uterine myoma", renderings: ["uterine myoma", "myoma", "uterine fibroid"], synonyms: ["leiomyoma", "fibroid"], provenance: "PMC11035617 Data Records ('label 3 means myoma'); Table 2 Category 'uterine myoma'; Participants ('Postoperative pathology confirmed the lesion to be uterine myoma')"}
+  - {native: "nabothian cyst", target: "nabothian cyst", renderings: ["nabothian cyst", "cervical nabothian cyst"], synonyms: [], provenance: "PMC11035617 Data Records ('label 4 means nabothian cyst'); Table 2 Category 'nabothian cyst'"}
+question:
+  options_name: "finding"
+  context: "A sagittal T2-weighted magnetic resonance image of the adult human female pelvis centred on the uterus, acquired at 3 tesla"
+metadata:
+  medical_domain: [obstetrics & gynecology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: uterus
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11035617 Image acquisition ('PHILIPS INGENIA 3.0 T ultra-high field magnetic resonance imaging system equipped with 16-channel coils. The uterine body is positioned at the center, and the scanning range covers the vagina, uterus and bilateral adnexal areas'), Raw data ('The original data of female uterine MRI published in this article are T2WI standard sagittal images'); patients aged 21-86 years. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/umd_uterine_myoma.py = generic nifti_seg slice recipe, sagittal plane only
+adapter_args:
+  status: "PROPOSED: verify on download. File names from descriptor Data Records; zip layout not read."
+  images: "**/UMD_221129_*_t2.nii.gz"
+  label_pair: {from: "_t2.nii.gz", to: "_seg.nii.gz"}
+  mask_values: {1: "uterine wall", 2: "uterine cavity", 3: "myoma", 4: "nabothian cyst"}   # verify with np.unique on all 300 maps
+  axes: [sagittal]                   # acquired plane (voxels 0.8 x 0.8 mm in plane, 4 mm slices): render only the acquired sagittal slices
+  max_slices: 10
+  min_area: 30
+  box_min_area: 16
+  group_from: "re:(?P<g>UMD_221129_\\d+)"
+size_gb: 4.759
+notes: "300 women (21-86 years) with surgically and pathologically confirmed uterine myomas, sagittal T2WI on a Philips Ingenia 3.0 T, 2015-2023; 6,845 slices, 36% with a myoma, up to 9 myomas per slice. Expected records: 300 cases x up to 10 labelled slices = ~2,700 slices (~2,500 train after the holdout). Fills the weak MRI modality with a gynaecological pelvic label space not present in the registry (no uterus / myoma classes elsewhere). MMBU evidence: none found (not in docs/mmbu_source_coverage.csv or GMAI-MMBench Table 4); value is label-space coverage."

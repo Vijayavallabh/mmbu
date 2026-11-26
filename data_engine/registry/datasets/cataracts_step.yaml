@@ -1,0 +1,120 @@
+# CATARACTS (Brest University Hospital cataract surgery videos): the CATARACTS2020 surgical-step label space of the 25 official
+# training microscope videos. Registered 2026-11-26 (registry batch 4 candidate) together with cataracts_tool (same download, same
+# licence; see that entry's header for the sources). Step list from Holm et al. (arXiv:2309.14538 section 3.1), which describes
+# the CATARACTS2020 release; the 2020 challenge page (cataracts2020.grand-challenge.org) states 'This dataset has been published on
+# IEEE dataport'. No video, image or ground-truth file was downloaded.
+id: cataracts_step
+name: "CATARACTS: cataract surgery microscope videos (Brest) - surgical step (CATARACTS2020 annotations), official training videos"
+version: "IEEE DataPort open-access record doi:10.21227/ac97-8m18 (same files as cataracts_tool): Videos (117.8 GB) and
+  ground_truth.zip (18.55 MB)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://ieee-dataport.org/open-access/cataracts
+  paper: https://doi.org/10.1016/j.media.2018.11.008
+  download_group: cataracts
+  download:
+    - method: registration
+      ref: https://ieee-dataport.org/open-access/cataracts
+      filename: "Videos"
+      size_gb: 117.8
+      note: "Same item as cataracts_tool (download_group cataracts; size counted once there). Free IEEE account login; only the 25
+        training microscope videos are fetched or extracted."
+    - method: registration
+      ref: https://ieee-dataport.org/open-access/cataracts
+      filename: "ground_truth.zip"
+      size_gb: 0.019
+      note: "Same item as cataracts_tool: the CATARACTS2020 per-frame step annotations of the training videos are extracted;
+        validation and test ground truth is never extracted or opened."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the IEEE DataPort record and its DataCite rights; the page
+    asks users to cite Al Hajj et al. (MedIA 2019). BUT the official challenge Download page (the data owners' own terms page,
+    which links to the DataPort record) says 'This dataset must not be used for commercial purposes.' Two statements for one
+    dataset: the stricter non-commercial reading is applied (tier B, as for edd2020), i.e. CC BY 4.0 attribution terms plus a
+    no-commercial-use condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://ieee-dataport.org/open-access/cataracts - licence 'Creative Commons Attribution'
+    (https://creativecommons.org/licenses/by/4.0/); 'Open Access dataset files are accessible to all logged in users.'
+    https://api.datacite.org/dois/10.21227/ac97-8m18 - rightsList 'Creative Commons Attribution 4.0 International' (cc-by-4.0); 'It
+    was divided into two sets (train, test) for the surgical tool presence detection task and 3 sets (train, dev, test) for the
+    activity recognition task.' https://cataracts2020.grand-challenge.org/ - 'This dataset has been published on IEEE dataport.'
+    https://cataracts.grand-challenge.org/Download/ - 'This dataset must not be used for commercial purposes.' All accessed
+    2026-11-26"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Al Hajj H et al., Quellec G. CATARACTS: Challenge on automatic tool annotation for cataRACT surgery. Medical Image
+    Analysis 52, 24-41 (2019), doi:10.1016/j.media.2018.11.008. Dataset: CATARACTS, IEEE DataPort (2021), doi:10.21227/ac97-8m18,
+    licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); frames extracted, cropped and resized by us"
+  generator: null
+  needs_human: "Same decisions as cataracts_tool: (1) free IEEE DataPort login (human step); (2) CaDIS test videos 2, 12, 19, 22
+    never decoded and CaDIS validation videos 5, 7, 16 held out, under a holdout namespace shared with cataracts_tool and
+    insegcat_2_cadis (confirm CaDIS video numbering = CATARACTS training numbering). (3) LICENCE: stricter non-commercial reading as in cataracts_tool (tier B). (4) Step annotation provenance: the 2020 step
+    labels were added by the CATARACTS2020 organisers; confirm on download that ground_truth.zip holds them for the 25 training
+    videos (if not, this entry has no data and is withdrawn)."
+  permission: null
+split:
+  official:
+    train: "25 training videos (CATARACTS2020: arXiv:2309.14538 'The dataset as published for the CATARACTS2020 challenge defines a
+      train set (25 videos), val set (5 videos), and test set (20 videos)'). That the 2020 training videos are the 2017 training
+      half is an inference (25 + 5 + 20 = 50; the source is a third-party paper, Holm et al., not the organisers); verify on
+      download that the 2020 training ids equal the 2017 training ids, and stop if any 2020 training video is a 2017 test video"
+    val: "5 videos (2020 'dev' set): official validation, evaluation only; never trained (organizer clarification 2026-10-19)"
+    test: "20 videos: never decoded"
+  use: [train]
+  group_key: video_id
+  notes: "The 2020 validation videos come from the 2017 test half, which cataracts_tool never decodes; they are not decoded here
+    either (no evaluation use is planned). Holdout by video hash under the shared namespace (cataracts_tool split.notes). Steps are
+    temporal: sample frames with a stride and drop frames within a few seconds of a step boundary."
+tasks:
+  - {type: ungrounded_classification, label_source: "per-frame step label of the training videos in ground_truth.zip (CATARACTS2020 annotation: 'Each frame of the videos is annotated with surgical phases by a medical doctor and an ophthalmology nurse', arXiv:2309.14538); file layout and the exact step strings (or numeric ids and their mapping) verified on download"}
+labels:
+  - {native: "Toric Marking", target: "toric marking", renderings: ["toric marking"], synonyms: ["toric axis marking"], provenance: "arXiv:2309.14538 section 3.1 (CATARACTS2020 phases: '1) Toric Marking, 2) Implant Ejection, 3) Incision, 4) Viscoadilatation, 5) Capsulorhexis, 6) Hydrodissection, 7) Nucleus Breaking, 8) Phacoemulsification, 9) Vitrectomy, 10) Irrigation/Aspiration, 11) Preparing Implant, 12) Manual Aspiration, 13) Implantation, 14) Positioning, 15) OVD Aspiration 16) Suturing, 17) Sealing Control, 18) Wound Hydration'). Native strings verified on download"}
+  - {native: "Implant Ejection", target: "implant ejection", renderings: ["implant ejection"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (CATARACTS2020 phase 2)"}
+  - {native: "Incision", target: "incision", renderings: ["incision"], synonyms: ["corneal incision"], provenance: "arXiv:2309.14538 section 3.1 (phase 3)"}
+  - {native: "Viscoadilatation", target: "viscodilatation", renderings: ["viscodilatation", "viscoadilatation"], synonyms: ["OVD injection"], provenance: "arXiv:2309.14538 section 3.1 (phase 4, spelled 'Viscoadilatation' there; native spelling verified on download)"}
+  - {native: "Capsulorhexis", target: "capsulorhexis", renderings: ["capsulorhexis"], synonyms: ["continuous curvilinear capsulorhexis"], provenance: "arXiv:2309.14538 section 3.1 (phase 5)"}
+  - {native: "Hydrodissection", target: "hydrodissection", renderings: ["hydrodissection"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (phase 6)"}
+  - {native: "Nucleus Breaking", target: "nucleus breaking", renderings: ["nucleus breaking"], synonyms: ["nucleus cracking"], provenance: "arXiv:2309.14538 section 3.1 (phase 7)"}
+  - {native: "Phacoemulsification", target: "phacoemulsification", renderings: ["phacoemulsification"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (phase 8)"}
+  - {native: "Vitrectomy", target: "vitrectomy", renderings: ["vitrectomy"], synonyms: ["anterior vitrectomy"], provenance: "arXiv:2309.14538 section 3.1 (phase 9)"}
+  - {native: "Irrigation/Aspiration", target: "irrigation/aspiration", renderings: ["irrigation/aspiration", "irrigation and aspiration"], synonyms: ["I/A"], provenance: "arXiv:2309.14538 section 3.1 (phase 10)"}
+  - {native: "Preparing Implant", target: "preparing implant", renderings: ["preparing implant", "implant preparation"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (phase 11)"}
+  - {native: "Manual Aspiration", target: "manual aspiration", renderings: ["manual aspiration"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (phase 12)"}
+  - {native: "Implantation", target: "implantation", renderings: ["implantation", "lens implantation"], synonyms: ["IOL implantation"], provenance: "arXiv:2309.14538 section 3.1 (phase 13)"}
+  - {native: "Positioning", target: "positioning", renderings: ["positioning", "implant positioning"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (phase 14)"}
+  - {native: "OVD Aspiration", target: "OVD aspiration", renderings: ["OVD aspiration", "viscoelastic aspiration"], synonyms: ["ophthalmic viscosurgical device aspiration"], provenance: "arXiv:2309.14538 section 3.1 (phase 15)"}
+  - {native: "Suturing", target: "suturing", renderings: ["suturing"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 (phase 16)"}
+  - {native: "Sealing Control", target: "sealing control", renderings: ["sealing control"], synonyms: ["wound sealing check"], provenance: "arXiv:2309.14538 section 3.1 (phase 17)"}
+  - {native: "Wound Hydration", target: "wound hydration", renderings: ["wound hydration"], synonyms: ["stromal hydration"], provenance: "arXiv:2309.14538 section 3.1 (phase 18)"}
+  - {native: "Idle", target: "idle", renderings: ["idle", "no surgical step"], synonyms: [], provenance: "arXiv:2309.14538 section 3.1 ('There is a total of 18 phases (excluding the idle phase)'); kept as a class only if the annotation names it, verify on download"}
+question:
+  options_name: "surgical step"
+  context: "A color video frame of the anterior segment of a human eye captured through an ophthalmic operating microscope during lens surgery"
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Ophthalmic operating-microscope video frames (Zeiss OPMI Lumera T, 1920 x 1080 at about 30 fps). Mapped like
+    insegcat_1, insegcat_2_cadis, sics155_phase and migs_goniotomy_*: the paper taxonomy has no surgical-microscope entry"
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:1710.01559 section 5.1 (Brest University Hospital; OPMI Lumera T; 1920x1080, about 30 fps); arXiv:2309.14538
+    section 3.1 + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/cataracts.py (not written yet), mode step; shared with cataracts_tool (mode tool) and its frame cache
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26)"
+  mode: step
+  train_videos: "the 25 official training microscope videos minus CaDIS test videos 2, 12, 19, 22 (as cataracts_tool)"
+  holdout_namespace: cataracts        # proposed; shared with cataracts_tool
+  frame_sampling: "stride per step chosen for class balance (sics155_phase / cholec80_phase pattern); skip 2 s around boundaries"
+  never_decode: "the 2020 validation and test videos (2017 test half) and the tray videos"
+  layout_evidence: "arXiv:2309.14538 section 3.1; https://ieee-dataport.org/open-access/cataracts (file list)"
+size_gb: 59.0
+notes: "Same videos as cataracts_tool (download_group cataracts; the same estimated 59 GB, counted once per group). 18 steps plus idle over the 25 training videos;
+  records about 4,000-7,000 after stride sampling (estimate; about 16,400 one-second frames available). Step labels at 1 fps come
+  from the CATARACTS2020 organisers. Overlap and MMBU evidence as cataracts_tool: Fig. 1 word cloud of commonly used datasets
+  (context only), source evidence possible_source; registered nc_hidden_only (non-commercial challenge terms). The step vocabulary overlaps sics155_phase only partly (manual small-incision surgery,
+  different steps), so the two entries keep separate option sets. Hash-dedup against the reference sets before use."

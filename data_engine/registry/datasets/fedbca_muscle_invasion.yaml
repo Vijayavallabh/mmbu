@@ -1,0 +1,67 @@
+# FedBCa (four Guangdong hospitals), label space: muscle-invasion status (NMIBC / MIBC) of a bladder tumour on axial
+# T2-weighted bladder MRI, grounded on the tumour mask. Registry batch 4 (MRI), researched 2026-11-26 from primary sources only:
+# the Zenodo API records 10409145 and 13622759 (licence, files, versions) and the data descriptor (Cao et al., Sci Data 2024,
+# doi:10.1038/s41597-024-03971-0; full text PMC11489429 via Paperclip: Methods, Table 1, Data Records). No image, mask or
+# spreadsheet was downloaded.
+id: fedbca_muscle_invasion
+name: "FedBCa: multicentre bladder T2-weighted MRI, bladder tumour muscle-invasion status (NMIBC / MIBC) with tumour masks"
+version: "Zenodo concept 10.5281/zenodo.10409144, latest version record 13622759 (published 2024-08-18): FedBCa.rar 1,028,171,551 bytes (supersedes record 10409145 of 2023-12-20, 1,028,155,736 bytes)"
+mmbu_source_risk: none
+source:
+  url: https://doi.org/10.5281/zenodo.13622759
+  paper: https://doi.org/10.1038/s41597-024-03971-0
+  download_group: fedbca
+  download:
+    - {method: http, ref: "https://zenodo.org/api/records/13622759/files/FedBCa.rar/content", filename: FedBCa.rar, size_gb: 1.028, md5: 350e81f66ed67413438eac544f1be70c, note: "Whole dataset in one RAR (descriptor Data Records: FedBCa/Center 1..4/{Image, Annotation, Center_X_label.xlsx}); md5 as shown on https://zenodo.org/records/13622759 (2026-11-26). No login. The Zenodo page and the Data Records describe no test folder, BUT the descriptor Discussion says the data were segregated into training and testing sets (split.notes): list the RAR members and read the spreadsheets before any image is opened. RAR: confirm the fetcher can extract it before approval. Zenodo rate-limits scripted API calls (HTTP 403 'unusual traffic' seen 2026-11-26); fetch with pauses."}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on both Zenodo versions and in the descriptor; citation of the paper requested."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/10409145/versions?allversions=true (accessed 2026-11-26) - both records 13622759 and 10409145: license {'id': 'cc-by-4.0'}; https://zenodo.org/records/10409145 - 'Creative Commons Attribution 4.0 International' and 'Authors using this dataset for publications are respectfully requested to cite the original paper.'; PMC11489429 Data Records - 'The dataset is deposited in Zenodo (https://zenodo.org/records/10409145). Because the data are originally assembled under a waiver of patient consent, the dataset is released under a CC-BY license, allowing for open access and use with proper attribution.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Cao K, Zou Y, Zhang C, Zhang W, Zhang J, Wang G, Zhang C, Lyu J, Sun Y, Zhang H, Huang B, Deng L, Yang S, Li J, Huang B. A multicenter bladder cancer MRI dataset and baseline evaluation of federated learning in clinical application. Sci Data (2024), doi:10.1038/s41597-024-03971-0; data: FedBCa, Zenodo, doi:10.5281/zenodo.13622759 (CC BY 4.0)"
+  generator: null                    # tumour contours by a radiologist (14 years), reviewed by a second (14 years); muscle invasion from surgical pathology (descriptor 'Tumor annotations')
+  needs_human: "Advisory, not a licence block (tier A). (1) GROUPING: 275 tumour entries come from 228 patients, 27 of them with several tumours; the release discloses no patient IDs (descriptor: 'basic clinical information (e.g., gender and age) is not disclosed'). The authors' code (github.com/MedcAILab/FedBCa preprocessing_for_classification.py: case_name = filename.split('.')[0].split('_')[0]; img = case_name + '.nii.gz') shows that each annotation file <case>_<k>.nii.gz points to one image <case>.nii.gz, so tumours of one patient share one image file; the adapter groups on that image stem (plus voxel-identical images within a centre as a safety net), and the approver should accept that two different scans of the same patient cannot be linked. (2) SPLIT RULING: the descriptor Discussion (PMC11489429) says 'To facilitate the sharing and replication of findings, we have segregated the data into training and testing sets.', yet neither the Zenodo page nor the Data Records nor the GitHub repository (its server_classification.py expects center{X}_train.csv / center{X}_test.csv that the repository does not contain) shows that partition. If the RAR listing or the label spreadsheets carry a train/test designation, it is the official split: train only, test never opened, and this entry must be updated before any image is read. Otherwise there is no official split. (3) Pathological T stage (Ta / T1 / T2 / T3 / T4) is reported in Table 1, but the label spreadsheet is described as holding only the MIBC label; if a T-stage column is present, register it later as a separate label space."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split found in the public metadata (the FL baselines used random 40% (classification) / 30%-of-patients (segmentation) test subsets per centre, PMC11489429 Methods, not published as lists). However the descriptor Discussion states 'we have segregated the data into training and testing sets': check the RAR listing and the spreadsheets first, and if a train/test designation exists use only its training part (test never opened). Each Center_X_label.xlsx row maps an image file and its annotation file to the MIBC label. Group by patient: the image file stem that the annotation name prefix points to (<case>_<k>.nii.gz -> <case>.nii.gz, authors' preprocessing code), merged with voxel-identical images within a centre. Holdout by group hash, stratified by centre and label if possible."
+tasks:
+  - {type: ungrounded_classification, label_source: "Center_X_label.xlsx MIBC label (descriptor: 'includes the pathological labels of MIBC'), applied to axial slices that contain the tumour mask; scans whose label is missing are skipped"}
+  - {type: grounded_mask, label_source: "Annotation/<file>.nii.gz tumour mask (any non-zero voxel = tumour); the question asks the muscle-invasion status of the outlined tumour; class = the row's MIBC label"}
+  - {type: grounded_box, label_source: "box around the tumour component on the rendered axial slice, derived from the mask; class = the row's MIBC label"}
+labels:
+  - {native: "NMIBC", target: "non-muscle-invasive bladder cancer", renderings: ["non-muscle-invasive bladder cancer", "NMIBC", "non-muscle invasive"], synonyms: ["superficial bladder cancer"], provenance: "PMC11489429 Background ('BCa is typically categorized into non-muscle invasive bladder cancer (NMIBC) and muscle invasive bladder cancer (MIBC), depending on how deeply the tumor has grown into the bladder's muscle wall'); Table 1 rows 'NMIBC'; the spreadsheet coding (e.g. 0/1) is to be verified on download and mapped to this native string"}
+  - {native: "MIBC", target: "muscle-invasive bladder cancer", renderings: ["muscle-invasive bladder cancer", "MIBC", "muscle invasive"], synonyms: [], provenance: "PMC11489429 Background (as above); Table 1 rows 'MIBC'; Data Records ('“Center_X_label.xlsx” records the filenames of the image data, their corresponding annotation filenames, and includes the pathological labels of MIBC')"}
+question:
+  options_name: "diagnosis"
+  context: "An axial T2-weighted magnetic resonance image of the adult human urinary bladder acquired at 3 tesla"
+metadata:
+  medical_domain: [oncology, urology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: bladder
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11489429 Methods ('bladder T2WI data ... from Dongguan Hospital ... Sun Yat-Sen University Cancer Centre ... Zhuhai Hospital ... Fifth Affiliated Hospital of Sun Yat-Sen University ... between November 2019 and July 2022'; 'the T2WIs are all performed in 3.0 T (100%)', in-plane 1 x 1 mm or less, slice thickness 3-5 mm). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/fedbca.py = spreadsheet join + generic nifti_seg slice recipe (tumour slices only) + image-stem patient grouping
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from descriptor Data Records; the RAR listing, spreadsheet columns and label coding were not read."
+  label_tables: "FedBCa/Center */Center_*_label.xlsx"
+  images: "FedBCa/Center */Image/*.nii.gz"
+  annotations: "FedBCa/Center */Annotation/*.nii.gz"
+  label_coding: "PROPOSED: the authors' preprocessing code reads the label from spreadsheet column 0 as an integer and matches the annotation file name in column 2 (Center1_label_list[:, 2] == filename, column 0); which integer means MIBC is not documented: verify on download (e.g. against Table 1 counts NMIBC 190 / MIBC 85) and map to 'NMIBC' / 'MIBC'"
+  split_guard: "list the RAR members and spreadsheet columns before opening any image; any train/test folder or column found makes this entry's split official (training part only)"
+  axes: [axial]
+  max_slices: 6                      # tumour-bearing slices per scan
+  min_area: 20
+  box_min_area: 16
+  group_rule: "patient group = image file stem <case> referenced by annotation <case>_<k>.nii.gz (authors' preprocessing_for_classification.py); additionally merge image files whose voxel arrays are identical within a centre"
+size_gb: 1.028
+notes: "228 patients with pathologically confirmed urothelial bladder carcinoma (TURBT or cystectomy within 2 weeks of mpMRI), 275 tumour entries from four centres (160 / 48 / 32 / 35), all 3.0 T T2WI from four vendors / protocols; NMIBC 190 vs MIBC 85 by Table 1 (centre 1 is 81% NMIBC). Expected records: 275 tumours x up to 6 slices = ~1,500 slices (~1,400 train after the holdout). Fills the weak MRI modality with a urologic oncology diagnosis (muscle invasion) absent from the registry. MMBU evidence: none found (not in docs/mmbu_source_coverage.csv or GMAI-MMBench Table 4)."

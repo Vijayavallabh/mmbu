@@ -1,0 +1,168 @@
+# EDD2020 (EndoCV2020 Endoscopy Disease Detection and Segmentation sub-challenge, Oxford and partners): the released training
+# set, five disease classes with boxes and masks. Registered 2026-11-26 (registry batch 4 candidate) from primary sources only: the
+# IEEE DataPort competition page (licence link, file list, rules, comments), the DataCite record of doi:10.21227/f8xg-wb80, the
+# challenge website edd2020.grand-challenge.org (Home and Rules pages; the Data page answers 403 without login), the challenge
+# overview (Ali et al., arXiv:2003.03376) and the joint journal paper (Ali et al., Medical Image Analysis 70, 102002, 2021;
+# arXiv:2010.06034). No image, mask, box file or archive was downloaded; the DataPort files need an approved competition login.
+id: edd2020
+name: "EDD2020: Endoscopy Disease Detection and Segmentation (EndoCV2020 sub-challenge) training set - five disease classes"
+version: "IEEE DataPort competition record doi:10.21227/f8xg-wb80 (2020): file 'EndoCV2020 disease detection dataset (multi-center)'
+  (57.36 MB as listed on the page) plus class_list.txt / classList (33 bytes each). Training release only; the 43 test frames were
+  served to participants through a docker set-up and are not on DataPort"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://ieee-dataport.org/competitions/endoscopy-disease-detection-and-segmentation-edd2020
+  paper: https://arxiv.org/abs/2003.03376
+  download_group: edd2020
+  download:
+    - method: registration
+      ref: https://ieee-dataport.org/competitions/endoscopy-disease-detection-and-segmentation-edd2020
+      filename: "EndoCV2020 disease detection dataset (multi-center)"
+      size_gb: 0.057
+      note: "Listed on the DataPort page as 'EndoCV2020 disease detection dataset (multi-center)' (57.36 MB), with 'classList' and
+        'class_list.txt' (33 bytes each). The page says 'You must be an approved participant in this data competition to access
+        dataset files.' A human must log in with an IEEE account (free; IEEE membership not required) and obtain competition
+        approval (license.needs_human). The organiser's comment of 2020-02-11 says the data was later 'released without requiring
+        login' through a script on the challenge website; that script was reported unavailable on 2020-04-21, so DataPort is the
+        only official route found. Single small archive: the whole training release is fetched; it holds no test material
+        (MedIA 2021: test data was released only 'through a docker container set-up')."
+license:
+  terms: "Creative Commons Attribution-NonCommercial 4.0 (the licence linked on the IEEE DataPort record) applied as the governing
+    terms; the DataCite record of the same DOI says CC BY 4.0, so the stricter NC reading is registered. Challenge rules (2020):
+    data download and participation only for registered users; 'Self-publication or any other sort of publication of results or
+    data is not allowed and strictly forbidden unless mentioned on the website ( or till joint journal on this theme! )'. The joint
+    journal paper appeared in 2021 and states that the dataset is 'publicly available for research and education'"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://ieee-dataport.org/competitions/endoscopy-disease-detection-and-segmentation-edd2020 - 'Licence' link to
+    https://creativecommons.org/licenses/by-nc/4.0/ (Creative Commons Attribution-NonCommercial 4.0); 'You must be an approved
+    participant in this data competition to access dataset files.'; the same DataPort page also carries, with NO time limit or
+    joint-journal carve-out, 'Only registered users at the EDD challenge webpage are allowed to download data and participate in
+    this challenge.' and 'Self-publication or any other sort of publication of results or data is not allowed and strictly
+    forbidden (also see EDD_readme.md).' (EDD_readme.md is inside the gated files and unread). https://api.datacite.org/dois/10.21227/f8xg-wb80 - rightsList
+    'Creative Commons Attribution' (rightsUri https://creativecommons.org/licenses/by/4.0). https://edd2020.grand-challenge.org/Rules/ -
+    'Only registered users are allowed to download data and participate in this challenge'; 'Self-publication or any other sort of
+    publication of results or data is not allowed and strictly forbidden unless mentioned on the website ( or till joint journal on
+    this theme! )'; '**Self publication is strictly forbidden on this data unless you have a formal acceptance from organisers. **'
+    https://arxiv.org/abs/2010.06034 (Medical Image Analysis 70, 102002, 2021, the joint journal paper) - 'Both challenge datasets
+    are publicly available for research and education. EAD2020 challenge data is available at Mendeley Data (10.17632/c7fjbxcgj9.3)
+    and EDD2020 dataset is available at IEEE dataPort (http://dx.doi.org/10.21227/f8xg-wb80).' https://arxiv.org/abs/2003.03376 -
+    'We have released this dataset' and 'The test dataset is restricted to be used only for this challenge and is made available to
+    the participants of this challenge only.' All accessed 2026-11-26."
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Ali S, Braden B, Lamarque D, Realdon S, Bailey A, Cannizzaro R, Ghatwary N, Rittscher J, Daul C, East J. Endoscopy
+    Disease Detection and Segmentation (EDD2020). IEEE DataPort (2020), doi:10.21227/f8xg-wb80; Ali S et al. Endoscopy disease
+    detection challenge 2020, arXiv:2003.03376; Ali S et al. Deep learning for detection and segmentation of artefact and disease
+    instances in gastrointestinal endoscopy. Medical Image Analysis 70, 102002 (2021), doi:10.1016/j.media.2021.102002"
+  generator: null
+  needs_human: "(1) ACCESS (human step): log in to IEEE DataPort with an IEEE account (free) and request approval as a participant
+    of the archived EDD2020 competition; the dataset files are visible only to approved participants. Approval is granted by the
+    organisers, so it may need a request to them; outward contact only as authorized in MMBU_PLAN.md section 7 WS0. (2) LICENCE
+    (decision): two CC statements for one DOI (DataPort page CC BY-NC 4.0, DataCite CC BY 4.0); registered under the stricter CC
+    BY-NC 4.0 (tier B, nc_hidden_only). The 2020 challenge rules forbid 'publication of results or data' without organiser
+    acceptance 'till joint journal on this theme' (Rules page); that joint journal (MedIA 2021) has appeared and calls the data
+    'publicly available for research and education'. BUT the DataPort page itself, through which access is granted, repeats the
+    clause WITHOUT the joint-journal carve-out ('... strictly forbidden (also see EDD_readme.md)'), so the lapse reading is weaker
+    than it first appears; EDD_readme.md (inside the gated files) must be read before any image is used, and if it restricts use
+    to the challenge the entry is tier C. The approver should confirm that the clause no longer applies; if the
+    approver reads it as still binding, the entry is tier C until the organisers (Sharib Ali) accept in writing. We never
+    redistribute the data. (3) For-profit affiliation: NC research use with an NC-licensed released model and full disclosure,
+    as for the other CC BY-NC entries."
+  permission: null
+split:
+  official:
+    train: "Released training set: 386 still frames (arXiv:2003.03376: 'The dataset consists of 386 still image frames acquired from
+      multiple videos'; MedIA 2021 Table 1: detection and segmentation train 386 frames; its Figure 2 caption says 384 and its
+      text '385 video frames comprising of 137 different patients ... with a total of 817 individual annotations'; Table 1 gives 749
+      train + 68 test annotations, so the 817 counts train and test together). Frames from
+      four centres (Ambroise Paré Paris, CRO Aviano, IOV Padova, John Radcliffe Oxford), oesophagus, stomach, colon and rectum,
+      white light, narrow-band imaging and chromoendoscopy. Counts verified on download"
+    test: "43 frames (MedIA 2021 Table 1 and Figure 2 caption: '43 test samples'), 'taken from different patients' than training;
+      served to participants only through the docker leaderboard and not part of the DataPort file. Never used"
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "Only the official training release exists on DataPort. Organizer scope (2026-10-19, docs/compliance.md section 4):
+    official training split only. No patient identifier is published (137 patients per MedIA 2021, not mapped to frames), and
+    frames come 'from multiple videos', so consecutive frames of one video may sit in the release. Group by near-duplicate
+    clusters (long-hash, as ead2020_artefacts does) plus any shared file-name stem, and hold out by cluster hash. Hash-dedup
+    against ead2020_artefacts (same consortium and centres; any shared frame keeps one copy and one holdout side) and against
+    hyperkvasir / gastrovision / kvasir_* before use."
+tasks:
+  - {type: detection, label_source: "PASCAL VOC bounding boxes per frame (arXiv:2003.03376: 'The bounding box annotations are provided in PASCAL VOC format'); one box per instance; file layout verified on download"}
+  - {type: grounded_box, label_source: "the same VOC boxes, one class per box"}
+  - {type: grounded_mask, label_source: "5-channel TIFF masks, one channel per class (arXiv:2003.03376: 'the label masks are provided as 5 channel tif images'; DataPort: 'Same disease class is merged in masks')"}
+labels:
+  - native: BE
+    target: Barrett's esophagus
+    renderings: [BE, Barrett's esophagus, non-dysplastic Barrett's esophagus]
+    synonyms: [Barrett's oesophagus, NDBE, Barrett esophagus]
+    provenance: "https://ieee-dataport.org/competitions/endoscopy-disease-detection-and-segmentation-edd2020 ('Five disease classes:
+      BE, suspicious, HGD, cancer, polyp'); arXiv:2003.03376 ('1) Normal dysplastic Barrett's Oesophagus (NDBE)'; training masks
+      '160 manually labeled annotations for non-dysplastic Barrett's'); MedIA 2021 ('non-dysplastic Barrett's esophagus (NDBE)').
+      Native string from class_list.txt, verify on download"
+  - native: suspicious
+    target: suspicious precancerous lesion
+    renderings: [suspicious, suspicious area, suspicious precancerous lesion]
+    synonyms: [subtle pre-cancerous lesion, suspected dysplasia]
+    provenance: "DataPort class list ('BE, suspicious, HGD, cancer, polyp'); arXiv:2003.03376 ('2) suspicious area (\"subtle
+      pre-cancerous lesion\")'; '88 cases for suspicious precancerous lesion'). Verify on download"
+  - native: HGD
+    target: high-grade dysplasia
+    renderings: [HGD, high-grade dysplasia]
+    synonyms: [high grade dysplasia]
+    provenance: "DataPort class list; arXiv:2003.03376 ('3) high-grade dysplasia'; '74 for high-grade dysplasia'). Verify on download"
+  - native: cancer
+    target: cancer
+    renderings: [cancer, adenocarcinoma]
+    synonyms: [carcinoma]
+    provenance: "DataPort class list; arXiv:2003.03376 ('4) adenocarcinoma (\"cancer\")'; '53 cancer'). Verify on download"
+  - native: polyp
+    target: polyp
+    renderings: [polyp]
+    synonyms: [polyps]
+    provenance: "DataPort class list; arXiv:2003.03376 ('5) polyp'; '127 polyp masks'). Verify on download"
+question:
+  options_name: "finding"
+  context: "An endoscopic image of the human upper or lower gastrointestinal tract acquired during routine endoscopy with white-light, narrow-band or chromoendoscopy imaging"
+metadata:
+  medical_domain: [gastroenterology, oncology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Most frames are white-light; the release also holds narrow-band imaging and chromoendoscopy frames (MedIA 2021:
+    'three different endoscopic modalities (white light, narrow-band imaging, and chromoendoscopy)'), which the paper taxonomy has
+    no separate entry for. Per-class overrides follow the organ named for each class in arXiv:2003.03376 section 1"
+  specimen: homo sapiens
+  body_part: gastrointestinal tract
+  stain: null
+  per_class_overrides:
+    BE: {submodality: gastroscopy, body_part: esophagus}
+    polyp: {submodality: colonoscopy, body_part: colon}
+  provenance: "arXiv:2003.03376 ('All data are from the gastrointestinal tract that comprise of oesophagus, stomach, colon and rectum';
+    'Organ 1: Colon, associated disease: Polyp, cancer • Organ 2: Oesophagus, associated disease: Barretts, dysplasia and cancer •
+    Organ 3: Stomach, associated disease: Pyloric inflammation, dysplasia'); MedIA 2021 (white light, NBI, chromoendoscopy; four
+    centres) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/edd2020.py (module name = download_group; not written yet): VOC boxes + 5-channel TIFF masks per frame, near-duplicate groups, on the pattern of ead2020.py
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout and class strings come from the
+    DataPort page and the challenge papers, not from the files"
+  class_list: class_list.txt          # expected one class per line in the order BE, suspicious, HGD, cancer, polyp (33 bytes); stop if it differs
+  boxes: "PASCAL VOC xml per frame (folder name unverified)"
+  masks: "5-channel binary TIFF per frame, channel order = class_list.txt (unverified); a frame may carry several classes, and
+    classes may overlap ('Barrett's can colocalize with low-grade or high-grade dysplastic area')"
+  multi_label: "a frame can hold several classes: grounded rows only (one box or one class mask per question); ungrounded
+    whole-frame questions only for frames with a single class"
+  group_from: "near-duplicate long-hash clusters (ead2020 pattern); stop and report if file names reveal a video/patient id"
+  expected_counts: {BE: 160, suspicious: 88, HGD: 74, cancer: 53, polyp: 127}   # arXiv:2003.03376 training mask counts (MedIA 2021 Table/Fig. counts differ slightly: 286 / 98 / 80 / 57 / 228 annotations in a later count); report, do not stop, on mismatch
+  layout_evidence: "https://ieee-dataport.org/competitions/endoscopy-disease-detection-and-segmentation-edd2020 (file list, data
+    notes 'Bounding boxes use VOC format', 'Same disease class is merged in masks'); arXiv:2003.03376 section III"
+size_gb: 0.057
+notes: "EDD2020 is the disease sub-challenge of EndoCV2020 (sister of EAD2020, registered as ead2020_artefacts). Classes: non-dysplastic
+  Barrett's oesophagus, suspicious precancerous area, high-grade dysplasia, adenocarcinoma, polyp; boxes and pixel masks; about 386
+  training frames from 137 patients. It is one of very few public sets with Barrett's / dysplasia boxes: hyperkvasir and
+  gastrovision have Barrett's image labels but no boxes. MMBU evidence: docs/mmbu_source_coverage.csv row 'EDD2020' (MMBU v2 Fig. 8
+  row 3 box-grounded example, white-light GI endoscopy, answer \"Barrett's Esophagus\"; evidence medium, inferred from the example);
+  the GMAI-VL audit (docs/gmai_vl_audit_2026-11-26.md) lists EDD2020 among the untrained likely-MMBU sources. Endoscopy is a weak
+  public-dev modality (0.18 / 0.24). Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4);
+  GMAI-MMBench may hold EDD2020 frames, and a hit drops the whole cluster. Small (57 MB), so the full training archive is fetched."

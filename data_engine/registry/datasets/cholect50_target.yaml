@@ -1,0 +1,99 @@
+# CholecT50 (CAMMA, University of Strasbourg): the anatomical-target component of the <instrument, verb, target> action triplets.
+# Registered 2026-11-26 (registry batch 4 candidate) together with cholect50_verb (same download, licence, split rule and sources;
+# see that entry's header). Nothing was downloaded; access is by request form.
+id: cholect50_target
+name: "CholecT50: laparoscopic cholecystectomy action triplets - target of the surgical action (14 anatomical / object targets)"
+version: "CholecT50 official release of 2023-02-20 (CC BY-NC-SA 4.0): 50 videos as 1-fps PNG frames (854 x 480), labels/VIDxx.json"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/CAMMA-public/cholect50
+  paper: https://doi.org/10.1016/j.media.2022.102433
+  download_group: cholect50
+  download:
+    - method: form
+      ref: https://forms.gle/GbMj8TwNoNpMUJuv9
+      size_gb: 45.0
+      note: "Same request-form download as cholect50_verb (download_group cholect50; size estimated, counted once). Only the usable
+        training videos are extracted (cholect50_verb adapter_args)."
+license:
+  terms: "CC BY-NC-SA 4.0 (README License section and LICENSE file): non-commercial use; transformations allowed; redistribution
+    only under the same licence with citation. 'By downloading and using this dataset, you agree on these terms and conditions.'"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/CAMMA-public/cholect50 (README.md, License section) - 'The cholecT50 dataset is publicly released
+    under the Creative Commons license CC BY-NC-SA 4.0 LICENSE . This implies that: - the dataset cannot be used for commercial
+    purposes, - the dataset can be transformed (additional annotations, etc.), - the dataset can be redistributed as long as it is
+    redistributed under the same license'; LICENSE file 'Attribution-NonCommercial-ShareAlike 4.0 International';
+    docs/README-Downloads.md 'kindly fill the request form associated with it'. Accessed 2026-11-26"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Nwoye CI, Yu T, Gonzalez C, Seeliger B, Mascagni P, Mutter D, Marescaux J, Padoy N. Rendezvous: Attention Mechanisms
+    for the Recognition of Surgical Action Triplets in Endoscopic Videos. Medical Image Analysis 78, 102433 (2022); Nwoye CI, Padoy
+    N. arXiv:2204.05235 (2022); Twinanda AP et al. EndoNet. IEEE TMI 2016 (Cholec80). CholecT50 (c) CAMMA, University of
+    Strasbourg, CC BY-NC-SA 4.0"
+  generator: null
+  needs_human: "Same as cholect50_verb: (1) request form (human step, MMBU_PLAN.md section 7 WS0; the linked form names CholecT45, which holds all 12 videos
+    used here; state the use truthfully, see cholect50_verb); (2) CC BY-NC-SA 4.0 tier B,
+    ShareAlike check before weight release; (3) split policy decision (12 usable Rendezvous training videos inside the Cholec80
+    1-40 policy, videos 1 and 2 held out)."
+  permission: null
+split:
+  official:
+    rendezvous: "arXiv:2204.05235 Table 2: training 35 videos, validation VID08, 12, 29, 50, 78, testing VID06, 10, 14, 32, 42, 51,
+      73, 74, 80, 111 (full lists in cholect50_verb)"
+    challenge: "arXiv:2204.05235 Table 3: trainval = CholecT45; testing VID92, 96, 103, 110, 111"
+    cross_val: "arXiv:2204.05235 Table 4: five folds of ten videos (no fixed training split)"
+    test: "union of the Rendezvous and challenge test videos and the Cholec80 test policy - never extracted or decoded"
+  use: [train]
+  group_key: video_id
+  notes: "Identical video selection and holdout to cholect50_verb (train VID04, 13, 15, 18, 23, 25, 27, 31, 36, 40; holdout VID01,
+    02 under holdout_namespace cholecseg8k), so a frame falls on the same side in every Cholec80-family entry."
+tasks:
+  - {type: ungrounded_classification, label_source: "labels/VIDxx.json: target ID of each triplet instance, mapped by categories.target (README-Format); a frame becomes a record only when all its triplet instances share one non-null target"}
+labels:
+  - {native: "gallbladder", target: "gallbladder", renderings: ["gallbladder"], synonyms: ["gall bladder"], provenance: "arXiv:2109.03223 Table 1 (target labels and counts: abd-wall/cavity 847, adhesion 228, blood-vessel 416, cystic-artery 5035, cystic-duct 11883, cystic-pedicle 299, cystic-plate 4920, fluid 3122, gallbladder 87808, gut 719, liver 17521, null-target 10841, omentum 9220, peritoneum 1227, specimen-bag 6919). Native strings from categories.target in the JSON (may use underscores), verify on download"}
+  - {native: "cystic-duct", target: "cystic duct", renderings: ["cystic duct"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (cystic-duct 11883)"}
+  - {native: "cystic-artery", target: "cystic artery", renderings: ["cystic artery"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (cystic-artery 5035)"}
+  - {native: "cystic-plate", target: "cystic plate", renderings: ["cystic plate"], synonyms: ["liver bed"], provenance: "arXiv:2109.03223 Table 1 (cystic-plate 4920)"}
+  - {native: "cystic-pedicle", target: "cystic pedicle", renderings: ["cystic pedicle"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (cystic-pedicle 299; Table 2 spells 'cystic-pedicel')"}
+  - {native: "liver", target: "liver", renderings: ["liver"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (liver 17521)"}
+  - {native: "omentum", target: "omentum", renderings: ["omentum"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (omentum 9220)"}
+  - {native: "specimen-bag", target: "specimen bag", renderings: ["specimen bag"], synonyms: ["retrieval bag"], provenance: "arXiv:2109.03223 Table 1 (specimen-bag 6919)"}
+  - {native: "fluid", target: "fluid", renderings: ["fluid"], synonyms: ["bile or blood"], provenance: "arXiv:2109.03223 Table 1 (fluid 3122; '<irrigator, aspirate, bile> ∪ <irrigator, aspirate, fluid> ∪ <irrigator, aspirate, blood> → <irrigator, aspirate, fluid>')"}
+  - {native: "peritoneum", target: "peritoneum", renderings: ["peritoneum"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (peritoneum 1227)"}
+  - {native: "abd-wall/cavity", target: "abdominal wall or cavity", renderings: ["abdominal wall/cavity", "abdominal wall or cavity"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (abd-wall/cavity 847; Table 2 'abdominal-wall/cavity')"}
+  - {native: "gut", target: "gut", renderings: ["gut", "bowel"], synonyms: ["intestine"], provenance: "arXiv:2109.03223 Table 1 (gut 719; '<grasper, retract, gut> ∪ <grasper, retract, duodenum> ∪ <grasper, retract, colon> → <grasper, retract, gut>')"}
+  - {native: "blood-vessel", target: "blood vessel", renderings: ["blood vessel"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (blood-vessel 416)"}
+  - {native: "adhesion", target: "adhesion", renderings: ["adhesion"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (adhesion 228)"}
+question:
+  options_name: "target of the surgical action"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "github.com/CAMMA-public/cholect50 README ('endoscopic videos of laparoscopic cholecystectomy surgery', Strasbourg,
+    1 fps) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); field values identical to cholec80_tool"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/cholect50.py (not written yet), mode target; shared with cholect50_verb (mode verb)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26)"
+  mode: target
+  train_videos: [4, 13, 15, 18, 23, 25, 27, 31, 36, 40]
+  holdout_videos: [1, 2]
+  holdout_namespace: cholecseg8k
+  never_decode: "every VIDxx not in train_videos or holdout_videos (as cholect50_verb)"
+  record_rule: "frames whose triplet instances all share one non-null target; blacked-out frames dropped; stride per class"
+  label_values: {null-target: null}
+  layout_evidence: "https://github.com/CAMMA-public/cholect50/blob/master/docs/README-Format.md"
+size_gb: 45.0
+notes: "Target component of CholecT50 (14 non-null targets; the null target marks an instrument with no action). Records: about
+  10,000-15,000 candidate frames over the 12 usable videos before per-class capping (estimate); rare targets (adhesion,
+  blood vessel, cystic pedicle, gut) may give only tens of frames. The question asks what the instrument acts on, which
+  differs from 'which structures are visible' (endoscapes_anatomy, cholecseg8k); the option name keeps the two apart. Dedup,
+  holdout alignment and MMBU evidence as cholect50_verb."

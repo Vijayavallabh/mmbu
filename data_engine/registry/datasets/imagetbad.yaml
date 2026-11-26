@@ -1,0 +1,136 @@
+# ImageTBAD (Yao et al., Frontiers in Physiology 12:732711, 2021; arXiv 2109.00374): 100 pre-operative Type-B aortic
+# dissection CT angiography volumes from Guangdong Provincial People's Hospital with voxel labels of the true lumen, false
+# lumen and false-lumen thrombus. Label space: aortic dissection substructure (3 classes). Written from primary sources only,
+# accessed 2026-11-26:
+# - the Kaggle metadata API (team token, metadata endpoints only): datasets/list?user=xiaoweixumedicalai, datasets/view and
+#   datasets/list (file names, byte counts, creation dates) for xiaoweixumedicalai/imagetbad; no file content;
+# - the authors' GitHub repository XiaoweiXu/Dataset_Type-B-Aortic-Dissection, readme.md at commit
+#   55dff0477b48c998c4b2e07d0b278364be5f51ad (2023-11-02; GitHub API license null);
+# - the paper arXiv 2109.00374 (Paperclip /papers/arx_2109.00374; published doi:10.3389/fphys.2021.732711), sections 2-3;
+# - docs/mmbu_source_coverage.csv (row 'ImageTBAD') and the registry entry imagetaad (same group, same Kaggle account).
+# No image, label volume or archive byte (not even the zip central directory) was downloaded. Not registered before: the
+# registry YAMLs and docs/license_ledger.csv were grepped for ImageTBAD, TBAD, type-B, aortic dissection and the Kaggle slug
+# (only imagetaad, the Type-A dataset from the same group, matched; different cases and label space).
+id: imagetbad
+name: "ImageTBAD (Type-B aortic dissection CT angiography): true lumen, false lumen and false-lumen thrombus segmentation"
+version: "Kaggle dataset xiaoweixumedicalai/imagetbad, version 10 (versionNotes 'Update 2024-01-29', created
+  2024-01-30T00:01:28Z; currentVersionNumber 10): 19 files, 13,377,927,115 bytes (datasets/view and datasets/list API, read
+  2026-11-26)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/xiaoweixumedicalai/imagetbad
+  paper: https://doi.org/10.3389/fphys.2021.732711
+  download_group: imagetbad
+  download:
+    - method: kaggle
+      ref: xiaoweixumedicalai/imagetbad/10
+      size_gb: 13.378
+      bytes: 13377927115
+      needs_human: "Split ZIP: the record is one 19-part split archive (imageTBAD.z01-z18 at 734,003,200 bytes each plus the
+        last part renamed imageTBAD.change2zip, 165,869,515 bytes). Fetch it with the member-wise range fetch built for
+        imagetaad (data_engine.fetchers.kaggle_split_zip_members), which needs a fetch_config imagetbad.kaggle.split_zip entry
+        listing the parts in disk order (z01 ... z18, change2zip) and an include list written after the central directory is
+        read at download time. No official test split is known, so no member needs excluding unless the listing shows one"
+      note: "The publisher's own record (owner and creator Xiaowei XU, the paper's corresponding author; his GitHub readme
+        says 'We have deployed the dataset on Kaggle! https://www.kaggle.com/xiaoweixumedicalai/datasets'). Pinned to
+        version 10. Kaggle API with the team token (data_engine.fetchers.kaggle_fetch); a dataset needs no rules acceptance.
+        Files: imageTBAD.z01 ... z18, imageTBAD.change2zip (all created 2024-01-30). Archive members not read."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International): the licence the dataset's
+    corresponding author set on his Kaggle record. Sharing and adaptation allowed for non-commercial purposes with
+    attribution. The authors' GitHub readme points to the Kaggle record and carries no licence of its own."
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://www.kaggle.com/api/v1/datasets/view/xiaoweixumedicalai/imagetbad (read 2026-11-26) - licenseName
+    'Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)', ownerName and creatorName 'Xiaowei XU', ownerRef
+    'xiaoweixumedicalai', isPrivate false, subtitle 'A 3D CT Image Dataset for Automatic Segmentation of of Type-B Aortic
+    Dissection'; description 'HIGHLIGHT 20231101: We have deployed the dataset on Kaggle! HIGHLIGHT 20231206: We have updated
+    the dataset! (thanks to the help of Loris Giordano!) Please refer to our related paper
+    https://www.frontiersin.org/articles/10.3389/fphys.2021.732711 ... Github link:
+    https://github.com/XiaoweiXu/Dataset_Type-B-Aortic-Dissection'. GitHub readme (commit 55dff047, 2023-11-02): 'A dataset of
+    A 3D Computed Tomography (CT) image dataset, ImageTBAD, for segmentation of Type-B Aortic Dissection is published.' and
+    'HIGHLIGHT 20231101: We have deployed the dataset on Kaggle! https://www.kaggle.com/xiaoweixumedicalai/datasets'.
+    Publisher identity: the same account publishes ImageTAAD (registry imagetaad, approved 2026-10-31), ImageCAS and ImageCHD,
+    all CC BY-NC 4.0 (datasets/list?user=xiaoweixumedicalai)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yao Z, Xie W, Zhang J, Dong Y, Qiu H, Yuan H, Jia Q, Wang T, Shi Y, Zhuang J, Que L, Xu X, Huang M (Frontiers
+    version of record, 13 authors, per Crossref https://api.crossref.org/works/10.3389/fphys.2021.732711, read 2026-11-26 by
+    the verifier; the arXiv 2109.00374 list is shorter). ImageTBAD: A 3D Computed Tomography Angiography Image Dataset for Automatic Segmentation of Type-B Aortic Dissection.
+    Frontiers in Physiology 12:732711 (2021), doi:10.3389/fphys.2021.732711; dataset: Xu X. ImageTBAD. Kaggle (2023-2024),
+    https://www.kaggle.com/datasets/xiaoweixumedicalai/imagetbad (CC BY-NC 4.0)"
+  generator: null                    # human labels: one of two cardiovascular radiologists per image, checked by the other (paper section 2)
+  needs_human: "(1) Non-commercial licence: CC BY-NC 4.0, tier B. The team has a for-profit affiliation, so this data may feed
+    only NC/hidden checkpoints (nc_hidden_only); the approver must accept that training the challenge model is
+    non-commercial use, as for imagetaad. No academic-only, ShareAlike or no-derivatives condition. (2) Route: approve the
+    member-wise range fetch of the split ZIP (the imagetaad route) and add the fetch_config split_zip entry. (The attribution
+    author list was checked against the Frontiers version of record via Crossref and corrected, 2026-11-26.)"
+  permission: null
+split:
+  official:
+    train: "none: the release has no split. The paper evaluates by 'three-fold cross validation ... (about 33 images for
+      testing, and 67 images for training). We split the dataset so that the number of images containing FLT in each fold were
+      the same' (Experimental Setup), and publishes no fold lists"
+  use: [train]
+  group_key: case_id
+  notes: "No official split, so all 100 cases are training material and our validation is a seeded case-level holdout. One
+    image per patient ('The segmentation labeling of each patient is fulfilled by one radiologist', GitHub readme), so case =
+    patient. Same hospital as imagetaad (Type-A cases, different disease and acquisition years); no shared cases are expected,
+    and the hash dedup covers accidental overlap. If the archive turns out to hold a test folder or split file, re-register
+    the split before any volume is opened."
+tasks:
+  - type: grounded_mask
+    label_source: "per-case NIfTI label volume (expected; file layout not read): voxel classes true lumen, false lumen and
+      false-lumen thrombus (paper section 2: 'The segmentation includes three substructures: TL, FL, and FLT'). Label values
+      to be read from the release (expected 1 = TL, 2 = FL, 3 = FLT; verify on download against a contact sheet). Axial slices
+      with >= min_area voxels of a class"
+  - type: grounded_box
+    label_source: "one box per class over all its pixels on the rendered axial slice (each lumen is one tubular object per
+      slice level; up to two boxes when the slice cuts both the arch-level and descending aorta), derived from the label map"
+  - type: detection
+    label_source: "boxes of the classes present on the rendered axial slice (the grounded_box boxes), K <= 10"
+labels:
+  - {native: "TL", target: "true lumen", renderings: ["true lumen", "TL"], synonyms: ["aortic true lumen"], provenance: "arXiv 2109.00374 section 2 ('The segmentation includes three substructures: TL, FL, and FLT') and section 1 (Fig. 1: true lumen, false lumen); Kaggle description of xiaoweixumedicalai/imagetbad ('The segmentation include three substructures: TL, FL, and FLT')"}
+  - {native: "FL", target: "false lumen", renderings: ["false lumen", "FL"], synonyms: ["aortic false lumen"], provenance: "arXiv 2109.00374 section 2 and section 1 ('creation of a false lumen (channel)'); Kaggle description ('TL, FL, and FLT')"}
+  - {native: "FLT", target: "false lumen thrombus", renderings: ["false lumen thrombus", "FLT"], synonyms: ["false lumen thrombosis"], provenance: "arXiv 2109.00374 section 2 ('There are 68 images containing FLT while 32 images are free of FLT') and Abstract; Kaggle description; synonym used by citing works (e.g. arXiv 2602.23803: 'false lumen thrombosis (FLT)')"}
+question:
+  options_name: aortic dissection substructure
+  context: "An axial slice from a contrast-enhanced computed tomography angiography scan of the adult human chest and abdomen,
+    covering the aorta from the neck vessels downwards before surgery"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: "CT angiography; neither the paper nor the readme states helical or sequential acquisition, so
+    'conventional ct' as for imagetaad and topcow_cta_vessels. The paper taxonomy has no angiography value under ct."
+  specimen: homo sapiens
+  body_part: chest
+  stain: "intravenous contrast (CT angiography; agent and timing not reported)"
+  per_class_overrides: {}
+  provenance: "arXiv 2109.00374 section 2: 'The ImageTBAD dataset consists of a total of 100 3D CTA images gathered from
+    Guangdong Provincial Peoples' Hospital from January 1, 2013, to April 23, 2015. Images are acquired from two kinds of
+    scanners (Siemens SOMATOM Force, and Philips 256-slice Brilliance iCT system)'; 'All the images are pre-operative TBAD CTA
+    images whose top and bottom are around the neck and the brachiocephalic vessels'. The GitHub readme and Kaggle description
+    say instead 'from January 1,2013 to April 23, 2019' and 'a variety of scanners (GE Medical Systems, Siemens, Philips)'
+    (conflict noted; the release text may describe the updated release). body_part chest: the dissection and labels lie in
+    the thoracic and abdominal aorta; the scan extent beyond the chest is not stated precisely. Domains cardiology and
+    radiology as for imagetaad. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/imagetbad.py = split-ZIP members (kaggle_split_zip_members) + the organ-slice recipe of custom/organ_slices.py (imagetaad pattern)
+adapter_args:
+  status: "PROPOSED: verify on download. Image/label file layout, naming and label values are unknown (no member listing was
+    read); fill images, labels and mask_values from the central directory and one label volume's unique values"
+  mask_values: {1: "TL", 2: "FL", 3: "FLT"}     # PROPOSED, unverified
+  group_from: "case id from the file name"
+  intensity: ct
+  ct_windows: [[100, 700], [50, 600]]           # PROPOSED [center, width] HU vascular windows; the paper reports none
+  axes: [axial]
+  max_slices: 16                     # PROPOSED: evenly spaced over slices with >= min_area labelled voxels; slices with FLT oversampled (only 68 of 100 cases have FLT)
+  min_area: 30
+  box_min_area: 16
+size_gb: 13.378
+notes: "100 pre-operative Type-B aortic dissection CTA volumes (68 with false-lumen thrombus, 32 without). Paper baseline:
+  3D U-Net, three-fold CV. Training records: about 1,600 rendered axial slices (16 x 100) before holdout. MMBU link: the token
+  'Imagetbad' appears in the paper's Fig. 1 right-panel discovery word cloud (docs/mmbu_source_coverage.csv), which shows
+  datasets considered, not necessarily kept; NC licence, so nc_hidden_only like imagetaad. Hash-dedup every rendered slice
+  against the reference sets before use (docs/compliance.md section 4)."

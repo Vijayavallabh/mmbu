@@ -1,0 +1,115 @@
+# ARCADE (Popov et al., Sci Data 11:20, 2024; MICCAI 2023 challenge), objective 2: X-ray coronary angiography frames with
+# expert polygon masks of every stenotic plaque (>= 50% narrowing per the SYNTAX Score definition). One label class. The
+# segment objective is arcade_syntax; both share download_group arcade and its sources, read 2026-11-26 (see that file's
+# header): the Zenodo record API (licence 'cc-zero', arcade.zip 451,573,813 bytes) and the data descriptor
+# doi:10.1038/s41597-023-02871-z (PMC10764944, Paperclip /papers/PMC10764944). No data byte was downloaded. Not registered
+# before (registry and ledger grepped for ARCADE, stenosis, coronary, angiography, 10390295: no hit).
+id: arcade_stenosis
+name: "ARCADE (X-ray coronary angiography): stenotic plaque segmentation"
+version: "Zenodo record 10390295 (doi:10.5281/zenodo.10390295, published 2023-12-15): arcade.zip, 451,573,813 bytes, md5
+  c5b1973ade06f7dff210f878161e1a76 (the stenosis/ folder of the same archive as arcade_syntax)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.10390295
+  paper: https://doi.org/10.1038/s41597-023-02871-z
+  download_group: arcade
+  download:
+    - method: http
+      ref: https://zenodo.org/records/10390295/files/arcade.zip?download=1
+      filename: arcade.zip
+      size_gb: 0.452
+      bytes: 451573813
+      md5: c5b1973ade06f7dff210f878161e1a76
+      needs_human: "Same archive as arcade_syntax (fetched once for download_group arcade). (a) Zenodo currently answers this
+        node with 403 'unusual traffic' (2026-11-26); download later. (b) stenosis/test (300 images with annotations) is in the
+        zip: an arcade.extract.exclude rule for */test/* in fetch_config, or a member-wise range fetch of train/ and val/ only
+        (data_engine.fetchers.remote_zip_member), is needed before extraction"
+      note: "The publisher's own record; stenosis/{train,val,test}/{images,annotations} (paper Data Records)."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero, public domain dedication): the licence of the Zenodo record, restated in the data
+    descriptor ('All related project data are freely available under a CC0 license'). No conditions."
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://zenodo.org/api/records/10390295 - metadata.license.id 'cc-zero', access_right 'open' (read 2026-11-26
+    through WebFetch). doi:10.1038/s41597-023-02871-z (PMC10764944) Code Availability: 'All related project data are freely
+    available under a CC0 license.'; Usage Notes: 'The dataset is available to download at 10.5281/zenodo.10390295'; Methods:
+    'approval to publish under an open license from the Local Ethical Commission of NJSC Asfendiyarov Kazakh National Medical
+    University (LECAKNMU #1121)'."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Popov M, Amanturdieva A, Zhaksylyk N, Alkanov A, Saniyazbekov A, Aimyshev T, Ismailov E, Bulegenov A,
+    Kuzhukeyev A, Kulanbayeva A, Kalzhanov A, Temenov N, Kolesnikov A, Sakhov O, Fazli S. Dataset for Automatic Region-based
+    Coronary Artery Disease Diagnostics Using X-Ray Angiography Images. Sci Data 11, 20 (2024), doi:10.1038/s41597-023-02871-z;
+    dataset: ARCADE, Zenodo (2023), doi:10.5281/zenodo.10390295 (CC0)"
+  generator: null                    # human polygons (CVAT); stenoses evaluated with the angiography system's QCA software and visually; one expert per image, cross-validated by two senior doctors (Methods)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "stenosis/train: 1,000 images + annotations/train.json (Methods: 1000 / 200 / 300 per objective)"
+    val: "stenosis/val: 200 images + val.json (public validation). Evaluation only (organizer clarification 2026-10-19)"
+    test: "stenosis/test: 300 images + test.json (private test, 386 stenosis instances per Table 2). Never extracted, never
+      opened"
+  use: [train]
+  group_key: image
+  notes: "Official split by folder. No patient ids (up to 12 frames per patient, Methods), so group = image with near-duplicate
+    long-hash grouping before the holdout, and holdout_namespace arcade_syntax, because both objectives draw frames from the
+    same 1,500-patient cohort. Every image holds at least one stenosis ('Within the stenosis segmentation dataset, each image is
+    characterized by the presence of at least one stenosis region', SSASS arXiv 2311.10281 section 2.1, describing the
+    challenge data)."
+tasks:
+  - type: grounded_mask
+    label_source: "stenosis/train/annotations/train.json polygons of category 'stenosis' (paper: 'the locations of stenotic
+      plaques (stenosis) were annotated'); one instance per plaque"
+  - type: grounded_box
+    label_source: "annotations 'bbox' (XYWH) of one stenosis instance; verify against the polygon extent"
+  - type: detection
+    label_source: "boxes of all stenosis instances on the frame, K <= 10"
+labels:
+  - native: "stenosis"
+    target: "stenosis"
+    renderings: ["stenosis", "coronary stenosis"]
+    synonyms: ["stenotic plaque", "coronary artery stenosis"]
+    field: "annotations categories[].name (expected id 26; verify on download)"
+    provenance: "doi:10.1038/s41597-023-02871-z Methods ('the locations of stenotic plaques (stenosis) were annotated. According
+      to the definition given by SYNTAX Score, stenosis is defined as a coronary lesion with 50% and higher narrowing in vessels
+      with a thickness of 1.5 mm or more') and Table 2 row 'stenosis'; synonyms from the same Methods text and the Abstract
+      ('the locations of stenotic plaques')"
+question:
+  options_name: finding
+  context: "A single frame from an invasive X-ray angiography recording of the human heart, with iodinated contrast injected
+    through a catheter into the coronary arteries, in one of six standard oblique projections"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: x-ray
+  submodality: fluoroscopy
+  submodality_note: "Invasive X-ray coronary angiography (cine frames on an angiography/fluoroscopy system). The MMBU paper's
+    x-ray submodalities are chest x-ray, fluoroscopy and mammography only (arXiv 2606.06696 Fig. 3b/10); 'fluoroscopy' is the
+    closest value. See arcade_syntax for the open question whether to supervise it or leave it null."
+  specimen: homo sapiens
+  body_part: heart
+  stain: "iodinated contrast injected into the coronary arteries through a femoral catheter"
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-023-02871-z Methods (standardized acquisition protocol: femoral access, catheter in the
+    coronary arteries, contrast injection, 4 LCA and 2 RCA views; 'recorded from six viewing angles'; 1,500 patients, Research
+    Institute of Cardiology and Internal Diseases, Almaty). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/arcade.py (module name = download_group), mode stenosis, shared with arcade_syntax
+adapter_args:
+  mode: stenosis
+  status: "PROPOSED: verify on download (layout from the paper's Data Records; archive listing not read)"
+  root: "stenosis"                   # PROPOSED: the zip's top-level folder name must be checked
+  split_files: {train: "train/annotations/train.json", val: "val/annotations/val.json", test: "test/annotations/test.json"}
+  images_dirs: {train: "train/images", val: "val/images", test: "test/images"}
+  skip_splits: [test]
+  category_names: "keep only categories[].name == 'stenosis'; the stenosis JSONs may list all 26 categories, other names must
+    have no annotations here (log and fail if they do)"
+  group_from: "near-duplicate long-hash clusters of the frames"
+  holdout_namespace: arcade_syntax
+size_gb: 0.452
+notes: "Objective 2 of ARCADE: 1,500 frames (512 x 512 PNG), 1,000 / 200 / 300. Training records: about 1,000 frames with
+  about 1.3 stenosis instances each (Table 2: 386 instances in the 300 test frames), so roughly 1,300 grounded instances.
+  One-class label space; it adds the finding 'stenosis' on coronary angiograms, which the registry lacks (the lumbar-MRI
+  stenosis entries are a different finding and modality). MMBU link (weak) as arcade_syntax: possible_source. Hash-dedup every
+  frame against the reference sets before use (docs/compliance.md section 4)."

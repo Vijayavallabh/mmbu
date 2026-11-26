@@ -1,0 +1,73 @@
+# EMIDEC (automatic Evaluation of Myocardial Infarction from Delayed-Enhancement cardiac MRI, MICCAI 2020), label space:
+# delayed-enhancement cardiac MRI structure / tissue masks (LV cavity, normal myocardium, infarction, no-reflow).
+# Registry batch 4 (MRI), researched 2026-11-26 from primary sources only: the EMIDEC dataset page (https://emidec.com/dataset:
+# licence, specific terms, split counts, label values, clinical fields), the challenge results paper (Lalande et al., Med Image
+# Anal 79:102428, 2022; arXiv 2108.04016, read in full text via Paperclip: sections 2.1-2.2) and GMAI-MMBench Table 4 (arXiv
+# 2408.03361, source list only). No image, mask or archive was downloaded; the download needs a personal EMIDEC account.
+id: emidec_structures
+name: "EMIDEC: delayed-enhancement cardiac MRI of myocardial infarction, LV cavity / myocardium / infarction / no-reflow masks"
+version: "EMIDEC dataset as distributed on https://emidec.com/dataset ('EMIDEC dataset' download, behind login): 100 training cases (Case_N*/Case_P*), each with a NIfTI image, a NIfTI label map and a clinical text file. Exact archive name, size and checksum to be recorded at download (not visible without an account)."
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://emidec.com/dataset
+  paper: https://doi.org/10.1016/j.media.2022.102428
+  download_group: emidec
+  download:
+    - method: registration
+      ref: https://emidec.com/dataset
+      size_gb: null
+      note: "Personal EMIDEC account required (https://emidec.com/login, 'Login/Register'); the dataset page then shows a 'Download' button for the 'EMIDEC dataset' (training, 100 cases with ground truth). A separate 'Download' button on the same page offers the 'EMIDEC test set for the segmentation contest' (50 cases): never click it, never download or open it. Archive name and size are not shown before login; record them (and an md5) in the download log at fetch time."
+license:
+  terms: "CC BY-NC-SA 4.0 plus the EMIDEC specific terms: free of charge, 'strictly only non-commercial scientific research purposes'; users must cite the challenge and the dataset article; derived material under the same licence (ShareAlike). Access via personal registration and acceptance of both texts."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://emidec.com/dataset (accessed 2026-11-26) - 'All the datasets are free of charge under CC BY-NC-SA 4.0 license.'; 'Participants must agree to comply with the terms of CC BY-NC-SA 4.0, and also agree to the specific terms:' 'The EMIDEC datasets are available as free to use strictly only non-commercial scientific research purposes' and 'commit to cite the challenge and the article presenting the dataset' ('Emidec: A Database Usable for the Automatic Evaluation of Myocardial Infarction from Delayed-Enhancement Cardiac MRI', Data 5(4):89, 2020, doi:10.3390/data5040089). Downloads need 'a personal registration' and agreement to 'the terms of the CC BY-NC-SA 4.0 license and the EMIDEC terms'. No clause forbids model training or derivatives; NC + SA only."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lalande A, Chen Z, Decourselle T, Qayyum A, Pommier T, Lorgis L, de la Rosa E, Cochet A, Cottin Y, Ginhac D, Salomon M, Couturier R, Meriaudeau F. Emidec: A Database Usable for the Automatic Evaluation of Myocardial Infarction from Delayed-Enhancement Cardiac MRI. Data 5(4), 89 (2020), doi:10.3390/data5040089 (author list verified against Crossref, 2026-11-26); Lalande A, Chen Z, Pommier T, Decourselle T, Qayyum A, Salomon M, Ginhac D, Skandarani Y, Boucher A, Brahim K, et al. Deep Learning methods for automatic evaluation of delayed enhancement-MRI. The results of the EMIDEC challenge. Med Image Anal 79, 102428 (2022), doi:10.1016/j.media.2022.102428. Licensed CC BY-NC-SA 4.0."
+  generator: null                    # manual contours (results paper sec. 2.2: 'the contours of the myocardium, as well as the contours of the infarcted area and the PMO areas, if present, are considered as the ground truths')
+  needs_human: "Human steps before download: (1) a team member creates a personal account on https://emidec.com (real identity) and accepts the CC BY-NC-SA 4.0 licence and the EMIDEC specific terms; this is an outward-facing acceptance, allowed only as authorized in MMBU_PLAN.md section 7 WS0. (2) Download ONLY the 'EMIDEC dataset' (training) archive into /home/prachh/work/mmbu/raw/emidec/_downloads/ and record its name, size and md5; never the 'EMIDEC test set for the segmentation contest'. Licence notes: NC + ShareAlike, same class as acdc_* (Dijon, CC BY-NC-SA 4.0 + specific terms): weights trained on it are released under the project's NC licence with disclosure, after the planned NC-SA check on whether trained weights count as Adapted Material (ShareAlike would then require CC BY-NC-SA 4.0-compatible terms), as for acdc_* and the other NC-SA entries. The registration is personal; other team members who need the raw files register themselves or use the shared raw cache only within the team."
+  permission: null
+split:
+  official:
+    train: "EMIDEC dataset (training): 100 cases, 67 pathological (Case_P*) and 33 normal (Case_N*), all with label maps"
+    test: "50 further cases (33 pathological, 17 normal) for the segmentation contest, offered as a separate download; the classification contest used a reshuffled test set with cases added and removed. Never download, extract or use either."
+  use: [train, val]
+  group_key: case_id
+  notes: "Results paper sec. 2.2: 'The overall dataset consists of 150 exams, with 100 cases for the training (67 pathological cases and 33 normal cases, where ground truths are provided) and 50 cases for the testing (33 pathological cases, 17 normal cases).' One exam per patient (sec. 2.1: '150 patients, each of which with a MRI exam'), so the case ID is the patient key. No official validation split: carve val from the 100 training cases by case, stratified by the N/P letter (e.g. 3 N + 6 P). Possible patient overlap with acdc_* (same University Hospital of Dijon group, ACDC cine exams 2017 vs EMIDEC DE-MRI 2020); the releases carry no shared IDs and different sequences, so no holdout namespace can be mirrored; hash-dedup covers only identical images."
+tasks:
+  - {type: grounded_mask, label_source: "per-case NIfTI label map (EMIDEC dataset page: 0 background, 1 cavity, 2 normal myocardium, 3 myocardial infarction, 4 no-reflow), short-axis slices cut along the slice axis"}
+  - {type: grounded_box, label_source: "box around one connected component of a single class on the rendered short-axis slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one class on the rendered slice, derived from the label map; K<=10"}
+labels:
+  - {native: "cavity", target: "left ventricular cavity", renderings: ["left ventricular cavity", "LV cavity", "left ventricle cavity"], synonyms: ["left ventricular blood pool", "left ventricle"], provenance: "https://emidec.com/dataset (label map values: 'cavity (1)'); arXiv 2108.04016 sec. 2.1 ('A series of short axis slices cover the left ventricle from the base to the apex'); the challenge segments the LV only, so 'cavity' is the LV cavity"}
+  - {native: "normal myocardium", target: "normal myocardium", renderings: ["normal myocardium", "healthy myocardium", "viable myocardium"], synonyms: ["myocardium", "left ventricular myocardium"], provenance: "https://emidec.com/dataset (label map values: 'normal myocardium (2)'; 'The whole myocardium is the union of labels 2, 3, and 4')"}
+  - {native: "myocardial infarction", target: "myocardial infarction", renderings: ["myocardial infarction", "infarcted myocardium", "infarct"], synonyms: ["hyperenhanced myocardium", "scar", "late gadolinium enhancement"], provenance: "https://emidec.com/dataset (label map values: 'myocardial infarction (3)'); arXiv 2108.04016 sec. 2.2 ('the contours of the infarcted area')"}
+  - {native: "no-reflow", target: "no-reflow", renderings: ["no-reflow", "no-reflow area", "persistent microvascular obstruction"], synonyms: ["microvascular obstruction", "MVO", "PMO"], provenance: "https://emidec.com/dataset (label map values: 'no-reflow (4)'); arXiv 2108.04016 sec. 2.2 ('the contours of the infarcted area and the PMO areas, if present') and sec. 1 ('pathological cases with myocardial infarction and with or without persistent microvascular obstruction (PMO)')"}
+question:
+  options_name: "cardiac structure"
+  context: "A short-axis delayed-enhancement magnetic resonance image of the human heart covering the left ventricle, acquired about 10 minutes after gadolinium-based contrast injection with a T1-weighted inversion-recovery sequence at 1.5 or 3 tesla"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2108.04016 sec. 2.1 ('For the DE-MRI, the images are acquired roughly 10 minutes after the injection of a gadolinium-based contrast agent. A series of short axis slices cover the left ventricle from the base to the apex'; pixel spacing 1.25-2 mm, slice thickness 8 mm, gap 10 mm; University Hospital of Dijon); arXiv 2109.12940 sec. 2.1 (Siemens 1.5 T and 3 T, 'T1-weighted phase sensitive inversion recovery (PSIR) sequence'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'."
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/emidec.py = generic nifti_seg slice recipe (short-axis slices along the last axis), case-level groups
+adapter_args:
+  status: "PROPOSED: verify on download. Layout and label values come from the dataset page only; the archive was not seen (login required)."
+  images: "**/Case_[NP]*/Images/*.nii.gz"          # PROPOSED: community descriptions of the release use Case_N###/Images and Case_N###/Contours folders; confirm on disk
+  label_pair: {from: "/Images/", to: "/Contours/"}  # PROPOSED
+  mask_values: {1: "cavity", 2: "normal myocardium", 3: "myocardial infarction", 4: "no-reflow"}   # https://emidec.com/dataset; verify with np.unique on all 100 maps
+  max_slices: 10                     # 5-10 short-axis slices per exam (PMC8954140 sec. 3.1), so effectively every labelled slice
+  min_area: 10
+  box_min_area: 9                    # no-reflow areas are small (results paper: 'the small size of these areas')
+  group_from: "re:(?P<g>Case_[NP]\\d+)"
+  test_guard: "refuse any path outside the training archive's root; the test-set archive is never fetched"
+size_gb: null
+notes: "150 patients admitted to the cardiac emergency department of the University Hospital of Dijon with heart-attack symptoms; DE-MRI (PSIR, Siemens 1.5 T Aera / 3 T Skyra) with 5-10 short-axis slices per exam, slices aligned on the epicardium's centre of gravity; clinical text file per case (sex, age, tobacco, overweight, hypertension, diabetes, family history, ECG STEMI, troponin, Killip max, LVEF, NT-proBNP), not used here. Normal cases have only labels 1 and 2. Expected records: about 100 cases x ~7 labelled slices = ~700 slices (~640 train after the val carve-out); infarction appears on the slices of the 67 pathological cases, no-reflow on a subset. MMBU evidence: the token 'Emidec' appears in the MMBU paper's Fig. 1 discovery word cloud (docs/mmbu_source_coverage.csv), and GMAI-MMBench Table 4 lists 'EMIDEC 2020 | 1 | MRI | 3D | Seg | 62' (arXiv 2408.03361); MMBU section 11.8 evaluates MMBU images from GMAI-MMBench, so EMIDEC slices may be MMBU items (possible source; tagged nc_hidden_only because the licence is NC). Hash-dedup against the reference sets is mandatory; a hit drops the whole case. A case-level 'normal vs myocardial infarction' label space (Case_N / Case_P) can be split off later as emidec_diagnosis."

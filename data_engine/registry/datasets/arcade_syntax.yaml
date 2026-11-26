@@ -1,0 +1,164 @@
+# ARCADE (Popov et al., Sci Data 11:20, 2024; MICCAI 2023 challenge): X-ray coronary angiography frames with expert polygon
+# masks. This entry is objective 1, coronary artery segments under the SYNTAX Score division (25 segment classes); the stenosis
+# objective is arcade_stenosis (one YAML = one label space). Written from primary sources only, accessed 2026-11-26:
+# - the Zenodo record API https://zenodo.org/api/records/10390295 (read through WebFetch: our node's direct requests to
+#   zenodo.org currently return 403 'unusual traffic'), title, licence id, file name, size and md5, description;
+# - the data descriptor doi:10.1038/s41597-023-02871-z (PMC10764944; Paperclip /papers/PMC10764944, meta.json verified):
+#   Methods (patient cohort, frame selection, annotation), Data Records, Table 2, Code Availability;
+# - the SYNTAX Score segment definitions https://syntaxscore.org/index.php/tutorial/definitions/14-appendix-i-segment-definitions
+#   (Sianos et al., EuroIntervention 1:219-227, 2005);
+# - docs/mmbu_source_coverage.csv and data_engine/registry/candidates.csv (key arcade).
+# No image, annotation or archive byte was downloaded. Not registered before: the registry YAMLs and docs/license_ledger.csv
+# were grepped for ARCADE, SYNTAX, coronary, angiography and the Zenodo record ids 10390295 / 7981244 (no hit).
+id: arcade_syntax
+name: "ARCADE (X-ray coronary angiography): coronary artery segment segmentation (SYNTAX Score division)"
+version: "Zenodo record 10390295 (doi:10.5281/zenodo.10390295, published 2023-12-15, metadata version 'COCO'; the latest of
+  concept record 7981244): one file arcade.zip, 451,573,813 bytes, md5 c5b1973ade06f7dff210f878161e1a76"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.5281/zenodo.10390295
+  paper: https://doi.org/10.1038/s41597-023-02871-z
+  download_group: arcade
+  download:
+    - method: http
+      ref: https://zenodo.org/records/10390295/files/arcade.zip?download=1
+      filename: arcade.zip
+      size_gb: 0.452
+      bytes: 451573813
+      md5: c5b1973ade06f7dff210f878161e1a76
+      needs_human: "(a) Zenodo answers this node's requests with 403 ('Access to this resource has been restricted due to
+        unusual traffic', 2026-11-26), so the download waits until the block lifts. (b) The zip also holds the official test
+        sets with their annotations (syntax/test and stenosis/test, paper Data Records), so fetch_config needs an
+        arcade.extract.exclude rule for */test/* before the archive is extracted, or a member-wise range fetch of the
+        train/ and val/ members only (data_engine.fetchers.remote_zip_member; Zenodo serves byte ranges). Shared with
+        arcade_stenosis (same download_group)"
+      note: "The publisher's own record (creators Popov M ... Fazli S, the paper's authors; the paper's Data Records and
+        Usage Notes give this DOI). Top level 'syntax' and 'stenosis' folders, each with train/val/test, each with images/
+        (PNG, extracted from DICOM) and annotations/ (one COCO-style JSON per subset: train.json, val.json, test.json)."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero, public domain dedication): the licence of the Zenodo record, restated in the data
+    descriptor ('All related project data are freely available under a CC0 license'). No conditions."
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://zenodo.org/api/records/10390295 - metadata.license.id 'cc-zero', access_right 'open' (read 2026-11-26
+    through WebFetch). doi:10.1038/s41597-023-02871-z (PMC10764944) Code Availability: 'All related project data are freely
+    available under a CC0 license.'; Usage Notes: 'The dataset is available to download at 10.5281/zenodo.10390295. The
+    dataset can be utilized to train and evaluate machine learning models for lesion detection and coronary vessel
+    classification ...'; Methods: 'All samples were collected retrospectively ... with approval to publish under an open
+    license from the Local Ethical Commission of NJSC Asfendiyarov Kazakh National Medical University (LECAKNMU #1121)'."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Popov M, Amanturdieva A, Zhaksylyk N, Alkanov A, Saniyazbekov A, Aimyshev T, Ismailov E, Bulegenov A,
+    Kuzhukeyev A, Kulanbayeva A, Kalzhanov A, Temenov N, Kolesnikov A, Sakhov O, Fazli S. Dataset for Automatic Region-based
+    Coronary Artery Disease Diagnostics Using X-Ray Angiography Images. Sci Data 11, 20 (2024), doi:10.1038/s41597-023-02871-z;
+    dataset: ARCADE, Zenodo (2023), doi:10.5281/zenodo.10390295 (CC0)"
+  generator: null                    # human polygons in CVAT by cardiologists; each image annotated by one expert, then cross-validated by two senior doctors to consensus (Methods)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "syntax/train: 1,000 images + annotations/train.json ('These frames were then split into training, public
+      validation, and private testing sets, with 1000, 200, and 300 samples in each partition', Methods)"
+    val: "syntax/val: 200 images + val.json (the challenge's public validation set). Evaluation only (organizer clarification
+      2026-10-19), not in split.use"
+    test: "syntax/test: 300 images + test.json (the challenge's private test set, released with annotations after the
+      challenge; Table 2 reports results on it). Never extracted, never opened"
+  use: [train]
+  group_key: image
+  notes: "Official split by folder. Patient ids are not released: a patient contributes 0-2 frames per viewing angle and
+    '0 to 12 frames from a single patient' (Methods), and file names carry only an image id, so group = image with a
+    near-duplicate hash grouping before the holdout is carved (kvasir_seg long-hash pattern), to keep frames of one patient's
+    run from straddling train and holdout. The syntax and stenosis objectives use different frames ('a different set of 1500
+    images', Background) from one cohort of 1,500 patients, so the two entries may share patients; the stenosis entry uses the
+    same holdout hash namespace (holdout_namespace arcade_syntax)."
+tasks:
+  - type: grounded_mask
+    label_source: "annotations/train.json 'segmentation' polygons ('coordinates of mask edge points'), one instance per
+      annotated vessel segment, category_id -> categories[].name (SYNTAX segment id). Only the most important vessels are
+      annotated ('only approximately 60-80% of the total area of the vasculature is annotated in the masks', Technical
+      Validation), so unlabeled vessels are not negatives"
+  - type: grounded_box
+    label_source: "annotations 'bbox' (XYWH) of one segment instance; verify against the polygon extent"
+  - type: detection
+    label_source: "boxes of the segment instances on the frame, K <= 10; frames with more than K instances of the asked class
+      are not detection items"
+labels:
+  - {native: "1", target: "proximal right coronary artery (segment 1)", renderings: ["RCA proximal", "segment 1"], synonyms: ["proximal RCA"], provenance: "doi:10.1038/s41597-023-02871-z Methods ('Each of the sub-segments is assigned a unique alphanumeric identifier, ranging from 1 to 16c'; 'RCA proximal, mid, and distal are presented as classes 1,2, and 3') and Table 2 row '1'; name from the SYNTAX segment definitions https://syntaxscore.org/index.php/tutorial/definitions/14-appendix-i-segment-definitions ('1. RCA proximal')"}
+  - {native: "2", target: "mid right coronary artery (segment 2)", renderings: ["RCA mid", "segment 2"], synonyms: ["mid RCA"], provenance: "doi:10.1038/s41597-023-02871-z Methods and Table 2 row '2'; SYNTAX definitions ('2. RCA mid')"}
+  - {native: "3", target: "distal right coronary artery (segment 3)", renderings: ["RCA distal", "segment 3"], synonyms: ["distal RCA"], provenance: "doi:10.1038/s41597-023-02871-z Methods and Table 2 row '3'; SYNTAX definitions ('3. RCA distal')"}
+  - {native: "4", target: "right posterior descending artery (segment 4)", renderings: ["posterior descending", "segment 4"], synonyms: ["PDA from RCA"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '4'; SYNTAX definitions ('4. Posterior descending', the RCA-supplied branch)"}
+  - {native: "5", target: "left main coronary artery (segment 5)", renderings: ["left main", "segment 5"], synonyms: ["LMCA"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '5' and Methods ('Left Main Coronary Artery (LMCA - Class 5 in the Table 2)'); SYNTAX definitions ('5. Left main')"}
+  - {native: "6", target: "proximal left anterior descending artery (segment 6)", renderings: ["LAD proximal", "segment 6"], synonyms: ["proximal LAD"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '6'; SYNTAX definitions ('6. LAD proximal')"}
+  - {native: "7", target: "mid left anterior descending artery (segment 7)", renderings: ["LAD mid", "segment 7"], synonyms: ["mid LAD"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '7' and Methods ('83 instances of SYNTAX 7 (LAD mid)'); SYNTAX definitions ('7. LAD mid')"}
+  - {native: "8", target: "apical left anterior descending artery (segment 8)", renderings: ["LAD apical", "segment 8"], synonyms: ["distal LAD"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '8'; SYNTAX definitions ('8. LAD apical')"}
+  - {native: "9", target: "first diagonal branch (segment 9)", renderings: ["first diagonal", "segment 9"], synonyms: ["D1"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '9'; SYNTAX definitions ('9. First diagonal')"}
+  - {native: "9a", target: "first diagonal a branch (segment 9a)", renderings: ["first diagonal a", "segment 9a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '9a'; SYNTAX definitions ('9a. First diagonal a')"}
+  - {native: "10", target: "second diagonal branch (segment 10)", renderings: ["second diagonal", "segment 10"], synonyms: ["D2"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '10'; SYNTAX definitions ('10. Second diagonal')"}
+  - {native: "10a", target: "second diagonal a branch (segment 10a)", renderings: ["second diagonal a", "segment 10a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Methods (identifiers 'ranging from 1 to 16c'; 25 SYNTAX regions, Background); not in Table 2 (presumably no instance in the 300 test images; verify presence in train.json); SYNTAX definitions ('10a. Second diagonal a')"}
+  - {native: "11", target: "proximal circumflex artery (segment 11)", renderings: ["proximal circumflex", "segment 11"], synonyms: ["proximal LCX"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '11'; SYNTAX definitions ('11. Proximal circumflex')"}
+  - {native: "12", target: "intermediate or anterolateral branch (segment 12)", renderings: ["intermediate/anterolateral", "segment 12"], synonyms: ["ramus intermedius"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '12'; SYNTAX definitions ('12. Intermediate/anterolateral')"}
+  - {native: "12a", target: "obtuse marginal a branch (segment 12a)", renderings: ["obtuse marginal a", "segment 12a"], synonyms: ["first obtuse marginal"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '12a' and Methods ('obtuse margins in LCX'); SYNTAX definitions ('12a. Obtuse marginal a')"}
+  - {native: "12b", target: "obtuse marginal b branch (segment 12b)", renderings: ["obtuse marginal b", "segment 12b"], synonyms: ["second obtuse marginal"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '12b'; SYNTAX definitions ('12b. Obtuse marginal b')"}
+  - {native: "13", target: "distal circumflex artery (segment 13)", renderings: ["distal circumflex", "segment 13"], synonyms: ["distal LCX"], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '13' (110 test instances; the Technical Validation text says '119 instances of SYNTAX 13 (LCX distal)', but 119 is Table 2's count for row '11', so text and table disagree); SYNTAX definitions ('13. Distal circumflex')"}
+  - {native: "14", target: "left posterolateral branch (segment 14)", renderings: ["left posterolateral", "segment 14"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '14'; SYNTAX definitions ('14. Left posterolateral')"}
+  - {native: "14a", target: "left posterolateral a branch (segment 14a)", renderings: ["left posterolateral a", "segment 14a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '14a'; SYNTAX definitions ('14a. Left posterolateral a')"}
+  - {native: "14b", target: "left posterolateral b branch (segment 14b)", renderings: ["left posterolateral b", "segment 14b"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '14b'; SYNTAX definitions ('14b. Left posterolateral b')"}
+  - {native: "15", target: "left posterior descending artery (segment 15)", renderings: ["posterior descending (left dominance)", "segment 15"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '15' and Methods ('posterior descending (in case of left coronary dominance)'); SYNTAX definitions ('15. Posterior descending', the LCX-supplied branch)"}
+  - {native: "16", target: "right posterolateral branch (segment 16)", renderings: ["posterolateral from RCA", "segment 16"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '16'; SYNTAX definitions ('16. Posterolateral from RCA')"}
+  - {native: "16a", target: "right posterolateral a branch (segment 16a)", renderings: ["posterolateral from RCA a", "segment 16a"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '16a'; SYNTAX definitions ('16a. Posterolateral from RCA')"}
+  - {native: "16b", target: "right posterolateral b branch (segment 16b)", renderings: ["posterolateral from RCA b", "segment 16b"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '16b'; SYNTAX definitions ('16b. Posterolateral from RCA')"}
+  - {native: "16c", target: "right posterolateral c branch (segment 16c)", renderings: ["posterolateral from RCA c", "segment 16c"], synonyms: [], provenance: "doi:10.1038/s41597-023-02871-z Table 2 row '16c'; SYNTAX definitions ('16c. Posterolateral from RCA')"}
+question:
+  options_name: coronary artery segment
+  context: "A single frame from an invasive X-ray angiography recording of the human heart, with iodinated contrast injected
+    through a catheter into the coronary arteries, in one of six standard oblique projections"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: x-ray
+  submodality: fluoroscopy
+  submodality_note: "Invasive X-ray coronary angiography: cine frames recorded on an angiography (fluoroscopy) system after
+    intracoronary contrast. The MMBU paper's 35 submodalities (arXiv 2606.06696 Fig. 3b/10) list only chest x-ray, fluoroscopy
+    and mammography under x-ray and contain no angiography value, so 'fluoroscopy' is the closest paper value. The paper's own
+    label for its coronary-angiogram items is not shown (docs/mmbu_source_coverage.csv, '[unidentified] X-ray coronary
+    angiography classification source'), and v2 Fig. 9 shows no Cardiology domain, so the approver may prefer null + note
+    if fluoroscopy supervision for angiograms is judged unsafe."
+  specimen: homo sapiens
+  body_part: heart
+  stain: "iodinated contrast (Omnipaque-type agent) injected into the coronary arteries through a femoral catheter"
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-023-02871-z Methods: 'The XCA images were acquired using a standardized protocol ... The
+    femoral artery was accessed with a sheath and a catheter was advanced into the coronary arteries. A contrast media was
+    injected into the bloodstream and 4 views for the left coronary artery (LCA) and 2 views for the right coronary artery (RCA)
+    were obtained'; 'The XCA videos used to construct this dataset were recorded from six viewing angles, with approximately 60
+    to 120 frames per video'; patient cohort 'The total number of patients is 1500' (Research Institute of Cardiology and
+    Internal Diseases, Almaty, Kazakhstan; ages 19-90). Domain cardiology (coronary artery disease); radiology as for the other
+    imaging entries. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/arcade.py (module name = download_group), mode syntax, shared with arcade_stenosis: generic COCO reading (one JSON per official subset) + near-duplicate long-hash groups, which the generic coco adapter (regex group_from) cannot express
+adapter_args:
+  mode: syntax
+  status: "PROPOSED: verify on download. Layout from the paper's Data Records and the Zenodo description; archive listing not
+    read"
+  root: "syntax"                     # PROPOSED: the zip's top-level folder name (e.g. arcade/syntax) must be checked
+  split_files: {train: "train/annotations/train.json", val: "val/annotations/val.json", test: "test/annotations/test.json"}
+  images_dirs: {train: "train/images", val: "val/images", test: "test/images"}
+  skip_splits: [test]                # never extracted (fetch_config arcade.extract.exclude */test/*) and never opened
+  category_names: "expected categories[].name = the SYNTAX ids '1' ... '16c' (25 values) plus 'stenosis' (id 26, the other
+    objective, never present in syntax JSONs; drop if seen). Expected id order (from community code, NOT verified): 1-9 -> '1'-'9',
+    10 '9a', 11 '10', 12 '10a', 13 '11', 14 '12', 15 '12a', 16 '13', 17 '14', 18 '14a', 19 '15', 20 '16', 21 '16a', 22 '16b',
+    23 '16c', 24 '12b', 25 '14b', 26 'stenosis'. Map by name, never by id; fail on any unknown name"
+  group_from: "near-duplicate long-hash clusters of the frames (no patient id in the release)"
+  polygon_format: "paper: segmentation 'coordinates of mask edge points in XYXY format' (flattened x,y pairs, COCO style);
+    bbox XYWH"
+size_gb: 0.452
+notes: "3,000 frames (512 x 512, 8-bit PNG) from 1,500 patients with suspected coronary artery disease, Research Institute of
+  Cardiology and Internal Diseases, Almaty (Philips Azurion 3 / Siemens Artis Zee per citing works; the descriptor names no
+  vendor). Objective 1 (this entry): 1,500 frames, 1,000 / 200 / 300. Training records: about 1,000 frames, with about 5-6
+  annotated segment instances per frame (Table 2: 1,672 vessel instances in the 300 test frames), so roughly 5,500 grounded
+  instances. Class frequencies are skewed: segments 10, 12, 15 and the letter branches are rare (Table 2 test counts 11-49).
+  MMBU link (weak): the paper's Fig. 2 Cardiology/Classification thumbnail is a coronary angiogram (visual guess,
+  docs/mmbu_source_coverage.csv), and the registry has no angiography or fluoroscopy entry; MMBU's Fluoroscopy submodality
+  holds about 870 items (Fig. 3b) with no registered source. Note that the orchestrating hint 'MMBU has an X-ray angiography
+  submodality' is not supported by the paper text: its 35 submodalities include Fluoroscopy but no angiography value.
+  possible_source. A Hugging Face copy (MesserMMP/coronary-angiography-syntax, candidates.csv) is a third-party re-host and is
+  not used. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."

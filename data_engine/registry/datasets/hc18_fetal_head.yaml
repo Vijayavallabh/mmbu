@@ -1,0 +1,142 @@
+# HC18 (Automated measurement of fetal head circumference, Radboud University Medical Center): fetal head ellipse masks on 2D
+# prenatal ultrasound, official training set only. Researched 2026-11-26 from primary sources only: the Zenodo record API
+# (https://zenodo.org/api/records/1327317: licence, files, md5s, related publication), the challenge page
+# https://hc18.grand-challenge.org/ (data description, file naming, examination grouping, citation), and the data paper (van den
+# Heuvel et al., PLoS ONE 13(8):e0200412, 2018, doi:10.1371/journal.pone.0200412; full text PMC6107118 via Paperclip: Materials,
+# Table 1). No image, annotation, CSV or archive bytes were downloaded; Zenodo's file host refuses this network (HTTP 403,
+# 2026-11-26), so the zip central directory was not read either.
+id: hc18_fetal_head
+name: "HC18: Automated measurement of fetal head circumference using 2D ultrasound images - fetal head"
+version: "Zenodo record 1327317 (doi:10.5281/zenodo.1327317; concept doi:10.5281/zenodo.1322000; published 2018-07-27; latest
+  version): training_set.zip (132,926,838 bytes, md5 00eb8198b9a505b2b3a6dfc740382497) + training_set_pixel_size_and_HC.csv
+  (33,688 bytes, md5 c0761518fece2bd2d2ad4218f2cd9777)"
+mmbu_source_risk: possible_source
+source:
+  url: https://hc18.grand-challenge.org/
+  paper: https://doi.org/10.1371/journal.pone.0200412
+  download_group: hc18
+  download:
+    - method: http
+      ref: "https://zenodo.org/records/1327317/files/training_set.zip?download=1"
+      filename: training_set.zip
+      size_gb: 0.133
+      md5: 00eb8198b9a505b2b3a6dfc740382497
+      note: "Official training images and HC annotation images (challenge page: 'The data for this challenge can be downloaded from
+        Zenodo'; 'The training set also includes an image with the manual annotation of the head circumference for each HC'). Open
+        access, no login. Size and md5 from the record API (2026-11-26). Holds only training material; the official test images are a
+        separate file (test_set.zip, 43,518,463 bytes, and test_set_pixel_size.csv), which is NOT a download ref. Zenodo refused this
+        network on 2026-11-26 (HTTP 403): the download may need another network or a retry later"
+    - method: http
+      ref: "https://zenodo.org/records/1327317/files/training_set_pixel_size_and_HC.csv?download=1"
+      filename: training_set_pixel_size_and_HC.csv
+      size_gb: 0.00003
+      md5: c0761518fece2bd2d2ad4218f2cd9777
+      note: "Pixel size (mm) and head circumference (mm) for each training image (challenge page: 'The csv file
+        training_set_pixel_size_and_HC.csv includes the head circumference measurement (in millimeters) for each annotated HC in the
+        training set'). Not a label for this entry; used only to cross-check that every image has one annotation"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record; cite the Zenodo
+    dataset (challenge page 'Cite as') and the PLoS ONE paper"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/1327317 (landing page https://zenodo.org/records/1327317) - title 'Automated measurement
+    of fetal head circumference using 2D ultrasound images', creators van den Heuvel TLA, de Bruijn D, de Korte CL, van Ginneken B
+    (Radboud University Medical Center, Nijmegen), license id 'cc-by-4.0', access_right 'open', files training_set.zip,
+    training_set_pixel_size_and_HC.csv, test_set.zip, test_set_pixel_size.csv; description 'For more information about this dataset
+    go to: https://hc18.grand-challenge.org/'; related publication PLoS ONE 13(8) e0200412 (accessed 2026-11-26).
+    https://hc18.grand-challenge.org/ - 'The data for this challenge can be downloaded from Zenodo, DOI 10.5281/zenodo.1322001' and
+    'Cite as ... Automated measurement of fetal head circumference using 2D ultrasound images [Data set]. Zenodo.
+    http://doi.org/10.5281/zenodo.1322001' (read 2026-11-26); 1322001 is an earlier version of the same concept record 1322000."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "van den Heuvel TLA, de Bruijn D, de Korte CL, van Ginneken B. Automated measurement of fetal head circumference using
+    2D ultrasound images. PLoS ONE 13(8):e0200412 (2018). doi:10.1371/journal.pone.0200412; data: Zenodo
+    doi:10.5281/zenodo.1327317 (CC BY 4.0)"
+  generator: null                    # ellipse drawn by the sonographer during the clinical examination (paper Materials)
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 has no non-commercial, ShareAlike or academic-only clause, so the
+    for-profit affiliation needs no waiver; attribution required. (2) Access: direct Zenodo links, no login, form or agreement;
+    Zenodo currently refuses this machine's network (HTTP 403), so a human may need to run the download from another network or
+    retry later. (3) Single-label space: one class (fetal head), useful for grounded mask/box items and metadata, not for
+    classification; the approver may cap its mixture weight."
+  permission: null
+split:
+  official:
+    train: "training_set.zip: 999 images (paper Table 1: first trimester 165, second 693, third 141) with one HC annotation image
+      each; challenge page 'There are 999 images in the trainingset'"
+    test: "test_set.zip: 335 images (first 55, second 233, third 47), annotations withheld for challenge evaluation: not a download
+      ref, never downloaded or used"
+  use: [train]
+  group_key: examination
+  notes: "Official split from the paper ('The data was randomly divided into a training set and a test set of 75 percent and 25
+    percent ... All images that were made during one echographic examination were assigned to either the training or the test
+    set'). No validation split. Group = echographic examination, recovered from the file name: 'All filenames start with a number.
+    There are 999 images in the trainingset, but the filenames only go to 805. Some ultrasound images were made during the same
+    echoscopic examination and have therefore a very similar appearance. These images have an additional number in the filename in
+    between \"_\" and \"HC\" (for example 010_HC.png and 010_2HC.png)' (challenge page). Hold out by the leading number. The images
+    come from 551 women; a woman may have more than one examination (different numbers), which the file names do not reveal, so
+    cluster near-duplicates by perceptual hash as a second guard. Organizer scope (2026-10-19): official training split only."
+tasks:
+  - type: grounded_mask
+    label_source: "derived from the native annotation image <N>_HC_Annotation.png or <N>_<k>HC_Annotation.png (expected name; a third-party
+      listing shows training_set/000_HC.png + 000_HC_Annotation.png; verify on download), which
+      draws the sonographer's ellipse ('the sonographer manually annotated the HC. This was done by drawing an ellipse that best fits
+      the circumference of the head', paper Materials); the mask is the filled ellipse"
+  - type: grounded_box
+    label_source: "derived, not native: the box around the filled ellipse (one per image)"
+  - type: detection
+    label_source: "derived, not native: one fetal head box per image (the box of the filled ellipse)"
+labels:
+  - native: "HC"
+    target: "fetal head"
+    renderings: ["fetal head", "fetal skull"]
+    synonyms: ["head circumference", "fetal head circumference"]
+    field: "annotation image <N>_HC_Annotation.png / <N>_<k>HC_Annotation.png (one ellipse per image)"
+    provenance: "https://hc18.grand-challenge.org/ ('The training set also includes an image with the manual annotation of the head
+      circumference for each HC, which was made by a trained sonographer'; file names '010_HC.png'); paper PMC6107118 Materials ('the
+      sonographer manually annotated the HC. This was done by drawing an ellipse that best fits the circumference of the head')
+      and Introduction ('HC should be measured in a transverse section of the head'). The native 'HC' is the file-name tag; the
+      mask is the region inside the head-circumference ellipse"
+question:
+  options_name: "fetal anatomical structure"
+  context: "A two-dimensional grayscale ultrasound image of a transverse section through the fetal head from a routine prenatal
+    screening examination, acquired in the first, second or third trimester of pregnancy"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetal head
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1371/journal.pone.0200412 (PMC6107118) Materials: '1334 two-dimensional (2D) ultrasound images of
+    the HC were collected from the database of the Department of Obstetrics of the Radboud University Medical Center, Nijmegen, the
+    Netherlands', '551 pregnant women who received a routine ultrasound screening exam between May 2014 and May 2015', 'Voluson E8 or
+    the Voluson 730 ultrasound device (General Electric, Austria)', '800 by 540 pixels with a pixel size ranging from 0.052 to 0.326
+    mm'; Table 1 (all three trimesters) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/hc18.py (module name = download_group; not written yet): image + annotation-image pairing, ellipse filling, examination groups
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Image naming comes from the challenge
+    page; the annotation file suffix and the CSV header are expected, not read"
+  images: "training_set/<N>_HC.png and training_set/<N>_<k>HC.png (expected folder name; 999 images, 800 x 540 px)"
+  annotations: "training_set/<N>_HC_Annotation.png and training_set/<N>_<k>HC_Annotation.png (expected): the drawn ellipse outline; fill the closed contour (largest
+    contour, holes filled) to get the head mask. Stop if any image lacks exactly one annotation image or if a filled region covers
+    less than 1% or more than 90% of the frame"
+  table: "_downloads/training_set_pixel_size_and_HC.csv (expected columns: filename, pixel size(mm), head circumference (mm)):
+    cross-check only, every training image must have one row; not a label"
+  group_from: "re:/(?P<g>\\d{3})_(?:\\d+)?HC\\.png$"   # leading number = echographic examination (challenge page)
+  holdout_frac: 0.08
+  never_read: "test_set.zip and test_set_pixel_size.csv (the official test split; not download refs)"
+  expected_counts: {train_images: 999, examinations_max: 806}   # numbers 000-805 (training_set starts at 000_HC.png), so at most 806 examinations
+size_gb: 0.133
+notes: "HC18: 1,334 2D fetal head ultrasound images from routine screening at Radboud UMC (Netherlands), all trimesters (most around
+  12 and 20 weeks, the Dutch screening time points), fetuses without growth abnormalities; one ellipse per image drawn by the
+  examining sonographer (training set). First-trimester skulls are soft and not always bright ('the skull is not yet visible as a
+  bright structure in the first trimester', paper Fig. 1), so masks there are harder. The trimester is not stored per image (the
+  CSV gives only pixel size and HC), so no trimester label space is registered. Different population and devices from the
+  registered prenatal entries (fetal_planes_db_*: Barcelona, 18-40 weeks), so it adds first-trimester and Dutch screening images
+  to ultrasound, a weak modality (public-dev accuracy 0.10/0.16). MMBU evidence: none found; HC18 is not named in the MMBU paper
+  text and has no docs/mmbu_source_coverage.csv row; it is a widely used public benchmark (candidates.csv key
+  hc18automatedmeasurementoffetalheadcircumference), hence possible_source. Not GMAI-heavy by the compliance drop list.
+  Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."

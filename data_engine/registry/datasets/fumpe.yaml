@@ -1,0 +1,168 @@
+# FUMPE (Ferdowsi University of Mashhad's PE dataset; Masoudi et al., Sci Data 5:180180, 2018): 35 CT pulmonary angiography
+# volumes (8,792 axial DICOM slices) with voxel masks of every pulmonary embolism region. Label space: one finding class.
+# Written from primary sources only, accessed 2026-11-26 (registry batch 4, group CT / X-ray / angiography / fluoroscopy):
+# - the figshare API records of collection 4107803 and its 36 articles (titles, licence field, file names, byte sizes and
+#   descriptions; no file content): https://api.figshare.com/v2/collections/4107803 and /articles/<id>;
+# - the data descriptor doi:10.1038/sdata.2018.180 (PMC6122162; Paperclip /papers/PMC6122162, meta.json title/authors/DOI
+#   verified): Methods, Data Records, Technical Validation, Table 1 and Table 3;
+# - docs/mmbu_source_coverage.csv and data_engine/registry/candidates.csv (key fumpe).
+# No image, mask or archive byte was downloaded. Not registered before: the registry YAMLs and docs/license_ledger.csv
+# were grepped for FUMPE, Mashhad, pulmonary embolism, embolism and the figshare collection id (no hit).
+id: fumpe
+name: "FUMPE (CT pulmonary angiography): pulmonary embolism segmentation"
+version: "figshare collection 4107803 v1 (doi:10.6084/m9.figshare.c.4107803.v1, published 2018-05-22): 36 articles posted
+  2018-05-14, each version 1 and the only version: Patient01-Patient35 (one RAR of DICOM slices each) and 'Ground Truth'
+  (one RAR of MAT masks); 1,902,170,448 bytes in total (sum of the 36 figshare API file sizes, re-summed by the verifier
+  2026-11-26)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.c.4107803.v1
+  paper: https://doi.org/10.1038/sdata.2018.180
+  download_group: fumpe
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11450048", filename: "Ground Truth.rar", size_gb: 0.000414, bytes: 414354, md5: "88f5abe2513145a76d513e8fc1c923aa", note: "figshare article 6265721 'Ground Truth' (CC BY 4.0): 'Ground Truth Provided in MAT format. Pulmonary Embolism regions are determined by the gray-level 1 as the foreground, in contrast to the background with the gray-level 0.' One MAT volume per patient (paper Data Records)."}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449568", filename: "PAT001.rar", size_gb: 0.045, bytes: 45059923, md5: "45ee03d1d3dbf61c720a322b6eae8fa4", note: "figshare article 6265292 Patient01"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449649", filename: "PAT002.rar", size_gb: 0.039, bytes: 38532175, md5: "f2b1a11e0d1a71d50090d3d44be7bcc8", note: "figshare article 6265358 Patient02"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449655", filename: "PAT003.rar", size_gb: 0.047, bytes: 46753225, md5: "d36261be24c08001dc1d4e7fb322ade2", note: "figshare article 6265364 Patient03"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449661", filename: "PAT004.rar", size_gb: 0.042, bytes: 42172599, md5: "547de7c2f0356b7dbfbde40016212212", note: "figshare article 6265367 Patient04"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449676", filename: "PAT005.rar", size_gb: 0.047, bytes: 47072995, md5: "ff7cd3d4d65c1b551ea3e5c03d9b0fc4", note: "figshare article 6265379 Patient05"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449730", filename: "PAT006.rar", size_gb: 0.050, bytes: 50446128, md5: "9e37879bf797b6bab96283fcbb69694b", note: "figshare article 6265427 Patient06"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449733", filename: "PAT007.rar", size_gb: 0.045, bytes: 44971192, md5: "2b0e41e32c88aabf6e3b7350e9bdeff6", note: "figshare article 6265433 Patient07"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449751", filename: "PAT008.rar", size_gb: 0.061, bytes: 60949067, md5: "7440a48807754105941b8a03041b1fca", note: "figshare article 6265451 Patient08"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449769", filename: "PAT009.rar", size_gb: 0.050, bytes: 49578031, md5: "2a883e021b7a6fec614fdb2bc71598e5", note: "figshare article 6265466 Patient09"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449784", filename: "PAT010.rar", size_gb: 0.045, bytes: 44987131, md5: "a3e9832b53ba16e8e50a2c4110796749", note: "figshare article 6265487 Patient10"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449790", filename: "PAT011.rar", size_gb: 0.047, bytes: 46782076, md5: "d698735ddd77abaf93d475fde7aeeddb", note: "figshare article 6265493 Patient11"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449805", filename: "PAT012.rar", size_gb: 0.038, bytes: 37809724, md5: "58cb6b1b9bef1b3ee4d523f75c97fd57", note: "figshare article 6265502 Patient12"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449814", filename: "PAT013.rar", size_gb: 0.043, bytes: 42677960, md5: "a731236f4497aed207364de3ee8248d8", note: "figshare article 6265505 Patient13"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449817", filename: "PAT014.rar", size_gb: 0.048, bytes: 47582460, md5: "adf9e469720ff53fd0df9fbdf3b6d00c", note: "figshare article 6265511 Patient14"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449835", filename: "PAT015.rar", size_gb: 0.057, bytes: 57002651, md5: "e9a6a7ba6649ebf54b9d1dc6dc47f93c", note: "figshare article 6265520 Patient15"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449838", filename: "PAT016.rar", size_gb: 0.053, bytes: 52683149, md5: "4fc7ac692d50ad8cce9b5737bc04dd9a", note: "figshare article 6265526 Patient16"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449847", filename: "PAT017.rar", size_gb: 0.101, bytes: 100546956, md5: "8814fda340f6b4b2c297218277ca4736", note: "figshare article 6265532 Patient17"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449856", filename: "PAT018.rar", size_gb: 0.092, bytes: 92427230, md5: "36ae68bd6139d24ef21316aab2b048db", note: "figshare article 6265544 Patient18"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449868", filename: "PAT019.rar", size_gb: 0.078, bytes: 78481910, md5: "14ab07297fe6c5e96c7ffd7bbb8a4fc0", note: "figshare article 6265556 Patient19"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449874", filename: "PAT020.rar", size_gb: 0.089, bytes: 89263224, md5: "be919644a26faf6128974ac5b91c2626", note: "figshare article 6265562 Patient20"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449907", filename: "PAT021.rar", size_gb: 0.044, bytes: 44329982, md5: "b460e84eb2fafa1e106d781c5a06968c", note: "figshare article 6265574 Patient21"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449913", filename: "PAT022.rar", size_gb: 0.042, bytes: 41621503, md5: "7ad84a0bf04af2a03aed0d9df537be96", note: "figshare article 6265583 Patient22"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449922", filename: "PAT023.rar", size_gb: 0.068, bytes: 67756881, md5: "add1ba273b7e28475d8aa2b878846b3e", note: "figshare article 6265586 Patient23"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449925", filename: "PAT024.rar", size_gb: 0.031, bytes: 30748726, md5: "866bdd90d30a08319f56ac9819e4ee9e", note: "figshare article 6265589 Patient24"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449928", filename: "PAT025.rar", size_gb: 0.048, bytes: 47645006, md5: "12f4ef0563cb6c4c8dfa5d49fa1a2e32", note: "figshare article 6265592 Patient25"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449943", filename: "PAT026.rar", size_gb: 0.048, bytes: 47561452, md5: "dbd9dfc4257c088e073d22b860c4536a", note: "figshare article 6265604 Patient26"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449949", filename: "PAT027.rar", size_gb: 0.058, bytes: 58109261, md5: "efeb5a3218abb49fb5e8ecfbd2c0b0cd", note: "figshare article 6265613 Patient27"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449970", filename: "PAT028.rar", size_gb: 0.040, bytes: 39870871, md5: "c3aed1683fb970480047811c5bfc209e", note: "figshare article 6265640 Patient28"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449973", filename: "PAT029.rar", size_gb: 0.043, bytes: 43355571, md5: "327ba822bee46c7fec12c2b039c8dbb1", note: "figshare article 6265643 Patient29"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449976", filename: "PAT030.rar", size_gb: 0.045, bytes: 44918781, md5: "7a580041f4b49af4600918152d1aaec7", note: "figshare article 6265646 Patient30"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449979", filename: "PAT031.rar", size_gb: 0.060, bytes: 60327862, md5: "51b5693af1b44881eb4a1762acb1b856", note: "figshare article 6265655 Patient31"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11449988", filename: "PAT032.rar", size_gb: 0.034, bytes: 34378055, md5: "e34a2d45352eef448a3520564e3e1b3b", note: "figshare article 6265658 Patient32"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11450000", filename: "PAT033.rar", size_gb: 0.087, bytes: 87167398, md5: "fc0ba50e88a0ce8540accc0e10d020b9", note: "figshare article 6265670 Patient33"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11450006", filename: "PAT034.rar", size_gb: 0.043, bytes: 42943134, md5: "a2a02fd0607a06ad61b490e8eec05a97", note: "figshare article 6265679 Patient34"}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/11450012", filename: "PAT035.rar", size_gb: 0.095, bytes: 95241805, md5: "2ca2ceb8aff6ae50bad062873267b9aa", note: "figshare article 6265685 Patient35"}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence field of the figshare collection's
+    articles, all 36 of them (35 patient archives and the ground-truth archive). Use, adaptation and redistribution allowed,
+    commercial included, with attribution."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/6265721 (Ground Truth) and https://api.figshare.com/v2/articles/6265685
+    (Patient35) - license {name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/'}; the same licence field
+    on all 36 articles of collection 4107803 (API listing, read 2026-11-26). Data descriptor doi:10.1038/sdata.2018.180,
+    Data Records: 'All data records described in this paper are available on the Figshare Repository, organized in 35
+    different patients (Patient01 to Patient35, Data Citation 1) and one ground-truth archive (Ground Truth, Data Citation 1)';
+    Data Citation 1 'Figshare Masoudi M. et al. 2018 https://doi.org/10.6084/m9.figshare.c.4107803'. The Background says the
+    dataset is presented 'for computer-aided detection with research and education purposes'; that sentence states the
+    purpose and adds no condition to the CC BY 4.0 licence. Ethics: 'we got a signed informed consent from every patient'
+    and 'all images have been anonymously published' (Methods). (all read 2026-11-26)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Masoudi M, Pourreza HR, Saadatmand-Tarzjan M, Eftekhari N, Shafiee Zargar F, Pezeshki Rad M. A new dataset of
+    computed-tomography angiography images for computer-aided detection of pulmonary embolism. Sci Data 5, 180180 (2018),
+    doi:10.1038/sdata.2018.180; dataset: Masoudi M, Saadatmand-Tarzjan M. FUMPE. figshare (2018),
+    doi:10.6084/m9.figshare.c.4107803.v1 (CC BY 4.0)"
+  generator: null                    # human masks: one board-certified radiologist with the semi-automated MIS tool, re-examined by a second (Methods)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "none: the release has no split. All 35 patients (Patient01-Patient35) are released together with their masks, and
+      the paper defines no train/validation/test partition (Data Records, Technical Validation)"
+  use: [train]
+  group_key: patient_id
+  notes: "No official split, so the whole release is training material and our validation is a seeded patient-level holdout
+    (group = PatNNN, one CTA volume per patient: '35 PE-CTA images of 35 different subjects', Abstract). Patient24 and
+    Patient32 have no clot ('only Patient24 and Patient32 have no PE-clots (false positives) in both the main and peripheral
+    arteries', Technical Validation): they yield slices without the class and must not produce grounded items for it."
+tasks:
+  - type: grounded_mask
+    label_source: "Ground Truth.rar: one 3D MAT mask per patient on the CTA grid, foreground 1 = pulmonary embolism region,
+      0 = background (figshare article description; paper Data Records: 'In every ground-truth image, the foreground and
+      background voxels were indicated by the gray-levels 1 and 0, respectively'). Axial slices with >= min_area embolus voxels"
+  - type: grounded_box
+    label_source: "one box per 8-connected embolus component on the rendered axial slice, derived from the mask (separate clots
+      are separate objects; 3,438 PE regions over 35 volumes, Table 1)"
+  - type: detection
+    label_source: "boxes of the embolus components on the rendered axial slice (the grounded_box boxes), K <= 10; slices with
+      more than K components are not detection items"
+labels:
+  - native: "Pulmonary Embolism"
+    target: "pulmonary embolism"
+    renderings: ["pulmonary embolism", "Pulmonary Embolism"]
+    synonyms: ["pulmonary embolus", "PE"]
+    field: "Ground Truth MAT masks, foreground value 1"
+    provenance: "https://api.figshare.com/v2/articles/6265721 (description: 'Pulmonary Embolism regions are determined by the
+      gray-level 1 as the foreground'); doi:10.1038/sdata.2018.180 Methods ('a board-certified radiologist ... primarily
+      delineated all PE regions of interest (PE-ROIs) in each PE-CTA image') and Table 1 (#PE-ROIs per case); synonyms are the
+      paper's own abbreviation and a generic singular form"
+question:
+  options_name: finding
+  context: "An axial slice from a contrast-enhanced computed tomography angiography scan of the adult human chest, acquired on
+    a helical scanner with the contrast bolus timed to fill the pulmonary arteries"
+metadata:
+  medical_domain: [pulmonology, radiology]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: chest
+  stain: "intravenous non-ionic iodinated contrast, 70-100 mL at 300-370 mg iodine/mL through the right antecubital vein,
+    imaging 10-12 s after injection (pulmonary arterial phase)"
+  per_class_overrides: {}
+  provenance: "doi:10.1038/sdata.2018.180 Methods: 'CT-scanning was performed in Emam-Reza and Ghaem Medical Centers ... by
+    using the NeuViz 16 multi-slice helical CT scanners of Philips and Neusoft Medical System Co., Ltd with 120 kVp, 0.75 mm x
+    16 collimation, the gantry rotation time of 0.75 s, and a beam-pitch of 1.2' (helical acquisition stated, so 'spiral ct',
+    taxonomy synonym 'helical ct'); contrast protocol: 'a total of 70-100 mL of non-ionic contrast material (containing 300-370
+    milligrams of iodine per milliliter) was injected into the right antecubital vein ... at 10-12 seconds before imaging';
+    'In a normal PE-CTA, the pulmonary arteries should be full of the contrast material'; Technical Validation: '17 male and 18
+    female patients (aged 24-82 years)'. Domains pulmonology and radiology follow the MMBU paper example item this dataset may
+    have supplied (docs/mmbu_source_coverage.csv: v2 Fig. 8 row 2, spiral CT of the lungs, Pulmonology; Radiology). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/fumpe.py = per-patient RAR of DICOM slices (pydicom, sorted by ImagePositionPatient) + MAT mask (scipy.io.loadmat or h5py for v7.3) + the generic organ-slice recipe
+adapter_args:
+  status: "PROPOSED: verify on download. Archive layout inferred from the paper (DICOM slices per patient, one MAT per patient)
+    and the figshare file names; no archive listing was read"
+  images: "PAT0NN.rar -> DICOM series of patient NN (one axial series per archive; verify)"
+  masks: "Ground Truth.rar -> one MAT file per patient (variable name and file naming unknown; MAT v7 or v7.3 to be checked)"
+  mask_values: {1: "Pulmonary Embolism"}
+  pairing_rule: "patient number from the archive / MAT file name; require the mask shape to equal (rows, cols, number of DICOM
+    slices) and its slice order to match the DICOM order. The paper contradicts itself on imaging direction: Methods
+    (Imaging) says caudocranial 'except for Patient12 and Patient13 with the craniocaudal direction', while Table 1 lists
+    Patient12 and Patient31 as Craniocaudal and Patient13 as Caudocranial (verifier, 2026-11-26). Check the slice order of
+    Patient12, Patient13 and Patient31 explicitly on a contact sheet, and of every case by ImagePositionPatient; a case
+    whose shape or order cannot be matched is skipped and logged"
+  group_from: "patient number (PatNN)"
+  intensity: ct
+  ct_windows: [[100, 700], [50, 600], [-600, 1500]]    # PROPOSED [center, width] HU: two vascular (CTA) windows and one lung window; the paper reports no display window
+  axes: [axial]
+  max_slices: 16                     # PROPOSED: evenly spaced over slices with >= min_area embolus voxels, plus up to 2 class-free slices for the two clot-free patients' coverage (no grounded items)
+  min_area: 10                       # PROPOSED: peripheral emboli are small ('the size of PE regions was significantly various from few to hundreds of voxels', Technical Validation)
+  box_min_area: 6
+size_gb: 1.902
+notes: "35 CT pulmonary angiography volumes from Emam-Reza and Ghaem Medical Centers, Mashhad, Iran (17 M / 18 F, 24-82 years),
+  selected from 400 recorded PE-CTA scans; 8,792 axial slices (139-475 per patient), slice thickness <= 1 mm except Patient24
+  and Patient32 (2 mm). 3,438 PE regions (119 clots), 67% of them in peripheral arteries. Each patient also has a Qanadli
+  score and prognosis items (RV/LV ratio, IVC reflux, straight septum, PA diameter, DVT test) in paper Tables 1-2; they are
+  per-patient values from the paper, not files, and are not registered (one YAML = one label space). File ids, sizes and md5 values in source.download come from the figshare
+  API (/articles/<id>, read 2026-11-26). MMBU link: inferred, unconfirmed source of the paper's v2 Fig. 8 row 2 mask-grounded
+  example (spiral CT of the lungs, answer 'pulmonary embolism'; docs/mmbu_source_coverage.csv), hence possible_source; CAD-PE
+  is the alternative candidate there. Hash-dedup every rendered slice against the reference sets before use
+  (docs/compliance.md section 4). Records: about 500 (16 slices x 33 patients with clots) to about 2,000 rendered axial slices
+  depending on max_slices."

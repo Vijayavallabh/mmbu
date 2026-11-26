@@ -1,0 +1,74 @@
+# Vestibular-Schwannoma-SEG (TCIA; Queen Square Radiosurgery Centre, London), label space: tumour and cochlea masks on
+# contrast-enhanced T1-weighted and high-resolution T2-weighted brain MRI. Registry batch 4 (MRI), researched 2026-11-26 from
+# primary sources only: the TCIA collection page (licence, Data Access table, file links), the data descriptor (Shapey et al.,
+# Sci Data 2021, doi:10.1038/s41597-021-01064-w; medRxiv full text 10.1101/2021.08.04.21261588 via Paperclip), the
+# authors' code repository github.com/KCL-BMEIS/VS_Seg (Apache-2.0; file list and params/split_TCIA.csv, a text file of case
+# IDs and split names) and the crossMoDA 2021 paper (arXiv 2201.02831, sec. 3.2). No image, RT file or contour was downloaded.
+id: vestibular_schwannoma_seg
+name: "Vestibular-Schwannoma-SEG: contrast-enhanced T1 and high-resolution T2 brain MRI with vestibular schwannoma and cochlea masks"
+version: "TCIA collection Vestibular-Schwannoma-SEG, Version 2 (updated 2021/03/17; DOI 10.7937/TCIA.9YTJ-5Q73): 'Images and Radiation Therapy Structures' (MR, RTDOSE, RTSTRUCT, RTPLAN; 242 subjects, 242 studies, 1,936 series, 48,582 images, 28.19 GB) plus 'Contours' (JSON, 15.97 MB) and 'Registration Matrices' (TFM, 251 KB)"
+mmbu_source_risk: none
+source:
+  url: https://www.cancerimagingarchive.net/collection/vestibular-schwannoma-seg/
+  paper: https://doi.org/10.1038/s41597-021-01064-w
+  download_group: vestibular_schwannoma_seg
+  download:
+    - {method: tcia, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Vestibular-Schwannoma-SEG-Feb-2021-manifest.tcia", size_gb: 28.19, note: "NBIA manifest of the Data Access row 'Images and Radiation Therapy Structures' (CC BY 4.0); TCIA Data Retriever / NBIA REST, no login. Only the MR series (ceT1, hrT2) and the RTSTRUCT series are needed: filter the manifest with the NBIA digest (next ref) by Modality before fetching to skip RTDOSE / RTPLAN. The manifest is subject-level and covers all 242 patients; patients on the official test list (split.notes) should be dropped from the filtered manifest so their series are never fetched."}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Vestibular-Schwannoma-SEG-Feb-2021-manifes-nbia-digest.xlsx", size_gb: 0.0003, note: "series-level metadata (Patient ID, Modality, Series Description) used to filter the manifest; file name spelled 'manifes' on the TCIA server"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Vestibular-Schwannoma-SEG-contours-Mar-2021.zip", size_gb: 0.016, note: "Data Access row 'Contours' (JSON and ZIP, 15.97 MB, CC BY 4.0): per-patient contours.json in T1 and T2 space, the original un-interpolated manual contour lines that the authors rasterised for training (descriptor 'Segmentation of tumours and other structures')"}
+    - {method: http, ref: "https://www.cancerimagingarchive.net/wp-content/uploads/Vestibular-Schwannoma-SEG_matrices-Mar-2021.zip", size_gb: 0.0003, note: "Data Access row 'Registration Matrices' (TFM and ZIP, 251.08 KB, CC BY 4.0): ceT1 <-> hrT2 affine per patient"}
+    - {method: http, ref: "https://raw.githubusercontent.com/KCL-BMEIS/VS_Seg/master/params/split_TCIA.csv", size_gb: 0.000005, note: "Authors' published split of the 242 patients (vs_gk_<n>,training|validation|test; 176 / 20 / 46), from the descriptor's code repository (Apache-2.0). Read before any image download; defines the official test patients."}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the images, RT structures, contours and registration matrices, plus the TCIA Data Usage Policy (cite the dataset DOI; never attempt to identify or contact participants). Images are de-faced."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://www.cancerimagingarchive.net/collection/vestibular-schwannoma-seg/ (accessed 2026-11-26) - Data Access table (Version 2: Updated 2021/03/17): 'Images and Radiation Therapy Structures | MR, RTDOSE, RTSTRUCT, RTPLAN | DICOM | Download (28.19gb) | ... | 242 | 242 | 1,936 | 48,582 | CC BY 4.0'; 'Registration Matrices | Other | TFM and ZIP | Download (251.08kb) | CC BY 4.0'; 'Contours | Measurement, Radiomic Feature | JSON and ZIP | Download (15.97mb) | CC BY 4.0'; 'Data Citation Required: Users must abide by the TCIA Data Usage Policy and Restrictions. Attribution must include the following citation, including the Digital Object Identifier'. Descriptor (medRxiv 10.1101/2021.08.04.21261588): 'Data were fully deidentified by removing all health information identifiers and by applying a de-facing algorithm'."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Shapey J, Kujawa A, Dorent R, Wang G, Bisdas S, Dimitriadis A, Grishchuck D, Paddick I, Kitchen N, Bradford R, Saeed S, Ourselin S, Vercauteren T. (2021). Segmentation of Vestibular Schwannoma from Magnetic Resonance Imaging: An Open Annotated Dataset and Baseline Algorithm [Data set]. The Cancer Imaging Archive. https://doi.org/10.7937/TCIA.9YTJ-5Q73; Shapey J, et al. Segmentation of vestibular schwannoma from MRI, an open annotated dataset and baseline algorithm. Sci Data (2021), doi:10.1038/s41597-021-01064-w; Clark K, et al. The Cancer Imaging Archive (TCIA). J Digit Imaging 26, 1045-1057 (2013)."
+  generator: null                    # manual consensus segmentation in Leksell GammaPlan by the treating neurosurgeon, neuroradiologist and physicist (descriptor)
+  needs_human: "Advisory, not a licence block (tier A; commercial use allowed). (1) SPLIT RULING: the descriptor's baseline uses a random split '176 for training, 20 for hyperparameter tuning, and 46 for testing', published as params/split_TCIA.csv in the authors' code repository. This entry treats it as the official split (test never fetched, validation evaluation-only), the conservative reading of the organizer clarification of 2026-10-19; relax only on a written ruling. (2) crossMoDA 2021 used these TCIA scans as its training and validation sets; its test set was a private extension (2018-2021 scans not on TCIA; arXiv 2201.02831 sec. 3.2: 'no publicly available scan was included in the test set'), so no benchmark test image is in this collection. (3) Rasterising contours: the JSON contours are not slice-aligned to the other sequence; the authors rasterise them with the SlicerRT algorithm. The adapter must reproduce a documented rasterisation (e.g. the Apache-2.0 VS_Seg preprocessing) and be checked on contact sheets."
+  permission: null
+split:
+  official:
+    train: "params/split_TCIA.csv 'training': 176 patients"
+    val: "params/split_TCIA.csv 'validation': 20 patients (hyperparameter tuning in the descriptor; evaluation only here)"
+    test: "params/split_TCIA.csv 'test': 46 patients - never fetch, open or use"
+  use: [train, val]
+  group_key: patient_id
+  notes: "Descriptor: 'we randomly split the final 242 patients into 3 non-overlapping groups: 176 for training, 20 for hyperparameter tuning, and 46 for testing'. The CSV (read 2026-11-26) lists vs_gk_1 ... with 176 training, 20 validation and 46 test rows. Its IDs (vs_gk_<n>) must be mapped to TCIA Patient IDs (VS-SEG-<nnn>) with the repository's TCIA_data_convert_into_convenient_folder_structure.py naming before filtering the manifest; verify the mapping on the digest. One study per patient (ceT1 + hrT2 from the same session), so the patient is the group. 49 post-surgical cases (20%)."
+tasks:
+  - {type: grounded_mask, label_source: "per-patient contours.json (T1 and T2 frames) rasterised to binary label maps on the ceT1 and hrT2 grids: the target tumour volume ('TV') and the cochlea, axial slices"}
+  - {type: grounded_box, label_source: "box around one connected component of a single structure on the rendered axial slice, derived from the rasterised mask"}
+  - {type: detection, label_source: "boxes of the components of one structure on the rendered slice; K<=10"}
+labels:
+  - {native: "TV", target: "vestibular schwannoma", renderings: ["vestibular schwannoma", "acoustic neuroma", "tumour"], synonyms: ["VS", "target tumour volume", "acoustic schwannoma"], provenance: "https://doi.org/10.1038/s41597-021-01064-w (descriptor, medRxiv 10.1101/2021.08.04.21261588): 'The target tumour volume (TV) and organs at risk (OAR) such as the brainstem and cochlea were delineated by the treating GK SRS neurosurgeon, neuroradiologist and physicist'; https://www.cancerimagingarchive.net/collection/vestibular-schwannoma-seg/ ('fully annotated tumour segmentations'). The exact RTSTRUCT / JSON structure name is to be confirmed on download (PROPOSED native)."}
+  - {native: "cochlea", target: "cochlea", renderings: ["cochlea", "cochlear"], synonyms: ["inner ear cochlea"], provenance: "https://doi.org/10.1038/s41597-021-01064-w (descriptor): 'For some patients, organs at risk are also included, for example the cochlea' and 'The cochlea was typically segmented on hrT2 image due to improved visualisation on this sequence'; TCIA collection page ('The tumour and the cochlea'). Exact structure name to be confirmed on download."}
+question:
+  options_name: "finding"
+  context: "An axial contrast-enhanced T1-weighted or high-resolution T2-weighted magnetic resonance image of the adult human brain at the level of the internal auditory canals, acquired for stereotactic radiosurgery planning, with facial features removed"
+metadata:
+  medical_domain: [oncology, neurology, otolaryngology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.cancerimagingarchive.net/collection/vestibular-schwannoma-seg/ (Location 'Brain', Species 'Human', 'contrast-enhanced T1-weighted (ceT1) images and high-resolution T2-weighted (hrT2) images'); descriptor ('treatment-planning MRI ... acquired in a single MRI session prior to and typically on the day of the radiosurgery'; de-facing; Queen Square Radiosurgery Centre, 2012-2018); crossMoDA 2021 paper (arXiv 2201.02831 Table 1: ceT1 MP-RAGE 512 x 512 at 0.41 mm, hrT2 CISS / TSE, slice thickness 1.0-1.5 mm). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/vestibular_schwannoma_seg.py = DICOM series -> volume, JSON contours rasterised per sequence (VS_Seg recipe), then the generic axial slice recipe
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the descriptor (Box 1) and the VS_Seg repository; structure names, series descriptions and the vs_gk <-> VS-SEG ID mapping are to be confirmed on the digest and on disk."
+  split_csv: params/split_TCIA.csv
+  split_rule: "map each patient to its split from split_TCIA.csv BEFORE any image is opened; test patients are skipped unread (and removed from the filtered manifest); validation patients become split 'val'"
+  sequences: [ceT1, hrT2]
+  structures: {"TV": "TV", "cochlea": "cochlea"}   # PROPOSED: JSON structure names -> registry natives
+  axes: [axial]
+  max_slices: 12
+  min_area: 10                       # the cochlea is a few mm across
+  box_min_area: 9
+  group_from: "re:(?P<g>VS-SEG-\\d+)"
+size_gb: 28.19
+notes: "242 consecutive adults with a single sporadic unilateral vestibular schwannoma treated with Gamma Knife radiosurgery at the Queen Square Radiosurgery Centre, London (2012-2018; median tumour volume 1.36 cm3, 49 post-surgical). Each patient has a ceT1 and an hrT2 scan plus RTSTRUCT / RTDOSE / RTPLAN, contours.json and an affine. Tumour masks exist for all patients, cochlea masks for some. Expected records: 176 training patients x 2 sequences x up to ~8 tumour slices = ~2,800 slices (cochlea on a subset, mostly hrT2). Fills the weak MRI modality with a skull-base tumour and an inner-ear structure not covered by the glioma / BraTS entries. MMBU evidence: none found (not in docs/mmbu_source_coverage.csv; GMAI-MMBench Table 4 lists no vestibular schwannoma or crossMoDA source). Related TCIA collections Vestibular-Schwannoma-MC-RC / MC-RC2 (multi-centre routine scans) are separate cohorts and not registered."

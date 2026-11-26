@@ -1,0 +1,114 @@
+# CCM-Seg (Qiao, Cao and Hou, Scientific Data 2026, doi:10.1038/s41597-026-07418-6): in vivo corneal confocal microscopy (CCM)
+# images of the sub-basal nerve plexus with expert-reviewed pixel-level nerve masks, Qilu Hospital of Shandong University. One
+# label space (the nerve-fibre foreground). Researched 2026-11-26 from primary sources only: the Zenodo record 18779434 (API
+# metadata read through WebFetch, because Zenodo answered this host with HTTP 403 'unusual traffic') and the data descriptor
+# (PMC13369341, read through Paperclip). No image, mask or archive byte was downloaded.
+# Not the excluded GMAI-heavy 'Corneal Nerve' set (configs/denylist.yaml 'CornealNerve' = Scarpa et al. 2008, BioImLab,
+# University of Padova; GMAI-MMBench Table 4 ref [218]): CCM-Seg is a new 2026 release from a different hospital and country.
+# The entry name says 'sub-basal nerve plexus' and so does not contain the guard's substring; this is disclosed here on purpose.
+id: ccm_seg_nerve_plexus
+name: "CCM-Seg - in vivo corneal confocal microscopy of the sub-basal nerve plexus with pixel-level nerve masks (Qilu Hospital)"
+version: "Zenodo record 18779434 v1 (doi:10.5281/zenodo.18779434), published 2026-02-26: Dataset.zip (68,401,895 bytes, md5
+  f486e486ed066e714eb0ecc4e0cd1ae3)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/18779434
+  paper: https://doi.org/10.1038/s41597-026-07418-6
+  download_group: ccm_seg
+  download:
+    - method: http
+      ref: https://zenodo.org/records/18779434/files/Dataset.zip?download=1
+      filename: Dataset.zip
+      size_gb: 0.068
+      bytes: 68401895
+      md5: f486e486ed066e714eb0ecc4e0cd1ae3
+      note: "Open access, no login. The only file of the record. Paper (Data Records): two folders 'images' and 'annotations' with
+        410 PNGs each (identical file names), a 're-annotations' folder (10 images of each set re-annotated by a second annotator)
+        and data.xlsx (sheets 'Subjects' and 'Images'). Zenodo answered this host with HTTP 403 on 2026-11-26 ('unusual traffic');
+        retry later or from another network. No test material exists"
+license:
+  terms: "CC BY 4.0 (Zenodo licence field of the record); participants consented to public sharing of the anonymised data"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/18779434 - metadata.license.id 'cc-by-4.0', access_right 'open', publication_date
+    2026-02-26, creator 'QinCheng, Qiao', title 'An Annotated Corneal Confocal Microscopy Dataset for Nerve Segmentation and
+    Clinical Characterization'; https://doi.org/10.1038/s41597-026-07418-6 (PMC13369341) Methods - 'The consent form explicitly
+    covered participation in the study, use of de-identified clinical and imaging data for research purposes, and public sharing
+    of anonymised data in scientific repositories.'; Data Records - 'The complete dataset has been uploaded to Zenodo in a
+    compressed file format [Available from: 10.5281/zenodo.18779434]'; Table 1 lists the set as 'Direct download'. Accessed
+    2026-11-26."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Qiao Q, Cao J, Hou X. An Annotated Corneal Confocal Microscopy Dataset for Nerve Segmentation and Clinical
+    Characterization. Scientific Data (2026), doi:10.1038/s41597-026-07418-6; data: Zenodo doi:10.5281/zenodo.18779434 (CC BY 4.0)"
+  generator: null                    # manual Labelme polygons, no model pre-annotation (paper 'Image annotation')
+  needs_human: "(1) Licence: CC BY 4.0, tier A, commercial use allowed; approve or reject the row. (2) Name check: the guard's
+    excluded name 'CornealNerve' targets the Padova BioImLab set dropped as GMAI-heavy (docs/compliance.md section 4). This is a
+    different, 2026 dataset (Qilu Hospital, Jinan, China; 88 participants) and its images cannot be the dropped ones; the entry
+    name avoids the substring by describing the 'sub-basal nerve plexus'. Confirm that this reading of the drop list (a specific
+    dataset, not all corneal nerve imaging) is intended. (3) Release date 2026-02-26 precedes the MMBU paper (arXiv 2606.06696,
+    June 2026), so role train (not msv_ood) is proposed."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: subject_id
+  notes: "No official split. The paper's feasibility test trained on one set and tested on the other ('The two sets were used
+    interchangeably as training and testing datasets'), with a subject-level 10% validation draw; no file lists are published.
+    Group = participant: the first three digits of the five-digit file name 'SPPII' (S = set 1 or 2, PP = participant within the
+    set, II = image), e.g. 25104.png = set 2, participant 51, image 04 (paper Data Records). Core's hash of 'ccm_seg::<SPP>' holds
+    out about 8% of the 88 participants for MSV-ID; the rest is train."
+tasks:
+  - type: grounded_mask
+    label_source: "annotations/<name>.png binary mask: 'white pixels represent corneal nerve fibres, and black pixels represented
+      the background' (paper); one label. The foreground includes every visible sub-basal nerve structure, neuromas and abnormal
+      nerves included"
+labels:
+  - native: "corneal nerve fibre"
+    target: "corneal nerve fibre"
+    renderings: ["corneal nerve fibre", "corneal nerve fiber", "sub-basal nerve fibres", "nerve fibers"]
+    synonyms: ["sub-basal nerve plexus", "corneal nerves"]
+    field: "mask value 255 (white) in annotations/<name>.png; verify the value on download"
+    provenance: "https://doi.org/10.1038/s41597-026-07418-6 (PMC13369341) Image annotation ('A Python script was used to batch process
+      the outputs ... into binary images ... white pixels represent corneal nerve fibres, and black pixels represented the
+      background'; 'The foreground category was defined as all visible structures of the sub-basal nerve plexus, regardless of
+      their morphology'); Zenodo record 18779434 description (410 images, each with a matching segmentation mask)"
+question:
+  options_name: "corneal structure"
+  context: "An in vivo laser scanning confocal microscopy image of the human central cornea focused on the sub-basal layer just
+    above Bowman's layer, acquired with a corneal confocal microscope"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: light microscopy
+  submodality: confocal
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null                        # label-free in vivo reflectance confocal imaging
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1038/s41597-026-07418-6 (PMC13369341): 'Corneal confocal microscopy (CCM) is currently the only
+    routine clinical optical imaging modality that enables in vivo, non-invasive, and real-time visualisation of the sub-basal
+    nerve plexus (SBP)'; 88 participants from Qilu Hospital of Shandong University (Set1 34 healthy subjects; Set2 27 inpatients with
+    diabetes and 27 healthy subjects); image selection 'Full coverage of the SBP'. The paper does not name the microscope (it cites
+    the group's earlier protocol); the context therefore says only 'corneal confocal microscope'. 'confocal' is a light-microscopy
+    submodality and 'eye' a body-part example in data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # proposed: generic image_mask would do if the mask is strictly binary; custom only for the SPP group key
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the paper's Data Records; nothing was downloaded."
+  images_root: "images"
+  masks_root: "annotations"
+  pair_by: "identical file name"
+  mask_values: {"255": "corneal nerve fibre"}   # verify (0/255 binary PNG expected)
+  group_from: 're:(?P<g>[12]\d{2})\d{2}\.png$'   # S + PP = participant
+  not_items: "re-annotations/ (inter-annotator copies of 20 images; never a second record of the same image), data.xlsx (clinical
+    variables; not used as labels)"
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
+size_gb: 0.068
+notes: "410 CCM images (Set1 210, Set2 200) from 88 participants with expert-reviewed pixel-level nerve masks drawn as polygons
+  in Labelme. Fills the confocal submodality, which has no registry entry; MMBU Fig. 3b shows about 1,000 Confocal Microscopy items
+  spread over ophthalmology, pathology, gastroenterology and biology without naming a source (docs/mmbu_source_coverage.csv row
+  '[unnamed source(s)] Confocal Microscopy', which guesses in vivo corneal confocal imaging for the ophthalmology part). The
+  subject-level diabetes status in data.xlsx (Set2 only) is deliberately not registered as a label: 27 vs 27 subjects, and a
+  disease label from nerve images would need its own review. Hash-dedup against the reference sets before use (compliance
+  section 4)."

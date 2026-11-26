@@ -1,0 +1,127 @@
+# CADICA (Jimenez-Partinen et al., Expert Systems 41(12):e13708, 2024; arXiv 2402.00570): invasive coronary angiography videos
+# of 42 patients (Hospital Universitario Virgen de la Victoria, Malaga) with cardiologist bounding boxes on keyframes, each box
+# graded into one of seven stenosis-degree categories. Label space: lesion stenosis degree (7 classes). Written from primary
+# sources only, accessed 2026-11-26:
+# - the Mendeley Data public API https://data.mendeley.com/public-api/datasets/p9bpx9ctcv (version 5: licence, description,
+#   file name, size, sha256; no file content);
+# - the paper arXiv 2402.00570 (Paperclip /papers/arx_2402.00570; published doi:10.1111/exsy.13708): section 3 (acquisition,
+#   label protocol, Table 2 categories, Table 3 counts, structure) and section 4 (data split of the baseline);
+# - data_engine/registry/candidates.csv (key cadica) and docs/mmbu_source_coverage.csv (coronary angiography row).
+# No image, ground-truth or archive byte was downloaded. Not registered before: the registry YAMLs and
+# docs/license_ledger.csv were grepped for CADICA, p9bpx9ctcv, coronary and angiography (only the new arcade_* entries of
+# this batch matched; different hospital, patients and label space).
+id: cadica_stenosis_grade
+name: "CADICA (invasive coronary angiography): stenosis degree of boxed coronary lesions"
+version: "Mendeley Data p9bpx9ctcv version 5 (doi:10.17632/p9bpx9ctcv.5, published 2025-11-05): one file CADICA.zip,
+  3,076,112,179 bytes, sha256 ac945f946d076ac426975b9096d030df0b5a00ff5ac2c284eb5747b43dbad97b (public API, read 2026-11-26)"
+mmbu_source_risk: none
+source:
+  url: https://data.mendeley.com/datasets/p9bpx9ctcv/5
+  paper: https://doi.org/10.1111/exsy.13708
+  download_group: cadica
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/p9bpx9ctcv/files/9088fc7c-629b-4a23-8553-5a4d3a5282e1/file_downloaded
+      filename: CADICA.zip
+      size_gb: 3.076
+      bytes: 3076112179
+      sha256: ac945f946d076ac426975b9096d030df0b5a00ff5ac2c284eb5747b43dbad97b
+      note: "Official Mendeley Data v5 file (download_url and sha256 from the public API; expected to redirect to the Mendeley
+        public-files S3 bucket, as for ead2020_artefacts). The zip holds metadata.xlsx, selectedVideos/ (with
+        CADICAprojections.json) and nonselectedVideos/, each pX/vY/input/*.png (every frame) plus, for selected videos,
+        pX_vY_selectedFrames.txt and groundtruth/pX_vY_000ZZ.txt (paper section 3.3 Structure; Mendeley description). Partial
+        fetch option: only selectedVideos/*/*/groundtruth/, the selectedFrames lists and the keyframe PNGs they name are used,
+        so a member-wise range fetch (data_engine.fetchers.remote_zip_member) can skip nonselectedVideos/ and non-key frames
+        if the host serves byte ranges. There is no official test material to exclude."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence of the Mendeley Data record. Sharing,
+    copying and modification allowed with credit, commercial use included."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/p9bpx9ctcv (version 5, read 2026-11-26) - data_licence short_name
+    'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', url 'http://creativecommons.org/licenses/by/4.0',
+    description 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC
+    BY license, and indicate if changes were made ...'. Record description: 'Please cite the following paper when using
+    CADICA: Jimenez-Partinen, A., Molina-Cabello, M. A., Thurnhofer-Hemsi, K., Palomo, E. J., Rodriguez-Capitan, J.,
+    Molina-Ramos, A. I., & Jimenez-Navarro, M. (2024). CADICA: A new dataset for coronary artery disease detection by using
+    invasive coronary angiography. Expert Systems, 41(12), e13708.' Contributors are the paper's authors. arXiv 2402.00570
+    section 3.1: 'They have been included within the regulation set by the local ethical committee of the hospital and patient
+    consent was waived, because this is a retrospective study with anonymized data.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jimenez-Partinen A, Molina-Cabello MA, Thurnhofer-Hemsi K, Palomo EJ, Rodriguez-Capitan J, Molina-Ramos AI,
+    Jimenez-Navarro M. CADICA: A new dataset for coronary artery disease detection by using invasive coronary angiography.
+    Expert Systems 41(12):e13708 (2024), doi:10.1111/exsy.13708; dataset: Mendeley Data, doi:10.17632/p9bpx9ctcv.5 (CC BY 4.0)"
+  generator: null                    # human boxes and categories by a team of cardiologists assisted by computer scientists (section 3.3)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "none: the release has no split. The paper's baseline divides videos 80/20 into its own training and test sets
+      ('This division was done by videos', section 4) and publishes no lists"
+  use: [train]
+  group_key: patient_id
+  notes: "No official split: all 42 patients are training material and the holdout is patient-level (group = pX from the
+    folder name). Frames of one video are near-identical and a patient has several videos and projections, so a video- or
+    frame-level holdout would leak. Only selectedVideos/ are used: the medical team selected 382 of 668 videos 'where CAD can be
+    visually classified correctly' (section 3.3); nonselectedVideos/ have no ground truth and are never read."
+tasks:
+  - type: grounded_box
+    label_source: "groundtruth/pX_vY_000ZZ.txt: one row per lesion, box [x, y, w, h] (top-left corner, width, height) and its
+      category (Table 2 label), for each keyframe listed in pX_vY_selectedFrames.txt (section 3.3; Mendeley description). The
+      grounded question asks the stenosis degree of the boxed lesion"
+  - type: detection
+    label_source: "the boxes of one category on a keyframe, K <= 10 (several lesions per keyframe are possible: 6,161 labels on
+      3,996 lesion keyframes, Table 3)"
+labels:
+  - {native: "p0_20", target: "less than 20% stenosis", renderings: ["p0_20", "<20% stenosis"], synonyms: ["minimal stenosis"], provenance: "arXiv 2402.00570 Table 2 ('Label: p0_20, Lesion range: <20%') and Table 3 (1,944 labels); groundtruth/pX_vY_000ZZ.txt category strings per the Mendeley description (verify verbatim spelling on download)"}
+  - {native: "p20_50", target: "20-49% stenosis", renderings: ["p20_50", "20 to 49% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p20_50, [20%, 49%]') and Table 3 (1,128 labels)"}
+  - {native: "p50_70", target: "50-69% stenosis", renderings: ["p50_70", "50 to 69% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p50_70, [50%, 69%]') and Table 3 (999 labels)"}
+  - {native: "p70_90", target: "70-89% stenosis", renderings: ["p70_90", "70 to 89% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p70_90, [70%, 89%]') and Table 3 (893 labels)"}
+  - {native: "p90_98", target: "90-98% stenosis", renderings: ["p90_98", "90 to 98% stenosis"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p90_98, [90%, 98%]') and Table 3 (930 labels)"}
+  - {native: "p99", target: "99% stenosis", renderings: ["p99", "subtotal occlusion"], synonyms: [], provenance: "arXiv 2402.00570 Table 2 ('p99, 99%') and section 3.3 ('a 99% lesion presents a gap where the radiocontrast is imperceptible, but the continuation of the vessel is visible'); Table 3 (63 labels)"}
+  - {native: "p100", target: "100% stenosis (total occlusion)", renderings: ["p100", "total occlusion"], synonyms: ["chronic total occlusion"], provenance: "arXiv 2402.00570 Table 2 ('p100, 100%') and section 3.3 ('Lesions of 100% imply a total occlusion of the vessel'); Table 3 (204 labels)"}
+question:
+  options_name: stenosis degree
+  context: "A keyframe from an invasive X-ray angiography video of the human heart, recorded at 10 frames per second after
+    contrast injection through a catheter into a coronary artery, in a cranial or caudal oblique projection"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: x-ray
+  submodality: fluoroscopy
+  submodality_note: "Invasive coronary angiography frames from an angiography (fluoroscopy) system; the MMBU paper's x-ray
+    submodalities are only chest x-ray, fluoroscopy and mammography (arXiv 2606.06696 Fig. 3b/10), so 'fluoroscopy' is the
+    closest value (same open question as arcade_syntax)."
+  specimen: homo sapiens
+  body_part: heart
+  stain: "radiocontrast injected through a percutaneous femoral or brachial catheter into the coronary arteries"
+  per_class_overrides: {}
+  provenance: "arXiv 2402.00570 section 3.1: '668 invasive coronary angiography videos from 42 patients, acquired at Hospital
+    Universitario Virgen de la Victoria, Malaga, Spain'; section 3.2: 'acquired as DICOM files recorded at 10 frames per second
+    ... converted to PNG images ... The frame size of each video is 512 x 512 pixels'; 'The cardiac angiography equipment used
+    was Artis Zee (Siemens AG, Muenchen, Germany)'; projections RAO and LAO with cranial and caudal angulation; Introduction:
+    'ICA acquisition is based on introducing radiocontrast through a catheter inserted by a percutaneous incision in the
+    femoral or brachial artery'. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/cadica.py = selectedVideos keyframe lists + per-frame box TXT files, patient groups
+adapter_args:
+  status: "PROPOSED: verify on download (layout from the Mendeley description and paper section 3.3; zip listing not read)"
+  root: "CADICA (expected top-level folder; verify)"
+  videos_dir: selectedVideos
+  keyframes: "pX/vY/pX_vY_selectedFrames.txt -> frame ids; image pX/vY/input/<frame>.png (name pattern to verify)"
+  boxes: "pX/vY/groundtruth/pX_vY_000ZZ.txt rows 'x y w h category' (delimiter and column order to verify; the .mat table is a
+    cross-check only)"
+  lesion_lists: ["pX/lesionVideos.txt", "pX/nonlesionVideos.txt"]
+  label_values: {p0_20: p0_20, p20_50: p20_50, p50_70: p50_70, p70_90: p70_90, p90_98: p90_98, p99: p99, p100: p100}
+  group_from: "re:selectedVideos/(?P<g>p\\d+)/"
+  skip_dirs: [nonselectedVideos]
+  keyframe_subsample: "PROPOSED: keyframes of one video are near-duplicates (1-151 frames per video); keep at most 4 evenly
+    spaced keyframes per video per box configuration to limit duplication"
+size_gb: 3.076
+notes: "42 patients, 668 videos (382 selected), 6,126 keyframes in selected videos (3,996 with lesions, 2,130 without) and 6,161
+  lesion boxes (Table 3); 512 x 512 PNG frames, Siemens Artis Zee. Training records: up to 6,161 grounded boxes on 3,996
+  keyframes, about 1,500 boxes after per-video keyframe subsampling; patient-level holdout. The seven categories are an
+  ordinal stenosis-degree scale; p99 (63) and p100 (204) are rare. It adds a coronary lesion-grading label space (ARCADE has
+  only stenosis yes/no at >= 50%). MMBU link: none found (not named in the paper or the coverage table beyond being a
+  coronary-angiography candidate); it fills the unsourced Fluoroscopy submodality and Cardiology/X-ray, so mmbu_source_risk
+  none. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."

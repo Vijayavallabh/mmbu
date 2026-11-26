@@ -1,0 +1,66 @@
+# MS3SEG (Golgasht Medical Imaging Center, Tabriz), label space: axial T2-FLAIR brain MRI tri-masks of the ventricles, normal
+# white matter hyperintensities and abnormal white matter hyperintensities (MS lesions). Registry batch 4 (MRI), researched
+# 2026-11-26 from primary sources only: the figshare API record 30393475 (licence, files, md5s, version history v1-v6) and the
+# data descriptor (Bashiri Bawil et al., Sci Data 2026, doi:10.1038/s41597-026-07184-5; full text PMC13249843 via Paperclip:
+# Methods, Table 4, Data Records). No image, mask or archive was downloaded.
+id: ms3seg_brain_wmh
+name: "MS3SEG: multiple sclerosis brain MRI with tri-mask annotations (ventricles, normal white matter hyperintensities, abnormal white matter hyperintensities)"
+version: "figshare 10.6084/m9.figshare.30393475.v6 (published 2026-06-21; v1-v2 of 2025-10 held a sample only, full data first in v4 of 2026-02-14; v6 replaced the masks archive): MS_100_patient_registered.rar 596,330,164 bytes (md5 d2ea7d0a74a4faa5a9d47b53a8f6d2e7) and MS_100_patient_masks.rar 4,397,710 bytes (md5 fb0b4ab3980851db957f9ca8ab350bef)"
+mmbu_source_risk: none
+source:
+  url: https://doi.org/10.6084/m9.figshare.30393475.v6
+  paper: https://doi.org/10.1038/s41597-026-07184-5
+  download_group: ms3seg
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/61900141", filename: MS_100_patient_registered.rar, size_gb: 0.596, md5: d2ea7d0a74a4faa5a9d47b53a8f6d2e7, note: "Registered NIfTI volumes: T1-w and T2-w co-registered to the axial T2-FLAIR of each patient (descriptor Preprocessing step 3), before the 256 x 256 standardisation and brain extraction. RAR archive: needs an unrar-capable extractor (check the fetcher before approval). No login."}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/65733546", filename: MS_100_patient_masks.rar, size_gb: 0.0044, md5: fb0b4ab3980851db957f9ca8ab350bef, note: "Ground-truth tri-masks on the axial T2-FLAIR (values 0-3, descriptor Table 4); the v6 archive (v4 shipped a 3,099,345-byte masks archive). Whether the masks sit on the registered FLAIR grid or on the 256 x 256 standardised grid must be checked on download; if the latter, fetch MS_100_patient_preprocessed.rar (figshare file 61900171, 710,742,598 bytes, md5 0635b4f325a5ee3c4b8728b79cedb698) instead of the registered archive."}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for the figshare record and in the descriptor; attribution required."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/30393475 (accessed 2026-11-26) - title 'MS3SEG Dataset', license {'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'} (same licence on every version v1-v6); description 'Open dataset for AI research.' PMC13249843 (Ethics) - 'The dataset is released under a Creative Commons Attribution 4.0 International (CC-BY-4.0) license, permitting use, sharing, and adaptation with appropriate attribution.'; Data Records - 'The MS3SEG dataset is permanently archived at Figshare under a CC-BY-4.0 license.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Bashiri Bawil M, Shamsi M, Ghalehasadi A, Fahmi Jafargholkhanloo A, Shakeri Bavil A. A Multiple Sclerosis MRI Dataset with Tri-Mask Annotations for Lesion Segmentation. Sci Data (2026), doi:10.1038/s41597-026-07184-5; data: MS3SEG Dataset, figshare, doi:10.6084/m9.figshare.30393475.v6 (CC BY 4.0)"
+  generator: null                    # manual GUI annotation by a junior expert, reviewed to consensus by a senior neuroradiologist, plus intensity-based QC and morphological cleanup (descriptor 'Annotation')
+  needs_human: "Advisory, not a licence block (tier A). (1) Release timing: the full data appeared on figshare on 2026-02-14 (v4) and the descriptor on 2026-04-14, close to the MMBU curation window; it is registered for training (role train), not as an MSV-OOD set. (2) 'Normal WMH' (age-related or CSF-contaminated hyperintensities) is a deliberate non-pathological class that sits next to 'abnormal WMH'; keep both in distractor lists so the model learns the distinction the authors annotate. (3) The archives are RAR multi-part / single files; confirm the fetcher can extract RAR before approving the ledger row."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split: the descriptor reports 5-fold cross-validation only and publishes no fold list. 100 patients, one single-timepoint session each (IDs 001-100); group on the patient ID and take the holdout by group hash; all sequences and slices of a patient stay together."
+tasks:
+  - {type: grounded_mask, label_source: "patient tri-mask on the axial T2-FLAIR (descriptor Table 4: 0 background, 1 ventricles, 2 normal WMH, 3 abnormal WMH), axial slices"}
+  - {type: grounded_box, label_source: "box around one connected component of a single class on the rendered axial slice, derived from the mask"}
+  - {type: detection, label_source: "boxes of the connected components of one class on the rendered slice; K<=10 (abnormal WMH averages 47.6 components per patient, so slices with more than 10 are capped as the compliance rules require)"}
+labels:
+  - {native: "Ventricles", target: "ventricles", renderings: ["ventricles", "lateral ventricles", "cerebral ventricles"], synonyms: ["ventricular system"], provenance: "PMC13249843 Table 4 ('Ventricles | 1 | CSF-filled ventricular spaces')"}
+  - {native: "Normal WMH", target: "normal white matter hyperintensity", renderings: ["normal white matter hyperintensity", "normal WMH", "non-pathological white matter hyperintensity"], synonyms: ["age-related white matter hyperintensity", "periventricular CSF-contamination hyperintensity"], provenance: "PMC13249843 Table 4 ('Normal WMH | 2 | Age-related hyperintensities or normal CSF-contaminated regions in periventricular areas')"}
+  - {native: "Abnormal WMH", target: "abnormal white matter hyperintensity", renderings: ["abnormal white matter hyperintensity", "MS lesion", "multiple sclerosis lesion"], synonyms: ["demyelinating lesion", "abnormal WMH"], provenance: "PMC13249843 Table 4 ('Abnormal WMH | 3 | MS-related demyelinating lesions with characteristic imaging and spatial features'); abstract ('abnormal white matter hyperintensities (MS lesions)')"}
+question:
+  options_name: "finding"
+  context: "An axial T2-weighted fluid-attenuated inversion recovery, T1-weighted or T2-weighted magnetic resonance image of the adult human brain acquired at 1.5 tesla, with the T1-weighted and T2-weighted images co-registered to the fluid-attenuated inversion recovery image"
+metadata:
+  medical_domain: [neurology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: brain
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC13249843 Image acquisition ('All scans were acquired on a single 1.5 Tesla Toshiba Vantage MRI scanner (Canon Medical Systems, Japan)'; axial T1-w, T2-w and T2-FLAIR plus sagittal T2-FLAIR), Preprocessing step 3 ('T1-w and T2-w volumes were co-registered to the axial T2-FLAIR volume using FLIRT'); patients aged 18-55, Golgasht Medical Imaging Center, Tabriz, Iran, 2020-2021. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/ms3seg.py = generic nifti_seg slice recipe on the FLAIR grid (masks shared by the co-registered T1/T2)
+adapter_args:
+  status: "PROPOSED: verify on download. Archive layout and file names not read; the descriptor says data are 'organized hierarchically by patient identifier with subdirectories for imaging sequences and processing stages'."
+  mask_values: {1: "Ventricles", 2: "Normal WMH", 3: "Abnormal WMH"}   # descriptor Table 4; verify with np.unique on all 100 masks
+  sequences: [flair, t1, t2]         # axial only; the sagittal FLAIR has no masks and is not used
+  axes: [axial]
+  max_slices: 12                     # ~20 annotated axial FLAIR slices per patient
+  min_area: 10
+  box_min_area: 9
+  group_from: "re:(?P<g>\\d{3})"     # PROPOSED: patient folders 001-100
+size_gb: 0.601
+notes: "100 patients with McDonald-2017 multiple sclerosis (74 F / 26 M, 18-55 years), single 1.5 T Toshiba Vantage session each; about 2,000 annotated axial FLAIR slices (mean 20 per patient). Expected records: 100 patients x up to 12 slices x 3 sequences = ~3,600 slices (~3,300 train after the holdout). Fills the weak MRI modality with MS / white-matter classes absent from the registry (no MS-lesion, WMH or ventricle label elsewhere). MMBU evidence: none found for MS3SEG itself; GMAI-MMBench Table 4 lists other MS lesion sources (MSSEG 2008 / 2016, ISBI 2015 longitudinal), so the label space is MMBU-plausible."

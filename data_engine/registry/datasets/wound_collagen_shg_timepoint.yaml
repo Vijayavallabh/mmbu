@@ -1,0 +1,90 @@
+# Wound-Healing Collagen Fiber Imaging Dataset (He J, Wang X, ..., Xie R; Zenodo 22161880, 2026-08-29): second-harmonic
+# generation (SHG) multiphoton images of collagen in healing skin wounds at four post-injury time points (plus a Masson's
+# trichrome brightfield part not registered here). One label space: SHG time point. Researched 2026-11-26 from the Zenodo record
+# (API metadata and HTML page through WebFetch; Zenodo answered this host with HTTP 403). No dataset paper was found (Paperclip
+# search of arXiv, bioRxiv and PMC, 2026-11-26). No archive byte was downloaded.
+id: wound_collagen_shg_timepoint
+name: "Wound-Healing Collagen Fiber Imaging Dataset - second-harmonic generation images of skin wound collagen by post-injury day"
+version: "Zenodo record 22161880 (doi:10.5281/zenodo.22161880, concept 10.5281/zenodo.22161879), published 2026-08-29, created
+  2026-08-30: Wound_Healing_Collagen_Dataset.zip (1,068,027,527 bytes, md5 4f55b224dd15ce220fab22db29d6d6bd)"
+role: msv_ood                        # evaluation only (first released 2026-08-29, after MMBU curation); build_shards refuses it
+mmbu_source_risk: none
+source:
+  url: https://zenodo.org/records/22161880
+  paper: null                        # no paper linked on the record (no related identifiers)
+  download_group: wound_collagen
+  download:
+    - method: http
+      ref: https://zenodo.org/records/22161880/files/Wound_Healing_Collagen_Dataset.zip?download=1
+      filename: Wound_Healing_Collagen_Dataset.zip
+      size_gb: 1.068
+      bytes: 1068027527
+      md5: 4f55b224dd15ce220fab22db29d6d6bd
+      note: "Open access, no login; the record's only file (MT and SHG parts together, with image-level metadata, animal ids,
+        batch information and animal-level cross-validation folds). Zenodo answered this host with HTTP 403 ('unusual traffic') on
+        2026-11-26; read the central directory by range requests first, then fetch only the SHG members and metadata"
+license:
+  terms: "CC BY 4.0 (Zenodo licence field)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/22161880 (read 2026-11-26) - metadata.license.id 'cc-by-4.0', access_right 'open',
+    title 'Wound-Healing Collagen Fiber Imaging Dataset', creators He J, Wang X (University of Macau), Pan Y, Jiang L, Yang B, Zhang
+    Z, Liu T-M, Cai Y, Chen L, Xie R; description: the SHG dataset holds 188 images from 38 animals at Day 0, Day 3, Day 7 and Day 10
+    after injury; the MT dataset holds 521 images from 80 animals in seven experimental groups; images are raw, with image-level
+    metadata, animal identifiers, experimental batch information and animal-level cross-validation splits (five-fold MT, four-fold
+    SHG)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "He J, Wang X, Pan Y, Jiang L, Yang B, Zhang Z, Liu T-M, Cai Y, Chen L, Xie R. Wound-Healing Collagen Fiber Imaging
+    Dataset. Zenodo (2026), doi:10.5281/zenodo.22161880, licensed CC BY 4.0"
+  generator: null                    # labels are experimental time points (study design), not annotations
+  needs_human: "(1) Licence CC BY 4.0, tier A; approve or reject the row. (2) ROLE: first released 2026-08-29, after the MMBU paper
+    (arXiv 2606.06696, June 2026), so it cannot be an MMBU source and is registered as msv_ood (out-of-distribution validation
+    only; build_shards refuses it), following par_prostate_wsi_* and firat_lumbar_mri_*. Change the role to train only if the user
+    wants post-cutoff data for the multiphoton submodality, which has no other entry. (3) Species, wound model and microscope
+    settings are not stated on the record; verify from the archive's metadata before writing the context and metadata.specimen.
+    (4) The Masson's trichrome part (seven groups; names not published on the record) could become a second, brightfield entry once
+    the group names are read from the metadata."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: animal_id
+  notes: "No train/test split; the record ships animal-level cross-validation folds ('all images from the same animal go in the same
+    fold'), four-fold for SHG. As msv_ood the entry is evaluation-only anyway. Group = animal identifier from the metadata."
+tasks:
+  - type: ungrounded_classification
+    label_source: "post-injury time point of each SHG image from the archive's image-level metadata (Day 0, Day 3, Day 7, Day 10);
+      column name and strings to verify on download"
+labels:
+  - {native: "Day 0", target: "day 0 after injury", renderings: ["Day 0", "day 0"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description: SHG images acquired at four post-injury time points: Day 0, Day 3, Day 7 and Day 10)"}
+  - {native: "Day 3", target: "day 3 after injury", renderings: ["Day 3", "day 3"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description, as above)"}
+  - {native: "Day 7", target: "day 7 after injury", renderings: ["Day 7", "day 7"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description, as above)"}
+  - {native: "Day 10", target: "day 10 after injury", renderings: ["Day 10", "day 10"], synonyms: [], field: "SHG time point (verify string)", provenance: "https://zenodo.org/api/records/22161880 (description, as above)"}
+question:
+  options_name: "time since wounding"
+  context: "A second-harmonic generation multiphoton microscopy image of collagen fibres in an animal skin wound"
+metadata:
+  medical_domain: [dermatology]
+  modality: fluorescence microscopy
+  submodality: multiphoton
+  submodality_note: "second-harmonic generation is a label-free nonlinear (multiphoton) contrast, not fluorescence; the paper
+    taxonomy files multiphoton microscopy under fluorescence microscopy"
+  specimen: "laboratory animal (species to verify on download)"
+  body_part: skin
+  stain: null                        # label-free SHG
+  per_class_overrides: {}
+  provenance: "https://zenodo.org/api/records/22161880 description (SHG images, 38 animals, wound healing time points, collagen
+    fibres); 'multiphoton' is a fluorescence-microscopy submodality and 'skin' a body-part example in
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # proposed: csv adapter over the metadata table once its columns are known
+adapter_args:
+  status: "PROPOSED: verify on download. Archive layout and metadata columns unknown; nothing was downloaded."
+  group_from: animal_id
+  holdout_namespace: null
+size_gb: 1.068
+notes: "188 SHG images of collagen in healing skin wounds from 38 animals at four time points (plus 521 Masson's trichrome images of
+  80 animals in seven groups, not registered). Only candidate found for the multiphoton submodality (MMBU Fig. 3b shows a
+  Multiphoton Microscopy bar with no named source; docs/mmbu_source_coverage.csv notes this record postdates MMBU v1). Registered as
+  msv_ood for that reason. Small; time-point labels are a hard, ordinal task."

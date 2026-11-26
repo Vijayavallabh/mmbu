@@ -1,0 +1,135 @@
+# SARAS-MESAD (MICCAI 2021 Multi-domain Endoscopic Surgeon Action Detection challenge, Oxford Brookes / San Raffaele Milan, EU H2020
+# SARAS): the MESAD-Real part (robot-assisted radical prostatectomy on patients), 21 surgeon-action classes with boxes.
+# Registered 2026-11-26 (registry batch 4 candidate) from primary sources only: the challenge pages saras-mesad.grand-challenge.org
+# (Home, Dataset, Download, Challenge Rules, Announcements), Google Drive file metadata of the official links (file names and
+# HTTP content-length only, no file bytes), and the ESAD paper (Bawa et al., arXiv:2104.03178, sections 3-5, Table 1). The
+# MESAD-Phantom part (artificial anatomies) is not registered. Nothing was downloaded.
+id: saras_mesad_real
+name: "SARAS-MESAD MESAD-Real: surgeon action detection in robot-assisted radical prostatectomy (21 action classes)"
+version: "MICCAI 2021 SARAS-MESAD release (dataset updated 2021-05-10; 'openly available for download without registration' since
+  2021-12-03): mesad-real.zip (Google Drive file 1XJcHoLDqy6Ck70e8PADVfuN5SedJ9AIZ, 2,100,814,949 bytes per HTTP content-length,
+  2026-11-26) with train and val folders"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://saras-mesad.grand-challenge.org/dataset/
+  paper: https://arxiv.org/abs/2104.03178
+  download_group: saras_mesad
+  download:
+    - method: gdrive
+      ref: https://drive.google.com/file/d/1XJcHoLDqy6Ck70e8PADVfuN5SedJ9AIZ/view?usp=sharing
+      filename: mesad-real.zip
+      size_gb: 2.101
+      note: "Linked from the official Download page as 'MESAD-Real [Train and Val sets]' (https://saras-mesad.grand-challenge.org/download/).
+        Drive reports filename 'mesad-real.zip', 2,100,814,949 bytes (HEAD 2026-11-26). No login since 2021-12-03 (Announcements).
+        The zip holds train/ and val/ (each images/ and annotations/); val is official validation (evaluation only). The test
+        images (MESAD_test_images.zip) and test labels (MESAD_test_annotations.zip) and mesad-phantom.zip are separate Drive files
+        and are not download refs."
+license:
+  terms: "CC BY-NC-SA 4.0 (Dataset and Download pages: 'This dataset is licensed by a CC BY-NC-SA 4.0 license'). The challenge
+    rules (2021, for participating teams) add: 'Participating teams are not allowed to share the challenge data' and allow
+    publication of methods 'provided that they properly cite this challenge and the dataset'. Patient consent covered recording and
+    distribution"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://saras-mesad.grand-challenge.org/dataset/ - 'Licensing: This dataset is licensed by a CC BY-NC-SA 4.0 license.';
+    'The patients' consent was obtained for the recording as well as the distribution of the data.'
+    https://saras-mesad.grand-challenge.org/download/ - 'Please read participation and publication policies under Challenge Rules
+    before downloading and using this dataset.'; same licence statement. https://saras-mesad.grand-challenge.org/announcements/ -
+    '[03/12/21] The dataset is now openly available for download without registration!' https://saras-mesad.grand-challenge.org/rules/ -
+    'Participating teams are not allowed to share the challenge data.'; 'Participating teams are allowed to publish the methods
+    that they develop using the data provided in this challenge, provided that they properly cite this challenge and the dataset.'
+    All accessed 2026-11-26"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Bawa VS, Singh G, KapingA F, Skarga-Bandurova I, Oleari E, Leporini A, Landolfo C, et al., Cuzzolin F. The SARAS
+    Endoscopic Surgeon Action Detection (ESAD) dataset: Challenges and methods. arXiv:2104.03178 (2021); Bawa VS et al. ESAD:
+    Endoscopic Surgeon Action Detection Dataset. arXiv:2006.07164 (2020). SARAS-MESAD (EU H2020 grant 779813), CC BY-NC-SA 4.0"
+  generator: null
+  needs_human: "Advisory, not a block. (1) LICENCE: CC BY-NC-SA 4.0 (tier B, nc_hidden_only); run the planned NC-SA ShareAlike check
+    (MMBU_PLAN model-card item) before releasing weights. The rules' 'not allowed to share the challenge data' binds challenge
+    teams; we were not a team, never share the data, and registered under redistribution_ok false; confirm. (2) ACCESS: open
+    Google Drive link from the official page, no login, no form (gdrive fetcher). (3) SPLIT: MESAD-Real holds only four RARP sessions in all
+    (Dataset page: 'Dataset contains four sessions of complete prostatectomy procedure'). How the MICCAI 2021 train/val/test
+    split divides them is NOT documented: the per-procedure statement 'The two procedures with the highest number of action
+    instances were selected to form the training set' (arXiv:2104.03178 section 3) describes the earlier MIDL 2020 ESAD split
+    (22,601 / 4,574 / 6,223 frames), not the 2021 split (23,366 / 2,024 / test at 4:1 to val). Count the realX sessions in train/
+    on download. Either way a video-level holdout inside the training set is impossible or tiny; the proposed holdout is by
+    temporal block (adapter_args). Approve or choose to train without an internal holdout and evaluate on the official val set only."
+  permission: null
+split:
+  official:
+    train: "MESAD-Real training set: 23,366 images (Dataset page), folder train/ of mesad-real.zip"
+    val: "MESAD-Real validation set: 2,024 images (Dataset page: 'Please make sure that the validation set is not part of your
+      training otherwise the submission can be disqualified'); evaluation only"
+    test: "released separately for the 2021 evaluation phase (Test to Val ratio 4:1); never downloaded"
+  use: [train]
+  group_key: temporal_block
+  notes: "Organizer scope (2026-10-19, docs/compliance.md section 4): official training split only. File names
+    'realX_frame_Y.jpg' (Dataset page) carry the session (realX) and frame index; annotation is at 1 fps (ESAD paper), so
+    neighbouring frames are near-duplicates. Holdout groups = (session, 300-frame block), hashed; blocks adjacent to a holdout
+    block are dropped from training to avoid leakage."
+tasks:
+  - {type: detection, label_source: "per image two TSV files: realX_frame_Y.bboxes.tsv (x1, y1, x2, y2 per row) and realX_frame_Y.bboxes.labels.tsv (label per row in the same order) (Dataset page); K <= 10 boxes per item (docs/compliance.md section 7)"}
+  - {type: grounded_box, label_source: "the same boxes, one action label per box ('all bounding boxes are centred around a tool ... we make sure to include a portion of the organ undergoing the operation', arXiv:2104.03178)"}
+labels:
+  - {native: "CuttingMesocolon", target: "cutting mesocolon", renderings: ["CuttingMesocolon", "cutting the mesocolon"], synonyms: [], provenance: "https://saras-mesad.grand-challenge.org/dataset/ ('List of action classes in MESAD-Real : CuttingMesocolon, PullingVasDeferens, ClippingVasDeferens, CuttingVasDeferens, ClippingTissue, PullingSeminalVesicle, ClippingSeminalVesicle, CuttingSeminalVesicle, SuckingBlood, SuckingSmoke, PullingTissue, CuttingTissue, BaggingProstate, BladderNeckDissection, BladderAnastomosis, PullingProstate, ClippingBladderNeck, CuttingThread, UrethraDissection, CuttingProstate, PullingBladderNeck'); arXiv:2104.03178 Table 1. Whether the label TSVs hold these strings or numeric ids is verified on download"}
+  - {native: "PullingVasDeferens", target: "pulling vas deferens", renderings: ["PullingVasDeferens", "pulling the vas deferens"], synonyms: [], provenance: "https://saras-mesad.grand-challenge.org/dataset/ (MESAD-Real class list); arXiv:2104.03178 Table 1"}
+  - {native: "ClippingVasDeferens", target: "clipping vas deferens", renderings: ["ClippingVasDeferens", "clipping the vas deferens"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "CuttingVasDeferens", target: "cutting vas deferens", renderings: ["CuttingVasDeferens", "cutting the vas deferens"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "ClippingTissue", target: "clipping tissue", renderings: ["ClippingTissue", "clipping tissue"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "PullingSeminalVesicle", target: "pulling seminal vesicle", renderings: ["PullingSeminalVesicle", "pulling the seminal vesicle"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "ClippingSeminalVesicle", target: "clipping seminal vesicle", renderings: ["ClippingSeminalVesicle", "clipping the seminal vesicle"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "CuttingSeminalVesicle", target: "cutting seminal vesicle", renderings: ["CuttingSeminalVesicle", "cutting the seminal vesicle"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "SuckingBlood", target: "sucking blood", renderings: ["SuckingBlood", "suctioning blood"], synonyms: ["blood suction"], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "SuckingSmoke", target: "sucking smoke", renderings: ["SuckingSmoke", "suctioning smoke"], synonyms: ["smoke evacuation"], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "PullingTissue", target: "pulling tissue", renderings: ["PullingTissue", "pulling tissue"], synonyms: ["tissue retraction"], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "CuttingTissue", target: "cutting tissue", renderings: ["CuttingTissue", "cutting tissue"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "BaggingProstate", target: "bagging prostate", renderings: ["BaggingProstate", "bagging the prostate"], synonyms: ["specimen bagging"], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "BladderNeckDissection", target: "bladder neck dissection", renderings: ["BladderNeckDissection", "bladder neck dissection"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "BladderAnastomosis", target: "bladder anastomosis", renderings: ["BladderAnastomosis", "vesicourethral anastomosis"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "PullingProstate", target: "pulling prostate", renderings: ["PullingProstate", "pulling the prostate"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "ClippingBladderNeck", target: "clipping bladder neck", renderings: ["ClippingBladderNeck", "clipping the bladder neck"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "CuttingThread", target: "cutting thread", renderings: ["CuttingThread", "cutting the suture thread"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "UrethraDissection", target: "urethra dissection", renderings: ["UrethraDissection", "urethral dissection"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "CuttingProstate", target: "cutting prostate", renderings: ["CuttingProstate", "cutting the prostate"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+  - {native: "PullingBladderNeck", target: "pulling bladder neck", renderings: ["PullingBladderNeck", "pulling the bladder neck"], synonyms: [], provenance: "MESAD-Real class list (Dataset page); arXiv:2104.03178 Table 1"}
+question:
+  options_name: "surgical action"
+  context: "A color monocular video frame from a robotic laparoscopic endoscope inside the human pelvis during robot-assisted radical prostatectomy"
+metadata:
+  medical_domain: [surgery, urology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: "Robot-assisted laparoscopy (da Vinci Xi binocular 8 mm endoscope, 0 or 30 degree lens; monocular frames at
+    720 x 576); the paper taxonomy has no robotic-surgery entry, and laparoscopy is the closest inserted-scope submodality"
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://saras-mesad.grand-challenge.org/dataset/ ('Dataset contains digital recordings from da Vinci Xi robotic
+    system, which is integrated the binocular endoscope, with a diameter of 8 mm'; 'MESAD-Real represents the prostatectomy
+    procedures recorded on human patients'; 'resolution [720 x 576]'); arXiv:2104.03178 section 3 (San Raffaele Hospital, Robotic
+    Assisted Radical Prostatectomy) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/saras_mesad.py (module name = download_group; not written yet): paired bboxes.tsv / bboxes.labels.tsv per frame, temporal-block groups
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout from the Dataset page"
+  split_from: "zip folder train/ -> train, val/ -> val (evaluation only)"
+  boxes: "<stem>.bboxes.tsv rows x1 y1 x2 y2 (absolute pixels) with labels in <stem>.bboxes.labels.tsv, same row order"
+  group_from: "re:(?P<session>real\\d+)_frame_(?P<frame>\\d+) -> (session, frame // 300)"
+  max_boxes: 10
+  overlap_note: "boxes of different actions overlap often ('the dataset contains many instances of action with overlapping
+    bounding boxes'); grounded rows only for boxes whose IoU with every other box is below 0.5"
+  layout_evidence: "https://saras-mesad.grand-challenge.org/dataset/ (Dataset structure section)"
+size_gb: 2.101
+notes: "MESAD-Real: four complete robot-assisted radical prostatectomies on patients (San Raffaele Hospital, Milan), annotated at 1
+  fps with boxes around the acting tool and the operated organ, 21 action classes. Training records: 23,366 frames (detection),
+  with very skewed classes (ESAD Table 1: PullingTissue and CuttingTissue dominate; BaggingProstate and CuttingThread have tens of
+  instances). The original MIDL 2020 SARAS-ESAD split (22,601 / 4,574 / 6,223 frames) differs from the MICCAI 2021 MESAD split
+  used here; both splits cut the same four procedures, so the ESAD 2020 release (candidates.csv row 'esad') must never be
+  registered next to this entry (its train/val/test frames overlap MESAD-Real train). Not registered: MESAD-Phantom (procedures on artificial anatomies, not human tissue). Relation to registered entries:
+  sar_rarp50_* also cover robot-assisted radical prostatectomy (different centre and task: actions over time and instrument
+  segmentation); dedup across them anyway. MMBU evidence: none in docs/mmbu_source_coverage.csv; the GMAI-VL audit
+  (docs/gmai_vl_audit_2026-11-26.md) found 45,405 SARAS-MESAD images in GMAI-VL-5.5M (dropped as training data), so the set is
+  used by medical VLM corpora. Fills endoscopy (weak public-dev modality, 0.18 / 0.24) with a new 21-class surgical action label
+  space and box grounding. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."

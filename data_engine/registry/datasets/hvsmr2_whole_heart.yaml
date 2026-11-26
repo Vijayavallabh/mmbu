@@ -1,0 +1,75 @@
+# HVSMR-2.0 (Boston Children's Hospital), label space: whole-heart segmentation of the 4 cardiac chambers and 4 great vessels in
+# 3D cardiovascular MRI of congenital heart disease. Registry batch 4 (MRI), researched 2026-11-26 from primary sources only: the
+# figshare API records 25226360 / 25226363 / 25226366 (licence, files, md5s), the data descriptor (Pace et al., Sci Data 2024,
+# 2024; full text PMC11219801 via Paperclip: Methods, Table 1, Table 2, Data Records, Usage Notes) and GMAI-MMBench Table 4
+# (arXiv 2408.03361, source list only). No image, mask or CSV was downloaded.
+id: hvsmr2_whole_heart
+name: "HVSMR-2.0: 3D cardiovascular MR whole-heart segmentation in congenital heart disease (LV, RV, LA, RA, aorta, pulmonary artery, SVC, IVC)"
+version: "figshare collection 10.6084/m9.figshare.c.7074755.v2; item 'HVSMR-2.0 (cropped)' 25226366 (published 2024-02-15): cropped.zip 462,255,997 bytes (md5 9bae3a69eaea7fdcdac253cd5dc324e2), hvsmr_clinical.csv 3,432 bytes (md5 b280b832e209f37e20b611449bb6a789), hvsmr_technical.csv 2,222 bytes (md5 87a96a29132bba80644446c692ad388b)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.c.7074755.v2
+  paper: https://doi.org/10.1038/s41597-024-03469-9
+  download_group: hvsmr2
+  download:
+    - {method: http, ref: "https://ndownloader.figshare.com/files/44561792", filename: cropped.zip, size_gb: 0.462, md5: 9bae3a69eaea7fdcdac253cd5dc324e2, note: "HVSMR-2.0 (cropped), figshare item 25226366: 60 CMR volumes cropped around the heart without intensity normalization (pat#_cropped.nii.gz) with whole-heart label maps (pat#_cropped_seg.nii.gz) and optional-zone files (pat#_cropped_seg_endpoints.nii.gz). No login. The orig (1.78 GB, item 25226360) and cropped_norm (1.21 GB, item 25226363) variants hold the same 60 cases and are not needed; the descriptor advises not to mix them."}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/44566106", filename: hvsmr_technical.csv, size_gb: 0.000002, md5: 87a96a29132bba80644446c692ad388b, note: "Acquisition parameters plus the 'HVSMR2016' column (train / test membership in the 2016 challenge) and the 'PaceMEDIA2022' column (cross-validation fold 1-4 or test). Needed before any image is read: it defines the cases that are skipped (split.notes)."}
+    - {method: http, ref: "https://ndownloader.figshare.com/files/44566103", filename: hvsmr_clinical.csv, size_gb: 0.000004, md5: b280b832e209f37e20b611449bb6a789, note: "Per-subject age, diagnoses and severity category (mild / moderate / severe); metadata only, not a label source for this entry."}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for all three figshare items; attribution required."
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/25226366 and /25226360 (accessed 2026-11-26) - license {'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'}; PMC11219801 (Methods) - 'The IRB Chairs determined that the sharing of these 60 deidentified CMR scans and associated metadata via an open license is not inconsistent with the IRB's approval of the original protocol or waiver of informed consent.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Pace DF, Contreras HTM, Romanowicz J, Ghelani S, Rahaman I, Zhang Y, Gao P, Jubair MI, Yeh T, Golland P, Geva T, Ghelani S, Powell AJ, Hedjazi Moghari M. HVSMR-2.0: A 3D cardiovascular MR dataset for whole-heart segmentation in congenital heart disease. Sci Data (2024), doi:10.1038/s41597-024-03469-9; data doi:10.6084/m9.figshare.c.7074755.v2 (CC BY 4.0)"
+  generator: "Manual segmentation; for the 40 new cases a 3D U-Net ensemble trained on the 20 HVSMR 2016 cases proposed blood-pool labels that trained raters relabelled and edited by hand (descriptor Fig. 2 and 'Manual editing' steps); no text generator."
+  needs_human: "Advisory, not a licence block (tier A). (1) SPLIT RULING: the descriptor says 'Users can split the 60 cases into training, validation and testing datasets at their discretion', so HVSMR-2.0 has no official split. Its first 20 cases are the HVSMR 2016 challenge images, whose 2016 'test' half (hvsmr_technical.csv column HVSMR2016) was that challenge's official test split; this entry skips those cases by default (conservative reading of compliance section 4). Confirm or relax. The 'PaceMEDIA2022' test assignment is an earlier research split by the same group, not an official split; it is kept trainable unless the approver decides otherwise. (2) BENCHMARK OVERLAP: GMAI-MMBench lists HVSMR 2016 (MRI, 3D, Seg, 16 cases), so the 20 HVSMR 2016 images may appear in MMBU through GMAI (possible_source); hash-dedup is mandatory."
+  permission: null
+split:
+  official: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "No official split (descriptor Usage Notes: 'Users can split the 60 cases into training, validation and testing datasets at their discretion ... We do provide the splits used in our previous research'). One scan per subject (60 subjects, 60 images). Skip, by file name before any read, every case whose hvsmr_technical.csv 'HVSMR2016' value marks the 2016 challenge test split (expected 10 of the first 20 cases; see license.needs_human item 1). Carve val from the remaining cases by patient, stratified by the clinical severity category. Expected trainable cases: 50 (about 46 train / 4 val)."
+tasks:
+  - {type: grounded_mask, label_source: "pat#_cropped_seg.nii.gz label map (descriptor Data Records: 'labels 1-LV, 2-RV, 3-LA, 4-RA, 5-AO, 6-PA, 7-SVC, and 8-IVC'), axial slices of the 3D volume"}
+  - {type: grounded_box, label_source: "box around one connected component of a single structure on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected components of one structure on the rendered slice (bilateral SVC gives two); K<=10"}
+labels:
+  - {native: "LV", target: "left ventricle", renderings: ["left ventricle", "LV", "left ventricular blood pool"], synonyms: ["left ventricular cavity"], provenance: "PMC11219801 Data Records ('1-LV'); Table 2 ('LV | Typically bordered by the mitral valve, aortic valve, and/or VSD'; single ventricles are labelled LV)"}
+  - {native: "RV", target: "right ventricle", renderings: ["right ventricle", "RV", "right ventricular blood pool"], synonyms: ["right ventricular cavity"], provenance: "PMC11219801 Data Records ('2-RV'); Table 2 ('RV | Typically bordered by the tricuspid valve, pulmonary valve, and/or VSD')"}
+  - {native: "LA", target: "left atrium", renderings: ["left atrium", "LA"], synonyms: ["common atrium"], provenance: "PMC11219801 Data Records ('3-LA'); Table 2 ('We choose to label the chamber with attached pulmonary veins (PVs) as the LA'; a common atrium is labelled LA)"}
+  - {native: "RA", target: "right atrium", renderings: ["right atrium", "RA"], synonyms: [], provenance: "PMC11219801 Data Records ('4-RA'); Table 2 ('RA | Typically bordered by the tricuspid valve, SVC insertion, IVC insertion, and/or ASD')"}
+  - {native: "AO", target: "aorta", renderings: ["aorta", "AO"], synonyms: ["ascending aorta", "descending aorta"], provenance: "PMC11219801 Data Records ('5-AO'); Table 2 ('AO | From the aortic valve through the ascending and descending aorta')"}
+  - {native: "PA", target: "pulmonary artery", renderings: ["pulmonary artery", "PA"], synonyms: ["main pulmonary artery", "pulmonary trunk"], provenance: "PMC11219801 Data Records ('6-PA'); Table 2 ('PA | Typically includes the main PA trunk, from the pulmonary valve, and the left and right PA branches')"}
+  - {native: "SVC", target: "superior vena cava", renderings: ["superior vena cava", "SVC"], synonyms: [], provenance: "PMC11219801 Data Records ('7-SVC'); Table 2 ('SVC | From the most superior axial slice at the level of its bifurcation into the brachiocephalic veins'; 'A second SVC may be present (bilateral SVC)')"}
+  - {native: "IVC", target: "inferior vena cava", renderings: ["inferior vena cava", "IVC"], synonyms: [], provenance: "PMC11219801 Data Records ('8-IVC'); Table 2 ('IVC | From its insertion into the attached atrium ... down through the hepatic segment')"}
+question:
+  options_name: "cardiovascular structure"
+  context: "An axial slice from a free-breathing, navigator-gated 3D steady-state free precession magnetic resonance image of the heart and great vessels of a child or adult, acquired at 1.5 tesla with or without gadolinium-based contrast and cropped around the heart"
+metadata:
+  medical_domain: [cardiology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: heart
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11219801 Methods ('3D CMR images were acquired in an axial view on a clinical 1.5 T scanner (Philips Achieva) during clinical routine at Boston Children's Hospital. Most images were acquired using a respiratory navigator technique during a free-breathing acquisition using a steady-state free precession (SSFP) pulse sequence, with prospective ECG gating'; 'Intravenous gadolinium-based contrast agent ... was used in many patients'; 'The images were manually cropped to a tight region around the heart'; subjects aged <1 to 52 years). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)."
+adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/hvsmr2.py = generic nifti_seg slice recipe (axial slices) + HVSMR2016-test skip from hvsmr_technical.csv
+adapter_args:
+  status: "PROPOSED: verify on download. File names come from the descriptor's Data Records; the zip's folder layout was not read."
+  images: "**/pat*_cropped.nii.gz"   # must never match *_seg.nii.gz or *_seg_endpoints.nii.gz
+  label_pair: {from: "_cropped.nii.gz", to: "_cropped_seg.nii.gz"}
+  mask_values: {1: "LV", 2: "RV", 3: "LA", 4: "RA", 5: "AO", 6: "PA", 7: "SVC", 8: "IVC"}
+  not_used: "pat#_cropped_seg_endpoints.nii.gz (optional vessel zones, evaluation aid only; the descriptor says to train on the whole-heart segmentations)"
+  skip_rule: "read hvsmr_technical.csv first; cases marked as HVSMR 2016 test are skipped by file name before any image is opened"
+  axes: [axial]
+  max_slices: 16
+  min_area: 30
+  box_min_area: 16
+  group_from: "re:(?P<g>pat\\d+)"
+size_gb: 0.462
+notes: "60 subjects (mean age 11.6 years; 24 aged 0-4) with a wide range of congenital heart disease and prior surgery (12 mild, 11 moderate, 37 severe anatomical malformation; Table 1: e.g. single ventricle, D- and L-loop TGA, DORV, bilateral SVC, Glenn / Fontan circulation). Labels follow fixed conventions: a single ventricle is labelled LV and a common atrium LA, so the side of the body does not decide LV/RV or LA/RA (inverted ventricles in 25% of subjects); keep those conventions in rendered questions. Expected records: ~50 trainable cases x up to 16 axial slices = ~800 slices, each with several of the 8 structures. Cropped images are 83-273 x 95-322 x 77-220 voxels at native resolution. MMBU evidence: GMAI-MMBench Table 4 lists 'HVSMR 2016 | 1 | MRI | 3D | Seg | 16' (arXiv 2408.03361), and HVSMR-2.0's first 20 images are the HVSMR 2016 images (descriptor: 'The first 20 images come from the original HVSMR dataset'); fills the weak MRI modality with structures (great vessels, atria, SVC, IVC) absent from the other cardiac entries (acdc_*, mnms_*, msd_task02_heart, emidec_structures)."
