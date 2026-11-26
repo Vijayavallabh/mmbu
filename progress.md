@@ -633,3 +633,13 @@
   batch-4 entries; official Pass-2 format only; size_line 0; MSV new_v8 and ood_v2) and writes v8/V8_READY.
   chain_v8.sh (scratchpad v8jobs; logs/chain_v8.log) waits for it: 9B v8 on >= 3 free GPUs, 0.8B v8 on GPU 0 after
   the v7 KD eval, then KD 0.8B <- 9B v8.
+- 2026-11-27 00:00 Rotation probe, v7 0.8B SFT (official protocol; the same 1,169 CT/MRI MSV items as the v6 probe;
+  eval/c0_rotation_v7/report.json):
+  - original 0.6476, rotated/flipped 0.5971, delta -0.0505 (95% group CI [-0.079, -0.022]);
+  - v6 kd96: 0.6707 / 0.4919 / -0.1788;
+  - CT -0.093 (v6 -0.296), MRI -0.034 (v6 -0.134).
+  The rotated-image gap shrank by 12.8 points. Original-orientation accuracy is 2.3 points below kd96, but kd96 is a
+  KD model. On these items KD added +1.8 points in v6 (tags protocol: sft_t3_08b_v6 0.6578 vs kd96 0.6758), so the
+  augmentation's canonical cost is about -0.5, inside the about 1-point gate. Definitive check (KD vs KD): the probe
+  runs on kd97_t3_08b_v7 after its export and eval (scratchpad v7jobs/rotation_kd97_wait.sh -> rotation_run.sh;
+  logs/chain_v7.log "rotation kd97_t3_08b_v7 done").
