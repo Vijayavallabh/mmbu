@@ -591,3 +591,45 @@
   official JSON container), so compare v6 and v7 only under the official protocol.
   v8 recommendations: size_line_prob 0 (it will not ship) and official Pass-2 format for 100% of metadata rows (the
   remaining 40% flat-format rows cause 3-5% flat answers under the official instruction).
+- 2026-11-26 18:00-23:30 Batch 4 build round (workflow mmbu-data-batch4-build wf_1f3b736e-8ca, 9 agents, all
+  completed; commits a11c702, 23b3378, 27ad7ba). 29 entries cached and verified (compact --verify ok):
+  - fumpe 518, hvsmr2_whole_heart 738, ms3seg_brain_wmh 3,437, umd_uterine_myoma 2,205;
+  - uls23 x3, vestibular_schwannoma_seg 2,115 (176 train + 20 val patients; 46 test never fetched), fedbca 692;
+  - arcade x2 (995/994; training_hold, see below), cadica 1,329, hc18 999;
+  - imagetbad 1,133, imagechd 1,722;
+  - drac2022 x3, ccm_seg 410, bowen 3,321, saras_mesad 23,029 (val tagged; use [train, val]);
+  - bbbc030 60, nlm_malaria cells 27,558, monuseg 273, lysto 20,000, c_nmc_2019 10,661 (3 training folds);
+  - czii 1,074 (grounded_box only: incomplete ground truth), camelyon16 3,573 (pcam holdout; low weight),
+    wound_collagen 188 (msv_ood).
+  Duke 2D inspected: its 'Fatty tissue of breast' label marks the whole breast. LLD-MMRI adapter is code only: it
+  waits for the official split lists. The 11 manual-drop groups wait for the team's files.
+  New tooling: download.py --local (extraction only after manual_reviewed: true; manual archives kept) and
+  hf.allow_from. HPA public images and Red Lesion Endoscopy are registered and approved (licences verified).
+  MoNuSeg's 14 test patients (Kumar et al. 2020 Supplementary Table S1) are on the TCGA test-patient exclusion
+  (12 new; 2 already on the shared list). Raw released for 22 verified groups (120.9 GB): raw is back to 245 GB.
+  Full tests 1532 passed.
+  INCIDENTS (disclosure):
+  (1) hvsmr2: the first download ran before the member list existed and extracted the HVSMR 2016 test cases
+      pat10-19. They were deleted unread within a minute; the range route now never fetches them. HVSMR-2.0 itself
+      has no official split.
+  (2) Two one-off uses of system python3 on public non-data text: a GitHub tree listing (agent) and the BRACS licence
+      page (coordinator). All other Python ran via uv.
+  Coordinator acceptances of agent defaults:
+  - SARAS: val kept tagged; the temporal holdout and buffer stay.
+  - DRAC: near-dup cutoff 0.39. CADICA: keyframes 4.
+  - FUMPE: 9 spurious masks erased and a wide window. MS3SEG: WMH only on FLAIR/T2.
+  - ImageCHD: vessel cleaning rules. VS-SEG: copied-structure rasterisation and tumour-name synonyms.
+  - MoNuSeg: 7 undocumented slides skipped. C-NMC and CCM-Seg: default holdouts.
+  OPEN FOR THE USER:
+  (a) ARCADE: hash the 600 official test frames as a reference set (hash only, like msd01_test), or accept the
+      overlap. The objectives share re-exported frames, so roughly 75-140 train frames are other-objective test
+      frames.
+  (b) Duke 2D: drop the whole-breast 'fat' label and train FGT only (needs a training approval), or skip it.
+  (c) Kather 2016 (6e) image-level vs group drops; LYSTO has the same group-drop exposure.
+  (d) Confirm disclosure-only for incident (1).
+- 2026-11-26 20:36 9B v7 SFT (Track 2): public dev base 0.3366 (T 0.2434, C 0.7094, Pass-2 parse ok 0.9933).
+  KD 0.8B <- 9B v7 (kd97_t3_08b_v7) is running on GPU 0 (about 02:45), then export and eval. The v7 rotation probe is
+  on GPU 1 (scratchpad v7jobs/rotation_v7.sh; eval/c0_rotation_v7). A data agent builds v8 (v7 + the 26 trainable
+  batch-4 entries; official Pass-2 format only; size_line 0; MSV new_v8 and ood_v2) and writes v8/V8_READY.
+  chain_v8.sh (scratchpad v8jobs; logs/chain_v8.log) waits for it: 9B v8 on >= 3 free GPUs, 0.8B v8 on GPU 0 after
+  the v7 KD eval, then KD 0.8B <- 9B v8.
