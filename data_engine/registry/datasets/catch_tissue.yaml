@@ -94,7 +94,7 @@ split:
     val: "35 slides: Dataset 'val' (5 per subtype)"
     test: "70 slides: Dataset 'test' (10 per subtype; also the slides of the paper's inter-rater ROIs) - never download where the
       transfer allows file selection, never open, and drop their CATCH.json images and annotations by file_name right after parsing"
-  use: [train, val]
+  use: [train]
   group_key: patient_id
   notes: "Official patient-level split from the paper (35 / 5 / 10 WSIs per subtype; 'we maintained a dataset split at patient level
     to avoid data leakage'; Fig. 3: 245 / 35 / 70), published as datasets.csv; the same split serves the authors' tissue
@@ -177,19 +177,16 @@ metadata:
     binomial of the domestic dog, written like 'mus musculus' in nuinsseg_mouse. taxonomy.yaml lists no submodality under 'digital
     pathology', so modality 'light microscopy' / submodality 'whole slide imaging' is used, as for sicapv2 and par_prostate_wsi_*.
     Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # data_engine/adapters/custom/catch.py (not written yet; module name = download_group), shared with catch_tumor_subtype
+adapter: custom                      # data_engine/adapters/custom/catch.py (module name = download_group), shared with catch_tumor_subtype
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded. Layout and split handling as in catch_tumor_subtype (TCIA page,
-    CATCH-json.zip central directory, paper Data Records and Code availability, the authors' code at
-    DeepMicroscopy/CanineCutaneousTumors b4e6ceab0a42635cf70ba9f38b511fdf79037ce4)"
+  status: "VERIFIED on the download of 2026-11-26: layout, SQLite annotations, staged official-train-only route and slide reader as
+    in catch_tumor_subtype adapter_args.status (one extraction pass per slide cuts both entries' patches)"
   mode: tissue
+  expected_slides: 245              # official train slides, all extracted 2026-11-26 (batches 001-015)
   split_table: datasets.csv          # ';'-separated, header 'Slide;Dataset;Scanner'; Dataset is train | val | test
-  split_rule: "Look up each slide file name in datasets.csv BEFORE opening the slide or touching its polygons: train and val are
-    used, test (70 slides) is never opened, and a slide missing from the table is an error. Parse CATCH.json once and drop the
-    images[] entries whose file_name is a test slide, with their annotations, before any polygon is read"
-  slides: "<raw>/**/<Slide> (the authors' loader globs recursively; their notebooks open e.g. catch/PNST/PNST_09_1.svs). TCIA
-    package layout to confirm"
-  annotations: CATCH.json            # only member of CATCH-json.zip; MS COCO, polygons in level-0 pixels, sorted by hierarchy level
+  split_rule: "as catch_tumor_subtype: only official train slides are fetched and read; a slide on disk with another split raises"
+  slides: "<raw>/_fetch/aspera/batch_<k>/<Subtype>/<Slide>.svs while a batch is on disk; deleted after extraction"
+  annotations: CATCH.sqlite          # SlideRunner database (catch_tumor_subtype adapter_args.annotation_format)
   rasterize: "fill polygons in file order so that enclosed polygons overwrite their enclosing polygon (paper Data Records;
     get_y_patch in slide_container.py); unannotated pixels are ignored"
   categories: "map by categories[].name, never by id; fail on any category name missing from label_values. The generator
@@ -210,7 +207,7 @@ adapter_args:
     SCC: null
     Trichoblastoma: null
     Histiocytoma: null
-  mask_values:                       # per-patch label map; 255 = ignore (tumor polygons, unannotated tissue, background)
+  mask_values:                       # per-patch label map; 0 = ignore (tumor polygons, unannotated tissue, background)
     "1": Epidermis
     "2": Dermis
     "3": Subcutis
@@ -218,20 +215,21 @@ adapter_args:
     "5": Cartilage
     "6": Inflamm/Necrosis
   group_from: 're:(?P<g>(?:Histiocytoma|MCT|Melanoma|PNST|Plasmacytoma|SCC|Trichoblastoma)_\d{2})_\d+'   # patient '<Subtype>_<NN>'; patch records set group_override from their slide name
-  patch: {size: 512, mpp: 1.0, min_class_frac: 0.9}   # pyramid level 1 (1 um/px) read directly; the paper segmented 512 px patches at 4 um/px
+  patch: {size: 512, downsample: 4, min_class_frac: 0.9, min_mask_frac: 0.02}   # pyramid level 1 (4x, about 1 um/px) read directly; the paper segmented 512 px patches at 4 um/px
+  caps: {per_class_per_slide: 10, every_polygon_of: [Bone, Cartilage], max_overlap: 0.5, attempts: 120}
   sampling: "class first (uniform over the tissue classes present on the slide), then an area-weighted polygon and a uniform point
     inside it as the patch centre (the paper's adaptive sampling without its Jaccard update); ungrounded label only when one class
-    covers >= 90% of the patch; grounded_mask items list every tissue class covering >= 2% of the patch; up to 10 patches per class
-    per slide, and every train/val Bone and Cartilage polygon is sampled"
-  output: "_derived/patches/<slide stem>/<slide stem>_x<X>_y<Y>_<mpp>.jpg (level-0 coordinates of the top-left corner), JPEG quality
-    95, plus a label-map PNG of the same name"
-  wsi_reader: "openslide-python or tiffslide for SVS (neither is a project dependency yet; add with uv add when the adapter is
-    written); DICOM SM level-1 instances instead if the IDC copy is used (license.needs_human)"
+    covers >= 90% of the patch; grounded_mask items list every tissue class covering >= 2% of the patch; up to 10 patches per
+    sampled class per slide (120 candidate centres, random.Random seeded by the download group and the slide), plus one centre
+    in every train Bone and Cartilage polygon; a patch overlapping a kept one by more than half is rejected"
+  output: "_derived/tissue/<slide stem>/<slide stem>_x<X>_y<Y>_s<S>.jpg (level-0 top-left and extent; read at the 4x level),
+    JPEG q95 4:4:4, plus <same>_mask.png (mask_values, 0 = ignore); manifest _derived/slides/<slide stem>.json"
+  wsi_reader: "data_engine.adapters.custom.catch.TiledTiff (catch_tumor_subtype adapter_args.wsi_reader)"
   context_template: "A {size} x {size} pixel region at {mpp} micrometres per pixel from a whole slide image of a hematoxylin and
     eosin stained, formalin-fixed paraffin-embedded section of surgically excised canine skin, scanned at 40x on a brightfield slide
     scanner"
-  never_read: "test slides (datasets.csv 'test') and the CATCH.json entries of test images; CATCH.sqlite (same polygons, not needed
-    unless license.needs_human (2) picks it over CATCH.json; then read only the train/val slides' rows)"
+  never_read: "test and validation slides (never selected for transfer); CATCH.sqlite polygons of any slide other than the official
+    train slide being extracted; CATCH.json (not downloaded)"
   layout_evidence: "CATCH-json.zip central directory (one member 'CATCH.json', 60,531,991 bytes, dated 2024-04-01); datasets.csv: 350
     rows, 282 '<Subtype>_<NN>' patients; paper Data Records: 'pyramidal Aperio file format (.svs), allowing direct access to three
     resolution levels (0.25 um/px; 1 um/px; 4 um/px)'; IDC S3 listing (unregistered copy, license.needs_human): one instance per
