@@ -497,18 +497,22 @@ metadata:
     adapter_args.body_part_rule takes each slice's region from its other classes. The context names the neck because
     section 3.4 says the regions span 'from the neck to the femoral artery' (Fig. 3: carotid and subclavian arteries above
     the arch). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); body_part is free text"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/imagetaad.py: generic nifti_seg layout and rendering + class-aware slice picks + box rules (as custom/pediatric_ct_seg.py and the word_organs proposal)
+adapter: custom                      # data_engine/adapters/custom/imagetaad.py (slicing in custom/organ_slices.py)
 adapter_args:
-  status: "PROPOSED: verify on download. Written at registration (2026-10-25) from the Kaggle API metadata, the central
-    directory of imageTAAD.change2zip and the paper; nothing downloaded"
-  root: ImageTAAD/Task068_TAAD
-  images: "ImageTAAD/Task068_TAAD/imagesTr/TAAD_*_0000.nii.gz"
+  status: "verified on download 2026-11-26 (kaggle split_zip range fetch of dataset.json + the 100 + 100 training members; the
+    two SegTAAD trainers read first: seeded 5-fold / 4-fold CV over all 100 training keys, no fixed validation cases;
+    adapter data_engine/adapters/custom/imagetaad.py, tests tests/test_imagetaad_adapter.py)"
+  root: _fetch/kaggle/ImageTAAD/Task068_TAAD     # written by fetchers.kaggle_split_zip_members (training members only)
+  images: "imagesTr/TAAD_<N>_0000.nii.gz below root"
   label_pair: {from: "imagesTr/", to: "labelsTr/", strip_suffix: "_0000"}   # imagesTr/TAAD_N_0000.nii.gz -> labelsTr/TAAD_N.nii.gz
   split_from: dir
   split_map: {imagesTr: train, labelsTr: train, imagesTs: test, labelsTs: test}   # decided from the folder name before any file of the case is opened
-  val_ids: []                        # the paper's 20 validation cases (inside imagesTr): fill from the SegTAAD trainers' do_split or dataset.json if they name them (split.official.val), then they are evaluation-only (skipped while split.use is [train])
+  val_ids: []                        # checked on download 2026-11-26: neither SegTAAD trainer (seeded KFold over all training keys, fold chosen at run time) nor dataset.json (training 100, test 20) names the paper's 20 validation cases, so imagesTr is the official training split of the release (split.official.val)
   test_ids: [5, 8, 17, 27, 33, 37, 41, 48, 53, 59, 62, 73, 80, 89, 93, 100, 103, 109, 112, 118]   # guard: never opened, whatever folder they appear in; imagesTs/labelsTs are never extracted
+  exclude_cases:                     # reviewed defects, skipped before any read (scan of all 100 training cases, 2026-11-26: share of a class's voxels at its most common intensity; every other case < 0.3)
+    TAAD_84: "label regions painted into the image as constant intensities (Liver 100% of 3,842,934 voxels = 3039, Stomach 100% = 3187, Spleen 99.2% = 3582, Intercostal artery 99.9% = 3196, Hepatic artery 34%): the masks are readable from the pixels"
   absent_ids: [3, 34, 49]            # not in the release (central directory); an id outside train/test/absent is unknown and skipped
+  max_id: 123
   group_from: 're:(?P<g>TAAD_\d+)_0000\.nii\.gz$'
   holdout_namespace: null            # no other registry entry holds ImageTAAD patients (checked 2026-10-25); ImageCAS, ImageCHD and ImageTBAD (same hospital, other cohorts) are not registered
   mask_values: {1: Intercostal artery, 2: Tear, 3: Aortic sinus, 4: Ascending aorta, 5: Aortic arch, 6: Innominate artery,
@@ -519,12 +523,16 @@ adapter_args:
     28: Aortic arch false lumen, 29: Innominate artery false lumen, 30: Left common carotid artery false lumen,
     31: Left subclavian artery false lumen, 32: Descending aorta false lumen, 33: Abdominal aorta false lumen,
     34: Right iliac artery false lumen, 35: Left iliac artery false lumen}
-  mask_values_evidence: "PROPOSED from paper Table 2 ('Label index', 'Short form', 'Full name'; 0 = BG Background). Verify on
-    download against ImageTAAD/Task068_TAAD/dataset.json 'labels' (13,866 bytes, not read at registration), and set every
-    native to its verbatim dataset.json string. If dataset.json uses the short forms (labels[].short_form), map them to these
-    natives in label_values rather than renaming. The adapter must refuse to run if mask_values and dataset.json differ, or if
-    a label map holds a value above 35. Also read the dataset.json 'licence' and 'reference' fields (nnU-Net v1 keys). If
-    'licence' states terms other than CC BY-NC 4.0, stop and ask the licence approver before any volume is opened"
+  mask_values_evidence: "paper Table 2 (label index -> full name), checked on download 2026-11-26 against
+    ImageTAAD/Task068_TAAD/dataset.json 'labels', which holds short forms in the same index order (dataset_json_labels below;
+    the adapter refuses to run if they differ). Every short form matches its Table 2 row except value 21: dataset.json
+    'Thorax', Table 2 'Bone' (pelvis, sternum, vertebra, rib and a part of femur). Its voxels have bone attenuation (TAAD_1:
+    median 242 HU, 10th/90th percentile 49 / 606 HU, against liver 67 HU and the contrast-filled aorta about 280 HU) and the
+    contact sheet shows the skeleton, so value 21 is the paper's Bone class (native 'Bone' kept). dataset.json 'licence' and
+    'reference' are the nnU-Net placeholder 'none' (no terms stated; the licence is the Kaggle record's CC BY-NC 4.0)"
+  dataset_json_labels: {1: Ia, 2: Tear, 3: As, 4: Aa, 5: Arch, 6: Ia1, 7: Lcca, 8: Lsa, 9: Dao, 10: Aa1, 11: Sa, 12: Spleen,
+    13: Ag, 14: Stomach, 15: Ha, 16: Liver, 17: Sma, 18: Rra, 19: Kidney, 20: Lra, 21: Thorax, 22: Rcia, 23: Lcia, 24: Rfa,
+    25: Lfa, 26: Asfl, 27: Aafl, 28: Archfl, 29: Ia1fl, 30: Lccafl, 31: Lsafl, 32: Daofl, 33: Aa1fl, 34: Rciafl, 35: Lciafl}
   body_part_rule: "as pediatric_ct_seg / totalsegmentator_ct: the record's body_part is the metadata.per_class_overrides
     region shared by the most present classes on the slice. Bone and Tear have no override and do not vote; ties go to
     the larger total area. labels[0] = the largest class of that region, so build.metadata reads that region's override.
@@ -533,10 +541,12 @@ adapter_args:
   box_instances: {Kidney: 2}         # one class holds both kidneys: up to two boxes per slice
   component_boxes: [Tear]            # one box per 8-connected piece >= box_min_area (several tears may share a slice); every other boxable class gets one box over all its pixels
   lateral_pairs: [["Right renal artery", "Left renal artery"], ["Right iliac artery", "Left iliac artery"], ["Right femoral artery",
-    "Left femoral artery"], ["Right iliac artery false lumen", "Left iliac artery false lumen"]]   # the right structure must lie on the patient's right after reorientation, else drop the case and report it
+    "Left femoral artery"], ["Right iliac artery false lumen", "Left iliac artery false lumen"], [Liver, Spleen],
+    ["Innominate artery", "Left common carotid artery"]]   # [right, left]: in RAS voxel coordinates the right structure's mean x index must exceed the left one's, else the case is skipped and reported (liver/spleen and innominate/left common carotid from laterality_reference)
   laterality_reference: "Liver on the patient's right and Spleen on the patient's left; Left common carotid artery and Left
     subclavian artery to the patient's left of Innominate artery. Check on the contact sheet"
   intensity: ct
+  hu_offset: -1024                   # volumes store HU + 1024 (0 = air; TAAD_1 liver about 1090, aorta about 1300): stored value - 1024 = HU
   ct_windows: [[200, 700], [300, 800], [150, 600], [50, 400]]   # [center, width] HU: three vascular windows (topcow_cta_vessels choice) for the lumens, flap and tear, plus one soft-tissue window for the organs; one per slice from a generator seeded by (download group, case, slice index); verify on the contact sheet
   axes: [axial]
   slice_selection: "per class present in the case (>= min_area pixels on a slice): its largest axial cross-section plus up to
@@ -553,12 +563,18 @@ adapter_args:
     the viewer's left, anterior up); never flip left-right (laterality classes). Resample to square pixels (in-plane 0.75 mm
     per the paper)"
   extract_exclude: ["ImageTAAD/Task068_TAAD/imagesTs/*", "ImageTAAD/Task068_TAAD/labelsTs/*"]   # proposed fetch_config.yaml imagetaad.extract.exclude: official test images and labels
-  extraction: "The Kaggle archive extracts to the 9 record files. The data are a split ZIP: rename imageTAAD.change2zip to
-    imageTAAD.zip and join the 7 parts with 'zip -s 0 imageTAAD.zip --out <joined>.zip' (Info-ZIP). Then run extract() with
-    extract_exclude, so the test members are never written. Delete the parts after a successful join. Peak disk is about 75
-    GB (26.4 GB parts + 26.4 GB joined + 22.0 GB extracted training members); keep >= 300 GB free on /home.
-    model_best.model is never opened. From SegTAAD_Code.change2zip, read only the two SegTAAD trainer sources
-    (split.official.val), before any volume; then delete both files"
+  extraction: "Not extracted: the route of the kaggle ref's needs_human alternative was built (fetch_config imagetaad.kaggle.split_zip,
+    fetchers.kaggle_split_zip_members): the end records and central directory of the 7-part split zip were read across the
+    parts and only dataset.json and the listed imagesTr/labelsTr members were requested by HTTP range requests (21 GB). No
+    byte of imagesTs/ or labelsTs/ was transferred and no part file was stored; model_best.model was never requested. The two
+    SegTAAD trainer sources were read from the code zip the same way (raw/_fetch/kaggle/_extra/). DISCLOSURE (2026-11-26):
+    the first version of fetchers.split_zip_view located the end record with a blind 64 KiB read of the archive's tail; the
+    central directory is 32 KB, so each such read also transferred the last 33,338 bytes of the member stored just before
+    it, ImageTAAD/Task068_TAAD/labelsTs/TAAD_93.nii.gz (official test label map; 2,691,913 compressed bytes in all). That
+    happened in five runs (one metadata probe, two member-list builds, two download passes). The bytes were held in memory
+    only for the end-record signature search; they were never written to disk, decompressed or parsed (a raw deflate tail
+    cannot be decoded without the preceding stream). The reader now reads the 22-byte end record first, as zipfile does
+    (regression test tests/test_fetchers_split_zip.py checks that no byte of an unlisted member is requested)"
   layout_evidence: "Central directory of imageTAAD.change2zip read 2026-10-25 (HTTP range requests, no member data); see
     source.download[0].note and split.official. Names: imagesTr/TAAD_N_0000.nii.gz <-> labelsTr/TAAD_N.nii.gz (nnU-Net v1
     channel suffix _0000 = the single CT channel). Member sizes (imagesTr/labelsTr): images 150,165,323-365,084,044 bytes
