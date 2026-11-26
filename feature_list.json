@@ -420,8 +420,8 @@
     },
     {
       "id": "feat-027",
-      "name": "v3 delta SFT (late data, RadImageNet if permitted)",
-      "description": "Delta SFT on datasets ingested until Dec 1, including the RadImageNet contingency if written permission and organizer clearance arrive.",
+      "name": "v3 delta SFT (late data; RadImageNet abandoned 2026-11-26)",
+      "description": "Delta SFT on datasets ingested until Dec 1, RadImageNet is no longer part of it (abandoned by the user on 2026-11-26).",
       "owner": "agent",
       "due": "2026-12-05",
       "dependencies": [

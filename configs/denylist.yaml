@@ -28,7 +28,7 @@ forbidden_mirrors:
   - "ASD9987/vinbigdata-*"
   - "sngsfydy/Messidor2"
   - "VQA-DeepLearning/radimagenet-vqa-500-test"
-  - "raidium/RadImageNet-VQA"   # blocked until RadImageNet written permission + organizer clearance
+  - "raidium/RadImageNet-VQA"   # RadImageNet abandoned by the user on 2026-11-26
   - "kaggle:blackfox20092006/radimg"
 
 # Allowed ONLY inside data_engine/decontam/build_reference_hashes.py (hash, then delete raw files)
@@ -66,7 +66,7 @@ forbidden_code_strings:
 
 # Excluded datasets (license or contamination); adapters for these must not exist.
 excluded_datasets:
-  - "RadImageNet"        # pending written permission + organizer clearance
+  - "RadImageNet"        # abandoned by the user on 2026-11-26
   - "Fitzpatrick17k"
   - "MIAS"
   - "PH2"

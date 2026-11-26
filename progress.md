@@ -470,3 +470,6 @@
   Paperclip slicing research. Node: GPUs 3-6 run a user vLLM job; /home 1.2 TB free.
   Verified: stock Qwen3.5-0.8B stores 36 tensors in F32 (linear_attn.A_log and linear_attn.norm.weight) -> organizer
   question on the BF16/FP16 rule (docs/organizer_questions_2026-11-01.md).
+- 2026-11-26 RadImageNet ABANDONED by the user ("Please abandon RadImageNet dataset and proceed"): compliance §5,
+  denylist comments, MMBU_PLAN.md (§1, §3 table, WS3 contingency, risks, §12 item 4), feature_list feat-027 and the
+  organizer questions updated; it stays excluded in guard (excluded_datasets) and is not pursued further.

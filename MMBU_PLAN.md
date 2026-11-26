@@ -11,7 +11,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
 - **Deadline:** Step-1 team/track form **2026-12-10 23:59:59 PST**; final submission form **2026-12-31 23:59:59 PST** (Submission Guide; see §12).
 - **Status:** team accepted. No harness or JSON schema has been published yet.
 - **Data:** research and NC data are allowed. The model will be released under an NC license with full disclosure. Credentialed data (PhysioNet) is excluded.
-- **RadImageNet:** you have **requested permission and are awaiting the reply**. We build MRI/CT substitutes in parallel and use RadImageNet only after written permission from RadImageNet LLC *and* organizer clearance (see §7 WS3, contingency).
+- **RadImageNet:** abandoned by the user on 2026-11-26; it stays excluded. MRI coverage comes from the substitutes in §7 WS3.
 - **Compute:** one node with 8×H100, 192 cores, 1 TB RAM.
   - The 5 busy GPUs belong to your own `perturb-id` jobs (same Unix account). That project also loads the CPUs (~230) and holds ~584 GB RAM with no swap. You expect all 8 GPUs to free up soon.
   - /home has ~2.48 TiB free, but it is shared, has quotas and is shrinking. Root is 97% full, so use uv venvs, not Docker.
@@ -45,7 +45,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
 | **Class-balanced sampling** | classification | Uniform per class, capped; datasets weighted by number of classes | +1–3 T |
 | **Metadata (C)** | 20% of base | Per-dataset cards from the paper taxonomy; image-only Pass-2 training | +0.02–0.06 base |
 | **Detection** | 7.7% of T | Pixel xywh in the harness frame; area-sorted, capped at K boxes; RL | +1–3 T |
-| **MRI MSK/spine** (+ RadImageNet if permitted) | MRI 18.6% | fastMRI+, SPIDER, MRNet/SKM-TEA (if terms allow), etc. | +1–3 T |
+| **MRI MSK/spine** (RadImageNet abandoned 2026-11-26) | MRI 18.6% | fastMRI+, SPIDER, MRNet/SKM-TEA (if terms allow), etc. | +1–3 T |
 | **Format robustness** | all | Container-following; thinking-branch training; packaging CI | Prevents zeros |
 
 **Base family: Qwen3.5.**
@@ -232,7 +232,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
   - **MRI:** Figshare, BraTS (via Synapse), UCSF-PDGM, UPENN-GBM, ISLES, ATLAS, PI-CAI, ProstateX, ACDC/M&Ms, CHAOS, AMOS-MRI, TotalSegmentator-MRI, Duke breast, **SPIDER, fastMRI+ boxes, MRNet/SKM-TEA/OAI-ZIB/RSNA-lumbar if their terms allow**.
   - Oncology fine-grained: TCGA-UT, BreakHis, BRACS, SICAPv2, 44/17-class brain-tumour sets, BUS-BRA BI-RADS, Lung-PET-CT-Dx.
   - Endoscopy and surgery: HyperKvasir, GastroVision, Kvasir-SEG (from Simula), PolypGen, CVC, Kvasir-Capsule, EDD2020, Cholec80 family, Endoscapes, m2cai16, EndoVis (official), DSAD, Cataract-1K.
-  - **RadImageNet contingency (if permission arrives):**
+  - **RadImageNet contingency (abandoned by the user on 2026-11-26; kept for the record only):**
     - Requires written permission from RadImageNet LLC covering challenge use, VQA/overlay derivatives and public NC weights, plus organizer clearance (Appendix A, item 10).
     - Then: every team member accepts the research-use agreement; use the official data or RadImageNet-VQA; exclude its test split and benchmark images; dedup; disclose.
     - Train coarse native labels (e.g., "acl pathology", "meniscal abnormality") with matching metadata ("structural mri", body part).
@@ -356,7 +356,7 @@ Here base = 0.8·T + 0.2·C. Track 1 requires in-house pretraining, so we skip i
 | Harness or format surprises | Container-following training; thinking-branch training; full CI; MVP by Nov 7 |
 | GPU, RAM or disk contention | Written allocation; cgroup caps; watchdog; measured budgets; tiered evaluation |
 | Data-engine slippage | Tiers with hard freezes; generic adapters; stop-loss |
-| MRI gap | MSK/spine substitutes now. RadImageNet request already sent (awaiting reply), with the contingency ready to fold into v2 or v3 within days of permission plus organizer clearance. |
+| MRI gap | MSK/spine and brain-MRI substitutes (BraTS, UCSF-PDGM, UPENN-GBM, MSD, Duke breast, ...). RadImageNet abandoned by the user on 2026-11-26. |
 | Organizers unavailable at year end | Mechanics settled by Dec 11; freeze Dec 15 |
 
 ## 10. Verification
@@ -432,7 +432,7 @@ Classes: **R** = organizer ruling; **Rec** = organizer recommendation or caution
 | 1 | Official training splits of MMBU source datasets allowed in **all** tracks, incl. Track 2, with disclosure | R | S3 (Oct 19 ruling; later Discord clarification) | permits official training splits ... in all tracks, including Track 2, with disclosure | Organizer question 1 answered. The Track 2 9B trains on the same v7 data. |
 | 2 | Organizers will not publish the source-dataset list; disclose what we used | R | S3; S1 Step 2 item 6 | "major pretraining, continued-pretraining, fine-tuning, synthetic and distillation sources (including teacher models)" | `docs/training_data_inventory.*` must also name the base checkpoints, the KD teacher (our 9B v7) and the text generators. |
 | 3 | No official split: exclude copies of public-dev examples; official test splits stay eval-only | Rec (endorsed by Ryan) | S3 | permission to use a source dataset is not permission to train on benchmark examples | No change (our dedup + test-split rule already do this). |
-| 4 | RadImageNet allowed with disclosure | R | S3 | challenge approval does not replace its DUA | Still blocked: the DUA (IIT Madras ↔ RadImageNet LLC) is unsigned and the order unprocessed. After signature: ledger row + compliance §5 update (user). |
+| 4 | RadImageNet allowed with disclosure | R | S3 | challenge approval does not replace its DUA | Not pursued: RadImageNet abandoned by the user on 2026-11-26 (no DUA will be signed); it stays excluded (compliance §5, denylist). |
 | 5 | GMAI-VL-5.5M allowed; labels noisy, some class names wrong | R + Rec | S3 | allowed, but noisy labels and incorrect class names | Audit-only sample approved by the user (2026-11-26); training use is a later user decision (`docs/gmai_vl_audit_2026-11-26.md`). |
 | 6 | CC BY-NC-SA data and model release: general "OK", check licences before release | Rec | S3; S2 rule 8; S1 "public, ungated Hugging Face repo" | — | Not a legal determination. Model licence for the HF repo is a user decision (plan: NC licence with full disclosure). |
 | 7 | Public-dev scores may inform **checkpoint selection** and **which datasets to add** | R | S3; S1 Step 2 item 6 | "how the public dev set was used (checkpoint or data selection only)" | Meets compliance §2's "until a written organizer ruling" condition for these two uses. Implemented only in `eval/harness_replica/sanity/`; only aggregate dev numbers leave the quarantine; still no training on dev, no prompt/decoding/processor tuning on dev, no dev strings anywhere, no hash-hit-driven decisions. Wording amendment for compliance §2 proposed in 12.5 (needs user approval). |

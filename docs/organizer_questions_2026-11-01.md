@@ -9,6 +9,7 @@ Only questions whose answer changes what we build or submit. Rulings and documen
    (`trust_remote_code: true`, declared in the Step-1 form, reviewed by organizers) and receives the original image
    (Submission Guide, "Images" and "Custom code").
 3. RadImageNet: allowed with disclosure; the data-use agreement is still required (Discord, relayed 2026-11-26).
+   Moot: the user abandoned RadImageNet on 2026-11-26.
 
 α is not open: the brief of 2026-11-06 fixes α = 0.1 and Pmax = 4.66B.
 

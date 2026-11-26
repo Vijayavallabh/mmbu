@@ -10,3 +10,5 @@ __pycache__/
 *.tar
 *.zip
 outputs/
+# agent worktrees and local Claude state
+.claude/
