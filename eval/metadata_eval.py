@@ -22,6 +22,19 @@ INSTRUCTION = ('\n\nRespond with a single JSON object whose keys are exactly the
                'values are concise strings. Output only the JSON object.')
 # the SFT-era container (fields plus a "rationale" key), for diagnosing prompt-format sensitivity
 RATIONALE_INSTRUCTION = '\n\nRespond with a single JSON object containing exactly these keys: {keys}, "rationale". Output only the JSON object.'
+# The official Pass-2 prompt (MMBU challenge brief, public copy of 2026-10-07, "Pass 2 Prompt"), verbatim except for the
+# field list, which names the example's annotated fields in plain words ("body part", "medical domain").
+OFFICIAL_PASS2 = ("Look at the image provided and identify the following metadata: {fields}. Predict each field from visual "
+                  "evidence in the image only. If a field genuinely cannot be determined, return ‘unknown‘. Also give a "
+                  "short **perception rationale** describing the visible evidence supporting your metadata predictions. Keep "
+                  "this concise and focused on observable image properties. Return machine-readable JSON only: "
+                  "{{ \"predicted_metadata\": {{ \"<field>\": \"...\" }}, \"perception_rationale\": \"...\" }} The keys inside "
+                  "predicted_metadata must correspond exactly to the requested metadata fields named below. Do not include "
+                  "additional text outside this JSON structure. Requested metadata fields for this example: {fields}")
+
+
+def official_fields(gt: dict) -> str:
+    return ", ".join(k.replace("_", " ") for k in gt)
 
 
 def fields_for(gt: dict) -> dict:
@@ -54,6 +67,8 @@ def score_one(raw: str, gt: dict) -> dict:
     if obj is None:
         return {"parsed": False, "lenient_parsed": parse_obj(text, strict=False) is not None, "credit": 0.0,
                 "all_correct": False, "per_field": {f: 0.0 for f in fields}}
+    if isinstance(obj.get("predicted_metadata"), dict):     # official Pass-2 schema
+        obj = obj["predicted_metadata"]
     keys = {norm(k).replace(" ", "_"): v for k, v in obj.items()}
     per = {}
     for f, variants in fields.items():
@@ -114,13 +129,15 @@ def run(model: str, items_path: Path, out: Path, max_tokens: int = 512, gpu_mem:
     for r in rows:
         assert_not_quarantined(r["image"])
         img = to_rgb_like_qwen_vl_utils(pad_to_512(Image.open(r["image"])))
-        if instruction == "rationale":
+        if instruction == "official":
+            text = OFFICIAL_PASS2.format(fields=official_fields(r["metadata_gt"]))
+        elif instruction == "rationale":
             keys = ", ".join(f'"{k}"' for k in r["metadata_gt"])
-            suffix = RATIONALE_INSTRUCTION.format(keys=keys)
+            text = r["question"] + RATIONALE_INSTRUCTION.format(keys=keys)
         else:
-            suffix = INSTRUCTION
+            text = r["question"] + INSTRUCTION
         convs.append([{"role": "user", "content": [{"type": "image_pil", "image_pil": img},
-                                                   {"type": "text", "text": r["question"] + suffix}]}])
+                                                   {"type": "text", "text": text}]}])
     outs = llm.chat(convs, SamplingParams(temperature=0.0, max_tokens=max_tokens))
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w") as f:
@@ -137,7 +154,7 @@ def main(argv=None) -> int:
     r.add_argument("--model", required=True)
     r.add_argument("--items", required=True, type=Path)
     r.add_argument("--out", required=True, type=Path)
-    r.add_argument("--instruction", choices=["fields", "rationale"], default="fields")
+    r.add_argument("--instruction", choices=["fields", "rationale", "official"], default="fields")
     s = sub.add_parser("score")
     s.add_argument("--items", required=True, type=Path)
     s.add_argument("--preds", required=True, type=Path)

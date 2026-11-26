@@ -43,7 +43,7 @@ def extract_answer(completion: str, container: str):
     if container == "tags":
         ex = extract_tags(body, raw_fallback=False)
         return ex.answer, None
-    if container in ("json:metadata", "json:metadata_fields", "tags:metadata"):
+    if container in ("json:metadata", "json:metadata_fields", "tags:metadata", "json:metadata_official"):
         if container == "tags:metadata":
             ex = extract_tags(body, raw_fallback=False)
             if ex.answer is None:
@@ -53,7 +53,13 @@ def extract_answer(completion: str, container: str):
             obj = json.loads(body)
         except (json.JSONDecodeError, ValueError):
             return None, None
-        return (body, obj) if isinstance(obj, dict) else (None, None)
+        if not isinstance(obj, dict):
+            return None, None
+        if container == "json:metadata_official" and not isinstance(obj.get("predicted_metadata"), dict):
+            return None, None                  # the official Pass-2 schema nests the fields under predicted_metadata
+        if isinstance(obj.get("predicted_metadata"), dict):
+            obj = obj["predicted_metadata"]
+        return body, obj
     if container.startswith("json:"):
         ex = extract_json(body, answer_keys=("answer", "final_answer"), strict=True)
         return ex.answer, None

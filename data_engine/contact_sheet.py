@@ -24,7 +24,7 @@ def _answer(sample: dict) -> str:
     c = sample.get("container", "")
     if c == "tags":
         return str(extract_tags(body).answer)
-    if c in ("json:metadata", "json:metadata_fields"):
+    if c in ("json:metadata", "json:metadata_fields", "json:metadata_official"):
         return body
     if c == "tags:metadata":
         return str(extract_tags(body).answer)

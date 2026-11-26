@@ -20,3 +20,13 @@ def test_score_aggregates(tmp_path):
     (tmp_path / "p.jsonl").write_text("".join(json.dumps(x) + "\n" for x in preds))
     res = score(tmp_path / "i.jsonl", tmp_path / "p.jsonl")
     assert res["n"] == 2 and res["parse_rate"] == 1.0 and res["mean_field_credit"] == 0.5 and res["all_fields_correct"] == 0.5
+
+
+def test_official_pass2_schema_is_scored():
+    from eval.metadata_eval import OFFICIAL_PASS2, official_fields, score_one
+    gt = {"body_part": "chest", "modality": "x-ray"}
+    prompt = OFFICIAL_PASS2.format(fields=official_fields(gt))
+    assert "identify the following metadata: body part, modality." in prompt and prompt.endswith("example: body part, modality")
+    raw = '{"predicted_metadata": {"body part": "chest", "modality": "x-ray"}, "perception_rationale": "ribs visible"}'
+    res = score_one(raw, gt)
+    assert res["parsed"] and res["all_correct"]

@@ -56,7 +56,8 @@ def gold_for(sample: dict, entry: dict | None) -> dict | None:
     elif task == "counting":
         g["count"] = parse_int(ans)
     elif task == "metadata":
-        g["fields"] = {k: _field_variants(k, v) for k, v in (obj or {}).items() if k != "rationale"}
+        snake = {k.strip().lower().replace(" ", "_"): v for k, v in (obj or {}).items()}   # official keys: "body part"
+        g["fields"] = {k: _field_variants(k, v) for k, v in snake.items() if k not in ("rationale", "perception_rationale")}
     return g
 
 

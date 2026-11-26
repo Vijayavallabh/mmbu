@@ -193,6 +193,11 @@ def counting(entry, rec, rng, objects: str, singular: str) -> dict:
     return s
 
 
+# Pass-2 prompt styles: the official prompt (challenge brief, public copy of 2026-10-07) and, for robustness, the
+# earlier containers. Before 2026-11-01 the weights were 0 / 0.4 / 0.35 / 0.25.
+OFFICIAL_META_WEIGHTS = [0.6, 0.15, 0.15, 0.1]
+
+
 def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
     """Pass 2: image only (no question context); random subset of annotated fields; snake_case keys."""
     meta = dict(entry["metadata"])
@@ -207,7 +212,17 @@ def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
     values = {f: (", ".join(meta[f]) if isinstance(meta[f], list) else meta[f]) for f in fields}
     rationale = rng.choice(T.RATIONALE_META)
     keys = ", ".join(f'"{f}"' for f in fields)
-    style = rng.choices(["rationale_json", "fields_json", "tags"], weights=[0.4, 0.35, 0.25])[0]
+    style = rng.choices(["official", "rationale_json", "fields_json", "tags"], weights=OFFICIAL_META_WEIGHTS)[0]
+    if style == "official":                 # the challenge brief's Pass-2 prompt and JSON schema, verbatim
+        from eval.metadata_eval import OFFICIAL_PASS2
+        words = [f.replace("_", " ") for f in fields]
+        answer = json.dumps({"predicted_metadata": {w: values[f] for w, f in zip(words, fields)},
+                             "perception_rationale": rationale}, ensure_ascii=False)
+        msgs = [{"role": "user", "content": "<image>" + OFFICIAL_PASS2.format(fields=", ".join(words))},
+                {"role": "assistant", "content": answer}]
+        return {"messages": msgs, "images": [rec["image"]], "task": "metadata", "dataset_id": entry["id"],
+                "mmbu_source_risk": entry["mmbu_source_risk"], "container": "json:metadata_official",
+                "thinking_branch": False, "context_level": "none"}
     if style == "rationale_json":
         order = list(fields) + ["rationale"] if rng.random() < 0.5 else ["rationale"] + list(fields)
         answer = json.dumps({key: (values[key] if key != "rationale" else rationale) for key in order}, ensure_ascii=False)

@@ -76,14 +76,19 @@ def test_metadata_is_image_only_json_with_requested_keys():
         if s["container"] == "tags:metadata":                   # rationale sentence + <answer>{json}</answer>
             body = body.split("<answer>", 1)[1].rsplit("</answer>", 1)[0]
         obj = json.loads(body)
+        if s["container"] == "json:metadata_official":           # official Pass-2 schema: plain-word keys, nested
+            assert set(obj) == {"predicted_metadata", "perception_rationale"}
+            words = list(obj["predicted_metadata"])
+            assert user.endswith("Requested metadata fields for this example: " + ", ".join(words))
+            obj = {w.replace(" ", "_"): v for w, v in obj["predicted_metadata"].items()}
         fields = set(obj) - {"rationale"}
         assert ("rationale" in obj) == (s["container"] == "json:metadata")
         assert fields and fields <= set(B.META_FIELDS)
-        if '"' in user.split("\n\n", 1)[-1]:                  # instructions that quote the keys quote exactly these
-            assert {k for k in B.META_FIELDS if f'"{k}"' in user} == fields
+        if s["container"] != "json:metadata_official" and '"' in user.split("\n\n", 1)[-1]:
+            assert {k for k in B.META_FIELDS if f'"{k}"' in user} == fields   # quoted keys are exactly these
         if "body_part" in obj:
             assert obj["body_part"] == "esophagus"                # per-class override applied
-    assert containers == {"json:metadata", "json:metadata_fields", "tags:metadata"}
+    assert containers == {"json:metadata_official", "json:metadata", "json:metadata_fields", "tags:metadata"}
 
 
 def test_thinking_branch_is_nonempty_and_token_consistent_prefix():
