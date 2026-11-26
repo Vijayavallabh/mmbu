@@ -359,6 +359,13 @@ def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None):
                     raise http.client.IncompleteRead(data, end - start + 1 - len(data))
                 return data
             except urllib.error.HTTPError as e:
+                if e.code == 429 and i < attempts - 1:       # rate limit (e.g. Zenodo's guest quota): wait as told
+                    try:
+                        wait = float(e.headers.get("Retry-After") or 0)
+                    except (TypeError, ValueError):
+                        wait = 0.0
+                    (pause or time.sleep)(min(900.0, max(wait, 60.0 * (i + 1))))
+                    continue
                 if e.code < 500 or i == attempts - 1:
                     raise FetchError(f"{url}: HTTP {e.code} for bytes {start}-{end}") from e
             except (OSError, http.client.HTTPException):
@@ -366,6 +373,33 @@ def _pinned_range(url: str, attempts: int = 5, timeout: int = 300, pause=None):
                     raise
             (pause or time.sleep)(10 * (i + 1))
     return fetch
+
+
+class _MemberWindow:
+    """fetch(start, end) that serves reads inside one primed byte window (a zip member's local header and data,
+    requested in ONE range request) from memory and anything else from the network: a small member then costs one
+    request instead of three (header, name/extra, data), which matters on rate-limited hosts. The window never extends
+    past the member's own bytes (plus its data descriptor), so no byte of a neighbouring member is requested."""
+
+    def __init__(self, fetch):
+        self.fetch, self.lo, self.data = fetch, 0, b""
+
+    def prime(self, start: int, end: int) -> None:
+        self.lo, self.data = start, self.fetch(start, end)
+
+    def get(self, start: int, end: int) -> bytes:
+        if self.data and self.lo <= start and end < self.lo + len(self.data):
+            return self.data[start - self.lo:end - self.lo + 1]
+        return self.fetch(start, end)
+
+
+def member_spans(infos, cd_start: int) -> dict[str, tuple[int, int]]:
+    """{member: (first, last) byte} of every zip member: from its local header up to the byte before the next member's
+    local header (or before the central directory), i.e. exactly its header, data and data descriptor, whatever the
+    local extra-field lengths are."""
+    order = sorted(infos, key=lambda i: i.header_offset)
+    ends = [i.header_offset for i in order[1:]] + [cd_start]
+    return {i.filename: (i.header_offset, e - 1) for i, e in zip(order, ends)}
 
 
 def _http_size(url: str) -> int:
@@ -389,7 +423,8 @@ def _file_crc(path: Path) -> int:
 
 
 def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, max_bytes: float | None = None,
-                       fetch=None, size: int | None = None, workers: int = 2, chunk: int = 1 << 26) -> dict:
+                       fetch=None, size: int | None = None, workers: int = 2, chunk: int = 1 << 26,
+                       prime_bytes: int = 0) -> dict:
     """Stream the members of a remote zip whose names are in `names` (exact member names, leading '/' ignored) to
     dest/<member name> through HTTP range requests on the end records, the central directory and those members only:
     no byte of any other member is requested, so official test members packed into the same archive are never
@@ -399,7 +434,10 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     were extracted). `budget(gb)` is called before each member (with the bytes still in flight) and raises when it
     does not fit; the members fetched until then stay recorded. `max_bytes` caps this call's transfer: members that
     would exceed it are left for a later call and counted in "deferred". Members are fetched `workers` at a time, each
-    worker reading through its own zip view."""
+    worker reading through its own zip view. prime_bytes > 0 (fetch_config extract.range_prime_bytes): listed members
+    whose header + data spans are byte-adjacent in the archive (no unlisted byte between them) are requested together,
+    in runs of at most prime_bytes, and a member is read from that window (_MemberWindow), so a run of small members
+    costs one request instead of three per member (rate-limited hosts); best with workers=1."""
     import shutil
     import threading
     import zipfile
@@ -409,6 +447,8 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
     size = size or _http_size(url)
     with zipfile.ZipFile(_RangeFile(size, fetch)) as z:
         infos = [i for i in z.infolist() if not i.is_dir() and i.filename.lstrip("/") in want]
+        spans = member_spans(z.infolist(), z.start_dir)
+        order = [i.filename for i in sorted(z.infolist(), key=lambda i: i.header_offset)]
     for i in infos:
         if ".." in Path(i.filename.lstrip("/")).parts:
             raise FetchError(f"{url}: unsafe member path {i.filename!r}")
@@ -430,7 +470,14 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
         target.parent.mkdir(parents=True, exist_ok=True)
         part = target.with_name(target.name + ".part")
         if not hasattr(local, "zip"):
-            local.zip = zipfile.ZipFile(_RangeFile(size, fetch))
+            local.window = _MemberWindow(fetch)
+            local.zip = zipfile.ZipFile(_RangeFile(size, local.window.get))
+        lo, hi = spans[info.filename]
+        w = local.window
+        if not (w.data and w.lo <= lo and hi < w.lo + len(w.data)):
+            w.data = b""
+            if prime_bytes and hi - lo + 1 <= prime_bytes:
+                w.prime(*runs.get(info.filename, (lo, hi)))
         with local.zip.open(info) as src, open(part, "wb") as dst:      # zipfile raises on a CRC mismatch at EOF
             shutil.copyfileobj(src, dst, chunk)
         if part.stat().st_size != info.file_size:
@@ -451,6 +498,22 @@ def remote_zip_members(url: str, names, dest: Path, state: Path, budget=None, ma
             out["already"] += 1
         else:
             todo.append(info)
+    todo.sort(key=lambda i: i.header_offset)
+    runs: dict[str, tuple[int, int]] = {}         # member -> span of its run of adjacent listed members
+    if prime_bytes:
+        rank = {n: r for r, n in enumerate(order)}
+        k = 0
+        while k < len(todo):
+            lo, hi = spans[todo[k].filename]
+            j = k + 1
+            while j < len(todo):                      # adjacent: no other member (listed or not) lies between them
+                nlo, nhi = spans[todo[j].filename]
+                if rank[todo[j].filename] != rank[todo[j - 1].filename] + 1 or nhi - lo + 1 > prime_bytes:
+                    break
+                hi, j = nhi, j + 1
+            for i in todo[k:j]:
+                runs[i.filename] = (lo, hi)
+            k = j
     sent = 0
     with ThreadPoolExecutor(max(1, workers)) as ex:
         running: dict = {}

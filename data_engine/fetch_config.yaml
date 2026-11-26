@@ -464,6 +464,32 @@ tiger:
     exclude: ["TCGA-*", "tiger-coco.json", "Thumbs.db"]
   extract:
     resolves: ["prefix holds TCGA-BRCA files"]       # the s3 refs' needs_human note, handled by s3.exclude above
+ocelot:
+  extract:
+    # OCELOT v1.0.1 (registry ocelot_cell_* / ocelot_tissue_*, approved 2026-11-01 with acceptance of Lunit's terms): the
+    # single zip packs the official train, val and test splits. Only the official TRAINING members are ever requested:
+    # fetch_lists/ocelot_members.json (built by fetch_lists/ocelot_members.py from adapter_args.split_ids.train) lists the
+    # four files of each train id 001-400 and metadata.json; range_members streams just those by HTTP range requests
+    # (fetchers.remote_zip_members), so no val or test byte is downloaded and no archive is stored. exclude repeats the
+    # registry's extract_exclude as a second guard.
+    # Zenodo limits guest requests (HTTP 429 after ~270 members on 2026-11-26): one worker; byte-adjacent train members
+    # are requested together in runs of up to 64 MB (range_prime_bytes), and fetchers._pinned_range waits out 429s.
+    include_from: "fetch_lists/ocelot_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 67108864
+    exclude: ["ocelot2023_v1.0.1/images/test", "ocelot2023_v1.0.1/annotations/test"]
+    resolves: ["archive holds the official OCELOT test split"]   # the zip ref's needs_human note, handled above
+cbs_colocalization:
+  extract:
+    # CBS set zips (registry cbs_colocalization, approved 2026-10-31): only the ten CBS<NNN><pair>M.tiff members of each
+    # set are data; the macOS metadata (.DS_Store, __MACOSX/ resource forks) is never written (adapter_args.skip).
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
+catch:
+  extract:
+    # CATCH.sqlite.zip (registry catch_*, approved 2026-10-19 via the SQLite annotation route): the macOS resource fork
+    # __MACOSX/._CATCH.sqlite is never written.
+    exclude: ["__MACOSX"]
 osteosarcoma_tumor_assessment:
   aspera:
     # TCIA Faspex public package 752 (the 'Slide Images' row, JPG, CC BY 3.0; the label table ML_Features_1144.csv is the
