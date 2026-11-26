@@ -514,3 +514,7 @@
   filtered MSV sets (*_f2). Then 9B v7 SFT (GPUs 1,2,7) and 0.8B v7 SFT (GPU 0 after v6r).
   Open for the user: CATCH staged slide deletion before the group was fully cached; ImageTAAD test-label bytes read
   into memory (never written) by a split-zip tail read, fixed + recorded; ULS23 waits for Zenodo; Zenodo rate block.
+- 2026-11-26 USER: the CATCH staged slide deletion (slides deleted after patch extraction, before the whole group was
+  cached; sizes + sha256 kept in manifests) is acceptable; the ImageTAAD test-label read incident (33 KB in memory,
+  never written/decompressed; reader fixed; recorded in imagetaad.yaml) needs disclosure only. (Specific to these two
+  cases; the standing raw-release rule is unchanged.)
