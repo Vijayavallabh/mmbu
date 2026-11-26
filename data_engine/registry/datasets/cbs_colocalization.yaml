@@ -235,8 +235,13 @@ metadata:
     reference set ('to help with fluorescence microscopy experiments')"
 adapter: custom                      # proposed data_engine/adapters/custom/cbs_colocalization.py (labels come from file-name numbers, which no generic adapter maps)
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from the zip central directories (source.download notes); no pixel data
-    inspected"
+  status: "VERIFIED on the download of 2026-11-26 (data_engine/adapters/custom/cbs_colocalization.py). 30 TIFFs, each 1024 x
+    1024 uncompressed 8-bit RGB (one IFD), ten per set numbered 001-010; the plane outside each colour pair is all zero.
+    checks (b): the three colour versions of one simulation share their single-channel planes pixel for pixel (red of RGM ==
+    red of RBM, green of RGM == green of GBM, blue of RBM == blue of GBM for all ten levels), so group = simulation number
+    and holdout_frac 0 stand. checks (c): 1.7-10.2% of the pixels are zero in both pair channels (the blurred point sources
+    cover most of the field). Hash sweep: see exclude_cases"
+  expected_files: 30
   archives: [cbs001rgm-cbs010rgm.zip, cbs001rbm-cbs010rbm.zip, cbs001gbm-cbs010gbm.zip]
   extract_include: "CBS001??M-CBS010??M/CBS0????M.tiff"
   skip: "*/.DS_Store and __MACOSX/ (macOS metadata; never read)"
@@ -270,6 +275,14 @@ adapter_args:
     multi-scale sliding-window crops: square crops of 128, 192, 256, 384, 512 and 768 px at a stride of at most 1/8 of the
     crop, which is about 5,400 crops per image and about 162,000 for all 30. Treat zero hits as inconclusive
     (license.needs_human item 4)"
+  exclude_cases: ["001", "002", "003", "004", "005", "006", "007", "008", "009", "010"]
+  exclude_reason: "hash sweep 2026-11-26 (python -m data_engine.adapters.custom.cbs_colocalization --hash-sweep; counts in
+    /home/prachh/work/mmbu/logs/hash_sweep/cbs_colocalization_20261126T085600.json): 169,800 hashes (whole image, 2 x 2 and
+    4 x 4 grid tiles in 8 orientations, dense crops 128-768 px at stride size/8) against all 9 reference sets with the
+    Deduper's rule. Every one of the ten simulations has hits, all against one reference set (the Micro-Bench set) and only
+    for 256 px tiles (4 x 4 grid tiles and the coinciding dense crops; 13-24 tiles per image); whole images and other crop
+    sizes have none (whole-image long-hash distance 0.41-0.43). So all ten cases (all 30 images) are dropped and the entry
+    yields no training records, as the registry anticipated"
   layout_evidence: "central directories of the three set zips and of cbs001rgm.tiff.zip read 2026-10-25 via HTTP range
     requests (end-of-central-directory record, then exactly the central-directory bytes; no local headers or member data):
     15 entries per set zip (folder, ten CBS<NNN><pair>M.tiff members of 3,146,098 bytes, .DS_Store, __MACOSX/ forks)"

@@ -157,8 +157,9 @@ metadata:
     and minimally overlapping)') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/bonemarrowwsi.py (not written yet; module name = download_group), shared with bonemarrowwsi_cell_type (mode cell_type)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded; layout as in bonemarrowwsi_cell_type (idc-index-data 25.0.5, S3 key
-    listings, conversion code 2652aa3, Documentation_of_conversion_process.pdf)"
+  status: "VERIFIED 2026-11-26 on the download (fetch_config bonemarrowwsi; adapter data_engine/adapters/custom/bonemarrowwsi.py):
+    140 train patients' ROI series and level-0 frames only (see bonemarrowwsi_cell_type status); header diagnoses agree with the
+    table for 139 patients, one AML slide has an empty description (kept)"
   mode: leukemia_type
   idc_collection: bonemarrowwsi_pediatricleukemia
   series_index: _downloads/idc_index_25.0.5.parquet
@@ -409,13 +410,31 @@ adapter_args:
     table says AML; an empty description is no disagreement). A disagreement drops the patient. The NCIt term is never the label (it is
     the subtype). The adapter reads the description from the header of each fetched official-train SM instance only, never from
     sm_index or clinical_index (they also hold validation and test diagnoses)"
+  diagnosis_terms:                   # exact header strings seen on the 140 train level-0 instances (2026-11-26); all agree with the table, one AML slide has none
+    ALL: ["B Acute Lymphoblastic Leukemia", "T Acute Lymphoblastic Leukemia", "Burkitt Leukemia",
+          "Mixed Phenotype Acute Leukemia, B/Myeloid"]
+    AML: ["Acute Myeloid Leukemia", "Acute Myeloid Leukemia with Minimal Differentiation",
+          "Acute Myeloid Leukemia without Maturation", "Acute Myeloid Leukemia with Maturation",
+          "Acute Promyelocytic Leukemia with t(15;17)(q24.1;q21.2);PML-RARA", "Acute Myelomonocytic Leukemia",
+          "Acute Myelomonocytic Leukemia with Abnormal Eosinophils", "Acute Monocytic Leukemia", "Acute Erythroid Leukemia",
+          "Acute Megakaryoblastic Leukemia"]
+    CML: ["Chronic Phase Chronic Myeloid Leukemia, BCR-ABL1 Positive", "Blast Phase Chronic Myeloid Leukemia, BCR-ABL1 Positive"]
   ann_series:
     rois: "Monolayer regions of interest for cell classification"   # 140 train patients, 464 ROIs; group 'region_of_interest', DCM:111030 ROI ids
     never_used: ["Consensus / Session / Unlabeled cell box series (cell labels belong to bonemarrowwsi_cell_type)"]
-  images: "one image per ROI: the whole ROI rectangle (2048 x 2048 px at level 0, 0.111 um/px; one exception per the documentation)
-    rendered at 1024 x 1024 px (2x downsampled, 0.222 um/px, about 227 um). Optionally also its four full-resolution 1024-px
-    quadrants, shared with bonemarrowwsi_cell_type's tiles (same frames, cached once)"
-  sampling: "every train ROI (2 to 13 per patient); patient balancing is left to build_shards (class-uniform sampling)"
+  images: "one image per cell-classification ROI: the whole 2048 x 2048 px square at level 0 (0.111 um/px) rendered at 1024 x 1024
+    px (2x downsampled, 0.222 um/px, about 227 um). VERIFIED 2026-11-26: 280 of the 464 train ROIs are these squares (2 per patient);
+    the other 184 are large irregular monolayer regions (2,956 to 43,323 px per side, up to about 1.8 Gpx) without cell boxes,
+    which are not rendered whole: each gives region_windows.per_region windows of region_windows.size px drawn from the centred grid
+    of whole windows inside it (random.Random seeded by download group, patient and ROI id), rendered like the squares; a window
+    whose glass fraction (pixels >= 220 in every channel with max - min <= 18) exceeds max_glass_frac is skipped. The four
+    full-resolution quadrants are not used here (they are bonemarrowwsi_cell_type's tiles)"
+  tiles: {roi_size: 2048}            # a cell-classification ROI is a square of exactly this side; any other ROI is a monolayer region
+  roi_image: {max_side: 1024}
+  region_windows: {size: 2048, per_region: 2, max_glass_frac: 0.9}
+  jpeg_quality: 95
+  sampling: "every train ROI square plus the monolayer-region windows (2 to 13 ROIs per patient); patient balancing is left to
+    build_shards (class-uniform sampling)"
   context_template: "A {size} x {size} pixel region at {mpp} micrometres per pixel of the evaluable monolayer in a whole slide image
     of a May-Grünwald-Giemsa (Pappenheim) stained bone marrow aspirate smear from a pediatric patient, scanned with a 40x objective on
     a brightfield slide scanner"

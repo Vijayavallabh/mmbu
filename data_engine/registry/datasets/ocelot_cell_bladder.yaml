@@ -188,10 +188,6 @@ tasks:
   label_source: 'annotations/train/cell/NNN.csv (''x,y,label'' per line; label 1 = Background Cell, 2 = Tumor Cell; coordinates
     0-1023 in images/train/cell/NNN.jpg): a crop centred on one annotated cell point, answer = that point''s class. The points
     give no outlines, so there are no detection, box or mask items (as brecahad_nuclei)'
-- type: counting
-  label_source: 'the number of points of ONE class inside a window of the cell patch (1-10), with no point of that class near the
-    window edge (adapter_args.count_rule); usable only if the points are exhaustive (dataset page: ''Background cells include all
-    other cells in the patch that are not TCs''), which adapter_args.completeness_check verifies on download'
 labels:
 - native: Tumor Cell
   target: tumor cell
@@ -251,11 +247,10 @@ metadata:
     vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)'
 adapter: custom
 adapter_args:
-  status: 'PROPOSED: verify on download. Written at registration (2026-10-25) from the dataset page, the challenge pages and code,
-    the papers and the zip''s central directory; nothing downloaded. Module data_engine/adapters/custom/ocelot.py (to be written),
-    shared by the 12 ocelot_* entries; mode and organ select the entry'
+  status: 'VERIFIED on the download of 2026-11-26 (data_engine/adapters/custom/ocelot.py). Only the 1,601 official-train members (the four files of ids 001-400 and metadata.json) were fetched, by HTTP range requests (fetch_config ocelot; no val or test byte). metadata.json: dict with general_info, label_info, field_description and sample_pairs keyed by ''NNN''; label_info cell {1: BC, 2: TC}, tissue {1: BG, 2: CA, 255: UNK}; organs bladder, endometrium, head-and-neck, kidney, prostate, stomach; every subset equals its id range. This organ: 82 train pairs; skipped 1 (shared TCGA test-patient list), 22 (patient also in val/test), 0 (sample type not 01); used 59 pairs from 23 slides / 11 patients; 910 records (train 555, holdout 355; {''crop'': 910}; labels {''Background Cell'': 491, ''Tumor Cell'': 419}); label_check: Tumor Cell points on Cancer Area 78.0% vs Background Cell 19.4%'
   mode: cell
   organ: bladder
+  expected_organs: [bladder, endometrium, head-and-neck, kidney, prostate, stomach]   # metadata.json organs (verified 2026-11-26)
   root: ocelot2023_v1.0.1
   metadata_file: ocelot2023_v1.0.1/metadata.json
   split_ids:
@@ -325,6 +320,7 @@ adapter_args:
     x3 (bicubic) to 384 px; skipped: crops crossing the patch border, points with a point of the other class closer than 15 px
     (the challenge''s 3 um hit radius: possibly one cell labelled twice), points beyond 12 per class and patch or closer than 64
     px to an already kept point of their class. Records carry the point and the crop box in patch pixels'
+  counting: false                    # completeness check failed (completeness_check)
   count_windows:
     sizes:
     - 128
@@ -341,7 +337,7 @@ adapter_args:
     rejected when a point of that class lies within border_margin px of its edge, inside or outside (a cell cut by the edge), or
     when the count is outside 1-10; at most 8 windows per patch and class with IoU <= 0.3 between them. Records: labels [class],
     count, no boxes. Questions stay class-specific'
-  completeness_check: 'counting needs every cell of a window to carry a point. The dataset page says ''Background cells include
+  completeness_check: 'RESULT 2026-11-26: a sheet of 16 random count windows with all points drawn (bladder) showed many visible nuclei without a point, so the points are not exhaustive and counting is off (counting: false; the counting task was removed). counting needs every cell of a window to carry a point. The dataset page says ''Background cells include
     all other cells in the patch that are not TCs'', and v1.0.1 removed four test cases as under-annotated. In the central directory,
     5 train cell CSVs are empty (ids 008, 042, 053, 217, 392) and 27 more hold 1-119 bytes (about 10 points or fewer): view them
     and random windows on the contact sheet before counting is used; skip patches that show unlabelled cells, and drop the counting

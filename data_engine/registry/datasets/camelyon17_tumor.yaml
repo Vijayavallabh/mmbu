@@ -308,52 +308,91 @@ metadata:
     so the context does not name it. 'lymph nodes' is a body-part example in data_engine/registry/taxonomy.yaml; taxonomy.yaml
     lists no submodality under 'digital pathology', so modality 'light microscopy' / submodality 'whole slide imaging' is used,
     as for pcam, catch_* and sicapv2. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # data_engine/adapters/custom/camelyon17.py (not written yet; module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/camelyon17.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded. Layout from the anonymous S3 listing of
-    s3://camelyon-dataset/CAMELYON17/ (2026-10-25), the bucket's README.md, license.txt and checksums.md5, the Data page, its
-    camelyon17_readme.md and camelyon17_checksums.md5, the GigaDB file API (stage_labels.csv) and the GigaScience data note
-    (Table 6)"
-  layout: "_downloads/patient_PPP_node_N.tif (100 slide refs, flat), _downloads/stage_labels.csv (GigaDB), README.md, license.txt,
-    checksums.md5; _fetch/s3/patient_PPP_node_N.xml (50 annotation XMLs) and _fetch/s3/patient_PPP_node_N_mask.tif (100 masks)"
+  status: "VERIFIED on download (2026-11-26). Fetched by data_engine.download with fetch_config camelyon17.extract.tiff_levels:
+    the 100 slide refs as their pyramid levels downsampled >= 4x only (23.38 GB requested of the 297.43 GB of objects; every
+    object's HEAD size equalled the ref's bytes; all ETags multipart, so no md5 check is possible on a partial read), the 50
+    XMLs, 100 masks, stage_labels.csv (md5 as registered), README, licence and checksums. Checked on disk: stage_labels.csv
+    has 500 slide rows (negative 318, macro 87, micro 59, itc 36) and 100 patient rows, all of patients 000-099; the 50
+    annotated slides are macro 17 / micro 17 / itc 16 and the 50 mask-only slides all 'negative' (68 artificial patients);
+    XML groups 'Tumor' (649 polygons) and 'Exclusion' (1, patient_010_node_4) only; level-0 0.2262-0.2500 um/px (resolution
+    tags; Philips XML 0.25); polygon raster vs mask value 2 on the 8x mask page for all 50 annotated slides: agreement
+    >= 0.985, IoU 0.80-0.999 (lowest on slides with only tiny lesions), no mask tumour outside the polygons. Adapter run:
+    2,095 records (train 1,889 / holdout 206): ungrounded 1,764 (negative 1,505, Tumor 259), grounded_mask 302,
+    grounded_box 331, detection 29; contact sheet reviewed. Deviations from the registration proposal: patches are read from
+    the kept levels by a tile reader (no openslide); mask cross-check by boundary-tolerant agreement (IoU is unreliable on
+    small lesions); grounded-mask specks under min_area are cleared; detection also skips whole-patch lesion boxes
+    (max_box_patch_fraction) and border slivers (min_inside_fraction) and draws centres only on components above the ITC limit; patches with unscanned black areas
+    are skipped (black_max_frac)"
+  layout: "_downloads/patient_PPP_node_N.levels.tif + .levels.json (100 slide refs: only the pyramid levels downsampled >= 4x,
+    received by HTTP range requests, fetch_config camelyon17.extract.tiff_levels), _downloads/stage_labels.csv (GigaDB),
+    README.md, license.txt, checksums.md5; _fetch/s3/patient_PPP_node_N.xml (50 annotation XMLs) and
+    _fetch/s3/patient_PPP_node_N_mask.tif (100 masks)"
+  slides_root: _downloads            # <slide>.levels.tif files; the slide name gives the artificial patient
+  stages_table: _downloads/stage_labels.csv
+  xml_root: _fetch/s3
+  masks_root: _fetch/s3
+  expected_slides: {annotated: 50, negative: 50}   # checked on file names and the stage table before any image is read
   split_rule: "parse PPP from every file name before the file is opened: 000-099 = official train; >= 100 = official test, never
     opened, and an error if such a file is on disk (none is a ref). stage_labels.csv is the training-only file: a row of a patient
-    >= 100 (none expected) stops the adapter, is counted in the log and is never used"
+    >= 100 stops the adapter and is never used"
   slide_roles: "annotated = the 50 slides with an XML (tumour positives, grounded_mask, grounded_box, detection); negative pool =
-    the 50 slides with a mask and no XML whose stage_labels.csv stage is 'negative' (ungrounded negatives only; a pool slide with
-    any other stage is an error and is dropped). The annotated slides' own stages decide detection eligibility (micro or macro);
+    the slides with a mask and no XML whose stage_labels.csv stage is 'negative' (ungrounded negatives only; a pool slide with
+    any other stage is counted and dropped). The annotated slides' own stages decide detection eligibility (micro or macro);
     an annotated slide whose stage is 'negative' is an error"
-  stages_table: "training/stage_labels.csv (GigaDB): header 'patient,stage' (the columns the StAndrewsMedTech loader reads), slide
-    rows 'patient_PPP_node_N.tif' with stage negative | itc | micro | macro, patient rows 'patient_PPP.zip' with pN0 | pN0(i+) |
-    pN1mi | pN1 | pN2 (unused). CRLF line ends are expected (18,083 B). Verify header, row keys and values on download"
-  xml_groups: "Annotation/@PartOfGroup: 'Tumor' = tumour polygons, 'Exclusion' = non-tumour cut-outs inside them (S3 README). If the
-    files carry the original names 'metastases' / 'normal' instead, they are the same two groups; set labels[0].native to the
-    string on disk. Any other group name is an error. Coordinates are level-0 pixels (Coordinate @X/@Y)"
-  tumor_region: "rasterize the Tumor polygons, then clear the Exclusion polygons. The S3 mask's value 2 is the publisher's
-    rasterization of the same polygons: compare both at a low pyramid level for every annotated slide and stop on a gross mismatch"
-  tissue: "S3 mask value 1 ('automatically detected', may contain errors) proposes candidate patch centres; a patch also needs at
-    least 50% tissue by its own saturation threshold"
-  patch: {size: 1024, mpp: 1.0}      # pyramid level nearest 1 um/px (level 0 is 0.23-0.25 um/px), resampled to exactly 1.0 um/px
+  stages_format: "header 'patient,stage', CRLF; slide rows 'patient_PPP_node_N.tif' with stage negative | itc | micro | macro,
+    patient rows 'patient_PPP.zip' with pN stages (unused); any other row key or stage value is an error"
+  xml_groups: {Tumor: tumor, Exclusion: exclusion}   # Annotation/@PartOfGroup -> role; any other group is an error
+  tumor_region: "union of the Tumor polygons minus the union of the Exclusion polygons (pixel-centre even-odd fill per polygon).
+    The S3 mask's value 2 is the publisher's rasterization of the same polygons: for every annotated slide both are compared on
+    the finest mask page downsampled >= mask_check_downsample, inside the polygons' padded, merged bounding boxes (each at most
+    mask_check_max_px pixels); the run stops when the boundary-tolerant agreement (share of each region within 1 px of the
+    other) is below mask_check_min_agreement or the mask holds more than mask_check_max_outside_px tumour pixels outside every
+    polygon box (on the coarsest page >= mask_check_min_side px wide). IoU is only counted: on small lesions it drops at
+    coarse scales (patient_089_node_3: 0.91 at 8x, 0.48 at 64x, with equal areas)"
+  mask_check_downsample: 8
+  mask_check_max_px: 40000000
+  mask_check_min_agreement: 0.95
+  mask_check_max_outside_px: 0
+  mask_check_min_side: 2000
+  tissue: "S3 mask value >= 1 ('automatically detected' tissue, may contain errors) proposes negative patch centres; a patch also
+    needs at least tissue_min_frac tissue by its own HSV-saturation threshold"
+  tissue_min_frac: 0.5
+  tissue_min_saturation: 0.07
+  patch: {size: 1024, mpp: 1.0}      # read from the coarsest kept level at <= 1.0 um/px (0.905-1.0 um/px) and resampled to exactly 1.0 um/px
   detection_patch: {size: 1024, mpp: 2.0}
-  min_area: 400                      # pixels at the patch scale for a component to be a box or a mask region; smaller specks are ignore pixels
-  min_component_diameter_mm: 0.2     # detection only: equivalent diameter below this = ITC-sized, the patch is skipped
+  tumor_min_frac: 0.5                # ungrounded Tumor patch: share of tumour pixels
+  mask_frac: [0.05, 0.95]            # grounded_mask / grounded_box patch: share of tumour pixels
+  min_area: 400                      # px at the patch scale: smaller tumour specks are no mask region and no box
+  min_component_diameter_mm: 0.2     # detection only: an isolated component with a smaller equivalent diameter (ITC-sized) skips the patch
+  detection_margin: 256              # detection only: px of context rasterized around the patch to measure whole components
+  min_inside_fraction: 0.5           # detection only: a component with less of its (context-window) area inside the patch is a border sliver and skips it
+  max_box_patch_fraction: 0.5        # detection only: a box (clipped to the patch) larger than this share of the patch skips it (whole-patch lesion boxes)
+  black_max_frac: 0.01               # any patch with more near-black pixels (unscanned areas stored as black tiles in converted slides) is skipped
   max_boxes: 10
-  sampling: "ungrounded Tumor: up to 40 patches per annotated slide with >= 50% tumour, centres area-weighted inside the tumour
-    region; ungrounded negative: up to 40 patches per negative-pool slide with >= 50% tissue, centres uniform over the tissue mask;
-    grounded_mask/grounded_box: up to 20 patches per annotated slide centred on tumour boundary points with 5-95% tumour;
-    detection: up to 10 patches per micro/macro annotated slide centred on tumour components. Patch centres are drawn with a
-    generator seeded by (download group, slide)"
+  min_center_dist: 512               # px at the patch scale: centres of two patches of one kind and slide differ by at least this in x or y
+  map_downsample: 32                 # level-0 px per pixel of the slide-level tumour map used to draw patch centres
+  sampling: {tumor: 40, mask: 20, detection: 10, negative: 40, attempts: 200, negative_attempts: 120}
+  sampling_rule: "ungrounded Tumor: up to 40 patches per annotated slide with >= 50% tumour, centres uniform over the tumour pixels
+    of the slide map (area-weighted inside the region); ungrounded negative: up to 40 patches per negative-pool slide with >= 50%
+    tissue, centres uniform over the mask's tissue pixels; grounded_mask/grounded_box: up to 20 patches per annotated slide
+    centred on random points of the Tumor outlines with 5-95% tumour; detection: up to 10 patches per micro/macro annotated slide
+    centred on a random tumour pixel of a random component of the slide map whose area reaches the ITC limit (equivalent
+    diameter >= min_component_diameter_mm). Generators seeded by (download group, slide, kind)"
   label_values: {Tumor: Tumor, negative: negative}
-  mask_values: {"1": Tumor}          # per-patch label map: 1 = tumour (Exclusion cleared), 0 = background/other tissue
+  mask_values: {"1": Tumor}          # per-patch label map: 1 = tumour (Exclusion cleared, specks < min_area removed), 0 = other
   group_from: 're:(?P<g>patient_\d{3})_node_\d'
   holdout_namespace: null            # core's hash under download_group camelyon17; no other registry entry holds CAMELYON17 slides (checked 2026-10-25)
-  wsi_reader: "openslide-python: reads the ASAP-converted generic tiled TIFFs and the LPON Philips TIFFs ('a special TIFF format
-    that can be read by the open-source package OpenSlide', paper). Not a project dependency yet: add with uv add when the
-    adapter is written"
+  wsi_reader: "data_engine.adapters.custom.camelyon17.Pyramid: the kept levels of each slide's .levels.tif, decoded tile by tile
+    (each 512 px JPEG tile wrapped into a one-tile TIFF for Pillow/libtiff, which applies the JPEGTables and the RGB or YCbCr
+    photometric; sparse tiles are white); level-0 pixel size from the resolution tags or the Philips XML DICOM_PIXEL_SPACING;
+    nominal power-of-two downsamples (Philips files pad each level to whole tiles)"
   context_template: "A {size} x {size} pixel region at {mpp} micrometres per pixel from a whole slide image of a hematoxylin and
     eosin stained tissue section of an excised human sentinel lymph node, digitized on a brightfield slide scanner"
-  output: "_derived/patches/<slide>/<slide>_x<X>_y<Y>_<mpp>.jpg (level-0 coordinates of the top-left corner), JPEG quality 95,
-    plus a label-map PNG of the same name for grounded_mask records"
+  jpeg_quality: 95
+  output: "_derived/patches/<slide>/<slide>_x<X>_y<Y>_<mpp>.jpg (level-0 coordinates of the top-left corner), JPEG quality 95
+    4:4:4, plus <same stem>_mask.png (label map) for grounded_mask records"
   never_read: "test slides patient_100-199 (no refs), evaluation/evaluate.py and evaluation/example.csv (no refs), the S3
     stages.csv (no ref; content unverified, license.needs_human 5), GigaDB testing/ (no refs)"
   layout_evidence: "S3 ListObjectsV2 of prefix CAMELYON17/ (2026-10-25, 2 pages, 1,157 keys; identical on re-listing 2026-10-31):

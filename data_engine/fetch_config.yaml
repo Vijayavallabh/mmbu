@@ -464,6 +464,32 @@ tiger:
     exclude: ["TCGA-*", "tiger-coco.json", "Thumbs.db"]
   extract:
     resolves: ["prefix holds TCGA-BRCA files"]       # the s3 refs' needs_human note, handled by s3.exclude above
+ocelot:
+  extract:
+    # OCELOT v1.0.1 (registry ocelot_cell_* / ocelot_tissue_*, approved 2026-11-01 with acceptance of Lunit's terms): the
+    # single zip packs the official train, val and test splits. Only the official TRAINING members are ever requested:
+    # fetch_lists/ocelot_members.json (built by fetch_lists/ocelot_members.py from adapter_args.split_ids.train) lists the
+    # four files of each train id 001-400 and metadata.json; range_members streams just those by HTTP range requests
+    # (fetchers.remote_zip_members), so no val or test byte is downloaded and no archive is stored. exclude repeats the
+    # registry's extract_exclude as a second guard.
+    # Zenodo limits guest requests (HTTP 429 after ~270 members on 2026-11-26): one worker; byte-adjacent train members
+    # are requested together in runs of up to 16 MB (range_prime_bytes; 64 MB runs drew HTTP 503), and fetchers._pinned_range waits out 429s.
+    include_from: "fetch_lists/ocelot_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    exclude: ["ocelot2023_v1.0.1/images/test", "ocelot2023_v1.0.1/annotations/test"]
+    resolves: ["archive holds the official OCELOT test split"]   # the zip ref's needs_human note, handled above
+cbs_colocalization:
+  extract:
+    # CBS set zips (registry cbs_colocalization, approved 2026-10-31): only the ten CBS<NNN><pair>M.tiff members of each
+    # set are data; the macOS metadata (.DS_Store, __MACOSX/ resource forks) is never written (adapter_args.skip).
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
+catch:
+  extract:
+    # CATCH.sqlite.zip (registry catch_*, approved 2026-10-19 via the SQLite annotation route): the macOS resource fork
+    # __MACOSX/._CATCH.sqlite is never written.
+    exclude: ["__MACOSX"]
 osteosarcoma_tumor_assessment:
   aspera:
     # TCIA Faspex public package 752 (the 'Slide Images' row, JPG, CC BY 3.0; the label table ML_Features_1144.csv is the
@@ -596,3 +622,50 @@ uls23:
     # member (readahead covers a whole VOI, still bounded by the next member's header) and at least 3 s between requests.
     readahead_mb: 64
     min_request_interval: 3
+bonemarrowwsi:
+  # BoneMarrowWSI-PediatricLeukemia (registry bonemarrowwsi_cell_type / bonemarrowwsi_leukemia_type, approved 2026-10-31
+  # 'as recommended': the new 'idc' method of license.needs_human (1)). Both 'idc' refs (s3://idc-open-data/) run
+  # fetchers.idc_fetch with this block; everything is selected from the pinned metadata refs (idc-index-data 25.0.5
+  # idc_index / sm_instance_index and the Zenodo 22818005 v25 manifest) before any request to the bucket, and only series
+  # of OFFICIAL-TRAIN patients (registry adapter_args.train_patients, identical in both entries) are ever requested:
+  #   1. whole_series: the 71 'Consensus' and 140 'Monolayer regions of interest' ANN series of the train patients (211
+  #      objects, 3.15 MB), each checked against the manifest and its CC BY 4.0 licence; never the Session 0-5 or
+  #      'Unlabeled cell bounding boxes' series, never a validation or test patient's series.
+  #   2. frames: the level-0 SM instance of each train patient (ImageType ORIGINAL/PRIMARY/VOLUME/NONE, smallest
+  #      PixelSpacing_0) is read by HTTP range requests: the DICOM header with its Extended Offset Table, then only the
+  #      JPEG frames under the windows of plan _fetch/idc/frame_plan.json (ROI tiles and cell crops), written by
+  #      `uv run python -m data_engine.adapters.custom.bonemarrowwsi plan` from the step-1 annotation objects.
+  extract:
+    resolves: ["no fetcher implements method idc yet", "range-read fetcher not written"]   # the idc refs' needs_human notes
+  idc:
+    collection: bonemarrowwsi_pediatricleukemia
+    series_index: _downloads/idc_index_25.0.5.parquet
+    instance_index: _downloads/sm_instance_index_25.0.5.parquet
+    manifest: _downloads/bonemarrowwsi_pediatricleukemia-idc_v25-aws.s5cmd
+    licenses: ["CC BY 4.0"]
+    whole_series: ["Consensus: cell bounding boxes with cell type labels",
+                   "Monolayer regions of interest for cell classification"]
+    max_object_mb: 1.0
+    frames:
+      series: ["Bone marrow aspirate smear, May-Gruenwald-Giemsa stain"]
+      plan: _fetch/idc/frame_plan.json
+      max_gb: 6
+      workers: 4                     # patients read in parallel
+camelyon17:
+  extract:
+    # CAMELYON17 (registry camelyon17_tumor, approved 2026-10-31): the 100 training-slide http refs (S3
+    # camelyon-dataset/CAMELYON17/images/, 297.43 GB whole) are never downloaded whole. download._fetch_tiff_levels HEADs
+    # each object (size must equal the ref's bytes; an S3 single-part ETag must equal the ref's md5) and
+    # fetchers.tiff_levels_fetch requests only the header, the IFDs and the tiles of the pyramid levels downsampled at
+    # least 4x (about 1 um/px and coarser; the adapter's patches are 1.0 and 2.0 um/px), with their original JPEG bytes
+    # and tags, as _downloads/<slide>.levels.tif + <slide>.levels.json. IFD probe of five slides (one per centre,
+    # 2026-11-26): pyramids in the main IFD chain with 512 px JPEG tiles, power-of-two levels. The LPON (Philips) slides
+    # pad every level to whole tiles (level 2 of patient_089_node_3: 3.96x by width), which passes tiff_levels_fetch's
+    # 0.98 x min_downsample and aspect tests for the 4x and 8x levels (on short slides the padding makes coarser levels
+    # fail the aspect test, so they are not kept; the adapter needs none of them); they write no resolution tags, so
+    # keep_description stores level 0's XML
+    # ImageDescription (DICOM_PIXEL_SPACING) in the JSON. No test slide is a ref.
+    # Received 2026-11-26 08:06-08:31 (100 slides, 4 at a time through download._download_ref, then a plain
+    # data_engine.download run for the log): 23.38 GB requested of the 297.43 GB of objects (7.9%; 6.0-10.6% per slide),
+    # 2-8 kept levels per slide; every object's size equalled the ref's bytes; all 100 ETags are multipart (no md5 check).
+    tiff_levels: {min_downsample: 4, max_fraction: 0.2, keep_description: true, workers: 6}   # 6 concurrent 8 MB range requests per slide
