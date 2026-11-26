@@ -115,3 +115,22 @@ def test_loaded_index_applies_default_rules(tmp_path):
     copy = np.packbits(_flip(base, 30, rng))[None]
     assert sorted(str(idx.ref_set[i]) for i in idx.match(np.zeros(1, np.uint64), np.zeros(1, np.uint64), copy)[0]) == \
         ["gmai_test", "msd01_test"]
+
+
+def test_shared_signs_memory_map_gives_identical_matches(tmp_path, monkeypatch):
+    """MMBU_REF_SIGNS_CACHE: the reference sign matrix is written once to a .npy and memory-mapped (shared by worker
+    processes); matches are identical to the private matrix."""
+    from data_engine.decontam import index as I
+    rng = np.random.default_rng(5)
+    rows = [_row("std", f"s{i}", _bits(rng), ph=2**64 - 1, dh=2**64 - 1) for i in range(50)]
+    cands = np.stack([np.packbits(_flip(np.unpackbits(r[5])[:LONG_BITS].astype(bool), 60 * (i % 5), rng))
+                      for i, r in enumerate(rows[:20])])
+    z = np.zeros(len(cands), np.uint64)
+    private = _index(rows, rules={}).match(z, z, cands)
+    monkeypatch.setenv(I.SIGNS_CACHE_ENV, str(tmp_path / "signs"))
+    monkeypatch.setattr(I, "SIGNS_CACHE_MIN_ROWS", 1)
+    idx = _index(rows, rules={})
+    assert idx.match(z, z, cands) == private
+    assert isinstance(idx.signs_matrix(), np.memmap) and len(list((tmp_path / "signs").glob("signs_*.npy"))) == 1
+    again = _index(rows, rules={})                             # a second process: reuses the same file
+    assert again.match(z, z, cands) == private and not list((tmp_path / "signs").glob("*.lock"))

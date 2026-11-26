@@ -15,6 +15,9 @@
 """
 from __future__ import annotations
 
+import hashlib
+import os
+import time
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
@@ -24,18 +27,59 @@ from typing import Callable, Iterable
 import numpy as np
 from PIL import Image
 
-from data_engine.decontam.hashing import LONG_BITS, hash_image
+from data_engine.decontam.hashing import LONG_BITS, candidate_hashes
 
 LONG_T = 0.28
 P_EXACT, D_EXACT = 3, 3
 BLOCK = 4096
-BLOCK_CELLS = 1_500_000_000      # candidates x reference rows per block (float32 dot products: ~6 GB)
+BLOCK_CELLS = 400_000_000        # candidates x reference rows per block (float32 dot products: ~1.6 GB)
+# Shared reference sign matrix (2026-11-26): with the dihedral variants the float32 +/-1 matrix of a full index is
+# ~10 GB, and one private copy per worker process put the shared node under memory pressure (THP compaction stalls).
+# When MMBU_REF_SIGNS_CACHE names a directory, an index of at least SIGNS_CACHE_MIN_ROWS rows writes the matrix once
+# into a .npy file there (keyed by the hash content) and every process memory-maps it read-only (one page-cache copy).
+SIGNS_CACHE_ENV = "MMBU_REF_SIGNS_CACHE"
+SIGNS_CACHE_MIN_ROWS = 100_000
 
 
 def _signs(packed: np.ndarray) -> np.ndarray:
     """packed uint8 [N, 128] -> float32 +/-1 [N, LONG_BITS]."""
     bits = np.unpackbits(packed, axis=1)[:, :LONG_BITS].astype(np.float32)
     return bits * 2.0 - 1.0
+
+
+def shared_signs(packed: np.ndarray, cache_dir: Path, rows_per_chunk: int = 65536, wait_s: float = 3600) -> np.ndarray:
+    """Read-only memory map of _signs(packed) stored in cache_dir/signs_<content hash>_<rows>.npy; the first process
+    writes it chunk by chunk (small private memory) under a lock file, the others wait for it."""
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    packed = np.ascontiguousarray(packed, dtype=np.uint8)
+    key = hashlib.sha1(packed.tobytes()).hexdigest()[:20]
+    path = cache_dir / f"signs_{key}_{len(packed)}.npy"
+    lock = path.with_suffix(".lock")
+    t0 = time.time()
+    while not path.exists():
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if time.time() - lock.stat().st_mtime > 1800:      # a writer that died: take over
+                lock.unlink(missing_ok=True)
+                continue
+            if time.time() - t0 > wait_s:
+                raise TimeoutError(f"waiting for {path}")
+            time.sleep(2)
+            continue
+        try:
+            tmp = path.with_name(path.stem + f".{os.getpid()}.tmp.npy")
+            mm = np.lib.format.open_memmap(tmp, mode="w+", dtype=np.float32, shape=(len(packed), LONG_BITS))
+            for s in range(0, len(packed), rows_per_chunk):
+                mm[s:s + rows_per_chunk] = _signs(packed[s:s + rows_per_chunk])
+            mm.flush()
+            del mm
+            os.replace(tmp, path)
+        finally:
+            os.close(fd)
+            lock.unlink(missing_ok=True)
+    return np.load(path, mmap_mode="r")
 
 
 def _signs64(u: np.ndarray) -> np.ndarray:
@@ -67,6 +111,12 @@ def set_rule(name: str, rules: dict[str, dict] | None = None) -> tuple[float, bo
                              "stricter than the standard long-hash cutoff)")
     near = bool(r.get("near_exact", True))
     return t, near, td, bool(r.get("near_exact_dihedral", near))
+
+
+def candidate_depad_rule() -> dict:
+    """match() keywords for the candidate-side de-padded hashes (build_reference_hashes.CANDIDATE_DEPAD_RULE)."""
+    from data_engine.decontam.build_reference_hashes import CANDIDATE_DEPAD_RULE
+    return {"long_cap": CANDIDATE_DEPAD_RULE["long_t"], "near_exact": CANDIDATE_DEPAD_RULE["near_exact"]}
 
 
 def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
@@ -137,26 +187,39 @@ class RefIndex:
     def __len__(self) -> int:
         return len(self.ph)
 
+    def signs_matrix(self) -> np.ndarray:
+        """float32 +/-1 [N, LONG_BITS] of the reference long hashes: private, or a shared memory map (SIGNS_CACHE_ENV)."""
+        if self._signs is None:
+            cache = os.environ.get(SIGNS_CACHE_ENV)
+            if cache and len(self.lh) >= SIGNS_CACHE_MIN_ROWS:
+                self._signs = shared_signs(self.lh, Path(cache))
+            else:
+                self._signs = _signs(self.lh)
+        return self._signs
+
     def long_distances(self, lh: np.ndarray) -> np.ndarray:
         """Normalized Hamming distances [n_candidates, N] via +/-1 products: d = (L - x.y) / 2L."""
-        if self._signs is None:
-            self._signs = _signs(self.lh)
+        self.signs_matrix()
         q = _signs(np.asarray(lh, dtype=np.uint8))
         return (LONG_BITS - q @ self._signs.T) / (2.0 * LONG_BITS)
 
-    def match(self, ph: np.ndarray, dh: np.ndarray, lh: np.ndarray) -> list[list[int]]:
+    def match(self, ph: np.ndarray, dh: np.ndarray, lh: np.ndarray, long_cap: float | None = None,
+              near_exact: bool = True) -> list[list[int]]:
         """For each candidate i return indices of matching reference rows (each row under its set's rule).
+        long_cap: a stricter long-hash cutoff for these candidates (min with each row's cutoff); near_exact=False skips
+        the 64-bit near-exact rule (both used for the candidate-side de-padded hashes, CANDIDATE_DEPAD_RULE).
         Computed on exact +/-1 dot products (integers in float32): long-hash Hamming h = (L - x.y) / 2, so normalized
         distance <= t or >= 1 - t  <=>  |x.y| >= L - 2 floor(t L); 64-bit Hamming <= k  <=>  x.y >= 64 - 2k."""
         ph, dh = np.asarray(ph, dtype=np.uint64), np.asarray(dh, dtype=np.uint64)
         lt, near_runs, standard = self.row_rules()
-        if self._signs is None:
-            self._signs = _signs(self.lh)
+        self.signs_matrix()
         if self._cut is None:
             hmax = np.floor(lt.astype(np.float64) * LONG_BITS + 1e-6)
             self._cut = (LONG_BITS - 2.0 * hmax).astype(np.float32)
             self._near = [(a, b, _signs64(self.ph[a:b]), _signs64(self.dh[a:b])) for a, b in near_runs]
         cut = self._cut[0] if standard and len(self._cut) else self._cut[None, :]
+        if long_cap is not None:
+            cut = np.maximum(cut, np.float32(LONG_BITS - 2.0 * np.floor(float(long_cap) * LONG_BITS + 1e-6)))
         out: list[list[int]] = []
         block = max(64, min(BLOCK, BLOCK_CELLS // max(1, len(self.ph))))   # memory stays flat as the index grows
         for s in range(0, len(ph), block):
@@ -165,7 +228,7 @@ class RefIndex:
             np.abs(dot, out=dot)                                        # >= cut at -x.y: intensity-inverted copy
             hit = dot >= cut
             del dot
-            if self._near:
+            if self._near and near_exact:
                 qp, qd = _signs64(ph[s:e]), _signs64(dh[s:e])
                 for a, b, rp, rd in self._near:                         # rows whose set keeps the near-exact rule
                     hit[:, a:b] |= ((qp @ rp.T) >= 64 - 2 * P_EXACT) & ((qd @ rd.T) >= 64 - 2 * D_EXACT)
@@ -178,11 +241,15 @@ def open_image(path: str) -> Image.Image:
 
 
 def _hash_one(args) -> tuple | None:
+    """('raw', phash, dhash, long hash, [extra candidate variants as (name, phash, dhash, long hash)]) or None. Index
+    1-3 are the raw image's hashes (as before 2026-11-26); index 4 holds the de-padded crop when it differs
+    (hashing.candidate_hashes)."""
     load, path = args
     try:
-        return hash_image(load(path), reference=False)[0]
+        hs = candidate_hashes(load(path))
     except Exception:                    # truncated / corrupt file: it cannot be verified clean, so it is dropped
         return None
+    return (*hs[0], hs[1:])
 
 
 @dataclass
@@ -205,13 +272,15 @@ class Deduper:
         if not records or len(self.index) == 0:
             return set()
         hs = self._hashes(records) if hashes is None else hashes
-        ok = [i for i, h in enumerate(hs) if h is not None]
         found = set()
-        if ok:
-            ph = np.array([hs[i][1] for i in ok], dtype=np.uint64)
-            dh = np.array([hs[i][2] for i in ok], dtype=np.uint64)
-            lh = np.stack([hs[i][3] for i in ok])
-            found = {ok[j] for j, m in enumerate(self.index.match(ph, dh, lh)) if m}
+        raw = [(i, h[1], h[2], h[3]) for i, h in enumerate(hs) if h is not None]
+        extra = [(i, v[1], v[2], v[3]) for i, h in enumerate(hs) if h is not None for v in (h[4] if len(h) > 4 else [])]
+        for rows, kw in ((raw, {}), (extra, candidate_depad_rule())):
+            if rows:
+                ph = np.array([r[1] for r in rows], dtype=np.uint64)
+                dh = np.array([r[2] for r in rows], dtype=np.uint64)
+                lh = np.stack([r[3] for r in rows])
+                found |= {rows[j][0] for j, m in enumerate(self.index.match(ph, dh, lh, **kw)) if m}
         if self.embed_hits is not None:
             found |= self.embed_hits(records)
         return found

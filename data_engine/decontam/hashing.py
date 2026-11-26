@@ -127,5 +127,24 @@ def hash_image(img: Image.Image, reference: bool = False, dihedral_bases: tuple[
     return [(name, phash(v), dhash(v), np.packbits(long_hash(v))) for name, v in variants(img, reference, dihedral_bases)]
 
 
+# Candidate-side de-padded hash (2026-11-26): a benchmark copy padded right/bottom with black (pad_to_512) is undone on
+# the reference side by depad(), but depad also crops the image's OWN black right/bottom border (MRI/CT background,
+# endoscopy and fundus masks), so the reference crop no longer frames what the training image frames. Cropping the
+# candidate the same way restores the match: depad(candidate) ~ depad(benchmark copy). Added only when depad crops
+# something and leaves at least CANDIDATE_DEPAD_MIN px per side.
+CANDIDATE_DEPAD_MIN = 16
+
+
+def candidate_hashes(img: Image.Image) -> list[tuple[str, int, int, np.ndarray]]:
+    """Candidate (training / MSV / calibration / RL image) hashes: the image as it is ('raw', first) plus its de-padded
+    crop ('depad') when that differs."""
+    img = img.convert("RGB")
+    out = [("raw", img)]
+    dp = depad(img)
+    if dp.size != img.size and min(dp.size) >= CANDIDATE_DEPAD_MIN:
+        out.append(("depad", dp))
+    return [(name, phash(v), dhash(v), np.packbits(long_hash(v))) for name, v in out]
+
+
 def hamming(a: np.ndarray, b: int | np.ndarray) -> np.ndarray:
     return np.bitwise_count(np.bitwise_xor(np.asarray(a, dtype=np.uint64), np.asarray(b, dtype=np.uint64)))

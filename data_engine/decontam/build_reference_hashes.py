@@ -112,6 +112,14 @@ VOLUME_DIHEDRAL_BASES = ("raw",)
 #     at 0.28: 6.59e-4 (4.10%); at 0.275: 5.26e-4 (3.47%). Long-hash distances between two hashes are always even
 #     multiples of 1/1023 (511 bits set in every hash), so 0.275 admits distances <= 280/1023. Recall of non-rotated
 #     copies 0.816 (old 0.818), of rotated / flipped copies 0.802 (old 0.0). Near-exact rule unchanged.
+# Candidate-side de-padded hash (hashing.candidate_hashes, 2026-11-26): a candidate's de-padded crop is matched with a
+# stricter long-hash cutoff (capped below each set's own) and without the near-exact rule. Calibrated 2026-11-26 on the
+# same training-only pairs as '*' (5,698 benchmark-style copies, 70% padded to 512; 1,058,309 hard-negative pairs):
+# without the de-padded hash, recall on padded copies 0.740 (all copies 0.816), hard-negative FP 5.26e-4 (candidate level
+# 3.47%); with it at 0.12: padded 0.839 (all 0.886), FP 5.54e-4 (3.56%). Looser caps add recall slowly but FP fast
+# (0.14: 0.851 / 6.04e-4; 0.20: 0.869 / 1.31e-3; 0.275: 0.887 / 3.80e-3).
+CANDIDATE_DEPAD_RULE: dict = {"long_t": 0.12, "near_exact": False,
+                              "provenance": "calibration 2026-11-26 on training images only"}
 SET_MATCH_RULES: dict[str, dict] = {
     "*": {"long_t": 0.275, "near_exact": True,
           "provenance": "user approval 2026-11-26 (dihedral variants); calibration 2026-11-26 on training images only"},

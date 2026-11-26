@@ -106,3 +106,31 @@ def test_volume_sets_rotate_the_raw_slice_only():
     im = Image.fromarray((np.arange(64 * 64).reshape(64, 64) % 251).astype(np.uint8))
     rows = hash_image(im, reference=True, dihedral_bases=B.VOLUME_DIHEDRAL_BASES)
     assert [r[0] for r in rows] == ["raw", "depad"] + [f"raw@{op}" for op in DIHEDRAL]
+
+
+def test_padded_copy_of_a_black_bordered_image_needs_the_candidate_depad_hash(tmp_path):
+    """Reference = a benchmark copy padded to 512 of a training image whose own right/bottom border is black: depad() on
+    the reference over-crops (it also removes the image's own border), so only the candidate's de-padded hash
+    (hashing.candidate_hashes, CANDIDATE_DEPAD_RULE) frames the same content."""
+    from data_engine.decontam.hashing import candidate_hashes
+    from data_engine.decontam.index import candidate_depad_rule
+    src = np.zeros((300, 300, 3), np.uint8)
+    src[:200, :210] = np.asarray(image(40, size=(210, 200)))                 # content top-left, black border right/bottom
+    src = Image.fromarray(src)
+    ref = jpeg(pad_to_512(src.resize((240, 240), Image.BICUBIC)), 90)
+    idx = _index([ref])
+    hs = candidate_hashes(src)
+    assert [h[0] for h in hs] == ["raw", "depad"]
+    raw_hit = idx.match(np.array([hs[0][1]], np.uint64), np.array([hs[0][2]], np.uint64), hs[0][3][None])[0]
+    dp_hit = idx.match(np.array([hs[1][1]], np.uint64), np.array([hs[1][2]], np.uint64), hs[1][3][None],
+                       **candidate_depad_rule())[0]
+    assert not raw_hit and dp_hit
+    p = tmp_path / "src.png"
+    src.save(p)
+    dd = Deduper(idx)
+    assert dd.filter([{"dataset_id": "d", "group": "g", "image": str(p)}]) == [] and dd.stats["groups_dropped"] == 1
+    assert len(candidate_hashes(image(41))) == 1                              # nothing to de-pad: raw only
+    other = np.zeros((300, 300, 3), np.uint8)
+    other[:200, :210] = np.asarray(image(42, size=(210, 200)))
+    oh = candidate_hashes(Image.fromarray(other))[1]
+    assert not idx.match(np.array([oh[1]], np.uint64), np.array([oh[2]], np.uint64), oh[3][None], **candidate_depad_rule())[0]
