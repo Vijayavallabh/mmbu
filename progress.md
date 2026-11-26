@@ -473,3 +473,7 @@
 - 2026-11-26 RadImageNet ABANDONED by the user ("Please abandon RadImageNet dataset and proceed"): compliance §5,
   denylist comments, MMBU_PLAN.md (§1, §3 table, WS3 contingency, risks, §12 item 4), feature_list feat-027 and the
   organizer questions updated; it stays excluded in guard (excluded_datasets) and is not pursued further.
+- 2026-11-26 Compliance §2 amended with the user's approval: new allowed use (e) = strict-parser scoring of our
+  checkpoints and the stock bases on dev for checkpoint and data selection (Submission Guide Step 2 item 6),
+  aggregates only out of the quarantine; forbidden: any tuning/training on dev and copying dev strings. MMBU_PLAN.md
+  §8/§10 dev line and §12.5 updated.

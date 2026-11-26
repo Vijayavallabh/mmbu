@@ -19,10 +19,13 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   - (a) aggregate design statistics with no per-item strings (image-size histogram, JPEG quality, overlay colour/thickness statistics, option-count distribution);
   - (b) parse and format sanity checks of our outputs;
   - (c) perceptual-hash decontamination;
-  - (d) one judge-scored run of the frozen final model.
-- **Forbidden until a written organizer ruling:**
-  - judge-scoring our checkpoints on dev;
-  - any selection or tuning on dev;
+  - (d) one judge-scored run of the frozen final model;
+  - (e) judge-scoring our checkpoints and the stock bases with the strict official parser, to choose among checkpoints
+    and to decide which datasets to add (organizer Submission Guide, Step 2 item 6: "checkpoint or data selection
+    only"; disclosed in the final form; added 2026-11-26 with the user's approval). Only aggregate scores leave the
+    quarantine; per-item predictions and judgments stay inside it.
+- **Forbidden:**
+  - any tuning on dev (prompts, decoding, processor or training settings) and any training on dev;
   - copying any dev label, option, question text or metadata value into the registry, the generators or prompts.
 - **Ordering:** registry v1 (labels and metadata cards) is committed from source documents **before** dev access is requested.
 - **Logging:** every dev access is recorded in `/home/prachh/work/mmbu/logs/dev_access.log`.
