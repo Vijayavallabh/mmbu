@@ -1,0 +1,20 @@
+# Step-1 team & track confirmation: draft answers (due 2026-12-10, 23:59:59 PST)
+
+Drafted by the assistant from the Submission Guide (repo root) and our checkpoints; the point of contact (POC) submits
+the form with their own Google account. Fields marked **USER** need the user's input; numbers marked *provisional*
+are updated after the final models are chosen.
+
+| Form field | Draft answer |
+|---|---|
+| Team ID and team name | **USER** (from registration) |
+| Point of contact (name, email; only the POC's Google account can submit the final form) | **USER** |
+| All members: name, email, affiliation | **USER** |
+| Roster changes since registration | **USER** (none known to us) |
+| Track(s) | Track 3 (Efficient) and Track 2 (Medical domain adaptation), with a separately trained checkpoint for each; we ask for approval to enter both (user decision 2026-11-26) |
+| Planned base model, Track 3 | `Qwen/Qwen3.5-0.8B` (adapted: full fine-tuning + distillation from our own Track-2 model; vocabulary rows unused by the model removed) |
+| Planned base model, Track 2 (must be instruct) | `Qwen/Qwen3.5-9B` (instruct) |
+| Approximate total and active parameters, Track 3 | ~0.85B total = active (852,985,920 before vocabulary trimming; *provisional* ~0.7B after trimming), dense, vision encoder included |
+| Approximate total and active parameters, Track 2 | ~9.41B total = active (9,409,813,744), dense, vision encoder included |
+| Architecture family | Qwen3.5 vision-language model (`Qwen3_5ForConditionalGeneration`: hybrid Gated DeltaNet / attention decoder + ViT), natively supported by vLLM |
+| Will the model need `trust_remote_code`? | *Provisional:* **No**. Change to "Yes — custom processor that adds the original image size to the prompt" only if the size-line test (v6r/v7) shows a clear detection gain and the processor works in vLLM; decision by Dec 8. |
+| Over 27B active parameters (API evaluation)? | No (both models) |
