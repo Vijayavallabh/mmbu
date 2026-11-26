@@ -6,8 +6,9 @@ One record per BraTS2021 ID of TCIA's BraTS2021_MappingToTCIA.xlsx (Task 1 train
 Task 2-only cases) with its source-collection IDs, its patient key and the train/holdout side that every registry entry
 holding the patient must use, so that no patient trains in one entry and is held out in another:
   brats21_id      'BraTS2021_NNNNN' (normalised; the xlsx writes eight IDs without the prefix)
-  patient         patient key: the lowest BraTS2021 ID of the patient's IDs. It equals brats21_id except where two IDs
-                  are scans of one patient (brain_tumour_same_patient.json); all IDs of a patient share one side
+  patient         patient key: the lowest BraTS2021 ID of the patient's IDs. It equals brats21_id except where two or
+                  more IDs are scans of one patient (brain_tumour_same_patient.json: documented, pixel-identical or
+                  reviewed shift-tolerant links); all IDs of a patient share one side
   collection      xlsx 'Data Collection (as on TCIA+additional)', e.g. 'UCSF-PDGM', 'UPENN-GBM_Additional', 'Collection 5'
   site_id         xlsx 'Site ID'
   tcia_patient_id xlsx 'PatientID on TCIA Radiology Portal' verbatim, null for 'new-not-previously-in-TCIA'
@@ -17,14 +18,17 @@ holding the patient must use, so that no patient trains in one entry and is held
   msd01_group     that case's group in the msd_task01_braintumour compact cache (subject groups share one), else null
   task1_cohort / task2_cohort   xlsx 'Segmentation (Task 1) Cohort' / 'MGMT (Task 2) Cohort' ('' when blank)
   side            'train' | 'holdout' (one per patient)
-  side_source     'msd01' (the cached msd_task01_braintumour split of the msd01_group of one of the patient's IDs) or
-                  'hash' (core's group hash of '<namespace>::<patient>', namespace 'brats', with the file's holdout frac)
+  side_source     'msd01' (the cached msd_task01_braintumour split of the msd01_group of one of the patient's IDs),
+                  'same_patient' ('train' for every patient with two or more IDs and no MSD Task01 scan: the
+                  conservative same-patient rule of 2026-11-01, so that no scan of a linked patient is held out while
+                  another trains) or 'hash' (core's group hash of '<namespace>::<patient>', namespace 'brats', with the
+                  file's holdout frac; one-ID patients only)
 
 load(args, key) checks the file against adapter_args[key + '_sha256'] (both keys are required, so dropping them cannot
 silently fall back to another side assignment, and a changed file changes the entry's compact config hash) and checks
 the records: sorted unique IDs, well-formed patient keys (the lowest ID of each patient, itself a record), one side and
 side source per patient, hash sides equal to the hash of the patient key, MSD sides carried by an ID with its MSD case
-and group.
+and group, and side 'train' for every patient with several IDs (same_patient, or an MSD Task01 side that is 'train').
 """
 from __future__ import annotations
 
@@ -42,7 +46,7 @@ BRATS_ID = re.compile(r"^BraTS2021_\d{5}$")
 UCSF_ID = re.compile(r"^UCSF-PDGM-(\d{4})$")
 UPENN_ID = re.compile(r"^UPENN-GBM-(\d{5})$")
 SIDES = ("train", "holdout")
-SOURCES = ("msd01", "hash")
+SOURCES = ("msd01", "hash", "same_patient")
 
 
 def hash_side(namespace: str, key: str, frac: float) -> str:
@@ -121,6 +125,11 @@ def parse(raw: bytes, name: str = "crosswalk") -> Crosswalk:
             raise AdapterError(f"{name}: patient {p}: MSD Task01 side without an MSD case and group, or the reverse")
         if source == "hash" and side != hash_side(namespace, p, frac):
             raise AdapterError(f"{name}: patient {p}: side {side} is not the group hash under {namespace!r}")
+        if (source == "same_patient") != (len(recs) > 1 and not msd):
+            raise AdapterError(f"{name}: patient {p}: side_source same_patient is the side source of every patient with "
+                               f"several IDs and no MSD Task01 scan, and of no other ({members}: {source})")
+        if len(recs) > 1 and side != "train":
+            raise AdapterError(f"{name}: patient {p}: a patient with several IDs {members} must train, not {side}")
     return Crosswalk({r["brats21_id"]: r for r in rows}, namespace, frac, hashlib.sha256(raw).hexdigest())
 
 

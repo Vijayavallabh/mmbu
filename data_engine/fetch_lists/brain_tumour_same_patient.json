@@ -1,5 +1,5 @@
 {
- "description": "BraTS 2021 Task 1 training cases that are scans of one patient under two BraTS2021 IDs; evidence for brain_tumour_crosswalk.json (see brain_tumour_crosswalk.py)",
+ "description": "BraTS 2021 cases that are scans of one patient under two BraTS2021 IDs: pixel-identical links (links), links documented by TCIA's UCSF-PDGM metadata (documented_links) and the shift-tolerant screen's candidates for review (shift_candidates; verdicts in brain_tumour_same_patient_review.json); evidence for brain_tumour_crosswalk.json (see brain_tumour_crosswalk.py)",
  "method": {
   "sequences": [
    "t1",
@@ -9,10 +9,31 @@
   "block": 3,
   "same_r": 0.65,
   "margin": 0.25,
-  "volume": "RAS (nibabel io_orientation), 240 x 240 x 153 voxels, block means over the brain (non-zero) voxels, z-scored within the brain, unit vectors; r = dot product; rmin = minimum over the sequences; one patient = mutual best match with rmin >= same_r and a margin >= margin over each case's runner-up"
+  "volume": "RAS (nibabel io_orientation), 240 x 240 x 153 voxels, block means over the brain (non-zero) voxels, z-scored within the brain, unit vectors; r = dot product; rmin = minimum over the sequences; one patient = mutual best match with rmin >= same_r and a margin >= margin over each case's runner-up",
+  "shift": {
+   "sequences": [
+    "flair",
+    "t1ce",
+    "t2"
+   ],
+   "crop_voxels": [
+    80,
+    80,
+    60
+   ],
+   "block": 2,
+   "candidate_margin": 0.05,
+   "documented_id_margin": 0.08,
+   "volume": "RAS volumes cropped around the centroid of the case's label map (all sub-regions), 2 x 2 x 2 block means z-scored over the crop's non-zero blocks, unit vectors; r = dot product; rmin = minimum over the sequences; candidates: see shift_candidates()"
+  }
  },
  "sources": {
-  "brats2021_cases": 1251
+  "brats2021_cases": 1251,
+  "ucsf_pdgm_metadata": {
+   "url": "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv",
+   "file": "ucsf_pdgm/_downloads/UCSF-PDGM-metadata_v5.csv",
+   "sha256": "afc1c23a0eb0597b56e603741e72f2308b4860281187cd3808e05b7a0116fd78"
+  }
  },
  "counts": {
   "pairs": 781875,
@@ -28,7 +49,50 @@
    "0.9": 0.4625,
    "0.99": 0.528
   },
-  "brain_dice_max": 0.9718
+  "brain_dice_max": 0.9718,
+  "documented_links": 2,
+  "shift": {
+   "pairs": 781875,
+   "rmin_quantiles": {
+    "0.5": -0.0014,
+    "0.99": 0.1769,
+    "0.999": 0.267,
+    "0.9999": 0.3776
+   },
+   "margin_quantiles_by_site_group": {
+    "UCSF": {
+     "0.5": 0.0387,
+     "0.9": 0.2549,
+     "0.99": 0.3594,
+     "1.0": 0.4297
+    },
+    "UPENN": {
+     "0.5": 0.0181,
+     "0.9": 0.0623,
+     "0.99": 0.1168,
+     "1.0": 0.1729
+    },
+    "other": {
+     "0.5": 0.019,
+     "0.9": 0.06,
+     "0.99": 0.1159,
+     "1.0": 0.1213
+    }
+   },
+   "candidates": 100,
+   "candidates_by_kind": {
+    "documented_ids": 2,
+    "undocumented": 98
+   },
+   "candidates_by_collections": {
+    "UCSF-PDGM / UCSF-PDGM": 1,
+    "UCSF-PDGM / UCSF-PDGM_Additional": 80,
+    "UCSF-PDGM_Additional / UCSF-PDGM_Additional": 3,
+    "UPENN-GBM / UPENN-GBM": 1,
+    "UPENN-GBM / UPENN-GBM_Additional": 14,
+    "UPENN-GBM_Additional / UPENN-GBM_Additional": 1
+   }
+  }
  },
  "links": [
   {
@@ -321,6 +385,2653 @@
     "t2": 0.5113
    },
    "brain_dice": 0.9431
+  }
+ ],
+ "documented_links": [
+  {
+   "ids": [
+    "BraTS2021_00557",
+    "BraTS2021_00639"
+   ],
+   "scans": {
+    "BraTS2021_00557": "UCSF-PDGM-0429_FU003d",
+    "BraTS2021_00639": "UCSF-PDGM-0429"
+   },
+   "xlsx_patient_numbers": {
+    "BraTS2021_00557": "138",
+    "BraTS2021_00639": "429"
+   },
+   "shift_rmin": 0.2762
+  },
+  {
+   "ids": [
+    "BraTS2021_00626",
+    "BraTS2021_00758"
+   ],
+   "scans": {
+    "BraTS2021_00626": "UCSF-PDGM-0433",
+    "BraTS2021_00758": "UCSF-PDGM-0433_FU007d"
+   },
+   "xlsx_patient_numbers": {
+    "BraTS2021_00626": "433",
+    "BraTS2021_00758": "315"
+   },
+   "shift_rmin": 0.6207
+  }
+ ],
+ "ucsf_unlinked": {
+  "followups_without_brats21_id": [
+   "UCSF-PDGM-0391_FU016d"
+  ],
+  "followups_whose_patient_has_no_brats21_id": [
+   "UCSF-PDGM-0396_FU175d",
+   "UCSF-PDGM-0409_FU001d",
+   "UCSF-PDGM-0431_FU001d"
+  ],
+  "xlsx_rows_naming_no_metadata_scan": [
+   "BraTS2021_00051"
+  ]
+ },
+ "shift_candidates": [
+  {
+   "ids": [
+    "BraTS2021_00003",
+    "BraTS2021_00687"
+   ],
+   "kind": "documented_ids",
+   "rmin": 0.3025,
+   "r": {
+    "flair": 0.5496,
+    "t1ce": 0.3025,
+    "t2": 0.3461
+   },
+   "best": {
+    "BraTS2021_00003": "BraTS2021_00687",
+    "BraTS2021_00687": "BraTS2021_00003"
+   },
+   "margin": {
+    "BraTS2021_00003": 0.1415,
+    "BraTS2021_00687": 0.1041
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00008",
+    "BraTS2021_01559"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4602,
+   "r": {
+    "flair": 0.4927,
+    "t1ce": 0.4602,
+    "t2": 0.5862
+   },
+   "best": {
+    "BraTS2021_00008": "BraTS2021_01559",
+    "BraTS2021_01559": "BraTS2021_00008"
+   },
+   "margin": {
+    "BraTS2021_00008": 0.33,
+    "BraTS2021_01559": 0.2759
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00014",
+    "BraTS2021_01566"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2024,
+   "r": {
+    "flair": 0.2857,
+    "t1ce": 0.2024,
+    "t2": 0.2732
+   },
+   "best": {
+    "BraTS2021_00014": "BraTS2021_01566",
+    "BraTS2021_01566": "BraTS2021_00014"
+   },
+   "margin": {
+    "BraTS2021_00014": 0.0375,
+    "BraTS2021_01566": 0.0528
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00016",
+    "BraTS2021_01544"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2609,
+   "r": {
+    "flair": 0.6423,
+    "t1ce": 0.2609,
+    "t2": 0.394
+   },
+   "best": {
+    "BraTS2021_00016": "BraTS2021_01544",
+    "BraTS2021_01544": "BraTS2021_01318"
+   },
+   "margin": {
+    "BraTS2021_00016": 0.0655,
+    "BraTS2021_01544": 0.0192
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00017",
+    "BraTS2021_01558"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2711,
+   "r": {
+    "flair": 0.6172,
+    "t1ce": 0.2711,
+    "t2": 0.3952
+   },
+   "best": {
+    "BraTS2021_00017": "BraTS2021_01558",
+    "BraTS2021_01558": "BraTS2021_00017"
+   },
+   "margin": {
+    "BraTS2021_00017": 0.0922,
+    "BraTS2021_01558": 0.038
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00021",
+    "BraTS2021_01541"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3958,
+   "r": {
+    "flair": 0.5703,
+    "t1ce": 0.3958,
+    "t2": 0.5225
+   },
+   "best": {
+    "BraTS2021_00021": "BraTS2021_01541",
+    "BraTS2021_01541": "BraTS2021_00021"
+   },
+   "margin": {
+    "BraTS2021_00021": 0.2656,
+    "BraTS2021_01541": 0.2739
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00036",
+    "BraTS2021_01552"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4422,
+   "r": {
+    "flair": 0.704,
+    "t1ce": 0.4422,
+    "t2": 0.5103
+   },
+   "best": {
+    "BraTS2021_00036": "BraTS2021_01552",
+    "BraTS2021_01552": "BraTS2021_00036"
+   },
+   "margin": {
+    "BraTS2021_00036": 0.2114,
+    "BraTS2021_01552": 0.2692
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00045",
+    "BraTS2021_01557"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3948,
+   "r": {
+    "flair": 0.4761,
+    "t1ce": 0.3948,
+    "t2": 0.5
+   },
+   "best": {
+    "BraTS2021_00045": "BraTS2021_01557",
+    "BraTS2021_01557": "BraTS2021_00045"
+   },
+   "margin": {
+    "BraTS2021_00045": 0.1766,
+    "BraTS2021_01557": 0.1305
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00048",
+    "BraTS2021_01544"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2795,
+   "r": {
+    "flair": 0.6197,
+    "t1ce": 0.2795,
+    "t2": 0.3859
+   },
+   "best": {
+    "BraTS2021_00048": "BraTS2021_01544",
+    "BraTS2021_01544": "BraTS2021_01318"
+   },
+   "margin": {
+    "BraTS2021_00048": 0.0893,
+    "BraTS2021_01544": 0.0192
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00049",
+    "BraTS2021_01560"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2479,
+   "r": {
+    "flair": 0.2479,
+    "t1ce": 0.2518,
+    "t2": 0.2561
+   },
+   "best": {
+    "BraTS2021_00049": "BraTS2021_01560",
+    "BraTS2021_01560": "BraTS2021_00049"
+   },
+   "margin": {
+    "BraTS2021_00049": 0.0525,
+    "BraTS2021_01560": 0.0671
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00053",
+    "BraTS2021_01565"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4731,
+   "r": {
+    "flair": 0.8008,
+    "t1ce": 0.4731,
+    "t2": 0.7026
+   },
+   "best": {
+    "BraTS2021_00053": "BraTS2021_01565",
+    "BraTS2021_01565": "BraTS2021_00053"
+   },
+   "margin": {
+    "BraTS2021_00053": 0.2527,
+    "BraTS2021_01565": 0.1972
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00056",
+    "BraTS2021_01540"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5729,
+   "r": {
+    "flair": 0.785,
+    "t1ce": 0.5729,
+    "t2": 0.6344
+   },
+   "best": {
+    "BraTS2021_00056": "BraTS2021_01540",
+    "BraTS2021_01540": "BraTS2021_00056"
+   },
+   "margin": {
+    "BraTS2021_00056": 0.2176,
+    "BraTS2021_01540": 0.3128
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00058",
+    "BraTS2021_01549"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2766,
+   "r": {
+    "flair": 0.5143,
+    "t1ce": 0.2766,
+    "t2": 0.4064
+   },
+   "best": {
+    "BraTS2021_00058": "BraTS2021_01549",
+    "BraTS2021_01549": "BraTS2021_00058"
+   },
+   "margin": {
+    "BraTS2021_00058": 0.103,
+    "BraTS2021_01549": 0.0957
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00087",
+    "BraTS2021_01539"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3194,
+   "r": {
+    "flair": 0.4762,
+    "t1ce": 0.3632,
+    "t2": 0.3194
+   },
+   "best": {
+    "BraTS2021_00087": "BraTS2021_01539",
+    "BraTS2021_01539": "BraTS2021_00087"
+   },
+   "margin": {
+    "BraTS2021_00087": 0.0899,
+    "BraTS2021_01539": 0.0275
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00088",
+    "BraTS2021_01547"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3419,
+   "r": {
+    "flair": 0.6966,
+    "t1ce": 0.3419,
+    "t2": 0.5478
+   },
+   "best": {
+    "BraTS2021_00088": "BraTS2021_01547",
+    "BraTS2021_01547": "BraTS2021_00088"
+   },
+   "margin": {
+    "BraTS2021_00088": 0.1432,
+    "BraTS2021_01547": 0.1643
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00090",
+    "BraTS2021_01563"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4758,
+   "r": {
+    "flair": 0.6398,
+    "t1ce": 0.4758,
+    "t2": 0.6369
+   },
+   "best": {
+    "BraTS2021_00090": "BraTS2021_01563",
+    "BraTS2021_01563": "BraTS2021_00090"
+   },
+   "margin": {
+    "BraTS2021_00090": 0.2062,
+    "BraTS2021_01563": 0.2067
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00095",
+    "BraTS2021_01554"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4996,
+   "r": {
+    "flair": 0.6164,
+    "t1ce": 0.4996,
+    "t2": 0.7239
+   },
+   "best": {
+    "BraTS2021_00095": "BraTS2021_01554",
+    "BraTS2021_01554": "BraTS2021_00095"
+   },
+   "margin": {
+    "BraTS2021_00095": 0.3091,
+    "BraTS2021_01554": 0.267
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00096",
+    "BraTS2021_01564"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3694,
+   "r": {
+    "flair": 0.8573,
+    "t1ce": 0.3694,
+    "t2": 0.8055
+   },
+   "best": {
+    "BraTS2021_00096": "BraTS2021_01564",
+    "BraTS2021_01564": "BraTS2021_00096"
+   },
+   "margin": {
+    "BraTS2021_00096": 0.054,
+    "BraTS2021_01564": 0.1304
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00097",
+    "BraTS2021_01538"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2915,
+   "r": {
+    "flair": 0.4925,
+    "t1ce": 0.2915,
+    "t2": 0.2971
+   },
+   "best": {
+    "BraTS2021_00097": "BraTS2021_01538",
+    "BraTS2021_01538": "BraTS2021_00097"
+   },
+   "margin": {
+    "BraTS2021_00097": 0.1002,
+    "BraTS2021_01538": 0.0185
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00199",
+    "BraTS2021_01307"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.1816,
+   "r": {
+    "flair": 0.3074,
+    "t1ce": 0.1816,
+    "t2": 0.3058
+   },
+   "best": {
+    "BraTS2021_00199": "BraTS2021_01307",
+    "BraTS2021_01307": "BraTS2021_01425"
+   },
+   "margin": {
+    "BraTS2021_00199": 0.0556,
+    "BraTS2021_01307": 0.0135
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00204",
+    "BraTS2021_01332"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2408,
+   "r": {
+    "flair": 0.2509,
+    "t1ce": 0.2646,
+    "t2": 0.2408
+   },
+   "best": {
+    "BraTS2021_00204": "BraTS2021_01332",
+    "BraTS2021_01332": "BraTS2021_00204"
+   },
+   "margin": {
+    "BraTS2021_00204": 0.0868,
+    "BraTS2021_01332": 0.04
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00210",
+    "BraTS2021_01392"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4439,
+   "r": {
+    "flair": 0.6739,
+    "t1ce": 0.4439,
+    "t2": 0.6
+   },
+   "best": {
+    "BraTS2021_00210": "BraTS2021_01392",
+    "BraTS2021_01392": "BraTS2021_00210"
+   },
+   "margin": {
+    "BraTS2021_00210": 0.1336,
+    "BraTS2021_01392": 0.0455
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00214",
+    "BraTS2021_01381"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3251,
+   "r": {
+    "flair": 0.5027,
+    "t1ce": 0.3251,
+    "t2": 0.4331
+   },
+   "best": {
+    "BraTS2021_00214": "BraTS2021_01381",
+    "BraTS2021_01381": "BraTS2021_00214"
+   },
+   "margin": {
+    "BraTS2021_00214": 0.0493,
+    "BraTS2021_01381": 0.0503
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00221",
+    "BraTS2021_00839"
+   ],
+   "kind": "documented_ids",
+   "rmin": 0.2313,
+   "r": {
+    "flair": 0.3637,
+    "t1ce": 0.2313,
+    "t2": 0.3515
+   },
+   "best": {
+    "BraTS2021_00221": "BraTS2021_00839",
+    "BraTS2021_00839": "BraTS2021_00221"
+   },
+   "margin": {
+    "BraTS2021_00221": 0.0991,
+    "BraTS2021_00839": 0.1274
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00270",
+    "BraTS2021_01317"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2357,
+   "r": {
+    "flair": 0.3569,
+    "t1ce": 0.2454,
+    "t2": 0.2357
+   },
+   "best": {
+    "BraTS2021_00270": "BraTS2021_01546",
+    "BraTS2021_01317": "BraTS2021_00270"
+   },
+   "margin": {
+    "BraTS2021_00270": 0.0139,
+    "BraTS2021_01317": 0.0596
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00376",
+    "BraTS2021_01369"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2626,
+   "r": {
+    "flair": 0.3815,
+    "t1ce": 0.2626,
+    "t2": 0.3231
+   },
+   "best": {
+    "BraTS2021_00376": "BraTS2021_01369",
+    "BraTS2021_01369": "BraTS2021_00376"
+   },
+   "margin": {
+    "BraTS2021_00376": 0.092,
+    "BraTS2021_01369": 0.0991
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00379",
+    "BraTS2021_01370"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2375,
+   "r": {
+    "flair": 0.4307,
+    "t1ce": 0.2375,
+    "t2": 0.4263
+   },
+   "best": {
+    "BraTS2021_00379": "BraTS2021_01370",
+    "BraTS2021_01370": "BraTS2021_00379"
+   },
+   "margin": {
+    "BraTS2021_00379": 0.0658,
+    "BraTS2021_01370": 0.047
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00380",
+    "BraTS2021_01327"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2072,
+   "r": {
+    "flair": 0.3023,
+    "t1ce": 0.2072,
+    "t2": 0.3992
+   },
+   "best": {
+    "BraTS2021_00380": "BraTS2021_01327",
+    "BraTS2021_01327": "BraTS2021_00584"
+   },
+   "margin": {
+    "BraTS2021_00380": 0.1061,
+    "BraTS2021_01327": 0.0081
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00416",
+    "BraTS2021_01321"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3128,
+   "r": {
+    "flair": 0.55,
+    "t1ce": 0.3128,
+    "t2": 0.3855
+   },
+   "best": {
+    "BraTS2021_00416": "BraTS2021_01321",
+    "BraTS2021_01321": "BraTS2021_01032"
+   },
+   "margin": {
+    "BraTS2021_00416": 0.08,
+    "BraTS2021_01321": 0.0394
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00426",
+    "BraTS2021_01371"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3316,
+   "r": {
+    "flair": 0.553,
+    "t1ce": 0.3316,
+    "t2": 0.3661
+   },
+   "best": {
+    "BraTS2021_00426": "BraTS2021_01371",
+    "BraTS2021_01371": "BraTS2021_00426"
+   },
+   "margin": {
+    "BraTS2021_00426": 0.0275,
+    "BraTS2021_01371": 0.0552
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_00464",
+    "BraTS2021_01580"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4552,
+   "r": {
+    "flair": 0.4552,
+    "t1ce": 0.5815,
+    "t2": 0.5575
+   },
+   "best": {
+    "BraTS2021_00464": "BraTS2021_01580",
+    "BraTS2021_01580": "BraTS2021_00464"
+   },
+   "margin": {
+    "BraTS2021_00464": 0.2432,
+    "BraTS2021_01580": 0.3197
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00469",
+    "BraTS2021_01582"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5138,
+   "r": {
+    "flair": 0.5851,
+    "t1ce": 0.5138,
+    "t2": 0.5557
+   },
+   "best": {
+    "BraTS2021_00469": "BraTS2021_01582",
+    "BraTS2021_01582": "BraTS2021_00469"
+   },
+   "margin": {
+    "BraTS2021_00469": 0.2935,
+    "BraTS2021_01582": 0.2522
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00477",
+    "BraTS2021_01598"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5583,
+   "r": {
+    "flair": 0.5583,
+    "t1ce": 0.624,
+    "t2": 0.6354
+   },
+   "best": {
+    "BraTS2021_00477": "BraTS2021_01598",
+    "BraTS2021_01598": "BraTS2021_00477"
+   },
+   "margin": {
+    "BraTS2021_00477": 0.3432,
+    "BraTS2021_01598": 0.3098
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00478",
+    "BraTS2021_01589"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3485,
+   "r": {
+    "flair": 0.5304,
+    "t1ce": 0.3485,
+    "t2": 0.3562
+   },
+   "best": {
+    "BraTS2021_00478": "BraTS2021_01589",
+    "BraTS2021_01589": "BraTS2021_00478"
+   },
+   "margin": {
+    "BraTS2021_00478": 0.1555,
+    "BraTS2021_01589": 0.0714
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00481",
+    "BraTS2021_01573"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.473,
+   "r": {
+    "flair": 0.6518,
+    "t1ce": 0.473,
+    "t2": 0.5498
+   },
+   "best": {
+    "BraTS2021_00481": "BraTS2021_01573",
+    "BraTS2021_01573": "BraTS2021_00481"
+   },
+   "margin": {
+    "BraTS2021_00481": 0.2083,
+    "BraTS2021_01573": 0.1581
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00483",
+    "BraTS2021_01581"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4224,
+   "r": {
+    "flair": 0.7215,
+    "t1ce": 0.4224,
+    "t2": 0.7191
+   },
+   "best": {
+    "BraTS2021_00483": "BraTS2021_01581",
+    "BraTS2021_01581": "BraTS2021_00483"
+   },
+   "margin": {
+    "BraTS2021_00483": 0.1749,
+    "BraTS2021_01581": 0.2284
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00491",
+    "BraTS2021_01576"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4437,
+   "r": {
+    "flair": 0.8259,
+    "t1ce": 0.4437,
+    "t2": 0.6581
+   },
+   "best": {
+    "BraTS2021_00491": "BraTS2021_01576",
+    "BraTS2021_01576": "BraTS2021_00491"
+   },
+   "margin": {
+    "BraTS2021_00491": 0.2326,
+    "BraTS2021_01576": 0.2909
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00495",
+    "BraTS2021_01595"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2981,
+   "r": {
+    "flair": 0.7174,
+    "t1ce": 0.2981,
+    "t2": 0.7137
+   },
+   "best": {
+    "BraTS2021_00495": "BraTS2021_01595",
+    "BraTS2021_01595": "BraTS2021_00495"
+   },
+   "margin": {
+    "BraTS2021_00495": 0.087,
+    "BraTS2021_01595": 0.0825
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00498",
+    "BraTS2021_01579"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2609,
+   "r": {
+    "flair": 0.6439,
+    "t1ce": 0.2609,
+    "t2": 0.4654
+   },
+   "best": {
+    "BraTS2021_00498": "BraTS2021_01579",
+    "BraTS2021_01579": "BraTS2021_01168"
+   },
+   "margin": {
+    "BraTS2021_00498": 0.0846,
+    "BraTS2021_01579": 0.0108
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00499",
+    "BraTS2021_01602"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.6321,
+   "r": {
+    "flair": 0.762,
+    "t1ce": 0.6327,
+    "t2": 0.6321
+   },
+   "best": {
+    "BraTS2021_00499": "BraTS2021_01602",
+    "BraTS2021_01602": "BraTS2021_00499"
+   },
+   "margin": {
+    "BraTS2021_00499": 0.4297,
+    "BraTS2021_01602": 0.3809
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00500",
+    "BraTS2021_01590"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.497,
+   "r": {
+    "flair": 0.7313,
+    "t1ce": 0.497,
+    "t2": 0.6115
+   },
+   "best": {
+    "BraTS2021_00500": "BraTS2021_01590",
+    "BraTS2021_01590": "BraTS2021_00500"
+   },
+   "margin": {
+    "BraTS2021_00500": 0.2599,
+    "BraTS2021_01590": 0.2529
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00517",
+    "BraTS2021_01568"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.6135,
+   "r": {
+    "flair": 0.8206,
+    "t1ce": 0.6135,
+    "t2": 0.7885
+   },
+   "best": {
+    "BraTS2021_00517": "BraTS2021_01568",
+    "BraTS2021_01568": "BraTS2021_00517"
+   },
+   "margin": {
+    "BraTS2021_00517": 0.3253,
+    "BraTS2021_01568": 0.2584
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00518",
+    "BraTS2021_01583"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5436,
+   "r": {
+    "flair": 0.6887,
+    "t1ce": 0.5436,
+    "t2": 0.645
+   },
+   "best": {
+    "BraTS2021_00518": "BraTS2021_01583",
+    "BraTS2021_01583": "BraTS2021_00518"
+   },
+   "margin": {
+    "BraTS2021_00518": 0.2759,
+    "BraTS2021_01583": 0.2971
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00520",
+    "BraTS2021_01586"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3379,
+   "r": {
+    "flair": 0.4292,
+    "t1ce": 0.3523,
+    "t2": 0.3379
+   },
+   "best": {
+    "BraTS2021_00520": "BraTS2021_01586",
+    "BraTS2021_01586": "BraTS2021_00520"
+   },
+   "margin": {
+    "BraTS2021_00520": 0.0651,
+    "BraTS2021_01586": 0.0366
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00525",
+    "BraTS2021_01572"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4857,
+   "r": {
+    "flair": 0.6341,
+    "t1ce": 0.4857,
+    "t2": 0.7394
+   },
+   "best": {
+    "BraTS2021_00525": "BraTS2021_01572",
+    "BraTS2021_01572": "BraTS2021_00525"
+   },
+   "margin": {
+    "BraTS2021_00525": 0.065,
+    "BraTS2021_01572": 0.0777
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00540",
+    "BraTS2021_01594"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4885,
+   "r": {
+    "flair": 0.4885,
+    "t1ce": 0.5858,
+    "t2": 0.6969
+   },
+   "best": {
+    "BraTS2021_00540": "BraTS2021_01594",
+    "BraTS2021_01594": "BraTS2021_00540"
+   },
+   "margin": {
+    "BraTS2021_00540": 0.3559,
+    "BraTS2021_01594": 0.3562
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00545",
+    "BraTS2021_01585"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2821,
+   "r": {
+    "flair": 0.6291,
+    "t1ce": 0.2821,
+    "t2": 0.5324
+   },
+   "best": {
+    "BraTS2021_00545": "BraTS2021_01585",
+    "BraTS2021_01585": "BraTS2021_00545"
+   },
+   "margin": {
+    "BraTS2021_00545": 0.1075,
+    "BraTS2021_01585": 0.0636
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00547",
+    "BraTS2021_01571"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.298,
+   "r": {
+    "flair": 0.5673,
+    "t1ce": 0.298,
+    "t2": 0.3805
+   },
+   "best": {
+    "BraTS2021_00547": "BraTS2021_01571",
+    "BraTS2021_01571": "BraTS2021_00547"
+   },
+   "margin": {
+    "BraTS2021_00547": 0.037,
+    "BraTS2021_01571": 0.0633
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00548",
+    "BraTS2021_01569"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5529,
+   "r": {
+    "flair": 0.7267,
+    "t1ce": 0.5529,
+    "t2": 0.5646
+   },
+   "best": {
+    "BraTS2021_00548": "BraTS2021_01569",
+    "BraTS2021_01569": "BraTS2021_00548"
+   },
+   "margin": {
+    "BraTS2021_00548": 0.2462,
+    "BraTS2021_01569": 0.2049
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00549",
+    "BraTS2021_01575"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4504,
+   "r": {
+    "flair": 0.6559,
+    "t1ce": 0.4504,
+    "t2": 0.4979
+   },
+   "best": {
+    "BraTS2021_00549": "BraTS2021_01575",
+    "BraTS2021_01575": "BraTS2021_00549"
+   },
+   "margin": {
+    "BraTS2021_00549": 0.1432,
+    "BraTS2021_01575": 0.1109
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00552",
+    "BraTS2021_01577"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4549,
+   "r": {
+    "flair": 0.6267,
+    "t1ce": 0.4549,
+    "t2": 0.5348
+   },
+   "best": {
+    "BraTS2021_00552": "BraTS2021_01577",
+    "BraTS2021_01577": "BraTS2021_00552"
+   },
+   "margin": {
+    "BraTS2021_00552": 0.2055,
+    "BraTS2021_01577": 0.2364
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00555",
+    "BraTS2021_01599"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4878,
+   "r": {
+    "flair": 0.5621,
+    "t1ce": 0.5313,
+    "t2": 0.4878
+   },
+   "best": {
+    "BraTS2021_00555": "BraTS2021_01599",
+    "BraTS2021_01599": "BraTS2021_00555"
+   },
+   "margin": {
+    "BraTS2021_00555": 0.3156,
+    "BraTS2021_01599": 0.2918
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00556",
+    "BraTS2021_01584"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3768,
+   "r": {
+    "flair": 0.5101,
+    "t1ce": 0.3768,
+    "t2": 0.5405
+   },
+   "best": {
+    "BraTS2021_00556": "BraTS2021_01584",
+    "BraTS2021_01584": "BraTS2021_00556"
+   },
+   "margin": {
+    "BraTS2021_00556": 0.1518,
+    "BraTS2021_01584": 0.1869
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00558",
+    "BraTS2021_01587"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3912,
+   "r": {
+    "flair": 0.424,
+    "t1ce": 0.3912,
+    "t2": 0.4812
+   },
+   "best": {
+    "BraTS2021_00558": "BraTS2021_01587",
+    "BraTS2021_01587": "BraTS2021_00558"
+   },
+   "margin": {
+    "BraTS2021_00558": 0.1467,
+    "BraTS2021_01587": 0.0846
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00607",
+    "BraTS2021_01645"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3621,
+   "r": {
+    "flair": 0.6146,
+    "t1ce": 0.3621,
+    "t2": 0.5497
+   },
+   "best": {
+    "BraTS2021_00607": "BraTS2021_01645",
+    "BraTS2021_01645": "BraTS2021_00607"
+   },
+   "margin": {
+    "BraTS2021_00607": 0.2323,
+    "BraTS2021_01645": 0.2053
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00608",
+    "BraTS2021_01639"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4398,
+   "r": {
+    "flair": 0.7111,
+    "t1ce": 0.4398,
+    "t2": 0.7213
+   },
+   "best": {
+    "BraTS2021_00608": "BraTS2021_01639",
+    "BraTS2021_01639": "BraTS2021_00608"
+   },
+   "margin": {
+    "BraTS2021_00608": 0.2476,
+    "BraTS2021_01639": 0.1498
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00611",
+    "BraTS2021_01649"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3319,
+   "r": {
+    "flair": 0.4872,
+    "t1ce": 0.3319,
+    "t2": 0.4424
+   },
+   "best": {
+    "BraTS2021_00611": "BraTS2021_01649",
+    "BraTS2021_01649": "BraTS2021_00611"
+   },
+   "margin": {
+    "BraTS2021_00611": 0.1524,
+    "BraTS2021_01649": 0.0423
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00620",
+    "BraTS2021_01650"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3447,
+   "r": {
+    "flair": 0.5466,
+    "t1ce": 0.5124,
+    "t2": 0.3447
+   },
+   "best": {
+    "BraTS2021_00620": "BraTS2021_01650",
+    "BraTS2021_01650": "BraTS2021_00620"
+   },
+   "margin": {
+    "BraTS2021_00620": 0.1126,
+    "BraTS2021_01650": 0.0232
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00630",
+    "BraTS2021_01655"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4777,
+   "r": {
+    "flair": 0.4777,
+    "t1ce": 0.5121,
+    "t2": 0.6566
+   },
+   "best": {
+    "BraTS2021_00630": "BraTS2021_01655",
+    "BraTS2021_01655": "BraTS2021_00630"
+   },
+   "margin": {
+    "BraTS2021_00630": 0.2551,
+    "BraTS2021_01655": 0.2561
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00641",
+    "BraTS2021_01643"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.6739,
+   "r": {
+    "flair": 0.6739,
+    "t1ce": 0.6944,
+    "t2": 0.8408
+   },
+   "best": {
+    "BraTS2021_00641": "BraTS2021_01643",
+    "BraTS2021_01643": "BraTS2021_00641"
+   },
+   "margin": {
+    "BraTS2021_00641": 0.3469,
+    "BraTS2021_01643": 0.2873
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00645",
+    "BraTS2021_01651"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2621,
+   "r": {
+    "flair": 0.3291,
+    "t1ce": 0.2621,
+    "t2": 0.2857
+   },
+   "best": {
+    "BraTS2021_00645": "BraTS2021_01651",
+    "BraTS2021_01651": "BraTS2021_00645"
+   },
+   "margin": {
+    "BraTS2021_00645": 0.0813,
+    "BraTS2021_01651": 0.0589
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00646",
+    "BraTS2021_01648"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5681,
+   "r": {
+    "flair": 0.5847,
+    "t1ce": 0.5681,
+    "t2": 0.6116
+   },
+   "best": {
+    "BraTS2021_00646": "BraTS2021_01648",
+    "BraTS2021_01648": "BraTS2021_00646"
+   },
+   "margin": {
+    "BraTS2021_00646": 0.2781,
+    "BraTS2021_01648": 0.2925
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00649",
+    "BraTS2021_01652"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2785,
+   "r": {
+    "flair": 0.5686,
+    "t1ce": 0.2785,
+    "t2": 0.5154
+   },
+   "best": {
+    "BraTS2021_00649": "BraTS2021_01652",
+    "BraTS2021_01652": "BraTS2021_00649"
+   },
+   "margin": {
+    "BraTS2021_00649": 0.0588,
+    "BraTS2021_01652": 0.0756
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00654",
+    "BraTS2021_01653"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3639,
+   "r": {
+    "flair": 0.618,
+    "t1ce": 0.3639,
+    "t2": 0.5197
+   },
+   "best": {
+    "BraTS2021_00654": "BraTS2021_01653",
+    "BraTS2021_01653": "BraTS2021_00654"
+   },
+   "margin": {
+    "BraTS2021_00654": 0.1619,
+    "BraTS2021_01653": 0.1881
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00655",
+    "BraTS2021_01654"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4027,
+   "r": {
+    "flair": 0.5722,
+    "t1ce": 0.48,
+    "t2": 0.4027
+   },
+   "best": {
+    "BraTS2021_00655": "BraTS2021_01654",
+    "BraTS2021_01654": "BraTS2021_00655"
+   },
+   "margin": {
+    "BraTS2021_00655": 0.1943,
+    "BraTS2021_01654": 0.2337
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00674",
+    "BraTS2021_01641"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2996,
+   "r": {
+    "flair": 0.5084,
+    "t1ce": 0.2996,
+    "t2": 0.4483
+   },
+   "best": {
+    "BraTS2021_00674": "BraTS2021_01641",
+    "BraTS2021_01641": "BraTS2021_00674"
+   },
+   "margin": {
+    "BraTS2021_00674": 0.129,
+    "BraTS2021_01641": 0.2022
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00676",
+    "BraTS2021_01638"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4106,
+   "r": {
+    "flair": 0.5958,
+    "t1ce": 0.4106,
+    "t2": 0.6103
+   },
+   "best": {
+    "BraTS2021_00676": "BraTS2021_01638",
+    "BraTS2021_01638": "BraTS2021_00676"
+   },
+   "margin": {
+    "BraTS2021_00676": 0.2903,
+    "BraTS2021_01638": 0.2287
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00680",
+    "BraTS2021_01613"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4213,
+   "r": {
+    "flair": 0.539,
+    "t1ce": 0.4726,
+    "t2": 0.4213
+   },
+   "best": {
+    "BraTS2021_00680": "BraTS2021_01613",
+    "BraTS2021_01613": "BraTS2021_00680"
+   },
+   "margin": {
+    "BraTS2021_00680": 0.194,
+    "BraTS2021_01613": 0.2031
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00682",
+    "BraTS2021_01609"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4449,
+   "r": {
+    "flair": 0.6646,
+    "t1ce": 0.4449,
+    "t2": 0.5445
+   },
+   "best": {
+    "BraTS2021_00682": "BraTS2021_01609",
+    "BraTS2021_01609": "BraTS2021_00682"
+   },
+   "margin": {
+    "BraTS2021_00682": 0.1864,
+    "BraTS2021_01609": 0.0994
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00683",
+    "BraTS2021_01634"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3861,
+   "r": {
+    "flair": 0.5295,
+    "t1ce": 0.3861,
+    "t2": 0.4381
+   },
+   "best": {
+    "BraTS2021_00683": "BraTS2021_01634",
+    "BraTS2021_01634": "BraTS2021_00683"
+   },
+   "margin": {
+    "BraTS2021_00683": 0.1211,
+    "BraTS2021_01634": 0.1477
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00689",
+    "BraTS2021_01619"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4157,
+   "r": {
+    "flair": 0.6081,
+    "t1ce": 0.4157,
+    "t2": 0.582
+   },
+   "best": {
+    "BraTS2021_00689": "BraTS2021_01619",
+    "BraTS2021_01619": "BraTS2021_00689"
+   },
+   "margin": {
+    "BraTS2021_00689": 0.1327,
+    "BraTS2021_01619": 0.1153
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00691",
+    "BraTS2021_01612"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.419,
+   "r": {
+    "flair": 0.657,
+    "t1ce": 0.419,
+    "t2": 0.5387
+   },
+   "best": {
+    "BraTS2021_00691": "BraTS2021_01612",
+    "BraTS2021_01612": "BraTS2021_00691"
+   },
+   "margin": {
+    "BraTS2021_00691": 0.1585,
+    "BraTS2021_01612": 0.1199
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00692",
+    "BraTS2021_01607"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5277,
+   "r": {
+    "flair": 0.6995,
+    "t1ce": 0.5277,
+    "t2": 0.5361
+   },
+   "best": {
+    "BraTS2021_00692": "BraTS2021_01607",
+    "BraTS2021_01607": "BraTS2021_00692"
+   },
+   "margin": {
+    "BraTS2021_00692": 0.3464,
+    "BraTS2021_01607": 0.2796
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00714",
+    "BraTS2021_01627"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2841,
+   "r": {
+    "flair": 0.5375,
+    "t1ce": 0.2841,
+    "t2": 0.4538
+   },
+   "best": {
+    "BraTS2021_00714": "BraTS2021_01627",
+    "BraTS2021_01627": "BraTS2021_00714"
+   },
+   "margin": {
+    "BraTS2021_00714": 0.1525,
+    "BraTS2021_01627": 0.0719
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00715",
+    "BraTS2021_01617"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2554,
+   "r": {
+    "flair": 0.3259,
+    "t1ce": 0.4224,
+    "t2": 0.2554
+   },
+   "best": {
+    "BraTS2021_00715": "BraTS2021_01617",
+    "BraTS2021_01617": "BraTS2021_00455"
+   },
+   "margin": {
+    "BraTS2021_00715": 0.0743,
+    "BraTS2021_01617": 0.0384
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00725",
+    "BraTS2021_01606"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2891,
+   "r": {
+    "flair": 0.2891,
+    "t1ce": 0.486,
+    "t2": 0.516
+   },
+   "best": {
+    "BraTS2021_00725": "BraTS2021_01606",
+    "BraTS2021_01606": "BraTS2021_00725"
+   },
+   "margin": {
+    "BraTS2021_00725": 0.0766,
+    "BraTS2021_01606": 0.066
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00727",
+    "BraTS2021_01632"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3064,
+   "r": {
+    "flair": 0.5983,
+    "t1ce": 0.3064,
+    "t2": 0.6262
+   },
+   "best": {
+    "BraTS2021_00727": "BraTS2021_00656",
+    "BraTS2021_01632": "BraTS2021_00727"
+   },
+   "margin": {
+    "BraTS2021_00727": 0.0205,
+    "BraTS2021_01632": 0.0853
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00729",
+    "BraTS2021_01622"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2358,
+   "r": {
+    "flair": 0.3653,
+    "t1ce": 0.2358,
+    "t2": 0.3372
+   },
+   "best": {
+    "BraTS2021_00729": "BraTS2021_00289",
+    "BraTS2021_01622": "BraTS2021_00729"
+   },
+   "margin": {
+    "BraTS2021_00729": 0.0412,
+    "BraTS2021_01622": 0.0902
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00730",
+    "BraTS2021_01630"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.42,
+   "r": {
+    "flair": 0.6651,
+    "t1ce": 0.42,
+    "t2": 0.5394
+   },
+   "best": {
+    "BraTS2021_00730": "BraTS2021_01630",
+    "BraTS2021_01630": "BraTS2021_00730"
+   },
+   "margin": {
+    "BraTS2021_00730": 0.2175,
+    "BraTS2021_01630": 0.1541
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00734",
+    "BraTS2021_01603"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4179,
+   "r": {
+    "flair": 0.5928,
+    "t1ce": 0.4179,
+    "t2": 0.6885
+   },
+   "best": {
+    "BraTS2021_00734": "BraTS2021_01603",
+    "BraTS2021_01603": "BraTS2021_00734"
+   },
+   "margin": {
+    "BraTS2021_00734": 0.2087,
+    "BraTS2021_01603": 0.0979
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00735",
+    "BraTS2021_01624"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2691,
+   "r": {
+    "flair": 0.3124,
+    "t1ce": 0.2691,
+    "t2": 0.4089
+   },
+   "best": {
+    "BraTS2021_00735": "BraTS2021_01535",
+    "BraTS2021_01624": "BraTS2021_00735"
+   },
+   "margin": {
+    "BraTS2021_00735": 0.0983,
+    "BraTS2021_01624": 0.0547
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00736",
+    "BraTS2021_01623"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2146,
+   "r": {
+    "flair": 0.4174,
+    "t1ce": 0.2146,
+    "t2": 0.2361
+   },
+   "best": {
+    "BraTS2021_00736": "BraTS2021_01623",
+    "BraTS2021_01623": "BraTS2021_01298"
+   },
+   "margin": {
+    "BraTS2021_00736": 0.0567,
+    "BraTS2021_01623": 0.0048
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00742",
+    "BraTS2021_01604"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2292,
+   "r": {
+    "flair": 0.4788,
+    "t1ce": 0.2292,
+    "t2": 0.4922
+   },
+   "best": {
+    "BraTS2021_00742": "BraTS2021_01604",
+    "BraTS2021_01604": "BraTS2021_00742"
+   },
+   "margin": {
+    "BraTS2021_00742": 0.0548,
+    "BraTS2021_01604": 0.0031
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00751",
+    "BraTS2021_01629"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2811,
+   "r": {
+    "flair": 0.6078,
+    "t1ce": 0.2811,
+    "t2": 0.6016
+   },
+   "best": {
+    "BraTS2021_00751": "BraTS2021_01629",
+    "BraTS2021_01629": "BraTS2021_00751"
+   },
+   "margin": {
+    "BraTS2021_00751": 0.1254,
+    "BraTS2021_01629": 0.1063
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00756",
+    "BraTS2021_01618"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3784,
+   "r": {
+    "flair": 0.4714,
+    "t1ce": 0.3784,
+    "t2": 0.5044
+   },
+   "best": {
+    "BraTS2021_00756": "BraTS2021_01618",
+    "BraTS2021_01618": "BraTS2021_00756"
+   },
+   "margin": {
+    "BraTS2021_00756": 0.149,
+    "BraTS2021_01618": 0.0886
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00767",
+    "BraTS2021_01635"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2948,
+   "r": {
+    "flair": 0.4691,
+    "t1ce": 0.2948,
+    "t2": 0.509
+   },
+   "best": {
+    "BraTS2021_00767": "BraTS2021_01635",
+    "BraTS2021_01635": "BraTS2021_01526"
+   },
+   "margin": {
+    "BraTS2021_00767": 0.0867,
+    "BraTS2021_01635": 0.059
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00768",
+    "BraTS2021_01605"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5653,
+   "r": {
+    "flair": 0.5653,
+    "t1ce": 0.6356,
+    "t2": 0.8837
+   },
+   "best": {
+    "BraTS2021_00768": "BraTS2021_01605",
+    "BraTS2021_01605": "BraTS2021_00768"
+   },
+   "margin": {
+    "BraTS2021_00768": 0.2576,
+    "BraTS2021_01605": 0.2123
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00774",
+    "BraTS2021_01625"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5138,
+   "r": {
+    "flair": 0.7401,
+    "t1ce": 0.5138,
+    "t2": 0.5158
+   },
+   "best": {
+    "BraTS2021_00774": "BraTS2021_01625",
+    "BraTS2021_01625": "BraTS2021_00774"
+   },
+   "margin": {
+    "BraTS2021_00774": 0.2294,
+    "BraTS2021_01625": 0.0304
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00775",
+    "BraTS2021_01626"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3381,
+   "r": {
+    "flair": 0.5241,
+    "t1ce": 0.4113,
+    "t2": 0.3381
+   },
+   "best": {
+    "BraTS2021_00775": "BraTS2021_01626",
+    "BraTS2021_01626": "BraTS2021_00775"
+   },
+   "margin": {
+    "BraTS2021_00775": 0.1463,
+    "BraTS2021_01626": 0.1297
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_00777",
+    "BraTS2021_01621"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.5067,
+   "r": {
+    "flair": 0.6868,
+    "t1ce": 0.5067,
+    "t2": 0.7608
+   },
+   "best": {
+    "BraTS2021_00777": "BraTS2021_01621",
+    "BraTS2021_01621": "BraTS2021_00777"
+   },
+   "margin": {
+    "BraTS2021_00777": 0.2726,
+    "BraTS2021_01621": 0.2825
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_01027",
+    "BraTS2021_01545"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2637,
+   "r": {
+    "flair": 0.4993,
+    "t1ce": 0.2637,
+    "t2": 0.3498
+   },
+   "best": {
+    "BraTS2021_01027": "BraTS2021_01545",
+    "BraTS2021_01545": "BraTS2021_01027"
+   },
+   "margin": {
+    "BraTS2021_01027": 0.074,
+    "BraTS2021_01545": 0.1658
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_01054",
+    "BraTS2021_01395"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2814,
+   "r": {
+    "flair": 0.2877,
+    "t1ce": 0.2961,
+    "t2": 0.2814
+   },
+   "best": {
+    "BraTS2021_01054": "BraTS2021_01395",
+    "BraTS2021_01395": "BraTS2021_01054"
+   },
+   "margin": {
+    "BraTS2021_01054": 0.1285,
+    "BraTS2021_01395": 0.0059
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_01160",
+    "BraTS2021_01642"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.4245,
+   "r": {
+    "flair": 0.5098,
+    "t1ce": 0.5633,
+    "t2": 0.4245
+   },
+   "best": {
+    "BraTS2021_01160": "BraTS2021_01642",
+    "BraTS2021_01642": "BraTS2021_01160"
+   },
+   "margin": {
+    "BraTS2021_01160": 0.2579,
+    "BraTS2021_01642": 0.1768
+   },
+   "collections": [
+    "UCSF-PDGM",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_01216",
+    "BraTS2021_01388"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3621,
+   "r": {
+    "flair": 0.6692,
+    "t1ce": 0.3621,
+    "t2": 0.4483
+   },
+   "best": {
+    "BraTS2021_01216": "BraTS2021_01388",
+    "BraTS2021_01388": "BraTS2021_01216"
+   },
+   "margin": {
+    "BraTS2021_01216": 0.0515,
+    "BraTS2021_01388": 0.0452
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_01220",
+    "BraTS2021_01392"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3984,
+   "r": {
+    "flair": 0.6804,
+    "t1ce": 0.3984,
+    "t2": 0.5729
+   },
+   "best": {
+    "BraTS2021_01220": "BraTS2021_01392",
+    "BraTS2021_01392": "BraTS2021_00210"
+   },
+   "margin": {
+    "BraTS2021_01220": 0.0899,
+    "BraTS2021_01392": 0.0455
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_01250",
+    "BraTS2021_01409"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3089,
+   "r": {
+    "flair": 0.3089,
+    "t1ce": 0.313,
+    "t2": 0.4205
+   },
+   "best": {
+    "BraTS2021_01250": "BraTS2021_01409",
+    "BraTS2021_01409": "BraTS2021_01250"
+   },
+   "margin": {
+    "BraTS2021_01250": 0.0796,
+    "BraTS2021_01409": 0.1513
+   },
+   "collections": [
+    "UPENN-GBM",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_01344",
+    "BraTS2021_01363"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.2483,
+   "r": {
+    "flair": 0.3309,
+    "t1ce": 0.4177,
+    "t2": 0.2483
+   },
+   "best": {
+    "BraTS2021_01344": "BraTS2021_01363",
+    "BraTS2021_01363": "BraTS2021_01344"
+   },
+   "margin": {
+    "BraTS2021_01344": 0.0411,
+    "BraTS2021_01363": 0.1089
+   },
+   "collections": [
+    "UPENN-GBM_Additional",
+    "UPENN-GBM_Additional"
+   ],
+   "site_id": "1"
+  },
+  {
+   "ids": [
+    "BraTS2021_01542",
+    "BraTS2021_01609"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3455,
+   "r": {
+    "flair": 0.5689,
+    "t1ce": 0.3455,
+    "t2": 0.4824
+   },
+   "best": {
+    "BraTS2021_01542": "BraTS2021_01609",
+    "BraTS2021_01609": "BraTS2021_00682"
+   },
+   "margin": {
+    "BraTS2021_01542": 0.091,
+    "BraTS2021_01609": 0.0994
+   },
+   "collections": [
+    "UCSF-PDGM_Additional",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_01596",
+    "BraTS2021_01646"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.3224,
+   "r": {
+    "flair": 0.4255,
+    "t1ce": 0.3224,
+    "t2": 0.3464
+   },
+   "best": {
+    "BraTS2021_01596": "BraTS2021_01646",
+    "BraTS2021_01646": "BraTS2021_01596"
+   },
+   "margin": {
+    "BraTS2021_01596": 0.0738,
+    "BraTS2021_01646": 0.0341
+   },
+   "collections": [
+    "UCSF-PDGM_Additional",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
+  },
+  {
+   "ids": [
+    "BraTS2021_01614",
+    "BraTS2021_01635"
+   ],
+   "kind": "undocumented",
+   "rmin": 0.279,
+   "r": {
+    "flair": 0.4538,
+    "t1ce": 0.279,
+    "t2": 0.3254
+   },
+   "best": {
+    "BraTS2021_01614": "BraTS2021_01635",
+    "BraTS2021_01635": "BraTS2021_01526"
+   },
+   "margin": {
+    "BraTS2021_01614": 0.0841,
+    "BraTS2021_01635": 0.059
+   },
+   "collections": [
+    "UCSF-PDGM_Additional",
+    "UCSF-PDGM_Additional"
+   ],
+   "site_id": "18"
   }
  ]
 }

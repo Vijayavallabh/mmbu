@@ -1,6 +1,6 @@
 {
  "description": "Brain-tumour family patient crosswalk: one record per BraTS2021 ID of TCIA's BraTS2021_MappingToTCIA.xlsx with its patient key, its source-collection IDs, its msd_task01_braintumour training case when it is the same scan, and the train/holdout side every entry holding the patient must use (see data_engine/fetch_lists/brain_tumour_crosswalk.py and data_engine/adapters/custom/brain_tumour_lists.py)",
- "rule": "patient = the lowest BraTS2021 ID of the IDs that are one patient (brain_tumour_same_patient.json; otherwise the ID itself). side = the msd_task01_braintumour compact-cache split of the MSD Task01 training case that is the same scan as one of the patient's IDs (pixel match, brain_tumour_msd01_match.json) when there is one, else core's group hash of 'brats::<patient>' with holdout_frac 0.08 (Context.assign under holdout_namespace 'brats'). ucsf_pdgm_* / upenn_gbm_* entries look patients up by ucsf_id / upenn_id or by the BraTS21 ID of their own metadata, take this side, and group a patient's scans together",
+ "rule": "patient = the lowest BraTS2021 ID of the IDs that are one patient (brain_tumour_same_patient.json: pixel-identical links and links documented by the UCSF-PDGM metadata; brain_tumour_same_patient_review.json: shift-tolerant candidates reviewed same / probable / plausible); otherwise the ID itself. side = the msd_task01_braintumour compact-cache split of the MSD Task01 training case that is the same scan as one of the patient's IDs (pixel match, brain_tumour_msd01_match.json) when there is one (it must be 'train' for a patient with several IDs); else 'train' for a patient with several IDs (conservative same-patient rule, coordinator decision 2026-11-01); else core's group hash of 'brats::<patient>' with holdout_frac 0.08 (Context.assign under holdout_namespace 'brats'). ucsf_pdgm_* / upenn_gbm_* entries look patients up by ucsf_id / upenn_id or by the BraTS21 ID of their own metadata, take this side, and group a patient's scans together",
  "holdout": {
   "namespace": "brats",
   "frac": 0.08
@@ -24,7 +24,11 @@
   },
   "same_patient": {
    "file": "brain_tumour_same_patient.json",
-   "sha256": "c6b99815409e5bb715f2303728c9f04b987b8b6f2e2f17cd4ed3eae14a428c8f"
+   "sha256": "a288366f525621929770b5e78d91850dd7c47807ba1a84f14ae2a6d4ecdc76d9"
+  },
+  "same_patient_review": {
+   "file": "brain_tumour_same_patient_review.json",
+   "sha256": "17904ab9d1bf559acbc0776a0ace113a7dad56cbe632fe73aa99edb74ae7e818"
   },
   "package_folders": {
    "ACRIN-FMISO-Brain (ACRIN 6684)": "ACRIN-FMISO-Brain",
@@ -39,9 +43,153 @@
  },
  "counts": {
   "patients": 1479,
-  "patient_keys": 1478,
+  "patient_keys": 1377,
   "patients_with_two_or_more_ids": [
-   "BraTS2021_00626"
+   "BraTS2021_00008",
+   "BraTS2021_00014",
+   "BraTS2021_00017",
+   "BraTS2021_00018",
+   "BraTS2021_00021",
+   "BraTS2021_00036",
+   "BraTS2021_00045",
+   "BraTS2021_00048",
+   "BraTS2021_00049",
+   "BraTS2021_00053",
+   "BraTS2021_00056",
+   "BraTS2021_00058",
+   "BraTS2021_00087",
+   "BraTS2021_00088",
+   "BraTS2021_00090",
+   "BraTS2021_00095",
+   "BraTS2021_00096",
+   "BraTS2021_00097",
+   "BraTS2021_00098",
+   "BraTS2021_00199",
+   "BraTS2021_00204",
+   "BraTS2021_00210",
+   "BraTS2021_00214",
+   "BraTS2021_00270",
+   "BraTS2021_00376",
+   "BraTS2021_00379",
+   "BraTS2021_00380",
+   "BraTS2021_00416",
+   "BraTS2021_00426",
+   "BraTS2021_00464",
+   "BraTS2021_00469",
+   "BraTS2021_00477",
+   "BraTS2021_00478",
+   "BraTS2021_00481",
+   "BraTS2021_00483",
+   "BraTS2021_00491",
+   "BraTS2021_00495",
+   "BraTS2021_00498",
+   "BraTS2021_00499",
+   "BraTS2021_00500",
+   "BraTS2021_00517",
+   "BraTS2021_00518",
+   "BraTS2021_00520",
+   "BraTS2021_00525",
+   "BraTS2021_00540",
+   "BraTS2021_00544",
+   "BraTS2021_00545",
+   "BraTS2021_00547",
+   "BraTS2021_00548",
+   "BraTS2021_00549",
+   "BraTS2021_00552",
+   "BraTS2021_00555",
+   "BraTS2021_00556",
+   "BraTS2021_00557",
+   "BraTS2021_00558",
+   "BraTS2021_00607",
+   "BraTS2021_00608",
+   "BraTS2021_00611",
+   "BraTS2021_00620",
+   "BraTS2021_00626",
+   "BraTS2021_00630",
+   "BraTS2021_00641",
+   "BraTS2021_00645",
+   "BraTS2021_00646",
+   "BraTS2021_00649",
+   "BraTS2021_00654",
+   "BraTS2021_00655",
+   "BraTS2021_00674",
+   "BraTS2021_00676",
+   "BraTS2021_00680",
+   "BraTS2021_00682",
+   "BraTS2021_00683",
+   "BraTS2021_00689",
+   "BraTS2021_00691",
+   "BraTS2021_00692",
+   "BraTS2021_00714",
+   "BraTS2021_00715",
+   "BraTS2021_00725",
+   "BraTS2021_00727",
+   "BraTS2021_00729",
+   "BraTS2021_00730",
+   "BraTS2021_00734",
+   "BraTS2021_00735",
+   "BraTS2021_00736",
+   "BraTS2021_00742",
+   "BraTS2021_00751",
+   "BraTS2021_00756",
+   "BraTS2021_00767",
+   "BraTS2021_00768",
+   "BraTS2021_00774",
+   "BraTS2021_00775",
+   "BraTS2021_00777",
+   "BraTS2021_01027",
+   "BraTS2021_01054",
+   "BraTS2021_01160",
+   "BraTS2021_01216",
+   "BraTS2021_01250",
+   "BraTS2021_01344"
+  ],
+  "same_patient_links": {
+   "pixel": 1,
+   "documented": 2,
+   "reviewed": 100
+  },
+  "review_verdicts": {
+   "ambiguous": 1,
+   "different": 10,
+   "plausible": 30,
+   "probable": 17,
+   "same": 53
+  },
+  "linked_ids": 200,
+  "linked_ids_by_collection": {
+   "UCSF-PDGM": 86,
+   "UCSF-PDGM_Additional": 85,
+   "UPENN-GBM": 14,
+   "UPENN-GBM_Additional": 15
+  },
+  "linked_ids_moved_from_holdout": [
+   "BraTS2021_00018",
+   "BraTS2021_00087",
+   "BraTS2021_00495",
+   "BraTS2021_00544",
+   "BraTS2021_00611",
+   "BraTS2021_00655",
+   "BraTS2021_00676",
+   "BraTS2021_00742",
+   "BraTS2021_00777",
+   "BraTS2021_01220",
+   "BraTS2021_01344",
+   "BraTS2021_01409",
+   "BraTS2021_01542",
+   "BraTS2021_01546",
+   "BraTS2021_01558",
+   "BraTS2021_01572",
+   "BraTS2021_01579",
+   "BraTS2021_01596",
+   "BraTS2021_01632"
+  ],
+  "linked_groups_joining_documented_patients": [
+   [
+    "BraTS2021_00210",
+    "BraTS2021_01220",
+    "BraTS2021_01392"
+   ]
   ],
   "by_task1_cohort": {
    "Training": 1251,
@@ -49,12 +197,13 @@
    "blank": 9
   },
   "by_side": {
-   "train": 1343,
-   "holdout": 136
+   "train": 1362,
+   "holdout": 117
   },
   "by_side_source": {
-   "hash": 1217,
-   "msd01": 262
+   "hash": 1018,
+   "same_patient": 198,
+   "msd01": 263
   },
   "ucsf_ids": 299,
   "upenn_ids": 447,
@@ -69,26 +218,26 @@
   },
   "msd01_side_differs_from_hash": 42,
   "holdout_by_collection": {
-   "UCSF-PDGM": 27,
+   "UCSF-PDGM": 18,
    "IvyGAP": 3,
    "TCGA-GBM": 11,
-   "UPENN-GBM": 45,
-   "UPENN-GBM_Additional": 11,
+   "UPENN-GBM": 44,
+   "UPENN-GBM_Additional": 9,
    "CPTAC-GBM": 2,
    "Collection1": 4,
    "Collection 9": 1,
    "Collection 5": 7,
    "Collection 4": 5,
    "TCGA-LGG": 9,
-   "UCSF-PDGM_Additional": 11
+   "UCSF-PDGM_Additional": 4
   },
   "task1_training_by_side": {
-   "train": 1134,
-   "holdout": 117
+   "train": 1153,
+   "holdout": 98
   },
   "task1_training_patients_by_side": {
-   "train": 1133,
-   "holdout": 117
+   "holdout": 98,
+   "train": 1051
   }
  },
  "patients": [
@@ -195,7 +344,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00009",
@@ -270,7 +419,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00015",
@@ -315,7 +464,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00018",
@@ -329,8 +478,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00019",
@@ -375,7 +524,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00022",
@@ -555,7 +704,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00037",
@@ -615,7 +764,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00046",
@@ -660,7 +809,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00049",
@@ -675,7 +824,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00051",
@@ -720,7 +869,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00054",
@@ -750,7 +899,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00058",
@@ -765,7 +914,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00059",
@@ -1079,8 +1228,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00088",
@@ -1095,7 +1244,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00089",
@@ -1125,7 +1274,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00091",
@@ -1170,7 +1319,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00096",
@@ -1185,7 +1334,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00097",
@@ -1200,7 +1349,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00098",
@@ -1215,7 +1364,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00099",
@@ -2610,7 +2759,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00200",
@@ -2670,7 +2819,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00206",
@@ -2745,7 +2894,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00211",
@@ -2805,7 +2954,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00216",
@@ -3465,7 +3614,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00271",
@@ -4725,7 +4874,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00377",
@@ -4770,7 +4919,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00380",
@@ -4785,7 +4934,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00381",
@@ -5235,7 +5384,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00417",
@@ -5355,7 +5504,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00428",
@@ -5850,7 +5999,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00466",
@@ -5910,7 +6059,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00470",
@@ -5970,7 +6119,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00478",
@@ -5985,7 +6134,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00479",
@@ -6030,7 +6179,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00483",
@@ -6045,7 +6194,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00485",
@@ -6105,7 +6254,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00492",
@@ -6164,8 +6313,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00496",
@@ -6195,7 +6344,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00499",
@@ -6210,7 +6359,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00500",
@@ -6225,7 +6374,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00501",
@@ -6435,7 +6584,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00518",
@@ -6450,7 +6599,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00519",
@@ -6480,7 +6629,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00521",
@@ -6540,7 +6689,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00526",
@@ -6705,7 +6854,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00542",
@@ -6749,8 +6898,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00545",
@@ -6765,7 +6914,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00547",
@@ -6780,7 +6929,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00548",
@@ -6795,7 +6944,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00549",
@@ -6810,7 +6959,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00550",
@@ -6855,7 +7004,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00553",
@@ -6900,7 +7049,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00556",
@@ -6915,7 +7064,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00557",
@@ -6930,7 +7079,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00558",
@@ -6945,7 +7094,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00559",
@@ -7635,7 +7784,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00608",
@@ -7650,7 +7799,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00610",
@@ -7679,8 +7828,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00612",
@@ -7785,7 +7934,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00621",
@@ -7875,7 +8024,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00628",
@@ -7905,7 +8054,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00631",
@@ -7954,7 +8103,7 @@
   },
   {
    "brats21_id": "BraTS2021_00639",
-   "patient": "BraTS2021_00639",
+   "patient": "BraTS2021_00557",
    "collection": "UCSF-PDGM",
    "site_id": "18",
    "tcia_patient_id": "429",
@@ -7965,7 +8114,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00640",
@@ -7995,7 +8144,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00642",
@@ -8040,7 +8189,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00646",
@@ -8055,7 +8204,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00647",
@@ -8085,7 +8234,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00650",
@@ -8145,7 +8294,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00655",
@@ -8159,8 +8308,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00656",
@@ -8325,7 +8474,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00675",
@@ -8354,8 +8503,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00677",
@@ -8400,7 +8549,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00681",
@@ -8430,7 +8579,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00683",
@@ -8445,7 +8594,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00684",
@@ -8535,7 +8684,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00690",
@@ -8565,7 +8714,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00692",
@@ -8580,7 +8729,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00693",
@@ -8805,7 +8954,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00715",
@@ -8820,7 +8969,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00716",
@@ -8925,7 +9074,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00727",
@@ -8940,7 +9089,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00728",
@@ -8970,7 +9119,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00730",
@@ -8985,7 +9134,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00731",
@@ -9045,7 +9194,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00735",
@@ -9060,7 +9209,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00736",
@@ -9075,7 +9224,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00737",
@@ -9134,8 +9283,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00744",
@@ -9225,7 +9374,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00753",
@@ -9255,7 +9404,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00757",
@@ -9285,7 +9434,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00759",
@@ -9375,7 +9524,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00768",
@@ -9390,7 +9539,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00769",
@@ -9450,7 +9599,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00775",
@@ -9465,7 +9614,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "Training",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00777",
@@ -9479,8 +9628,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "Training",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_00778",
@@ -10710,7 +10859,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01028",
@@ -11115,7 +11264,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01055",
@@ -12705,7 +12854,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01161",
@@ -13594,7 +13743,7 @@
   },
   {
    "brats21_id": "BraTS2021_01220",
-   "patient": "BraTS2021_01220",
+   "patient": "BraTS2021_00210",
    "collection": "UPENN-GBM",
    "site_id": "1",
    "tcia_patient_id": "UPENN-GBM-00075_11",
@@ -13604,8 +13753,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01221",
@@ -14055,7 +14204,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01251",
@@ -14899,7 +15048,7 @@
   },
   {
    "brats21_id": "BraTS2021_01307",
-   "patient": "BraTS2021_01307",
+   "patient": "BraTS2021_00199",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -14910,7 +15059,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01308",
@@ -15049,7 +15198,7 @@
   },
   {
    "brats21_id": "BraTS2021_01317",
-   "patient": "BraTS2021_01317",
+   "patient": "BraTS2021_00270",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15060,7 +15209,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01318",
@@ -15109,7 +15258,7 @@
   },
   {
    "brats21_id": "BraTS2021_01321",
-   "patient": "BraTS2021_01321",
+   "patient": "BraTS2021_00416",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15120,7 +15269,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01322",
@@ -15199,7 +15348,7 @@
   },
   {
    "brats21_id": "BraTS2021_01327",
-   "patient": "BraTS2021_01327",
+   "patient": "BraTS2021_00380",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15210,7 +15359,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01328",
@@ -15274,7 +15423,7 @@
   },
   {
    "brats21_id": "BraTS2021_01332",
-   "patient": "BraTS2021_01332",
+   "patient": "BraTS2021_00204",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15285,7 +15434,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01333",
@@ -15464,8 +15613,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01345",
@@ -15739,7 +15888,7 @@
   },
   {
    "brats21_id": "BraTS2021_01363",
-   "patient": "BraTS2021_01363",
+   "patient": "BraTS2021_01344",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15750,7 +15899,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01364",
@@ -15829,7 +15978,7 @@
   },
   {
    "brats21_id": "BraTS2021_01369",
-   "patient": "BraTS2021_01369",
+   "patient": "BraTS2021_00376",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15840,11 +15989,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01370",
-   "patient": "BraTS2021_01370",
+   "patient": "BraTS2021_00379",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15855,11 +16004,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01371",
-   "patient": "BraTS2021_01371",
+   "patient": "BraTS2021_00426",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -15870,7 +16019,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01372",
@@ -16009,7 +16158,7 @@
   },
   {
    "brats21_id": "BraTS2021_01381",
-   "patient": "BraTS2021_01381",
+   "patient": "BraTS2021_00214",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -16020,7 +16169,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01382",
@@ -16114,7 +16263,7 @@
   },
   {
    "brats21_id": "BraTS2021_01388",
-   "patient": "BraTS2021_01388",
+   "patient": "BraTS2021_01216",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -16125,7 +16274,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "msd01"
   },
   {
    "brats21_id": "BraTS2021_01389",
@@ -16174,7 +16323,7 @@
   },
   {
    "brats21_id": "BraTS2021_01392",
-   "patient": "BraTS2021_01392",
+   "patient": "BraTS2021_00210",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -16185,7 +16334,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01393",
@@ -16219,7 +16368,7 @@
   },
   {
    "brats21_id": "BraTS2021_01395",
-   "patient": "BraTS2021_01395",
+   "patient": "BraTS2021_01054",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -16230,7 +16379,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01396",
@@ -16429,7 +16578,7 @@
   },
   {
    "brats21_id": "BraTS2021_01409",
-   "patient": "BraTS2021_01409",
+   "patient": "BraTS2021_01250",
    "collection": "UPENN-GBM_Additional",
    "site_id": "1",
    "tcia_patient_id": null,
@@ -16439,8 +16588,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01410",
@@ -18364,7 +18513,7 @@
   },
   {
    "brats21_id": "BraTS2021_01538",
-   "patient": "BraTS2021_01538",
+   "patient": "BraTS2021_00097",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18375,11 +18524,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01539",
-   "patient": "BraTS2021_01539",
+   "patient": "BraTS2021_00087",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18390,11 +18539,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01540",
-   "patient": "BraTS2021_01540",
+   "patient": "BraTS2021_00056",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18405,11 +18554,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01541",
-   "patient": "BraTS2021_01541",
+   "patient": "BraTS2021_00021",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18420,11 +18569,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01542",
-   "patient": "BraTS2021_01542",
+   "patient": "BraTS2021_00682",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18434,8 +18583,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01543",
@@ -18454,7 +18603,7 @@
   },
   {
    "brats21_id": "BraTS2021_01544",
-   "patient": "BraTS2021_01544",
+   "patient": "BraTS2021_00048",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18465,11 +18614,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01545",
-   "patient": "BraTS2021_01545",
+   "patient": "BraTS2021_01027",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18480,26 +18629,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01546",
-   "patient": "BraTS2021_01546",
-   "collection": "UCSF-PDGM_Additional",
-   "site_id": "18",
-   "tcia_patient_id": null,
-   "ucsf_id": null,
-   "upenn_id": null,
-   "msd01_case": null,
-   "msd01_group": null,
-   "task1_cohort": "Training",
-   "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
-  },
-  {
-   "brats21_id": "BraTS2021_01547",
-   "patient": "BraTS2021_01547",
+   "patient": "BraTS2021_00098",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18510,7 +18644,22 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
+  },
+  {
+   "brats21_id": "BraTS2021_01547",
+   "patient": "BraTS2021_00088",
+   "collection": "UCSF-PDGM_Additional",
+   "site_id": "18",
+   "tcia_patient_id": null,
+   "ucsf_id": null,
+   "upenn_id": null,
+   "msd01_case": null,
+   "msd01_group": null,
+   "task1_cohort": "Training",
+   "task2_cohort": "",
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01548",
@@ -18529,7 +18678,7 @@
   },
   {
    "brats21_id": "BraTS2021_01549",
-   "patient": "BraTS2021_01549",
+   "patient": "BraTS2021_00058",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18540,7 +18689,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01550",
@@ -18574,7 +18723,7 @@
   },
   {
    "brats21_id": "BraTS2021_01552",
-   "patient": "BraTS2021_01552",
+   "patient": "BraTS2021_00036",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18585,7 +18734,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01553",
@@ -18604,7 +18753,7 @@
   },
   {
    "brats21_id": "BraTS2021_01554",
-   "patient": "BraTS2021_01554",
+   "patient": "BraTS2021_00095",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18615,7 +18764,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01555",
@@ -18649,7 +18798,7 @@
   },
   {
    "brats21_id": "BraTS2021_01557",
-   "patient": "BraTS2021_01557",
+   "patient": "BraTS2021_00045",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18660,11 +18809,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01558",
-   "patient": "BraTS2021_01558",
+   "patient": "BraTS2021_00017",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18674,12 +18823,12 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01559",
-   "patient": "BraTS2021_01559",
+   "patient": "BraTS2021_00008",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18690,11 +18839,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01560",
-   "patient": "BraTS2021_01560",
+   "patient": "BraTS2021_00049",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18705,7 +18854,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01561",
@@ -18739,7 +18888,7 @@
   },
   {
    "brats21_id": "BraTS2021_01563",
-   "patient": "BraTS2021_01563",
+   "patient": "BraTS2021_00090",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18750,11 +18899,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01564",
-   "patient": "BraTS2021_01564",
+   "patient": "BraTS2021_00096",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18765,11 +18914,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01565",
-   "patient": "BraTS2021_01565",
+   "patient": "BraTS2021_00053",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18780,11 +18929,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01566",
-   "patient": "BraTS2021_01566",
+   "patient": "BraTS2021_00014",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18795,7 +18944,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01567",
@@ -18814,7 +18963,7 @@
   },
   {
    "brats21_id": "BraTS2021_01568",
-   "patient": "BraTS2021_01568",
+   "patient": "BraTS2021_00517",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18825,11 +18974,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01569",
-   "patient": "BraTS2021_01569",
+   "patient": "BraTS2021_00548",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18840,7 +18989,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01570",
@@ -18859,7 +19008,7 @@
   },
   {
    "brats21_id": "BraTS2021_01571",
-   "patient": "BraTS2021_01571",
+   "patient": "BraTS2021_00547",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18870,26 +19019,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01572",
-   "patient": "BraTS2021_01572",
-   "collection": "UCSF-PDGM_Additional",
-   "site_id": "18",
-   "tcia_patient_id": null,
-   "ucsf_id": null,
-   "upenn_id": null,
-   "msd01_case": null,
-   "msd01_group": null,
-   "task1_cohort": "Training",
-   "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
-  },
-  {
-   "brats21_id": "BraTS2021_01573",
-   "patient": "BraTS2021_01573",
+   "patient": "BraTS2021_00525",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18900,7 +19034,22 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
+  },
+  {
+   "brats21_id": "BraTS2021_01573",
+   "patient": "BraTS2021_00481",
+   "collection": "UCSF-PDGM_Additional",
+   "site_id": "18",
+   "tcia_patient_id": null,
+   "ucsf_id": null,
+   "upenn_id": null,
+   "msd01_case": null,
+   "msd01_group": null,
+   "task1_cohort": "Training",
+   "task2_cohort": "",
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01574",
@@ -18919,7 +19068,7 @@
   },
   {
    "brats21_id": "BraTS2021_01575",
-   "patient": "BraTS2021_01575",
+   "patient": "BraTS2021_00549",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18930,11 +19079,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01576",
-   "patient": "BraTS2021_01576",
+   "patient": "BraTS2021_00491",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18945,11 +19094,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01577",
-   "patient": "BraTS2021_01577",
+   "patient": "BraTS2021_00552",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18960,7 +19109,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01578",
@@ -18979,7 +19128,7 @@
   },
   {
    "brats21_id": "BraTS2021_01579",
-   "patient": "BraTS2021_01579",
+   "patient": "BraTS2021_00498",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -18989,12 +19138,12 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01580",
-   "patient": "BraTS2021_01580",
+   "patient": "BraTS2021_00464",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19005,11 +19154,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01581",
-   "patient": "BraTS2021_01581",
+   "patient": "BraTS2021_00483",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19020,11 +19169,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01582",
-   "patient": "BraTS2021_01582",
+   "patient": "BraTS2021_00469",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19035,11 +19184,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01583",
-   "patient": "BraTS2021_01583",
+   "patient": "BraTS2021_00518",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19050,11 +19199,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01584",
-   "patient": "BraTS2021_01584",
+   "patient": "BraTS2021_00556",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19065,11 +19214,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01585",
-   "patient": "BraTS2021_01585",
+   "patient": "BraTS2021_00545",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19080,11 +19229,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01586",
-   "patient": "BraTS2021_01586",
+   "patient": "BraTS2021_00520",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19095,11 +19244,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01587",
-   "patient": "BraTS2021_01587",
+   "patient": "BraTS2021_00558",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19110,7 +19259,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01588",
@@ -19129,7 +19278,7 @@
   },
   {
    "brats21_id": "BraTS2021_01589",
-   "patient": "BraTS2021_01589",
+   "patient": "BraTS2021_00478",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19140,11 +19289,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01590",
-   "patient": "BraTS2021_01590",
+   "patient": "BraTS2021_00500",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19155,7 +19304,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01591",
@@ -19204,7 +19353,7 @@
   },
   {
    "brats21_id": "BraTS2021_01594",
-   "patient": "BraTS2021_01594",
+   "patient": "BraTS2021_00540",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19215,11 +19364,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01595",
-   "patient": "BraTS2021_01595",
+   "patient": "BraTS2021_00495",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19230,11 +19379,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01596",
-   "patient": "BraTS2021_01596",
+   "patient": "BraTS2021_00018",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19244,8 +19393,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01597",
@@ -19264,7 +19413,7 @@
   },
   {
    "brats21_id": "BraTS2021_01598",
-   "patient": "BraTS2021_01598",
+   "patient": "BraTS2021_00477",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19275,11 +19424,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01599",
-   "patient": "BraTS2021_01599",
+   "patient": "BraTS2021_00555",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19290,11 +19439,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01600",
-   "patient": "BraTS2021_01600",
+   "patient": "BraTS2021_00544",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19305,7 +19454,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01601",
@@ -19324,7 +19473,7 @@
   },
   {
    "brats21_id": "BraTS2021_01602",
-   "patient": "BraTS2021_01602",
+   "patient": "BraTS2021_00499",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19335,11 +19484,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01603",
-   "patient": "BraTS2021_01603",
+   "patient": "BraTS2021_00734",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19350,11 +19499,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01604",
-   "patient": "BraTS2021_01604",
+   "patient": "BraTS2021_00742",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19365,11 +19514,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01605",
-   "patient": "BraTS2021_01605",
+   "patient": "BraTS2021_00768",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19380,11 +19529,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01606",
-   "patient": "BraTS2021_01606",
+   "patient": "BraTS2021_00725",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19395,11 +19544,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01607",
-   "patient": "BraTS2021_01607",
+   "patient": "BraTS2021_00692",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19410,7 +19559,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01608",
@@ -19429,7 +19578,7 @@
   },
   {
    "brats21_id": "BraTS2021_01609",
-   "patient": "BraTS2021_01609",
+   "patient": "BraTS2021_00682",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19440,7 +19589,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01610",
@@ -19474,7 +19623,7 @@
   },
   {
    "brats21_id": "BraTS2021_01612",
-   "patient": "BraTS2021_01612",
+   "patient": "BraTS2021_00691",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19485,11 +19634,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01613",
-   "patient": "BraTS2021_01613",
+   "patient": "BraTS2021_00680",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19500,11 +19649,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01614",
-   "patient": "BraTS2021_01614",
+   "patient": "BraTS2021_00767",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19515,7 +19664,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01615",
@@ -19549,7 +19698,7 @@
   },
   {
    "brats21_id": "BraTS2021_01617",
-   "patient": "BraTS2021_01617",
+   "patient": "BraTS2021_00715",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19560,11 +19709,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01618",
-   "patient": "BraTS2021_01618",
+   "patient": "BraTS2021_00756",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19575,11 +19724,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01619",
-   "patient": "BraTS2021_01619",
+   "patient": "BraTS2021_00689",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19590,7 +19739,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01620",
@@ -19609,7 +19758,7 @@
   },
   {
    "brats21_id": "BraTS2021_01621",
-   "patient": "BraTS2021_01621",
+   "patient": "BraTS2021_00777",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19620,11 +19769,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01622",
-   "patient": "BraTS2021_01622",
+   "patient": "BraTS2021_00729",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19635,11 +19784,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01623",
-   "patient": "BraTS2021_01623",
+   "patient": "BraTS2021_00736",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19650,11 +19799,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01624",
-   "patient": "BraTS2021_01624",
+   "patient": "BraTS2021_00735",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19665,11 +19814,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01625",
-   "patient": "BraTS2021_01625",
+   "patient": "BraTS2021_00774",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19680,11 +19829,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01626",
-   "patient": "BraTS2021_01626",
+   "patient": "BraTS2021_00775",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19695,11 +19844,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01627",
-   "patient": "BraTS2021_01627",
+   "patient": "BraTS2021_00714",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19710,7 +19859,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01628",
@@ -19729,7 +19878,7 @@
   },
   {
    "brats21_id": "BraTS2021_01629",
-   "patient": "BraTS2021_01629",
+   "patient": "BraTS2021_00751",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19740,11 +19889,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01630",
-   "patient": "BraTS2021_01630",
+   "patient": "BraTS2021_00730",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19755,7 +19904,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01631",
@@ -19774,7 +19923,7 @@
   },
   {
    "brats21_id": "BraTS2021_01632",
-   "patient": "BraTS2021_01632",
+   "patient": "BraTS2021_00727",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19784,8 +19933,8 @@
    "msd01_group": null,
    "task1_cohort": "Training",
    "task2_cohort": "",
-   "side": "holdout",
-   "side_source": "hash"
+   "side": "train",
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01633",
@@ -19804,7 +19953,7 @@
   },
   {
    "brats21_id": "BraTS2021_01634",
-   "patient": "BraTS2021_01634",
+   "patient": "BraTS2021_00683",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19815,11 +19964,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01635",
-   "patient": "BraTS2021_01635",
+   "patient": "BraTS2021_00767",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19830,7 +19979,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01636",
@@ -19864,7 +20013,7 @@
   },
   {
    "brats21_id": "BraTS2021_01638",
-   "patient": "BraTS2021_01638",
+   "patient": "BraTS2021_00676",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19875,11 +20024,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01639",
-   "patient": "BraTS2021_01639",
+   "patient": "BraTS2021_00608",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19890,7 +20039,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01640",
@@ -19909,7 +20058,7 @@
   },
   {
    "brats21_id": "BraTS2021_01641",
-   "patient": "BraTS2021_01641",
+   "patient": "BraTS2021_00674",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19920,11 +20069,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01642",
-   "patient": "BraTS2021_01642",
+   "patient": "BraTS2021_01160",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19935,11 +20084,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01643",
-   "patient": "BraTS2021_01643",
+   "patient": "BraTS2021_00641",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19950,7 +20099,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01644",
@@ -19969,7 +20118,7 @@
   },
   {
    "brats21_id": "BraTS2021_01645",
-   "patient": "BraTS2021_01645",
+   "patient": "BraTS2021_00607",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19980,11 +20129,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01646",
-   "patient": "BraTS2021_01646",
+   "patient": "BraTS2021_00018",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -19995,7 +20144,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01647",
@@ -20014,7 +20163,7 @@
   },
   {
    "brats21_id": "BraTS2021_01648",
-   "patient": "BraTS2021_01648",
+   "patient": "BraTS2021_00646",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20025,11 +20174,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01649",
-   "patient": "BraTS2021_01649",
+   "patient": "BraTS2021_00611",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20040,11 +20189,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01650",
-   "patient": "BraTS2021_01650",
+   "patient": "BraTS2021_00620",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20055,11 +20204,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01651",
-   "patient": "BraTS2021_01651",
+   "patient": "BraTS2021_00645",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20070,11 +20219,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01652",
-   "patient": "BraTS2021_01652",
+   "patient": "BraTS2021_00649",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20085,11 +20234,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01653",
-   "patient": "BraTS2021_01653",
+   "patient": "BraTS2021_00654",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20100,11 +20249,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01654",
-   "patient": "BraTS2021_01654",
+   "patient": "BraTS2021_00655",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20115,11 +20264,11 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01655",
-   "patient": "BraTS2021_01655",
+   "patient": "BraTS2021_00630",
    "collection": "UCSF-PDGM_Additional",
    "site_id": "18",
    "tcia_patient_id": null,
@@ -20130,7 +20279,7 @@
    "task1_cohort": "Training",
    "task2_cohort": "",
    "side": "train",
-   "side_source": "hash"
+   "side_source": "same_patient"
   },
   {
    "brats21_id": "BraTS2021_01656",

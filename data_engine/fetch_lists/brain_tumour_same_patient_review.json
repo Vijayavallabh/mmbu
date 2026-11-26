@@ -1,0 +1,901 @@
+{
+ "description": "Visual review of the same-patient candidates of the shift-tolerant screen (brain_tumour_same_patient.json shift_candidates), of one UCSF-PDGM pairing by elimination, and (second pass) of every other pair of one case and its best tumour-crop match that still put the two on different train/holdout sides: the BraTS audit's candidates of 2026-10-31 (each UCSF-PDGM_Additional case's best match) and the same-site best matches of UCSF-PDGM cases, all below the screen's candidate margins. Verdicts same / probable / plausible link the pair (one patient key; the patient trains: conservative rule, coordinator decision 2026-11-01); different and ambiguous do not (an ambiguous pair must train anyway, which the build checks). Reviewed 2026-11-01 on FLAIR / T1Gd / T1 axial slices through each case tumour (RAS, radiological display), re-checking the verdicts of the BraTS audit of 2026-10-31 where it gave one; UCSF-PDGM metadata (sex, age, IDH, MGMT index, survival) used where both cases have a UCSF-PDGM number, and the xlsx 'Site ID' (contributing institution) where the two cases come from different sites.",
+ "reviewed": "2026-11-01",
+ "verdicts": {
+  "same": "the same tumour and surrounding anatomy",
+  "probable": "same site, similar tumour, appearance changed",
+  "plausible": "same region, cannot be excluded",
+  "ambiguous": "resembles two documented-different patients; linked to the stronger one only",
+  "different": "documented or visibly different patients"
+ },
+ "pairs": [
+  {
+   "ids": [
+    "BraTS2021_00003",
+    "BraTS2021_00687"
+   ],
+   "verdict": "different",
+   "note": "different patients: UCSF-PDGM-0017 (M, 54 years) and UCSF-PDGM-0362 (F, 75 years) per the UCSF-PDGM metadata; only the tumour sites (left paramedian frontal) are alike"
+  },
+  {
+   "ids": [
+    "BraTS2021_00008",
+    "BraTS2021_01559"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00014",
+    "BraTS2021_01566"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00016",
+    "BraTS2021_01544"
+   ],
+   "verdict": "ambiguous",
+   "note": "ambiguous: 01544 (left occipital ring-enhancing tumour) resembles both 00016 and 00048, two different UCSF-PDGM patients; it is linked to 00048 (r 0.28 vs 0.26, margin 0.089 vs 0.066); all three train either way"
+  },
+  {
+   "ids": [
+    "BraTS2021_00017",
+    "BraTS2021_01558"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point); BraTS audit 2026-10-31: plausible (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00018",
+    "BraTS2021_01596"
+   ],
+   "verdict": "plausible",
+   "note": "left lateral posterior frontal / parietal tumour in both: a large necrotic ring-enhancing mass (00018, UCSF-PDGM-0053) vs a small ring-enhancing nodule with wide oedema (01596, possibly an earlier time point); weak (rmin 0.17, margin 0.008) but cannot be excluded (linked under the conservative rule; 01596 is also linked to 01646); second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00021",
+    "BraTS2021_01541"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00036",
+    "BraTS2021_01552"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00045",
+    "BraTS2021_01557"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00048",
+    "BraTS2021_01544"
+   ],
+   "verdict": "plausible",
+   "note": "left occipital ring-enhancing tumour at the same place (see 00016 / 01544)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00049",
+    "BraTS2021_01560"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00051",
+    "BraTS2021_00716"
+   ],
+   "verdict": "different",
+   "note": "not a shift-tolerant candidate (tumour-crop rmin -0.05); checked because only elimination pairs them: xlsx UCSF-PDGM row 6 (BraTS2021_00051, a number no UCSF-PDGM v5 scan carries) and UCSF-PDGM-0391_FU016d (blank BraTS21 ID). 00051 shows a left-hemisphere tumour with wide oedema, while UCSF-PDGM-0391 (BraTS2021_00716) and its package follow-up scan 0391_FU016d both show the same right basal ganglia ring-enhancing tumour: not linked"
+  },
+  {
+   "ids": [
+    "BraTS2021_00053",
+    "BraTS2021_01565"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00056",
+    "BraTS2021_01540"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00058",
+    "BraTS2021_01549"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00087",
+    "BraTS2021_01539"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point); BraTS audit 2026-10-31: plausible (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00088",
+    "BraTS2021_01547"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00090",
+    "BraTS2021_01563"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00095",
+    "BraTS2021_01554"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00096",
+    "BraTS2021_01564"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00097",
+    "BraTS2021_01538"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00098",
+    "BraTS2021_01546"
+   ],
+   "verdict": "plausible",
+   "note": "right temporal tumour with cavitation and wide FLAIR signal in both (00098, UCSF-PDGM-0030; 01546 with a thicker enhancing rim, possibly another time point); weak (rmin 0.17, margin 0.008) but cannot be excluded (linked under the conservative rule); second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00147",
+    "BraTS2021_01601"
+   ],
+   "verdict": "different",
+   "note": "different patients: different contributing institutions (TCGA-GBM TCGA-06-0190, xlsx Site ID 6, vs UCSF-PDGM_Additional, Site ID 18); both tumours are left posterior but differ (round lateral parieto-occipital ring vs irregular medial peritrigonal mass); BraTS audit 2026-10-31 candidate (rmin 0.33, margin 0.008); second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00199",
+    "BraTS2021_01307"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00204",
+    "BraTS2021_01332"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00210",
+    "BraTS2021_01392"
+   ],
+   "verdict": "plausible",
+   "note": "right thalamic ring-enhancing mass in both, mutual best (see 01220 / 01392)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00214",
+    "BraTS2021_01381"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00221",
+    "BraTS2021_00839"
+   ],
+   "verdict": "different",
+   "note": "different patients: documented as two UPENN-GBM patients (UPENN-GBM-00432 and UPENN-GBM-00464); only the tumour sites (right occipital) are alike"
+  },
+  {
+   "ids": [
+    "BraTS2021_00270",
+    "BraTS2021_01317"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00376",
+    "BraTS2021_01369"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00379",
+    "BraTS2021_01370"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00380",
+    "BraTS2021_01327"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00416",
+    "BraTS2021_01321"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00426",
+    "BraTS2021_01371"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00451",
+    "BraTS2021_01546"
+   ],
+   "verdict": "different",
+   "note": "different patients: different contributing institutions (CPTAC-GBM C3L-00677, xlsx Site ID 20, vs UCSF-PDGM_Additional, Site ID 18) and different tumours (right frontal vs right temporal); BraTS audit 2026-10-31 candidate (rmin 0.28, margin 0.002); second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00464",
+    "BraTS2021_01580"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00469",
+    "BraTS2021_01582"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00477",
+    "BraTS2021_01598"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00478",
+    "BraTS2021_01589"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00481",
+    "BraTS2021_01573"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00483",
+    "BraTS2021_01581"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00491",
+    "BraTS2021_01576"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00495",
+    "BraTS2021_01595"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point); BraTS audit 2026-10-31: probably same (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00498",
+    "BraTS2021_01579"
+   ],
+   "verdict": "probable",
+   "note": "left anterior temporal tumour with the same resection-like cavity at the same slice in both"
+  },
+  {
+   "ids": [
+    "BraTS2021_00499",
+    "BraTS2021_01602"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour; BraTS audit 2026-10-31: same patient (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00500",
+    "BraTS2021_01590"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00517",
+    "BraTS2021_01568"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00518",
+    "BraTS2021_01583"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00520",
+    "BraTS2021_00624"
+   ],
+   "verdict": "different",
+   "note": "different patients: UCSF-PDGM-0184 (F, 59 years) and UCSF-PDGM-0434 (M, 67 years) per the UCSF-PDGM metadata; 00624's best match by 0.047; second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00520",
+    "BraTS2021_01586"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00525",
+    "BraTS2021_01572"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour; BraTS audit 2026-10-31: same patient (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00540",
+    "BraTS2021_01594"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00544",
+    "BraTS2021_01600"
+   ],
+   "verdict": "probable",
+   "note": "left anterior temporal ring-enhancing tumour at the same place in both, reaching the insula; larger and more lobulated in 01600 (another time point); weak pixel evidence (tumour-crop rmin 0.23, margin 0.012, below the candidate rule); BraTS audit 2026-10-31 candidate; second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00545",
+    "BraTS2021_01585"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00547",
+    "BraTS2021_01571"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00548",
+    "BraTS2021_01569"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00549",
+    "BraTS2021_01575"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00552",
+    "BraTS2021_01577"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00555",
+    "BraTS2021_01599"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00556",
+    "BraTS2021_01584"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00558",
+    "BraTS2021_01587"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00607",
+    "BraTS2021_01645"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00608",
+    "BraTS2021_01639"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00611",
+    "BraTS2021_01649"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point); BraTS audit 2026-10-31: probably same (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00620",
+    "BraTS2021_01650"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00630",
+    "BraTS2021_01655"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00641",
+    "BraTS2021_01643"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour; BraTS audit 2026-10-31: same patient (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00645",
+    "BraTS2021_01651"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00646",
+    "BraTS2021_01648"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00649",
+    "BraTS2021_01652"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00654",
+    "BraTS2021_01653"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00655",
+    "BraTS2021_01654"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point); BraTS audit 2026-10-31: probably same (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00656",
+    "BraTS2021_00727"
+   ],
+   "verdict": "different",
+   "note": "different patients: UCSF-PDGM-0427 (M, 51 years, IDH-mutant astrocytoma) and UCSF-PDGM-0390 (M, 71 years, IDH-wildtype glioblastoma) per the UCSF-PDGM metadata; 00727's best match by 0.021; second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00659",
+    "BraTS2021_00708"
+   ],
+   "verdict": "different",
+   "note": "different patients: UCSF-PDGM-0509 (F, 68 years, MGMT index 3, OS 267 days) and UCSF-PDGM-0340 (F, 69 years, MGMT index 13, OS 1,347 days) per the UCSF-PDGM metadata (specimen MGMT index and survival intervals that one patient cannot have); tumour sites alike (left posterior parietal high convexity); mutual best match (rmin 0.16, margins 0.042 / 0.041, below the documented-ID rule); second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_00674",
+    "BraTS2021_01641"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00676",
+    "BraTS2021_01638"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour; BraTS audit 2026-10-31: same patient (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00680",
+    "BraTS2021_01613"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00682",
+    "BraTS2021_01609"
+   ],
+   "verdict": "probable",
+   "note": "left parietal ring-enhancing tumour at the same place (see 01542 / 01609)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00683",
+    "BraTS2021_01634"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00689",
+    "BraTS2021_01619"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00691",
+    "BraTS2021_01612"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00692",
+    "BraTS2021_01607"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00714",
+    "BraTS2021_01627"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00715",
+    "BraTS2021_01617"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00725",
+    "BraTS2021_01606"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00727",
+    "BraTS2021_01632"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour; BraTS audit 2026-10-31: same patient (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00729",
+    "BraTS2021_01622"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00730",
+    "BraTS2021_01630"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00734",
+    "BraTS2021_01603"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00735",
+    "BraTS2021_01624"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00736",
+    "BraTS2021_01623"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00742",
+    "BraTS2021_01604"
+   ],
+   "verdict": "plausible",
+   "note": "right periventricular enhancing lesion with hemispheric FLAIR signal (00742) vs diffuse FLAIR signal without a clear mass (01604); weak (margins 0.055 / 0.003) but cannot be excluded; BraTS audit 2026-10-31: plausible (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00751",
+    "BraTS2021_01629"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00756",
+    "BraTS2021_01618"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00767",
+    "BraTS2021_01635"
+   ],
+   "verdict": "same",
+   "note": "left parietal multicystic tumour at the same place"
+  },
+  {
+   "ids": [
+    "BraTS2021_00768",
+    "BraTS2021_01605"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00774",
+    "BraTS2021_01625"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_00775",
+    "BraTS2021_01626"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_00777",
+    "BraTS2021_01621"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour; BraTS audit 2026-10-31: same patient (visual)"
+  },
+  {
+   "ids": [
+    "BraTS2021_01027",
+    "BraTS2021_01545"
+   ],
+   "verdict": "probable",
+   "note": "tumour at the same site with a similar shape; its appearance differs (another time point)"
+  },
+  {
+   "ids": [
+    "BraTS2021_01054",
+    "BraTS2021_01395"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_01156",
+    "BraTS2021_01605"
+   ],
+   "verdict": "different",
+   "note": "different patients: 01605 is the same patient as BraTS2021_00768 (UCSF-PDGM-0290, M, 43 years, IDH-mutant astrocytoma) and 01156 is UCSF-PDGM-0336 (M, 57 years, IDH-wildtype glioblastoma) per the UCSF-PDGM metadata; the masses differ (round cystic left insular / basal ganglia mass vs elongated left frontal paramedian mass); 01156's best match by 0.037; second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_01160",
+    "BraTS2021_01642"
+   ],
+   "verdict": "same",
+   "note": "the same tumour (site, shape, enhancement) and surrounding anatomy on FLAIR / T1Gd / T1 through the tumour"
+  },
+  {
+   "ids": [
+    "BraTS2021_01216",
+    "BraTS2021_01388"
+   ],
+   "verdict": "plausible",
+   "note": "tumour in the same region; the same patient cannot be excluded (linked under the conservative rule)"
+  },
+  {
+   "ids": [
+    "BraTS2021_01220",
+    "BraTS2021_01392"
+   ],
+   "verdict": "plausible",
+   "note": "right thalamic ring-enhancing mass in both; 01392 is also the mutual best of 00210 (a UPENN-GBM patient documented as different from 01220), so at most one of the two links is a true twin; both are kept under the conservative rule (all three train)"
+  },
+  {
+   "ids": [
+    "BraTS2021_01250",
+    "BraTS2021_01409"
+   ],
+   "verdict": "plausible",
+   "note": "right basal ganglia: a confluent mass (01250) vs several small ring-enhancing foci (01409) in the same region; mutual best (01409 margin 0.15); the same patient at another time point cannot be excluded"
+  },
+  {
+   "ids": [
+    "BraTS2021_01344",
+    "BraTS2021_01363"
+   ],
+   "verdict": "plausible",
+   "note": "a small paramedian high-convexity lesion at the same place in both (UPENN-GBM_Additional); mutual best"
+  },
+  {
+   "ids": [
+    "BraTS2021_01474",
+    "BraTS2021_01578"
+   ],
+   "verdict": "different",
+   "note": "different patients: different contributing institutions (TCGA-GBM TCGA-76-4932, xlsx Site ID 11, vs UCSF-PDGM_Additional, Site ID 18) and different tumours (left temporo-occipital vs right frontal); BraTS audit 2026-10-31 candidate (rmin 0.11, margin 0.015); second pass 2026-11-01"
+  },
+  {
+   "ids": [
+    "BraTS2021_01542",
+    "BraTS2021_01609"
+   ],
+   "verdict": "probable",
+   "note": "left parietal ring-enhancing tumour with oedema at the same place in 01542, 01609 and 00682 (see 00682 / 01609): one patient at several time points"
+  },
+  {
+   "ids": [
+    "BraTS2021_01596",
+    "BraTS2021_01646"
+   ],
+   "verdict": "plausible",
+   "note": "left parietal ring-enhancing mass (01596) vs diffuse bilateral white-matter FLAIR signal without a mass (01646, possibly a later time point); weak (margins 0.07 / 0.03) but cannot be excluded"
+  },
+  {
+   "ids": [
+    "BraTS2021_01614",
+    "BraTS2021_01635"
+   ],
+   "verdict": "plausible",
+   "note": "a smaller enhancing lesion (01614) where 00767 / 01635 show the multicystic tumour (an earlier time point?)"
+  }
+ ]
+}

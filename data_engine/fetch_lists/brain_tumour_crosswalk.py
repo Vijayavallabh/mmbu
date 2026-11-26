@@ -1,9 +1,9 @@
 """Build the brain-tumour family patient crosswalk (brain_tumour_crosswalk.json) and its evidence files, the MSD Task01
-match (brain_tumour_msd01_match.json) and the BraTS 2021 same-patient check (brain_tumour_same_patient.json), all beside
-this file.
+match (brain_tumour_msd01_match.json) and the BraTS 2021 same-patient evidence (brain_tumour_same_patient.json), all beside
+this file, from the hand-kept review verdicts of the same-patient candidates (brain_tumour_same_patient_review.json).
 
   uv run python -m data_engine.fetch_lists.brain_tumour_crosswalk --match [--workers 12]         # needs raw/brats2021
-  uv run python -m data_engine.fetch_lists.brain_tumour_crosswalk --same-patient [--workers 12]  # needs raw/brats2021
+  uv run python -m data_engine.fetch_lists.brain_tumour_crosswalk --same-patient [--workers 12]  # + UCSF-PDGM metadata
   uv run python -m data_engine.fetch_lists.brain_tumour_crosswalk                                # from the evidence
   uv run python -m data_engine.fetch_lists.brain_tumour_crosswalk --check-msd-followups          # read-only check
 
@@ -21,7 +21,9 @@ Sources (all read-only):
     may hold them).
   - compact/msd_task01_braintumour/records.jsonl: the cached MSD Task01 records (368 training cases kept, 4 sequences,
     up to 12 axial slices each, rendered 8-bit with a per-slice percentile window) with their group and split.
-  - raw/brats2021/_fetch/aspera/.../BraTS2021_TrainingSet: the 1,251 Task 1 training volumes (--match only).
+  - raw/brats2021/_fetch/aspera/.../BraTS2021_TrainingSet: the 1,251 Task 1 training volumes (--match, --same-patient).
+  - raw/ucsf_pdgm/_downloads/UCSF-PDGM-metadata_v5.csv: TCIA's UCSF-PDGM metadata (approved http ref of ucsf_pdgm_*;
+    columns 'ID' and 'BraTS21 ID'; --same-patient only).
 MSD Task01 renamed its cases and publishes no ID map, so MSD cases are matched to BraTS 2021 training cases by pixels
 (--match), on the cached slices only (MSD's imagesTs test volumes were never extracted and are never read):
   1. candidates: per MSD case, the TOP_K BraTS cases whose per-slice brain areas (non-zero voxels of the RAS-reoriented
@@ -37,20 +39,37 @@ MSD Task01 renamed its cases and publishes no ID map, so MSD cases are matched t
      Dice >= SAME_SUBJECT_DICE (a shared skull-strip mask: another time point of the same subject, msd_task01's own
      subject rule) must be explained by MSD's subject groups (the BraTS case's match shares the MSD case's group).
      Anything else stops the build for review.
-Same patient under two BraTS2021 IDs (--same-patient): BraTS 2021 states one pre-operative scan per patient, and no TCIA
-PatientID of the xlsx maps to two IDs, but the 351 cases without a TCIA PatientID and the UCSF-PDGM rows (UCSF-PDGM
-later found that six of its IDs are follow-up scans of other IDs, e.g. 'UCSF-PDGM-0433_FU007d') cannot be checked by
-ID. All 1,251 training volumes are in SRI24 space at 1 mm, so every pair of cases is compared: per case and sequence
-(SAME_SEQ), 3 x 3 x 3 block means of the brain (non-zero) voxels, z-scored within the brain and zero outside, as one
-unit vector; r = the dot product (one matrix product per sequence), rmin = the minimum over the sequences. Two cases are
-one patient when rmin >= SAME_R, each is the other's best match, and rmin tops each case's runner-up by >= SAME_MARGIN.
-The IDs of one patient share the patient key (their lowest ID) and one side. The validation and Task 2-only cases have
-no images here and are not checked.
+Same patient under two or more BraTS2021 IDs (--same-patient; needs the volumes and the UCSF-PDGM metadata CSV, which
+the ucsf_pdgm group downloads): BraTS 2021 states one pre-operative scan per patient, and no TCIA PatientID of the xlsx
+maps to two IDs, but the 351 cases without a TCIA PatientID ('new-not-previously-in-TCIA', e.g. UCSF-PDGM_Additional,
+UPENN-GBM_Additional) and the UCSF-PDGM rows (UCSF-PDGM later found that six of its IDs are follow-up scans of other
+IDs, e.g. 'UCSF-PDGM-0433_FU007d') cannot be checked by ID. Three kinds of evidence, all in brain_tumour_same_patient.json:
+  1. pixel-identical (links): all 1,251 training volumes are in SRI24 space at 1 mm, so every pair of cases is compared:
+     per case and sequence (SAME_SEQ), 3 x 3 x 3 block means of the brain (non-zero) voxels, z-scored within the brain
+     and zero outside, as one unit vector; r = the dot product (one matrix product per sequence), rmin = the minimum
+     over the sequences. Two cases are one patient when rmin >= SAME_R, each is the other's best match, and rmin tops
+     each case's runner-up by >= SAME_MARGIN.
+  2. documented (documented_links): a UCSF-PDGM follow-up scan whose metadata 'BraTS21 ID' names the BraTS case of its
+     old ID while its patient's own scan names another BraTS case (ucsf_followup_links). Rows the metadata does not
+     link are listed (ucsf_unlinked) but never paired by elimination.
+  3. shift-tolerant, reviewed (shift_candidates + brain_tumour_same_patient_review.json): the same patient registered
+     at another time point can sit some 20 slices away in SRI24 space (BraTS2021_00557 / 00639), which the whole-volume
+     screen misses. Per case and sequence (SHIFT_SEQ), the 80 x 80 x 60 voxel crop around the centroid of its label map
+     as 2 x 2 x 2 block means z-scored over the crop's non-zero blocks; r and rmin as above, per case its best match and
+     margin over its runner-up. Candidates (shift_candidates): pairs from one contributing site (xlsx 'Site ID') where one
+     is the other's best match by >= SHIFT_MARGIN and at least one has no TCIA PatientID, plus pairs of two documented
+     PatientIDs that are each other's best match by >= SHIFT_ID_MARGIN. Every candidate needs a verdict in the review
+     file (the build stops otherwise); same / probable / plausible link the pair, different and ambiguous do not (an
+     ambiguous pair must train anyway, which the build checks).
+The IDs of one patient share the patient key (their lowest ID). The validation and Task 2-only cases have no images
+here and are linked only by documents.
 Sides: a patient one of whose BraTS cases matches an MSD case takes that case's cached split (its group's side in
-msd_task01_braintumour, keyed 'msd_task01_braintumour::<group>'); every other patient takes core's group hash of
-'brats::<patient key>' with holdout_frac DEFAULT_HOLDOUT_FRAC (0.08, the default of every family entry). The build
-checks that the MSD cache still holds the splits recorded in the match file and that the evidence files are the ones
-recorded in the crosswalk's sources.
+msd_task01_braintumour, keyed 'msd_task01_braintumour::<group>'); a patient with two or more IDs then trains
+('same_patient'; the conservative rule of the coordinator decision of 2026-11-01: every plausible pair gets one patient
+key and both members go to the train side; an MSD side of such a patient must be 'train', else the build stops); every
+other patient takes core's group hash of 'brats::<patient key>' with holdout_frac DEFAULT_HOLDOUT_FRAC (0.08, the default
+of every family entry). The build checks that the MSD cache still holds the splits recorded in the match file and that
+the evidence files are the ones recorded in the crosswalk's sources.
 Consumers pin the crosswalk by sha256 and read it through data_engine.adapters.custom.brain_tumour_lists.
 
 Result (MSD match 2026-10-25, match file sha256 7ccdfbae...): 262 of the 368 kept MSD cases are BraTS 2021 training
@@ -64,19 +83,44 @@ Follow-up coverage re-checked 2026-10-31 (--check-msd-followups, sequence-wise c
 same slices of every BraTS volume): each matched MSD case's best BraTS case is its match, every strong best match of an
 unmatched MSD case (margin >= 0.15 over its runner-up) is one of the Dice-linked follow-ups, and the unmatched MSD cases
 (all train) whose best BraTS case is a holdout patient are weak, ambiguous matches (rmin <= 0.33, margin <= 0.03).
-Same patient (2026-10-31, same-patient file sha256 c6b99815..., all 781,875 pairs of the 1,251 training cases): one
-link, BraTS2021_00626 (UCSF-PDGM 433) = BraTS2021_00758 (UCSF-PDGM 315): rmin 0.70 (T1 0.70, FLAIR 0.73, T2 0.80),
-runner-ups 0.27 / 0.31, while 99.99% of all pairs stay below 0.47 and the next-best pair reaches 0.61 (a 'hub' case
-with many similar-looking partners, not a mutual best match with a margin). Reviewed visually: identical ventricles and
-the same left temporal enhancing lesion (centroids within 1-4 voxels). Both are Task 1 / Task 2 training cases with
-MGMT value 1, on the train side by either ID's hash.
-Sides (crosswalk sha256 c5363805...): 1,479 IDs = 1,478 patients, 1,343 train / 136 holdout IDs (262 from MSD, 42 of
-them differing from the plain hash; 1,217 by hash); the 1,251 Task 1 training cases split 1,134 / 117 (1,133 / 117
-patients). Every side equals the 2026-10-25 crosswalk's; the patient key is new.
+Same patient (2026-11-01, same-patient file sha256 a288366f..., review file sha256 17904ab9..., all 781,875 pairs of
+the 1,251 training cases):
+  - pixel-identical: one link, BraTS2021_00626 (UCSF-PDGM 433) = BraTS2021_00758 (UCSF-PDGM 315): rmin 0.70 (T1 0.70,
+    FLAIR 0.73, T2 0.80), runner-ups 0.27 / 0.31, while 99.99% of all pairs stay below 0.47 (reviewed visually 2026-10-31:
+    identical ventricles and the same left temporal enhancing lesion);
+  - documented: 00626 = 00758 (UCSF-PDGM-0433 / -0433_FU007d) and 00639 = 00557 (UCSF-PDGM-0429 / -0429_FU003d; tumour-crop
+    rmin 0.28, mutual best; 00557 sits about 22 slices higher). UCSF-PDGM-0391_FU016d has no 'BraTS21 ID'; the one
+    'UCSF-PDGM' xlsx row naming no metadata scan (number 6, BraTS2021_00051) is NOT its BraTS case: 00051 shows a left-
+    hemisphere tumour, 0391 / 0391_FU016d the same right basal ganglia tumour as BraTS2021_00716 (reviewed: different);
+  - shift-tolerant: 100 candidates (98 pairs without two documented PatientIDs: UCSF-PDGM / UCSF-PDGM_Additional 80,
+    UCSF-PDGM_Additional / UCSF-PDGM_Additional 3, UPENN-GBM / UPENN-GBM_Additional 14, UPENN-GBM_Additional /
+    UPENN-GBM_Additional 1; 2 pairs of documented PatientIDs). Margins over the runner-up reach 0.43 for UCSF cases (90th
+    percentile 0.25) but stay below 0.18 elsewhere (99th percentiles 0.12): UCSF-PDGM_Additional holds other time
+    points of UCSF-PDGM patients. Reviewed 2026-11-01: same 53, probable 16, plausible 28 (linked), ambiguous 1 and
+    different 2 (00003 / 00687: UCSF-PDGM 17, M 54 y, vs 362, F 75 y; 00221 / 00839: two documented UPENN-GBM patients).
+    The BraTS audit of 2026-10-31 had marked 12 of them (6 same, 3 probably same, 3 plausible), all linked.
+  - second pass (2026-11-01): 10 more pairs of a case and its best tumour-crop match (either direction, below the
+    candidate margins) whose cases still lay on different sides: the 4 such pairs among the BraTS audit's candidates
+    (its file lists each UCSF-PDGM_Additional case's best match) and 6 same-site best matches of UCSF-PDGM cases (3
+    with a UCSF-PDGM_Additional case, 3 between two UCSF-PDGM numbers). 00544 / 01600 probable and 00018 / 01596,
+    00098 / 01546 plausible (linked); 3 pairs from other contributing institutions (xlsx Site ID) and 4 pairs that the
+    UCSF-PDGM metadata separates (sex, age, IDH, MGMT index, survival) different.
+    Still unreviewed although on different sides: 17 same-site pairs below the screen's margins (16 UPENN-GBM /
+    UPENN-GBM_Additional, margins <= 0.043, where the margins show no time-point signal; 1 'Collection 4' pair, margin
+    0.026), pairs of two documented PatientIDs outside the documented-ID rule (18 UPENN-GBM; 2 UCSF-PDGM that the
+    metadata separates: 00035 / 00520 F 67 / 59 y, 00613 / 00744 F 76 / M 60 y) and pairs from two contributing sites.
+Sides (crosswalk sha256 19e36457...): 1,479 IDs = 1,377 patient keys; 200 IDs in 98 linked patients (94 pairs and 4
+triples: 00210 + 01220 + 01392, where 00210 and 01220 are documented as two UPENN-GBM patients and 01392 resembles both,
+kept together under the conservative rule; 00018 + 01596 + 01646; 00682 + 01542 + 01609; 00767 + 01614 + 01635); 1,362
+train / 117 holdout IDs (262 + 1 from MSD, the linked BraTS2021_01388 following its MSD-matched partner 01216; 198
+same_patient; 1,018 by hash). The 1,251 Task 1 training cases split 1,153 / 98 (1,051 / 98 patients): 19 linked cases
+moved from holdout to train (00018, 00087, 00495, 00544, 00611, 00655, 00676, 00742, 00777, 01220, 01344, 01409, 01542,
+01546, 01558, 01572, 01579, 01596, 01632); no other side changed from the 2026-10-31 crosswalk (c5363805...).
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import multiprocessing
@@ -114,6 +158,16 @@ SAME_SEQ = ("t1", "flair", "t2")
 SAME_BLOCK = 3                      # 240 x 240 x 153 (the top 2 of 155 slices dropped) -> 80 x 80 x 51 blocks
 SAME_R = 0.65
 SAME_MARGIN = 0.25
+SHIFT_SEQ = ("flair", "t1ce", "t2")
+SHIFT_HALF = (40, 40, 30)           # tumour-centred crop of 80 x 80 x 60 voxels (1 mm), as 2 x 2 x 2 block means
+SHIFT_MARGIN = 0.05                 # review candidate: best match by this margin (pairs not documented as two patients)
+SHIFT_ID_MARGIN = 0.08              # review candidate: mutual best by these margins (two documented TCIA PatientIDs)
+REVIEW = Path(__file__).with_name("brain_tumour_same_patient_review.json")
+PLAUSIBLE = ("same", "probable", "plausible")       # review verdicts that link a pair (coordinator rule 2026-11-01)
+VERDICTS = PLAUSIBLE + ("ambiguous", "different")   # ambiguous: not linked, both IDs must train anyway
+UCSF_META = Path("/home/prachh/work/mmbu/raw/ucsf_pdgm/_downloads/UCSF-PDGM-metadata_v5.csv")
+UCSF_META_URL = "https://www.cancerimagingarchive.net/wp-content/uploads/UCSF-PDGM-metadata_v5.csv"
+UCSF_SCAN = re.compile(r"^UCSF-PDGM-(\d{3,4})(_FU\d{3}d)?$")
 _MSD: dict = {}                     # case -> {seq: {z: uint8 slice}}, filled before the worker pool forks
 
 
@@ -388,17 +442,163 @@ def same_patient_links(ids: list[str], r: dict[str, np.ndarray]) -> tuple[list[d
     return links, rmin
 
 
-def same_patient(raw: Path = RAW, workers: int = 12) -> dict:
-    """The within-BraTS 2021 same-patient evidence (see the module docstring)."""
+def tumour_crop_vector(vol: np.ndarray, centre, half=SHIFT_HALF) -> np.ndarray:
+    """A RAS volume -> unit vector of its crop of 2 x half voxels centred on `centre` (zero beyond the volume), as
+    2 x 2 x 2 block means z-scored over the crop's non-zero (brain) blocks and zero elsewhere. Centred on the tumour,
+    the crop does not depend on where a registration put the head (shift-tolerant)."""
+    out = np.zeros(tuple(2 * h for h in half), np.float32)
+    src, dst = [], []
+    for ax, h in enumerate(half):
+        lo, hi = int(centre[ax]) - h, int(centre[ax]) + h
+        s0, s1 = max(lo, 0), min(hi, vol.shape[ax])
+        src.append(slice(s0, max(s0, s1)))
+        dst.append(slice(s0 - lo, s0 - lo + max(0, s1 - s0)))
+    out[tuple(dst)] = np.asarray(vol, np.float32)[tuple(src)]
+    b = out.reshape(half[0], 2, half[1], 2, half[2], 2).mean(axis=(1, 3, 5))
+    m = b != 0
+    x = np.zeros_like(b)
+    if m.sum() > 10:
+        x[m] = (b[m] - b[m].mean()) / (b[m].std() + 1e-6)
+    x = x.ravel()
+    return x / (np.linalg.norm(x) + 1e-12)
+
+
+def _crop_vectors(job) -> tuple[str, dict, list[int]]:
+    case, files = job
+    seg = ras_volume(str(files["seg"])) > 0
+    centre = [int(round(float(c))) for c in np.argwhere(seg).mean(axis=0)] if seg.any() else [s // 2 for s in seg.shape]
+    return case, {q: tumour_crop_vector(ras_volume(str(files[q])), centre) for q in SHIFT_SEQ}, centre
+
+
+def read_ucsf_meta(path: Path) -> dict[str, dict]:
+    """UCSF-PDGM metadata rows by scan ID ('UCSF-PDGM-004' -> 'UCSF-PDGM-0004'; follow-ups keep '_FU<days>d')."""
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    out = {}
+    for row in rows:
+        m = UCSF_SCAN.match((row.get("ID") or "").strip())
+        if not m:
+            raise CrosswalkError(f"{path.name}: not a UCSF-PDGM scan ID: {row.get('ID')!r}")
+        sid = f"UCSF-PDGM-{int(m.group(1)):04d}{m.group(2) or ''}"
+        if sid in out:
+            raise CrosswalkError(f"{path.name}: {sid} occurs twice")
+        out[sid] = {k: (v or "").strip() for k, v in row.items()}
+    return out
+
+
+def ucsf_followup_links(mapping: dict[str, dict], meta: dict[str, dict]) -> tuple[list[dict], dict]:
+    """Same-patient links documented by TCIA's UCSF-PDGM metadata: TCIA found that some initial IDs are follow-up scans
+    of other patients and renamed them '<patient>_FU<days>d'. A follow-up whose 'BraTS21 ID' names a BraTS 2021 case
+    (the case of its old ID) while its patient's own scan names another one links the two BraTS2021 IDs. Every named
+    ID must be an xlsx 'UCSF-PDGM' row, named once. Also returns, for review only, the follow-ups without a 'BraTS21 ID'
+    and the xlsx 'UCSF-PDGM' rows whose patient number names no metadata scan and whose ID no row names: nothing links
+    them (pairing them by elimination is not evidence; e.g. UCSF-PDGM-0391_FU016d looks like its own patient's scan,
+    while the left-over row 6, BraTS2021_00051, shows a tumour in the other hemisphere)."""
+    named = {}
+    for sid, row in meta.items():
+        b = row.get("BraTS21 ID") or ""
+        if b:
+            rec = mapping.get(b)
+            if rec is None or rec[COLS["collection"]] != "UCSF-PDGM":
+                raise CrosswalkError(f"UCSF-PDGM metadata {sid} names {b!r}, not a 'UCSF-PDGM' row of the xlsx")
+            if b in named.values():
+                raise CrosswalkError(f"UCSF-PDGM metadata names {b} twice")
+            named[sid] = b
+    followups = sorted(s for s in meta if "_FU" in s)
+    links = []
+    for fu in followups:
+        base = fu.split("_FU")[0]
+        if base not in meta:
+            raise CrosswalkError(f"UCSF-PDGM follow-up {fu} has no row of its patient {base}")
+        b_fu, b_base = named.get(fu), named.get(base)
+        if b_fu and b_base:
+            links.append({"ids": sorted([b_fu, b_base]), "scans": dict(sorted({b_base: base, b_fu: fu}.items())),
+                          "xlsx_patient_numbers": {b: mapping[b][COLS["patient"]] for b in sorted((b_base, b_fu))}})
+    unlinked = {"followups_without_brats21_id": [s for s in followups if s not in named],
+                "followups_whose_patient_has_no_brats21_id": [s for s in followups if s in named
+                                                              and s.split("_FU")[0] not in named],
+                "xlsx_rows_naming_no_metadata_scan": sorted(
+                    b for b, rec in mapping.items() if rec[COLS["collection"]] == "UCSF-PDGM"
+                    and b not in named.values() and f"UCSF-PDGM-{int(rec[COLS['patient']]):04d}" not in meta)}
+    return sorted(links, key=lambda lk: lk["ids"]), unlinked
+
+
+def _site_group(collection: str) -> str:
+    return "UCSF" if collection.startswith("UCSF") else "UPENN" if collection.startswith("UPENN") else "other"
+
+
+def shift_candidates(ids: list[str], r: dict[str, np.ndarray], mapping: dict[str, dict],
+                     documented: set = frozenset()) -> tuple[list[dict], dict]:
+    """Same-patient candidates of the shift-tolerant screen (see the module docstring), every one to be reviewed:
+    rmin = minimum over SHIFT_SEQ of the tumour-crop correlations (ids order, symmetric); per case its best match and
+    its margin over its runner-up. A pair is a candidate when the two cases come from one contributing site (xlsx
+    'Site ID') and either (a) one is the other's best match by a margin >= SHIFT_MARGIN and at least one of them has no
+    TCIA PatientID ('new-not-previously-in-TCIA', e.g. UCSF-PDGM_Additional), so that nothing documents them as two
+    patients, or (b) both have TCIA PatientIDs and are each other's best match by margins >= SHIFT_ID_MARGIN (a possible
+    undocumented re-use, as UCSF-PDGM found six) and are not a documented link. Also returns summary statistics."""
+    rmin = np.minimum.reduce([np.asarray(r[q], np.float64) for q in SHIFT_SEQ])
+    np.fill_diagonal(rmin, -1.0)
+    n = len(ids)
+    best = rmin.argmax(axis=1)
+    top = rmin[np.arange(n), best]
+    rest = rmin.copy()
+    rest[np.arange(n), best] = -1.0
+    margin = top - rest.max(axis=1)
+    row = [mapping[b] for b in ids]
+    site = [x[COLS["site"]] for x in row]
+    has_id = [bool(x[COLS["patient"]]) and x[COLS["patient"]] != "new-not-previously-in-TCIA" for x in row]
+    pairs = {}
+    for i in range(n):
+        j = int(best[i])
+        if site[i] != site[j]:
+            continue
+        mutual = int(best[j]) == i
+        if not (has_id[i] and has_id[j]):
+            if margin[i] >= SHIFT_MARGIN:
+                pairs.setdefault(tuple(sorted((i, j))), "undocumented")
+        elif mutual and min(margin[i], margin[j]) >= SHIFT_ID_MARGIN \
+                and tuple(sorted((ids[i], ids[j]))) not in documented:
+            pairs.setdefault(tuple(sorted((i, j))), "documented_ids")
+    cands = []
+    for (i, j), kind in sorted(pairs.items(), key=lambda kv: (ids[kv[0][0]], ids[kv[0][1]])):
+        cands.append({"ids": [ids[i], ids[j]], "kind": kind, "rmin": round(float(rmin[i, j]), 4),
+                      "r": {q: round(float(r[q][i, j]), 4) for q in SHIFT_SEQ},
+                      "best": {ids[i]: ids[int(best[i])], ids[j]: ids[int(best[j])]},
+                      "margin": {ids[i]: round(float(margin[i]), 4), ids[j]: round(float(margin[j]), 4)},
+                      "collections": [row[i][COLS["collection"]], row[j][COLS["collection"]]],
+                      "site_id": site[i]})
+    iu = np.triu_indices(n, 1)
+    groups = np.array([_site_group(x[COLS["collection"]]) for x in row])
+    stats = {"pairs": int(iu[0].size),
+             "rmin_quantiles": {str(p): round(float(np.quantile(rmin[iu], p)), 4) for p in (0.5, 0.99, 0.999, 0.9999)},
+             "margin_quantiles_by_site_group": {
+                 g: {str(p): round(float(np.quantile(margin[groups == g], p)), 4) for p in (0.5, 0.9, 0.99, 1.0)}
+                 for g in ("UCSF", "UPENN", "other") if (groups == g).any()},
+             "candidates": len(cands), "candidates_by_kind": dict(Counter(c["kind"] for c in cands)),
+             "candidates_by_collections": {" / ".join(k): v for k, v in
+                                           sorted(Counter(tuple(sorted(c["collections"])) for c in cands).items())}}
+    return cands, stats
+
+
+def same_patient(raw: Path = RAW, workers: int = 12, ucsf_meta: Path = UCSF_META) -> dict:
+    """The within-BraTS 2021 same-patient evidence (see the module docstring): the strict whole-volume screen, the
+    shift-tolerant screen's review candidates and the links documented by the UCSF-PDGM metadata."""
     assert_not_quarantined(raw)
+    assert_not_quarantined(ucsf_meta)
     cases = discover(raw / ROOT)
     ids = sorted(cases)
     with _pool(workers) as ex:
         res = dict(ex.map(_self_vectors, [(b, cases[b]) for b in ids], chunksize=4))
+    with _pool(workers) as ex:
+        crops = {b: v for b, v, _ in ex.map(_crop_vectors, [(b, cases[b]) for b in ids], chunksize=4)}
     r = {}
     for q in SAME_SEQ:
         v = np.stack([res[b]["vec"][q] for b in ids])
         r[q] = v @ v.T
+    rs = {}
+    for q in SHIFT_SEQ:
+        v = np.stack([crops[b][q] for b in ids])
+        rs[q] = v @ v.T
     masks = np.stack([res[b]["brain"] for b in ids]).astype(np.float32)
     inter = masks @ masks.T
     size = masks.sum(axis=1)
@@ -413,25 +613,46 @@ def same_patient(raw: Path = RAW, workers: int = 12) -> dict:
         lk["brain_dice"] = round(float(dice[i, j]), 4)
         lk["xlsx"] = [{"collection": mapping[b][COLS["collection"]], "patient_id": mapping[b][COLS["patient"]],
                        "task1_cohort": mapping[b][COLS["task1"]]} for b in lk["ids"]]
+    documented, unlinked = ucsf_followup_links(mapping, read_ucsf_meta(ucsf_meta))
+    pos = {b: k for k, b in enumerate(ids)}
+    for lk in documented:
+        if all(b in pos for b in lk["ids"]):
+            i, j = (pos[b] for b in lk["ids"])
+            lk["shift_rmin"] = round(float(np.minimum.reduce([rs[q][i, j] for q in SHIFT_SEQ])), 4)
+    cands, shift_stats = shift_candidates(ids, rs, mapping, {tuple(lk["ids"]) for lk in documented})
     return {
-        "description": "BraTS 2021 Task 1 training cases that are scans of one patient under two BraTS2021 IDs; "
-                       "evidence for brain_tumour_crosswalk.json (see brain_tumour_crosswalk.py)",
+        "description": "BraTS 2021 cases that are scans of one patient under two BraTS2021 IDs: pixel-identical links "
+                       "(links), links documented by TCIA's UCSF-PDGM metadata (documented_links) and the shift-tolerant "
+                       "screen's candidates for review (shift_candidates; verdicts in "
+                       f"{REVIEW.name}); evidence for brain_tumour_crosswalk.json (see brain_tumour_crosswalk.py)",
         "method": {"sequences": list(SAME_SEQ), "block": SAME_BLOCK, "same_r": SAME_R, "margin": SAME_MARGIN,
                    "volume": "RAS (nibabel io_orientation), 240 x 240 x 153 voxels, block means over the brain "
                              "(non-zero) voxels, z-scored within the brain, unit vectors; r = dot product; rmin = "
                              "minimum over the sequences; one patient = mutual best match with rmin >= same_r and a "
-                             "margin >= margin over each case's runner-up"},
-        "sources": {"brats2021_cases": len(ids)},
+                             "margin >= margin over each case's runner-up",
+                   "shift": {"sequences": list(SHIFT_SEQ), "crop_voxels": [2 * h for h in SHIFT_HALF], "block": 2,
+                             "candidate_margin": SHIFT_MARGIN, "documented_id_margin": SHIFT_ID_MARGIN,
+                             "volume": "RAS volumes cropped around the centroid of the case's label map (all sub-"
+                                       "regions), 2 x 2 x 2 block means z-scored over the crop's non-zero blocks, unit "
+                                       "vectors; r = dot product; rmin = minimum over the sequences; candidates: see "
+                                       "shift_candidates()"}},
+        "sources": {"brats2021_cases": len(ids),
+                    "ucsf_pdgm_metadata": {"url": UCSF_META_URL, "file": "ucsf_pdgm/_downloads/" + ucsf_meta.name,
+                                           "sha256": sha256_file(ucsf_meta)}},
         "counts": {"pairs": int(flat.size), "links": len(links),
                    "rmin_quantiles": {str(p): round(float(np.quantile(flat, p)), 4)
                                       for p in (0.5, 0.99, 0.999, 0.9999)},
                    "best_rmin_quantiles": {str(p): round(float(np.quantile(rmin.max(axis=1), p)), 4)
                                            for p in (0.5, 0.9, 0.99)},
-                   "brain_dice_max": round(float(dice[iu].max()), 4)},
+                   "brain_dice_max": round(float(dice[iu].max()), 4),
+                   "documented_links": len(documented), "shift": shift_stats},
         "links": links,
         "top_pairs": [{"ids": [ids[iu[0][k]], ids[iu[1][k]]], "rmin": round(float(flat[k]), 4),
                        "r": {q: round(float(r[q][iu[0][k], iu[1][k]]), 4) for q in SAME_SEQ},
                        "brain_dice": round(float(dice[iu[0][k], iu[1][k]]), 4)} for k in order],
+        "documented_links": documented,
+        "ucsf_unlinked": unlinked,
+        "shift_candidates": cands,
     }
 
 
@@ -537,7 +758,9 @@ def patient_ids(row: dict) -> dict:
 
 def assemble(mapping: dict[str, dict], matches: list[dict], links: list[dict] = ()) -> list[dict]:
     """One record per BraTS2021 ID of the xlsx (sorted); see brain_tumour_lists for the fields. `links` are the
-    same-patient links (brain_tumour_same_patient.json): their IDs share the patient key and the side."""
+    same-patient links (linked_pairs): their IDs share the patient key, and a patient with two or more IDs trains
+    (side_source same_patient; the conservative rule of 2026-11-01), unless one of its IDs is an MSD Task01 scan, whose
+    cached side then holds for all of them and must be 'train' (anything else stops the build for review)."""
     by_brats = {}
     for mt in matches:
         if mt["brats21_id"] in by_brats:
@@ -547,12 +770,16 @@ def assemble(mapping: dict[str, dict], matches: list[dict], links: list[dict] = 
             raise CrosswalkError(f"{mt['brats21_id']} (MSD {mt['msd01_case']}) is not a Task 1 Training case")
         by_brats[mt["brats21_id"]] = mt
     key = patient_keys(sorted(mapping), list(links))
+    size = Counter(key.values())
     msd_side: dict[str, set] = defaultdict(set)
     for b, mt in by_brats.items():
         msd_side[key[b]].add(mt["msd01_split"])
     for p, s in msd_side.items():
         if len(s) != 1:
             raise CrosswalkError(f"patient {p}: its MSD Task01 cases have different sides {sorted(s)}")
+        if size[p] > 1 and s != {"train"}:
+            raise CrosswalkError(f"patient {p}: its {size[p]} linked IDs must train, but its MSD Task01 scan keeps the "
+                                 f"cached side {sorted(s)} (review)")
     out, seen = [], {}
     for b in sorted(mapping):
         row, mt, p = mapping[b], by_brats.get(b), key[b]
@@ -568,13 +795,67 @@ def assemble(mapping: dict[str, dict], matches: list[dict], links: list[dict] = 
                "task1_cohort": row[COLS["task1"]], "task2_cohort": row[COLS["task2"]]}
         if p in msd_side:
             rec.update(side=next(iter(msd_side[p])), side_source="msd01")
+        elif size[p] > 1:
+            rec.update(side="train", side_source="same_patient")
         else:
             rec.update(side=hash_side(NAMESPACE, p, FRAC), side_source="hash")
         out.append(rec)
     return out
 
 
-def build(raw: Path = RAW, match_path: Path = MATCH, cache: Path | None = None, same_path: Path = SAME) -> dict:
+def linked_pairs(same: dict, review: dict, mapping: dict[str, dict]) -> tuple[list[dict], dict]:
+    """The same-patient links the crosswalk applies, from brain_tumour_same_patient.json (the pixel-identical links,
+    which must be Task 1 Training cases, and the links documented by the UCSF-PDGM metadata) and from the review file
+    (pairs whose verdict is same / probable / plausible). Every shift-tolerant candidate needs a verdict, every verdict
+    must be known, a pair is reviewed once and names xlsx IDs. Also returns the verdict of every reviewed pair."""
+    verdicts = {}
+    for p in review["pairs"]:
+        k = tuple(sorted(p.get("ids") or []))
+        if len(k) != 2 or k[0] == k[1] or p.get("verdict") not in VERDICTS or not p.get("note"):
+            raise CrosswalkError(f"{REVIEW.name}: malformed review entry {p}")
+        if k in verdicts:
+            raise CrosswalkError(f"{REVIEW.name}: {list(k)} is reviewed twice")
+        if any(b not in mapping for b in k):
+            raise CrosswalkError(f"{REVIEW.name}: {list(k)} is not a pair of xlsx IDs")
+        verdicts[k] = p
+    missing = [c["ids"] for c in same.get("shift_candidates", []) if tuple(sorted(c["ids"])) not in verdicts]
+    if missing:
+        raise CrosswalkError(f"{len(missing)} shift-tolerant candidates have no verdict in {REVIEW.name}, e.g. "
+                             f"{missing[:3]} (review them)")
+    links = []
+    for lk in same["links"]:
+        if any(mapping.get(b, {}).get(COLS["task1"]) != "Training" for b in lk["ids"]):
+            raise CrosswalkError(f"same-patient link {lk['ids']}: not Task 1 Training cases")
+        links.append({"ids": sorted(lk["ids"]), "kind": "pixel"})
+    for lk in same.get("documented_links", []):
+        if any(b not in mapping for b in lk["ids"]):
+            raise CrosswalkError(f"documented link {lk['ids']}: not xlsx IDs")
+        links.append({"ids": sorted(lk["ids"]), "kind": "documented"})
+    links += [{"ids": list(k), "kind": "reviewed", "verdict": p["verdict"]} for k, p in sorted(verdicts.items())
+              if p["verdict"] in PLAUSIBLE]
+    return links, {k: p["verdict"] for k, p in verdicts.items()}
+
+
+def ambiguous_off_train(verdicts: dict, side: dict[str, str]) -> list[list[str]]:
+    """Reviewed pairs left unlinked as 'ambiguous' whose IDs do not both train (the build stops on any): an ambiguous
+    pair is unlinked only because a link would join two documented-different patients, never to keep a holdout."""
+    return [list(k) for k, v in sorted(verdicts.items()) if v == "ambiguous" and {side[b] for b in k} != {"train"}]
+
+
+def _joined_documented_patients(patients: list[dict], links: list[dict]) -> list[list[str]]:
+    """Linked groups (without the documented links) that hold two or more distinct TCIA PatientIDs: groups the
+    conservative rule keeps together although their source documents them as different patients (listed for review)."""
+    tcia = {p["brats21_id"]: p["tcia_patient_id"] for p in patients}
+    documented = {tuple(lk["ids"]) for lk in links if lk["kind"] == "documented"}
+    key = patient_keys(sorted(tcia), [lk for lk in links if tuple(lk["ids"]) not in documented])
+    groups: dict[str, list[str]] = defaultdict(list)
+    for b, k in key.items():
+        groups[k].append(b)
+    return [sorted(g) for g in groups.values() if len({tcia[b] for b in g if tcia[b]}) > 1]
+
+
+def build(raw: Path = RAW, match_path: Path = MATCH, cache: Path | None = None, same_path: Path = SAME,
+          review_path: Path = REVIEW) -> dict:
     cache = cache or compact_root() / MSD_ID
     xlsx = raw / MAPPING
     assert_not_quarantined(xlsx)
@@ -586,20 +867,31 @@ def build(raw: Path = RAW, match_path: Path = MATCH, cache: Path | None = None, 
         if (msd[mt["msd01_case"]]["group"], msd[mt["msd01_case"]]["split"]) != (mt["msd01_group"], mt["msd01_split"]):
             raise CrosswalkError(f"{mt['msd01_case']}: cached group/split differ from the match file")
     same = json.loads(same_path.read_text())
+    review = json.loads(review_path.read_text())
     mapping = read_mapping(xlsx)
     training = sorted(b for b, row in mapping.items() if row[COLS["task1"]] == "Training")
     if same["sources"]["brats2021_cases"] != len(training) or ev["sources"]["brats2021_cases"] != len(training):
         raise CrosswalkError("an evidence file was computed on another set of BraTS 2021 training cases")
-    for lk in same["links"]:
-        if any(mapping.get(b, {}).get(COLS["task1"]) != "Training" for b in lk["ids"]):
-            raise CrosswalkError(f"same-patient link {lk['ids']}: not Task 1 Training cases")
-    patients = assemble(mapping, ev["matches"], same["links"])
+    links, verdicts = linked_pairs(same, review, mapping)
+    patients = assemble(mapping, ev["matches"], links)
+    side = {p["brats21_id"]: p["side"] for p in patients}
+    loose = ambiguous_off_train(verdicts, side)
+    if loose:
+        raise CrosswalkError(f"pairs left unlinked as ambiguous must both train: {loose[:3]} (review)")
     c = Counter
     groups = c(p["patient"] for p in patients)
+    linked = {p["brats21_id"] for p in patients if groups[p["patient"]] > 1}
+    moved = sorted(b for b in linked if side[b] == "train" and hash_side(NAMESPACE, b, FRAC) == "holdout")
     counts = {
         "patients": len(patients),
         "patient_keys": len(groups),
         "patients_with_two_or_more_ids": sorted(k for k, n in groups.items() if n > 1),
+        "same_patient_links": dict(c(lk["kind"] for lk in links)),
+        "review_verdicts": dict(sorted(c(verdicts.values()).items())),
+        "linked_ids": len(linked),
+        "linked_ids_by_collection": dict(sorted(c(p["collection"] for p in patients if p["brats21_id"] in linked).items())),
+        "linked_ids_moved_from_holdout": moved,
+        "linked_groups_joining_documented_patients": _joined_documented_patients(patients, links),
         "by_task1_cohort": dict(c(p["task1_cohort"] or "blank" for p in patients)),
         "by_side": dict(c(p["side"] for p in patients)),
         "by_side_source": dict(c(p["side_source"] for p in patients)),
@@ -611,8 +903,9 @@ def build(raw: Path = RAW, match_path: Path = MATCH, cache: Path | None = None, 
                                             and p["side"] != hash_side(NAMESPACE, p["patient"], FRAC)),
         "holdout_by_collection": dict(c(p["collection"] for p in patients if p["side"] == "holdout")),
         "task1_training_by_side": dict(c(p["side"] for p in patients if p["task1_cohort"] == "Training")),
-        "task1_training_patients_by_side": dict(c(s for _, s in {(p["patient"], p["side"]) for p in patients
-                                                                if p["task1_cohort"] == "Training"})),
+        # sorted: a set's iteration order follows the per-run string hash seed, so the bytes would vary by run
+        "task1_training_patients_by_side": dict(sorted(c(s for _, s in {(p["patient"], p["side"]) for p in patients
+                                                                       if p["task1_cohort"] == "Training"}).items())),
     }
     return {
         "description": "Brain-tumour family patient crosswalk: one record per BraTS2021 ID of TCIA's "
@@ -620,11 +913,14 @@ def build(raw: Path = RAW, match_path: Path = MATCH, cache: Path | None = None, 
                        "msd_task01_braintumour training case when it is the same scan, and the train/holdout side "
                        "every entry holding the patient must use (see data_engine/fetch_lists/brain_tumour_crosswalk.py "
                        "and data_engine/adapters/custom/brain_tumour_lists.py)",
-        "rule": "patient = the lowest BraTS2021 ID of the IDs that are one patient (brain_tumour_same_patient.json; "
-                "otherwise the ID itself). side = the msd_task01_braintumour compact-cache split of the MSD Task01 "
-                "training case that is the same scan as one of the patient's IDs (pixel match, "
-                "brain_tumour_msd01_match.json) when there is one, else core's group hash of "
-                f"'{NAMESPACE}::<patient>' with holdout_frac {FRAC} (Context.assign under holdout_namespace "
+        "rule": "patient = the lowest BraTS2021 ID of the IDs that are one patient (brain_tumour_same_patient.json: "
+                "pixel-identical links and links documented by the UCSF-PDGM metadata; "
+                f"{review_path.name}: shift-tolerant candidates reviewed same / probable / plausible); otherwise the "
+                "ID itself. side = the msd_task01_braintumour compact-cache split of the MSD Task01 training case "
+                "that is the same scan as one of the patient's IDs (pixel match, brain_tumour_msd01_match.json) when "
+                "there is one (it must be 'train' for a patient with several IDs); else 'train' for a patient with "
+                "several IDs (conservative same-patient rule, coordinator decision 2026-11-01); else core's group hash "
+                f"of '{NAMESPACE}::<patient>' with holdout_frac {FRAC} (Context.assign under holdout_namespace "
                 f"'{NAMESPACE}'). ucsf_pdgm_* / upenn_gbm_* entries look patients up by ucsf_id / upenn_id or by the "
                 "BraTS21 ID of their own metadata, take this side, and group a patient's scans together",
         "holdout": {"namespace": NAMESPACE, "frac": FRAC},
@@ -635,6 +931,7 @@ def build(raw: Path = RAW, match_path: Path = MATCH, cache: Path | None = None, 
             "msd01_cache": {"dir": f"compact/{MSD_ID}", "records_sha256": ev["sources"]["msd01_records_sha256"],
                             "config_hash": ev["sources"]["msd01_config_hash"]},
             "same_patient": {"file": same_path.name, "sha256": sha256_file(same_path)},
+            "same_patient_review": {"file": review_path.name, "sha256": sha256_file(review_path)},
             "package_folders": {**TCIA_FOLDERS, "*": "new-not-previously-in-TCIA"},
         },
         "counts": counts,
@@ -646,7 +943,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--match", action="store_true", help="re-match MSD Task01 cases (needs raw/brats2021 volumes)")
     ap.add_argument("--same-patient", action="store_true",
-                    help="re-run the within-BraTS 2021 same-patient check (needs raw/brats2021 volumes)")
+                    help="re-run the within-BraTS 2021 same-patient screens (needs raw/brats2021 volumes and the "
+                         "UCSF-PDGM metadata CSV)")
     ap.add_argument("--check-msd-followups", action="store_true",
                     help="print the read-only MSD follow-up coverage check (needs raw/brats2021 volumes) and stop")
     ap.add_argument("--workers", type=int, default=12)
@@ -661,7 +959,8 @@ def main(argv=None) -> int:
     if a.same_patient:
         sp = same_patient(workers=a.workers)
         SAME.write_text(json.dumps(sp, indent=1) + "\n")
-        print("same-patient", json.dumps(sp["counts"]), json.dumps(sp["links"]), "sha256", sha256_file(SAME))
+        print("same-patient", json.dumps(sp["counts"]), json.dumps(sp["links"]), json.dumps(sp["documented_links"]),
+              "sha256", sha256_file(SAME))
     data = build()
     OUT.write_text(json.dumps(data, indent=1) + "\n")
     print("crosswalk", json.dumps(data["counts"]), "sha256", hashlib.sha256(OUT.read_bytes()).hexdigest())

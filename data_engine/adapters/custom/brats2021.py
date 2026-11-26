@@ -35,13 +35,15 @@ Task 1 volumes of the same BraTS2021 ID; rows without them (the Task 1 validatio
 are counted and skipped (stats skip:no_volumes:*), nothing else is fetched for them. The 570 testing cases were never
 released. A row with a blank Task 2 cohort is not a Task 2 case (stats skip:not_a_task2_case).
 Groups and holdout: the group is the patient key of the pinned brain-tumour crosswalk (adapter_args.crosswalk +
-crosswalk_sha256; data_engine.adapters.custom.brain_tumour_lists), i.e. the BraTS2021 ID (one pre-operative scan per
-patient; no TCIA PatientID maps to two IDs), except that BraTS2021_00758 (UCSF-PDGM 315) is grouped under
-BraTS2021_00626 (UCSF-PDGM 433): the two are scans of one patient (brain_tumour_same_patient.json). The train/holdout
-side also comes from the crosswalk: the cached msd_task01_braintumour side for the 262 patients that are MSD Task01
-training scans, else core's group hash of 'brats::<patient key>' (holdout_namespace brats, holdout_frac 0.08).
-ucsf_pdgm_* and upenn_gbm_* take the same sides from the same file, so a patient shared by these entries is on one
-side everywhere, and both BraTS entries hold out the same patients.
+crosswalk_sha256; data_engine.adapters.custom.brain_tumour_lists), i.e. the BraTS2021 ID, except where several IDs are
+scans of one patient (brain_tumour_same_patient.json + brain_tumour_same_patient_review.json: one pixel-identical pair,
+two pairs documented by the UCSF-PDGM metadata and the reviewed shift-tolerant pairs, mostly UCSF-PDGM_Additional scans
+of UCSF-PDGM patients; 200 IDs in 98 patients), which share the lowest ID as their key. The train/holdout side also
+comes from the crosswalk: the cached msd_task01_braintumour side for the patients that are MSD Task01 training scans,
+'train' for every other patient with several IDs (conservative same-patient rule, 2026-11-01), else core's group hash
+of 'brats::<patient key>' (holdout_namespace brats, holdout_frac 0.08). ucsf_pdgm_* and upenn_gbm_* take the same sides
+from the same file, so a patient shared by these entries is on one side everywhere, and both BraTS entries hold out the
+same patients.
 
 Labels: brats2021 maps label-map values through adapter_args.mask_values (1 NCR, 2 ED, 4 ET, the registry natives
 verbatim; the composite regions TC and WT are not classes). brats2021_mgmt maps the crosswalk 'MGMT value' through

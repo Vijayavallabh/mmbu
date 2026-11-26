@@ -7,9 +7,12 @@ files (scratch dir incl. its HF cache). It never extracts questions, options, la
 
   uv run python -m data_engine.decontam.build_reference_hashes --set gmai_test
   uv run python -m data_engine.decontam.build_reference_hashes --set mmbu_dev     # after feat-011 (dev access)
+  uv run python -m data_engine.decontam.build_reference_hashes --set msd01_test   # after the reference-only re-fetch
 
 Gated sets need the gate accepted on the Hub first (a human action; GMAI-MMBench is authorized in WS0 for
-dedup hashes only).
+dedup hashes only). Official test splits of training datasets (TEST_SPLIT_SETS) are hashed the same way; the
+'volumes' kind reads test volumes that data_engine.download received into a reference-only folder, which is deleted
+by hand (literal paths) once the .npz is written and checked.
 """
 from __future__ import annotations
 
@@ -20,6 +23,8 @@ import io
 import shutil
 import sys
 import zipfile
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Iterator
 
@@ -52,12 +57,94 @@ REFERENCE_SETS = {
 # ChestX-Det test images and ChestX-Det training must not contain NIH official test images. Hashed here (hash only,
 # never trained on); the http set is fetched through the ledger download gate of its own registry entry.
 #   set name -> ("http", registry id, url) | ("local", raw dir, image subdir, list file of the test image names)
+#             | ("volumes", registry id, reference-only folder, volume glob): NIfTI volumes that data_engine.download
+#               received into a folder no adapter path covers (fetch_config.yaml <group>.extract.into); every axial
+#               slice with brain of every channel is rendered like the BraTS-family adapters render their training
+#               slices (volume_slices) and hashed.
 TEST_SPLIT_SETS = {
     "chestx_det_test": ("http", "chestx_det", "http://resource.deepwise.com/ChestX-Det/test_data.zip"),
     # NIH test = every 'Image Index' of Data_Entry not in train_val_list.txt (README: 112,120 = 86,524 + 25,596)
     "nih_cxr14_test": ("local", "/home/prachh/work/mmbu/raw/nih_chestxray14", "images", "_downloads/train_val_list.txt",
                        "_downloads/Data_Entry_2017_v2020.csv"),
+    # MSD Task01 imagesTs: MSD's 266 official test cases (labels withheld) are BraTS 2016/2017 scans, and BraTS 2021
+    # training (brats2021, brats2021_mgmt) re-includes the BraTS 2017-2020 cases under other names (coordinator decision
+    # 2026-11-01, applying the 2026-10-18 rule). The group's training raw is released, so the approved AWS tar is
+    # received once more by `data_engine.download msd_task01_braintumour --force-released`, which writes only imagesTs
+    # into this folder (fetch_config.yaml msd_task01_braintumour.extract); the volumes are deleted after hashing.
+    "msd01_test": ("volumes", "msd_task01_braintumour",
+                   "/home/prachh/work/mmbu/raw/msd_task01_braintumour/_reference_only/msd01_test",
+                   "Task01_BrainTumour/imagesTs/BRATS_*.nii.gz"),
 }
+# 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
+# adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw
+# range and the generic per-slice MRI window (checked on BraTS 2021 volumes against the cached BraTS and MSD Task01
+# training slices of the same scans). Slices with fewer brain pixels than VOLUME_MIN_BRAIN are not hashed (0.1% of the
+# cached BraTS 2021 training slices have fewer; a case is dropped on any one hit, and it has up to 48 slices).
+VOLUME_WINDOW = (0.5, 99.45)
+VOLUME_MIN_BRAIN = 500
+VOLUME_WORKERS = 8
+
+
+def volume_slices(path: Path, window=VOLUME_WINDOW, min_brain: int = VOLUME_MIN_BRAIN) -> Iterator[tuple[str, Image.Image]]:
+    """(key, 8-bit grayscale image) for every axial slice with >= min_brain brain (non-zero) pixels of every channel of
+    one NIfTI volume (3D, or 4D with the channels last), rendered as data_engine.adapters.custom.brats2021 renders its
+    training slices: reoriented to RAS (nibabel io_orientation), radiological display, square pixels, one window per
+    channel over its brain voxels at the percentiles `window`, mapped to 8 bits by brats2021.to_uint8. Keys are
+    '<file name>:c<channel>:z<slice>'."""
+    import nibabel as nib
+    import numpy as np
+    from data_engine.adapters.custom.brats2021 import canonical_zooms, display, resize, square_shape, to_uint8
+    img = nib.load(str(path))
+    ornt = nib.orientations.io_orientation(img.affine)
+    data = np.asarray(nib.orientations.apply_orientation(np.asanyarray(img.dataobj), ornt), np.float32)
+    if data.ndim == 3:
+        data = data[..., None]
+    if data.ndim != 4:
+        raise ValueError(f"{path.name}: not a 3D or 4D volume (shape {data.shape})")
+    zooms = canonical_zooms(img.header.get_zooms()[:3], ornt)
+    shape = square_shape((data.shape[1], data.shape[0]), zooms[1], zooms[0])     # display rows run along y
+    for c in range(data.shape[3]):
+        v = data[..., c]
+        brain = v[v != 0]
+        if brain.size == 0:
+            continue
+        lo, hi = (float(np.percentile(brain, q)) for q in window)
+        hi = hi if hi > lo else lo + 1.0
+        for z in range(v.shape[2]):
+            s = np.ascontiguousarray(display(v[:, :, z]))
+            if int(np.count_nonzero(s)) < min_brain:
+                continue
+            yield f"{path.name}:c{c}:z{z}", Image.fromarray(to_uint8(resize(s, shape, nearest=False), lo, hi))
+
+
+def _hash_volume(job: tuple[str, str]) -> tuple[list[tuple], dict]:
+    set_name, path = job
+    rows, st = [], Counter()
+    try:
+        for key, im in volume_slices(Path(path), VOLUME_WINDOW, VOLUME_MIN_BRAIN):
+            st["images"] += 1
+            rid = _opaque(set_name, key)
+            rows += [(set_name, rid, variant, ph, dh, lh) for variant, ph, dh, lh in hash_image(im, reference=True)]
+    except Exception:                                    # a volume that cannot be read is counted (and reviewed)
+        st["unreadable"] += 1
+    return rows, dict(st)
+
+
+def hash_volumes(set_name: str, files: list[Path], workers: int | None = None) -> tuple[list[tuple], dict]:
+    """Hash rows of every rendered slice (volume_slices) of every volume, all reference variants."""
+    workers = VOLUME_WORKERS if workers is None else workers
+    jobs = [(set_name, str(f)) for f in sorted(files)]
+    if workers > 1 and len(jobs) > 1:
+        from data_engine.adapters.custom.brats2021 import mp_context       # fork, or forkserver beside other threads
+        with ProcessPoolExecutor(workers, mp_context=mp_context()) as ex:
+            results = list(ex.map(_hash_volume, jobs, chunksize=1))
+    else:
+        results = [_hash_volume(j) for j in jobs]
+    rows, st = [], Counter()
+    for r, s in results:
+        rows += r
+        st.update(s)
+    return rows, {"files": len(files), "images": st["images"], "unreadable": st["unreadable"]}
 
 
 def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR) -> dict:
@@ -78,7 +165,17 @@ def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path 
         finally:
             shutil.rmtree(scratch, ignore_errors=True)   # test images never persist
         src = url
-    else:
+    elif kind == "volumes":
+        ds_id, folder, pattern = spec
+        root = Path(folder)
+        assert_not_quarantined(root)
+        files = sorted(root.glob(pattern))
+        if not files:
+            raise FileNotFoundError(f"{set_name}: no volume matches {root}/{pattern}; receive them first with "
+                                    f"`uv run python -m data_engine.download {ds_id} --force-released`")
+        rows, stats = hash_volumes(set_name, files)
+        src = f"{root}/{pattern} (registry {ds_id}; delete the folder once the .npz is checked)"
+    elif kind == "local":
         import csv
         raw, sub, trainval, table = (Path(spec[0]), spec[1], spec[2], spec[3])
         keep = {ln.strip() for ln in (raw / trainval).read_text().splitlines() if ln.strip()}
@@ -89,6 +186,8 @@ def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path 
         rows, stats = hash_files(set_name, files)
         stats["listed"] = len(names)
         src = f"{raw}: {listfile}"
+    else:
+        raise ValueError(f"{set_name}: unknown test-split kind {kind!r}")
     RefIndex.from_rows(rows).save(out_dir / f"{set_name}.npz")
     return {"set": set_name, "source": src, "rows": len(rows), **stats}
 

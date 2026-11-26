@@ -215,22 +215,58 @@ def test_pinned_crosswalk_and_match_evidence():
     assert all(u["best_flair_r"] < cw.NO_MATCH_R for u in ev["unmatched"])
     assert all(lk["explained"] for lk in ev["same_subject_links"])
     tr = Counter(r["side"] for r in x.patients.values() if r["task1_cohort"] == "Training")
-    assert tr == {"train": 1134, "holdout": 117}
+    assert tr == {"train": 1153, "holdout": 98}
     assert x.by_ucsf()[57]["brats21_id"] == "BraTS2021_00000" and x.by_upenn()["00011"]["msd01_case"] == "BRATS_298"
-    # one patient under two BraTS2021 IDs (pixel evidence pinned by sha256 in the crosswalk's sources)
-    sp_path = bl.LIST_DIR / data["sources"]["same_patient"]["file"]
-    assert hashlib.sha256(sp_path.read_bytes()).hexdigest() == data["sources"]["same_patient"]["sha256"]
-    sp = json.loads(sp_path.read_text())
-    assert [lk["ids"] for lk in sp["links"]] == [["BraTS2021_00626", "BraTS2021_00758"]]
+    # same-patient evidence and review verdicts, both pinned by sha256 in the crosswalk's sources
+    for k in ("same_patient", "same_patient_review"):
+        path = bl.LIST_DIR / data["sources"][k]["file"]
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == data["sources"][k]["sha256"], k
+    sp = json.loads((bl.LIST_DIR / data["sources"]["same_patient"]["file"]).read_text())
+    review = json.loads((bl.LIST_DIR / data["sources"]["same_patient_review"]["file"]).read_text())
+    assert [lk["ids"] for lk in sp["links"]] == [["BraTS2021_00626", "BraTS2021_00758"]]       # pixel-identical
     assert sp["sources"]["brats2021_cases"] == 1251 and sp["counts"]["pairs"] == 1251 * 1250 // 2
     lk = sp["links"][0]
     assert lk["rmin"] >= cw.SAME_R and all(lk["rmin"] - u >= cw.SAME_MARGIN for u in lk["runner_up_rmin"])
     assert all(p["rmin"] < cw.SAME_R for p in sp["top_pairs"] if p["ids"] != lk["ids"])
-    assert {p: ids for p, ids in x.members().items() if len(ids) > 1} == {"BraTS2021_00626": lk["ids"]}
-    assert x.patient("BraTS2021_00758") == "BraTS2021_00626" and x.side("BraTS2021_00758") == x.side("BraTS2021_00626")
-    assert all(r["patient"] == b for b, r in x.patients.items() if b != "BraTS2021_00758")
+    assert [d["ids"] for d in sp["documented_links"]] == [["BraTS2021_00557", "BraTS2021_00639"],
+                                                          ["BraTS2021_00626", "BraTS2021_00758"]]
+    assert sp["ucsf_unlinked"]["followups_without_brats21_id"] == ["UCSF-PDGM-0391_FU016d"]
+    assert sp["ucsf_unlinked"]["xlsx_rows_naming_no_metadata_scan"] == ["BraTS2021_00051"]
+    verdict = {tuple(p["ids"]): p["verdict"] for p in review["pairs"]}
+    cands = sp["shift_candidates"]
+    assert len(cands) == 100 and all(tuple(cd["ids"]) in verdict for cd in cands)
+    for cd in cands:                               # one site; best match by the margin (or the ID-pair rule)
+        assert {x.record(b)["site_id"] for b in cd["ids"]} == {cd["site_id"]}
+        if cd["kind"] == "undocumented":
+            assert any(cd["best"][b] == o and cd["margin"][b] >= cw.SHIFT_MARGIN
+                       for b, o in (cd["ids"], cd["ids"][::-1]))
+        else:
+            assert cd["best"] == {cd["ids"][0]: cd["ids"][1], cd["ids"][1]: cd["ids"][0]}
+            assert min(cd["margin"].values()) >= cw.SHIFT_ID_MARGIN
+    assert Counter(verdict.values()) == {"same": 53, "probable": 17, "plausible": 30, "ambiguous": 1, "different": 10}
+    for (b1, b2), v in verdict.items():            # linked verdicts share a key; the others do not
+        assert (x.patient(b1) == x.patient(b2)) == (v in cw.PLAUSIBLE), (b1, b2, v)
+    assert verdict[("BraTS2021_00051", "BraTS2021_00716")] == "different"   # no pairing by elimination
+    # second pass: every other case / best-match pair that straddled the sides, e.g. the BraTS audit's UCSF candidates
+    assert verdict[("BraTS2021_00544", "BraTS2021_01600")] == "probable" and x.side("BraTS2021_00544") == "train"
+    assert verdict[("BraTS2021_00147", "BraTS2021_01601")] == "different"          # another contributing site
+    assert x.members()["BraTS2021_00018"] == ["BraTS2021_00018", "BraTS2021_01596", "BraTS2021_01646"]
+    # one key and one side ('train') per linked patient
+    multi = {p: ids for p, ids in x.members().items() if len(ids) > 1}
+    assert len(multi) == 98 and sum(len(v) for v in multi.values()) == 200
+    for p, ids in multi.items():
+        assert {x.side(b) for b in ids} == {"train"} and p == ids[0]
+        srcs = {x.record(b)["side_source"] for b in ids}
+        assert srcs == ({"msd01"} if any(x.record(b)["msd01_case"] for b in ids) else {"same_patient"})
+    assert x.patient("BraTS2021_00758") == "BraTS2021_00626" and x.patient("BraTS2021_01621") == "BraTS2021_00777"
+    assert x.patient("BraTS2021_00557") == "BraTS2021_00557" and x.members()["BraTS2021_00557"] == \
+        ["BraTS2021_00557", "BraTS2021_00639"]
+    moved = data["counts"]["linked_ids_moved_from_holdout"]
+    assert len(moved) == 19 and all(x.side(b) == "train" and bl.hash_side("brats", b, 0.08) == "holdout" for b in moved)
+    assert all(r["side_source"] == ("msd01" if r["msd01_case"] else "hash") and r["patient"] == b
+               for b, r in x.patients.items() if r["patient"] not in multi)
     pts = {(r["patient"], r["side"]) for r in x.patients.values() if r["task1_cohort"] == "Training"}
-    assert Counter(s for _, s in pts) == {"train": 1133, "holdout": 117}
+    assert Counter(s for _, s in pts) == {"train": 1051, "holdout": 98}
 
 
 def test_crosswalk_loader_guards(tmp_path, monkeypatch):
@@ -260,22 +296,29 @@ def test_crosswalk_loader_guards(tmp_path, monkeypatch):
     assert bl.parse(json.dumps({**good, "patients": [ok_msd]}).encode()).side("BraTS2021_00001") == flipped["side"]
     with pytest.raises(AdapterError, match="not in the brain-tumour crosswalk"):
         bl.parse(raw).side("BraTS2021_09999")
-    # two IDs of one patient: one key (the lower ID), one side; a hash side is the hash of the key, an MSD side may
-    # be carried by either ID
-    p_side = bl.hash_side("ns", "BraTS2021_00001", 0.5)
-    pair = [dict(rec, side=p_side), dict(rec, brats21_id="BraTS2021_00007", side=p_side)]
+    # two IDs of one patient: one key (the lower ID) and side 'train' (same_patient), or the MSD side carried by
+    # either ID, which must then be 'train' as well
+    pair = [dict(rec, side="train", side_source="same_patient"),
+            dict(rec, brats21_id="BraTS2021_00007", side="train", side_source="same_patient")]
     x = bl.parse(json.dumps({**good, "patients": pair}).encode())
-    assert x.patient("BraTS2021_00007") == "BraTS2021_00001"
+    assert x.patient("BraTS2021_00007") == "BraTS2021_00001" and x.side("BraTS2021_00007") == "train"
     assert x.members() == {"BraTS2021_00001": ["BraTS2021_00001", "BraTS2021_00007"]}
-    other = "holdout" if p_side == "train" else "train"
-    for bad, msg in (([pair[0], dict(pair[1], side=other)], "differ in side"),
+    hashed = [dict(p, side=bl.hash_side("ns", "BraTS2021_00001", 0.5), side_source="hash") for p in pair]
+    for bad, msg in (([pair[0], dict(pair[1], side="holdout")], "differ in side"),
                      ([dict(pair[0], patient="BraTS2021_00007"), dict(pair[1], patient="BraTS2021_00007")], "lowest"),
-                     ([dict(p, side=other) for p in pair], "group hash")):
+                     ([dict(p, side="holdout") for p in pair], "must train"),
+                     (hashed, "same_patient"),                                     # several IDs never take the hash
+                     ([dict(rec, side="train", side_source="same_patient")], "same_patient")):   # one ID never same_patient
         with pytest.raises(AdapterError, match=msg):
             bl.parse(json.dumps({**good, "patients": bad}).encode())
-    msd_pair = [dict(pair[0], side=other, side_source="msd01"),
-                dict(pair[1], side=other, side_source="msd01", msd01_case="BRATS_300", msd01_group="g")]
-    assert bl.parse(json.dumps({**good, "patients": msd_pair}).encode()).side("BraTS2021_00001") == other
+    msd_pair = [dict(pair[0], side_source="msd01"),
+                dict(pair[1], side_source="msd01", msd01_case="BRATS_300", msd01_group="g")]
+    assert bl.parse(json.dumps({**good, "patients": msd_pair}).encode()).side("BraTS2021_00001") == "train"
+    with pytest.raises(AdapterError, match="must train"):
+        bl.parse(json.dumps({**good, "patients": [dict(p, side="holdout") for p in msd_pair]}).encode())
+    with pytest.raises(AdapterError, match="MSD Task01"):          # an MSD scan's patient keeps the MSD source
+        bl.parse(json.dumps({**good, "patients": [dict(msd_pair[0], side_source="same_patient"),
+                                                  dict(msd_pair[1], side_source="same_patient")]}).encode())
 
 
 # ---- builder ---------------------------------------------------------------------------------------------------------
@@ -301,14 +344,20 @@ def test_builder_patient_ids_and_assemble(tmp_path):
         cw.assemble(mp, [dict(match[0], brats21_id="BraTS2021_00003")])
     with pytest.raises(cw.CrosswalkError, match="matched twice"):
         cw.assemble(mp, match + [dict(match[0], msd01_case="BRATS_301")])
-    # same-patient links: one key (the lowest ID) and one side; an MSD side reaches every ID of the patient
-    linked = {r["brats21_id"]: r for r in cw.assemble(mp, match, [{"ids": ["BraTS2021_00004", "BraTS2021_00002"]},
-                                                                  {"ids": ["BraTS2021_00005", "BraTS2021_00003"]}])}
-    assert linked["BraTS2021_00004"]["patient"] == "BraTS2021_00002" and linked["BraTS2021_00004"]["side"] == other
+    # same-patient links: one key (the lowest ID); a linked patient trains (same_patient); an MSD side reaches every ID
+    # of the patient, and must then be 'train' too (the build stops otherwise)
+    assert other == "holdout"
+    with pytest.raises(cw.CrosswalkError, match="must train"):
+        cw.assemble(mp, match, [{"ids": ["BraTS2021_00004", "BraTS2021_00002"]}])
+    tmatch = [dict(match[0], msd01_split="train")]
+    linked = {r["brats21_id"]: r for r in cw.assemble(mp, tmatch, [{"ids": ["BraTS2021_00004", "BraTS2021_00002"]},
+                                                                   {"ids": ["BraTS2021_00005", "BraTS2021_00003"]}])}
+    assert linked["BraTS2021_00004"]["patient"] == "BraTS2021_00002" and linked["BraTS2021_00004"]["side"] == "train"
     assert linked["BraTS2021_00004"]["side_source"] == "msd01" and linked["BraTS2021_00004"]["msd01_case"] is None
     assert linked["BraTS2021_00005"]["patient"] == "BraTS2021_00003"
-    want = cw.hash_side("brats", "BraTS2021_00003", 0.08)                 # the hash of the patient key
-    assert linked["BraTS2021_00005"]["side"] == linked["BraTS2021_00003"]["side"] == want
+    assert linked["BraTS2021_00005"]["side"] == linked["BraTS2021_00003"]["side"] == "train"
+    assert linked["BraTS2021_00005"]["side_source"] == linked["BraTS2021_00003"]["side_source"] == "same_patient"
+    assert linked["BraTS2021_00001"]["side_source"] == "hash" and linked["BraTS2021_00001"]["patient"] == "BraTS2021_00001"
     x = bl.parse(json.dumps({"holdout": {"namespace": "brats", "frac": 0.08},
                              "patients": list(linked.values())}).encode())
     assert x.members()["BraTS2021_00002"] == ["BraTS2021_00002", "BraTS2021_00004"]
@@ -377,6 +426,145 @@ def test_same_patient_rule():
     assert cw.same_patient_links(ids, one_seq)[0] == []
 
 
+def test_tumour_crop_vector_is_shift_tolerant():
+    rng = np.random.default_rng(1)
+    vol = np.zeros((240, 240, 155), np.float32)
+    vol[40:200, 30:210, 10:140] = rng.uniform(100, 900, (160, 180, 130))       # 'brain' texture
+    vol[100:130, 90:120, 60:80] = 2000.0                                        # 'tumour'
+    centre = (115, 105, 70)
+    v = cw.tumour_crop_vector(vol, centre)
+    assert v.shape == (40 * 40 * 30,) and np.linalg.norm(v) == pytest.approx(1.0, abs=1e-5)
+    moved = np.roll(vol, (6, -4, 22), axis=(0, 1, 2))                          # the head registered elsewhere
+    assert float(v @ cw.tumour_crop_vector(moved, (121, 101, 92))) == pytest.approx(1.0, abs=1e-4)
+    other = np.zeros_like(vol)
+    other[40:200, 30:210, 10:140] = rng.uniform(100, 900, (160, 180, 130))     # another brain and tumour shape
+    other[95:135, 100:112, 55:85] = 2000.0
+    assert float(v @ cw.tumour_crop_vector(other, (114, 106, 70))) < 0.6
+    edge = cw.tumour_crop_vector(vol, (2, 3, 1))                                # a crop reaching beyond the volume
+    assert edge.shape == v.shape and np.isfinite(edge).all()
+
+
+def _rows(spec):
+    """xlsx-like rows: {id: (collection, site, TCIA PatientID)}."""
+    return {b: {m.COLS["collection"]: c, m.COLS["site"]: s, m.COLS["patient"]: p, m.COLS["task1"]: "Training"}
+            for b, (c, s, p) in spec.items()}
+
+
+def test_shift_candidates_rule():
+    new = "new-not-previously-in-TCIA"
+    ids = ["B1", "B2", "B3", "B4", "B5", "B6"]
+    mapping = _rows({"B1": ("UCSF-PDGM", "18", "17"), "B2": ("UCSF-PDGM_Additional", "18", new),
+                     "B3": ("UCSF-PDGM", "18", "362"), "B4": ("UCSF-PDGM", "18", "40"),
+                     "B5": ("TCGA-GBM", "10", "TCGA-02-0001"), "B6": ("UCSF-PDGM_Additional", "18", new)})
+    base = np.full((6, 6), 0.05)
+    np.fill_diagonal(base, 1.0)
+
+    def setr(r, i, j, v):
+        r[i, j] = r[j, i] = v
+    r = base.copy()
+    setr(r, 0, 1, 0.50)                    # B1-B2: Additional twin, mutual best by a wide margin -> undocumented
+    setr(r, 2, 3, 0.40)                    # B3-B4: two documented PatientIDs, mutual best by 0.35 -> documented_ids
+    setr(r, 4, 5, 0.60)                    # B5-B6: best match across sites (TCGA vs UCSF) -> never a candidate
+    mats = {q: r for q in cw.SHIFT_SEQ}
+    cands, stats = cw.shift_candidates(ids, mats, mapping)
+    assert [(c["ids"], c["kind"]) for c in cands] == [(["B1", "B2"], "undocumented"), (["B3", "B4"], "documented_ids")]
+    c0 = cands[0]
+    assert c0["best"] == {"B1": "B2", "B2": "B1"} and c0["margin"]["B1"] == pytest.approx(0.45) and c0["site_id"] == "18"
+    assert stats["candidates_by_kind"] == {"undocumented": 1, "documented_ids": 1} and stats["pairs"] == 15
+    # a documented link is not a review candidate; a small margin is not one either
+    assert [c["ids"] for c in cw.shift_candidates(ids, mats, mapping, {("B3", "B4")})[0]] == [["B1", "B2"]]
+    low = r.copy()
+    setr(low, 0, 1, 0.09)                  # B1-B2 margin 0.04 < SHIFT_MARGIN
+    setr(low, 2, 3, 0.12)                  # B3-B4 margins 0.07 < SHIFT_ID_MARGIN
+    assert cw.shift_candidates(ids, {q: low for q in cw.SHIFT_SEQ}, mapping)[0] == []
+    one_seq = dict(mats)
+    one_seq["t2"] = low                    # rmin is the minimum over the sequences
+    assert [c["ids"] for c in cw.shift_candidates(ids, one_seq, mapping)[0]] == []
+    # one-sided best: B6 -> B2 (Additional / Additional) counts when B6's margin is wide enough
+    side = r.copy()
+    setr(side, 4, 5, 0.05)
+    setr(side, 1, 5, 0.30)                 # B6's best is B2 (margin 0.25); B2's best stays B1
+    got = cw.shift_candidates(ids, {q: side for q in cw.SHIFT_SEQ}, mapping)[0]
+    assert ["B2", "B6"] in [c["ids"] for c in got]
+
+
+def test_ucsf_followup_links():
+    mapping = _rows({"BraTS2021_00001": ("UCSF-PDGM", "18", "433"), "BraTS2021_00002": ("UCSF-PDGM", "18", "315"),
+                     "BraTS2021_00003": ("UCSF-PDGM", "18", "6"), "BraTS2021_00004": ("UCSF-PDGM", "18", "391"),
+                     "BraTS2021_00005": ("UCSF-PDGM", "18", "278"),
+                     "BraTS2021_00006": ("UCSF-PDGM_Additional", "18", "new-not-previously-in-TCIA")})
+
+    def row(b=""):
+        return {"BraTS21 ID": b}
+    meta = {"UCSF-PDGM-0433": row("BraTS2021_00001"), "UCSF-PDGM-0433_FU007d": row("BraTS2021_00002"),
+            "UCSF-PDGM-0391": row("BraTS2021_00004"), "UCSF-PDGM-0391_FU016d": row(),     # blank: never by elimination
+            "UCSF-PDGM-0431": row(), "UCSF-PDGM-0431_FU001d": row("BraTS2021_00005")}     # patient without a case
+    links, unlinked = cw.ucsf_followup_links(mapping, meta)
+    assert links == [{"ids": ["BraTS2021_00001", "BraTS2021_00002"],
+                      "scans": {"BraTS2021_00001": "UCSF-PDGM-0433", "BraTS2021_00002": "UCSF-PDGM-0433_FU007d"},
+                      "xlsx_patient_numbers": {"BraTS2021_00001": "433", "BraTS2021_00002": "315"}}]
+    assert unlinked == {"followups_without_brats21_id": ["UCSF-PDGM-0391_FU016d"],
+                        "followups_whose_patient_has_no_brats21_id": ["UCSF-PDGM-0431_FU001d"],
+                        "xlsx_rows_naming_no_metadata_scan": ["BraTS2021_00003"]}
+    for bad, msg in (({**meta, "UCSF-PDGM-0500": row("BraTS2021_00006")}, "not a 'UCSF-PDGM' row"),
+                     ({**meta, "UCSF-PDGM-0500": row("BraTS2021_00001")}, "twice"),
+                     ({**meta, "UCSF-PDGM-0600_FU010d": row()}, "no row of its patient")):
+        with pytest.raises(cw.CrosswalkError, match=msg):
+            cw.ucsf_followup_links(mapping, bad)
+
+
+def test_read_ucsf_meta(tmp_path):
+    p = tmp_path / "meta.csv"
+    p.write_text("ID,BraTS21 ID\nUCSF-PDGM-004,BraTS2021_00001\nUCSF-PDGM-0433_FU007d, BraTS2021_00002 \n")
+    meta = cw.read_ucsf_meta(p)
+    assert meta == {"UCSF-PDGM-0004": {"ID": "UCSF-PDGM-004", "BraTS21 ID": "BraTS2021_00001"},
+                    "UCSF-PDGM-0433_FU007d": {"ID": "UCSF-PDGM-0433_FU007d", "BraTS21 ID": "BraTS2021_00002"}}
+    p.write_text("ID,BraTS21 ID\nUPENN-GBM-00001,\n")
+    with pytest.raises(cw.CrosswalkError, match="not a UCSF-PDGM scan ID"):
+        cw.read_ucsf_meta(p)
+
+
+def test_linked_pairs_review_rules():
+    mapping = _rows({f"BraTS2021_0000{i}": ("UCSF-PDGM_Additional", "18", "new-not-previously-in-TCIA")
+                     for i in range(1, 8)})
+    same = {"links": [{"ids": ["BraTS2021_00001", "BraTS2021_00002"]}],
+            "documented_links": [{"ids": ["BraTS2021_00003", "BraTS2021_00004"]}],
+            "shift_candidates": [{"ids": ["BraTS2021_00005", "BraTS2021_00006"]},
+                                 {"ids": ["BraTS2021_00006", "BraTS2021_00007"]}]}
+    review = {"pairs": [{"ids": ["BraTS2021_00006", "BraTS2021_00005"], "verdict": "plausible", "note": "n"},
+                        {"ids": ["BraTS2021_00006", "BraTS2021_00007"], "verdict": "different", "note": "n"},
+                        {"ids": ["BraTS2021_00001", "BraTS2021_00007"], "verdict": "same", "note": "extra pair"}]}
+    links, verdicts = cw.linked_pairs(same, review, mapping)
+    assert [(lk["ids"], lk["kind"]) for lk in links] == [
+        (["BraTS2021_00001", "BraTS2021_00002"], "pixel"), (["BraTS2021_00003", "BraTS2021_00004"], "documented"),
+        (["BraTS2021_00001", "BraTS2021_00007"], "reviewed"), (["BraTS2021_00005", "BraTS2021_00006"], "reviewed")]
+    assert verdicts[("BraTS2021_00006", "BraTS2021_00007")] == "different"
+    unreviewed = {**same, "shift_candidates": same["shift_candidates"] + [{"ids": ["BraTS2021_00002", "BraTS2021_00003"]}]}
+    with pytest.raises(cw.CrosswalkError, match="no verdict"):
+        cw.linked_pairs(unreviewed, review, mapping)
+    for bad, msg in (([{"ids": ["BraTS2021_00005", "BraTS2021_00006"], "verdict": "maybe", "note": "n"}], "malformed"),
+                     ([{"ids": ["BraTS2021_00005", "BraTS2021_00006"], "verdict": "same"}], "malformed"),
+                     ([{"ids": ["BraTS2021_00005", "BraTS2021_00005"], "verdict": "same", "note": "n"}], "malformed"),
+                     (review["pairs"] + [{"ids": ["BraTS2021_00005", "BraTS2021_00006"], "verdict": "same",
+                                          "note": "n"}], "twice"),
+                     (review["pairs"] + [{"ids": ["BraTS2021_00005", "BraTS2021_09999"], "verdict": "same",
+                                          "note": "n"}], "not a pair of xlsx IDs")):
+        with pytest.raises(cw.CrosswalkError, match=msg):
+            cw.linked_pairs(same, {"pairs": bad}, mapping)
+    with pytest.raises(cw.CrosswalkError, match="not Task 1 Training"):
+        cw.linked_pairs({**same, "links": [{"ids": ["BraTS2021_00001", "BraTS2021_09999"]}]}, review, mapping)
+    # an ambiguous pair stays unlinked only when both of its IDs train anyway
+    verdicts = {("A", "B"): "ambiguous", ("C", "D"): "different"}
+    assert cw.ambiguous_off_train(verdicts, {"A": "train", "B": "train", "C": "holdout", "D": "train"}) == []
+    assert cw.ambiguous_off_train(verdicts, {"A": "train", "B": "holdout", "C": "train", "D": "train"}) == [["A", "B"]]
+    # linked groups that join two documented TCIA PatientIDs are reported (documented links excepted)
+    pts = [{"brats21_id": b, "tcia_patient_id": t} for b, t in (("A", "X1"), ("B", None), ("C", "X2"), ("D", "Y1"),
+                                                                 ("E", "Y2"))]
+    lks = [{"ids": ["A", "B"], "kind": "reviewed"}, {"ids": ["B", "C"], "kind": "reviewed"},
+           {"ids": ["D", "E"], "kind": "documented"}]
+    assert cw._joined_documented_patients(pts, lks) == [["A", "B", "C"]]
+
+
 # ---- synthetic end-to-end ----------------------------------------------------------------------------------------------
 LPS = np.array([[-1.0, 0, 0, 0], [0, -1.0, 0, 23.0], [0, 0, 1.0, 0], [0, 0, 0, 1.0]])   # BraTS-like axis codes L, P, S
 
@@ -410,11 +598,8 @@ def _toy(tmp_path: Path, monkeypatch, frac: float = 0.5):
     xlsx.parent.mkdir(parents=True)
     _write_xlsx(xlsx, ROWS)
     mp = m.read_mapping(xlsx)
-    hash2 = bl.hash_side("toyns", "BraTS2021_00002", frac)
-    msd_side = "holdout" if hash2 == "train" else "train"                 # one MSD-sourced side, unlike the hash
-    match = [{"msd01_case": "BRATS_300", "brats21_id": "BraTS2021_00002", "msd01_group": "g", "msd01_split": msd_side}]
-    # BraTS2021_00004 is a second scan of BraTS2021_00002's patient: one group, one (MSD) side
-    recs = cw.assemble(mp, match, [{"ids": ["BraTS2021_00004", "BraTS2021_00002"]}])
+    # BraTS2021_00004 is a second scan of BraTS2021_00002's patient: one group, side 'train' (same_patient)
+    recs = cw.assemble(mp, [], [{"ids": ["BraTS2021_00004", "BraTS2021_00002"]}])
     for r in recs:                                 # a toy namespace / frac so that both sides occur
         if r["side_source"] == "hash":
             r["side"] = bl.hash_side("toyns", r["patient"], frac)
@@ -473,7 +658,7 @@ def test_end_to_end_subregion(tmp_path, monkeypatch):
         lm = np.asarray(Image.open(r["mask"]))
         assert lm[20, 20] == 0 and lm[3, 2] == 2 and lm[5, 4] == 4         # the speck was erased
         assert np.asarray(Image.open(r["image"])).shape == (24, 24)
-    assert sides["BraTS2021_00002"] != bl.hash_side("toyns", "BraTS2021_00002", 0.5)   # the MSD side wins
+    assert sides["BraTS2021_00001"] == "holdout" and sides["BraTS2021_00002"] == "train"   # the linked patient trains
     assert st["specks_absorbed"] == 3 * 1                                  # one speck per case (slice 4)
     again = list(iter_dataset(_entry("subregion", sha), raw, stats=Counter(), source="raw"))
     assert [(r["relpath"], r["image"], r["boxes"], r["split"]) for r in again] == \
