@@ -567,3 +567,12 @@
   fp32_from_zero -> export ok 17:29 -> the same evals on GPU 0). The v7 runs started after the edit and are safe.
   RULE: never edit train/*.sh, eval/*.sh or a chain script while a run that executes it is active; write a new file and
   mv it over the old one (new inode) if a change cannot wait.
+- 2026-11-26 17:54 v6r results (0.8B on v6 data + v7 format; strict_rescore vs sft_t3_08b_v6, same prompts):
+  official Pass-2 schema learned: v1cu metadata with the official instruction strict 0.9766 (fail 0.0) vs v6 strict 0
+  (flat_metadata_object); Pass-1 lenient unchanged or better (v1cu 0.6897 vs 0.6872, hard_f 0.6791 vs 0.6731).
+  Size line, detection geometry (1,551 MSV v1cu_f detection items, IoU >= 0.5 hit rate): v6r unpadded 0.6170,
+  unpadded + size line 0.6132, padded + size line 0.6551; v6 unpadded 0.6286, unpadded + size line 0.6177. So training
+  with the size line at 50% (v6 views: 70% padded) gave no gain on unpadded inputs. v7 renders are 90% unpadded with
+  the size line at 50%: scratchpad v7jobs/v7_detgeom.sh repeats the test on the v7 0.8B after its official eval
+  (logs/chain_v7.log "v7 detgeom done"). The trust_remote_code answer (Step-1 form) follows from that run; if v7
+  shows no clear gain, ship no custom code.
