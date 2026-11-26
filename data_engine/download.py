@@ -42,7 +42,7 @@ RAW_BUDGET_GB = 400
 MIN_FREE_GB = 300
 HUMAN_METHODS = {"synapse", "grand-challenge", "form", "manual", "email", "registration"}
 TOOL_METHODS = {"aspera", "tcia", "tcia_manifest", "gdrive", "baidu", "osf", "s3"}
-FETCHER_METHODS = {"osf", "s3", "gdrive", "tcia", "tcia_manifest", "kaggle", "aspera"}   # data_engine/fetchers.py
+FETCHER_METHODS = {"osf", "s3", "gdrive", "tcia", "tcia_manifest", "kaggle", "aspera", "idc"}   # data_engine/fetchers.py
 GENERIC_NAMES = {"content", "file_downloaded", "download", "index.php"}
 OPTIONAL_NOTE = re.compile(r"\b(optional alternative|alternative named|alternative copy|alternative to)\b", re.I)
 
@@ -220,6 +220,10 @@ def fetch_http(url: str, out: Path) -> None:
     r = subprocess.run(cmd)
     if r.returncode == 60:                               # incomplete certificate chain on the server
         r = subprocess.run(cmd[:1] + ["--cacert", str(aia_bundle(urlparse(url).hostname))] + cmd[1:])
+    if r.returncode == 22 and urlparse(url).hostname == "zenodo.org":
+        # zenodo.org answers 403 to curl's default user agent since 2026-11-26 ('unusual traffic from your network')
+        # but 200 to the user agent the range fetchers send; retry once with it (same URL, same host)
+        r = subprocess.run(cmd[:1] + ["-A", "mmbu-data-engine"] + cmd[1:])
     if r.returncode != 0:
         raise subprocess.CalledProcessError(r.returncode, cmd)
     tmp.rename(out)

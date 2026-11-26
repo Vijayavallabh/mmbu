@@ -873,6 +873,334 @@ def aspera_fetch(link: str, dest: Path, include: list[str] | None = None, exclud
     return got
 
 
+# ---- NCI Imaging Data Commons: public bucket s3://idc-open-data (anonymous HTTPS) -------------------------------
+IDC_BUCKET = "idc-open-data"
+IDC_BASE = f"https://{IDC_BUCKET}.s3.amazonaws.com"
+SERVICE_HOSTS["idc"] = {f"{IDC_BUCKET}.s3.amazonaws.com"}
+IDC_LEVEL0_TYPE = ("ORIGINAL", "PRIMARY", "VOLUME", "NONE")
+IDC_FRAME_SYNTAXES = {"1.2.840.10008.1.2.4.50"}          # JPEG baseline: each frame item is a complete JPEG stream
+
+
+def idc_manifest_series(text: str) -> set[str]:
+    """crdc_series_uuids of an IDC s5cmd manifest (one 'cp s3://idc-open-data/<uuid>/* .' line per series)."""
+    out = set()
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = re.fullmatch(r"cp\s+s3://([^/\s]+)/([0-9a-f-]{36})/\*\s+\.", line)
+        if not m or m.group(1) != IDC_BUCKET:
+            raise FetchError(f"unexpected IDC manifest line {line[:100]!r}")
+        out.add(m.group(2))
+    return out
+
+
+def idc_split_patients(group: str, entries: dict | None = None) -> dict[str, set[str]]:
+    """{'train', 'val', 'test'}: adapter_args train_patients / val_patients / test_patients of the download group's
+    registry entries, which must be identical in every entry of the group, non-empty and pairwise disjoint."""
+    if entries is None:
+        from data_engine.registry.ledger import load_entries
+        entries = load_entries()
+    lists = None
+    for e in entries.values():
+        if ((e.get("source") or {}).get("download_group") or e.get("id")) != group:
+            continue
+        a = e.get("adapter_args") or {}
+        cur = {k: frozenset(a.get(f"{k}_patients") or ()) for k in ("train", "val", "test")}
+        if lists is not None and cur != lists:
+            raise FetchError(f"idc: the patient split lists differ between the entries of group {group}")
+        lists = cur
+    if not lists or not lists["train"]:
+        raise FetchError(f"idc: no train_patients in the registry entries of group {group}")
+    if lists["train"] & (lists["val"] | lists["test"]) or lists["val"] & lists["test"]:
+        raise FetchError(f"idc: the patient split lists of group {group} overlap")
+    return {k: set(v) for k, v in lists.items()}
+
+
+def idc_select_series(rows: list[dict], collection: str, train: set[str], descriptions, manifest: set[str],
+                      licenses=("CC BY 4.0",)) -> list[dict]:
+    """Series rows of an idc_index table, chosen from metadata alone before anything is fetched: the collection's
+    series of train patients whose SeriesDescription is listed. Each must be in the pinned manifest and carry an
+    allowed license_short_name (else FetchError)."""
+    want = set(descriptions)
+    sel = [r for r in rows if r.get("collection_id") == collection and r.get("PatientID") in train
+           and r.get("SeriesDescription") in want]
+    for r in sel:
+        if r["crdc_series_uuid"] not in manifest:
+            raise FetchError(f"idc: series {r['crdc_series_uuid']} is not in the pinned manifest")
+        if r.get("license_short_name") not in licenses:
+            raise FetchError(f"idc: series {r['crdc_series_uuid']} has licence {r.get('license_short_name')!r}")
+    return sorted(sel, key=lambda r: (r["PatientID"], r["SeriesDescription"], r["crdc_series_uuid"]))
+
+
+def idc_list_series(series_uuid: str, get=_get) -> list[tuple[str, int]]:
+    """(key, bytes) of the objects of one series prefix (anonymous ListObjectsV2; names and sizes only)."""
+    ns = "{http://s3.amazonaws.com/doc/2006-03-01/}"
+    root = ET.fromstring(get(f"{IDC_BASE}/?{urllib.parse.urlencode({'list-type': '2', 'prefix': series_uuid + '/'})}"))
+    if root.findtext(f"{ns}IsTruncated") == "true":
+        raise FetchError(f"idc: series {series_uuid} lists more than one page of objects")
+    return [(c.findtext(f"{ns}Key"), int(c.findtext(f"{ns}Size") or 0)) for c in root.findall(f"{ns}Contents")]
+
+
+def dicom_frame_table(f) -> dict:
+    """Header and frame table of an encapsulated multi-frame DICOM read through a seekable file object (a _RangeFile:
+    only the header, the Basic Offset Table item and nothing of the frames is read). Returns {"ds": the dataset without
+    pixel data, "pixel_data_offset", "first_item_offset", "offsets", "lengths"}: frame k's item tag is at
+    first_item_offset + offsets[k] and its data (lengths[k] bytes) follows the 8-byte item header. Uses the Extended
+    Offset Table, else a non-empty Basic Offset Table (lengths None); refuses a file with neither."""
+    import struct
+
+    import numpy as np
+    import pydicom
+    ds = pydicom.dcmread(f, stop_before_pixels=True)
+    pos = f.tell()
+    f.seek(pos)
+    head = f.read(20)
+    group, elem = struct.unpack("<HH", head[:4])
+    if (group, elem) != (0x7FE0, 0x0010) or head[4:6] not in (b"OB", b"OW") or head[8:12] != b"\xff\xff\xff\xff":
+        raise FetchError(f"no encapsulated pixel data element at byte {pos}")
+    if struct.unpack("<HH", head[12:16]) != (0xFFFE, 0xE000):
+        raise FetchError("no Basic Offset Table item after the pixel data element")
+    bot_len = struct.unpack("<I", head[16:20])[0]
+    first = pos + 20 + bot_len
+    if "ExtendedOffsetTable" in ds:
+        offsets = np.frombuffer(ds.ExtendedOffsetTable, "<u8").astype(np.int64)
+        lengths = np.frombuffer(ds.ExtendedOffsetTableLengths, "<u8").astype(np.int64)
+        if len(offsets) != len(lengths):
+            raise FetchError("Extended Offset Table and its lengths differ in size")
+    elif bot_len:
+        f.seek(pos + 20)
+        offsets, lengths = np.frombuffer(f.read(bot_len), "<u4").astype(np.int64), None
+    else:
+        raise FetchError("neither an Extended nor a Basic Offset Table: frames cannot be located without reading them")
+    if int(getattr(ds, "NumberOfFrames", 1) or 1) != len(offsets):
+        raise FetchError(f"{len(offsets)} offsets for NumberOfFrames {getattr(ds, 'NumberOfFrames', None)}")
+    return {"ds": ds, "pixel_data_offset": pos, "first_item_offset": first, "offsets": offsets, "lengths": lengths}
+
+
+def tiled_frames(window, cols: int, rows: int, total_cols: int, total_rows: int) -> list[int]:
+    """Indices of the TILED_FULL frames (row-major, one focal plane and optical path) that intersect the level-0
+    window (x0, y0, x1, y1), half-open and clipped to the total pixel matrix."""
+    import math
+    ntx, nty = -(-total_cols // cols), -(-total_rows // rows)
+    x0, y0 = max(0, int(window[0])), max(0, int(window[1]))
+    x1, y1 = min(total_cols, int(math.ceil(window[2]))), min(total_rows, int(math.ceil(window[3])))
+    if x1 <= x0 or y1 <= y0:
+        return []
+    return [ty * ntx + tx for ty in range(y0 // rows, min(nty, (y1 - 1) // rows + 1))
+            for tx in range(x0 // cols, min(ntx, (x1 - 1) // cols + 1))]
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.part")
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def idc_fetch_frames(url: str, out_dir: Path, patient: str, windows, budget=None, fetch=None, size: int | None = None,
+                     expect: dict | None = None) -> dict:
+    """The level-0 frames of one IDC slide-microscopy instance that intersect the windows, by HTTP range requests on
+    the object (header, offset tables, those frames only): each frame item's JPEG stream is written to
+    out_dir/frames/<k>.jpg and out_dir/instance.json records the object, the header fields the adapters need and each
+    fetched frame's byte range. The header's PatientID must be `patient` (and match `expect` fields, e.g. SOP
+    Instance UID); frames on disk are not requested again."""
+    side = out_dir / "instance.json"
+    meta = json.loads(side.read_text()) if side.exists() else {}
+    if meta.get("url") == url and meta.get("PatientID") == patient and \
+            all(str(meta.get(k)) == str(v) for k, v in (expect or {}).items()):    # every wanted frame on disk: no request
+        want = {k for w in windows for k in tiled_frames(w, meta["Columns"], meta["Rows"], meta["TotalPixelMatrixColumns"],
+                                                          meta["TotalPixelMatrixRows"])}
+        if all((out_dir / "frames" / f"{k}.jpg").exists() for k in want):
+            return {"frames_wanted": len(want), "frames_fetched": 0, "bytes_requested": 0}
+    fetch = fetch or _pinned_range(url)
+    size = size or _http_size(url)
+    counted = {"requested": 0}
+
+    def counting(start: int, end: int) -> bytes:
+        counted["requested"] += end - start + 1
+        return fetch(start, end)
+    tab = dicom_frame_table(_RangeFile(size, _block_reader(counting, size)))
+    ds = tab["ds"]
+    if str(ds.get("PatientID", "")) != patient:
+        raise FetchError(f"{url}: header PatientID {ds.get('PatientID')!r} is not {patient!r}")
+    for k, v in (expect or {}).items():
+        if str(ds.get(k, "")) != str(v):
+            raise FetchError(f"{url}: header {k} {ds.get(k)!r} is not {v!r}")
+    ts = str(ds.file_meta.TransferSyntaxUID)
+    if ts not in IDC_FRAME_SYNTAXES:
+        raise FetchError(f"{url}: transfer syntax {ts} is not a supported frame format")
+    if str(ds.get("DimensionOrganizationType", "")) != "TILED_FULL":
+        raise FetchError(f"{url}: DimensionOrganizationType {ds.get('DimensionOrganizationType')!r} is not TILED_FULL")
+    cols, rows = int(ds.Columns), int(ds.Rows)
+    tc, tr = int(ds.TotalPixelMatrixColumns), int(ds.TotalPixelMatrixRows)
+    if (-(-tc // cols)) * (-(-tr // rows)) != len(tab["offsets"]):
+        raise FetchError(f"{url}: {len(tab['offsets'])} frames for a {tc} x {tr} matrix of {cols} x {rows} tiles "
+                         "(several focal planes or optical paths are not supported)")
+    want = sorted({k for w in windows for k in tiled_frames(w, cols, rows, tc, tr)})
+    frames_dir = out_dir / "frames"
+    todo = [k for k in want if not (frames_dir / f"{k}.jpg").exists()]
+    offs = [tab["first_item_offset"] + int(tab["offsets"][k]) for k in todo]
+    if tab["lengths"] is not None:
+        # The standard's lengths exclude the 8-byte item header, but some converters store them including it (IDC v25
+        # bonemarrowwsi: offset differences = lengths = item length + 8): request 8 bytes more, clipped at the end of
+        # the object, and accept either convention below.
+        cnts = [min(8 + int(tab["lengths"][k]), size - o) for k, o in
+                zip(todo, (tab["first_item_offset"] + int(tab["offsets"][k]) for k in todo))]
+    else:                                                 # Basic Offset Table only: the next item bounds a frame
+        nxt = list(tab["offsets"][1:]) + [None]
+        cnts = []
+        for k in todo:
+            if nxt[k] is None:
+                raise FetchError(f"{url}: the last frame's length is unknown without an Extended Offset Table")
+            cnts.append(int(nxt[k]) - int(tab["offsets"][k]))
+    if budget is not None and todo:
+        budget(sum(cnts) / 1e9)
+    got = _fetch_spans(counting, offs, cnts, gap=1 << 15, max_span=1 << 24)
+    import struct
+    rec = meta.get("frames") or {}
+    for k, o, c, data in zip(todo, offs, cnts, got):
+        tag = struct.unpack("<HH", data[:4])
+        n = struct.unpack("<I", data[4:8])[0]
+        if tab["lengths"] is not None:
+            ok_len = n in (int(tab["lengths"][k]), int(tab["lengths"][k]) - 8)
+        else:
+            ok_len = n == c - 8
+        if tag != (0xFFFE, 0xE000) or 8 + n > len(data) or not ok_len:
+            raise FetchError(f"{url}: frame {k} at byte {o} is not an item of the expected length")
+        jpeg = data[8:8 + n]
+        if not jpeg.startswith(b"\xff\xd8") or b"\xff\xd9" not in jpeg[-4:]:
+            raise FetchError(f"{url}: frame {k} is not a complete JPEG stream")
+        _write_atomic(frames_dir / f"{k}.jpg", jpeg)
+        rec[str(k)] = [o + 8, n]
+    ps = None
+    try:
+        ps = [float(v) for v in ds.SharedFunctionalGroupsSequence[0].PixelMeasuresSequence[0].PixelSpacing]
+    except (AttributeError, IndexError, KeyError):
+        pass
+    diag = ds.get("AdmittingDiagnosesDescription")
+    diag = [] if diag is None else [str(diag)] if isinstance(diag, str) else [str(v) for v in diag]
+    meta.update({
+        "url": url, "bytes": size, "PatientID": patient, "SOPInstanceUID": str(ds.get("SOPInstanceUID", "")),
+        "SeriesInstanceUID": str(ds.get("SeriesInstanceUID", "")), "ContainerIdentifier": str(ds.get("ContainerIdentifier", "")),
+        "ImageType": [str(v) for v in ds.get("ImageType", [])], "TransferSyntaxUID": ts,
+        "PhotometricInterpretation": str(ds.get("PhotometricInterpretation", "")),
+        "AdmittingDiagnosesDescription": diag, "Rows": rows, "Columns": cols, "TotalPixelMatrixColumns": tc, "TotalPixelMatrixRows": tr,
+        "NumberOfFrames": len(tab["offsets"]), "PixelSpacing_mm": ps, "pixel_data_offset": tab["pixel_data_offset"],
+        "first_item_offset": tab["first_item_offset"], "offset_table": "extended" if tab["lengths"] is not None else "basic",
+        "frames": dict(sorted(rec.items(), key=lambda kv: int(kv[0]))),
+        "bytes_requested_total": int(meta.get("bytes_requested_total", 0)) + counted["requested"]})
+    _write_atomic(side, json.dumps(meta, indent=0).encode())
+    return {"frames_wanted": len(want), "frames_fetched": len(todo), "bytes_requested": counted["requested"]}
+
+
+def idc_fetch(group_dir: Path, dest: Path, cfg: dict, budget=None, get=_get, curl=_curl, frames=idc_fetch_frames,
+              entries: dict | None = None) -> list[Path]:
+    """IDC objects of the download group (fetch_config <group>.idc), selected from the pinned metadata before any
+    request to the bucket:
+    1. whole_series: series of train patients (registry adapter_args.train_patients, identical across the group's
+       entries) with a listed SeriesDescription, from the series index; each must be in the pinned manifest with an
+       allowed licence. Their objects (small annotation instances, at most max_object_mb each) are written whole to
+       dest/<PatientID>/<crdc_series_uuid>/<object>; dest/series.json lists them.
+    2. frames: when the plan file (JSON {"patients": {PatientID: [[x0, y0, x1, y1], ...]}}, level-0 px, written by
+       the group's adapter module) exists, the level-0 instance of each planned train patient's frames_series (the
+       instance index row with ImageType IDC_LEVEL0_TYPE and the smallest PixelSpacing_0) is read by range requests
+       (idc_fetch_frames) into dest/<PatientID>/level0/. Without a plan this step is skipped (state file says so).
+    Nothing of a validation or test patient, and no series outside the lists, is ever requested."""
+    import pyarrow.parquet as pq
+    need = [group_dir / cfg[k] for k in ("series_index", "instance_index", "manifest")]
+    missing = [p.name for p in need if not p.exists()]
+    if missing:
+        from data_engine.download import BudgetError
+        raise BudgetError(f"idc: metadata refs not downloaded yet ({', '.join(missing)}); rerun after them")
+    splits = idc_split_patients(group_dir.name if cfg.get("group") is None else cfg["group"], entries)
+    train = splits["train"]
+    manifest = idc_manifest_series(need[2].read_text())
+    cols = ["collection_id", "PatientID", "Modality", "SeriesDescription", "SeriesInstanceUID", "crdc_series_uuid",
+            "license_short_name", "series_size_MB", "instanceCount"]
+    rows = pq.read_table(need[0], columns=cols).to_pylist()
+    licenses = tuple(cfg.get("licenses") or ("CC BY 4.0",))
+    whole = idc_select_series(rows, cfg["collection"], train, cfg.get("whole_series") or [], manifest, licenses)
+    state_path = dest / "idc_state.json"
+    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+    listing = state.get("listing") or {}
+    max_obj = float(cfg.get("max_object_mb", 1.0)) * 1e6
+    got, series_out = [], []
+    for r in whole:
+        u = r["crdc_series_uuid"]
+        if u not in listing:
+            listing[u] = idc_list_series(u, get=get)
+        objs = listing[u]
+        if not objs or any(not k.startswith(u + "/") or not k.endswith(".dcm") or s > max_obj for k, s in objs):
+            raise FetchError(f"idc: series {u} lists unexpected objects {objs[:3]}")
+        for key, nbytes in objs:
+            out = dest / r["PatientID"] / key
+            if not (out.exists() and out.stat().st_size == nbytes):
+                curl(f"{IDC_BASE}/{key}", out)
+            if out.stat().st_size != nbytes:
+                raise FetchError(f"idc: {key} has {out.stat().st_size} bytes, listed {nbytes}")
+            got.append(out)
+            series_out.append({"PatientID": r["PatientID"], "SeriesDescription": r["SeriesDescription"],
+                               "SeriesInstanceUID": r["SeriesInstanceUID"], "crdc_series_uuid": u, "key": key,
+                               "bytes": nbytes, "path": out.relative_to(dest).as_posix()})
+    state["listing"] = listing
+    _write_atomic(dest / "series.json", json.dumps({"collection": cfg["collection"], "series": series_out},
+                                                    indent=0).encode())
+    fcfg = cfg.get("frames") or {}
+    plan_path = group_dir / fcfg["plan"] if fcfg.get("plan") else None
+    if plan_path is None or not plan_path.exists():
+        state["frames"] = "skipped: no plan file yet"
+        _write_atomic(state_path, json.dumps(state, indent=0).encode())
+        return got
+    plan = json.loads(plan_path.read_text())["patients"]
+    bad = sorted(set(plan) - train)
+    if bad:
+        raise FetchError(f"idc: the frame plan names {len(bad)} non-train patients, e.g. {bad[0]}")
+    sm = {r["SeriesInstanceUID"]: r for r in idc_select_series(rows, cfg["collection"], set(plan),
+                                                                 fcfg.get("series") or [], manifest, licenses)}
+    inst = pq.read_table(group_dir / cfg["instance_index"],
+                         columns=["SOPInstanceUID", "SeriesInstanceUID", "ImageType", "PixelSpacing_0", "instance_size",
+                                  "crdc_instance_uuid"]).to_pylist()
+    level0: dict[str, dict] = {}
+    for i in inst:
+        s = sm.get(i["SeriesInstanceUID"])
+        if s is None or tuple(i.get("ImageType") or ()) != IDC_LEVEL0_TYPE:
+            continue
+        cur = level0.get(s["PatientID"])
+        if cur is None or i["PixelSpacing_0"] < cur["PixelSpacing_0"]:
+            level0[s["PatientID"]] = {**i, "crdc_series_uuid": s["crdc_series_uuid"]}
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    cap = float(fcfg.get("max_gb", 5.0)) * 1e9
+    missing = sorted(set(plan) - set(level0))
+    if missing:
+        raise FetchError(f"idc: no level-0 instance of patient {missing[0]} in the instance index")
+    done = state.get("frames_done") or {}
+    if budget is not None and set(plan) - set(done):
+        budget(cap / 1e9)                                 # one check for the whole stage (du of raw is slow)
+    lock, sent = threading.Lock(), [0]
+
+    def one(pid: str) -> None:
+        i = level0[pid]
+        key = f"{i['crdc_series_uuid']}/{i['crdc_instance_uuid']}.dcm"
+        if sent[0] > cap:
+            raise FetchError(f"idc: frame requests passed the {cap / 1e9:.1f} GB cap of fetch_config frames.max_gb")
+        res = frames(f"{IDC_BASE}/{key}", dest / pid / "level0", pid, plan[pid], size=int(i["instance_size"]),
+                     expect={"SOPInstanceUID": i["SOPInstanceUID"]})
+        with lock:
+            sent[0] += res["bytes_requested"]
+            done[pid] = {"key": key, **res}
+            state["frames_done"] = done
+            _write_atomic(state_path, json.dumps(state, indent=0).encode())
+    with ThreadPoolExecutor(max(1, int(fcfg.get("workers", 1)))) as ex:
+        list(ex.map(one, sorted(plan)))
+    for pid in sorted(plan):
+        got += sorted((dest / pid / "level0" / "frames").glob("*.jpg"))
+    state["frames"] = f"done for {len(done)} patients"
+    _write_atomic(state_path, json.dumps(state, indent=0).encode())
+    return got
+
+
 def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, budget=None) -> dict:
     """`budget(gb)` raises when gb more would not fit; TCIA charges only the series not yet on disk."""
     cfg = (load_config().get(group) or {}).get(method) or {}
@@ -901,6 +1229,10 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
             allow = {s["uid"] for s in lst["series"]}
         files = tcia_fetch(ref, dest, cfg.get("collection"), cfg.get("modality"), max_bytes=cap, budget=budget,
                            allow_uids=allow)
+    elif method == "idc":
+        if ref.rstrip("/") != f"s3://{IDC_BUCKET}" or not cfg:
+            raise FetchError(f"idc: unsupported ref {ref!r} or no fetch_config {group}.idc block")
+        files = idc_fetch(dest.parent.parent, dest, cfg, budget)
     else:
         raise FetchError(f"no fetcher for method {method!r}")
     return {"ref": ref, "method": method, "items": len(files)}

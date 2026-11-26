@@ -556,3 +556,32 @@ msd_task01_braintumour:
     # The registry's Google Drive ref is the MSD folder holding the tars of all ten tasks (a mirror of the AWS tars);
     # none of its files is ever requested (the folder is only listed, names and ids).
     exclude: ["*"]
+bonemarrowwsi:
+  # BoneMarrowWSI-PediatricLeukemia (registry bonemarrowwsi_cell_type / bonemarrowwsi_leukemia_type, approved 2026-10-31
+  # 'as recommended': the new 'idc' method of license.needs_human (1)). Both 'idc' refs (s3://idc-open-data/) run
+  # fetchers.idc_fetch with this block; everything is selected from the pinned metadata refs (idc-index-data 25.0.5
+  # idc_index / sm_instance_index and the Zenodo 22818005 v25 manifest) before any request to the bucket, and only series
+  # of OFFICIAL-TRAIN patients (registry adapter_args.train_patients, identical in both entries) are ever requested:
+  #   1. whole_series: the 71 'Consensus' and 140 'Monolayer regions of interest' ANN series of the train patients (211
+  #      objects, 3.15 MB), each checked against the manifest and its CC BY 4.0 licence; never the Session 0-5 or
+  #      'Unlabeled cell bounding boxes' series, never a validation or test patient's series.
+  #   2. frames: the level-0 SM instance of each train patient (ImageType ORIGINAL/PRIMARY/VOLUME/NONE, smallest
+  #      PixelSpacing_0) is read by HTTP range requests: the DICOM header with its Extended Offset Table, then only the
+  #      JPEG frames under the windows of plan _fetch/idc/frame_plan.json (ROI tiles and cell crops), written by
+  #      `uv run python -m data_engine.adapters.custom.bonemarrowwsi plan` from the step-1 annotation objects.
+  extract:
+    resolves: ["no fetcher implements method idc yet", "range-read fetcher not written"]   # the idc refs' needs_human notes
+  idc:
+    collection: bonemarrowwsi_pediatricleukemia
+    series_index: _downloads/idc_index_25.0.5.parquet
+    instance_index: _downloads/sm_instance_index_25.0.5.parquet
+    manifest: _downloads/bonemarrowwsi_pediatricleukemia-idc_v25-aws.s5cmd
+    licenses: ["CC BY 4.0"]
+    whole_series: ["Consensus: cell bounding boxes with cell type labels",
+                   "Monolayer regions of interest for cell classification"]
+    max_object_mb: 1.0
+    frames:
+      series: ["Bone marrow aspirate smear, May-Gruenwald-Giemsa stain"]
+      plan: _fetch/idc/frame_plan.json
+      max_gb: 6
+      workers: 4                     # patients read in parallel
