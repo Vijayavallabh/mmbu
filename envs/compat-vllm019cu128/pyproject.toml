@@ -1,0 +1,17 @@
+[project]
+name = "mmbu-env-compat-vllm019cu128"
+version = "0.1.0"
+description = "Compat check: PyPI vllm==0.19.1 (torch 2.10.0 CUDA 12.8) + prebuilt flashinfer-jit-cache 0.6.6+cu128, as in a CUDA 12 vLLM 0.19.1 image; transformers pinned to the release current on vLLM 0.19.1 release day (5.5.4, 2026-04-13)"
+requires-python = "==3.12.*"
+dependencies = ["vllm==0.19.1", "flashinfer-jit-cache==0.6.6+cu128", "transformers==5.5.4", "pillow", "pyyaml>=6.0", "qwen-vl-utils==0.0.14"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+flashinfer-jit-cache = { index = "flashinfer-cu128" }
+
+[[tool.uv.index]]
+name = "flashinfer-cu128"
+url = "https://flashinfer.ai/whl/cu128"
+explicit = true

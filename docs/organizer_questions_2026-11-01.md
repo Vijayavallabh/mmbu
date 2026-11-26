@@ -17,8 +17,12 @@ Only questions whose answer changes what we build or submit. Rulings and documen
 1. **FP32 tensors.** Stock Qwen3.5 checkpoints keep a few tensors in FP32 (linear-attention `A_log` and some norms),
    and so do our exports. Does that pass "Precision: BF16 or FP16", or must every tensor be cast?
    *Decides whether we cast them and re-validate the model.*
-2. **Eval image.** Which vLLM version (or eval image tag) should we test against? `MMBU_EVAL.md` asks for it, and
-   whether text added by a custom processor survives vLLM's processing path can depend on the version.
-   *Decides whether we ship the image-size line (custom processor) or no custom code.*
-   Evidence (2026-11-26): our Qwen3.5 0.8B package runs with exactly the yaml settings in vLLM 0.30.0, but vLLM 0.19.1
-   crashes in its default FlashInfer GDN prefill kernel, a backend the yaml cannot select.
+2. **Eval image.** Which vLLM version (or eval image tag) does the official runner use, and does stock Qwen3.5
+   (`Qwen3_5ForConditionalGeneration`) run in it with default engine arguments? `MMBU_EVAL.md` asks us to name the
+   versions we tested, and whether text added by a custom processor survives vLLM's processing path can depend on the
+   version.
+   *Decides the "tested versions" line and whether we ship the image-size line (custom processor) or no custom code.*
+   Not urgent: our package runs with exactly the yaml settings and default engine arguments in every correctly built
+   vLLM we tried (0.17.1, 0.19.1, 0.24.0, 0.30.0, 0.34.0; `/home/prachh/work/mmbu/compat/vllm_matrix_2026-11-26.md`).
+   The 0.19.1 crash seen earlier on 2026-11-26 was an artefact of our own training environment (a FlashInfer JIT kernel
+   linked against the system CUDA 11.5 runtime), so do not mention it to the organizers.

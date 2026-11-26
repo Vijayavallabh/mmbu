@@ -537,3 +537,15 @@
   Registry batch 4 (c8b3581): 34 pending entries + review of 66 blocked/untrained entries -> user checklist in
   docs/registry_batch_2026-11-27.md section 6. transformers-runner fallback verified (347933f): 0.8B 2.2-2.5 s/question,
   9B 4.5-5.0 s, outputs match vLLM; declare transformers_version 5.16.1 if we choose runner: transformers.
+- 2026-11-26 vLLM risk resolved (workflow mmbu-runner-compat): the vLLM 0.19.1 "run failed" crash is an artefact of
+  envs/train on this node, not of our model or of vLLM: FlashInfer 0.6.6 JIT-compiles its GDN prefill kernel and links
+  -L$CUDA_HOME/lib64 -lcudart, but envs/train's CUDA_HOME (nvcc wheel) has no lib64/libcudart.so, so it linked
+  Ubuntu's CUDA 11.5 runtime, which lacks the cluster-launch attribute (CUDA >= 11.8). Stock Qwen3.5 crashes the same
+  way there; a model-free 16-token kernel call reproduces it. Every correctly built vLLM loads and runs rc0 with the
+  exact mmbu_eval.yaml settings and default engine args: 0.17.1, 0.19.1 (PyPI cu128 / +cu130 wheels + prebuilt
+  flashinfer kernels), 0.24.0, 0.30.0, 0.34.0; outputs identical within a version, detection boxes differ by 1-4 px
+  across versions. Keep runner: vllm; runner: transformers (5.16.1) is the tested fallback. Our repo runners pass
+  gdn_prefill_backend="triton", which is why earlier evals never hit it (this is also progress finding (2) of
+  2026-10-03). Housekeeping left as is: the broken cached module ~/.cache/flashinfer/0.6.6/90a/cached_ops/gdn_prefill_sm90/.
+  Organizer question 2 rewritten (no crash claim; not urgent). New envs/compat-vllm019cu128, -019cu130, -024, -034
+  and package/compat_official.sh (matrix for any export).

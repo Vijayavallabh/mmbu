@@ -1,0 +1,29 @@
+[project]
+name = "mmbu-env-compat-vllm019cu130"
+version = "0.1.0"
+description = "Compat check: vllm 0.19.1+cu130 (torch 2.10.0+cu130) + prebuilt flashinfer-jit-cache 0.6.6+cu130, as in a CUDA 13 vLLM 0.19.1 image; transformers pinned to the release current on vLLM 0.19.1 release day (5.5.4)"
+requires-python = "==3.12.*"
+dependencies = [
+    "torch==2.10.0", "torchvision==0.25.0", "torchaudio==2.10.0",
+    "vllm @ https://github.com/vllm-project/vllm/releases/download/v0.19.1/vllm-0.19.1+cu130-cp38-abi3-manylinux_2_35_x86_64.whl",
+    "flashinfer-jit-cache==0.6.6+cu130", "transformers==5.5.4", "pillow", "pyyaml>=6.0", "qwen-vl-utils==0.0.14",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+torchaudio = { index = "pytorch-cu130" }
+flashinfer-jit-cache = { index = "flashinfer-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[[tool.uv.index]]
+name = "flashinfer-cu130"
+url = "https://flashinfer.ai/whl/cu130"
+explicit = true
