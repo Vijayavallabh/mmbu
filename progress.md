@@ -549,3 +549,21 @@
   2026-10-03). Housekeeping left as is: the broken cached module ~/.cache/flashinfer/0.6.6/90a/cached_ops/gdn_prefill_sm90/.
   Organizer question 2 rewritten (no crash claim; not urgent). New envs/compat-vllm019cu128, -019cu130, -024, -034
   and package/compat_official.sh (matrix for any export).
+- 2026-11-26 ~17:00-18:00 Registry batch 4 decided (user: "defaults on the batch-4 checklist"; commit 2211dc2): the 34
+  new rows approved (edd2020 and corn_pro_ccm_cells conditionally), LLD-MMRI re-tiered C -> B, NLM malaria cells -> A,
+  BRACS corrected to CC BY-NC 4.0 (website, checked) / B / use [train], Duke 2D approved for an inspect-only download,
+  WCEBleedGen rejected; ledger 316 approved / 1 pending / 43 blocked / 10 rejected. compliance.md section 4 records
+  ruling 4h ("Corneal Nerve" = Padova BioImLab only). Kather 2016 (6e, no default) stays excluded. Item 5: the user
+  downloads the login/form files themselves: docs/manual_downloads_2026-11-26.md (links + drop folders, created under
+  raw/<group>/_downloads/). Permission e-mail drafts 1-6: docs/permission_emails_2026-11-26.md (user sends).
+  Zenodo and Google Drive answer this node again (17:30), so the Zenodo groups are fetched here. The LLD-MMRI official
+  split lists are not on HF or GitHub (HF LLD_MMRI_Annotation.json has no split): the user fetches them (OneDrive).
+  Workflow mmbu-data-batch4-build (wf_1f3b736e-8ca, 9 agents) builds the server-fetchable groups, the manual-drop
+  ingestion (download.py --local, extraction only after manual_reviewed: true) and the HPA / Red Lesion registrations.
+- 2026-11-26 v6r size-line test had no results: train/sft.sh was edited (thread caps, 11:01) while the v6r run was
+  active (started 08:01). Bash reads scripts incrementally, so after training it resumed at a stale byte offset
+  ("line 36: -deepspeed: command not found"), skipped package.fp32_from_zero, and package.export refused the 36 FP32
+  tensors stored in BF16; all v6r evals then failed (no export). Fixed by hand (scratchpad v6jobs/chain_v6r3.sh:
+  fp32_from_zero -> export ok 17:29 -> the same evals on GPU 0). The v7 runs started after the edit and are safe.
+  RULE: never edit train/*.sh, eval/*.sh or a chain script while a run that executes it is active; write a new file and
+  mv it over the old one (new inode) if a change cannot wait.
