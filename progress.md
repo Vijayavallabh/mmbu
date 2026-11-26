@@ -497,3 +497,11 @@
   prefill kernel with the yaml settings; vLLM 0.30.0 works -> organizer question 2 (eval image version). (3) Casting the
   36 stock-FP32 tensors to BF16 costs no measurable accuracy (builder --cast-fp32 ready). (4) Batched greedy Pass-1 is
   not bit-stable (87/1000 self-differences) -> MMBU_EVAL.md dev examples from one-at-a-time runs, preferably Pass 2.
+- 2026-11-26 Official parser + public-dev scores (commit 168543a; compliance §2 (e)). Every stored MSV run scores 0
+  under the strict parser (Pass 1 used <answer> tags; Pass 2 flat JSON). With the official protocol (JSON Pass 1)
+  Pass-1 parsing is 99.7-100%, but Pass 2 is 0 for all v6 models (flat object, no predicted_metadata) -> v7's official
+  schema is critical (~0.14 base score). DEV (n=3,147, strict, local judge) Pass-1 T: 0.8B 0.186, 2B 0.207, 4B 0.222,
+  9B v6 0.236, stock 9B 0.134 (thinking truncation, 0/237 detection). MSV v1cu_f ~0.69-0.73 vs dev ~0.19-0.24: the
+  coverage gap dominates. Weakest dev modalities (0.8B / 9B): MRI 0.081/0.065, fluorescence 0.047/0.088, CT
+  0.072/0.145, US 0.096/0.164, EM 0.070/0.116. Ranking on dev = MSV ranking; Track 3 S at alpha 0.1 is within noise
+  across 0.8B/2B/4B on dev (0.177/0.178/0.180, SE ~0.007). Track 2 dev delta 9B v6 - stock = +0.102.
