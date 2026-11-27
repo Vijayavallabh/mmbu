@@ -819,3 +819,29 @@
   batch-5 search for the near-zero dev domains (andrology, ENT, urology / nephrology, orthopedics / rheumatology,
   OB/GYN) running as workflow wf_2b2449be-ae6 (5 domain researchers + a benchmark source-list miner + a screener);
   output: a ranked approval list plus the forms to submit before the ~Dec 1 data-round close.
+- 2026-11-27 09:30 Manual-drop adapters merged (workflow wf_58304464-507: 7 builders + 2 independent auditors; cherry-picks
+  5a1f01e, 6f85e21, 5ac6831, ef2ea7b, 226786f, 202d1c4, 6d04fcb). ./init.sh on the merged tree: 1,781 passed, 18
+  skipped. Records (train / holdout):
+  - IDRiD: DR grading 380 / 24, DME grading 383 / 24, segmentation 51 / 3 (all three on training_hold until
+    idrid_test is installed);
+  - Chaoyang 3,553 / 468; SegPC 265 / 33 (official validation extracted, never trained on);
+  - EDD2020 360 / 22; EMIDEC 656 / 52; DeepFluoro 342 / 24;
+  - LLD-MMRI (train only, 316 patients fetched): lesion type 10,751 / 934, phase 6,416 / 556;
+  - BRACS subtype and lesion type 3,427 / 230 each; CholecT50 verb 2,979 / 1,026, target 3,418 / 1,145.
+  Audit verdicts: pass for SegPC, EMIDEC + DeepFluoro and BRACS; concerns for IDRiD + Chaoyang, LLD-MMRI and CholecT50;
+  fail for EDD2020. Fix round running (workflow wf_34abeef7-dbf, 4 fixers + 1 auditor):
+  - CholecT50: VID18 and VID36 are CholecTriplet challenge validation videos; the approved rule excludes every
+    validation video of any Cholec80-derived split, so they move to holdout (evaluation only); idle-instrument record
+    rule adopted.
+  - EDD2020: same-exam frames are grouped by consecutive-number blocks; the 22 ambiguous coinciding boxes are dropped
+    from grounded-box planning.
+  - IDRiD: same-eye linker; Microaneurysms dropped from detection and Hard Exudate boxes need at least 8 px at 512.
+  - LLD-MMRI: detection_ok false (only one lesion per patient is annotated).
+  Other findings left for later: BRACS and LLD-MMRI holdout class coverage (MSV only); SegPC holdout series grouping;
+  the cholecseg8k video01 holdout leak across Cholec80-family entries (pre-existing, MSV only); render.py ignores
+  grounded_box_skip (ead2020 and edd2020); ledger split_policy text to regenerate after the fixes.
+- 2026-11-27 09:30 CATARACTS Videos.zip: the DataPort endpoint needs a login (403), so the user copied the signed S3 link;
+  126,485,225,533 bytes in 44 min; only the 21 training microscope videos (8.7 GB) extracted. Adapter build + audit
+  running (workflow wf_14c4beae-9fe). Raw released for the budget: isic2020, aml_cytomorphology_lmu, sics155 (49 GB).
+- 2026-11-27 09:30 Batch 5 drafted: docs/registry_batch5_2026-11-27.md (101 ranked, 53 rejected, 5 already registered;
+  forms and Zenodo downloads for today; 11-item checklist with defaults). Waiting for the user.
