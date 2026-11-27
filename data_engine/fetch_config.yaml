@@ -1356,6 +1356,17 @@ verse:
     # release, GLNNN in the MICCAI format). Member names were not read at registration (whole-file fetch; the zips serve byte
     # ranges if a member-wise route is wanted later): check the extracted subject folders against the registry lists
     # (verse_vertebrae adapter_args.train_subjects). Each archive goes to its own folder (into_stem).
+    # Member review 2026-11-27 (central directories read by range requests, no member data; fetch_lists/verse_members.py):
+    # dataset-verse19training.zip = 400 files below dataset-verse19training/ (67 training subjects, 80 series, all on the
+    # registry list) + 400 macOS forks; dataset-verse20training.zip = 359 files below 'dataset-01training/' (51 TUM training
+    # subjects on the registry list, the 10 sub-gl* subjects = 40 files, 64 .DS_Store) + 262 macOS forks; no validation- or
+    # test-named member in either zip. The whole-file route ran at ~0.4 MB/s from this server while 64 MB range requests
+    # ran at ~9 MB/s, so the group switched to range_members: only the 527 listed members (per training series the CT,
+    # its JSON sidecar, the vertebra mask and the centroid JSON, plus the three licence files) are requested, so no byte of
+    # a Glocker scan is transferred and the zips are never stored. The exclude globs stay as the second guard.
+    include_from: "fetch_lists/verse_members.json"
+    range_members: true
+    range_workers: 4
     into_stem: true
     exclude: ["*validation*", "*Validation*", "*test*", "*Test*", "*sub-gl*", "*/gl[0-9][0-9][0-9]*", "gl[0-9][0-9][0-9]*",
               "*GL[0-9][0-9][0-9]*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
