@@ -1097,3 +1097,16 @@
       the dedup.
   (2) KPIs 2024: the design document's 'Data usage agreement: CC BY NC SA' is accepted as the licence basis. Both
       ledger rows are stamped (2026-11-28) and the user drops the patch-level training archive.
+- 2026-11-28 00:12 Overnight status:
+  - v8 9B SFT (sft_t2_9b_v8) exported 22:48: dev base 0.3371 (T 0.2405, C 0.7235, Pass-2 parse 1.000) vs 9B v7
+    0.3366 (T 0.2434, C 0.7094, parse 0.993). MSV v1cu_f 0.7259 (v7 0.7264), OOD 0.0823 (same), meta 0.9796 (v7
+    0.9753); pulmonology 38.0% (v7 36.9%). v8's new datasets do not move overall accuracy at 9B, but the metadata
+    format is stable at 9B.
+  - KD kd98_t3_08b_v8 on GPU 0 since 22:49 (about 06:30), then official eval.
+  - Experiment arms:
+    - Baseline rotation probe for sft_t3_08b_v8 done.
+    - exp_ms on GPU 2 since 22:56.
+    - exp_mix first hit CUDA OOM on GPU 1 at 23:01: the free-GPU check caught the 9B eval between two steps (that
+      eval finished fine). The failed run (no checkpoint) was moved aside, and the arm was restarted pinned to GPU 7
+      at 00:11 (scratchpad v8jobs/exp_v8_mix_retry.sh).
+    - Lesson: pick GPUs explicitly while another chain is mid-eval.
