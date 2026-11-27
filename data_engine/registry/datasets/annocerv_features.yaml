@@ -73,21 +73,26 @@ split:
   group_key: case_id
   notes: "No official split: README and paper define none (the paper's demonstration notebook splits pixels for a random-forest
     example, not the images). One 'Case <N>' folder per medical record (100 cases, 2-10 images each, all image types of one
-    examination); group = the case folder, so every image of a case takes one side. Holdout by core's group hash under the
-    download_group key annocerv, shared with annocerv_image_type; with the folder names as group strings ('Case 1' ...
-    'Case 100') and the default holdout_frac 0.08 it holds out cases 13, 17, 28, 37, 45 and 58. All records are official
-    'train'."
+    examination); group = the case folder, so every image of a case takes one side. VERIFIED 2026-11-27: five case pairs share
+    byte-identical images (1 = 23, 16 = 26, 21 = 28, 55 = 87, 98 = 100: the same examination filed twice), so each pair is one
+    group ('Case 21+Case 28'; 95 groups; adapter_args.duplicates). Holdout by core's group hash under the download_group key
+    annocerv, shared with annocerv_image_type; with these group strings and the default holdout_frac 0.08 it holds out cases
+    13, 17, 37, 45 and 58 (case 28, held out under the folder name alone, now trains with its copy Case 21). All records are
+    official 'train'."
 tasks:
   - type: grounded_mask
-    label_source: "dataset/Case <N>/C<N>Aceto (<k>).png, the RGBA annotation of the same-named acetic-acid JPEG: each feature
-      class is one colour (README 'Annotation Encoding'), background transparent; a fully transparent PNG means no notable
-      feature. One colour per pixel, so a later stroke overwrites an earlier one and masks of different classes never overlap
-      (a feature drawn over an aceto-white area leaves a hole in that area's mask; kept as annotated)"
+    label_source: "dataset/Case <N>/C<N>Aceto (<k>).png, the RGBA annotation of the same-named acetic-acid JPEG (cases 3 and 53:
+      images (1) and (4) read each other's PNG, adapter_args.annotation_swaps): each feature class is one colour (README
+      'Annotation Encoding'; one to four exact shades per class, picked per case, adapter_args.colour_map), background
+      transparent; a fully transparent PNG (22 files) means no notable feature. VERIFIED 2026-11-27: the experts drew OUTLINES
+      and MARKS, not filled regions (closed or image-border-cut contours, red dots on punctation, red strokes along vessels,
+      brown '#' symbols on mosaic), with anti-aliased edges. The mask of a class is its strokes as drawn (alpha >= 128, RGB
+      within 60 of a class shade), never filled; one colour per pixel, so masks of different classes never overlap"
   - type: grounded_box
-    label_source: "derived, not native: the box around one connected region of one colour"
-  - type: detection
-    label_source: "derived, not native: boxes of the connected regions of one colour; images with more than K=10 regions of the
-      asked class (punctation and Naboth cysts can be many small regions) are not detection items for that class"
+    label_source: "derived, not native: the box around one connected stroke of one colour (an outline, a vessel stroke or a
+      symbol) whose shorter side is at least 1% of the image's longer side; punctation dots and stray dots get no box"
+  # No detection task (removed 2026-11-27 on the files): one region's outline is often several strokes and punctation is a
+  # field of dots, so the connected strokes of a colour are no instance set (adapter records carry detection_ok false).
 labels:
   - native: "Squamous-cylindrical junction"
     target: "squamocolumnar junction"
@@ -163,34 +168,61 @@ metadata:
     acid'); author affiliations University of Medicine and Pharmacy Iasi, Romania. The paper gives no colposcope model,
     resolution, acetic-acid concentration or acquisition years. Field values from the arXiv 2606.06696 taxonomy (submodality
     'colposcopy' under modality 'endoscopy' in data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_image_type
+adapter: custom                      # data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_image_type
 adapter_args:
   mode: features
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the git tree of commit eb910d5 (names and sizes, read
-    2026-11-27 through the GitHub API) and the README; the colour values and mask format come from the README and the paper,
-    not from the PNGs"
-  root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # GitHub archive top folder <repo>-<sha>/ (expected) + dataset/
-  images: "Case <N>/C<N>Aceto (<k>).jpg (297 files in 100 cases; every one has its PNG)"
-  masks: "Case <N>/C<N>Aceto (<k>).png (RGBA, transparent background; 297 files)"
-  colour_map: "PROPOSED: blue -> 'Squamous-cylindrical junction', purple -> 'Aceto-white areas', red -> 'Atypical vessels and
-    punctations', brown -> 'Mosaics', yellow -> 'Naboth cysts', black -> 'Cuffed gland openings', green -> 'polyp'. Exact RGB
-    values are measured on download (cluster the opaque pixels of all 297 PNGs; data_summary.ipynb holds the authors' colour
-    dict and may be read as text, never run); each opaque pixel maps to the nearest legend colour within a tolerance and any
-    unmapped colour is reported, not guessed"
-  empty_masks: "22 PNGs of exactly 29,899 bytes in the tree (cases 2, 9 and 94-100) are probably the fully transparent 'no
-    notable feature' annotations: their images give no mask item"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/annocerv.py, tests/test_annocerv_adapter.py; verified on the
+    downloaded archive of commit eb910d5: 297 Aceto images with RGBA stroke annotations; 257 records (13 agreeing copies
+    skipped, the 8 Case 21 / Case 28 copies dropped as conflicting, 19 transparent PNGs give none); images with
+    Squamous-cylindrical junction 248, Aceto-white areas 180, Atypical vessels and punctations 92, Mosaics 49, Naboth cysts 21,
+    Cuffed gland openings 14, polyp 11; 1,222 boxes; train 244 (1,127 boxes), holdout 13 of cases 13, 17, 37, 45 and 58 (95
+    boxes; junction 13, polyp 5, aceto-white 4, vessels and punctation 4, Naboth 4, mosaic 2, no cuffed gland openings: all
+    14 such images train); 95 case groups)"
+  root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # verified: GitHub archive top folder <repo>-<sha>/ + dataset/
+  images: "Case <N>/C<N>Aceto (<k>).jpg (verified: 297 RGB JPEGs in all 100 cases, 2976 x 1984 or 6000 x 4000; every one has
+    its PNG)"
+  masks: "Case <N>/C<N>Aceto (<k>).png (verified: 297 RGBA PNGs, transparent background, anti-aliased strokes; each the size
+    of its JPEG except the 4 swapped files)"
+  colour_map:                        # measured 2026-11-27 on all 297 PNGs: the exact RGB of the strokes, every shade with >= 200 opaque px in some image; class order = label-map value 1-7
+    "Squamous-cylindrical junction": [[0, 0, 255], [13, 0, 255], [19, 1, 255], [0, 15, 255]]   # README blue: (0, 0, 255) in 261 images; (19, 1, 255) case 79, (13, 0, 255) one image of case 80, (0, 15, 255) a short stroke in one image each of cases 1 and 12
+    "Aceto-white areas": [[255, 0, 255], [204, 0, 255]]            # README 'purple': magenta (255, 0, 255) in 185 images, violet (204, 0, 255) in the 10 of cases 79-81 (never both in one image)
+    "Atypical vessels and punctations": [[255, 0, 0], [255, 0, 55], [255, 0, 42], [255, 0, 77]]   # README red: (255, 0, 0) in 86 images; the pink-reds only in cases 5, 52, 80 and 81, never with another red in one image
+    "Mosaics": [[97, 7, 35], [103, 2, 16]]                          # README brown: (97, 7, 35) in 45 images; (103, 2, 16) case 6
+    "Naboth cysts": [[255, 240, 0], [255, 246, 0]]                  # README yellow: (255, 240, 0) in 22 images; (255, 246, 0) cases 58 and 61
+    "Cuffed gland openings": [[0, 0, 0], [2, 2, 2]]                 # README black (opaque; the background is transparent): (0, 0, 0) cases 69 and 73, (2, 2, 2) case 15
+    "polyp": [[15, 255, 0], [26, 255, 0], [0, 255, 0]]              # green (paper Fig. 2 only): cases 13, 68 and 79, 11 images
+  colour_tol: 60                     # max channel difference to the nearest shade; farther opaque pixels (blends where strokes cross) stay background
+  alpha_min: 128                     # anti-aliased stroke edges: a pixel belongs to the stroke from half opacity up
+  min_area: 64                       # px: 8-connected stroke components under it are erased (measured: 212 brush-edge remnants, 195 of 1-3 px, none above 39 px)
+  box_min_side_frac: 0.01            # a stroke gets a box when its shorter side is >= 1% of the image's longer side (punctation dots are ~0.5%)
+  annotation_swaps:                  # verified 2026-11-27: size match only after the swap, contours fit the anatomy (overlays inspected)
+    "Case 3/C3Aceto (1).jpg": "Case 3/C3Aceto (4).png"
+    "Case 3/C3Aceto (4).jpg": "Case 3/C3Aceto (1).png"
+    "Case 53/C53Aceto (1).jpg": "Case 53/C53Aceto (4).png"
+    "Case 53/C53Aceto (4).jpg": "Case 53/C53Aceto (1).png"
+  expected_files: {"Aceto": 297, "Iod": 211, "Green": 24}   # JPEGs per type on disk (verified = the git tree); a difference raises
+  empty_masks: "verified: 22 fully transparent PNGs (cases 2, 9 and 94-100, the 29,899-byte files of the tree): their images give
+    no record"
+  duplicates: "verified (md5): 28 byte-identical JPEG copies. Cases 1 = 23 (5 images), 16 = 26 (8), 21 = 28 (6), 55 = 87 (4) and
+    98 = 100 (4) share images under other indices, and Case 27 holds Aceto (2) = (3). The copies' PNGs were drawn separately
+    (stroke overlap 1-9%) with the same classes, except the four Case 21 / Case 28 Aceto pairs, where only Case 28 marks
+    punctation: those 8 files give no record (skip:duplicate_conflict); otherwise the first copy in (case, index) order is
+    kept. No near-copy across cases (closest different-image pair from two cases > 0.30, 1023-bit long hash)"
   not_records: "the 211 Iod and 24 Green JPEGs (no annotation; records of annocerv_image_type only), dataset/swede_scores.csv
     (not a label of this entry) and the notebooks (not extracted)"
-  group_from: "case folder 'Case <N>' (100 groups)"
-  expected_counts: {cases: 100, aceto_images: 297, annotations: 297}
+  group_from: "case folder 'Case <N>', merged over byte-identical images into 'Case 1+Case 23', 'Case 16+Case 26', 'Case
+    21+Case 28', 'Case 55+Case 87' and 'Case 98+Case 100' (95 groups; the same in annocerv_image_type)"
   holdout_namespace: null            # no other registry entry holds these images
 size_gb: 1.673
 notes: "Colposcopy images from 100 medical records (cases; University of Medicine and Pharmacy Iasi, Romania; public since
-  2023-10-15), with feature masks drawn by expert specialists on the 297 acetic-acid images: squamocolumnar junction (absent
-  in 13 cases), aceto-white areas, atypical vessels and punctation, mosaic, Naboth cysts, cuffed gland openings (and polyps per
-  the paper's Fig. 2). Extends colposcopy beyond bowen_colposcopy's normal / abnormal impression (Nigeria) to the colposcopic
-  feature vocabulary, with masks. Images are high-resolution JPEGs (acetic-acid images 2.2-10.5 MB each in the tree, 873 MB in
-  all); the resolution is not stated and is read on download. MMBU evidence: MMBU has about 90 colposcopy items and names no source (Fig. 3b;
+  2023-10-15), with feature annotations drawn by expert specialists on the 297 acetic-acid images: squamocolumnar junction
+  (absent in 13 cases), aceto-white areas, atypical vessels and punctation, mosaic, Naboth cysts, cuffed gland openings and
+  polyps (paper Fig. 2; verified: green outlines in 11 images of cases 13, 68 and 79). VERIFIED 2026-11-27 on the files: the
+  annotations are outlines and marks (contours, punctation dots, vessel strokes, '#' symbols on mosaic), not filled regions,
+  so a mask item outlines the feature as the expert drew it (tasks; adapter_args); license.needs_human (3): the 532 JPEGs
+  hold 28 byte-identical copies (504 unique images; two cases share their images in five case pairs), and needs_human (4):
+  the green class occurs. Extends colposcopy beyond bowen_colposcopy's normal / abnormal impression (Nigeria) to the
+  colposcopic feature vocabulary. Images are JPEGs of 2976 x 1984 (504) or 6000 x 4000 (28) px. MMBU evidence: MMBU has about 90 colposcopy items and names no source (Fig. 3b;
   docs/mmbu_source_coverage.csv row '[unnamed source(s)] Colposcopy'); AnnoCerv is a public colposcopy set with masks released
   before the MMBU paper, hence possible_source. Not registered: the per-case Swede score (dataset/swede_scores.csv, 302 bytes,
   not read; 'each row corresponds to the score of its respective case' (paper section 2.2.1), which with the file size

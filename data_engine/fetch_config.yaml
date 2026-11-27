@@ -1473,8 +1473,15 @@ annocerv:
     exclude: ["*.ipynb", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 fassd:
   extract:
-    manual_reviewed: false              # member list reviewed before extraction (verification 2026-11-27: compound
+    manual_reviewed: true               # member list reviewed before extraction (verification 2026-11-27: compound
                                         # validation folder names could pass the guards on an automatic extraction)
+    # members list checked 2026-11-27 (all 3,176 file members compared, 0 skipped): IMAGES/P<s>_IMG<k>.png (1,588) and
+    # ARRAY_FORMAT/P<s>_IMG<k>.npy (1,588), paired one to one by stem, no other name, no folder level below the two; 169
+    # subjects P01-P0169 ('0' + subject number), 3-17 images each. No member name carries a split word (test, val, valid,
+    # dev, eval, holdout, train, fold or split, searched case-insensitively in every path component) and the record defines
+    # no split, so nothing in the archive is test or validation material: every member is written. The zip was fetched by
+    # the server from the registered ref with the downloader's guard (assert_download_allowed) and fetch_http into
+    # _downloads/, then listed and extracted by --local (bytes and sha256 checked); it is kept there (manual-group rule).
     # FASSD (registry fassd_fetal_abdomen; registry batch 5 rank 22, approved by the user's 'defaults' answer of 2026-11-27,
     # ledger row pending): Mendeley Data 4gcpm9dsc3 v1, one zip 'Fetal Abdominal Structures Segmentation Dataset Using
     # Ultrasonic Images.zip' (1,137,583,153 bytes, sha256 bde4ab58689bdbc59fa8c0222d41a9fbe1edf16dab40ac95346b6c2f2a7d22ee)

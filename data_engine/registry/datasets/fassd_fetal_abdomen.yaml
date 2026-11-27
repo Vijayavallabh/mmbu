@@ -79,28 +79,31 @@ split:
     15% to the test set'; FETAL-GAUGE reports 1,265 train / 323 test images, and its rule for sets without a prespecified split
     is 'we enforced strict patient-wise splits'). All images are official 'train'; MSV items come from core's group-hash
     holdout.
-    Group = subject (169 subjects, 'each contributing a variable number of fetal abdomen circumference (AC) images'): PROPOSED
-    from the file names or the .npy dictionaries if they carry a subject id (verify on download); if they do not, images are
-    joined into near-duplicate clusters (long hash, as for arcade_syntax) before the holdout is carved and MSV-ID is recorded
-    as optimistic. Holdout key: download_group fassd."
+    Group = subject (169 subjects, 'each contributing a variable number of fetal abdomen circumference (AC) images'). VERIFIED
+    2026-11-27: the file names carry the subject (P<s>_IMG<k>, s = '0' + subject number, P01-P0169, 169 subjects, 3-17 images
+    each); three subject pairs share byte-identical images (P019 = P0119, P031 = P033, P058 = P0128) and are merged into one
+    group each (adapter_args.group_from): 166 groups. Holdout key: download_group fassd."
 tasks:
   - type: grounded_mask
     label_source: "the .npy annotation dictionaries ('maps the annotated structures to their respective images', record method
-      field), drawn in 3D Slicer 5.2.2; expected one mask per structure and image (the encoding is read on download).
-      Structures can overlap (the intrahepatic umbilical vein lies within the liver; Fiorentino et al. 2026 train with
-      per-structure sigmoid outputs 'allowing for the segmentation of multiple overlapping anatomical structures'), so masks
-      are kept per structure"
+      field), drawn in 3D Slicer 5.2.2. VERIFIED 2026-11-27 on all 1,588 files: one .npy per image, a pickled dict
+      {'image': the PNG's pixels, 'structures': {'artery', 'liver', 'stomach', 'vein': HxW uint8 0/1 masks}}, read only through
+      the restricted unpickler (adapter_args.annotation_safety). Structures touch and overlap at their borders (liver & vein in
+      568 images, a median 2.2% of the vein; Fiorentino et al. 2026 train with per-structure sigmoid outputs 'allowing for the
+      segmentation of multiple overlapping anatomical structures'); the record's single label map gives an overlapping pixel
+      to the first structure of adapter_args.mask_priority (artery, vein, stomach, liver)"
   - type: grounded_box
-    label_source: "derived, not native: the box around one structure's mask"
+    label_source: "derived, not native: the box around one connected component of one structure's own mask (before the
+      priority cut)"
   - type: detection
-    label_source: "derived, not native: one box per connected component of one structure's mask (normally one object per
-      structure), K=10 never binds"
+    label_source: "derived, not native: one box per connected component of one structure's own mask (one per structure; the
+      vein two or three in 121 of the 1,588 files and the stomach two in one), K=10 never binds"
 labels:
   - native: "artery"
     target: "abdominal aorta"
     renderings: ["abdominal aorta", "fetal abdominal aorta"]
     synonyms: ["aorta", "abdominal aorta artery"]
-    field: "UNVERIFIED: expected .npy dictionary key 'artery' (read on download)"
+    field: "VERIFIED 2026-11-27: .npy dictionary key 'structures' -> 'artery' in all 1,588 files (non-empty in 1,572)"
     provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('emphasizing key components like the abdominal aorta
       artery, intrahepatic umbilical vein, stomach, and maximizing liver area'; 'This section encompassed the fetal stomach, aorta
       artery, spine, and intrahepatic portion of the umbilical vein'); key name as used by Fiorentino et al. 2026
@@ -110,21 +113,22 @@ labels:
     target: "intrahepatic umbilical vein"
     renderings: ["intrahepatic umbilical vein", "umbilical vein"]
     synonyms: ["intrahepatic portion of the umbilical vein"]
-    field: "UNVERIFIED: expected .npy dictionary key 'vein'"
+    field: "VERIFIED 2026-11-27: .npy dictionary key 'structures' -> 'vein' in all 1,588 files (non-empty in 1,582)"
     provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('intrahepatic umbilical vein'; 'intrahepatic portion
       of the umbilical vein'); key name as used by Fiorentino et al. 2026 (doi:10.1016/j.cmpb.2025.109178)"
   - native: "stomach"
     target: "stomach"
     renderings: ["stomach", "fetal stomach"]
     synonyms: ["stomach bubble"]
-    field: "UNVERIFIED: expected .npy dictionary key 'stomach'"
+    field: "VERIFIED 2026-11-27: .npy dictionary key 'structures' -> 'stomach' in all 1,588 files (non-empty in 1,518)"
     provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('the fetal stomach'; 'stomach'); Fiorentino et al.
       2026 (doi:10.1016/j.cmpb.2025.109178)"
   - native: "liver"
     target: "liver"
     renderings: ["liver", "fetal liver"]
     synonyms: ["liver area"]
-    field: "UNVERIFIED: expected .npy dictionary key 'liver' ('maximizing liver area': the visible liver region of the plane)"
+    field: "VERIFIED 2026-11-27: .npy dictionary key 'structures' -> 'liver' in all 1,588 files (non-empty in 1,587; 'maximizing
+      liver area': the visible liver region of the plane)"
     provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('maximizing liver area'; 'measurements taken at the
       widest part of the fetal abdomen, spanning the liver'); Fiorentino et al. 2026 (doi:10.1016/j.cmpb.2025.109178)"
 question:
@@ -148,31 +152,46 @@ metadata:
     spanning the liver'; 'Ultrasound images were acquired using Siemens Acuson, Voluson 730 (GE Healthcare Ultrasound), or
     Philips-EPIQ Elite (Philips Healthcare Ultrasound) equipment, equipped with 2–9 MHz curved linear transducers'. Field values
     from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); 2D grayscale ultrasound = b-mode"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/fassd.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/fassd.py (module name = download_group) + fassd_npy.py (the isolated converter)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Nothing about the archive layout is known beyond the record's method
-    field (PNG images, .npy annotation dictionaries); the zip's central directory was not read at registration"
-  root: "PROPOSED: read from the archive (top folder unknown)"
-  images: "PNG files converted from the original DICOM (record method field); size, naming and any burned-in scanner text are
-    read on download"
-  annotations: ".npy files with a dictionary mapping each annotated structure to its image(s) (record method field); whether
-    there is one file per image or per subject, the key names and the mask encoding (boolean array, label map or contour) are
-    read on download"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/fassd.py and fassd_npy.py, tests/test_fassd_adapter.py; verified
+    on the downloaded zip, bytes and sha256 as registered, member list reviewed: 1,588 image / annotation pairs of 169
+    subjects; 1,562 records (24 agreeing byte-identical copies skipped, the conflicting P058_IMG5 / P0128_IMG5 pair dropped):
+    artery 1,546, vein 1,556, stomach 1,492, liver 1,561; train 1,376 (artery 1,361, vein 1,370, stomach 1,314, liver 1,375),
+    holdout 186 of 20 subject groups (185 / 186 / 178 / 186: P02, P03, P012, P014, P020, P029, P036, P043, P047, P065, P091,
+    P099, P0104, P0111, P0114, P0127, P0144, P0149, P0160, P0162); 166 groups)"
+  root: "."                          # verified: the zip holds IMAGES/ and ARRAY_FORMAT/ at its top (no wrapper folder); extracted into the group dir
+  images: "IMAGES/P<s>_IMG<k>.png (verified: 1,588 PNGs, 1024 x 768, 1,507 RGB and 81 L; burned-in scanner text and settings
+    as on the scanner screen; s = '0' + subject number)"
+  annotations: "ARRAY_FORMAT/P<s>_IMG<k>.npy (verified: one per image; .npy v1.0, dtype object, shape (); the pickled dict
+    {'image': the PNG's pixels (RGB in reversed channel order, or grey), 'structures': {'artery', 'liver', 'stomach', 'vein':
+    HxW uint8 0/1}})"
   annotation_safety: "REQUIRED: never call numpy.load(..., allow_pickle=True) on these files. Parse the .npy header with
     numpy.lib.format; if the array dtype is object, unpickle the payload with a pickle.Unpickler subclass whose find_class
     allows only numpy's array-reconstruction globals (numpy.core.multiarray._reconstruct or numpy._core.multiarray._reconstruct,
     numpy.ndarray, numpy.dtype) and raises on anything else, in a separate isolated (python -I) process that writes plain .npz
-    masks; the adapter then reads only those"
-  label_values: {"artery": "artery", "vein": "vein", "stomach": "stomach", "liver": "liver"}   # PROPOSED: dictionary keys -> natives, verify on download; any other key raises until it is registered
-  group_from: "PROPOSED: subject id from the file names or the dictionaries (169 subjects); fallback near-duplicate clusters
-    (split.notes)"
-  expected_counts: {subjects: 169}   # images: 'nearly 1500' (record) vs 1,588 (FETAL-GAUGE Table 3); the count read on download is recorded here
+    masks; the adapter then reads only those. IMPLEMENTED 2026-11-27: data_engine/adapters/custom/fassd_npy.py (run by the
+    adapter as `python -I fassd_npy.py ...` with a minimal environment; also checks keys, dtypes, 0/1 values, shapes and that the
+    embedded image equals the PNG) writes <raw>/_derived/npz_v1/<stem>.npz, which fassd.py reads with allow_pickle=False"
+  label_values: {"artery": "artery", "vein": "vein", "stomach": "stomach", "liver": "liver"}   # verified dictionary keys -> natives (label-map values 1-4 in this order); any other key raises
+  mask_priority: ["artery", "vein", "stomach", "liver"]   # an overlapping pixel goes to the first: vessels and stomach over the liver (borders only, task notes)
+  min_area: 16                       # px: components under it are erased (measured: one 1-px vein speck; real parts start at 69 px)
+  dup_min_iou: 0.5                   # byte-identical copies yield one record when every structure overlaps at IoU >= this (or both empty)
+  group_from: "subject token P<s> of the file name (verified: 169 subjects), merged over byte-identical images into 'P019+P0119',
+    'P031+P033' and 'P058+P0128' (166 groups)"
+  duplicates: "verified (md5 of the PNGs): 25 byte-identical pairs, 13 across the three subject pairs above and 12 within a
+    subject; their masks were drawn separately and agree (IoU 0.56-1.0 per structure) except P058_IMG5 / P0128_IMG5 (artery and
+    stomach IoU 0), which yield no record (skip:duplicate_conflict). No other cross-subject copy: the closest different-subject
+    pairs (1023-bit long hash 0.19-0.23) are the same scanner layout with other anatomy (inspected)"
+  expected_counts: {images: 1588, subjects: 169}   # verified (the record says 'nearly 1500'; FETAL-GAUGE Table 3 counts 1,588); a difference raises
   holdout_namespace: null            # no other registry entry holds these images
 size_gb: 1.138
-notes: "About 1,500-1,600 2D ultrasound images of the fetal abdominal circumference plane from 169 term pregnancies (Maternity of
+notes: "1,588 2D ultrasound images (verified 2026-11-27; the record says 'nearly 1500') of the fetal abdominal circumference
+  plane from 169 term pregnancies (Maternity of
   University Hospital Polydoro Ernani de São Thiago, Florianópolis, Brazil, 2021-2023; Siemens Acuson, GE Voluson 730 and
   Philips EPIQ Elite), quality-controlled by two team members (images with calipers or bony acoustic shadows excluded), with
-  manual masks of four structures drawn by expert clinicians. Adds a fetal-abdomen anatomy label space; the registry's prenatal
+  manual masks of four structures drawn by expert clinicians. The images keep the scanner's burned-in settings text (as on
+  the screen); the release holds 25 byte-identical image pairs (3 subject pairs share images; adapter_args.duplicates). Adds a fetal-abdomen anatomy label space; the registry's prenatal
   entries (hc18_fetal_head; fetal_planes_db_* with a whole-plane 'Fetal abdomen' class) have no abdominal-organ masks. OB/GYN
   is a near-zero public-dev domain (0-2% of 63 items, docs/registry_batch5_2026-11-27.md section 1). MMBU evidence: none in
   the MMBU paper; the set is reused by public benchmarks (U2-Bench organ detection, 102 cases, as 'Echogenic'; FETAL-GAUGE

@@ -142,22 +142,27 @@ metadata:
     2019 and early 2020'; Methods: frames cropped to 1295 x 1026 and converted to grayscale. Labour at term: inclusion criteria
     of the challenge data that include these frames (PSFHS challenge report arXiv 2409.10980 section 2.2). Field values from
     the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/jnu_ifm.py (module name = download_group), shared with jnu_ifm_structures
+adapter: custom                      # data_engine/adapters/custom/jnu_ifm.py (module name = download_group), shared with jnu_ifm_structures
 adapter_args:
   mode: frame_category
-  status: "PROPOSED: verify on download. No adapter yet. Layout and frame-label codes come from the figshare readme.txt and the
-    data article (PMC8842023 Data Description); the zip's central directory was not read at registration, so the wrapper
-    folder, the label-file name and its exact header are unverified"
-  root: "PROPOSED: the folder that holds the 78 video folders (the zip root or one wrapper folder such as 'us_data/')"
-  images: "<video>/image/<video>_<frame>.png (grayscale, 1295 x 1026 per the readme and the article)"
-  label_file: "<video>/framelabel.csv: columns frame_id, frame_label (readme); a frame without a row, or a row without an image,
-    raises"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/jnu_ifm.py, tests/test_jnu_ifm_adapter.py; layout verified on the
+    downloaded us_data.zip, md5 as registered: 78 video folders, 6,224 labelled frames; 6,221 records (3 byte-identical copies
+    skipped): None 1,022, OnlySP 323, OnlyHead 1,136, SP+Head 3,740; train 5,802 (982 / 249 / 1,070 / 3,501), holdout 419 of
+    patients 04, 07, 19, 29 and 31 (40 / 74 / 66 / 239))"
+  root: "us_data"                    # verified: the zip's single top folder, holding exactly the 78 video folders
+  images: "<video>/image/<video>_<frame>.png (verified: 6,224 frames, all 1295 x 1026, 8-bit L)"
+  masks: "<video>/mask/<video>_<frame>_mask.png (verified: values 0 / 7 / 8), read only for the consistency check"
+  label_file: "<video>/frame_label.csv (verified name; the readme says framelabel.csv): CRLF, header ',frame_id,frame_label'
+    (an unnamed pandas index column, ignored), one row per frame; a frame without a row, or a row without an image, raises"
   never_read: ["<video>/mask_enhance/"]   # RGB renderings of the masks: a visual aid, never a label source
   label_values: {"3": "None", "4": "OnlySP", "5": "OnlyHead", "6": "SP+Head"}   # readme codes; any other code raises
-  expected_counts: {"None": 1022, "OnlySP": 323, "OnlyHead": 1136, "SP+Head": 3743}   # data article Data Description = corrigendum Table 1 column sums; a difference is reported for review
+  mask_values: {"7": "SP", "8": "Head"}   # jnu_ifm_structures natives, read only for the consistency check, never a label here
+  min_area: 64                       # px: mask components under it are erased before the consistency check (as jnu_ifm_structures)
+  dup_min_iou: 0.5                   # as jnu_ifm_structures: byte-identical copies yield one record when they agree
+  expected_counts: {"None": 1022, "OnlySP": 323, "OnlyHead": 1136, "SP+Head": 3743}   # verified on frame_label.csv (= data article Data Description = corrigendum Table 1 column sums); a difference raises
   group_from: "patient: patient_videos maps each video folder to its patient (corrigendum Table 1); a folder missing from the
-    table raises"
-  group_format: "patient{NN}"        # proposed group string (two digits), the same as jnu_ifm_structures
+    table raises (verified: the 78 folders on disk are exactly the 78 listed)"
+  group_format: "patient{NN}"        # group string (two digits), the same as jnu_ifm_structures
   patient_videos:                    # PMC9006759 (corrigendum) Table 1: patient -> video folders (identical to jnu_ifm_structures)
     "01": ["20190830T115515", "20190830T115602", "20190830T115644"]
     "02": ["20190904T101559"]
@@ -210,13 +215,18 @@ adapter_args:
     "49": ["20191220T113126", "20191220T113230"]
     "50": ["20200103T102623", "20200103T102728"]
     "51": ["20200103T104919", "20200103T105033"]
-  consistency_check: "PROPOSED: compare each frame label with the mask values present (jnu_ifm_structures adapter_args) and the
-    per-patient class counts with corrigendum Table 1; count and review disagreements before the first build"
+  consistency_check: "VERIFIED 2026-11-27 on all 6,224 frames (jnu_ifm_structures adapter_args.consistency_check): after mask
+    components under min_area are erased, the structures present equal the frame label in every frame; 3 raw masks disagree
+    only through a single stray pixel. A frame that still disagreed would yield no record (skip:label_mask_conflict). The
+    held-out patients' class counts equal corrigendum Table 1"
+  duplicates: "VERIFIED: video 20200103T102623 frames 317 = 320, 318 = 321, 319 = 322 (byte-identical, SP+Head, masks agree);
+    the lower frame number is kept (jnu_ifm_structures adapter_args.duplicates)"
   holdout_namespace: null            # no other registry entry holds these frames
 size_gb: 1.791
 notes: "6,224 intrapartum transperineal ultrasound frames from 78 labour videos of 51 women (Nanfang Hospital of Southern Medical
   University, 2019 to early 2020), each labelled with which of the two AoP landmarks it shows: None 1,022, OnlySP 323,
-  OnlyHead 1,136, SP+Head 3,743 (60% SP+Head, so build_shards' class-uniform sampling matters). The label asks whether the
+  OnlyHead 1,136, SP+Head 3,743 (60% SP+Head, so build_shards' class-uniform sampling matters; 3 byte-identical SP+Head copies
+  are skipped, so the records hold 3,740 SP+Head). The label asks whether the
   frame can be used to measure the angle of progression (both landmarks visible), the step that precedes segmentation in
   intrapartum ultrasound workflows; no diagnosis is involved. Same frames, download and holdout as jnu_ifm_structures. MMBU
   evidence: none in the MMBU paper; U2-Bench builds a view-identification task from JNU-IFM (arXiv 2505.17779 Table 7), hence

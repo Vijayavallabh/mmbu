@@ -154,23 +154,27 @@ metadata:
     these frames ('singleton pregnancy, at least 37 + 0 weeks of pregnancy and longitudinal cephalic fetus presentation';
     'to evaluate the fetal head station at the onset of the second stage of labor'). Field values from the arXiv 2606.06696
     taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/jnu_ifm.py (module name = download_group), shared with jnu_ifm_frame_category
+adapter: custom                      # data_engine/adapters/custom/jnu_ifm.py (module name = download_group), shared with jnu_ifm_frame_category
 adapter_args:
   mode: structures
-  status: "PROPOSED: verify on download. No adapter yet. Layout, mask values and frame-label codes come from the figshare
-    readme.txt and the data article (PMC8842023 Data Description); the zip's central directory was not read at registration,
-    so the wrapper folder, the label-file name and the exact image count per folder are unverified"
-  root: "PROPOSED: the folder that holds the 78 video folders (the zip root or one wrapper folder such as 'us_data/')"
-  images: "<video>/image/<video>_<frame>.png (grayscale, 1295 x 1026 per the readme and the article)"
-  masks: "<video>/mask/<video>_<frame>_mask.png (same size; 0 background, 7 SP, 8 Head)"
-  label_file: "<video>/framelabel.csv (readme; the article calls it 'frame_label.csv'): columns frame_id, frame_label; used here
-    only for the consistency check"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/jnu_ifm.py, tests/test_jnu_ifm_adapter.py; layout verified on the
+    downloaded us_data.zip, md5 as registered: 78 video folders, 6,224 frames; 5,199 records, one per frame showing a structure
+    (the 1,022 None frames carry empty masks; 3 byte-identical copies skipped): SP 4,063, Head 4,876, one box per structure
+    (8,939); train 4,820 (SP 3,750, Head 4,571), holdout 379 of patients 04, 07, 19, 29 and 31 (SP 313, Head 305))"
+  root: "us_data"                    # verified: the zip's single top folder, holding exactly the 78 video folders
+  images: "<video>/image/<video>_<frame>.png (verified: 6,224 frames, all 1295 x 1026, 8-bit L)"
+  masks: "<video>/mask/<video>_<frame>_mask.png (verified: one per frame, same size, 8-bit L, values 0 / 7 / 8 only)"
+  label_file: "<video>/frame_label.csv (verified name; the readme says framelabel.csv): CRLF, header ',frame_id,frame_label'
+    (an unnamed pandas index column, ignored), one row per frame; used here only for the consistency check"
   never_read: ["<video>/mask_enhance/"]   # RGB renderings of the masks (red SP, green Head): a visual aid, never a label source
   mask_values: {"7": "SP", "8": "Head"}   # readme 'pixel value 7-SP, 8-Head'; any other non-zero value raises
-  expected_counts: {videos: 78, frames: 6224, patients: 51}
+  label_values: {"3": "None", "4": "OnlySP", "5": "OnlyHead", "6": "SP+Head"}   # frame-label codes (jnu_ifm_frame_category natives), read only for the consistency check, never a label here
+  min_area: 64                       # px: components under it are erased (measured: specks of 1-2 px only; every real structure is one component of >= 8,201 px)
+  dup_min_iou: 0.5                   # byte-identical copies yield one record when labels agree and every structure overlaps at IoU >= this
+  expected_counts: {videos: 78, frames: 6224, patients: 51}   # verified; a difference raises
   group_from: "patient: patient_videos maps each video folder to its patient (corrigendum Table 1); a folder missing from the
-    table raises"
-  group_format: "patient{NN}"        # proposed group string (two digits); split.notes gives the holdout it yields
+    table raises (verified: the 78 folders on disk are exactly the 78 listed)"
+  group_format: "patient{NN}"        # group string (two digits); split.notes gives the holdout it yields
   patient_videos:                    # PMC9006759 (corrigendum) Table 1: patient -> video folders
     "01": ["20190830T115515", "20190830T115602", "20190830T115644"]
     "02": ["20190904T101559"]
@@ -223,13 +227,21 @@ adapter_args:
     "49": ["20191220T113126", "20191220T113230"]
     "50": ["20200103T102623", "20200103T102728"]
     "51": ["20200103T104919", "20200103T105033"]
-  consistency_check: "PROPOSED: per frame, compare the mask values present with the frame label (3 None: neither 7 nor 8; 4
-    OnlySP: 7 only; 5 OnlyHead: 8 only; 6 SP+Head: both) and the per-patient class counts with corrigendum Table 1; count and
-    review disagreements before the first build (mask and frame label are both native, so neither silently overrides the
-    other)"
+  consistency_check: "VERIFIED 2026-11-27 on all 6,224 frames: per frame, the mask values present (after erasing components
+    under min_area) equal the frame label (3 None: neither 7 nor 8; 4 OnlySP: 7 only; 5 OnlyHead: 8 only; 6 SP+Head: both)
+    in every frame. On the raw masks 3 frames disagree, each through a single stray pixel (20190909T161601 frames 69 and 79:
+    None with one SP pixel; 20191115T112747 frame 169: OnlySP with one Head pixel). A frame that still disagreed would yield
+    no record in either entry (skip:label_mask_conflict; mask and frame label are both native, so neither overrides the
+    other). The class counts of the five held-out patients (None 40, OnlySP 74, OnlyHead 66, SP+Head 239) equal corrigendum
+    Table 1, and the totals equal the data article (1,022 / 323 / 1,136 / 3,743)"
+  duplicates: "VERIFIED: 3 byte-identical frame pairs, all in video 20200103T102623 (patient 50): frames 317 = 320, 318 = 321,
+    319 = 322, labels SP+Head, mask IoU >= 0.998 per structure; the lower frame number is kept (skip:duplicate_frame 3). No
+    frame of one patient is a copy or near-copy of another patient's frame: the closest cross-patient pairs (1023-bit long
+    hash 0.139-0.16, patients 15 / 35 / 36 / 48) are blank probe-lifted None frames, inspected"
   holdout_namespace: null            # no other registry entry holds these frames (FH-PS-AOP and PSFHS are not registered; one that is takes namespace jnu_ifm)
 size_gb: 1.791
-notes: "6,224 intrapartum transperineal ultrasound frames (1295 x 1026 grayscale) selected every 10 frames from 78 labour videos
+notes: "6,224 intrapartum transperineal ultrasound frames (1295 x 1026 grayscale) taken every 10 frames from 78 labour videos
+  (video 20200103T102623 of patient 50 holds every frame: 0, 1, 2, ...)
   of 51 women (Nanfang Hospital of Southern Medical University, 2019 to early 2020; the data article names a Youkey D8 wireless
   convex probe, the PSFHS papers call the same images ObEye-system images), with pubic symphysis and fetal head masks drawn in
   Pair by five students and reviewed by two radiologists;
