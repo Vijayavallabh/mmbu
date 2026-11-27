@@ -910,3 +910,19 @@
   - RUS-CHN (batch-5 rank 8, default "no"): the user offered to download it from Baidu AI Studio (git clone with their
     token). Asked to confirm acceptance of the provenance caveat (CC0 declared by an individual uploader, image source
     not stated) before its ledger approval is stamped.
+- 2026-11-27 13:23 Dose experiment done (DOSE-V8-DONE 12:49; 0.8B SFT on the v8 base, 632,249 rows; scratchpad
+  v8jobs/dose_decide.py). Results per dose (probe original / rotated / delta; E(0.3); MSV v1cu_f strict all / CT-MRI /
+  other):
+  - 0.00: 0.6476 / 0.4696 / -0.178; E 0.5942; MSV 0.6820 / 0.6771 / 0.6839
+  - 0.15: 0.6578 / 0.5731 / -0.085; E 0.6324; MSV 0.6868 / 0.6838 / 0.6880
+  - 0.30: 0.6501 / 0.6074 / -0.043; E 0.6373; MSV 0.6751 / 0.6728 / 0.6761
+  - 0.50: 0.6416 / 0.5971 / -0.045; E 0.6282; MSV 0.6825 / 0.6732 / 0.6861
+  - Guard (other modalities vs 0.30, group CI): 0.00 +0.78 [-0.31, +1.78]; 0.15 +1.19 [+0.23, +2.13]; 0.50 +1.00
+    [-0.04, +2.02]. All pass. Those rows are byte-identical across arms, so the gap is run-to-run training noise
+    (about 1 point on MSV for the 0.8B; keep it in mind when reading single comparisons).
+  - DECISION by the pre-registered rule: keep dihedral_prob 0.3 for both models. 0.30 has the best E(0.3); 0.15 is
+    within 0.5 points (tie, which goes to 0.3). 0.3 also leads at q = 0.2 and 0.5; 0.15 leads only at q = 0.1.
+  - Finding: the augmentation costs no original-orientation accuracy (0.00 gives 0.648, 0.30 gives 0.650), so v7's
+    -2.4 against kd96 came from other v7 changes, not from the rotations. No dev score was used.
+  - Extension 2 (data agent) hit the usage limit at about 11:20 and was resumed at 13:25 with this decision (one
+    dataset, no 0.8B variant).
