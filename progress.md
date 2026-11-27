@@ -1056,3 +1056,25 @@
     check their Pass-2 parse rates before adopting a checkpoint.
   - v9 candidates (verify on MSV meta): varied, field-grounded perception rationales instead of two constants; a
     small share of contrastive answer styles (v7 had 17% and was steadier); a short final format-polish stage.
+- 2026-11-27 21:33 USER: yes to both overnight 0.8B experiments. Arms (scratchpad v8jobs/exp_v8.sh, logs/exp_v8.log)
+  start after the v8 KD stage has claimed its GPU:
+  - exp_mix_t3_08b_v8 on sft/v8_mix: rows reweighted toward the published hidden-set modality shares; multipliers
+    clipped to [0.4, 2.0]; 662,732 rows.
+  - exp_ms_t3_08b_v8 on sft/v8_ms: 30% of eligible X-ray / CT / MRI images stored at a longest side U(224, 480) px,
+    overlays drawn at the stored size.
+  - Same recipe as the baseline sft_t3_08b_v8. Each arm gets MSV-only eval, the dev-size gate and the rotation probe.
+    The baseline also gets a rotation probe. No dev score is used for either decision.
+  - PRE-REGISTERED RULES (fixed before any result exists; noise reference: about 1 point between identical 0.8B runs
+    on MSV):
+    (a) exp_ms is adopted for v9 only if ALL hold:
+        - the dev-size gate on MSV v1cu_f (all items) improves by >= 3.0 points vs sft_t3_08b_v8 at 299 px AND at
+          224 px, and the X-ray modality row also improves by >= 3.0 at both sizes;
+        - native-size MSV v1cu_f strict accuracy drops by <= 0.5 points;
+        - rotation-probe original and rotated accuracy each drop by <= 1.0 point.
+    (b) exp_mix is adopted for v9 only if ALL hold:
+        - the hidden-share-weighted MSV v1cu_f strict accuracy (per-modality accuracies weighted by the published
+          counts) improves by >= 1.5 points;
+        - unweighted v1cu_f drops by <= 1.0 point;
+        - no modality drops by more than 4.0 points;
+        - MSV-OOD v1 strict drops by <= 1.0 point.
+    Both adopted: v9 combines them; one adopted: v9 takes that one.
