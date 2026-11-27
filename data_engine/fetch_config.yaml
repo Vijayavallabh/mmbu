@@ -97,7 +97,10 @@ edd2020:
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 bracs_roi:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # drop checked 2026-11-27 (team's HF repo): BRACS.xlsx and train/{0_N,1_PB,2_UDH,3_FEA,4_ADH,5_DCIS,6_IC}/*.png = the
+    # official RoI train split (3,657 files: 357 / 714 / 389 / 624 / 387 / 665 / 521); no val, test, previous_versions or
+    # WSI file was copied. Plain files, nothing to extract; the adapter reads _downloads/train/.
     # Copied from the BRACS FTP server (folder tree, or archives if the server offers them): only 'Region of Interest
     # Set/latest_version/train' and the summary .xlsx (user ruling 6c, 2026-11-26: tier B, use [train]). Never written or
     # accepted: the val and test folders, 'previous_versions', the Whole Slide Image set (.svs) and the .qpdata
