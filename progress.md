@@ -811,3 +811,11 @@
     - 9B v7 (0.3) 0.7006 / 0.6501 / -0.051.
     For the 9B the augmentation is free: original-orientation accuracy is unchanged (+0.3) and rotated items gain 12.9
     points. The 9B keeps 0.3 (rule 4: the remaining gap of -5.1 matches the 0.8B's at the same dose).
+- 2026-11-27 07:30 USER decisions: (1) IDRiD: OK to hash the 130 Set-B test images as reference set idrid_test (compliance
+  section 4 amended, commit a3c71ae; staging + independent audit running as workflow wf_7bbf4a52-ead; install after
+  review, npz first, then the TEST_SPLIT_SETS entry). (2) CATARACTS Videos: s3://ieee-dataport/open/60458/videos.zip;
+  anonymous S3 access returns 403 and the server has no AWS credentials: asked the user for a DataPort AWS profile or
+  a signed link; plan: range-fetch only the 21 training microscope videos (about 25 GB of 118 GB). (3) "start now":
+  batch-5 search for the near-zero dev domains (andrology, ENT, urology / nephrology, orthopedics / rheumatology,
+  OB/GYN) running as workflow wf_2b2449be-ae6 (5 domain researchers + a benchmark source-list miner + a screener);
+  output: a ranked approval list plus the forms to submit before the ~Dec 1 data-round close.
