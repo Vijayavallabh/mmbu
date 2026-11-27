@@ -91,6 +91,23 @@ TEST_SPLIT_SETS = {
     # matches this set. Installed 2026-11-27 (npz sha256 8ab6b845...); ARCADE's training hold was lifted with it.
     "arcade_test": ("images", "arcade_syntax", "/home/prachh/work/mmbu/raw/arcade/_reference_only/arcade_test",
                     "arcade/*/test/images/*.png"),
+    # IDRiD official testing-set images (docs/compliance.md section 4, user approval 2026-11-27): the 27 'A. Segmentation'
+    # and 103 'B. Disease Grading' Set-B fundus images of the approved local archives (IEEE DataPort doi:10.21227/H25W98;
+    # images only, never a groundtruth mask or a labels CSV), copied alone into this reference-only folder by
+    # `uv run python -m data_engine.fetch_lists.idrid_test_reference`, hashed, then deleted (`... --confirm-deleted`
+    # checks it; the receive, build and re-hash ran under the stager's earlier uncommitted code, and the download_log
+    # line listing exactly the 130 members is the evidence that only testing images were read). The two parts share
+    # photographs under different numbering, so a training image of one part can be a testing image of the other.
+    # Measured 2026-11-27 (data_engine/decontam/stage_idrid_test.py; counts only): 3 of the 54 segmentation training
+    # images and 18 of the 413 grading training images are copies (long-hash distance < 0.025) of testing images (one of
+    # them a duplicate across IDRiD's own official grading split). The standard '*' rule is kept on purpose (coordinator,
+    # 2026-11-27, after the independent audit): it also drops same-eye re-takes of testing eyes and about 170 other IDRiD
+    # photographs of the one camera, field and mask (distance 0.2-0.275), about 44% of the grading training images; a
+    # tighter set-specific cutoff would let re-takes of testing eyes into training. No image of the other colour-fundus
+    # training sets matches (nearest distance >= 0.299). Installed 2026-11-27 (npz sha256 5885f69d...). IDRiD's
+    # training_hold is lifted only after the merged same-eye grouping fix.
+    "idrid_test": ("images", "idrid_segmentation", "/home/prachh/work/mmbu/raw/idrid/_reference_only/idrid_test",
+                   "*/1. Original Images/b. Testing Set/*.jpg"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw

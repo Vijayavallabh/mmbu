@@ -31,7 +31,7 @@ SET_MATCH_RULES with the dihedral rows, the near-exact rule and the candidate-si
 Counts only (docs/compliance.md section 4: hit statistics are logged only as counts), printed and written to OVERLAP_LOG,
 with each candidate's nearest long-hash distance to the set; a hit's part is recovered by recomputing the opaque ids of
 the 130 member names. overlap also counts the testing images present in both parts (cross_part: the staged rows of one
-part matched against the other part's rows), which closes the accounting of the shared pool. control re-runs the same
+part matched against the other part's rows). control re-runs the same
 scoring with one part's TRAINING images as a pseudo reference set against the other part's training images and compares
 its hits with the cross-part copies found independently by pixels (pixel_copies); sample estimates what the install
 changes elsewhere (a random sample of every compact cache). check, overlap, control and sample merge their counts into

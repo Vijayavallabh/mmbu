@@ -200,10 +200,13 @@ def test_confirm_deleted_refuses_left_files_and_logs(tmp_path):
 
 # ---- the reference-only folder is outside every adapter path -----------------------------------------------------------
 def test_reference_only_folder_is_not_an_adapter_path():
-    for eid in F.ENTRIES:
+    for eid in F.ENTRIES:                  # data_engine/adapters/custom/idrid.py reads only these raw-relative paths
         e = yaml.safe_load((DATASETS / f"{eid}.yaml").read_text())
-        root = F.GROUP_DIR / e["adapter_args"]["root"]
-        assert e["source"]["download_group"] == F.GROUP_DIR.name and not F.REF_DIR.is_relative_to(root)
+        args = e["adapter_args"]
+        paths = [args[k] for k in ("images", "masks", "label_file") if args.get(k)]
+        assert e["source"]["download_group"] == F.GROUP_DIR.name and paths
+        for rel in paths:
+            assert not F.REF_DIR.is_relative_to(F.GROUP_DIR / str(rel)), (eid, rel)
     assert F.REF_DIR.relative_to(F.GROUP_DIR).parts[0] == "_reference_only"
     assert S.SPEC == ("images", "idrid_segmentation", str(F.REF_DIR), F.IMAGE_GLOB)
 

@@ -9,8 +9,9 @@ idrid_test (hash only, never trained on; docs/compliance.md section 4, user appr
 idrid_dr_grading / idrid_dme_grading, download_group idrid) lie in raw/idrid/_downloads/, checked and extracted by
 `data_engine.download --local` (training members only: fetch_config idrid.extract skips every Testing member). Each
 archive also packs its part's official testing set (Set-B): 27 'A. Segmentation' and 103 'B. Disease Grading' fundus
-images, next to groundtruth masks and a testing-labels CSV that are never read. The two parts are drawn from one
-516-image pool under different numbering, so a training image of one part can be a testing image of the other; with the
+images, next to groundtruth masks and a testing-labels CSV that are never read. The two parts share photographs under
+different numbering (60 of the 81 segmentation photographs are copies of grading photographs; others appear only as
+same-eye re-takes or not at all), so a training image of one part can be a testing image of the other; with the
 testing images hashed as a reference set (data_engine.decontam.build_reference_hashes kind 'images', staged by
 data_engine/decontam/stage_idrid_test.py), build_shards' dedup drops such training images.
 
