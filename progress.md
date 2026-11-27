@@ -783,3 +783,21 @@
       2048 px windows and max_glass_frac stays 0.9 (commit a02a431, comment only).
   - Open: IDRiD cross-part dedup needs the 130 Set-B test images (27 segmentation + 103 grading) hashed as a reference
     set, as for ARCADE (registry notes; fetch_config comment): asked the user.
+- 2026-11-27 07:15 USER: "I want the option that maximizes our chances of winning" (0.8B rotation/flip dose). Chosen:
+  measure the dose-response before the v8 KD stage instead of halving blind (no schedule cost: GPUs 0, 1, 2 and 7 are
+  idle while the manual-drop adapters are built, and the 0.8B dose only has to be fixed before the v8 KD stage).
+  - Arms (scratchpad v8jobs/dose_v8.sh, logs/dose_v8.log): 0.8B SFT on the v8 base (632,249 rows) at dihedral_prob
+    0.3 (sft/v8), 0, 0.15 and 0.5 (data agent: sft/v8_dih00 / 15 / 50; same records and seeds, only CT/MRI/PET
+    re-rendered, transformed sets nested). Each arm: export, MSV-only official eval (no dev), rotation probe.
+    GPU 7 first probes the 9B v6 (no augmentation) and v7 (0.3) models.
+  - Evidence on how often MMBU CT/MRI is off-orientation (docs/research/volumetric_slicing_2026-11-26.md): 4 of the 7
+    radiology examples in the MMBU figures are rotated, transposed or sagittal relative to our renders, and the
+    GMAI-MMBench part slices volumes along raw array axes. Break-even share for v7's 0.3 dose: about 18%.
+  - PRE-REGISTERED DECISION RULE (fixed before any arm result exists):
+    1. Primary: E(p) = (1 - q) * canonical(p) + q * rotated(p) on the 1,169-item rotation probe (official protocol,
+       strict scoring), planning value q = 0.3; sensitivity reported for q = 0.1, 0.2 and 0.5.
+    2. Guard: full MSV v1cu_f strict accuracy outside CT/MRI must not fall more than 0.5 points below the 0.3 arm.
+    3. Choose the arm with the highest E(0.3) that passes the guard; arms within 0.5 points of the best tie, and a tie
+       goes to 0.3 (the 9B teacher's dose).
+    4. The choice applies to the 0.8B v8 SFT data and its KD stage. The 9B keeps 0.3 unless its probes show a large
+       remaining rotated gap. No public-dev score is used for this decision (compliance section 2).
