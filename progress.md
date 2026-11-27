@@ -996,3 +996,13 @@
       in training. Hash the 160 test images as a reference set (as for idrid_test)? training_hold until decided.
   (2) KPIs 2024: the licence rests on the challenge design document ('Data usage agreement: CC BY NC SA'); the
       website and Synapse state none. Accept that as the licence basis?
+- 2026-11-27 14:52 A2 dev-size MSV gate merged (adbdcc6; workflow wf_cc985dc4-6b1, independent audit: pass):
+  - eval/devsize.py (build / verify / plan / score) and eval/eval_devsize.sh <run> <gpu> [gpu_mem]; it never touches
+    the public dev set, and eval_official.sh is unchanged.
+  - Item sets /home/prachh/work/mmbu/msv/devsize/v1cu_f_{299,224}/ (7,468 items each; 6,070 and 7,145 resized, the
+    rest already small; JPEG q75; boxes scaled exactly; ids <id>@px299 / @px224).
+  - Caveats: overlay strokes thin at small sizes, so grounded-task losses are overstated; double JPEG compression;
+    items_f includes the 141 reference-hit items that items_f2 removes.
+  - trim_vocab now skips msv/devsize (5a2fb6b).
+  - Baselines need a GPU. Plan: after sft_t3_08b_v8 ends (~20:00) and before the KD stage, run kd96, sft_t3_08b_v7,
+    kd97 and sft_t3_08b_v8 on GPU 0 (~15 min each).
