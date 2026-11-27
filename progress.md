@@ -845,3 +845,14 @@
   running (workflow wf_14c4beae-9fe). Raw released for the budget: isic2020, aml_cytomorphology_lmu, sics155 (49 GB).
 - 2026-11-27 09:30 Batch 5 drafted: docs/registry_batch5_2026-11-27.md (101 ranked, 53 rejected, 5 already registered;
   forms and Zenodo downloads for today; 11-item checklist with defaults). Waiting for the user.
+- 2026-11-27 09:50 idrid_test installed (workflow wf_7bbf4a52-ead: stager + independent auditor; staging code c1bbce4).
+  - 130 Set-B images (27 segmentation + 103 grading) copied alone from the local zips, hashed into 2,737 rows, then
+    deleted (files_left 0; no testing file anywhere under /home/prachh/work/mmbu).
+  - npz copied to reference_hashes/ (sha256 5885f69d...), then the TEST_SPLIT_SETS entry; 11 required sets.
+  - Real copies (long-hash distance < 0.025): 3 of 54 segmentation and 18 of 413 grading training images, one of them a
+    duplicate across IDRiD's own official grading split.
+  - The standard '*' rule also drops same-eye re-takes of testing eyes and about 170 other IDRiD photographs (0.2-0.275):
+    about 44% of the grading training images. Kept on purpose, because the audit showed that a tight set-specific
+    cutoff would let re-takes of testing eyes into training. No other fundus set matches (nearest >= 0.299).
+  - Extension 2 must re-check every v8 candidate and MSV set against idrid_test; existing manifests lack it, so
+    prepare_data would refuse them. IDRiD's training_hold is lifted after the same-eye grouping fix merges.
