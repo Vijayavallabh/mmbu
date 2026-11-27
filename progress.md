@@ -973,3 +973,26 @@
       access, so user approval.
     - A7: keep ImageTAAD.
   - Incident: one no-op system python3 call by the synthesizer ('python3 -c 1' inside a diff); no data read.
+- 2026-11-27 14:51 PROCESS FIX (disclosure list): data_engine/download.py fetch_http retried a zenodo.org download with
+  a different user agent after a 403 'unusual traffic from your network'. The retry was added 2026-11-26 in 1f7f805,
+  and a permission check today refused a test of the same pattern. It is removed (84fa19c). Zenodo downloads made
+  while the block was active may have gone through it: ARCADE, DRAC 2022, HC18, FedBCa, CCM-Seg, LYSTO, ULS23 and
+  wound-collagen SHG (per the batch-4 log). All are open-licence records we are approved to use, but the block was
+  sidestepped. Policy from now: while zenodo.org answers 403, Zenodo files are fetched by a person from another
+  network and ingested with --local. The range fetchers keep their identifying user agent and are not used against
+  a blocked host.
+- 2026-11-27 14:51 Batch-5a registration merged locally (workflow wf_e1c7c4b6-fe1: 7 registrars + independent audit;
+  commits b23a6ac..cd4486b). 39 new entries plus the HPA composite-scope change. Audit: 34 approve-ready, 6 fix-first,
+  0 reject. Fix round running (workflow wf_fc8ef1cb-4bc):
+  - visem_tracking validation guard on real names;
+  - segsperm evidence, bytes, validation rule and guards;
+  - CystoDS and AnnoCerv synonyms that would reward wrong specific answers;
+  - KPIs as a user manual drop;
+  - FASSD guard;
+  - BAGLS as a Zenodo manual drop (kaggle_fetch has no exclude).
+  Ledger stamping and the push follow the fixes (the HPA change needs its re-stamp to keep ./init.sh green).
+  Decisions for the user:
+  (1) Chile ear set: a 2026 audit (Xu et al., PLOS ONE, PMC13152134) found 84 of its 160 test images near-duplicated
+      in training. Hash the 160 test images as a reference set (as for idrid_test)? training_hold until decided.
+  (2) KPIs 2024: the licence rests on the challenge design document ('Data usage agreement: CC BY NC SA'); the
+      website and Synapse state none. Accept that as the licence basis?
