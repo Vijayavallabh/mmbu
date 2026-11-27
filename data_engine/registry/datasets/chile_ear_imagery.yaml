@@ -78,46 +78,51 @@ split:
       and never read"
   use: [train]
   group_key: video_cluster
-  notes: "Frames were selected from video otoscopies ('we selected 90 video otoscopies for each condition ... and the same number
-    of videos for normal cases'; 'we extracted the frames of each recording and selected the best frames'; ROI cropped to 420 x
-    380), so frames of one video are near-duplicates (audit: 145 near-duplicate sets, average size 5, maximum 17) and must share
-    one holdout side. No video or patient id is documented (verify the file names on download): proposed group = union-find
-    over near-identical frames (long-hash distance and thumbnail difference, as red_lesion_endoscopy), or a video id from the file
-    names if one exists. The 360 videos come from 180 patients, probably both ears of each (paper Fig. 2 shows 'The right and
-    left ear examination'), which no grouping can join without an id, so MSV-ID on this entry is optimistic. Organizer scope
-    (2026-10-19): official training split only."
+  notes: "Verified on the archive 2026-11-27 (member list of Datos.rar, fetch_config chile_ear.extract): the split is marked by
+    folders, Datos/Training-validation/<class>/ (720 frames, 180 per class: official train, extracted) and Datos/Testing/<class>/
+    (160 frames, 40 per class: official test, never written or read); nothing else is in the archive. Frames were selected from
+    video otoscopies ('we selected 90 video otoscopies for each condition ... and the same number of videos for normal cases'; 'we
+    extracted the frames of each recording and selected the best frames'; ROI cropped to 420 x 380), so frames of one video are
+    near-duplicates and must share one holdout side. The file names carry no video or patient id (<prefix><n>.jpg, numbered 1..180
+    per class), so the group is a union-find cluster over near-duplicate links, calibrated on the 720 training frames
+    (adapter_args.near_dup_tiers; data_engine/adapters/custom/chile_ear.py): 289 groups, the largest 15 frames, 575 frames in a
+    multi-frame group, no link across classes. The 360 videos come from 180 patients, probably both ears of each (paper Fig. 2
+    shows 'The right and left ear examination'), which no grouping can join without an id, so MSV-ID on this entry is optimistic.
+    Organizer scope (2026-10-19): official training split only."
 tasks:
   - type: ungrounded_classification
-    label_source: "the class of each training image in Datos.rar (folder or file naming unverified); one label per frame, the
-      otolaryngologist's otoscopy diagnosis"
+    label_source: "the class folder of each training frame, Datos/Training-validation/<class>/ in Datos.rar (verified
+      2026-11-27); one label per frame, the otolaryngologist's otoscopy diagnosis"
 labels:
   - native: "Earwax plug"
     target: earwax plug
     renderings: [earwax plug, cerumen impaction]
     synonyms: [impacted cerumen, cerumen plug, earwax impaction]
-    field: "class name as listed in the record description; the archive's own folder or file naming is unverified (possibly
-      Spanish): update this native to the verbatim archive string on download"
+    field: "archive folder 'Datos/Training-validation/Earwax plug/' (e<n>.jpg, 180 training frames; verified 2026-11-27); the
+      record description uses the same name"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Earwax plug'); PMC7067442 Table 1 ('Earwax plug ...
       Total 220') and Fig 9 ('it highlights the area with wax found in the eardrum or the ear canal')"
   - native: "Myringosclerosis"
     target: myringosclerosis
     renderings: [myringosclerosis]
     synonyms: [tympanosclerosis of the tympanic membrane, tympanic membrane sclerosis]
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Datos/Training-validation/Myringosclerosis/' (mi<n>.jpg, 180 training frames; verified 2026-11-27)"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Myringosclerosis'); PMC7067442 Table 1 and Fig 10
       ('the system highlights the white areas found in the tympanic membrane')"
   - native: "Chronic otitis media"
     target: chronic otitis media
     renderings: [chronic otitis media]
     synonyms: []
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Datos/Training-validation/Chronic otitis media/' (o<n>.jpg, 180 training frames, one of them a byte
+      copy of another; verified 2026-11-27)"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Chronic otitis media'); PMC7067442 Table 1 and Fig 11
       ('the system highlights the perforated area denoted by red color')"
-  - native: "Normal ear"
+  - native: "Normal"
     target: normal ear
     renderings: [normal ear, normal, normal tympanic membrane]
     synonyms: [normal otoscopy]
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Datos/Training-validation/Normal/' (n<n>.jpg, 180 training frames; verified 2026-11-27); the record
+      description calls the class 'Normal ear', the archive folder 'Normal' (native set to the verbatim folder name on download)"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Normal ear'); PMC7067442 Table 1 ('Normal ... Total
       220') and section Participants ('met just one of the four following conditions at otoscopy: earwax plug, myringosclerosis,
       chronic otitis media or a normal otoscopy')"
@@ -142,21 +147,23 @@ metadata:
     connected to a computer. We acquired the video files at 20 FPS (frames per second) with a 640x480 pixels resolution') and Data
     pre-processing ('we obtained an image of 420x380 pixels where the ROI was centered'); arXiv 2606.06696v2 Fig. 9 (domain and
     submodality rings, p. 24) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/chile_ear.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/chile_ear.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Datos.rar layout unknown (RAR, no central directory): expected a
-    training part and a testing part (720 / 160, names unknown, possibly Spanish) with one folder per class, JPEG or PNG frames of
-    420 x 380"
-  root: "<raw>/chile_ear (extracted into the group folder after the member review; top folder probably Datos/)"
-  label_values: "set from the real folder (or file) names on download, each mapped to one of the four natives; the adapter
-    raises on any unmapped name"
-  expected_counts: {"Earwax plug": 180, "Myringosclerosis": 180, "Chronic otitis media": 180, "Normal ear": 180}   # the official training part; 220 each only if the archive marks no split
-  never_open: "every member of the testing part and any member named for a test, testing, prueba, validation or evaluation part
-    (fetch_config chile_ear.extract.exclude never writes them; the adapter raises if one is on disk, and on any other split-like
-    folder it does not recognise)"
-  group_from: "near-duplicate union-find over all training frames (1023-bit long hash distance <= 0.30, same size, 64 x 64
-    thumbnail mean absolute grey difference <= 3.0; as red_lesion_endoscopy adapter_args), or a video id in the file names if one
-    exists"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/chile_ear.py; layout verified on Datos.rar: 880 members = 720
+    Training-validation (extracted) + 160 Testing (never written). 719 records (Chronic otitis media 179 after the byte copy o103
+    = o99 was dropped, Earwax plug 180, Myringosclerosis 180, Normal 180) in 289 near-duplicate groups; per split in
+    verified_counts. training_hold kept)"
+  verified_counts: {records: {train: 665, holdout: 54}, groups: {train: 265, holdout: 24}, "Chronic otitis media": {train: 158, holdout: 21}, "Earwax plug": {train: 172, holdout: 8}, "Myringosclerosis": {train: 170, holdout: 10}, "Normal": {train: 165, holdout: 15}}   # adapters.check / compact 2026-11-27
+  root: "Datos"                      # <raw>/chile_ear/Datos/, written by data_engine.download --local after the member review
+  train_folder: "Training-validation"   # the only name allowed below Datos/ (official train); Testing/ (official test) never extracted
+  label_values: {"Chronic otitis media": "Chronic otitis media", "Earwax plug": "Earwax plug", "Myringosclerosis": "Myringosclerosis", "Normal": "Normal"}   # archive class folder -> native; any other folder raises
+  file_prefix: {"Chronic otitis media": "o", "Earwax plug": "e", "Myringosclerosis": "mi", "Normal": "n"}   # <prefix><n>.jpg, n = 1..180
+  expected_counts: {"Chronic otitis media": 180, "Earwax plug": 180, "Myringosclerosis": 180, "Normal": 180}   # files per class on disk (official training part)
+  never_open: ["Datos/Testing"]      # the official testing set (40 frames per class): never written (fetch_config chile_ear.extract), the adapter raises if it is on disk
+  group_from: "near-duplicate union-find over the 720 training frames (near_dup_tiers.tiered_pairs: long-hash distance and 64 x
+    64 thumbnail MAD tiers below, calibrated 2026-11-27; see the adapter docstring); group = smallest relpath of the cluster"
+  near_dup_tiers: [[0.30, null], [0.40, 20.0], [0.45, 12.0]]   # [max long-hash distance, max thumbnail MAD (null: hash only)]
+  near_dup_thumb: 64
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these images (the rejected Kaggle otoscopy compilations may)
 training_hold:                       # build_shards refuses an entry with a training_hold; download, member review, adapter and cache may proceed

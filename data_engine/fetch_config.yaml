@@ -1184,7 +1184,20 @@ segsperm:
 # extracted before the coordinator has compared the --local member list with these rules and set manual_reviewed: true.
 chile_ear:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27 (Datos.rar placed from the registered ref through the downloader's own
+    # assert_download_allowed + fetch_http; --local checked bytes 10,985,259 and md5 4631b558..., sha256 00d78a07...; RAR 4/5
+    # read by libarchive): 880 file members, no other entry (no readme, no __MACOSX), exactly the paper's Table 1 split:
+    #   Datos/Training-validation/{Chronic otitis media,Earwax plug,Myringosclerosis,Normal}/<o|e|mi|n><1..180>.jpg  720 KEEP
+    #     (180 per class, numbers 1..180 without gaps: the source study's training/validation pool, which the paper re-split
+    #     at random 100 times into 144 / 36 per class; no fixed validation subset exists in the release, and the registry
+    #     names this pool split.official.train)
+    #   Datos/Testing/<same four class folders>/<o|e|mi|n><1..40>.jpg  160 SKIP (40 per class, numbers 1..40: the official
+    #     testing set; matched by '*Test*' and by the literal 'Datos/Testing'; never written or read)
+    # The first-pass globs '*valid*' / '*Valid*' / '*VALID*' skipped the training pool too ('Training-validation': 0 of 880
+    # members passed), so they now match a path component that STARTS with valid ('*/valid*', 'valid*', ...): a standalone
+    # validation folder would still be skipped, the combined training pool is not. Result under these rules: 720 keep / 160
+    # skip, every Testing member skip, every Training-validation member keep (tests/test_chile_ear_adapter.py).
     # Ear imagery database (registry chile_ear_imagery): Datos.rar (figshare file 21793293, 10,985,259 bytes, md5 4631b558...).
     # The server CAN fetch it (figshare answers), but the group is list-first on purpose: the source study's split is
     # predefined (paper Table 1: 720 training/validation and 160 testing images; the 2026 audit, PMC13152134, used 'the
@@ -1195,8 +1208,9 @@ chile_ear:
     # (bytes and md5 checked, Datos.rar.members.txt written, nothing extracted). Set manual_reviewed: true only when every
     # testing / validation member is 'skip' in that list; if the testing part has a name these globs miss, add a glob first.
     # The globs (English and Spanish names; the archive name is Spanish) were written before any member name was seen.
-    exclude: ["*test*", "*Test*", "*TEST*", "*prueba*", "*Prueba*", "*PRUEBA*", "*valid*", "*Valid*", "*VALID*",
-              "*evaluaci*", "*Evaluaci*", "*EVALUACI*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+    exclude: ["Datos/Testing", "*test*", "*Test*", "*TEST*", "*prueba*", "*Prueba*", "*PRUEBA*", "*/valid*", "valid*",
+              "*/Valid*", "Valid*", "*/VALID*", "VALID*", "*evaluaci*", "*Evaluaci*", "*EVALUACI*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]
 bagls:
   extract:
     manual_reviewed: false
