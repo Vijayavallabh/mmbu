@@ -13,6 +13,11 @@ not transformed renders exactly as without augmentation). Never for samples whos
 rationale), labels (native / target / renderings / synonyms of the classes in the sample) or metadata mention
 laterality (LATERALITY: a transformed image would contradict them), and never for datasets whose labels are defined by
 image orientation (ORIENTATION_DEPENDENT); such a sample is rendered again without the transform.
+Multi-scale storage (ViewConfig.multiscale_prob, default 0; 2026-11-27): an eligible X-ray / CT / MRI sample, chosen
+by its own generator like the dihedral decision (multiscale_choice), whose source has a longest side >= 512 px is
+stored at a longest side drawn from ViewConfig.multiscale_px instead of 512, before overlays, padding and JPEG;
+boxes and masks follow, overlays use the normal stroke widths at that size, and every other draw is unchanged; a
+sample the smaller size cannot render (a box under 1 px) is rendered at the standard size instead.
 """
 from __future__ import annotations
 
@@ -117,6 +122,21 @@ def dihedral_choice(entry: dict, rec: dict, kind: str, rng: random.Random, cfg: 
     return DIHEDRAL_OPS[arng.randrange(len(DIHEDRAL_OPS))]
 
 
+def multiscale_choice(entry: dict, rec: dict, kind: str, rng: random.Random, cfg: ViewConfig) -> int | None:
+    """The stored longest side of this sample under multi-scale storage, or None. Like dihedral_choice it uses its own
+    generator (seeded from the record, the task and the sample generator's state, which is not advanced), so the
+    decision is deterministic per sample and independent of the dihedral one. _render applies it only when the source
+    image's longest side is at least cfg.multiscale_min_source."""
+    if cfg.multiscale_prob <= 0 or sample_modality(entry, rec) not in cfg.multiscale_modalities:
+        return None
+    state = hashlib.sha1(repr(rng.getstate()).encode()).hexdigest()
+    mrng = random.Random(f"multiscale|{rec['dataset_id']}|{rec['relpath']}|{kind}|{state}")
+    if mrng.random() >= cfg.multiscale_prob:
+        return None
+    lo, hi = cfg.multiscale_px
+    return mrng.randint(int(lo), int(hi))
+
+
 def _sample_label_texts(entry: dict, sample: dict, view: dict, kind: str) -> list[str]:
     """Label strings of the classes a sample is about, with their registry target / renderings / synonyms."""
     if kind == "grounded_box":
@@ -156,16 +176,17 @@ def render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: 
     With ViewConfig.dihedral_prob > 0, an eligible sample may be transformed (dihedral_choice); a transformed sample
     that mentions laterality is rendered again, untransformed, from the same generator state."""
     cfg = cfg or ViewConfig()
+    side = multiscale_choice(entry, rec, kind, rng, cfg)   # drawn once: a laterality re-render keeps the same size
     op = dihedral_choice(entry, rec, kind, rng, cfg)
     if op is None:
-        return _render(entry, rec, kind, rng, out_dir, cfg, task_spec, None)
+        return _render_sized(entry, rec, kind, rng, out_dir, cfg, task_spec, None, side)
     state = rng.getstate()
-    sample, view = _render(entry, rec, kind, rng, out_dir, cfg, task_spec, op, return_view=True)
+    sample, view = _render_sized(entry, rec, kind, rng, out_dir, cfg, task_spec, op, side, return_view=True)
     if not mentions_laterality(entry, rec, sample, view, kind):
         return sample
     first = sample.get("images") or []
     rng.setstate(state)
-    sample = _render(entry, rec, kind, rng, out_dir, cfg, task_spec, None)
+    sample = _render_sized(entry, rec, kind, rng, out_dir, cfg, task_spec, None, side)
     for p in first:                                        # the discarded transformed image, if its name differs
         if p not in (sample.get("images") or []):
             Path(p).unlink(missing_ok=True)
@@ -173,15 +194,39 @@ def render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: 
     return sample
 
 
+def _render_sized(entry, rec, kind, rng, out_dir, cfg, task_spec, op, side, return_view: bool = False):
+    """_render with multi-scale storage; a sample that cannot be rendered at the smaller stored size (a target box under
+    1 px per side, which the overlay cannot draw and which would give a zero-size answer box, or a mask that vanishes)
+    is rendered again at the standard size from the same generator state, so it renders exactly as without the option
+    ('multiscale_skip')."""
+    if side is None:
+        return _render(entry, rec, kind, rng, out_dir, cfg, task_spec, op, return_view=return_view)
+    state = rng.getstate()
+    try:
+        return _render(entry, rec, kind, rng, out_dir, cfg, task_spec, op, return_view=return_view, side=side)
+    except ValueError:
+        rng.setstate(state)
+        out = _render(entry, rec, kind, rng, out_dir, cfg, task_spec, op, return_view=return_view)
+        (out[0] if return_view else out)["multiscale_skip"] = "render_error"
+        return out
+
+
 def _render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg: ViewConfig,
-            task_spec: dict | None, op: str | None, return_view: bool = False):
+            task_spec: dict | None, op: str | None, return_view: bool = False, side: int | None = None):
     task_spec = task_spec or {}
     if kind == "ungrounded_classification" and len(rec.get("labels") or []) != 1:
         raise ValueError(f"ungrounded classification needs exactly one image-level label: {rec['relpath']}")
     img = load_image(rec["image"])
     raw_size = img.size
     boxes = [tuple(b) for b in rec.get("boxes") or []]
-    img, sboxes = storage_resize(img, boxes, cfg, rng)
+    # multi-scale storage (multiscale_choice): only a source whose longest side is >= multiscale_min_source is stored
+    # at the drawn side; boxes scale with the image here and masks are resized to the stored frame (_stored_mask)
+    ms = side if side is not None and max(raw_size) >= cfg.multiscale_min_source else None
+    img, sboxes = storage_resize(img, boxes, cfg, rng, max_side=ms)
+    if ms is not None and kind in ("grounded_box", "detection"):  # a target box must keep >= 1 px per side (drawable,
+        target = task_spec.get("target")                          # and no zero-size answer box): else standard size
+        if any(b[2] < 1 or b[3] < 1 for b, lab in zip(sboxes, rec.get("box_labels") or []) if target in (None, lab)):
+            raise ValueError("a target box is under 1 px at the multi-scale size")
     stored_pre = img.size                                  # stored frame before the dihedral transform
     if op is not None:
         img = dihedral_image(img, op)
@@ -232,8 +277,12 @@ def _render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg:
         _add_size_line(sample, steps["stored_size"])
     if op is not None:
         steps["dihedral"] = op
+    if ms is not None:
+        steps["multiscale"] = ms
     sample.update(sample_id=key, source={"dataset_id": rec["dataset_id"], "relpath": rec["relpath"], "group": rec["group"]},
                   view_steps={k: v for k, v in steps.items()}, stored_size=list(steps["stored_size"]))
     if op is not None:
         sample["dihedral"] = op
+    if ms is not None:
+        sample["multiscale"] = ms
     return (sample, view) if return_view else sample

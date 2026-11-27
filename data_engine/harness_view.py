@@ -50,6 +50,16 @@ class ViewConfig:
     # modalities it applies to. 0 keeps the renders byte-identical.
     dihedral_prob: float = 0.0
     dihedral_modalities: tuple[str, ...] = ("ct", "mri", "pet")
+    # Multi-scale storage of eligible samples (render.multiscale_choice; 2026-11-27): with probability multiscale_prob
+    # per sample (its own generator), a sample of these registry-card modalities whose source image has a longest side
+    # >= multiscale_min_source is stored at a longest side drawn uniformly from multiscale_px (inclusive) instead of
+    # max_side; boxes and masks follow, and overlays are drawn at that stored size. A sample the smaller size cannot
+    # render (e.g. a box under 1 px) is stored at the standard size (render._render_sized). 0 keeps the renders
+    # byte-identical.
+    multiscale_prob: float = 0.0
+    multiscale_px: tuple[int, int] = (224, 480)
+    multiscale_modalities: tuple[str, ...] = ("x-ray", "ct", "mri")
+    multiscale_min_source: int = 512
 
 
 # The 7 non-identity elements of the dihedral group, PIL semantics (ROTATE_90/270 counter-clockwise; TRANSPOSE maps
@@ -104,10 +114,14 @@ def smart_resize_qwen_vl_utils(h: int, w: int, factor: int = 28, min_pixels: int
     return h_bar, w_bar
 
 
-def storage_resize(img: Image.Image, boxes: list[Box], cfg: ViewConfig, rng: random.Random):
-    """Downscale to MMBU-like storage geometry; scale boxes into the stored frame."""
+def storage_resize(img: Image.Image, boxes: list[Box], cfg: ViewConfig, rng: random.Random,
+                   max_side: int | None = None):
+    """Downscale to MMBU-like storage geometry; scale boxes into the stored frame. max_side (multi-scale storage)
+    replaces the longest-side limit; the generator makes the same draw with or without it."""
     w, h = img.size
     limit = cfg.native_max_side if rng.random() < cfg.native_prob else cfg.max_side
+    if max_side is not None:
+        limit = max_side
     s = min(1.0, limit / max(w, h))
     if s < 1.0:
         nw, nh = max(1, round(w * s)), max(1, round(h * s))

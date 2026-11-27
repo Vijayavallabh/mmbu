@@ -98,6 +98,7 @@ class MixConfig:
     # Guide passes the original image to our processor (no harness padding or pre-resize), so v7 keeps a small share.
     pad_prob: float = 0.7
     pre_resize_prob: float = 0.5
+    multiscale_prob: float = 0.0       # see harness_view.ViewConfig.multiscale_prob (X-ray / CT / MRI; 2026-11-27)
     # Pass-2 (metadata) prompt-style weights in tasks.build.META_STYLES order (official, rationale_json, fields_json,
     # tags); the default is tasks.build.OFFICIAL_META_WEIGHTS (v7). v8 trains the official format only: [1, 0, 0, 0].
     meta_style_weights: list = field(default_factory=lambda: list(OFFICIAL_META_WEIGHTS))
@@ -108,7 +109,7 @@ class MixConfig:
     def view_config(self) -> ViewConfig:
         """The render settings this mixture asks for (every other ViewConfig field keeps its default)."""
         return ViewConfig(size_line_prob=self.size_line_prob, dihedral_prob=self.dihedral_prob, pad_prob=self.pad_prob,
-                          pre_resize_prob=self.pre_resize_prob)
+                          pre_resize_prob=self.pre_resize_prob, multiscale_prob=self.multiscale_prob)
 
     @classmethod
     def load(cls, path: Path | None) -> "MixConfig":
