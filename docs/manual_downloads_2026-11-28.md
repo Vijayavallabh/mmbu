@@ -32,7 +32,7 @@ Round 1 (`docs/manual_downloads_2026-11-26.md`) is complete except CORN-Pro.
 | 7 | SegSperm (`segsperm_parts`) | `SegSperm.zip` | 28,704,325 | not published | https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0 (browser) | `segsperm` |
 | 8 | Open Kidney Ultrasound (`open_kidney_us_anatomy`, `_view`, `_kidney_type`) | Everything behind the OneDrive link in the registration reply e-mail: the image zip and the label spreadsheets | about 130 MB | not published | the e-mail link (private; keep it out of git and chat logs) | `open_kidney_us` |
 | 9 | CystoDS cystoscopy (`cystods_class`, `cystods_subclass`, `cystods_morphology`) | The OSF project's "Download as zip" (one archive of all files) | about 1.63 GB | per-file sha256 from the OSF listing | https://osf.io/xvdhy/ | `cystods` |
-| 10 | KPIs 2024 glomeruli (`kpis2024_glomeruli`, `kpis2024_mouse_model`), once Synapse access is granted | `Training_Data_Task1_patch_level.zip` (Synapse syn60280711, folder "KPIs24 Training Data" / Task1_patch_level). Never the Task2_WSI_level folder (120 GB), validation or testing. | 3,369,510,383 | d194c63d546c4537373d9f9d90b69a3c | Synapse | `kpis2024` |
+| 10 | KPIs 2024 glomeruli (`kpis2024_glomeruli`, `kpis2024_mouse_model`); Synapse access already granted (2026-11-27) | `Training_Data_Task1_patch_level.zip` (Synapse syn60280711, folder "KPIs24 Training Data" / Task1_patch_level). Never the Task2_WSI_level folder (120 GB), validation or testing. | 3,369,510,383 | d194c63d546c4537373d9f9d90b69a3c | Synapse | `kpis2024` |
 
 ## 2. One click, no download
 - **RAM-W600** (`ram_w600_wrist_bones`, `ram_w600_erosion_score`): open
