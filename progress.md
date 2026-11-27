@@ -762,3 +762,24 @@
   - Reading: coverage moves T where it lands, but v7's domain gains were cancelled by unexplained pulmonology and
     ophthalmology losses (to investigate on MSV, never by tuning on dev). v8 is about one GPU day; the weeks go into
     data, which should target the near-zero domains rather than volume.
+- 2026-11-27 06:40 Manual datasets arrived through the user's HF dataset repo jvv7/mmbu-user (pinned revision 0aa73c42;
+  scratchpad hf_mirror_fetch.py: guard + ledger approval per group, files into raw/<group>/_downloads/, a
+  method 'hf_mirror_placement' line in each download_log.jsonl). CORN-Pro: access still pending.
+  - Files: IDRiD A/B zips; TCIA_SegPC_dataset.zip; CATARACTS ground_truth.zip (Videos not provided yet); EDD2020 zip;
+    emidec-dataset-1.0.1.zip; Chaoyang Google Drive zip (one part = the whole dataset: 4,021 train + 2,139 test);
+    ipcai_2020_ds_2x.zip (DeepFluoro); LLD-MMRI labels.zip (train 316 / val 78 / test 104 lists + Annotation.json);
+    CholecT50.zip (62.7 GB); BRACS.xlsx + train/<7 classes>/ (3,657 ROI PNGs). Every sha256 equals the HF LFS record.
+  - The repo is public with an apache-2.0 README; flagged to the user (EDD2020, Chaoyang and LLD-MMRI do not allow
+    redistribution; the NC licences of the others conflict with apache-2.0). The server's HF token is the user's.
+  - Member lists reviewed (fetch_config manual_reviewed: true, review notes as comments) and extracted for 8 groups;
+    only training members written, no test-named file outside _downloads. EDD2020 readme read before review:
+    CC BY-NC-SA 4.0, research only, not limited to the challenge (checklist 3a condition holds).
+  - Raw budget: released rxrx1 (64.0 GB) and pediatric_ct_seg (66.6 GB) raw (both verified caches; standing OK
+    2026-10-11), leaving room for the CATARACTS Videos.
+- 2026-11-27 USER decisions:
+  (1) LLD-MMRI: train on the 316 official training cases only; the 78 validation cases stay out (as SegPC, ARCADE).
+  (2) SegPC-2021: validation.zip is extracted, tagged official_split=val, never trained on.
+  (3) BoneMarrowWSI (given to its agent, "You have my full approval"): the 184 large monolayer regions stay sampled at
+      2048 px windows and max_glass_frac stays 0.9 (commit a02a431, comment only).
+  - Open: IDRiD cross-part dedup needs the 130 Set-B test images (27 segmentation + 103 grading) hashed as a reference
+    set, as for ARCADE (registry notes; fetch_config comment): asked the user.

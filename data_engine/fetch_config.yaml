@@ -32,7 +32,8 @@ prostatex_seg_zones:
 # A loose file in _downloads/ that matches an exclude glob stops the group unread. Manual archives are never deleted.
 idrid:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members lists checked 2026-11-27: only the training folders, the training-labels CSV and the licence files pass; every Testing Set member and the testing-labels CSV are skipped
     # 'A. Segmentation.zip' (557.25 MB) and 'B. Disease Grading.zip' (202.57 MB), IEEE DataPort doi:10.21227/H25W98: each
     # zip packs the official training set (Set-A) and testing set (Set-B) images, ground-truth masks or label CSVs
     # (DataPort instructions: 'divided into train and test set'). In the release layout as commonly cited (unverified):
@@ -43,7 +44,8 @@ idrid:
     exclude: ["*Testing*", "*testing*", "*TESTING*", "*Test Set*", "*test set*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 segpc2021:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: train.zip and validation.zip (official validation: extracted, tagged val, never trained on; user 2026-11-27) and the readme/scripts zip (never run) pass; test.zip is skipped
     # TCIA_SegPC_dataset.zip (4.49 GB, IEEE DataPort doi:10.21227/7np1-2q42): 'training set of 298 images, 2) Validation set
     # of 200 images, and the test set of 277 images'; 'the GT of the test set will not be shared' (DataPort abstract). The
     # folder names (train/, validation/, test/, x/ and y/ subfolders, or inner train.zip / validation.zip / test.zip) are
@@ -53,7 +55,8 @@ segpc2021:
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 cataracts:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: only micro_train_gt / train_gt files of the 21 training videos pass (train02, 12, 19, 22, every test, dev and tray file skipped on the real names); Videos not dropped yet
     # IEEE DataPort doi:10.21227/ac97-8m18: ground_truth.zip (18.55 MB) and later Videos (117.8 GB; never
     # CATARACTS2018_images). DataPort: 50 surgeries, 'Each surgery was recorded in two videos: the microscope video and the
     # surgical tray video'; 'two sets (train, test) for the surgical tool presence detection task and 3 sets (train, dev,
@@ -67,7 +70,8 @@ cataracts:
               "*train02/*", "*train12/*", "*train19/*", "*train22/*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 chaoyang:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: train/ (4,021 patches), train.json and README.md pass; test/ (2,139) and test.json are skipped (the published counts)
     # The archive returned by the dataset-page form (https://bupt-ai-cz.github.io/HSA-NRL/): official train (4,021
     # patches) and test (2,139 consensus-labelled patches) parts with their label files (README: '... samples for training
     # and testing, respectively'); a train/ + test/ folder pair with train.json / test.json is expected (unverified).
@@ -75,14 +79,16 @@ chaoyang:
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 emidec:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: the 100 training cases (33 Case_N*, 67 Case_P*) with Images/, Contours/ and clinical text files; no test member
     # Only the training archive ('EMIDEC dataset': 100 cases Case_N*/Case_P* with Images/, Contours/ and a clinical text
     # file; https://emidec.com/dataset) is downloaded; the 50-case 'test set' is a separate button that is never clicked.
     # Guard: any test-named member is never written.
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 edd2020:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: the 386-frame training release; EDD_readme.md read (CC BY-NC-SA 4.0, 'research purpose only', no limit to the challenge), so the checklist 3a condition holds
     # 'EndoCV2020 disease detection dataset (multi-center)' (57.36 MB) + class_list.txt (33 bytes), IEEE DataPort
     # doi:10.21227/f8xg-wb80: the released training set only (386 frames; the 43 test frames were served through a docker
     # set-up, MedIA 2021), so these globs are a guard. Conditional approval (checklist item 3a): before setting
@@ -100,7 +106,8 @@ bracs_roi:
               "*Whole Slide Image*", "*Whole_Slide_Image*", "*.svs", "*.qpdata", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 deepfluoro_hip:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: ipcai_2020_ds_2x.h5 (bytes match the registry ref) and LICENSE
     # ipcai_2020_ds_2x.zip (doi:10.7281/T1/IFSXNV/DYGPDX; --local checks the registry ref's 659,376,757 bytes): one HDF5
     # (expected ipcai_2020_ds_2x.h5) with the six specimens '01'-'06'. No official split (leave-one-specimen-out in the
     # paper), so there is no test material; the globs drop macOS metadata only.
@@ -141,7 +148,9 @@ lld_mmri:
     allow_templates: ["images/{id}_*", "labels/{id}_*"]
     workers: 4
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-27: labels.zip = labels/train.txt (316), val.txt (78), test.txt (104) and Annotation.json, extracted into _fetch/split_lists/ (raw dir, never in git)
+    into: _fetch/split_lists
     # The manual drop is the split label files only (plain text, nothing to extract); an archive dropped here is listed
     # and never extracted before review.
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
