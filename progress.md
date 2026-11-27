@@ -1019,3 +1019,27 @@
     VISEM-Tracking and RAM-W600 (HF), VerSe (S3 / OSF), AnnoCerv (GitHub), RSNA Bone Age.
   - Manual drops: EBTC, CE-NBI, OtoMatch, CTPelvic1K, HtK and BAGLS (Zenodo blocked); SegSperm (MOST Wiedzy); Open
     Kidney US (registration link from the user's e-mail); KPIs (Synapse, the user).
+- 2026-11-27 21:19 (account switched after the weekly limit) Results that arrived meanwhile:
+  - v8 0.8B SFT (sft_t3_08b_v8, 662,732 rows): public dev base 0.2608 (T 0.1773, C 0.5948, Pass-2 parse 0.847)
+    vs sft v7 0.2822 (T 0.1811, C 0.6866, parse 0.950). T is within noise; C fell because 15% of dev metadata answers
+    fail the strict parse.
+  - METADATA FORMAT IS UNSTABLE ACROSS 0.8B RUNS (MSV official_v1cu_meta, strict credit / fail rate):
+    - dose00 0.964 / 0.2%; dose15 0.501 / 0% (it omits requested fields); dose30 0.956 / 2.2%;
+    - dose50 0.910 / 6.8%; sft_t3_08b_v8 0.918 / 6.1% (it writes predicted_metadata, then repeats the fields flat at
+      top level);
+    - v7: sft 0.951 / 2.8%, kd97 0.958 / 1.9%; 9B v7 0.975 / 0.6%.
+    All v8 training targets are official-format, and the prompt matches the official Pass-2 prompt verbatim. The
+    instability is a generation glitch of the small model.
+    Suspects: the constant perception_rationale sentence in every target ('The image characteristics indicate ...')
+    and no explicit training on field-subset completeness.
+    Next: (1) see whether KD from the 9B (stage C, about 07:00) stabilises it; (2) select checkpoints on MSV meta plus
+    dev (allowed); (3) v9 data fix candidates, to verify on MSV: varied rationales, field-subset coverage, possibly a
+    short format-polish stage.
+  - Dev-size baselines (A2 gate, MSV v1cu_f, all items, delta vs 512 px at 299 / 224 px):
+    - kd96 -8.0 / -14.7; sft v7 -8.7 / -14.7; kd97 -8.7 / -15.4; sft v8 -8.6 / -14.7;
+    - CT -12 to -18 at both sizes.
+    Structural (every training image is 512 px): the A3 multi-scale arm targets it.
+  - Phase-2 batch-5a build: all 6 agents hit the old account's weekly limit within a minute; nothing was written (no
+    worktree or raw left). Resumed on the new account (workflow wf_b5bfbde6-cb6, task wvpmwdqda).
+  - Open Kidney US: the OneDrive share API needs sign-in (401), so the images are a user manual drop. The two label
+    CSVs were fetched from the registered GitHub refs after approval (bytes match).
