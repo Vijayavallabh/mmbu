@@ -948,3 +948,8 @@
   - Candidate mechanisms: mixture dilution; 'normal / no finding' answers halved at 0.8B (fewer false normals);
     answer-wording shifts that exact-match MSV scoring cannot see.
   - No clear data fix exists for v8, so any action goes into v9 after the synthesis.
+- 2026-11-27 13:46 v8 TRAINING STARTED (V8_TRAIN_GO = 662732; scratchpad v8jobs/chain_v8b.sh, logs/chain_v8.log):
+  - A: sft_t2_9b_v8 on GPUs 1, 2, 7 (ZeRO-3, 2 epochs, 1e-5; about 22:30);
+  - B: sft_t3_08b_v8 on GPU 0 (2 epochs, 2e-5; about 20:00);
+  - C: KD 0.8B <- 9B v8 after both exports (about 06:30 on 2026-11-28), then official eval.
+  The 9B keeps dihedral 0.3 (its probe showed no canonical cost).
