@@ -898,3 +898,15 @@
   again. Open for the user: whether validation-only overlaps across the Cholec80 family (VID18 / 36, 08 / 12 via
   cholec80_*; VID01 / 17 / 28 via cholecseg8k) stay (recommended, each source's own training split) or are excluded
   family-wide. CholecTrack20's per-video split is not public (Synapse wiki syn53182642 only).
+- 2026-11-27 10:39 USER decisions:
+  (1) Cholec80 family, option (a): each entry trains on its own source's official training split. Validation-only
+      overlaps stay and go on the disclosure list: VID18, VID36 (CholecTriplet challenge validation) and VID08, VID12
+      (Rendezvous validation) via cholec80_*; VID01, VID17, VID28 (Cholec80-CVS baseline validation) and VID12, VID18
+      via cholecseg8k. Test videos stay excluded family-wide. CholecT50 keeps its stricter ruling 4g.
+  (2) BTCV-Cervix: the Synapse wiki says the training data comes "with access under the conditions of the data
+      sponsors" but states no conditions, so its terms are unclear (tier C by policy) and it stays out unless a
+      download dialog shows explicit terms.
+  (3) KPIs 2024: the user downloads the training folder and reports back.
+  - RUS-CHN (batch-5 rank 8, default "no"): the user offered to download it from Baidu AI Studio (git clone with their
+    token). Asked to confirm acceptance of the provenance caveat (CC0 declared by an individual uploader, image source
+    not stated) before its ledger approval is stamped.
