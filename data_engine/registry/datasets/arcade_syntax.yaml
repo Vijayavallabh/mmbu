@@ -64,9 +64,14 @@ split:
       (organizer clarification 2026-10-19), not in split.use: fetched and kept on disk (2026-11-26), never read while
       split.use is [train]; the adapter tags val records official_split=val"
     test: "syntax/test: 300 images + test.json (the challenge's private test set, released with annotations after the
-      challenge; Table 2 reports results on it). Never fetched: the range fetch requested only the train and val members
-      (fetch_config arcade.extract, fetch_lists/arcade_members.json), so no test byte was transferred; the adapter raises
-      if a test folder is ever on disk"
+      challenge; Table 2 reports results on it). Never used for training: the training range fetch requested only the
+      train and val members (fetch_config arcade.extract, fetch_lists/arcade_members.json), and the adapter raises if a
+      test folder is ever below its root. Reference set only (docs/compliance.md section 4, user approval 2026-11-26):
+      the 300 test frames, never test.json, were range-fetched once on 2026-11-27 with the 300 stenosis/test frames
+      (data_engine/fetch_lists/arcade_test_reference.py: 600 members, 70,289,861 compressed bytes) into
+      raw/arcade/_reference_only/arcade_test/, outside the adapter root, hashed as arcade_test (staged in
+      reference_hashes_staging/arcade_test.npz: 600 images, 8,487 rows, every image re-hashed equal), then deleted
+      (raw/arcade/download_log.jsonl events reference_only_fetch and reference_only_deleted)"
   use: [train]
   group_key: image
   notes: "Official split by folder (verified 2026-11-26: arcade/syntax/{train,val}/images/<n>.png, n = 1..1,000 / 1..200,
@@ -82,7 +87,14 @@ split:
     different-patient pairs appear at 0.332-0.334. On the 2,000 train frames of both objectives this gives 281 clusters
     (276 pairs, 5 triples). This entry: 995 records in 991 groups, 248 of them shared with arcade_stenosis; holdout 77
     records in 77 groups. Byte-identical frames within syntax train (20 = 214, 168 = 793, 337 = 972, 478 = 887,
-    501 = 612) yield one record each. The official test folders cannot be compared (never fetched): see training_hold."
+    501 = 612) yield one record each. Official test folders, measured 2026-11-27 against their hashes (reference set
+    arcade_test, build_shards' rule: long hash <= 0.275 with the dihedral rows, near-exact pHash/dHash, candidate de-padded
+    hash): no train or val frame of either objective matches (0 of 2,400 frames; 0 of this entry's 995 records), and
+    every train or val frame lies at long-hash distance >= 0.33 from every test frame, so none is a re-exported copy or a
+    frame of the same run. The two test folders share 123 byte-identical frames and no other copy. The validation-rate
+    estimate in training_hold (60-110 and 15-30 shared frames) therefore does not hold. Positive control on train and val
+    frames only (same code, val frames as a pseudo reference set): 71 of 71 stenosis train / syntax val and 18 of 18
+    stenosis val / syntax train copies are found."
 tasks:
   - type: grounded_mask
     label_source: "annotations/train.json 'segmentation' polygons ('coordinates of mask edge points'), one instance per

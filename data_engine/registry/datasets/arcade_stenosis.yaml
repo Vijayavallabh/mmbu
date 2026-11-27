@@ -51,9 +51,13 @@ split:
     val: "stenosis/val: 200 images + val.json (public validation; 406 instances). Evaluation only (organizer clarification
       2026-10-19): fetched and kept on disk (2026-11-26), never read while split.use is [train]; the adapter tags val records
       official_split=val"
-    test: "stenosis/test: 300 images + test.json (private test, 386 stenosis instances per Table 2). Never fetched: the
-      range fetch requested only the train and val members (fetch_config arcade.extract, fetch_lists/arcade_members.json);
-      the adapter raises if a test folder is ever on disk"
+    test: "stenosis/test: 300 images + test.json (private test, 386 stenosis instances per Table 2). Never used for
+      training: the training range fetch requested only the train and val members (fetch_config arcade.extract,
+      fetch_lists/arcade_members.json), and the adapter raises if a test folder is ever below its root. Reference set
+      only (docs/compliance.md section 4, user approval 2026-11-26): the 300 test frames, never test.json, were
+      range-fetched once on 2026-11-27 with the 300 syntax/test frames (data_engine/fetch_lists/arcade_test_reference.py)
+      into raw/arcade/_reference_only/arcade_test/, outside the adapter root, hashed as arcade_test (staged in
+      reference_hashes_staging/arcade_test.npz), then deleted (raw/arcade/download_log.jsonl)"
   use: [train]
   group_key: image
   notes: "Official split by folder (verified 2026-11-26: arcade/stenosis/{train,val}/images/<n>.png plus one COCO JSON per
@@ -65,7 +69,11 @@ split:
     presence of at least one stenosis region' (SSASS arXiv 2311.10281 section 2.1) does not hold for 3 train frames: 218, 738
     and 888 have no annotation and are skipped (218 is byte-identical to val 58, which has 2 stenoses, so the gaps are
     omissions, not stenosis-free frames). Byte-identical frames within train (86 = 916, 148 = 799, 545 = 864) yield one
-    record each."
+    record each. Official test folders, measured 2026-11-27 against their hashes (reference set arcade_test, build_shards'
+    rule): no train or val frame of either objective matches (0 of 2,400 frames; 0 of this entry's 994 records; nearest
+    long-hash distance >= 0.33, so no re-exported copy and no frame of the same run); the two test folders share 123
+    byte-identical frames and no other copy. The validation-rate estimate in training_hold does not hold (details:
+    arcade_syntax split.notes)."
 tasks:
   - type: grounded_mask
     label_source: "stenosis/train/annotations/train.json polygons of category 'stenosis' (paper: 'the locations of stenotic

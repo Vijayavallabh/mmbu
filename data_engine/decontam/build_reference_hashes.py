@@ -11,8 +11,10 @@ files (scratch dir incl. its HF cache). It never extracts questions, options, la
 
 Gated sets need the gate accepted on the Hub first (a human action; GMAI-MMBench is authorized in WS0 for
 dedup hashes only). Official test splits of training datasets (TEST_SPLIT_SETS) are hashed the same way; the
-'volumes' kind reads test volumes that data_engine.download received into a reference-only folder, which is deleted
-by hand (literal paths) once the .npz is written and checked.
+'volumes' kind reads test volumes that data_engine.download received into a reference-only folder, and the 'images'
+kind reads 2D test images that a fetch-list module received into one; the folder is deleted by hand (literal paths)
+once the .npz is written and checked. build_test_split_spec builds a test-split set from an explicit spec into any
+out_dir without registering it (staging, e.g. data_engine/decontam/stage_arcade_test.py).
 """
 from __future__ import annotations
 
@@ -61,6 +63,12 @@ REFERENCE_SETS = {
 #               received into a folder no adapter path covers (fetch_config.yaml <group>.extract.into); every axial
 #               slice with brain of every channel is rendered like the BraTS-family adapters render their training
 #               slices (volume_slices) and hashed.
+#             | ("images", registry id, reference-only folder, image glob): 2D image files that a fetch-list module
+#               received into a folder no adapter path covers (e.g. data_engine/fetch_lists/arcade_test_reference.py),
+#               hashed like every image set (hash_files: all reference variants) and keyed by their path below the
+#               folder, because two test folders can hold equal file names.
+# A set is registered here only after its .npz is in OUT_DIR (build_shards and build_msv refuse to start while a
+# registered set has no .npz); build_test_split_spec builds one from its spec into a staging out_dir before that.
 TEST_SPLIT_SETS = {
     "chestx_det_test": ("http", "chestx_det", "http://resource.deepwise.com/ChestX-Det/test_data.zip"),
     # NIH test = every 'Image Index' of Data_Entry not in train_val_list.txt (README: 112,120 = 86,524 + 25,596)
@@ -193,7 +201,15 @@ def hash_volumes(set_name: str, files: list[Path], workers: int | None = None) -
 
 
 def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR) -> dict:
-    kind, *spec = TEST_SPLIT_SETS[set_name]
+    return build_test_split_spec(set_name, TEST_SPLIT_SETS[set_name], scratch_root, out_dir)
+
+
+def build_test_split_spec(set_name: str, spec: tuple, scratch_root: Path = SCRATCH, out_dir: Path = OUT_DIR,
+                          workers: int | None = None) -> dict:
+    """Build the test-split reference set `set_name` from an explicit TEST_SPLIT_SETS-style spec into
+    out_dir/<set_name>.npz. TEST_SPLIT_SETS is neither read nor changed, so a set can be staged in another out_dir and
+    registered once its .npz is installed. workers: hashing processes (None: HASH_WORKERS / VOLUME_WORKERS)."""
+    kind, *spec = spec
     if kind == "http":
         import urllib.request
         from data_engine.registry.ledger import assert_download_allowed
@@ -206,7 +222,7 @@ def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path 
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "mmbu-refhash"}), timeout=600) as r, \
                     open(archive, "wb") as f:
                 shutil.copyfileobj(r, f)
-            rows, stats = hash_files(set_name, [archive])
+            rows, stats = hash_files(set_name, [archive], workers=workers)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)   # test images never persist
         src = url
@@ -218,7 +234,17 @@ def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path 
         if not files:
             raise FileNotFoundError(f"{set_name}: no volume matches {root}/{pattern}; receive them first with "
                                     f"`uv run python -m data_engine.download {ds_id} --force-released`")
-        rows, stats = hash_volumes(set_name, files)
+        rows, stats = hash_volumes(set_name, files, workers=workers)
+        src = f"{root}/{pattern} (registry {ds_id}; delete the folder once the .npz is checked)"
+    elif kind == "images":
+        ds_id, folder, pattern = spec
+        root = Path(folder)
+        assert_not_quarantined(root)
+        files = sorted(p for p in root.glob(pattern) if p.is_file() and p.suffix.lower() in IMG_EXT)
+        if not files:
+            raise FileNotFoundError(f"{set_name}: no image matches {root}/{pattern}; receive the official test images "
+                                    f"of registry {ds_id} into that folder first (the set's TEST_SPLIT_SETS comment)")
+        rows, stats = hash_files(set_name, files, workers=workers, root=root)
         src = f"{root}/{pattern} (registry {ds_id}; delete the folder once the .npz is checked)"
     elif kind == "local":
         import csv
@@ -228,7 +254,7 @@ def build_test_split(set_name: str, scratch_root: Path = SCRATCH, out_dir: Path 
             names = sorted(r["Image Index"] for r in csv.DictReader(f) if r["Image Index"] not in keep)
         listfile = f"{table} minus {trainval}"
         files = [raw / sub / n for n in names if (raw / sub / n).is_file()]
-        rows, stats = hash_files(set_name, files)
+        rows, stats = hash_files(set_name, files, workers=workers)
         stats["listed"] = len(names)
         src = f"{raw}: {listfile}"
     else:
@@ -346,9 +372,11 @@ def _hash_ref(job: tuple[str, Image.Image]) -> tuple[str, list[tuple]]:
     return rid, hash_image(im, reference=True)
 
 
-def hash_files(set_name: str, files: list[Path], workers: int | None = None) -> tuple[list[tuple], dict]:
+def hash_files(set_name: str, files: list[Path], workers: int | None = None, root: Path | None = None
+               ) -> tuple[list[tuple], dict]:
     """Hash rows (all reference variants) of every image inside `files`, in file / member order (deterministic);
-    images are decoded here and hashed in a process pool."""
+    images are decoded here and hashed in a process pool. root: an image FILE is keyed (opaque id) by its path below
+    root instead of its name, so equal names in two folders are both hashed (by name, the second would be skipped)."""
     workers = HASH_WORKERS if workers is None else workers
     rows, stats = [], {"files": len(files), "images": 0, "unreadable": 0}
     seen = set()
@@ -356,6 +384,8 @@ def hash_files(set_name: str, files: list[Path], workers: int | None = None) -> 
     def jobs():
         for f in sorted(files):
             for key, im in iter_images(f):
+                if root is not None and Path(f).suffix.lower() in IMG_EXT:
+                    key = Path(f).relative_to(root).as_posix()
                 if im is None:
                     stats["unreadable"] += 1
                     continue
