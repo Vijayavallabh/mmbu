@@ -514,7 +514,7 @@ def _string_leaves(obj, skip=("image", "images", "id", "group")) -> Iterator[str
 
 def msv_files(root: Path) -> list[Path]:
     files = set(root.glob("**/items*.jsonl")) | set(root.glob("**/metadata_items*.jsonl")) | set(root.glob("new_v*.jsonl"))
-    return sorted(p for p in files if not ({"panel", "work"} & set(p.relative_to(root).parts[:-1])))
+    return sorted(p for p in files if not ({"panel", "work", "devsize"} & set(p.relative_to(root).parts[:-1])))
 
 
 def prompt_texts() -> Iterator[tuple[str, str]]:
