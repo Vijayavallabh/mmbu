@@ -35,7 +35,8 @@ def test_visem_train_and_validation_ids_follow_the_authors_split():
     assert e["adapter_args"]["train_videos"] == VISEM_TRAIN
     assert not set(VISEM_TRAIN) & set(VISEM_VAL) and len(VISEM_TRAIN) + len(VISEM_VAL) == 20
     assert all(str(v) in e["split"]["official"]["val"] for v in VISEM_VAL)
-    assert e["metadata"]["submodality"] is None and "contact sheet" in e["metadata"]["submodality_note"]
+    # null until the contact sheet confirmed phase contrast (set 2026-11-27 with the adapter, from the fetched frames)
+    assert e["metadata"]["submodality"] == "phase contrast" and "contact sheet" in e["metadata"]["submodality_note"]
 
 
 def test_visem_validation_members_are_never_written_or_opened():

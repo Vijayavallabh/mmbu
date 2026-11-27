@@ -1124,14 +1124,23 @@ visem_tracking:
     # VISEM-Tracking (registry visem_tracking; ref SimulaMet-HOST/VISEM-Tracking @ 93baef7f, the authors' ungated HF copy,
     # because zenodo.org answers this node with 403). The repository holds VISEM_tracking.zip (6,366,512,545 bytes, LFS sha256
     # a1d8f7a9...) and best_checkpoints/ (YOLOv5 weights, curves and val_batch*_labels.jpg / val_batch*_pred.jpg mosaics drawn
-    # from the validation videos). Only the zip is ever requested: before the first run the coordinator writes
-    # raw/visem_tracking/_fetch/hf/allow_files.json = {"ids": ["VISEM_tracking.zip"]}; until it exists the ref is deferred and
-    # nothing is fetched (download.hf_allow_patterns). The hf route stores the zip whole and never extracts it.
-    allow_from: "_fetch/hf/allow_files.json"
-    allow_templates: ["{id}"]
+    # from the validation videos). Change 2026-11-27 (adapter work, coordinator task: only the 16 training videos may be
+    # fetched): the zip packs all 20 annotated videos, the four validation videos included, and a snapshot can only take
+    # whole repository files, so the snapshot route (the former allow_from list {"ids": ["VISEM_tracking.zip"]}) would have
+    # downloaded validation material. range_members instead reads the zip's central directory and streams only the
+    # include_from members by HTTP range requests on HF storage (download._hf_range_members -> fetchers.hf_file_source ->
+    # fetchers.remote_zip_members): the sampled frames and their YOLO label files of the 16 training videos
+    # (fetch_lists/visem_tracking_members.py, which also writes the member review). Nothing is fetched unless the file's
+    # size and LFS sha256 equal the ref's and no listed member matches the exclude below; best_checkpoints/ and every other
+    # member are never requested.
+    range_members: true
+    range_file: VISEM_tracking.zip
+    include_from: "fetch_lists/visem_tracking_members.json"
+    range_workers: 2
   extract:
-    # Members never written or opened (the adapter reads the zip in place and skips them; the same globs apply if the zip is
-    # ever extracted, e.g. from the Zenodo alternative ref): the four validation videos 82, 60, 54 and 52 (data descriptor
+    # Members never written or opened (the range fetch refuses a member list that holds one, and the adapter raises if one is
+    # on disk; the same globs apply if the zip is ever extracted, e.g. from the Zenodo alternative ref): the four validation
+    # videos 82, 60, 54 and 52 (data descriptor
     # doi:10.1038/s41597-023-02173-4, Fig. 5: 'Video IDs 82, 60, 54 and 52 were used as validation videos'; the 'val' list of
     # the authors' VISEM_Tracking_after_index_corrections.yaml) and every unlabelled 30-second clip (166 further clips of the
     # annotated videos, 336 of other VISEM videos; no boxes). Audit fix 2026-11-27: the authors' code (GitHub
@@ -1143,14 +1152,18 @@ visem_tracking:
     # '52_frame_*', clips '52_*.mp4'), '*/52.*' and '52.*' (the full video and the first-30-second clip), and the same for 54,
     # 60 and 82; a training member never starts a path component with a validation id (tests/test_registry_batch5_audit.py
     # checks realistic names of all 20 videos with data_engine.download._excluded). The old 'video_<id>' globs stay as a
-    # guard. registry visem_tracking adapter_args.never_open repeats this list without the OS-metadata globs. The HF zip is
-    # 50.3 MB larger than the Zenodo zip and its name list was not read: check these globs against it before the adapter's
-    # first read.
+    # guard. registry visem_tracking adapter_args.never_open repeats this list without the OS-metadata globs.
+    # Checked 2026-11-27 against the HF zip's central directory (88,313 members; review in
+    # raw/visem_tracking/_downloads/VISEM_tracking.zip.members.txt): every member of videos 52, 54, 60 and 82 (frames,
+    # labels, labels_ftid, mp4, txt, their unlabelled clips) matches these globs and no training member does. The
+    # unlabelled clips sit in two folders named visem-extracted-30s-..., which '*unlabel*' never matched: the
+    # 'visem-extracted-30s-*' glob is added for them, and 'sperm_counts_per_frame.csv' (per-frame counts of all 20 videos,
+    # validation included) is excluded too.
     exclude: ["*/52/*", "*/54/*", "*/60/*", "*/82/*", "52/*", "54/*", "60/*", "82/*",
               "*/52_*", "*/54_*", "*/60_*", "*/82_*", "52_*", "54_*", "60_*", "82_*",
               "*/52.*", "*/54.*", "*/60.*", "*/82.*", "52.*", "54.*", "60.*", "82.*",
-              "*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*", "__MACOSX",
-              "*/.DS_Store", ".DS_Store"]
+              "*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*",
+              "visem-extracted-30s-*", "*sperm_counts_per_frame*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 smids:
   extract:
     # SMIDS v1 (registry smids_sperm_class): SMIDS.zip (94,158,163 bytes, sha256 in the registry ref) from Mendeley Data, three

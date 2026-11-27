@@ -57,18 +57,24 @@ split:
   group_key: image
   notes: "No official split (the authors used patch-level 5-fold cross-validation) and no subject or source-image identifiers
     ('Because the publicly available SMIDS patches do not include subject or source ocular image identifiers, subject-level or
-    source-image-level grouping could not be applied', Gul et al. 2026, PMC13706106). Group = patch, joined into near-duplicate
-    clusters (byte-identical and long-hash near-identical patches) before core's group-hash holdout (holdout_frac 0.08). If
-    the file names carry a source-image token on download, group by it instead."
+    source-image-level grouping could not be applied', Gul et al. 2026, PMC13706106; verified 2026-11-27: the names are
+    '<class folder> (<n>).bmp'). Group = patch, joined into near-duplicate clusters before core's group-hash holdout
+    (holdout_frac 0.08). Verified 2026-11-27: no byte-identical files, but 97 pairs at shift-tolerant normalised
+    cross-correlation >= 0.99 (49 of them pixel-identical in grey) and a dip at 0.97-0.99 above the bulk; pairs at 0.97-0.98 are
+    mostly the same sperm cropped twice or under another white balance, pairs at 0.96-0.97 mostly look-alikes, and union-find
+    chains below 0.97 (a 44-patch cluster at 0.96). min_score 0.97: 179 linked pairs, largest cluster 3 (the long hash
+    proposed here misses shifted re-crops; see mhsma_acrosome split.notes). 12 of the links join patches of two classes (e.g.
+    Abnormal_Sperm (144) = Normal_Sperm (933), Abnormal_Sperm (9) = Non-Sperm (952), pixel-identical): such clusters carry
+    contradictory labels and are dropped whole."
 tasks:
   - type: ungrounded_classification
-    label_source: "class folder of the patch (names unverified); one label per patch"
+    label_source: "class folder of the patch (SMIDS/Normal_Sperm, SMIDS/Abnormal_Sperm, SMIDS/Non-Sperm; verified 2026-11-27); one label per patch"
 labels:
   - native: "normal"
     target: normal sperm
     renderings: [normal sperm, normal]
     synonyms: [morphologically normal sperm]
-    field: "class folder of the normal patches (name unverified): 1,021 patches"
+    field: "class folder SMIDS/Normal_Sperm (verified 2026-11-27): 1,021 patches"
     provenance: "https://data.mendeley.com/datasets/6xvdhc9fyb/1 and DataCite doi:10.17632/6xvdhc9fyb.1 description ('Sperm images
       were labelled as normal (1021), abnormal (1005) and non-sperm (974).'); Ilhan et al. 2020 (PMID 32144650: 'labels were
       identified by experts as non-sperm, normal and abnormal sperm')"
@@ -76,7 +82,7 @@ labels:
     target: abnormal sperm
     renderings: [abnormal sperm, abnormal]
     synonyms: [morphologically abnormal sperm]
-    field: "class folder of the abnormal patches: 1,005 patches; one class for every abnormality ('In SMIDS, the abnormal class is
+    field: "class folder SMIDS/Abnormal_Sperm (verified 2026-11-27): 1,005 patches; one class for every abnormality ('In SMIDS, the abnormal class is
       not divided into the sub-classes as in other sperm morphology datasets', record description)"
     provenance: "DataCite doi:10.17632/6xvdhc9fyb.1 description ('abnormal (1005)'; 'the abnormal class is not divided into the
       sub-classes'); Ilhan et al. 2020 (PMID 32144650)"
@@ -84,10 +90,14 @@ labels:
     target: non-sperm object
     renderings: [non-sperm object, non-sperm]
     synonyms: [not a sperm cell]
-    field: "class folder of the non-sperm patches: 974 patches (stained debris and other cells cut by the same segmentation
+    field: "class folder SMIDS/Non-Sperm (verified 2026-11-27): 974 patches (stained debris and other cells cut by the same segmentation
       step). How they were labelled is described two ways: 'manually validated and labeled by experts' after automatic
       candidate extraction (Gul et al. 2026, PMC13706106) versus 'classified as non-sperm using spatial-based automated
-      features' (Thambawita et al. 2023, PMC10167330, Background); verify on the contact sheet"
+      features' (Thambawita et al. 2023, PMC10167330, Background). Checked 2026-11-27 on two random samples of 48 patches
+      each: mostly stained debris clumps, round cells, fibres and slide-edge artefacts, as described, but about 1 in 10 shows
+      a sperm-head-like object (e.g. Non-Sperm (449), (930), (965), (163)), and two Non-Sperm patches are copies of
+      Abnormal_Sperm patches (Non-Sperm (952) = Abnormal_Sperm (9) pixel for pixel; Non-Sperm (946), a tighter crop of
+      Abnormal_Sperm (622)); those two clusters are dropped as label conflicts, the rest is kept as labelled"
     provenance: "DataCite doi:10.17632/6xvdhc9fyb.1 description ('non-sperm (974)'); Ilhan et al. 2020 (PMID 32144650: 'labels
       were identified by experts as non-sperm, normal and abnormal sperm')"
 question:
@@ -111,16 +121,20 @@ metadata:
     collected from 17 subjects'; 'approximate image size of 190 x 170 pixels'). Stained smear under halogen transmitted light =
     brightfield. Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: imagefolder                 # PROPOSED: generic folder-per-class adapter (custom only if near-duplicate merging must move into the adapter)
+adapter: custom                      # data_engine/adapters/custom/smids.py: class folders + near-duplicate groups and label-conflict drop (crop_groups.py)
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from the record text only (three classes of RGB patches, sizes about 122 x 122
-    to 259 x 201 per Mahali et al. 2023, PMC10385996); the zip's member names were not read"
-  root: "."                          # set to the zip's top folder once extracted
-  label_level: -1                    # leaf folder name = class
-  label_values_todo: "PROPOSED: once the folder names are seen, add label_values mapping the three class folders to 'normal',
-    'abnormal' and 'non-sperm'; until then the raw folder names come through as unknown labels and the check stops the build"
-  expected_counts: {"normal": 1021, "abnormal": 1005, "non-sperm": 974}   # record description; any difference raises
-  group_from: image                  # plus near-duplicate merging before the holdout (split.notes)
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/smids.py; tests/test_smids_adapter.py). Verified on SMIDS.zip
+    (sha256 equal to the ref): SMIDS/{Normal_Sperm, Abnormal_Sperm, Non-Sperm}/<folder> (<n>).bmp, 3,000 RGB BMP patches of
+    varying size (672 to 839 distinct sizes per class), no other member, no byte-identical pair, no subject or source-image
+    token in the names; folder counts 1,021 / 1,005 / 974 (= the record description). 2,974 records, all official train
+    (26 patches in 12 near-duplicate clusters that span two classes dropped: 11 normal, 12 abnormal, 3 non-sperm); split
+    train 2,730 / holdout 244 (normal 930 / 80, abnormal 908 / 85, non-sperm 892 / 79); 2,815 near-duplicate groups (2,582 /
+    233)"
+  root: "SMIDS"                      # the zip's top folder; the three class folders sit directly below it
+  label_values: {"Normal_Sperm": "normal", "Abnormal_Sperm": "abnormal", "Non-Sperm": "non-sperm"}   # verified folder names -> the record description's class words; any other folder raises
+  expected_counts: {"normal": 1021, "abnormal": 1005, "non-sperm": 974}   # record description; verified equal (counted before the label-conflict drop); any difference raises
+  group_from: "near-duplicate cluster of the patch (split.notes); group = smallest relpath of the cluster"
+  near_dup: {res: 64, max_shift: 8, min_score: 0.97}   # shift-tolerant cross-correlation (crop_groups.py); clusters with members in two classes are dropped whole. The patches (122-259 px) are resampled either way; 128 / 16 px measured the same picture (0.97: 163 links, 8 cross-class, largest cluster 4) at twice the cost
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds SMIDS patches (checked 2026-11-27)
 size_gb: 0.094

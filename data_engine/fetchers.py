@@ -880,6 +880,64 @@ def gdrive_file_source(ref: str, size: int | None = None) -> tuple:
     return _pinned_range(url), int(size or _range_total(url))
 
 
+HF_HOST = "huggingface.co"
+
+
+def hf_storage_ok(host: str) -> bool:
+    """Whether `host` is Hugging Face's own file storage, where a repository's resolve URL redirects a large (LFS / Xet)
+    file: a subdomain of hf.co or huggingface.co (seen 2026-11-27: us.aws.cdn.hf.co/xet-bridge-us/...), never another
+    domain."""
+    host = (host or "").lower()
+    return host.endswith(".hf.co") or (host.endswith(".huggingface.co") and host != HF_HOST)
+
+
+def hf_file_source(repo: str, filename: str, revision: str, opener=None) -> tuple:
+    """(fetch, size, meta) for ONE file of a Hugging Face DATASET repository at a pinned revision, read by HTTP range
+    requests on the signed storage URL its resolve URL redirects to (hf_storage_ok; no other host is accepted, and the
+    signed URL is resolved again when it expires). meta = {"url", "sha256", "commit", "size"} from the resolve answer
+    (X-Linked-Etag = the LFS sha256, X-Repo-Commit, X-Linked-Size), so the caller checks the file against its registered
+    sha256 and bytes before any byte is read. No token is sent: only public, ungated repositories are read this way."""
+    if not re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", repo) or not re.fullmatch(r"[0-9a-f]{40}", revision or ""):
+        raise FetchError(f"hf_file_source needs owner/name and a 40-hex revision, got {repo!r} @ {revision!r}")
+    url = f"https://{HF_HOST}/datasets/{repo}/resolve/{revision}/{urllib.parse.quote(filename)}"
+
+    class _NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+    state: dict = {}
+
+    def resolve() -> None:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "mmbu-data-engine"})
+        try:
+            with (opener or urllib.request.build_opener(_NoRedirect)).open(req, timeout=120) as r:
+                raise FetchError(f"{url}: expected a redirect to HF storage, got HTTP {r.status}")
+        except urllib.error.HTTPError as e:
+            if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
+                raise FetchError(f"{url}: HTTP {e.code}") from e
+            headers, loc = e.headers, e.headers["Location"]
+        u = urllib.parse.urlparse(loc)
+        if u.scheme != "https" or not hf_storage_ok(u.hostname or ""):
+            raise FetchError(f"{url}: redirected outside HF storage ({u.netloc})")
+        commit = headers.get("X-Repo-Commit")
+        if commit and commit != revision:
+            raise FetchError(f"{url}: resolved commit {commit}, pinned {revision}")
+        state.update(url=loc, fetch=_pinned_range(loc),
+                     meta={"url": url, "sha256": (headers.get("X-Linked-Etag") or "").strip('"') or None,
+                           "commit": commit, "size": int(headers.get("X-Linked-Size") or 0) or None})
+
+    def fetch(start: int, end: int) -> bytes:
+        try:
+            return state["fetch"](start, end)
+        except FetchError as e:
+            if not isinstance(e.__cause__, urllib.error.HTTPError) or e.__cause__.code not in (400, 401, 403):
+                raise
+            resolve()                                    # the signed URL expired
+            return state["fetch"](start, end)
+    resolve()
+    size = state["meta"]["size"] or _range_total(state["url"])
+    return fetch, size, state["meta"]
+
+
 def aes_opener(password: str):
     """Zip view factory for remote_zip_members over WinZip-AES members (pyzipper; AE-1/AE-2, any key length)."""
     import pyzipper

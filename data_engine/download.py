@@ -435,6 +435,9 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             assert_download_allowed(ds_id, f"https://huggingface.co/datasets/{target}", ledger, entries)
             from data_engine.fetchers import load_config
             hcfg = (load_config().get(dest.name) or {}).get("hf") or {}
+            if hcfg.get("range_members"):                # one zip of the repo, read member by member (never whole)
+                _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log)
+                return
             allow = None
             if hcfg.get("allow_from"):                   # only the listed repo paths are ever requested
                 allow = hf_allow_patterns(dest, hcfg)
@@ -592,6 +595,56 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
         done_marker.parent.mkdir(parents=True, exist_ok=True)
         done_marker.write_text(json.dumps(rec))
         log["files"].append(rec)
+
+
+def _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log) -> None:
+    """fetch_config <group>.hf {range_members: true, range_file, include_from}: only the include_from members of the
+    repository file range_file (a zip; the hf ref's own filename) are requested, by HTTP range requests on Hugging Face's
+    storage (fetchers.hf_file_source -> fetchers.remote_zip_members); the zip itself and its other members (e.g. official
+    validation videos) are never downloaded. Nothing is fetched unless the file's size and LFS sha256 from the resolve
+    answer equal the ref's bytes and sha256, and no listed member matches the group's extract.exclude."""
+    from data_engine.fetchers import _throttled_budget, hf_file_source, remote_zip_members
+    name = str(hcfg.get("range_file") or "")
+    if not name or name != ref.get("filename") or not ref.get("revision"):
+        raise ComplianceError(f"{target}: hf.range_file {name!r} must be the ref's filename at a pinned revision")
+    inc = include_path(hcfg)
+    if inc is None or not inc.exists():
+        log["deferred"].append(f"{target}: hf.include_from {hcfg.get('include_from')} is not built yet (this repo's "
+                               f"{name} is read only through that member list)")
+        return
+    want = include_names(hcfg)
+    hit = sorted(n for n in want if _excluded(n, _extract_cfg(dest.name).get("exclude") or ()))
+    if hit:
+        raise ComplianceError(f"{inc.name}: {len(hit)} listed members match {dest.name}.extract.exclude, e.g. {hit[:3]}")
+    out = dest / "_downloads" / name
+    if dry_run:
+        log["files"].append({"ref": target, "range_file": name, "members_listed": len(want), "dry_run": True})
+        return
+    done_marker = out.with_name(out.name + ".done")
+    if done_marker.exists():
+        log["files"].append(json.loads(done_marker.read_text()))
+        return
+    fetch, size, meta = hf_file_source(target, name, str(ref["revision"]))
+    bad = [f"size {size} != registered bytes {ref['bytes']}"] if ref.get("bytes") and size != int(ref["bytes"]) else []
+    bad += [f"sha256 {meta.get('sha256')} != registered"] if ref.get("sha256") and meta.get("sha256") != ref["sha256"] else []
+    if bad:
+        log["flags"].append(f"{target}/{name}: {'; '.join(bad)} (nothing fetched; review)")
+        return
+    left = float(hcfg.get("max_gb_per_run") or 1e6) * 1e9 - log.setdefault("range_bytes", 0)
+    rec = remote_zip_members(meta["url"], want, dest, out.with_name(out.name + ".members.json"),
+                             _throttled_budget(lambda gb: check_budget(gb, raw_root)), max_bytes=left,
+                             fetch=fetch, size=size, workers=int(hcfg.get("range_workers") or 2))
+    log["range_bytes"] += rec["bytes"]
+    rec.update(method="hf_range_members", revision=ref["revision"], sha256=meta.get("sha256"), archive_bytes=size,
+               include_from=hcfg["include_from"], time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+    if not rec["selected"]:
+        log["flags"].append(f"{name}: none of its members is on {hcfg['include_from']}")
+        raise ExtractStop(f"{name} matched no listed member")
+    log["files"].append(rec)
+    if rec["deferred"]:
+        raise BudgetError(f"{rec['deferred']} listed member(s) left for the next run (hf.max_gb_per_run)")
+    done_marker.parent.mkdir(parents=True, exist_ok=True)
+    done_marker.write_text(json.dumps(rec))
 
 
 def _spanned_members(ds_id, entry, dest, raw_root, ledger, entries, xcfg, log, target) -> None:

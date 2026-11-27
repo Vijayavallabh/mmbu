@@ -89,7 +89,8 @@ split:
     images in several official splits; only the training split is fetched and used. Within it, group = array index, joined
     into near-duplicate clusters before the holdout is carved (as mhsma_acrosome). Core's holdout hash is keyed by the
     download group 'mhsma', so an image falls on the same side in all four mhsma_* entries. With 46 abnormal training crops,
-    a 0.08 holdout leaves about 3-4 abnormal holdout items, so MSV-ID numbers for this attribute are noisy."
+    a 0.08 holdout was expected to leave about 3-4 abnormal holdout items; the group hash leaves 2 (verified 2026-11-27), so
+    MSV-ID numbers for this attribute are very noisy."
 tasks:
   - type: ungrounded_classification
     label_source: "y_tail_train.npy value at the image's index in x_128_train.npy (README: 'Labels can be either `0` (normal,
@@ -121,8 +122,10 @@ metadata:
   submodality_note: "Unstained live spermatozoa imaged on an inverted microscope (Olympus IX70 with an Olympus DP71 camera, at
     400x for 706 and 600x for 834 images, per Chandra et al. 2022, PMC8920051, describing the source images; the HSMA-DS paper
     itself was not read). The contrast method (bright field, Hoffman modulation or another relief contrast) is not stated in
-    the sources read, so no submodality is asserted (no supervision is better than wrong supervision). Revisit from the
-    contact sheet or the HSMA-DS methods text."
+    the sources read, so no submodality is asserted (no supervision is better than wrong supervision). Revisited 2026-11-27
+    on the crops and the contact sheet: relief-like shading (one flank of the head bright, the other dark) on a plain grey
+    background, as a modulation or interference contrast gives, but which one cannot be told from the crops, so it stays null
+    until the HSMA-DS methods text is read."
   specimen: homo sapiens
   body_part: semen
   stain: null                        # unstained: 'non-stained and low-resolution images' (MHSMA paper abstract, PMID 31059902)
@@ -133,17 +136,23 @@ metadata:
     patients', 'low resolution and non-stained images'); magnification and microscope from Chandra et al. 2022 (PMC8920051).
     Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/mhsma.py (module name = download_group), shared by the four mhsma_* entries
+adapter: custom                      # data_engine/adapters/custom/mhsma.py (module name = download_group), shared by the four mhsma_* entries
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the README file table and the GitHub tree (sizes match
-    (n, 128, 128) uint8 arrays with a 128-byte .npy header); nothing was opened"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/mhsma.py; tests/test_mhsma_adapter.py). Verified on the fetched
+    files: y_tail_train.npy uint8 (1000,) with values 0 / 1 only, git blob sha1 equal to the registered id; 1,000 records,
+    all official train: 0 (normal) 954 / 1 (abnormal) 46, exactly the README table; split train 939 / holdout 61 (0: 895 /
+    59, 1: 44 / 2: only two abnormal holdout crops, so MSV-ID for this attribute is very noisy), the crops' sides shared with
+    mhsma_acrosome (932 near-duplicate groups)"
   mode: tail                         # which y_<mode>_train.npy supplies the label; the four entries share x_128_train.npy
-  images: "_downloads/x_128_train.npy: np.load -> uint8 (1000, 128, 128); the crops written once for the group (crops/<index:04d>.png)"
-  labels_file: "_downloads/y_tail_train.npy: uint8 (1000,), values 0 / 1 only (any other value raises)"
+  images: "_downloads/x_128_train.npy"   # uint8 (1000, 128, 128); the crops are written once for the group (_derived/crops/<index:04d>.png)
+  shape: [1000, 128, 128]            # verified; any other shape raises
+  labels_file: "_downloads/y_tail_train.npy"   # uint8 (1000,), values 0 / 1 only (any other value raises)
   label_values: {"0": "0", "1": "1"}
-  expected_counts: {train: {"0": 954, "1": 46}}   # README distribution table, Training set; any difference raises
-  integrity: "git hash-object of each downloaded .npy must equal the blob sha1 in its download ref"
-  group_from: "array index, merged into near-duplicate clusters before the holdout (split.notes)"
+  expected_counts: {train: {"0": 954, "1": 46}}   # README distribution table, Training set; verified equal; any difference raises
+  git_blob_sha1: {"x_128_train.npy": "7a6732aa43e2f86fa95c75d3b2b022118aa45268",
+                  "y_tail_train.npy": "a6a669e6445fca94906cda80cf4e104b56f6472f"}   # = the blob ids in the download refs; checked before every read
+  group_from: "near-duplicate cluster of the crop (mhsma_acrosome split.notes); group = smallest relpath of the cluster"
+  near_dup: {res: 128, max_shift: 16, min_score: 0.95}   # shift-tolerant cross-correlation at the native 128 px (crop_groups.py); the same in all four mhsma_* entries
   holdout_frac: 0.08
   never_open: ["*_valid.npy", "*_test.npy"]   # official validation and test arrays: never refs; the adapter raises if one is on disk
   holdout_namespace: null            # no other registry entry holds MHSMA or HSMA-DS images (checked 2026-11-27)
