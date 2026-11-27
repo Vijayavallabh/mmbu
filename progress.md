@@ -1091,3 +1091,9 @@
     - A first READY at 22:01 (one bad zero-height box row) was deleted within minutes; no arm had started (the arms
       wait for the KD stage).
   - Tests: test_multiscale + build_shards + render, 37 passed.
+- 2026-11-28 00:10 USER decisions:
+  (1) Chile ear set: hash its 160 official testing images as reference set chile_ear_test (compliance section 4
+      amended); staged after phase 2 downloads the archive, installed after review; the training hold lifts after
+      the dedup.
+  (2) KPIs 2024: the design document's 'Data usage agreement: CC BY NC SA' is accepted as the licence basis. Both
+      ledger rows are stamped (2026-11-28) and the user drops the patch-level training archive.

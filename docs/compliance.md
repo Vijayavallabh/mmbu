@@ -62,7 +62,11 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   Set-B fundus images, images only, never masks or label files, read from the approved local archives into a
   reference-only folder, hashed, then deleted). The two parts are drawn from one image pool, so a training image of one
   part can be a testing image of the other; matching training images are dropped, and IDRiD enters training only
-  after that dedup.
+  after that dedup. Added 2026-11-28 (user approval): the Chile ear imagery database's official testing images
+  (`chile_ear_test`: the source study's 160 otoscopy testing images, 40 per class, images only, read from the approved
+  local archive into a reference-only folder, hashed, then deleted). A 2026 audit (PLOS ONE, PMC13152134) found a
+  near-duplicate copy in the training images for 84 of the 160; matching training clusters are dropped, and the set
+  enters training only after that dedup.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.
