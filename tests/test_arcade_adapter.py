@@ -214,5 +214,8 @@ def test_registry_entries():
     assert "holdout_namespace" not in sten["adapter_args"]
     for e in (syn, sten):
         assert e["source"]["download_group"] == "arcade" and e["metadata"]["submodality"] == "fluoroscopy"
-        assert e["training_hold"]["since"] == "2026-11-26" and "test" in e["training_hold"]["reason"]
+        # the 2026-11-26 hold was lifted on 2026-11-27, once the official test frames were a registered reference set
+        assert "training_hold" not in e and "lifted 2026-11-27" in e["notes"] and "arcade_test" in e["notes"]
+        from data_engine.decontam.build_reference_hashes import TEST_SPLIT_SETS
+        assert TEST_SPLIT_SETS["arcade_test"][:2] == ("images", "arcade_syntax")
         assert not str(e["adapter_args"]["status"]).startswith("PROPOSED")

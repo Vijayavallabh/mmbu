@@ -82,6 +82,15 @@ TEST_SPLIT_SETS = {
     "msd01_test": ("volumes", "msd_task01_braintumour",
                    "/home/prachh/work/mmbu/raw/msd_task01_braintumour/_reference_only/msd01_test",
                    "Task01_BrainTumour/imagesTs/BRATS_*.nii.gz"),
+    # ARCADE official test frames (docs/compliance.md section 4, user approval 2026-11-26): the test folders of both
+    # objectives of the approved arcade.zip (Zenodo 10390295; 2 x 300 PNG frames, no annotation), range-fetched alone
+    # into this reference-only folder by `uv run python -m data_engine.fetch_lists.arcade_test_reference`, hashed, then
+    # deleted by hand (`... --confirm-deleted` checks it). The two objectives share re-exported frames between their
+    # train and val folders, so a training frame of one objective could be a test frame of the other; measured
+    # 2026-11-27 (data_engine/decontam/stage_arcade_test.py, staged in reference_hashes_staging/): no train or val frame
+    # matches this set. Installed 2026-11-27 (npz sha256 8ab6b845...); ARCADE's training hold was lifted with it.
+    "arcade_test": ("images", "arcade_syntax", "/home/prachh/work/mmbu/raw/arcade/_reference_only/arcade_test",
+                    "arcade/*/test/images/*.png"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw

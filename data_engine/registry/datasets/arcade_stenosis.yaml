@@ -72,7 +72,7 @@ split:
     record each. Official test folders, measured 2026-11-27 against their hashes (reference set arcade_test, build_shards'
     rule): no train or val frame of either objective matches (0 of 2,400 frames; 0 of this entry's 994 records; nearest
     long-hash distance >= 0.33, so no re-exported copy and no frame of the same run); the two test folders share 123
-    byte-identical frames and no other copy. The validation-rate estimate in training_hold does not hold (details:
+    byte-identical frames and no other copy. The validation-rate estimate of the former training hold does not hold (details:
     arcade_syntax split.notes)."
 tasks:
   - type: grounded_mask
@@ -134,18 +134,11 @@ notes: "Objective 2 of ARCADE: 1,500 frames (512 x 512 PNG), 1,000 / 200 / 300. 
   (detection_ok false: its byte-identical copy 916 has 3 stenoses instead of 5).
   One-class label space; it adds the finding 'stenosis' on coronary angiograms, which the registry lacks (the lumbar-MRI
   stenosis entries are a different finding and modality). MMBU link (weak) as arcade_syntax: possible_source. Hash-dedup every
-  frame against the reference sets before use (docs/compliance.md section 4)."
-training_hold:                       # build_shards refuses an entry with a training_hold; the compact cache stays for audits
-  since: "2026-11-26"
-  reason: "docs/compliance.md section 4 cross-dataset test rule, applied between the two ARCADE objectives, which share
-    frames. On the fetched train and val frames, 339 cross-objective pairs are one frame exported twice (long-hash distance
-    < 0.025), among them 71 of the 200 syntax/val frames, which recur in stenosis/train, and 18 of the 200 stenosis/val
-    frames, which recur in syntax/train. The official test folders were never fetched. Their central directory shows 123
-    byte-identical frames shared by the two test folders and no train or val frame byte-identical to a test frame, but the
-    re-exported copies are never byte-identical, so CRCs cannot find them. At the validation rates (35.5% and 9%, applied to
-    the 177-300 test frames not shared between the test folders), roughly 60-110 of the 1,000 stenosis/train frames would
-    be syntax/test frames and roughly 15-30 of the 1,000 syntax/train frames stenosis/test frames, and they cannot be
-    identified from held data. Lifting the hold needs a user decision: either hash the 600
-    official test frames as a reference set (hash only, never trained on; a TEST_SPLIT_SETS entry in
-    data_engine/decontam/build_reference_hashes.py, as for msd01_test; the 602 test members are known from the central
-    directory and can be range-fetched alone), so that dedup drops the shared frames, or accept the overlap."
+  frame against the reference sets before use (docs/compliance.md section 4).
+  Training hold of 2026-11-26 lifted 2026-11-27 (user decision 2026-11-26, docs/compliance.md section 4). The hold existed
+  because the two objectives share re-exported frames, so a training frame of one objective could be a test frame of the
+  other. The 600 official test frames of both objectives are now the reference set arcade_test
+  (data_engine/decontam/build_reference_hashes.py TEST_SPLIT_SETS; range-fetched, hashed, deleted). The staged dedup found
+  no train or val frame of either objective matching it (nearest long-hash distance 0.340; the predicted 60-110 and 15-30
+  shared frames do not exist; the positive control found all 89 known cross-objective copies), and every build dedups each
+  record against arcade_test before use."
