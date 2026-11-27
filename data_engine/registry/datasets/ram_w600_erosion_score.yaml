@@ -102,8 +102,10 @@ metadata:
     (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # PROPOSED data_engine/adapters/custom/ram_w600.py, mode erosion (shared module with ram_w600_wrist_bones)
 adapter_args:
-  status: "PROPOSED: verify on download (JSON layout and joint keys, crop file names, COCO category names and image ids, score values
-    present, Metadata.xlsx institutions)"
+  status: "BLOCKED 2026-11-27 (HF gate not accepted; no data byte fetched, no adapter written): see ram_w600_wrist_bones
+    adapter_args.status (allow list built: 460 erosion ids of the 554; gate request POST .../ask-access -> HTTP 403; download ->
+    GatedRepoError 403). Still to verify on download: JSON layout and joint keys, crop file names, COCO category names and
+    image ids, score values present, Metadata.xlsx institutions)"
   mode: erosion
   label_file: SvdHBEScoreClassification/JointBE_SvdH_GT.json
   crops: "SvdHBEScoreClassification/train/<id>/<joint>.bmp"
