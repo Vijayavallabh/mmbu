@@ -882,3 +882,19 @@
   - SegSperm: CC BY-NC 4.0 (MOST Wiedzy record), SegSperm.zip 27.4 MB: condition met.
   - OtitisMediaKPJ: version 1 was public before 2026-06-04 (it stays MSV-OOD per the defaults).
   - BTCV-Cervix: the user joined; the data-sponsor conditions have not been read yet, so it stays on hold.
+- 2026-11-27 11:10 Audit fixes merged (8bd8042 CholecT50, 4f18b61 EDD2020, 22b35aa IDRiD, 48a6b37 LLD-MMRI; workflow
+  wf_34abeef7-dbf, independent audit). ./init.sh: 1,840 passed, 18 skipped.
+  - CholecT50: VID18 / VID36 moved to holdout; training videos 4, 13, 15, 23, 25, 27, 31, 40; verb 2,959 / 2,107
+    holdout, target 3,074 / 2,335; idle-instrument rule adopted.
+  - EDD2020: same-exam frame runs grouped (residual straddle risk in prefix B, MSV only).
+  - IDRiD: same-eye linker; no Microaneurysm boxes; Hard Exudate boxes from 8 px. training_hold lifted, idrid_test
+    installed.
+  - LLD-MMRI: detection off.
+  - Ledger regenerated: only split_policy text changed (chaoyang_colon, lld_mmri x2); approvals and terms unchanged.
+- 2026-11-27 11:10 INCIDENT (disclosure list): cholecseg8k trained on video09, 24, 26 and 35 in v6 and v7 (176 training
+  records). These are Cholec80-CVS baseline test videos, which every cholec80_* entry already excluded (cross-dataset
+  test rule of 2026-10-18, compliance section 4). Fixed for v8: split_map maps them to test (never read); raw
+  re-fetched, cache rebuilt and verified (432 train + 96 official-val records, none from those videos), raw released
+  again. Open for the user: whether validation-only overlaps across the Cholec80 family (VID18 / 36, 08 / 12 via
+  cholec80_*; VID01 / 17 / 28 via cholecseg8k) stay (recommended, each source's own training split) or are excluded
+  family-wide. CholecTrack20's per-video split is not public (Synapse wiki syn53182642 only).
