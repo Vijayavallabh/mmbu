@@ -1,0 +1,144 @@
+# SVIA / MIaMIA-SVDS, the Sperm Videos and Images Analysis dataset (Chen et al., Biocybern Biomed Eng 42(1):204-214, 2022;
+# Northeastern University, China): frames of 101 computer-aided semen analysis videos with more than 125,000 boxes of sperm and
+# impurities (Subset-A), sperm masks in 10 videos (Subset-B) and about 125,000 object crops (Subset-C). One label space (sperm
+# vs impurity); Subset-A is the default source. Registry batch 5 (user approval 2026-11-27: checklist item 1 answered
+# "defaults", docs/registry_batch5_2026-11-27.md). Written 2026-11-27 from primary sources only: the figshare API record of
+# article 15074253, the authors' GitHub repository https://github.com/Demozsj/Detection-Sperm (README.md, the repository tree,
+# the class list model_data/sperm_classes.txt and the annotation parser make_txt.py at commit 48584b0), Crossref metadata of
+# the dataset paper, an HTTP HEAD on the download URL, and two papers of the same group read through Paperclip for acquisition
+# and annotation details (TOD-CNN, arXiv 2204.08166; ACTIVE, arXiv 2301.06002). No frame, annotation or archive byte was
+# downloaded (the GitHub sample annotations were not opened).
+id: svia_sperm_impurity
+name: "SVIA (MIaMIA-SVDS) - computer-aided semen analysis video frames: sperm and impurity boxes"
+version: "figshare article 15074253, version 1 (doi:10.6084/m9.figshare.15074253.v1, title 'MIaMIA-SVDS', published
+  2021-07-30, author 'MIaMIA Group'): one file 'Data Set.rar', 1,420,257,733 bytes, md5 7cec591c57a8f7ca588417fffec59e97"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://figshare.com/articles/dataset/MIaMIA-SVDS/15074253
+  paper: https://doi.org/10.1016/j.bbe.2021.12.010
+  download_group: svia
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/28986378
+      filename: Data Set.rar
+      bytes: 1420257733
+      size_gb: 1.42
+      md5: 7cec591c57a8f7ca588417fffec59e97
+      note: "The article's only file (figshare API https://api.figshare.com/v2/articles/15074253, read 2026-11-27: name 'Data
+        Set.rar', size 1,420,257,733, computed_md5 = supplied_md5 = 7cec591c57a8f7ca588417fffec59e97, mimetype
+        application/x-rar, is_link_only false). Open download, no login: HEAD answers 302 to figshare's object storage
+        (2026-11-27). RAR archive (data_engine.download extracts RAR through libarchive; a RAR has no central directory to
+        read first). Expected layout from the authors' GitHub sample of 5 videos ('This is just a simple example of a data set
+        due to github's limited data volume'): 'MIaMIA-SpermVideo data set/' with 'Subset-A/S_<video>_<frame>.xml' (Pascal VOC
+        boxes), 'Frames from original videos/S_<video>/S_<video>_<frame>.png' and 'original videos/S_<video>.mp4', plus the
+        Subset-B and Subset-C folders. No official split, so nothing is test material"
+license:
+  terms: "Non-commercial research use: the figshare record is CC BY 4.0 (Creative Commons Attribution 4.0 International), but
+    the authors' README limits use to non-commercial research and their TOD-CNN paper repeats it; the stricter reading is
+    applied (CC BY 4.0 attribution terms plus a non-commercial-use condition, tier B, as for cataracts_tool and edd2020)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/15074253 (read 2026-11-27) - license {'name': 'CC BY 4.0', 'url':
+    'https://creativecommons.org/licenses/by/4.0/'}, published_date 2021-07-30, authors ['MIaMIA Group'], citation 'Group,
+    MIaMIA (2021). MIaMIA-SVDS. figshare. Dataset. https://doi.org/10.6084/m9.figshare.15074253.v1'. https://github.com/Demozsj/Detection-Sperm
+    README.md (commit 48584b0, read 2026-11-27) - 'Data set name：MIaMIA-SpermVideo data set (MIaMIA-SVDS)'; 'Database
+    administrator: Chen Li, ... Shuojia Zou, ... Ao Chen'; 'Use requirement: Any non-commercial research work is welcome to use
+    the database.'; 'which can be downloaded from https://doi.org/10.6084/m9.figshare.15074253.v1.' (the GitHub API reports no
+    licence for the repository). TOD-CNN (Zou et al., Comput Biol Med 2022, doi:10.1016/j.compbiomed.2022.105543; arXiv
+    2204.08166, section 4.1.1), by the same group: 'Although Subset-C is not used in this work, it is still openly available
+    to non-commercial scientific work.'; 'These objects are annotated by 14 reproductive doctors and biomedical scientists and
+    verified by 6 reproductive doctors and biomedical scientists.'"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Chen A, Li C, Zou S, Rahaman MM, Yao Y, Chen H, Yang H, Zhao P, Hu W, Liu W, Grzegorzek M. SVIA dataset: A new
+    dataset of microscopic videos and images for computer-aided sperm analysis. Biocybernetics and Biomedical Engineering
+    42(1):204-214 (2022), doi:10.1016/j.bbe.2021.12.010; data: MIaMIA Group. MIaMIA-SVDS, figshare (2021),
+    doi:10.6084/m9.figshare.15074253.v1"
+  generator: null                    # boxes by 14 annotators, verified by 6 (TOD-CNN section 4.1.1); no generated text
+  needs_human: "(1) Licence: two statements for one dataset (figshare CC BY 4.0; README 'Any non-commercial research work is
+    welcome to use the database.'); registered under the stricter non-commercial reading (tier B, nc_hidden_only,
+    commercial_ok false), as checklist row 16 proposed. Approve or reject the ledger row. (2) Partial labels: 'the dataset is
+    only annotated with sperms and impurities that are not disputed' (ACTIVE, arXiv 2301.06002, error analysis), so frames hold
+    unannotated objects; detection items (all boxes of a class) are therefore only built where the adapter accepts the risk
+    (adapter_args.detection_rule), grounded boxes are safe. (3) Class names: the authors' parser keeps the VOC names 'S' and
+    'Impurity' and skips objects marked difficult (make_txt.py); TOD-CNN lists finer head classes among the annotated objects
+    (normal, needle-shaped, amorphous, cone-shaped, round, multi-nucleated). If the XML files carry such names, they are a
+    separate label space for a later entry, never merged into 'S'."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: video_id
+  notes: "No official split: the group's own papers divide the 101 Subset-A videos at random 6:2:2 by video without publishing
+    the lists (TOD-CNN section 4.1.2; ACTIVE, data set paragraph). Group = video ('S_<video>', the prefix of every frame and XML name in
+    the GitHub sample), so all frames of a video take one side of core's group-hash holdout (holdout_frac 0.08, about 8
+    videos). Subset-B (sperm masks of 10 videos) and Subset-C (object crops, file names marked 'S' or 'I', 2 x 2 to 150 x 172
+    px per Mahali et al. 2023, PMC10385996) are not used by default: they are used only if their file names map to the same
+    video ids, so that the video-level holdout holds across subsets."
+tasks:
+  - type: detection
+    label_source: "Subset-A Pascal VOC XML of the frame (<object><name> 'S' or 'Impurity', <bndbox>; objects with
+      <difficult>1</difficult> skipped, as the authors' make_txt.py does): boxes of the asked class, at most K = 10; frames
+      with more than 10 boxes of the asked class are not detection items for that class (TOD-CNN training frames average
+      about 36 sperm and 1.3 impurities: 77,522 sperms and 2,759 impurities on 2,125 frames)"
+  - type: grounded_box
+    label_source: "one Subset-A VOC box of a training-group frame with its class name"
+labels:
+  - native: "S"
+    target: sperm
+    renderings: [sperm, spermatozoon]
+    synonyms: []
+    field: "VOC <name> 'S' (authors' parser: classes = ['S', 'Impurity']; unverified in the XML files)"
+    provenance: "https://github.com/Demozsj/Detection-Sperm make_txt.py (classes = ['S', 'Impurity']) and
+      model_data/sperm_classes.txt ('S', 'Impurity'); figshare 15074253 description ('more than 125,000 objects with bounding box
+      annotation with category information of 101 videos'); TOD-CNN, arXiv 2204.08166, Fig. 6 caption ('Sperms are in green
+      boxes and impurities are in red boxes')"
+  - native: "Impurity"
+    target: impurity
+    renderings: [impurity, non-sperm impurity]
+    synonyms: []
+    field: "VOC <name> 'Impurity' (bacteria, protein clumps, bubbles and similar particles, TOD-CNN section 4.1.1)"
+    provenance: "https://github.com/Demozsj/Detection-Sperm make_txt.py and model_data/sperm_classes.txt; TOD-CNN, arXiv
+      2204.08166, section 4.1.1 ('impurities (such as bacteria, protein clumps, and bubbles)')"
+question:
+  options_name: "semen object type"
+  context: "A frame from a computer-aided semen analysis video of a wet film of human semen, recorded through a 20x objective
+    lens and a 20x electronic eyepiece"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Videos from a WLJY-9000 computer-aided sperm analysis system under a 20x objective and a 20x electronic
+    eyepiece (TOD-CNN, arXiv 2204.08166, section 4.1.1). Such systems usually image fresh semen with phase-contrast optics, but
+    no source read states the optics, so no submodality is asserted. Revisit from the contact sheet."
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # wet film of semen for motility analysis; no staining is described
+  per_class_overrides: {}
+  provenance: "TOD-CNN, arXiv 2204.08166, section 4.1.1 ('These sperm microscopic videos in the data set are obtained by a
+    WLJY-9000 computer-aided sperm analysis system under a 20x objective lens and a 20x electronic eyepiece'; collected 2017-2020;
+    object sizes about 5 to 50 um^2); ACTIVE, arXiv 2301.06002 ('deeply located in the wet film of semen'; 'Subset-A contains
+    101 videos and 3622 sperm images (frames)'). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from
+    the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/svia.py (module name = download_group): VOC XML boxes per frame, video groups
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout and class names from the authors' GitHub sample and parser
+    code, not from the release"
+  subset_a: "Subset-A/S_<video>_<frame>.xml (VOC: filename, size, object/name, object/difficult, object/bndbox xmin ymin xmax
+    ymax) paired with 'Frames from original videos/S_<video>/S_<video>_<frame>.png' (698 x 528 RGB per the SVIA literature);
+    confirm the pairing on the release, and stop on an XML whose frame is missing"
+  label_values: {"S": "S", "Impurity": "Impurity"}   # any other <name> is counted and reported, never mapped (license.needs_human item 3)
+  skip_difficult: true               # as the authors' make_txt.py
+  detection_rule: "PROPOSED: grounded_box for both classes; detection items only for 'Impurity' frames and for 'S' frames with
+    at most 10 sperm boxes, accepting that undisputed-only annotation can leave objects unboxed (license.needs_human item 2)"
+  group_from: 're:(?P<g>S_\d{4})_\d+'   # video id from the frame / XML name (GitHub sample: S_0001_0001.xml)
+  holdout_frac: 0.08
+  subsets_b_c: "not read by default (split.notes)"
+  holdout_namespace: null            # no other registry entry holds SVIA frames (checked 2026-11-27)
+size_gb: 1.42
+notes: "101 short CASA videos (30 fps) collected 2017-2020 with a WLJY-9000 system (Northeastern University and Jinghua Hospital
+  group); Subset-A 3,622 annotated frames (698 x 528) with sperm and impurity boxes. The largest open sperm-impurity set; the
+  VISEM-Tracking descriptor compares against it. MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv
+  2408.03361) or OmniMedVQA (arXiv 2402.09181); hosted on figshare and GitHub only. Tagged nc_hidden_only (non-commercial
+  use requirement). Hash-dedup every frame against the reference sets before use (compliance section 4)."

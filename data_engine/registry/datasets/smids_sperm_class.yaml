@@ -1,0 +1,131 @@
+# SMIDS, the Sperm Morphology Image Data Set (Ilhan et al., Med Biol Eng Comput 58(5):1047-1068, 2020): 3,000 RGB patches cut
+# from 200 smartphone photographs of stained semen smears (17 subjects), labelled normal sperm, abnormal sperm or non-sperm.
+# One label space. Registry batch 5 (user approval 2026-11-27: checklist item 1 answered "defaults",
+# docs/registry_batch5_2026-11-27.md). Written 2026-11-27 from primary sources only: the publisher's record
+# https://data.mendeley.com/datasets/6xvdhc9fyb/1 (read through WebFetch), the Mendeley Data public API (versions and the file
+# list with size, sha256 and download URL), the DataCite record of doi:10.17632/6xvdhc9fyb.1, an HTTP HEAD on the download URL
+# (302 to the publisher's S3 bucket) and the PubMed record of the paper (PMID 32144650); acquisition details from two later
+# papers read through Paperclip (Gul et al. 2026, PMC13706106, by the dataset authors' group; Mahali et al. 2023,
+# PMC10385996). No image byte was downloaded.
+id: smids_sperm_class
+name: "SMIDS - stained human semen smear patches photographed with a smartphone: normal sperm, abnormal sperm or non-sperm"
+version: "Mendeley Data version 1 (doi:10.17632/6xvdhc9fyb.1, published 2022-01-17; the only version): one file SMIDS.zip,
+  94,158,163 bytes, sha256 f46868e3a957414da55793973f75394ad2469fed48d3368e7f7f8a3aa59780a3"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/6xvdhc9fyb/1
+  paper: https://doi.org/10.1007/s11517-019-02101-y
+  download_group: smids
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/6xvdhc9fyb/files/f8b3773f-d9c0-4f60-bfaf-5085378b4a1f/file_downloaded
+      filename: SMIDS.zip
+      bytes: 94158163
+      size_gb: 0.094
+      sha256: f46868e3a957414da55793973f75394ad2469fed48d3368e7f7f8a3aa59780a3
+      note: "The record's only file (Mendeley public API https://data.mendeley.com/public-api/datasets/6xvdhc9fyb/files?folder_id=root&version=1,
+        read 2026-11-27: filename 'SMIDS.zip', content_type application/x-zip-compressed, size 94,158,163, sha256 as above,
+        created 2022-01-16). Open download, no login: HEAD answers 302 to prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com
+        (2026-11-27). Expected: one folder per class (names unverified). No official split, so nothing is test material"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the publisher's record (Mendeley Data,
+    version 1) and of its DataCite metadata; attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/6xvdhc9fyb/1 (read 2026-11-27) - licence 'CC BY 4.0'; 'Published: 17 January
+    2022', version 1, DOI 10.17632/6xvdhc9fyb.1, contributor Hamza ILHAN (Yildiz Teknik Universitesi); related articles
+    S1746809421008430, S0010482521005849 and S0010482520302043. https://api.datacite.org/dois/10.17632/6xvdhc9fyb.1 (read
+    2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'), description
+    'Sperm images were labelled as normal (1021), abnormal (1005) and non-sperm (974). The images are stored in RGB
+    color-space.' A Kaggle re-upload (user orvile) shows the licence 'Other': not the origin licence, not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ilhan HO, Sigirci IO, Serbes G, Aydin N. A fully automated hybrid human sperm detection and classification
+    system based on mobile-net and the performance comparison with conventional methods. Medical & Biological Engineering &
+    Computing 58(5):1047-1068 (2020), doi:10.1007/s11517-019-02101-y; data: Ilhan H. Sperm Morphology Image Data Set (SMIDS),
+    Mendeley Data, V1 (2022), doi:10.17632/6xvdhc9fyb.1 (CC BY 4.0)"
+  generator: null                    # expert labels; see labels[] for how the non-sperm patches were found
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Approve or reject the ledger row. (2) No subject or source-image
+    ids are released (17 subjects, 200 ocular images, 3,000 patches), so the holdout is by patch and MSV-ID is optimistic;
+    the dataset authors' group found 82 patches (2.73%) with an exact or near duplicate in another patch (Gul et al. 2026,
+    PMC13706106), which the adapter merges into one group. (3) Hash-dedup against the reference sets before use."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "No official split (the authors used patch-level 5-fold cross-validation) and no subject or source-image identifiers
+    ('Because the publicly available SMIDS patches do not include subject or source ocular image identifiers, subject-level or
+    source-image-level grouping could not be applied', Gul et al. 2026, PMC13706106). Group = patch, joined into near-duplicate
+    clusters (byte-identical and long-hash near-identical patches) before core's group-hash holdout (holdout_frac 0.08). If
+    the file names carry a source-image token on download, group by it instead."
+tasks:
+  - type: ungrounded_classification
+    label_source: "class folder of the patch (names unverified); one label per patch"
+labels:
+  - native: "normal"
+    target: normal sperm
+    renderings: [normal sperm, normal]
+    synonyms: [morphologically normal sperm]
+    field: "class folder of the normal patches (name unverified): 1,021 patches"
+    provenance: "https://data.mendeley.com/datasets/6xvdhc9fyb/1 and DataCite doi:10.17632/6xvdhc9fyb.1 description ('Sperm images
+      were labelled as normal (1021), abnormal (1005) and non-sperm (974).'); Ilhan et al. 2020 (PMID 32144650: 'labels were
+      identified by experts as non-sperm, normal and abnormal sperm')"
+  - native: "abnormal"
+    target: abnormal sperm
+    renderings: [abnormal sperm, abnormal]
+    synonyms: [morphologically abnormal sperm]
+    field: "class folder of the abnormal patches: 1,005 patches; one class for every abnormality ('In SMIDS, the abnormal class is
+      not divided into the sub-classes as in other sperm morphology datasets', record description)"
+    provenance: "DataCite doi:10.17632/6xvdhc9fyb.1 description ('abnormal (1005)'; 'the abnormal class is not divided into the
+      sub-classes'); Ilhan et al. 2020 (PMID 32144650)"
+  - native: "non-sperm"
+    target: non-sperm object
+    renderings: [non-sperm object, non-sperm]
+    synonyms: [not a sperm cell]
+    field: "class folder of the non-sperm patches: 974 patches (stained debris and other cells cut by the same segmentation
+      step). How they were labelled is described two ways: 'manually validated and labeled by experts' after automatic
+      candidate extraction (Gul et al. 2026, PMC13706106) versus 'classified as non-sperm using spatial-based automated
+      features' (Thambawita et al. 2023, PMC10167330, Background); verify on the contact sheet"
+    provenance: "DataCite doi:10.17632/6xvdhc9fyb.1 description ('non-sperm (974)'); Ilhan et al. 2020 (PMID 32144650: 'labels
+      were identified by experts as non-sperm, normal and abnormal sperm')"
+question:
+  options_name: "sperm morphology class"
+  context: "A color brightfield micrograph patch of a stained human semen smear, photographed with a smartphone through the
+    eyepiece of a light microscope with a 20x objective"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: brightfield
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: semen
+  stain: "modified hematoxylin and eosin"   # per the dataset authors' group (Gul et al. 2026, PMC13706106), citing Ilhan et al. 2020; verify on the contact sheet
+  per_class_overrides: {}
+  provenance: "DataCite doi:10.17632/6xvdhc9fyb.1 description ('SMIDS was collected by a smartphone based data acquisition
+    approach'; 'creating a stained sperm image dataset, which named as SMIDS'; 'The images are stored in RGB color-space. Each
+    image in SMIDS might include noise, multi-sperm head and mixed tails.'); Gul et al. 2026 (PMC13706106, section 2.1.1: 'semen
+    samples were stained using a modified hematoxylin-eosin assay'; 'Olympus BX50 microscope (Olympus Optical Co., Ltd., Tokyo,
+    Japan) with 20x magnification, a 12 V/100 W halogen illumination system'; 'generated from 200 stained ocular images
+    collected from 17 subjects'; 'approximate image size of 190 x 170 pixels'). Stained smear under halogen transmitted light =
+    brightfield. Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: imagefolder                 # PROPOSED: generic folder-per-class adapter (custom only if near-duplicate merging must move into the adapter)
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the record text only (three classes of RGB patches, sizes about 122 x 122
+    to 259 x 201 per Mahali et al. 2023, PMC10385996); the zip's member names were not read"
+  root: "."                          # set to the zip's top folder once extracted
+  label_level: -1                    # leaf folder name = class
+  label_values_todo: "PROPOSED: once the folder names are seen, add label_values mapping the three class folders to 'normal',
+    'abnormal' and 'non-sperm'; until then the raw folder names come through as unknown labels and the check stops the build"
+  expected_counts: {"normal": 1021, "abnormal": 1005, "non-sperm": 974}   # record description; any difference raises
+  group_from: image                  # plus near-duplicate merging before the holdout (split.notes)
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds SMIDS patches (checked 2026-11-27)
+size_gb: 0.094
+notes: "3,000 RGB patches from 200 smartphone photographs (through the eyepiece of an Olympus BX50, 20x) of stained smears of 17
+  subjects aged 19-39 (Thambawita et al. 2023, PMC10167330, Background); normal 1,021 / abnormal 1,005 / non-sperm 974. The
+  largest open whole-sperm morphology set and the only one with a non-sperm class. MMBU-source evidence (papers only): not in
+  GMAI-MMBench Table 4 (arXiv 2408.03361) or OmniMedVQA (arXiv 2402.09181); a standard benchmark in sperm-morphology papers
+  and on Mendeley and Kaggle, hence possible_source. Hash-dedup against all reference sets before use (compliance section 4)."

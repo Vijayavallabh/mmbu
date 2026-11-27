@@ -1,0 +1,182 @@
+# VISEM-Tracking (Thambawita et al., Sci Data 10:260, 2023; SimulaMet / OsloMet): 20 annotated 30-second videos (one per
+# participant) of wet human semen preparations at 400x, with 656,334 manually drawn boxes in three classes (sperm, sperm
+# cluster, small or pinhead sperm) and tracking ids. One label space (object class); the tracking ids are not used. Registry
+# batch 5 (user approval 2026-11-27: checklist item 1 answered "defaults", docs/registry_batch5_2026-11-27.md).
+# Written 2026-11-27 from primary sources only: the Zenodo record 7293726 (page and API, read through WebFetch because this
+# node's direct requests to zenodo.org get HTTP 403), the data descriptor doi:10.1038/s41597-023-02173-4 (PMC10167330 full text
+# through PubMed; PMID 37156762), and the Hugging Face API for the authors' copy SimulaMet-HOST/VISEM-Tracking (repository
+# record, file tree with sizes and LFS sha256, commit list, README.md). No video, frame, label or archive byte was downloaded.
+id: visem_tracking
+name: "VISEM-Tracking - 400x video frames of wet human semen preparations: sperm, sperm cluster and small or pinhead sperm boxes"
+version: "Zenodo record 7293726, version 2.0 (doi:10.5281/zenodo.7293726, published 2022-11-04; concept doi:10.5281/zenodo.7293725):
+  one file VISEM-Tracking.zip, 6,316,224,959 bytes, md5 d15bd34b706aef401a0387d4268222e5. Fetched from the authors' Hugging Face
+  copy SimulaMet-HOST/VISEM-Tracking at commit 93baef7f620846583256b2d516f6d00c346ebe17 (2024-09-24): VISEM_tracking.zip,
+  uploaded 2023-02-20 (commit e709c16), 6,366,512,545 bytes, LFS sha256 a1d8f7a9e5e35e56596cd5c2046cfbc2d0f799e565ead270cf3dd11ebe558002;
+  50.3 MB larger than the Zenodo zip, so not byte-identical (member list to be compared on download)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7293726
+  paper: https://doi.org/10.1038/s41597-023-02173-4
+  download_group: visem_tracking
+  download:
+    - method: hf
+      ref: "SimulaMet-HOST/VISEM-Tracking"
+      revision: "93baef7f620846583256b2d516f6d00c346ebe17"
+      filename: VISEM_tracking.zip
+      bytes: 6366512545
+      sha256: a1d8f7a9e5e35e56596cd5c2046cfbc2d0f799e565ead270cf3dd11ebe558002
+      size_gb: 6.367
+      note: "The authors' ungated Hugging Face copy (HF API https://huggingface.co/api/datasets/SimulaMet-HOST/VISEM-Tracking,
+        read 2026-11-27: gated false, private false, cardData license 'cc-by-4.0'; the organisation is 'SimulaMet HOST
+        Department', whose members include the authors Vajira Thambawita, Steven Hicks and Michael Riegler per
+        https://huggingface.co/api/organizations/SimulaMet-HOST/members; the card cites the authors' preprint arXiv
+        2212.02842). The repository also holds best_checkpoints/
+        (YOLOv5 weights, training curves and val_batch*_labels.jpg / val_batch*_pred.jpg mosaics drawn from the validation
+        videos): never requested. fetch_config visem_tracking.hf.allow_from restricts the snapshot to
+        VISEM_tracking.zip (the list file must exist before the first run, else the ref is deferred). The hf route stores the
+        zip whole and never extracts it; the adapter checks its sha256, then reads the training members in place
+        (adapter_args)."
+    - method: http
+      ref: "https://zenodo.org/records/7293726/files/VISEM-Tracking.zip?download=1"
+      filename: VISEM-Tracking.zip
+      bytes: 6316224959
+      md5: d15bd34b706aef401a0387d4268222e5
+      size_gb: 6.316
+      alternative: true
+      note: "The primary file (Zenodo API https://zenodo.org/api/records/7293726, read 2026-11-27 through WebFetch: key
+        'VISEM-Tracking.zip', size 6,316,224,959, checksum md5:d15bd34b706aef401a0387d4268222e5). Alternative ref, not fetched
+        by default: zenodo.org answers this node with HTTP 403 ('unusual traffic', docs/registry_batch5_2026-11-27.md section
+        2.2). Use it instead of the hf ref only if the HF zip's member list disagrees with the data descriptor; then the same
+        fetch_config extract rules apply"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record (version 2.0),
+    restated in the data descriptor and on the authors' Hugging Face copy; attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/7293726 (read 2026-11-27 through WebFetch) - 'Creative Commons Attribution 4.0
+    International', 'Version 2.0', 'Published November 4, 2022'; https://zenodo.org/api/records/7293726 - metadata.license.id
+    'cc-by-4.0', access_right 'open', creators Vajira Thambawita, Steven A. Hicks, Andrea M. Storås, Thu Nguyen, Jorunn M.
+    Andersen, Oliwia Witczak, Trine B. Haugen, Hugo L. Hammer, Pål Halvorsen, Michael A. Riegler. Data descriptor
+    doi:10.1038/s41597-023-02173-4 (PMC10167330), Data Records: 'VISEM-Tracking is available at Zenodo
+    (https://zenodo.org/record/7293726) and the license for the data is Creative Commons Attribution 4.0 International (CC BY
+    4.0).'; Methods: 'The study was approved by the Regional Committee for Medical and Health Research Ethics, South East,
+    Norway (REK number: 2008/3957). All participants provided written informed consent and agreed to the publication of the
+    data.' https://huggingface.co/api/datasets/SimulaMet-HOST/VISEM-Tracking (read 2026-11-27) - cardData license 'cc-by-4.0',
+    gated false; README card 'license: cc-by-4.0'."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Thambawita V, Hicks SA, Storås AM, Nguyen T, Andersen JM, Witczak O, Haugen TB, Hammer HL, Halvorsen P, Riegler
+    MA. VISEM-Tracking, a human spermatozoa tracking dataset. Scientific Data 10, 260 (2023), doi:10.1038/s41597-023-02173-4;
+    data: VISEM-Tracking, Zenodo (2022), doi:10.5281/zenodo.7293726 (CC BY 4.0), copy at
+    https://huggingface.co/datasets/SimulaMet-HOST/VISEM-Tracking"
+  generator: null                    # boxes drawn in LabelBox by data scientists and verified by three biologists (Methods); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Approve or reject the ledger row; the download route is the
+    authors' HF copy (method hf), because Zenodo answers this node with 403. (2) Before the first run, write
+    raw/visem_tracking/_fetch/hf/allow_files.json = {\"ids\": [\"VISEM_tracking.zip\"]} (fetch_config visem_tracking.hf), so
+    that the snapshot never fetches best_checkpoints/ with its validation-video mosaics. (3) Validation videos 82, 60, 54 and 52
+    are never trained on (split.official.val); check the exclude globs against the zip's member list before the adapter's
+    first read."
+  permission: null
+split:
+  official:
+    train: "16 of the 20 annotated videos (data descriptor, Technical Validation: 'We divided the 20 videos into a training
+      dataset of 16 videos and a validation dataset of 4 videos'); the paper's YOLOv5 baselines were trained on them"
+    val: "4 videos, IDs 82, 60, 54 and 52 (data descriptor, Fig. 5 caption: 'Video IDs 82, 60, 54 and 52 were used as
+      validation videos'; 'The best model was found using the performance on the validation dataset'). Never trained on,
+      never extracted or opened (fetch_config visem_tracking.extract.exclude; adapter_args.never_open), together with their
+      remaining unlabelled 30-second clips"
+    test: none
+  use: [train]
+  group_key: video_id
+  notes: "One video = one participant ('This dataset contains 20 videos (collected from 20 different patients)', Data Records),
+    so the video is the group. With 16 training videos, core's group-hash holdout at 0.08 may select no video: the adapter
+    asserts that at least one training video is held out and raises otherwise (then raise holdout_frac for this entry). The
+    unlabelled material (166 further 30-second clips of the 20 annotated videos and 336 clips of the other VISEM videos) has
+    no boxes and is never extracted or opened. Consecutive frames (45-50 fps) are near-duplicates, so frames are subsampled
+    (adapter_args.frame_sampling)."
+tasks:
+  - type: detection
+    label_source: "per-frame YOLO label files of the training videos ('All bounding box coordinates are given using the YOLO
+      format'; class ids '0: normal sperm, 1: sperm clusters, and 2: small or pinhead sperm', Data Records): boxes of the
+      asked class on a sampled frame, at most K = 10; a frame with more than 10 boxes of the asked class is not a detection
+      item for that class (frames average about 22 boxes of all classes, nearly all sperm: 656,334 boxes over 29,196
+      frames, Table 2)"
+  - type: grounded_box
+    label_source: "one YOLO box of a sampled training frame with its class id"
+labels:
+  - native: "0"
+    target: sperm
+    renderings: [sperm, spermatozoon, single sperm]
+    synonyms: [normal sperm]
+    field: "YOLO class id 0 (1,121 unique tracked sperm over the 20 videos, Table 2)"
+    provenance: "https://zenodo.org/records/7293726 and the HF card ('Class Label Mapping', 'sperm: 0'); doi:10.1038/s41597-023-02173-4
+      Data Records ('the text files contain class labels, 0: normal sperm') and Table 2 ('3 (sperm-0, cluster-1, small or
+      pinhead-2)'; '# unique sperms (with tracking IDs) 1,121'). The descriptor's 'normal sperm' means a single, separately
+      visible spermatozoon, not a morphology grade"
+  - native: "1"
+    target: sperm cluster
+    renderings: [sperm cluster, cluster, cluster of sperm]
+    synonyms: []
+    field: "YOLO class id 1 (20 unique tracked clusters; 10,199 frames with at least one cluster, Table 2)"
+    provenance: "https://zenodo.org/records/7293726 ('cluster: 1'); doi:10.1038/s41597-023-02173-4 Methods ('The cluster category
+      consists of several spermatozoa grouped together'; 'green boxes represent sperm clusters where few spermatozoa are
+      clustered together, making it hard to annotate sperm separately') and Table 2"
+  - native: "2"
+    target: small or pinhead sperm
+    renderings: [small or pinhead sperm, pinhead sperm, small sperm]
+    synonyms: []
+    field: "YOLO class id 2 (35 unique tracked small or pinhead sperm; 13,532 frames with at least one, Table 2)"
+    provenance: "https://zenodo.org/records/7293726 ('small or pinhead: 2'); doi:10.1038/s41597-023-02173-4 Methods ('The pinhead
+      category consists of spermatozoa with abnormally small black heads within the view of the microscope'; 'small or pinhead
+      spermatozoa which are smaller than normal spermatozoa and have very small heads compared to a normal sperm head') and
+      Table 2"
+question:
+  options_name: "sperm object type"
+  context: "A frame from a 400x light-microscopy video of an unstained wet preparation of human semen on a heated microscope
+    stage"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: phase contrast
+  submodality_note: "Inferred, not quoted: the descriptor names the microscope (Olympus CX31, 400x, heated stage, IDS UEye
+    UI-2210C camera) and then states 'According to the WHO recommendations light microscope equipped with phase-contrast optics
+    is necessary for all examinations of unstained preparations of fresh semen', with motility assessed 'following the WHO
+    recommendations'. Verify on the contact sheet (phase-contrast halo around the heads); set null with a note if the frames
+    look like plain bright field."
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # unstained wet preparations of fresh semen
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-023-02173-4 Methods ('The samples to be recorded were placed on a heated microscope stage (37°
+    C) and examined under a 400x magnification using an Olympus CX31 microscope. The videos were recorded by a
+    microscope-mounted UEye UI-2210C camera made by IDS Imaging Development Systems in Germany.'; 'male participants aged 18
+    years or older were recruited between 2008 and 2013') and Fig. 1 caption ('Video frames of wet semen preparations'); Table 2 (45-50 fps;
+    VISEM videos are 640 x 480). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/visem_tracking.py (module name = download_group): reads the zip in place
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the data descriptor only (Data Records); the zip's member
+    names were not read"
+  archive: "_hf/SimulaMet-HOST__VISEM-Tracking/VISEM_tracking.zip"   # data_engine.download hf snapshot local_dir
+  integrity: "sha256 of the zip must equal the hf ref's sha256 before the first read"
+  read_in_place: true                # zipfile members are read without extracting the archive
+  layout: "per the descriptor: one folder per annotated video holding its extracted frames, per-frame YOLO label files,
+    per-frame label files with tracking ids and the full .mp4; per-video sperm_counts_per_frame.csv; participant CSVs
+    (*_Train.csv). Exact member paths to be confirmed from the zip's name list"
+  label_format: "YOLO text: '<class> <x_center> <y_center> <width> <height>' normalised to the frame size (640 x 480);
+    converted to pixel boxes"
+  label_values: {"0": "0", "1": "1", "2": "2"}   # any other class id raises
+  frame_sampling: "PROPOSED: one frame per second of each training video (about 30 frames per video) by default"
+  detection_k: 10                    # docs/compliance.md section 7: boxes <= true count, capped at K = 10
+  group_from: "video id (folder name)"
+  never_open: ["*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*"]   # = fetch_config visem_tracking.extract.exclude; the adapter raises if a validation-video member is ever selected
+  holdout_namespace: null            # no other registry entry holds VISEM frames (checked 2026-11-27)
+size_gb: 6.367
+notes: "20 annotated 30-second videos (29,196 frames at 45-50 fps, 656,334 boxes) of wet semen preparations from 20 men of the
+  Norwegian VISEM cohort (a study of overweight and male reproductive function, 2008-2013); this entry trains on sampled frames of the 16 training
+  videos. The native three-class sperm detection label space; complements the stained-smear morphology entries (hushem,
+  smids) and the unstained crop entries (mhsma_*). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv
+  2408.03361) or OmniMedVQA (arXiv 2402.09181); official copies on Zenodo, Kaggle and Hugging Face, hosts that public
+  benchmark builders search, hence possible_source. Hash-dedup every sampled frame against the reference sets before use
+  (compliance section 4)."

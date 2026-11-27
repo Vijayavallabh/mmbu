@@ -1103,3 +1103,62 @@ c_nmc_2019:
   aspera:
     receive_dirs: ["/C-NMC_training_data/fold_*"]
     exclude: ["*test*", "*Test*", "*TEST*"]
+# ---- Registry batch 5, andrology (user approval 2026-11-27, docs/registry_batch5_2026-11-27.md checklist 'defaults') --------
+mhsma:
+  extract:
+    # MHSMA (registry mhsma_acrosome / mhsma_head / mhsma_vacuole / mhsma_tail): the refs are only the official TRAINING
+    # arrays of the authors' GitHub release at commit 7b1a965 (mhsma/x_128_train.npy and y_{acrosome,head,vacuole,tail}_train.npy,
+    # plain .npy files that are stored as downloaded, nothing to extract). The official validation arrays (x_128_valid.npy,
+    # x_64_valid.npy, y_*_valid.npy: 240 images) and test arrays (x_*_test.npy, y_*_test.npy: 300 images, labels public) and the
+    # 64 x 64 copies are never refs. Guard only (it applies if a repository archive is ever fetched instead): no validation or
+    # test array is ever written.
+    exclude: ["*_valid.npy", "*_test.npy", "*valid*", "*test*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+hushem:
+  extract:
+    # HuSHeM v3 (registry hushem_head_shape): HuSHem.rar (1,616,044 bytes, sha256 in the registry ref) from Mendeley Data, four
+    # class folders of 131 x 131 crops (Normal, Tapered, Pyriform, Amorphous; names unverified). No official split, so no test
+    # material; a RAR has no central directory to read first. The globs drop macOS and Windows metadata only.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+visem_tracking:
+  hf:
+    # VISEM-Tracking (registry visem_tracking; ref SimulaMet-HOST/VISEM-Tracking @ 93baef7f, the authors' ungated HF copy,
+    # because zenodo.org answers this node with 403). The repository holds VISEM_tracking.zip (6,366,512,545 bytes, LFS sha256
+    # a1d8f7a9...) and best_checkpoints/ (YOLOv5 weights, curves and val_batch*_labels.jpg / val_batch*_pred.jpg mosaics drawn
+    # from the validation videos). Only the zip is ever requested: before the first run the coordinator writes
+    # raw/visem_tracking/_fetch/hf/allow_files.json = {"ids": ["VISEM_tracking.zip"]}; until it exists the ref is deferred and
+    # nothing is fetched (download.hf_allow_patterns). The hf route stores the zip whole and never extracts it.
+    allow_from: "_fetch/hf/allow_files.json"
+    allow_templates: ["{id}"]
+  extract:
+    # Members never written or opened (the adapter reads the zip in place and skips them; the same globs apply if the zip is
+    # ever extracted, e.g. from the Zenodo alternative ref): the four validation videos 82, 60, 54 and 52 (data descriptor
+    # doi:10.1038/s41597-023-02173-4, Fig. 5: 'Video IDs 82, 60, 54 and 52 were used as validation videos') and every
+    # unlabelled 30-second clip (166 further clips of the annotated videos, 336 of other VISEM videos; no boxes). Written from
+    # the descriptor's 'video_<id>' naming before any member list was seen (the HF zip is 50.3 MB larger than the Zenodo zip):
+    # check them against the zip's name list before the adapter's first read.
+    exclude: ["*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*", "__MACOSX",
+              "*/.DS_Store", ".DS_Store"]
+smids:
+  extract:
+    # SMIDS v1 (registry smids_sperm_class): SMIDS.zip (94,158,163 bytes, sha256 in the registry ref) from Mendeley Data, three
+    # class folders (normal, abnormal, non-sperm; names unverified). No official split, so no test material. The globs drop
+    # macOS and Windows metadata only.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+svia:
+  extract:
+    # SVIA / MIaMIA-SVDS (registry svia_sperm_impurity): 'Data Set.rar' (1,420,257,733 bytes, md5 7cec591c...) from figshare
+    # 15074253 v1: Subset-A (frames and VOC boxes of 101 videos), Subset-B (sperm masks of 10 videos), Subset-C (object crops).
+    # No official split, so no test material; a RAR has no central directory to read first. The globs drop macOS and Windows
+    # metadata only.
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+segsperm:
+  extract:
+    manual_reviewed: false
+    # SegSperm (registry segsperm_parts; MOST Wiedzy doi:10.34808/6wm7-1159, CC BY-NC 4.0 as read by the user 2026-11-27): the
+    # record page blocks automated clients, so the user downloads SegSperm.zip (27.4 MB) in a browser into
+    # raw/segsperm/_downloads/ and runs --local. Official split (DataCite description): 432 training images from 40 videos and
+    # 119 test images from 9 videos; '23 images of sperm from the validation set were annotated by two more raters'. Written
+    # from that description before any member list was seen: every test- or validation-named member is never written. Check
+    # the globs against the real member list before setting manual_reviewed: true.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]

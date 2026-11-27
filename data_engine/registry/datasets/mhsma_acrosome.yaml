@@ -1,0 +1,164 @@
+# MHSMA, the Modified Human Sperm Morphology Analysis dataset (Javadi & Mirroshandel, Comput Biol Med 109:182-194, 2019):
+# 1,540 grayscale crops of single unstained human spermatozoa from 235 infertility patients, each labelled by experts as normal
+# or abnormal for four parts (acrosome, head, vacuole, tail). Registry batch 5 (user approval 2026-11-27: checklist item 1
+# answered "defaults", docs/registry_batch5_2026-11-27.md). One YAML = one label space: this entry is the ACROSOME attribute;
+# mhsma_head, mhsma_vacuole and mhsma_tail share the download group, the training images and the holdout.
+# Written 2026-11-27 from primary sources only: the authors' GitHub release https://github.com/soroushj/mhsma-dataset (README.md
+# and LICENSE read; GitHub REST API: repository record, git tree with file sizes and blob ids, commit history), the DataCite
+# records of the first author's Mendeley Data copy (doi:10.17632/hjygss6sw2, versions 1 and 2), the PubMed records of the
+# dataset paper (PMID 31059902) and of its source dataset HSMA-DS (PMID 26345335), and, for acquisition details only, Chandra et
+# al. 2022 (PMC8920051) and Miahi et al. (arXiv 1909.09432, a later paper of the same group) through Paperclip. Benchmark use:
+# the GMAI-MMBench paper (arXiv 2408.03361 Table 4: 'MHSMA', 234 cases) and OmniMedVQA (arXiv 2402.09181, dataset table row
+# 54). No image or label byte was downloaded (HTTP HEAD requests on two refs only).
+id: mhsma_acrosome
+name: "MHSMA (grayscale crops of unstained human spermatozoa): acrosome normal vs abnormal"
+version: "GitHub soroushj/mhsma-dataset at commit 7b1a965aa438fd166197cacc591c45513842b044 (HEAD of master on 2026-11-27,
+  2024-03-23 'Make metric name clearer'); the mhsma/*.npy files and LICENSE are unchanged since the initial commit 73b26c9
+  of 2019-05-01. The first author's Mendeley Data copy (doi:10.17632/hjygss6sw2.2, registered 2020-09-08) is not used"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/soroushj/mhsma-dataset
+  paper: https://doi.org/10.1016/j.compbiomed.2019.04.030
+  download_group: mhsma
+  download:
+    - method: http
+      ref: https://raw.githubusercontent.com/soroushj/mhsma-dataset/7b1a965aa438fd166197cacc591c45513842b044/mhsma/x_128_train.npy
+      filename: x_128_train.npy
+      bytes: 16384128
+      size_gb: 0.0164
+      note: "Official training images, 128 x 128-pixel version: uint8 array of shape (1000, 128, 128) (README file table:
+        'Training set, 128x128-pixel version'). Git blob sha1 7a6732aa43e2f86fa95c75d3b2b022118aa45268 (GitHub tree API,
+        2026-11-27): `git hash-object` of the downloaded file must equal it (the host publishes no md5 or sha256). HEAD 200,
+        content-length 16,384,128 (2026-11-27). Shared by the four mhsma_* entries and fetched once per group. Not refs: the
+        64 x 64 copy x_64_train.npy (README: 'two versions of the same instance'), every *_valid.npy (official validation)
+        and every *_test.npy (official test)"
+    - method: http
+      ref: https://raw.githubusercontent.com/soroushj/mhsma-dataset/7b1a965aa438fd166197cacc591c45513842b044/mhsma/y_acrosome_train.npy
+      filename: y_acrosome_train.npy
+      bytes: 1128
+      size_gb: 0.000001
+      note: "Official training labels for the acrosome: uint8 array of shape (1000,), aligned with x_128_train.npy by index
+        (README file table: 'Training set labels for acrosome'). Git blob sha1 3cd31a1e73cd3b1cc8629e15d62afe47e862987e"
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), the licence of the
+    authors' GitHub release (README and LICENSE file), applied as the stricter of two statements by the same first author
+    (his Mendeley Data copy of the same files is CC BY-NC 3.0 Unported): attribution, non-commercial use only, adapted
+    material under the same licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/soroushj/mhsma-dataset (README.md at commit 7b1a965, read 2026-11-27) - section 'License':
+    'This dataset is made available under the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+    license.'; section 'Credits': 'MHSMA is based on the Human Sperm Morphology Analysis Dataset (HSMA-DS) [(Ghasemian et al.,
+    2015)](https://doi.org/10.1016/j.cmpb.2015.08.013).' https://raw.githubusercontent.com/soroushj/mhsma-dataset/master/LICENSE
+    (20,844 bytes, read 2026-11-27) - line 1 'Attribution-NonCommercial-ShareAlike 4.0 International', followed by the full
+    CC legal code (the GitHub API reports license key 'other' because it does not classify CC texts). Conflicting, more
+    permissive: https://api.datacite.org/dois/10.17632/hjygss6sw2.2 (read 2026-11-27) - rightsList 'Creative Commons
+    Attribution Non Commercial 3.0 Unported' (rightsIdentifier 'cc-by-nc-3.0'), creator 'Javadi, Soroush', the same
+    description as the README. Dataset paper (PMID 31059902, abstract): 'This unique dataset is freely available to the
+    public.' Source data: HSMA-DS (Ghasemian F, Mirroshandel SA, Monji-Azad S, Azarnia M, Zahiri Z, Comput Methods Programs
+    Biomed 122(3):409-420, 2015; PMID 26345335) shares its corresponding author with MHSMA (Mirroshandel, University of
+    Guilan) and was collected with the Infertility Therapy Center (IVF), Alzahra Educational and Remedial Center, Guilan;
+    no third-party image source is named"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Javadi S, Mirroshandel SA. A novel deep learning method for automatic assessment of human sperm images.
+    Computers in Biology and Medicine 109:182-194 (2019), doi:10.1016/j.compbiomed.2019.04.030; data: MHSMA,
+    https://github.com/soroushj/mhsma-dataset (CC BY-NC-SA 4.0), based on HSMA-DS (Ghasemian F, Mirroshandel SA, Monji-Azad S,
+    Azarnia M, Zahiri Z. Comput Methods Programs Biomed 122(3):409-420 (2015), doi:10.1016/j.cmpb.2015.08.013)"
+  generator: null                    # expert labels ('Each image is labeled by experts', README); no generated text
+  needs_human: "(1) Licence: NC-SA (tier B, nc_hidden_only). The stricter GitHub licence (CC BY-NC-SA 4.0) is applied over
+    the Mendeley copy's CC BY-NC 3.0; the team's ShareAlike-mixing decision of 2026-11-27 (docs/compliance.md section 5)
+    covers NC-SA entries, and the released weights are CC BY-NC-SA 4.0. Approve or reject the ledger row. (2) Benchmark
+    source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases) and an OmniMedVQA source (row 54, 1,196
+    images): use only this GitHub primary, never a benchmark, GMAI-VL-5.5M, Kaggle or Hugging Face copy, and hash-dedup every
+    training image against the reference sets before use (docs/compliance.md section 4); hits are dropped. (3) Applies to
+    all four mhsma_* entries: the images are shared, so approve or reject them together unless one attribute is unwanted
+    (see mhsma_tail)."
+  permission: null
+split:
+  official:
+    train: "1,000 images (x_128_train.npy with y_acrosome_train.npy; README: 'The training, validation, and test sets contain
+      1000, 240, and 300 images, respectively.'). Acrosome: 699 normal (label 0) and 301 abnormal (label 1) (README
+      distribution table, 'Training set')"
+    val: "240 images (x_128_valid.npy, x_64_valid.npy, y_*_valid.npy; acrosome 174 normal / 66 abnormal): official validation,
+      never a download ref, never trained on (organizer clarification 2026-10-19)"
+    test: "300 images (x_128_test.npy, x_64_test.npy, y_*_test.npy; acrosome 213 / 87; the test labels are public): never a
+      download ref, never used"
+  use: [train]
+  group_key: image
+  notes: "The release carries no patient or sample identifiers (235 patients for 1,540 images, about 6.6 per patient), and the
+    three subsets were drawn at random (Chandra et al. 2022, PMC8920051: 'randomly chosen 1000, 240 and 300 images'), so a
+    patient may have images in several official splits; only the training split is fetched and used. Within it, group =
+    array index, joined into near-duplicate clusters (1023-bit long hash, union-find; threshold set on the data as for arcade)
+    before the holdout is carved, because crops of one patient's sample can look alike. Core's holdout hash is keyed by the
+    download group 'mhsma', so an image falls on the same side in all four mhsma_* entries (an image never trains under one
+    attribute and validates under another)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "y_acrosome_train.npy value at the image's index in x_128_train.npy (README: 'Labels can be either `0`
+      (normal, positive) or `1` (abnormal, negative).'); one label per image"
+labels:
+  - native: "0"
+    target: normal
+    renderings: [normal, normal acrosome]
+    synonyms: []
+    field: "y_acrosome_train.npy value 0 (699 training images)"
+    provenance: "https://github.com/soroushj/mhsma-dataset README ('Each image is labeled by experts for normal or abnormal sperm
+      acrosome, head, vacuole, and tail.'; 'Labels can be either `0` (normal, positive) or `1` (abnormal, negative).';
+      distribution table, Training set, Acrosome: 699 positive)"
+  - native: "1"
+    target: abnormal
+    renderings: [abnormal, abnormal acrosome]
+    synonyms: []
+    field: "y_acrosome_train.npy value 1 (301 training images)"
+    provenance: "https://github.com/soroushj/mhsma-dataset README ('Labels can be either `0` (normal, positive) or `1`
+      (abnormal, negative).'; distribution table, Training set, Acrosome: 301 negative)"
+question:
+  options_name: "sperm acrosome status"
+  context: "A 128 x 128 pixel grayscale light micrograph centred on the head of a single unstained human spermatozoon from a
+    semen sample, captured at 400x or 600x magnification"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Unstained live spermatozoa imaged on an inverted microscope (Olympus IX70 with an Olympus DP71 camera, at
+    400x for 706 and 600x for 834 images, per Chandra et al. 2022, PMC8920051, describing the source images; the HSMA-DS paper
+    itself was not read). The contrast method (bright field, Hoffman modulation or another relief contrast) is not stated in
+    the sources read, so no submodality is asserted (no supervision is better than wrong supervision). Revisit from the
+    contact sheet or the HSMA-DS methods text."
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # unstained: 'non-stained and low-resolution images' (MHSMA paper abstract, PMID 31059902)
+  per_class_overrides: {}
+  provenance: "README ('a collection of human sperm images from 235 patients with male factor infertility'; 'each instance is a
+    grayscale image capturing a single sperm. The head of the sperm is roughly located at the center of the image. Also, the
+    sperm tail is not entirely visible in the images.'); PMID 31059902 abstract ('our method can work very well with
+    non-stained and low-resolution images'); PMID 26345335 (HSMA-DS: '1457 sperm images from 235 patients', 'low resolution
+    and non-stained images', Infertility Therapy Center (IVF), Alzahra Educational and Remedial Center, Guilan, Iran);
+    magnification and microscope from Chandra et al. 2022 (PMC8920051, 'IX70 Olympus microscope ... DP71 Olympus camera ...
+    600x (834 images) or 400x (706 images)'). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the
+    arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/mhsma.py (module name = download_group): numpy arrays, no generic adapter reads them
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the README file table and the GitHub tree (sizes match
+    (n, 128, 128) uint8 arrays with a 128-byte .npy header); nothing was opened"
+  mode: acrosome                     # which y_<mode>_train.npy supplies the label; the four entries share x_128_train.npy
+  images: "_downloads/x_128_train.npy: np.load -> uint8 (1000, 128, 128); assert the shape and dtype, then write each crop as a
+    lossless grayscale PNG (crops/<index:04d>.png) that the record points to"
+  labels_file: "_downloads/y_acrosome_train.npy: uint8 (1000,), values 0 / 1 only (any other value raises)"
+  label_values: {"0": "0", "1": "1"}
+  expected_counts: {train: {"0": 699, "1": 301}}   # README distribution table, Training set; any difference raises
+  integrity: "git hash-object of each downloaded .npy must equal the blob sha1 in its download ref"
+  group_from: "array index, merged into near-duplicate clusters before the holdout (split.notes)"
+  holdout_frac: 0.08
+  never_open: ["*_valid.npy", "*_test.npy"]   # official validation and test arrays: never refs; the adapter raises if one is on disk
+  holdout_namespace: null            # no other registry entry holds MHSMA or HSMA-DS images (checked 2026-11-27)
+size_gb: 0.0164
+notes: "1,540 sperm crops (128 x 128 and 64 x 64 versions of the same instances) from the HSMA-DS images of 235 men with male
+  factor infertility; four binary part labels by experts. This entry trains only on the 1,000 official training crops
+  (acrosome 699 normal / 301 abnormal). Fills the andrology domain, which has no training data yet (public-dev aggregate 0%
+  of 93 items, docs/registry_batch5_2026-11-27.md section 1). MMBU-source evidence (papers only): in GMAI-MMBench (arXiv
+  2408.03361 Table 4) and OmniMedVQA (arXiv 2402.09181 row 54), and MMBU reuses GMAI-MMBench images, so the benchmark items
+  are likely MHSMA crops: the reference-set dedup drops any training crop they hold. Tagged nc_hidden_only because the
+  licence is non-commercial. The 64 x 64 crops are centre crops of the same instances and are not used."

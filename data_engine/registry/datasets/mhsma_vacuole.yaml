@@ -1,0 +1,152 @@
+# MHSMA, the Modified Human Sperm Morphology Analysis dataset (Javadi & Mirroshandel, Comput Biol Med 109:182-194, 2019):
+# 1,540 grayscale crops of single unstained human spermatozoa from 235 infertility patients, each labelled by experts as normal
+# or abnormal for four parts (acrosome, head, vacuole, tail). Registry batch 5 (user approval 2026-11-27: checklist item 1
+# answered "defaults", docs/registry_batch5_2026-11-27.md). One YAML = one label space: this entry is the VACUOLE attribute;
+# mhsma_acrosome, mhsma_head and mhsma_tail share the download group, the training images and the holdout.
+# Written 2026-11-27 from the same primary sources as mhsma_acrosome (GitHub README, LICENSE and REST API; DataCite records of
+# the Mendeley copy; PubMed records PMID 31059902 and 26345335; acquisition details from PMC8920051 and arXiv 1909.09432).
+# No image or label byte was downloaded.
+id: mhsma_vacuole
+name: "MHSMA (grayscale crops of unstained human spermatozoa): sperm vacuoles normal vs abnormal"
+version: "GitHub soroushj/mhsma-dataset at commit 7b1a965aa438fd166197cacc591c45513842b044 (HEAD of master on 2026-11-27,
+  2024-03-23 'Make metric name clearer'); the mhsma/*.npy files and LICENSE are unchanged since the initial commit 73b26c9
+  of 2019-05-01. The first author's Mendeley Data copy (doi:10.17632/hjygss6sw2.2, registered 2020-09-08) is not used"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/soroushj/mhsma-dataset
+  paper: https://doi.org/10.1016/j.compbiomed.2019.04.030
+  download_group: mhsma
+  download:
+    - method: http
+      ref: https://raw.githubusercontent.com/soroushj/mhsma-dataset/7b1a965aa438fd166197cacc591c45513842b044/mhsma/x_128_train.npy
+      filename: x_128_train.npy
+      bytes: 16384128
+      size_gb: 0.0164
+      note: "Official training images, 128 x 128-pixel version: uint8 array of shape (1000, 128, 128). Git blob sha1
+        7a6732aa43e2f86fa95c75d3b2b022118aa45268 (GitHub tree API, 2026-11-27; the host publishes no md5 or sha256). Shared
+        by the four mhsma_* entries and fetched once per group. Not refs: x_64_train.npy (same instances), every
+        *_valid.npy (official validation) and every *_test.npy (official test)"
+    - method: http
+      ref: https://raw.githubusercontent.com/soroushj/mhsma-dataset/7b1a965aa438fd166197cacc591c45513842b044/mhsma/y_vacuole_train.npy
+      filename: y_vacuole_train.npy
+      bytes: 1128
+      size_gb: 0.000001
+      note: "Official training labels for the vacuole: uint8 array of shape (1000,), aligned with x_128_train.npy by index
+        (README file table: 'Training set labels for vacuole'). Git blob sha1 19075753ecfc9c71ba50d2eb686fdc253ff74c83"
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), the licence of the
+    authors' GitHub release (README and LICENSE file), applied as the stricter of two statements by the same first author
+    (his Mendeley Data copy of the same files is CC BY-NC 3.0 Unported): attribution, non-commercial use only, adapted
+    material under the same licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://github.com/soroushj/mhsma-dataset (README.md at commit 7b1a965, read 2026-11-27) - section 'License':
+    'This dataset is made available under the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+    license.'; section 'Credits': 'MHSMA is based on the Human Sperm Morphology Analysis Dataset (HSMA-DS) [(Ghasemian et al.,
+    2015)](https://doi.org/10.1016/j.cmpb.2015.08.013).' https://raw.githubusercontent.com/soroushj/mhsma-dataset/master/LICENSE
+    (20,844 bytes, read 2026-11-27) - line 1 'Attribution-NonCommercial-ShareAlike 4.0 International', followed by the full
+    CC legal code (the GitHub API reports license key 'other' because it does not classify CC texts). Conflicting, more
+    permissive: https://api.datacite.org/dois/10.17632/hjygss6sw2.2 (read 2026-11-27) - rightsList 'Creative Commons
+    Attribution Non Commercial 3.0 Unported' (rightsIdentifier 'cc-by-nc-3.0'), creator 'Javadi, Soroush', the same
+    description as the README. Dataset paper (PMID 31059902, abstract): 'This unique dataset is freely available to the
+    public.' Source data: HSMA-DS (Ghasemian F, Mirroshandel SA, Monji-Azad S, Azarnia M, Zahiri Z, Comput Methods Programs
+    Biomed 122(3):409-420, 2015; PMID 26345335) shares its corresponding author with MHSMA (Mirroshandel, University of
+    Guilan) and was collected with the Infertility Therapy Center (IVF), Alzahra Educational and Remedial Center, Guilan;
+    no third-party image source is named"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Javadi S, Mirroshandel SA. A novel deep learning method for automatic assessment of human sperm images.
+    Computers in Biology and Medicine 109:182-194 (2019), doi:10.1016/j.compbiomed.2019.04.030; data: MHSMA,
+    https://github.com/soroushj/mhsma-dataset (CC BY-NC-SA 4.0), based on HSMA-DS (Ghasemian F, Mirroshandel SA, Monji-Azad S,
+    Azarnia M, Zahiri Z. Comput Methods Programs Biomed 122(3):409-420 (2015), doi:10.1016/j.cmpb.2015.08.013)"
+  generator: null                    # expert labels ('Each image is labeled by experts', README); no generated text
+  needs_human: "(1) Licence: NC-SA (tier B, nc_hidden_only). The stricter GitHub licence (CC BY-NC-SA 4.0) is applied over
+    the Mendeley copy's CC BY-NC 3.0; the team's ShareAlike-mixing decision of 2026-11-27 (docs/compliance.md section 5)
+    covers NC-SA entries, and the released weights are CC BY-NC-SA 4.0. Approve or reject the ledger row. (2) Benchmark
+    source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases) and an OmniMedVQA source (row 54, 1,196
+    images): use only this GitHub primary, never a benchmark, GMAI-VL-5.5M, Kaggle or Hugging Face copy, and hash-dedup every
+    training image against the reference sets before use (docs/compliance.md section 4); hits are dropped. (3) Applies to
+    all four mhsma_* entries: the images are shared, so approve or reject them together unless one attribute is unwanted
+    (see mhsma_tail)."
+  permission: null
+split:
+  official:
+    train: "1,000 images (x_128_train.npy with y_vacuole_train.npy; README: 'The training, validation, and test sets contain
+      1000, 240, and 300 images, respectively.'). Vacuole: 830 normal (label 0) and 170 abnormal (label 1) (README
+      distribution table, 'Training set')"
+    val: "240 images (x_128_valid.npy, x_64_valid.npy, y_*_valid.npy; vacuole 209 normal / 31 abnormal): official validation,
+      never a download ref, never trained on (organizer clarification 2026-10-19)"
+    test: "300 images (x_128_test.npy, x_64_test.npy, y_*_test.npy; vacuole 262 / 38; the test labels are public): never a
+      download ref, never used"
+  use: [train]
+  group_key: image
+  notes: "The release carries no patient or sample identifiers (235 patients for 1,540 images), and the three subsets were
+    drawn at random (Chandra et al. 2022, PMC8920051: 'randomly chosen 1000, 240 and 300 images'), so a patient may have
+    images in several official splits; only the training split is fetched and used. Within it, group = array index, joined
+    into near-duplicate clusters before the holdout is carved (as mhsma_acrosome). Core's holdout hash is keyed by the
+    download group 'mhsma', so an image falls on the same side in all four mhsma_* entries."
+tasks:
+  - type: ungrounded_classification
+    label_source: "y_vacuole_train.npy value at the image's index in x_128_train.npy (README: 'Labels can be either `0`
+      (normal, positive) or `1` (abnormal, negative).'); one label per image"
+labels:
+  - native: "0"
+    target: normal
+    renderings: [normal]
+    synonyms: []
+    field: "y_vacuole_train.npy value 0 (830 training images)"
+    provenance: "https://github.com/soroushj/mhsma-dataset README ('Each image is labeled by experts for normal or abnormal sperm
+      acrosome, head, vacuole, and tail.'; 'Labels can be either `0` (normal, positive) or `1` (abnormal, negative).';
+      distribution table, Training set, Vacuole: 830 positive)"
+  - native: "1"
+    target: abnormal
+    renderings: [abnormal]
+    synonyms: []
+    field: "y_vacuole_train.npy value 1 (170 training images)"
+    provenance: "https://github.com/soroushj/mhsma-dataset README ('Labels can be either `0` (normal, positive) or `1`
+      (abnormal, negative).'; distribution table, Training set, Vacuole: 170 negative)"
+question:
+  options_name: "sperm vacuole status"
+  context: "A 128 x 128 pixel grayscale light micrograph centred on the head of a single unstained human spermatozoon from a
+    semen sample, captured at 400x or 600x magnification"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Unstained live spermatozoa imaged on an inverted microscope (Olympus IX70 with an Olympus DP71 camera, at
+    400x for 706 and 600x for 834 images, per Chandra et al. 2022, PMC8920051, describing the source images; the HSMA-DS paper
+    itself was not read). The contrast method (bright field, Hoffman modulation or another relief contrast) is not stated in
+    the sources read, so no submodality is asserted (no supervision is better than wrong supervision). Revisit from the
+    contact sheet or the HSMA-DS methods text."
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # unstained: 'non-stained and low-resolution images' (MHSMA paper abstract, PMID 31059902)
+  per_class_overrides: {}
+  provenance: "README ('a collection of human sperm images from 235 patients with male factor infertility'; 'each instance is a
+    grayscale image capturing a single sperm. The head of the sperm is roughly located at the center of the image.');
+    PMID 31059902 abstract ('non-stained and low-resolution images'); PMID 26345335 (HSMA-DS: '1457 sperm images from 235
+    patients', 'low resolution and non-stained images'); magnification and microscope from Chandra et al. 2022 (PMC8920051).
+    Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/mhsma.py (module name = download_group), shared by the four mhsma_* entries
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the README file table and the GitHub tree (sizes match
+    (n, 128, 128) uint8 arrays with a 128-byte .npy header); nothing was opened"
+  mode: vacuole                      # which y_<mode>_train.npy supplies the label; the four entries share x_128_train.npy
+  images: "_downloads/x_128_train.npy: np.load -> uint8 (1000, 128, 128); the crops written once for the group (crops/<index:04d>.png)"
+  labels_file: "_downloads/y_vacuole_train.npy: uint8 (1000,), values 0 / 1 only (any other value raises)"
+  label_values: {"0": "0", "1": "1"}
+  expected_counts: {train: {"0": 830, "1": 170}}   # README distribution table, Training set; any difference raises
+  integrity: "git hash-object of each downloaded .npy must equal the blob sha1 in its download ref"
+  group_from: "array index, merged into near-duplicate clusters before the holdout (split.notes)"
+  holdout_frac: 0.08
+  never_open: ["*_valid.npy", "*_test.npy"]   # official validation and test arrays: never refs; the adapter raises if one is on disk
+  holdout_namespace: null            # no other registry entry holds MHSMA or HSMA-DS images (checked 2026-11-27)
+size_gb: 0.0164
+notes: "Vacuole attribute of MHSMA (see mhsma_acrosome for the dataset). Training split: 830 normal / 170 abnormal (the most
+  imbalanced attribute after the tail; Miahi et al., arXiv 1909.09432: 'the classes are highly imbalanced, particularly in the
+  vacuole label'). The authors evaluated this attribute (README results table and PMID 31059902: F0.5 94.65% for vacuole).
+  The README does not define the vacuole criterion beyond normal vs abnormal, so the answer stays 'normal' / 'abnormal' under
+  the options name. Same benchmark exposure as the other mhsma_* entries: reference-set dedup before use. Tagged
+  nc_hidden_only (non-commercial licence)."

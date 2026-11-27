@@ -1,0 +1,134 @@
+# HuSHeM, the Human Sperm Head Morphology dataset (Shaker et al., Comput Biol Med 91:181-190, 2017): 216 crops of single
+# Diff-Quik-stained human sperm heads from 15 patients, labelled by three specialists with consensus into four head shapes.
+# One label space. Registry batch 5 (user approval 2026-11-27: checklist item 1 answered "defaults",
+# docs/registry_batch5_2026-11-27.md). Written 2026-11-27 from primary sources only: the publisher's record
+# https://data.mendeley.com/datasets/tt3yj2pf38/3 (read through WebFetch), the Mendeley Data public API (versions and the file
+# list with size, sha256 and download URL), the DataCite record of doi:10.17632/tt3yj2pf38.3, an HTTP HEAD on the download URL
+# (302 to the publisher's S3 bucket) and the PubMed record of the paper (PMID 29100112). Benchmark use checked in OmniMedVQA
+# (arXiv 2402.09181, dataset table row 51). No image byte was downloaded.
+id: hushem_head_shape
+name: "HuSHeM - Diff-Quik-stained human sperm head crops: head shape (normal, tapered, pyriform, amorphous)"
+version: "Mendeley Data version 3 (doi:10.17632/tt3yj2pf38.3, published 2018-01-05; versions 1 and 2 published 2017-06-24
+  and 2017-12-20): one file HuSHem.rar, 1,616,044 bytes, sha256 aec7c19643a298386cae2399fb225b6b382a149b78d3a6d9239e842cce95de00"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/tt3yj2pf38/3
+  paper: https://doi.org/10.1016/j.compbiomed.2017.10.009
+  download_group: hushem
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/tt3yj2pf38/files/cb128460-9945-43a1-a88b-7233276d5fde/file_downloaded
+      filename: HuSHem.rar
+      bytes: 1616044
+      size_gb: 0.0016
+      sha256: aec7c19643a298386cae2399fb225b6b382a149b78d3a6d9239e842cce95de00
+      note: "The record's only file (Mendeley public API https://data.mendeley.com/public-api/datasets/tt3yj2pf38/files?folder_id=root&version=3,
+        read 2026-11-27: filename 'HuSHem.rar', content_type application/x-rar-compressed, size 1,616,044, sha256 as above,
+        created 2016-08-04). Open download, no login: HEAD answers 302 to prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com
+        (2026-11-27). RAR archive (data_engine.download extracts RAR through libarchive). Per the record it holds 'four
+        folders, each corresponding to a specific set of sperm shapes. The folder names reflect the shape of the contained
+        images.' No split folders and no official split, so nothing is test material"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the publisher's record (Mendeley Data,
+    version 3) and of its DataCite metadata; attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/datasets/tt3yj2pf38/3 (read 2026-11-27) - licence 'CC BY 4.0'; 'For all open access
+    content, the Creative Commons licensing terms apply.'; 'Published: 5 January 2018', version 3, DOI 10.17632/tt3yj2pf38.3,
+    contributor Fariba Shaker (University of Isfahan); related article S0010482517303293 (the paper). https://api.datacite.org/dois/10.17632/tt3yj2pf38.3
+    (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'),
+    publicationYear 2018, description 'At the Isfahan Fertility and Infertility Center, semen samples were collected from
+    fifteen patients. The sperm samples were fixed and stained using the Diff-Quick method.' A Kaggle re-upload (user orvile)
+    shows CC BY-SA 4.0: not the origin licence, not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Shaker F, Monadjemi SA, Alirezaie J, Naghsh-Nilchi AR. A dictionary learning approach for human sperm heads
+    classification. Computers in Biology and Medicine 91:181-190 (2017), doi:10.1016/j.compbiomed.2017.10.009; data: Shaker F.
+    Human Sperm Head Morphology dataset (HuSHeM), Mendeley Data, V3 (2018), doi:10.17632/tt3yj2pf38.3 (CC BY 4.0)"
+  generator: null                    # three specialists' consensus labels (record description); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Approve or reject the ledger row. (2) Tiny set: 216 crops from
+    15 patients without patient ids, so cap its sampling weight (class-uniform sampling would repeat each crop often) and read
+    its MSV-ID numbers as optimistic (holdout by image). (3) Benchmark source: OmniMedVQA row 51 (41 images): hash-dedup every
+    crop against the reference sets before use (docs/compliance.md section 4); use only this Mendeley v3 file, never a Kaggle,
+    Med-MAT or GMAI-VL copy."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "No official split and no patient ids: the record says the 725 source images came from 15 patients, but neither the
+    file names (unverified) nor the record map crops to patients. Group = image, joined into near-duplicate clusters (long
+    hash) before core's group-hash holdout (holdout_frac 0.08, about 17 crops), so MSV-ID is optimistic: crops of one patient
+    can fall on both sides. If the file names carry a source-image or patient token on download, group by it instead."
+tasks:
+  - type: ungrounded_classification
+    label_source: "class folder of the crop (record: 'consists of four folders, each corresponding to a specific set of sperm
+      shapes. The folder names reflect the shape of the contained images.'); one label per crop, the consensus of three
+      specialists"
+labels:
+  - native: "Normal"
+    target: normal
+    renderings: [normal, normal head, normal sperm head]
+    synonyms: []
+    field: "class folder 'Normal' (folder name unverified, e.g. '01_Normal'): 54 crops"
+    provenance: "https://data.mendeley.com/datasets/tt3yj2pf38/3 and DataCite doi:10.17632/tt3yj2pf38.3 description ('Four
+      classes of Normal, Pyriform, Tapered, and Amorphous are included in this dataset.'; 'There are 54 Normal, 53 Tapered, 57
+      Pyriform, and 52 Amorphous sperm heads.'); Shaker et al. 2017 (PMID 29100112)"
+  - native: "Tapered"
+    target: tapered
+    renderings: [tapered, tapered head, tapered sperm head]
+    synonyms: []
+    field: "class folder 'Tapered': 53 crops"
+    provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('53 Tapered'); https://data.mendeley.com/datasets/tt3yj2pf38/3"
+  - native: "Pyriform"
+    target: pyriform
+    renderings: [pyriform, pyriform head, pyriform sperm head]
+    synonyms: []
+    field: "class folder 'Pyriform': 57 crops"
+    provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('57 Pyriform'); https://data.mendeley.com/datasets/tt3yj2pf38/3"
+  - native: "Amorphous"
+    target: amorphous
+    renderings: [amorphous, amorphous head, amorphous sperm head]
+    synonyms: []
+    field: "class folder 'Amorphous': 52 crops"
+    provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('52 Amorphous'); https://data.mendeley.com/datasets/tt3yj2pf38/3"
+question:
+  options_name: "sperm head shape"
+  context: "A 131 x 131 pixel color brightfield micrograph of a single human sperm head cropped from a semen smear fixed and
+    stained with the Diff-Quik method, imaged through a 100x objective"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: brightfield
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: semen
+  stain: "Diff-Quik"                 # the record spells it 'Diff-Quick'
+  per_class_overrides: {}
+  provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('semen samples were collected from fifteen patients. The sperm
+    samples were fixed and stained using the Diff-Quick method. Using an Olympus CX21 microscope with a x100 objective lens and
+    a x10 eyepiece and a Sony color camera (Model No SSC-DC58AP), 725 images were taken. The resolution of each image was
+    576x720 pixels. From these images, the sperm heads were cropped'; 'The images of sperm heads are in the RGB format with the
+    size of 131x131 pixels.'). Stained smear under a transmitted-light microscope = brightfield. Domain andrology (MMBU paper
+    Fig. 3c laboratory domains). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: imagefolder                 # PROPOSED: generic folder-per-class adapter; switch to custom only if the layout needs it
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the record text only (four class folders of 131 x 131 RGB crops); the RAR
+    member names were not read"
+  root: "."                          # set to the RAR's top folder once extracted (unknown; the class folders sit below it)
+  label_level: -1                    # leaf folder name = class
+  label_values: {"01_Normal": "Normal", "02_Tapered": "Tapered", "03_Pyriform": "Pyriform", "04_Amorphous": "Amorphous",
+                 "Normal": "Normal", "Tapered": "Tapered", "Pyriform": "Pyriform", "Amorphous": "Amorphous"}   # folder names unverified: any other leaf folder is an unknown label (stop and report)
+  expected_counts: {"Normal": 54, "Tapered": 53, "Pyriform": 57, "Amorphous": 52}   # record description; any difference raises
+  group_from: image                  # near-duplicate clusters merged before the holdout (split.notes)
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds HuSHeM crops (checked 2026-11-27)
+size_gb: 0.0016
+notes: "216 consensus-labelled sperm-head crops (Normal 54, Tapered 53, Pyriform 57, Amorphous 52) from 725 smear images of 15
+  patients at the Isfahan Fertility and Infertility Center; the specialists' fifth class ('Others') and every crop without
+  consensus were left out by the authors. The canonical sperm-head shape vocabulary, shared with SCIAN-MorphoSpermGS (not
+  registered) and the planned HMHSSP. A secondary source reports that the crops were rotated by hand so that heads point the
+  same way (Aktas et al. 2025, PMC12453802): verify on the contact sheet. MMBU-source evidence (papers only): OmniMedVQA row 51
+  (arXiv 2402.09181); not in GMAI-MMBench Table 4 (arXiv 2408.03361); hence possible_source. Hash-dedup against all reference
+  sets before use (compliance section 4)."

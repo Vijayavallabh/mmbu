@@ -1,0 +1,133 @@
+# SegSperm (Lewandowska et al., Comput Biol Med 166:107520, 2023; Gdańsk University of Technology with the Invicta Research and
+# Development Center): 551 grayscale 512 x 512 frames from intracytoplasmic sperm injection (ICSI) videos with manual masks of
+# full spermatozoa, split into head and tail. One label space (sperm part). Registry batch 5 (user approval 2026-11-27:
+# checklist item 6 answered "defaults", docs/registry_batch5_2026-11-27.md; row 70 "approve if a person reads the MOST Wiedzy
+# page and confirms the licence": the user read it on 2026-11-27, CC BY-NC 4.0, progress.md).
+# Written 2026-11-27 from: the DataCite record of doi:10.34808/6wm7-1159 (full description), the OpenAIRE record of the same DOI
+# (licence harvested from the MOST Wiedzy catalogue), the PubMed record of the paper (PMID 37804777) and the user's reading of
+# the record page. The record page itself answers this node with a bot-protection page (Anubis), so it was not read here.
+# No image, mask or archive byte was downloaded.
+id: segsperm_parts
+name: "SegSperm - grayscale frames from intracytoplasmic sperm injection videos: sperm head and tail masks"
+version: "MOST Wiedzy Open Research Data record (doi:10.34808/6wm7-1159, publisher Gdańsk University of Technology, DataCite
+  registered 2023-02-28, publicationYear 2023): SegSperm.zip, 27.4 MB as shown to the user on 2026-11-27 (no checksum
+  published; record bytes and sha256 at the --local step)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0
+  paper: https://doi.org/10.1016/j.compbiomed.2023.107520
+  download_group: segsperm
+  download:
+    - method: manual
+      ref: https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0
+      filename: SegSperm.zip
+      size_gb: 0.0274
+      note: "MANUAL DROP (user): the record page blocks automated clients (Anubis bot protection, 2026-11-27), so the user opens
+        it in a browser, downloads SegSperm.zip (27.4 MB as the user reported) and copies it unopened into
+        /home/prachh/work/mmbu/raw/segsperm/_downloads/ (keep the file name). Then `uv run python -m data_engine.download --local
+        segsperm_parts` hashes it and writes the member list; nothing is extracted until the coordinator has compared that list
+        with fetch_config segsperm.extract.exclude and set manual_reviewed: true. The test images (119, 9 videos) and any
+        validation member are never written (fetch_config segsperm.extract)"
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International), the licence of the publisher's record on
+    MOST Wiedzy as read by the user; attribution, non-commercial use only"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0
+    - licence read by the user in a browser on 2026-11-27 and relayed as 'CC BY-NC 4.0' (progress.md, 2026-11-27 10:40: 'SegSperm:
+    CC BY-NC 4.0 (MOST Wiedzy record), SegSperm.zip 27.4 MB: condition met.'); the page answers this node with 'Access Denied'
+    from the Anubis bot-protection system (WebFetch, 2026-11-27), so the registrar did not see its wording.
+    https://api.openaire.eu/search/datasets?doi=10.34808/6wm7-1159 (read 2026-11-27) - instance license 'CC BY NC', hostedby and
+    collectedfrom 'Most Wiedzy Open Research Data Catalog', accessright 'Open Access'. https://api.datacite.org/dois/10.34808/6wm7-1159
+    (read 2026-11-27) - rightsList empty; description 'If you use the SegSperm dataset in your research, please cite the
+    following paper: Lewandowska, Emilia, Daniel Węsierski, Magdalena Mazur-Milecka, Joanna Liss, and Anna Jezierska.
+    \"Ensembling noisy segmentation masks of blurred sperm images.\" Computers in Biology and Medicine (2023): 107520.' Paper
+    (PMID 37804777, abstract): 'We release the SegSperm dataset of images from Intracytoplasmic Sperm Injection procedures to spur
+    further progress on full sperm segmentation with noisy and imbalanced ground truth. The dataset is publicly available at
+    https://doi.org/10.34808/6wm7-1159.'"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Lewandowska E, Węsierski D, Mazur-Milecka M, Liss J, Jezierska A. Ensembling noisy segmentation masks of blurred
+    sperm images. Computers in Biology and Medicine 166:107520 (2023), doi:10.1016/j.compbiomed.2023.107520; data: Lewandowska
+    E. SegSperm - a dataset of sperm images for blurry and small object segmentation. Gdańsk University of Technology, MOST
+    Wiedzy (2023), doi:10.34808/6wm7-1159 (CC BY-NC 4.0)"
+  generator: null                    # masks drawn manually by one rater (DataCite description); no generated text
+  needs_human: "(1) Licence: CC BY-NC 4.0 (tier B, nc_hidden_only) per the user's reading of the record page and the OpenAIRE
+    harvest of the same record; the registrar could not open the page (bot protection). Before approving, paste the exact
+    licence line of the page into license.evidence if possible (the user relayed the licence name only). (2) Access (user):
+    browser download of SegSperm.zip into raw/segsperm/_downloads/ (source.download note), then --local; the coordinator reviews
+    the member list before extraction. (3) Approve or reject the ledger row."
+  permission: null
+split:
+  official:
+    train: "432 images from 40 videos (DataCite description: 'The training set consists of 432 images from 40 videos')"
+    test: "119 images from 9 videos ('the test set consists of 119 images from 9 videos'): never written (fetch_config
+      segsperm.extract.exclude), never opened"
+    val: "'23 images of sperm from the validation set were annotated by two more raters' (DataCite description): the record
+      does not say whether this validation set lies inside the 432 training images or the 119 test images. Any member named as
+      validation is never written; the two extra raters' masks are not used in any case (the adapter reads the first rater's
+      masks only)"
+  use: [train]
+  group_key: video_id
+  notes: "Official split by video (40 training vs 9 test videos). If the file names carry the video id, group = video, so all
+    frames of an ICSI video take one side of core's group-hash holdout (holdout_frac 0.08, about 3 videos); otherwise group =
+    image joined into near-duplicate clusters (frames of one video look alike). Verify on the member list."
+tasks:
+  - type: grounded_mask
+    label_source: "the first rater's head and tail masks of a training image (DataCite description: 'binary ground truth masks
+      of full sperm'; 'The ground truth masks of each rater were split into head and tail part.'); mask format unverified"
+  - type: grounded_box
+    label_source: "boxes of the connected components of the head or tail mask (one sperm part per box)"
+labels:
+  - native: "head"
+    target: sperm head
+    renderings: [sperm head, head]
+    synonyms: []
+    field: "head part of the first rater's mask (file or value naming unverified)"
+    provenance: "DataCite doi:10.34808/6wm7-1159 description ('The ground truth masks of each rater were split into head and tail
+      part.'); Lewandowska et al. 2023 (PMID 37804777: 'segmentation of full sperm, which consists of the head and tail parts';
+      'Human raters agree more on the head than tail masks.')"
+  - native: "tail"
+    target: sperm tail
+    renderings: [sperm tail, tail, flagellum]
+    synonyms: [sperm flagellum]
+    field: "tail part of the first rater's mask (file or value naming unverified)"
+    provenance: "DataCite doi:10.34808/6wm7-1159 description ('split into head and tail part'; 'the segmentation of the
+      flagellum is much more challenging than the segmentation of the head'); Lewandowska et al. 2023 (PMID 37804777)"
+question:
+  options_name: "sperm part"
+  context: "A 512 x 512 pixel grayscale frame from a light-microscopy video of human spermatozoa, recorded during an
+    intracytoplasmic sperm injection procedure"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Frames of ICSI procedure videos (DataCite description: 'The images were selected from videos of
+    Intracytoplasmic Sperm Injection (ICSI) procedures'; 'blurry microscopic images of minuscule sperm, with spatially uneven
+    contrast and light variations'). ICSI microscopes commonly use relief contrast (Hoffman modulation), but no source read
+    names the optics, so no submodality is asserted. Revisit from the contact sheet or the paper's methods."
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # live, unstained spermatozoa during ICSI
+  per_class_overrides: {}
+  provenance: "DataCite doi:10.34808/6wm7-1159 description ('551 gray images of resolution 512x512 pixels and associated binary
+    ground truth masks of full sperm'); PMID 37804777 (affiliations: Cameras and Algorithms Lab, Gdańsk University of
+    Technology; Invicta Research and Development Center, Sopot). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/segsperm.py (module name = download_group) once the layout is known
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing was downloaded; archive layout, mask format (separate head and tail masks or
+    one label map) and file naming are unknown. Manual-drop group: extraction waits for the coordinator's member-list review"
+  rater: "first rater only (the one who annotated all 551 images); the second and third raters' masks of 23 images are never
+    records"
+  group_from: "video id from the file name if present (verify), else image with near-duplicate merging"
+  holdout_frac: 0.08
+  never_open: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*"]   # = fetch_config segsperm.extract.exclude
+  holdout_namespace: null            # no other registry entry holds SegSperm frames (checked 2026-11-27)
+size_gb: 0.0274
+notes: "551 frames (432 train from 40 videos, 119 test from 9 videos) of ICSI procedure videos with full-sperm masks split into
+  head and tail; the only open head-plus-tail sperm segmentation set found by the batch-5 search. Uses the first rater's
+  masks of the 432 training frames. MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv 2408.03361) or
+  OmniMedVQA (arXiv 2402.09181); hosted on MOST Wiedzy only. Tagged nc_hidden_only (non-commercial licence). Hash-dedup every
+  frame against the reference sets before use (compliance section 4)."
