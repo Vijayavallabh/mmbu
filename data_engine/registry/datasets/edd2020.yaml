@@ -97,7 +97,10 @@ split:
     hyperkvasir / gastrovision / kvasir_* before use. AS BUILT 2026-11-27 (adapter_args; module docstring): file names carry no
     patient or video id (a centre/batch prefix and a running number). Groups = near-duplicate clusters (long hash <= 0.21
     between any two frames) merged over EXIF exam dates: the 103 NAF and F frames carry Olympus CV-190 acquisition times, frames
-    of one date are numbered consecutively, and same camera + date is one group (39 dates; the date is never stored). Measured
+    of one date are numbered consecutively, and same camera + date is one group (39 dates; the date is never stored). The 283
+    ACB, AJ, B and INAB frames carry no exam metadata; since the 2026-11-27 audit (same-exam frames such as AJ0059 / AJ0060
+    and INAB0032 / INAB0033 sat on both holdout sides) they are merged over runs of consecutive numbers within a prefix that
+    keep the file format and the image size within 8 px (run_size_tol: crop jitter of one export; 50 runs). Measured
     against the compact caches (long hash, plus de-padded and centre-cropped variants): six frames are copies of
     ead2020_artefacts frames (adapter_args.ead2020_copies, all on EAD's train side), and their groups take the EAD group's side
     (core hash keyed by 'ead2020'); the EDD copy is kept because its disease labels exist only here. No frame lies within 0.26
@@ -161,14 +164,20 @@ metadata:
     'Organ 1: Colon, associated disease: Polyp, cancer • Organ 2: Oesophagus, associated disease: Barretts, dysplasia and cancer •
     Organ 3: Stomach, associated disease: Pyloric inflammation, dysplasia'); MedIA 2021 (white light, NBI, chromoendoscopy; four
     centres) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # data_engine/adapters/custom/edd2020.py: VOC text boxes (1-based inclusive) + one binary TIFF per frame and class, duplicate exports, groups = near-duplicate clusters merged over EXIF exam dates and tied to the ead2020_artefacts copies
+adapter: custom                      # data_engine/adapters/custom/edd2020.py: VOC text boxes (1-based inclusive) + one binary TIFF per frame and class, duplicate exports, coinciding boxes of two classes kept out of boxes, groups = near-duplicate clusters merged over EXIF exam dates and frame runs and tied to the ead2020_artefacts copies
 adapter_args:
   status: "WRITTEN 2026-11-27 (layout verified on the extracted training archive: 386 frames, 749 boxes, 502 class masks; 382
-    records after dropping 4 duplicate copies (AJ0020, F0002, F0004, NAF0042): 360 train / 22 holdout (18 of 309 groups), no
-    official val. Frames per class train / holdout: BE 149 / 10, suspicious 86 / 2, HGD 67 / 7, cancer 49 / 3, polyp 118 / 6;
-    boxes BE 285, suspicious 98, HGD 80, cancer 56, polyp 206. 380 records carry masks (NAF0065, NAF0068 boxes only) and 380 are
-    detection-eligible (not F0005, F0006); 22 boxes in grounded_box_skip. Groups: 12 near-duplicate links, 39 EXIF exam dates
-    over 103 frames (61 links), 6 ead2020 copies tied to EAD's train side; 29 merged groups hold 102 frames)"
+    records after dropping 4 duplicate copies (AJ0020, F0002, F0004, NAF0042). REGROUPED 2026-11-27 after the audit found
+    same-exam frames of the prefixes without EXIF on both holdout sides (AJ0059 / AJ0060, INAB0032 / INAB0033): frame runs
+    added (run_size_tol), holdout re-drawn by core's group hash: 373 train / 9 holdout (3 of 86 groups: B0011-B0015,
+    B0035-B0036, NAF0000-NAF0001; was 360 / 22, 18 of 309 groups), no official val. Frames per class train / holdout: BE 154
+    / 5, suspicious 85 / 3, HGD 74 / 0, cancer 51 / 1, polyp 122 / 2. The 22 coinciding boxes (10 frames) left boxes /
+    box_labels for coinciding_box_labels / coinciding_boxes_rel; boxes kept: BE 278, suspicious 93, HGD 77, cancer 52,
+    polyp 203. 380 records carry masks (not NAF0065, NAF0068), 375 carry boxes (not B0016, B0060, B0061, B0071, INAB0077,
+    NAF0065, NAF0068) and 370 are detection-eligible (not F0005, F0006: copies' box counts differ; not B0039, B0074,
+    NAF0006: a class kept only some boxes). Groups: 12 near-duplicate links, 39 EXIF exam dates over 103 frames (61 links),
+    50 frame runs over the 283 frames without EXIF (22 single frames), 6 ead2020 copies whose groups (62 frames) take
+    EAD's train side; 50 merged groups hold 346 frames)"
   custom_reason: "boxes are VOC text lines in 1-based inclusive pixels, masks are one binary TIFF per frame and class with
     overlapping classes, four frames are duplicate exports, and groups need near-duplicate clusters, EXIF exam dates and the
     ead2020_artefacts copies; no generic adapter does this"
@@ -184,11 +193,12 @@ adapter_args:
   mask_threshold: 128
   mask_min_area: 30                   # px, 8-connected; erases the 29 annotation specks of 1-15 px (25 under 5 px); the smallest kept component has 43 px
   mask_min_visible: 0.10              # a class keeping less than this share of its pixels once the masks are painted largest first (compact cache: later wins) drops the frame's segments: NAF0065 and NAF0068 (polyp = suspicious, masks IoU 0.98); NAF0006 keeps its polyp at 19%
-  coincide_iou: 0.5                   # boxes overlapping a box of ANOTHER class at IoU >= 0.5 (22 boxes in 10 frames) are kept for detection and listed in rec.grounded_box_skip, as in ead2020; data_engine/render.py does not read that list yet
+  coincide_iou: 0.5                   # boxes overlapping a box of ANOTHER class at IoU >= 0.5 (22 boxes in 10 frames: polyp boxes also boxed as suspicious, cancer / HGD boxes filling a BE box, suspicious on BE, HGD on suspicious) are ambiguous grounded-box regions: they leave boxes / box_labels (the planner and render.py draw grounded boxes from the list detection uses; render.py unchanged) and stay in rec.coinciding_box_labels / coinciding_boxes_rel (frame fractions), unread; masks unchanged; detection_ok False where a class keeps some of its boxes (B0039, B0074, NAF0006)
   dup_iou: 0.95                       # same-class boxes this similar are one annotation (none in the release; the highest same-class IoU is 0.36)
   dup_max_dist: 0.05                  # long-hash distance of the same image: 4 pairs at <= 0.02 (AJ0019 = AJ0020 byte-identical; F0004/F0005, F0002/F0006, NAF0040/NAF0042 exported at 572x498 and 1232x1048), next pair 0.155; the largest copy is kept
   near_dup_max_dist: 0.21             # any two frames: 12 pairs, all the same scene (visual check 2026-11-27); the first pair of two examinations (AJ0072 ~ B0027) is at 0.229
   exam_from_exif: true                # NAF and F frames (103) carry EXIF (Olympus CV-190) acquisition times: same camera and date = one group (39 dates); the date is never stored
+  run_size_tol: 8                     # px. Frames without an exam group (ACB, AJ, B, INAB: 283) are grouped by runs: within a prefix, a frame joins the run of the frame numbered just before it when the format is the same and width and height differ by <= 8 px (crop jitter of one export: same-scene neighbours differ by up to 6 px, ACB0004 / ACB0005; the next larger change between consecutive frames is 9 px, B0094 / B0095); 50 runs. Audit 2026-11-27: AJ0059 / AJ0060 and INAB0032 / INAB0033 were near-identical across the holdout
   ead2020_namespace: ead2020          # download_group of ead2020_artefacts (its holdout_frac is the default, as here)
   ead2020_copies:                     # frame: [ead2020_artefacts frame showing the same image, its group there]; such groups take that EAD group's side
     EDD2020_ACB0001: [EAD2020_frameOnly_01943, EAD2020_frameOnly_01943]   # byte-identical file (md5)

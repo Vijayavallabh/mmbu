@@ -1,8 +1,9 @@
 """EDD2020 adapter: VOC text boxes in 1-based inclusive pixels, one binary TIFF per frame and class (specks erased,
-largest first, frames with a hidden class lose their segments), coinciding boxes of different classes, duplicate exports
-(the largest copy kept, detection off when the copies' box counts differ), groups from near-duplicate links, EXIF exam
-dates and the ead2020_artefacts copies, the layout guards, the registry entry, and checks on the real release when it
-is on disk."""
+largest first, frames with a hidden class lose their segments), coinciding boxes of different classes (out of boxes /
+box_labels, kept aside, masks untouched, detection off for a class that keeps some boxes), duplicate exports (the largest
+copy kept, detection off when the copies' box counts differ), groups from near-duplicate links, EXIF exam dates, frame
+runs of one export and the ead2020_artefacts copies, the layout guards, the registry entry, and checks on the real
+release when it is on disk."""
 import copy
 import hashlib
 import json
@@ -19,6 +20,7 @@ from scipy import ndimage
 from data_engine.adapters.core import DEFAULT_HOLDOUT_FRAC, AdapterError, Context, iter_dataset
 from data_engine.adapters.custom import edd2020 as m
 from data_engine.adapters.masks import rle_to_mask
+from data_engine.build_shards import eligible
 from data_engine.download import raw_dir
 from data_engine.registry.ledger import DATASETS
 
@@ -154,10 +156,12 @@ def test_records_boxes_and_masks(tmp_path):
     ys, xs = np.nonzero(be)
     assert (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) == (2, 4, 60, 50) and be.shape == (H, W)
     assert not be[70, 90] and st["seg:components_erased"] == 1   # the 1-px speck
-    assert r["size"] == [W, H] and r["source_prefix"] == "AJ" and r["grounded_box_skip"] == []
+    assert r["size"] == [W, H] and r["source_prefix"] == "AJ" and "grounded_box_skip" not in r
+    assert r["coinciding_box_labels"] == [] and r["coinciding_boxes_rel"] == []
     assert r["relpath"] == f"{ROOT}/originalImages/EDD2020_AJ0000.jpg"
     assert by["EDD2020_ACB0000"]["labels"] == ["HGD"] and st["format:BMP"] == 1 and st["format:JPEG"] == N_FRAMES - 1
-    assert st["frames:polyp"] == 4 and st["boxes:polyp"] == 6 and st["boxes:BE"] == 3 and not st.get("invalid_records")
+    # boxes:<class> counts the boxes that stay (NAF0000's polyp and B0001's BE coincide with another class's box)
+    assert st["frames:polyp"] == 4 and st["boxes:polyp"] == 5 and st["boxes:BE"] == 2 and not st.get("invalid_records")
 
 
 def test_duplicate_exports(tmp_path):
@@ -179,36 +183,81 @@ def test_duplicate_label_conflict_drops_every_copy(tmp_path):
 
 def test_hidden_class_and_coinciding_boxes(tmp_path):
     by, st = _run(make_raw(tmp_path))
-    r = by["EDD2020_NAF0000"]                                    # identical polyp / suspicious masks
+    r = by["EDD2020_NAF0000"]                                    # one region boxed as polyp AND suspicious, same masks
     assert r["segments"] is None and r["mask_labels"] == [] and r["labels"] == ["polyp", "suspicious"]
-    assert r["box_labels"] == ["suspicious", "polyp"] and r["grounded_box_skip"] == [0, 1]
+    assert r["boxes"] == [] and r["box_labels"] == [] and r["coinciding_box_labels"] == ["suspicious", "polyp"]
+    assert r["coinciding_boxes_rel"][0] == [round(20 / W, 6), round(20 / H, 6), round(40 / W, 6), round(30 / H, 6)]
     assert st["seg:dropped_hidden_class"] == 1
-    r = by["EDD2020_B0001"]                                      # cancer nested in BE: both stay visible
-    assert [s["label"] for s in r["segments"]] == ["BE", "cancer"] and r["grounded_box_skip"] == [0, 1]
+    r = by["EDD2020_B0001"]                                      # cancer filling most of the BE box: both boxes leave,
+    assert r["boxes"] == [] and r["coinciding_box_labels"] == ["cancer", "BE"]      # both masks stay, both visible
+    assert [s["label"] for s in r["segments"]] == ["BE", "cancer"] and r["mask_labels"] == ["BE", "cancer"]
+    assert r["labels"] == ["BE", "cancer"] and r.get("detection_ok", True)
     assert m.visible_fractions(m.order_masks({"BE": _mask(r, "BE"), "cancer": _mask(r, "cancer")}))["cancer"] == 1.0
-    assert st["box:coinciding_other_class"] == 4
+    assert (st["box:coinciding_other_class"], st["coinciding:frames"], st["coinciding:frames_without_box"]) == (4, 2, 2)
+    assert (st["coinciding:BE"], st["coinciding:cancer"], st["coinciding:polyp"], st["coinciding:suspicious"]) == \
+        (1, 1, 1, 1) and not st.get("coinciding:detection_off")
+    for s in ("EDD2020_NAF0000", "EDD2020_B0001"):               # the planner can draw no grounded box from them
+        assert not eligible(by[s], "grounded_box") and not eligible(by[s], "detection")
+    assert eligible(by["EDD2020_B0001"], "grounded_mask") and not eligible(by["EDD2020_NAF0000"], "grounded_mask")
 
 
-def test_groups_exams_near_duplicates_and_ead_copies(tmp_path):
+def test_split_coinciding_turns_detection_off_for_a_partial_class():
+    boxes, labels = [[10, 10, 50, 36], [12, 12, 44, 32], [70, 10, 20, 20]], ["BE", "cancer", "BE"]
+    f = m.split_coinciding(boxes, labels, 0.5, 100, 50)          # one BE box stays: BE's instance set is incomplete
+    assert f["boxes"] == [[70, 10, 20, 20]] and f["box_labels"] == ["BE"] and f["detection_ok"] is False
+    assert f["coinciding_box_labels"] == ["BE", "cancer"] and f["coinciding_boxes_rel"][0] == [0.1, 0.2, 0.5, 0.72]
+    f = m.split_coinciding([[0, 0, 10, 10], [0, 0, 10, 10], [50, 0, 10, 10]], ["polyp", "suspicious", "BE"], 0.5, 100, 50)
+    assert f["box_labels"] == ["BE"] and "detection_ok" not in f  # the pair leaves whole; BE stays complete
+    f = m.split_coinciding([[0, 0, 10, 10], [5, 0, 10, 10]], ["polyp", "BE"], 0.5, 100, 50)   # IoU 1/3: nothing leaves
+    assert f["box_labels"] == ["polyp", "BE"] and f["coinciding_box_labels"] == [] and "detection_ok" not in f
+
+
+def test_groups_exams_near_duplicates_runs_and_ead_copies(tmp_path):
     raw = make_raw(tmp_path)
     by, st = _run(raw)
     g = {s: r["group"] for s, r in by.items()}
     assert g["EDD2020_NAF0000"] == g["EDD2020_NAF0001"] == "EDD2020_NAF0000" and g["EDD2020_NAF0002"] == "EDD2020_NAF0002"
     assert g["EDD2020_INAB0000"] == g["EDD2020_INAB0001"] == "EDD2020_INAB0000"      # noisy copy, not a duplicate
     assert g["EDD2020_F0001"] == "EDD2020_F0001"                 # named by its kept member (F0000 was dropped)
-    assert g["EDD2020_B0000"] == "ead2020:EAD2020_MP1" and by["EDD2020_B0000"]["split"] == _side("ead2020", "EAD2020_MP1")
+    # B0000 is an ead2020 copy; B0001 (next number, same format and size, no EXIF) is in its run, so in its tied group
+    assert g["EDD2020_B0000"] == g["EDD2020_B0001"] == "ead2020:EAD2020_MP1"
+    assert by["EDD2020_B0000"]["split"] == by["EDD2020_B0001"]["split"] == _side("ead2020", "EAD2020_MP1")
     for s, r in by.items():
         if not r["group"].startswith("ead2020:"):
             assert r["split"] == _side("edd2020", r["group"]), s
     assert (st["group:exif_frames"], st["group:exif_exams"], st["group:exam_links"]) == (5, 3, 1)   # F pair: near-dup
-    assert st["group:ead2020_tied_frames"] == 1 and st["group:near_dup_links"] == 3   # AJ copy, F copy, INAB pair
+    assert st["group:ead2020_tied_frames"] == 2 and st["group:near_dup_links"] == 3   # AJ copy, F copy, INAB pair
+    # runs of the frames without EXIF: ACB0000 alone, AJ0000-0001, B0000-0001, INAB0000-0001 (only B is a new link)
+    assert (st["group:runs"], st["group:run_frames"], st["group:single_frame_runs"], st["group:run_links"]) == (4, 7, 1, 1)
     assert not any(d in json.dumps(r) for r in by.values() for d in (DATE_1[:10], DATE_2[:10], DATE_3[:10]))
     pairs = json.loads((raw / "_derived" / "near_dup_pairs.json").read_text())
     assert pairs["max_dist"] == m.PAIR_CACHE_MAX and len(pairs["frames"]) == N_FRAMES
     by2, _ = _run(raw)                                           # the cached pairs give the same groups
     assert {s: (r["group"], r["split"]) for s, r in by2.items()} == {s: (r["group"], r["split"]) for s, r in by.items()}
-    by3, st3 = _run(raw, _entry(exam_from_exif=False))           # without the exam rule the dates join nothing
+    by3, st3 = _run(raw, _entry(exam_from_exif=False, run_size_tol=None))   # neither rule: the dates join nothing
     assert by3["EDD2020_NAF0001"]["group"] == "EDD2020_NAF0001" and not st3.get("group:exif_exams")
+    assert by3["EDD2020_B0001"]["group"] == "EDD2020_B0001" and not st3.get("group:runs")
+    assert by3["EDD2020_B0001"]["split"] == _side("edd2020", "EDD2020_B0001")
+    by4, st4 = _run(raw, _entry(exam_from_exif=False))           # no exam rule: the EXIF frames are run-grouped too
+    assert by4["EDD2020_NAF0001"]["group"] == by4["EDD2020_NAF0002"]["group"] == "EDD2020_NAF0000"
+    assert st4["group:run_frames"] == N_FRAMES
+
+
+def test_frame_runs_rules():
+    shape = {"EDD2020_AJ0000": ("JPEG", 514, 480), "EDD2020_AJ0001": ("JPEG", 513, 480),   # 1 px jitter: one run
+             "EDD2020_AJ0002": ("JPEG", 521, 488),               # 8 px in both: still the run (tol 8, vs the previous)
+             "EDD2020_AJ0003": ("JPEG", 530, 488),               # 9 px: a new run
+             "EDD2020_AJ0004": ("BMP", 530, 488),                # format change: a new run
+             "EDD2020_AJ0006": ("BMP", 530, 488),                # a gap in the numbers (no AJ0005): a new run
+             "EDD2020_AJ0007": ("BMP", 530, 488),                # has an exam group: in no run, ends the current one
+             "EDD2020_AJ0008": ("BMP", 530, 488),
+             "EDD2020_B0000": ("BMP", 530, 488)}                 # another prefix: a new run
+    frames = {s: Path(f"{s}.jpg") for s in shape}
+    assert m.frame_runs(frames, shape, {"EDD2020_AJ0007"}, 8) == [
+        ["EDD2020_AJ0000", "EDD2020_AJ0001", "EDD2020_AJ0002"], ["EDD2020_AJ0003"], ["EDD2020_AJ0004"],
+        ["EDD2020_AJ0006"], ["EDD2020_AJ0008"], ["EDD2020_B0000"]]
+    assert m.frame_runs(frames, shape, set(), 0)[:2] == [["EDD2020_AJ0000"], ["EDD2020_AJ0001"]]   # exact sizes split
+    assert ["EDD2020_AJ0006", "EDD2020_AJ0007", "EDD2020_AJ0008"] in m.frame_runs(frames, shape, set(), 8)
 
 
 def test_resolve_groups_rules(tmp_path):
@@ -233,6 +282,13 @@ def test_resolve_groups_rules(tmp_path):
     ctx.args.update(ead2020_copies={}, near_dup_max_dist=0.3)
     with pytest.raises(AdapterError, match="cached pair range"):
         m.resolve_groups(ctx, frames, [])
+    frame(tmp_path, "EDD2020_AJ0003", field(9), size=(W + 9, H))   # 9 px wider than AJ0002: ends the AJ run
+    frames["EDD2020_AJ0003"] = tmp_path / "originalImages" / "EDD2020_AJ0003.jpg"
+    ctx.args.update(near_dup_max_dist=0.21, run_size_tol=8)
+    group, side = m.resolve_groups(ctx, frames, [])              # shapes read from the files
+    assert group["EDD2020_AJ0000"] == group["EDD2020_AJ0001"] == group["EDD2020_AJ0002"] == "EDD2020_AJ0000"
+    assert group["EDD2020_AJ0003"] == "EDD2020_AJ0003" and group["EDD2020_B0000"] == group["EDD2020_B0001"]
+    assert side["EDD2020_AJ0000"] == _side("edd2020", "EDD2020_AJ0000")
 
 
 def test_read_boxes_and_duplicate_sets(tmp_path):
@@ -290,6 +346,7 @@ def test_registry_entry():
     assert a["expected_frames"] == 386 and a["mask_threshold"] == 128 and 15 < a["mask_min_area"] < 43
     assert 0.02 < a["dup_max_dist"] < 0.155 and a["dup_max_dist"] < a["near_dup_max_dist"] < 0.229
     assert a["near_dup_max_dist"] <= m.PAIR_CACHE_MAX and 0 < a["mask_min_visible"] < 0.19 and a["exam_from_exif"] is True
+    assert 6 <= a["run_size_tol"] < 9         # same-scene neighbours differ by up to 6 px; the next size change is 9 px
     assert "holdout_frac" not in a and a["ead2020_namespace"] == "ead2020"
     ead = yaml.safe_load((DATASETS / "ead2020_artefacts.yaml").read_text())
     assert ead["source"]["download_group"] == "ead2020" and "holdout_frac" not in ead["adapter_args"]   # same hash rule
@@ -329,19 +386,37 @@ def test_real_release_layout():
 def test_real_release_records():
     st = Counter()
     recs = {r["frame"]: r for r in iter_dataset(ENTRY, raw_dir(ENTRY), None, st, source="raw")}
-    assert len(recs) == 382 and Counter(r["split"] for r in recs.values()) == {"train": 360, "holdout": 22}
+    assert len(recs) == 382 and Counter(r["split"] for r in recs.values()) == {"train": 373, "holdout": 9}
     assert not {"EDD2020_AJ0020", "EDD2020_F0002", "EDD2020_F0004", "EDD2020_NAF0042"} & set(recs)
-    assert [s for s, r in recs.items() if r.get("detection_ok") is False] == ["EDD2020_F0005", "EDD2020_F0006"]
+    assert [s for s, r in recs.items() if r.get("detection_ok") is False] == \
+        ["EDD2020_B0039", "EDD2020_B0074", "EDD2020_F0005", "EDD2020_F0006", "EDD2020_NAF0006"]
     assert sorted(s for s, r in recs.items() if not r["segments"]) == ["EDD2020_NAF0065", "EDD2020_NAF0068"]
     per = Counter((lab, r["split"]) for r in recs.values() for lab in r["labels"])
-    assert per == {("BE", "train"): 149, ("BE", "holdout"): 10, ("suspicious", "train"): 86, ("suspicious", "holdout"): 2,
-                   ("HGD", "train"): 67, ("HGD", "holdout"): 7, ("cancer", "train"): 49, ("cancer", "holdout"): 3,
-                   ("polyp", "train"): 118, ("polyp", "holdout"): 6}
+    assert per == {("BE", "train"): 154, ("BE", "holdout"): 5, ("suspicious", "train"): 85, ("suspicious", "holdout"): 3,
+                   ("HGD", "train"): 74, ("cancer", "train"): 51, ("cancer", "holdout"): 1,
+                   ("polyp", "train"): 122, ("polyp", "holdout"): 2}
     assert (st["group:exif_exams"], st["group:exif_frames"], st["group:near_dup_links"]) == (39, 103, 12)
-    assert st["groups"] == 309 and st["box:coinciding_other_class"] == 22 and not st.get("mask_box_classes_differ")
+    assert (st["group:runs"], st["group:run_frames"], st["group:single_frame_runs"]) == (50, 283, 22)
+    assert st["groups"] == 86 and not st.get("mask_box_classes_differ")
+    assert {r["group"] for r in recs.values() if r["split"] == "holdout"} == \
+        {"EDD2020_B0011", "EDD2020_B0035", "EDD2020_NAF0000"}
+    # the audit's near-identical pairs across the old holdout, and same-scene neighbours a few px apart in size
+    for x, y in [("AJ0059", "AJ0060"), ("INAB0032", "INAB0033"), ("ACB0004", "ACB0005"), ("ACB0012", "ACB0013"),
+                 ("B0060", "B0061"), ("AJ0018", "AJ0019"), ("INAB0002", "INAB0007")]:
+        assert recs[f"EDD2020_{x}"]["group"] == recs[f"EDD2020_{y}"]["group"], (x, y)
     tied = {s: r for s, r in recs.items() if r["group"].startswith("ead2020:")}
-    assert set(tied) == set(ENTRY["adapter_args"]["ead2020_copies"]) and {r["split"] for r in tied.values()} == {"train"}
+    assert set(ENTRY["adapter_args"]["ead2020_copies"]) <= set(tied) and len(tied) == 62
+    assert {r["split"] for r in tied.values()} == {"train"}
     assert recs["EDD2020_AJ0061"]["group"] == recs["EDD2020_AJ0087"]["group"]          # one scene, four frames
+    # coinciding boxes: 22 out of boxes / box_labels in 10 frames; 7 frames keep no box
+    assert st["box:coinciding_other_class"] == 22 == sum(len(r["coinciding_box_labels"]) for r in recs.values())
+    assert sorted(s for s, r in recs.items() if r["coinciding_box_labels"] and not r["boxes"]) == \
+        ["EDD2020_B0016", "EDD2020_B0060", "EDD2020_B0061", "EDD2020_B0071", "EDD2020_INAB0077", "EDD2020_NAF0065",
+         "EDD2020_NAF0068"]
+    assert Counter(lab for r in recs.values() for lab in r["box_labels"]) == \
+        {"BE": 278, "suspicious": 93, "HGD": 77, "cancer": 52, "polyp": 203}
+    for r in recs.values():                                      # no remaining box coincides with another class's box
+        assert not m.coinciding(r["boxes"], r["box_labels"], ENTRY["adapter_args"]["coincide_iou"]), r["frame"]
 
 
 @pytest.mark.skipif(not (REAL / "class_list.txt").exists() or not EAD_CACHE.exists(),

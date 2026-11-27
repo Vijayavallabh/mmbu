@@ -20,8 +20,8 @@ The archive is the released training set only (no test member; the 43 test frame
 frame is official 'train', decided before any file is listed. Any other entry under <root> raises: an unexpected folder
 must be looked at by a person before the adapter reads anything.
 
-Records: one per frame: labels = the frame's classes (sorted), boxes + box_labels (instances), segments = one
-uncompressed column-major COCO RLE per class mask, count None (no counting task).
+Records: one per frame: labels = the frame's classes (sorted, from all its boxes and masks), boxes + box_labels
+(instances), segments = one uncompressed column-major COCO RLE per class mask, count None (no counting task).
   - Mask cleaning: grey >= mask_threshold, 8-connected components under mask_min_area px erased (29 annotation specks of
     1-15 px over the 502 masks; the smallest kept component has 43 px).
   - Overlaps: classes overlap (suspicious, HGD or cancer inside BE in 51 / 17 / 21 frames; polyp with suspicious in 3,
@@ -29,10 +29,20 @@ uncompressed column-major COCO RLE per class mask, count None (no counting task)
     (later wins) keeps every nested class visible and the enclosing class loses the nested pixels. When a class would keep
     less than mask_min_visible of its pixels in that map (NAF0065 and NAF0068: one polyp annotated as both polyp and
     suspicious, masks IoU 0.98), the frame's segments are dropped (seg:dropped_hidden_class): a single-class outline of
-    the hidden class would be an empty sliver. Its boxes stay.
-  - Boxes overlapping a box of ANOTHER class at IoU >= coincide_iou (22 boxes in 10 frames: the three polyp/suspicious
-    pairs, and cancer or HGD lesions filling most of a BE segment) stay for detection and are listed in
-    rec['grounded_box_skip'], as ead2020 does; data_engine/render.py does not read that list yet.
+    the hidden class would be an empty sliver. Its boxes follow the rule below (in both frames the two boxes coincide).
+  - Coinciding boxes: a box overlapping a box of ANOTHER class at IoU >= coincide_iou is an ambiguous grounded-box region
+    (one box, two right answers). Measured: 22 boxes in 10 frames (box:coinciding_other_class): the three polyp boxes
+    also boxed as suspicious (NAF0006, NAF0065, NAF0068), cancer or HGD boxes filling most of a BE box (B0016, B0039,
+    B0060, B0061, B0071, B0074), a suspicious box on a BE box (B0039) and an HGD box on a suspicious box (INAB0077).
+    The planner (build_shards.eligible) and render.py draw grounded boxes from rec['boxes'], the same list detection
+    uses, and no record field can withhold one box from one task, so both boxes of each pair leave boxes / box_labels
+    (render.py unchanged). They stay in the record, unread by any consumer, as coinciding_box_labels and
+    coinciding_boxes_rel ([x, y, w, h] as fractions of the frame width and height, so the compact resize needs no
+    rescaling), and every mask stays: grounded_mask is unaffected. Detection loses them too: a frame that keeps other
+    boxes of a class it lost a box of has an incomplete instance set and gets detection_ok False (B0039 BE, B0074 BE,
+    NAF0006 polyp); a class whose boxes all left is not a detection target of that record. Seven frames keep no box
+    (B0016, B0060, B0061, B0071, INAB0077 keep their masks; NAF0065 and NAF0068 keep neither, so their records carry only
+    image-level labels and serve the metadata task).
 
 Duplicates: frames whose long-hash distance is <= dup_max_dist (4 pairs at <= 0.02, the next pair at 0.155) show the same
 image: AJ0019 = AJ0020 (byte-identical, two annotations with the same classes and box counts, mask IoU 0.93-0.98) and
@@ -43,7 +53,7 @@ differ (F0004 9 vs F0005 12 polyps, F0002 12 vs F0006 6), the kept record gets d
 so the instance count is unknown) and keeps its box- and mask-grounded uses.
 
 Groups (split.group_key near_duplicate_cluster; union-find over frames, named by the smallest stem that is not a dropped
-duplicate copy):
+duplicate copy; the side is core's group hash of that name, Context.assign):
   - near duplicates: long-hash distance <= near_dup_max_dist (0.21) between any two frames. Measured 2026-11-27: 12
     pairs, all the same scene (visual check: AJ0040/41, INAB0017/18/22/23, AJ0061/72/86/87, INAB0057/58 and the 4
     duplicate pairs); the first pair of two different examinations (AJ0072 ~ B0027) is at 0.229, and above 0.23 the
@@ -53,14 +63,30 @@ duplicate copy):
     two patients seen on one day share a group). The long hash cannot do this: same-date pairs other than the duplicate
     copies lie at 0.33-0.50, overlapping different dates (0.31 and up). The date is only read to join frames; no record or
     file stores it.
+  - frame runs (run_size_tol; the frame-block idea of red_lesion_endoscopy, with runs instead of fixed blocks): the ACB,
+    AJ, B and INAB frames (283) carry no exam metadata, and the audit of 2026-11-27 found same-exam frames on both sides
+    of the holdout that the long hash does not link (AJ0059 / AJ0060, INAB0032 / INAB0033). Frames of one exam are
+    numbered consecutively and share one export setting (visual check 2026-11-27). Within a prefix, in number order, a
+    frame without an exam group joins the run of the frame numbered just before it when both have the same file format
+    and their widths and heights differ by at most run_size_tol px; a frame of an exam group, a gap in the numbers, a
+    format change or a larger size change starts a new run. The tolerance absorbs the crop jitter of one export:
+    same-scene neighbours differ by up to 6 px (ACB0004 391x370 / ACB0005 392x364; 1-5 px for ACB0007 / ACB0008 /
+    ACB0009, ACB0010 / ACB0011, ACB0012 / ACB0013, B0060 / B0061, AJ0018 / AJ0019, INAB0002 / INAB0001 and INAB0003;
+    visual check 2026-11-27), and the next larger change between consecutive frames is 9 px (B0094 391x365 / B0095
+    391x356). Exact sizes would leave each of those same-scene pairs in two groups. Measured: 50 runs (22 single frames).
+    A run may hold several exams of one export in sequence, which only makes groups coarser: the largest, AJ0025-AJ0088
+    (64 frames at 513x513), holds e.g. AJ0052-AJ0060 (one NBI lesion) and AJ0061-AJ0069 (one nodule); ACB0007-ACB0015
+    holds at least four exams. Known limit: B interleaves two export sizes (391x365 and 514x480 frames alternate in
+    places), so a single odd frame (B0010, B0017, B0019, B0023, B0049, B0062, B0073, B0078, B0095) splits the runs around
+    it; near-identical frames are still joined by the long hash.
   - ead2020 copies (ead2020_copies): six frames are also frames of ead2020_artefacts (ACB0001, B0001 and B0097
     byte-identical files, md5; INAB0079 re-cropped; INAB0000 / INAB0001 the same scene, hash distance 0.16), whose
     registry notes ask for one holdout side. A group holding such a frame is named 'ead2020:<EAD group>' and takes that
     EAD group's side under core's hash keyed by ead2020_namespace (as ead2020_artefacts computes it), instead of its own.
-    A group tied to two EAD groups raises.
-Frames of the other prefixes (ACB, AJ, B, INAB) have no exam metadata, so same-exam frames with different views can still
-sit on both sides of the holdout. The pairwise distances <= PAIR_CACHE_MAX are cached in <raw>/_derived/near_dup_pairs.json
-and recomputed when the frame list changes.
+    A group tied to two EAD groups raises. Five of the copies are in EAD group MP1, so their runs (B0000-B0001, B0097,
+    INAB0000-INAB0038, INAB0061-INAB0079) form one group of 61 frames on EAD's train side.
+The pairwise distances <= PAIR_CACHE_MAX are cached in <raw>/_derived/near_dup_pairs.json and recomputed when the frame
+list changes.
 """
 from __future__ import annotations
 
@@ -82,7 +108,7 @@ from data_engine.guard import assert_not_quarantined
 
 ROOT_ENTRIES = {"originalImages", "bbox", "masks", "masksPerClass", "class_list.txt", "EDD_readme.md", "EDD_readme.html",
                 "EDD_readme.pdf", "license.txt"}
-FRAME = re.compile(r"^(?P<stem>EDD2020_(?P<prefix>[A-Z]+)\d{4})\.jpg$")
+FRAME = re.compile(r"^(?P<stem>EDD2020_(?P<prefix>[A-Z]+)(?P<num>\d{4}))\.jpg$")
 BOX_FILE = re.compile(r"^(?P<stem>EDD2020_[A-Z]+\d{4})\.txt$")
 MASK_FILE = re.compile(r"^(?P<stem>EDD2020_[A-Z]+\d{4})_(?P<cls>[A-Za-z]+)\.tif$")
 PAIR_CACHE_MAX = 0.25
@@ -188,6 +214,23 @@ def coinciding(boxes: list, labels: list, min_iou: float) -> list[int]:
     return sorted(hit)
 
 
+def split_coinciding(boxes: list, labels: list, min_iou: float, w: int, h: int) -> dict:
+    """Record fields with the coinciding boxes (`coinciding`) taken out of boxes / box_labels: they move to
+    coinciding_box_labels and coinciding_boxes_rel ([x, y, w, h] as fractions of the frame, 6 decimals: valid at any
+    stored size). detection_ok is False when a class keeps some of its boxes but lost others (an incomplete instance
+    set); a class that lost every box is simply no detection target of the record."""
+    gone = coinciding(boxes, labels, min_iou)
+    gone_set = set(gone)
+    keep = [i for i in range(len(boxes)) if i not in gone_set]
+    out = {"boxes": [boxes[i] for i in keep], "box_labels": [labels[i] for i in keep],
+           "coinciding_box_labels": [labels[i] for i in gone],
+           "coinciding_boxes_rel": [[round(boxes[i][0] / w, 6), round(boxes[i][1] / h, 6), round(boxes[i][2] / w, 6),
+                                     round(boxes[i][3] / h, 6)] for i in gone]}
+    if set(out["coinciding_box_labels"]) & set(out["box_labels"]):
+        out["detection_ok"] = False
+    return out
+
+
 def read_mask(path: Path, size: tuple[int, int], threshold: int, min_area: int, stats: Counter) -> np.ndarray | None:
     """HxW bool class mask (grey >= threshold, components under min_area px erased), or None if it does not fit the
     frame."""
@@ -255,6 +298,38 @@ def exam_key(path: Path) -> str | None:
     return f"{str(ex.get(EXIF_MAKE) or '').strip(chr(0))}|{str(ex.get(EXIF_MODEL) or '').strip(chr(0))}|{dt[:10]}"
 
 
+def frame_shape(path: Path) -> tuple[str, int, int]:
+    """(decoded file format, width, height) of a frame."""
+    with Image.open(path) as im:
+        return im.format, im.size[0], im.size[1]
+
+
+def frame_runs(frames: dict[str, Path], shape: dict[str, tuple[str, int, int]], exclude: set[str], tol: int
+               ) -> list[list[str]]:
+    """Runs of consecutively numbered frames of one export: within a prefix, in number order, a frame joins the run of the
+    frame numbered just before it when both have the same format (`shape`: stem -> (format, width, height)) and their
+    widths and heights differ by at most `tol` px. A frame in `exclude` (it has an exam group) belongs to no run and ends
+    the current one, as do a gap in the numbers, a format change and a larger size change. Single-frame runs included."""
+    by_prefix = defaultdict(list)
+    for s, p in frames.items():
+        m = FRAME.match(p.name)
+        by_prefix[m["prefix"]].append((int(m["num"]), s))
+    runs: list[list[str]] = []
+    for prefix in sorted(by_prefix):
+        prev = None                                        # (number, format, width, height) of the run's last frame
+        for n, s in sorted(by_prefix[prefix]):
+            if s in exclude:
+                prev = None
+                continue
+            fmt, w, h = shape[s]
+            if prev and n == prev[0] + 1 and fmt == prev[1] and abs(w - prev[2]) <= tol and abs(h - prev[3]) <= tol:
+                runs[-1].append(s)
+            else:
+                runs.append([s])
+            prev = (n, fmt, w, h)
+    return runs
+
+
 class UnionFind:
     def __init__(self, items):
         self.parent = {x: x for x in items}
@@ -287,10 +362,12 @@ def side_in_namespace(ctx: Context, namespace: str, group: str) -> str:
     return other.assign(group)
 
 
-def resolve_groups(ctx: Context, frames: dict[str, Path], pairs, drop: set[str] = frozenset()
-                   ) -> tuple[dict[str, str], dict[str, str]]:
-    """({stem: group}, {group: side}) from near-duplicate links, EXIF exam dates and the ead2020 copies. A group is named
-    by its smallest member that is not a dropped duplicate copy (`drop`)."""
+def resolve_groups(ctx: Context, frames: dict[str, Path], pairs, drop: set[str] = frozenset(),
+                   shape: dict[str, tuple[str, int, int]] | None = None) -> tuple[dict[str, str], dict[str, str]]:
+    """({stem: group}, {group: side}) from near-duplicate links, EXIF exam dates, frame runs (frames without an exam
+    group, when run_size_tol is set; `shape` gives each frame's (format, width, height), read from the files when None)
+    and the ead2020 copies. A group is named by its smallest member that is not a dropped duplicate copy (`drop`); its
+    side is core's group hash of that name, or the EAD group's side for a group tied to an ead2020 copy."""
     a = ctx.args
     uf = UnionFind(frames)
     max_dist = float(a["near_dup_max_dist"])
@@ -299,18 +376,31 @@ def resolve_groups(ctx: Context, frames: dict[str, Path], pairs, drop: set[str] 
     for x, y, d in pairs:
         if d <= max_dist and uf.union(x, y):
             ctx.stats["group:near_dup_links"] += 1
+    in_exam: set[str] = set()
     if a.get("exam_from_exif"):
         exams = defaultdict(list)
         for s in sorted(frames):
             k = exam_key(frames[s])
             if k:
                 exams[k].append(s)
-        ctx.stats["group:exif_frames"] += sum(len(v) for v in exams.values())
+        in_exam = {s for members in exams.values() for s in members}
+        ctx.stats["group:exif_frames"] += len(in_exam)
         ctx.stats["group:exif_exams"] += len(exams)
         for members in exams.values():
             for s in members[1:]:
                 if uf.union(members[0], s):
                     ctx.stats["group:exam_links"] += 1
+    if a.get("run_size_tol") is not None:
+        if shape is None:
+            shape = {s: frame_shape(p) for s, p in frames.items()}
+        runs = frame_runs(frames, shape, in_exam, int(a["run_size_tol"]))
+        ctx.stats["group:runs"] += len(runs)
+        ctx.stats["group:run_frames"] += sum(len(r) for r in runs)
+        ctx.stats["group:single_frame_runs"] += sum(len(r) == 1 for r in runs)
+        for members in runs:
+            for s in members[1:]:
+                if uf.union(members[0], s):
+                    ctx.stats["group:run_links"] += 1
     copies = {s: v for s, v in (a.get("ead2020_copies") or {}).items()}
     unknown = sorted(set(copies) - set(frames))
     if unknown:
@@ -383,15 +473,15 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     min_visible = float(a.get("mask_min_visible", 0.0))
     coincide_iou, dup_iou = float(a.get("coincide_iou", 0.5)), float(a.get("dup_iou", 0.95))
 
-    size, boxes, box_labels = {}, {}, {}
+    size, shape, boxes, box_labels = {}, {}, {}, {}
     for s, p in frames.items():
-        with Image.open(p) as im:
-            size[s] = im.size
-            ctx.stats[f"format:{im.format}"] += 1
+        shape[s] = frame_shape(p)
+        size[s] = shape[s][1:]
+        ctx.stats[f"format:{shape[s][0]}"] += 1
         boxes[s], box_labels[s] = read_boxes(box_files[s], names, *size[s], dup_iou, ctx.stats)
     pairs = near_dup_pairs(frames, ctx.raw / "_derived" / "near_dup_pairs.json")
     drop, no_det = resolve_duplicates(ctx, duplicate_sets(pairs, float(a["dup_max_dist"])), size, box_labels)
-    group_of, side_of = resolve_groups(ctx, frames, pairs, drop)
+    group_of, side_of = resolve_groups(ctx, frames, pairs, drop, shape)
 
     used_groups = Counter()
     for s in sorted(frames):
@@ -418,9 +508,18 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if not boxes[s] and not mask_labels:
             ctx.stats["skip:no_annotation"] += 1
             continue
-        skip = coinciding(boxes[s], box_labels[s], coincide_iou)
-        ctx.stats["box:coinciding_other_class"] += len(skip)
-        for lab in box_labels[s]:
+        box_fields = split_coinciding(boxes[s], box_labels[s], coincide_iou, w, h)
+        gone = box_fields["coinciding_box_labels"]
+        ctx.stats["box:coinciding_other_class"] += len(gone)
+        if gone:
+            ctx.stats["coinciding:frames"] += 1
+        if gone and not box_fields["boxes"]:
+            ctx.stats["coinciding:frames_without_box"] += 1
+        if box_fields.get("detection_ok") is False:
+            ctx.stats["coinciding:detection_off"] += 1
+        for lab in gone:
+            ctx.stats[f"coinciding:{lab}"] += 1
+        for lab in box_fields["box_labels"]:
             ctx.stats[f"boxes:{lab}"] += 1
         for lab in labels:
             ctx.stats[f"frames:{lab}"] += 1
@@ -428,9 +527,8 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         ctx.stats[f"prefix:{prefix}"] += 1
         group = group_of[s]
         used_groups[group] += 1
-        fields = {"labels": labels, "boxes": boxes[s], "box_labels": box_labels[s], "segments": segments,
-                  "mask_labels": mask_labels, "count": None, "size": [w, h], "grounded_box_skip": skip, "frame": s,
-                  "source_prefix": prefix, "group_override": group}
+        fields = {"labels": labels, **box_fields, "segments": segments, "mask_labels": mask_labels, "count": None,
+                  "size": [w, h], "frame": s, "source_prefix": prefix, "group_override": group}
         if s in no_det:
             fields["detection_ok"] = False
         rel = frames[s].relative_to(ctx.raw).as_posix()
