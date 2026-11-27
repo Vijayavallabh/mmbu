@@ -31,15 +31,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import sys
-import time
 import zipfile
 from collections import Counter
 from pathlib import Path
 
 from data_engine.fetch_lists import arcade_members as members
+from data_engine.fetch_lists import reference_only as R
+from data_engine.fetch_lists.reference_only import log as _log, now as _now
 
 SET_NAME = "arcade_test"
 ENTRY = members.ENTRY                    # 'arcade_syntax'; arcade_stenosis carries the same single ref
@@ -77,16 +77,6 @@ def registered_ref(entries: dict | None = None) -> tuple[str, int]:
     return str(ref["ref"]), int(ref["bytes"])
 
 
-def _now() -> str:
-    return time.strftime("%Y-%m-%dT%H:%M:%S")
-
-
-def _log(group_dir: Path, line: dict) -> None:
-    group_dir.mkdir(parents=True, exist_ok=True)
-    with open(group_dir / "download_log.jsonl", "a") as f:
-        f.write(json.dumps(line) + "\n")
-
-
 def listing(fetch=None, size: int | None = None) -> dict:
     """Ledger gate, size check and central directory (no member data): {url, size, frames, counts, compressed_bytes}."""
     from data_engine.fetchers import _http_size, _pinned_range, _RangeFile
@@ -107,7 +97,7 @@ def listing(fetch=None, size: int | None = None) -> dict:
 
 def frames_on_disk(ref_dir: Path = REF_DIR) -> list[str]:
     """Member names of the frames below ref_dir."""
-    return sorted(p.relative_to(ref_dir).as_posix() for p in ref_dir.glob(FRAME_GLOB) if p.is_file())
+    return R.images_on_disk(ref_dir, FRAME_GLOB)
 
 
 def fetch_frames(ref_dir: Path = REF_DIR, group_dir: Path = GROUP_DIR, fetch=None, size: int | None = None,
@@ -140,21 +130,9 @@ def fetch_frames(ref_dir: Path = REF_DIR, group_dir: Path = GROUP_DIR, fetch=Non
 
 def confirm_deleted(ref_dir: Path = REF_DIR, group_dir: Path = GROUP_DIR, entries: tuple[str, ...] = ENTRIES) -> dict:
     """After the deletion by hand: no file may be left below ref_dir (frames or fetch state), and the group's raw
-    fingerprint should equal the compact caches' again. Logged either way; raises when a file is left."""
-    from data_engine.adapters.core import compact_root, raw_fingerprint
-    left = [os.path.join(d, f) for d, _, fs in os.walk(ref_dir) for f in fs] if ref_dir.exists() else []
-    fp = raw_fingerprint(group_dir)
-    caches = {}
-    for eid in entries:
-        mf = compact_root() / eid / "manifest.json"
-        caches[eid] = (json.loads(mf.read_text()).get("raw_fingerprint") == fp) if mf.exists() else None
-    line = {"dataset_id": ENTRY, "group": group_dir.name, "module": MODULE, "purpose": PURPOSE, "dest": str(ref_dir),
-            "event": "reference_only_deleted" if not left else "reference_only_files_left", "files_left": len(left),
-            "raw_fingerprint": fp, "compact_raw_fingerprint_match": caches, "time": _now()}
-    _log(group_dir, line)
-    if left:
-        raise SystemExit(f"{len(left)} file(s) left below {ref_dir}, e.g. {left[:2]}")
-    return line
+    fingerprint should equal the compact caches' again (reference_only.confirm_deleted). Logged either way; raises
+    when a file is left."""
+    return R.confirm_deleted(ref_dir, group_dir, entries, ENTRY, MODULE, PURPOSE)
 
 
 def main(argv: list[str] | None = None) -> int:
