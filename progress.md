@@ -856,3 +856,14 @@
     cutoff would let re-takes of testing eyes into training. No other fundus set matches (nearest >= 0.299).
   - Extension 2 must re-check every v8 candidate and MSV set against idrid_test; existing manifests lack it, so
     prepare_data would refuse them. IDRiD's training_hold is lifted after the same-eye grouping fix merges.
+- 2026-11-27 10:10 CATARACTS adapter merged (8ee5751; workflow wf_14c4beae-9fe, independent audit: pass).
+  - Records: cataracts_tool 3,366 (2,594 train / 772 holdout); cataracts_step 4,806 (3,926 / 880). One frame per second
+    from the 21 training microscope videos (29.2 fps, every frame decoded and checked against the ground-truth rows).
+  - Tool records need exactly one tool in use and both experts agreeing. Step records need the same step for +-2 s.
+  - Holdout follows CaDIS (videos 5, 7, 16, 25; CaDIS VideoN = CATARACTS trainN).
+  - Audit minors left: the Video25 offset sentence (CaDIS omits ~4,850 frames later on), the fork choice in mp_context,
+    and a label-alignment test in the +k direction.
+- 2026-11-27 10:10 Side-agent note relayed by the user: the pulmonology drop (dev aggregates 0.8B 31.0 -> 25.4-25.6%, 9B
+  41.6 -> 36.9%). Investigation workflow wf_62b5f6cf-2dc on our own data only: data diff v6 -> v7, MSV per chest
+  dataset with answer-vocabulary shifts, an unseen-chest probe, and a synthesizer that proposes data-only fixes for
+  v8 with verification on our data.
