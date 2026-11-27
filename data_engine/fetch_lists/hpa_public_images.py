@@ -3,14 +3,14 @@
   uv run python -m data_engine.fetch_lists.hpa_public_images list                 # selection -> URL list, no request
   uv run python -m data_engine.fetch_lists.hpa_public_images fetch [--limit N] [--workers 4] [--interval 0.2]
 
-The registry's image ref (http https://images.proteinatlas.org/, needs_human 'per-image list fetch') stays as it is
-(it feeds the ledger terms_hash); data_engine.download reports it as a human action, and this module is the list
-fetcher that note asks for:
+The registry's image ref (http https://images.proteinatlas.org/, needs_human 'per-image list fetch ...') is not
+resolved in code (it feeds the ledger terms_hash); data_engine.download reports it as a human action, and this module
+is the list fetcher that note asks for (its kind (a): the two channel JPEGs):
 - `list` runs the adapter's own selection (data_engine.adapters.custom.hpa_public.load_selection, registry
   adapter_args.selection; tables downloaded by data_engine.download) and writes the selected fields to
   hpa_public_images.json beside this file (committed, reviewable) and the plain URL list to
   <raw>/_fetch/images/urls.txt: per field exactly <prefix>_green.jpg and <prefix>_blue.jpg, never the red
-  (microtubules) or yellow (ER) channel, the composite or the TIFFs, and nothing else on the host.
+  (microtubules) or yellow (ER) channel, the composite (dedup-only, below) or the TIFFs, and nothing else on the host.
 - `fetch` requests each URL of that list only after data_engine.registry.ledger.assert_download_allowed(
   'hpa_public_subcellular', url) (approved row, unchanged terms, host on the entry's allowlist; registry and ledger
   re-read every GATE_REFRESH_S) and after check_url (the exact channel-JPEG pattern on images.proteinatlas.org, and a
@@ -22,6 +22,15 @@ fetcher that note asks for:
   line in data_engine.download's format to <raw>/download_log.jsonl (failed URLs under 'deferred', so a group with a
   partial fetch is never released; HTTP 404 under 'flags'). The raw budget (download.check_budget) is checked before the
   run and after every BUDGET_EVERY_GB.
+
+Composites (user decision 2026-11-27): the registry image ref now also covers HPA's red-green-blue composite
+<prefix>_blue_red_green.jpg of the TRAINING records only (fields whose gene is on the train side of the gene holdout),
+requested only to be hashed for the decontamination and never trained on, rendered or cached (registry notes: composite
+dedup plan). This module does not request composites: URL_RE, check_url and urls_of stay on the two channel JPEGs, so a
+composite URL is refused before any request. The composite list and fetch are a separate mode, not written yet, with
+the same gate and pacing, its own training-field list and the dedup-only folder <raw>/_dedup_only/composites/. The image
+ref changed, so its terms_hash changed: the ledger gate refuses every URL of this entry until the coordinator re-approves
+the row.
 """
 from __future__ import annotations
 
