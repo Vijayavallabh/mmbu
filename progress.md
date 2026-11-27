@@ -1043,3 +1043,16 @@
     worktree or raw left). Resumed on the new account (workflow wf_b5bfbde6-cb6, task wvpmwdqda).
   - Open Kidney US: the OneDrive share API needs sign-in (401), so the images are a user manual drop. The two label
     CSVs were fetched from the registered GitHub refs after approval (bytes match).
+- 2026-11-27 21:24 Side-agent note (relayed): check v8's metadata rows before trusting tonight's results. Checked
+  sft/v8 and sft/v7 directly:
+  - v8: 86,442 official-format targets, every one with exactly the requested keys in the requested order, valid JSON
+    and no extra top-level keys.
+  - Requested-field counts: 2 fields 747, 3 fields 20,679, 4 fields 28,986, 5 fields 27,940, 6 fields 8,090 (same
+    shape as v7). The prompt is the official Pass-2 prompt verbatim.
+  - Only two distinct perception_rationale sentences, in v7 and v8 alike. v7 also had 9,465 other-style (flat)
+    targets; v8 has none.
+  - Conclusion: no data bug. The v8 0.8B Pass-2 failures are run-to-run generation instability (dose arms on
+    near-identical data range from 0% to 7% failures; one omits fields). Tonight's 9B and KD results stay usable;
+    check their Pass-2 parse rates before adopting a checkpoint.
+  - v9 candidates (verify on MSV meta): varied, field-grounded perception rationales instead of two constants; a
+    small share of contrastive answer styles (v7 had 17% and was steadier); a short final format-polish stage.
