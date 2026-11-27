@@ -4,6 +4,9 @@
 # (github.com/CAMMA-public/cholect50), the dataset paper (Nwoye et al., Rendezvous, Medical Image Analysis 78, 102433, 2022;
 # arXiv:2109.03223, Table 1) and the split paper (Nwoye & Padoy, arXiv:2204.05235, Tables 2-4). Nothing was downloaded; the
 # dataset is released through a request form, which a human must fill in.
+# 2026-11-27: the team's manual drop was reviewed and only the 12 usable videos extracted (fetch_config cholect50.extract);
+# the adapter (data_engine/adapters/custom/cholect50.py) was written on those files, and the label natives, split notes and
+# adapter_args below were checked against them.
 id: cholect50_verb
 name: "CholecT50: laparoscopic cholecystectomy action triplets - surgical action verb (10-verb vocabulary)"
 version: "CholecT50 official release of 2023-02-20 (README: 'CholecT50 dataset is released for public use under CC BY-NC-SA 4.0
@@ -78,19 +81,22 @@ split:
     baseline test videos 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35, 39 excluded) are VID01, 02, 04, 13, 15, 18, 23, 25, 27, 31, 36,
     40. One video = one patient; video ids are shared with Cholec80 ('The video IDs ... are consistent across these datasets',
     README-Splits), so the holdout uses holdout_namespace cholecseg8k with groups 'videoNN', and VID01 / VID02 (cholec80_* val
-    videos) are holdout here too."
+    videos) are holdout here too. Verified 2026-11-27: the extraction holds exactly these 12 videos (videos/VIDxx and
+    labels/VIDxx.json, 25,489 frames); all are Rendezvous training videos, so every record is official_split train, VID01 /
+    VID02 records are split holdout, the ten other videos hash to train under cholecseg8k, and no validation video is on
+    disk (official_split val: 0 records)."
 tasks:
-  - {type: ungrounded_classification, label_source: "labels/VIDxx.json annotations: per frame a list of triplet instance vectors whose verb ID maps to categories.verb (README-Format); a frame becomes a record only when all its triplet instances share one verb other than the null verb"}
+  - {type: ungrounded_classification, label_source: "labels/VIDxx.json annotations: per frame a list of triplet instance vectors whose verb ID maps to categories.verb (README-Format; verified 2026-11-27: the verb ID is item 8 of the 15-value vector); a frame becomes a record only when all its triplet instances share one verb other than the null verb"}
 labels:
-  - {native: "grasp", target: "grasp", renderings: ["grasp", "grasping"], synonyms: ["hold"], provenance: "arXiv:2109.03223 Table 1 (verb labels and counts: aspirate 3122, clip 3070, coagulate 5202, cut 1897, dissect 49247, grasp 15931, irrigate 572, null-verb 10841, pack 328, retract 70795); github.com/CAMMA-public/cholect50 README ('10 verbs'). Native strings from categories.verb in the JSON, verify on download"}
-  - {native: "retract", target: "retract", renderings: ["retract", "retraction"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (retract 70795)"}
-  - {native: "dissect", target: "dissect", renderings: ["dissect", "dissection"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (dissect 49247)"}
-  - {native: "coagulate", target: "coagulate", renderings: ["coagulate", "coagulation"], synonyms: ["cauterize"], provenance: "arXiv:2109.03223 Table 1 (coagulate 5202)"}
-  - {native: "clip", target: "clip", renderings: ["clip", "clipping"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (clip 3070)"}
-  - {native: "cut", target: "cut", renderings: ["cut", "cutting"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (cut 1897)"}
-  - {native: "aspirate", target: "aspirate", renderings: ["aspirate", "aspiration"], synonyms: ["suction"], provenance: "arXiv:2109.03223 Table 1 (aspirate 3122)"}
-  - {native: "irrigate", target: "irrigate", renderings: ["irrigate", "irrigation"], synonyms: [], provenance: "arXiv:2109.03223 Table 1 (irrigate 572)"}
-  - {native: "pack", target: "pack", renderings: ["pack", "packing"], synonyms: ["bag the specimen"], provenance: "arXiv:2109.03223 Table 1 (pack 328; '<grasper, pack, gallbladder> ∪ <grasper, store, gallbladder> → <grasper, pack, gallbladder>')"}
+  - {native: "grasp", target: "grasp", renderings: ["grasp", "grasping"], synonyms: ["hold"], provenance: "labels/VIDxx.json categories.verb id 0 'grasp' (native strings verified 2026-11-27: categories.verb is identical in the 12 extracted JSONs, ids 0-8 = the nine natives, id 9 'null_verb' is never a class); arXiv:2109.03223 Table 1 (verb labels and counts: aspirate 3122, clip 3070, coagulate 5202, cut 1897, dissect 49247, grasp 15931, irrigate 572, null-verb 10841, pack 328, retract 70795); github.com/CAMMA-public/cholect50 README ('10 verbs')"}
+  - {native: "retract", target: "retract", renderings: ["retract", "retraction"], synonyms: [], provenance: "labels/VIDxx.json categories.verb id 1 'retract'; arXiv:2109.03223 Table 1 (retract 70795)"}
+  - {native: "dissect", target: "dissect", renderings: ["dissect", "dissection"], synonyms: [], provenance: "labels/VIDxx.json categories.verb id 2 'dissect'; arXiv:2109.03223 Table 1 (dissect 49247)"}
+  - {native: "coagulate", target: "coagulate", renderings: ["coagulate", "coagulation"], synonyms: ["cauterize"], provenance: "labels/VIDxx.json categories.verb id 3 'coagulate'; arXiv:2109.03223 Table 1 (coagulate 5202)"}
+  - {native: "clip", target: "clip", renderings: ["clip", "clipping"], synonyms: [], provenance: "labels/VIDxx.json categories.verb id 4 'clip'; arXiv:2109.03223 Table 1 (clip 3070)"}
+  - {native: "cut", target: "cut", renderings: ["cut", "cutting"], synonyms: [], provenance: "labels/VIDxx.json categories.verb id 5 'cut'; arXiv:2109.03223 Table 1 (cut 1897)"}
+  - {native: "aspirate", target: "aspirate", renderings: ["aspirate", "aspiration"], synonyms: ["suction"], provenance: "labels/VIDxx.json categories.verb id 6 'aspirate'; arXiv:2109.03223 Table 1 (aspirate 3122)"}
+  - {native: "irrigate", target: "irrigate", renderings: ["irrigate", "irrigation"], synonyms: [], provenance: "labels/VIDxx.json categories.verb id 7 'irrigate'; arXiv:2109.03223 Table 1 (irrigate 572)"}
+  - {native: "pack", target: "pack", renderings: ["pack", "packing"], synonyms: ["bag the specimen"], provenance: "labels/VIDxx.json categories.verb id 8 'pack'; arXiv:2109.03223 Table 1 (pack 328; '<grasper, pack, gallbladder> ∪ <grasper, store, gallbladder> → <grasper, pack, gallbladder>')"}
 question:
   options_name: "surgical action"
   context: "A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy"
@@ -107,27 +113,47 @@ metadata:
     cholecystectomy surgery'; 'The videos are collected in Strasbourg, France'; 'The images are extracted at 1 fps'); README-Format
     ('frames corresponding to out-of-body views are entirely blacked') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml);
     field values identical to cholec80_tool"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/cholect50.py (module name = download_group; not written yet), mode verb; shared with cholect50_target (mode target)
+adapter: custom                      # module data_engine/adapters/custom/cholect50.py (module name = download_group), mode verb; shared with cholect50_target (mode target)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). Layout from README-Format, not from
-    the files"
+  status: "WRITTEN 2026-11-27 (verified on the 12 extracted videos, 25,489 frames): 4,005 records = train 2,979 (dissect 962,
+    retract 892, grasp 759, coagulate 143, cut 87, clip 69, aspirate 51, pack 11, irrigate 5) / holdout 1,026 = VID01 +
+    VID02 (grasp 294, dissect 291, retract 132, cut 98, aspirate 89, coagulate 66, clip 44, pack 7, irrigate 5) / val 0
+    (official_split train for all); skipped frames: no action 2,104, several verbs 12,347, null_verb only 550, null_verb
+    beside another verb 1,939, stride 4,517, black 27"
   mode: verb
+  root: CholecT50                     # <raw>/CholecT50/{videos,labels}
   train_videos: [4, 13, 15, 18, 23, 25, 27, 31, 36, 40]
   holdout_videos: [1, 2]              # cholec80_* val videos under holdout_namespace cholecseg8k
   holdout_namespace: cholecseg8k
-  group_from: "VIDxx folder -> group 'videoNN' (same ids as Cholec80)"
-  never_decode: "every VIDxx not in train_videos or holdout_videos, decided from the folder name before any frame or JSON is read"
+  group_from: "VIDxx folder -> group 'videoNN' (same ids as Cholec80)"   # set by the adapter (group_override), not parsed by core
+  never_decode: "every VIDxx not in train_videos or holdout_videos, decided from the folder name before any frame or JSON is read
+    (the adapter raises if one is on disk; the module's USABLE set also refuses listing a test or validation video)"
   record_rule: "frames with at least one triplet instance whose verbs are all the same non-null verb; blacked-out (all-zero)
-    frames dropped; stride per class for balance"
-  label_values: {null-verb: null}     # instrument present but no action: never a class
+    frames dropped; stride per class for balance (class_stride_s)"
+  label_values: {null_verb: null}     # categories.verb id 9 (instrument present but no action): never a class
+  class_stride_s: {dissect: 3, retract: 3}   # a frame (= second) f labelled c is kept when f % stride == 0; other classes: every frame
+  layout: "verified 2026-11-27 on the 12 extracted videos: videos/VIDxx/NNNNNN.png (0-based frame index zero-padded to 6 digits,
+    no gaps; all 25,489 frames 854 x 480 8-bit RGB PNG) and labels/VIDxx.json (keys annotations, fps 1, num_frames = number of
+    PNGs, video, categories, info version 2.0, licenses); annotations maps frame -> list of 15-value vectors [triplet,
+    instrument, SC, BX, BY, BW, BH, verb, target, SC, BX, BY, BW, BH, phase]: SC always 1, boxes always -1 (release 2.0),
+    triplet name = '<instrument>,<verb>,<target>' of its ids (= label_mapping.txt) on all 40,474 action vectors, frames
+    without an action hold one all -1 vector (2,104 frames), one phase per frame; categories identical in the 12 JSONs;
+    434 frames entirely black (RGB 0 0 0), every other frame has a pixel above 30"
+  sampling: "frames 25,489; with an action 23,385, of which one shared non-null verb 8,549, several verbs 12,347, null_verb
+    only 550, null_verb beside another verb 1,939; 28 single-verb frames are black (27 grasp, 1 retract); strides then
+    keep a third of the dissect and retract frames"
   layout_evidence: "https://github.com/CAMMA-public/cholect50/blob/master/docs/README-Format.md (videos/VIDxx/NNNNNN.png at 1 fps,
-    labels/VIDxx.json with categories.verb and per-frame 15-value instance vectors, label_mapping.txt)"
+    labels/VIDxx.json with categories.verb and per-frame 15-value instance vectors, label_mapping.txt); files checked
+    2026-11-27 (layout above); the shipped README.md gives no format details ('Please, visit our GitHub page for details on
+    the data structure and format') but states 'frames corresponding to extra-abdominal views are censored by entirely black
+    (RGB 0 0 0) frames'"
 size_gb: 45.0
 notes: "CholecT50: 50 cholecystectomy videos (45 from Cholec80, 5 from the in-house Cholec120), 100.9K frames at 1 fps, 151K
   triplet instances over 100 triplet classes composed from 6 instruments, 10 verbs and 15 targets, plus 7 phases. This entry uses
   the verb component only (instrument and phase repeat cholec80_tool / cholec80_phase; the target component is cholect50_target).
-  Records: the 12 usable videos hold roughly 24,000 frames (about 2,000 per video); frames with a single non-null verb are the
-  majority, so about 10,000-15,000 candidate frames before per-class capping (estimate). Same frames as cholec80_* (Cholec80 videos
+  Records (verified 2026-11-27): the 12 usable videos hold 25,489 frames (982-3,946 per video); only 8,521 non-black frames
+  carry one shared non-null verb (several verbs in 12,347 frames), and the per-class strides leave 4,005 records
+  (adapter_args.status). Same frames as cholec80_* (Cholec80 videos
   at 1 fps vs. 25 fps sampling), so hash-dedup across the Cholec80 family and keep one holdout side per video. MMBU evidence:
   CholecT50 is in the MMBU paper's Fig. 1 word cloud of commonly used datasets (docs/mmbu_source_coverage.csv; context only), and
   MMBU excludes datasets frequently used to train VLMs, so it is unlikely to be an MMBU source; its value is the new verb label space
