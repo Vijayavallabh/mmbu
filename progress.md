@@ -748,7 +748,8 @@
   9B 23.6 / 24.3%); the Pass-2 format fix was a one-time gain; weigh this before spending weeks on v8.
   Findings (MSV-OOD = our own unseen-dataset split; dev only as aggregates under compliance section 2 (e)):
   - The hidden set is open-ended (options go to the judge only), so T depends on knowing each source dataset's label
-    space. Unseen datasets score 2-5% for every model, the 9B included. On MSV-OOD items 0-3% of answers are even
+    space. Unseen datasets (MSV-OOD) score 2-4% for the 0.8B models and 6.7 / 8.5% for the 9B v6 / v7 (in-distribution
+    MSV 69-73%). On MSV-OOD items 0-3% of answers are even
     among the judge's options: the models answer with labels from other datasets ('glioma' / 'meningioma' for a
     stroke CT, retinopathy grades for lumbar stenosis grades).
   - Dev domain aggregates (Pass-1 accuracy kd96 / kd97 / 9B v6 / 9B v7):
