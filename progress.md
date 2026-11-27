@@ -1132,3 +1132,22 @@
     - Borderline rule (new): if an arm passes its primary but misses a guard by at most 1 point beyond the widened
       margin, train one more seed of that arm (6 GPU-hours). Decide on the mean of its two seeds against the same
       thresholds.
+- 2026-11-28 00:40 Manual downloads round 2 (docs/manual_downloads_2026-11-28.md, bf6c6d6; KPIs line fixed f808648):
+  10 files the server cannot fetch (zenodo.org still HTTP 403 to a plain request at 00:30; OSF HTTP 429 for CystoDS;
+  logins), 1 Hugging Face gate click (RAM-W600; the automated accept got HTTP 403), CORN-Pro and RUS-CHN conditional.
+  Drop folders created under raw/<group>/_downloads/. The HF repo jvv7/mmbu-user is still public (checklist item 10
+  open): scp is the preferred route until it is private.
+- 2026-11-28 01:00 USER decision: OtitisMediaKPJ moves from the MSV-OOD candidate list to training ("yes"; the yes also
+  approves its ledger row). Basis: the user's Kaggle version-history check (version 1 public before 2026-06-04) removed
+  the premise of checklist item 7 (MSV-OOD part (a) takes only post-cutoff datasets), it was never built into
+  ood_v1/ood_v2, and ENT is 0% of 68 public-dev items (compliance section 2 (e)). No hit statistics were used; it has
+  never been downloaded or hashed. candidates.csv row: role train, release note corrected, tag pre-cutoff.
+  - figshare 33127385 (published 2026-07-31, CC BY 4.0): Dataset.zip 65,452,097 bytes, md5 9aacbbf6...; 793 images,
+    6 classes (AOM, CAOM, CIOM, COMC, OME, normal tympanic membrane), no split stated. Kaggle copy reportedly
+    CC BY-NC-SA 4.0: stricter applies, tier B.
+  - Build agent launched in a worktree (registry YAML, stamped ledger row, fetch_config, member review, adapter,
+    gates). INTELKAMAT stays MSV-OOD (first released 2026-07-19, after the cutoff).
+- 2026-11-28 01:05 Side-agent note (relayed): kidney_us_stone is on a training hold set by the phase-2 uro_ent build
+  agent (label readable from export artefacts: the corner settings text alone separates the classes at 96.0%; 17 Stone
+  frames from 12 patients show full name, exam date and time and scan-centre name; skipped by the adapter but still in
+  raw). Recommendation to the user: drop the entry and delete its raw download and cache. User decision pending.
