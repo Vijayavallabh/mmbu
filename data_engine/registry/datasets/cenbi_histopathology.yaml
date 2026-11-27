@@ -1,0 +1,144 @@
+# CE-NBI, Contact Endoscopy - Narrow Band Imaging data set for laryngeal lesion assessment (Esmaeili et al., Sci Data 10:733, 2023;
+# Magdeburg University Hospital): 11,144 CE-NBI images of the vocal fold lesions of 210 adult patients, each with three labels.
+# One YAML per label space: this entry is the biopsy histopathology (16 classes); cenbi_lesion_type is benign / malignant and
+# cenbi_leukoplakia the visual leukoplakia label (same images, same download_group, so all three hold out the same patients).
+# Registered 2026-11-27 (registry batch 5, rank 12; user "defaults" on the batch 5 checklist, item 1) from primary sources only:
+# the Zenodo record API and landing page of record 6674034 (licence, file, size, md5, description; read through WebFetch because
+# zenodo.org answers this server with HTTP 403), the DataCite record of doi:10.5281/zenodo.6674034 and the data descriptor
+# (PMC10590430 through PubMed). No image, label file or archive byte was downloaded.
+id: cenbi_histopathology
+name: "CE-NBI: contact endoscopy with narrow band imaging of vocal fold lesions (Magdeburg) - laryngeal histopathology (16 classes)"
+version: "Zenodo record 6674034, 'Version 1' (doi:10.5281/zenodo.6674034; concept doi:10.5281/zenodo.6674033; published
+  2022-07-11; the only version): one file Larynx_CE-NBI_Dataset.zip, 1,411,475,854 bytes, md5 17425958e554782ee2ccbaa066b44258"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/6674034
+  paper: https://doi.org/10.1038/s41597-023-02629-7
+  download_group: cenbi
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/6674034/files/Larynx_CE-NBI_Dataset.zip?download=1"
+      filename: Larynx_CE-NBI_Dataset.zip
+      bytes: 1411475854
+      md5: 17425958e554782ee2ccbaa066b44258
+      size_gb: 1.411
+      needs_human: "HUMAN STEP (manual drop): zenodo.org answers this server with HTTP 403 ('unusual traffic from your network',
+        2026-11-27). A teammate downloads Larynx_CE-NBI_Dataset.zip from another network (batch 5 Zenodo priority list, item 11)
+        and places it unopened in /home/prachh/work/mmbu/raw/cenbi/_downloads/ (or the coordinator fetches it there once Zenodo
+        answers this server again), then runs `uv run python -m data_engine.download --local cenbi_histopathology`: bytes and md5
+        are checked, the member list is written, and nothing is extracted until the coordinator has compared it with
+        fetch_config cenbi.extract and set manual_reviewed: true"
+      note: "The record's only file (size and md5 from the record API, 2026-11-27, two reads). Layout per the descriptor (Data
+        Records): two main folders, benign and malignant images, each with one folder per histopathology class holding all CE-NBI
+        images of the patients with that diagnosis, plus 'one general Excel file ... to map the image files of each patient to
+        image labels (diagnosed laryngeal histopathology, lesion-type benign-malignant, and leukoplakia diagnosis) and image
+        dimension'; 1.34 GB in total. Member names unverified"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record and its DataCite
+    rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/6674034 (read 2026-11-27 through WebFetch) - licence 'Creative Commons Attribution 4.0
+    International', 'Published July 11, 2022', 'Version 1', file Larynx_CE-NBI_Dataset.zip (1.4 GB); API
+    https://zenodo.org/api/records/6674034 - metadata.license.id 'cc-by-4.0', access_right 'open'; description 'It comprises 11144
+    images of 210 adult patients with benign and malignant lesions in the vocal fold.', 'Diagnosed laryngeal histopathology label.',
+    'Lesion type benign-malignant label.', 'Leukoplakia diagnosis label.', 'Additionally, one Excel file is provided to map the
+    image files of each patient to three image labels and image dimensions.' https://api.datacite.org/dois/10.5281/zenodo.6674034
+    (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'). Descriptor
+    (PMC10590430) Methods: 'All patients were required to give informed and written consent to participate in the study.' and
+    'the Data Safety Office of Magdeburg University Hospital approved the release of the CE-NBI images under an open license.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Esmaeili N, Davaris N, Boese A, Illanes A, Navab N, Friebe M, Arens C. Contact Endoscopy - Narrow Band Imaging
+    (CE-NBI) data set for laryngeal lesion assessment. Sci Data 10, 733 (2023), doi:10.1038/s41597-023-02629-7; data: Esmaeili N,
+    Davaris N, Boese A, Illanes A, Friebe M, Arens C. Contact Endoscopy - Narrow Band Imaging (CE-NBI) Data Set for Laryngeal
+    Lesion Assessment, Zenodo (2022), doi:10.5281/zenodo.6674034 (CC BY 4.0)"
+  generator: null                    # histopathology of the surgical biopsy of each patient (descriptor Data preparation)
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Access: manual drop (zenodo.org refuses this server); the file is
+    already on the batch 5 Zenodo priority list. (2) Labels are per patient (one biopsy diagnosis for all images of a patient), so
+    the patient grouping (Excel file) must be used for the holdout; 6 of the 16 classes have 1-3 patients each (bamboo nodes,
+    nodule and inflammation one patient each). (3) No official split: nothing is test material."
+  permission: null
+split:
+  official:
+    train: "No official split: the Zenodo release holds all 11,144 images of 210 patients (benign 7,657 images / 150 patients,
+      malignant 3,487 / 60; descriptor Table 2). The descriptor's own experiment used an unpublished 80 / 20 patient hold-out"
+    test: none
+  use: [train]
+  group_key: patient_id
+  notes: "Group = patient, from the Excel file that maps every image file to its patient (descriptor Data Records); file names
+    were randomised at export ('a random name was assigned to each file before it was exported'), so they carry no patient id.
+    The three CE-NBI entries share download_group cenbi, so core's group hash holds out the same patients in all three. Images of a
+    patient were taken one in three frames from good-quality video intervals and then hand-picked by two otolaryngologists for
+    'unique and non-redundant vascular patterns', yet frames of one patient remain similar: never split a patient across train
+    and holdout. Organizer scope (2026-10-19): official training material only (here: all of it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the diagnosed laryngeal histopathology of each image: its class folder below benign/ or malignant/ and the
+      histopathology column of the Excel file (column names and spellings unverified; the adapter checks that folder and Excel
+      agree)"
+labels:
+  - {native: "Cyst", target: cyst, renderings: [cyst, vocal fold cyst], synonyms: [], field: "benign histopathology class folder / Excel value (spelling unverified)", provenance: "PMC10590430 Table 2 ('Cyst', 9 patients, 407 images) and Fig. 2(a); doi:10.1038/s41597-023-02629-7"}
+  - {native: "Polyp", target: polyp, renderings: [polyp, vocal fold polyp], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Polyp', 20 patients, 821 images) and Fig. 2(b)"}
+  - {native: "Reinke's edema", target: "Reinke's edema", renderings: ["Reinke's edema", "Reinke's oedema"], synonyms: [polypoid corditis], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 (\"Reinke's edema\", 45 patients, 2,661 images, the largest class) and Fig. 2(c)"}
+  - {native: "Hemangioma", target: hemangioma, renderings: [hemangioma, haemangioma], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Hemangioma', 2 patients, 75 images) and Fig. 2(d)"}
+  - {native: "Bamboo nodes", target: bamboo nodes, renderings: [bamboo nodes], synonyms: [bamboo nodules], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Bamboo nodes', 1 patient, 93 images) and Fig. 2(f)"}
+  - {native: "Nodule", target: nodule, renderings: [nodule, vocal fold nodule], synonyms: [vocal nodule], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Nodule', 1 patient, 26 images) and Fig. 2(i)"}
+  - {native: "Granuloma", target: granuloma, renderings: [granuloma, vocal fold granuloma], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Granuloma', 3 patients, 92 images) and Fig. 2(e)"}
+  - {native: "Amyloidosis", target: amyloidosis, renderings: [amyloidosis, laryngeal amyloidosis], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Amyloidosis', 3 patients, 87 images) and Fig. 2(g)"}
+  - {native: "Inflammation", target: inflammation, renderings: [inflammation], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Inflammation', 1 patient, 9 images) and Fig. 2(h)"}
+  - {native: "Papillomatosis", target: papillomatosis, renderings: [papillomatosis, laryngeal papillomatosis], synonyms: [recurrent respiratory papillomatosis], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Papillomatosis', 22 patients, 1,103 images) and Fig. 2(l)"}
+  - {native: "Hyperplasia", target: hyperplasia, renderings: [hyperplasia], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Hyperplasia', 5 patients, 180 images) and Fig. 2(j)"}
+  - {native: "Hyperkeratosis", target: hyperkeratosis, renderings: [hyperkeratosis], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Hyperkeratosis', 14 patients, 675 images) and Fig. 2(k)"}
+  - {native: "Low grade dysplasia", target: low-grade dysplasia, renderings: [low-grade dysplasia, low grade dysplasia], synonyms: [], field: "benign class (labelled benign by the authors; spelling unverified)", provenance: "PMC10590430 Table 2 ('Low grade dysplasia', 24 patients, 1,428 images), Fig. 2(m) and Methods ('low grade dysplasia was labeled benign because of its low malignant transformation potential')"}
+  - {native: "High grade dysplasia", target: high-grade dysplasia, renderings: [high-grade dysplasia, high grade dysplasia], synonyms: [], field: "malignant class (spelling unverified)", provenance: "PMC10590430 Table 2 ('High grade dysplasia', 18 patients, 1,039 images) and Fig. 2(n)"}
+  - {native: "Carcinoma in situ", target: carcinoma in situ, renderings: [carcinoma in situ], synonyms: [], field: "malignant class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Carcinoma in situ', 12 patients, 542 images) and Fig. 2(o)"}
+  - {native: "SCC", target: squamous cell carcinoma, renderings: [squamous cell carcinoma], synonyms: [SCC, laryngeal squamous cell carcinoma], field: "malignant class (spelling unverified)", provenance: "PMC10590430 Table 2 ('SCC', 30 patients, 1,906 images) and Fig. 2(p)"}
+question:
+  options_name: "histopathological diagnosis"
+  context: "A narrow band imaging contact endoscopy image of the human vocal fold mucosa at 60 or 150 times magnification, showing
+    the subepithelial blood vessels"
+metadata:
+  medical_domain: [otolaryngology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "Contact endoscopy with narrow band imaging (Evis Exera II / III video systems with an integrated NBI filter
+    and a rigid 30-degree contact endoscope at 60x or 150x, captured intraoperatively before micro-laryngoscopy). The paper
+    taxonomy has no narrow-band or contact-endoscopy entry: white-light endoscopy would be wrong supervision (narrow-band
+    illumination) and endomicroscopy denotes confocal laser endomicroscopy, so no submodality is trained (as ead2020_artefacts).
+    MMBU Fig. 9 lists only white-light endoscopy under otolaryngology; switch to it only by an explicit decision"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC10590430 (doi:10.1038/s41597-023-02629-7) Data acquisition ('The video acquisition setup included the Evis Exera
+    II /Evis Exera III Video Systems with a xenon light source plus an integrated NBI filter (Olympus Medical Systems, Hamburg,
+    Germany) as well as a rigid 30-degree contact endoscope (Karl Storz, Tuttlingen, Germany)'; '60x or 150x magnification of the
+    contact endoscope'; 'adult patients with suspicious benign, premalignant, and malignant lesions in the vocal fold'); arXiv
+    2606.06696v2 Fig. 9 and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: custom                      # proposed data_engine/adapters/custom/cenbi.py (module name = download_group), mode histopathology
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet; one module serves the three CE-NBI entries (mode histopathology /
+    lesion_type / leukoplakia)"
+  mode: histopathology
+  layout: "expected <raw>/cenbi/<top>/{benign,malignant}/<histopathology>/<random name>.jpg and one .xlsx label file (descriptor
+    Data Records); 11,144 JPEG images in five sizes (1280 x 1008: 6,701, 868 x 540: 1,476, 1736 x 1080: 1,266, 720 x 544: 1,153,
+    1842 x 1080: 548; descriptor Table 1)"
+  label_table: "the Excel file: one row per image with patient, histopathology, lesion type, leukoplakia and image dimension
+    (column names unverified); the adapter requires folder class and Excel class to agree and raises otherwise"
+  label_values: "set from the real folder / Excel values on download, mapped to the 16 natives; the adapter raises on any unmapped
+    value"
+  expected_counts: {"Cyst": 407, "Polyp": 821, "Reinke's edema": 2661, "Hemangioma": 75, "Bamboo nodes": 93, "Nodule": 26, "Granuloma": 92, "Amyloidosis": 87, "Inflammation": 9, "Papillomatosis": 1103, "Hyperplasia": 180, "Hyperkeratosis": 675, "Low grade dysplasia": 1428, "High grade dysplasia": 1039, "Carcinoma in situ": 542, "SCC": 1906}   # descriptor Table 2 (images); patients 9/20/45/2/1/1/3/3/1/22/5/14/24/18/12/30
+  group_from: "Excel patient column"
+  holdout_frac: 0.08
+  holdout_namespace: null            # shared automatically with cenbi_lesion_type and cenbi_leukoplakia through download_group cenbi
+size_gb: 1.411
+notes: "11,144 contact endoscopy - narrow band imaging images of 210 adult patients operated at Magdeburg University Hospital
+  (2015-2021), extracted from intraoperative CE-NBI videos before excisional biopsy or cordectomy and labelled with the biopsy
+  histopathology (WHO classes). The first public laryngeal lesion label space for training (ENT scored 0% on the public dev
+  aggregate; docs/registry_batch5_2026-11-27.md section 1). No healthy control group ('the data set does not include a control
+  group with healthy cases'). Strong class imbalance (Reinke's edema 2,661 images vs inflammation 9); classes with one patient
+  (bamboo nodes, nodule, inflammation) land wholly in train or holdout. MMBU-source evidence: Zenodo-hosted (MMBU's discovery agent
+  searched Zenodo, arXiv 2606.06696v2 section 3.1), 1,961 downloads of the record; not named in the MMBU paper; hence
+  possible_source. Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

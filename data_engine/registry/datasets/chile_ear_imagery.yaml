@@ -1,0 +1,179 @@
+# Ear imagery database (Viscaino M, Auat Cheein F; Department of Otolaryngology, Clinical Hospital of Universidad de Chile): 880
+# eardrum frames from digital video otoscopy in four classes (earwax plug, myringosclerosis, chronic otitis media, normal ear),
+# 220 each. One label space. Registered 2026-11-27 (registry batch 5, rank 6; user "defaults" on the batch 5 checklist, item 1)
+# from primary sources only: the figshare record API https://api.figshare.com/v2/articles/11886630 (licence, file, size, md5,
+# description), the DataCite record of doi:10.6084/m9.figshare.11886630.v1 (rights), an HTTP HEAD on the file's download URL
+# (302 to figshare storage; no byte of the file read), the paper (Viscaino et al., PLOS ONE 15(3):e0229226, 2020; full text
+# PMC7067442 through PubMed) and the independent audit of this set (Xu et al., PLOS ONE 21(5):e0338867, 2026; PMC13152134).
+# No image or archive byte was downloaded. Datos.rar is a RAR archive, so its member names cannot be read before the download
+# (no central directory to range-read); the group is therefore list-first (fetch_config chile_ear.extract.manual_reviewed).
+id: chile_ear_imagery
+name: "Ear imagery database (Universidad de Chile) - digital video otoscopy: earwax plug, myringosclerosis, chronic otitis media, normal ear"
+version: "figshare article 11886630, version 1 (doi:10.6084/m9.figshare.11886630.v1, posted 2020-02-21; record metadata modified
+  2026-03-17): one file Datos.rar, 10,985,259 bytes, md5 4631b558a716bbbdbaadf97e5fcd7413 (supplied and computed md5 agree)"
+mmbu_source_risk: possible_source
+source:
+  url: https://figshare.com/articles/dataset/Ear_imagery_database/11886630
+  paper: https://doi.org/10.1371/journal.pone.0229226
+  download_group: chile_ear
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/21793293
+      filename: Datos.rar
+      bytes: 10985259
+      md5: 4631b558a716bbbdbaadf97e5fcd7413
+      size_gb: 0.011
+      note: "The record's only file (figshare file id 21793293, mimetype application/x-rar; size and md5 from the record API,
+        2026-11-27). Open download, no login: HEAD 2026-11-27 answered HTTP 302 to figshare's storage host, which this server
+        reaches. LIST-FIRST group: the archive very likely holds the source study's predefined 720 / 160 split (split.notes)
+        under member names nobody has seen, and a RAR has no central directory to read before the download, so fetch_config
+        chile_ear carries manual_reviewed: false and download.py does not fetch this ref by itself. The coordinator places the
+        file from this server (curl -L -o /home/prachh/work/mmbu/raw/chile_ear/_downloads/Datos.rar <this ref>), runs
+        `uv run python -m data_engine.download --local chile_ear_imagery` (bytes and md5 checked, Datos.rar.members.txt written,
+        nothing extracted), compares the member list with fetch_config chile_ear.extract.exclude and only then sets
+        manual_reviewed: true."
+license:
+  terms: "CC0 1.0 Universal (public domain dedication), the licence the authors set on the figshare record. The record asks that
+    the PLOS ONE article be cited as well as the dataset; under CC0 that is a courtesy request, honoured by the attribution below"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://api.figshare.com/v2/articles/11886630 (record of https://figshare.com/articles/dataset/Ear_imagery_database/11886630,
+    read 2026-11-27) - license {'value': 2, 'name': 'CC0', 'url': 'https://creativecommons.org/publicdomain/zero/1.0/'};
+    description 'If this database is used, the original article in which it was introduced should also be cited, not only the
+    dataset repository.', 'Database of external and middle ear conditions: Earwax plug, Myringosclerosis, Chronic otitis media,
+    Normal ear', 'Total images: 880', 'Validated by ENT specialist'; authors Michelle Viscaino, Fernando Auat Cheein.
+    https://api.datacite.org/dois/10.6084/m9.figshare.11886630.v1 (read 2026-11-27) - rightsList 'Creative Commons Zero v1.0
+    Universal' (rightsIdentifier 'cc0-1.0'). Paper (PMC7067442, section Ear imagery database): 'The database employed in our
+    experiments was created in collaboration with the Department of Otolaryngology of the Clinical Hospital from Universidad de
+    Chile', study protocol 65 (996/18) approved by the hospital's ethics committee, 'All patients and caregivers -under 18 years-
+    gave written informed consent'; the images are the authors' own recordings (no third-party image source)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Viscaino M, Maass JC, Delano PH, Torrente M, Stott C, Auat Cheein F. Computer-aided diagnosis of external and middle
+    ear conditions: A machine learning approach. PLOS ONE 15(3):e0229226 (2020), doi:10.1371/journal.pone.0229226; data: Viscaino
+    M, Auat Cheein F. Ear imagery database. figshare (2020), doi:10.6084/m9.figshare.11886630.v1 (CC0 1.0)"
+  generator: null                    # labels = the otolaryngologist's diagnosis recorded at otoscopy ('Validated by ENT specialist')
+  needs_human: "Licence: none (tier A, CC0). Before the first build: (1) Split: the source study's split is predefined (paper Table
+    1: 720 training/validation images and 160 testing images, 40 per class; the 2026 audit, PMC13152134: 'the Türkiye and Chile
+    datasets used the predefined training and validation splits provided in the original source studies', Chile 720 / 160), so
+    Datos.rar very likely marks the 160 testing images under unknown names: list-first review (source.download note); the 160 are
+    official test material and are never written or read. (2) User decision (training_hold below): the audit found that '52% of
+    the testing data had a near-duplicate copy in the training set' (Table 7: 84 of 160), and identical copies are possible.
+    Either the 160 testing images are hashed as a reference set (hash only, as for idrid_test; docs/compliance.md section 4)
+    and the matching training clusters dropped, or the official training images are accepted as they are; until then the entry
+    may be downloaded, reviewed, adapted and cached but not trained on. (3) Redundancy: 'The Chile
+    dataset contained 145 sets of near-duplicate images, which accounted for 61% of the dataset' (536 redundant images, sets of
+    up to 17): group by near-duplicate clusters (split.notes) and keep the mixture weight low. (4) The audit also found
+    label-correlated acquisition artifacts (image saturation separates normal from abnormal, AUC 0.89 internally)."
+  permission: null
+split:
+  official:
+    train: "The source study's 720 training/validation images (180 per class), which the paper re-split at random 100 times into
+      576 / 144 (PMC7067442 Table 1, per class: 'Training data 144', 'Validation data 36', 'Testing data 40', 'Total 220');
+      the 2026 audit used the same 720 as its training set (PMC13152134 Table 2: 'Chile 720 160'). If the archive turns out to
+      mark no split at all, all 880 images are training candidates"
+    test: "The source study's 160 testing images (40 per class; the audit's 'internal validation' set of 160). Official test
+      material: never written (fetch_config chile_ear.extract.exclude, checked against the member list before any extraction)
+      and never read"
+  use: [train]
+  group_key: video_cluster
+  notes: "Frames were selected from video otoscopies ('we selected 90 video otoscopies for each condition ... and the same number
+    of videos for normal cases'; 'we extracted the frames of each recording and selected the best frames'; ROI cropped to 420 x
+    380), so frames of one video are near-duplicates (audit: 145 near-duplicate sets, average size 5, maximum 17) and must share
+    one holdout side. No video or patient id is documented (verify the file names on download): proposed group = union-find
+    over near-identical frames (long-hash distance and thumbnail difference, as red_lesion_endoscopy), or a video id from the file
+    names if one exists. The 360 videos come from 180 patients, probably both ears of each (paper Fig. 2 shows 'The right and
+    left ear examination'), which no grouping can join without an id, so MSV-ID on this entry is optimistic. Organizer scope
+    (2026-10-19): official training split only."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class of each training image in Datos.rar (folder or file naming unverified); one label per frame, the
+      otolaryngologist's otoscopy diagnosis"
+labels:
+  - native: "Earwax plug"
+    target: earwax plug
+    renderings: [earwax plug, cerumen impaction]
+    synonyms: [impacted cerumen, cerumen plug, earwax impaction]
+    field: "class name as listed in the record description; the archive's own folder or file naming is unverified (possibly
+      Spanish): update this native to the verbatim archive string on download"
+    provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Earwax plug'); PMC7067442 Table 1 ('Earwax plug ...
+      Total 220') and Fig 9 ('it highlights the area with wax found in the eardrum or the ear canal')"
+  - native: "Myringosclerosis"
+    target: myringosclerosis
+    renderings: [myringosclerosis]
+    synonyms: [tympanosclerosis of the tympanic membrane, tympanic membrane sclerosis]
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Myringosclerosis'); PMC7067442 Table 1 and Fig 10
+      ('the system highlights the white areas found in the tympanic membrane')"
+  - native: "Chronic otitis media"
+    target: chronic otitis media
+    renderings: [chronic otitis media]
+    synonyms: []
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Chronic otitis media'); PMC7067442 Table 1 and Fig 11
+      ('the system highlights the perforated area denoted by red color')"
+  - native: "Normal ear"
+    target: normal ear
+    renderings: [normal ear, normal, normal tympanic membrane]
+    synonyms: [normal otoscopy]
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Normal ear'); PMC7067442 Table 1 ('Normal ... Total
+      220') and section Participants ('met just one of the four following conditions at otoscopy: earwax plug, myringosclerosis,
+      chronic otitis media or a normal otoscopy')"
+question:
+  options_name: "finding"
+  context: "A color digital video otoscope frame of the human external ear canal and tympanic membrane, cropped to 420 x 380 pixels
+    around the eardrum"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Digital video otoscopy (DE500 Firefly video otoscope with 0.4 and 0.5 mm specula, 640 x 480 video at 20 frames
+    per second; frames cropped to 420 x 380). The paper taxonomy has no otoscopy entry. Mapped to white-light endoscopy because
+    MMBU Fig. 9 lists white-light endoscopy as the submodality of the otolaryngology domain (reading of the figure's ring labels)
+    and the taxonomy also files colposcopy, another speculum examination with an external optical device, under endoscopy"
+  specimen: homo sapiens
+  body_part: ear
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC7067442 (doi:10.1371/journal.pone.0229226) sections Participants ('A total of 180 subjects ranging from 7 to 65
+    years old'; 'Ear examinations were carried out using a digital otoscope DE500 Firefly -with a 0.4 mm and 0.5 mm speculums-
+    connected to a computer. We acquired the video files at 20 FPS (frames per second) with a 640x480 pixels resolution') and Data
+    pre-processing ('we obtained an image of 420x380 pixels where the ROI was centered'); arXiv 2606.06696v2 Fig. 9 (domain and
+    submodality rings, p. 24) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: custom                      # proposed data_engine/adapters/custom/chile_ear.py (module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Datos.rar layout unknown (RAR, no central directory): expected a
+    training part and a testing part (720 / 160, names unknown, possibly Spanish) with one folder per class, JPEG or PNG frames of
+    420 x 380"
+  root: "<raw>/chile_ear (extracted into the group folder after the member review; top folder probably Datos/)"
+  label_values: "set from the real folder (or file) names on download, each mapped to one of the four natives; the adapter
+    raises on any unmapped name"
+  expected_counts: {"Earwax plug": 180, "Myringosclerosis": 180, "Chronic otitis media": 180, "Normal ear": 180}   # the official training part; 220 each only if the archive marks no split
+  never_open: "every member of the testing part and any member named for a test, testing, prueba, validation or evaluation part
+    (fetch_config chile_ear.extract.exclude never writes them; the adapter raises if one is on disk, and on any other split-like
+    folder it does not recognise)"
+  group_from: "near-duplicate union-find over all training frames (1023-bit long hash distance <= 0.30, same size, 64 x 64
+    thumbnail mean absolute grey difference <= 3.0; as red_lesion_endoscopy adapter_args), or a video id in the file names if one
+    exists"
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these images (the rejected Kaggle otoscopy compilations may)
+training_hold:                       # build_shards refuses an entry with a training_hold; download, member review, adapter and cache may proceed
+  since: "2026-11-27"
+  reason: "Official-test overlap inside the release (license.needs_human item 2): the 2026 audit (PMC13152134 Table 7) found a
+    near-duplicate copy in the training images for 84 of the 160 official testing images, and identical copies cannot be ruled
+    out before the download. Lift only after a user decision: either hash the 160 testing images as a reference set (hash only,
+    like idrid_test / arcade_test; docs/compliance.md section 4) and drop every training cluster that matches one, or accept the
+    official training images as they are."
+size_gb: 0.011
+notes: "880 otoscopy frames of 180 patients (7-65 years) recorded in the otolaryngology outpatient clinic of the Clinical Hospital,
+  Universidad de Chile, with a digital video otoscope; one diagnosis per frame from the examining otolaryngologist. Adds the first
+  otoscopy label space (ENT scored 0% on the public dev aggregate; docs/registry_batch5_2026-11-27.md section 1) with two classes
+  (earwax plug, myringosclerosis) that otomatch_eardrum lacks. Data quality (Xu et al. 2026, PMC13152134): models trained on this
+  set rely on dataset-specific artifacts (internal AUC above 0.90 with the tympanic membrane masked out) and the set is highly
+  redundant, so the near-duplicate grouping and a low weight matter more than usual. MMBU-source evidence: one of the three public
+  otoscopy sets examined in that audit, and its classes reappear in popular Kaggle otoscopy compilations (rejected as re-uploads
+  without provenance); not named in the MMBU paper; hence possible_source. The OtitisMediaKPJ set (MSV-OOD candidate, Malaysia)
+  is an independent collection, but check it against this set with the hash dedup before using it as an OOD benchmark.
+  Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

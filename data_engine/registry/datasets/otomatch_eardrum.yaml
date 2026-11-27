@@ -1,0 +1,153 @@
+# OtoMatch eardrum images (Camalan et al., 'OtoMatch: Content-based eardrum image retrieval using deep learning', PLOS ONE
+# 15(5):e0232776, 2020; Ohio State University and Nationwide Children's Hospital): digital otoscopy images of the tympanic membrane
+# in three classes (middle ear effusion, normal, tympanostomy tube). One label space. Registered 2026-11-27 (registry batch 5,
+# rank 17; user "defaults" on the batch 5 checklist, item 1) from primary sources only: the Zenodo record API and landing page of
+# record 4558155 (licence, files, sizes, md5s, description; read through WebFetch because zenodo.org answers this server with HTTP
+# 403), the DataCite record of doi:10.5281/zenodo.4558155, the paper (PMC7228122 through PubMed) and the independent audit of this
+# set (Xu et al., PLOS ONE 21(5):e0338867, 2026; PMC13152134). No image, label file or archive byte was downloaded.
+id: otomatch_eardrum
+name: "OtoMatch eardrum images (Ohio State / Nationwide Children's) - digital otoscopy: middle ear effusion, normal, tympanostomy tube"
+version: "Zenodo record 4558155, 'Version v4' (doi:10.5281/zenodo.4558155; concept doi:10.5281/zenodo.3595566; publication date
+  2019-12-30, files of 2021-02-23/24; the latest version): OtoMatch.zip 32,538,283 bytes md5 03ee92b02c99757b408d08b6ae910daf and
+  'Image Names and Labels.xlsx' 19,810 bytes md5 dc9b64d9f527bb9c36d511a26eb3ba39, plus 331 loose eardrum JPEGs (not used)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/4558155
+  paper: https://doi.org/10.1371/journal.pone.0232776
+  download_group: otomatch
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/4558155/files/OtoMatch.zip?download=1"
+      filename: OtoMatch.zip
+      bytes: 32538283
+      md5: 03ee92b02c99757b408d08b6ae910daf
+      size_gb: 0.033
+      needs_human: "HUMAN STEP (manual drop): zenodo.org answers this server with HTTP 403 ('unusual traffic from your network',
+        2026-11-27). A teammate downloads OtoMatch.zip and 'Image Names and Labels.xlsx' from another network (batch 5 Zenodo
+        priority list, item 11) and places both unopened in /home/prachh/work/mmbu/raw/otomatch/_downloads/ (or the coordinator
+        fetches them there once Zenodo answers this server again), then runs `uv run python -m data_engine.download --local
+        otomatch_eardrum`: bytes and md5 are checked, the zip's member list is written, and nothing is extracted until the
+        coordinator has compared it with fetch_config otomatch.extract and set manual_reviewed: true. Do not drop the 331 loose
+        JPEGs of the record"
+      note: "The image archive (size and md5 from the record API, 2026-11-27, two reads). Content unverified: expected the 445
+        labelled eardrum images of the record description (the paper used 454); the record also lists 331 loose JPEGs named like
+        AM75L.jpg / AM75R.jpg (prefixes AM 243, CE 74 plus one 'Ce', GE 10, CF 2, AN 1; 165 left, 166 right), which look like a
+        subset of the archive and are not refs"
+    - method: manual
+      ref: "https://zenodo.org/records/4558155/files/Image%20Names%20and%20Labels.xlsx?download=1"
+      filename: "Image Names and Labels.xlsx"
+      bytes: 19810
+      md5: dc9b64d9f527bb9c36d511a26eb3ba39
+      size_gb: 0.00002
+      needs_human: "HUMAN STEP (manual drop), together with OtoMatch.zip (see that ref)"
+      note: "The label table (record description: ''Image Names and Labels.xlsx' file contains the labels for each image.');
+        size and md5 from the record API (2026-11-27, two reads); columns unverified"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record and its DataCite
+    rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/4558155 (read 2026-11-27 through WebFetch) - licence 'Creative Commons Attribution 4.0
+    International', 'Published December 30, 2019', 'Version v4', 'Files (54.8 MB)'; API https://zenodo.org/api/records/4558155 -
+    metadata.license.id 'cc-by-4.0', access_right 'open', relations.version is_last true; description 'There are three classes;
+    Effusion (170), Normal(179), and Tube(96) of eardrum images.', 'Simply use ten fold cross validation for testing and left out
+    set for training and validation.' https://api.datacite.org/dois/10.5281/zenodo.4558155 (read 2026-11-27) - rightsList
+    'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'). Paper (PMC7228122) Database: 'The images used
+    in this study were captured at Ear, Nose, and Throat (ENT) and primary care clinics from both adult and pediatric patients at
+    the Ohio State University (OSU) and Nationwide Children's Hospital (NCH) in Columbus, Ohio, US with the IRB approval (Study
+    Number: 2016H0011).' and 'all the samples were fully anonymized by the rules set by the Ohio State University, Institutional
+    Review Board'; no third-party image source."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Camalan S, Niazi MKK, Moberly AC, Teknos T, Essig G, Elmaraghy C, Taj-Schaal N, Gurcan MN. OtoMatch: Content-based
+    eardrum image retrieval using deep learning. PLOS ONE 15(5):e0232776 (2020), doi:10.1371/journal.pone.0232776; data: OtoMatch:
+    Content-based Eardrum Image Retrieval using Deep Learning, Zenodo, doi:10.5281/zenodo.4558155 (CC BY 4.0)"
+  generator: null                    # clinical diagnoses of the eardrum images (the paper does not describe a separate labelling step)
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Access: manual drop (zenodo.org refuses this server); both files are
+    already on the batch 5 Zenodo priority list. (2) Data quality (audit, PMC13152134): 'two dominant image style categories' -
+    'Style I included 117 images, all classified as normal cases, while Style II comprised 90 images, predominantly representing
+    effusion cases', and 'abnormal cases frequently focusing on specific regions of interest, such as partial views of the eardrum,
+    while normal cases typically encompassed the entire tympanic membrane'; the tube class also holds frames picked from otoscopy
+    videos (paper). The style and framing cues predict the label, so keep the mixture weight low. (3) No official split (ten-fold
+    cross validation suggested): nothing is test material."
+  permission: null
+split:
+  official:
+    train: "No official split: the record holds 445 labelled images (Effusion 170, Normal 179, Tube 96) and suggests ten-fold cross
+      validation; the paper reports 454 (179 / 179 / 96). The 2026 audit: 'For the Ohio, USA dataset, which did not include
+      predefined splits'"
+    test: none
+  use: [train]
+  group_key: patient_id
+  notes: "Proposed group = patient = the file-name stem without its ear letter (e.g. AM75 for AM75L.jpg and AM75R.jpg), upper-cased
+    ('Ce95L' next to 'CE95R') and merged by union-find with near-identical images (the tube class contains several frames from one
+    otoscopy video: 'we also selected some frames from otoscopy video clips with the same size and resolution to increase the
+    number of images in the tympanostomy tube category'; the audit found 8 near-duplicate sets). Verify on download that the stem
+    is a patient id (the meaning of the prefixes AM, CE, GE, CF, AN is undocumented; 'AN341R' next to 'AM341R' may be a typo of one
+    patient). Organizer scope (2026-10-19): official training material only (here: all of it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "'Image Names and Labels.xlsx': one label per image name (columns and values unverified)"
+labels:
+  - native: "Effusion"
+    target: middle ear effusion
+    renderings: [middle ear effusion, effusion]
+    synonyms: [otitis media with effusion]
+    field: "label value in 'Image Names and Labels.xlsx' (verbatim value unverified; the record description's class name)"
+    provenance: "https://zenodo.org/records/4558155 (description 'Effusion (170)'); PMC7228122 (doi:10.1371/journal.pone.0232776)
+      Table 1 ('Middle Ear Effusion 179') and abstract ('for normal, middle ear effusion, and tympanostomy tube conditions')"
+  - native: "Normal"
+    target: normal
+    renderings: [normal, normal tympanic membrane, normal eardrum]
+    synonyms: []
+    field: "label value in 'Image Names and Labels.xlsx' (verbatim value unverified)"
+    provenance: "https://zenodo.org/records/4558155 (description 'Normal(179)'); PMC7228122 Table 1 ('Normal 179')"
+  - native: "Tube"
+    target: tympanostomy tube
+    renderings: [tympanostomy tube, tube]
+    synonyms: [ventilation tube, pressure equalization tube, grommet]
+    field: "label value in 'Image Names and Labels.xlsx' (verbatim value unverified)"
+    provenance: "https://zenodo.org/records/4558155 (description 'Tube(96)'); PMC7228122 Table 1 ('Tympanostomy Tube 96') and Fig 2
+      (e, f)"
+question:
+  options_name: "finding"
+  context: "A color digital otoscope image of the human tympanic membrane and external ear canal"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Digital video otoscopy, mostly 1440 x 1080 JPEG stills (paper), with black margins and a burned-in capture
+    time stamp at the lower right (paper Fig 3); the 2026 audit names the device as a JEDMED HORUS+ digital video otoscope. The
+    paper taxonomy has no otoscopy entry; mapped to white-light endoscopy as chile_ear_imagery (MMBU Fig. 9 lists white-light
+    endoscopy under otolaryngology; colposcopy is filed under endoscopy)"
+  specimen: homo sapiens
+  body_part: ear
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC7228122 (doi:10.1371/journal.pone.0232776) Database ('Most of these high-resolution images were collected in size
+    1440 by 1080 pixels in the JPEG format'; adult and pediatric patients) and Data augmentation and preprocessing ('Some images
+    have large black margins and embedded text (to mark the capture date and time)'); PMC13152134 Methods ('using a JEDMED HORUS +
+    digital video otoscope'); arXiv 2606.06696v2 Fig. 9 and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: custom                      # proposed data_engine/adapters/custom/otomatch.py (module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Expected OtoMatch.zip = the 445 labelled JPEGs (folders unknown) and
+    'Image Names and Labels.xlsx' = image name -> class"
+  label_table: "_downloads/Image Names and Labels.xlsx (read with the image names as keys; the adapter raises on an image without a
+    label, a label row without an image, or an unmapped value)"
+  label_values: "set from the real xlsx values on download, mapped to Effusion / Normal / Tube"
+  expected_counts: {"Effusion": 170, "Normal": 179, "Tube": 96}   # record description; the paper's 179 effusion images would mean a different release
+  group_from: "proposed (custom code, not core's group_from): the file-name stem matched case-insensitively by
+    ([A-Z]{2}[0-9]+)[LR]?, upper-cased, merged with near-duplicate clusters (long-hash union-find as red_lesion_endoscopy)"
+  preprocess_note: "black margins and the burned-in time stamp are kept as acquired (no cropping), so every record shows the
+    examiner's full frame; the time stamp is a capture time, not an identifier"
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 0.033
+notes: "445 otoscopy images of adult and pediatric patients from ENT and primary care clinics at the Ohio State University and
+  Nationwide Children's Hospital. Adds middle ear effusion and tympanostomy tube, which chile_ear_imagery lacks. Data quality: the
+  audit (Xu et al. 2026, PMC13152134) found image style and framing that correlate with the label and models that score internal
+  AUC above 0.90 with the tympanic membrane masked, so this set teaches shortcuts if over-weighted. MMBU-source evidence: Zenodo-
+  hosted (MMBU's discovery agent searched Zenodo, arXiv 2606.06696v2 section 3.1), one of the three public otoscopy sets in that
+  audit; not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets before use (docs/compliance.md
+  section 4)."

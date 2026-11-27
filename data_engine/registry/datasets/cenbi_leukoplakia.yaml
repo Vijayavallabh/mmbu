@@ -1,0 +1,117 @@
+# CE-NBI, Contact Endoscopy - Narrow Band Imaging data set for laryngeal lesion assessment (Esmaeili et al., Sci Data 10:733, 2023;
+# Magdeburg University Hospital). One YAML per label space: this entry is the leukoplakia label (presence or absence of vocal fold
+# leukoplakia, judged visually by two otolaryngologists independently of the histopathology); cenbi_histopathology and
+# cenbi_lesion_type share the images and download_group cenbi. Registered 2026-11-27 (registry batch 5, rank 12) from the same
+# primary sources as cenbi_histopathology (Zenodo record 6674034 API and landing page through WebFetch, DataCite, descriptor
+# PMC10590430). No image, label file or archive byte was downloaded.
+id: cenbi_leukoplakia
+name: "CE-NBI: contact endoscopy with narrow band imaging of vocal fold lesions (Magdeburg) - vocal fold leukoplakia (present / absent)"
+version: "Zenodo record 6674034, 'Version 1' (doi:10.5281/zenodo.6674034; concept doi:10.5281/zenodo.6674033; published
+  2022-07-11; the only version): one file Larynx_CE-NBI_Dataset.zip, 1,411,475,854 bytes, md5 17425958e554782ee2ccbaa066b44258"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/6674034
+  paper: https://doi.org/10.1038/s41597-023-02629-7
+  download_group: cenbi
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/6674034/files/Larynx_CE-NBI_Dataset.zip?download=1"
+      filename: Larynx_CE-NBI_Dataset.zip
+      bytes: 1411475854
+      md5: 17425958e554782ee2ccbaa066b44258
+      size_gb: 1.411
+      needs_human: "HUMAN STEP (manual drop), shared with cenbi_histopathology (one file for the three entries): zenodo.org answers
+        this server with HTTP 403 (2026-11-27); a teammate downloads Larynx_CE-NBI_Dataset.zip from another network into
+        /home/prachh/work/mmbu/raw/cenbi/_downloads/ and the coordinator runs data_engine.download --local, reviews the member list
+        and sets fetch_config cenbi.extract.manual_reviewed: true"
+      note: "Same file as cenbi_histopathology (see its note for the expected layout); member names unverified"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record and its DataCite
+    rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/6674034 (read 2026-11-27 through WebFetch) - licence 'Creative Commons Attribution 4.0
+    International', 'Published July 11, 2022', 'Version 1'; API https://zenodo.org/api/records/6674034 - metadata.license.id
+    'cc-by-4.0', access_right 'open'; description 'Leukoplakia diagnosis label.' https://api.datacite.org/dois/10.5281/zenodo.6674034
+    (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'). Descriptor
+    (PMC10590430) Methods: 'the Data Safety Office of Magdeburg University Hospital approved the release of the CE-NBI images under
+    an open license.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Esmaeili N, Davaris N, Boese A, Illanes A, Navab N, Friebe M, Arens C. Contact Endoscopy - Narrow Band Imaging
+    (CE-NBI) data set for laryngeal lesion assessment. Sci Data 10, 733 (2023), doi:10.1038/s41597-023-02629-7; data: Esmaeili N,
+    Davaris N, Boese A, Illanes A, Friebe M, Arens C. Contact Endoscopy - Narrow Band Imaging (CE-NBI) Data Set for Laryngeal
+    Lesion Assessment, Zenodo (2022), doi:10.5281/zenodo.6674034 (CC BY 4.0)"
+  generator: null                    # visual assessment by two experienced otolaryngologists (descriptor Data preparation)
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Access: manual drop, shared with cenbi_histopathology. (2) The
+    label was assessed on 'the macroscopic appearance of the vocal fold', possibly in the white-light view rather than in the
+    magnified NBI frame itself; check on the contact sheet that leukoplakia (a white plaque that hides the vessels, 'umbrella
+    effect') is visible in the CE-NBI images before training, or drop the entry. (3) The Excel column name and values (e.g.
+    yes / no) are unverified; the natives below are the descriptor's wording until then."
+  permission: null
+split:
+  official:
+    train: "No official split: all 11,144 images of 210 patients; 3,400 images of 65 patients are leukoplakia cases (descriptor
+      Table 3), the other 7,744 images are not (whether the label can differ between images of one patient is unverified)"
+    test: none
+  use: [train]
+  group_key: patient_id
+  notes: "Group = patient from the Excel file (file names are random); download_group cenbi makes the holdout patients identical to
+    those of cenbi_histopathology and cenbi_lesion_type. Organizer scope (2026-10-19): official training material only (here: all
+    of it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the leukoplakia diagnosis column of the Excel file, one value per image (column name and values unverified)"
+labels:
+  - native: "leukoplakia"
+    target: leukoplakia
+    renderings: [leukoplakia, vocal fold leukoplakia]
+    synonyms: [white plaque]
+    field: "Excel leukoplakia value meaning present (verbatim value unverified; map it to this native in adapter_args.label_values
+      on download)"
+    provenance: "PMC10590430 (doi:10.1038/s41597-023-02629-7) Data preparation ('The leukoplakia diagnosis label, according to the
+      presence or absence of the vocal fold leukoplakia (binary labeling)') and Table 3 (65 patients, 3,400 images); Zenodo
+      6674034 description ('Leukoplakia diagnosis label.')"
+  - native: "no leukoplakia"
+    target: no leukoplakia
+    renderings: [no leukoplakia, leukoplakia absent]
+    synonyms: []
+    field: "Excel leukoplakia value meaning absent (verbatim value unverified)"
+    provenance: "PMC10590430 (doi:10.1038/s41597-023-02629-7) Data preparation ('according to the presence or absence of the vocal
+      fold leukoplakia') and Data Records ('all images have the leukoplakia diagnosis label'): 11,144 - 3,400 (Table 3) = 7,744
+      images without leukoplakia"
+question:
+  options_name: "finding"
+  context: "A narrow band imaging contact endoscopy image of the human vocal fold mucosa at 60 or 150 times magnification, showing
+    the subepithelial blood vessels"
+metadata:
+  medical_domain: [otolaryngology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "Contact endoscopy with narrow band imaging (rigid 30-degree contact endoscope at 60x or 150x, NBI filter).
+    No paper taxonomy entry fits: white-light endoscopy would be wrong supervision and endomicroscopy denotes confocal laser
+    endomicroscopy (as cenbi_histopathology)"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC10590430 (doi:10.1038/s41597-023-02629-7) Data acquisition (Evis Exera II / III with an integrated NBI filter;
+    'rigid 30-degree contact endoscope'; '60x or 150x magnification'); arXiv 2606.06696v2 Fig. 9 and Fig. 3b; field values from
+    data_engine/registry/taxonomy.yaml"
+adapter: custom                      # proposed data_engine/adapters/custom/cenbi.py (module name = download_group), mode leukoplakia
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet; data_engine/adapters/custom/cenbi.py with mode leukoplakia (shared with
+    cenbi_histopathology and cenbi_lesion_type)"
+  mode: leukoplakia
+  label_values: "set from the real Excel values on download (e.g. a yes / no column), mapped to 'leukoplakia' / 'no leukoplakia';
+    the adapter raises on any unmapped value"
+  expected_counts: {"leukoplakia": 3400, "no leukoplakia": 7744}   # descriptor Table 3 and Data Records (images); 65 patients with leukoplakia
+  group_from: "Excel patient column"
+  holdout_frac: 0.08
+  holdout_namespace: null            # shared automatically through download_group cenbi
+size_gb: 1.411
+notes: "Same 11,144 images as cenbi_histopathology. Leukoplakia occurs with hyperplasia, hyperkeratosis, inflammation, low- and
+  high-grade dysplasia, carcinoma in situ and squamous cell carcinoma (descriptor Table 3), so this label is not a function of the
+  histopathology class. MMBU-source evidence as cenbi_histopathology (possible_source). Hash-dedup against the reference sets
+  before use (docs/compliance.md section 4)."

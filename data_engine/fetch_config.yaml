@@ -1162,3 +1162,60 @@ segsperm:
     # the globs against the real member list before setting manual_reviewed: true.
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "__MACOSX", "*/.DS_Store",
               ".DS_Store"]
+# ENT entries of registry batch 5 (user "defaults" on the batch 5 checklist, 2026-11-27): chile_ear_imagery, bagls_glottis,
+# cenbi_histopathology / cenbi_lesion_type / cenbi_leukoplakia, otomatch_eardrum. All four groups are list-first: nothing is
+# extracted before the coordinator has compared the --local member list with these rules and set manual_reviewed: true.
+chile_ear:
+  extract:
+    manual_reviewed: false
+    # Ear imagery database (registry chile_ear_imagery): Datos.rar (figshare file 21793293, 10,985,259 bytes, md5 4631b558...).
+    # The server CAN fetch it (figshare answers), but the group is list-first on purpose: the source study's split is
+    # predefined (paper Table 1: 720 training/validation and 160 testing images; the 2026 audit, PMC13152134, used 'the
+    # predefined training and validation splits provided in the original source studies'), so the archive very likely marks
+    # the 160 testing images under names nobody has seen, and a RAR has no central directory to read before the download.
+    # After the ledger approval: `curl -L -o /home/prachh/work/mmbu/raw/chile_ear/_downloads/Datos.rar
+    # https://ndownloader.figshare.com/files/21793293`, then `uv run python -m data_engine.download --local chile_ear_imagery`
+    # (bytes and md5 checked, Datos.rar.members.txt written, nothing extracted). Set manual_reviewed: true only when every
+    # testing / validation member is 'skip' in that list; if the testing part has a name these globs miss, add a glob first.
+    # The globs (English and Spanish names; the archive name is Spanish) were written before any member name was seen.
+    exclude: ["*test*", "*Test*", "*TEST*", "*prueba*", "*Prueba*", "*PRUEBA*", "*valid*", "*Valid*", "*VALID*",
+              "*evaluaci*", "*Evaluaci*", "*EVALUACI*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+bagls:
+  extract:
+    manual_reviewed: false
+    # BAGLS v1.1a (registry bagls_glottis). Two registry refs; use ONE route:
+    # (1) manual drop of training.zip (Zenodo 3762320, 3,533,810,759 bytes, md5 600d2d75...): zenodo.org answers this server
+    #     with HTTP 403 (2026-11-27), so a teammate downloads it from another network into raw/bagls/_downloads/; --local checks
+    #     bytes and md5 and writes training.zip.members.txt (expected training/<n>.png, <n>_seg.png, <n>.meta only; unverified);
+    #     set manual_reviewed only after checking that list against these globs;
+    # (2) the first author's Kaggle copy gomezp/benchmark-for-automatic-glottis-segmentation version 2 (17,571,864,479 bytes:
+    #     the four Zenodo zips stored unzipped as training/, test/test/, videos/ and raw/raw/; public file listing read
+    #     2026-11-27, names and sizes only). Its registry ref is gated by the needs_human phrase 'kaggle_fetch must apply
+    #     bagls.extract.exclude': fetchers.kaggle_fetch extracts every member of the whole-version archive today, with no exclude,
+    #     which would write test/test/ and raw/raw/. Once kaggle_fetch applies this block's exclude (or fetches only training/
+    #     members by range requests), add that phrase to a resolves: list in this block (manual_reviewed does not gate the
+    #     Kaggle route; the registry and its ledger approval stay unchanged).
+    # Never written on either route: test.zip / test/ (the official test set, 3,500 frames of 70 videos), raw.zip / raw/ (full
+    # videos of all 640 recordings, the test videos included, with segmentation maps made by the authors' baseline network) and
+    # videos.zip / videos/ (559 network-segmented snippets). A dropped test.zip, raw.zip or videos.zip stops the group unread.
+    exclude: ["*test*", "*Test*", "*TEST*", "raw.zip", "videos.zip", "raw", "*/raw", "*/raw/*", "videos", "*/videos",
+              "*/videos/*", "*.mp4", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+cenbi:
+  extract:
+    manual_reviewed: false
+    # CE-NBI (registry cenbi_histopathology, cenbi_lesion_type, cenbi_leukoplakia): Larynx_CE-NBI_Dataset.zip (Zenodo 6674034,
+    # 1,411,475,854 bytes, md5 17425958...), a manual drop (zenodo.org answers this server with HTTP 403, 2026-11-27; on the
+    # batch 5 Zenodo priority list). Descriptor (Sci Data 10:733): benign/ and malignant/ folders with one folder per
+    # histopathology class, plus one Excel label file. No official split, so no member is test material; the globs are a guard
+    # written before any member name was seen (image file names are random strings per the descriptor): check the member list
+    # for false hits before setting manual_reviewed.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+otomatch:
+  extract:
+    manual_reviewed: false
+    # OtoMatch (registry otomatch_eardrum): OtoMatch.zip (Zenodo 4558155, 32,538,283 bytes, md5 03ee92b0...) and 'Image Names and
+    # Labels.xlsx' (19,810 bytes, md5 dc9b64d9...), a manual drop (HTTP 403 here, 2026-11-27; on the batch 5 Zenodo priority
+    # list). The record's 331 loose JPEGs are not refs and are not dropped. No official split ('Simply use ten fold cross
+    # validation for testing and left out set for training and validation'), so no member is test material; the globs are a
+    # guard written before any member name was seen.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]

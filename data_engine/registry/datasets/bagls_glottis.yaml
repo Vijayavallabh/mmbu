@@ -1,0 +1,179 @@
+# BAGLS, Benchmark for Automatic Glottis Segmentation (Gomez et al., Sci Data 7:186, 2020; seven voice centres in Europe and the
+# USA): frames of laryngeal high-speed videoendoscopy with expert glottis masks. One label space (the glottis mask); the per-frame
+# metadata (disorder status, sex, age range, camera) is not registered as a label space (notes). Registered 2026-11-27 (registry
+# batch 5, rank 11; user "defaults" on the batch 5 checklist, item 1) from primary sources only: the Zenodo record API of version
+# 1.1a (https://zenodo.org/api/records/3762320: licence, version list, files, sizes, md5s; read through WebFetch because zenodo.org
+# answers this server with HTTP 403) and its _readme.md (1,886 bytes; md5 equal to the record's), the DataCite record of
+# doi:10.5281/zenodo.3762320, the first author's Kaggle dataset (public API datasets/view and the first 3,200 rows of the public
+# file listing: names and sizes only), the official site https://www.bagls.org/ and the data descriptor (PMC7305104 through
+# PubMed). No image, mask, video or archive byte was downloaded.
+id: bagls_glottis
+name: "BAGLS: Benchmark for Automatic Glottis Segmentation - laryngeal high-speed videoendoscopy frames with glottis masks"
+version: "Zenodo record 3762320, version 1.1a (doi:10.5281/zenodo.3762320; concept doi:10.5281/zenodo.3377544; published
+  2020-04-22, the latest of 4 versions): training.zip 3,533,810,759 bytes md5 600d2d75e7786c0c0c92e247e517b5ae (the only file
+  used), test.zip 207,236,572 bytes, videos.zip 386,198,063 bytes, raw.zip 13,444,186,410 bytes, _readme.md 1,886 bytes. Same
+  release on Kaggle: gomezp/benchmark-for-automatic-glottis-segmentation version 2 ('Added raw data', 2020-04-25; 17,571,864,479
+  bytes, the zips stored unzipped)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/gomezp/benchmark-for-automatic-glottis-segmentation
+  paper: https://doi.org/10.1038/s41597-020-0526-3
+  download_group: bagls
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/3762320/files/training.zip?download=1"
+      filename: training.zip
+      bytes: 3533810759
+      md5: 600d2d75e7786c0c0c92e247e517b5ae
+      size_gb: 3.534
+      needs_human: "HUMAN STEP (manual drop): zenodo.org answers this server with HTTP 403 ('unusual traffic from your network',
+        2026-11-27). A teammate downloads training.zip ONLY (never test.zip, raw.zip or videos.zip) from another network and places
+        it unopened in /home/prachh/work/mmbu/raw/bagls/_downloads/ (or the coordinator fetches it there once Zenodo answers this
+        server again), then runs `uv run python -m data_engine.download --local bagls_glottis`: bytes and md5 are checked, the
+        member list is written, and nothing is extracted until the coordinator has compared it with fetch_config bagls.extract
+        and set manual_reviewed: true. Use this route OR the Kaggle ref below, not both."
+      note: "Official training set: 55,750 image / segmentation map / metadata triples (README: 'training.zip and test.zip contain
+        55,750 and 3,500 endoscopic image/segmentation map/metadata pairs, respectively'; files '0.png', '0_seg.png', '0.meta').
+        Size and md5 from the record API (2026-11-27, two reads). The member layout (expected training/<n>.png, <n>_seg.png,
+        <n>.meta) is unverified"
+    - method: kaggle
+      ref: "gomezp/benchmark-for-automatic-glottis-segmentation/2"
+      size_gb: 17.572
+      needs_human: "GATE (kaggle_fetch must apply bagls.extract.exclude): do not fetch until the Kaggle fetcher applies this
+        group's extract.exclude (or requests only the training/ members by HTTP range requests). Today kaggle_fetch
+        downloads the whole version archive and extracts EVERY member without exclude rules, which would write test/test/ (the
+        official test set) and raw/raw/ (raw videos of all 640 recordings, the 70 test videos included). After that code change,
+        add the phrase 'kaggle_fetch must apply bagls.extract.exclude' to fetch_config bagls.extract.resolves to open this route
+        (no registry change, so the ledger approval stays). Use this route OR the manual training.zip drop above, not both."
+      note: "The first author's own Kaggle upload of the same release (owner and creator Pablo Gomez; named in the descriptor's
+        Data Records and on https://www.bagls.org/ as a download host), pinned to version 2, the current and only listed version
+        ('Added raw data', 2020-04-25, as Zenodo 1.1 added raw.zip on 2020-04-22). Licence field 'CC BY-NC-SA 4.0', equal to the
+        Zenodo record. Kaggle stores the four zips unzipped: the public file listing (read 2026-11-27, first 3,200 rows, names and
+        sizes only) shows raw/raw/<n>.meta, <n>.mp4, <n>_seg.mp4 (1,920 files = 640 recordings x 3) followed by test/test/<n>.meta,
+        <n>.png, <n>_seg.png; training/ and videos/ folders follow (not listed that far). totalBytes 17,571,864,479 against
+        17,571,433,690 for the five Zenodo files. A whole-version transfer is 17.6 GB for 3.5 GB of kept training files (transient;
+        fetch_config bagls.extract.exclude decides what is written)"
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International) on the Zenodo record, its
+    DataCite rights and the first author's Kaggle copy: attribution, non-commercial use only, adapted material under the same
+    licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://zenodo.org/records/3762320 (read 2026-11-27 through WebFetch) - licence 'Creative Commons Attribution Non
+    Commercial Share Alike 4.0 International', 'Published April 22, 2020', version '1.1a'; API https://zenodo.org/api/records/3762320
+    - metadata.license.id 'cc-by-nc-sa-4.0', access_right 'open', relations.version is_last true. https://api.datacite.org/dois/10.5281/zenodo.3762320
+    (read 2026-11-27) - rightsList 'Creative Commons Attribution Non Commercial Share Alike 4.0 International'. Kaggle API
+    https://www.kaggle.com/api/v1/datasets/view/gomezp/benchmark-for-automatic-glottis-segmentation (read 2026-11-27) -
+    licenseName 'CC BY-NC-SA 4.0', ownerName 'Pablo Gómez', currentVersionNumber 2, description 'This dataset is also available on
+    [Zenodo](https://zenodo.org/record/3377544) and the [BAGLS website](https://bagls.org/).' https://www.bagls.org/ (read
+    2026-11-27) - 'To download the complete dataset please use the Zenodo or Kaggle website.' Descriptor (PMC7305104) Data
+    Records: 'We made BAGLS online available at Zenodo ([61], 10.5281/zenodo.3377544, link to latest version) and at Kaggle
+    (https://www.kaggle.com/gomezp/benchmark-for-automatic-glottis-segmentation).'; Methods: data acquired under the ethics
+    approvals of all seven institutions, 'Written consent was obtained from all subjects.'"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Gómez P, Kist AM, Schlegel P, Berry DA, Chhetri DK, Dürr S, Echternach M, Johnson AM, Kniesburges S, Kunduk M, Maryn
+    Y, Schützenberger A, Verguts M, Döllinger M. BAGLS, a multihospital Benchmark for Automatic Glottis Segmentation. Sci Data 7, 186
+    (2020), doi:10.1038/s41597-020-0526-3; data: Benchmark for Automatic Glottis Segmentation (BAGLS) v1.1a, Zenodo,
+    doi:10.5281/zenodo.3762320 (CC BY-NC-SA 4.0)"
+  generator: null                    # masks by three glottis-segmentation experts (GAT region growing or PiPrA pixel tool, cross-checked); the network-made maps in raw.zip / videos.zip are never used
+  needs_human: "Advisory (tier B, CC BY-NC-SA 4.0, nc_hidden_only). (1) Licence: NonCommercial-ShareAlike, the licence of the
+    released models (CC BY-NC-SA 4.0, docs/compliance.md section 5), so no new ShareAlike tension; the for-profit affiliation is
+    non-commercial research use with full disclosure, as for the other NC entries; Tier-A-only uses (external APIs) are not
+    allowed for these frames. (2) Route (source.download): Zenodo refuses this server, so either the manual training.zip drop
+    (3.5 GB) or the first author's Kaggle copy, which stays gated until fetchers.kaggle_fetch applies the group's exclude rules.
+    (3) Official test set (test.zip / test/) and raw data (raw.zip / raw/, which holds the test videos too) are never written on
+    either route (fetch_config bagls.extract.exclude)."
+  permission: null
+split:
+  official:
+    train: "training.zip / training/: 55,750 frames, 50 or 100 random, discontinuous frames from each of 570 videos (descriptor
+      Table 1 and Data: 'For the training data, either 50 or 100 frames ... were randomly selected and a total of 55750 frames was
+      selected from 570 HSV recordings')"
+    test: "test.zip / test/: 3,500 frames, 50 from each of 70 videos, 10 per institution. 'Benchmark scores should be reported on
+      the data from the test folder, which should not be included during training' (descriptor Usage Notes); README: 'The test
+      dataset contained in test.zip should be used to benchmark the glottis segmentation methods, not the training dataset.'
+      Never fetched on the manual route (not a ref) and never written on the Kaggle route (fetch_config bagls.extract.exclude)"
+  use: [train]
+  group_key: video_id
+  notes: "Official split by video: 'videos were randomly split into test and training sets so that each group contributed ten
+    videos to the test data and the rest to the training data' (descriptor, Expert Annotations step 4). No official validation
+    split (the authors' own 52,962 / 2,788 validation split is not released). Group = the 'Video Id' field of each frame's .meta
+    JSON (descriptor Table 6, example test/0.meta: 'Video Id 27'); verify on download that the training metadata carries it. No
+    subject id is released and a subject may have several recordings, so MSV-ID is optimistic. raw.zip (raw/) holds the full
+    videos of all 640 recordings, the 70 test videos included, with segmentation maps made by the authors' baseline network, and
+    videos.zip holds 559 network-segmented 30-frame snippets: neither is ever written. Related releases that re-use these frames
+    (BAGLS-RT, Zenodo 7113473; BAGLS-VF, Zenodo 19593658, which re-annotates all 59,250 frames, test frames included) must keep
+    this split (test frames excluded) if they are registered. Organizer scope (2026-10-19): official training split only."
+tasks:
+  - type: grounded_mask
+    label_source: "training/<n>_seg.png, the expert binary segmentation map of training/<n>.png (descriptor: 'two binary images
+      classifying each pixel into foreground (1, glottis) and background (0, not glottis)'; pixel values unverified, expected 0 /
+      255); frames whose map is empty (closed glottis, glottis not visible) carry no mask item"
+  - type: grounded_box
+    label_source: "derived, not native: the box around each connected glottis component of the map (>= min_area)"
+  - type: detection
+    label_source: "derived, not native: one box per connected glottis component, largest first (usually one or two per frame,
+      so the K=10 cap never binds)"
+labels:
+  - native: "glottis"
+    target: glottis
+    renderings: [glottis, glottal area, glottal opening]
+    synonyms: [rima glottidis, glottal gap]
+    field: "foreground (value 1, or 255 in the PNG) of training/<n>_seg.png; the release names no class in its files, so the
+      native is the descriptor's name for the foreground class"
+    provenance: "PMC7305104 (doi:10.1038/s41597-020-0526-3) Technical Validation ('foreground (1, glottis) and background (0, not
+      glottis)') and Videoendoscopy and Glottis Segmentation ('the binary segmentation into the classes background and glottal
+      area'); _readme.md of Zenodo 3762320 ('Endoscopic images and segmentation maps are in PNG file format (e.g. 0.png and
+      0_seg.png)')"
+question:
+  options_name: "anatomical structure"
+  context: "A frame from a high-speed videoendoscopy recording of the human larynx, viewed from above through a rigid oral or
+    flexible nasal endoscope, mostly grayscale"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "High-speed laryngeal videoendoscopy at 1,000-10,000 frames per second through rigid oral (70 or 90 degree) or
+    flexible nasal endoscopes with xenon light sources; 618 of 640 videos grayscale, 22 RGB; 256 x 120 to 512 x 512 px (descriptor
+    Tables 3-5). The paper taxonomy has no laryngoscopy or high-speed entry; white-light endoscopy is the closest, and MMBU Fig. 9
+    lists white-light endoscopy as the submodality of the otolaryngology domain (reading of the figure's ring labels)"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC7305104 Data and Technical Equipment ('The HSV recordings were collected at seven different institutions from
+    the USA and Europe'; 'The data contain pre-dominantly grayscale, but also color images (RGB)'; 'rigid oral endoscopes at an
+    angle of 70° and 90° as well as flexible nasal endoscopes'; 'Overall, 618 videos contained grayscale data and 22 featured RGB
+    data'); arXiv 2606.06696v2 Fig. 9 (p. 24) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: custom                      # proposed data_engine/adapters/custom/bagls.py (module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Expected training/<n>.png (frame), <n>_seg.png (binary map), <n>.meta
+    (JSON with 'Video Id', 'Camera', 'Sampling rate (Hz)', 'Video resolution (px, HxW)', 'Color', 'Endoscope orientation',
+    'Endoscope application', 'Age range (yrs)', 'Subject sex', 'Subject disorder status', 'Segmenter', 'Post-processed';
+    descriptor Table 6)"
+  root: "training (manual route: <raw>/bagls/training/) or _fetch/kaggle/training/training (Kaggle route); exactly one of the two
+    may exist, the adapter raises if both do"
+  mask_name: "{stem}_seg.png"
+  mask_values: {"255": "glottis"}    # verify (0/1 or 0/255); binarize at half range either way
+  min_area: 16                       # px per glottis component for boxes and mask items
+  group_from: "meta 'Video Id' (descriptor Table 6)"
+  max_per_video: 20                  # proposal: 570 training videos x <= 20 frames (about 11,400) instead of 55,750 near-repeats (50-100 random frames per video)
+  skip_empty: "frames with an empty map (closed glottis or glottis not visible) give no mask or box item; counted per video"
+  never_open: ["test/", "raw/", "videos/", "test.zip", "raw.zip", "videos.zip"]   # never written (fetch_config bagls.extract.exclude); the adapter raises if any is under its root
+  holdout_frac: 0.08
+  holdout_namespace: null            # BAGLS-RT / BAGLS-VF are not registered; if they are, they share these videos' groups
+size_gb: 3.534
+notes: "59,250 frames of 640 high-speed videoendoscopy recordings (healthy and disordered voices, ages 14-91, 432 female / 177 male
+  recordings) from Boston University, Louisiana State University, New York University, Sint-Augustinus Hospital Wilrijk, UCLA,
+  University Hospital Erlangen and LMU Munich, with five camera types; binary glottis masks drawn by three experts and cross-checked
+  (four external experts reached an average IoU of 0.772 with them on 500 frames, descriptor Table 7). Adds the first laryngoscopy
+  label space. Only the glottis mask is registered: the
+  per-frame 'Subject disorder status' (descriptor Table 2: healthy 380 recordings, muscle tension dysphonia 139, atrophy 25, ...,
+  nodules 13, polyp 9, cyst 6, carcinoma 1) is a subject-level diagnosis, mostly functional and not visible in one frame, and its
+  organic-lesion classes are small; sex, age range and camera are not image-grounded labels. Frames are random and discontinuous
+  (some ill-lit or without a visible glottis, kept on purpose by the authors). size_gb is the kept training share; the Kaggle
+  route transfers 17.6 GB. MMBU-source evidence: the most-used public laryngoscopy benchmark (Zenodo and Kaggle, linked from
+  bagls.org); not named in the MMBU paper; CC BY-NC-SA, so registered nc_hidden_only (MMBU-private 'additionally includes sources
+  with licensing restrictions'). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
