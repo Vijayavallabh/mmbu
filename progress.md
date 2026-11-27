@@ -1078,3 +1078,16 @@
         - no modality drops by more than 4.0 points;
         - MSV-OOD v1 strict drops by <= 1.0 point.
     Both adopted: v9 combines them; one adopted: v9 takes that one.
+- 2026-11-27 22:18 Experiment variants built (data agent):
+  - sft/v8_mix (READY 21:36): 662,732 rows, all byte-identical to v8 rows; 128,119 dropped, 128,119 repeated
+    (at most 2x).
+    - Multipliers: light microscopy 0.751, CT 0.40 (floor; 8.0% vs target 6.1%), MRI 1.179, endoscopy 1.237,
+      optical 1.657, X-ray 1.575, ultrasound 0.678, fluorescence 2.0 (cap; 2.4% vs target 4.2%), EM 1.0.
+  - sft/v8_ms (final READY 22:15:28): code commit 366665d (cherry-picked from 99eb389): ViewConfig.multiscale_*, off by
+    default and byte-identical; a sample that cannot render at the smaller size falls back to the standard render.
+    - 105 X-ray / CT / MRI datasets re-rendered; 53,431 rows stored at 224-480 px (X-ray 29.5%, CT 19.8%, MRI 10.3%;
+      only sources >= 512 px qualify); the stored-size histogram is uniform.
+    - 23 fallback rows; every other row byte-identical to v8; verify_v8 0 problems.
+    - A first READY at 22:01 (one bad zero-height box row) was deleted within minutes; no arm had started (the arms
+      wait for the KD stage).
+  - Tests: test_multiscale + build_shards + render, 37 passed.
