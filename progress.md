@@ -926,3 +926,25 @@
     -2.4 against kd96 came from other v7 changes, not from the rotations. No dev score was used.
   - Extension 2 (data agent) hit the usage limit at about 11:20 and was resumed at 13:25 with this decision (one
     dataset, no 0.8B variant).
+- 2026-11-27 13:46 v8 extension 2 done (data agent): V8_READY = 662,732 rows from 298 datasets. Only the 16 new entries
+  and cholecseg8k were rendered; the 281 kept shards were hash-checked, and all manifests list the 11 reference sets.
+  - Candidates -> after dedup -> samples:
+    - IDRiD: DR 379 -> 130 -> 448, DME 376 -> 130 -> 448, segmentation 51 -> 2 -> 14 (standard rule plus same-eye
+      groups);
+    - Chaoyang 3,553 -> 3,553 -> 1,380; SegPC 265 -> 265 -> 230;
+    - EDD2020 373 -> 47 -> 473 (212 image hits against benchmark reference sets); EMIDEC 656 -> 480 -> 1,856;
+    - DeepFluoro 342 -> 342 -> 1,380; LLD-MMRI lesion 10,751 -> 10,602 -> 5,635, phase 6,416 -> 6,331 -> 2,760;
+    - BRACS subtype 2,415 samples, lesion type 1,035; CholecT50 verb 2,008, target 2,532;
+    - CATARACTS tool 3,585, step 4,571; cholecseg8k re-rendered 2,191 (0 rows from videos 09 / 24 / 26 / 35).
+  - idrid_test re-check of all 2,605,155 candidates: 332 hits, all inside IDRiD; 0 hits in any MSV set.
+  - MSV new_v8_ext2: 727 items + 262 metadata items after the filter. CholecT50 has no items, because its holdout
+    videos are trained through the Cholec80 family (user ruling (a)).
+  - Gates: verify_v8 0 problems (dihedral 20.17% of CT/MRI/PET rows); ./init.sh 1,840 passed.
+  - Inventory regenerated: 294 datasets with samples, 662,732 samples, 11 reference sets.
+- 2026-11-27 13:46 Pulmonology investigation (investigators done, synthesizer running):
+  - No chest-specific training content changed v6 -> v7: same 13 datasets, rows, quotas and wording.
+  - The pulmonology share was diluted from 6.33% to 4.64% by 46 new datasets.
+  - Seen chest MSV is flat, and the unseen-chest probe (340 items) does not reproduce the drop.
+  - Candidate mechanisms: mixture dilution; 'normal / no finding' answers halved at 0.8B (fewer false normals);
+    answer-wording shifts that exact-match MSV scoring cannot see.
+  - No clear data fix exists for v8, so any action goes into v9 after the synthesis.
