@@ -867,3 +867,18 @@
   41.6 -> 36.9%). Investigation workflow wf_62b5f6cf-2dc on our own data only: data diff v6 -> v7, MSV per chest
   dataset with answer-vocabulary shifts, an unseen-chest probe, and a synthesizer that proposes data-only fixes for
   v8 with verification on our data.
+- 2026-11-27 10:40 USER decisions and inputs:
+  - Batch-5 checklist: defaults. Approved: ranks 1-25 marked approve or approve-if (minus PANDA and RUS-CHN); ranks
+    26-101 approve and approve-if items as batch 5b in rank order as time allows; INTELKAMAT and OtitisMediaKPJ stay
+    MSV-OOD; FeTA tier C, skipped; no permission e-mails now.
+  - HPA: widen the approved image scope to include HPA's red-green-blue composite files, so the dedup can hash them
+    (licence-relevant source change: re-approval to be recorded in the ledger; HPA enters training only after the
+    composite dedup).
+  - PANDA rules pasted: 'DATA ACCESS AND USE: Competition Use, Academic Use, and Non-commercial Use - CC BY-SA-NC 4.0
+    license'; section 7A non-commercial use only; 7B no redistribution. Licence blocker cleared, but PANDA stays out
+    under the defaults (size, 512 px grading); a mask-tile subset can be offered later.
+  - Open Kidney Ultrasound: the registration e-mail (Dr R. Singla) gives a OneDrive data link; it stays out of git.
+  - KPIs 2024: Synapse access granted (Training / Validation / Testing folders visible): training data only.
+  - SegSperm: CC BY-NC 4.0 (MOST Wiedzy record), SegSperm.zip 27.4 MB: condition met.
+  - OtitisMediaKPJ: version 1 was public before 2026-06-04 (it stays MSV-OOD per the defaults).
+  - BTCV-Cervix: the user joined; the data-sponsor conditions have not been read yet, so it stays on hold.
