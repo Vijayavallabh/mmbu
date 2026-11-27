@@ -953,3 +953,23 @@
   - B: sft_t3_08b_v8 on GPU 0 (2 epochs, 2e-5; about 20:00);
   - C: KD 0.8B <- 9B v8 after both exports (about 06:30 on 2026-11-28), then official eval.
   The 9B keeps dihedral 0.3 (its probe showed no canonical cost).
+- 2026-11-27 13:50 Pulmonology synthesis (workflow wf_62b5f6cf-2dc; scratch pulmo/synth/):
+  - Verdict: no chest data was lost or changed in v7. The dev drop is probably a modest real effect (1-3 points),
+    inflated by training-run noise and by picking pulmonology out of about 20 domain aggregates.
+  - The v8 dose arms have identical chest rows, yet they disagree on 11-15% of chest items and their chest accuracy
+    spans 52.8-58.0%. The v7 0.8B and 9B runs shared seed and data order, so they are not independent replicates.
+  - A1 done: trim_kd96 (same weights as kd96, re-scored through the current pipeline) gives pulmonology 31.2% vs
+    kd96 31.0%, so the v6 aggregate is reproducible (not a pipeline artefact).
+  - LARGEST LEVER FOUND: every checkpoint loses 9-13 points on chest items at 299 px and 13-18 at 224 px (detection
+    roughly halves). All our training images and MSV items are 512 px, while the dev image-size design statistic
+    (feat-011, compliance section 2 (a)) has median 512 and 25th percentile 299 px.
+  - Actions:
+    - A2: dev-size MSV gate; build now, no approval needed.
+    - A3: multi-scale storage for 30% of radiology rows (longest side U(224, 480)), tested by one pre-registered 0.8B
+      arm; needs user approval.
+    - A4: nih_chestxray14 and kermany2018_cxr at dataset_scale 2.0 as a hedge (about +5,700 rows).
+    - A5: evaluation-only chest probe datasets; user approval.
+    - A6: two more dev aggregates (pulmonology by modality and task; pulmonology image-size histogram); a new dev
+      access, so user approval.
+    - A7: keep ImageTAAD.
+  - Incident: one no-op system python3 call by the synthesizer ('python3 -c 1' inside a diff); no data read.
