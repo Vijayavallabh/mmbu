@@ -723,3 +723,41 @@
   - Gates: verify_v8 0 problems on 632,249 rows (dihedral 19.91% of CT/MRI/PET rows); ./init.sh 1,605 passed.
   - Training stays on hold: the gated chain (scratchpad v8jobs/chain_v8b.sh, not started) waits for a hand-written
     v8/V8_TRAIN_GO after the team's manual datasets are ingested (extension 2).
+- 2026-11-27 03:20 KD 0.8B <- 9B v7 (kd97_t3_08b_v7) done (logs/chain_v7.log CHAIN-V7-DONE; export "ok": true).
+  - Public dev base 0.2866 (T 0.1843, C 0.6956 judged strict, Pass-2 parse 0.9813); sft_t3_08b_v7 0.2822 (T 0.1811);
+    kd96 v6 0.149 (T 0.1862, C 0: flat Pass-2 JSON). Distilled minus plain v7 is +0.44, inside noise.
+  - MSV v1cu_f strict Pass 1: kd97 0.6896, sft v7 0.6851, kd96 0.6871.
+  - Rotation gate (registry batch 4 section 5; eval/c0_rotation_kd97_t3_08b_v7/report.json):
+    original 0.6467, rotated/flipped 0.6039, delta -0.0428; kd96 0.6707 / 0.4919 / -0.1788.
+    The transformed gap shrank by 13.6 points (passes). Original-orientation accuracy is 2.4 points below kd96
+    (gate: no more than about 1 point), so the gate FAILS as written. Decision for the user (dihedral for the v8 0.8B).
+  - Attribution (scratchpad v7jobs/canon_compare.py -> eval/c0_rotation_kd97_t3_08b_v7/canon_compare.json; the same
+    1,169 items scored from each run's official_v1cu_f predictions; 95% group-bootstrap CIs):
+    kd97 - kd96 -2.48 [-4.50, -0.62]; sft v7 - kd96 -2.40 [-4.38, -0.49]; kd97 - sft v7 -0.09 [-1.86, +1.61];
+    9B v7 - 9B v6 +0.34 [-2.13, +3.00]. Detection items lose most at 0.8B (-4.3; the 9B gains +2.3).
+    Full MSV v1cu_f, kd97 - kd96: MRI -2.01 [-3.96, -0.18], CT -0.87 (n.s.), other modalities +0.3 to +2.2;
+    9B v7 - v6 overall +1.25 [+0.33, +2.14], MRI +1.94. Reading: the 0.8B pays about 2 points of canonical CT/MRI
+    accuracy in v7 and the 9B pays nothing; KD added nothing on these items in v7 (+1.8 in v6). The cost matches the
+    augmentation but is not isolated from v7's other changes (no dihedral-off ablation).
+  - Probe tooling incident: rotation_run.sh symlinked pairs.jsonl into each probe directory, so score() overwrote
+    eval/c0_rotation/pairs.jsonl (kd96 per-item pairs) at 23:36 and 03:17. Restored by re-scoring c0_rotation (report
+    reproduced exactly apart from the verdict-cache count; old report kept as report.json.bak_20261127). The v7 and
+    kd97 probe directories now hold their own pairs.jsonl; the script no longer links it.
+  - Incident: two no-op `python3 -c "pass"` calls in one shell one-liner (03:25); no data read, nothing used.
+- 2026-11-27 04:00 Side-agent note relayed by the user: dev answer accuracy (T) is flat (0.8B 18.6 / 18.1 / 18.4%;
+  9B 23.6 / 24.3%); the Pass-2 format fix was a one-time gain; weigh this before spending weeks on v8.
+  Findings (MSV-OOD = our own unseen-dataset split; dev only as aggregates under compliance section 2 (e)):
+  - The hidden set is open-ended (options go to the judge only), so T depends on knowing each source dataset's label
+    space. Unseen datasets score 2-5% for every model, the 9B included. On MSV-OOD items 0-3% of answers are even
+    among the judge's options: the models answer with labels from other datasets ('glioma' / 'meningioma' for a
+    stroke CT, retinopathy grades for lumbar stenosis grades).
+  - Dev domain aggregates (Pass-1 accuracy kd96 / kd97 / 9B v6 / 9B v7):
+    - near zero: urology 0.7 / 0.0 / 1.3 / 0.0% (n 150); andrology 0% (93); orthopedics 1.7 / 0.6 / 4.6 / 5.8% (174);
+      ENT 0% (68); obstetrics and gynecology 0-2% (51); radiology 4.6 / 4.2 / 9.7 / 7.1% (238);
+      biology 5.3 / 4.9 / 8.4 / 14.2% (226).
+    - v7 gains: hematology 4.6 / 16.9 / 13.9 / 23.8% (130); infectious disease, 9B only, 9.5 -> 23.8% (63).
+    - v7 losses: pulmonology 31.0 / 25.4 / 41.6 / 36.8% (445); ophthalmology, 0.8B, 16.0 -> 12.8% (532).
+    - strong: dermatology, gastroenterology and pathology at 32-46%.
+  - Reading: coverage moves T where it lands, but v7's domain gains were cancelled by unexplained pulmonology and
+    ophthalmology losses (to investigate on MSV, never by tuning on dev). v8 is about one GPU day; the weeks go into
+    data, which should target the near-zero domains rather than volume.
