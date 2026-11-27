@@ -175,11 +175,4 @@ notes: 516 graded images in total (413 Set-A, 103 Set-B); per-grade Set-A counts
   describes grade 4 as '4 (Severe DR)' while the challenge paper's Table 1 names it 'PDR'; the challenge paper's table is
   used here. The same CSV carries the DME risk grade (see idrid_dme_grading.yaml). C. Localization.zip (optic disc and fovea
   centre coordinates for the same 516 images) has no matching task type and is not registered.
-training_hold:                       # build_shards refuses an entry with a training_hold (2026-11-27); the compact cache is built and verified
-  since: '2026-11-27'
-  reason: 'docs/compliance.md section 4 cross-dataset test rule (split.notes): grading training images that are segmentation
-    testing-set (Set-B, 27 images) images must be dropped before use. Identifying them needs the segmentation testing images
-    hashed as a reference set (hash only, like msd01_test / arcade_test), which is a pending user decision; no testing member
-    was extracted or read. Measured on training data only: 42 of the 54 segmentation training images are copies of grading
-    training images, so some segmentation testing images are probably grading training images as well. Lift the hold once
-    that reference set is approved and applied, or the user accepts the overlap.'
+  Training hold of 2026-11-27 lifted 2026-11-27 (user decision 2026-11-27, docs/compliance.md section 4). The Set-B testing images of both IDRiD parts are the reference set idrid_test (installed 2026-11-27, standard match rule), and build_shards drops every training record that matches it (whole near-duplicate and same-eye groups).

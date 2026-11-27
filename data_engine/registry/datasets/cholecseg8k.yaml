@@ -32,7 +32,10 @@ split:
   - val
   group_key: video_id
   notes: No CholecSeg8k split exists, so the upstream Cholec80 split published by CAMMA is applied (train 1-40, val 41-48,
-    test 49-80; https://github.com/CAMMA-public/camma_dataset_overlaps/blob/main/resources/Cholec80_splits.json). train =
+    test 49-80; https://github.com/CAMMA-public/camma_dataset_overlaps/blob/main/resources/Cholec80_splits.json). Since
+    2026-11-27 video09, video24, video26 and video35 are excluded as well, because they are Cholec80-CVS baseline test videos
+    (the test_videos of the cholec80_* entries; docs/compliance.md section 4, cross-dataset test rule of 2026-10-18); they
+    were trained on in v6 and v7 (disclosure). train =
     video01, video09, video12, video17, video18, video20, video24, video25, video26, video27, video28, video35, video37 (6,080
     frames); val = video43, video48 (Cholec80 val, 960 frames); EXCLUDE video52 and video55 (Cholec80 test, 1,040 frames).
     Each top-level folder is one Cholec80 video (one patient) holding 80-frame consecutive clips, so never split below the
@@ -162,7 +165,7 @@ adapter_args:
     50: null, 255: null}
   min_area: 400                                         # derived boxes: components of at least 0.1% of the frame
   split_from: 're:(?P<s>video\d+)/'
-  split_map: {video01: train, video09: train, video12: train, video17: train, video18: train, video20: train, video24: train, video25: train, video26: train, video27: train, video28: train, video35: train, video37: train, video43: val, video48: val, video52: test, video55: test}
+  split_map: {video01: train, video09: test, video12: train, video17: train, video18: train, video20: train, video24: test, video25: train, video26: test, video27: train, video28: train, video35: test, video37: train, video43: val, video48: val, video52: test, video55: test}
   group_from: 're:(?P<g>video\d+)/'
   mask_value_reading: 'decimal. Measured on train/val videos: watershed values {5,11,12,13,21,22,23,24,25,31,32,33,50}
     match the decimal reading of Kaggle Table I exactly (the hex reading matches none of 11-33); 255 marks watershed
@@ -192,22 +195,22 @@ adapter_args:
     that matches before mapping any label.
   train_videos:
   - video01
-  - video09
   - video12
   - video17
   - video18
   - video20
-  - video24
   - video25
-  - video26
   - video27
   - video28
-  - video35
   - video37
   val_videos:
   - video43
   - video48
   exclude_videos:
+  - video09
+  - video24
+  - video26
+  - video35
   - video52
   - video55
   ignore_labels:

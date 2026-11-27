@@ -352,8 +352,10 @@ def test_registry_entries():
         assert e["adapter"] == "custom" and e["source"]["download_group"] == "idrid" and e["split"]["use"] == ["train"]
         assert a["mode"] in m.MODES and a["near_dup_max_dist"] == 0.18 and "holdout_namespace" not in a
         assert a["status"].startswith("WRITTEN 2026-11-27")
-        # the cross-part test dedup waits for a user decision: every entry is held out of training until then
-        assert e["training_hold"]["since"] == "2026-11-27" and "reference set" in e["training_hold"]["reason"]
+        # the cross-part test dedup is the installed reference set idrid_test: the hold of 2026-11-27 is lifted
+        assert "training_hold" not in e and "lifted 2026-11-27" in e["notes"] and "idrid_test" in e["notes"]
+    from data_engine.decontam.build_reference_hashes import TEST_SPLIT_SETS
+    assert TEST_SPLIT_SETS["idrid_test"][:2] == ("images", "idrid_segmentation")
     assert [E[k]["adapter_args"]["mode"] for k in IDS] == list(m.MODES)
     for kind, col in (("idrid_dr_grading", "Retinopathy grade"), ("idrid_dme_grading", "Risk of macular edema")):
         a = E[kind]["adapter_args"]

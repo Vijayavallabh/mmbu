@@ -181,13 +181,4 @@ notes: '81 images with signs of diabetic retinopathy, annotated at pixel level b
   retinal specialists (data descriptor Sec. 3.3). The optic disc is a normal structure, not a lesion; include it in the mask
   label set but never present it as a disease. Lesions are small at the native 4288x2848 resolution: check mask visibility
   after the harness_view() resize before keeping a grounded item. C. Localization.zip (optic disc and fovea centre coordinates)
-  has no matching task type and is not registered.'
-training_hold:                       # build_shards refuses an entry with a training_hold (2026-11-27); the compact cache is built and verified
-  since: '2026-11-27'
-  reason: 'docs/compliance.md section 4 cross-dataset test rule (split.notes): segmentation training images that are grading
-    testing-set (Set-B, 103 images) images must be dropped before use. Identifying them needs the grading testing images hashed
-    as a reference set (hash only, like msd01_test / arcade_test), which is a pending user decision; no testing member was
-    extracted or read. Measured on training data only: 8 of the 54 segmentation training images have no counterpart among
-    the 413 grading training images and 4 more (IDRiD_11, 25, 26, 39) are other photographs of an eye seen there; since the 81
-    segmentation images come from the 516 graded images, these 12 are probably grading testing images. Lift the hold once that
-    reference set is approved and applied, or the user accepts the overlap.'
+  has no matching task type and is not registered. Training hold of 2026-11-27 lifted 2026-11-27 (user decision 2026-11-27, docs/compliance.md section 4). The Set-B testing images of both IDRiD parts are the reference set idrid_test (installed 2026-11-27, standard match rule), and build_shards drops every training record that matches it (whole near-duplicate and same-eye groups).'
