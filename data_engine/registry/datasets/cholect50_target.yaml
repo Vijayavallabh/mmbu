@@ -3,6 +3,8 @@
 # see that entry's header). Nothing was downloaded; access is by request form.
 # 2026-11-27: adapter written on the 12 extracted videos (see cholect50_verb); the target natives are now the verbatim
 # categories.target strings of the JSON files (underscores, 'abdominal_wall_cavity'), not the paper's Table 1 spellings.
+# 2026-11-27 audit fix (as cholect50_verb): VID18 and VID36 (CholecTriplet challenge validation videos) moved to
+# holdout_videos, no training record from any test or validation video, idle instruments (null_target) no longer drop a frame.
 id: cholect50_target
 name: "CholecT50: laparoscopic cholecystectomy action triplets - target of the surgical action (14 anatomical / object targets)"
 version: "CholecT50 official release of 2023-02-20 (CC BY-NC-SA 4.0): 50 videos as 1-fps PNG frames (854 x 480), labels/VIDxx.json"
@@ -44,17 +46,22 @@ split:
   official:
     rendezvous: "arXiv:2204.05235 Table 2: training 35 videos, validation VID08, 12, 29, 50, 78, testing VID06, 10, 14, 32, 42, 51,
       73, 74, 80, 111 (full lists in cholect50_verb)"
-    challenge: "arXiv:2204.05235 Table 3: trainval = CholecT45; testing VID92, 96, 103, 110, 111"
+    challenge: "arXiv:2204.05235 Table 3: trainval = CholecT45 with validation VID05, 18, 36, 65, 74; testing VID92, 96, 103,
+      110, 111 (details in cholect50_verb)"
     cross_val: "arXiv:2204.05235 Table 4: five folds of ten videos (no fixed training split)"
     test: "union of the Rendezvous and challenge test videos and the Cholec80 test policy - never extracted or decoded"
   use: [train]
   group_key: video_id
-  notes: "Identical video selection and holdout to cholect50_verb (train VID04, 13, 15, 18, 23, 25, 27, 31, 36, 40; holdout VID01,
-    02 under holdout_namespace cholecseg8k), so a frame falls on the same side in every Cholec80-family entry. Verified
-    2026-11-27 as in cholect50_verb: only these 12 videos are on disk, all Rendezvous training videos (official_split train;
-    no validation video on disk)."
+  notes: "Identical video selection and holdout to cholect50_verb (train VID04, 13, 15, 23, 25, 27, 31, 40; holdout VID01, 02
+    (Cholec80-CVS baseline validation = cholec80_* val videos) and VID18, 36 (CholecTriplet challenge validation,
+    arXiv:2204.05235 Table 3; train videos in the first version, corrected 2026-11-27), evaluation only; the rest hashed under
+    holdout_namespace cholecseg8k). Training uses no test or validation video of any CholecT50 or Cholec80-derived split
+    (user-approved rule; the adapter refuses such a training record). A frame falls on the same side as in the other
+    Cholec80-family entries except VID18 and VID36, which are training videos of the cholec80_* entries (VID18 also of
+    cholecseg8k). Verified 2026-11-27 as in cholect50_verb: only the 12 usable videos are on disk, all Rendezvous training
+    videos (official_split train; no Rendezvous validation video on disk)."
 tasks:
-  - {type: ungrounded_classification, label_source: "labels/VIDxx.json: target ID of each triplet instance, mapped by categories.target (README-Format; verified 2026-11-27: the target ID is item 9 of the 15-value vector); a frame becomes a record only when all its triplet instances share one non-null target"}
+  - {type: ungrounded_classification, label_source: "labels/VIDxx.json: target ID of each triplet instance, mapped by categories.target (README-Format; verified 2026-11-27: the target ID is item 9 of the 15-value vector); a frame becomes a record only when its acting triplet instances (target not null_target) all share one target; idle instruments (null_verb, null_target) are ignored"}
 labels:
   - {native: "gallbladder", target: "gallbladder", renderings: ["gallbladder"], synonyms: ["gall bladder"], provenance: "labels/VIDxx.json categories.target id 0 'gallbladder' (native strings verified 2026-11-27: categories.target is identical in the 12 extracted JSONs, ids 0-13 = the 14 natives, id 14 'null_target' is never a class; the files use underscores where the paper uses hyphens); arXiv:2109.03223 Table 1 (target labels and counts: abd-wall/cavity 847, adhesion 228, blood-vessel 416, cystic-artery 5035, cystic-duct 11883, cystic-pedicle 299, cystic-plate 4920, fluid 3122, gallbladder 87808, gut 719, liver 17521, null-target 10841, omentum 9220, peritoneum 1227, specimen-bag 6919)"}
   - {native: "cystic_duct", target: "cystic duct", renderings: ["cystic duct"], synonyms: [], provenance: "labels/VIDxx.json categories.target id 2 'cystic_duct'; arXiv:2109.03223 Table 1 (cystic-duct 11883)"}
@@ -86,34 +93,41 @@ metadata:
     1 fps) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); field values identical to cholec80_tool"
 adapter: custom                      # module data_engine/adapters/custom/cholect50.py, mode target; shared with cholect50_verb (mode verb)
 adapter_args:
-  status: "WRITTEN 2026-11-27 (verified on the 12 extracted videos, 25,489 frames): 4,563 records = train 3,418 (gallbladder
-    948, liver 909, specimen_bag 448, cystic_duct 360, omentum 294, cystic_plate 191, cystic_artery 168, fluid 51, peritoneum
-    29, gut 12, abdominal_wall_cavity 5, blood_vessel 3, adhesion 0, cystic_pedicle 0) / holdout 1,145 = VID01 + VID02
-    (cystic_duct 240, gallbladder 176, liver 167, cystic_artery 143, specimen_bag 123, fluid 89, gut 85, adhesion 60, omentum
-    29, cystic_pedicle 23, blood_vessel 9, abdominal_wall_cavity 1, cystic_plate 0, peritoneum 0) / val 0 (official_split
-    train for all); skipped frames: no action 2,104, several targets 8,443, null_target only 550, null_target beside another
-    target 1,939, stride 7,862, black 28"
+  status: "WRITTEN 2026-11-27 (verified on the 12 extracted videos, 25,489 frames; audit fix the same day: VID18 / VID36 moved
+    to holdout, idle instruments ignored): 5,409 records = train 3,074 = VID04, 13, 15, 23, 25, 27, 31, 40 (liver 950,
+    gallbladder 815, specimen_bag 586, omentum 211, cystic_duct 200, cystic_plate 178, fluid 55, cystic_artery 31,
+    blood_vessel 16, gut 16, abdominal_wall_cavity 9, peritoneum 7, adhesion 0, cystic_pedicle 0) / holdout 2,335 = VID01,
+    02, 18, 36 (liver 469, gallbladder 443, cystic_duct 400, cystic_artery 280, specimen_bag 265, omentum 127, fluid 119,
+    gut 87, adhesion 60, cystic_pedicle 32, peritoneum 23, cystic_plate 14, blood_vessel 9, abdominal_wall_cavity 7) / val 0
+    (official_split train for all); 846 records show idle instruments beside the acting ones; skipped frames: no action
+    2,104, several acting targets 8,603, idle instruments only 550, stride 8,795, black 28. Before the fix: 4,563 = train
+    3,418 / holdout 1,145"
   mode: target
   root: CholecT50
-  train_videos: [4, 13, 15, 18, 23, 25, 27, 31, 36, 40]
-  holdout_videos: [1, 2]
+  train_videos: [4, 13, 15, 23, 25, 27, 31, 40]
+  holdout_videos: [1, 2, 18, 36]      # 1, 2: Cholec80-CVS baseline val (= cholec80_* val); 18, 36: CholecTriplet challenge val
   holdout_namespace: cholecseg8k
   never_decode: "every VIDxx not in train_videos or holdout_videos (as cholect50_verb)"
-  record_rule: "frames whose triplet instances all share one non-null target; blacked-out frames dropped; stride per class
-    (class_stride_s)"
+  never_train: "every test or validation video of the CholecT50 and Cholec80-derived splits (module NO_TRAIN, as
+    cholect50_verb)"
+  record_rule: "frames whose acting triplet instances (target not null_target) all share one target; idle instruments
+    (null_target, i.e. in view without action) are ignored instead of dropping the frame, which leaves the label unchanged;
+    blacked-out frames dropped; stride per class (class_stride_s)"
   label_values: {null_target: null}   # categories.target id 14 (instrument present but no action): never a class
   class_stride_s: {gallbladder: 8}    # a frame (= second) f labelled c is kept when f % stride == 0; other classes: every frame
   layout: "as cholect50_verb (verified 2026-11-27); the target ID is item 9 of the 15-value vector"
-  sampling: "frames 25,489; with an action 23,385, of which one shared non-null target 12,453, several targets 8,443,
-    null_target only 550, null_target beside another target 1,939; 28 single-target frames are black (27 specimen_bag,
-    1 liver); the gallbladder stride keeps one frame in eight"
+  sampling: "frames 25,489; with an action 23,385, of which one acting target 14,232 (1,779 of them beside idle null_target
+    instruments, which are ignored), several acting targets 8,603, idle instruments only 550; 28 one-target frames are
+    black (27 specimen_bag, 1 liver); the gallbladder stride keeps one frame in eight"
   layout_evidence: "https://github.com/CAMMA-public/cholect50/blob/master/docs/README-Format.md; files checked 2026-11-27 (see
     cholect50_verb layout)"
 size_gb: 45.0
-notes: "Target component of CholecT50 (14 non-null targets; the null target marks an instrument with no action). Records
-  (verified 2026-11-27): 12,425 non-black frames of the 12 usable videos carry one shared non-null target (gallbladder 8,986
-  of them; several targets in 8,443 frames), and the gallbladder stride leaves 4,563 records (adapter_args.status). Rare
-  targets: adhesion (60 frames) and cystic_pedicle (23) occur only in VID02, a holdout video, so neither has a training
-  record; blood_vessel has 3, abdominal_wall_cavity 5 and gut 12 training records. The question asks what the instrument acts on, which
+notes: "Target component of CholecT50 (14 non-null targets; the null target marks an idle instrument, in view without
+  action). Records (verified 2026-11-27): 14,204 non-black frames of the 12 usable videos carry one acting target (idle
+  instruments ignored; gallbladder 10,053 of them; several acting targets in 8,603 frames), and the gallbladder stride leaves
+  5,409 records, 3,074 of them from the eight training videos (adapter_args.status). Rare targets: adhesion (60 frames, VID02
+  only) and cystic_pedicle (32 frames, VID02 and VID36) occur only in holdout videos, so neither has a training record;
+  peritoneum has 7, abdominal_wall_cavity 9, blood_vessel 16 and gut 16 training records, and cystic_artery 31 (most of its
+  frames are in the holdout videos). The question asks what the instrument acts on, which
   differs from 'which structures are visible' (endoscapes_anatomy, cholecseg8k); the option name keeps the two apart. Dedup,
   holdout alignment and MMBU evidence as cholect50_verb."

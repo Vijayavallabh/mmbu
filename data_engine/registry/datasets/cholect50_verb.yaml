@@ -7,6 +7,9 @@
 # 2026-11-27: the team's manual drop was reviewed and only the 12 usable videos extracted (fetch_config cholect50.extract);
 # the adapter (data_engine/adapters/custom/cholect50.py) was written on those files, and the label natives, split notes and
 # adapter_args below were checked against them.
+# 2026-11-27 audit fix: VID18 and VID36 are CholecTriplet challenge validation videos (arXiv:2204.05235 Table 3), so they
+# moved from train_videos to holdout_videos (evaluation only), and the adapter now refuses a training record from any test or
+# validation video of any CholecT50 / Cholec80-derived split; idle instruments (null_verb) no longer drop a frame.
 id: cholect50_verb
 name: "CholecT50: laparoscopic cholecystectomy action triplets - surgical action verb (10-verb vocabulary)"
 version: "CholecT50 official release of 2023-02-20 (README: 'CholecT50 dataset is released for public use under CC BY-NC-SA 4.0
@@ -67,26 +70,34 @@ split:
     rendezvous: "arXiv:2204.05235 Table 2 (split of the paper that introduced the dataset): training 35 videos (VID01, 02, 04, 05,
       13, 15, 18, 22, 23, 25, 26, 27, 31, 35, 36, 40, 43, 47, 48, 49, 52, 56, 57, 60, 62, 65, 66, 68, 70, 75, 79, 92, 96, 103, 110),
       validation 5 (VID08, 12, 29, 50, 78), testing 10 (VID06, 10, 14, 32, 42, 51, 73, 74, 80, 111)"
-    challenge: "arXiv:2204.05235 Table 3 (CholecTriplet2021/2022): trainval = CholecT45 (45 Cholec80 videos), testing VID92, 96,
-      103, 110, 111 ('not in the public domain' at the time)"
+    challenge: "arXiv:2204.05235 Table 3 (CholecTriplet2021/2022): trainval = CholecT45 with validation VID05, 18, 36, 65, 74;
+      testing VID92, 96, 103, 110, 111 ('not in the public domain' at the time). The validation column is also the
+      'cholect50-challenge' val list in github.com/CAMMA-public/rendezvous pytorch/dataloader.py"
     cross_val: "arXiv:2204.05235 Table 4: five folds of ten videos (recommended for research; every video is a test fold once, so
       it defines no fixed training split)"
     test: "union of the Rendezvous test videos, the challenge test videos, and the Cholec80 test policy (videos 41-80 and the
       Cholec80-derived test videos inside 1-40) - never extracted or decoded"
   use: [train]
   group_key: video_id
-  notes: "Organizer scope (2026-10-19, docs/compliance.md section 4): official training split only. The Rendezvous split is the
-    only fixed train/val/test split of CholecT50 whose test set is public; its training videos that also avoid the challenge test
-    videos and the Cholec80 policy (cholec80_phase split.notes: 'no Cholec80-derived entry ever uses videos 49-80'; Cholec80-CVS
-    baseline test videos 5, 6, 7, 9, 14, 22, 24, 26, 29, 33, 35, 39 excluded) are VID01, 02, 04, 13, 15, 18, 23, 25, 27, 31, 36,
-    40. One video = one patient; video ids are shared with Cholec80 ('The video IDs ... are consistent across these datasets',
-    README-Splits), so the holdout uses holdout_namespace cholecseg8k with groups 'videoNN', and VID01 / VID02 (cholec80_* val
-    videos) are holdout here too. Verified 2026-11-27: the extraction holds exactly these 12 videos (videos/VIDxx and
-    labels/VIDxx.json, 25,489 frames); all are Rendezvous training videos, so every record is official_split train, VID01 /
-    VID02 records are split holdout, the ten other videos hash to train under cholecseg8k, and no validation video is on
-    disk (official_split val: 0 records)."
+  notes: "Organizer scope (2026-10-19, docs/compliance.md section 4): official training split only; official validation
+    material is used only for evaluation. The Rendezvous split is the only fixed train/val/test split of CholecT50 whose test
+    set is public; its training videos that also avoid the challenge test videos and the Cholec80 policy (cholec80_phase
+    split.notes: 'no Cholec80-derived entry ever uses videos 49-80'; Cholec80-CVS baseline test videos 5, 6, 7, 9, 14, 22, 24,
+    26, 29, 33, 35, 39 excluded) are VID01, 02, 04, 13, 15, 18, 23, 25, 27, 31, 36, 40 (usable). Training uses only the usable
+    videos that are no test or validation video of any CholecT50 or Cholec80-derived split (user-approved rule): VID04, 13,
+    15, 23, 25, 27, 31, 40. The other four are holdout videos, evaluation only: VID01 / VID02 (Cholec80-CVS baseline
+    validation = cholec80_* val videos) and VID18 / VID36 (CholecTriplet challenge validation, arXiv:2204.05235 Table 3,
+    corrected 2026-11-27: they were train videos in the first version). The adapter refuses a train video or a training
+    record from any test or validation video (module NO_TRAIN). One video = one patient; video ids are shared with Cholec80
+    ('The video IDs ... are consistent across these datasets', README-Splits), so the holdout uses holdout_namespace
+    cholecseg8k with groups 'videoNN' (all eight training videos hash to train). VID18 and VID36 remain training videos of
+    the cholec80_* entries (VID18 also of cholecseg8k) under Cholec80's own split, so their frames are on the train side
+    there and on the holdout side here. Verified 2026-11-27: the extraction holds exactly the 12 usable videos (videos/VIDxx
+    and labels/VIDxx.json, 25,489 frames); all are Rendezvous training videos, so every record is official_split train, the
+    records of the four holdout videos are split holdout, and no Rendezvous validation video is on disk (official_split
+    val: 0 records)."
 tasks:
-  - {type: ungrounded_classification, label_source: "labels/VIDxx.json annotations: per frame a list of triplet instance vectors whose verb ID maps to categories.verb (README-Format; verified 2026-11-27: the verb ID is item 8 of the 15-value vector); a frame becomes a record only when all its triplet instances share one verb other than the null verb"}
+  - {type: ungrounded_classification, label_source: "labels/VIDxx.json annotations: per frame a list of triplet instance vectors whose verb ID maps to categories.verb (README-Format; verified 2026-11-27: the verb ID is item 8 of the 15-value vector); a frame becomes a record only when its acting triplet instances (verb not null_verb) all share one verb; idle instruments (null_verb, null_target) are ignored"}
 labels:
   - {native: "grasp", target: "grasp", renderings: ["grasp", "grasping"], synonyms: ["hold"], provenance: "labels/VIDxx.json categories.verb id 0 'grasp' (native strings verified 2026-11-27: categories.verb is identical in the 12 extracted JSONs, ids 0-8 = the nine natives, id 9 'null_verb' is never a class); arXiv:2109.03223 Table 1 (verb labels and counts: aspirate 3122, clip 3070, coagulate 5202, cut 1897, dissect 49247, grasp 15931, irrigate 572, null-verb 10841, pack 328, retract 70795); github.com/CAMMA-public/cholect50 README ('10 verbs')"}
   - {native: "retract", target: "retract", renderings: ["retract", "retraction"], synonyms: [], provenance: "labels/VIDxx.json categories.verb id 1 'retract'; arXiv:2109.03223 Table 1 (retract 70795)"}
@@ -115,21 +126,27 @@ metadata:
     field values identical to cholec80_tool"
 adapter: custom                      # module data_engine/adapters/custom/cholect50.py (module name = download_group), mode verb; shared with cholect50_target (mode target)
 adapter_args:
-  status: "WRITTEN 2026-11-27 (verified on the 12 extracted videos, 25,489 frames): 4,005 records = train 2,979 (dissect 962,
-    retract 892, grasp 759, coagulate 143, cut 87, clip 69, aspirate 51, pack 11, irrigate 5) / holdout 1,026 = VID01 +
-    VID02 (grasp 294, dissect 291, retract 132, cut 98, aspirate 89, coagulate 66, clip 44, pack 7, irrigate 5) / val 0
-    (official_split train for all); skipped frames: no action 2,104, several verbs 12,347, null_verb only 550, null_verb
-    beside another verb 1,939, stride 4,517, black 27"
+  status: "WRITTEN 2026-11-27 (verified on the 12 extracted videos, 25,489 frames; audit fix the same day: VID18 / VID36 moved
+    to holdout, idle instruments ignored): 5,066 records = train 2,959 = VID04, 13, 15, 23, 25, 27, 31, 40 (grasp 1,060,
+    retract 1,034, dissect 573, coagulate 110, cut 56, aspirate 55, clip 51, pack 11, irrigate 9) / holdout 2,107 = VID01,
+    02, 18, 36 (dissect 683, grasp 625, retract 305, coagulate 166, cut 129, aspirate 119, clip 62, irrigate 11, pack 7) /
+    val 0 (official_split train for all); 1,061 records show idle instruments beside the acting ones; skipped frames: no
+    action 2,104, several acting verbs 12,576, idle instruments only 550, stride 5,166, black 27. Before the fix: 4,005 =
+    train 2,979 / holdout 1,026"
   mode: verb
   root: CholecT50                     # <raw>/CholecT50/{videos,labels}
-  train_videos: [4, 13, 15, 18, 23, 25, 27, 31, 36, 40]
-  holdout_videos: [1, 2]              # cholec80_* val videos under holdout_namespace cholecseg8k
+  train_videos: [4, 13, 15, 23, 25, 27, 31, 40]
+  holdout_videos: [1, 2, 18, 36]      # 1, 2: Cholec80-CVS baseline val (= cholec80_* val); 18, 36: CholecTriplet challenge val
   holdout_namespace: cholecseg8k
   group_from: "VIDxx folder -> group 'videoNN' (same ids as Cholec80)"   # set by the adapter (group_override), not parsed by core
   never_decode: "every VIDxx not in train_videos or holdout_videos, decided from the folder name before any frame or JSON is read
     (the adapter raises if one is on disk; the module's USABLE set also refuses listing a test or validation video)"
-  record_rule: "frames with at least one triplet instance whose verbs are all the same non-null verb; blacked-out (all-zero)
-    frames dropped; stride per class for balance (class_stride_s)"
+  never_train: "every test or validation video of the CholecT50 splits (Rendezvous val / test, CholecTriplet challenge val /
+    test) and the Cholec80-derived splits (Cholec80 41-80, Cholec80-CVS baseline val / test): module NO_TRAIN. A train video
+    from it raises, and the adapter refuses a training record from it before reading the video and again per record"
+  record_rule: "frames with at least one triplet instance whose acting instances (verb not null_verb) all carry the same verb;
+    idle instruments (null_verb, i.e. in view without action) are ignored instead of dropping the frame, which leaves the
+    label unchanged; blacked-out (all-zero) frames dropped; stride per class for balance (class_stride_s)"
   label_values: {null_verb: null}     # categories.verb id 9 (instrument present but no action): never a class
   class_stride_s: {dissect: 3, retract: 3}   # a frame (= second) f labelled c is kept when f % stride == 0; other classes: every frame
   layout: "verified 2026-11-27 on the 12 extracted videos: videos/VIDxx/NNNNNN.png (0-based frame index zero-padded to 6 digits,
@@ -139,9 +156,9 @@ adapter_args:
     triplet name = '<instrument>,<verb>,<target>' of its ids (= label_mapping.txt) on all 40,474 action vectors, frames
     without an action hold one all -1 vector (2,104 frames), one phase per frame; categories identical in the 12 JSONs;
     434 frames entirely black (RGB 0 0 0), every other frame has a pixel above 30"
-  sampling: "frames 25,489; with an action 23,385, of which one shared non-null verb 8,549, several verbs 12,347, null_verb
-    only 550, null_verb beside another verb 1,939; 28 single-verb frames are black (27 grasp, 1 retract); strides then
-    keep a third of the dissect and retract frames"
+  sampling: "frames 25,489; with an action 23,385, of which one acting verb 10,259 (1,710 of them beside idle null_verb
+    instruments, which are ignored), several acting verbs 12,576, idle instruments only 550; 28 one-verb frames are black
+    (27 grasp, 1 retract); strides then keep a third of the dissect and retract frames"
   layout_evidence: "https://github.com/CAMMA-public/cholect50/blob/master/docs/README-Format.md (videos/VIDxx/NNNNNN.png at 1 fps,
     labels/VIDxx.json with categories.verb and per-frame 15-value instance vectors, label_mapping.txt); files checked
     2026-11-27 (layout above); the shipped README.md gives no format details ('Please, visit our GitHub page for details on
@@ -151,10 +168,11 @@ size_gb: 45.0
 notes: "CholecT50: 50 cholecystectomy videos (45 from Cholec80, 5 from the in-house Cholec120), 100.9K frames at 1 fps, 151K
   triplet instances over 100 triplet classes composed from 6 instruments, 10 verbs and 15 targets, plus 7 phases. This entry uses
   the verb component only (instrument and phase repeat cholec80_tool / cholec80_phase; the target component is cholect50_target).
-  Records (verified 2026-11-27): the 12 usable videos hold 25,489 frames (982-3,946 per video); only 8,521 non-black frames
-  carry one shared non-null verb (several verbs in 12,347 frames), and the per-class strides leave 4,005 records
-  (adapter_args.status). Same frames as cholec80_* (Cholec80 videos
-  at 1 fps vs. 25 fps sampling), so hash-dedup across the Cholec80 family and keep one holdout side per video. MMBU evidence:
+  Records (verified 2026-11-27): the 12 usable videos hold 25,489 frames (982-3,946 per video); 10,231 non-black frames
+  carry one acting verb (idle instruments ignored; several acting verbs in 12,576 frames), and the per-class strides leave
+  5,066 records, 2,959 of them from the eight training videos (adapter_args.status). Same frames as cholec80_* (Cholec80
+  videos at 1 fps vs. 25 fps sampling), so hash-dedup across the Cholec80 family; the holdout side matches cholec80_* for every
+  video except VID18 and VID36 (holdout here as CholecTriplet challenge validation videos, training videos there). MMBU evidence:
   CholecT50 is in the MMBU paper's Fig. 1 word cloud of commonly used datasets (docs/mmbu_source_coverage.csv; context only), and
   MMBU excludes datasets frequently used to train VLMs, so it is unlikely to be an MMBU source; its value is the new verb label space
   in a weak modality (endoscopy 0.18 / 0.24). Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
