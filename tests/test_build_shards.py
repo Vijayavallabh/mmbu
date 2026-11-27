@@ -186,3 +186,29 @@ def test_official_val_records_never_trained_by_default(tmp_path):
     rows2 = [json.loads(l) for p in sorted((tmp_path / "out2" / "shards" / "toyset").glob("part-*.jsonl"))
              for l in p.read_text().splitlines()]
     assert sum(r["source"]["relpath"].startswith("val/") for r in rows2) == 6
+
+
+def test_mixture_meta_style_weights_reach_the_shards(tmp_path):
+    """MixConfig.meta_style_weights (mixture YAML) -> plan -> render -> tasks.build.metadata: official format only."""
+    raw = tmp_path / "raw" / "toyset"
+    _make_imagefolder(raw)
+    entry = _entry({"split_from": "dir", "holdout_frac": 0.2}, [{"type": "ungrounded_classification"}],
+                   ["class_a", "class_b", "class_c"])
+    y = tmp_path / "mix.yaml"
+    y.write_text("per_class: {ungrounded_classification: 10}\nmetadata_frac: 1.0\nworkers: 1\n"
+                 "meta_style_weights: [1.0, 0, 0, 0]\n")
+    cfg = MixConfig.load(y)
+    assert cfg.meta_style_weights == [1.0, 0.0, 0.0, 0.0]
+    m = build_dataset(entry, raw, tmp_path / "out", cfg, None, PLAIN)
+    rows = [json.loads(l) for p in sorted((tmp_path / "out" / "shards" / "toyset").glob("part-*.jsonl"))
+            for l in p.read_text().splitlines()]
+    meta = [r for r in rows if r["task"] == "metadata"]
+    assert len(meta) >= 10 and {r["container"] for r in meta} == {"json:metadata_official"}
+    assert m["containers"]["json:metadata_official"] == len(meta)
+    default = build_dataset(entry, raw, tmp_path / "out2", MixConfig(per_class={"ungrounded_classification": 10},
+                                                                       metadata_frac=1.0, workers=1), None, PLAIN)
+    assert {c for c in default["containers"] if "metadata" in c} - {"json:metadata_official"}   # default: other styles too
+    perception = lambda d: sorted((r["source"]["relpath"], r["messages"][-1]["content"]) for r in (
+        json.loads(l) for p in sorted((tmp_path / d / "shards" / "toyset").glob("part-*.jsonl"))
+        for l in p.read_text().splitlines()) if r["task"] != "metadata")
+    assert perception("out") == perception("out2")        # only the metadata rows change

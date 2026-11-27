@@ -26,6 +26,7 @@ import yaml
 from data_engine.adapters.core import iter_dataset
 from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
 from data_engine.harness_view import ViewConfig
+from data_engine.tasks.build import OFFICIAL_META_WEIGHTS, check_meta_style_weights
 
 ROOT = Path("/home/prachh/work/mmbu")
 
@@ -97,6 +98,12 @@ class MixConfig:
     # Guide passes the original image to our processor (no harness padding or pre-resize), so v7 keeps a small share.
     pad_prob: float = 0.7
     pre_resize_prob: float = 0.5
+    # Pass-2 (metadata) prompt-style weights in tasks.build.META_STYLES order (official, rationale_json, fields_json,
+    # tags); the default is tasks.build.OFFICIAL_META_WEIGHTS (v7). v8 trains the official format only: [1, 0, 0, 0].
+    meta_style_weights: list = field(default_factory=lambda: list(OFFICIAL_META_WEIGHTS))
+
+    def __post_init__(self):
+        self.meta_style_weights = check_meta_style_weights(self.meta_style_weights)
 
     def view_config(self) -> ViewConfig:
         """The render settings this mixture asks for (every other ViewConfig field keeps its default)."""
@@ -152,6 +159,7 @@ def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.R
     """[(record index, task kind, task spec)] with per-class quotas and repeat caps."""
     plan: list[tuple[int, str, dict]] = []
     task_types = [t["type"] for t in entry["tasks"]]
+    meta_spec = {"meta_style_weights": list(cfg.meta_style_weights)}     # read by render -> tasks.build.metadata
     for task in entry["tasks"]:
         kind = task["type"]
         idx = [i for i, r in enumerate(records) if eligible(r, kind)]
@@ -161,6 +169,8 @@ def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.R
             by_class[class_key(records[i], kind, freq)].append(i)
         quota = int(round(cfg.per_class.get(kind, 0) * float(cfg.dataset_scale.get(entry["id"], 1.0))))
         spec = {k: task[k] for k in ("objects", "singular", "target") if k in task}
+        if kind == "metadata":
+            spec = {**spec, **meta_spec}
         for cls in sorted(by_class):
             pool = by_class[cls]
             n = min(quota, len(pool) * cfg.max_repeats)
@@ -180,7 +190,7 @@ def plan_dataset(entry: dict, records: list[dict], cfg: MixConfig, rng: random.R
         plan = [p for p in plan if p[1] != "counting" or id(p) in keep]
     if "metadata" not in task_types and records:
         n_meta = int(round(cfg.metadata_frac * len(plan)))
-        plan += [(rng.randrange(len(records)), "metadata", {}) for _ in range(n_meta)]
+        plan += [(rng.randrange(len(records)), "metadata", meta_spec) for _ in range(n_meta)]
     rng.shuffle(plan)
     return plan
 

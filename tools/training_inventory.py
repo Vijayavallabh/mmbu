@@ -92,19 +92,24 @@ Do not edit by hand.
 
 ## Deduplication (our control; method and limitations)
 - **Reference sets** (images are hashed; no labels or questions are kept): {refs}.
-  - `mmbu_dev` is the the public MMBU dev set dev set, read only by the quarantined builder.
-  - The test-split sets (ChestX-Det test, NIH ChestX-ray14 official test) guard against cross-dataset test overlap.
+  - `mmbu_dev` is the public MMBU dev set, read only by the quarantined builder.
+  - The test-split sets (ChestX-Det test, NIH ChestX-ray14 official test, Medical Segmentation Decathlon Task01
+    BrainTumour test) guard against cross-dataset test overlap.
 - **Hashes:** perceptual hashing with a 1023-bit long DCT hash plus near-exact pHash/dHash. The reference images also get
-  de-padded and overlay-suppressed variants.
+  de-padded and overlay-suppressed variants, and each of them in all 8 rotation/flip (dihedral) variants. Every training
+  image is matched as stored and, when it has a padded border, also through its de-padded crop.
 - **Matching rule:** every training image is checked before first use. On any hit the whole group is dropped
   (patient, case, slide or video), not just the image. MSV validation items and RL prompts go through the same check.
+  {cutoffs}
 - **What this cannot catch:**
   - heavy crops, rescales or re-renders beyond hash tolerance (for example tiles cut from a benchmark whole-slide image);
   - other images of the same patient where the dataset exposes no patient key;
   - any example of the organizers' hidden test set, which we cannot see. Source overlap is permitted. Example-level
     overlap is removed only where it is detectable against the public reference sets.
-- **Cross-dataset patient exclusion.** Datasets that share TCGA patients (BCSS, NuCLS, TCGA-UT, MoNuSAC) exclude, at the
-  patient level, every patient that is in an official test split of any of them.
+- **Cross-dataset patient exclusion.** Every dataset that exposes TCGA patient barcodes (BCSS, NuCLS, TCGA-UT, MoNuSAC,
+  OCELOT, MoNuSeg) excludes, at the patient level, every patient that is in an official test split of any of them
+  (OCELOT's and MoNuSeg's test patients were added on 2026-11-26). TIGER is used without its TCGA-BRCA slides. PanNuke
+  exposes no patient identifiers, so this exclusion cannot reach it.
 
 ## Summary
 {summary}
@@ -113,6 +118,20 @@ Do not edit by hand.
 | dataset | version | licence (tier) | MMBU source risk | split used | samples | train records (after dedup) | dedup groups dropped |
 |---|---|---|---|---|---|---|---|
 """
+
+
+def _cutoffs() -> str:
+    """The long-hash cutoffs in force (data_engine.decontam.build_reference_hashes), as one disclosure sentence."""
+    from data_engine.decontam.build_reference_hashes import CANDIDATE_DEPAD_RULE, SET_MATCH_RULES
+    from data_engine.decontam.index import LONG_T
+
+    def rule(r: dict) -> str:
+        return f"{r['long_t']}" + ("" if r.get("near_exact", True) else " without the near-exact rule")
+    std = SET_MATCH_RULES.get("*") or {"long_t": LONG_T}
+    per = "; ".join(f"`{k}` {rule(v)}" for k, v in sorted(SET_MATCH_RULES.items()) if k != "*")
+    return (f"Long-hash cutoffs (normalized Hamming distance; calibrated on training images only): {rule(std)} for the "
+            f"reference sets{', except ' + per if per else ''}; the de-padded crops of training images "
+            f"{rule(CANDIDATE_DEPAD_RULE)}.")
 
 
 def write(rows: list[dict], out: Path, shards: Path) -> None:
@@ -129,7 +148,7 @@ def write(rows: list[dict], out: Path, shards: Path) -> None:
                f"{sum(int(r['dedup_groups_dropped'] or 0) for r in rows):,} groups dropped by deduplication; "
                f"{sum(int(r['official_val_records_excluded'] or 0) for r in rows if str(r['official_val_records_excluded']).isdigit()):,} "
                "official-validation records excluded from training.")
-    lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary)]
+    lines = [METHOD.format(shards=shards, refs=", ".join(refs), summary=summary, cutoffs=_cutoffs())]
     for r in rows:
         split = "official train" if not r["official_splits"] == "none" else "no official split"
         lines.append(f"| {r['dataset_id']} | {r['version'][:60]} | {r['licence'][:40]} ({r['licence_tier']}) | "

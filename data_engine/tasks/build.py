@@ -10,6 +10,7 @@ Sample (one JSONL row, ms-swift format + our metadata):
 from __future__ import annotations
 
 import json
+import math
 import random
 import re
 from functools import lru_cache
@@ -195,7 +196,24 @@ def counting(entry, rec, rng, objects: str, singular: str) -> dict:
 
 # Pass-2 prompt styles: the official prompt (challenge brief, public copy of 2026-10-07) and, for robustness, the
 # earlier containers. Before 2026-11-01 the weights were 0 / 0.4 / 0.35 / 0.25.
+META_STYLES = ("official", "rationale_json", "fields_json", "tags")
+# Default style weights (META_STYLES order; v7). A mixture overrides them with build_shards.MixConfig.meta_style_weights
+# (v8, 2026-11-26: official only, because the v7 0.8B answered the official Pass-2 prompt in a flat format 3-5% of the
+# time and such answers score 0).
 OFFICIAL_META_WEIGHTS = [0.6, 0.15, 0.15, 0.1]
+
+
+def check_meta_style_weights(weights) -> list[float]:
+    """Pass-2 style weights as floats: one per META_STYLES entry, finite, non-negative, positive sum (ValueError
+    otherwise)."""
+    try:
+        w = [float(x) for x in weights]
+    except (TypeError, ValueError):
+        w = None
+    if w is None or len(w) != len(META_STYLES) or any(not math.isfinite(x) or x < 0 for x in w) or sum(w) <= 0:
+        raise ValueError(f"meta style weights must be {len(META_STYLES)} finite non-negative numbers with a positive "
+                         f"sum, in the order {', '.join(META_STYLES)}: got {weights!r}")
+    return w
 # Official Submission Guide: "A metadata field answered `unknown` scores 0". A training answer therefore never holds
 # 'unknown' (or another no-value placeholder) as a field value: a field without a ground-truth value is left out of the
 # requested list instead.
@@ -212,9 +230,10 @@ def _gt_value(v):
     return v
 
 
-def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
+def metadata(entry, rec, rng, vocab: dict | None = None, style_weights=None) -> dict:
     """Pass 2: image only (no question context); random subset of annotated fields; snake_case keys. Only fields with a
-    ground-truth value are requested (never answered 'unknown')."""
+    ground-truth value are requested (never answered 'unknown'). style_weights: prompt-style weights in META_STYLES
+    order (None: OFFICIAL_META_WEIGHTS); the style draw consumes the same random number whatever the weights."""
     meta = dict(entry["metadata"])
     native = (rec.get("labels") or [None])[0]
     meta.update((entry["metadata"].get("per_class_overrides") or {}).get(native, {}))
@@ -231,7 +250,8 @@ def metadata(entry, rec, rng, vocab: dict | None = None) -> dict:
     values = {f: (", ".join(meta[f]) if isinstance(meta[f], list) else meta[f]) for f in fields}
     rationale = rng.choice(T.RATIONALE_META)
     keys = ", ".join(f'"{f}"' for f in fields)
-    style = rng.choices(["official", "rationale_json", "fields_json", "tags"], weights=OFFICIAL_META_WEIGHTS)[0]
+    weights = OFFICIAL_META_WEIGHTS if style_weights is None else check_meta_style_weights(style_weights)
+    style = rng.choices(list(META_STYLES), weights=weights)[0]
     if style == "official":                 # the challenge brief's Pass-2 prompt and JSON schema, verbatim
         from eval.metadata_eval import OFFICIAL_PASS2
         words = [f.replace("_", " ") for f in fields]

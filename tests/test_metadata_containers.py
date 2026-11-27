@@ -41,3 +41,33 @@ def test_official_pass2_sample_matches_the_brief():
     assert extract_answer(answer, "json:metadata_official")[1] == obj["predicted_metadata"]
     assert extract_answer('{"body part": "heart"}', "json:metadata_official") == (None, None)   # schema required
     assert reward(answer, gold_for(s, None)) == 1.0
+
+
+def test_meta_style_weights_default_is_v7_and_byte_identical():
+    from data_engine.build_shards import MixConfig
+    from data_engine.tasks.build import META_STYLES, OFFICIAL_META_WEIGHTS
+    assert list(META_STYLES) == ["official", "rationale_json", "fields_json", "tags"]
+    assert OFFICIAL_META_WEIGHTS == [0.6, 0.15, 0.15, 0.1] and MixConfig().meta_style_weights == OFFICIAL_META_WEIGHTS
+    for seed in range(300):
+        rec = {"labels": ["x"], "image": "/x.png"}
+        assert metadata(ENTRY, rec, random.Random(seed)) == \
+            metadata(ENTRY, rec, random.Random(seed), None, list(OFFICIAL_META_WEIGHTS))
+
+
+def test_meta_style_weights_official_only():
+    seen = Counter()
+    for seed in range(300):
+        s = metadata(ENTRY, {"labels": ["x"], "image": "/x.png"}, random.Random(seed), None, [1, 0, 0, 0])
+        seen[s["container"]] += 1
+        assert s["thinking_branch"] is False and s["messages"][0]["role"] == "user"
+    assert seen == {"json:metadata_official": 300}
+
+
+def test_meta_style_weights_rejected_when_invalid():
+    import pytest
+    from data_engine.build_shards import MixConfig
+    for bad in ([1, 0, 0], [0, 0, 0, 0], [1, -1, 0, 1], [float("nan"), 0, 0, 1], "abcd", None):
+        with pytest.raises(ValueError):
+            MixConfig(meta_style_weights=bad)
+        with pytest.raises(ValueError):
+            metadata(ENTRY, {"labels": ["x"], "image": "/x.png"}, random.Random(0), None, bad if bad is not None else [])

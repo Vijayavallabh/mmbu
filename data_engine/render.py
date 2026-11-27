@@ -225,7 +225,7 @@ def _render(entry: dict, rec: dict, kind: str, rng: random.Random, out_dir, cfg:
             else B.counting_objects(entry, view)
         sample = B.counting(entry, view, rng, objects, singular)
     elif kind == "metadata":
-        sample = B.metadata(entry, view, rng, task_spec.get("vocab"))
+        sample = B.metadata(entry, view, rng, task_spec.get("vocab"), task_spec.get("meta_style_weights"))
     else:
         raise ValueError(f"unknown task kind {kind!r}")
     if cfg.size_line_prob > 0 and rng.random() < cfg.size_line_prob:
