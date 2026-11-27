@@ -56,7 +56,11 @@ segpc2021:
 cataracts:
   extract:
     manual_reviewed: true
-    # members list checked 2026-11-27: only micro_train_gt / train_gt files of the 21 training videos pass (train02, 12, 19, 22, every test, dev and tray file skipped on the real names); Videos not dropped yet
+    # members list checked 2026-11-27: only micro_train_gt / train_gt files of the 21 training videos pass (train02, 12, 19, 22, every test, dev and tray file skipped on the real names). Videos.zip (DataPort S3 key
+    # open/60458/videos.zip, 126,485,225,533 bytes, signed link from the user's session) checked 2026-11-27 from its index:
+    # 180 members; only videos/micro/train{01,03-11,13-18,20,21,23-25}.mp4 pass (21 files, 8.7 GB); skipped: the 25 micro
+    # test videos, train02 / 12 / 19 / 22, all 50 tray videos, and ~80 /proc pseudo-files the packer included under
+    # videos/micro/test_videos/ (not data).
     # IEEE DataPort doi:10.21227/ac97-8m18: ground_truth.zip (18.55 MB) and later Videos (117.8 GB; never
     # CATARACTS2018_images). DataPort: 50 surgeries, 'Each surgery was recorded in two videos: the microscope video and the
     # surgical tray video'; 'two sets (train, test) for the surgical tool presence detection task and 3 sets (train, dev,
