@@ -27,12 +27,12 @@ license:
   permission: null
 split:
   official:
-    train: "316 cases: LLD-MMRI2023 challenge training set"
-    val: "78 cases: challenge validation set"
-    test: "104 cases: challenge test set (annotations published later with the dataset) - never use"
-  use: [train, val]
+    train: "316 cases: LLD-MMRI2023 challenge training set = official list labels/train.txt of the original release's labels.zip (316 lines, verified 2026-11-27)"
+    val: "78 cases: challenge validation set = official list labels/val.txt of labels.zip (78 lines). Documented only: evaluation-only under the organizer ruling of 2026-10-19 and not used at all (user decision 2026-11-27: train only); its patients are never fetched"
+    test: "104 cases: challenge test set = official list labels/test.txt of labels.zip (104 lines; annotations published later with the dataset) - never use; its patients are never fetched"
+  use: [train]
   group_key: patient_id
-  notes: "Same patient-level split as lld_mmri_lesion_type (SDR-Former section 4.1: training 316, validation 78, testing 104). All 8 volumes of a patient stay in one split. Test membership must come from the official release's label files; the HF copy has no split marker."
+  notes: "Same patient-level split and split lists as lld_mmri_lesion_type (SDR-Former section 4.1: training 316, validation 78, testing 104; labels.zip lists verified 2026-11-27: no id on two lists, together exactly the 498 annotation keys; see lld_mmri_lesion_type split.notes). All 8 volumes of a patient stay in one split. The HF copy has no split marker. Train only (user decision 2026-11-27): only the 316 training patients are fetched; validation and test patients are never fetched or used."
 tasks:
   - {type: ungrounded_classification, label_source: "phase of the volume: HF file-name field <phase> (C-pre, C+A, C+V, C+Delay, T2WI, DWI, InPhase, OutPhase) cross-checked with the LLD_MMRI_Annotation.json 'phase' field of the same series"}
 labels:
@@ -59,11 +59,11 @@ metadata:
   provenance: "arXiv 2402.17246 section 4.1 (eight phases per lesion; Ningbo Medical Center Lihuili Hospital); stain is null because contrast is the label for four of the eight classes and the agent is not named; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom
 adapter_args:
-  status: "WRITTEN 2026-11-26 (data_engine/adapters/custom/lld_mmri.py mode phase, tests/test_lld_mmri_adapter.py on synthetic fixtures); NOT RUN on real data: the official split files are not in raw/lld_mmri/_downloads/labels/ yet, so no image was downloaded"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/lld_mmri.py mode phase, tests/test_lld_mmri_adapter.py; run on the real data): same official split lists and training-only fetch as lld_mmri_lesion_type (user decision 2026-11-27: train only; 316 training patients, no validation or test patient file on disk). 6,972 records from 2,528 volumes (train 6,416 / holdout 556 / val 0; 291 + 25 patients, the same holdout patients as lld_mmri_lesion_type): C+V 941, C+Delay 939, C+A 935, C-pre 930, T2WI 827, DWI 818, In Phase 796, Out Phase 786; every volume found the annotation item of its file-name phase (no cross_check drop); compact cache verified"
   mode: phase
   hf_root: "_hf/wanglab__LLD-MMRI-MedSAM2"
   annotation_file: "_downloads/LLD_MMRI_Annotation.json"
-  split_lists: {train: "_downloads/labels/labels.txt", val: "_downloads/labels/labels_val_inaccessible.txt", test: "_downloads/labels/labels_test_inaccessible.txt"}   # same official files as lld_mmri_lesion_type; the adapter refuses to run without train and val
+  split_lists: {train: "_fetch/split_lists/labels/train.txt", val: "_fetch/split_lists/labels/val.txt", test: "_fetch/split_lists/labels/test.txt"}   # same official lists as lld_mmri_lesion_type (labels.zip, extracted 2026-11-27); the adapter refuses to run without train and val
   expected_counts: {train: 316, val: 78, test: 104}
   phase_name_map: {"InPhase": "In Phase", "OutPhase": "Out Phase"}   # file-name phase -> annotation 'phase' (the item of each volume is found by it)
   min_area_frac: 0.25
@@ -74,12 +74,12 @@ adapter_args:
   images: "images/<case>_<k>_<phase>_0000.nii.gz (HF); label = <phase>, with InPhase -> 'In Phase' and OutPhase -> 'Out Phase'"
   label_values: {"C-pre": "C-pre", "C+A": "C+A", "C+V": "C+V", "C+Delay": "C+Delay", "T2WI": "T2WI", "DWI": "DWI", "InPhase": "In Phase", "OutPhase": "Out Phase"}
   cross_check: "LLD_MMRI_Annotation.json 'phase' of the series; drop a volume when file name and JSON disagree"
-  slice_choice: "slices through the lesion (2D_box slice_idx) and liver, along array axis z (SimpleITK [z, y, x]); the plane is not named in the sources read"
+  slice_choice: "annotated lesion slices (2D_box slice_idx) whose box area reaches min_area_frac of the largest, evenly spaced up to max_slices, along array axis z (SimpleITK [z, y, x]), which is the superior-inferior axis in every training volume, so the slices are axial (verified 2026-11-27; see lld_mmri_lesion_type box_axes)"
   intensity: mri
   max_slices: 3
-  case_id_from: "the digits of 'MR-<digits>'"
-  split_from: "official label files of the original release (train 316 / val 78; test cases skipped before any image is opened)"
+  case_id_from: "the digits of the case id ('MR<digits>' or 'MR-<digits>', as the annotation key; digits unique across the 498)"
+  split_from: "official split lists of the original release (train 316 / val 78 / test 104); only training cases are used; validation, test and unlisted cases are skipped before any image is opened, and their images are never fetched"
   group_from: "case_id"
   layout_evidence: "HF tree API read 2026-10-04 (498 case ids x 8 phase names, 3,984 images); LLD-MMRI2023 main/README.md phase file list and descriptions"
 size_gb: 18.59
-notes: "Balanced by construction: every patient has all 8 volumes (498 each). The 'phase' classes mix dynamic contrast timing (non-contrast, arterial, venous, delay) and sequence type (T2-weighted, diffusion-weighted, T1 in/out of phase), exactly as the dataset names them; keep the 8-way label space and do not split or merge it. Question contexts must not mention contrast, sequence, weighting or timing, since those are the answer. Volumes differ in matrix size and slice spacing between phases, so render to a common size to keep image geometry from giving the answer away. Same images as lld_mmri_lesion_type (size counted once there)."
+notes: "Balanced by construction: every patient has all 8 volumes (498 each in the release; 316 each in the fetched training set, verified 2026-11-27). Record counts per phase differ (786-941) because a volume with fewer than max_slices qualifying lesion slices gives fewer records, which happens more often for T2WI, DWI and T1 in/out of phase. The 'phase' classes mix dynamic contrast timing (non-contrast, arterial, venous, delay) and sequence type (T2-weighted, diffusion-weighted, T1 in/out of phase), exactly as the dataset names them; keep the 8-way label space and do not split or merge it. Question contexts must not mention contrast, sequence, weighting or timing, since those are the answer. Volumes differ in matrix size and slice spacing between phases, so render to a common size to keep image geometry from giving the answer away. Same images as lld_mmri_lesion_type (size counted once there)."

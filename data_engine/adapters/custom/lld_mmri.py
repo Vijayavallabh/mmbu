@@ -1,7 +1,8 @@
 """LLD-MMRI adapter (registry entries lld_mmri_lesion_type and lld_mmri_phase; download_group lld_mmri).
 
 Data: HF wanglab/LLD-MMRI-MedSAM2 @ b7e8da56 under <raw>/<adapter_args.hf_root>/, fetched by data_engine.download through
-fetch_config lld_mmri.hf.allow_from with the patients of the official training and validation lists only:
+fetch_config lld_mmri.hf.allow_from with the patients of the official training list only (user decision 2026-11-27:
+train only; the validation and test patients are never fetched):
 images/<case>_<k>_<phase>_0000.nii.gz and labels/<case>_<k>_<phase>.nii.gz (MedSAM2 lesion masks); <case> is 'MR<digits>'
 or 'MR-<digits>' like the annotation keys, <phase> one of C-pre, C+A, C+V, C+Delay, T2WI, DWI, InPhase, OutPhase, and <k>
 a class index that is never used as a label (the annotation is authoritative; agreement is counted in the stats).
@@ -14,13 +15,16 @@ Box axes (LLD-MMRI2023 crop_roi.py on SimpleITK arrays [z, y, x]): x = voxel ind
 slice_idx = k. On every annotated slice the MedSAM2 mask is compared with the box (IoU stats, also with x and y swapped);
 a record keeps its mask only when the mask box and the annotation box overlap by at least adapter_args.min_mask_box_iou.
 
-Splits (docs/compliance.md section 4): the official split files a team member placed in <raw>/_downloads/labels/
-(adapter_args.split_lists: training labels.txt, validation labels_val_inaccessible.txt, optional test
-labels_test_inaccessible.txt; one case per line, 'MR<digits>' or 'MR-<digits>', matched by the digits, which are unique
-across the 498 cases). The adapter refuses to run without the training and validation lists, with a case on two lists,
-counts other than adapter_args.expected_counts (316 / 78 / 104), a listed id that is not an annotation key, or a test list
-that does not complete the 498. A volume's split is decided from its case digits before any file or annotation item of
-the case is read; test and unlisted cases are skipped. Validation cases are tagged official_split=val (evaluation only).
+Splits (docs/compliance.md section 4): the official split lists of the original release (labels.zip, members reviewed
+and extracted by the coordinator into <raw>/_fetch/split_lists/labels/ on 2026-11-27; adapter_args.split_lists:
+training train.txt, validation val.txt, optional test test.txt; one case per line, 'MR<digits> <category>' or
+'MR-<digits> <category>', matched by the digits, which are unique across the 498 cases). Only the training list's
+category is parsed (compared with the annotation in the stats); of the validation and test lists only the case ids are
+read. The adapter refuses to run without the training and validation lists, with a case on two lists, counts other than
+adapter_args.expected_counts (316 / 78 / 104), a listed id that is not an annotation key, or a test list that does not
+complete the 498. A volume's split is decided from its case digits before any file or annotation item of the case is
+read; test and unlisted cases are skipped, and so are validation cases while the registry split.use is [train] (user
+decision 2026-11-27). With val in split.use, validation cases would be tagged official_split=val (evaluation only).
 
 Modes (adapter_args.mode):
   lesion_type  per selected lesion slice: labels [category native], boxes [the annotation box of the slice], box_labels,
@@ -40,7 +44,7 @@ Group = the case (one lesion per patient); holdout = core's group hash under dow
 both entries). Volumes are rendered by a small process pool (adapter_args.workers, at most 4: shared node).
 
 CLI: `uv run python -m data_engine.adapters.custom.lld_mmri allow-list` checks the same split files and writes fetch_config
-lld_mmri.hf.allow_from (training + validation patients, both case-name forms) for data_engine.download.
+lld_mmri.hf.allow_from (training patients only, both case-name forms) for data_engine.download.
 """
 from __future__ import annotations
 
@@ -71,19 +75,21 @@ CASE_ID = re.compile(r"MR-?(\d+)", re.I)
 IMG = re.compile(r"^(?P<case>MR-?\d+)_(?P<k>\d+)_(?P<phase>[^_/]+)_0000\.nii\.gz$")
 PLANES = {0: "sagittal", 1: "coronal", 2: "axial"}
 SPLITS = ("train", "val", "test")
+ALLOW_SPLITS = ("train",)            # the only patients ever fetched (user decision 2026-11-27: train only)
 MAX_WORKERS = 4
 RENDER_VERSION = 1
 
 
 # ---- official split lists ------------------------------------------------------------------------------------------
-def read_split_list(path: Path) -> list[tuple[str, int | None]]:
-    """[(case digits, first integer after the id or None)] per line holding an 'MR<digits>' id (e.g. 'MR-389442 3'; the
-    challenge release writes -1 where a label is withheld). Lines without an id (headers, blanks) are skipped."""
+def read_split_list(path: Path, values: bool = True) -> list[tuple[str, int | None]]:
+    """[(case digits, first integer after the id or None)] per line holding an 'MR<digits>' id (e.g. 'MR207602 0'; the
+    challenge release wrote -1 where a label was withheld). Lines without an id (headers, blanks) are skipped. With
+    values=False only the ids are taken (every value None): the validation and test lists' labels are never parsed."""
     out = []
     for line in path.read_text(errors="replace").splitlines():
         m = CASE_ID.search(line)
         if m:
-            rest = re.findall(r"-?\d+", line[m.end():])
+            rest = re.findall(r"-?\d+", line[m.end():]) if values else []
             out.append((m.group(1), int(rest[0]) if rest else None))
     return out
 
@@ -132,7 +138,7 @@ def load_splits(raw: Path, args: dict, keys: dict[str, str]) -> tuple[dict[str, 
     for s in SPLITS:
         if paths[s] is None:
             continue
-        rows = read_split_list(paths[s])
+        rows = read_split_list(paths[s], values=s == "train")
         ids = [d for d, _ in rows]
         if len(ids) != len(set(ids)):
             raise AdapterError(f"lld_mmri: repeated ids in the {s} list {paths[s].name}")
@@ -462,9 +468,10 @@ def _sha256(path: Path) -> str:
 
 
 def build_allow_list(raw: Path = RAW, entry: dict | None = None, out: Path | None = None) -> dict:
-    """Check the official split files (load_splits) and write the training + validation patients, each in both case-name
-    forms ('MR<digits>', 'MR-<digits>'), to fetch_config lld_mmri.hf.allow_from (relative to the raw dir). Test and
-    unlisted patients are never written, so data_engine.download never requests their files."""
+    """Check the official split files (load_splits) and write the patients of ALLOW_SPLITS (the official training list
+    only), each in both case-name forms ('MR<digits>', 'MR-<digits>'), to fetch_config lld_mmri.hf.allow_from (relative
+    to the raw dir). Validation, test and unlisted patients are never written, so data_engine.download never requests
+    their files."""
     from data_engine.fetchers import load_config
     from data_engine.registry.ledger import load_entries
     assert_not_quarantined(raw)
@@ -472,11 +479,12 @@ def build_allow_list(raw: Path = RAW, entry: dict | None = None, out: Path | Non
     a = entry["adapter_args"]
     _, keys = annotation_keys(raw / a["annotation_file"])
     split, _, paths = load_splits(raw, a, keys)
-    use = sorted(d for d, s in split.items() if s in ("train", "val"))
+    use = sorted(d for d, s in split.items() if s in ALLOW_SPLITS)
     out = out or raw / load_config()["lld_mmri"]["hf"]["allow_from"]
     data = {"ids": sorted({f"MR{d}" for d in use} | {f"MR-{d}" for d in use}), "patients": len(use),
             "split_counts": dict(sorted(Counter(split.values()).items())),
-            "rule": "training + validation patients of the official split lists, each id in both case-name forms",
+            "rule": "training patients of the official split lists only (user decision 2026-11-27: train only), each id "
+                    "in both case-name forms",
             "sources": {pth.relative_to(raw).as_posix(): _sha256(pth) for pth in paths.values() if pth is not None},
             "built": time.strftime("%Y-%m-%dT%H:%M:%S")}
     out.parent.mkdir(parents=True, exist_ok=True)

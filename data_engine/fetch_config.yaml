@@ -146,12 +146,13 @@ corn_pro:
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 lld_mmri:
   # HF wanglab/LLD-MMRI-MedSAM2 @ b7e8da56 holds all 498 patients (images/<case>_<k>_<phase>_0000.nii.gz and
-  # labels/<case>_<k>_<phase>.nii.gz; <case> = MR<digits> or MR-<digits>) with no split marker. Only the patients on the
-  # official training (316) and validation (78) lists are ever requested: `uv run python -m
-  # data_engine.adapters.custom.lld_mmri allow-list` reads the official split files a team member placed in
-  # raw/lld_mmri/_downloads/labels/ (OneDrive release, classification_dataset/labels/), checks them (counts, overlaps,
-  # annotation keys) and writes the id list below (both case-name forms of each patient; digits are unique across the
-  # 498). Until that list exists the hf ref is deferred and nothing is fetched; the 104 test patients are never requested.
+  # labels/<case>_<k>_<phase>.nii.gz; <case> = MR<digits> or MR-<digits>) with no split marker. Only the 316 patients on
+  # the official training list are ever requested (user decision 2026-11-27: train only; the 78 validation and the 104
+  # test patients are never requested): `uv run python -m data_engine.adapters.custom.lld_mmri allow-list` reads the
+  # official split lists of the original release (labels.zip: labels/train.txt, val.txt, test.txt, extracted after the
+  # member review below into raw/lld_mmri/_fetch/split_lists/), checks them (counts 316 / 78 / 104, no overlaps, together
+  # the 498 annotation keys) and writes the id list below (both case-name forms of each training patient; digits are
+  # unique across the 498). Until that list exists the hf ref is deferred and nothing is fetched.
   # The list lives in the raw dir, not in git (LLD-MMRI Agreement: no further distribution of any part of the dataset).
   hf:
     allow_from: "_fetch/hf/allow_patients.json"
