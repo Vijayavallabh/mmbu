@@ -232,10 +232,9 @@ def fetch_http(url: str, out: Path) -> None:
     r = subprocess.run(cmd)
     if r.returncode == 60:                               # incomplete certificate chain on the server
         r = subprocess.run(cmd[:1] + ["--cacert", str(aia_bundle(urlparse(url).hostname))] + cmd[1:])
-    if r.returncode == 22 and urlparse(url).hostname == "zenodo.org":
-        # zenodo.org answers 403 to curl's default user agent since 2026-11-26 ('unusual traffic from your network')
-        # but 200 to the user agent the range fetchers send; retry once with it (same URL, same host)
-        r = subprocess.run(cmd[:1] + ["-A", "mmbu-data-engine"] + cmd[1:])
+    # No user-agent retry: zenodo.org has answered this server with 403 'unusual traffic from your network' since
+    # 2026-11-26, and switching the user agent to get past that block was removed on 2026-11-27 (coordinator). A
+    # blocked host is fetched by a person from another network and ingested with --local.
     if r.returncode != 0:
         raise subprocess.CalledProcessError(r.returncode, cmd)
     tmp.rename(out)
