@@ -1006,3 +1006,16 @@
   - trim_vocab now skips msv/devsize (5a2fb6b).
   - Baselines need a GPU. Plan: after sft_t3_08b_v8 ends (~20:00) and before the KD stage, run kd96, sft_t3_08b_v7,
     kd97 and sft_t3_08b_v8 on GPU 0 (~15 min each).
+- 2026-11-27 15:58 Batch-5a registered and approved:
+  - Audit fixes merged (3e4f5b6, verification pass) plus follow-ups (a497e1c: FASSD member list reviewed before
+    extraction; CystoDS CCG member-name synonyms removed).
+  - Ledger regenerated and 37 new rows stamped (approved_by Vijayavallabh, 2026-11-27; notes cite batch-5 checklist
+    items 1, 2 and 6, defaults). HPA re-stamped for the composite scope (training_hold until that dedup).
+  - Still pending: kpis2024_glomeruli and kpis2024_mouse_model (the user's answer on the design-document licence
+    basis); duke_breast_mri_breast_fgt_vessels_3d (unchanged).
+  - ./init.sh: 1,867 passed, 18 skipped.
+  - Next, phase 2 downloads and adapters. Server-fetchable: MHSMA (GitHub), HuSHeM, SMIDS, Digital Knee X-ray,
+    kidney-stone US, FASSD (Mendeley), SVIA, Chile ear, JNU-IFM (figshare), CystoDS (OSF), Rodare urine microscopy,
+    VISEM-Tracking and RAM-W600 (HF), VerSe (S3 / OSF), AnnoCerv (GitHub), RSNA Bone Age.
+  - Manual drops: EBTC, CE-NBI, OtoMatch, CTPelvic1K, HtK and BAGLS (Zenodo blocked); SegSperm (MOST Wiedzy); Open
+    Kidney US (registration link from the user's e-mail); KPIs (Synapse, the user).
