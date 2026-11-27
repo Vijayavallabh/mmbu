@@ -43,24 +43,37 @@ license:
   permission: null
 split:
   official:
-    train: 'Region of Interest Set / train (3,657 RoIs from 106 patients: N 357, PB 714, UDH 389, FEA 624, ADH 387, DCIS 665,
-      IC 521)'
-    val: 'Region of Interest Set / val (312 RoIs from 15 patients: 46, 43, 46, 49, 41, 40, 47)'
+    train: "Region of Interest Set / train (3,657 RoIs from 106 patients: N 357, PB 714, UDH 389, FEA 624, ADH 387, DCIS 665,
+      IC 521). Verified 2026-11-27 on the drop (raw/bracs_roi/_downloads/train): the same counts, from 281 WSIs that BRACS.xlsx
+      lists as 'Training'"
+    val: "Region of Interest Set / val (312 RoIs from 15 patients: 46, 43, 46, 49, 41, 40, 47). Evaluation only (organizer
+      clarification 2026-10-19), not in split.use and never copied to the server (fetch_config bracs_roi.extract); a val
+      folder is never listed while split.use is [train], and the adapter would tag its records official_split=val"
     test: Region of Interest Set / test (570 RoIs from 30 patients); never downloaded or used
   use:
   - train
   group_key: patient_id
-  notes: 'Official splits are patient-level (paper: ''Data split was generated such that all the WSIs extracted from a patient
-    belong to the same set. Similarly, all the ROIs extracted in a given WSI are assigned to the same split''). patient_id
-    comes from the summary .xlsx (per WSI: label, reference set, patient ID, number of RoIs); the RoI file name gives the
-    WSI (''BRACS_1238_PB_32.png'' = RoI 32 of BRACS_1238.svs), so use the WSI id as group key until the .xlsx is joined. Keep
-    the official assignment. The ''previous_versions'' archive holds an earlier data release used in pre-publication papers;
-    its split may not match the latest one, so never mix it in.'
+  notes: "Official splits are patient-level (paper: 'Data split was generated such that all the WSIs extracted from a patient
+    belong to the same set. Similarly, all the ROIs extracted in a given WSI are assigned to the same split'). Verified
+    2026-11-27 in BRACS.xlsx, sheet WSI_Information ('WSI Filename', 'Patient Id', 'RoI ', 'WSI label', 'Set'; 547 WSIs of
+    189 patients): the 3,657 train RoIs come from 281 WSIs of 106 patients, all listed as 'Training', and the patients with
+    RoIs per Set (Training / Validation / Testing: 106 / 15 / 30) are disjoint and number 151, as in the paper. The WSI-level
+    table lists patient 67 under Training (BRACS_1631, BRACS_1633, BRACS_1634, with RoIs) and Validation (BRACS_1614,
+    BRACS_1632, without RoIs), which leaves the RoI split patient-disjoint. Group = the patient id of the RoI's WSI (the file
+    name 'BRACS_1238_PB_32.png' = RoI 32 of BRACS_1238.svs), joined through WSI_Information by the adapter; core's holdout
+    hash is keyed by the download group bracs_roi, so bracs_roi_lesion_type holds out the same patients. Holdout: 230 RoIs
+    of 5 patients (29, 64, 135, 144, 181; 8 WSIs): N 1, PB 38, UDH 7, FEA 0, ADH 1, DCIS 87, IC 96. The sheet
+    WSI_with_RoI_Distribution matches the files of 279 of the 281 train WSIs; it books 4 UDH RoIs under BRACS_1771
+    (patient 103) that are the files BRACS_1667_UDH_{1,2,3,5}.png (patient 74). The file names are kept: BRACS_1667 numbers
+    its six files 1..6 (UDH 1, 2, 3, 5; PB 4, 6), BRACS_1771 numbers its 101 files 1..101 without a gap, and the workbook's
+    WSI label of BRACS_1667 is UDH. The 'previous_versions' archive holds an earlier data release used in pre-publication
+    papers; its split may not match the latest one, so it is never mixed in (the adapter refuses a previous_versions or test
+    folder below its root)."
 tasks:
 - type: ungrounded_classification
-  label_source: subtype code in the RoI file name, third '_' field ('BRACS_<wsi>_<code>_<n>.png'; codes N, PB, UDH, FEA, ADH,
+  label_source: "subtype code in the RoI file name, third '_' field ('BRACS_<wsi>_<code>_<n>.png'; codes N, PB, UDH, FEA, ADH,
     DCIS, IC as in HACT-Net TUMOR_TYPE_TO_LABEL and the website example 'BRACS_010_PB_32.png'); the containing subtype folder
-    must agree
+    ('<k>_<code>': 0_N, 1_PB, 2_UDH, 3_FEA, 4_ADH, 5_DCIS, 6_IC) must agree (verified 2026-11-27: all 3,657 train files agree)"
 labels:
 - native: N
   target: normal
@@ -153,21 +166,34 @@ metadata:
     (arXiv 2606.06696); WSI-derived regions use ''light microscopy'' / ''whole slide imaging'' as in the other WSI entries.'
 adapter: custom
 adapter_args:
-  root: Region of Interest Set (latest version; exact top-level and split folder names to be verified on download)
-  split_from: dir
-  image_glob: '**/*.png'
-  label_from: re:BRACS_\d+_(?P<l>N|PB|UDH|FEA|ADH|DCIS|IC)_\d+\.png$
-  group_from: re:(?P<g>BRACS_\d+)_
-  never_read: the test folder of the RoI set, 'previous_versions', 'Whole Slide Image Set' (.svs) and 'The Whole Slide Image
-    Annotations' (.qpdata)
-  image_format: PNG RoIs of variable size at 40x (often > 4,000 x 4,000 px)
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/bracs_roi.py, tests/test_bracs_roi_adapter.py): layout, workbook
+    columns, counts and patients verified on the coordinator's drop of the official RoI train split (3,657 RoIs from 281 WSIs
+    of 106 patients: N 357, PB 714, UDH 389, FEA 624, ADH 387, DCIS 665, IC 521); records train 3,427 / holdout 230 (5
+    patients); no val or test file is on the server; checked, compacted and verified"
+  root: _downloads                   # <raw>/_downloads/{BRACS.xlsx, train/<k>_<code>/BRACS_<wsi>_<code>_<n>.png}
+  table: BRACS.xlsx                  # sheet WSI_Information: WSI -> 'Patient Id' (the group) and 'Set' ('Training' for train/)
+  class_folders: {0_N: N, 1_PB: PB, 2_UDH: UDH, 3_FEA: FEA, 4_ADH: ADH, 5_DCIS: DCIS, 6_IC: IC}   # folder -> subtype code
+  expected_counts: {N: 357, PB: 714, UDH: 389, FEA: 624, ADH: 387, DCIS: 665, IC: 521}   # paper train split = files on disk
+  expected_wsis: 281                 # the 281 'Training' WSIs with RoIs in sheet WSI_with_RoI_Distribution, all on disk
+  expected_patients: 106             # paper Table 6 (ROI-level split): 106 train patients
+  never_read: "the test and val folders of the RoI set (never copied; a test folder below the root makes the adapter raise),
+    'previous_versions' (refused the same way), 'Whole Slide Image Set' (.svs) and 'The Whole Slide Image Annotations'
+    (.qpdata). Of BRACS.xlsx only the WSI name, 'Patient Id' and 'Set' columns of sheet WSI_Information are used ('RoI '
+    and 'WSI label' are parsed with the rows and never used)"
+  image_format: "verified 2026-11-27: 8-bit RGB PNG (IHDR colour type 2, not interlaced) at 40x, 127 x 137 to 17,611 x 9,842 px;
+    median long side 1,797 px; 1,105 of the 3,657 RoIs at most 1,280 px; largest 173.3 Mpx (BRACS_1003672_PB_1.png), below
+    PIL's 179 Mpx decompression-bomb limit"
   resize: the label covers the whole RoI ('Each extracted ROI corresponds to a unique category and can include single or multiple
     glandular structures'), so downscale the full RoI (keep aspect ratio, pad) instead of cropping tiles that may miss the
     lesion
-  layout_evidence: 'https://doi.org/10.1093/database/baac093 (Dataset organization: ''Each data split folder is further partitioned
-    in Benign (BT), Atypical (AT) and Malignant (MT) folders, each of which includes folders corresponding to lesion subtypes'';
-    file names ''BRACS_1238_PB_32.png''; summary .xlsx; Figure 4); https://www.bracs.icar.cnr.it/details/ (Group_BT/Type_N
-    ... folder naming); https://github.com/histocartography/hact-net (core/generate_hact_graphs.py reads the label as image_name.split(''_'')[2])'
+  layout_evidence: "verified 2026-11-27 on raw/bracs_roi/_downloads (download_log.jsonl: 3,658 files, 45.86 GB = the 3,657 RoI
+    PNGs and BRACS.xlsx, every sha256 equal to the team's upload): train/<k>_<code>/BRACS_<wsi>_<code>_<n>.png with the
+    folders 0_N, 1_PB, 2_UDH, 3_FEA, 4_ADH, 5_DCIS, 6_IC and no Benign / Atypical / Malignant group folders, unlike the
+    paper's description ('Each data split folder is further partitioned in Benign (BT), Atypical (AT) and Malignant (MT)
+    folders, each of which includes folders corresponding to lesion subtypes'). Documentation:
+    https://doi.org/10.1093/database/baac093 (Dataset organization; file names 'BRACS_1238_PB_32.png'; summary .xlsx;
+    Figure 4); https://www.bracs.icar.cnr.it/details/ (Group_BT/Type_N ... folder naming);
+    https://github.com/histocartography/hact-net (core/generate_hact_graphs.py reads the label as image_name.split('_')[2])"
 size_gb: null
 notes: '547 WSIs from 189 patients; 4,539 RoIs from 387 WSIs of 151 patients (paper Tables 1-2, 6-7). WSI-level labels (the
   most aggressive subtype in each slide) are not registered: they do not localize the lesion and the .svs pyramids are very
