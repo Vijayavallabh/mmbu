@@ -1,0 +1,183 @@
+# Clinical urine microscopy for urinary tract infections (Liou et al., Sci Data 11:155, 2024; UCL Centre for Kidney & Bladder
+# Health with CASUS / HZDR): 300 brightfield images of fresh unstained voided urine from 300 patients, with pixel masks of
+# 3,562 objects in seven classes (rods, RBC/WBC, yeast, miscellaneous, single epithelial cells, small and large epithelial cell
+# sheets). One label space (cell type), grounded by masks and boxes.
+# Registered 2026-11-27 (registry batch 5, checklist item 1, user answer "defaults"; docs/registry_batch5_2026-11-27.md rank 23)
+# from primary sources only: the Rodare record API and landing page of record 2563 and its sibling uploads 2473 / 2562, HTTP
+# HEAD requests on the file URLs (headers only) and the paper (PMC10834944, read through PubMed). No archive byte was
+# downloaded.
+id: uti_urine_microscopy
+name: "Clinical urine microscopy for urinary tract infections (UCL / HZDR; Rodare) - seven classes of urinary cells and particles with masks"
+version: "Rodare record 2563 (doi:10.14278/rodare.2563; metadata version '1', publication date 2023-09-12; the latest of three
+  uploads under concept doi:10.14278/rodare.2472: records 2473 of 2023-09-12, 2562 and 2563 of 2023-11-17): one file ds1.zip,
+  2,266,088,198 bytes, md5 07d94bb6b35c27bfb478fbeb54a4e992 (Last-Modified 2023-11-17 19:59:49 GMT)"
+mmbu_source_risk: none
+source:
+  url: https://rodare.hzdr.de/record/2563
+  paper: https://doi.org/10.1038/s41597-024-02975-0
+  download_group: uti_urine_microscopy
+  download:
+    - method: http
+      ref: "https://rodare.hzdr.de/record/2563/files/ds1.zip?download=1"
+      filename: ds1.zip
+      size_gb: 2.266
+      bytes: 2266088198
+      md5: 07d94bb6b35c27bfb478fbeb54a4e992
+      note: "The record's only file (https://rodare.hzdr.de/api/records/2563 files[0]: key ds1.zip, size 2,266,088,198, checksum
+        md5:07d94bb6b35c27bfb478fbeb54a4e992). HEAD 2026-11-27: 200, Content-Length 2,266,088,198, ETag md5:07d94bb6...,
+        Accept-Ranges bytes, Content-Disposition 'attachment; filename=ds1.zip'; no login. Fetched by the server (direct
+        download). Layout per the record description: 'The dataset is organised into three root folders: img (image), bin_mask
+        (binary mask), and mult_mask (multi-class mask). Each folder has 300 files in .tif format and labelled with an
+        incremental number.' No split is released, so there is no official test or validation material. The earlier uploads
+        (record 2473: ds1.zip 2,270,524,202 bytes, md5 47ce4c79...; record 2562: 2,266,088,766 bytes, md5 39d44217...) are
+        superseded and are not refs."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the file licence of the Rodare record; attribution
+    required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://rodare.hzdr.de/record/2563 (landing page, read 2026-11-27) - 'License (for files): Creative Commons
+    Attribution 4.0 International'; the page's schema.org record gives license 'https://creativecommons.org/licenses/by/4.0/legalcode'.
+    https://rodare.hzdr.de/api/records/2563 (read 2026-11-27) - metadata.license.id 'CC-BY-4.0', access_right 'open',
+    publication_date 2023-09-12, resource type dataset, communities 'health' and 'rodare'; the two earlier uploads (records
+    2473, 2562) carry the same licence. Paper doi:10.1038/s41597-024-02975-0 (PMC10834944) - Ethics: 'Written informed consent
+    was obtained from all participants in accordance with Good Clinical Practice guidance and participants agreed to the open
+    publication of data.'; Data Records: 'The dataset is publicly available at the Rodare data repository'. Images acquired by
+    the authors (300 samples from patients of the Whittington Health NHS Trust, London); no third-party content."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Liou N, De T, Urbanski A, Chieng C, Kong Q, David AL, Khasriya R, Yakimovich A, Horsley H. A clinical microscopy
+    dataset to develop a deep learning diagnostic test for urinary tract infection. Sci Data 11, 155 (2024),
+    doi:10.1038/s41597-024-02975-0; data: Liou N, De T, Urbanski A, Khasriya R, Yakimovich A, Horsley H. Clinical urine
+    microscopy for urinary tract infections. Rodare (2023), doi:10.14278/rodare.2563, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/)"
+  generator: null                    # ilastik random-forest pre-segmentation refined by hand, classes assigned by two expert microscopists (paper Methods)
+  needs_human: "Advisory, not a block (tier A). (1) Small objects: rods are 0.25-1.0 um wide and about 2 um long (paper), i.e.
+    a few pixels at 20x in a 1392 x 1040 image, so the adapter should keep native resolution (crops or tiles) rather than
+    downscaling whole images; decide the item size on download. (2) Bit depth: the paper's Table 1 gives img pixel values
+    0-65535 (16-bit colour TIFF), the record's table 0-255; PIL does not decode 16-bit RGB TIFF, so the generic image_mask
+    adapter may need a custom reader (adapter_args.image_format). (3) Strong imbalance: Rod 1,697 and RBC/WBC 1,056 objects vs
+    Large EPC sheet 10 and Small EPC sheet 26. (4) 'RBC/WBC' is one class in the release and stays one native (never split)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "No official split in the release: the paper's technical validation split the 300 images 'equally and randomly ...
+    into train, validate, and test subsets with 100 images each' but published no lists, and the archive holds only img/,
+    bin_mask/ and mult_mask/ (record description). Every image is therefore official training material and nothing is skipped
+    (organizer scope 2026-10-19, docs/compliance.md section 4). One image per urine sample and one sample per patient ('300 urine
+    samples were randomly obtained from patients with symptomatic UTI'; '300 patients (mean 42 +- 15 years, 95.1% female) were
+    recruited'), so group = image = patient; the incremental file numbers carry no patient id. Holdout (MSV-ID) = core's group
+    hash over images, keyed by download_group uti_urine_microscopy."
+tasks:
+  - type: grounded_mask
+    label_source: "mult_mask/<n>.tif, a 1392 x 1040 label map 'with a label as pixel value from 0-7, where 0 is background' (record
+      description; paper Table 1: Rod 1, RBC/WBC 2, Yeast 3, Miscellaneous 4, Single EPC 5, Small EPC sheet 6, Large EPC sheet 7);
+      same file number as img/<n>.tif"
+  - type: detection
+    label_source: "connected components of each class in mult_mask (paper Technical Validation: 'Multi-class segmentation
+      annotations can be translated into object-detection annotations ... obtaining bounding boxes of each connected
+      component'), K <= 10 per class; a class with more than K components in an item is not a detection target there"
+  - type: grounded_box
+    label_source: "one connected-component box of mult_mask and its class per item"
+labels:
+  - native: "Rod"
+    target: rod-shaped bacteria
+    renderings: [Rod, rods, bacterial rods]
+    synonyms: [bacilli, rod-shaped bacterium]
+    field: "mult_mask pixel value 1: 1,697 objects"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'Rod 1697 1'); doi:10.1038/s41597-024-02975-0
+      Table 1 ('Rod 1697 1') and Methods ('Coliform bacteria are frequently implicated in UTI pathogenesis and are rod-shaped
+      with each cell unit measuring 0.25-1.0 um in width and 2.0 um in length')"
+  - native: "RBC/WBC"
+    target: red or white blood cell
+    renderings: [RBC/WBC, blood cell, red or white blood cell]
+    synonyms: [erythrocyte or leukocyte]
+    field: "mult_mask pixel value 2: 1,056 objects (red and white blood cells form one class)"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'RBC/WBC 1056 2'); doi:10.1038/s41597-024-02975-0
+      Table 1 and Methods ('RBC and WBC, haematuria and pyuria respectively, are cellular indicators of infection')"
+  - native: "Yeast"
+    target: yeast
+    renderings: [Yeast, yeast cell]
+    synonyms: [budding yeast]
+    field: "mult_mask pixel value 3: 41 objects"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'Yeast 41 3'); doi:10.1038/s41597-024-02975-0
+      Table 1 and Methods ('Yeast (most commonly of the Candida species) are also seen in urine')"
+  - native: "Miscellaneous"
+    target: miscellaneous
+    renderings: [Miscellaneous, miscellaneous object, other urinary content]
+    synonyms: []
+    field: "mult_mask pixel value 4: 550 objects"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'Miscellaneous 550 4'; 'seven clinically
+      significant multi-class categories: rods, RBC/WBC, yeast, miscellaneous, single EPC, small EPC sheet, and large EPC
+      sheet'); doi:10.1038/s41597-024-02975-0 Table 1"
+  - native: "Single EPC"
+    target: single epithelial cell
+    renderings: [Single EPC, epithelial cell]
+    synonyms: [single urothelial cell]
+    field: "mult_mask pixel value 5: 182 objects"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'Single EPC 182 5'); doi:10.1038/s41597-024-02975-0
+      Table 1 and Methods ('EPC are often seen as individual cells or sheets of cells')"
+  - native: "Small EPC sheet"
+    target: small epithelial cell sheet
+    renderings: [Small EPC sheet, small sheet of epithelial cells]
+    synonyms: []
+    field: "mult_mask pixel value 6: 26 objects"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'Small EPC sheet 26 6');
+      doi:10.1038/s41597-024-02975-0 Table 1 and Methods (EPC sheets)"
+  - native: "Large EPC sheet"
+    target: large epithelial cell sheet
+    renderings: [Large EPC sheet, large sheet of epithelial cells]
+    synonyms: []
+    field: "mult_mask pixel value 7: 10 objects"
+    provenance: "https://rodare.hzdr.de/api/records/2563 (description, Table1: 'Large EPC sheet 10 7');
+      doi:10.1038/s41597-024-02975-0 Table 1 and Methods ('The presence of large EPC sheets may therefore indicate more
+      widespread infection hence more extreme cellular exfoliation')"
+question:
+  options_name: "cell type"
+  context: "A brightfield light-microscopy image, taken with a 20x objective, of a fresh, unstained and unspun voided human urine
+    sample"
+metadata:
+  medical_domain: [urology, infectious disease]
+  modality: light microscopy
+  submodality: brightfield
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: urine
+  stain: null                        # unstained, untreated urine ('cell identification techniques such as histological staining have not been deployed')
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-024-02975-0 (PMC10834944) Data acquisition ('Urine samples were collected as natural voids and
+    processed on-site within one hour'; 'Brightfield microscopic examination (Olympus BX41F microscope frame ...) was
+    performed using a x20 objective (Olympus PLCN20x Plan C N Achromat 20x/0.4)'; 'Images were taken in 16-bit colour in 1392
+    x 1040 TIFF format'), Background ('Unlike other cellular image datasets, cell identification techniques such as
+    histological staining have not been deployed'), abstract ('acquired from the unstained and untreated urine of patients
+    with symptomatic UTI'); Rodare keywords 'clinical microscopy', 'urine microscopy', 'widefield', 'transmission light'.
+    Domains: urology (urinary tract) and infectious disease (cellular markers of infection), as the malaria smear entries pair
+    infectious disease with their organ domain. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: image_mask                  # generic (data_engine/adapters/generic.py); becomes custom if the 16-bit colour TIFFs need a dedicated reader or tiling
+adapter_args:
+  status: "PROPOSED: verify on download. Layout from the record description (img/, bin_mask/, mult_mask/, 300 TIFFs each,
+    'labelled with an incremental number'); the archive's top folder, file names, bit depth and mask encoding are unverified."
+  images_root: "img"                 # under the archive's top folder, if any (set on download)
+  masks_root: "mult_mask"
+  mask_name: "{name}"                # same file name as the image (verify)
+  mask_values: {1: "Rod", 2: "RBC/WBC", 3: "Yeast", 4: "Miscellaneous", 5: "Single EPC", 6: "Small EPC sheet", 7: "Large EPC sheet"}   # record and paper Table 1
+  min_area: 4                        # components below this many pixels give no box; rods are only a few pixels wide (calibrate on download)
+  not_items: "bin_mask/ (binary foreground masks; the same objects as mult_mask > 0 per the paper; used only to cross-check)"
+  image_format: "1392 x 1040 colour TIFF, 16-bit per the paper (Table 1 pixel values 0-65535) or 8-bit per the record's table
+    (0-255): PIL cannot decode 16-bit RGB TIFF, so if needed a custom reader (tifffile) scales to 8 bits per channel"
+  expected_counts: "300 images and 300 masks; 3,562 objects: Rod 1,697, RBC/WBC 1,056, Yeast 41, Miscellaneous 550, Single EPC
+    182, Small EPC sheet 26, Large EPC sheet 10 (connected-component counts may differ where objects touch)"
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 2.266
+notes: "300 brightfield images (Olympus BX41F, 20x, Infinity 3S-1UR camera, 1392 x 1040, 16-bit colour TIFF) of fresh,
+  unstained, unspun urine from 300 patients with symptomatic UTI at the Whittington Health NHS Trust, London (April-August 2022;
+  mean age 42, 95.1% female); an enriched dataset (images chosen to maximise cellular content), objects segmented with ilastik
+  and hand refinement, then classified by two expert microscopists. Adds urine microscopy, absent from the registry, to
+  urology (near zero on public dev, docs/registry_batch5_2026-11-27.md); the batch-5 screener rejected UMID (no licence), so
+  this is the only cleanly licensed urine set. MMBU evidence: none found (not named in the MMBU paper,
+  docs/mmbu_source_coverage.csv, candidates.csv or the benchmark source lists), hence none. Hash-dedup every image against the
+  reference sets before use (docs/compliance.md section 4)."

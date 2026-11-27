@@ -1,0 +1,132 @@
+# Kidney Ultrasound Images "Stone" and "No Stone" (Kaur and Singh, Punjabi University, Patiala; Mendeley Data h6jc4xm4py v1,
+# 2024): 9,416 B-mode kidney ultrasound images in two classes, Normal (4,414) and Stone (5,002), from several scan centres and
+# hospitals (Samsung RS85, HS60, RS80A, HS70A). One label space.
+# Registered 2026-11-27 (registry batch 5, checklist item 1, user answer "defaults"; docs/registry_batch5_2026-11-27.md rank 19)
+# from primary sources only: the Mendeley Data public API record (licence, description, file name, size, sha256), the
+# DataCite record of doi:10.17632/h6jc4xm4py.1 and an HTTP HEAD on the file URL (headers only). The record links no article
+# (Mendeley 'articles' empty; a web search found none). No archive byte was downloaded.
+id: kidney_us_stone
+name: "Kidney Ultrasound Images 'Stone' and 'No Stone' (Punjabi University; Mendeley Data) - kidney stone vs normal on B-mode ultrasound"
+version: "Mendeley Data h6jc4xm4py version 1 (doi:10.17632/h6jc4xm4py.1, published 2024-08-27; the only version; record
+  modified 2024-08-25): one file 'kidney US images.zip', 225,417,360 bytes, sha256
+  d4145a5b14db5778298081bcd0db6d3cd423a693bd54c5112a83d6f1467136a8 (uploaded 2024-08-25)"
+mmbu_source_risk: none
+source:
+  url: https://data.mendeley.com/datasets/h6jc4xm4py/1
+  paper: null                        # no article: the Mendeley record lists none and DataCite has no related publication
+  download_group: kidney_us_stone
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/h6jc4xm4py/files/3793a043-ad32-4c9b-b038-2d0b98aadf2f/file_downloaded
+      filename: "kidney US images.zip"
+      size_gb: 0.225
+      bytes: 225417360
+      sha256: d4145a5b14db5778298081bcd0db6d3cd423a693bd54c5112a83d6f1467136a8
+      note: "The record's only file (download_url, size and sha256 from https://data.mendeley.com/public-api/datasets/h6jc4xm4py,
+        read 2026-11-27). HEAD 2026-11-27: 302 to prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com, as for
+        bowen_colposcopy and cadica; no login. Fetched by the server (direct download). The record describes two classes and no
+        split, so there is no official test or validation material; the archive layout (class folder names 'Normal' / 'Stone'
+        or 'No Stone' / 'Stone') is unverified."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the data licence of the Mendeley Data record; attribution
+    and indication of changes required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/h6jc4xm4py (read 2026-11-27) - data_licence short_name 'CC BY 4.0',
+    full_name 'Creative Commons Attribution 4.0 International', url 'http://creativecommons.org/licenses/by/4.0', description
+    'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license,
+    and indicate if changes were made, but you may not do so in a way that suggests the rights holder has endorsed you or your
+    use of the dataset. Note that further permission may be required for any content within the dataset that is identified as
+    belonging to a third party.'; publish_date 2024-08-27; contributors Gurjeet Kaur (institution 'Punjabi University Bhai Kahn
+    Singh Nabha Library') and 'Dr. Sukhwinder Singh'; description 'The dataset comprises 9416 images categorized into 'Normal'
+    and 'Stone' with 4414 and 5002 images respectively, collected from various scan centers and hospitals while ensuring the
+    privacy and confidentiality of patient information. These images are obtained by using different ultrasound machines
+    namely: SAMSUNG RS85, SAMSUNG HS60, SAMSUNG RS80A, SAMSUNG HS70A etc.'; articles []. https://api.datacite.org/dois/10.17632/h6jc4xm4py.1
+    (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0') and
+    'info:eu-repo/semantics/openAccess', publisher Mendeley Data, issued 2024-08-27. No content of the record is identified as
+    belonging to a third party; the record gives no ethics statement, patient count or source-site names."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kaur G, Singh S. Kidney Ultrasound Images \"Stone\" and \"No Stone\". Mendeley Data, V1 (2024),
+    doi:10.17632/h6jc4xm4py.1, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images cropped and
+    resized by us"
+  generator: null                    # class assignment by the uploaders; no labelling protocol is described
+  needs_human: "Advisory for the approver (tier A licence; the user approved this set under batch-5 item 1, defaults). (1)
+    PROVENANCE IS THIN: the images were 'collected from various scan centers and hospitals' with no ethics statement, patient
+    count, site names or article, and the CC BY 4.0 grant comes from the two uploaders (a Punjabi University library-affiliated
+    researcher and a co-author). The user declined RUS-CHN (batch-5 item 4) for a related reason (licence declared by an
+    individual uploader, provenance not stated); here an institution and the scanner models are named. Keep, or reject before
+    the download. (2) No patient or study ids: groups are near-duplicate clusters (split.notes), so the MSV-ID holdout is
+    optimistic. (3) On download, check for burned-in patient text and for caliper or measurement marks on the Stone images,
+    a label shortcut (bus_uclm marks_policy precedent)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "No official split: the record has one zip and describes no split, so every image is official training material
+    (organizer scope 2026-10-19, docs/compliance.md section 4); a test or validation folder, if the zip unexpectedly has one,
+    is never written (fetch_config kidney_us_stone.extract guards) and the expected counts then fail. No patient, study or
+    scanner id is published. Ultrasound sessions give runs of near-identical frames, so images are grouped by union-find over
+    near-duplicate pairs (1023-bit long hash plus a small pixel check, threshold calibrated on the download as for
+    ct_kidney_islam2022 and red_lesion_endoscopy) before core's holdout hash (keyed by download_group kidney_us_stone). If the
+    file names carry a patient or study token, group by it instead."
+tasks:
+  - type: ungrounded_classification
+    label_source: "class folder (or file-name class) of each image, 'Normal' or 'Stone' per the record description (verify on
+      download); one label per image"
+labels:
+  - native: "Normal"
+    target: normal
+    renderings: [Normal, normal kidney, no stone]
+    synonyms: [no kidney stone]
+    field: "class 'Normal': 4,414 images (record description). The record title calls this class 'No Stone': if the folder is
+      named 'No Stone', adapter_args.folder_labels maps it to this native"
+    provenance: "https://data.mendeley.com/public-api/datasets/h6jc4xm4py (description: 'categorized into 'Normal' and 'Stone'
+      with 4414 and 5002 images respectively'; title 'Kidney Ultrasound Images \"Stone\" and \"No Stone\"'), read 2026-11-27"
+  - native: "Stone"
+    target: stone
+    renderings: [Stone, kidney stone, renal stone]
+    synonyms: [renal calculus, nephrolithiasis, urolithiasis]
+    field: "class 'Stone': 5,002 images (record description)"
+    provenance: "https://data.mendeley.com/public-api/datasets/h6jc4xm4py (description, as above; category 'Epidemiology of
+      Kidney Stones'), read 2026-11-27"
+question:
+  options_name: "finding"
+  context: "A B-mode ultrasound image of a human kidney"
+metadata:
+  medical_domain: [urology, nephrology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: kidney
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/public-api/datasets/h6jc4xm4py (title 'Kidney Ultrasound Images'; 'obtained by using
+    different ultrasound machines namely: SAMSUNG RS85, SAMSUNG HS60, SAMSUNG RS80A, SAMSUNG HS70A etc.'), read 2026-11-27;
+    B-mode is the grey-scale mode of these general-purpose scanners and is to be confirmed on the images (no Doppler colour
+    expected). Domains: urology and nephrology (kidney stones), radiology (ultrasound reading), as for ct_kidney_islam2022.
+    Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/kidney_us_stone.py: class folders plus near-duplicate cluster groups, which core's group_from cannot express
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Nothing about the archive layout is known beyond the record
+    description (two classes, 9,416 images); folder names, image format and sizes are unverified."
+  root: null                         # set on download (top folder of 'kidney US images.zip')
+  folder_labels: {Normal: Normal, "No Stone": Normal, Stone: Stone}   # class folder -> native; any other folder raises
+  expected_counts: {Normal: 4414, Stone: 5002}   # record description; any difference raises
+  group_rule: "near-duplicate clusters: union-find over pairs within near_dup_max_dist (1023-bit long hash, data_engine.decontam.hashing)
+    and a thumbnail check, never across classes without review; group = '<class>/cluster<smallest file name>'"
+  near_dup_max_dist: null            # calibrate on the download (inspect pairs across the distance range, as for red_lesion_endoscopy)
+  content_checks: "planned on download: burned-in text (patient name, date, site), caliper or measurement marks on Stone images
+    (keep for classification only if the marks are not a shortcut, or mask them), Doppler colour (would contradict b-mode),
+    cross-class duplicates (an image in both classes raises)"
+  holdout_namespace: null            # no other registry entry holds these images (ct_kidney_islam2022 is CT; the Open Kidney Ultrasound set is a separate registration)
+size_gb: 0.225
+notes: "9,416 kidney ultrasound images (4,414 normal, 5,002 with stones) from several scan centres and hospitals that the
+  record does not name (the uploaders are at Punjabi University, Patiala, India), four Samsung scanner models. Cheap coverage of 'kidney stone on
+  ultrasound' for urology, which is near zero on public dev (docs/registry_batch5_2026-11-27.md); the registry's other kidney
+  stone entry (ct_kidney_islam2022) is CT. MMBU evidence: none found (not named in the MMBU paper, docs/mmbu_source_coverage.csv,
+  candidates.csv or the benchmark source lists; derivative copies on Roboflow per the batch-5 screener), hence none. Hash-dedup
+  every image against the reference sets before use (docs/compliance.md section 4)."

@@ -1,0 +1,179 @@
+# Endoscopic Bladder Tissue Classification Dataset (EBTC; Lazo et al., IEEE TBME 70(10):2822-2833, 2023; European Institute
+# of Oncology (IEO) Milan with Politecnico di Milano and ICube Strasbourg): 1,754 frames of transurethral bladder surgery videos
+# of 23 patients, each labelled with the histopathology of the resected tissue (four tissue types), in white-light (WLI) and
+# narrow-band imaging (NBI). One label space (tissue type).
+# Registered 2026-11-27 (registry batch 5, checklist item 1, user answer "defaults"; docs/registry_batch5_2026-11-27.md rank 10)
+# from primary sources only: the Zenodo record API and landing page of record 7741476 (metadata pages answered this server with
+# HTTP 200 for the data-engine user agent on 2026-11-27 at about 13:30; Zenodo's archive previewer answered 'Too many files
+# inside the ZIP file', so no member name was seen), the paper (arXiv 2212.11375 v2 = doi:10.1109/TBME.2023.3265679, read
+# through alphaXiv: abstract, sections I, III-D, III-E, Table I) and, for the source-risk check, the Med-MAT paper (arXiv
+# 2412.20070, dataset table). No archive byte was downloaded.
+id: ebtc_tissue_type
+name: "Endoscopic Bladder Tissue Classification Dataset (IEO Milan) - histology-confirmed tissue type of transurethral cystoscopy frames"
+version: "Zenodo record 7741476 (doi:10.5281/zenodo.7741476, 'Version v1', published 2023-03-16; concept record 7741475 has
+  this one version; record revision 9, metadata modified 2023-11-02): one file baldder_tissue_classification.zip [sic],
+  241,162,060 bytes, md5 f507e28908fa73cb01fcfd48e1951675"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7741476
+  paper: https://doi.org/10.1109/TBME.2023.3265679
+  download_group: ebtc
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/7741476/files/baldder_tissue_classification.zip?download=1"
+      filename: baldder_tissue_classification.zip
+      size_gb: 0.241
+      bytes: 241162060
+      md5: f507e28908fa73cb01fcfd48e1951675
+      note: "HUMAN STEP, manual drop (registry batch 5 checklist item 11, default yes: a teammate downloads the Zenodo priority
+        records from another network, because zenodo.org answered this server with HTTP 403 'unusual traffic from your network'
+        at 08:27 and 08:38 on 2026-11-27). The teammate downloads this one file from the record page without unzipping it and
+        copies it unchanged to /home/prachh/work/mmbu/raw/ebtc/_downloads/ (scp, or the team's private HF repo only after it is
+        private). `uv run python -m data_engine.download --local ebtc_tissue_type` then checks the bytes and md5 above, writes
+        the member list and extracts nothing until the coordinator has reviewed it (fetch_config ebtc.extract: two passes,
+        annotation file first, then the training rows' frames only). The record's only file: it holds the frames of all three
+        official subsets and the annotation file with the split column. Zenodo's metadata API answered this server again at
+        about 13:30 on 2026-11-27; moving to a server download would change this ref and so the ledger terms hash
+        (re-approval)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record; attribution required, no
+    other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/records/7741476 (landing page, read 2026-11-27) - licence 'Creative Commons Attribution 4.0
+    International', with Zenodo's explanation 'The Creative Commons Attribution license allows re-distribution and re-use of
+    a licensed work on the condition that the creator is appropriately credited.'; 'Published March 16, 2023'; 'Version v1'.
+    https://zenodo.org/api/records/7741476 (read 2026-11-27) - metadata.license.id 'cc-by-4.0', access_right 'open',
+    resource_type 'dataset', creators 'Lazo, Jorge F.' (Politecnico Di Milano, University of Strasbourg), Rosa, Catellani,
+    Fontana, Mistretta, Musi, de Cobelli, de Mathelin, De Momi; related identifier isPublishedIn doi:10.1109/TBME.2023.3265679;
+    description 'The dataset is composed of 1,754 endoscopic images from 23 patients undergoing  Trans-Urethral Resection of
+    Bladder Tumor (TURBT) and labeled according to their respective  histopathology analysis from the resected tissue.' and
+    'The annotation file contains the name of each frame, the imaging type (NBI or WLI) the tissue type (HGC, LGC, NTL, NST)
+    and the dataset in which they were used to train the classifier (train/val/test).' Image provenance: arXiv 2212.11375
+    section III-D - 'The videos were acquired at the European Institute of Oncology (IEO) at Milan, Italy. Each patient signed
+    an informed consent document approved by the IEO and in accordance with the Helsinki Declaration. No personal data was
+    recorded.'; no third-party image source. A Kaggle mirror exists (screener note); it is not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Lazo JF, Rosa B, Catellani M, Fontana M, Mistretta FA, Musi G, de Cobelli O, de Mathelin M, De Momi E.
+    Semi-Supervised Bladder Tissue Classification in Multi-Domain Endoscopic Images. IEEE Transactions on Biomedical
+    Engineering 70(10):2822-2833 (2023), doi:10.1109/TBME.2023.3265679; data: Endoscopic Bladder Tissue Classification
+    Dataset, Zenodo (2023), doi:10.5281/zenodo.7741476, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+  generator: null                    # labels from the histopathology of the resected tissue, matched to frames with an expert surgeon (arXiv 2212.11375 III-D)
+  needs_human: "Advisory, not a block (tier A). (1) ACCESS: manual drop by a teammate from another network (source.download
+    note; batch-5 checklist item 11). (2) EXTRACTION: the split is a column of the annotation file, so the frames of the
+    validation and test rows can only be told apart after that file is read. fetch_config ebtc.extract therefore writes no
+    image in pass 1 (annotation file only; it can also be read with unzip -p), then a train-only member list
+    (fetch_lists/ebtc_members.json, to be written from the 'train' rows) drives pass 2. Validation and test frames are never
+    written. (3) White-light and NBI frames are mixed, so metadata.submodality is null (submodality_note). (4) The paper's
+    Table I per-class WLI column does not add up to its totals (386 + 454 + 439 + 97 = 1,376, not 1,433): take counts from
+    the annotation file."
+  permission: null
+split:
+  official:
+    train: "rows whose split column reads 'train' (Zenodo description: 'the dataset in which they were used to train the
+      classifier (train/val/test)'); the only rows used"
+    val: "rows 'val': the paper's validation part ('The rest of the dataset was divided randomly in a 75/25 ratio for
+      training/validation', arXiv 2212.11375 III-E). Evaluation only (organizer clarification 2026-10-19); their frames are
+      never written (fetch_config ebtc.extract keeps only the training rows' frames)"
+    test: "rows 'test': the held-out patients ('a hold-out strategy was used, 4 patient cases randomly chosen were held as test
+      dataset', III-E). Never written, read or used"
+  use: [train]
+  group_key: case_id
+  notes: "Official split = the annotation file's split column (values train / val / test per the Zenodo description; column
+    name and spelling unverified). Test is 4 whole patients; train and val were drawn at random from the other 19 patients'
+    frames, so validation frames probably come from the same videos as training frames (near-duplicates): they stay unused
+    and are never extracted. Group = the patient case, read from the frame names (a later study grouped this set by 'file-derived case':
+    Taskin, J Imaging Inform Med 2026, doi:10.1007/s10278-026-02568-w; verify the name pattern on download), else
+    near-duplicate clusters (long hash, calibrated on the download). Holdout (MSV-ID) = core's group hash over the training
+    rows' cases, keyed by download_group ebtc."
+tasks:
+  - type: ungrounded_classification
+    label_source: "annotation file column with the tissue type (HGC, LGC, NTL, NST; Zenodo description), training rows only;
+      one label per frame (the authors kept 'only the frames in which individual lesions appeared', arXiv 2212.11375 III-D)"
+labels:
+  - native: "HGC"
+    target: high-grade cancer
+    renderings: [HGC, high-grade carcinoma, high-grade bladder cancer]
+    synonyms: [high-grade urothelial carcinoma]
+    field: "tissue type 'HGC': 469 frames of 8 patients (paper Table I totals; WLI / NBI and split shares unverified)"
+    provenance: "https://zenodo.org/api/records/7741476 (description: 'two categories were considered for cancerous tissue:
+      Low-Grade Cancer (LGC) and High-Grade Cancer (HGC)'; 'the tissue type (HGC, LGC, NTL, NST)'); arXiv 2212.11375 III-D
+      ('Taking into consideration the general classification of BC as defined in [2] by the WHO and the International Society
+      of Urological Pathology (ISUP), two categories were considered for cancerous tissue: Low-Grade Cancer (LGC) and High-Grade
+      Cancer (HGC)') and Table I row 'HGC'; Fig. 1 legend 'High-Grade Carcinoma (HGC)'"
+  - native: "LGC"
+    target: low-grade cancer
+    renderings: [LGC, low-grade carcinoma, low-grade bladder cancer]
+    synonyms: [low-grade urothelial carcinoma]
+    field: "tissue type 'LGC': 647 frames of 9 patients (paper Table I totals)"
+    provenance: "https://zenodo.org/api/records/7741476 (description, as above); arXiv 2212.11375 III-D (as above) and Table I
+      row 'LGC'; Fig. 1 legend 'Low-Grade Carcinoma (LGC)'"
+  - native: "NTL"
+    target: no tumor lesion
+    renderings: [NTL, non-tumor lesion, non-tumour lesion]
+    synonyms: [inflammatory lesion, cystitis]
+    field: "tissue type 'NTL': 134 frames of 5 patients (paper Table I: WLI 97, NBI 37)"
+    provenance: "https://zenodo.org/api/records/7741476 (description: '2 extra categories were considered for No Tumor Lesion
+      (NTL) which comprehends cystitis, caused by infections or other inflammatory agents, and Non-Suspicious Tissue (NST)');
+      arXiv 2212.11375 III-D (same wording) and Table I row 'NTL'"
+  - native: "NST"
+    target: non-suspicious tissue
+    renderings: [NST, non-suspicious bladder tissue]
+    synonyms: [normal-appearing bladder mucosa]
+    field: "tissue type 'NST': 504 frames of 5 patients (paper Table I totals)"
+    provenance: "https://zenodo.org/api/records/7741476 (description, as above: 'Non-Suspicious Tissue (NST)'); arXiv
+      2212.11375 III-D and Table I row 'NST'; section I ('Non-Suspicious Tissue (NST) usually receives less attention during
+      interventions, therefore fewer amount of image data is collected from it than from lesions')"
+question:
+  options_name: "tissue type"
+  context: "A frame from a rigid cystoscopy (resectoscope) video of the human urinary bladder wall, recorded during
+    transurethral surgery under white-light or narrow-band imaging"
+metadata:
+  medical_domain: [urology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "Two imaging modes per frame (annotation file column 'imaging type', NBI or WLI): white-light imaging (1,433
+    frames) fits 'white-light endoscopy', but narrow-band imaging (321 frames) has no paper-taxonomy value, and the task
+    builder applies only per-class metadata overrides (record-level 'metadata_overrides', set by bus_uclm, are not read yet).
+    Null avoids wrong supervision on the NBI frames; once record-level overrides are read, the adapter sets WLI records to
+    'white-light endoscopy' (adapter_args.per_image_metadata)."
+  specimen: homo sapiens
+  body_part: urinary bladder
+  stain: null                        # no dye; NBI is optical filtering of the light source (arXiv 2212.11375 section I)
+  per_class_overrides: {}
+  provenance: "arXiv 2212.11375 (= doi:10.1109/TBME.2023.3265679) abstract ('During TURBT interventions, White Light Imaging
+    (WLI) and Narrow Band Imaging (NBI) techniques are used for lesion detection'), III-D ('endoscopic videos from 23 patients
+    undergoing TURBT were collected'; 'This procedure was performed on all the WLI video clips as well as 3 patients with NBI
+    video data'; 'The videos were acquired at the European Institute of Oncology (IEO) at Milan, Italy') and Table I (WLI
+    1,433, NBI 321, total 1,754); Zenodo description ('This endoscopic procedure is usually carried out using White Light
+    Imaging (WLI) and when available Narrow Band Imaging (NBI) is also used.'). Domains: urology (cystoscopy) and oncology
+    (tumour grading). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/ebtc.py (module = download_group), or the generic csv adapter if the annotation file names image paths directly
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Nothing about the archive layout is known beyond the Zenodo
+    description (annotation file with frame name, imaging type, tissue type and split; 1,754 frames); file names, column
+    names, image format and the case token are unverified."
+  annotation: "the archive's annotation file (name and format unverified); columns per the Zenodo description: frame name,
+    imaging type (NBI / WLI), tissue type (HGC / LGC / NTL / NST), split (train / val / test)"
+  split_from: "col:<split column>"   # set on download
+  split_map: {train: train, val: val, test: test}
+  label_values: {HGC: HGC, LGC: LGC, NTL: NTL, NST: NST}   # any other value raises
+  group_from: "re:<case token in the frame name> (set on download; else near-duplicate clusters)"
+  never_open: "the frames of every val and test row: never written (fetch_config ebtc.extract), and the adapter raises if one
+    is on disk"
+  per_image_metadata: {imaging_type: {WLI: {submodality: "white-light endoscopy"}, NBI: {submodality: null}}}   # applied once record-level metadata overrides are read
+  expected_counts: "verify against the annotation file: 1,754 rows (WLI 1,433 / NBI 321; HGC 469, LGC 647, NST 504, NTL 134 by
+    the paper's Table I totals); training rows only become records"
+  holdout_namespace: null            # no other registry entry holds these patients (CystoDS is Stanford / VA Palo Alto)
+size_gb: 0.241
+notes: "1,754 frames from transurethral resection videos of 23 patients (IEO Milan), labelled per frame by the histology of the
+  tissue later resected, matched frame by frame with an expert surgeon; only frames showing a single lesion were kept. Adds
+  histology-graded bladder lesions (high- vs low-grade cancer, inflammatory lesion, non-suspicious tissue) to urology, a domain
+  near zero on public dev (docs/registry_batch5_2026-11-27.md), and complements CystoDS (cystods_*; Stanford), whose paper used
+  this set as its external test set. MMBU evidence: possible_source. It is a source of Med-MAT (arXiv 2412.20070 dataset
+  table: subset 12 'End Bladder Cancer Degree Classification', dataset 19 'Endoscopic Bladder Tissue Canser [sic] Degree
+  Classification (Lazo et al., 2023)'), a widely reused open set (Zenodo statistics 2026-11-27: 884 downloads), and not named
+  in the MMBU paper or docs/mmbu_source_coverage.csv. Hash-dedup every frame against the reference sets before use
+  (docs/compliance.md section 4)."

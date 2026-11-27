@@ -1,0 +1,147 @@
+# CystoDS (Lee et al., Sci Data 13, 2026; Stanford Urology / VA Palo Alto): the fine label space, the 22 subclasses of
+# cystods.csv column 'subclass' plus the normal-mucosa class (whose subclass is NA). The five-class space is cystods_class and
+# the lesion-morphology space cystods_morphology; all three share download_group cystods. Registered 2026-11-27 (registry
+# batch 5, checklist item 1, user answer "defaults") from the primary sources listed in cystods_class.yaml (OSF API, README.txt,
+# cystods_dictionary.csv, DataCite, the paper PMC13057115, the GitHub README). No image, label table or segmentation byte was
+# downloaded.
+id: cystods_subclass
+name: "CystoDS (Stanford / VA Palo Alto cystoscopy images) - cystoscopic finding (22 subclasses and normal mucosa)"
+version: "OSF project xvdhy (doi:10.17605/OSF.IO/XVDHY), osfstorage listed 2026-11-27: cystods.csv version 2 (uploaded
+  2026-11-17, 494,137 bytes, sha256 789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5; version 1 of 2025-07-25
+  had 632,115 bytes), segmentations/ 768 JSON (767 of them re-uploaded 2026-11-19), images/ 8,067 PNG (uploaded 2025-07-25),
+  README.txt (2025-11-10), cystods_dictionary.csv (2025-07-25); node last modified 2026-11-19"
+mmbu_source_risk: possible_source
+source:
+  url: https://osf.io/xvdhy/
+  paper: https://doi.org/10.1038/s41597-026-06887-z
+  download_group: cystods
+  download:
+    - method: osf
+      ref: "https://osf.io/xvdhy/"
+      size_gb: 1.628
+      bytes: 1628191889
+      note: "Same download as cystods_class (one OSF project, fetched once for the group). osfstorage listing of 2026-11-27 (OSF
+        API, metadata only): README.txt 646 bytes, cystods_dictionary.csv 1,400 bytes, cystods.csv 494,137 bytes (version 2,
+        sha256 789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5), images/ 8,067 PNG (1,529,144,919 bytes),
+        segmentations/ 768 JSON (98,550,787 bytes); 1,628,191,889 bytes in all. No split column, list or folder exists, so
+        there is no official test or validation material."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence of the OSF project (node licence, set
+    2025-11-12), restated in the project's README.txt and in the DataCite rights of its DOI; attribution required, no other
+    condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.osf.io/v2/nodes/xvdhy/?embed=license (read 2026-11-27) - node title 'CystoDS', public true, licence
+    name 'CC-By Attribution 4.0 International'; OSF activity log (read 2026-11-27): made_public 2025-08-01, license_changed
+    2025-11-12 to 'CC-By Attribution 4.0 International'. https://osf.io/download/qt64f/ (README.txt, uploaded 2025-11-10, read
+    2026-11-27) - 'This work is licensed via CC BY 4.0: https://creativecommons.org/licenses/by/4.0/'.
+    https://api.datacite.org/dois/10.17605/osf.io/xvdhy (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0'). Paper doi:10.1038/s41597-026-06887-z (PMC13057115) - Data Records: 'The
+    complete CystoDS dataset[22], including images, segmentation data, and metadata, is available from Open Science Framework
+    (OSF) at https://osf.io/xvdhy/.'; Methods: 'Patients consented to recording of standard of care cystoscopies to be uploaded
+    to a secure database as de-identified files that can be shared electronically.' No third-party image source."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Lee TJ, Qiu L, Long J, Mach KE, Peterson D, Yao Q, Shkolyar E, Islam MT, Xing L, Liao JC. CystoDS: a multiclass
+    endoscopy image dataset for artificial intelligence-assisted bladder cancer detection. Sci Data 13 (2026),
+    doi:10.1038/s41597-026-06887-z; data: Lee TJ et al. CystoDS. Open Science Framework (2025), doi:10.17605/OSF.IO/XVDHY,
+    licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+  generator: null                    # subclasses from pathology reports and urologists' review (paper Methods and Data Records)
+  needs_human: "Advisory, not a block (tier A). As cystods_class (pinned label table, record changed 2026-11-17/19, mixed
+    WLC/BLC submodality). Specific to this space: (1) 'NormalMucosa' is added as a 23rd option for the 6,386 images whose
+    subclass is NA, so every image has one fine label (the class value, not a merged or split class). (2) Images with a
+    second subclass (column subclass2: 12 ROIs low grade with focal high grade, 4 cases high grade with CIS; paper Data
+    Records) are not single-label items and are skipped here; they stay in cystods_class and cystods_morphology. (3) Several
+    subclasses are tiny (e.g. NephrogenicAdenoma, BenignRare, Diverticulum; counts only in the paper's Fig. 3 image)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: pid
+  notes: "No official split (as cystods_class): no split column, list or folder in the release, and the paper's patient-level
+    70:15:15 technical-validation split published no lists, so every image is official training material. Group = pid (160
+    patients; all visits of a patient on one side). Core's holdout hash is keyed by download_group cystods, so the three
+    cystods_* entries hold out the same patients."
+tasks:
+  - type: ungrounded_classification
+    label_source: "cystods.csv column 'subclass' (data dictionary: 'one of twenty-two subclass labels'); for rows whose subclass
+      is NA the class value NormalMucosa. Rows with a non-empty subclass2 are skipped (two subclasses); one label per image"
+  - type: grounded_mask
+    label_source: "segmentations/<filename stem>.json (LabelMe, 768 images): outlined ROI polygon(s), labelled with the row's
+      subclass. PROPOSED: verify the JSON shape labels on download"
+  - type: grounded_box
+    label_source: "extent of each LabelMe polygon (one ROI per item), labelled with the row's subclass"
+  - type: detection
+    label_source: "boxes of the outlined ROIs of the frame, K <= 10. PROPOSED: only if every ROI on a frame is outlined (verify
+      on download; otherwise detection_ok false)"
+labels:
+  - {native: "LowGradePapillary", target: "low-grade papillary urothelial carcinoma", renderings: [LowGradePapillary, low-grade papillary carcinoma, low-grade papillary tumor], synonyms: [low-grade papillary urothelial cancer], field: "class Malignant", provenance: "https://osf.io/download/g37fe/ (cystods_dictionary.csv row 'subclass': 'LowGradePapillary | HighGradePapillary | CIS | PreMalignant | BenignNOS | InflammationNOS | CCG | Denuded | UrothelialPapilloma | SquamousMetaplasia | BenignRare | NephrogenicAdenoma | UreteralOrifice| ResectionBed | ResectionScar | Trabeculation | ProstaticUrethra | Diverticulum | AirBubble | ResectionLoop | BiopsyForcep | Stent'); doi:10.1038/s41597-026-06887-z Data Records ('Malignant subclasses (n = 4): LowGradePapillary, HighGradePapillary, CIS, and PreMalignant are subclasses based on guidelines for non-muscle invasive bladder cancer'); malignant grade/stage combinations 'LG (low grade) Ta (n = 491), LG T1 (n = 2)'"}
+  - {native: "HighGradePapillary", target: "high-grade papillary urothelial carcinoma", renderings: [HighGradePapillary, high-grade papillary carcinoma, high-grade papillary tumor], synonyms: [high-grade papillary urothelial cancer], field: "class Malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (malignant subclasses; 'HG (high grade) Ta (n = 210), HG T1 (n = 170), and HG T2 (n = 53)')"}
+  - {native: "CIS", target: "carcinoma in situ", renderings: [CIS, urothelial carcinoma in situ], synonyms: [flat carcinoma in situ], field: "class Malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (malignant subclasses) and Fig. 2 legend ('Malignant includes pathologically confirmed papillary urothelial carcinoma, carcinoma in situ (CIS), and a pre-malignant urothelial tumor')"}
+  - {native: "PreMalignant", target: "premalignant urothelial tumor", renderings: [PreMalignant, premalignant urothelial lesion, urothelial neoplasm of low malignant potential], synonyms: [PUNLMP, UPUMP], field: "class Malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('PreMalignant includes urothelial tumors that are not assigned a grade or stage such as urothelial proliferation of undetermined malignant potential (UPUMP) and papillary urothelial neoplasms of low malignant potential (PUNLMP)')"}
+  - {native: "BenignNOS", target: "benign lesion, not otherwise specified", renderings: [BenignNOS, benign NOS, benign lesion], synonyms: [reactive urothelial changes], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('BenignNOS (benign, not otherwise specified)'; 'BenignNOS includes pathological findings such as reactive changes, urothelial mucosa, atypia, and dysplasia')"}
+  - {native: "InflammationNOS", target: "inflammation, not otherwise specified", renderings: [InflammationNOS, inflammation NOS, inflammation], synonyms: [cystitis], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('InflammationNOS (inflammation, not otherwise specified)'; 'InflammationNOS includes the various non-specific diagnoses of cystitis')"}
+  - {native: "CCG", target: "cystitis cystica and glandularis", renderings: [CCG, cystitis cystica et glandularis], synonyms: [cystitis glandularis, cystitis cystica], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('CCG (cystitis cystica and glandularis)'; 'CCG is a more specific diagnosis associated with chronic inflammation')"}
+  - {native: "Denuded", target: "denuded urothelium", renderings: [Denuded, denuded mucosa], synonyms: [], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('Denuded (denuded urothelium)')"}
+  - {native: "UrothelialPapilloma", target: "urothelial papilloma", renderings: [UrothelialPapilloma, papilloma], synonyms: [], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (non-malignant subclasses) and Fig. 4 legend ('the non-malignant UrothelialPapilloma shown in a.3')"}
+  - {native: "SquamousMetaplasia", target: "squamous metaplasia", renderings: [SquamousMetaplasia], synonyms: [], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (non-malignant subclasses: 'SquamousMetaplasia')"}
+  - {native: "NephrogenicAdenoma", target: "nephrogenic adenoma", renderings: [NephrogenicAdenoma], synonyms: [nephrogenic metaplasia], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (non-malignant subclasses: 'NephrogenicAdenoma')"}
+  - {native: "BenignRare", target: "rare benign finding", renderings: [BenignRare, rare benign lesion], synonyms: [malakoplakia, melanosis], field: "class Non-malignant", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('BenignRare includes rare cystoscopic findings such as malakoplakia and melanosis')"}
+  - {native: "UreteralOrifice", target: "ureteral orifice", renderings: [UreteralOrifice, ureteric orifice], synonyms: [], field: "class Anatomical", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('Anatomical landmarks subclasses (n = 6): UreteralOrifice, ResectionBed, ResectionScar, ProstaticUrethra, Trabeculation, and Diverticulum are common anatomical landmarks observed in patients at risk for bladder cancer')"}
+  - {native: "ResectionBed", target: "resection bed", renderings: [ResectionBed], synonyms: [], field: "class Anatomical", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (anatomical landmark subclasses)"}
+  - {native: "ResectionScar", target: "resection scar", renderings: [ResectionScar], synonyms: [], field: "class Anatomical", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (anatomical landmark subclasses)"}
+  - {native: "Trabeculation", target: "bladder trabeculation", renderings: [Trabeculation, trabeculation], synonyms: [], field: "class Anatomical", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (anatomical landmark subclasses)"}
+  - {native: "ProstaticUrethra", target: "prostatic urethra", renderings: [ProstaticUrethra], synonyms: [], field: "class Anatomical", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (anatomical landmark subclasses)"}
+  - {native: "Diverticulum", target: "bladder diverticulum", renderings: [Diverticulum, diverticulum], synonyms: [], field: "class Anatomical", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (anatomical landmark subclasses)"}
+  - {native: "AirBubble", target: "air bubble", renderings: [AirBubble], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records ('Foreign bodies subclasses (n = 4): AirBubble, ResectionLoop, BiopsyForcep, and Stent are common cystoscopy findings and tools')"}
+  - {native: "ResectionLoop", target: "resection loop", renderings: [ResectionLoop, resectoscope loop], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (foreign body subclasses)"}
+  - {native: "BiopsyForcep", target: "biopsy forceps", renderings: [BiopsyForcep, biopsy forcep], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above, spelled 'BiopsyForcep'); doi:10.1038/s41597-026-06887-z Data Records (foreign body subclasses)"}
+  - {native: "Stent", target: "stent", renderings: [Stent], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (foreign body subclasses)"}
+  - {native: "NormalMucosa", target: "normal mucosa", renderings: [NormalMucosa, normal bladder mucosa], synonyms: [normal-appearing urothelium], field: "class 'NormalMucosa' rows, whose subclass is NA (6,386 images)", provenance: "cystods_dictionary.csv row 'class' ('... | NormalMucosa'); doi:10.1038/s41597-026-06887-z Data Records ('Normal mucosa: Images of visually normal-appearing bladder tissue are assigned this class and NA (not applicable) for subclass')"}
+question:
+  options_name: "finding"
+  context: "A cystoscopy image of the human lower urinary tract, mostly the urinary bladder, taken under white light or blue
+    light with a rigid operating-room or flexible office cystoscope"
+metadata:
+  medical_domain: [urology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "As cystods_class: white-light (WLC, 7,617) and blue-light (BLC, 450) images are mixed per image (cystods.csv
+    column 'modality'); the paper taxonomy has no blue-light or fluorescence endoscopy value and record-level metadata
+    overrides are not read yet, so null; WLC records become 'white-light endoscopy' once they are (adapter_args.per_image_metadata)."
+  specimen: homo sapiens
+  body_part: urinary bladder
+  stain: null                        # WLC uses no agent; BLC images follow intravesical hexaminolevulinate (per image)
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-026-06887-z Methods (VAPAHCS 2016-2022; KARL STORZ operating-room and Olympus flexible
+    cystoscopes; stills captured from cystoscopy videos), Data Records ('Images are assigned either BLC (n = 450) or WLC (n =
+    7,617)'; subclass definitions), Background (blue light cystoscopy 'requires instillation of the optical imaging agent
+    hexaminolevulinate'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/cystods.py, shared with cystods_class and cystods_morphology (adapter_args.mode)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the OSF listing of 2026-11-27 and the data dictionary;
+    subclass values, counts, the CSV header spelling and the LabelMe format are unverified."
+  mode: subclass
+  root: "_fetch/osf"
+  label_table: "cystods.csv"
+  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17; any other hash stops the adapter
+  image_col: filename
+  images: "images/<filename>"
+  label_col: subclass
+  normal_rule: "subclass NA (any NA spelling) with class NormalMucosa -> native NormalMucosa; subclass NA with any other class
+    raises"
+  skip_if_set: subclass2             # two subclasses on one image (12 + 4 cases, paper Data Records): not a single-label item here
+  subclass_class: {LowGradePapillary: Malignant, HighGradePapillary: Malignant, CIS: Malignant, PreMalignant: Malignant, BenignNOS: Non-malignant, InflammationNOS: Non-malignant, CCG: Non-malignant, Denuded: Non-malignant, UrothelialPapilloma: Non-malignant, SquamousMetaplasia: Non-malignant, NephrogenicAdenoma: Non-malignant, BenignRare: Non-malignant, UreteralOrifice: Anatomical, ResectionBed: Anatomical, ResectionScar: Anatomical, ProstaticUrethra: Anatomical, Trabeculation: Anatomical, Diverticulum: Anatomical, AirBubble: Foreign, ResectionLoop: Foreign, BiopsyForcep: Foreign, Stent: Foreign}   # paper Data Records; a row whose class disagrees raises
+  group_from: "col:pid"
+  segmentations: "segmentations/<filename stem>.json for rows with json = 1 (768 LabelMe files)"
+  per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}
+  expected_counts: "verify against the fetched table: 1,681 rows with a subclass (998 + 221 + 211 + 251, or with 421 / 41 for
+    the anatomical and foreign classes) and 6,386 NormalMucosa rows; per-subclass counts only in the paper's Fig. 3 image"
+  holdout_namespace: null
+size_gb: 1.628
+notes: "Fine label space of CystoDS (see cystods_class for the cohort and acquisition): four malignant subclasses (grading
+  follows the NMIBC guidelines), eight benign cancer mimics consolidated by urologists and pathologists, six anatomical
+  landmarks, four foreign bodies, and normal mucosa. Look-alikes are intended: the paper's Fig. 4 pairs LowGradePapillary with
+  UrothelialPapilloma and CIS with BenignNOS as hard to separate. MMBU evidence as cystods_class (possible_source). Hash-dedup
+  every image against the reference sets before use (docs/compliance.md section 4)."

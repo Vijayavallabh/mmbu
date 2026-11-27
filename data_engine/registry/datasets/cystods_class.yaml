@@ -1,0 +1,208 @@
+# CystoDS (Lee et al., Sci Data 13, 2026; Department of Urology, Stanford University, and VA Palo Alto Health Care System):
+# 8,067 cystoscopy images of 160 patients labelled from clinical and pathological records with five classes and 22
+# subclasses, plus expert lesion polygons for 768 images (OSF project xvdhy). This entry is the five-class space (cystods.csv
+# column 'class'); the 22-subclass space is cystods_subclass and the lesion-morphology space cystods_morphology (one YAML =
+# one label space; all three share download_group cystods and therefore one patient holdout).
+# Registered 2026-11-27 (registry batch 5, checklist item 1, user answer "defaults"; docs/registry_batch5_2026-11-27.md rank 9)
+# from primary sources only: the OSF API for node xvdhy (licence, osfstorage listing with sizes and sha256 for all 8,838
+# files, version history of cystods.csv, activity log), the project's README.txt (646 bytes) and data dictionary
+# cystods_dictionary.csv (1,400 bytes), the DataCite record of doi:10.17605/OSF.IO/XVDHY, the paper (PMC13057115, read through
+# PubMed) and the authors' GitHub README (liaolabsu/CystoDS @ a5729c71). No image, label table (cystods.csv) or segmentation
+# byte was downloaded.
+id: cystods_class
+name: "CystoDS (Stanford / VA Palo Alto cystoscopy images) - five-class cystoscopic finding category"
+version: "OSF project xvdhy (doi:10.17605/OSF.IO/XVDHY), osfstorage listed 2026-11-27: cystods.csv version 2 (uploaded
+  2026-11-17, 494,137 bytes, sha256 789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5; version 1 of 2025-07-25
+  had 632,115 bytes), segmentations/ 768 JSON (767 of them re-uploaded 2026-11-19), images/ 8,067 PNG (uploaded 2025-07-25),
+  README.txt (2025-11-10), cystods_dictionary.csv (2025-07-25); node last modified 2026-11-19"
+mmbu_source_risk: possible_source
+source:
+  url: https://osf.io/xvdhy/
+  paper: https://doi.org/10.1038/s41597-026-06887-z
+  download_group: cystods
+  download:
+    - method: osf
+      ref: "https://osf.io/xvdhy/"
+      size_gb: 1.628
+      bytes: 1628191889
+      note: "The publisher's own OSF project (the paper's Data Records and data citation give doi:10.17605/OSF.IO/XVDHY); open,
+        no login (README.txt: 'Click on \"Download As Zip\"'); fetched by the server through fetchers.osf_fetch, file by file
+        (fetch_config cystods.osf.include). osfstorage listing of 2026-11-27 (OSF API, metadata only): README.txt 646 bytes
+        (sha256 7a9603189aa6e5554cd012257f02eb7175a60182c9358635112e2cbe8e9b232a, https://osf.io/download/qt64f/),
+        cystods_dictionary.csv 1,400 bytes (sha256 3053d91491000da9fcb6aee9247739d5cc5e3e058deffbe87e61e91e606d18f0,
+        https://osf.io/download/g37fe/), cystods.csv 494,137 bytes (version 2, md5 8093b5c6d2141e19d1047aba50c57c82, sha256
+        789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5, https://osf.io/download/n8cxz/), images/ 8,067 PNG
+        named '<8 alphanumerics>.png' (1,529,144,919 bytes), segmentations/ 768 JSON with the stems of 768 images (98,550,787
+        bytes); 1,628,191,889 bytes in all. OSF gives an md5 and a sha256 for every file. No split column, list or folder
+        exists, so there is no official test or validation material."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence of the OSF project (node licence, set
+    2025-11-12), restated in the project's README.txt and in the DataCite rights of its DOI; attribution required, no other
+    condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.osf.io/v2/nodes/xvdhy/?embed=license (read 2026-11-27) - node title 'CystoDS', description 'A
+    multiclass endoscopy image dataset for artificial intelligence-assisted bladder cancer detection', public true, licence
+    name 'CC-By Attribution 4.0 International'; OSF activity log (https://api.osf.io/v2/nodes/xvdhy/logs/, read 2026-11-27):
+    project_created 2025-07-25, made_public 2025-08-01 (made private on 2026-04-30 23:38 and public again at 23:42),
+    license_changed 2025-11-12 to 'CC-By Attribution 4.0 International'. https://osf.io/download/qt64f/ (README.txt of the
+    project, uploaded 2025-11-10, read 2026-11-27) - 'This work is licensed via CC BY 4.0:
+    https://creativecommons.org/licenses/by/4.0/'. https://api.datacite.org/dois/10.17605/osf.io/xvdhy (read 2026-11-27) -
+    rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'), creator 'Lee, Timothy Jiyong',
+    publisher OSF, publicationYear 2025. Paper doi:10.1038/s41597-026-06887-z (PMC13057115, received 2025-08-04, published
+    2026-02-26) - Data Records: 'The complete CystoDS dataset[22], including images, segmentation data, and metadata, is
+    available from Open Science Framework (OSF) at https://osf.io/xvdhy/.'; Methods: 'Patients consented to recording of
+    standard of care cystoscopies to be uploaded to a secure database as de-identified files that can be shared
+    electronically.' Images were acquired by the authors at VAPAHCS (Methods); no third-party image source is named."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Lee TJ, Qiu L, Long J, Mach KE, Peterson D, Yao Q, Shkolyar E, Islam MT, Xing L, Liao JC. CystoDS: a multiclass
+    endoscopy image dataset for artificial intelligence-assisted bladder cancer detection. Sci Data 13 (2026),
+    doi:10.1038/s41597-026-06887-z; data: Lee TJ et al. CystoDS. Open Science Framework (2025), doi:10.17605/OSF.IO/XVDHY,
+    licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+  generator: null                    # labels from clinical and pathological records after diagnosis (paper Methods); polygons by urologists in LabelMe
+  needs_human: "Advisory, not a block (tier A). (1) The OSF record changed after publication: cystods.csv was replaced on
+    2026-11-17 (version 2, 494,137 bytes; version 1 had 632,115) and 767 of the 768 segmentation JSONs were re-uploaded on
+    2026-11-19. The registry pins version 2 of the label table by sha256 (adapter_args.label_table_sha256); if the fetched
+    table differs, stop and re-register. (2) The paper's class counts disagree (Fig. 3: anatomical landmarks 211, foreign
+    bodies 251; Technical Validation: 421 and 41, malignant 994 instead of 998): expected counts come from the fetched table.
+    (3) Not registered: stage (Ta / T1 / T2 / Tis is the pathological depth of invasion, not visible on a mucosal image),
+    bca (repeats class Malignant), multifocal (an enumeration estimate) and modality (WLC / BLC, used for metadata, not a
+    label space). Say if a stage entry is wanted. (4) White-light (7,617) and blue-light (450) images are mixed, so
+    metadata.submodality is null until record-level metadata overrides are read (metadata.submodality_note)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: pid
+  notes: "No official split. The release holds no split column, list or folder: the data dictionary lists the variables
+    filename, pid, visit, lesion, mulitfocal [sic], bca, class, subclass, subclass2, stage, morphology, modality and json; the
+    OSF project holds no other file; the GitHub repository holds only README.md and classes.png. The paper's patient-level
+    70:15:15 split for its technical validation (2,217 images: 1,772 / 226 / 219 from 128 / 15 / 17 patients) published no
+    lists. Every image is therefore official training material and nothing is skipped (organizer scope 2026-10-19,
+    docs/compliance.md section 4). Group = pid, the random participant number in cystods.csv, so all visits of a patient
+    stay on one side: 160 patients, 83 with one visit, 57 with two, 14 three, 3 four, 2 five and 1 seven (paper Data
+    Records). Within a visit several images show one ROI from different perspectives (column 'lesion', 'LX-X'), so
+    image-level groups would leak. Core's holdout hash is keyed by download_group cystods, so cystods_class,
+    cystods_subclass and cystods_morphology hold out the same patients."
+tasks:
+  - type: ungrounded_classification
+    label_source: "cystods.csv column 'class' (data dictionary: 'one of five class labels', choices 'Malignant | Non-malignant |
+      Anatomical | Foreign | NormalMucosa'); one label per image"
+  - type: grounded_mask
+    label_source: "segmentations/<filename stem>.json for the 768 rows with json = 1 (LabelMe; paper Methods: 'ROIs in select
+      images (n = 768, 9.6% of total images) were segmented by an expert urologist using LabelMe', reviewed by a second
+      urologist): the outlined ROI polygon(s), labelled with the image's class. PROPOSED: verify on download what the JSON shape
+      labels hold and that they agree with the row's class"
+  - type: grounded_box
+    label_source: "extent of each LabelMe polygon (one ROI per item), labelled with the image's class"
+  - type: detection
+    label_source: "boxes of the outlined ROIs of the frame, K <= 10. PROPOSED: only if every ROI on a frame is outlined
+      (verify on download; otherwise the adapter sets detection_ok false). The paper: 'Segmentation consisted of outlining
+      ROIs considered suspicious enough to warrant a biopsy and/or surgical resection for pathological diagnosis'"
+labels:
+  - native: "Malignant"
+    target: malignant lesion
+    renderings: [Malignant, malignant, malignant region of interest]
+    synonyms: [bladder cancer]
+    field: "class 'Malignant': 998 images (paper Fig. 3; 994 in the Technical Validation); subclasses LowGradePapillary,
+      HighGradePapillary, CIS, PreMalignant"
+    provenance: "https://osf.io/download/g37fe/ (cystods_dictionary.csv, row 'class': 'Malignant | Non-malignant | Anatomical |
+      Foreign | NormalMucosa'); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Malignant includes pathologically confirmed
+      papillary urothelial carcinoma, carcinoma in situ (CIS), and a pre-malignant urothelial tumor') and Fig. 3 ('Malignant (n
+      = 998)')"
+  - native: "Non-malignant"
+    target: non-malignant lesion
+    renderings: [Non-malignant, non-malignant, benign lesion]
+    synonyms: [benign cancer-mimicking lesion]
+    field: "class 'Non-malignant': 221 images; subclasses BenignNOS, InflammationNOS, CCG, Denuded, UrothelialPapilloma,
+      SquamousMetaplasia, NephrogenicAdenoma, BenignRare"
+    provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Non-malignant are
+      cancer-mimicking in appearance but confirmed pathologically to be benign') and Fig. 3 ('Non-malignant (n = 221)')"
+  - native: "Anatomical"
+    target: anatomical landmark
+    renderings: [Anatomical, anatomical landmark, bladder landmark]
+    synonyms: []
+    field: "class 'Anatomical': 211 images (Fig. 3) or 421 (Technical Validation); subclasses UreteralOrifice, ResectionBed,
+      ResectionScar, ProstaticUrethra, Trabeculation, Diverticulum"
+    provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Anatomical
+      landmarks are structures (e.g. ureteral orifice) or features within the bladder as determined by experienced
+      urologists') and Fig. 3 ('Anatomical landmarks (n = 211)')"
+  - native: "Foreign"
+    target: foreign body
+    renderings: [Foreign, foreign body, surgical instrument or foreign body]
+    synonyms: []
+    field: "class 'Foreign': 251 images (Fig. 3) or 41 (Technical Validation); subclasses AirBubble, ResectionLoop,
+      BiopsyForcep, Stent"
+    provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Foreign bodies
+      include surgical instruments and other findings that are not normally present in the bladder') and Fig. 3 ('Foreign
+      bodies (n = 251)')"
+  - native: "NormalMucosa"
+    target: normal mucosa
+    renderings: [NormalMucosa, normal mucosa, normal bladder mucosa]
+    synonyms: [normal-appearing urothelium]
+    field: "class 'NormalMucosa': 6,386 images (79% of the set; subclass NA)"
+    provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Data Records ('Normal mucosa:
+      Images of visually normal-appearing bladder tissue are assigned this class and NA (not applicable) for subclass') and
+      Fig. 3 legend ('Normal mucosa images (n = 6,386)')"
+question:
+  options_name: "finding category"
+  context: "A cystoscopy image of the human lower urinary tract, mostly the urinary bladder, taken under white light or blue
+    light with a rigid operating-room or flexible office cystoscope"
+metadata:
+  medical_domain: [urology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "Two imaging modes per image (cystods.csv column 'modality'): white-light cystoscopy (WLC, 7,617 images)
+    and blue-light cystoscopy (BLC, 450 images; fluorescence after intravesical hexaminolevulinate). 'white-light endoscopy'
+    fits the WLC images, but the paper taxonomy has no blue-light or fluorescence endoscopy value, and the task builder
+    applies only per-class metadata overrides (tasks.build.metadata); record-level 'metadata_overrides' (set by bus_uclm)
+    are not read yet. Null avoids wrong supervision on the BLC images. Once record-level overrides are read, the adapter sets
+    WLC records to 'white-light endoscopy' (adapter_args.per_image_metadata), as ead2020_artefacts would need too."
+  specimen: homo sapiens
+  body_part: urinary bladder
+  stain: null                        # WLC uses no agent; BLC images follow intravesical hexaminolevulinate (per image, column 'modality')
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-026-06887-z Methods ('human subjects (n = 160) undergoing cystoscopy and TURBT were consented
+    and enrolled from 2016 to 2022 at the Veterans Affairs Palo Alto Health Care System'; 'Video and image data were acquired
+    at the time of TURBT (n = 200, KARL STORZ Endoskope, Tuttlingen, Germany) in the operating room or flexible cystoscopy (n
+    = 8, Olympus Corporation, Tokyo, Japan) in the clinic'; 'Additional still images were captured from cystoscopy videos'),
+    Data Records ('Images are assigned either BLC (n = 450) or WLC (n = 7,617) respectively under \"modality\"'), Background
+    ('blue light cystoscopy, which requires instillation of the optical imaging agent hexaminolevulinate'), abstract
+    ('derived from standard white light cystoscopy'); the anatomical subclass ProstaticUrethra shows the urethra, hence the
+    context's 'lower urinary tract'. Domains: urology (cystoscopy) and oncology (bladder cancer ROIs). Field values from the
+    arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/cystods.py (module = download_group), shared by cystods_class / cystods_subclass / cystods_morphology (adapter_args.mode)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the OSF listing of 2026-11-27 (names, sizes and hashes
+    only) and the data dictionary; label values, counts, the CSV header spelling and the LabelMe format are unverified."
+  mode: class
+  root: "_fetch/osf"                 # fetchers.osf_fetch writes the node's files to raw/cystods/_fetch/osf/ (download.py: <group>/_fetch/<method>)
+  label_table: "cystods.csv"
+  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17; any other hash stops the adapter
+  image_col: filename                # 'de-identified image file name', '8 alphanumeric characters followed by file extension'
+  images: "images/<filename>"        # 8,067 PNG; every listed name matches '<8 alphanumerics>.png'
+  label_col: class
+  label_values: {Malignant: Malignant, Non-malignant: Non-malignant, Anatomical: Anatomical, Foreign: Foreign, NormalMucosa: NormalMucosa}   # any other value raises
+  group_from: "col:pid"
+  segmentations: "segmentations/<filename stem>.json for rows with json = 1 (768 files; every JSON stem is an image stem in the
+    listing). LabelMe JSON (paper Methods): polygons rasterised to a mask; the shape labels are read only to cross-check. The
+    files are 76-380 KB (median 124 KB), so they probably embed the image as LabelMe 'imageData': read the polygons only and
+    check imageWidth / imageHeight against the PNG"
+  per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}   # applied once record-level metadata overrides are read (metadata.submodality_note)
+  expected_counts: "verify against the fetched table: 8,067 rows; Malignant 998, Non-malignant 221, Anatomical 211 or 421,
+    Foreign 251 or 41, NormalMucosa 6,386 (paper Fig. 3 vs Technical Validation); json = 1 on 768 rows; WLC 7,617, BLC 450"
+  image_format: "PNG, 252-5120 px wide and 209-2880 px high (paper Data Records); OSF sizes 45,144-6,380,208 bytes, median
+    97,123 (the paper says 44-8,787 KB)"
+  holdout_namespace: null            # no other registry entry holds these patients (EBTC is IEO Milan; the cystoscopy-video set Zenodo 19002839 is not registered)
+size_gb: 1.628
+notes: "8,067 PNG images (stills and video frames from 208 cystoscopies per the paper's Methods: n = 200 at transurethral
+  resection in the operating room with KARL STORZ, n = 8 flexible office cystoscopies with Olympus) of 160 patients (VA Palo Alto, 2016-2022; 159 male, median age 78), labelled
+  after the clinical and pathological diagnosis was established; 79% of the images show normal mucosa. Adds cystoscopy, which
+  the registry covers only through ead2020_artefacts' unlabelled cystoscopy frames, and the bladder-lesion label space that
+  urology lacks (public-dev urology 0-1% of 150 items, docs/registry_batch5_2026-11-27.md). MMBU evidence: none in the MMBU
+  paper, docs/mmbu_source_coverage.csv, candidates.csv or the benchmark source lists; possible_source because the set has been
+  public on OSF since 2025-08-01 (activity log: made_public), before MMBU's curation, comes from the organizers' university
+  (an unconfirmed link) and MMBU has urology items. The paper used EBTC (ebtc_tissue_type) as its external test set; different
+  hospital, no shared images. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."

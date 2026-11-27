@@ -1,0 +1,132 @@
+# CystoDS (Lee et al., Sci Data 13, 2026; Stanford Urology / VA Palo Alto): lesion morphology (cystods.csv column 'morphology',
+# papillary vs non-papillary) of the 1,219 malignant and non-malignant ROI images. The five-class space is cystods_class and
+# the fine space cystods_subclass; all three share download_group cystods. Registered 2026-11-27 (registry batch 5, checklist
+# item 1, user answer "defaults") from the primary sources listed in cystods_class.yaml. No image, label table or
+# segmentation byte was downloaded.
+id: cystods_morphology
+name: "CystoDS (Stanford / VA Palo Alto cystoscopy images) - lesion morphology (papillary vs non-papillary)"
+version: "OSF project xvdhy (doi:10.17605/OSF.IO/XVDHY), osfstorage listed 2026-11-27: cystods.csv version 2 (uploaded
+  2026-11-17, 494,137 bytes, sha256 789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5; version 1 of 2025-07-25
+  had 632,115 bytes), segmentations/ 768 JSON (767 of them re-uploaded 2026-11-19), images/ 8,067 PNG (uploaded 2025-07-25),
+  README.txt (2025-11-10), cystods_dictionary.csv (2025-07-25); node last modified 2026-11-19"
+mmbu_source_risk: possible_source
+source:
+  url: https://osf.io/xvdhy/
+  paper: https://doi.org/10.1038/s41597-026-06887-z
+  download_group: cystods
+  download:
+    - method: osf
+      ref: "https://osf.io/xvdhy/"
+      size_gb: 1.628
+      bytes: 1628191889
+      note: "Same download as cystods_class (one OSF project, fetched once for the group). osfstorage listing of 2026-11-27 (OSF
+        API, metadata only): README.txt 646 bytes, cystods_dictionary.csv 1,400 bytes, cystods.csv 494,137 bytes (version 2,
+        sha256 789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5), images/ 8,067 PNG (1,529,144,919 bytes),
+        segmentations/ 768 JSON (98,550,787 bytes); 1,628,191,889 bytes in all. No split column, list or folder exists, so
+        there is no official test or validation material."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence of the OSF project (node licence, set
+    2025-11-12), restated in the project's README.txt and in the DataCite rights of its DOI; attribution required, no other
+    condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.osf.io/v2/nodes/xvdhy/?embed=license (read 2026-11-27) - node title 'CystoDS', public true, licence
+    name 'CC-By Attribution 4.0 International'; OSF activity log (read 2026-11-27): made_public 2025-08-01, license_changed
+    2025-11-12 to 'CC-By Attribution 4.0 International'. https://osf.io/download/qt64f/ (README.txt, uploaded 2025-11-10, read
+    2026-11-27) - 'This work is licensed via CC BY 4.0: https://creativecommons.org/licenses/by/4.0/'.
+    https://api.datacite.org/dois/10.17605/osf.io/xvdhy (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0
+    International' (rightsIdentifier 'cc-by-4.0'). Paper doi:10.1038/s41597-026-06887-z (PMC13057115) - Data Records: 'The
+    complete CystoDS dataset[22], including images, segmentation data, and metadata, is available from Open Science Framework
+    (OSF) at https://osf.io/xvdhy/.'; Methods: 'Patients consented to recording of standard of care cystoscopies to be uploaded
+    to a secure database as de-identified files that can be shared electronically.' No third-party image source."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Lee TJ, Qiu L, Long J, Mach KE, Peterson D, Yao Q, Shkolyar E, Islam MT, Xing L, Liao JC. CystoDS: a multiclass
+    endoscopy image dataset for artificial intelligence-assisted bladder cancer detection. Sci Data 13 (2026),
+    doi:10.1038/s41597-026-06887-z; data: Lee TJ et al. CystoDS. Open Science Framework (2025), doi:10.17605/OSF.IO/XVDHY,
+    licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
+  generator: null                    # morphology assigned by the authors to every malignant and non-malignant ROI (paper Data Records)
+  needs_human: "Advisory, not a block (tier A). As cystods_class (pinned label table, record changed 2026-11-17/19, mixed
+    WLC/BLC submodality). Specific to this space: only ROI images carry a morphology (malignant and non-malignant classes,
+    papillary 875 / non-papillary 344 per the paper's Fig. 4 legend); anatomical, foreign-body and normal images are not
+    records here. Papillary benign and malignant lesions look alike on purpose (Fig. 4: LowGradePapillary vs
+    UrothelialPapilloma), so this space adds a shape question, not a diagnosis."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: pid
+  notes: "No official split (as cystods_class): no split column, list or folder in the release, and the paper's patient-level
+    70:15:15 technical-validation split published no lists, so every image is official training material. Group = pid (160
+    patients; all visits of a patient on one side). Core's holdout hash is keyed by download_group cystods, so the three
+    cystods_* entries hold out the same patients."
+tasks:
+  - type: ungrounded_classification
+    label_source: "cystods.csv column 'morphology' (data dictionary: 'physical appearance of lesion', choices 'Papillary |
+      Non-papillary'); rows with no morphology (NA) are not records; one label per image"
+  - type: grounded_mask
+    label_source: "segmentations/<filename stem>.json (LabelMe): outlined ROI polygon(s) of ROI images, labelled with the row's
+      morphology. PROPOSED: verify on download"
+  - type: grounded_box
+    label_source: "extent of each LabelMe polygon (one ROI per item), labelled with the row's morphology"
+labels:
+  - native: "Papillary"
+    target: papillary
+    renderings: [Papillary, papillary lesion, papillary growth]
+    synonyms: [exophytic papillary lesion]
+    field: "morphology 'Papillary': 875 ROI images (paper Fig. 4 legend), malignant or non-malignant"
+    provenance: "https://osf.io/download/g37fe/ (cystods_dictionary.csv row 'morphology': 'physical appearance of lesion',
+      'Papillary | Non-papillary'); doi:10.1038/s41597-026-06887-z Data Records ('\"Morphology\" refers to the physical
+      appearance of an ROI. Malignant and non-malignant ROIs are assigned either papillary or non-papillary morphology') and
+      Fig. 4 legend ('ROIs that appear papillary (n = 875) or non-papillary (n = 344) can be either malignant or
+      non-malignant')"
+  - native: "Non-papillary"
+    target: non-papillary
+    renderings: [Non-papillary, non-papillary lesion]
+    synonyms: [flat lesion]
+    field: "morphology 'Non-papillary': 344 ROI images (paper Fig. 4 legend)"
+    provenance: "cystods_dictionary.csv row 'morphology' (as above); doi:10.1038/s41597-026-06887-z Data Records and Fig. 4
+      legend (as above; 'the CIS in a.2 and BenignNOS are difficult to differentiate')"
+question:
+  options_name: "lesion morphology"
+  context: "A cystoscopy image of the human lower urinary tract, mostly the urinary bladder, taken under white light or blue
+    light with a rigid operating-room or flexible office cystoscope"
+metadata:
+  medical_domain: [urology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "As cystods_class: white-light (WLC) and blue-light (BLC) images are mixed per image (cystods.csv column
+    'modality'); the paper taxonomy has no blue-light or fluorescence endoscopy value and record-level metadata overrides are
+    not read yet, so null; WLC records become 'white-light endoscopy' once they are (adapter_args.per_image_metadata)."
+  specimen: homo sapiens
+  body_part: urinary bladder
+  stain: null                        # WLC uses no agent; BLC images follow intravesical hexaminolevulinate (per image)
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-026-06887-z Methods (VAPAHCS 2016-2022; KARL STORZ operating-room and Olympus flexible
+    cystoscopes; stills captured from cystoscopy videos), Data Records (morphology and modality columns), Background (blue
+    light cystoscopy 'requires instillation of the optical imaging agent hexaminolevulinate'). Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # proposed data_engine/adapters/custom/cystods.py, shared with cystods_class and cystods_subclass (adapter_args.mode)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the OSF listing of 2026-11-27 and the data dictionary;
+    morphology values, counts and the LabelMe format are unverified."
+  mode: morphology
+  root: "_fetch/osf"
+  label_table: "cystods.csv"
+  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17; any other hash stops the adapter
+  image_col: filename
+  images: "images/<filename>"
+  label_col: morphology
+  label_values: {Papillary: Papillary, Non-papillary: Non-papillary}   # NA rows are skipped; any other value raises
+  allowed_classes: [Malignant, Non-malignant]   # a morphology on a row of another class raises
+  group_from: "col:pid"
+  segmentations: "segmentations/<filename stem>.json for rows with json = 1"
+  per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}
+  expected_counts: "verify against the fetched table: Papillary 875, Non-papillary 344 (paper Fig. 4 legend; 1,219 = 998
+    malignant + 221 non-malignant images)"
+  holdout_namespace: null
+size_gb: 1.628
+notes: "Morphology label space of CystoDS (see cystods_class for the cohort and acquisition): papillary vs non-papillary
+  appearance of each malignant or non-malignant ROI. MMBU evidence as cystods_class (possible_source). Hash-dedup every image
+  against the reference sets before use (docs/compliance.md section 4)."

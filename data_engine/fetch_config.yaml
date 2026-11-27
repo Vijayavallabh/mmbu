@@ -1218,4 +1218,50 @@ otomatch:
     # list). The record's 331 loose JPEGs are not refs and are not dropped. No official split ('Simply use ten fold cross
     # validation for testing and left out set for training and validation'), so no member is test material; the globs are a
     # guard written before any member name was seen.
+# Registry batch 5, group urology_a (2026-11-27; checklist item 1, user answer "defaults"): cystods, ebtc, kidney_us_stone,
+# uti_urine_microscopy. Written at registration from the hosts' metadata APIs and the papers; no archive member list was read.
+cystods:
+  osf:
+    # CystoDS (registry cystods_class, cystods_subclass, cystods_morphology): OSF project xvdhy, fetched by the server
+    # (fetchers.osf_fetch; OSF answers this server). osfstorage listed 2026-11-27 through the OSF API (names, sizes and
+    # sha256 only): README.txt (646 bytes), cystods_dictionary.csv (1,400), cystods.csv (494,137; version 2 of 2026-11-17,
+    # sha256 789eb367...; the adapter checks this hash), images/ (8,067 PNG, 1,529,144,919 bytes) and segmentations/ (768
+    # LabelMe JSON, 98,550,787 bytes), 1,628,191,889 bytes in all, plain files (no archive). The project has no split column,
+    # list or folder (data dictionary; paper Data Records), so no file is official test or validation material and every
+    # top-level item is fetched.
+    include: ["images", "segmentations", "cystods.csv", "cystods_dictionary.csv", "README.txt"]
+ebtc:
+  extract:
+    manual_reviewed: false
+    # Endoscopic Bladder Tissue Classification Dataset (registry ebtc_tissue_type): manual drop of Zenodo 7741476
+    # baldder_tissue_classification.zip [sic] (241,162,060 bytes, md5 f507e289...; the --local run checks both) by a
+    # teammate from another network (batch-5 checklist item 11). The zip holds the frames of all three official subsets and
+    # the annotation file whose split column (train / val / test per the Zenodo description) is the only split marker
+    # known; Zenodo's previewer shows no member list ('Too many files inside the ZIP file'), so these rules were written
+    # before any member name was seen.
+    # Pass 1 (now): every image member is excluded, so after the members-list review an extraction writes only the
+    # annotation file (and any readme); the file can also be read in place with unzip -p. Pass 2: build
+    # fetch_lists/ebtc_members.json from the annotation file's 'train' rows only (those frames' member names plus the
+    # annotation file), set include_from to it, drop the image globs below, remove the pass-1 <archive>.done marker and rerun
+    # --local. The frames of the 'val' and 'test' rows are written in neither pass. If the member list shows train / val /
+    # test folders, folder globs can replace the list (test and val folders excluded). No '*.zip' glob: it would also match
+    # the dropped archive itself, which stops the group unread; a nested archive would show in the member list.
+    exclude: ["*.png", "*.PNG", "*.jpg", "*.JPG", "*.jpeg", "*.JPEG", "*.bmp", "*.BMP", "*.tif", "*.TIF", "*.tiff",
+              "*.TIFF", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+kidney_us_stone:
+  extract:
+    # Kidney Ultrasound Images 'Stone' and 'No Stone' (registry kidney_us_stone): Mendeley Data h6jc4xm4py v1
+    # 'kidney US images.zip' (225,417,360 bytes, sha256 d4145a5b...), fetched by the server (Mendeley public-files URL,
+    # 302 to the Mendeley S3 bucket). The record describes two classes (Normal 4,414, Stone 5,002) and no split, so nothing
+    # is official test or validation material. The test / validation globs are guards: a folder of that kind, if the zip
+    # unexpectedly holds one, is never written and the adapter's expected counts then fail.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "val/", "*/val/", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]
+uti_urine_microscopy:
+  extract:
+    # Clinical urine microscopy for urinary tract infections (registry uti_urine_microscopy): Rodare record 2563 ds1.zip
+    # (2,266,088,198 bytes, md5 07d94bb6...), fetched by the server (open HTTP download, byte ranges served). The record
+    # describes three root folders img/, bin_mask/ and mult_mask/ with 300 TIFFs each and no split; the paper's random
+    # 100 / 100 / 100 technical-validation split published no lists, so nothing in the archive is official test or
+    # validation material. The test / validation globs are guards only.
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
