@@ -1,0 +1,180 @@
+# FASSD: Fetal Abdominal Structures Segmentation Dataset Using Ultrasonic Images (Da Correggio, Noya Galluzzo, Santos, Soares
+# Muylaert Barroso, Zimmermann Loureiro Chaves, Sherlley Casimiro Onofre, von Wangenheim; Universidade Federal de Santa Catarina,
+# Mendeley Data 2023): 2D ultrasound images of the fetal abdominal circumference plane at term with manual masks of the abdominal
+# aorta, the intrahepatic umbilical vein, the stomach and the liver. One label space.
+# Registered 2026-11-27 (registry batch 5, rank 22; checklist item 1 answered "defaults" = approve) from primary sources only: the
+# Mendeley Data public API https://data.mendeley.com/public-api/datasets/4gcpm9dsc3 (licence, description, method, contributors,
+# file name, size and sha256) and the DataCite record https://api.datacite.org/dois/10.17632/4gcpm9dsc3.1 (rights). The record
+# names no data article ('articles': []). Secondary, for label names, image count and splits used by others: Fiorentino et al.,
+# Comput Methods Programs Biomed 275:109178 (2026, doi:10.1016/j.cmpb.2025.109178; CC BY), FETAL-GAUGE (arXiv 2512.22278 Table 3)
+# and U2-Bench (arXiv 2505.17779 Tables 5 and 7, where the set is called 'Echogenic'). No image, annotation or archive byte was
+# downloaded and the zip's central directory was not read (registration rule: metadata only).
+id: fassd_fetal_abdomen
+name: "FASSD: Fetal Abdominal Structures Segmentation Dataset (UFSC, Florianopolis) - abdominal aorta, intrahepatic umbilical vein, stomach and liver masks"
+version: "Mendeley Data 4gcpm9dsc3 version 1 (doi:10.17632/4gcpm9dsc3.1, published 2023-10-18; the only version): one file
+  'Fetal Abdominal Structures Segmentation Dataset Using Ultrasonic Images.zip', 1,137,583,153 bytes, sha256
+  bde4ab58689bdbc59fa8c0222d41a9fbe1edf16dab40ac95346b6c2f2a7d22ee"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/4gcpm9dsc3/1
+  paper: https://doi.org/10.17632/4gcpm9dsc3.1   # no data article (Mendeley 'articles': []): the dataset record is the primary description
+  download_group: fassd
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/4gcpm9dsc3/files/89e74076-ff57-4e81-9634-4fc29c6128ff/file_downloaded
+      filename: "Fetal Abdominal Structures Segmentation Dataset Using Ultrasonic Images.zip"
+      bytes: 1137583153
+      size_gb: 1.138
+      sha256: bde4ab58689bdbc59fa8c0222d41a9fbe1edf16dab40ac95346b6c2f2a7d22ee
+      note: "The record's only file (Mendeley file id 89e74076-ff57-4e81-9634-4fc29c6128ff; size and sha256 from the public API,
+        2026-11-27). Open download, no login: HEAD 2026-11-27 answered 302 to Mendeley's S3 bucket
+        (prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com), so the server fetches it itself (no manual drop).
+        Content per the record's method field: PNG images converted from DICOM and .npy annotation files exported from 3D Slicer.
+        No official split is described, so there should be no test material; fetch_config fassd.extract carries guard globs that
+        would drop any test- or validation-named member if the archive holds one."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Mendeley Data record and its DataCite
+    rights; attribution required, no endorsement implied"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/4gcpm9dsc3 (landing page https://data.mendeley.com/datasets/4gcpm9dsc3/1;
+    read 2026-11-27) - data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', url
+    'http://creativecommons.org/licenses/by/4.0', description 'You can share, copy and modify this dataset so long as you give
+    appropriate credit, provide a link to the CC BY license, and indicate if changes were made, but you may not do so in a way
+    that suggests the rights holder has endorsed you or your use of the dataset. Note that further permission may be required
+    for any content within the dataset that is identified as belonging to a third party.'; publish_date '2023-10-18T08:14:50.8Z';
+    description 'The study received ethical approval from the Ethics Committee in Human Research at the authors' institution,
+    UNIVERSIDADE FEDERAL DE SANTA CATARINA – UFSC, with approval number 4.971.754. All eligible participants were informed about
+    the study's objectives and provided written consent.' https://api.datacite.org/dois/10.17632/4gcpm9dsc3.1 (read
+    2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0',
+    https://creativecommons.org/licenses/by/4.0/legalcode) and 'info:eu-repo/semantics/openAccess'; publisher 'Mendeley Data',
+    publicationYear 2023. No content of the record is identified as belonging to a third party (the images are the authors' own
+    acquisitions, description)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Da Correggio KS, Noya Galluzzo R, Santos LO, Soares Muylaert Barroso F, Zimmermann Loureiro Chaves T, Sherlley
+    Casimiro Onofre A, von Wangenheim A. Fetal Abdominal Structures Segmentation Dataset Using Ultrasonic Images. Mendeley Data
+    v1 (2023), doi:10.17632/4gcpm9dsc3.1, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images resized
+    and re-encoded by us"
+  generator: null                    # masks drawn by expert clinicians in 3D Slicer 5.2.2 (record description and contributor roles)
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the Mendeley record and in DataCite: no non-commercial,
+    ShareAlike or academic-only clause, so the for-profit affiliation needs no waiver; attribution required. Ethics approval
+    (UFSC 4.971.754) and written consent are stated. (2) ENGINEERING / SAFETY: the annotations are .npy files holding a Python
+    dictionary ('Within each .npy file, a dictionary is included that maps the annotated structures to their respective
+    images'); a dictionary saved with numpy.save is stored as a pickled object array, and numpy.load(allow_pickle=True)
+    would run pickle on downloaded bytes. The adapter must
+    read them with a restricted unpickler (adapter_args.annotation_safety), never with allow_pickle=True. (3) Counts and names
+    are unverified: the record says 'nearly 1500 images' of 169 subjects, FETAL-GAUGE counts 1,588 images; the dictionary keys
+    (expected 'artery', 'liver', 'stomach', 'vein', the names Fiorentino et al. 2026 use) and the subject id in the file names
+    are read on download, and the labels are re-registered from the files if they differ."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: subject_id
+  notes: "No official split: the Mendeley record describes none, and its users make their own (Fiorentino et al. 2026: 'the
+    dataset was split into training, validation, and test sets, ensuring that images from the same patient were not included
+    in multiple subsets. Specifically, 60% of the subjects were allocated to the training set, 25% to the validation set, and
+    15% to the test set'; FETAL-GAUGE reports 1,265 train / 323 test images, and its rule for sets without a prespecified split
+    is 'we enforced strict patient-wise splits'). All images are official 'train'; MSV items come from core's group-hash
+    holdout.
+    Group = subject (169 subjects, 'each contributing a variable number of fetal abdomen circumference (AC) images'): PROPOSED
+    from the file names or the .npy dictionaries if they carry a subject id (verify on download); if they do not, images are
+    joined into near-duplicate clusters (long hash, as for arcade_syntax) before the holdout is carved and MSV-ID is recorded
+    as optimistic. Holdout key: download_group fassd."
+tasks:
+  - type: grounded_mask
+    label_source: "the .npy annotation dictionaries ('maps the annotated structures to their respective images', record method
+      field), drawn in 3D Slicer 5.2.2; expected one mask per structure and image (the encoding is read on download).
+      Structures can overlap (the intrahepatic umbilical vein lies within the liver; Fiorentino et al. 2026 train with
+      per-structure sigmoid outputs 'allowing for the segmentation of multiple overlapping anatomical structures'), so masks
+      are kept per structure"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one structure's mask"
+  - type: detection
+    label_source: "derived, not native: one box per connected component of one structure's mask (normally one object per
+      structure), K=10 never binds"
+labels:
+  - native: "artery"
+    target: "abdominal aorta"
+    renderings: ["abdominal aorta", "fetal abdominal aorta"]
+    synonyms: ["aorta", "abdominal aorta artery"]
+    field: "UNVERIFIED: expected .npy dictionary key 'artery' (read on download)"
+    provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('emphasizing key components like the abdominal aorta
+      artery, intrahepatic umbilical vein, stomach, and maximizing liver area'; 'This section encompassed the fetal stomach, aorta
+      artery, spine, and intrahepatic portion of the umbilical vein'); key name as used by Fiorentino et al. 2026
+      (doi:10.1016/j.cmpb.2025.109178: 'manual segmentations of the liver, stomach, artery, and umbilical vein'; 'artery, liver,
+      stomach, and vein')"
+  - native: "vein"
+    target: "intrahepatic umbilical vein"
+    renderings: ["intrahepatic umbilical vein", "umbilical vein"]
+    synonyms: ["intrahepatic portion of the umbilical vein"]
+    field: "UNVERIFIED: expected .npy dictionary key 'vein'"
+    provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('intrahepatic umbilical vein'; 'intrahepatic portion
+      of the umbilical vein'); key name as used by Fiorentino et al. 2026 (doi:10.1016/j.cmpb.2025.109178)"
+  - native: "stomach"
+    target: "stomach"
+    renderings: ["stomach", "fetal stomach"]
+    synonyms: ["stomach bubble"]
+    field: "UNVERIFIED: expected .npy dictionary key 'stomach'"
+    provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('the fetal stomach'; 'stomach'); Fiorentino et al.
+      2026 (doi:10.1016/j.cmpb.2025.109178)"
+  - native: "liver"
+    target: "liver"
+    renderings: ["liver", "fetal liver"]
+    synonyms: ["liver area"]
+    field: "UNVERIFIED: expected .npy dictionary key 'liver' ('maximizing liver area': the visible liver region of the plane)"
+    provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description ('maximizing liver area'; 'measurements taken at the
+      widest part of the fetal abdomen, spanning the liver'); Fiorentino et al. 2026 (doi:10.1016/j.cmpb.2025.109178)"
+question:
+  options_name: "fetal anatomical structure"
+  context: "A two-dimensional grayscale ultrasound image of the axial abdominal circumference plane of a human fetus at term,
+    taken at the widest part of the fetal abdomen"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetal abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://data.mendeley.com/datasets/4gcpm9dsc3/1 description: 'Between September 2021 and September 2023 ... The
+    study featured 169 subjects, each contributing a variable number of fetal abdomen circumference (AC) images, totaling nearly
+    1500 images'; 'Eligible participants were term pregnant women aged 18 years or older, either in labor or scheduled for
+    delivery at the Maternity of University Hospital Polydoro Ernani de São Thiago in Florianópolis, Santa Catarina, Brazil';
+    'A common axial section of the fetal AC was captured, with measurements taken at the widest part of the fetal abdomen,
+    spanning the liver'; 'Ultrasound images were acquired using Siemens Acuson, Voluson 730 (GE Healthcare Ultrasound), or
+    Philips-EPIQ Elite (Philips Healthcare Ultrasound) equipment, equipped with 2–9 MHz curved linear transducers'. Field values
+    from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); 2D grayscale ultrasound = b-mode"
+adapter: custom                      # PROPOSED: data_engine/adapters/custom/fassd.py (module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Nothing about the archive layout is known beyond the record's method
+    field (PNG images, .npy annotation dictionaries); the zip's central directory was not read at registration"
+  root: "PROPOSED: read from the archive (top folder unknown)"
+  images: "PNG files converted from the original DICOM (record method field); size, naming and any burned-in scanner text are
+    read on download"
+  annotations: ".npy files with a dictionary mapping each annotated structure to its image(s) (record method field); whether
+    there is one file per image or per subject, the key names and the mask encoding (boolean array, label map or contour) are
+    read on download"
+  annotation_safety: "REQUIRED: never call numpy.load(..., allow_pickle=True) on these files. Parse the .npy header with
+    numpy.lib.format; if the array dtype is object, unpickle the payload with a pickle.Unpickler subclass whose find_class
+    allows only numpy's array-reconstruction globals (numpy.core.multiarray._reconstruct or numpy._core.multiarray._reconstruct,
+    numpy.ndarray, numpy.dtype) and raises on anything else, in a separate isolated (python -I) process that writes plain .npz
+    masks; the adapter then reads only those"
+  label_values: {"artery": "artery", "vein": "vein", "stomach": "stomach", "liver": "liver"}   # PROPOSED: dictionary keys -> natives, verify on download; any other key raises until it is registered
+  group_from: "PROPOSED: subject id from the file names or the dictionaries (169 subjects); fallback near-duplicate clusters
+    (split.notes)"
+  expected_counts: {subjects: 169}   # images: 'nearly 1500' (record) vs 1,588 (FETAL-GAUGE Table 3); the count read on download is recorded here
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 1.138
+notes: "About 1,500-1,600 2D ultrasound images of the fetal abdominal circumference plane from 169 term pregnancies (Maternity of
+  University Hospital Polydoro Ernani de São Thiago, Florianópolis, Brazil, 2021-2023; Siemens Acuson, GE Voluson 730 and
+  Philips EPIQ Elite), quality-controlled by two team members (images with calipers or bony acoustic shadows excluded), with
+  manual masks of four structures drawn by expert clinicians. Adds a fetal-abdomen anatomy label space; the registry's prenatal
+  entries (hc18_fetal_head; fetal_planes_db_* with a whole-plane 'Fetal abdomen' class) have no abdominal-organ masks. OB/GYN
+  is a near-zero public-dev domain (0-2% of 63 items, docs/registry_batch5_2026-11-27.md section 1). MMBU evidence: none in
+  the MMBU paper; the set is reused by public benchmarks (U2-Bench organ detection, 102 cases, as 'Echogenic'; FETAL-GAUGE
+  visual grounding, 1,588 images), hence possible_source. Hash-dedup every image against the reference sets before use
+  (docs/compliance.md section 4)."

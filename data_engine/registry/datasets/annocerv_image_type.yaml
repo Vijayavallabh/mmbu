@@ -1,0 +1,137 @@
+# AnnoCerv (Minciună et al., Acta Universitatis Sapientiae, Informatica 15(2):306-329, 2023; University of Medicine and
+# Pharmacy Iasi, Romania): colposcopy images of 100 cases. This entry is the native image type of every image (acetic acid,
+# iodine, green filter: the 'Image type' field of the file-name convention); the feature masks of the acetic-acid images are
+# annocerv_features (one YAML = one label space). Same sources, download, licence and split as annocerv_features (see its
+# header): registered 2026-11-27 (registry batch 5, rank 21; checklist item 1 "defaults" = approve) from the GitHub API
+# (licence, commits, recursive tree of commit eb910d5), README.md and LICENSE at that commit, and the data paper
+# doi:10.2478/ausi-2023-0019. No image, annotation or archive byte was downloaded.
+id: annocerv_image_type
+name: "AnnoCerv colposcopy image set (Iasi, Romania) - image type: acetic acid, iodine or green filter"
+version: "GitHub iclx/AnnoCerv at commit eb910d50554f25436f9c95de4c44618b76aef94d (HEAD of main since 2024-09-20; images added
+  in commit 32bc813, 2023-10-15). Git tree read 2026-11-27: dataset/ = 100 'Case <N>' folders with 532 JPEGs (297 Aceto, 211
+  Iod, 24 Green), 297 PNG annotations and swede_scores.csv; 835 files, 1,672,685,501 bytes in all"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/iclx/AnnoCerv
+  paper: https://doi.org/10.2478/ausi-2023-0019
+  download_group: annocerv
+  download:
+    - method: http
+      ref: https://github.com/iclx/AnnoCerv/archive/eb910d50554f25436f9c95de4c44618b76aef94d.zip
+      filename: AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d.zip
+      size_gb: 1.673
+      note: "GitHub source archive of the pinned commit; open, no login. HEAD 2026-11-27 answered 302 to
+        https://codeload.github.com/iclx/AnnoCerv/zip/eb910d50554f25436f9c95de4c44618b76aef94d, so the server fetches it itself
+        (no manual drop). GitHub builds source archives on request and publishes no size or checksum, so none is declared; the
+        commit pins the content (git tree: 835 blobs, 1,672,685,501 bytes, every blob at its real size, so no Git LFS pointer
+        files). Expected top folder AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/ with dataset/, README.md, LICENSE and two
+        notebooks; the notebooks (author code, never run) are not extracted (fetch_config annocerv.extract). No official split,
+        so there is no test material. Shared with annocerv_features (same download_group)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the repository's LICENSE file (the full CC BY 4.0 legal
+    code) and the README licence statement, restated in the data paper; attribution required (cite the paper)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://github.com/iclx/AnnoCerv README.md at commit eb910d5 (read 2026-11-27) - 'This work is licensed under a
+    [Creative Commons Attribution 4.0 International License][cc-by].' (link http://creativecommons.org/licenses/by/4.0/) and
+    'If you use this dataset in your research or project, please cite: ... AnnoCerv: A new dataset for feature-driven and
+    image-based automated colposcopy analysis ... doi={10.2478/ausi-2023-0019}'; LICENSE (18,650 bytes, added in commit
+    9bf9580 'Create LICENSE', 2023-10-15) - first line 'Attribution 4.0 International' followed by the CC BY 4.0 legal code;
+    https://api.github.com/repos/iclx/AnnoCerv (read 2026-11-27) - license key 'cc-by-4.0', spdx_id 'CC-BY-4.0',
+    description 'A segmented and annotated colposcopy image set'. Paper doi:10.2478/ausi-2023-0019
+    (https://acta.sapientia.ro/content/docs/info15-2-07.pdf, read 2026-11-27) section 2.2 - 'During our research phase, we
+    sourced 527 colposcopy images from 100 medical records. Expert specialists segmented and annotated each image to
+    differentiate between healthy and pathological cervical tissues. The segmented and annotated image set, Swede scores and
+    the accompanying code are available at the following address: https://github.com/iclx/AnnoCerv. This work is licensed
+    under a Creative Commons Attribution 4.0 International License' (footnote http://creativecommons.org/licenses/by/4.0/)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Minciună DA, Socolov DG, Szőcs A, Ivanov D, Gîscă T, Nechifor V, Budai S, Gál A, Bálint Á, Socolov R, Iclanzan
+    D. AnnoCerv: A new dataset for feature-driven and image-based automated colposcopy analysis. Acta Universitatis
+    Sapientiae, Informatica 15(2):306-329 (2023), doi:10.2478/ausi-2023-0019; data: https://github.com/iclx/AnnoCerv (commit
+    eb910d5), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images resized and re-encoded by us"
+  generator: null                    # the image type is the acquisition step recorded in the file name, not a model output
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0, no other condition (annocerv_features license.needs_human (1)).
+    (2) Consent and ethics: the paper prints no ethics, consent or anonymisation statement (annocerv_features
+    license.needs_human (2)). (3) Label space: the native image type (preparation or optical filter at capture), a visual task
+    that also supplies the stain metadata of the iodine and green-filter images, which have no other label; 24 Green images
+    only (11 cases), so the class is small. Approve, or drop this label space and keep annocerv_features alone."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "No official split (README, paper). One 'Case <N>' folder per medical record (100 cases, 2-10 images each); group = the
+    case folder. Holdout by core's group hash under the download_group key annocerv, shared with annocerv_features; with the
+    folder names as group strings and the default holdout_frac 0.08 it holds out cases 13, 17, 28, 37, 45 and 58. Cases with
+    each type (git tree 2026-11-27): Aceto 100, Iod 94, Green 11 (paper Fig. 5: iodine images in 94% of cases, green-filter
+    images in 11%). All records are official 'train'."
+tasks:
+  - type: ungrounded_classification
+    label_source: "image-type token of the file name dataset/Case <N>/C<N><type> (<k>).jpg (README 'Filename Convention': '1.
+      Case identifier 2. Image type 3. An index enclosed within parentheses'): Aceto, Iod or Green; one label per image. The
+      PNG annotations are not records of this entry"
+labels:
+  - native: "Aceto"
+    target: "acetic acid image"
+    renderings: ["acetic acid image", "image after acetic acid application"]
+    synonyms: ["acetic acid"]
+    field: "file-name token 'Aceto' (297 images, every case)"
+    provenance: "https://github.com/iclx/AnnoCerv README ('Acetic acid images'; 'Each acetic acid image (denoted by 'Aceto' in
+      the filename) has a corresponding PNG annotation file'); doi:10.2478/ausi-2023-0019 section 2.2.1; count from the git tree
+      of commit eb910d5"
+  - native: "Iod"
+    target: "iodine image"
+    renderings: ["iodine image", "Lugol's iodine image"]
+    synonyms: ["iodine", "Schiller test image"]
+    field: "file-name token 'Iod' (211 images, 94 cases)"
+    provenance: "https://github.com/iclx/AnnoCerv README ('Iodine images'); doi:10.2478/ausi-2023-0019 section 3.1 ('neoplastic
+      and invasive cancer cells typically have minimal or no glycogen. As a result, they do not absorb iodine, appearing as
+      distinct mustard yellow or saffron-colored regions') and section 3.2 ('A predominant 94% of the cases contain iodine
+      images'); paper code listing 1 identifies iodine images by the token 'Iod' in the file name"
+  - native: "Green"
+    target: "green-filtered image"
+    renderings: ["green-filtered image", "green filter image"]
+    synonyms: ["green filter", "red-free image"]
+    field: "file-name token 'Green' (24 images, 11 cases)"
+    provenance: "https://github.com/iclx/AnnoCerv README ('Green-filtered images'); doi:10.2478/ausi-2023-0019 section 3.1
+      ('Colposcopy with a green filter allows visualization of vascular changes') and section 3.2 ('green-filtered images ... are
+      present in only 11% of cases')"
+question:
+  options_name: "colposcopy image type"
+  context: "A digital colposcopy photograph of the human uterine cervix taken during a colposcopic examination"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: endoscopy
+  submodality: colposcopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cervix
+  stain: null
+  per_class_overrides:
+    "Aceto": {stain: "acetic acid (concentration not stated)"}
+    "Iod": {stain: "iodine solution"}
+  provenance: "https://github.com/iclx/AnnoCerv README (image types 'Acetic acid images', 'Iodine images', 'Green-filtered
+    images'); doi:10.2478/ausi-2023-0019 sections 2.1.1 ('upon application of acetic acid'; 'Iodine-Induced Color Changes'), 3.1
+    (Fig. 3 'confirmed with Iodine solution'; 'Colposcopy with a green filter'). The green filter is optical, so the Green class
+    carries no stain. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED: data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_features
+adapter_args:
+  mode: image_type
+  status: "PROPOSED: verify on download. No adapter yet. Layout and counts from the git tree of commit eb910d5 (names and sizes,
+    read 2026-11-27 through the GitHub API) and the README"
+  root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # GitHub archive top folder <repo>-<sha>/ (expected) + dataset/
+  images: "Case <N>/C<N>(Aceto|Iod|Green) (<k>).jpg; every one of the 532 tree names matches this pattern with <N> = its folder
+    number (checked on the tree 2026-11-27); any other JPEG name raises"
+  label_values: {"Aceto": "Aceto", "Iod": "Iod", "Green": "Green"}
+  expected_counts: {"Aceto": 297, "Iod": 211, "Green": 24}   # git tree of commit eb910d5; README / paper say 527 images in all (annocerv_features license.needs_human (3))
+  group_from: "case folder 'Case <N>' (100 groups)"
+  not_records: "the PNG annotations (annocerv_features), dataset/swede_scores.csv and the notebooks (not extracted)"
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 1.673
+notes: "532 colposcopy JPEGs of 100 cases (University of Medicine and Pharmacy Iasi, Romania; public since 2023-10-15) by
+  capture type: after acetic acid 297, after iodine 211, through a green filter 24. Gives the iodine and green-filter images,
+  which have no feature masks, a native label and the stain metadata (per_class_overrides). Imbalanced (Green 4.5%):
+  build_shards samples class-uniformly. MMBU evidence: as annocerv_features (about 90 MMBU colposcopy items from unnamed
+  sources), possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."

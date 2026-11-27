@@ -1,0 +1,223 @@
+# JNU-IFM (Intelligent Fetal Monitoring Lab, Jinan University; Lu et al., Data in Brief 41:107904, 2022): intrapartum
+# transperineal ultrasound frames from labour videos (Nanfang Hospital, Guangzhou). This entry is the native per-frame category
+# (None / OnlySP / OnlyHead / SP+Head: which of the two landmarks the frame shows); the masks of the same frames are
+# jnu_ifm_structures (one YAML = one label space). Same sources, download, licence and split as jnu_ifm_structures (see its
+# header): registered 2026-11-27 (registry batch 5, rank 15; checklist item 1 "defaults" = approve) from the figshare API record
+# 14371652, its readme.txt, the data article doi:10.1016/j.dib.2022.107904 (PMC8842023) and its corrigendum
+# doi:10.1016/j.dib.2022.108128 (PMC9006759); U2-Bench arXiv 2505.17779 for source-risk evidence. No image, mask, label file or
+# archive byte was downloaded and the zip's central directory was not read.
+id: jnu_ifm_frame_category
+name: "JNU-IFM intrapartum transperineal ultrasound (Jinan University / Nanfang Hospital) - frame category: pubic symphysis and fetal head visibility"
+version: "figshare doi:10.6084/m9.figshare.14371652.v2 (published 2022-04-10, current): readme.txt 3,042 bytes (md5
+  07d686d6618c1cee78818ffef4ec4235) + us_data.zip 1,791,469,933 bytes (md5 0562df615326604c3b883ab224ec37ea). Version 1
+  (2022-03-13) held a us_data.zip of 1,791,469,811 bytes (md5 a937fb63dd90ef1a2c62acf8fc0d652f); only v2 is a ref"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.14371652.v2
+  paper: https://doi.org/10.1016/j.dib.2022.107904
+  download_group: jnu_ifm
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/34761769
+      filename: us_data.zip
+      bytes: 1791469933
+      size_gb: 1.791
+      md5: 0562df615326604c3b883ab224ec37ea
+      note: "The whole release in one zip (figshare file 34761769, computed_md5 = supplied_md5 = the value above; API read
+        2026-11-27). Open download, no login: HEAD 2026-11-27 answered 302 to figshare's own storage
+        (figshare-com-storage on r2.cloudflarestorage.com), so the server fetches it itself (no manual drop). Layout per the
+        record's readme.txt: one folder per video (78, named <yyyymmdd>T<hhmmss>, the recording time), each with image/,
+        mask/, mask_enhance/ and framelabel.csv. No official split and no test material (split.notes); fetch_config
+        jnu_ifm.extract carries guard globs only. Shared with jnu_ifm_structures (same download_group)."
+    - method: http
+      ref: https://ndownloader.figshare.com/files/34159644
+      filename: readme.txt
+      bytes: 3042
+      size_gb: 0.000003
+      md5: 07d686d6618c1cee78818ffef4ec4235
+      note: "The record's README (layout, mask pixel values 7 = SP and 8 = Head, frame-label codes 3-6, '78Video, 6224frame
+        image, 51patients'; English text followed by the same text in Chinese). Read at registration 2026-11-27; kept with
+        the raw files as the label documentation."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' figshare record (both
+    versions); attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/14371652 (landing page https://figshare.com/articles/dataset/JNU-IFM/14371652;
+    read 2026-11-27) - license {'value': 1, 'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'}, title
+    'JNU-IFM', description 'The JNU-IFM dataset for segmenting symphysis pubis-fetal head', authors Yaosheng Lu, Jieyun Bai,
+    Mengqiang Zhou, Minghong Zhou, category 'Obstetrics and gynaecology', is_embargoed false, citation 'Lu, Yaosheng; Bai,
+    Jieyun; Zhou, Mengqiang; Zhou, Minghong (2021). JNU-IFM. figshare. Dataset.
+    https://doi.org/10.6084/m9.figshare.14371652.v2'; https://api.figshare.com/v2/articles/14371652/versions/1 (read
+    2026-11-27) - the same license 'CC BY 4.0'. Data article doi:10.1016/j.dib.2022.107904 (PMC8842023, read 2026-11-27) -
+    Specifications Table 'Data accessibility Repository name: JNU-IFM Data identification number:
+    https://10.6084/m9.figshare.14371652'; Data Description 'This dataset is publicly available at
+    https://doi.org/10.6084/m9.figshare.14371652, which can be downloaded as a zip file.'; Ethics Statements 'This study was
+    approved by the Medical Ethics Committee of NanFang Hospital of Southern Medical University (NFCE-2019–024).' PSFHS challenge
+    report arXiv 2409.10980 section 2.2 (read 2026-11-27), on the challenge data that include these frames: 'The data is
+    available under the CC BY license, with additional details accessible on Zenodo: the Training set at
+    https://zenodo.org/records/7851339, and Testing Sets 1 and 2 at https://zenodo.org/records/10969427.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Lu Y, Zhou M, Zhi D, Zhou M, Jiang X, Qiu R, Ou Z, Wang H, Qiu D, Zhong M, Lu X, Chen G, Bai J. The JNU-IFM
+    dataset for segmenting pubic symphysis-fetal head. Data in Brief 41:107904 (2022), doi:10.1016/j.dib.2022.107904
+    (corrigendum doi:10.1016/j.dib.2022.108128); data: Lu Y, Bai J, Zhou M, Zhou M. JNU-IFM. figshare (2022),
+    doi:10.6084/m9.figshare.14371652.v2, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); frames
+    resized and re-encoded by us"
+  generator: null                    # frame labels set in the Pair software ('FrameLabel' in its JSON export) by the annotators who drew the masks (data article Methods)
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the publisher's record (both versions): no non-commercial,
+    ShareAlike or academic-only clause; attribution required. (2) FH-PS-AOP / PSFHS: no frame of this release is challenge test
+    material (jnu_ifm_structures license.needs_human (2): the challenge used the 3,743 SPHead frames as training data and its
+    two test sets come from two other hospitals), so no reference-set decision is needed. (3) Label space: the category is
+    native (framelabel.csv, set as 'FrameLabel' in Pair) and should agree with the masks (None = no SP and no head in the
+    frame; the adapter checks it, adapter_args.consistency_check); U2-Bench builds its JNU-IFM 'view identification' task
+    from this kind of label (Table 7), hence possible_source. It is a landmark-visibility label, not a diagnosis; approve it,
+    or drop this label space and keep jnu_ifm_structures alone."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient_id
+  notes: "No official split (data article; the release has one folder per video and no split folders). The derived FH-PS-AOP
+    challenge used the SPHead frames as TRAINING data only and took its test sets from two other hospitals (challenge report
+    arXiv 2409.10980 Table 1), so nothing here is test material. All 6,224 frames are official 'train'; MSV items come from
+    core's group-hash holdout. Group = patient through adapter_args.patient_videos (corrigendum Table 1, PMC9006759: 51
+    patients, 78 video folders); the folder timestamps alone cannot recover the patient (jnu_ifm_structures split.notes).
+    Holdout key: download_group jnu_ifm, shared with jnu_ifm_structures. With group strings patient01-patient51 and the
+    default holdout_frac 0.08, core holds out patients 04, 07, 19, 29 and 31: 419 frames (None 40, OnlySP 74, OnlyHead 66,
+    SP+Head 239 by Table 1), so every class has held-out frames."
+tasks:
+  - type: ungrounded_classification
+    label_source: "<video>/framelabel.csv (readme; the data article calls it 'frame_label.csv'): column frame_label with code 3
+      None, 4 OnlySP, 5 OnlyHead, 6 SP+Head for the frame number in column frame_id (= the <frame> of the image file name
+      <video>_<frame>.png). One label per frame"
+labels:
+  - native: "None"
+    target: "neither pubic symphysis nor fetal head"
+    renderings: ["neither pubic symphysis nor fetal head", "no pubic symphysis or fetal head visible"]
+    synonyms: ["none"]
+    field: "frame_label 3 (1,022 frames)"
+    provenance: "figshare readme.txt ('Frame_label frame label 3-None, 4-OnlySP, 5-OnlyHead, 6-SP+Head in framelabel.csv');
+      doi:10.1016/j.dib.2022.107904 Specifications Table ('None: no SP and fetal head') and Data Description ('1022 images with
+      the None label'); count per patient in corrigendum Table 1 (doi:10.1016/j.dib.2022.108128)"
+  - native: "OnlySP"
+    target: "pubic symphysis only"
+    renderings: ["pubic symphysis only", "only the pubic symphysis"]
+    synonyms: ["pubic symphysis without fetal head"]
+    field: "frame_label 4 (323 frames)"
+    provenance: "figshare readme.txt ('4-OnlySP'); doi:10.1016/j.dib.2022.107904 Specifications Table ('OnlySP: no fetal head')
+      and Data Description ('323 images with the OnlySP label'); corrigendum Table 1 column 'OnlySP'"
+  - native: "OnlyHead"
+    target: "fetal head only"
+    renderings: ["fetal head only", "only the fetal head"]
+    synonyms: ["fetal head without pubic symphysis"]
+    field: "frame_label 5 (1,136 frames)"
+    provenance: "figshare readme.txt ('5-OnlyHead'); doi:10.1016/j.dib.2022.107904 Specifications Table ('OnlyHead: no SP') and
+      Data Description ('1136 images with the OnlyHead label'); corrigendum Table 1 column 'OnlyHead'"
+  - native: "SP+Head"
+    target: "pubic symphysis and fetal head"
+    renderings: ["pubic symphysis and fetal head", "both pubic symphysis and fetal head"]
+    synonyms: ["SPHead", "both"]
+    field: "frame_label 6 (3,743 frames; the data article spells it 'SPHead')"
+    provenance: "figshare readme.txt ('6-SP+Head'); doi:10.1016/j.dib.2022.107904 Specifications Table ('SP-fetal head images
+      (SPHead)') and Data Description ('3743 images with the SPHead label'); corrigendum Table 1 column 'SPHead'"
+question:
+  options_name: "visible landmarks"
+  context: "A grayscale two-dimensional transperineal ultrasound frame taken during labour at term, with the probe placed
+    between the labia to obtain a mid-sagittal view of the maternal pelvis, cropped from a recorded examination video"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1016/j.dib.2022.107904 (PMC8842023) Specifications Table: 'Data was obtained from transperineal ultrasound
+    examinations that were performed in standard B-mode ultrasound using the Youkey D8 wireless 2D ultrasound probe'; 'the
+    prepped transducer, after applying gel, was placed between labia below the pubic symphysis to obtain a sagittal plane';
+    'A total of 78 videos from 51 pregnant women were collected from NanFang Hospital of Southern Medical University between
+    2019 and early 2020'; Methods: frames cropped to 1295 x 1026 and converted to grayscale. Labour at term: inclusion criteria
+    of the challenge data that include these frames (PSFHS challenge report arXiv 2409.10980 section 2.2). Field values from
+    the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED: data_engine/adapters/custom/jnu_ifm.py (module name = download_group), shared with jnu_ifm_structures
+adapter_args:
+  mode: frame_category
+  status: "PROPOSED: verify on download. No adapter yet. Layout and frame-label codes come from the figshare readme.txt and the
+    data article (PMC8842023 Data Description); the zip's central directory was not read at registration, so the wrapper
+    folder, the label-file name and its exact header are unverified"
+  root: "PROPOSED: the folder that holds the 78 video folders (the zip root or one wrapper folder such as 'us_data/')"
+  images: "<video>/image/<video>_<frame>.png (grayscale, 1295 x 1026 per the readme and the article)"
+  label_file: "<video>/framelabel.csv: columns frame_id, frame_label (readme); a frame without a row, or a row without an image,
+    raises"
+  never_read: ["<video>/mask_enhance/"]   # RGB renderings of the masks: a visual aid, never a label source
+  label_values: {"3": "None", "4": "OnlySP", "5": "OnlyHead", "6": "SP+Head"}   # readme codes; any other code raises
+  expected_counts: {"None": 1022, "OnlySP": 323, "OnlyHead": 1136, "SP+Head": 3743}   # data article Data Description = corrigendum Table 1 column sums; a difference is reported for review
+  group_from: "patient: patient_videos maps each video folder to its patient (corrigendum Table 1); a folder missing from the
+    table raises"
+  group_format: "patient{NN}"        # proposed group string (two digits), the same as jnu_ifm_structures
+  patient_videos:                    # PMC9006759 (corrigendum) Table 1: patient -> video folders (identical to jnu_ifm_structures)
+    "01": ["20190830T115515", "20190830T115602", "20190830T115644"]
+    "02": ["20190904T101559"]
+    "03": ["20190906T105145", "20190906T105237"]
+    "04": ["20190909T155747"]
+    "05": ["20190909T161453", "20190909T161601"]
+    "06": ["20190911T104437", "20190911T105058"]
+    "07": ["20190911T111121"]
+    "08": ["20190916T104520"]
+    "09": ["20190916T105526", "20190916T105641"]
+    "10": ["20190916T110257"]
+    "11": ["20190916T112312"]
+    "12": ["20190918T115054"]
+    "13": ["20190918T120011", "20190918T120628", "20190918T120708"]
+    "14": ["20190918T123342", "20190918T123437"]
+    "15": ["20190922T101601"]
+    "16": ["20190923T173644"]
+    "17": ["20190923T175155"]
+    "18": ["20190930T110010"]
+    "19": ["20191003T173034"]
+    "20": ["20191008T112326"]
+    "21": ["20191008T114159", "20191008T114249"]
+    "22": ["20191026T195815"]
+    "23": ["20191108T114950"]
+    "24": ["20191115T105623", "20191115T105730"]
+    "25": ["20191115T110256"]
+    "26": ["20191115T112747"]
+    "27": ["20191115T114514"]
+    "28": ["20191127T110323", "20191127T110427"]
+    "29": ["20191127T111516"]
+    "30": ["20191127T112700", "20191127T112757"]
+    "31": ["20191127T113658", "20191127T113821"]
+    "32": ["20191129T103133", "20191129T103822"]
+    "33": ["20191129T105514"]
+    "34": ["20191129T110558", "20191129T110732"]
+    "35": ["20191203T105250"]
+    "36": ["20191203T111627", "20191203T111732"]
+    "37": ["20191205T103749", "20191205T103904"]
+    "38": ["20191208T164549", "20191208T165241"]
+    "39": ["20191208T170945"]
+    "40": ["20191212T102143"]
+    "41": ["20191212T103205", "20191212T103310"]
+    "42": ["20191214T100241"]
+    "43": ["20191214T103803"]
+    "44": ["20191218T104745", "20191218T104848"]
+    "45": ["20191218T105735", "20191218T105909", "20191218T110113"]
+    "46": ["20191220T102712"]
+    "47": ["20191220T104055"]
+    "48": ["20191220T112002", "20191220T112127"]
+    "49": ["20191220T113126", "20191220T113230"]
+    "50": ["20200103T102623", "20200103T102728"]
+    "51": ["20200103T104919", "20200103T105033"]
+  consistency_check: "PROPOSED: compare each frame label with the mask values present (jnu_ifm_structures adapter_args) and the
+    per-patient class counts with corrigendum Table 1; count and review disagreements before the first build"
+  holdout_namespace: null            # no other registry entry holds these frames
+size_gb: 1.791
+notes: "6,224 intrapartum transperineal ultrasound frames from 78 labour videos of 51 women (Nanfang Hospital of Southern Medical
+  University, 2019 to early 2020), each labelled with which of the two AoP landmarks it shows: None 1,022, OnlySP 323,
+  OnlyHead 1,136, SP+Head 3,743 (60% SP+Head, so build_shards' class-uniform sampling matters). The label asks whether the
+  frame can be used to measure the angle of progression (both landmarks visible), the step that precedes segmentation in
+  intrapartum ultrasound workflows; no diagnosis is involved. Same frames, download and holdout as jnu_ifm_structures. MMBU
+  evidence: none in the MMBU paper; U2-Bench builds a view-identification task from JNU-IFM (arXiv 2505.17779 Table 7), hence
+  possible_source. Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."

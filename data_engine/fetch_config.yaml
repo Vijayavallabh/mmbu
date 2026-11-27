@@ -1424,3 +1424,45 @@ rsna_bone_age:
     # (1,108,281,435 bytes) is never fetched and the 200 test images are not linked, so the globs are a guard against any
     # validation or test member, plus OS metadata.
     exclude: ["*alidation*", "*VALIDATION*", "*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+jnu_ifm:
+  extract:
+    # JNU-IFM (registry jnu_ifm_structures / jnu_ifm_frame_category; registry batch 5 rank 15, approved by the user's
+    # 'defaults' answer of 2026-11-27, ledger rows pending): figshare 14371652 v2 us_data.zip (1,791,469,933 bytes, md5
+    # 0562df615326604c3b883ab224ec37ea) and readme.txt from ndownloader.figshare.com (302 to figshare's own storage, HEAD
+    # 2026-11-27): the server fetches both itself, no manual drop. Layout per readme.txt: 78 video folders
+    # <yyyymmdd>T<hhmmss>/ with image/, mask/, mask_enhance/ and framelabel.csv. The release has no official split and no test
+    # or validation material, and none of its frames is test material of the derived FH-PS-AOP challenge (its training set
+    # holds the 3,743 SPHead frames; its two test sets come from two other hospitals: challenge report arXiv 2409.10980
+    # Table 1). So the globs below are guards: a test- or validation-named member is never written, nor macOS metadata. They
+    # were written from the readme and the papers; the central directory was not read at registration (metadata-only rule).
+    # Reading it before the download (range requests on the storage redirect, no member data) confirms that nothing else is
+    # packed; if the download log shows fewer members written than listed, the layout differs from the readme: review it
+    # before the adapter runs.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "val/*", "*/val/*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]
+annocerv:
+  extract:
+    # AnnoCerv (registry annocerv_features / annocerv_image_type; registry batch 5 rank 21, approved by the user's 'defaults'
+    # answer of 2026-11-27, ledger rows pending): GitHub source archive of commit eb910d50554f25436f9c95de4c44618b76aef94d
+    # (https://github.com/iclx/AnnoCerv/archive/<sha>.zip, 302 to codeload.github.com, HEAD 2026-11-27): the server fetches it
+    # itself, no manual drop. The archive mirrors the commit's git tree (read 2026-11-27 through the GitHub API, names and
+    # sizes only): AnnoCerv-<sha>/{README.md, LICENSE, .gitignore, data_summary.ipynb, data_modelling.ipynb} and
+    # AnnoCerv-<sha>/dataset/ = 100 'Case <N>' folders (532 JPEGs: 297 Aceto, 211 Iod, 24 Green; 297 PNG annotations) plus
+    # swede_scores.csv. No official split, so no test or validation material: the test / valid globs are guards (no tree name
+    # matches them). The two notebooks are the authors' code (never run, not needed) and are not written.
+    exclude: ["*.ipynb", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+fassd:
+  extract:
+    # FASSD (registry fassd_fetal_abdomen; registry batch 5 rank 22, approved by the user's 'defaults' answer of 2026-11-27,
+    # ledger row pending): Mendeley Data 4gcpm9dsc3 v1, one zip 'Fetal Abdominal Structures Segmentation Dataset Using
+    # Ultrasonic Images.zip' (1,137,583,153 bytes, sha256 bde4ab58689bdbc59fa8c0222d41a9fbe1edf16dab40ac95346b6c2f2a7d22ee)
+    # from data.mendeley.com (302 to Mendeley's S3 bucket, HEAD 2026-11-27): the server fetches it itself, no manual drop. The
+    # record describes PNG images and .npy annotation dictionaries and no official split (its users split by subject
+    # themselves), so these globs are guards written before any member list was seen (the central directory was not read at
+    # registration: metadata-only rule): a test- or validation-named member is never written, nor macOS metadata. Read the
+    # central directory before the download (range requests on the S3 redirect, no member data) and confirm the layout; if
+    # the archive does hold split folders, train/ is the official training split and the test / validation folders stay
+    # excluded. Extraction writes the .npy files as plain files; they are never loaded with allow_pickle (registry
+    # fassd_fetal_abdomen adapter_args.annotation_safety).
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "val/*", "*/val/*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]

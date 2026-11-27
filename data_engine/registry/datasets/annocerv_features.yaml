@@ -1,0 +1,201 @@
+# AnnoCerv (Minciună et al., Acta Universitatis Sapientiae, Informatica 15(2):306-329, 2023; University of Medicine and
+# Pharmacy Iasi, Romania): 527 colposcopy images of 100 cases with expert colour-coded annotations of colposcopic features on the
+# acetic-acid images, iodine and green-filter images, and a Swede score per case. This entry is the feature-mask label space on
+# the acetic-acid images; the image type (acetic acid / iodine / green filter) of all images is annocerv_image_type (one YAML =
+# one label space). The per-case Swede score is not registered (notes).
+# Registered 2026-11-27 (registry batch 5, rank 21; checklist item 1 answered "defaults" = approve) from primary sources only:
+# the GitHub repository iclx/AnnoCerv through the GitHub API (repository licence, commit list, recursive git tree of commit
+# eb910d5 with file names and sizes), its README.md and LICENSE (read at the pinned commit), and the data paper
+# doi:10.2478/ausi-2023-0019 (full text https://acta.sapientia.ro/content/docs/info15-2-07.pdf, all pages). No image,
+# annotation, Swede-score file, notebook or archive byte was downloaded.
+id: annocerv_features
+name: "AnnoCerv colposcopy image set (Iasi, Romania) - colposcopic feature masks on acetic-acid images"
+version: "GitHub iclx/AnnoCerv at commit eb910d50554f25436f9c95de4c44618b76aef94d (HEAD of main since 2024-09-20, 'Add BibTeX
+  citation details for the published paper'; the images and annotations were added in commit 32bc813 'Added images',
+  2023-10-15, the Swede scores in commit 5086901 'Added the Swede scores for each case', 2023-10-19). Git tree read 2026-11-27:
+  835 files, 1,672,685,501 bytes; dataset/ = 100 'Case <N>' folders with 532 JPEGs (297 Aceto, 211 Iod, 24 Green) and 297 PNG
+  annotations, plus dataset/swede_scores.csv (302 bytes)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/iclx/AnnoCerv
+  paper: https://doi.org/10.2478/ausi-2023-0019
+  download_group: annocerv
+  download:
+    - method: http
+      ref: https://github.com/iclx/AnnoCerv/archive/eb910d50554f25436f9c95de4c44618b76aef94d.zip
+      filename: AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d.zip
+      size_gb: 1.673
+      note: "GitHub source archive of the pinned commit; open, no login. HEAD 2026-11-27 answered 302 to
+        https://codeload.github.com/iclx/AnnoCerv/zip/eb910d50554f25436f9c95de4c44618b76aef94d, so the server fetches it itself
+        (no manual drop). GitHub builds source archives on request and publishes no size or checksum, so none is declared; the
+        commit pins the content (git tree: 835 blobs, 1,672,685,501 bytes, every blob at its real size, so no Git LFS pointer
+        files). Expected top folder AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/ with dataset/, README.md, LICENSE and two
+        notebooks; the notebooks (author code, never run) are not extracted (fetch_config annocerv.extract). No official split,
+        so there is no test material. Shared with annocerv_image_type (same download_group)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the repository's LICENSE file (the full CC BY 4.0 legal
+    code) and the README licence statement, restated in the data paper; attribution required (cite the paper)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://github.com/iclx/AnnoCerv README.md at commit eb910d5 (read 2026-11-27) - 'This work is licensed under a
+    [Creative Commons Attribution 4.0 International License][cc-by].' (link http://creativecommons.org/licenses/by/4.0/) and
+    'If you use this dataset in your research or project, please cite: ... AnnoCerv: A new dataset for feature-driven and
+    image-based automated colposcopy analysis ... doi={10.2478/ausi-2023-0019}'; LICENSE (18,650 bytes, added in commit
+    9bf9580 'Create LICENSE', 2023-10-15) - first line 'Attribution 4.0 International' followed by the CC BY 4.0 legal code;
+    https://api.github.com/repos/iclx/AnnoCerv (read 2026-11-27) - license key 'cc-by-4.0', spdx_id 'CC-BY-4.0',
+    description 'A segmented and annotated colposcopy image set'. Paper doi:10.2478/ausi-2023-0019
+    (https://acta.sapientia.ro/content/docs/info15-2-07.pdf, read 2026-11-27) section 2.2 - 'During our research phase, we
+    sourced 527 colposcopy images from 100 medical records. Expert specialists segmented and annotated each image to
+    differentiate between healthy and pathological cervical tissues. The segmented and annotated image set, Swede scores and
+    the accompanying code are available at the following address: https://github.com/iclx/AnnoCerv. This work is licensed
+    under a Creative Commons Attribution 4.0 International License' (footnote http://creativecommons.org/licenses/by/4.0/)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Minciună DA, Socolov DG, Szőcs A, Ivanov D, Gîscă T, Nechifor V, Budai S, Gál A, Bálint Á, Socolov R, Iclanzan
+    D. AnnoCerv: A new dataset for feature-driven and image-based automated colposcopy analysis. Acta Universitatis
+    Sapientiae, Informatica 15(2):306-329 (2023), doi:10.2478/ausi-2023-0019; data: https://github.com/iclx/AnnoCerv (commit
+    eb910d5), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images resized and re-encoded by us"
+  generator: null                    # 'Expert specialists segmented and annotated each image' (paper section 2.2); no model-made labels
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the repository and in the paper: no non-commercial, ShareAlike
+    or academic-only clause, so the for-profit affiliation needs no waiver; attribution required. (2) Consent and ethics: the
+    paper prints no ethics-committee approval, consent or anonymisation statement (all 24 pages read 2026-11-27); the images
+    come from '100 medical records' ('All curated data were cross-referenced with gynecological evaluations based on the
+    patients' medical record') and were released under CC BY 4.0 by authors who include clinicians of the University of
+    Medicine and Pharmacy Iasi. The licence grant is the only term; confirm that it governs, as for the other CC BY clinical
+    sets. (3) Counts differ: README and paper say 527 images, the repository holds 532 JPEGs (297 Aceto + 211 Iod + 24 Green);
+    look for duplicates on download. (4) Colour legend: the README lists six colours; the paper's Fig. 2 caption adds 'green –
+    polyp', registered as a seventh class to confirm on the masks (drop it if no green pixel occurs)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: case_id
+  notes: "No official split: README and paper define none (the paper's demonstration notebook splits pixels for a random-forest
+    example, not the images). One 'Case <N>' folder per medical record (100 cases, 2-10 images each, all image types of one
+    examination); group = the case folder, so every image of a case takes one side. Holdout by core's group hash under the
+    download_group key annocerv, shared with annocerv_image_type; with the folder names as group strings ('Case 1' ...
+    'Case 100') and the default holdout_frac 0.08 it holds out cases 13, 17, 28, 37, 45 and 58. All records are official
+    'train'."
+tasks:
+  - type: grounded_mask
+    label_source: "dataset/Case <N>/C<N>Aceto (<k>).png, the RGBA annotation of the same-named acetic-acid JPEG: each feature
+      class is one colour (README 'Annotation Encoding'), background transparent; a fully transparent PNG means no notable
+      feature. One colour per pixel, so a later stroke overwrites an earlier one and masks of different classes never overlap
+      (a feature drawn over an aceto-white area leaves a hole in that area's mask; kept as annotated)"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one connected region of one colour"
+  - type: detection
+    label_source: "derived, not native: boxes of the connected regions of one colour; images with more than K=10 regions of the
+      asked class (punctation and Naboth cysts can be many small regions) are not detection items for that class"
+labels:
+  - native: "Squamous-cylindrical junction"
+    target: "squamocolumnar junction"
+    renderings: ["squamocolumnar junction", "squamous-cylindrical junction"]
+    synonyms: ["squamo-columnar junction", "SCJ"]
+    field: "annotation colour blue (exact RGB measured on download)"
+    provenance: "https://github.com/iclx/AnnoCerv README ('**Blue**: Squamous-cylindrical junction'); doi:10.2478/ausi-2023-0019
+      section 2.2.1 ('blue for the squamous-cylindrical junction'), section 2.1.3 ('the visibility and positioning of the
+      squamocolumnar junction play a crucial role in categorizing the transformation zone') and section 3.2 ('In 13 cases, the
+      squamous-cylindrical junction is not visible, marked by an absence of blue pixels')"
+  - native: "Aceto-white areas"
+    target: "aceto-white area"
+    renderings: ["aceto-white area", "acetowhite epithelium"]
+    synonyms: ["acetowhite area"]
+    field: "annotation colour purple"
+    provenance: "https://github.com/iclx/AnnoCerv README ('**Purple**: Aceto-white areas'); doi:10.2478/ausi-2023-0019 section
+      2.2.1 ('purple for aceto-white areas') and Fig. 3 ('Aceto white neoplastic areas (purple) confirmed with Iodine solution')"
+  - native: "Atypical vessels and punctations"
+    target: "atypical vessels and punctation"
+    renderings: ["atypical vessels and punctation", "atypical vessels or punctation"]
+    synonyms: ["punctation", "atypical vessels"]
+    field: "annotation colour red (one class for both features; never split)"
+    provenance: "https://github.com/iclx/AnnoCerv README ('**Red**: Atypical vessels and punctations'); doi:10.2478/ausi-2023-0019
+      section 2.2.1 ('red for atypical vessels and punctations') and Fig. 1 caption ('red – atypical vessels, punctations')"
+  - native: "Mosaics"
+    target: "mosaic"
+    renderings: ["mosaic", "mosaic pattern"]
+    synonyms: []
+    field: "annotation colour brown"
+    provenance: "https://github.com/iclx/AnnoCerv README ('**Brown**: Mosaics'); doi:10.2478/ausi-2023-0019 section 2.2.1 ('brown
+      for mosaics') and Fig. 1 caption ('brown – mosaic')"
+  - native: "Naboth cysts"
+    target: "Naboth cyst"
+    renderings: ["Naboth cyst", "nabothian cyst"]
+    synonyms: ["nabothian follicle"]
+    field: "annotation colour yellow"
+    provenance: "https://github.com/iclx/AnnoCerv README ('**Yellow**: Naboth cysts'); doi:10.2478/ausi-2023-0019 section 2.2.1
+      ('yellow for Naboth cysts') and Fig. 1 caption ('yellow – Naboth cyst')"
+  - native: "Cuffed gland openings"
+    target: "cuffed gland openings"
+    renderings: ["cuffed gland openings", "cuffed crypt openings"]
+    synonyms: ["cuffed gland opening"]
+    field: "annotation colour black (opaque black; the background is transparent, not black)"
+    provenance: "https://github.com/iclx/AnnoCerv README ('**Black**: Cuffed gland openings'); doi:10.2478/ausi-2023-0019 section
+      2.2.1 ('black for cuffed gland openings'), Fig. 2 caption ('black – cuffed gland opening') and section 2.1.4 ('Noticeable
+      cuffed crypt or gland openings')"
+  - native: "polyp"
+    target: "polyp"
+    renderings: ["polyp", "cervical polyp"]
+    synonyms: []
+    field: "annotation colour green: documented only in the paper's Fig. 2 caption, not in the README legend; verify on
+      download (drop the class if no green pixel occurs)"
+    provenance: "doi:10.2478/ausi-2023-0019 Fig. 2 caption ('Annotations: blue – squamous-cylindrical junction, purple – aceto
+      white area, yellow – Naboth cysts, black – cuffed gland opening, green – polyp.') and section 3.1 ('In Figure 2, the
+      emphasis is on highlighting the squamous-cylindrical junctions, aceto white areas, polyps, Naboth cysts, and glandular
+      openings')"
+question:
+  options_name: "colposcopic feature"
+  context: "A digital colposcopy photograph of the human uterine cervix taken after application of acetic acid"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: endoscopy
+  submodality: colposcopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cervix
+  stain: "acetic acid (concentration not stated)"
+  per_class_overrides: {}
+  provenance: "https://github.com/iclx/AnnoCerv README ('This repository contains a dataset of 527 colposcopy images sourced from
+    100 medical records'; image types 'Acetic acid images', 'Iodine images', 'Green-filtered images'; 'Each acetic acid image
+    (denoted by 'Aceto' in the filename) has a corresponding PNG annotation file'); doi:10.2478/ausi-2023-0019 section 2.1.1
+    ('Intensity of Aceto-whitening: This refers to the color tone variations seen in the cervix upon application of acetic
+    acid'); author affiliations University of Medicine and Pharmacy Iasi, Romania. The paper gives no colposcope model,
+    resolution, acetic-acid concentration or acquisition years. Field values from the arXiv 2606.06696 taxonomy (submodality
+    'colposcopy' under modality 'endoscopy' in data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED: data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_image_type
+adapter_args:
+  mode: features
+  status: "PROPOSED: verify on download. No adapter yet. Layout from the git tree of commit eb910d5 (names and sizes, read
+    2026-11-27 through the GitHub API) and the README; the colour values and mask format come from the README and the paper,
+    not from the PNGs"
+  root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # GitHub archive top folder <repo>-<sha>/ (expected) + dataset/
+  images: "Case <N>/C<N>Aceto (<k>).jpg (297 files in 100 cases; every one has its PNG)"
+  masks: "Case <N>/C<N>Aceto (<k>).png (RGBA, transparent background; 297 files)"
+  colour_map: "PROPOSED: blue -> 'Squamous-cylindrical junction', purple -> 'Aceto-white areas', red -> 'Atypical vessels and
+    punctations', brown -> 'Mosaics', yellow -> 'Naboth cysts', black -> 'Cuffed gland openings', green -> 'polyp'. Exact RGB
+    values are measured on download (cluster the opaque pixels of all 297 PNGs; data_summary.ipynb holds the authors' colour
+    dict and may be read as text, never run); each opaque pixel maps to the nearest legend colour within a tolerance and any
+    unmapped colour is reported, not guessed"
+  empty_masks: "22 PNGs of exactly 29,899 bytes in the tree (cases 2, 9 and 94-100) are probably the fully transparent 'no
+    notable feature' annotations: their images give no mask item"
+  not_records: "the 211 Iod and 24 Green JPEGs (no annotation; records of annocerv_image_type only), dataset/swede_scores.csv
+    (not a label of this entry) and the notebooks (not extracted)"
+  group_from: "case folder 'Case <N>' (100 groups)"
+  expected_counts: {cases: 100, aceto_images: 297, annotations: 297}
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 1.673
+notes: "Colposcopy images from 100 medical records (cases; University of Medicine and Pharmacy Iasi, Romania; public since
+  2023-10-15), with feature masks drawn by expert specialists on the 297 acetic-acid images: squamocolumnar junction (absent
+  in 13 cases), aceto-white areas, atypical vessels and punctation, mosaic, Naboth cysts, cuffed gland openings (and polyps per
+  the paper's Fig. 2). Extends colposcopy beyond bowen_colposcopy's normal / abnormal impression (Nigeria) to the colposcopic
+  feature vocabulary, with masks. Images are high-resolution JPEGs (acetic-acid images 2.2-10.5 MB each in the tree, 873 MB in
+  all); the resolution is not stated and is read on download. MMBU evidence: MMBU has about 90 colposcopy items and names no source (Fig. 3b;
+  docs/mmbu_source_coverage.csv row '[unnamed source(s)] Colposcopy'); AnnoCerv is a public colposcopy set with masks released
+  before the MMBU paper, hence possible_source. Not registered: the per-case Swede score (dataset/swede_scores.csv, 302 bytes,
+  not read; 'each row corresponds to the score of its respective case' (paper section 2.2.1), which with the file size
+  suggests one score per row and no case-id column, matched by row order; scores 0-10, the bar heights of paper Fig. 6 sum to
+  99 cases). It is a composite of five criteria that include iodine staining and lesion size, so it is a
+  per-examination label that a single image does not determine; registering it per image would train on unanswerable items.
+  It can be added later as an examination-level label space if a multi-image item type exists. Hash-dedup every image against
+  the reference sets before use (docs/compliance.md section 4)."
