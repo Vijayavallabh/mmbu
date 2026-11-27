@@ -8,7 +8,10 @@
 # (ENSG00000134057, layout evidence), and gene counts from the HPA search API (HEAD requests, X-Total-Results header only, no
 # data rows). Papers read through alphaXiv / Paperclip for the source-risk check: Micro-Bench (arXiv 2407.01791), MicroVQA (arXiv
 # 2503.13399), GMAI-MMBench (arXiv 2408.03361), BIOMEDICA (arXiv 2501.07171), OmniMedVQA (arXiv 2402.09181), MMBU (arXiv
-# 2606.06696) and Le et al. 2022 (PMC9550622). No image, label table or archive member was downloaded.
+# 2606.06696) and Le et al. 2022 (PMC9550622). No image, label table or archive member was downloaded at registration.
+# Downloaded and built 2026-11-26/27 after the ledger approval: the three tables through data_engine.download, the channel JPEGs
+# of the selected fields through data_engine/fetch_lists/hpa_public_images.py; measured values in adapter_args (status,
+# expected_selection, selection_stats), labels[].field, split.notes and notes.
 id: hpa_public_subcellular
 name: "Human Protein Atlas subcellular resource (v26.0) - single-location confocal immunofluorescence images of U2OS, A-431 and U-251MG cells"
 version: "Human Protein Atlas version 26.0 (released 2026-11-11, Ensembl 109; subcellular resource: 13,658 genes, 16,063
@@ -114,13 +117,17 @@ split:
   official: none
   use: [train]
   group_key: gene
-  notes: "HPA publishes no split. Group = the gene targeted by the antibody (images table column 'genes', mapped to the Ensembl
-    gene id of subcellular_location.tsv; whether the column holds Ensembl ids or symbols is checked on download): all antibodies,
-    cell lines and fields of one gene fall on the same side, so no antibody or gene spans train and holdout. Antibodies whose
-    'genes' field names more than one gene are skipped, so every image has exactly one group. Core's group-hash holdout by
-    gene gives the MSV-ID images. 2,238 genes are in the default scope (2,221 in the 19 kept classes); classes with 5-12 genes may
-    get no holdout gene. Each antibody and cell line has two fields of view of the same well (XML assayImage), which look alike
-    and always share the gene group."
+  notes: "HPA publishes no split. Group = the gene targeted by the antibody: the image table's 'genes' column holds gene SYMBOLS
+    (checked on download), mapped to the Ensembl gene id through subcellular_location.tsv 'Gene name' (the six symbols listed
+    twice there are skipped). All antibodies, cell lines and fields of one gene fall on the same side of core's group-hash
+    holdout (holdout_frac 0.08, key 'hpa_public::<gene>'); antibodies whose 'genes' field names more than one gene are skipped,
+    so every image has exactly one group and no antibody spans train and holdout. Measured on the compact cache (2026-11-27):
+    1,821 genes, 128 holdout genes (7.0%) with 724 of the 9,779 fields; 0 genes and 0 antibodies on both sides. Holdout genes /
+    fields per class: Nucleoplasm 49/304, Cytosol 24/152, Mitochondria 13/78, Vesicles 14/56, Endoplasmic reticulum 6/32,
+    Nuclear speckles 5/30, Plasma membrane 8/28, Golgi apparatus 4/24, Nuclear membrane 2/8, Intermediate filaments 1/6,
+    Centrosome 1/4, Nucleoli 1/2; none for Nuclear bodies, Peroxisomes, Nucleoli fibrillar center and Cell Junctions (5-17
+    genes each), so MSV-ID has no items of those four classes. An antibody and cell line usually has two fields of view of the
+    same well, which look alike and always share the gene group."
 tasks:
   - type: ungrounded_classification
     label_source: "images table column 'locations' (HPA's manual annotation of the image pair of one antibody in one cell line),
@@ -131,7 +138,8 @@ labels:
     target: nucleoplasm
     renderings: [nucleoplasm, Nucleoplasm]
     synonyms: []
-    field: "868 genes in the default scope (gene-level single location, Enhanced/Supported, annotated in U2OS, A-431 or U-251MG)"
+    field: "718 genes, 4,044 fields in the measured scope (gene-level single location at Enhanced/Supported, field annotated with
+      the same single location in U2OS, A-431 or U-251MG); registration search-API estimate 868 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations (v26.0 location list: 'Nucleoplasm',
       GO:0005654); gene count from the HPA search API 'subcell_location:Nucleoplasm;Localizing 1 AND
       subcell_location:Nucleoplasm;Enhanced,Supported AND subcell_location_celline:Any;U2OS,A-431,U-251MG' (X-Total-Results, 2026-11-26)"
@@ -139,128 +147,107 @@ labels:
     target: cytosol
     renderings: [cytosol, Cytosol]
     synonyms: []
-    field: "362 genes in the default scope"
+    field: "312 genes, 1,794 fields in the measured scope; registration search-API estimate 362 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Cytosol', GO:0005829); search API count
       as for Nucleoplasm (2026-11-26)"
   - native: "Mitochondria"
     target: mitochondria
     renderings: [mitochondria, Mitochondria]
     synonyms: [mitochondrion]
-    field: "288 genes in the default scope"
+    field: "246 genes, 1,373 fields in the measured scope; registration search-API estimate 288 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Mitochondria', GO:0005739); search API
       count (2026-11-26)"
   - native: "Vesicles"
     target: vesicles
     renderings: [vesicles, Vesicles]
     synonyms: []
-    field: "145 genes in the default scope"
+    field: "111 genes, 458 fields in the measured scope; registration search-API estimate 145 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Vesicles', GO:0043231); search API count
       (2026-11-26)"
   - native: "Plasma membrane"
     target: plasma membrane
     renderings: [plasma membrane, Plasma membrane]
     synonyms: [cell membrane]
-    field: "138 genes in the default scope"
+    field: "94 genes, 343 fields in the measured scope; registration search-API estimate 138 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Plasma membrane', GO:0005886); search API
       count (2026-11-26)"
   - native: "Endoplasmic reticulum"
     target: endoplasmic reticulum
     renderings: [endoplasmic reticulum, Endoplasmic reticulum, ER]
     synonyms: []
-    field: "99 genes in the default scope"
+    field: "78 genes, 389 fields in the measured scope; registration search-API estimate 99 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Endoplasmic reticulum', GO:0005783);
       search API count (2026-11-26)"
   - native: "Nuclear speckles"
     target: nuclear speckles
     renderings: [nuclear speckles, Nuclear speckles]
     synonyms: [splicing speckles]
-    field: "97 genes in the default scope"
+    field: "90 genes, 489 fields in the measured scope; registration search-API estimate 97 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nuclear speckles', GO:0016607); search API
       count (2026-11-26)"
   - native: "Golgi apparatus"
     target: Golgi apparatus
     renderings: [Golgi apparatus, golgi apparatus]
     synonyms: [Golgi complex]
-    field: "88 genes in the default scope"
+    field: "66 genes, 386 fields in the measured scope; registration search-API estimate 88 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Golgi apparatus', GO:0005794); search API
       count (2026-11-26)"
   - native: "Nucleoli"
     target: nucleoli
     renderings: [nucleoli, Nucleoli]
     synonyms: [nucleolus]
-    field: "33 genes in the default scope"
+    field: "31 genes, 129 fields in the measured scope; registration search-API estimate 33 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nucleoli', GO:0005730); search API count
       (2026-11-26)"
   - native: "Nuclear bodies"
     target: nuclear bodies
     renderings: [nuclear bodies, Nuclear bodies]
     synonyms: []
-    field: "19 genes in the default scope"
+    field: "17 genes, 68 fields in the measured scope; registration search-API estimate 19 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nuclear bodies', GO:0016604); search API
       count (2026-11-26)"
   - native: "Nuclear membrane"
     target: nuclear membrane
     renderings: [nuclear membrane, Nuclear membrane]
     synonyms: [nuclear envelope]
-    field: "16 genes in the default scope"
+    field: "15 genes, 104 fields in the measured scope; registration search-API estimate 16 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nuclear membrane', GO:0031965); search API
       count (2026-11-26)"
   - native: "Cell Junctions"
     target: cell junctions
     renderings: [cell junctions, Cell Junctions]
     synonyms: []
-    field: "12 genes in the default scope"
+    field: "6 genes, 22 fields in the measured scope; registration search-API estimate 12 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Cell Junctions', GO:0030054); search API
       count (2026-11-26)"
   - native: "Nucleoli fibrillar center"
     target: nucleoli fibrillar center
     renderings: [nucleoli fibrillar center, Nucleoli fibrillar center]
     synonyms: [nucleolar fibrillar center]
-    field: "11 genes in the default scope"
+    field: "11 genes, 50 fields in the measured scope; registration search-API estimate 11 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Nucleoli fibrillar center', GO:0001650);
       search API count (2026-11-26)"
   - native: "Peroxisomes"
     target: peroxisomes
     renderings: [peroxisomes, Peroxisomes]
     synonyms: [peroxisome]
-    field: "11 genes in the default scope"
+    field: "11 genes, 62 fields in the measured scope; registration search-API estimate 11 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Peroxisomes', GO:0005777); search API
       count (2026-11-26)"
   - native: "Intermediate filaments"
     target: intermediate filaments
     renderings: [intermediate filaments, Intermediate filaments]
     synonyms: []
-    field: "10 genes in the default scope"
+    field: "7 genes, 32 fields in the measured scope; registration search-API estimate 10 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Intermediate filaments', GO:0045111);
       search API count (2026-11-26)"
   - native: "Centrosome"
     target: centrosome
     renderings: [centrosome, Centrosome]
     synonyms: []
-    field: "8 genes in the default scope"
+    field: "8 genes, 36 fields in the measured scope; registration search-API estimate 8 genes"
     provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Centrosome', GO:0005813); search API count
       (2026-11-26)"
-  - native: "Lipid droplets"
-    target: lipid droplets
-    renderings: [lipid droplets, Lipid droplets]
-    synonyms: []
-    field: "6 genes in the default scope"
-    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Lipid droplets', GO:0005811); search API
-      count (2026-11-26)"
-  - native: "Actin filaments"
-    target: actin filaments
-    renderings: [actin filaments, Actin filaments]
-    synonyms: []
-    field: "5 genes in the default scope"
-    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Actin filaments', GO:0015629); search API
-      count (2026-11-26)"
-  - native: "Cytoplasmic bodies"
-    target: cytoplasmic bodies
-    renderings: [cytoplasmic bodies, Cytoplasmic bodies]
-    synonyms: []
-    field: "5 genes in the default scope"
-    provenance: "https://www.proteinatlas.org/humanproteome/subcellular/data#locations ('Cytoplasmic bodies', GO:0036464); search
-      API count (2026-11-26)"
 question:
   options_name: "protein subcellular location"
   context: "A two-channel confocal immunofluorescence microscopy image of fixed, permeabilized cultured human cells, showing antibody
@@ -287,53 +274,102 @@ metadata:
     of interest shown in green, the nucleus in blue'; cell lines U2OS (CVCL_0042, organ 'Mesenchymal'), A-431 (CVCL_0037,
     'Skin') and U-251MG (CVCL_0021, 'Brain') per the XML cellLine elements. Field values from
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
-adapter: custom                      # proposed data_engine/adapters/custom/hpa_public.py: image table + gene table -> selected fields; green+blue JPEG pair -> RGB
+adapter: custom                      # data_engine/adapters/custom/hpa_public.py: image table + gene table -> selected fields; green+blue JPEG pair -> RGB
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Columns, file layout and counts come from the HPA data pages, zip central
-    directories, one single-entry XML and search-API gene counts (2026-11-26); the image table itself was not read."
+  status: "verified 2026-11-27 on the downloaded data: the three tables came through data_engine.download on 2026-11-26 (sizes
+    equal the refs' bytes); all 19,558 channel JPEGs of the 9,779 selected fields (2,426,100,562 bytes; 8-bit RGB JPEGs of
+    1728 or 2048 px, the green and blue files of a field always the same size) came through
+    data_engine/fetch_lists/hpa_public_images.py with 0 failures and 0 HTTP 404. Adapter data_engine/adapters/custom/hpa_public.py
+    (tests/test_hpa_public_adapter.py, tests/test_hpa_public_images.py); data_engine.adapters.check: 9,779 records (train 9,055,
+    holdout 724), all 16 classes present, no unknown label, no official test material; contact sheets reviewed (the labels
+    match the visible staining patterns)."
   release: "26.0"
   tables:
-    images: "subcell_image_umap_features.tsv (columns file_prefix, tissue, antibody, genes, locations, umap*, image feature 0..1023)"
-    genes: "subcellular_location.tsv (columns Gene, Gene name, Reliability, Enhanced, Supported, Approved, Uncertain, ...)"
-    vocabulary: "subcellular_locations.tsv (49 locations with GO ids)"
+    images: subcell_image_umap_features.tsv  # columns file_prefix, 'cell line', antibody, genes, locations, 5 UMAP, 1,024 image features (never parsed)
+    genes: subcellular_location.tsv          # Gene, Gene name, Reliability, Main/Additional/Extracellular location, Enhanced, Supported, Approved, Uncertain, ...
+    vocabulary: subcellular_locations.tsv    # the 49 locations with GO ids (not read by the adapter)
   selection:
-    cell_lines: [U2OS, A-431, U-251MG]       # spellings of the HPA search form and XML cellLine; verify against the table's 'tissue' values
-    one_gene_per_antibody: true              # skip antibodies whose 'genes' lists more than one gene
+    cell_lines: [U2OS, A-431, U-251MG]       # exact values of the image table's 'cell line' column (the data page calls it 'tissue')
+    one_gene_per_antibody: true              # skip antibodies whose 'genes' lists more than one gene (in any of their rows)
     image_single_location: true              # the row's 'locations' names exactly one location (split on ',' or ';', trim)
     gene_single_location: true               # the gene's Enhanced+Supported+Approved+Uncertain columns together list only that location
     reliability: [Enhanced, Supported]       # the location is in the gene's Enhanced or Supported column; 'Approved' is the documented extension (needs_human 4)
     min_genes_per_class: 5                   # classes with fewer genes in scope are skipped and counted (adapter_stats)
-    standard_fields_only: "file_prefix of the form <antibody number>/<plate>_<well>_<field>_ (no 'si' siRNA-assay, mouse, hiPSC, ciliated or sperm images; the three cell lines exclude those assays anyway)"
-  expected:
-    genes_default_scope: 2238                # HPA search API, 2026-11-26 (all 35 standard-assay locations)
-    genes_kept_classes: 2221                 # 19 classes with >= 5 genes
-    gene_cell_line_pairs: {U2OS: 2174, A-431: 1263, U-251MG: 1231}   # genes of the default scope annotated in each line
-    images: "about 9,000-12,000 (two fields per antibody and cell line, about 1.1-1.3 antibodies per gene); measured on download"
-    approved_extension: {U2OS: 2178, A-431: 1033, U-251MG: 973}      # extra gene-cell-line pairs if Approved were added
-  render: "RGB with green = <file_prefix>green.jpg (target protein) and blue = <file_prefix>blue.jpg (DAPI), red channel empty;
-    never the red (microtubules) or yellow (ER) reference channels, whose names are class names and which the context does not
-    describe. Fields are 1728, 2048 or 3072 px square (hpa_scc2021 notes); downscale for training renders."
-  label_values: "the 'locations' string, matched case-insensitively against the vocabulary and emitted as the registry native
-    (e.g. 'Cell Junctions'); a location outside labels is skipped and counted"
-  group_from: "col:genes, mapped to the Ensembl gene id (ENSG...) of subcellular_location.tsv"
+    standard_fields_only: true               # file_prefix 'https:/images/<antibody number>/<plate>_<well>_<field>' only; the '_cr<hex>' fields are skipped
+  expected_selection:                        # measured on the 26.0 tables (2026-11-26); the adapter raises on any difference
+    fields: 9779
+    genes: 1821
+    antibodies: 2498
+    cell_line_fields: {A-431: 2740, U-251MG: 2657, U2OS: 4382}
+    per_class:
+      Cell Junctions: {genes: 6, fields: 22}
+      Centrosome: {genes: 8, fields: 36}
+      Cytosol: {genes: 312, fields: 1794}
+      Endoplasmic reticulum: {genes: 78, fields: 389}
+      Golgi apparatus: {genes: 66, fields: 386}
+      Intermediate filaments: {genes: 7, fields: 32}
+      Mitochondria: {genes: 246, fields: 1373}
+      Nuclear bodies: {genes: 17, fields: 68}
+      Nuclear membrane: {genes: 15, fields: 104}
+      Nuclear speckles: {genes: 90, fields: 489}
+      Nucleoli: {genes: 31, fields: 129}
+      Nucleoli fibrillar center: {genes: 11, fields: 50}
+      Nucleoplasm: {genes: 718, fields: 4044}
+      Peroxisomes: {genes: 11, fields: 62}
+      Plasma membrane: {genes: 94, fields: 343}
+      Vesicles: {genes: 111, fields: 458}
+  selection_stats: "image table rows 81,139: other cell lines 28,439; non-standard '_cr<hex>' fields 1,328; multi-gene antibodies
+    1,385; ambiguous gene symbols 14; image not single-location 22,006; gene not single-location 11,140; image location differs
+    from the gene's 88; gene location only Approved/Uncertain 6,876; classes below 5 genes 84 (Lipid droplets 18 fields / 4 genes,
+    Cytoplasmic bodies 14/4, Actin filaments 12/4, Focal adhesion sites 12/4, Nucleoli rim 10/2, Centriolar satellite 6/2,
+    Lysosomes 6/1, Endosomes 4/2, Cytokinetic bridge 2/1); selected 9,779 fields"
+  search_api_estimates:                      # registration-time HPA search-API counts (2026-11-26), superseded by expected_selection
+    genes_default_scope: 2238
+    genes_kept_classes: 2221
+    gene_cell_line_pairs: {U2OS: 2174, A-431: 1263, U-251MG: 1231}
+    approved_extension: {U2OS: 2178, A-431: 1033, U-251MG: 973}      # extra gene-cell-line pairs if Approved were added (needs_human 4)
+  render: "RGB with red 0, green = <prefix>_green.jpg (target protein) and blue = <prefix>_blue.jpg (DAPI): each channel file is an
+    8-bit RGB JPEG whose signal is in its own colour plane, which is taken as is (native intensities, no windowing, as HPA shows
+    them); never the red (microtubules) or yellow (ER) reference channels, whose names are class names and which the context does
+    not describe. Fields are 1728 or 2048 px square (pilot); the composite is downscaled to 1280 px (LANCZOS; = compact MAX_SIDE)
+    and written once as JPEG q95 4:4:4 to <raw>/_derived/rgb_v1/<prefix>.jpg, which compact stores unchanged."
+  label_note: "the 'locations' string, matched exactly against the registry natives (the table uses the vocabulary spellings, e.g.
+    'Cell Junctions'); a kept location outside the natives is skipped and counted (none in 26.0)"
+  group_note: "the Ensembl gene id (ENSG...) of subcellular_location.tsv, mapped from the 'genes' symbol through 'Gene name'
+    (record field group = gene); antibodies are single-gene, so no antibody spans train and holdout"
   holdout_namespace: null            # no other trained entry holds these images; hpa_scc2021 (same image pool, blocked) would need a shared gene-keyed namespace if ever unblocked
-  keep_fields: [image_url, antibody, gene, cell_line]   # needed for the per-image HPA citation (license.attribution)
-  layout_evidence: "https://www.proteinatlas.org/humanproteome/subcellular/data (file list and column descriptions, read
-    2026-11-26); zip central directories of subcell_image_umap_features.tsv.zip (1 member, 2,132,858,019 bytes) and
-    subcellular_location.tsv.zip (1 member, 2,072,348 bytes); https://www.proteinatlas.org/ENSG00000134057.xml (antibody HPA030741:
-    cell lines A-431, U-251MG, U2OS, location 'cytosol', two sample images per line, scale 0.0801276 um/px, imageUrl
-    https://images.proteinatlas.org/30741/800_A6_1_blue_red_green.jpg; per-channel files ..._green.jpg and ..._blue.jpg answer HEAD 200)"
-size_gb: 4.2
-notes: "Fills confocal fluorescence of cultured cells, the weakest modality (registry batch 4 section 4.1, hpa_scc2021 row). Scope:
-  HPA 26.0, cell lines U2OS, A-431 and U-251MG, fields whose own annotation and whose gene's annotation are the same single location
-  at Enhanced or Supported reliability, 19 locations with at least 5 genes. Gene counts per class (HPA search API, 2026-11-26):
-  Nucleoplasm 868, Cytosol 362, Mitochondria 288, Vesicles 145, Plasma membrane 138, Endoplasmic reticulum 99, Nuclear speckles 97,
-  Golgi apparatus 88, Nucleoli 33, Nuclear bodies 19, Nuclear membrane 16, Cell Junctions 12, Nucleoli fibrillar center 11,
-  Peroxisomes 11, Intermediate filaments 10, Centrosome 8, Lipid droplets 6, Actin filaments 5, Cytoplasmic bodies 5. Skipped (fewer
-  than 5 genes): Focal adhesion sites 4, Centriolar satellite 3, Nucleoli rim 3, Microtubules 2, Endosomes 2, Lysosomes 1,
-  Cytokinetic bridge 1, Midbody 1; none in scope: Aggresome, Cleavage furrow, Kinetochore, Microtubule ends, Midbody ring, Mitotic
-  chromosome, Mitotic spindle, Rods & Rings; the 10 sperm and 4 cilia locations come from other assays. Context: 5,258 of the
-  13,658 genes are single-location; with Enhanced/Supported in the three lines 2,238. MMBU-source evidence (papers only): the MMBU
+  record_fields: [image_url, channel_urls, gene, gene_name, gene_url, antibody, cell_line, hpa_version]   # per-image HPA citation (license.attribution)
+  image_fetch: "data_engine/fetch_lists/hpa_public_images.py (the list fetcher the images ref's needs_human asks for): `list` writes
+    the 9,779 selected fields to data_engine/fetch_lists/hpa_public_images.json and 19,558 URLs (<prefix>_green.jpg and
+    <prefix>_blue.jpg only) to <raw>/_fetch/images/urls.txt; `fetch` passes every URL through the ledger download gate and the
+    exact channel-JPEG pattern, with at most 4 requests in flight and request starts 0.2 s apart, resumable, logged per file
+    (size, sha256) in <raw>/_fetch/images/fetch_log.jsonl and per run in download_log.jsonl"
+  layout_evidence: "Tables read 2026-11-26 after download (sizes equal the refs' bytes): subcell_image_umap_features.tsv 81,139 rows,
+    1,034 columns (file_prefix, 'cell line', antibody, genes, locations, umap2d x/y, umap3d x/y/z, image feature 1-1024);
+    'file_prefix' = 'https:/images/<antibody number>/<plate>_<well>_<field>' -> https://images.proteinatlas.org/<antibody
+    number>/<plate>_<well>_<field>_<green|blue>.jpg (pilot 2026-11-27: 8 files, HTTP 200, RGB JPEGs 1728 or 2048 px);
+    subcellular_location.tsv 13,658 genes with columns Gene, Gene name, Reliability, Main location, Additional location,
+    Extracellular location, Enhanced, Supported, Approved, Uncertain, Single-cell variation intensity, Single-cell variation spatial,
+    Cell cycle dependency, GO id. Registration evidence: https://www.proteinatlas.org/humanproteome/subcellular/data;
+    https://www.proteinatlas.org/ENSG00000134057.xml (HPA030741, imageUrl https://images.proteinatlas.org/30741/800_A6_1_blue_red_green.jpg)"
+size_gb: 4.56                        # measured raw download: tables 2.135 GB + 19,558 channel JPEGs 2.426 GB (derived composites +5.2 GB, regenerable)
+notes: "Fills confocal fluorescence of cultured cells, the weakest modality (registry batch 4 section 4.1, hpa_scc2021 row). Scope
+  (measured 2026-11-26/27 on the 26.0 tables): cell lines U2OS, A-431 and U-251MG, standard fields whose own annotation and whose
+  gene's annotation are the same single location at Enhanced or Supported reliability, locations with at least 5 genes: 16
+  classes, 9,779 fields of 1,821 genes and 2,498 antibodies (U2OS 4,382, A-431 2,740, U-251MG 2,657 fields; per class in
+  adapter_args.expected_selection, skips in adapter_args.selection_stats). The registration estimate (HPA search API: 2,238
+  genes, 19 classes) counted genes, not fields that pass every rule: in the tables 2,381 genes are single-location at
+  Enhanced/Supported and 2,031 of them have a field in the three lines; 95 of those only through multi-gene antibodies, 45 only
+  through non-standard '_cr<hex>' fields, 38 only through multi-location field annotations and 8 otherwise, leaving 1,845
+  genes, of which 24 fall in classes below 5 genes. Lipid droplets, Actin filaments and Cytoplasmic bodies (4 genes each) were
+  therefore removed from labels on 2026-11-27; also below 5 genes: Focal adhesion sites 4, Nucleoli rim 2, Centriolar
+  satellite 2, Endosomes 2, Lysosomes 1, Cytokinetic bridge 1. Images: 19,558 channel JPEGs (green 1,976 MB, blue 450 MB; 2,496
+  fields of 1728 px and 7,283 of 2048 px) fetched 2026-11-27 00:00-01:06 at <= 5 requests/s, 0 failures; protein-channel 99.9th
+  percentile below 64 in 1.5% of 2,091 sampled fields (median 198), so native intensities are kept. Compact cache
+  (/home/prachh/work/mmbu/compact/hpa_public_subcellular): 9,779 records (train 9,055, holdout 724), 0 errors, 5.20 GB of 1280 px
+  JPEGs, --verify ok (2026-11-27). Dedup caveat: GMAI-MMBench's HPA single-cell items may show other channel combinations (e.g.
+  with the red microtubule channel) than these green + blue composites, so a perceptual hash may miss the same field rendered
+  differently. Context: 5,258 of the 13,658 genes are single-location. MMBU-source evidence (papers only): the MMBU
   paper (arXiv 2606.06696v2) names no HPA source but has Confocal Microscopy items in Biology (Fig. 9) and shares authors with
   GMAI-MMBench; GMAI-MMBench (arXiv 2408.03361v7, Table 4 p.32) uses 'Human Protein Atlas - Single Cell Classification' (2,927
   items), whose training images were sampled from HPA's public images (Le et al. 2022); MicroVQA (arXiv 2503.13399v1, Appendix E.1 p.19) names 'established image
