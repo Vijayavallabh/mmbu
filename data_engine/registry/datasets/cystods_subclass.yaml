@@ -65,8 +65,9 @@ split:
     cystods_* entries hold out the same patients."
 tasks:
   - type: ungrounded_classification
-    label_source: "cystods.csv column 'subclass' (data dictionary: 'one of twenty-two subclass labels'); for rows whose subclass
-      is NA the class value NormalMucosa. Rows with a non-empty subclass2 are skipped (two subclasses); one label per image"
+    label_source: "cystods.csv column 'subclass' (data dictionary: 'one of twenty-two subclass labels'; all 22 occur in the
+      fetched table); for rows whose subclass is NA the class value 'Normal mucosa'. Rows with a subclass2 (34) are skipped (two
+      subclasses); one label per image"
   - type: grounded_mask
     label_source: "segmentations/<filename stem>.json (LabelMe, 768 images): outlined ROI polygon(s), labelled with the row's
       subclass. PROPOSED: verify the JSON shape labels on download"
@@ -98,7 +99,7 @@ labels:
   - {native: "ResectionLoop", target: "resection loop", renderings: [ResectionLoop, resectoscope loop], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (foreign body subclasses)"}
   - {native: "BiopsyForcep", target: "biopsy forceps", renderings: [BiopsyForcep, biopsy forcep], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above, spelled 'BiopsyForcep'); doi:10.1038/s41597-026-06887-z Data Records (foreign body subclasses)"}
   - {native: "Stent", target: "stent", renderings: [Stent], synonyms: [], field: "class Foreign", provenance: "cystods_dictionary.csv row 'subclass' (as above); doi:10.1038/s41597-026-06887-z Data Records (foreign body subclasses)"}
-  - {native: "NormalMucosa", target: "normal mucosa", renderings: [NormalMucosa, normal bladder mucosa], synonyms: [normal-appearing urothelium], field: "class 'NormalMucosa' rows, whose subclass is NA (6,386 images)", provenance: "cystods_dictionary.csv row 'class' ('... | NormalMucosa'); doi:10.1038/s41597-026-06887-z Data Records ('Normal mucosa: Images of visually normal-appearing bladder tissue are assigned this class and NA (not applicable) for subclass')"}
+  - {native: "Normal mucosa", target: "normal mucosa", renderings: [Normal mucosa, normal bladder mucosa], synonyms: [normal-appearing urothelium], field: "cystods.csv rows of class 'Normal mucosa' (the table's verbatim class string; the dictionary's 'NormalMucosa' does not occur), whose subclass is NA: 6,386 rows (verified 2026-11-27)", provenance: "cystods_dictionary.csv row 'class' ('... | NormalMucosa'); cystods.csv (OSF version 2) class values; doi:10.1038/s41597-026-06887-z Data Records ('Normal mucosa: Images of visually normal-appearing bladder tissue are assigned this class and NA (not applicable) for subclass')"}
 question:
   options_name: "finding"
   context: "A cystoscopy image of the human lower urinary tract, mostly the urinary bladder, taken under white light or blue
@@ -120,24 +121,24 @@ metadata:
     hexaminolevulinate'). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # proposed data_engine/adapters/custom/cystods.py, shared with cystods_class and cystods_morphology (adapter_args.mode)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the OSF listing of 2026-11-27 and the data dictionary;
-    subclass values, counts, the CSV header spelling and the LabelMe format are unverified."
+  status: "NOT FETCHED, NO ADAPTER (2026-11-27): the OSF image downloads answered HTTP 429 and were stopped (see cystods_class
+    adapter_args.status); the label table was fetched and verified (sha256 = label_table_sha256): subclass values and counts in
+    expected_counts, class strings in subclass_class. Images and the LabelMe polygons against the images are unverified."
   mode: subclass
   root: "_fetch/osf"
   label_table: "cystods.csv"
-  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17; any other hash stops the adapter
-  image_col: filename
-  images: "images/<filename>"
+  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17 (the fetched table matches); any other hash stops the adapter
+  image_col: filename                # the 8-character image stem without extension (verified)
+  images: "images/<filename>.png"
   label_col: subclass
-  normal_rule: "subclass NA (any NA spelling) with class NormalMucosa -> native NormalMucosa; subclass NA with any other class
-    raises"
-  skip_if_set: subclass2             # two subclasses on one image (12 + 4 cases, paper Data Records): not a single-label item here
-  subclass_class: {LowGradePapillary: Malignant, HighGradePapillary: Malignant, CIS: Malignant, PreMalignant: Malignant, BenignNOS: Non-malignant, InflammationNOS: Non-malignant, CCG: Non-malignant, Denuded: Non-malignant, UrothelialPapilloma: Non-malignant, SquamousMetaplasia: Non-malignant, NephrogenicAdenoma: Non-malignant, BenignRare: Non-malignant, UreteralOrifice: Anatomical, ResectionBed: Anatomical, ResectionScar: Anatomical, ProstaticUrethra: Anatomical, Trabeculation: Anatomical, Diverticulum: Anatomical, AirBubble: Foreign, ResectionLoop: Foreign, BiopsyForcep: Foreign, Stent: Foreign}   # paper Data Records; a row whose class disagrees raises
+  normal_rule: "subclass NA with class 'Normal mucosa' -> native 'Normal mucosa'; subclass NA with any other class raises
+    (verified 2026-11-27: NA occurs exactly on the 6,386 'Normal mucosa' rows, the table's only empty-cell spelling is 'NA')"
+  skip_if_set: subclass2             # two subclasses on one image: 34 rows (LowGradePapillary + HighGradePapillary 30, HighGradePapillary + CIS 4; verified): not a single-label item here
+  subclass_class: {LowGradePapillary: Malignant, HighGradePapillary: Malignant, CIS: Malignant, PreMalignant: Malignant, BenignNOS: Non-malignant, InflammationNOS: Non-malignant, CCG: Non-malignant, Denuded: Non-malignant, UrothelialPapilloma: Non-malignant, SquamousMetaplasia: Non-malignant, NephrogenicAdenoma: Non-malignant, BenignRare: Non-malignant, UreteralOrifice: "Anatomical landmarks", ResectionBed: "Anatomical landmarks", ResectionScar: "Anatomical landmarks", ProstaticUrethra: "Anatomical landmarks", Trabeculation: "Anatomical landmarks", Diverticulum: "Anatomical landmarks", AirBubble: "Foreign bodies", ResectionLoop: "Foreign bodies", BiopsyForcep: "Foreign bodies", Stent: "Foreign bodies"}   # paper Data Records, with the table's verbatim class strings; every row of the fetched table agrees; a row whose class disagrees raises
   group_from: "col:pid"
   segmentations: "segmentations/<filename stem>.json for rows with json = 1 (768 LabelMe files)"
   per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}
-  expected_counts: "verify against the fetched table: 1,681 rows with a subclass (998 + 221 + 211 + 251, or with 421 / 41 for
-    the anatomical and foreign classes) and 6,386 NormalMucosa rows; per-subclass counts only in the paper's Fig. 3 image"
+  expected_counts: {"Normal mucosa": 6386, LowGradePapillary: 463, HighGradePapillary: 429, AirBubble: 210, UreteralOrifice: 99, BenignNOS: 97, InflammationNOS: 80, CIS: 71, ResectionBed: 33, ResectionScar: 30, Trabeculation: 21, ResectionLoop: 17, BiopsyForcep: 16, ProstaticUrethra: 15, Diverticulum: 13, CCG: 13, Denuded: 9, UrothelialPapilloma: 9, Stent: 8, SquamousMetaplasia: 5, BenignRare: 4, NephrogenicAdenoma: 4, PreMalignant: 1}   # rows after the 34 subclass2 rows are skipped (8,033), verified on the fetched table 2026-11-27; LowGradePapillary 493 and HighGradePapillary 433 before that skip. PreMalignant has one image
   holdout_namespace: null
 size_gb: 1.628
 notes: "Fine label space of CystoDS (see cystods_class for the cohort and acquisition): four malignant subclasses (grading
