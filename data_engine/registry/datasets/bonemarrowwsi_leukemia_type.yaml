@@ -431,6 +431,8 @@ adapter_args:
     full-resolution quadrants are not used here (they are bonemarrowwsi_cell_type's tiles)"
   tiles: {roi_size: 2048}            # a cell-classification ROI is a square of exactly this side; any other ROI is a monolayer region
   roi_image: {max_side: 1024}
+  # User decision 2026-11-27 (approval of the 2026-11-26 download report): the 184 monolayer regions stay sampled at
+  # per_region 2048 px windows instead of being read whole, and max_glass_frac stays 0.9 (sparse windows are kept).
   region_windows: {size: 2048, per_region: 2, max_glass_frac: 0.9}
   jpeg_quality: 95
   sampling: "every train ROI square plus the monolayer-region windows (2 to 13 ROIs per patient); patient balancing is left to
