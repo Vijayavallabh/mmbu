@@ -85,7 +85,13 @@ split:
     evaluate registration' and that specimen 3 had only two such right-femur views (section 3.1; Supp. Table S-6: specimen 3
     30 images / 24 used, specimen 6 26 / 24). That is a registration-visibility count, not a statement that the femur masks
     are empty, but the femur classes are likely sparse there, so prefer specimen 1, 2, 4 or 5 as the holdout if femur
-    classes must be evaluated (check class pixel counts per specimen on download)."
+    classes must be evaluated (check class pixel counts per specimen on download). Checked on download (2026-11-27): every
+    specimen holds every class, and the femur masks are not sparse in specimen 3 (Left Femur on 14 and Right Femur on 11
+    of its 24 images, each >= 1,000 px; specimen 6: Left Femur on 12 images, 8 of them >= 1,000 px). Core's group hash
+    holds out no specimen at the default 0.08 (hashes 01 0.204, 03 0.696, 02 0.733, 04 0.738, 06 0.918, 05 0.943), so the
+    adapter holds out one whole specimen in that order with at most holdout_max_share (0.15) of the images and at least
+    holdout_min_per_class (10) records of every class on both sides: 01 (111 images, 30%) is too large, so specimen 03
+    (24 images, 6.6%; femur records 14 / 11) is the holdout. No record is tagged official_split val."
 tasks:
   - type: grounded_mask
     label_source: "segs array of the 2x HDF5 (per specimen N x R x C), label values 1-6 = Left Hemipelvis, Right Hemipelvis,
@@ -125,26 +131,37 @@ metadata:
     Introduction: 'Fluoroscopy is the standard imaging modality used to guide hip surgery'. Domains orthopedics and surgery
     (hip surgery navigation); MMBU v2 Fig. 9 places Fluoroscopy under Orthopedics (docs/mmbu_source_coverage.csv). Field values
     from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED, not written: data_engine/adapters/custom/deepfluoro_hip.py = h5py read of projs/segs per specimen + windowing of the log-transformed float projections + per-class masks/boxes
+adapter: custom                      # data_engine/adapters/custom/deepfluoro_hip.py (written 2026-11-27): h5py read of projs/segs per specimen, percentile window of the log-corrected projections, per-class masks and union boxes, whole-specimen holdout
 adapter_args:
-  status: "PROPOSED: verify on download. HDF5 layout from hdf5_layouts/Readme.md (preprocessed file: land-names, then per
-    specimen '01'-'06': projs, segs, lands); dtype and value range of projs not documented"
-  hdf5_member: "ipcai_2020_ds_2x.h5 (expected name inside the zip; verify)"
-  mask_values: {1: "Left Hemipelvis", 2: "Right Hemipelvis", 3: "Vertebrae", 4: "Upper Sacrum", 5: "Left Femur", 6: "Right Femur"}
-  group_from: "specimen group name ('01'-'06')"
-  intensity_rule: "projs are log-transformed line integrals ('bone is bright'); render with a per-image percentile window
-    (e.g. 1st-99th) to 8-bit; optionally also an inverted copy to mimic the raw C-arm display, decided on the contact sheet"
-  min_area: 200
+  status: "WRITTEN 2026-11-27 (366 records = every image of ipcai_2020_ds_2x.h5, all official_split train: train 342
+    (specimens 01, 02, 04, 05, 06) / holdout 24 (specimen 03) / val 0 (no official split); records per label train/holdout:
+    Left Hemipelvis 325/24, Right Hemipelvis 333/24, Vertebrae 334/23, Upper Sacrum 341/24, Left Femur 237/14, Right Femur
+    224/11; union boxes (none for Vertebrae): 349 / 357 / 365 / 251 / 235; 1,140 speckle pieces under fragment_min_area and
+    5 class instances under min_area erased)"
+  hdf5: ipcai_2020_ds_2x.h5          # the zip's only data member besides LICENSE (CC BY-NC 4.0 text); layout read with h5py (adapter docstring)
+  specimens: {"01": 111, "02": 104, "03": 24, "04": 48, "05": 55, "06": 24}   # images per specimen group on disk: projs/segs (N, 718, 718); 366 = the paper's verified images
+  mask_values: {1: "Left Hemipelvis", 2: "Right Hemipelvis", 3: "Vertebrae", 4: "Upper Sacrum", 5: "Left Femur", 6: "Right Femur"}   # segs hold 0-6 only; order checked on label centroids (adapter docstring)
+  group_from: "re:\\.h5#(?P<g>\\d{2})/"   # relpath '<hdf5>#<spec>/<idx>': the group is the specimen
+  window_pct: [1, 99]
+  intensity_rule: "projs are float32 log-corrected projections (-0.002 .. 2.63, bone bright, air ~0); each image is
+    windowed linearly between its 1st and 99th percentiles (all pixels) to 8-bit grey at the native 718 x 718. No inverted
+    copy: question.context says the images are 'shown log-transformed so that bone appears bright'"
+  fragment_min_area: 50              # px; 1,136 of the 1,535 non-largest pieces are speckle under 50 px (617 of them Upper Sacrum)
+  min_area: 200                      # px left after fragment erasure for a class to be listed
   mask_only_labels: [Vertebrae]
+  holdout_specimens: 1               # whole specimens in core's hash order with share <= holdout_max_share and coverage (adapter docstring)
+  holdout_max_share: 0.15
+  holdout_min_per_class: 10
   laterality_note: "Left/right labels refer to patient sides. The README rotates images 180 degrees where needed for
-    patient-up, but no horizontal flip is applied, so the image left-right axis follows the C-arm view; keep labels as given and
+    patient-up, but no horizontal flip is applied. Verified on the segs: the Left Hemipelvis lies right of the Right
+    Hemipelvis in all 342 images that hold both (patient's left on the viewer's right throughout); keep labels as given and
     never mirror-augment"
 size_gb: 0.659
 notes: "Real (not simulated) hip fluoroscopy: 366 verified images of six cadaveric lower torsos (3 M / 3 F, 57-94 years) at
   various C-arm poses, with six bone classes and 14 bilateral landmarks (FH, GSN, IOF, MOF, SPS, IPS, ASIS; landmarks not
-  registered, no point task type). Training records: 366 images (about 300 after a one-specimen holdout), each with 4-6
-  classes. MMBU link: Fluoroscopy is an MMBU submodality with about 870 items (Fig. 3b) and no registered source; Fig. 9
-  lists it under Orthopedics, which this hip dataset fits (docs/mmbu_source_coverage.csv, candidates
+  registered, no point task type). Records (verified 2026-11-27): 366 images, 342 train + 24 holdout (specimen 03), each
+  with 3-6 classes after cleaning. MMBU link: Fluoroscopy is an MMBU submodality with about 870 items (Fig. 3b) and no
+  registered source; Fig. 9 lists it under Orthopedics, which this hip dataset fits (docs/mmbu_source_coverage.csv, candidates
   annotatedhipfluoroscopydataset). NC licence, so nc_hidden_only. The full-resolution file (also CC BY-NC 4.0) holds the
   CT volumes of the same specimens; not needed here. Hash-dedup every image against the reference sets before use
   (docs/compliance.md section 4)."
