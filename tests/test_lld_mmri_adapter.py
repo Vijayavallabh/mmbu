@@ -1,9 +1,11 @@
 """LLD-MMRI adapter on synthetic fixtures: refuses to run without the official split lists, split-list checks (only the
 training list's labels are parsed), validation and test cases never opened under the registry's train-only split.use
 (user decision 2026-11-27), validation tagged val when split.use includes it, radiological orientation from the affine
-(box and mask through the same transform), both modes (lesion_type parts, phase), common canvas across phases, the
-training-only allow list for the hf route (and the repo paths it lets a snapshot fetch), the registry entries, and,
-while the raw files are on disk, the real split lists and the fetched files."""
+(box and mask through the same transform), both modes (lesion_type parts, phase), common canvas across phases,
+detection_ok false on every record of both modes (one annotated lesion per patient, audit 2026-11-27: box- and
+mask-grounded only, never detection) and the refusal of detection_ok true, the training-only allow list for the hf
+route (and the repo paths it lets a snapshot fetch), the registry entries, and, while the raw files are on disk, the
+real split lists and the fetched files."""
 import copy
 import json
 import re
@@ -19,6 +21,7 @@ from PIL import Image
 
 from data_engine.adapters.core import AdapterError, iter_dataset
 from data_engine.adapters.custom import lld_mmri as m
+from data_engine.build_shards import eligible
 from data_engine.download import hf_allow_patterns
 from data_engine.fetchers import load_config
 from data_engine.registry.ledger import DATASETS
@@ -145,7 +148,10 @@ def test_lesion_records_orientation_and_guards(tmp_path):
     for r in recs:
         assert r["labels"] == [names[CASES[r["group"]]]] == r["box_labels"] == r["mask_labels"]
         assert r["official_split"] == "train"
-        assert r["count"] is None and r["detection_ok"] and r["plane"] == "axial" and r["mask_values"] == {"1": r["labels"][0]}
+        assert r["count"] is None and r["plane"] == "axial" and r["mask_values"] == {"1": r["labels"][0]}
+        # one annotated lesion per patient: the box is a single target, never the slice's complete lesion set
+        assert r["detection_ok"] is False and not eligible(r, "detection") and not eligible(r, "counting")
+        assert eligible(r, "grounded_box") and eligible(r, "grounded_mask") and eligible(r, "ungrounded_classification")
         part = next(p for p in LESION["adapter_args"]["parts"] if JSON_PHASE.get(p["phase"], p["phase"]) == r["phase"])
         assert r["context_override"] == part["context"]
         mask = np.asarray(Image.open(r["mask"]))
@@ -198,9 +204,24 @@ def test_phase_mode_common_canvas_and_unlisted_cases(tmp_path):
     assert {l for r in recs for l in r["labels"]} == natives
     assert not st["geom:pixel_spacing_differs_from_annotation"] and not st["skip:annotation_box_outside_volume"]
     assert all(r["size"] == [64, 64] and not r["boxes"] and r["mask"] is None and "context_override" not in r for r in recs)
+    assert all(r["detection_ok"] is False and not eligible(r, "detection") for r in recs)
     assert all(Image.open(r["image"]).size == (64, 64) for r in recs)
     assert Counter(r["labels"][0] for r in recs) == {n: 4 for n in natives}        # 2 cases x 2 lesion slices
     assert Counter(r["official_split"] for r in recs) == {"train": 32}
+
+
+@pytest.mark.parametrize("base", [LESION, PHASE], ids=["lesion_type", "phase"])
+def test_detection_ok_true_is_refused_before_any_read(tmp_path, base):
+    # a raw dir that does not exist: the refusal comes before the annotation, the split lists or any volume is looked at
+    with pytest.raises(AdapterError, match="detection_ok must be false"):
+        run(entry(base, detection_ok=True), tmp_path / "no_raw", tmp_path)
+    raw = make_raw(tmp_path, lists=("train", "val"))
+    one_part = {"parts": [base["adapter_args"]["parts"][0]]} if "parts" in base["adapter_args"] else {}
+    recs, _ = run(entry(base, detection_ok=False, **one_part), raw, tmp_path)
+    no_key = entry(base, **one_part)
+    no_key["adapter_args"].pop("detection_ok", None)                    # without the key: false as well
+    recs_default, _ = run(no_key, raw, tmp_path)
+    assert recs and len(recs_default) == len(recs) and all(r["detection_ok"] is False for r in recs + recs_default)
 
 
 def test_allow_list_holds_training_patients_only(tmp_path):
@@ -240,8 +261,15 @@ def test_registry_entries_agree_with_the_module():
     assert set(b["label_values"]) == set(HF_PHASES) == {p["phase"] for p in a["parts"]}
     assert set(b["label_values"].values()) == {lab["native"] for lab in PHASE["labels"]}
     for k in ("split_lists", "expected_counts", "annotation_file", "hf_root", "phase_name_map", "canvas", "pad_square",
-              "mri_percentiles"):
+              "mri_percentiles", "detection_ok"):
         assert a[k] == b[k], k
+    # one annotated lesion per patient (audit 2026-11-27): no record holds a slice's complete lesion set, so both entries
+    # declare detection_ok false and list no detection (or counting) task; the single-target box- and mask-grounded
+    # tasks stay on the lesion-type entry
+    assert a["detection_ok"] is False
+    assert [t["type"] for t in LESION["tasks"]] == ["ungrounded_classification", "grounded_box", "grounded_mask"]
+    assert [t["type"] for t in PHASE["tasks"]] == ["ungrounded_classification"]
+    assert all("detection_ok false" in t["label_source"] for t in LESION["tasks"] if t["type"].startswith("grounded"))
     assert a["expected_counts"] == {"train": 316, "val": 78, "test": 104}
     assert a["split_lists"] == {s: f"_fetch/split_lists/labels/{s}.txt" for s in ("train", "val", "test")}
     # train only (user decision 2026-11-27); the validation set stays documented as the official validation split

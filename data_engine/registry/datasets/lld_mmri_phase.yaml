@@ -59,7 +59,7 @@ metadata:
   provenance: "arXiv 2402.17246 section 4.1 (eight phases per lesion; Ningbo Medical Center Lihuili Hospital); stain is null because contrast is the label for four of the eight classes and the agent is not named; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom
 adapter_args:
-  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/lld_mmri.py mode phase, tests/test_lld_mmri_adapter.py; run on the real data): same official split lists and training-only fetch as lld_mmri_lesion_type (user decision 2026-11-27: train only; 316 training patients, no validation or test patient file on disk). 6,972 records from 2,528 volumes (train 6,416 / holdout 556 / val 0; 291 + 25 patients, the same holdout patients as lld_mmri_lesion_type): C+V 941, C+Delay 939, C+A 935, C-pre 930, T2WI 827, DWI 818, In Phase 796, Out Phase 786; every volume found the annotation item of its file-name phase (no cross_check drop); compact cache verified"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/lld_mmri.py mode phase, tests/test_lld_mmri_adapter.py; run on the real data): same official split lists and training-only fetch as lld_mmri_lesion_type (user decision 2026-11-27: train only; 316 training patients, no validation or test patient file on disk). 6,972 records from 2,528 volumes (train 6,416 / holdout 556 / val 0; 291 + 25 patients, the same holdout patients as lld_mmri_lesion_type): C+V 941, C+Delay 939, C+A 935, C-pre 930, T2WI 827, DWI 818, In Phase 796, Out Phase 786; every volume found the annotation item of its file-name phase (no cross_check drop); compact cache verified. Audit fix 2026-11-27: every record carries detection_ok false (as lld_mmri_lesion_type; no boxes here), the same 6,972 records otherwise; cache rebuilt and verified"
   mode: phase
   hf_root: "_hf/wanglab__LLD-MMRI-MedSAM2"
   annotation_file: "_downloads/LLD_MMRI_Annotation.json"
@@ -70,6 +70,7 @@ adapter_args:
   canvas: 512                        # every phase rendered to the same 512 x 512 canvas, so matrix size and spacing do not give the phase away
   pad_square: true
   mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]
+  detection_ok: false                # every record carries false (no boxes here; one annotated lesion per patient, see lld_mmri_lesion_type, audit 2026-11-27); the adapter refuses true
   workers: 4
   images: "images/<case>_<k>_<phase>_0000.nii.gz (HF); label = <phase>, with InPhase -> 'In Phase' and OutPhase -> 'Out Phase'"
   label_values: {"C-pre": "C-pre", "C+A": "C+A", "C+V": "C+V", "C+Delay": "C+Delay", "T2WI": "T2WI", "DWI": "DWI", "InPhase": "In Phase", "OutPhase": "Out Phase"}

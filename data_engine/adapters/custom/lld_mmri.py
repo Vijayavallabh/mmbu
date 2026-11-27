@@ -29,10 +29,14 @@ decision 2026-11-27). With val in split.use, validation cases would be tagged of
 Modes (adapter_args.mode):
   lesion_type  per selected lesion slice: labels [category native], boxes [the annotation box of the slice], box_labels,
                the lesion mask when it agrees with the box (mask_values {'1': native}), count None (other lesions of the
-               liver are not annotated), detection_ok = adapter_args.detection_ok (the registry tasks list detection; one
-               annotated lesion per patient), context_override = the part's context. adapter_args.parts run one phase each.
+               liver are not annotated), context_override = the part's context. adapter_args.parts run one phase each.
   phase        per selected lesion slice of every phase volume: labels [phase native] (label_values maps the file-name
                phase), no boxes or masks; the entry's question context names no phase.
+Detection (audit 2026-11-27): every record of both modes carries detection_ok False. Only one lesion per patient is
+annotated, so in a multi-lesion liver a slice's box is not its complete lesion set, and a 'detect all lesions' answer
+with that one box would teach false negatives. The box and the mask serve the single-target grounded_box and
+grounded_mask tasks only (the drawn region is classified; data_engine.build_shards.eligible keeps detection_ok False
+records out of detection). The adapter refuses adapter_args.detection_ok true before reading anything.
 Slices: the annotated slices of the phase whose box area reaches min_area_frac of the largest, evenly spaced up to
 max_slices, always with the largest (the only one with msv_ok). Rendering: the slice is put in radiological display from
 the NIfTI affine (the closest canonical RAS slice, as nibabel.as_closest_canonical, then the generic _display: patient
@@ -40,8 +44,8 @@ right on the viewer's left, anterior / superior up), resampled to square pixels,
 adapter_args.canvas and centred on a square canvas (matrix size and spacing differ between phases, so the image geometry
 must not give the phase away), with one MRI percentile window per volume seeded by case and phase (both entries write the
 same PNG). Box and mask go through the same transform. PNGs: <raw>/_derived/lld_mmri_<render params hash>/.
-Group = the case (one lesion per patient); holdout = core's group hash under download_group lld_mmri (same patients in
-both entries). Volumes are rendered by a small process pool (adapter_args.workers, at most 4: shared node).
+Group = the case (one annotated lesion per patient); holdout = core's group hash under download_group lld_mmri (same
+patients in both entries). Volumes are rendered by a small process pool (adapter_args.workers, at most 4: shared node).
 
 CLI: `uv run python -m data_engine.adapters.custom.lld_mmri allow-list` checks the same split files and writes fetch_config
 lld_mmri.hf.allow_from (training patients only, both case-name forms) for data_engine.download.
@@ -393,6 +397,9 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     mode = a.get("mode")
     if mode not in ("lesion_type", "phase"):
         raise AdapterError(f"lld_mmri: adapter_args.mode must be lesion_type or phase, got {mode!r}")
+    if a.get("detection_ok", False):
+        raise AdapterError("lld_mmri: adapter_args.detection_ok must be false: one lesion per patient is annotated, so a "
+                           "slice's box is not its complete lesion set (detection would teach false negatives)")
     ann, keys = annotation_keys(ctx.raw / a["annotation_file"])
     split, train_labels, _ = load_splits(ctx.raw, a, keys)          # refuses to run without the official lists
     names = {int(v): k for k, v in ann["Category_info"].items() if isinstance(v, int) and v >= 0}
@@ -443,7 +450,6 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                      "boxes": {str(z): b for z, b in boxes.items()}, "pixel_spacing": items[0].get("pixel_spacing"),
                      "seed": f"lld_mmri::{key}::{phase}", "params": p, "out_dir": str(out_dir),
                      "meta": {"split": s, "native": native, "phase_native": items[0].get("phase")}})
-    detection_ok = bool(a.get("detection_ok", True))
     for job, (slices, stats) in _run(jobs, min(MAX_WORKERS, int(a.get("workers", MAX_WORKERS)))):
         ctx.stats.update(stats)
         meta = job["meta"]
@@ -451,9 +457,10 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         rel = Path(job["image"]).relative_to(ctx.raw).as_posix()
         for f in slices:
             fields = {"group_override": job["case"], "labels": [meta["native"]], "size": f["size"], "case": job["case"],
-                      "phase": meta["phase_native"], "plane": f["plane"], "slice_index": f["z"], "msv_ok": f["msv_ok"]}
+                      "phase": meta["phase_native"], "plane": f["plane"], "slice_index": f["z"], "msv_ok": f["msv_ok"],
+                      "detection_ok": False}                      # one annotated lesion per patient (module docstring)
             if mode == "lesion_type":
-                fields.update(boxes=[f["box"]], box_labels=[meta["native"]], count=None, detection_ok=detection_ok,
+                fields.update(boxes=[f["box"]], box_labels=[meta["native"]], count=None,
                               mask_box_iou=f.get("mask_box_iou"))
                 if f.get("mask"):
                     fields.update(mask=f["mask"], mask_values={"1": meta["native"]}, mask_labels=[meta["native"]])
