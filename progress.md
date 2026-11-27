@@ -801,3 +801,13 @@
        goes to 0.3 (the 9B teacher's dose).
     4. The choice applies to the 0.8B v8 SFT data and its KD stage. The 9B keeps 0.3 unless its probes show a large
        remaining rotated gap. No public-dev score is used for this decision (compliance section 2).
+- 2026-11-27 06:40 Dose experiment running (logs/dose_v8.log): the data agent built sft/v8_dih00 / v8_dih15 / v8_dih50
+  (632,249 rows each; transformed CT/MRI/PET rows 0 / 22,480 (9.93%) / 75,250 (33.24%) of 226,382, v8 = 45,083
+  (19.91%); every other row byte-identical to sft/v8; transformed sets nest with the same op; verify_v8 0 problems;
+  scripts in /home/prachh/work/mmbu/v8/dihedral_variants.*; the variants reuse v8/processed, so v8 must stay in
+  place). Arms training: dose30 GPU 0, dose00 GPU 1, dose15 GPU 2, dose50 GPU 7 (about 6 h each).
+  - 9B rotation probes (same 1,169 items; original / rotated / delta):
+    - 9B v6 (no augmentation) 0.6972 / 0.5210 / -0.176;
+    - 9B v7 (0.3) 0.7006 / 0.6501 / -0.051.
+    For the 9B the augmentation is free: original-orientation accuracy is unchanged (+0.3) and rotated items gain 12.9
+    points. The 9B keeps 0.3 (rule 4: the remaining gap of -5.1 matches the 0.8B's at the same dose).
