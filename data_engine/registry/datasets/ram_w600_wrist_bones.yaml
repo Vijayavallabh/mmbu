@@ -123,8 +123,15 @@ metadata:
     (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # PROPOSED data_engine/adapters/custom/ram_w600.py (module = download_group), mode bones; shared with ram_w600_erosion_score (mode erosion)
 adapter_args:
-  status: "PROPOSED: verify on download (BMP and .npy shapes and alignment, channel order against the README table, Metadata.xlsx
-    InstitutionName of every record, absence of EXT_* and val/test files)"
+  status: "BLOCKED 2026-11-27 (HF gate not accepted; no data byte fetched, no adapter written). The allow list is built and
+    checked (data_engine/fetch_lists/ram_w600_allow.py -> raw/ram_w600/_fetch/hf/allow_ids.json: 263 segmentation + 460 erosion
+    ids, 554 together, 3,746 files + 5 label/metadata files; drops equal both cross_task_drop lists). Accepting the auto gate with
+    the team token failed: POST https://huggingface.co/datasets/TokyoTechMagicYang/RAM-W600/ask-access -> HTTP 403 (HTML page),
+    and the download stops with GatedRepoError 403 'Access to dataset TokyoTechMagicYang/RAM-W600 is restricted and you are not
+    in the authorized list'. Needed: a person logged in as the team HF account clicks 'Agree and access repository' on the
+    dataset page (WS0-authorised), then `uv run python -m data_engine.download ram_w600_wrist_bones`. Still to verify on
+    download: BMP and .npy shapes and alignment, channel order against the README table, Metadata.xlsx InstitutionName of every
+    record, absence of EXT_* and val/test files)"
   mode: bones
   images: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/images/<id>.bmp"
   masks: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/masks/train/<id>.npy"
