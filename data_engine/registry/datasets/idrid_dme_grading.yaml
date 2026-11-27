@@ -44,8 +44,8 @@ split:
     every Set-A image whose perceptual hash matches a segmentation testing-set (Set-B) image (idrid_segmentation.yaml), because
     both parts come from the same 516-image collection. Skip training images without a CSV row (DataPort user comment, 2024-06-20).
     Verified 2026-11-27 on the extracted training members: each of the 413 training images has exactly one CSV row (no unlabeled
-    image). 42 of the 54 segmentation training images are copies of grading training images and 2 more are other photographs
-    of an eye seen here, so the three IDRiD entries share near-duplicate groups over both parts (data_engine/adapters/custom/idrid.py).
+    image). 42 of the 54 segmentation training images are copies of grading training images and 4 more are other photographs
+    of an eye seen here, so the three IDRiD entries share same-eye groups over both parts (data_engine/adapters/custom/idrid.py).
     The Set-B dedup above is PENDING: it needs the segmentation testing images hashed as a reference set (a user decision; no
     testing member was extracted or read), so the entry carries a training_hold until then.'
 tasks:
@@ -102,8 +102,10 @@ adapter_args:
   mode: dme_grading
   status: 'WRITTEN 2026-11-27 (data_engine/adapters/custom/idrid.py, tests/test_idrid_adapter.py): layout, CSV header and per-grade
     counts verified on the 413 extracted training images and the training-labels CSV (the testing set was never extracted);
-    407 records after the duplicate rule, train 383 / holdout 24 by near-duplicate group (grade 0: 161 / 13, 1: 36 / 3, 2: 186
-    / 8); contact sheet reviewed, compact cache built and verified; training_hold until the cross-part test dedup is decided'
+    401 records after the duplicate rule, train 376 / holdout 25 by same-eye group (grade 0: 157 / 14, 1: 34 / 3, 2: 185 /
+    8); audit fix 2026-11-27: the same-eye linker (same_eye) is merged into the groups (409 over both parts; before: 407
+    records, train 383 / holdout 24 by long-hash group, with 046 held out and its same-eye photograph 404 trained on);
+    contact sheet reviewed, compact cache rebuilt and verified; training_hold until the cross-part test dedup is decided'
   images: B. Disease Grading/1. Original Images/a. Training Set/IDRiD_<nnn>.jpg (413 RGB JPEGs, 4288 x 2848, nnn = 001..413)
   label_file: B. Disease Grading/2. Groundtruths/a. IDRiD_Disease Grading_Training Labels.csv
   csv_format: 'verified 2026-11-27: CRLF, header ''Image name,Retinopathy grade,Risk of macular edema '' (trailing space in the
@@ -120,12 +122,24 @@ adapter_args:
       0: 177
       1: 41
       2: 195
-  near_dup_max_dist: 0.18            # long-hash distance linking copies and same-eye photographs across both parts (adapter docstring)
+  near_dup_max_dist: 0.18            # long-hash distance linking copies (and the closest same-eye photographs) across both parts
+  same_eye:                          # same-eye linker, merged with the long-hash clusters (adapter docstring, Groups); identical in the three IDRiD entries
+    work_width: 268                  # px: the 4288 x 2848 photographs at 1/16 (268 x 178)
+    centre: [0.4627, 0.5]            # field-of-view centre as a fraction of width / height (x 1984, y 1424 px; FOV diameter about 3,416 px)
+    crop: 140                        # px square around the centre: its corners lie 99 px out, inside the field of view (about 107 px)
+    sigma: 2.5                       # px: dark high-pass = Gaussian blur of the green channel minus itself, clipped at 0
+    max_deg: 10                      # rotations searched: -10 .. +10 degrees in step_deg steps (largest found: 6 degrees)
+    step_deg: 0.5
+    max_shift: 60                    # px per axis at work_width (960 px at 4288; largest found: 34)
+    min_ncc: 0.5                     # link cutoff: same-eye pairs 0.555-0.896, copies >= 0.986, other pairs <= 0.454
+    report_ncc: 0.35                 # pairs scoring >= this are kept in <raw>/_derived/same_eye_links.json for review
   duplicates: 'verified 2026-11-27: 5 byte-identical pairs in the grading training set (IDRiD_021 = 391, 028 = 327, 045 = 333,
-    073 = 375, 079 = 279) and one same-eye pair (013 ~ 397, long-hash 0.139, darker exposure). The grades of a near-duplicate
-    group must agree, else none of its images is used: the DME grades conflict only in 045/333 (0 vs 1), so both are dropped;
-    the copies 391, 327, 375 and 279 collapse onto 021, 028, 073 and 079, and 013 and 397 (both 0) stay as two records of one
-    group. Records: 407 (grades 0-2: 174 / 39 / 194).'
+    073 = 375, 079 = 279), one same-eye pair within long-hash 0.18 (013 ~ 397, long-hash 0.139, darker exposure) and 6 more
+    same-eye pairs found by the same-eye linker (319 ~ 338, 133 ~ 282, 038 ~ 126, 043 ~ 401, 046 ~ 404, 339 ~ 354; long-hash
+    0.26-0.36). The grades of a group must agree, else none of its images is used: the DME grades conflict in 045/333 (0 vs
+    1), 133/282 (0 vs 1), 038/126 (0 vs 2) and 043/401 (0 vs 1), so those 8 images are dropped; the copies 391, 327, 375 and
+    279 collapse onto 021, 028, 073 and 079, and the agreeing same-eye pairs (013/397, 319/338, 046/404, 339/354) stay as two
+    records of one group each. Records: 401 (grades 0-2: 171 / 37 / 193).'
   layout_evidence: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions, part
     B: ground-truth labels for DR and DME severity grade in CSV files, divided into train and test set); column description
     in https://doi.org/10.3390/data3030025 Sec. 2.2. Verified 2026-11-27 on the 416 extracted members of B. Disease Grading.zip

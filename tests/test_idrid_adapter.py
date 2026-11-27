@@ -1,8 +1,9 @@
-"""IDRiD adapter (idrid_dr_grading, idrid_dme_grading, idrid_segmentation): the training-only layout guard (a testing folder
-or the testing-labels CSV raises before anything is read), near-duplicate groups shared by both parts and all three entries,
-the grading CSV (stripped header, pinned counts, rows vs images), label conflicts and byte-identical copies in a
-near-duplicate group, the per-class masks (palette indices, missing / small masks, overlap priority, boxes from each class's
-own mask), the registry entries and their training hold, and checks on the real extracted members when they are on disk."""
+"""IDRiD adapter (idrid_dr_grading, idrid_dme_grading, idrid_segmentation): the training-only layout guard (a testing
+folder or the testing-labels CSV raises before anything is read), groups shared by both parts and all three entries
+(long-hash near-duplicates merged with the same-eye linker's masked-NCC links), the grading CSV (stripped header, pinned
+counts, rows vs images), label conflicts and byte-identical copies in a group, the per-class masks (palette indices,
+missing / small masks, overlap priority, boxes from each class's own mask, per-class box rules), the registry entries
+and their training hold, and checks on the real extracted members and caches when they are on disk."""
 import copy
 import json
 from collections import Counter
@@ -11,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import yaml
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from data_engine.adapters.core import AdapterError, iter_dataset, raw_available
 from data_engine.adapters.custom import idrid as m
@@ -26,9 +27,14 @@ W, H = 64, 48
 # grading fixture: image -> (DR grade, DME grade); 003 = byte copy of 001 (DR agrees, DME conflicts), 006 = darker copy of
 # 004 (DR conflicts, DME agrees), 007 has no CSV row; seg 01 = byte copy of 002, seg 02 = re-encoded 005, seg 03 is unique
 GRADES = {"001": ("1", "0"), "002": ("0", "0"), "003": ("1", "1"), "004": ("2", "2"), "005": ("4", "2"), "006": ("3", "2")}
-SMALL_SEG = {"min_mask_area_frac": 0.005, "min_box_side_frac": 0.05, "box_min_area": 4,
+# the registry's box rules scaled to the 64 x 48 fixture: Microaneurysms never boxed (registry), Hard Exudates need a
+# shorter side >= 0.12 x 64 = 7.7 px, every other class >= 0.05 x 64 = 3.2 px
+SEG_CLASSES = [dict(c, **({"min_box_side_frac": 0.12} if c["native"] == "Hard Exudates" else {}))
+               for c in E["idrid_segmentation"]["adapter_args"]["mask_classes"]]
+SMALL_SEG = {"min_mask_area_frac": 0.005, "min_box_side_frac": 0.05, "box_min_area": 4, "mask_classes": SEG_CLASSES,
              "expected_mask_files": {"Microaneurysms": 2, "Haemorrhages": 1, "Hard Exudates": 1, "Soft Exudates": 0,
                                      "Optic Disc": 3}}
+FAST_EYE = {"max_deg": 1.0}                 # fixture runs: 5 rotations instead of the registry's 41
 
 
 def _noise(seed: int) -> np.ndarray:
@@ -81,7 +87,8 @@ def make_raw(tmp: Path) -> Path:
     _mask(gt / "1. Microaneurysms/IDRiD_01_MA.tif", [(2, 2, 7, 7), (10, 2, 12, 4)])     # 25 px + a 4-px speck
     _mask(gt / "1. Microaneurysms/IDRiD_02_MA.tif", [(30, 30, 33, 33)])                # 9 px < 20.5 px: left out
     _mask(gt / "2. Haemorrhages/IDRiD_01_HE.tif", [(36, 10, 46, 20)])                  # overlaps the disc
-    _mask(gt / "3. Hard Exudates/IDRiD_02_EX.tif", [(5, 30, 15, 40), (20, 30, 22, 44)])  # 2-px wide streak: no box
+    _mask(gt / "3. Hard Exudates/IDRiD_02_EX.tif",                                     # 10 x 10 box; a 2-px streak and
+          [(5, 30, 15, 40), (20, 30, 22, 44), (40, 40, 45, 45)])                       # a 5 x 5 spot: under 7.7 px
     for n in ("01", "02", "03"):
         _mask(gt / f"5. Optic Disc/IDRiD_{n}_OD.tif", [(40, 12, 56, 28)])
     (gt / "4. Soft Exudates").mkdir(parents=True)
@@ -90,6 +97,7 @@ def make_raw(tmp: Path) -> Path:
 
 def _entry(kind: str, **args) -> dict:
     e = copy.deepcopy(E[kind])
+    e["adapter_args"]["same_eye"].update(FAST_EYE)
     e["adapter_args"].update(args)
     if kind == "idrid_segmentation":
         e["adapter_args"].update({k: v for k, v in SMALL_SEG.items() if k not in args})
@@ -173,12 +181,15 @@ def test_segmentation_masks_priority_and_boxes(tmp_path):
     assert Path(r1["mask"]).parent.name.startswith("labelmaps_") and Path(r1["mask"]).parent.parent.name == "_derived"
     boxes = dict(zip(r1["box_labels"], r1["boxes"]))
     assert boxes["Optic Disc"] == [40.0, 12.0, 16.0, 16.0]             # the disc's own mask, not the priority-cut map
-    assert boxes["Microaneurysms"] == [2.0, 2.0, 5.0, 5.0] and r1["box_labels"].count("Microaneurysms") == 1
-    assert r1["count"] == 3 and r1["size"] == [W, H] and r1["official_split"] == "train"
+    assert boxes["Haemorrhages"] == [36.0, 10.0, 10.0, 10.0]
+    assert "Microaneurysms" not in r1["box_labels"]                     # a mask label, never a detection target
+    assert r1["count"] == 2 and r1["size"] == [W, H] and r1["official_split"] == "train"
     r2 = by["IDRiD_02"]
     assert r2["mask_labels"] == ["Hard Exudates", "Optic Disc"] and r2["box_labels"] == ["Hard Exudates", "Optic Disc"]
+    assert r2["boxes"][0] == [5.0, 30.0, 10.0, 10.0]                   # the 5 x 5 spot passes 3.2 px, not 7.7 px
     assert by["IDRiD_03"]["mask_labels"] == ["Optic Disc"]
-    assert st["small_mask:Microaneurysms"] == 1 and st["small_box:Microaneurysms"] == 1 and st["small_box:Hard Exudates"] == 1
+    assert st["small_mask:Microaneurysms"] == 1 and st["not_boxed:Microaneurysms"] == 1
+    assert st["small_box:Hard Exudates"] == 2 and not st.get("small_box:Microaneurysms")
     assert st["missing_mask:Soft Exudates"] == 3 and st["missing_mask:Hard Exudates"] == 2
     by2, _ = _run(raw, "idrid_segmentation")                              # label maps are reused, output unchanged
     assert {k: (r["mask_values"], r["boxes"], r["group"]) for k, r in by2.items()} == \
@@ -194,6 +205,93 @@ def test_groups_are_shared_by_all_three_entries(tmp_path):
     assert seg["IDRiD_02"]["group"] == dr["IDRiD_005"]["group"] == dme["IDRiD_005"]["group"]      # re-encoded copy
     assert seg["IDRiD_02"]["split"] == dr["IDRiD_005"]["split"] == dme["IDRiD_005"]["split"]
     assert seg["IDRiD_03"]["group"] == f"{SEG_IMG}/IDRiD_03.jpg"
+
+
+def test_box_rules_need_known_mask_class_keys(tmp_path):
+    raw = make_raw(tmp_path)
+    bad = [dict(c, min_box_side=0.1) if c["native"] == "Hard Exudates" else c for c in SEG_CLASSES]
+    with pytest.raises(AdapterError, match="unknown mask_classes keys"):
+        _run(raw, "idrid_segmentation", _entry("idrid_segmentation", mask_classes=bad))
+
+
+# ---- same-eye linker -----------------------------------------------------------------------------------------------
+def _curves(seed: int, n: int = 70) -> list:
+    """Random smooth dark polylines ('vessels') in a 536 x 356 frame: (points, width)."""
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n):
+        x, y, a = rng.uniform(60, 440), rng.uniform(30, 326), rng.uniform(0, 2 * np.pi)
+        pts = [(x, y)]
+        for _ in range(10):
+            a += rng.normal(0, 0.35)
+            x, y = x + 12 * np.cos(a), y + 12 * np.sin(a)
+            pts.append((x, y))
+        out.append((pts, int(rng.integers(2, 6))))
+    return out
+
+
+def _fundus(path: Path, curves: list, rot: float = 0.0, shift=(0, 0), gain: float = 1.0, blobs: int = 0) -> None:
+    """A fundus-like JPEG (536 x 356): the curves dark on a bright field, rotated by `rot` degrees about the
+    field-of-view centre and shifted, with another exposure (`gain`) and `blobs` bright spots ('exudates', which change
+    between visits); outside the field of view (radius 213 px around x 248, y 178, as in IDRiD) it is black."""
+    im = Image.new("L", (536, 356), 175)
+    d = ImageDraw.Draw(im)
+    for pts, width in curves:
+        d.line(pts, fill=70, width=width, joint="curve")
+    im = im.rotate(rot, resample=Image.BILINEAR, center=(248, 178), translate=shift, fillcolor=175)
+    a = np.asarray(im, np.float32) * gain
+    rng = np.random.default_rng(len(curves) + blobs)
+    yy, xx = np.mgrid[0:356, 0:536]
+    for _ in range(blobs):
+        cx, cy, r = rng.uniform(150, 350), rng.uniform(90, 270), rng.uniform(2, 5)
+        a[(xx - cx) ** 2 + (yy - cy) ** 2 <= r * r] = 250
+    a[(xx - 248) ** 2 + (yy - 178) ** 2 > 213 ** 2] = 0
+    rgb = np.stack([a, a * 0.6, a * 0.3], -1).clip(0, 255).astype(np.uint8)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(rgb).save(path, format="JPEG", quality=90)
+
+
+def test_same_eye_linker_links_another_photograph_of_one_eye(tmp_path):
+    eye1, eye2 = _curves(1), _curves(2)
+    files = {"a.jpg": (eye1, {}), "b.jpg": (eye1, {"rot": 2.0, "shift": (9, -6), "gain": 0.8, "blobs": 40}),
+             "c.jpg": (eye2, {}), "d.jpg": (eye2, {"rot": -6.5, "shift": (-20, 12), "gain": 1.1})}
+    paths = {}
+    for name, (curves, kw) in files.items():
+        _fundus(tmp_path / "img" / name, curves, **kw)
+        paths[name] = tmp_path / "img" / name
+    spec = E["idrid_segmentation"]["adapter_args"]["same_eye"]          # the registry settings, unchanged
+    cache = tmp_path / "_derived" / "same_eye_links.json"
+    links, n_scored = m.same_eye_links({"a.jpg": paths["a.jpg"], "b.jpg": paths["b.jpg"], "c.jpg": paths["c.jpg"],
+                                        "d.jpg": paths["d.jpg"]}, spec, cache)
+    found = {(a, b): (ncc, deg) for a, b, ncc, deg, _, _ in links}
+    assert set(found) == {("a.jpg", "b.jpg"), ("c.jpg", "d.jpg")}, links       # different eyes stay apart
+    assert all(ncc >= spec["min_ncc"] for ncc, _ in found.values())
+    assert abs(abs(found[("a.jpg", "b.jpg")][1]) - 2.0) <= 0.5 and abs(abs(found[("c.jpg", "d.jpg")][1]) - 6.5) <= 0.5
+    c = json.loads(cache.read_text())
+    assert c["method"] == m.SAME_EYE_METHOD and c["pairs"] == 6 and len(c["images"]) == 4
+    assert n_scored == len(c["scored"]) and all(s[2] >= spec["report_ncc"] for s in c["scored"])
+    assert m.same_eye_links({"a.jpg": paths["a.jpg"]}, spec, tmp_path / "one.json") == ([], 0)   # no pair to score
+
+
+def test_same_eye_cache_is_reused_and_invalidated(tmp_path, monkeypatch):
+    raw = make_raw(tmp_path)
+    _run(raw, "idrid_dme_grading")
+    cache = raw / "_derived" / "same_eye_links.json"
+    c = json.loads(cache.read_text())
+    assert c["params"]["max_deg"] == 1.0 and len(c["images"]) == 10 and c["pairs"] == 45
+    monkeypatch.setattr(m, "score_pairs", lambda *a, **k: (_ for _ in ()).throw(AssertionError("recomputed")))
+    _run(raw, "idrid_segmentation")                                     # same images and settings: read from the cache
+    _jpg(raw / SEG_IMG / "IDRiD_03.jpg", _noise(98), quality=70)        # another file under the same name
+    with pytest.raises(AssertionError, match="recomputed"):
+        _run(raw, "idrid_segmentation")
+
+
+def test_merge_groups_unions_near_duplicates_and_links():
+    near = {"a": "a", "b": "a", "c": "c", "d": "d", "e": "e", "f": "f"}
+    links = [["d", "c", 0.7, 1.0, 0, 0], ["e", "b", 0.6, 0.0, 3, 1]]
+    assert m.merge_groups(near, links) == {"a": "a", "b": "a", "c": "c", "d": "c", "e": "a", "f": "f"}
+    with pytest.raises(AdapterError, match="min_ncc"):
+        m.eye_params({**E["idrid_dr_grading"]["adapter_args"]["same_eye"], "min_ncc": 0.1})
 
 
 def test_mask_drift_raises(tmp_path):
@@ -269,6 +367,17 @@ def test_registry_entries():
     assert s["expected_mask_files"] == {"Microaneurysms": 54, "Haemorrhages": 53, "Hard Exudates": 54,
                                         "Soft Exudates": 26, "Optic Disc": 54}
     assert {t["type"] for t in E["idrid_segmentation"]["tasks"]} == {"grounded_mask", "detection"}
+    # detection targets (audit 2026-11-27): no microaneurysm boxes; hard exudates >= 8 px once stored at 512 px
+    rules = {c["native"]: c for c in s["mask_classes"]}
+    assert rules["Microaneurysms"]["boxes"] is False and all(c.get("boxes", True) for n, c in rules.items()
+                                                             if n != "Microaneurysms")
+    assert rules["Hard Exudates"]["min_box_side_frac"] * 512 == 8 and s["min_box_side_frac"] == 0.004
+    assert "Microaneurysms" in s["box_rule"] and "8 px" in s["box_rule"]
+    # one same-eye linker for the three entries: the same groups (and holdout sides) in every entry
+    assert E["idrid_dr_grading"]["adapter_args"]["same_eye"] == E["idrid_dme_grading"]["adapter_args"]["same_eye"] \
+        == s["same_eye"]
+    assert s["same_eye"]["min_ncc"] == 0.5 and m.eye_params(s["same_eye"])["max_shift"] == 60
+    assert len(m.eye_angles(m.eye_params(s["same_eye"]))) == 41
 
 
 def test_fetch_config_skips_every_testing_member():
@@ -304,21 +413,73 @@ def test_real_layout_csv_and_masks():
     assert m.list_masks(RAW, seg, where) == s["expected_mask_files"]
 
 
-@pytest.mark.skipif(not (RAW / "_derived" / "near_dup_groups.json").is_file() or not raw_available(RAW),
+NEAR_CACHE, EYE_CACHE = RAW / "_derived" / "near_dup_groups.json", RAW / "_derived" / "same_eye_links.json"
+
+
+def _short(rel: str) -> str:
+    """'S39' / 'G271' for a segmentation / grading image relpath."""
+    return ("S" if rel.startswith(m.SEG) else "G") + rel.rsplit("_", 1)[1][:-4]
+
+
+def _real_groups() -> tuple[dict, list, dict]:
+    near = json.loads(NEAR_CACHE.read_text())["groups"]
+    spec = E["idrid_dr_grading"]["adapter_args"]["same_eye"]
+    c = json.loads(EYE_CACHE.read_text())
+    assert c["method"] == m.SAME_EYE_METHOD and c["params"] == m.eye_params(spec) and len(c["images"]) == 467
+    links = [s for s in c["scored"] if s[2] >= spec["min_ncc"]]
+    return near, links, m.merge_groups(near, links)
+
+
+@pytest.mark.skipif(not NEAR_CACHE.is_file() or not raw_available(RAW),
                     reason="IDRiD near-duplicate cache not built (an adapter run builds it)")
-def test_real_groups_and_grading_selection():
-    cache = json.loads((RAW / "_derived" / "near_dup_groups.json").read_text())
+def test_real_long_hash_clusters():
+    cache = json.loads(NEAR_CACHE.read_text())
     groups = cache["groups"]
     assert cache["max_dist"] == 0.18 and len(groups) == 467 and len(set(groups.values())) == 417
     clusters = cache["clusters"]
     assert len(clusters) == 50 and all(len(v) == 2 for v in clusters.values())
     seg_in_shared = {p for v in clusters.values() for p in v if p.startswith(m.SEG)}
     assert len(seg_in_shared) == 44                                       # 42 copies + 2 same-eye photographs
+
+
+# pairs of other photographs of one eye (not copies); the first three are also within long-hash 0.18
+KNOWN_SAME_EYE = {("G013", "G397"), ("S39", "G271"), ("S26", "G299")}
+LINKER_ONLY = {("S25", "G347"), ("S11", "G083"), ("G319", "G338"), ("G133", "G282"), ("S40", "G133"),
+               ("G038", "G126"), ("G043", "G401"), ("G046", "G404"), ("G339", "G354")}
+
+
+@pytest.mark.skipif(not EYE_CACHE.is_file() or not NEAR_CACHE.is_file() or not raw_available(RAW),
+                    reason="IDRiD same-eye cache not built (an adapter run builds it)")
+def test_real_same_eye_links_and_merged_groups():
+    near, links, groups = _real_groups()
+    by_pair = {tuple(sorted((_short(a), _short(b)), key=lambda s: (s[0] != "S", s))): ncc for a, b, ncc, *_ in links}
+    lh_pairs = {tuple(sorted((_short(a), _short(b)), key=lambda s: (s[0] != "S", s)))
+                for a in near for b in near if a < b and near[a] == near[b]}
+    assert len(lh_pairs) == 50 and lh_pairs <= set(by_pair)              # every long-hash pair, on the NCC alone
+    assert KNOWN_SAME_EYE <= lh_pairs and min(by_pair[p] for p in KNOWN_SAME_EYE) > 0.79
+    assert min(by_pair[p] for p in lh_pairs - KNOWN_SAME_EYE) > 0.98     # the 47 copies
+    assert set(by_pair) - lh_pairs == LINKER_ONLY and min(by_pair[p] for p in LINKER_ONLY) > 0.55
+    scored = json.loads(EYE_CACHE.read_text())["scored"]
+    assert max(s[2] for s in scored if s[2] < 0.5) < 0.46                # the gap below the weakest link (0.555)
+    sizes = Counter(groups.values())
+    assert len(sizes) == 409 and Counter(sizes.values()) == {1: 352, 2: 56, 3: 1}
+    g046 = groups[f"{m.GRAD_IMAGES}/IDRiD_046.jpg"]                      # straddled the holdout before the linker
+    assert groups[f"{m.GRAD_IMAGES}/IDRiD_404.jpg"] == g046
+    assert {_short(r) for r, g in groups.items() if sizes[g] == 3} == {"S40", "G133", "G282"}
+
+
+@pytest.mark.skipif(not EYE_CACHE.is_file() or not NEAR_CACHE.is_file() or not raw_available(RAW),
+                    reason="IDRiD group caches not built (an adapter run builds them)")
+def test_real_grading_selection_on_merged_groups():
+    _, _, groups = _real_groups()
     grad = m.list_images(RAW, m.GRAD_IMAGES, m.GRAD_NAME)
     md5 = {s: m._md5(p) for s, p in grad.items()}
-    for kind, col, want in (("idrid_dr_grading", "Retinopathy grade", {"0": 134, "1": 18, "2": 132, "3": 72, "4": 48}),
-                            ("idrid_dme_grading", "Risk of macular edema", {"0": 174, "1": 39, "2": 194})):
+    rel = {s: p.relative_to(RAW).as_posix() for s, p in grad.items()}
+    for kind, col, want, conflicts in (
+            ("idrid_dr_grading", "Retinopathy grade", {"0": 134, "1": 18, "2": 131, "3": 72, "4": 47}, 8),
+            ("idrid_dme_grading", "Risk of macular edema", {"0": 171, "1": 37, "2": 193}, 8)):
         grades = m.read_grades(RAW / m.GRAD_LABELS, "Image name", col)
-        rel = {s: p.relative_to(RAW).as_posix() for s, p in grad.items()}
-        keep = m.select_grading(sorted(grad), grades, {s: groups[rel[s]] for s in grad}, md5, Counter())
+        st = Counter()
+        keep = m.select_grading(sorted(grad), grades, {s: groups[rel[s]] for s in grad}, md5, st)
         assert dict(Counter(grades[s] for s in keep)) == want, kind
+        assert st["skip:cluster_label_conflict"] == conflicts, kind
