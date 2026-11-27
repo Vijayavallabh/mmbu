@@ -43,7 +43,14 @@ split:
   notes: 'Challenge paper Sec. 4 and Table 3: pixel-annotated data ''separated as 2/3 for training (Set-A) and 1/3 for testing
     (Set-B)''; optic disc data split the same way (54/27). No validation split and no patient identifiers, so do not carve
     one from 54 images. The 81 images belong to the same 516-image collection as the grading part under a different numbering:
-    drop every segmentation Set-A image whose perceptual hash matches a grading testing-set (Set-B) image (idrid_dr_grading.yaml).'
+    drop every segmentation Set-A image whose perceptual hash matches a grading testing-set (Set-B) image (idrid_dr_grading.yaml).
+    Verified 2026-11-27 on the training members of both parts (no testing member was extracted or read): 42 of the 54 Set-A
+    images are copies of grading training images (3 byte-identical, 39 re-encoded), 2 are other photographs of an eye seen
+    there (IDRiD_26 ~ grading IDRiD_299, IDRiD_39 ~ IDRiD_271) and 10 have no counterpart among the 413 grading training
+    images; the three IDRiD entries therefore share near-duplicate groups over both parts (data_engine/adapters/custom/idrid.py).
+    Because the 81 images come from the 516 graded ones, those 12 are probably grading Set-B images. The Set-B dedup is
+    PENDING: it needs the grading testing images hashed as a reference set (a user decision), so the entry carries a
+    training_hold until then.'
 tasks:
 - type: grounded_mask
   label_source: binary .tif masks, one per lesion type and image (microaneurysms, haemorrhages, hard exudates, soft exudates)
@@ -112,26 +119,53 @@ metadata:
   provenance: https://idrid.grand-challenge.org/Data/ (Kowa VX-10 alpha camera, 50-degree field of view, centered near the
     macula, 4288x2848 jpg) + data descriptor https://doi.org/10.3390/data3030025 (mydriasis with 0.5% tropicamide; pixel annotation
     with ADCIS software reviewed by two retinal specialists) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)
-adapter: image_mask
+adapter: custom                      # data_engine/adapters/custom/idrid.py (module name = download_group), shared by the three IDRiD entries
 adapter_args:
-  root: A. Segmentation
-  images: original images, training set (.jpg)
-  masks: ground-truth folders per class, training set (.tif binary masks; folder and file-suffix names to be confirmed after
-    download)
-  mask_classes:
-  - Microaneurysms
-  - Haemorrhages
-  - Hard Exudates
-  - Soft Exudates
-  - Optic Disc
+  mode: segmentation
+  status: 'WRITTEN 2026-11-27 (data_engine/adapters/custom/idrid.py, tests/test_idrid_adapter.py): layout, mask format and mask
+    files per class verified on the 54 extracted training images and 241 masks (the testing set was never extracted); 54
+    records, train 51 / holdout 3 (IDRiD_09, 13, 50) by near-duplicate group; classes per record (train / holdout):
+    Microaneurysms 49 / 3, Haemorrhages 50 / 3, Hard Exudates 51 / 3, Soft Exudates 24 / 2, Optic Disc 51 / 3; boxes:
+    Microaneurysms 971, Haemorrhages 1,289, Hard Exudates 3,146, Soft Exudates 112, Optic Disc 54; contact sheet and native-size
+    overlays reviewed, compact cache built and verified; training_hold until the cross-part test dedup is decided'
+  images: A. Segmentation/1. Original Images/a. Training Set/IDRiD_<nn>.jpg (54 RGB JPEGs, 4288 x 2848, nn = 01..54)
+  masks: 'A. Segmentation/2. All Segmentation Groundtruths/a. Training Set/<folder>/IDRiD_<nn>_<suffix>.tif: one binary mask per
+    class and image, palette TIFFs (mode P, index 0 = black, 1 = red), 4288 x 2848 like the image, indices 0/1 only, no empty
+    file (verified 2026-11-27). The adapter reads the palette index, not the colour.'
+  mask_classes:                      # label-map value = position + 1 (Microaneurysms 1 ... Optic Disc 5)
+  - {native: Microaneurysms, folder: 1. Microaneurysms, suffix: MA}
+  - {native: Haemorrhages, folder: 2. Haemorrhages, suffix: HE}
+  - {native: Hard Exudates, folder: 3. Hard Exudates, suffix: EX}
+  - {native: Soft Exudates, folder: 4. Soft Exudates, suffix: SE}
+  - {native: Optic Disc, folder: 5. Optic Disc, suffix: OD}
+  expected_mask_files: {Microaneurysms: 54, Haemorrhages: 53, Hard Exudates: 54, Soft Exudates: 26, Optic Disc: 54}
+  mask_priority: [Microaneurysms, Soft Exudates, Haemorrhages, Hard Exudates, Optic Disc]   # overlapping pixels keep the first (lesions before the disc)
+  min_mask_area_frac: 0.00006        # a class needs >= 6e-5 x 4288^2 = 1,103 px (about 16 px at 512 px storage; ddr_lesions rule)
+  min_box_side_frac: 0.004           # a box needs a shorter side >= 0.004 x 4288 = 17 px (about 2 px at 512; ddr_lesions rule)
+  box_min_area: 16                   # px of an 8-connected component before it can become a box
+  near_dup_max_dist: 0.18            # long-hash distance linking copies and same-eye photographs across both parts (adapter docstring)
   missing_masks: 'not every image has every lesion (HE 80/81, SE 40/81 images): a missing lesion mask means ''not annotated
-    as present''; build the true label set per image from the masks that exist and are non-empty'
+    as present''; build the true label set per image from the masks that exist and are non-empty. Verified 2026-11-27 in the
+    training set: no Haemorrhages mask for IDRiD_43; Soft Exudates masks for 26 of the 54 images.'
+  visibility: 'measured 2026-11-27: Microaneurysms masks hold 804-38,066 px (median 9,651; 2,412 components, median shorter side
+    16 px), so the class is left out for IDRiD_04 (804 px) and IDRiD_43 (914 px); every other class mask has >= 2,149 px.
+    Class overlaps are small (largest: Haemorrhages / Optic Disc 3,646 px in 3 images).'
   layout_evidence: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions, part
     A: ''1. Original color fundus images (81 images divided into train and test set - JPG Files) 2. Groundtruth images for
-    the Lesions ... divided into train and test set - TIF Files) and Optic Disc ...'')'
+    the Lesions ... divided into train and test set - TIF Files) and Optic Disc ...''). Verified 2026-11-27 on the 297 extracted
+    members of A. Segmentation.zip (_downloads/A. Segmentation.zip.members.txt; no testing member written)'
 size_gb: 0.56
 notes: '81 images with signs of diabetic retinopathy, annotated at pixel level by a trained annotator and reviewed by two
   retinal specialists (data descriptor Sec. 3.3). The optic disc is a normal structure, not a lesion; include it in the mask
   label set but never present it as a disease. Lesions are small at the native 4288x2848 resolution: check mask visibility
   after the harness_view() resize before keeping a grounded item. C. Localization.zip (optic disc and fovea centre coordinates)
   has no matching task type and is not registered.'
+training_hold:                       # build_shards refuses an entry with a training_hold (2026-11-27); the compact cache is built and verified
+  since: '2026-11-27'
+  reason: 'docs/compliance.md section 4 cross-dataset test rule (split.notes): segmentation training images that are grading
+    testing-set (Set-B, 103 images) images must be dropped before use. Identifying them needs the grading testing images hashed
+    as a reference set (hash only, like msd01_test / arcade_test), which is a pending user decision; no testing member was
+    extracted or read. Measured on training data only: 10 of the 54 segmentation training images have no counterpart among
+    the 413 grading training images and 2 more (IDRiD_26, IDRiD_39) are other photographs of an eye seen there; since the 81
+    segmentation images come from the 516 graded images, these 12 are probably grading testing images. Lift the hold once that
+    reference set is approved and applied, or the user accepts the overlap.'

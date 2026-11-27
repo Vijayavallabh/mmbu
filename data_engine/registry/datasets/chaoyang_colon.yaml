@@ -55,15 +55,21 @@ license:
   permission: null
 split:
   official:
-    train: "4,021 patches: normal 1,111, serrated 842, adenocarcinoma 1,404, adenoma 664 (README; paper section A.3)"
+    train: "4,021 patches: normal 1,111, serrated 842, adenocarcinoma 1,404, adenoma 664 (README; paper section A.3; verified
+      2026-11-27 in train.json and train/)"
     val: none
-    test: "2,139 consensus-labelled patches: normal 705, serrated 321, adenocarcinoma 840, adenoma 273; never fetched or opened"
+    test: "2,139 consensus-labelled patches: normal 705, serrated 321, adenocarcinoma 840, adenoma 273; never extracted or opened
+      (the member list skipped test/ and test.json)"
   use: [train]
-  group_key: image
+  group_key: case_id
   notes: "Official train/test split by label agreement ('We took the parts of labeled patches with consensus results from 3
     pathologists as the testing set. Others we used as the training set.', paper). No slide or patient id is documented, so patches
     of one slide may lie in train and test, and core's holdout must group by image (the finest available unit; optimistic MSV-ID).
-    If the release's file names carry a slide id, switch group_key to it on download."
+    If the release's file names carry a slide id, switch group_key to it on download. Verified 2026-11-27: they do. Every file
+    name reads '<case>[<_|-><part>]-IMG<row>x<col>-<label>.JPG' with a 6-digit case number and an optional slide part (e.g.
+    353042_4-IMG005x014-1.JPG, 538844-2-IMG013x007-0.JPG): 68 cases, 102 slide parts. group_key is therefore the case number,
+    so all slide parts of a case take one holdout side (data_engine/adapters/custom/chaoyang.py). Patches of a case can still
+    sit in the never-used test part, since the paper split by label agreement, not by slide."
 tasks:
   - type: ungrounded_classification
     label_source: "training label file of the release (README: '\"0\" means normal, \"1\" means serrated, \"2\" means adenocarinoma, and
@@ -109,15 +115,32 @@ metadata:
   stain: hematoxylin and eosin
   per_class_overrides: {}
   provenance: "arXiv 2112.03694 section A.3 ('Colon slides from Chaoyang hospital, the patch size is 512 x 512'); dataset page ('The
-    original WSIs are scanned at X20 objective magnification'); H&E per the paper's histopathology setting and Fig. 5(c) (verify on
-    download). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed: csv or imagefolder once the release layout is known
+    original WSIs are scanned at X20 objective magnification'); H&E per the paper's histopathology setting and Fig. 5(c), verified
+    2026-11-27 on the training patches (contact sheet and 4 patches per label: haematoxylin-and-eosin-stained colon mucosa). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/chaoyang.py (module name = download_group); no generic adapter reads a JSON label list
 adapter_args:
-  status: "PROPOSED: verify on download. The release layout (expected a train/test folder pair with a JSON or CSV label file) is
-    unknown until the form is answered; nothing was downloaded."
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/chaoyang.py, tests/test_chaoyang_adapter.py): layout, label ids and
+    counts verified on the extracted training part (train/ 4,021 JPEGs, train.json, README.md; test/ and test.json were never
+    extracted); 4,021 records, train 3,553 / holdout 468 by case (6 of 68 cases): label 0 1,030 / 81, 1 769 / 73, 2 1,170 /
+    234, 3 584 / 80; contact sheet reviewed, compact cache built and verified"
+  root: chaoyang-data                # <raw>/chaoyang-data/{README.md, train.json, train/}
+  label_file: "train.json: a JSON list of {label: int, name: 'train/<file>'} (4,021 items; no other key, so no pathologist
+    agreement or consensus flag is released)"
   label_values: {"0": "0", "1": "1", "2": "2", "3": "3"}
-  group_from: image
+  label_ids: "verified 2026-11-27: train.json labels 0 / 1 / 2 / 3 occur 1,111 / 842 / 1,404 / 664 times, the release README's
+    training counts of normal / serrated / adenocarcinoma / adenoma (all four differ, so the counts fix the mapping; the release
+    README itself names no ids), which agrees with the GitHub README ids used by the labels above. The final digit of every
+    file name equals its train.json label."
+  expected_counts:                   # train.json items per label; any difference raises
+    train: {"0": 1111, "1": 842, "2": 1404, "3": 664}
+  groups: "case number = the leading 6 digits of the file name (68 cases; 102 slide parts '<case>' or '<case><_|-><part>',
+    1-419 patches each); no byte-identical or long-hash near-duplicate patch pair (every nearest neighbour above 0.40)"
+  image_format: "4,021 JPEG files, all 512 x 512 RGB"
+  never_open: ["chaoyang-data/test/", "chaoyang-data/test.json"]   # official test part: never extracted; the adapter raises if either is on disk
   holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
+  layout_evidence: "the 4,023 extracted members of chaoyang-data-20261126T224054Z-1-001.zip (_downloads/*.members.txt, 6,163
+    file members; test/ and test.json skipped), read 2026-11-27"
 size_gb: null
 notes: "6,160 patches (512 x 512, 20x) of colon slides from Beijing Chaoyang Hospital, labelled by three pathologists; the training
   part carries real-world label noise (about 40% disagreement resolved at random). Adds a four-class colon label space (normal /

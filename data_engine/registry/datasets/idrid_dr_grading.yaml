@@ -45,7 +45,12 @@ split:
     and renamed patient image''), so do not carve a validation split from Set-A (use other datasets for validation). The 81
     segmentation images (idrid_segmentation.yaml) are drawn from the same 516-image collection under a different numbering:
     before use, drop every Set-A grading image whose perceptual hash matches a segmentation testing-set (Set-B) image. A DataPort
-    user comment (2024-06-20) reports training images without a CSV row; skip unlabeled images.'
+    user comment (2024-06-20) reports training images without a CSV row; skip unlabeled images. Verified 2026-11-27 on the
+    extracted training members: each of the 413 training images has exactly one CSV row (no unlabeled image). 42 of the 54
+    segmentation training images are copies of grading training images and 2 more are other photographs of an eye seen here,
+    so the three IDRiD entries share near-duplicate groups over both parts (data_engine/adapters/custom/idrid.py). The Set-B
+    dedup above is PENDING: it needs the segmentation testing images hashed as a reference set (a user decision; no testing
+    member was extracted or read), so the entry carries a training_hold until then.'
 tasks:
 - type: ungrounded_classification
   label_source: '''DR Grade'' column (0-4) of the training ground-truth CSV, graded by two medical experts per the International
@@ -113,32 +118,54 @@ metadata:
     (FOV), and all are centered near to the macula', 4288x2848 jpg) + data descriptor https://doi.org/10.3390/data3030025
     ('All the subjects in the dataset had undergone mydriasis prior to capturing of images', 0.5% tropicamide; eye clinic
     in Nanded, India) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)
-adapter: csv
+adapter: custom                      # data_engine/adapters/custom/idrid.py (module name = download_group), shared by the three IDRiD entries
 adapter_args:
-  root: B. Disease Grading
-  images: original images, training set (folder name to be confirmed after download)
-  label_file: training-set ground-truth CSV in the B. Disease Grading ground-truth folder
-  id_column: Image No (descriptor naming; confirm the exact header string after download)
-  label_column: DR Grade (descriptor naming; confirm the exact header string after download)
+  mode: dr_grading
+  status: 'WRITTEN 2026-11-27 (data_engine/adapters/custom/idrid.py, tests/test_idrid_adapter.py): layout, CSV header and per-grade
+    counts verified on the 413 extracted training images and the training-labels CSV (the testing set was never extracted);
+    404 records after the duplicate rule, train 380 / holdout 24 by near-duplicate group (grade 0: 125 / 9, 1: 16 / 2, 2: 125
+    / 7, 3: 69 / 3, 4: 45 / 3); contact sheet reviewed, compact cache built and verified; training_hold until the cross-part
+    test dedup is decided'
+  images: B. Disease Grading/1. Original Images/a. Training Set/IDRiD_<nnn>.jpg (413 RGB JPEGs, 4288 x 2848, nnn = 001..413)
+  label_file: B. Disease Grading/2. Groundtruths/a. IDRiD_Disease Grading_Training Labels.csv
+  csv_format: 'verified 2026-11-27: CRLF, header ''Image name,Retinopathy grade,Risk of macular edema '' (trailing space in the
+    last name) plus 9 empty columns; 413 rows IDRiD_001..IDRiD_413, one per image file. The adapter strips header cells.'
+  id_column: Image name
+  label_column: Retinopathy grade
   label_codes:
     0: No apparent retinopathy
     1: Mild – NPDR
     2: Moderate – NPDR
     3: Severe – NPDR
     4: PDR
-  expected_counts:
+  expected_counts:                   # CSV rows per grade (= challenge paper Table 4, verified 2026-11-27); any difference raises
     train:
       0: 134
       1: 20
       2: 136
       3: 74
       4: 49
+  near_dup_max_dist: 0.18            # long-hash distance linking copies and same-eye photographs across both parts (adapter docstring)
+  duplicates: 'verified 2026-11-27: 5 byte-identical pairs in the grading training set (IDRiD_021 = 391, 028 = 327, 045 = 333,
+    073 = 375, 079 = 279) and one same-eye pair (013 ~ 397, long-hash 0.139, darker exposure). The grades of a near-duplicate
+    group must agree, else none of its images is used: DR conflicts in 021/391 (1 vs 2), 028/327 (4 vs 3) and 013/397 (3 vs
+    2), so those 6 images are dropped; the copies 333, 375 and 279 collapse onto 045, 073 and 079. Records: 404 (grades 0-4:
+    134 / 18 / 132 / 72 / 48).'
   layout_evidence: 'https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid (Instructions: ''B.
     Disease Grading: 1. Original color fundus images (516 images divided into train set (413 images) and test set (103 images)
     - JPG Files) 2. Groundtruth Labels for Diabetic Retinopathy and Diabetic Macular Edema Severity Grade (Divided into train
-    and test set - CSV File)''); column description in https://doi.org/10.3390/data3030025 Sec. 2.2'
+    and test set - CSV File)''); column description in https://doi.org/10.3390/data3030025 Sec. 2.2. Verified 2026-11-27 on the
+    416 extracted members of B. Disease Grading.zip (_downloads/B. Disease Grading.zip.members.txt; no testing member written)'
 size_gb: 0.2
 notes: 516 graded images in total (413 Set-A, 103 Set-B); per-grade Set-A counts from challenge paper Table 4. The data descriptor
   describes grade 4 as '4 (Severe DR)' while the challenge paper's Table 1 names it 'PDR'; the challenge paper's table is
   used here. The same CSV carries the DME risk grade (see idrid_dme_grading.yaml). C. Localization.zip (optic disc and fovea
   centre coordinates for the same 516 images) has no matching task type and is not registered.
+training_hold:                       # build_shards refuses an entry with a training_hold (2026-11-27); the compact cache is built and verified
+  since: '2026-11-27'
+  reason: 'docs/compliance.md section 4 cross-dataset test rule (split.notes): grading training images that are segmentation
+    testing-set (Set-B, 27 images) images must be dropped before use. Identifying them needs the segmentation testing images
+    hashed as a reference set (hash only, like msd01_test / arcade_test), which is a pending user decision; no testing member
+    was extracted or read. Measured on training data only: 42 of the 54 segmentation training images are copies of grading
+    training images, so some segmentation testing images are probably grading training images as well. Lift the hold once
+    that reference set is approved and applied, or the user accepts the overlap.'
