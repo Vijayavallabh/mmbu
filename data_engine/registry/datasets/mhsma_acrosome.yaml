@@ -70,9 +70,11 @@ license:
   needs_human: "(1) Licence: NC-SA (tier B, nc_hidden_only). The stricter GitHub licence (CC BY-NC-SA 4.0) is applied over
     the Mendeley copy's CC BY-NC 3.0; the team's ShareAlike-mixing decision of 2026-11-27 (docs/compliance.md section 5)
     covers NC-SA entries, and the released weights are CC BY-NC-SA 4.0. Approve or reject the ledger row. (2) Benchmark
-    source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases) and an OmniMedVQA source (row 54, 1,196
-    images): use only this GitHub primary, never a benchmark, GMAI-VL-5.5M, Kaggle or Hugging Face copy, and hash-dedup every
-    training image against the reference sets before use (docs/compliance.md section 4); hits are dropped. (3) Applies to
+    source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases; GMAI-MMBench VAL and TEST are dedup
+    reference sets): use only this GitHub primary, never a benchmark, GMAI-VL-5.5M, Kaggle or Hugging Face copy, and hash-dedup
+    every training image against the reference sets before use (docs/compliance.md section 4); hits are dropped. OmniMedVQA
+    uses it too (row 54, 1,196 images), but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by
+    the organizers). (3) Applies to
     all four mhsma_* entries: the images are shared, so approve or reject them together unless one attribute is unwanted
     (see mhsma_tail)."
   permission: null
@@ -159,6 +161,8 @@ notes: "1,540 sperm crops (128 x 128 and 64 x 64 versions of the same instances)
   factor infertility; four binary part labels by experts. This entry trains only on the 1,000 official training crops
   (acrosome 699 normal / 301 abnormal). Fills the andrology domain, which has no training data yet (public-dev aggregate 0%
   of 93 items, docs/registry_batch5_2026-11-27.md section 1). MMBU-source evidence (papers only): in GMAI-MMBench (arXiv
-  2408.03361 Table 4) and OmniMedVQA (arXiv 2402.09181 row 54), and MMBU reuses GMAI-MMBench images, so the benchmark items
-  are likely MHSMA crops: the reference-set dedup drops any training crop they hold. Tagged nc_hidden_only because the
-  licence is non-commercial. The 64 x 64 crops are centre crops of the same instances and are not used."
+  2408.03361 Table 4), and MMBU reuses GMAI-MMBench images, so the benchmark items are likely MHSMA crops: the reference-set
+  dedup (GMAI-MMBench VAL and TEST and the MMBU dev set are reference sets) drops any training crop they hold. OmniMedVQA
+  uses it too (arXiv 2402.09181 row 54), but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by
+  the organizers). Tagged nc_hidden_only because the licence is non-commercial. The 64 x 64 crops are centre crops of the
+  same instances and are not used."

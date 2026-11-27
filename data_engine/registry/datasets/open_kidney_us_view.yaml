@@ -96,7 +96,7 @@ labels:
       and Table 1 (Longitudinal 371 frames, 69.5%); annotation_guidelines.docx"
   - native: "Other"
     target: other view
-    renderings: [other, other view, oblique view]
+    renderings: [other, other view]  # not 'oblique view': an oblique plane is only one example of the class ('such as in an oblique plane'), and every rendering is accepted as a correct answer (audit fix 2026-11-27)
     synonyms: [non-standard view]
     field: "file_attributes 'View' value of the third category; view_counter.py counts every value other than 'Transverse' and
       'Longitudinal' as other, so the verbatim string ('Other' expected from the guidelines) is verified on download"

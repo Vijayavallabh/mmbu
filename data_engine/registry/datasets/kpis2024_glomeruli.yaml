@@ -31,16 +31,19 @@ source:
       note: "The official training patches (Data page: 'Our training dataset release comprises 30 whole slide images WSIs and a
         total of 5,331 high-resolution (2048 x 2048) patches extracted from these slides'), in the Synapse folder 'KPIs24
         Training Data' / Task1_patch_level. Readable only by members of the KPIs24 Data Access Team (Synapse team 3496730),
-        which the user joined (access granted 2026-11-27). Manual drop (fetch_config kpis2024): the coordinator downloads this
-        file with the user's Synapse account and places it unopened in raw/kpis2024/_downloads/; --local checks bytes and md5.
-        Never downloaded: the folders 'KPIs24 Validation Data' (syn60244996) and 'KPIs24 Testing Data' (syn63678692)"
+        which the user joined (access granted 2026-11-27). USER MANUAL DROP (user ruling 2026-11-27, progress.md 10:39 item 3:
+        the user downloads the training folder and reports back): the user downloads only this patch-level training archive
+        with their Synapse account and places it unopened in raw/kpis2024/_downloads/; --local checks bytes and md5 and writes
+        the member list (fetch_config kpis2024). Never downloaded: the Task2_WSI_level folder (next ref), the folders 'KPIs24
+        Validation Data' (syn60244996) and 'KPIs24 Testing Data' (syn63678692)"
     - method: synapse
       ref: syn60281598
       size_gb: 120.4
       alternative: true
       note: "Task2_WSI_level folder of the training data: the 30 training WSIs with full-slide masks (<case>_wsi.tiff and
         <case>_mask.tiff; folder sums 56Nx 38.7 GB, DN 25.2 GB, NEP25 16.9 GB, normal 39.6 GB), the slides the training patches
-        were cut from. Not downloaded by default: the patches cover the label space and /home must keep 300 GB free"
+        were cut from. NEVER downloaded (user ruling 2026-11-27: only the patch-level training archive is dropped); listed only
+        to document the training release. A dropped WSI file stops the group unread (fetch_config kpis2024.extract.exclude)"
 license:
   terms: "CC BY-NC-SA (Creative Commons Attribution-NonCommercial-ShareAlike), as listed in the organisers' challenge design
     document; no version is stated, applied as 4.0 (the current version). Attribution (the challenge asks users to cite its
@@ -51,16 +54,16 @@ license:
     2024-04-18; file 'Kidney Pathology Image Segmentation Challenge 2024.pdf', 97,756 bytes, md5 01be9b7102b4d5b1835b602a14320af8;
     read 2026-11-27), page 7, section 'Data usage agreement': 'Clarify how the data can be used and distributed by the teams that
     participate in the challenge and by others during and after the challenge. This should include the explicit listing of the
-    license applied.' - answer 'CC BY NC SA'. (The record's own CC BY 4.0 covers the document.) The challenge website states no
-    licence (read 2026-11-27): Home - 'Please cite the following paper when using KPIs challenge data' (Deng R, Yao T, Tang Y, et
-    al., Medical Image Analysis 2026: 104234) and 'All training, validation, and testing data have been released!'; Task - 'Note
-    that you must be part of the KPIs 2024 Data Access Team in order to view and download the KPIs 2024 datasets'; Rules - the
-    challenge-time rules ('No additional kidney pathology data is allowed.' binds challenge participants' methods). The Synapse
-    project wiki (syn54077668, modified 2026-10-08; REST API) has no licence and asks to cite HoloHisto (arXiv:2407.03307); the
-    access-requirement lists of the project and of the training folder are empty (REST API, 2026-11-27); the data-access form
-    (Google Forms 'MICCAI Kidney Pathology Image Segmentation (KPIs) 2023 Challenge: Registration Form') asks only for identity,
-    institution, Synapse user name, team and PI, with no terms. The GitHub repository hrlblab/KPIs2024 (docker examples) is CC0
-    1.0 and holds no data."
+    license applied.' - answer 'CC BY NC SA'. (The record's own CC BY 4.0 covers the document.) The challenge website and
+    Synapse state no licence. Website (read 2026-11-27): Home - 'Please cite the following paper when using KPIs challenge
+    data' (Deng R, Yao T, Tang Y, et al., Medical Image Analysis 2026: 104234) and 'All training, validation, and testing data
+    have been released!'; Task - 'Note that you must be part of the KPIs 2024 Data Access Team in order to view and download
+    the KPIs 2024 datasets'; Rules - the challenge-time rules ('No additional kidney pathology data is allowed.' binds challenge
+    participants' methods). The Synapse project wiki (syn54077668, modified 2026-10-08; REST API) has no licence and asks to
+    cite HoloHisto (arXiv:2407.03307); the access-requirement lists of the project and of the training folder are empty (REST
+    API, 2026-11-27); the data-access form (Google Forms 'MICCAI Kidney Pathology Image Segmentation (KPIs) 2023 Challenge:
+    Registration Form') asks only for identity, institution, Synapse user name, team and PI, with no terms. The GitHub
+    repository hrlblab/KPIs2024 (docker examples) is CC0 1.0 and holds no data."
   tier: B
   redistribution_ok: true
   derivatives_ok: true
@@ -72,15 +75,19 @@ license:
     (Synapse syn54077668), CC BY-NC-SA per the challenge design document (doi:10.5281/zenodo.10990462); patches resampled and
     cropped by us"
   generator: null                    # 'All glomeruli in the digital images were annotated by three experienced pathologists using Qupath software' (paper section 3.2.1)
-  needs_human: "Advisory (tier B, nc_hidden_only), with one evidence caveat. (1) Licence evidence: the only licence statement is
-    the organisers' challenge design document ('CC BY NC SA', no version); the website, the Synapse wiki and the data-access form
-    state none, and Synapse shows no access requirement. Approve on the design document (the organisers' own deposit), or ask the
-    organisers (yuankai.huo@vanderbilt.edu) to confirm the version and post-challenge model training (outward-facing: only the
-    user decides). (2) Access: the user's Synapse account is in the KPIs24 Data Access Team (granted 2026-11-27); the coordinator
-    downloads only Training_Data_Task1_patch_level.zip from 'KPIs24 Training Data' (manual drop). The validation and testing
-    folders are visible to the account and are never downloaded. (3) NonCommercial and ShareAlike as for the other CC BY-NC-SA
-    entries (released weights CC BY-NC-SA 4.0). (4) Mouse tissue: specimen mus musculus; the challenge-time rule against
-    additional kidney pathology data bound the 2024 participants' methods, not later research use."
+  needs_human: "Advisory (tier B, nc_hidden_only), with one evidence caveat. (1) Licence evidence: the challenge website and
+    Synapse state no licence (website Home, Task, Data and Rules pages; Synapse project wiki; no Synapse access requirement;
+    the data-access form has no terms). The only licence statement is the organisers' challenge design document (Zenodo
+    10990462, section 'Data usage agreement': 'CC BY NC SA', no version). Approve on the design document (the organisers' own
+    deposit), or ask the organisers (yuankai.huo@vanderbilt.edu) to confirm the version and post-challenge model training
+    (outward-facing: only the user decides). (2) Access: USER manual drop (user ruling 2026-11-27: the user downloads the
+    training folder and reports back). The user's Synapse account is in the KPIs24 Data Access Team (granted 2026-11-27); the
+    user downloads only the patch-level training archive Training_Data_Task1_patch_level.zip from 'KPIs24 Training Data' into
+    raw/kpis2024/_downloads/, never the Task2_WSI_level folder and never the validation or testing folders (visible to the
+    account), then reports back; --local lists the archive and the coordinator reviews the list before extraction. (3)
+    NonCommercial and ShareAlike as for the other CC BY-NC-SA entries (released weights CC BY-NC-SA 4.0). (4) Mouse tissue:
+    specimen mus musculus; the challenge-time rule against additional kidney pathology data bound the 2024 participants'
+    methods, not later research use."
   permission: null
 split:
   official:
@@ -155,7 +162,7 @@ adapter_args:
     page: verify"
   expected_patches: 5331             # Data page v1.1 (the paper's Table 1 says 4,918); any other count is reported before records are built
   expected_cases: 30
-  never_open: ["KPIs24 Validation Data", "KPIs24 Testing Data", "Validation_Data_Task1_patch_level.zip", "Test_Data_Task1_patch_level.zip"]   # never downloaded; the adapter raises if any is on disk
+  never_open: ["KPIs24 Validation Data", "KPIs24 Testing Data", "Validation_Data_Task1_patch_level.zip", "Test_Data_Task1_patch_level.zip", "Task2_WSI_level"]   # never downloaded (user ruling 2026-11-27: the patch-level training archive only); the adapter raises if any is on disk
   mask_threshold: 128
   min_area: 400                      # px at the record scale; smaller components (mask specks) are dropped
   target_mpp: 0.44                   # resample every patch to one physical scale (Table 1: 0.11 um/px for normal, 5/6Nx and DN, 0.24 um/px for NEP25), so that scale never reveals the mouse group (kpis2024_mouse_model); read the true pixel size from the files

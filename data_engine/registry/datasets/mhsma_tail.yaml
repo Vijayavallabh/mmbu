@@ -62,13 +62,16 @@ license:
     Azarnia M, Zahiri Z. Comput Methods Programs Biomed 122(3):409-420 (2015), doi:10.1016/j.cmpb.2015.08.013)"
   generator: null                    # expert labels ('Each image is labeled by experts', README); no generated text
   needs_human: "(1) Licence: NC-SA (tier B, nc_hidden_only), as for the other mhsma_* entries; approve or reject the ledger
-    row. (2) Benchmark source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases) and an OmniMedVQA source
-    (row 54): use only this GitHub primary and hash-dedup every training image against the reference sets before use. (3)
+    row. (2) Benchmark source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases; GMAI-MMBench VAL and TEST
+    are dedup reference sets): use only this GitHub primary and hash-dedup every training image against the reference sets
+    before use. OmniMedVQA uses it too (row 54), but OmniMedVQA is not one of our dedup reference sets (source overlap is
+    allowed by the organizers). (3)
     WEAK LABEL SPACE, decide: the README warns that 'the sperm tail is not entirely visible in the images'; the training split
     holds only 46 abnormal tails (954 normal; 4.6%); the authors did not evaluate this attribute (the dataset paper and the
     README results table cover acrosome, head and vacuole only); and a later paper of the same group names it 'tail and neck'
     (Miahi et al., arXiv 1909.09432 Table 1). Recommended: approve with a low sampling weight (class-uniform sampling would
-    repeat the 46 abnormal crops many times), or reject this entry alone and keep the other three."
+    repeat the 46 abnormal crops many times; builds use dataset_scale 0.25, notes), or reject this entry alone and keep the
+    other three."
   permission: null
 split:
   official:
@@ -147,5 +150,8 @@ adapter_args:
 size_gb: 0.0164
 notes: "Tail attribute of MHSMA (see mhsma_acrosome for the dataset). Training split: 954 normal / 46 abnormal. Weakest of the
   four label spaces (license.needs_human item 3): the tail is only partly in the 128 x 128 crop, the abnormal class is tiny,
-  and the authors never evaluated it. Same benchmark exposure as the other mhsma_* entries: reference-set dedup before use.
-  Tagged nc_hidden_only (non-commercial licence)."
+  and the authors never evaluated it. Builds therefore give it a low dataset_scale of 0.25 (the per-class quota multiplier of
+  configs/mixture.yaml), because the tail is not fully visible and there are only 46 abnormal training crops. Same benchmark
+  exposure as the other mhsma_* entries: GMAI-MMBench, a dedup reference set, so reference-set dedup before use; OmniMedVQA
+  uses it too, but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by the organizers). Tagged
+  nc_hidden_only (non-commercial licence)."

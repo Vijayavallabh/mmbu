@@ -5,13 +5,15 @@
 # page and confirms the licence": the user read it on 2026-11-27, CC BY-NC 4.0, progress.md).
 # Written 2026-11-27 from: the DataCite record of doi:10.34808/6wm7-1159 (full description), the OpenAIRE record of the same DOI
 # (licence harvested from the MOST Wiedzy catalogue), the PubMed record of the paper (PMID 37804777) and the user's reading of
-# the record page. The record page itself answers this node with a bot-protection page (Anubis), so it was not read here.
+# the record page. The record page answers this node's automated requests with a bot-protection page (Anubis). Audit fix
+# 2026-11-27: license.evidence now quotes the record page itself (its licence line and JSON-LD, read 2026-11-27), the
+# manual ref declares the archive's bytes, and split.official.val states the validation rule (GT2* / GT3* images).
 # No image, mask or archive byte was downloaded.
 id: segsperm_parts
 name: "SegSperm - grayscale frames from intracytoplasmic sperm injection videos: sperm head and tail masks"
 version: "MOST Wiedzy Open Research Data record (doi:10.34808/6wm7-1159, publisher Gdańsk University of Technology, DataCite
-  registered 2023-02-28, publicationYear 2023): SegSperm.zip, 27.4 MB as shown to the user on 2026-11-27 (no checksum
-  published; record bytes and sha256 at the --local step)"
+  registered 2023-02-28, publicationYear 2023): SegSperm.zip, 28,704,325 bytes (27.4 MB as shown on the record page on
+  2026-11-27; no checksum published, so the sha256 is recorded at the --local step)"
 mmbu_source_risk: nc_hidden_only
 source:
   url: https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0
@@ -21,21 +23,23 @@ source:
     - method: manual
       ref: https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0
       filename: SegSperm.zip
-      size_gb: 0.0274
+      bytes: 28704325
+      size_gb: 0.0287
       note: "MANUAL DROP (user): the record page blocks automated clients (Anubis bot protection, 2026-11-27), so the user opens
-        it in a browser, downloads SegSperm.zip (27.4 MB as the user reported) and copies it unopened into
+        it in a browser, downloads SegSperm.zip (28,704,325 bytes, shown as 27.4 MB) and copies it unopened into
         /home/prachh/work/mmbu/raw/segsperm/_downloads/ (keep the file name). Then `uv run python -m data_engine.download --local
-        segsperm_parts` hashes it and writes the member list; nothing is extracted until the coordinator has compared that list
-        with fetch_config segsperm.extract.exclude and set manual_reviewed: true. The test images (119, 9 videos) and any
-        validation member are never written (fetch_config segsperm.extract)"
+        segsperm_parts` checks the declared bytes, hashes it and writes the member list; nothing is extracted until the
+        coordinator has compared that list with fetch_config segsperm.extract.exclude and set manual_reviewed: true. The test
+        images (119, 9 videos) and any validation-named member are never written (fetch_config segsperm.extract); the images
+        that carry the extra raters' masks are official validation and get no record (split.official.val)"
 license:
   terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International), the licence of the publisher's record on
-    MOST Wiedzy as read by the user; attribution, non-commercial use only"
+    MOST Wiedzy (record page: 'License: CC BY-NC', linking the 4.0 licence); attribution, non-commercial use only"
   url: https://creativecommons.org/licenses/by-nc/4.0/
   evidence: "https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0
-    - licence read by the user in a browser on 2026-11-27 and relayed as 'CC BY-NC 4.0' (progress.md, 2026-11-27 10:40: 'SegSperm:
-    CC BY-NC 4.0 (MOST Wiedzy record), SegSperm.zip 27.4 MB: condition met.'); the page answers this node with 'Access Denied'
-    from the Anubis bot-protection system (WebFetch, 2026-11-27), so the registrar did not see its wording.
+    (the publisher's record page, read 2026-11-27) - 'License: CC BY-NC', the licence name linking
+    https://creativecommons.org/licenses/by-nc/4.0; the page's JSON-LD record states the same licence. (The page answers this
+    server's automated requests with an Anubis bot-protection page.)
     https://api.openaire.eu/search/datasets?doi=10.34808/6wm7-1159 (read 2026-11-27) - instance license 'CC BY NC', hostedby and
     collectedfrom 'Most Wiedzy Open Research Data Catalog', accessright 'Open Access'. https://api.datacite.org/dois/10.34808/6wm7-1159
     (read 2026-11-27) - rightsList empty; description 'If you use the SegSperm dataset in your research, please cite the
@@ -53,21 +57,25 @@ license:
     E. SegSperm - a dataset of sperm images for blurry and small object segmentation. Gdańsk University of Technology, MOST
     Wiedzy (2023), doi:10.34808/6wm7-1159 (CC BY-NC 4.0)"
   generator: null                    # masks drawn manually by one rater (DataCite description); no generated text
-  needs_human: "(1) Licence: CC BY-NC 4.0 (tier B, nc_hidden_only) per the user's reading of the record page and the OpenAIRE
-    harvest of the same record; the registrar could not open the page (bot protection). Before approving, paste the exact
-    licence line of the page into license.evidence if possible (the user relayed the licence name only). (2) Access (user):
-    browser download of SegSperm.zip into raw/segsperm/_downloads/ (source.download note), then --local; the coordinator reviews
-    the member list before extraction. (3) Approve or reject the ledger row."
+  needs_human: "(1) Licence: CC BY-NC 4.0 (tier B, nc_hidden_only), the licence line and JSON-LD of the record page
+    (license.evidence), matching the OpenAIRE harvest of the same record. (2) Access (user): browser download of SegSperm.zip
+    (28,704,325 bytes) into raw/segsperm/_downloads/ (source.download note), then --local; the coordinator reviews the member
+    list before extraction. (3) Split: the images that carry the second or third rater's masks (GT2* / GT3*) are official
+    validation and are never trained on (split.official.val). (4) Approve or reject the ledger row."
   permission: null
 split:
   official:
     train: "432 images from 40 videos (DataCite description: 'The training set consists of 432 images from 40 videos')"
     test: "119 images from 9 videos ('the test set consists of 119 images from 9 videos'): never written (fetch_config
       segsperm.extract.exclude), never opened"
-    val: "'23 images of sperm from the validation set were annotated by two more raters' (DataCite description): the record
-      does not say whether this validation set lies inside the 432 training images or the 119 test images. Any member named as
-      validation is never written; the two extra raters' masks are not used in any case (the adapter reads the first rater's
-      masks only)"
+    val: "'23 images of sperm from the validation set were annotated by two more raters' (DataCite description). SPLIT RULE:
+      every image that carries the extra raters' masks (the GT2* / GT3* mask files of the second and third rater, naming to be
+      confirmed on the member list) belongs to the official validation subset and is never trained on: the adapter drops the
+      image itself and its first-rater masks, not only the GT2* / GT3* files (adapter_args.val_rule). The record does not say
+      whether the validation set lies inside the 432 training images or the 119 test images, so the rule applies either way.
+      Members named as validation in any spelling ('valid', 'Valid', 'VALID', 'val/', 'Val/', 'VAL'; fnmatch is
+      case-sensitive) are never written (fetch_config segsperm.extract.exclude). The GT2* / GT3* files are not excluded from
+      extraction because the adapter needs their names to find the validation images; their masks are never used"
   use: [train]
   group_key: video_id
   notes: "Official split by video (40 training vs 9 test videos). If the file names carry the video id, group = video, so all
@@ -121,13 +129,17 @@ adapter_args:
     one label map) and file naming are unknown. Manual-drop group: extraction waits for the coordinator's member-list review"
   rater: "first rater only (the one who annotated all 551 images); the second and third raters' masks of 23 images are never
     records"
+  val_rule: "an image is official validation, and gives no record at all, if any GT2* or GT3* member (the second or third
+    rater's mask; naming to be confirmed on the member list) belongs to it; the adapter reads only those members' names, never
+    their masks, and reports the count (23 expected)"
   group_from: "video id from the file name if present (verify), else image with near-duplicate merging"
   holdout_frac: 0.08
-  never_open: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*"]   # = fetch_config segsperm.extract.exclude
+  never_open: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "*/Val/*", "Val/*", "*VAL*"]   # = fetch_config segsperm.extract.exclude without the OS-metadata globs
   holdout_namespace: null            # no other registry entry holds SegSperm frames (checked 2026-11-27)
-size_gb: 0.0274
+size_gb: 0.0287
 notes: "551 frames (432 train from 40 videos, 119 test from 9 videos) of ICSI procedure videos with full-sperm masks split into
   head and tail; the only open head-plus-tail sperm segmentation set found by the batch-5 search. Uses the first rater's
-  masks of the 432 training frames. MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv 2408.03361) or
+  masks of the 432 training frames, minus any official validation image (the images with GT2* / GT3* masks,
+  split.official.val). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv 2408.03361) or
   OmniMedVQA (arXiv 2402.09181); hosted on MOST Wiedzy only. Tagged nc_hidden_only (non-commercial licence). Hash-dedup every
   frame against the reference sets before use (compliance section 4)."

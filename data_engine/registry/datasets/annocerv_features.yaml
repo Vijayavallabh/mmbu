@@ -108,7 +108,7 @@ labels:
   - native: "Atypical vessels and punctations"
     target: "atypical vessels and punctation"
     renderings: ["atypical vessels and punctation", "atypical vessels or punctation"]
-    synonyms: ["punctation", "atypical vessels"]
+    synonyms: []                     # not 'punctation' or 'atypical vessels' alone: one red class covers both features, and every synonym is accepted as a correct answer, so one feature's name would reward a wrong answer on a region of the other (audit fix 2026-11-27)
     field: "annotation colour red (one class for both features; never split)"
     provenance: "https://github.com/iclx/AnnoCerv README ('**Red**: Atypical vessels and punctations'); doi:10.2478/ausi-2023-0019
       section 2.2.1 ('red for atypical vessels and punctations') and Fig. 1 caption ('red – atypical vessels, punctations')"

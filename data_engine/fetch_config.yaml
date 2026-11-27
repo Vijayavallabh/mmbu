@@ -1132,11 +1132,24 @@ visem_tracking:
   extract:
     # Members never written or opened (the adapter reads the zip in place and skips them; the same globs apply if the zip is
     # ever extracted, e.g. from the Zenodo alternative ref): the four validation videos 82, 60, 54 and 52 (data descriptor
-    # doi:10.1038/s41597-023-02173-4, Fig. 5: 'Video IDs 82, 60, 54 and 52 were used as validation videos') and every
-    # unlabelled 30-second clip (166 further clips of the annotated videos, 336 of other VISEM videos; no boxes). Written from
-    # the descriptor's 'video_<id>' naming before any member list was seen (the HF zip is 50.3 MB larger than the Zenodo zip):
-    # check them against the zip's name list before the adapter's first read.
-    exclude: ["*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*", "__MACOSX",
+    # doi:10.1038/s41597-023-02173-4, Fig. 5: 'Video IDs 82, 60, 54 and 52 were used as validation videos'; the 'val' list of
+    # the authors' VISEM_Tracking_after_index_corrections.yaml) and every unlabelled 30-second clip (166 further clips of the
+    # annotated videos, 336 of other VISEM videos; no boxes). Audit fix 2026-11-27: the authors' code (GitHub
+    # simulamet-host/visem-tracking @ ca06e950) names members with BARE numeric ids, VISEM_Tracking_Train_v4/Train/<id>/
+    # images/<id>_frame_<N>.jpg, labels/<id>_frame_<N>.txt, labels_ftid/<id>_frame_<N>_with_ftid.txt, <id>.mp4 and <id>.txt,
+    # with clips <id>_<start>_<stop>.mp4 or <id>.mp4, and Train/ holds the validation videos next to the training ones, so
+    # the earlier 'video_<id>' globs could never match. The globs now match the id as a path component (fnmatch '*' also
+    # matches '/'): '*/52/*' and '52/*' (the folder, nested or at the archive root), '*/52_*' and '52_*' (frames and labels
+    # '52_frame_*', clips '52_*.mp4'), '*/52.*' and '52.*' (the full video and the first-30-second clip), and the same for 54,
+    # 60 and 82; a training member never starts a path component with a validation id (tests/test_registry_batch5_audit.py
+    # checks realistic names of all 20 videos with data_engine.download._excluded). The old 'video_<id>' globs stay as a
+    # guard. registry visem_tracking adapter_args.never_open repeats this list without the OS-metadata globs. The HF zip is
+    # 50.3 MB larger than the Zenodo zip and its name list was not read: check these globs against it before the adapter's
+    # first read.
+    exclude: ["*/52/*", "*/54/*", "*/60/*", "*/82/*", "52/*", "54/*", "60/*", "82/*",
+              "*/52_*", "*/54_*", "*/60_*", "*/82_*", "52_*", "54_*", "60_*", "82_*",
+              "*/52.*", "*/54.*", "*/60.*", "*/82.*", "52.*", "54.*", "60.*", "82.*",
+              "*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*", "__MACOSX",
               "*/.DS_Store", ".DS_Store"]
 smids:
   extract:
@@ -1154,14 +1167,18 @@ svia:
 segsperm:
   extract:
     manual_reviewed: false
-    # SegSperm (registry segsperm_parts; MOST Wiedzy doi:10.34808/6wm7-1159, CC BY-NC 4.0 as read by the user 2026-11-27): the
-    # record page blocks automated clients, so the user downloads SegSperm.zip (27.4 MB) in a browser into
-    # raw/segsperm/_downloads/ and runs --local. Official split (DataCite description): 432 training images from 40 videos and
-    # 119 test images from 9 videos; '23 images of sperm from the validation set were annotated by two more raters'. Written
-    # from that description before any member list was seen: every test- or validation-named member is never written. Check
-    # the globs against the real member list before setting manual_reviewed: true.
-    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "__MACOSX", "*/.DS_Store",
-              ".DS_Store"]
+    # SegSperm (registry segsperm_parts; MOST Wiedzy doi:10.34808/6wm7-1159, CC BY-NC 4.0: the record page's 'License: CC
+    # BY-NC' line, read 2026-11-27): the record page blocks automated clients, so the user downloads SegSperm.zip (28,704,325
+    # bytes, shown as 27.4 MB; --local checks the bytes) in a browser into raw/segsperm/_downloads/ and runs --local. Official
+    # split (DataCite description): 432 training images from 40 videos and 119 test images from 9 videos; '23 images of sperm
+    # from the validation set were annotated by two more raters'. Written from that description before any member list was
+    # seen: every test- or validation-named member is never written. fnmatch is case-sensitive, so 'Val' folders and
+    # upper-case 'VAL' names have their own globs (audit fix 2026-11-27). The second and third raters' masks (GT2* / GT3*) are
+    # NOT excluded: the adapter needs their names to find the validation images, which it drops whole (registry
+    # split.official.val, adapter_args.val_rule). Check the globs against the real member list before setting
+    # manual_reviewed: true.
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "*/Val/*", "Val/*", "*VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # ENT entries of registry batch 5 (user "defaults" on the batch 5 checklist, 2026-11-27): chile_ear_imagery, bagls_glottis,
 # cenbi_histopathology / cenbi_lesion_type / cenbi_leukoplakia, otomatch_eardrum. All four groups are list-first: nothing is
 # extracted before the coordinator has compared the --local member list with these rules and set manual_reviewed: true.
@@ -1183,20 +1200,16 @@ chile_ear:
 bagls:
   extract:
     manual_reviewed: false
-    # BAGLS v1.1a (registry bagls_glottis). Two registry refs; use ONE route:
-    # (1) manual drop of training.zip (Zenodo 3762320, 3,533,810,759 bytes, md5 600d2d75...): zenodo.org answers this server
-    #     with HTTP 403 (2026-11-27), so a teammate downloads it from another network into raw/bagls/_downloads/; --local checks
-    #     bytes and md5 and writes training.zip.members.txt (expected training/<n>.png, <n>_seg.png, <n>.meta only; unverified);
-    #     set manual_reviewed only after checking that list against these globs;
-    # (2) the first author's Kaggle copy gomezp/benchmark-for-automatic-glottis-segmentation version 2 (17,571,864,479 bytes:
-    #     the four Zenodo zips stored unzipped as training/, test/test/, videos/ and raw/raw/; public file listing read
-    #     2026-11-27, names and sizes only). Its registry ref is gated by the needs_human phrase 'kaggle_fetch must apply
-    #     bagls.extract.exclude': fetchers.kaggle_fetch extracts every member of the whole-version archive today, with no exclude,
-    #     which would write test/test/ and raw/raw/. Once kaggle_fetch applies this block's exclude (or fetches only training/
-    #     members by range requests), add that phrase to a resolves: list in this block (manual_reviewed does not gate the
-    #     Kaggle route; the registry and its ledger approval stay unchanged).
-    # Never written on either route: test.zip / test/ (the official test set, 3,500 frames of 70 videos), raw.zip / raw/ (full
-    # videos of all 640 recordings, the test videos included, with segmentation maps made by the authors' baseline network) and
+    # BAGLS v1.1a (registry bagls_glottis). One route (audit fix 2026-11-27): a TEAM MANUAL DROP of training.zip only (Zenodo
+    # 3762320, 3,533,810,759 bytes, md5 600d2d75...). zenodo.org answers this server with HTTP 403 (2026-11-27) and
+    # data_engine.download no longer tries to get past that block, so a teammate downloads the file from another network into
+    # raw/bagls/_downloads/; --local checks bytes and md5 and writes training.zip.members.txt (expected training/<n>.png,
+    # <n>_seg.png, <n>.meta only; unverified); set manual_reviewed only after checking that list against these globs. The first
+    # author's Kaggle copy (gomezp/benchmark-for-automatic-glottis-segmentation, the four zips stored unzipped as training/,
+    # test/test/, videos/ and raw/raw/) is no longer a registry ref: fetchers.kaggle_fetch extracts every member of a version
+    # archive with no exclude rules, which would write test/test/ and raw/raw/.
+    # Never fetched or written: test.zip / test/ (the official test set, 3,500 frames of 70 videos), raw.zip / raw/ (full videos
+    # of all 640 recordings, the test videos included, with segmentation maps made by the authors' baseline network) and
     # videos.zip / videos/ (559 network-segmented snippets). A dropped test.zip, raw.zip or videos.zip stops the group unread.
     exclude: ["*test*", "*Test*", "*TEST*", "raw.zip", "videos.zip", "raw", "*/raw", "*/raw/*", "videos", "*/videos",
               "*/videos/*", "*.mp4", "__MACOSX", "*/.DS_Store", ".DS_Store"]
@@ -1306,23 +1319,30 @@ hubmap_htk:
 kpis2024:
   extract:
     manual_reviewed: false
-    # KPIs 2024 (registry kpis2024_glomeruli, kpis2024_mouse_model; registry batch 5, user approval 2026-11-27): manual drop of
-    # the official training data only. Synapse project syn54077668; the user's account is in the KPIs24 Data Access Team (granted
-    # 2026-11-27). The coordinator downloads Training_Data_Task1_patch_level.zip (syn60280711, 3,369,510,383 bytes, md5
-    # d194c63d546c4537373d9f9d90b69a3c) from the folder 'KPIs24 Training Data' (syn60244995) into raw/kpis2024/_downloads/; the
-    # training WSIs (Task2_WSI_level, 120.4 GB, the same 30 slides) are a registry ref marked alternative and are not fetched.
-    # Never downloaded: 'KPIs24 Validation Data' (syn60244996: Validation_Data_Task1_patch_level.zip and 8 WSIs) and 'KPIs24
-    # Testing Data' (syn63678692: Test_Data_Task1_patch_level.zip and 12 WSIs). Guards written before any member list was seen
-    # (2026-11-27): a dropped validation or test file stops the group unread, and members naming a validation or test case are
-    # never written (case ids from the Synapse listing: validation 12-173, 12-174, 11-359, 11-361, 18-575, 18-577, normal_M1,
-    # normal_M2; test 12-299, 12-300, 12-301, 11-362, 11-363, 11-364, 18-578, 18-579, 18-580, normal_M1574, normal_M1580,
-    # normal_M1581, the last three matched by the normal_M1 glob). The zip layout is unverified (expected <group>/<case>/img/ and
-    # mask/ per the organisers' README); if patch names spell case ids differently (e.g. 12_173), extend the globs before setting
-    # manual_reviewed.
+    # KPIs 2024 (registry kpis2024_glomeruli, kpis2024_mouse_model; registry batch 5, user approval 2026-11-27): USER manual drop
+    # of the official training data only (user ruling 2026-11-27, progress.md 10:39 item 3: the user downloads the training
+    # folder and reports back). Synapse project syn54077668; the user's account is in the KPIs24 Data Access Team (granted
+    # 2026-11-27). The user downloads ONLY the patch-level training archive, Training_Data_Task1_patch_level.zip (syn60280711,
+    # 3,369,510,383 bytes, md5 d194c63d546c4537373d9f9d90b69a3c), from the folder 'KPIs24 Training Data' (syn60244995) into
+    # raw/kpis2024/_downloads/ and reports back. Never downloaded: the training folder's Task2_WSI_level (120.4 GB, the same 30
+    # slides; a registry ref kept only to document the release), 'KPIs24 Validation Data' (syn60244996:
+    # Validation_Data_Task1_patch_level.zip and 8 WSIs) and 'KPIs24 Testing Data' (syn63678692: Test_Data_Task1_patch_level.zip
+    # and 12 WSIs). Guards written before any member list was seen (2026-11-27): a dropped WSI, validation or test file stops
+    # the group unread, and members naming a validation or test case are never written (case ids from the Synapse listing:
+    # validation 12-173, 12-174, 11-359, 11-361, 18-575, 18-577, normal_M1, normal_M2; test 12-299, 12-300, 12-301, 11-362,
+    # 11-363, 11-364, 18-578, 18-579, 18-580, normal_M1574, normal_M1580, normal_M1581, the last three matched by the normal_M1
+    # glob). Audit fix 2026-11-27: every hyphenated id also has its underscore spelling (12_173 ...), since patch names may
+    # write ids with underscores (the training sections are already named 08-368_01). An unanchored underscore glob can hit a
+    # training patch whose coordinates happen to contain the digits (e.g. ..._4512_17344...); such a hit is visible as 'skip'
+    # in the member list, so compare the skipped training members before setting manual_reviewed. The zip layout is
+    # unverified (expected <group>/<case>/img/ and mask/ per the organisers' README); if patch names spell case ids in yet
+    # another way, extend the globs first.
     exclude: ["*Validation*", "*validation*", "*VALIDATION*", "*Testing*", "*testing*", "*TESTING*", "*test*", "*Test*",
               "*TEST*", "*12-173*", "*12-174*", "*11-359*", "*11-361*", "*18-575*", "*18-577*", "*normal_M1*", "*normal_M2*",
               "*12-299*", "*12-300*", "*12-301*", "*11-362*", "*11-363*", "*11-364*", "*18-578*", "*18-579*", "*18-580*",
-              "__MACOSX", "*/.DS_Store", ".DS_Store"]
+              "*12_173*", "*12_174*", "*11_359*", "*11_361*", "*18_575*", "*18_577*",
+              "*12_299*", "*12_300*", "*12_301*", "*11_362*", "*11_363*", "*11_364*", "*18_578*", "*18_579*", "*18_580*",
+              "*WSI_level*", "*_wsi.tif*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # ---- Registry batch 5, group 'ortho' (registered 2026-11-27; user 'defaults' on docs/registry_batch5_2026-11-27.md items 1-2) ----
 verse:
   extract:
@@ -1463,6 +1483,7 @@ fassd:
     # central directory before the download (range requests on the S3 redirect, no member data) and confirm the layout; if
     # the archive does hold split folders, train/ is the official training split and the test / validation folders stay
     # excluded. Extraction writes the .npy files as plain files; they are never loaded with allow_pickle (registry
-    # fassd_fetal_abdomen adapter_args.annotation_safety).
-    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "val/*", "*/val/*", "__MACOSX", "*/.DS_Store",
-              ".DS_Store"]
+    # fassd_fetal_abdomen adapter_args.annotation_safety). fnmatch is case-sensitive, so 'Val' folders and upper-case 'VAL'
+    # names have their own globs (audit fix 2026-11-27).
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "val/*", "*/val/*", "Val/*", "*/Val/*", "*VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store"]

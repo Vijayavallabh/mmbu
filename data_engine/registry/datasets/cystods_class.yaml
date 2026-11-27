@@ -105,7 +105,7 @@ labels:
   - native: "Malignant"
     target: malignant lesion
     renderings: [Malignant, malignant, malignant region of interest]
-    synonyms: [bladder cancer]
+    synonyms: []                     # not 'bladder cancer': the class also holds the premalignant subclass PreMalignant (PUNLMP, UPUMP), and every synonym is accepted as a correct answer (audit fix 2026-11-27)
     field: "class 'Malignant': 998 images (paper Fig. 3; 994 in the Technical Validation); subclasses LowGradePapillary,
       HighGradePapillary, CIS, PreMalignant"
     provenance: "https://osf.io/download/g37fe/ (cystods_dictionary.csv, row 'class': 'Malignant | Non-malignant | Anatomical |

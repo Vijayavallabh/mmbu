@@ -11,7 +11,7 @@ name: "Clinical urine microscopy for urinary tract infections (UCL / HZDR; Rodar
 version: "Rodare record 2563 (doi:10.14278/rodare.2563; metadata version '1', publication date 2023-09-12; the latest of three
   uploads under concept doi:10.14278/rodare.2472: records 2473 of 2023-09-12, 2562 and 2563 of 2023-11-17): one file ds1.zip,
   2,266,088,198 bytes, md5 07d94bb6b35c27bfb478fbeb54a4e992 (Last-Modified 2023-11-17 19:59:49 GMT)"
-mmbu_source_risk: none
+mmbu_source_risk: possible_source   # open Rodare record since 2023-09-12, before the 2026-06-04 MMBU cutoff (notes)
 source:
   url: https://rodare.hzdr.de/record/2563
   paper: https://doi.org/10.1038/s41597-024-02975-0
@@ -179,5 +179,7 @@ notes: "300 brightfield images (Olympus BX41F, 20x, Infinity 3S-1UR camera, 1392
   and hand refinement, then classified by two expert microscopists. Adds urine microscopy, absent from the registry, to
   urology (near zero on public dev, docs/registry_batch5_2026-11-27.md); the batch-5 screener rejected UMID (no licence), so
   this is the only cleanly licensed urine set. MMBU evidence: none found (not named in the MMBU paper,
-  docs/mmbu_source_coverage.csv, candidates.csv or the benchmark source lists), hence none. Hash-dedup every image against the
-  reference sets before use (docs/compliance.md section 4)."
+  docs/mmbu_source_coverage.csv, candidates.csv or the benchmark source lists). Tagged possible_source all the same (audit fix
+  2026-11-27): the set has been open on Rodare since 2023-09-12 (record 2563 of 2023-11-17 is the current upload), before the
+  2026-06-04 MMBU cutoff, the same rule as for the other pre-cutoff open-repository entries of batch 5. Hash-dedup every image
+  against the reference sets before use (docs/compliance.md section 4)."

@@ -64,9 +64,11 @@ license:
   needs_human: "(1) Licence: NC-SA (tier B, nc_hidden_only). The stricter GitHub licence (CC BY-NC-SA 4.0) is applied over
     the Mendeley copy's CC BY-NC 3.0; the team's ShareAlike-mixing decision of 2026-11-27 (docs/compliance.md section 5)
     covers NC-SA entries, and the released weights are CC BY-NC-SA 4.0. Approve or reject the ledger row. (2) Benchmark
-    source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases) and an OmniMedVQA source (row 54, 1,196
-    images): use only this GitHub primary, never a benchmark, GMAI-VL-5.5M, Kaggle or Hugging Face copy, and hash-dedup every
-    training image against the reference sets before use (docs/compliance.md section 4); hits are dropped. (3) Applies to
+    source: MHSMA is a GMAI-MMBench source (arXiv 2408.03361 Table 4, 234 cases; GMAI-MMBench VAL and TEST are dedup
+    reference sets): use only this GitHub primary, never a benchmark, GMAI-VL-5.5M, Kaggle or Hugging Face copy, and hash-dedup
+    every training image against the reference sets before use (docs/compliance.md section 4); hits are dropped. OmniMedVQA
+    uses it too (row 54, 1,196 images), but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by
+    the organizers). (3) Applies to
     all four mhsma_* entries: the images are shared, so approve or reject them together unless one attribute is unwanted
     (see mhsma_tail)."
   permission: null
@@ -146,5 +148,6 @@ adapter_args:
 size_gb: 0.0164
 notes: "Head attribute of MHSMA (see mhsma_acrosome for the dataset). Training split: 727 normal / 273 abnormal. The authors
   evaluated this attribute (README results table and PMID 31059902: F0.5 83.86% for head). Same benchmark exposure as the
-  other mhsma_* entries (GMAI-MMBench, OmniMedVQA): reference-set dedup before use. Tagged nc_hidden_only (non-commercial
-  licence)."
+  other mhsma_* entries: GMAI-MMBench, a dedup reference set, so reference-set dedup before use; OmniMedVQA uses it too, but
+  OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by the organizers). Tagged nc_hidden_only
+  (non-commercial licence)."

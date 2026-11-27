@@ -49,9 +49,10 @@ license:
   generator: null                    # three specialists' consensus labels (record description); no generated text
   needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Approve or reject the ledger row. (2) Tiny set: 216 crops from
     15 patients without patient ids, so cap its sampling weight (class-uniform sampling would repeat each crop often) and read
-    its MSV-ID numbers as optimistic (holdout by image). (3) Benchmark source: OmniMedVQA row 51 (41 images): hash-dedup every
-    crop against the reference sets before use (docs/compliance.md section 4); use only this Mendeley v3 file, never a Kaggle,
-    Med-MAT or GMAI-VL copy."
+    its MSV-ID numbers as optimistic (holdout by image). (3) Benchmark use: OmniMedVQA uses it (row 51, 41 images), but
+    OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by the organizers, docs/compliance.md section
+    4); every crop still goes through the standard hash-dedup against the reference sets before use. Use only this Mendeley v3
+    file, never a Kaggle, Med-MAT or GMAI-VL copy."
   permission: null
 split:
   official: none
@@ -129,6 +130,7 @@ notes: "216 consensus-labelled sperm-head crops (Normal 54, Tapered 53, Pyriform
   patients at the Isfahan Fertility and Infertility Center; the specialists' fifth class ('Others') and every crop without
   consensus were left out by the authors. The canonical sperm-head shape vocabulary, shared with SCIAN-MorphoSpermGS (not
   registered) and the planned HMHSSP. A secondary source reports that the crops were rotated by hand so that heads point the
-  same way (Aktas et al. 2025, PMC12453802): verify on the contact sheet. MMBU-source evidence (papers only): OmniMedVQA row 51
-  (arXiv 2402.09181); not in GMAI-MMBench Table 4 (arXiv 2408.03361); hence possible_source. Hash-dedup against all reference
-  sets before use (compliance section 4)."
+  same way (Aktas et al. 2025, PMC12453802): verify on the contact sheet. MMBU-source evidence (papers only): OmniMedVQA uses
+  it (row 51, arXiv 2402.09181); not in GMAI-MMBench Table 4 (arXiv 2408.03361); hence possible_source. OmniMedVQA is not one
+  of our dedup reference sets (source overlap is allowed by the organizers). Hash-dedup against all reference sets before use
+  (compliance section 4)."

@@ -10,7 +10,7 @@ name: "Kidney Ultrasound Images 'Stone' and 'No Stone' (Punjabi University; Mend
 version: "Mendeley Data h6jc4xm4py version 1 (doi:10.17632/h6jc4xm4py.1, published 2024-08-27; the only version; record
   modified 2024-08-25): one file 'kidney US images.zip', 225,417,360 bytes, sha256
   d4145a5b14db5778298081bcd0db6d3cd423a693bd54c5112a83d6f1467136a8 (uploaded 2024-08-25)"
-mmbu_source_risk: none
+mmbu_source_risk: possible_source   # open Mendeley Data record since 2024-08-27, before the 2026-06-04 MMBU cutoff (notes)
 source:
   url: https://data.mendeley.com/datasets/h6jc4xm4py/1
   paper: null                        # no article: the Mendeley record lists none and DataCite has no related publication
@@ -128,5 +128,7 @@ notes: "9,416 kidney ultrasound images (4,414 normal, 5,002 with stones) from se
   record does not name (the uploaders are at Punjabi University, Patiala, India), four Samsung scanner models. Cheap coverage of 'kidney stone on
   ultrasound' for urology, which is near zero on public dev (docs/registry_batch5_2026-11-27.md); the registry's other kidney
   stone entry (ct_kidney_islam2022) is CT. MMBU evidence: none found (not named in the MMBU paper, docs/mmbu_source_coverage.csv,
-  candidates.csv or the benchmark source lists; derivative copies on Roboflow per the batch-5 screener), hence none. Hash-dedup
-  every image against the reference sets before use (docs/compliance.md section 4)."
+  candidates.csv or the benchmark source lists; derivative copies on Roboflow per the batch-5 screener). Tagged possible_source
+  all the same (audit fix 2026-11-27): the set has been open on Mendeley Data since 2024-08-27, before the 2026-06-04 MMBU
+  cutoff, the same rule as for the other pre-cutoff open-repository entries of batch 5. Hash-dedup every image against the
+  reference sets before use (docs/compliance.md section 4)."
