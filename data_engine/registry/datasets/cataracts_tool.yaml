@@ -88,17 +88,22 @@ split:
   group_key: video_id
   notes: "One video = one surgery of one patient (challenge Data page: 50 surgeries; 'Patients were 61 years old on average ...
     There were 38 females and 12 males', i.e. 50 patients; treat a video as the group).
-    Organizer scope (2026-10-19, docs/compliance.md section 4): official training videos only. Holdout by video hash under a
-    namespace shared with insegcat_2_cadis and cataracts_step (proposed holdout_namespace cataracts), with the CaDIS test videos
-    excluded and the CaDIS validation videos held out (license.needs_human (2)). The tool labels of the training videos are
-    adjudicated per frame; 'The classification performance for theta was assessed only in frames where experts agreed'."
+    Organizer scope (2026-10-19, docs/compliance.md section 4): official training videos only. User ruling 4f (registry batch 4
+    checklist, defaults accepted 2026-11-26): the CaDIS test videos 2, 12, 19 and 22 are excluded (never extracted or decoded)
+    and the CaDIS validation videos 5, 7 and 16 are held out, with the holdout shared with insegcat_2_cadis. Verified 2026-11-27:
+    CaDIS 'Video<n>' is CATARACTS train<n> for all 21 usable videos (pixel match of CaDIS frames with decoded frames). Every video
+    therefore takes insegcat_2_cadis's side: group 'Video<n>' hashed under insegcat_2_cadis's key and holdout_frac (holds out
+    Video25, as CaDIS does) plus the CaDIS validation videos, i.e. holdout = videos 5, 7, 16 and 25 in this entry, in
+    cataracts_step and (as untrained official validation or holdout) in insegcat_2_cadis (adapter_args.cadis_overlap). The
+    tool labels of the training videos are adjudicated per frame; 'The classification performance for theta was assessed only
+    in frames where experts agreed'."
 tasks:
-  - {type: ungrounded_classification, label_source: "per-frame tool-usage vectors of the training videos in ground_truth.zip (21 binary columns, one per tool; arXiv:1710.01559: 'A tool was considered to be in use whenever it was in contact with the eyeball'); a frame becomes a record only when exactly one tool is in use and both annotators agreed (columns and agreement encoding verified on download)"}
+  - {type: ungrounded_classification, label_source: "per-frame tool-usage vectors of the training videos in ground_truth.zip: ground_truth/CATARACTS_2017/train_gt/trainNN.csv, header 'Frame' + 21 tool columns, one row per video frame, values 0 / 0.5 / 1 (1 = both experts saw the tool in use, 0.5 = they disagreed; verified 2026-11-27, adapter_args.label_values_check). arXiv:1710.01559: 'A tool was considered to be in use whenever it was in contact with the eyeball'. A frame becomes a record only when every value is 0 or 1 and exactly one is 1 (both annotators agree that exactly this tool is in use)"}
 labels:
-  - {native: "biomarker", target: "biomarker", renderings: ["biomarker"], synonyms: ["surgical marker"], provenance: "arXiv:1710.01559 Table 1 (CATARACTS tool list, prevalence 0.0168 % of training frames); PMC11033603 ('The presence of the following 21 instruments is labeled in the dataset: biomarker, ...'). Native column name verified on download"}
-  - {native: "Charleux cannula", target: "Charleux cannula", renderings: ["Charleux cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
-  - {native: "hydrodissection cannula", target: "hydrodissection cannula", renderings: ["hydrodissection cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
-  - {native: "Rycroft cannula", target: "Rycroft cannula", renderings: ["Rycroft cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
+  - {native: "biomarker", target: "biomarker", renderings: ["biomarker"], synonyms: ["surgical marker"], provenance: "arXiv:1710.01559 Table 1 (CATARACTS tool list, prevalence 0.0168 % of training frames); PMC11033603 ('The presence of the following 21 instruments is labeled in the dataset: biomarker, ...'). Column 'biomarker' of CATARACTS_2017/train_gt (verified 2026-11-27; every native here is a verbatim column name of that header, except the three 'cannula' natives below)"}
+  - {native: "Charleux cannula", target: "Charleux cannula", renderings: ["Charleux cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list. Column 'Charleux canula' (sic) of CATARACTS_2017/train_gt; spelled 'Charleux cannula' in the CATARACTS_2018/images/micro_train_gt header of the same release (adapter_args.label_values maps the 2017 spelling)"}
+  - {native: "hydrodissection cannula", target: "hydrodissection cannula", renderings: ["hydrodissection cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list. Column 'hydrodissection canula' (sic) of CATARACTS_2017/train_gt; 'hydrodissection cannula' in the CATARACTS_2018/images/micro_train_gt header"}
+  - {native: "Rycroft cannula", target: "Rycroft cannula", renderings: ["Rycroft cannula"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list. Column 'Rycroft canula' (sic) of CATARACTS_2017/train_gt; 'Rycroft cannula' in the CATARACTS_2018/images/micro_train_gt header"}
   - {native: "viscoelastic cannula", target: "viscoelastic cannula", renderings: ["viscoelastic cannula"], synonyms: ["OVD cannula"], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
   - {native: "cotton", target: "cotton", renderings: ["cotton", "cotton swab"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
   - {native: "capsulorhexis cystotome", target: "capsulorhexis cystotome", renderings: ["capsulorhexis cystotome", "cystotome"], synonyms: [], provenance: "arXiv:1710.01559 Table 1; PMC11033603 tool list"}
@@ -135,25 +140,97 @@ metadata:
     were recorded with a 180I camera (Toshiba, Tokyo, Japan) and a MediCap USB200 recorder'; 'The frame definition was 1920x1080
     pixels and the frame rate was approximately 30 frames per second'); IEEE DataPort page (patients 61 years old on average) +
     arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/cataracts.py (module name = download_group; not written yet), mode tool; shared with cataracts_step (mode step); frames sampled from the training microscope videos, labels from ground_truth.zip
+adapter: custom                      # data_engine/adapters/custom/cataracts.py (module = download_group), mode tool; shares its frame cache with cataracts_step (mode step); see the module docstring
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded at registration (2026-11-26). File names, CSV columns and the
-    disagreement encoding come from the papers, not from the files"
+  status: "WRITTEN 2026-11-27 (verified on the extracted files; data_engine/adapters/custom/cataracts.py, tests/test_cataracts_adapter.py).
+    uv run python -m data_engine.adapters.check cataracts_tool --sheet: exit 0, 3,366 records from all 21 usable training videos
+    (train 2,594 from 17 videos / holdout 772 from Video5, 7, 16 and 25), no unknown label, no official-test record, no invalid
+    record. Records per tool, total (train / holdout; videos): irrigation/aspiration handpiece 839 (679 / 160; 21), capsulorhexis
+    cystotome 571 (455 / 116; 21), Rycroft cannula 367 (268 / 99; 21), phacoemulsifier handpiece 344 (272 / 72; 21),
+    viscoelastic cannula 249 (189 / 60; 21), hydrodissection cannula 237 (192 / 45; 21), micromanipulator 215 (156 / 59; 21),
+    implant injector 178 (133 / 45; 21), capsulorhexis forceps 131 (111 / 20; 10), Charleux cannula 54 (14 / 40; 3), cotton 52
+    (12 / 40; 2), primary incision knife 44 (37 / 7; 14), secondary incision knife 36 (31 / 5; 19), Mendez ring 18 (18 / 0; 1),
+    Bonn forceps 11 (10 / 1; 5), Troutman forceps 8 (8 / 0; 1), needle holder 7 (4 / 3; 2), biomarker 3 (3 / 0; 1), suture
+    needle 2 (2 / 0; 2). classes_missing: 'Vannas scissors' (22 agreed single-tool frames, 0.75 s in one video, none on the
+    1 fps grid) and 'vitrectomy handpiece' (never in use in these 21 videos: an all-zero column). Contact sheet and per-class
+    review sheets checked (content_review)"
   mode: tool
-  train_videos: "the 25 official training microscope videos minus CaDIS test videos 2, 12, 19, 22 (license.needs_human (2))"
-  holdout_videos: "CaDIS validation videos 5, 7, 16 plus the shared-namespace hash holdout"
-  holdout_namespace: cataracts        # proposed; shared with cataracts_step and (after the user's decision) insegcat_2_cadis
-  frame_sampling: "1 frame per second; keep a frame only when exactly one tool is in use with annotator agreement; cap per tool
-    and video to limit near-duplicates"
-  never_decode: "every test video (2017 test half = 2020 validation + test) and every surgical-tray video, decided from the file
-    name before any decoding"
-  layout_evidence: "https://ieee-dataport.org/open-access/cataracts (file list); arXiv:1710.01559 section 5.1 (annotation protocol)"
-size_gb: 59.0
+  train_videos: [1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 21, 23, 24, 25]   # = the 21 extracted videos/micro/trainNN.mp4
+  excluded_videos: [2, 12, 19, 22]   # CaDIS test videos among the CATARACTS training videos (user ruling 4f): split 'test', never opened (never extracted either)
+  max_video: 25                      # official training videos are train01..train25; a higher number raises
+  ground_truth: "ground_truth/CATARACTS_2017/train_gt/{name}.csv"
+  label_values: {"biomarker": "biomarker", "Charleux canula": "Charleux cannula", "hydrodissection canula": "hydrodissection cannula", "Rycroft canula": "Rycroft cannula", "viscoelastic cannula": "viscoelastic cannula", "cotton": "cotton", "capsulorhexis cystotome": "capsulorhexis cystotome", "Bonn forceps": "Bonn forceps", "capsulorhexis forceps": "capsulorhexis forceps", "Troutman forceps": "Troutman forceps", "needle holder": "needle holder", "irrigation/aspiration handpiece": "irrigation/aspiration handpiece", "phacoemulsifier handpiece": "phacoemulsifier handpiece", "vitrectomy handpiece": "vitrectomy handpiece", "implant injector": "implant injector", "primary incision knife": "primary incision knife", "secondary incision knife": "secondary incision knife", "micromanipulator": "micromanipulator", "suture needle": "suture needle", "Mendez ring": "Mendez ring", "Vannas scissors": "Vannas scissors"}   # the 21 CSV columns verbatim -> natives (three 'canula' spellings mapped to the natives' 'cannula')
+  boundary_margin_s: 0               # tool runs are short: a 0.5 s margin would remove biomarker and suture needle and cut secondary incision knife from 36 to 12 records
+  max_per_video: 40                  # at most 40 seconds per tool and video, evenly spaced over that tool's candidate seconds
+  frame_size: [1280, 720]            # LANCZOS from 1920 x 1080 (= compact max_side, so the cache keeps the exact JPEG bytes)
+  jpeg_quality: 95
+  decode_threads: 2
+  workers: 6
+  content_filter: {min_lit: 0.3, min_edge: 1.0}   # label-independent; calibration in content_review
+  group_format: "Video{n}"           # CaDIS's group string for CATARACTS training video n (insegcat_2_cadis records)
+  holdout_namespace: insegcat_2_cadis   # the key insegcat_2_cadis hashes its groups under (its id; no download_group)
+  holdout_frac: 0.12                 # = insegcat_2_cadis adapter_args.holdout_frac: holds out Video25 there and here
+  holdout_videos: [5, 7, 16]         # CaDIS official validation videos (insegcat_2_cadis official_split val, never trained): held out here
+  layout: "VERIFIED 2026-11-27 (module docstring). <raw> = /home/prachh/work/mmbu/raw/cataracts: videos/micro/trainNN.mp4 for the
+    21 train_videos only (8,726,663,119 bytes; the member review in fetch_config cataracts.extract wrote nothing else) and
+    ground_truth/CATARACTS_2017/train_gt, CATARACTS_2020/train_gt and CATARACTS_2018/{images,videos}/micro_train_gt with one
+    trainNN.csv per usable video (84 files). This entry reads only CATARACTS_2017/train_gt. The CATARACTS_2018 files carry the
+    same tool labels (identical counts of 1 and 0.5 cells) re-indexed to the synchronised microscope/tray timeline of the 2018
+    edition and are never read. _downloads/Videos.zip and ground_truth.zip are kept but never opened by the adapter"
+  videos: "VERIFIED 2026-11-27 (full decodes of all 21): H.264 1920 x 1080 yuvj420p, sample aspect ratio 1:1, one video stream, no
+    audio, time base 1/90000, first pts 0, decoded frames = container frame count, pts strictly increasing with one constant step
+    per video (3,084 ticks in 12 videos, 3,083 in 6, 3,082 in 2: 29.18-29.20 fps, not the papers' 'approximately 30') except
+    train16 (3,084 and 3,085 ticks and one double step). 11,182 (train23) to 40,820 (train25) frames per video, 369,727 in all
+    (3.5 h). No burned-in overlay or black border. Stored frames are 1280 x 720 (frame_size)"
+  frame_base: "VERIFIED 2026-11-27: every CATARACTS_2017 and CATARACTS_2020 train_gt file has one row per video frame (Frame = 1..N,
+    N = the container and decoded frame count, all 21 videos), so CSV row Frame k labels the k-th decoded frame (0-based index
+    k - 1, the f<index> of relpaths and frame files). Sampling grid: whole seconds s with frame round(s * average rate)"
+  label_values_check: "DONE 2026-11-27: all 21 headers are 'Frame' + exactly the 21 label_values keys in the same order; every value
+    is 0, 0.5 or 1 (cells: 7,507,231 / 10,226 / 246,810). Frames: no tool 169,116, exactly one agreed tool 137,356, two agreed
+    tools 54,008, three 66, any 0.5 9,181. Agreed single-tool frames per column: irrigation/aspiration handpiece 54,931,
+    capsulorhexis cystotome 16,825, Rycroft canula 13,026, phacoemulsifier handpiece 10,034, viscoelastic cannula 8,262,
+    hydrodissection canula 6,908, micromanipulator 6,808, implant injector 5,192, capsulorhexis forceps 4,798, cotton 3,665,
+    Charleux canula 3,162, primary incision knife 1,263, secondary incision knife 1,016, Mendez ring 476, Bonn forceps 370,
+    Troutman forceps 261, needle holder 194, biomarker 79, suture needle 64, Vannas scissors 22, vitrectomy handpiece 0 (its
+    column is 0 in every frame). The adapter repeats the header and value check on every run before any frame is decoded"
+  sampling: "result 2026-11-27: 4,697 candidate seconds (1 fps grid, agreed single tool; seconds skipped: no tool 5,812, two or more
+    tools 1,850, disputed 321), 3,367 after max_per_video 40 (trims irrigation/aspiration handpiece by 1,038, Rycroft cannula 79,
+    cotton 70, Charleux cannula 53, viscoelastic cannula 34, capsulorhexis forceps 33, micromanipulator 17, capsulorhexis
+    cystotome 6), 3,366 after the content filter. Frames shared with cataracts_step: <raw>/_derived/frames_1280x720/trainNN/
+    (6,120 JPEG files for both entries, 1.2 GB)"
+  cadis_overlap: "VERIFIED 2026-11-27: the 2 lowest-numbered CaDIS frames of each of the 21 CaDIS train/validation videos in the
+    insegcat_2_cadis compact cache match decoded frames of trainNN.mp4 (mean absolute difference 0.80-0.83 at 960 x 540; best
+    other video 18-34): CaDIS 'Video<n>_frame<F>' = decoded frame F of train<n> for 20 videos and frame F + 520 for Video25. So
+    CaDIS Video<n> is CATARACTS training video n, and the CaDIS test videos 2, 12, 19, 22 are the excluded_videos (CaDIS test
+    frames were never opened). insegcat_2_cadis trains on 17 of the 21 shared videos: Video25 is its hash holdout (0.100 <
+    holdout_frac 0.12 under its own id) and 5, 7, 16 are its official validation. The registration's proposed namespace
+    'cataracts' (default fraction 0.08) would have held out Video4, 11 and 18, which insegcat_2_cadis trains on, and trained on
+    its holdout Video25, so both CATARACTS entries hash 'Video<n>' under insegcat_2_cadis's key and fraction instead and list
+    5, 7, 16 as holdout_videos; tests/test_cataracts_adapter.py checks the sides against insegcat_2_cadis.yaml and its built
+    cache"
+  never_decode: "Every test and dev video and ground-truth file, every tray video and the CaDIS test videos 2, 12, 19, 22 were never
+    extracted (fetch_config cataracts.extract member review, 2026-11-27). The adapter lists only videos/micro/, decides each file's
+    split from its name before opening it (a testNN or excluded trainNN name is 'test', anything unlisted 'unknown'), and opens a
+    ground-truth file only by its constructed path for a usable video"
+  content_review: "Calibrated 2026-11-27 on all 3,367 sampled frames (frame_measures at 640 x 360; review sheets of the 48 lowest-edge
+    frames, the 24 lowest-lit frames and 12 random frames per tool). Lit is >= 0.895 for every frame. One frame shows neither eye
+    nor tool: train09 f007794 ('irrigation/aspiration handpiece', edge 0.67, a defocused view of the lid speculum and drape); the
+    next lowest (edge 1.44-2.0) show the eye and the tool, some zoomed or slightly defocused. min_edge 1.0 drops exactly that
+    frame (min_lit drops none). Per-tool sheets match the labels (e.g. the graduated Mendez ring and the marker pen of train24's
+    toric marking, the cotton swab at the wound)"
+  quirks: "(1) 'In use' means in contact with the eye, so a frame can also show a tool that is not touching it (train10 'Bonn
+    forceps' seconds show a knife approaching). (2) Few records for rare tools; Mendez ring and biomarker occur only in train24,
+    Troutman forceps only in train03. Cotton (train10, train25) and Charleux cannula (train08, 14, 25) have most of their records
+    in holdout video 25. (3) Vannas scissors is lost to the 1 fps grid; sub-second sampling for rare tools would add only
+    near-duplicate frames (not done)"
+size_gb: 8.79
 notes: "50 phacoemulsification cataract surgeries recorded at Brest University Hospital (2015), 21 tools annotated per frame by two
-  experts with adjudication. Records: about 25 videos x 11 min x 60 s = 16,400 frames at 1 fps; frames with a single agreed tool are
-  perhaps a third to a half of them, so roughly 5,000-8,000 training records before per-class capping (estimate). Rare tools
-  (biomarker 0.017 %, Vannas scissors 0.044 %, needle holder 0.082 % of training frames, arXiv:1710.01559 Table 1) may yield only
-  a handful of frames. size_gb is the estimated training-microscope share of the 117.8 GB Videos item plus ground_truth.zip.
+  experts with adjudication. Records (verified 2026-11-27, adapter_args.status): the 21 usable training videos hold 369,727 frames
+  (3.5 h); 4,697 one-second candidates show a single agreed tool, and 3,366 records remain after the per-video cap of 40 and the
+  content filter (train 2,594 / holdout 772). Rare tools (biomarker 0.017 %, Vannas scissors 0.044 %, needle holder 0.082 % of
+  training frames, arXiv:1710.01559 Table 1) yield 2-18 records each, Vannas scissors none. size_gb is the kept share: the 21
+  training microscope videos (8.73 GB) plus the extracted training ground truth (0.06 GB); the Videos archive transfer was
+  126.5 GB.
   Relation to registered entries: insegcat_2_cadis (CaDIS-derived instance masks, 15 instrument classes) uses frames of the same
   training videos; this entry adds whole-frame 'which tool is in use' labels over all 21 tools, including six absent from
   insegcat_2_cadis (biomarker, cotton, Troutman forceps, needle holder, Mendez ring, Vannas scissors). sics155_phase (manual
