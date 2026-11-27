@@ -75,7 +75,8 @@ labels:
     target: papillary
     renderings: [Papillary, papillary lesion, papillary growth]
     synonyms: [exophytic papillary lesion]
-    field: "morphology 'Papillary': 875 ROI images (paper Fig. 4 legend), malignant or non-malignant"
+    field: "cystods.csv morphology 'Papillary': 878 malignant or non-malignant rows in the fetched table (verified 2026-11-27;
+      the paper's Fig. 4 legend says 875); 26 ResectionBed rows also carry it and are not records here"
     provenance: "https://osf.io/download/g37fe/ (cystods_dictionary.csv row 'morphology': 'physical appearance of lesion',
       'Papillary | Non-papillary'); doi:10.1038/s41597-026-06887-z Data Records ('\"Morphology\" refers to the physical
       appearance of an ROI. Malignant and non-malignant ROIs are assigned either papillary or non-papillary morphology') and
@@ -85,7 +86,8 @@ labels:
     target: non-papillary
     renderings: [Non-papillary, non-papillary lesion]
     synonyms: [flat lesion]
-    field: "morphology 'Non-papillary': 344 ROI images (paper Fig. 4 legend)"
+    field: "cystods.csv morphology 'Non-papillary': 341 malignant or non-malignant rows in the fetched table (verified
+      2026-11-27; the paper's Fig. 4 legend says 344); 7 ResectionBed rows also carry it and are not records here"
     provenance: "cystods_dictionary.csv row 'morphology' (as above); doi:10.1038/s41597-026-06887-z Data Records and Fig. 4
       legend (as above; 'the CIS in a.2 and BenignNOS are difficult to differentiate')"
 question:
@@ -109,22 +111,22 @@ metadata:
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # proposed data_engine/adapters/custom/cystods.py, shared with cystods_class and cystods_subclass (adapter_args.mode)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the OSF listing of 2026-11-27 and the data dictionary;
-    morphology values, counts and the LabelMe format are unverified."
+  status: "NOT FETCHED, NO ADAPTER (2026-11-27): the OSF image downloads answered HTTP 429 and were stopped (see cystods_class
+    adapter_args.status); the label table was fetched and verified (sha256 = label_table_sha256): morphology values and counts in
+    expected_counts. Images and the LabelMe polygons against the images are unverified."
   mode: morphology
   root: "_fetch/osf"
   label_table: "cystods.csv"
-  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17; any other hash stops the adapter
-  image_col: filename
-  images: "images/<filename>"
+  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17 (the fetched table matches); any other hash stops the adapter
+  image_col: filename                # the 8-character image stem without extension (verified)
+  images: "images/<filename>.png"
   label_col: morphology
   label_values: {Papillary: Papillary, Non-papillary: Non-papillary}   # NA rows are skipped; any other value raises
-  allowed_classes: [Malignant, Non-malignant]   # a morphology on a row of another class raises
+  allowed_classes: [Malignant, Non-malignant]   # morphology on a row of another class is skipped, not raised: the fetched table gives 33 ResectionBed rows (class 'Anatomical landmarks') a morphology (26 Papillary, 7 Non-papillary), while the paper assigns it to malignant and non-malignant ROIs only
   group_from: "col:pid"
   segmentations: "segmentations/<filename stem>.json for rows with json = 1"
   per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}
-  expected_counts: "verify against the fetched table: Papillary 875, Non-papillary 344 (paper Fig. 4 legend; 1,219 = 998
-    malignant + 221 non-malignant images)"
+  expected_counts: {Papillary: 878, Non-papillary: 341}   # Malignant and Non-malignant rows of the fetched table (verified 2026-11-27; every one of the 1,219 has a morphology); the paper's Fig. 4 legend says 875 / 344
   holdout_namespace: null
 size_gb: 1.628
 notes: "Morphology label space of CystoDS (see cystods_class for the cohort and acquisition): papillary vs non-papillary
