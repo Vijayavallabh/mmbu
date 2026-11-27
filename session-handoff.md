@@ -97,3 +97,24 @@
   MLL adapter (partial work from the interrupted run).
 - Tools: IBM aspera-cli 4.28.0 at /home/prachh/work/tools/aspera-cli (sha256 checked); data_engine.fetchers.aspera_fetch
   (TCIA Faspex host only, approved refs only; 'tcia'-labelled Faspex refs are routed to it).
+
+## Update 2026-11-27 02:10 (v8 data built; training on hold for the team's manual datasets)
+- Data: v8 = v7 + 26 batch-4 entries + extension 1 (ARCADE x2, Duke 2D FGT at scale 0.5, Red Lesion):
+  282 datasets, 632,249 samples (/home/prachh/work/mmbu/v8, sft/v8/full.jsonl, V8_READY = 632249; mixture
+  v8/mixture_v8.yaml: official Pass-2 format only, size line 0, dihedral 0.3, pad 0.1, pre-resize 0.1). 10 reference
+  sets (arcade_test installed 2026-11-27, commit b5424e8). Inventory docs/training_data_inventory.* is current.
+- Extension 2 (after the team's drops): `v8/extend_v8.sh <extra2.txt> [new_ref.npz]`, then
+  `msv_v8.py id <extra2.txt> datasets_v8x.txt <out> v8x`, `msv_filter.py`, `msv_xcheck_v8.py`, gates, V8_READY
+  (data agent af690d6312d44d12f knows the scripts). Candidates: the manual-drop datasets (watcher on 11 folders,
+  scratchpad watch_drops.sh; ingest = `data_engine.download --local <entry>` -> review <archive>.members.txt -> set
+  fetch_config extract.manual_reviewed true -> extract -> adapter -> check -> compact --verify), LLD-MMRI (split .txt
+  files from the team), HPA (only after the user's dedup decision).
+- Training: chain scratchpad v8jobs/chain_v8b.sh (NOT started) waits for a hand-written v8/V8_TRAIN_GO holding the
+  final sample count: 9B v8 on >= 3 free GPUs, 0.8B v8 on GPU 0, then KD kd98 <- 9B v8. Write V8_TRAIN_GO only after
+  extension 2 passes its gates (user: v8 training waits for the manual datasets).
+- Running: KD kd97_t3_08b_v7 on GPU 0 (ends ~03:00) -> chain_v7 stage C export + official eval -> rotation probe
+  (rotation_kd97_wait.sh; gate: canonical within ~1 point of kd96 0.6707). Results: logs/chain_v7.log.
+- Latest official dev bases (0.8T + 0.2C): v7 0.8B SFT 0.2822; 9B v7 0.3366.
+- Open for the user: HPA composite-render dedup (widen the approved image scope, accept, or drop HPA); Kather 2016
+  (6e); permission e-mails 1-6; Step-1 form (due 2026-12-10); organizer Q1/Q2. Whole-group dedup stays (decision
+  2026-10-18). Model licence CC BY-NC-SA 4.0 (2026-11-27).
