@@ -1110,3 +1110,25 @@
       eval finished fine). The failed run (no checkpoint) was moved aside, and the arm was restarted pinned to GPU 7
       at 00:11 (scratchpad v8jobs/exp_v8_mix_retry.sh).
     - Lesson: pick GPUs explicitly while another chain is mid-eval.
+- 2026-11-28 00:17 AMENDMENT to the 2026-11-27 pre-registered experiment rules, made BEFORE any arm result exists
+  (logs/exp_v8.log has 0 finished evals at this time; this commit's timestamp is the evidence). Reason: the guard
+  margins were not calibrated to the measured run-to-run noise (side-agent note relayed by the user).
+  - Calibration from the four dose arms (identical recipe; differing only in CT/MRI renders):
+    - MSV v1cu_f other-modality accuracy: SD about 0.5 points per run, about 0.7 points for an arm-minus-baseline
+      difference;
+    - rotation-probe original accuracy: SD about 0.7 points, about 1.0 point per difference.
+    - The old 0.5-point guard would reject a harmless change about 24% of the time by chance; the old 1.0-point probe
+      guards about 15%.
+  - Guards widened to about 2 SD of a difference. The PRIMARY criteria are unchanged, so a chance pass is no easier
+    than before.
+    (a) exp_ms:
+        - primary unchanged: dev-size gate >= +3.0 at 299 AND 224 px, overall and on the X-ray row;
+        - guards: native-size v1cu_f drop <= 1.5 points (was 0.5); rotation-probe original and rotated drops <= 2.0
+          points each (was 1.0).
+    (b) exp_mix:
+        - primary unchanged: hidden-share-weighted v1cu_f gain >= 1.5;
+        - guards: unweighted v1cu_f drop <= 1.5 (was 1.0); per-modality drop <= 4.0 (unchanged); MSV-OOD v1 drop
+          <= 2.0 (was 1.0; 328 items).
+    - Borderline rule (new): if an arm passes its primary but misses a guard by at most 1 point beyond the widened
+      margin, train one more seed of that arm (6 GPU-hours). Decide on the mean of its two seeds against the same
+      thresholds.
