@@ -50,33 +50,46 @@ split:
     test: "277 images, ground truth not shared; never fetched or opened"
   use: [train]
   group_key: image
-  notes: "Official train / validation / test split from the release (775 stain-normalized images: 298 / 200 / 277). Patient ids are
-    not published, so group = image for core's holdout inside train; images of one patient may fall on both sides (optimistic
-    MSV-ID). The challenge-winner paper notes 'The competition training data for the final phase consisted of 498 images' (train
-    + validation)."
+  notes: "Official train / validation / test split from the release (775 stain-normalized images: 298 / 200 / 277). Verified
+    2026-11-27 on the files: TCIA_SegPC_dataset/train.zip holds train/x/<id>.bmp (298 images) and train/y/<id>_<k>.bmp (1,643
+    per-instance masks, every image has at least one); validation.zip holds validation/x (200 images) and validation/y (990 masks of
+    199 images; validation/x/610.bmp has none); test.zip was never extracted. The official split is the inner zip; validation is
+    extracted, tagged official_split=val and never trained on (user decision 2026-11-27). Patient ids are not published, so the group
+    is the image, except that overlapping fields of view are grouped: 47 image pairs show the same cells (shifted neighbouring
+    fields, or one field re-captured with another focus and colour), measured by masked NCC over every shift (rule and
+    calibration in the adapter docstring) and pinned in adapter_args.fov_overlaps. 11 pairs lie inside train (298 images -> 287
+    groups), 27 join a train image to a validation image (official validation is not independent of train) and 9 lie inside
+    validation. Images of one patient that do not overlap may still fall on both sides of core's holdout (optimistic MSV-ID). The
+    challenge-winner paper notes 'The competition training data for the final phase consisted of 498 images' (train +
+    validation)."
 tasks:
   - type: grounded_mask
     label_source: "per-instance mask images of the training split: each marked plasma cell has its own mask in which nucleus and
       cytoplasm pixels carry different values ('nucleus and cytoplasm are marked separately', page; 'masks are provided for each
-      instance separately', arXiv 2111.05125 Fig. 1); merged per image into a label map nucleus / cytoplasm. Verify the pixel
-      values and file naming on download"
+      instance separately', arXiv 2111.05125 Fig. 1); merged per image into a label map nucleus / cytoplasm. Verified 2026-11-27:
+      train.zip train/y/<id>_<k>.bmp, one mask per marked cell at the size of train/x/<id>.bmp, values 0 / 20 (cytoplasm) / 40
+      (nucleus) in all 2,633 masks of train.zip and validation.zip; painted cytoplasm first, nucleus last
+      (data_engine/adapters/custom/segpc2021.py)"
 labels:
   - native: "nucleus"
     target: "plasma cell nucleus"
     renderings: ["plasma cell nucleus", nucleus]
     synonyms: []
-    field: "nucleus value of the per-instance masks (verify)"
+    field: "pixel value 40 of the per-instance masks train/y/<id>_<k>.bmp (verified 2026-11-27)"
     provenance: "https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images
       ('nucleus and cytoplasm are marked separately'); arXiv 2111.05125 section 3.1 ('In the SegPC-2021 challenge, pixels belong to
-      one of two classes, apart from the background: nucleus or cytoplasm')"
+      one of two classes, apart from the background: nucleus or cytoplasm'); files (2026-11-27): value 40 is one connected region
+      inside the value-20 region in every mask and darker in the image in 2,630 of 2,633 masks; the release readme
+      (submission_and_evaluation_scripts_and_readme.zip) codes 'Nucleus: 2' for submissions (= 40 / 20)"
   - native: "cytoplasm"
     target: "plasma cell cytoplasm"
     renderings: ["plasma cell cytoplasm", cytoplasm]
     synonyms: []
-    field: "cytoplasm value of the per-instance masks (verify)"
+    field: "pixel value 20 of the per-instance masks train/y/<id>_<k>.bmp (verified 2026-11-27)"
     provenance: "https://ieee-dataport.org/open-access/segpc-2021-segmentation-multiple-myeloma-plasma-cells-microscopic-images
       ('nucleus and cytoplasm are marked separately'); arXiv 2111.05125 section 2 ('their cytoplasm was segmented using MATLAB's
-      Local Graph Cut tool') and 3.1"
+      Local Graph Cut tool') and 3.1; files (2026-11-27): value 20 surrounds the value-40 region and touches the background along
+      a median 66 % of its outline; the release readme codes 'Cytoplasm: 1' for submissions (= 20 / 20)"
 question:
   options_name: "cell compartment"
   context: "A brightfield light microscopy image at 1000x magnification of a Jenner-Giemsa stained human bone marrow aspirate smear,
@@ -95,12 +108,72 @@ metadata:
     section 2 ('images captured from slides of bone marrow aspirates collected from patients suffering from MM. The competition
     organizers used stain color normalization'); TCIA MiMM_SBILab / SN-AM pages of the same group (Nikon Eclipse-200, 1000x).
     Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed data_engine/adapters/custom/segpc2021.py (per-instance masks -> one label map per image)
+adapter: custom                      # data_engine/adapters/custom/segpc2021.py (per-instance masks -> one label map per image)
 adapter_args:
-  status: "PROPOSED: verify on download. Zip layout, file naming and mask values were not read; nothing was downloaded."
-  split_rule: "official folders train/ and validation/ (names to verify); validation is evaluation-only and test/ is never extracted
-    (fetch_config segpc2021.extract.exclude ['*test*'])"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/segpc2021.py; verified on the files: train.zip = 298 images (265 of
+    2040 x 1536, 33 of 2560 x 1920) + 1,643 instance masks -> 298 records, every one with cytoplasm (20) and nucleus (40); train
+    265 / holdout 33 images (32 of 287 groups); validation.zip = 200 images + 990 masks (199 images with masks), tagged
+    official_split=val and not opened while split.use is [train]; 47 field-of-view overlap pairs pinned, 11 inside train)"
+  root: TCIA_SegPC_dataset           # the coordinator's extraction of TCIA_SegPC_dataset.zip: train.zip (official train) and
+                                     # validation.zip (official val) are read in place; test.zip was skipped (members list reviewed)
+  never_open: [test.zip, test]       # name check only: the adapter raises if either is ever on disk next to the inner zips
+  expected:                          # member counts of the inner zips (layout drift raises)
+    train: {images: 298, masks: 1643}
+    val: {images: 200, masks: 990}
+  ignore_members: ["train/show_markers.py~"]   # an editor backup of a script inside train.zip: never read, extracted or run
+  mask_values: {20: cytoplasm, 40: nucleus}    # every instance mask holds exactly 0 / 20 / 40 (module docstring)
+  paint_order: [cytoplasm, nucleus]  # the later value wins where instances overlap (binucleate cells: two instances, one outline)
   group_from: image
+  fov_overlaps:                      # [relpath a, relpath b, dx, dy]: the same cells in both images (b shifted by dx, dy px
+                                     # lands on a); 47 pairs measured 2026-11-27 by python -m data_engine.adapters.custom.segpc2021
+                                     # --overlaps over train.zip + validation.zip (11 train-train, 27 train-val, 9 val-val)
+  - [train/x/1845.bmp, validation/x/1844.bmp, -1833, -70]
+  - [train/x/1934.bmp, train/x/1939.bmp, 217, 320]
+  - [train/x/1982.bmp, validation/x/1981.bmp, 1721, 64]
+  - [train/x/1991.bmp, validation/x/1992.bmp, 35, -1017]
+  - [train/x/1991.bmp, validation/x/1993.bmp, -26, 745]
+  - [train/x/1991.bmp, validation/x/1994.bmp, 845, 781]
+  - [train/x/201.bmp, train/x/202.bmp, -2136, 720]
+  - [train/x/2032.bmp, validation/x/2033.bmp, -1693, 330]
+  - [train/x/2034.bmp, validation/x/2033.bmp, 1591, 83]
+  - [train/x/2042.bmp, train/x/2308.bmp, -1839, -573]
+  - [train/x/2042.bmp, validation/x/2063.bmp, -182, 1184]
+  - [train/x/2042.bmp, validation/x/2295.bmp, -1769, -429]
+  - [train/x/2044.bmp, train/x/2308.bmp, 1629, 931]
+  - [train/x/2048.bmp, validation/x/2046.bmp, 1281, 1046]
+  - [train/x/2048.bmp, validation/x/2276.bmp, 137, -499]
+  - [train/x/2097.bmp, train/x/2098.bmp, -1862, -74]
+  - [train/x/2104.bmp, validation/x/2087.bmp, 491, -899]
+  - [train/x/2104.bmp, validation/x/2105.bmp, 931, -1158]
+  - [train/x/2111.bmp, train/x/2112.bmp, -1004, -38]
+  - [train/x/2128.bmp, train/x/2148.bmp, -226, 525]
+  - [train/x/2138.bmp, validation/x/2139.bmp, 822, -221]
+  - [train/x/2141.bmp, train/x/2340.bmp, -389, 845]
+  - [train/x/2141.bmp, validation/x/2142.bmp, -1527, -64]
+  - [train/x/2144.bmp, validation/x/2145.bmp, -338, -1133]
+  - [train/x/2149.bmp, validation/x/2145.bmp, -1900, 246]
+  - [train/x/2187.bmp, validation/x/2186.bmp, 1603, 278]
+  - [train/x/2191.bmp, validation/x/1948.bmp, 226, 240]
+  - [train/x/2205.bmp, validation/x/2015.bmp, -194, 550]
+  - [train/x/2292.bmp, validation/x/2063.bmp, -1316, -941]
+  - [train/x/2308.bmp, validation/x/2295.bmp, 73, 141]
+  - [train/x/2340.bmp, validation/x/2142.bmp, -1138, -889]
+  - [train/x/306.bmp, validation/x/305.bmp, 1132, -392]
+  - [train/x/9293.bmp, validation/x/9292.bmp, 1508, -608]
+  - [train/x/9356.bmp, validation/x/9357.bmp, 1916, 157]
+  - [train/x/9431.bmp, train/x/9432.bmp, -1125, 250]
+  - [train/x/9455.bmp, train/x/9459.bmp, 332, 1133]
+  - [train/x/9458.bmp, train/x/9459.bmp, -1712, -573]
+  - [train/x/9602.bmp, validation/x/9601.bmp, 1329, -611]
+  - [validation/x/1742.bmp, validation/x/1766.bmp, 446, -288]
+  - [validation/x/1745.bmp, validation/x/1762.bmp, -312, 406]
+  - [validation/x/1816.bmp, validation/x/1838.bmp, 430, -48]
+  - [validation/x/1993.bmp, validation/x/1994.bmp, 870, 35]
+  - [validation/x/2046.bmp, validation/x/2047.bmp, 1600, -227]
+  - [validation/x/206.bmp, validation/x/207.bmp, -1736, 208]
+  - [validation/x/207.bmp, validation/x/208.bmp, -2172, -704]
+  - [validation/x/2087.bmp, validation/x/2105.bmp, 440, -259]
+  - [validation/x/2159.bmp, validation/x/2160.bmp, 45, -1158]
   holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-26)
 size_gb: 4.49
 notes: "775 stain-normalized bone marrow aspirate images (two cameras) of multiple myeloma patients with instance masks of
