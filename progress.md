@@ -672,3 +672,39 @@
   CC BY-NC-SA 4.0 for both tracks; disclose the tension. Recorded in docs/licence_compatibility_2026-11-27.md
   (analysis, scope and model-card text), compliance section 5, MMBU_PLAN section 12.4b and the ledger notes of all 19
   BY-SA rows (approvals and terms hashes unchanged). No data change.
+- 2026-11-27 00:30 v8 base data built (data agent; v8/V8_READY = 622153; its code is commit 56439b0).
+  - 278 datasets (v7's 252 + 26 batch-4 entries), 622,153 samples (v7 581,891). The same 4 datasets as in v7 have 0
+    samples. Per task: classification 199,704; grounded box 132,047; grounded mask 115,312; detection 92,568;
+    counting 1,373; metadata 81,149 (all in the official Pass-2 format).
+  - Render settings measured on the shards: size line 0; dihedral 19.9% of CT/MRI/PET rows; pad 10.05%; pre-resize
+    10.0%.
+  - Dedup of the new entries against the 9 reference sets (counts only): 1,703 image hits, 1,173 of them only against
+    rotated/flipped reference rows; 288 groups / 25,966 records dropped. v7's drop lists reproduce (251 of 252
+    identical; tcga_ut changed only through the MoNuSeg test patients: 6 groups / 1,050 records).
+  - MSV: new_v8 1,170 items + 512 metadata items (25 of 26 entries; C-NMC has none, all 4 holdout subjects dropped);
+    ood_v2 40 + 25. MSV v1cu is untouched.
+  - Checks: every row traces to an official-train record; no row from a dropped or excluded group; no TCGA test-patient
+    barcode; the 251 unchanged datasets render as in v7 apart from the size line; ./init.sh 1,605 passed.
+  - Left out of the base: ARCADE (training hold), Duke 2D (no cache yet), wound_collagen (MSV-OOD only).
+- 2026-11-27 01:15 Batch-4 follow-up builds (workflow wf_724194f4-89a). Independent audits passed for ARCADE, Duke 2D
+  and Red Lesion; HPA had no audit stage (no test split).
+  - arcade_test (staged in reference_hashes_staging/): the 600 official test frames (300 per objective) were
+    range-fetched from the approved arcade.zip, hashed (8,487 rows, npz sha256 8ab6b845...), then deleted
+    (--confirm-deleted: 0 files left). Matches against it: 0 of ARCADE's 2,400 train/val frames, 0 CADICA images, 0 of
+    an 11,653-record sample of all caches. The positive control found all 89 known cross-objective copies. The two
+    test folders share 123 frames.
+  - duke_breast_mri_breast_fgt_2d: 275 FGT-only slices of the 100 official training subjects (all pre-contrast
+    series; fat label dropped; 5 slices under 100 px dropped). Raw (8.51 GB) is kept because the group's 3D entry is
+    still pending.
+  - hpa_public_subcellular: 9,779 fields, 1,821 genes, 16 classes (Lipid droplets, Actin filaments and Cytoplasmic
+    bodies removed: 4 genes each, under the 5-gene minimum); CC BY 4.0 (tier A); green + blue channel JPEGs only
+    (19,558 files, 2.43 GB).
+  - red_lesion_endoscopy: Set 1 only (ZipCrypto members decrypted inside range reads; no Set 2 byte requested). Groups
+    are merged over exact and near-identical re-exports (46 groups); the holdout is png_10 (50 'No lesion' frames).
+  - Coordinator defaults: Duke dataset_scale 0.5 (low weight); accept the pre-contrast question context and
+    mask_min_px 100; keep Red Lesion's whole-view lesion boxes as annotated; accept HPA's 5-gene class minimum.
+  - Incidents (for the disclosure list): three builder agents each ran the system python3 once (a print, --version,
+    and pretty-printing our own HPA download log). No data, network or repo code was involved.
+  - Open for the user: (a) HPA dedup through HPA's own red-green-blue composite (needs a wider approved image scope;
+    HPA stays out of v8 until decided); (b) whole-group dedup drops on 2D single-cell sets (C-NMC keeps 6 of 69
+    subjects, NLM malaria 77 of 176); default: keep v7's whole-group rule.
