@@ -519,14 +519,18 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             # <group>.extract.range_members: only this zip's include_from members are requested, by HTTP range requests
             # (fetchers.remote_zip_members); the archive and its other members (e.g. official test videos) are never
             # downloaded. extract.max_gb_per_run bounds one run's new bytes; the remaining members are deferred.
-            from data_engine.fetchers import _throttled_budget, remote_zip_members
+            # extract.zip_password: members with traditional PKWARE encryption (ZipCrypto) are decrypted while they
+            # stream (fetchers.zipcrypto_opener), with a password the dataset's publisher prints on its record page.
+            from data_engine.fetchers import _throttled_budget, remote_zip_members, zipcrypto_opener
             left = float(xcfg.get("max_gb_per_run") or 1e6) * 1e9 - log.setdefault("range_bytes", 0)
             rec = remote_zip_members(target, include_names(xcfg), extract_dest(dest, out.name, xcfg),
                                      out.with_name(out.name + ".members.json"),
                                      _throttled_budget(lambda gb: check_budget(gb, raw_root)),
                                      max_bytes=left, workers=int(xcfg.get("range_workers") or 2),
                                      **({"prime_bytes": int(xcfg["range_prime_bytes"])}
-                                        if xcfg.get("range_prime_bytes") else {}))
+                                        if xcfg.get("range_prime_bytes") else {}),
+                                     **({"opener": zipcrypto_opener(str(xcfg["zip_password"]))}
+                                        if xcfg.get("zip_password") else {}))
             log["range_bytes"] += rec["bytes"]
             if not rec["selected"]:
                 log["flags"].append(f"{out.name}: none of its members is on {xcfg['include_from']}")

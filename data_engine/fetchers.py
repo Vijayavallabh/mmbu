@@ -891,6 +891,20 @@ def aes_opener(password: str):
     return opener
 
 
+def zipcrypto_opener(password: str):
+    """Zip view factory for remote_zip_members over members with traditional PKWARE encryption (ZipCrypto; stdlib
+    zipfile): each listed member is decrypted while it streams and CRC-checked at its end (a wrong password raises
+    'Bad password' on the member's first read, from the check byte of its encryption header). Unencrypted members read
+    as usual; fetch_config <group>.extract.zip_password (data_engine.download, range_members)."""
+    import zipfile
+
+    def opener(fileobj):
+        z = zipfile.ZipFile(fileobj)
+        z.setpassword(password.encode())
+        return z
+    return opener
+
+
 def _member_names(cfg: dict, key: str = "members"):
     from data_engine.download import include_path
     data = json.loads(include_path(cfg).read_text())

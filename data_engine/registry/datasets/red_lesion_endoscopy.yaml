@@ -7,6 +7,8 @@
 # the paper's open-access full text (Polytechnic of Leiria repository, handle 10400.8/3645, DSpace text bitstream). Secondary
 # descriptions read through Paperclip: Lafraxo et al. 2023 (PMC10051085) and Khan & Tahir 2026 (arXiv 2603.22378). No frame or
 # mask was downloaded.
+# Built 2026-11-27 (after the ledger approval): only the 6,590 Set 1 members were range-fetched and decrypted while streaming
+# (no byte of Set 2 requested); measured facts are in split.notes, labels[].field and adapter_args (status: VERIFIED).
 id: red_lesion_endoscopy
 name: "Red Lesion Endoscopy Dataset (INESC TEC) - small-bowel video capsule endoscopy frames with manually annotated red-lesion masks"
 version: "INESC TEC research data record nis-2018-003 (doi:10.25747/H131-XH63; DataCite version 1.0, issued 2018-04-08; record
@@ -75,24 +77,32 @@ split:
       scratch with Set 1, which was split randomly in 80% for training and 20% for validation')"
     test: "Set 2: 600 consecutive frames of one PillCam SB3 video (439 lesion, 161 no lesion; paper Table 1), the paper's evaluation
       set ('the model was evaluated with 600 consecutive new frames belonging to the small bowel and compared with SBI, Set 2'); the
-      archive holds the frames only. Excluded at extraction, never opened"
+      archive holds the frames only. Never fetched: only the Set 1 members were range-fetched (fetch_config
+      red_lesion_endoscopy.extract.include_from), so no byte of Set 2 was transferred, decrypted or opened"
   use: [train]
   group_key: frame_block
-  notes: "Only Set 1 is used. No patient, video or device id is published, so groups approximate patients by frame order: group =
-    <format block>_<(n - 1) // 50>, with format blocks png (Set1_1-2108), jpg (Set1_2109-2827) and bmp (Set1_2828-3295), so no group
-    spans two blocks (68 groups: 43 png, 15 jpg, 10 bmp). Neighbouring indices hold related frames (the byte-identical empty masks
-    come in runs of 13-70 consecutive indices, i.e. export batches), so a block keeps them together. Set 1 also holds 56 pairs of
-    byte-identical frames (same size and CRC-32 of the uncompressed data in the central directory; 55 inside Set1_1335-2108,
-    e.g. Set1_1335 = Set1_1539, and Set1_2823 = Set1_2824), and 53 of these pairs fall in different blocks: merge each pair, and
-    near-duplicates found by long hash, into one group before the holdout (union of blocks, kvasir_seg pattern), keep one copy,
-    and drop both copies if their masks disagree. Core's group-hash holdout over the merged groups gives MSV-ID; it is optimistic
-    if one patient spans several blocks."
+  notes: "Only Set 1 is used. No patient, video or device id is published, so groups approximate patients by frame order: a
+    block = <format>_<(n - 1) // 50>, with format blocks png (Set1_1-2108), jpg (Set1_2109-2827) and bmp (Set1_2828-3295), so
+    no block spans two formats (68 blocks: 43 png, 15 jpg, 10 bmp). Measured 2026-11-27: the paper calls Set 1 non-sequential,
+    but neighbouring indices often hold consecutive frames of one sequence (e.g. Set1_2800/2801 and 2600/2601 at long-hash
+    distance 0.04-0.08), and the BMP range holds re-exported copies (Set1_3218-3246 ~ 3262-3288, 3029 ~ 3065). Blocks are
+    merged (union-find) over the 56 byte-identical pairs (53 of them across blocks) and over near-identical frames (long-hash
+    distance <= 0.30, the same size and a 64 x 64 thumbnail mean absolute grey difference <= 3.0: 690 pairs, 132 across
+    blocks; adapter docstring): 46 groups, 5 of them merged: png_26-png_42 without png_37 (703 records, 34 Lesion; through
+    the byte-identical pairs), bmp_62-bmp_65 (195), jpg_51-jpg_53 (150), bmp_60+bmp_61 (100) and jpg_55+jpg_56 (75). One copy
+    of each byte-identical pair is kept, and Set1_2823 and 2824 (different masks) are both dropped. Core's group-hash holdout
+    (holdout_frac 0.08) holds out png_10 alone (Set1_501-550: 50 No lesion records, no lesion frame); the next group by hash
+    is the 703-record merged group (0.108), so any holdout_frac above 0.108 would move 22% of the records to the holdout.
+    MSV-ID is optimistic where one sequence spans blocks that were not merged (consecutive frames with more camera motion,
+    thumbnail MAD 3-8, e.g. Set1_2199/2201)."
 tasks:
   - type: grounded_mask
     label_source: "'Set 1/B/<name>' binary red-lesion mask of the frame 'Set 1/A/<name>' (same file name and extension; .jpg masks
-      are lossy and need a threshold); frames whose mask is empty carry no mask item"
+      are lossy: threshold 128, then components under 64 px erased, adapter_args.mask_rule); frames whose mask is empty carry
+      no mask item"
   - type: detection
-    label_source: "boxes of the connected components of each non-empty mask (minimum area set on decode), at most K=10 per frame"
+    label_source: "boxes of the 8-connected components (>= 64 px, adapter_args.min_area) of each non-empty cleaned mask, largest
+      first: 1,376 boxes on 1,129 records (1-5 per frame), so the K=10 cap never binds"
   - type: grounded_box
     label_source: "same mask-component boxes, one box and its label per item"
   - type: ungrounded_classification
@@ -102,8 +112,9 @@ labels:
     target: red lesion
     renderings: [red lesion, lesion, bleeding lesion]
     synonyms: [red spot]
-    field: "non-empty 'Set 1/B' mask: 1,131 frames per the paper; masks cover angioectasias, angiodysplasias, bleeding and other red
-      lesions without per-frame type"
+    field: "non-empty cleaned 'Set 1/B' mask (adapter_args.mask_rule): 1,131 frames, as in the paper; 1,129 records after the
+      duplicate rule (Set1_2823 and 2824 dropped). Masks cover angioectasias, angiodysplasias, bleeding and other red lesions
+      without a per-frame type"
     provenance: "https://rdm.inesctec.pt/dataset/nis-2018-003 ('anonymized video capsule endoscopy images with annotated red
       lesions'); Coelho et al. 2018, doi:10.1007/978-3-319-93000-8_63, Table 1 row 'Lesion' (Set 1: 1,131) and section 3.1 ('with
       different red lesions, such as angioectasias, angiodysplasias, bleeding and others')"
@@ -111,7 +122,8 @@ labels:
     target: no red lesion
     renderings: [no red lesion, no lesion, normal]
     synonyms: [normal mucosa]
-    field: "empty 'Set 1/B' mask: 2,164 frames per the paper"
+    field: "empty 'Set 1/B' mask: 2,164 frames, as in the paper; 2,109 records after one copy of each of the 55 byte-identical
+      empty-mask pairs is skipped"
     provenance: "Coelho et al. 2018, doi:10.1007/978-3-319-93000-8_63, Table 1 row 'No lesion' (Set 1: 2,164); Lafraxo et al. 2023
       (PMC10051085, section 4.1.1): 'It contains 1131 bleeding lesions and 2164 normal images'"
 question:
@@ -130,36 +142,55 @@ metadata:
     PillCam SB1, SB2 and SB3'; Set 2 'a sequence of 600 images from a PillCam SB3 video') + arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml). The taxonomy has no capsule-endoscopy submodality; 'white-light endoscopy' is the closest
     entry, as in kvasir_capsule and wcebleedgen."
-adapter: custom                      # proposed data_engine/adapters/custom/red_lesion_endoscopy.py: encrypted zip -> Set 1 frames + masks
+adapter: custom                      # data_engine/adapters/custom/red_lesion_endoscopy.py: Set 1 frames + masks, mask-derived labels, merged frame blocks
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the zip central directory (2026-11-26); no member content was
-    read (all members are encrypted)."
+  status: "VERIFIED 2026-11-27 on the 6,590 Set 1 members of dataset.zip, range-fetched and decrypted while streaming
+    (data_engine.download with fetch_config red_lesion_endoscopy.extract range_members + zip_password: 395,122,314 bytes
+    requested, every member CRC-checked by zipfile; no byte of Set 2 requested): adapter written, tests
+    tests/test_red_lesion_endoscopy_adapter.py, contact sheet reviewed, compact cache built and verified"
   archive: dataset.zip
   frames: "Set 1/A/Set1_<n>.<ext>, n = 1..3295"
   masks: "Set 1/B/Set1_<n>.<ext> (same name as the frame)"
-  never_open: ["Set 2/"]             # official evaluation sequence (split.official.test)
-  zip_password: "7PbuQHER"           # published on the record page and in the CKAN notes field (read 2026-11-26)
-  read_in_place: "if extraction stays without password support, read the Set 1 members from the archive with zipfile (ZipCrypto,
-    zip_password) and skip every 'Set 2/' member before reading it"
+  never_open: ["Set 2/"]             # official evaluation sequence (split.official.test): never fetched; the adapter raises if it is on disk
+  zip_password: "7PbuQHER"           # published on the record page and in the CKAN notes field (read 2026-11-26); fetch_config red_lesion_endoscopy.extract.zip_password uses it
   format_blocks: {png: [1, 2108], jpg: [2109, 2827], bmp: [2828, 3295]}
-  sizes: "Record and CKAN: 'All frames are 320x320 pixels wide'; paper: '320 x 320 or 512 x 512'. The 468 .bmp frames are 196,662
-    bytes each (= 54-byte header + 256 x 256 x 3) and their masks 8,254 bytes (= 62 + 256 x 256 / 8), i.e. probably 256 x 256;
-    check every frame's size on decode and keep the mask aligned with its frame"
-  mask_rule: "lesion = any mask pixel above threshold (masks may be 1-bit BMP, 8-bit PNG or lossy JPEG; threshold 128 on the
-    first channel, then drop specks below a minimum area set on decode)"
-  mask_signature: "central directory: 2,173 masks look empty (byte-identical tiny files: 698 .jpg of 4,220 bytes with one CRC in
-    Set1_2109-2806; 692 .png of 392 bytes with one CRC in Set1_1-921; 774 .png of 225 bytes in 15 CRC groups, each a consecutive
-    run inside Set1_1335-2108; 9 .bmp of one CRC) and 1,122 look non-empty (642 .png in Set1_670-1334, of which 44 come in 6
-    byte-identical runs of 1,810-2,471 bytes; 21 .jpg; 459 .bmp), vs the paper's 2,164 empty and 1,131 lesion frames: confirm on
-    decode"
-  duplicate_frames: "56 byte-identical frame pairs (size + CRC-32): 55 inside Set1_1335-2108 (png, the empty-mask range, e.g.
-    Set1_1335 = Set1_1539, Set1_1371 = Set1_2099) and Set1_2823 = Set1_2824 (jpg); merge each pair into one group, keep one copy,
-    drop both if their masks disagree"
+  expected_frames: 3295              # frame/mask pairs on disk; any other count raises
+  block_size: 50                     # group = <format>_<(n - 1) // 50> before merging (split.notes)
+  mask_threshold: 128
+  min_area: 64                       # erases the 10 raw components of 1-56 px (mask_rule)
+  near_dup_max_dist: 0.30            # long-hash candidate distance for near-identical frames (group_from)
+  near_dup_max_mad: 3.0              # mean absolute grey difference of 64 x 64 thumbnails; null = merge over byte-identical frames only
+  near_dup_thumb: 64
+  sizes: "RESOLVED 2026-11-27 from the decoded files. The record and CKAN say 'All frames are 320x320 pixels wide' and the paper
+    '320 x 320 or 512 x 512'; neither holds. All frames are square RGB in five runs: Set1_1-1329 PNG 320 x 320 (1,329),
+    Set1_1330-2108 PNG 360 x 360 (779), Set1_2109-2806 JPEG 576 x 576 (698), Set1_2807-2824 and 2826-2827 JPEG 288 x 288 (20),
+    Set1_2825 JPEG 648 x 648 (1) and Set1_2828-3295 BMP 256 x 256 (468; the byte-size inference from the central directory
+    held). No frame is 512 x 512, and every mask has its frame's size (0 mismatches)."
+  mask_rule: "lesion = grey value >= 128 (mask_threshold), then 8-connected components under 64 px (min_area) are erased; a
+    non-empty cleaned mask gives 'Lesion', an empty one 'No lesion'. Mask formats: RGB PNG (Set1_1-1329), grey PNG
+    (1330-2108), grey JPEG (2109-2827) and 1-bit BMP (2828-3295), white = red lesion. The lossless masks hold only 0 and 255;
+    the 21 lesion JPEG masks have 2-16 pixels in 30-225, and the 698 empty JPEG masks are exactly 0. Of the 1,388 raw
+    components, 10 are under 128 px and min_area erases them: eight single pixels (Set1_1334, 3051, 3121), a 25-px sliver
+    between polygon edges (1334) and a 56-px island inside a mask hole (1327). The next smallest are annotated streaks of
+    148-300 px, which are kept."
+  mask_signature: "decoded 2026-11-27: 1,131 non-empty masks (642 PNG in Set1_670-1334, 21 JPEG in 2807-2827, all 468 BMP) and
+    2,164 empty ones, exactly the paper's Table 1. The central-directory guess (1,122 / 2,173) counted 9 byte-identical BMP masks
+    as empty; they mark the whole circular field of view of blood-filled frames (Set1_2845, 2855, 2871, 2899, 2900, 2908, 3003,
+    3013, 3014). Many masks cover the whole blood-filled view: the largest box is >= 85% of the frame in 625 of the 1,129 kept
+    lesion records (528 of them 320 x 320 PNG). They are kept as annotated."
+  duplicate_frames: "56 byte-identical frame pairs (md5; the central directory's size + CRC-32 pairs): 55 empty-mask pairs inside
+    Set1_1335-2108 (e.g. 1335 = 1539, 1371 = 2099) and 2823 = 2824 (288 x 288 JPEG). The first copy is kept when the cleaned
+    masks are equal (55 copies skipped); 2823 and 2824 carry different masks (1,641 vs 14,968 px, IoU 0.03), so both are
+    dropped."
   label_values: {lesion: "Lesion", empty: "No lesion"}
-  group_from: "frame_block: <format>_<(n - 1) // 50>, merged over exact duplicates and long-hash near-duplicates (split.notes)"
+  group_from: "frame_block <format>_<(n - 1) // 50> (68 blocks), merged (union-find) over the 56 byte-identical pairs and over
+    near-identical frames: long-hash distance <= 0.30, the same size, and a 64 x 64 thumbnail mean absolute grey difference
+    <= 3.0 (690 pairs, 132 of them across blocks). 46 groups, 5 of them merged (split.notes; adapter docstring)"
   holdout_namespace: null            # wcebleedgen (rejected, never ingested) holds 732 of these frames; no trained entry does
-  layout_evidence: "zip central directory of dataset.zip, read 2026-11-26 with HTTP range requests (736,890 bytes, 7,194 entries);
-    names, sizes, CRCs and flags only"
+  layout_evidence: "zip central directory of dataset.zip, read 2026-11-26 with HTTP range requests (736,890 bytes, 7,194 entries;
+    names, sizes, CRCs and flags only), and data_engine/fetch_lists/red_lesion_endoscopy_members.py (2026-11-27, the same
+    7,194 entries; all 7,190 files carry the ZipCrypto flag, 2,086 stored and 5,104 deflated); the 6,590 decrypted Set 1 files
+    (454,921,188 bytes)"
 size_gb: 0.472
 notes: "3,295 annotated small-bowel capsule frames (Set 1) from MiroCam and PillCam SB1/SB2/SB3 videos, compiled by the authors
   (one co-author at Centro Hospitalar Porto; published after Ethical Council approval; the paper names no third-party image

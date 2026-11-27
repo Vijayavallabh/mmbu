@@ -147,15 +147,22 @@ lld_mmri:
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
 red_lesion_endoscopy:
   extract:
-    manual_reviewed: false
-    # Red Lesion Endoscopy Dataset (registry red_lesion_endoscopy; ledger row pending, user ruling 6h of 2026-11-26): the user
-    # drops dataset.zip (471,955,454 bytes) from https://rdm.inesctec.pt/dataset/nis-2018-003 into _downloads/. Its central
-    # directory was read 2026-11-26 BEFORE any download (HTTP range requests, 736,890 bytes, no member data): 7,190 files =
+    # Red Lesion Endoscopy Dataset (registry red_lesion_endoscopy; ledger approved 2026-11-26, user ruling 6h): dataset.zip
+    # (471,955,454 bytes) from https://rdm.inesctec.pt/dataset/nis-2018-003, an open HTTP download that serves byte ranges,
+    # fetched by the server (no manual drop). Its central directory (read 2026-11-26, no member data) lists 7,190 files =
     # 'Set 1/A/' 3,295 frames, 'Set 1/B/' 3,295 masks with the same names, 'Set 2/' 600 frames without masks. Set 2 is the
     # paper's evaluation sequence (Coelho et al., ICIAR 2018: 'the model was evaluated with 600 consecutive new frames ...
-    # Set 2'), i.e. official test material: never extracted or opened. Every member is ZipCrypto-encrypted with the password
-    # the record page publishes (registry adapter_args.zip_password); download.extract() has no password option yet, so
-    # extraction, or an adapter reading the Set 1 members in place, is an engineering follow-up.
+    # Set 2'), i.e. official test material: never transferred, decrypted or opened. range_members: only the include_from
+    # members (fetch_lists/red_lesion_endoscopy_members.py: the 6,590 Set 1 files) are requested by HTTP range requests
+    # (fetchers.remote_zip_members); every member is ZipCrypto-encrypted, so each listed member is decrypted while it
+    # streams with the password the record page publishes (zip_password -> fetchers.zipcrypto_opener; the same value as
+    # registry adapter_args.zip_password). The zip itself is never stored. One worker and 16 MB primed runs of
+    # byte-adjacent members (as for ARCADE); exclude repeats Set 2 as a second guard (it applies on the whole-file route).
+    include_from: "fetch_lists/red_lesion_endoscopy_members.json"
+    range_members: true
+    range_workers: 1
+    range_prime_bytes: 16777216
+    zip_password: "7PbuQHER"
     exclude: ["Set 2/", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # Archive members never written to disk (download.extract): official test material packed with the training files.
 livecell:
