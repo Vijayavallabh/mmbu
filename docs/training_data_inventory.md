@@ -17,10 +17,11 @@ Do not edit by hand.
   - Datasets without an official split contribute their released labelled data minus our group-hash holdout.
 
 ## Deduplication (our control; method and limitations)
-- **Reference sets** (images are hashed; no labels or questions are kept): biomedica_eval, chestx_det_test, gmai_test, gmai_val, microvqa, mmbu_dev, msd01_test, nih_cxr14_test, ubench.
+- **Reference sets** (images are hashed; no labels or questions are kept): arcade_test, biomedica_eval, chestx_det_test, gmai_test, gmai_val, microvqa, mmbu_dev, msd01_test, nih_cxr14_test, ubench.
   - `mmbu_dev` is the public MMBU dev set, read only by the quarantined builder.
-  - The test-split sets (ChestX-Det test, NIH ChestX-ray14 official test, Medical Segmentation Decathlon Task01
-    BrainTumour test) guard against cross-dataset test overlap.
+  - The test-split sets guard against test overlap across training datasets: ChestX-Det test, NIH ChestX-ray14
+    official test, Medical Segmentation Decathlon Task01 BrainTumour test, and the ARCADE official test frames of both
+    objectives, syntax and stenosis (the two objectives re-export shared frames).
 - **Hashes:** perceptual hashing with a 1023-bit long DCT hash plus near-exact pHash/dHash. The reference images also get
   de-padded and overlay-suppressed variants, and each of them in all 8 rotation/flip (dihedral) variants. Every training
   image is matched as stored and, when it has a padded border, also through its de-padded crop.
@@ -38,7 +39,7 @@ Do not edit by hand.
   exposes no patient identifiers, so this exclusion cannot reach it.
 
 ## Summary
-274 datasets, 622,153 training samples; 269 datasets are known or possible MMBU sources; 30,174 groups dropped by deduplication; 382,521 official-validation records excluded from training.
+278 datasets, 632,249 training samples; 273 datasets are known or possible MMBU sources; 30,194 groups dropped by deduplication; 382,521 official-validation records excluded from training.
 
 ## Datasets
 | dataset | version | licence (tier) | MMBU source risk | split used | samples | train records (after dedup) | dedup groups dropped |
@@ -50,6 +51,8 @@ Do not edit by hand.
 | aml_cytomorphology_lmu | 1 | CC BY 3.0 (A) | possible_source | no official split | 3195 | 16863 (16862) | 1 |
 | amos22_ct | Zenodo 7262581 (2022-11-28) | CC BY-NC-SA (applied as CC BY-NC-SA 4.0; (B) | nc_hidden_only | official train | 8273 | 2220 (2208) | 1 |
 | amos22_mri | Zenodo 7262581 (2022-11-28) | CC BY-NC-SA (applied as CC BY-NC-SA 4.0; (B) | nc_hidden_only | official train | 4599 | 740 (540) | 8 |
+| arcade_stenosis | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official train | 690 | 897 (897) | 0 |
+| arcade_syntax | Zenodo record 10390295 (doi:10.5281/zenodo.10390295, publish | CC0 1.0 (Creative Commons Zero, public d (A) | possible_source | official train | 7911 | 918 (918) | 0 |
 | bbbc030_cho_dic | v1 (images.zip and ground_truth.zip, last modified 2016-01-0 | CC BY 3.0 Unported (Peter Horvath and Kr (A) | possible_source | no official split | 197 | 57 (57) | 0 |
 | bbbc038_brightfield | BBBC038v1 | CC0 1.0 (A) | possible_source | official train | 470 | 117 (117) | 0 |
 | bbbc038_fluorescence | BBBC038v1 | CC0 1.0 (A) | possible_source | official train | 474 | 505 (503) | 2 |
@@ -125,6 +128,7 @@ Do not edit by hand.
 | drac2022_image_quality | Zenodo record 10280359 (doi:10.5281/zenodo.10280359; concept | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 780 | 607 (572) | 24 |
 | drac2022_lesions | Zenodo record 10280359 (doi:10.5281/zenodo.10280359; concept | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 590 | 93 (60) | 24 |
 | dsad | v1 (figshare doi:10.6084/m9.figshare.21702600.v1, published  | Conflicting statements; registered under (B) | nc_hidden_only | official train | 5060 | 7426 (7426) | 0 |
+| duke_breast_mri_breast_fgt_2d | TCIA Version 2 (2022/06/13) supplemental data '2D Breast and | CC BY-NC 4.0 (TCIA Data Access rows for  (B) | nc_hidden_only | official train | 115 | 256 (256) | 0 |
 | duke_breast_mri_molecular_subtype | TCIA Version 3 (2022/08/01); DOI 10.7937/TCIA.e3sv-re93 | CC BY-NC 4.0 (every Data Access row of t (B) | nc_hidden_only | no official split | 1380 | 2273 (2273) | 0 |
 | duke_breast_mri_tumor | TCIA Version 3 (2022/08/01); DOI 10.7937/TCIA.e3sv-re93 | CC BY-NC 4.0 (every Data Access row of t (B) | nc_hidden_only | no official split | 460 | 3886 (3886) | 0 |
 | ead2020_artefacts | Mendeley Data c7fjbxcgj9 v4 (published 2021-03-01): EndoCV20 | CC BY-NC-SA 4.0 according to the Readme. (B) | nc_hidden_only | no official split | 4038 | 2368 (780) | 466 |
@@ -281,6 +285,7 @@ Do not edit by hand.
 | puma_nuclei | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 4863 | 3038 (3038) | 0 |
 | puma_specimen_type | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 656 | 190 (190) | 0 |
 | puma_tissue | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 489 | 159 (159) | 0 |
+| red_lesion_endoscopy | INESC TEC research data record nis-2018-003 (doi:10.25747/H1 | CC BY-SA 4.0 (Creative Commons Attributi (A) | possible_source | official train | 1380 | 3188 (1250) | 20 |
 | rfmid_v2 | 2.0 (Zenodo doi:10.5281/zenodo.7505822, published 2023-01-05 | CC BY 4.0 (A) | possible_source | official train | 1101 | 476 (472) | 4 |
 | rhuh_gbm_timepoint | TCIA Version 1 (updated 2023/06/09); DOI 10.7937/4545-c905;  | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1035 | 5375 (4223) | 8 |
 | rhuh_gbm_tumor_subregion | TCIA Version 1 (updated 2023/06/09); DOI 10.7937/4545-c905;  | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 2070 | 5590 (3438) | 15 |

@@ -708,3 +708,18 @@
   - Open for the user: (a) HPA dedup through HPA's own red-green-blue composite (needs a wider approved image scope;
     HPA stays out of v8 until decided); (b) whole-group dedup drops on 2D single-cell sets (C-NMC keeps 6 of 69
     subjects, NLM malaria 77 of 176); default: keep v7's whole-group rule.
+- 2026-11-27 02:00 v8 extension 1 (data agent): ARCADE syntax and stenosis, Duke 2D FGT (scale 0.5) and Red Lesion
+  added, with arcade_test as the 10th reference set. V8_READY = 632249 (282 datasets; sft/v8/full.jsonl 632,249 rows).
+  - Candidates -> after dedup -> samples: arcade_syntax 918 -> 918 -> 7,911; arcade_stenosis 897 -> 897 -> 690;
+    Duke 2D 256 -> 256 -> 115; red_lesion_endoscopy 3,188 -> 1,250 -> 1,380 (561 image hits, 231 only against
+    rotated/flipped reference rows; the whole-group rule dropped 20 of 45 groups). Counts only.
+  - arcade_test re-check of all 2,562,666 candidates (+546,459 de-padded variants) from cached signatures: 0 hits,
+    0 drops; the 278 base drop entries are unchanged.
+  - Build-key fix: the per-dataset key now uses the dataset's own scale and leaves reference coverage out. The 278
+    base shards were kept only after their stored keys were reproduced from their original inputs (part files
+    byte-identical; manifests now list 10 reference sets). Only the 4 new datasets rendered.
+  - MSV: arcade_test re-filter of v1cu, new_v8 and ood_v2: 0 hits. Extension set msv/new_v8_ext1: 266 items + 94
+    metadata items (Red Lesion's 10 are all 'No lesion'). Older MSV item images vs the 4 new datasets: 0 matches.
+  - Gates: verify_v8 0 problems on 632,249 rows (dihedral 19.91% of CT/MRI/PET rows); ./init.sh 1,605 passed.
+  - Training stays on hold: the gated chain (scratchpad v8jobs/chain_v8b.sh, not started) waits for a hand-written
+    v8/V8_TRAIN_GO after the team's manual datasets are ingested (extension 2).
