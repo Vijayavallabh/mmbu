@@ -1473,6 +1473,8 @@ annocerv:
     exclude: ["*.ipynb", "*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 fassd:
   extract:
+    manual_reviewed: false              # member list reviewed before extraction (verification 2026-11-27: compound
+                                        # validation folder names could pass the guards on an automatic extraction)
     # FASSD (registry fassd_fetal_abdomen; registry batch 5 rank 22, approved by the user's 'defaults' answer of 2026-11-27,
     # ledger row pending): Mendeley Data 4gcpm9dsc3 v1, one zip 'Fetal Abdominal Structures Segmentation Dataset Using
     # Ultrasonic Images.zip' (1,137,583,153 bytes, sha256 bde4ab58689bdbc59fa8c0222d41a9fbe1edf16dab40ac95346b6c2f2a7d22ee)
