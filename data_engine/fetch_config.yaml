@@ -1048,10 +1048,14 @@ duke_breast_cancer_mri:
   # later run of the group: TCIA refs (also the 368 GB image manifest) can fetch only the allowlisted SEG series, and the
   # Faspex NRRD package (all 127 subjects, the 27 test subjects included) is never received (aspera_fetch selects nothing
   # and stops). Widen these only with a new approval (training use of the 2D set, or the 3D entry's split lists).
+  # Widened 2026-11-26 by the 2D training approval (ledger note: FGT label only; only the MR series the train subjects'
+  # SEG objects reference): the allowlist is now the 100 train SEG series + the 100 MR series their FGT frames cite
+  # (17,314 images, 8.49 GB declared; built from the SEG headers and the NBIA getSeries metadata by the module's
+  # 'allowlist' step, fetched by its 'fetch-mr' step). It holds SEG and MR series, so there is no modality filter.
   tcia:
     collection: "Duke-Breast-Cancer-MRI"
-    modality: "SEG"
-    series_allowlist: "fetch_lists/duke_breast_fgt_2d_seg_series.json"
+    series_allowlist: "fetch_lists/duke_breast_fgt_2d_series.json"
+    workers: 4                         # series in flight (shared node)
   aspera:
     exclude: ["*"]
 hc18:

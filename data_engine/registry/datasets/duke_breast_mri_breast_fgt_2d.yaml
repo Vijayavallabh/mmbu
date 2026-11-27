@@ -2,6 +2,8 @@
 # space (DICOM SEG on 3 slices per label per patient). Written from primary sources only: the TCIA collection page (Data Access table,
 # version history), segmentation_filepath_mapping.csv, train_ids.csv, test_ids.csv, Breast_Radiologist_Density_Assessments.xlsx and the
 # SEG-only NBIA digest (BreastAndFGT_MRI_SEG_only_20220609-nbia-digest.xlsx). No image or SEG data downloaded. Accessed 2026-10-04.
+# User decision 2026-11-26 (after the inspect-only SEG download): the 'Fatty tissue of breast' label is dropped (it outlines the whole
+# breast region); the entry trains only 'Mammary Fibroglandular Tissue', at low weight (adapter_args.decision, notes).
 id: duke_breast_mri_breast_fgt_2d
 name: "Duke-Breast-Cancer-MRI (2D breast and fibroglandular tissue segmentation)"
 version: "TCIA Version 2 (2022/06/13) supplemental data '2D Breast and FGT MRI Segmentations' (127 DICOM SEG series, dcmqi); DOI 10.7937/TCIA.e3sv-re93"
@@ -35,15 +37,14 @@ split:
     test: "test_ids.csv (27 subjects) - never use"
   use: [train, val]
   group_key: patient_id
-  notes: "Official split = TCIA train_ids.csv / test_ids.csv (no overlap; all 127 subjects appear in the mapping file). Carve our val from the 100 training subjects by patient. The 27 test subjects plus the 23 density-only subjects of Breast_Radiologist_Density_Assessments.xlsx (3 radiologists' BI-RADS density reads on 50 subjects; the other 27 are the test subjects) are excluded from every Duke label space (see duke_breast_mri_tumor). The density sheet is too small and evaluation-only, so it is not registered as a label space."
+  notes: "Official split = TCIA train_ids.csv / test_ids.csv (no overlap; all 127 subjects appear in the mapping file). Carve our val from the 100 training subjects by patient. The 27 test subjects plus the 23 density-only subjects of Breast_Radiologist_Density_Assessments.xlsx (3 radiologists' BI-RADS density reads on 50 subjects; the other 27 are the test subjects) are excluded from every Duke label space (see duke_breast_mri_tumor). The density sheet is too small and evaluation-only, so it is not registered as a label space. Built 2026-11-27: only the 100 training subjects' SEG and cited MR series were fetched (none of the 27 test subjects); none of the 100 is among the 50 subjects duke_breast_mri_tumor excludes (checked). Our val is core's group-hash holdout of the patient ID under adapter_args.holdout_namespace duke_breast_mri with the default holdout_frac 0.08, the key and fraction of duke_breast_mri_tumor / duke_breast_mri_molecular_subtype, so a shared patient takes the same side in every Duke entry: 7 of the 100 training subjects (19 records). There is no official validation list."
 tasks:
-  - {type: grounded_mask, label_source: "DICOM SEG frames (segments 'Fatty tissue of breast' and 'Mammary Fibroglandular Tissue'), each on its referenced source slice (segmentation_filepath_mapping.csv 'Slice File' / 'Full Descriptive Path'); emit only the label annotated on that slice"}
+  - {type: grounded_mask, label_source: "DICOM SEG frames of the segments labelled 'Mammary Fibroglandular Tissue', each on the MR slice it cites (DerivationImageSequence -> SourceImageSequence ReferencedSOPInstanceUID; the frame plane coincides with that slice); the 'Fatty tissue of breast' frames are not used (whole-breast outlines; user decision 2026-11-26)"}
 labels:
-  - {native: "Fatty tissue of breast", target: "fatty tissue of breast", renderings: ["breast fatty tissue", "breast fat"], synonyms: ["adipose tissue of breast"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/segmentation_filepath_mapping.csv ('Segmentation Label' value 'Fatty tissue of breast', 381 rows = 127 subjects x 3 slices); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (Data Access rows '2D Breast and FGT MRI Segmentations')"}
   - {native: "Mammary Fibroglandular Tissue", target: "mammary fibroglandular tissue", renderings: ["fibroglandular tissue", "FGT"], synonyms: ["breast fibroglandular tissue", "dense breast tissue"], provenance: "https://www.cancerimagingarchive.net/wp-content/uploads/segmentation_filepath_mapping.csv ('Segmentation Label' value 'Mammary Fibroglandular Tissue', 381 rows = 127 subjects x 3 slices); https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (Data Access rows '2D Breast and FGT MRI Segmentations')"}
 question:
   options_name: "tissue"
-  context: "An axial slice from a fat-saturated T1-weighted magnetic resonance image of the human breast, acquired before or after intravenous gadolinium administration in the prone position at 1.5 or 3 tesla"
+  context: "An axial slice from a fat-saturated T1-weighted magnetic resonance image of the human breast, acquired before intravenous gadolinium administration in the prone position at 1.5 or 3 tesla"
 metadata:
   medical_domain: [radiology, oncology]
   modality: mri
@@ -53,16 +54,36 @@ metadata:
   body_part: breast
   stain: null
   per_class_overrides: {}
-  provenance: "https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (1.5 T or 3 T, prone; fat-saturated pre-contrast and post-contrast sequences); referenced series descriptions in segmentation_filepath_mapping.csv ('ax dyn pre', 'ax 3d dyn', 'ax dynamic', 'Ax Vibrant MultiPhase', 'ax 3d dyn MP', 'ax 3d pre', 'ax 3d dyn pre', 'ax dyn'); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+  provenance: "https://www.cancerimagingarchive.net/collection/duke-breast-cancer-mri/ (1.5 T or 3 T, prone; fat-saturated pre-contrast and post-contrast sequences); referenced series descriptions in segmentation_filepath_mapping.csv ('ax dyn pre', 'ax 3d dyn', 'ax dynamic', 'Ax Vibrant MultiPhase', 'ax 3d dyn MP', 'ax 3d pre', 'ax 3d dyn pre', 'ax dyn'); measured 2026-11-27: every MR series the 100 train SEG objects cite is the subject's fat-saturated pre-contrast series (role 'pre' of Breast-Cancer-MRI-filepath_filename-mapping.xlsx in data_engine/fetch_lists/duke_breast_mri_series.json; NBIA SeriesDescription 'ax 3d dyn' 30, 'ax dyn pre' 27, 'ax dynamic' 15, 'Ax Vibrant MultiPhase' 14, 'ax 3d dyn MP' 6, 'ax 3d pre' 5, 'ax 3d dyn pre' 3), hence 'before intravenous gadolinium administration' in the context; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/duke_breast_cancer_mri.py (dcmqi SEG frames -> the MR slices they cite; tests/test_duke_breast_cancer_mri_adapter.py)
 adapter_args:
-  status: "INSPECTED 2026-11-26, inspect-only (ledger approval 2026-11-26, registry batch 4 item 6g): no adapter, no compaction,
-    no training use. uv run python -m data_engine.fetch_lists.duke_breast_fgt_2d_seg_series fetch requested train_ids.csv,
-    test_ids.csv and the SEG-only manifest narrowed to the 100 official TRAIN subjects (100 SEG series, 18.3 MB declared; the
-    27 test subjects' SEG objects were excluded before the download and never fetched). Never requested: the image
-    manifest, the Faspex NRRD package, the filepath mapping. Raw dir /home/prachh/work/mmbu/raw/duke_breast_cancer_mri
-    (20 MB). Report in adapter_args.needs_human"
-  needs_human: "FAT LABEL REPORT (2026-11-26, from the 100 train SEG objects; the license block is left untouched by rule, so
+  status: "VERIFIED 2026-11-27: the 100 training subjects' SEG series (step 1) and the 100 MR series their FGT frames cite
+    (step 2) fetched through fetch_lists/duke_breast_fgt_2d_seg_series.py and the TCIA fetcher (adapter_args.fetch); adapter
+    check with contact sheet reviewed (the FGT masks sit on the bright fibroglandular strands inside both breasts and never
+    cover the whole breast; GE slices rotated 180 degrees and Siemens slices as stored both show anterior up), compact cache
+    built (--workers 4) and --verify ok. 275 records from 100 subjects (75 with 3 slices, 25 with 2), all official 'train':
+    train side 256, holdout 19 (7 subjects: Breast_MRI_048, 208, 375, 425, 534, 639, 780; holdout_namespace duke_breast_mri).
+    Of the 280 FGT frames, 5 near-empty slices below mask_min_px are dropped (15, 30, 60, 72, 97 px); the 293 'Fatty tissue
+    of breast' frames are dropped by segment_map. Matrices 512 x 512 (199 records), 448 x 448 (73), 320 x 320 (3); FGT mask
+    101-23,138 px (median 3,884). No test subject is on disk (never fetched); the adapter refuses test subjects by folder name"
+  decision: "User decision 2026-11-26, after the inspection (ledger note of this row; progress.md 2026-11-26 23:40): drop
+    'Fatty tissue of breast', which outlines the whole breast region rather than fat (adapter_args.fat_label_report), and
+    train only 'Mammary Fibroglandular Tissue', at low weight; fetch only the MR series the official training subjects'
+    SEG objects reference"
+  train_ids: _downloads/train_ids.csv    # official 2D split: 100 training subjects (first line '0' is a header artifact)
+  test_ids: _downloads/test_ids.csv      # 27 test subjects: never fetched; refused by folder name, before any file is opened
+  root: _fetch/tcia
+  segment_label_attr: SegmentLabel       # equals the SegmentedPropertyType CodeMeaning in every SEG
+  segment_map: {"Mammary Fibroglandular Tissue": "Mammary Fibroglandular Tissue", "Fatty tissue of breast": null}   # null = dropped on purpose
+  z_tol_mm: 0.05                         # frame plane vs the cited MR instance along the slice normal (measured max 0.00005 mm)
+  xy_tol_mm: 0.05                        # SEG pixel grid -> MR pixel grid by flips only, no translation (identity for every FGT frame)
+  mask_min_px: 100                       # a slice whose FGT mask has fewer pixels is not used (5 near-empty slices of 15-97 px: specks on slices with almost no glandular tissue)
+  window_slices: 24                      # slices read (spread over the series) for the per-series percentile window
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # lo / hi percentile ranges, drawn once per series (seeded per patient)
+  holdout_namespace: duke_breast_mri     # core group hash keyed like duke_breast_mri_tumor / _molecular_subtype: a shared patient takes the same side
+  workers: 4                             # patient-level process pool (capped at 4 in code: shared node)
+  # Documentation
+  fat_label_report: "FAT LABEL REPORT (2026-11-26, from the 100 train SEG objects; the license block is left untouched by rule, so
     the report is here): 'Fatty tissue of breast' is a whole-breast region mask, not fat. (1) Coding: every SEG (dcmqi,
     ContentCreatorName 'Reader1', SegmentAlgorithmType MANUAL) codes it as SCT 89749009 'Fatty tissue of breast' (category
     SCT 85756007 'Tissue', region SCT 76752008 'Breast') and the other segment as NCIt C114467 'Mammary Fibroglandular
@@ -75,22 +96,35 @@ adapter_args:
     (median; intersection median 5,170 px) lie inside the 'fat' mask, and FGT frames on other slices fall 98% (median)
     inside the nearest 'fat' outline. A fat-only mask would leave the FGT as holes. (4) Frames: 76 subjects have 3 + 3
     frames, 18 have 3 fat + 2 FGT, 4 have 2 + 3, 1 has 2 + 2 and 1 has 1 + 2 (empty segments omitted), so the train subjects
-    give 293 'fat' and 280 FGT masks, not 300 + 300. DECISION NEEDED: either drop the label (the registry's own rule for this
-    outcome; keep 'Mammary Fibroglandular Tissue' only), or keep it with a whole-breast target (native 'Fatty tissue of
-    breast' -> target 'breast', documented as the breast region) after the user agrees; deriving fat = breast minus FGT on
-    the 98 shared slices would create a new class and is not done"
+    give 293 'fat' and 280 FGT masks, not 300 + 300. DECIDED 2026-11-26 (adapter_args.decision): the label is dropped (the
+    registry's own rule for this outcome) and only 'Mammary Fibroglandular Tissue' is kept; the whole-breast target and a
+    derived fat = breast minus FGT class were not adopted"
   inspect_evidence: "SEG headers: Manufacturer QIICR, ManufacturerModelName git@github.com:QIICR/dcmqi.git, SoftwareVersions
     eb8bc91 (81) / 1f92074 (15) / a3c9e4a (4), SeriesDescription 'Segmentation', SegmentationType BINARY, one referenced
     series per SEG; 448 x 448 to 512 x 512 (one 320 x 320) frames, pixel spacing 0.55-1.06 mm, slice thickness 1.0-1.6 mm,
     image orientation (1,0,0,0,1,0) or (-1,0,0,0,-1,0). Measured with pydicom and scipy.ndimage in the session scratchpad
     (fill-holes and connected components per frame; containment per shared slice and against the nearest 'fat' frame)"
-  masks: "one multi-frame DICOM SEG per subject (SeriesDescription 'Segmentation', Manufacturer 'QIICR', dcmqi); read with pydicom or highdicom: SegmentSequence labels, per-frame SegmentIdentificationSequence and DerivationImageSequence/SourceImageSequence (ReferencedSOPInstanceUID) to find each frame's source slice"
-  images: "source DICOM slices named in segmentation_filepath_mapping.csv 'Full Descriptive Path' (NBIA layout Duke-Breast-Cancer-MRI/<Patient ID>/<study>/<series>/1-NNN.dcm)"
-  split_from: "train_ids.csv / test_ids.csv (first line '0' is a header artifact); never load SEG objects of test subjects"
-  verify_before_use: "see license.needs_human: confirm segment semantics on a few SEG objects; if 'Fatty tissue of breast' contains the fibroglandular mask on shared slices or covers the whole breast, drop that label"
-  render: "the referenced axial slice with its mask; per-slice percentile windowing"
-  group_from: "Patient ID"
-  layout_evidence: "segmentation_filepath_mapping.csv read 2026-10-04 (762 rows: 127 subjects x 6 frames; series per subject: 95 one series, 32 two series); BreastAndFGT_MRI_SEG_only_20220609-nbia-digest.xlsx (127 SEG series, Image Count 1, Software Versions 1f92074 / eb8bc91 / a3c9e4a)"
-size_gb: 0.023
-notes: "Small set: 100 training subjects x 3 slices per label (300 fibroglandular and 300 fatty-tissue masks). Its semantics are less clear than the full-volume 3D set (duke_breast_mri_breast_fgt_vessels_3d, labels breast / FGT / blood vessels, blocked until its split lists are known); prefer the 3D set once usable and keep this one at low weight. size_gb counts only the SEG objects. Inspected 2026-11-26
-  (adapter_args.status / needs_human): the 'Fatty tissue of breast' masks are whole-breast outlines that contain the FGT. Shares images and the patient-level split with duke_breast_mri_tumor and duke_breast_mri_molecular_subtype (download_group duke_breast_cancer_mri)."
+  fetch: "Step 1 (2026-11-26, inspect-only, ledger item 6g): train_ids.csv, test_ids.csv and the 100 training subjects' SEG
+    series of the SEG-only manifest (18.3 MB; the 27 test subjects' SEG objects were excluded before the download). Step 2
+    (2026-11-26 23:56 to 2026-11-27 00:01, training approval): uv run python -m
+    data_engine.fetch_lists.duke_breast_fgt_2d_seg_series allowlist, then fetch-mr. The allowlist step read the SEG headers
+    (never their pixels): every FGT frame cites one source instance, listed in the SEG's single ReferencedSeriesSequence
+    item; the cited series are 100 MR series (one per subject, same patient and study in the NBIA getSeries metadata), all
+    of them the subject's fat-saturated pre-contrast series (role 'pre' in fetch_lists/duke_breast_mri_series.json). The
+    'fat' frames cite the same series, so no series is cited by 'fat' frames alone. fetch-mr fetched exactly those 100
+    series (17,314 images, 8.49 GB declared and on disk; file counts equal NBIA ImageCount) from the image manifest through
+    the TCIA fetcher with fetch_config duke_breast_cancer_mri.tcia.series_allowlist = fetch_lists/duke_breast_fgt_2d_series.json
+    (100 SEG + 100 MR series, no modality filter). Never requested: any series of the 27 test subjects, every other MR
+    series of the collection, the Faspex NRRD package, the filepath mapping (not needed: the SEG objects cite their source
+    instances). Logged in <raw>/download_log.jsonl"
+  geometry: "measured 2026-11-27 on all 100 subjects: SEG and MR share matrix and orientation; ImageOrientationPatient
+    [-1,0,0,0,-1,0] (GE, 73 subjects, 512 x 512) or [1,0,0,0,1,0] (Siemens, 27: 448 x 448 x 26, 320 x 320 x 1); every
+    frame's plane lies within 0.00005 mm of its cited instance and its pixel grid maps onto the instance's grid by identity;
+    square pixels, RescaleSlope 1 / Intercept 0, MONOCHROME2 (12 or 16 bits stored), no repeated slice position in a series"
+  render: "the cited slice in radiological display (GE rotated 180 degrees, Siemens as stored) with its FGT label map flipped
+    alike; one percentile window per series (24 slices spread over the series; lo from the 0-1st, hi from the 99-99.9th
+    percentile of the voxels above the minimum, drawn once per patient); 8-bit PNG at the native matrix under
+    <raw>/_derived/slices/<Patient ID>/<series UID>/, label maps under <raw>/_derived/masks/duke_breast_mri_breast_fgt_2d/"
+  layout_evidence: "segmentation_filepath_mapping.csv read 2026-10-04 (762 rows: 127 subjects x 6 frames; series per subject: 95 one series, 32 two series); BreastAndFGT_MRI_SEG_only_20220609-nbia-digest.xlsx (127 SEG series, Image Count 1, Software Versions 1f92074 / eb8bc91 / a3c9e4a). The SEG objects themselves (2026-11-26/27) reference one series per subject, so the mapping file's two-series reading is not borne out by the DICOM references"
+size_gb: 8.51
+notes: "FGT LABEL ONLY (user decision 2026-11-26, after the inspect-only SEG download; recorded in the ledger note of this row and progress.md 2026-11-26 23:40). Evidence (adapter_args.fat_label_report): every 'Fatty tissue of breast' frame (293) is one solid outline of both breasts down to the chest wall with no hole, and on the 98 slices it shares with an FGT frame it contains 100% (median) of the FGT pixels, so it marks the breast region, not fat; the label is removed from the label space and its frames are dropped by adapter_args.segment_map. 'Mammary Fibroglandular Tissue' is unchanged and is the only trained class (275 grounded-mask slices from 100 subjects; adapter_args.status). LOW WEIGHT (user decision): suggested configs/mixture.yaml dataset_scale 0.5 (about 100 of the 200 grounded-mask items per class), to be set by the coordinator. Prefer the full-volume 3D set (duke_breast_mri_breast_fgt_vessels_3d, labels breast / FGT / blood vessels, blocked until its split lists are known) once usable. The masks are drawn on each subject's fat-saturated pre-contrast series (all 100 cited series; metadata.provenance), so the context says 'before intravenous gadolinium administration' (it said 'before or after' before the references were read). Shares patients, not images, with duke_breast_mri_tumor and duke_breast_mri_molecular_subtype (download_group duke_breast_mri, slices of the first post-contrast series; raw released there): same holdout side through adapter_args.holdout_namespace. size_gb = the 100 SEG objects (0.02 GB) + the 100 cited MR series (8.49 GB) on disk in raw/duke_breast_cancer_mri."
