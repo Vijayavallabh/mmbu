@@ -1,0 +1,222 @@
+# Open Kidney Ultrasound Data Set (Singla et al., University of British Columbia; ASMUS 2023 workshop, Lecture Notes in Computer
+# Science pp. 155-164, doi:10.1007/978-3-031-44521-7_15; preprint arXiv 2206.06657v2): 534 two-dimensional B-mode kidney
+# ultrasound PNGs (514 unique images plus 20 intra-rater repeats) of native and transplanted kidneys. Two expert sonographers each
+# traced four classes (kidney capsule, cortex, medulla, central echo complex), agreed one quality grade per image and labelled the
+# view individually; a kidney type (native or transplanted) comes with every image. Three label spaces, one YAML each:
+# open_kidney_us_anatomy (this entry: the traced structures), open_kidney_us_view and open_kidney_us_kidney_type. The quality
+# grade is not registered (notes).
+# Registered 2026-11-27 (registry batch 5, user approval of 2026-11-27, checklist item 2: 'Open Kidney Ultrasound (form today)';
+# the user registered and received the data link) from primary sources only: the dataset page https://rsingla.ca/kidneyUS/ (the
+# paper's URL https://rsingla92.github.io/kidneyUS/ redirects there), the GitHub repository rsingla92/kidneyUS at commit
+# 73d671ee6143b72e0606884eb9ab3353f0224be0 (README, LICENSE, labels/README.md, annotation_guidelines.docx, 'Datasheet for Data
+# Set.pdf' and the authors' scripts src/annotation_analysis/create_masks.py and view_counter.py, which name the label strings), the
+# GitHub tree API (names and sizes of the label CSVs and mask PNGs only), the registration form's question text, and the preprint
+# (alphaXiv full text). No image, label or mask byte was downloaded. The private data link of the user's registration e-mail is not
+# in this repository and must never be written into it.
+id: open_kidney_us_anatomy
+name: "Open Kidney Ultrasound Data Set (UBC) - B-mode kidney ultrasound: kidney capsule, cortex, medulla and central echo complex"
+version: "Release of 14 June 2022 (dataset page: 'Current Release: 14 June 2022'; README version badge 1.0). Labels pinned to GitHub
+  rsingla92/kidneyUS commit 73d671ee6143b72e0606884eb9ab3353f0224be0 (2026-04-04): labels/reviewed_labels_1.csv (671,170 bytes)
+  and labels/reviewed_labels_2.csv (713,917 bytes). Images: 534 PNGs (514 unique), about 130 MB, from the registration link"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://rsingla92.github.io/kidneyUS/
+  paper: https://doi.org/10.1007/978-3-031-44521-7_15
+  download_group: open_kidney_us
+  download:
+    - method: registration
+      ref: https://github.com/rsingla92/kidneyUS
+      size_gb: 0.13
+      note: "Images and the release's label spreadsheets. Done by the user: the registration form linked from the dataset page and
+        the README (https://ubc.ca1.qualtrics.com/jfe/form/SV_1TfBnLm1wwZ9srk: name, institution, department, country,
+        institutional e-mail and 'I have read and agree to the license as posted at https://rsingla92.github.io/kidneyUS/'),
+        reviewed by hand by the first author ('to ensure that it is (a) not spam and (b) not commercial', README FAQ). His reply
+        e-mail carries a private link to the release on the university's Microsoft OneDrive ('a zip of the images themselves as
+        well as spreadsheets for the labels', datasheet; 'approximately 130 megabytes', paper section 3.5). Manual drop
+        (fetch_config open_kidney_us): the coordinator downloads the files by hand and places them unopened in
+        raw/open_kidney_us/_downloads/; the link is never written into the repository or a log. File names and sizes of the
+        release are not published"
+    - method: http
+      ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_1.csv"
+      filename: reviewed_labels_1.csv
+      bytes: 671170
+      size_gb: 0.00067
+      note: "Sonographer 1's VGG Image Annotator export (labels/README.md: 'Each CSV corresponds to one expert sonographer's
+        annotations'; per row the file name, file_attributes with quality and view, region_attributes with the traced class and
+        region_shape_attributes with the polygon). Public file at a pinned commit (git blob 036e94a6..., 671,170 bytes per the
+        GitHub contents API, 2026-11-27); in this manual-drop group the coordinator saves it into _downloads/ next to the
+        release, and --local checks the bytes"
+    - method: http
+      ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_2.csv"
+      filename: reviewed_labels_2.csv
+      bytes: 713917
+      size_gb: 0.00071
+      note: "Sonographer 2's VGG Image Annotator export, same layout (git blob 1cfe28a7..., 713,917 bytes). The repository's
+        pre-rendered masks (labels/reviewed_masks_{1,2}/{capsule,regions}/, 534 PNGs each) are derived from these CSVs by
+        create_masks.py and are not refs"
+license:
+  terms: "CC BY-NC-SA (Creative Commons Attribution-NonCommercial-ShareAlike), version 4.0 per the repository's LICENSE file:
+    attribution, non-commercial use only, adaptations shared under the same licence. Data released only after a registration that
+    the first author reviews by hand, in which the registrant agrees to the licence as posted on the dataset page"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://rsingla.ca/kidneyUS/ (dataset page; https://rsingla92.github.io/kidneyUS/ redirects there; read 2026-11-27),
+    section 'License and Usage' - 'The data and code that are made available are under the CC BY-NC-SA license. Data may not be used for
+    commercial purposes. Due to accessibility and privacy terms, registration is required for manual verification prior to the
+    release of data.' https://github.com/rsingla92/kidneyUS/blob/73d671ee6143b72e0606884eb9ab3353f0224be0/README.md (read
+    2026-11-27) - 'The data and code is made available are under the CC BY-NC-SA license. Data may not be used for commercial
+    purposes. Due to accessibility and privacy terms, registration is required for manual verification prior to the release of
+    data.' and FAQ 'Currently, I manually review each registration to ensure that it is (a) not spam and (b) not commercial.'
+    https://github.com/rsingla92/kidneyUS/blob/73d671ee6143b72e0606884eb9ab3353f0224be0/LICENSE (added 2026-04-04 by the
+    repository owner rsingla92, commit 5a7d952f) - 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC
+    BY-NC-SA 4.0)', 'Copyright (c) 2022 Rohit Singla and contributors'; the GitHub API reports licence key 'other' (NOASSERTION).
+    Registration form https://ubc.ca1.qualtrics.com/jfe/form/SV_1TfBnLm1wwZ9srk (question text read from the page source
+    2026-11-27) - 'I have read and agree to the license as posted at https://rsingla92.github.io/kidneyUS/' with the single
+    choice 'Yes, I have read and agree to the license'; no other term. arXiv 2206.06657v2 section 4.2 Usage Notes - 'The data
+    and code that are made available are under the Creative Commons Attribution Non-commercial Share Alike (CC BY-NC-SA)
+    license. Data may not be used for commercial purposes.' Datasheet (repository file 'Datasheet for Data Set.pdf') - 'Yes, the
+    data set is distributed under a CC-BY-NC-SA license, restricting commercial usage.' and 'Third parties outside of the
+    creators will be permitted to access the data. This requires registration via the website, including a research use
+    agreement.' The preprint's own 'License: CC-BY 4.0' covers the article text only."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Singla R, Ringstrom C, Hu G, Lessoway V, Reid J, Nguan C, Rohling R. The Open Kidney Ultrasound Data Set. In:
+    Simplifying Medical Ultrasound (ASMUS 2023), Lecture Notes in Computer Science, pp. 155-164. Springer Nature Switzerland
+    (2023), doi:10.1007/978-3-031-44521-7_15; data: The Open Kidney Ultrasound Data Set, https://github.com/rsingla92/kidneyUS,
+    licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/); frames resized and masks rasterized by us"
+  generator: null                    # polygons traced by hand by two registered sonographers with >= 30 years of experience (paper section 3.3)
+  needs_human: "Advisory, not a block (tier B, nc_hidden_only). (1) Approve or reject the ledger row (user approval 2026-11-27,
+    batch 5 checklist item 2; its condition 'form today' is met: the user registered and the first author sent the data link).
+    (2) The data link (university OneDrive, from the registration e-mail) is private: it stays out of git, the ledger and the
+    logs; the coordinator downloads the release by hand (manual drop). (3) The datasheet speaks of 'a research use agreement'
+    at registration; the form's only agreement is to the licence as posted. If the reply e-mail added terms, record them in the
+    ledger notes before approving. (4) ShareAlike and NonCommercial as for the other CC BY-NC-SA entries (released weights CC
+    BY-NC-SA 4.0, docs/compliance.md section 5). The data are never redistributed (the licence would allow NC-SA sharing, but
+    the authors gate the release by registration for privacy)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: study_id
+  notes: "No official split. The paper split the annotated images 80:20 at random for its nnU-Net benchmark and published no
+    lists ('The data set of annotated kidney images was split into a training set and test set with an 80:20 ratio', arXiv
+    2206.06657 section 4; the datasheet's 'The data splits used for training, validation and testing are reported' refers to
+    that sentence). If the release turns out to hold split lists or a test folder, the listed test images are official test
+    material: stop and ask, and never train on them (fetch_config open_kidney_us excludes test-named members). Groups: the README
+    says 'Each file corresponds to a randomly sampled image from a unique patient' and the datasheet 'One frame per individual
+    is used', but the 534 mask names of the repository tree (labels/reviewed_masks_1/capsule/<n>_IM-<series>-<instance>_anon.png,
+    read 2026-11-27, names only) show 13 leading numbers that hold two frames of one series (100, 102, 104, 110, 117, 121, 130,
+    132, 164, 169, 202, 303, 333; e.g. 100_IM-0246-0030 and 100_IM-0246-0082), i.e. two frames of one cine. The 20 repeats
+    (paper section 3.3: 'a random set of 10 images were repeated three times (20 copies of original data)') keep the
+    series-instance stem of their original under another leading number (e.g. 102_IM-0262-0009 = 400_IM-0262-0009 =
+    404_IM-0262-0009; originals 102, 104, 110, 117, 121, 132, 142, 164, 169, 179). Rule (PROPOSED, verify on download with the
+    release's 'list of these copied images', paper section 3.5): drop the 20 copies first (keep the lowest leading number of
+    each stem; 404 holds copies of two different originals, so copies must go before grouping), then group = leading number,
+    then join long-hash near-duplicate clusters. Core's group-hash holdout carves MSV-ID from these groups. Shared with
+    open_kidney_us_view and open_kidney_us_kidney_type (same images and groups; core keys the holdout by download_group, so the
+    three entries hold out the same images)."
+tasks:
+  - type: grounded_mask
+    label_source: "VIA CSV of one sonographer (adapter_args.annotator): rows whose region_attributes JSON has 'Anatomy' = <class>
+      and whose region_shape_attributes hold a polygon (all_points_x / all_points_y), rasterized per class as the authors'
+      create_masks.py does (cv2.fillPoly); one class per item. The capsule polygon encloses the other three classes
+      (create_masks.py writes it to a separate binary mask), so a capsule item shows the whole traced kidney. Poor and
+      unsatisfactory images carry no traces (guidelines: trace only fair or good images)"
+  - type: grounded_box
+    label_source: "box of one connected component of one class's mask (the kidney capsule, the central echo complex, or one cortex
+      or medulla trace)"
+  - type: detection
+    label_source: "box of the kidney capsule only (one kidney per image). Cortex and medulla are traced in partial portions
+      ('Trace partial portions of the cortex and medulla', annotation guidelines), so their instance sets are incomplete and they
+      are not detection targets"
+labels:
+  - native: "Capsule"
+    target: kidney capsule
+    renderings: [kidney capsule, kidney, kidney outline]
+    synonyms: [renal capsule, whole kidney]
+    field: "region_attributes 'Anatomy' value 'Capsule' (create_masks.py LABEL_MAP value 1, the binary capsule mask)"
+    provenance: "https://github.com/rsingla92/kidneyUS/blob/73d671ee6143b72e0606884eb9ab3353f0224be0/src/annotation_analysis/create_masks.py
+      (LABEL_MAP = {'Capsule': 1, 'Central Echo Complex': 2, 'Medulla': 3, 'Cortex': 4}, the authors' parser of the release's VIA
+      CSVs); arXiv 2206.06657 section 3.3 ('Four classes for segmentation were defined as the kidney capsule, cortex, medulla, and
+      central echogenic complex (CEC)') and Table 1 (capsule in 452 +/- 1 frames); annotation_guidelines.docx ('Connect the
+      capsule tracing across the renal pelvis.'; 'The renal capsule should be traced on the line where the pixel is part of the
+      kidney.')"
+  - native: "Cortex"
+    target: renal cortex
+    renderings: [renal cortex, cortex, kidney cortex]
+    synonyms: []
+    field: "region_attributes 'Anatomy' value 'Cortex' (create_masks.py LABEL_MAP value 4; regions mask value 3)"
+    provenance: "create_masks.py LABEL_MAP at commit 73d671ee (as above); arXiv 2206.06657 section 3.3 ('The parenchyma consists of
+      the cortex (the outermost portion of the kidney) and the medulla') and Table 1 (cortex in 452 +/- 1 frames);
+      annotation_guidelines.docx ('Annotators were instructed not to include the connective tissue that constitute the column of
+      Bertin as the renal cortex.')"
+  - native: "Medulla"
+    target: renal medulla
+    renderings: [renal medulla, medulla, renal pyramids]
+    synonyms: [medullary pyramids]
+    field: "region_attributes 'Anatomy' value 'Medulla' (create_masks.py LABEL_MAP value 3; regions mask value 2)"
+    provenance: "create_masks.py LABEL_MAP at commit 73d671ee (as above); arXiv 2206.06657 section 3.3 and Table 1 (medulla in 316
+      +/- 4 frames; inter-rater Dice 0.54, Table 3)"
+  - native: "Central Echo Complex"
+    target: central echo complex
+    renderings: [central echo complex, central echogenic complex]
+    synonyms: [renal sinus, central sinus echo complex]
+    field: "region_attributes 'Anatomy' value 'Central Echo Complex' (create_masks.py LABEL_MAP value 2; regions mask value 1)"
+    provenance: "create_masks.py LABEL_MAP at commit 73d671ee (as above); annotation_guidelines.docx ('Central Echo Complex
+      (includes calyces, renal sinus, fat in renal sinus and renal pelvis – this is the conglomeration of echoes in the centre of
+      the image)'); arXiv 2206.06657 section 3.3 ('the term CEC is introduced to aggregate the different anatomy into one class for
+      segmentation') and Table 1 (315 +/- 5 frames)"
+question:
+  options_name: "anatomical structure"
+  context: "A grayscale B-mode ultrasound image of a human kidney"
+metadata:
+  medical_domain: [urology, nephrology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: kidney
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2206.06657 abstract ('the first publicly available set of kidney brightness mode (B-mode) ultrasound data')
+    and section 3.1 (adults with chronic kidney disease, prospective kidney donors and adults with a transplanted kidney, imaged
+    January 2015 to September 2019 with ACUSON Sequoia, GE LOGIQ E10, Philips Affiniti 70G / Epiq 5G / Epiq 7G / iU22, Siemens
+    S2000 and Toshiba TUS-A500 scanners); senior clinical author from Urologic Sciences, UBC. Domain urology first (the kidney
+    entries' convention, e.g. kits23_segmentation, ct_kidney_islam2022), nephrology for the chronic kidney disease and transplant
+    population. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/open_kidney_us.py (module = download_group), shared by the three open_kidney_us_* entries (mode)
+adapter_args:
+  status: "PROPOSED: verify on download. Written 2026-11-27 from the repository documentation and the authors' scripts; nothing
+    below has been checked against the release (layout, file names, CSV keys and values are expectations)"
+  mode: anatomy
+  annotator: 1                       # reviewed_labels_1.csv (sonographer 1) for every image; or a seeded per-image choice of either sonographer (the paper's 'Both' model); one annotation per image, never both
+  label_csv: {"1": reviewed_labels_1.csv, "2": reviewed_labels_2.csv}   # registry refs (commit 73d671ee); compare with the release's spreadsheets and stop on any difference
+  label_field: "region_attributes JSON key 'Anatomy' (create_masks.py); polygon in region_shape_attributes ('polygon' all_points_x /
+    all_points_y, or 'rect' x / y as create_masks.py reads it)"
+  label_values: {"Capsule": "Capsule", "Cortex": "Cortex", "Medulla": "Medulla", "Central Echo Complex": "Central Echo Complex"}
+  images: "<n>_IM-<series>-<instance>_anon.png (534 names in the repository's mask tree, e.g. 100_IM-0246-0030_anon.png); 'Images
+    are provided in their original dimensionality' (paper section 3.2)"
+  copies: "the 20 repeats are dropped before grouping (the release's list of copied images; else every file whose IM stem also
+    occurs under a lower leading number: 10 stems x 2 copies)"
+  group_from: "leading number of the file name after the copies are dropped, joined over long-hash near-duplicate clusters
+    (split.notes)"
+  min_area: 64                       # px; smaller rasterized components are dropped as tracing slivers
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-27: no kidney ultrasound entry)
+  layout_evidence: "repository tree at commit 73d671ee (GitHub API, names and sizes only, 2026-11-27): labels/reviewed_labels_1.csv,
+    reviewed_labels_2.csv, reviewed_masks_{1,2}/{capsule,regions}/ with 534 PNG names each; the release itself was not seen"
+size_gb: 0.13
+notes: "514 unique B-mode kidney images (one per patient according to the README; see split.notes) from one urban tertiary
+  hospital in British Columbia (2015-2019; chronic kidney disease, prospective donors and transplant recipients; Table 1: native
+  148, transplanted 386 frames), traced by two
+  sonographers with a protocol fixed in advance (annotation_guidelines.docx). Expected records (paper Table 1, frames incl. the
+  repeats): capsule 452 +/- 1, cortex 452 +/- 1, medulla 316 +/- 4, central echo complex 315 +/- 5. Inter-rater Dice (Table 3):
+  capsule 0.93, cortex 0.48, medulla 0.54, central echo complex 0.82, so cortex and medulla masks are noisy; the paper calls the
+  cortex-medulla boundary 'unclear' (section 4.1). Quality grade (agreed by both sonographers; Table 1: Good 1, Fair 486, Poor 41,
+  Unsatisfactory 6) is not registered as a label space: one 'Good' image, and the guidelines define fair as 'some structures are
+  traceable' ('this is different than the real-world definition of quality'); the adapter may use it only to skip unsatisfactory
+  images (no kidney in view). Adds the registry's first kidney ultrasound label space (urology / nephrology were near zero on the
+  public dev aggregates, docs/registry_batch5_2026-11-27.md). MMBU-source evidence (papers only): U2-Bench (arXiv 2505.17779v4,
+  Tables 5 and 7) uses 110 cases of this dataset for kidney view identification and kidney detection; UltraSam's US-43d lists it
+  (screener); not in GMAI-MMBench Table 4 (arXiv 2408.03361v7, checked 2026-11-27); NC licence, hence nc_hidden_only.
+  Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."

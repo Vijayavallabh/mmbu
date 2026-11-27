@@ -1,0 +1,153 @@
+# KPIs 2024 (Kidney Pathology Image segmentation challenge, MICCAI 2024): the mouse-group label space (normal, 5/6 nephrectomy,
+# diabetic nephropathy, NEP25) of the same training patches as kpis2024_glomeruli (one YAML = one label space; the header of
+# kpis2024_glomeruli lists the sources read). The group is the folder each case sits in, a property of the animal, not a per-patch
+# annotation. Registered 2026-11-27 (registry batch 5, rank 59, approved under checklist item 6 by the user's 'defaults' of
+# 2026-11-27); a judgement call of the registrar: the coordinator may reject this entry alone and keep kpis2024_glomeruli. No
+# image, mask or archive byte was downloaded.
+id: kpis2024_mouse_model
+name: "KPIs 2024 (MICCAI Kidney Pathology Image segmentation challenge) - mouse model group of periodic acid-Schiff stained kidney sections (normal, 5/6 nephrectomy, diabetic nephropathy, NEP25), official training patches"
+version: "KPIs 2024 data v1.1 (training and validation data re-released 2024-06-04 after mask fixes; test data released
+  2024-10-10). Synapse folder 'KPIs24 Training Data' (syn60244995): Task1_patch_level/Training_Data_Task1_patch_level.zip
+  (syn60280711 version 1, 3,369,510,383 bytes, md5 d194c63d546c4537373d9f9d90b69a3c) and Task2_WSI_level (30 WSI + mask TIFF
+  pairs, 120,407,123,944 bytes); Synapse REST API, 2026-11-27"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://sites.google.com/view/kpis2024/
+  paper: https://doi.org/10.1016/j.media.2026.104234
+  download_group: kpis2024
+  download:
+    - method: synapse
+      ref: syn60280711
+      filename: Training_Data_Task1_patch_level.zip
+      bytes: 3369510383
+      md5: d194c63d546c4537373d9f9d90b69a3c
+      size_gb: 3.37
+      note: "Same training zip as kpis2024_glomeruli (download_group kpis2024; size counted once there). Manual drop with the
+        user's Synapse account (KPIs24 Data Access Team, granted 2026-11-27); never the validation or testing folders"
+    - method: synapse
+      ref: syn60281598
+      size_gb: 120.4
+      alternative: true
+      note: "Task2_WSI_level folder of the training data (30 training WSIs with masks, 120.4 GB), as in kpis2024_glomeruli. Not
+        downloaded by default"
+license:
+  terms: "CC BY-NC-SA (Creative Commons Attribution-NonCommercial-ShareAlike), as listed in the organisers' challenge design
+    document; no version is stated, applied as 4.0 (the current version). Attribution (the challenge asks users to cite its
+    paper), non-commercial use only, adaptations under the same licence. Access through the organisers' Synapse data access team"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://zenodo.org/records/10990462 ('Kidney Pathology Image Segmentation (KPIs) Challenge 2024: Structured description
+    of the challenge design', creators Huo Y ... Landman BA; published 2024-04-18; PDF md5 01be9b7102b4d5b1835b602a14320af8; read
+    2026-11-27), page 7, section 'Data usage agreement': 'Clarify how the data can be used and distributed by the teams that
+    participate in the challenge and by others during and after the challenge. This should include the explicit listing of the
+    license applied.' - answer 'CC BY NC SA'. The challenge website (Home, Task, Data, Rules pages), the Synapse project wiki and
+    the data-access form state no licence; the Synapse access-requirement lists of the project and the training folder are empty
+    (REST API, 2026-11-27). Home page: 'Please cite the following paper when using KPIs challenge data'. (Full evidence in
+    kpis2024_glomeruli.)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Deng R, Yao T, Tang Y, Guo J, Lu S, Xiong J, Yu L, et al., Landman BA, Wang Y, Zhao S, Yin M, Yang H, Huo Y. KPIs
+    2024 challenge: Advancing glomerular segmentation from patch- to slide-level. Medical Image Analysis 114, 104234 (2026),
+    doi:10.1016/j.media.2026.104234; Tang Y, He Y, Nath V, et al., Huo Y. HoloHisto: End-to-end Gigapixel WSI Segmentation with 4K
+    Resolution Sequential Tokenization. arXiv:2407.03307 (2024); data: KPIs 2024 challenge (Synapse syn54077668), CC BY-NC-SA per
+    the challenge design document (doi:10.5281/zenodo.10990462); patches resampled and cropped by us"
+  generator: null                    # the group is the experimental design of the study (which mice were operated on, diabetic or transgenic), not an annotation
+  needs_human: "As kpis2024_glomeruli (licence evidence is the design document only; training zip only; NC-SA). In addition, a
+    label-space decision: the mouse group is a property of the animal (5 mice per group in training, 20 in all), so a model can
+    learn slide-level shortcuts (stain batch, section, scanner magnification: Table 1 gives 0.11 um/px for normal, 5/6Nx and DN
+    but 0.24 um/px for NEP25). The adapter resamples every patch to one physical scale and the holdout is by mouse; keep the
+    weight low, or reject this entry and keep only kpis2024_glomeruli."
+  permission: null
+split:
+  official:
+    train: "'KPIs24 Training Data' (syn60244995): 30 WSIs and 5,331 patches (Data page, v1.1; paper Table 1: 25 WSIs, 4,918 patches:
+      normal 1,786, 5/6Nx 648, DN 724, NEP25 1,760). Cases per group (Synapse, 2026-11-27): 56Nx 12-116, 12-117, 12-169, 12-170,
+      12-171; DN 11-356, 11-357, 11-358, 11-367, 11-370; NEP25 08-368, 08-373, 08-471, 08-472, 08-474 (three sections each);
+      normal normal_F1, normal_F2, normal_F3, normal_F4, normal_F1576"
+    val: "'KPIs24 Validation Data' (syn60244996): 8 WSIs, 1,643 patches, 2 per group. Official validation: never downloaded, never
+      trained on"
+    test: "'KPIs24 Testing Data' (syn63678692): 12 WSIs, 2,305 patches, 3 per group. Never downloaded"
+  use: [train]
+  group_key: mouse
+  notes: "Same split, groups and holdout as kpis2024_glomeruli (split.notes there): group = mouse (case id without the _NN section
+    suffix), 5 mice per group in training; core's holdout is keyed by the shared download_group, so both entries hold out the
+    same mice. With so few mice, MSV-ID for this label space rests on 1-2 held-out mice per group."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the group folder of the patch's case in the training zip (<group>/<case>/img/<patch>; groups 56Nx or 56NX, DN,
+      NEP25, normal per the organisers' README and the Synapse folder names); one label per record, the same for every patch of
+      a mouse. Records only from patches with tissue over most of the window (adapter_args.tissue_min_frac)"
+labels:
+  - native: "normal"
+    target: normal
+    renderings: [normal, normal mouse kidney, normal control]
+    synonyms: []
+    field: "group folder 'normal'"
+    provenance: "Synapse folder 'KPIs24 Training Data/Task2_WSI_level/normal' (syn60281599; REST API listing 2026-11-27) and the
+      organisers' README (hrlblab/KPIs2024, 'File structure (task1)': 56NX, DN, NEP25, normal); Data page ('Normal group: normal
+      mice, sacrificed at the age of 8 weeks'); arXiv 2502.07288 section 3.2.1 and Table 1 (normal: 5 training WSIs, 1,786 patches)"
+  - native: "56Nx"
+    target: 5/6 nephrectomy
+    renderings: [5/6 nephrectomy, 5/6Nx, 5/6 nephrectomy model]
+    synonyms: [subtotal nephrectomy, remnant kidney model]
+    field: "group folder '56Nx' (training Synapse folder name; the organisers' README and the testing folder spell it '56NX':
+      both map here)"
+    provenance: "Synapse folder 'KPIs24 Training Data/Task2_WSI_level/56Nx' (syn60304820; REST API listing 2026-11-27); Data page
+      ('5/6Nx group: mice underwent 5/6 nephrectomy, sacrificed at 12 weeks after nephrectomy (age of 20 weeks)'); arXiv
+      2502.07288 section 3.2.1 and Table 1 (5/6Nx: 5 training WSIs, 648 patches)"
+  - native: "DN"
+    target: diabetic nephropathy
+    renderings: [diabetic nephropathy, DN, diabetic nephropathy model]
+    synonyms: [diabetic kidney disease]
+    field: "group folder 'DN'"
+    provenance: "Synapse folder 'KPIs24 Training Data/Task2_WSI_level/DN' (syn60304891; REST API listing 2026-11-27); Data page
+      ('DN group: eNOS-/-/ lepr(db/db) double-knockout mice, sacrificed at the age of 18 weeks'); arXiv 2502.07288 section 3.2.1
+      ('DN group: eNOS-/- db/db mice (male or female) sacrificed at the age of 18 weeks') and Table 1 (DN: 5 training WSIs, 724
+      patches)"
+  - native: "NEP25"
+    target: NEP25 podocyte injury
+    renderings: [NEP25, NEP25 podocyte injury, NEP25 model]
+    synonyms: [immunotoxin-induced podocyte injury]
+    field: "group folder 'NEP25'"
+    provenance: "Synapse folder 'KPIs24 Training Data/Task2_WSI_level/NEP25' (syn60304963; REST API listing 2026-11-27); Data page
+      ('NEP25 group: transgenic mice that express human CD25 selectively in podocytes (NEP25), sacrificed at 3 weeks after
+      immunotoxin-induced glomerular injury (age of 11 weeks)'); arXiv 2502.07288 section 3.2.1 and Table 1 (NEP25: 10 training
+      WSIs, 1,760 patches; Synapse lists 15 WSIs = 5 mice x 3 sections)"
+question:
+  options_name: "mouse model"
+  context: "A region of a whole slide image of a periodic acid-Schiff stained mouse kidney section"
+metadata:
+  medical_domain: [pathology, nephrology, biology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: mus musculus
+  body_part: kidney
+  stain: periodic acid-Schiff
+  per_class_overrides: {}
+  provenance: "arXiv 2502.07288 section 3.2.1 (PAS-stained sections of four mouse groups scanned with a KF-pro-040-Hi scanner at
+    Vanderbilt University Medical Center) and Table 1; as kpis2024_glomeruli. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/kpis2024.py (shared with kpis2024_glomeruli; mode mouse_model)
+adapter_args:
+  status: "PROPOSED: verify on download. Written 2026-11-27 from the challenge pages, the organisers' README, the Synapse folder
+    names and the paper; the zip layout, folder spellings and pixel sizes are expectations"
+  mode: mouse_model
+  archive: Training_Data_Task1_patch_level.zip
+  label_values: {"normal": "normal", "56Nx": "56Nx", "56NX": "56Nx", "DN": "DN", "NEP25": "NEP25"}   # group folder -> native (case only); an unlisted folder stops the adapter
+  expected_cases: {"56Nx": 5, "DN": 5, "NEP25": 15, "normal": 5}   # WSI cases per group on Synapse (NEP25: 5 mice x 3 sections)
+  never_open: ["KPIs24 Validation Data", "KPIs24 Testing Data", "Validation_Data_Task1_patch_level.zip", "Test_Data_Task1_patch_level.zip"]   # never downloaded; the adapter raises if any is on disk
+  target_mpp: 0.44                   # one physical scale for all groups (NEP25 patches are 0.24 um/px, the others 0.11 um/px per Table 1), so pixel scale cannot identify the group; read the true pixel size from the files
+  record_size: 512
+  tissue_min_frac: 0.6
+  max_per_mouse: 60                  # windows per mouse, so that the 15 NEP25 sections and the larger slides do not dominate
+  group_from: "case id from the folder name with a trailing _NN section suffix removed (08-368_01 -> 08-368)"
+  holdout_namespace: null
+size_gb: 3.37
+notes: "Which of four mouse groups a PAS kidney section comes from: normal (8-week-old mice), 5/6 nephrectomy (12 weeks after
+  surgery), eNOS-/- db/db diabetic nephropathy (18 weeks) and NEP25 immunotoxin-induced podocyte injury (3 weeks after injury).
+  Glomerular changes differ between the models (the challenge's 'diseased glomeruli'), but many windows show mostly tubules, and
+  every patch of a mouse carries its group, so the label is weak per window; low weight is advised. Same images as
+  kpis2024_glomeruli (download counted once there). Not in GMAI-MMBench Table 4; NC licence, hence nc_hidden_only. Hash-dedup
+  every record against the reference sets before use (docs/compliance.md section 4)."

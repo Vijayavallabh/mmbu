@@ -1,0 +1,131 @@
+# Open Kidney Ultrasound Data Set (Singla et al., UBC; doi:10.1007/978-3-031-44521-7_15; arXiv 2206.06657v2): the kidney-type label
+# space (native vs transplanted kidney) of the same images as open_kidney_us_anatomy (one YAML = one label space; the header of
+# open_kidney_us_anatomy lists the sources read). Registered 2026-11-27 (registry batch 5, user approval of 2026-11-27, checklist
+# item 2). No image, label or mask byte was downloaded; the private data link of the user's registration e-mail is not in this
+# repository.
+id: open_kidney_us_kidney_type
+name: "Open Kidney Ultrasound Data Set (UBC) - B-mode kidney ultrasound: native or transplanted kidney"
+version: "Release of 14 June 2022 (dataset page: 'Current Release: 14 June 2022'; README version badge 1.0). Labels pinned to GitHub
+  rsingla92/kidneyUS commit 73d671ee6143b72e0606884eb9ab3353f0224be0 (2026-04-04): labels/reviewed_labels_1.csv (671,170 bytes)
+  and labels/reviewed_labels_2.csv (713,917 bytes). Images: 534 PNGs (514 unique), about 130 MB, from the registration link"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://rsingla92.github.io/kidneyUS/
+  paper: https://doi.org/10.1007/978-3-031-44521-7_15
+  download_group: open_kidney_us
+  download:
+    - method: registration
+      ref: https://github.com/rsingla92/kidneyUS
+      size_gb: 0.13
+      note: "Same registration-link release as open_kidney_us_anatomy (download_group open_kidney_us; size counted once there). The
+        kidney type may sit only in the release's label spreadsheets. Manual drop: the coordinator places the files from the
+        user's private link unopened in raw/open_kidney_us/_downloads/; the link is never written into the repository or a log"
+    - method: http
+      ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_1.csv"
+      filename: reviewed_labels_1.csv
+      bytes: 671170
+      size_gb: 0.00067
+      note: "Sonographer 1's VGG Image Annotator export, as in open_kidney_us_anatomy"
+    - method: http
+      ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_2.csv"
+      filename: reviewed_labels_2.csv
+      bytes: 713917
+      size_gb: 0.00071
+      note: "Sonographer 2's VGG Image Annotator export, as in open_kidney_us_anatomy"
+license:
+  terms: "CC BY-NC-SA (Creative Commons Attribution-NonCommercial-ShareAlike), version 4.0 per the repository's LICENSE file:
+    attribution, non-commercial use only, adaptations shared under the same licence. Data released only after a registration that
+    the first author reviews by hand, in which the registrant agrees to the licence as posted on the dataset page"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://rsingla.ca/kidneyUS/ (dataset page; https://rsingla92.github.io/kidneyUS/ redirects there; read 2026-11-27),
+    section 'License and Usage' - 'The data and code that are made available are under the CC BY-NC-SA license. Data may not be used for
+    commercial purposes. Due to accessibility and privacy terms, registration is required for manual verification prior to the
+    release of data.' https://github.com/rsingla92/kidneyUS/blob/73d671ee6143b72e0606884eb9ab3353f0224be0/README.md (read
+    2026-11-27) - 'The data and code is made available are under the CC BY-NC-SA license. Data may not be used for commercial
+    purposes.' https://github.com/rsingla92/kidneyUS/blob/73d671ee6143b72e0606884eb9ab3353f0224be0/LICENSE (added 2026-04-04 by
+    the repository owner rsingla92) - 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA
+    4.0)'. Registration form https://ubc.ca1.qualtrics.com/jfe/form/SV_1TfBnLm1wwZ9srk (read 2026-11-27) - 'I have read and
+    agree to the license as posted at https://rsingla92.github.io/kidneyUS/'. arXiv 2206.06657v2 section 4.2 - 'The data and
+    code that are made available are under the Creative Commons Attribution Non-commercial Share Alike (CC BY-NC-SA) license.
+    Data may not be used for commercial purposes.' (Full evidence in open_kidney_us_anatomy.)"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Singla R, Ringstrom C, Hu G, Lessoway V, Reid J, Nguan C, Rohling R. The Open Kidney Ultrasound Data Set. In:
+    Simplifying Medical Ultrasound (ASMUS 2023), Lecture Notes in Computer Science, pp. 155-164. Springer Nature Switzerland
+    (2023), doi:10.1007/978-3-031-44521-7_15; data: The Open Kidney Ultrasound Data Set, https://github.com/rsingla92/kidneyUS,
+    licensed under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/); frames resized by us"
+  generator: null                    # kidney type from the clinical cohort (native or transplanted), recorded by the authors
+  needs_human: "Advisory, not a block (tier B, nc_hidden_only): as open_kidney_us_anatomy (approval under batch 5 checklist item
+    2; private OneDrive link kept out of git; record any terms added in the reply e-mail; NC-SA as for the other CC BY-NC-SA
+    entries)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: study_id
+  notes: "No official split (the paper's random 80:20 split is unpublished; any test list found in the release is official test
+    material: stop and ask). Same images, copies rule and groups as open_kidney_us_anatomy (split.notes there): the 20 repeats
+    are dropped, groups are the leading number of the file name (13 numbers hold two frames of one series) joined over
+    near-duplicate clusters; core's holdout is keyed by the shared download_group."
+tasks:
+  - type: ungrounded_classification
+    label_source: "kidney type of each image (README: 'Each annotated image additionally comes with labels for the view type and
+      kidney type (native or transplant).'; datasheet: 'Each image is accompanied by a label indicating quality, view type, kidney
+      type'). The field that holds it (a file_attributes key of the VIA CSVs or a column of the release's spreadsheets) and its
+      verbatim values are not documented: verify on download. Images graded unsatisfactory (no kidney in view) give no record"
+labels:
+  - native: "Native"
+    target: native kidney
+    renderings: [native kidney, native]
+    synonyms: []
+    field: "kidney type 'Native' (paper Table 1 row name; field and verbatim value to be verified on download)"
+    provenance: "arXiv 2206.06657 Table 1 ('Kidney Type (no. of frames)': Native 148, 27.8%) and section 3.1 ('The participant
+      population includes adults with chronic kidney disease, prospective kidney donors, and adults with a transplanted kidney');
+      https://github.com/rsingla92/kidneyUS/blob/73d671ee6143b72e0606884eb9ab3353f0224be0/README.md ('kidney type (native or
+      transplant)'); Fig. 1 caption ('Transplant kidneys are in odd rows, native ones in even rows')"
+  - native: "Transplanted"
+    target: transplanted kidney
+    renderings: [transplanted kidney, transplant kidney, kidney transplant]
+    synonyms: [renal allograft]
+    field: "kidney type 'Transplanted' (paper Table 1 row name; the README says 'transplant'; field and verbatim value to be
+      verified on download)"
+    provenance: "arXiv 2206.06657 Table 1 ('Kidney Type (no. of frames)': Transplanted 386, 72.2%) and abstract ('Notably, this
+      data includes native and transplanted kidneys'); README at commit 73d671ee ('kidney type (native or transplant)')"
+question:
+  options_name: "kidney type"
+  context: "A grayscale B-mode ultrasound image of a human kidney"
+metadata:
+  medical_domain: [urology, nephrology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: kidney
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2206.06657 abstract and section 3.1 (B-mode kidney ultrasound of adults with chronic kidney disease,
+    prospective kidney donors and transplant recipients, 2015-2019); as open_kidney_us_anatomy. Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/open_kidney_us.py (shared by the three open_kidney_us_* entries; mode kidney_type)
+adapter_args:
+  status: "PROPOSED: verify on download. Written 2026-11-27 from the repository documentation; the field holding the kidney type
+    and its values are unknown until the release is read"
+  mode: kidney_type
+  label_field: "to be found on download: a file_attributes key of the VIA CSVs or a column of the release's label spreadsheets"
+  label_values: {"Native": "Native", "Transplanted": "Transplanted"}   # expected from Table 1; map the release's verbatim strings (e.g. 'Transplant') here; an unlisted value stops the adapter
+  agreement: "if both CSVs carry the kidney type, they must agree (a disagreement stops the adapter: it is a cohort fact, not a
+    judgement)"
+  skip_quality: ["Unsatisfactory"]   # no kidney in view (guidelines)
+  copies: "drop the 20 repeats before grouping (as open_kidney_us_anatomy)"
+  group_from: "leading number of the file name after the copies are dropped, joined over long-hash near-duplicate clusters"
+  holdout_namespace: null
+size_gb: 0.13
+notes: "Native vs transplanted kidney, a cohort label of each image (Table 1, frames incl. the 20 repeats: native 148, transplanted
+  386). A transplanted kidney lies in the iliac fossa close to the skin and a native kidney in the flank, so position, depth and
+  surrounding anatomy differ in the image; the context sentence names neither. The datasheet notes this is the only subpopulation
+  in the data ('The subpopulation of native kidney versus transplant kidney may be the only potential subpopulation'). Same images
+  as open_kidney_us_anatomy and open_kidney_us_view (download counted once there). Not in GMAI-MMBench Table 4; U2-Bench uses the
+  dataset's views and kidney boxes, not this label. Hash-dedup every image against the reference sets before use
+  (docs/compliance.md section 4)."

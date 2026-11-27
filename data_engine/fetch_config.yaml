@@ -1265,3 +1265,61 @@ uti_urine_microscopy:
     # 100 / 100 / 100 technical-validation split published no lists, so nothing in the archive is official test or
     # validation material. The test / validation globs are guards only.
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+open_kidney_us:
+  extract:
+    manual_reviewed: false
+    # Open Kidney Ultrasound Data Set (registry open_kidney_us_anatomy, open_kidney_us_view, open_kidney_us_kidney_type; registry
+    # batch 5, user approval 2026-11-27): manual drop. The release (images and label spreadsheets, about 130 MB) comes from a
+    # private link in the registration e-mail the user received (university OneDrive); the link is never written into this
+    # repository. The coordinator places the files unopened in raw/open_kidney_us/_downloads/, with the two label CSVs of the
+    # registry refs (GitHub commit 73d671ee; 671,170 and 713,917 bytes). No official split is documented (the paper split 80:20
+    # at random and published no lists), so these globs are a guard written before any member list was seen (2026-11-27): if
+    # the member list shows a test folder or split lists (the paper's 80:20, nnU-Net imagesTs / labelsTs), stop and ask before
+    # setting manual_reviewed; test images are never written. The pre-trained weights (a separate link in the README) are not a
+    # ref. The 20 intra-rater repeats are not test material (the adapter drops them).
+    exclude: ["*test*", "*Test*", "*TEST*", "*imagesTs*", "*labelsTs*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+hubmap_htk:
+  extract:
+    manual_reviewed: false
+    # HuBMAP 'Hacking the Kidney' (registry hubmap_htk_glomeruli; registry batch 5, user approval 2026-11-27: the 15
+    # public-training WSIs only). data.zip of Zenodo record 7729610 (concept 7729609; 33,596,097,575 bytes, md5
+    # 7b94d816d4faf84bb562e447be8eb566): manual drop, because zenodo.org answered this server with HTTP 403 on 2026-11-27 (08:27,
+    # 08:38; it answered 200 at 12:30). The archive packs all of the paper's data: the 30 HuBMAP kidney WSIs with glomerulus and
+    # anatomical-region files (Kaggle split: 15 train, 5 public test = validation, 10 private test), 7 HuBMAP colon WSIs with
+    # crypt masks, 99 kidney and 58 colon HPA immunohistochemistry images with masks, the five winning models' predicted masks
+    # and the source data of Figs 3-4. Only the 15 training WSIs and their glomerulus and anatomical-region files may ever be
+    # written. The member names were not seen at registration (no archive byte read), so these globs exclude the 5 validation
+    # and 10 test WSIs by Kaggle id (test: the organisers' utils/Performance_Metrics.py pvt_test; validation: the other 5 of the
+    # 30 ids in their FTU-density notebook), the colon, HPA, prediction (also by winning-team name) and figure-source parts by
+    # name, and test-named members. Before setting manual_reviewed, compare the member list with the 15 training ids (registry
+    # adapter_args.train_wsis). If members are named by HuBMAP dataset ids, map them through the release's metadata table and
+    # extend these globs, or replace them by an include_from list of the training members. If Zenodo stays reachable, a range
+    # fetch of only those members (include_from + range_members, as for ARCADE) avoids keeping the 33.6 GB archive.
+    exclude: ["*2ec3f1bb9*", "*3589adb90*", "*57512b7f1*", "*aa05346ff*", "*d488c759a*",
+              "*00a67c839*", "*0749c6ccc*", "*1eb18739d*", "*5274ef79a*", "*5d8b53a68*", "*9e81e2693*", "*a14e495cf*",
+              "*bacb03928*", "*e464d2f6c*", "*ff339c0b2*",
+              "*test*", "*Test*", "*TEST*", "*colon*", "*Colon*", "*COLON*", "*crypt*", "*Crypt*", "*HandE*",
+              "*HPA*", "*hpa*", "*Hpa*", "*predict*", "*Predict*", "*PREDICT*", "*submission*", "*Submission*",
+              "*Tom*", "*Gleb*", "*Whats*", "*whats*", "*DeepLive*", "*Deeplive*", "*deeplive*", "*Deepflash*", "*deepflash*",
+              "*Figure*", "*figure*", "*Fig*", "*source_data*", "*Source_Data*", "*Source Data*", "*source data*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store"]
+kpis2024:
+  extract:
+    manual_reviewed: false
+    # KPIs 2024 (registry kpis2024_glomeruli, kpis2024_mouse_model; registry batch 5, user approval 2026-11-27): manual drop of
+    # the official training data only. Synapse project syn54077668; the user's account is in the KPIs24 Data Access Team (granted
+    # 2026-11-27). The coordinator downloads Training_Data_Task1_patch_level.zip (syn60280711, 3,369,510,383 bytes, md5
+    # d194c63d546c4537373d9f9d90b69a3c) from the folder 'KPIs24 Training Data' (syn60244995) into raw/kpis2024/_downloads/; the
+    # training WSIs (Task2_WSI_level, 120.4 GB, the same 30 slides) are a registry ref marked alternative and are not fetched.
+    # Never downloaded: 'KPIs24 Validation Data' (syn60244996: Validation_Data_Task1_patch_level.zip and 8 WSIs) and 'KPIs24
+    # Testing Data' (syn63678692: Test_Data_Task1_patch_level.zip and 12 WSIs). Guards written before any member list was seen
+    # (2026-11-27): a dropped validation or test file stops the group unread, and members naming a validation or test case are
+    # never written (case ids from the Synapse listing: validation 12-173, 12-174, 11-359, 11-361, 18-575, 18-577, normal_M1,
+    # normal_M2; test 12-299, 12-300, 12-301, 11-362, 11-363, 11-364, 18-578, 18-579, 18-580, normal_M1574, normal_M1580,
+    # normal_M1581, the last three matched by the normal_M1 glob). The zip layout is unverified (expected <group>/<case>/img/ and
+    # mask/ per the organisers' README); if patch names spell case ids differently (e.g. 12_173), extend the globs before setting
+    # manual_reviewed.
+    exclude: ["*Validation*", "*validation*", "*VALIDATION*", "*Testing*", "*testing*", "*TESTING*", "*test*", "*Test*",
+              "*TEST*", "*12-173*", "*12-174*", "*11-359*", "*11-361*", "*18-575*", "*18-577*", "*normal_M1*", "*normal_M2*",
+              "*12-299*", "*12-300*", "*12-301*", "*11-362*", "*11-363*", "*11-364*", "*18-578*", "*18-579*", "*18-580*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store"]

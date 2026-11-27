@@ -1,0 +1,175 @@
+# HuBMAP 'Hacking the Kidney' (HtK; Kaggle competition 2020-21, organised by the HuBMAP CNS team at Indiana University with the
+# Vanderbilt tissue mapping centre): 30 periodic acid-Schiff (PAS) stained human kidney whole slide images with 7,102 glomerulus
+# polygons, deposited by the organisers on Zenodo with the paper Jain et al., 'Segmentation of human functional tissue units in
+# support of a Human Reference Atlas', Communications Biology 6:717 (2023), doi:10.1038/s42003-023-04848-5. One label space
+# (glomerulus), trained on the 15 public-training WSIs only.
+# Registered 2026-11-27 (registry batch 5, user approval of 2026-11-27, checklist item 2: 'HtK (the 15 public-training WSIs
+# only)') from primary sources only: the Zenodo record API (https://zenodo.org/api/records/7729609 redirects to record 7729610;
+# title, licence, creators, description, file name, size, md5) and an HTTP HEAD of the file (size only), the paper's full text
+# (PMC10356924, PubMed), and the organisers' code repository https://github.com/cns-iu/ccf-research-kaggle-2021 (README; the
+# Kaggle image ids of the split in utils/Performance_Metrics.py and utils/'Computation of FTU Density for HuBMAP Data and
+# Visualizations.ipynb'). No image, mask or archive byte was downloaded (the member names of data.zip are therefore unknown).
+id: hubmap_htk_glomeruli
+name: "HuBMAP 'Hacking the Kidney' (Kaggle 2020-21, organisers' Zenodo deposit) - glomeruli in periodic acid-Schiff stained human kidney whole slide images (15 public-training WSIs)"
+version: "Zenodo record 7729610 (doi:10.5281/zenodo.7729610; concept record 7729609, doi:10.5281/zenodo.7729609, resolves to it),
+  published 2023-03-13: one file data.zip, 33,596,097,575 bytes, md5 7b94d816d4faf84bb562e447be8eb566 (Zenodo API and HTTP HEAD,
+  2026-11-27)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7729610
+  paper: https://doi.org/10.1038/s42003-023-04848-5
+  download_group: hubmap_htk
+  download:
+    - method: http
+      ref: "https://zenodo.org/records/7729610/files/data.zip?download=1"
+      filename: data.zip
+      bytes: 33596097575
+      md5: 7b94d816d4faf84bb562e447be8eb566
+      size_gb: 33.596
+      note: "The deposit's only file (Zenodo record 7729610: 'The HuBMAP and HPA image data, ground truth segmentation masks, and
+        predicted segmentation masks, as documented in the paper' and 'The source data for recreating the figures 3 and 4'):
+        the 30 HuBMAP kidney WSIs with glomerulus and anatomical-region masks (15 train, 5 public test, 10 private test), the 7
+        HuBMAP colon WSIs with crypt masks, 99 kidney and 58 colon HPA immunohistochemistry images with masks, the five winning
+        models' predicted masks and the figure source data. Manual drop (fetch_config hubmap_htk): zenodo.org answered this
+        server with HTTP 403 on 2026-11-27 (08:27 and 08:38) and again with 200 at 12:30 (API and HEAD of this file), so a team
+        member downloads it from another network and places it unopened in raw/hubmap_htk/_downloads/; --local checks bytes
+        and md5. Only the 15 training WSIs and their glomerulus and anatomical-region files are ever extracted; the archive is
+        kept, never deleted"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the organisers' Zenodo record; attribution"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/7729610 (read 2026-11-27; https://zenodo.org/api/records/7729609, the concept record,
+    redirects to it) - metadata.license.id 'cc-by-4.0', access_right 'open', title 'Data for \"Segmentation of human functional
+    tissue units in support of a Human Reference Atlas\"', creators Jain Y, Godwin LL, Ju Y, Sood N, Quardokus EM, Bueckle A,
+    Longacre T, Horning AM, Lin Y, Esplin ED, Hickey JW, Snyder MP, Patterson NH, Spraggins JM, Börner K (the paper's authors),
+    description 'This repository contains the data documented in the paper ...' and 'The HuBMAP and HPA image data, ground
+    truth segmentation masks, and predicted segmentation masks, as documented in the paper.'
+    https://github.com/cns-iu/ccf-research-kaggle-2021 README (read 2026-11-27) - 'All data (Images, ground truth masks, and
+    predictions) are available as a Zenodo Dataset and can be downloaded from https://doi.org/10.5281/zenodo.7729609.' and 'The
+    HuBMAP kidney data (30 WSIs) is also available as a HuBMAP collection'. doi:10.1038/s42003-023-04848-5 (PMC10356924, read
+    2026-11-27) - 'We have made all data (including ground truth segmentations) and the validated code (with trained models)
+    freely accessible at https://github.com/cns-iu/ccf-research-kaggle-2021.' and 'After the competition concluded, all data
+    was made available publicly at the HuBMAP Data Portal'. The Kaggle competition copy (kaggle.com/c/hubmap-kidney-segmentation)
+    is not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jain Y, Godwin LL, Ju Y, Sood N, Quardokus EM, Bueckle A, Longacre T, Horning AM, Lin Y, Esplin ED, Hickey JW,
+    Snyder MP, Patterson NH, Spraggins JM, Börner K. Segmentation of human functional tissue units in support of a Human
+    Reference Atlas. Communications Biology 6, 717 (2023), doi:10.1038/s42003-023-04848-5; data: Zenodo, doi:10.5281/zenodo.7729610
+    (concept doi:10.5281/zenodo.7729609), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); kidney WSIs
+    from the HuBMAP Tissue Mapping Center at Vanderbilt University (BIOMIC); tiles cropped and resampled by us"
+  generator: null                    # polygons generated by a segmentation pipeline, then 'manually inspected and corrected by subject matter experts (SMEs) using QuPath' (paper Methods); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0, commercial use allowed). (1) Approve or reject the ledger row (user
+    approval 2026-11-27, batch 5 checklist item 2, condition: train only on the 15 public-training WSIs). (2) Access: manual
+    drop of the 33.6 GB data.zip (Zenodo blocked this server earlier on 2026-11-27 but answered at 12:30; if it stays open, the
+    coordinator may instead fetch only the training members by HTTP range requests after reading the zip's central directory,
+    as for ARCADE: fetch_config change only, no registry change). (3) The archive also holds the 15 validation and test WSIs with
+    their masks, colon and HPA data and model predictions: none of it is ever extracted (fetch_config hubmap_htk excludes, then
+    the coordinator's member-list review). Predicted masks are model output and never labels. (4) Labels cover non-sclerotic
+    glomeruli only (paper Limitations), so detection items can miss sclerotic glomeruli (tasks)."
+  permission: null
+split:
+  official:
+    train: "15 public-training WSIs with 3,785 glomeruli (paper: 'a training set containing 15 WSIs with 3785 FTUs'). Kaggle ids
+      0486052bb, 095bf7a1f, 1e2425f28, 26dc41664, 2f6ecfcdf, 4ef6695ce, 54f2eec69, 8242609fa, aaa6a05cc, afa5e8098, b2dc8411c,
+      b9a3865fc, c68fe75ea, cb2d976f4, e79de561c (the organisers' notebook utils/'Computation of FTU Density for HuBMAP Data and
+      Visualizations.ipynb', cell 12, commented glom_mask_filenames list of 15; read 2026-11-27)"
+    val: "5 public-test WSIs with 1,279 glomeruli (paper: 'a validation set (public test set) containing 5 WSIs with 1279 FTUs'):
+      2ec3f1bb9, 3589adb90, 57512b7f1, aa05346ff, d488c759a (the 30 ids of the same notebook, cell 13, minus the training and
+      private-test ids). Official validation: never extracted (fetch_config hubmap_htk), never trained on"
+    test: "10 private-test WSIs with 2,038 glomeruli (paper: 'a private test set containing 10 WSIs with 2038 FTUs'): 00a67c839,
+      0749c6ccc, 1eb18739d, 5274ef79a, 5d8b53a68, 9e81e2693, a14e495cf, bacb03928, e464d2f6c, ff339c0b2 (the organisers'
+      utils/Performance_Metrics.py, list pvt_test; read 2026-11-27). Their masks are in the deposit: never extracted or opened"
+  use: [train]
+  group_key: donor
+  notes: "Official Kaggle split, reproduced by the paper ('using same hyperparameter values and data split as used in the
+    competition'). Organizer scope (docs/compliance.md section 4): the 15 training WSIs only; the public test (the competition's
+    validation) and the private test are never extracted. Groups: the 30 WSIs come from 16 donors (paper, pilot study: one
+    female donor has 4 tissue blocks, others 2-3), so group = donor, read from the release's per-image metadata table (the Kaggle
+    dataset information table carried donor metadata per image: sex, age, BMI, laterality, ...; paper Supplementary Fig. 1:
+    'Blocks that have the same age are from the same donor'); PROPOSED: verify on download, falling back to sex + age as the
+    donor key. Training-set donors may also have blocks in the validation or test WSIs; that does not matter for training, which
+    never sees those slides. The training-id list comes from a commented line in the organisers' notebook; cross-check it with
+    the release's own split marker (folder names or table) before the first build: the adapter refuses any WSI outside
+    adapter_args.train_wsis."
+tasks:
+  - type: grounded_mask
+    label_source: "per-WSI glomerulus polygons of the training WSIs (paper Methods: 'The masks were modified GeoJSON files that
+      captured the polygonal outline of segmentations by their pixel coordinates'; or Kaggle-style run-length masks if the
+      release ships them), rasterized on each tile; one label"
+  - type: grounded_box
+    label_source: "box of one glomerulus polygon on a tile"
+  - type: detection
+    label_source: "boxes of the glomerulus polygons on a tile, K <= 10. Only non-sclerotic glomeruli are annotated (paper
+      Limitations: 'we aimed to build a dataset containing segmentations for healthy glomeruli while excluding sclerotic
+      glomeruli'), so a tile can hold an unannotated sclerotic glomerulus; no counting task for that reason"
+labels:
+  - native: "glomerulus"
+    target: glomerulus
+    renderings: [glomerulus, glomeruli, renal glomerulus]
+    synonyms: [glomeruli, renal corpuscle]
+    field: "classification name of the features in each glomerulus segmentation file (expected 'glomerulus'; verify the verbatim
+      value on download); every polygon is a non-sclerotic glomerulus"
+    provenance: "doi:10.1038/s42003-023-04848-5 (PMC10356924) Methods 'HuBMAP data' ('Each of the 30 kidney datasets used in the
+      Kaggle competition included a PAS stain WSI, anatomical region (AR) masks, and glomeruli segmentation masks.'; 'Initial
+      segmentations were generated automatically by a segmentation pipeline, then manually inspected and corrected by subject
+      matter experts (SMEs) using QuPath') and Results ('a dataset was compiled comprising 30 Periodic acid-Schiff (PAS) stain
+      whole slide images (WSIs) with 7102 segmented renal glomeruli'); Methods 'HuBMAP and HPA renal glomeruli data' ('Renal
+      glomeruli (renal glomerulus, UBERON:0000074)')"
+question:
+  options_name: "anatomical structure"
+  context: "A region of a whole slide image of a periodic acid-Schiff stained human kidney tissue section, digitized on a brightfield
+    slide scanner"
+metadata:
+  medical_domain: [pathology, nephrology, urology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: kidney
+  stain: periodic acid-Schiff
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s42003-023-04848-5 Methods 'HuBMAP data' (30 WSIs from the BIOmolecular Multimodal Imaging Center at
+    Vanderbilt University, tissue from the Cooperative Human Tissue Network, fresh frozen or formalin-fixed paraffin-embedded;
+    'After preservation, the tissue blocks were sectioned and imaged using PAS staining. The slides were scanned with a
+    brightfield scanner, and the resulting images were converted from vendor formats to Tagged Image File Format (TIFF)'; 0.5 um
+    per pixel; glomeruli of healthy adult kidneys for the Human Reference Atlas). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED module data_engine/adapters/custom/hubmap_htk.py (module = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. Written 2026-11-27 from the paper and the organisers' code repository; the layout of
+    data.zip was not read, so every path below is an expectation"
+  train_wsis: ["0486052bb", "095bf7a1f", "1e2425f28", "26dc41664", "2f6ecfcdf", "4ef6695ce", "54f2eec69", "8242609fa",
+               "aaa6a05cc", "afa5e8098", "b2dc8411c", "b9a3865fc", "c68fe75ea", "cb2d976f4", "e79de561c"]
+  never_open_wsis: ["2ec3f1bb9", "3589adb90", "57512b7f1", "aa05346ff", "d488c759a",
+                    "00a67c839", "0749c6ccc", "1eb18739d", "5274ef79a", "5d8b53a68", "9e81e2693", "a14e495cf", "bacb03928",
+                    "e464d2f6c", "ff339c0b2"]   # official validation (public test) and private test: never extracted; the adapter raises if any is on disk
+  expected_glomeruli: {train: 3785}  # paper; any large difference stops the adapter
+  label_values: {"glomerulus": "glomerulus"}   # classification name in the glomerulus files (verify); an unlisted name stops the adapter
+  never_labels: ["predicted masks of the five models", "HPA and colon data", "figure source data"]   # never extracted (fetch_config hubmap_htk)
+  wsi_mpp: 0.5                       # paper Methods ('a spatial resolution of 0.5 um per pixel'); check the TIFF tags
+  patch: {size: 1024, mpp: 1.0}      # 1 mm tiles at 2x downsampling: glomeruli (100-350 um, paper) span about 100-350 px
+  detection_patch: {size: 1024, mpp: 1.0}
+  max_per_wsi: 300                   # cap of tiles per WSI (glomerulus-centred positives plus cortex tiles without glomeruli for detection)
+  tissue_min_frac: 0.5
+  min_area: 400                      # px at 1.0 um/px; smaller clipped polygon parts are not items
+  anatomical_regions: "the per-WSI anatomical-region files (cortex, medulla, ...; 'rough estimates', paper) may steer tile
+    sampling towards cortex; they are not labels of this entry"
+  group_from: "donor column of the release's per-image metadata table (verify; fallback sex + age)"
+  holdout_namespace: null            # no other registry entry holds these slides (checked 2026-11-27)
+  layout: "unknown until the member list is read (--local writes data.zip.members.txt): expected per-WSI TIFFs named by Kaggle
+    id (e.g. aaa6a05cc.tiff) with <id>.json glomerulus and <id>-anatomical-structure.json files, as in the competition release;
+    if members are named by HuBMAP dataset ids instead, map them through the release's metadata table"
+size_gb: 33.6
+notes: "30 PAS-stained human kidney WSIs (16 donors; average 33,897 x 31,469 px at 0.5 um/px) from the HuBMAP Vanderbilt tissue
+  mapping centre, glomeruli segmented by a pipeline and corrected by experts in QuPath; 1,200 teams entered the Kaggle competition.
+  This entry trains on the 15 public-training WSIs (3,785 glomeruli). size_gb is the kept archive (manual archives are never
+  deleted); the extracted training share is smaller but unknown until the member list is read. Adds a human glomerulus
+  segmentation label space (the registry had none; kpis2024_glomeruli adds mouse glomeruli). Not registered: the colon crypt and
+  HPA immunohistochemistry parts of the same deposit (the paper used the HPA sets and 2 colon WSIs only as test sets) and the
+  anatomical-region masks (rough cortex / medulla estimates). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4
+  (arXiv 2408.03361v7, checked 2026-11-27: no HuBMAP, glomerulus or KPIs row); a large public Kaggle competition with an
+  organiser deposit, hence possible_source. Hash-dedup every tile against the reference sets before use (docs/compliance.md
+  section 4)."
