@@ -1,0 +1,202 @@
+# CTPelvic1K (Liu et al., 'Deep Learning to Segment Pelvic Bones: Large-scale CT Datasets and Baseline Models', IJCARS 2021,
+# arXiv 2012.08721): 1,184 pelvic CT volumes from seven sources with masks of the lumbar spine, sacrum and left and right hip
+# bones. One label space (pelvic bone). Registry batch 5, rank 14, approved with a condition (user 'defaults', checklist item 2,
+# 2026-11-27): 'datasets 6-7 plus masks for registered sources' training cases only'. Written 2026-11-27 from primary sources
+# only: the Zenodo record API https://zenodo.org/api/records/4588403 (read through WebFetch; this server gets HTTP 403 from
+# zenodo.org), the GitHub repository MIRACLE-Center/CTPelvic1K @ ebd422e00d4ca64c6a7e1d3e92a50b75d5e87af7 (readme.md, the label
+# conversion script, and the official split file splits_final.pkl, sha256 c34453c2..., read as opcodes without unpickling), the
+# paper (arXiv 2012.08721v2: Table 1, sections 2.1-2.2, 4.1) and the compact cache records of msd_task10_colon (case ids only).
+# No image, mask or archive byte was downloaded.
+id: ctpelvic1k_pelvic_bones
+name: "CTPelvic1K (pelvic CT): sacrum, left and right hip bone and lumbar spine masks - CLINIC sub-dataset plus MSD Task10 and KiTS19 training cases"
+version: "Zenodo record 4588403 (doi:10.5281/zenodo.4588403, concept doi 10.5281/zenodo.4588402; published 2020-12-14; record
+  revision 3), 10 files; GitHub MIRACLE-Center/CTPelvic1K (formerly ICT-MIRACLE-lab) at commit ebd422e0 (2021-04-10), whose
+  readme.md notes a '2021-02-08 update' that removed 'some tiny outlier annotations'"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/4588403
+  paper: https://doi.org/10.1007/s11548-021-02363-8
+  download_group: ctpelvic1k
+  download:
+    - method: manual
+      ref: https://zenodo.org/records/4588403/files/CTPelvic1K_dataset6_data.tar.gz?download=1
+      filename: CTPelvic1K_dataset6_data.tar.gz
+      bytes: 8811634327
+      md5: 6b6121e3094cb97bc452db99dd1abf56
+      size_gb: 8.812
+      note: "MANUAL DROP (Zenodo answers this server with HTTP 403 'unusual traffic'; batch 5 doc section 2.2, checklist item 11):
+        a teammate downloads the file from another network and places it as downloaded (not renamed, not unpacked) in
+        /home/prachh/work/mmbu/raw/ctpelvic1k/_downloads/; `data_engine.download --local ctpelvic1k_pelvic_bones` checks bytes and
+        md5 and lists the members. CLINIC = sub-dataset 6, 103 preoperative pelvic-fracture CTs from the authors' partner
+        orthopaedic hospital (three authors are at Beijing Jishuitan Hospital), all three official splits in one tar: only the 61
+        official training cases are ever written (fetch_config ctpelvic1k.extract.exclude lists the 21 validation and 21 test
+        cases by id)."
+    - method: manual
+      ref: https://zenodo.org/records/4588403/files/CTPelvic1K_dataset6_Anonymized_mask.tar.gz?download=1
+      filename: CTPelvic1K_dataset6_Anonymized_mask.tar.gz
+      bytes: 21918797
+      md5: 7696eb7c4da91f989d6842d7b422efd9
+      size_gb: 0.022
+      note: "MANUAL DROP as above. Masks of the 103 CLINIC cases (expected '*_mask_4label.nii.gz', values 0-4); validation and test
+        masks are never written (same exclude rules)."
+    - method: manual
+      ref: https://zenodo.org/records/4588403/files/CTPelvic1K_dataset3_mask_mappingback.tar.gz?download=1
+      filename: CTPelvic1K_dataset3_mask_mappingback.tar.gz
+      bytes: 7877315
+      md5: 348173abc9296d93c6399da2de15847a
+      size_gb: 0.008
+      note: "MANUAL DROP as above. Masks of sub-dataset 3 (MSD_T10, 155 cases) mapped back to the original MSD Task10 volumes (repo
+        readme: 'we map the annotations back to suit the size of original datasets (1-5)'). Only the 61 cases that are both in
+        CTPelvic1K's official training split and in MSD Task10 imagesTr are written; the 31 validation, 31 test and 32
+        CTPelvic1K-training cases that are MSD Task10 test images (imagesTs) are excluded by id. The images come from the
+        approved msd_task10_colon ref (raw released 2026-10-11: needs_human 3)."
+    - method: manual
+      ref: https://zenodo.org/records/4588403/files/CTPelvic1K_dataset4_mask_mappingback.tar.gz?download=1
+      filename: CTPelvic1K_dataset4_mask_mappingback.tar.gz
+      bytes: 6881872
+      md5: 9f2466e4356e1873dddd4d7c2f87b229
+      size_gb: 0.007
+      note: "MANUAL DROP as above. Masks of sub-dataset 4 (KITS19, 44 cases) mapped back to the original KiTS19 volumes. Only the 21
+        cases in both CTPelvic1K's training split and the KiTS19 official training range (case_00000-00209) are written; the 9
+        validation, 9 test and 5 training cases that were KiTS19 test images (case_00246, 00253, 00264, 00293, 00299) are excluded
+        by id. Images from the approved kits23 hf ref (raw released 2026-10-19: needs_human 3)."
+license:
+  terms: "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International), applied as the stricter of two statements: the
+    Zenodo record says CC BY 4.0 for the 'Annotations and new collected clinical data', while the dataset paper says the CLINIC
+    sub-datasets are released under CC BY-NC-SA 4.0 and that the masks of the public sub-datasets keep those sources' licences;
+    non-commercial use with attribution and share-alike"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://zenodo.org/api/records/4588403 (read 2026-11-27 through WebFetch) - metadata.license.id 'cc-by-4.0',
+    access_right 'open', title 'CTPelvic1K Dataset', creators Liu P, Han H, Du Y, Zhu H, Li Y, Gu F, Xiao H, Li J, Zhao C, Xiao L,
+    Wu X, Zhou SK, description 'Annotations and new collected clinical data in CTPelvic1K dataset. Details can be found in
+    https://github.com/ICT-MIRACLE-lab/CTPelvic1K.' arXiv 2012.08721v2 section 2.1 (read 2026-11-27): 'All existing sub-datasets
+    are under Creative Commons license CC-BY-NC-SA at least and we will keep the license unchanged. For CLINIC and CLINIC-metal
+    sub-datasets, we will open-source them under Creative Commons license CC-BY-NC-SA 4.0.'; Declarations: 'Ethical approval We have
+    obtained the approval from the Ethics Committee of clinical hospital.' https://github.com/MIRACLE-Center/CTPelvic1K readme.md @
+    ebd422e0: 'We upload our work (annotations and new collected clinical data) to a single link and also attach the links of other
+    public datasets used in our whole dataset' (download link https://zenodo.org/record/4588403); the GitHub API reports no licence
+    for the repository (code not used). Licences of the image sources used here: msd_task10_colon CC BY-SA 4.0 and kits23 CC BY-NC-SA
+    4.0 (their approved ledger rows)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Liu P, Han H, Du Y, Zhu H, Li Y, Gu F, Xiao H, Li J, Zhao C, Xiao L, Wu X, Zhou SK. Deep learning to segment pelvic
+    bones: large-scale CT datasets and baseline models. Int J Comput Assist Radiol Surg 16(5):749-756 (2021), doi:10.1007/s11548-021-02363-8 (arXiv:2012.08721);
+    dataset doi:10.5281/zenodo.4588403, used under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). MSD Task10
+    images: Simpson AL et al., arXiv:1902.09063 (CC BY-SA 4.0); KiTS19 images: Heller N et al., arXiv:1904.00445 (CC BY-NC-SA 4.0);
+    planes, windows and crops made by us"
+  generator: null                    # 'Annotation by Iterative Deep Learning': network proposals corrected by junior annotators, checked by a coordinator, hard cases by senior orthopaedic experts (paper section 2.2)
+  needs_human: "(1) LICENCE: registered under the stricter CC BY-NC-SA 4.0 reading (tier B, nc_hidden_only), not the screener's CC BY
+    4.0 / tier A: the paper's own licence statement for CLINIC is NC-SA, and it says the public sub-datasets' masks keep their source
+    licences. NC-SA matches the project's released-model licence; disclose with the other NC-SA entries. (2) SCOPE vs the approved
+    condition: dataset 7 (CLINIC-metal) adds nothing trainable. Paper Table 1 gives it '0(61)/0/14': its 14 annotated volumes are the
+    official TEST set and the 61 others carry no mask ('The remaining 61 metal-affected CTs of image are left unannotated and planned
+    for use in unsupervised learning'). So dataset7_data.tar.gz (6.0 GB) and dataset7_mask.tar.gz are not refs, and a dropped copy
+    stops the group (fetch_config exclude). The batch 5 doc (section 2.2) asked the teammate for 'dataset6 and dataset7 data plus the
+    seven mask tars': tell them to drop only the four files above. Masks of sub-datasets 1, 2 and 5 (BTCV ABDOMEN and CERVIX on
+    Synapse, CT COLONOGRAPHY on TCIA) are not refs either, since those sources are unregistered. (3) SOURCE VOLUMES FOR DATASETS 3-4:
+    the MSD Task10 and KiTS images are not in this record. Both sources are approved, but their raw volumes were released after
+    compaction (raw/msd_task10_colon and raw/kits23 hold RAW_RELEASED). Using these 82 masks needs a re-fetch: the MSD Task10 tar
+    (6.24 GB, approved ref) with --force-released, extracting only the 61 imagesTr volumes, and 21 volumes from the kits23 hf ref
+    (allow-listed case_000NN files). Decide whether that is worth it; without it this entry is the 61 CLINIC cases. (4) KiTS19
+    reading: the 5 KiTS19-test cases in CTPelvic1K's training split are KiTS21/KiTS23 official training cases (kits23_segmentation
+    trains on them), so they could be added. The default excludes them: the condition names the source's official training split,
+    and KiTS19's is case_00000-00209."
+  permission: null
+split:
+  official:
+    train: "CTPelvic1K official training split (paper Table 1 'Tr', stored in splits_final.pkl, folds 3, 4 and 6 = the per-dataset
+      parts of fold 0): CLINIC 61, MSD_T10 93, KITS19 26. Used: CLINIC 61 + MSD_T10 61 (also in MSD imagesTr) + KITS19 21 (also
+      in KiTS19 training, case_00000-00209) = 143 volumes (adapter_args.train_cases)"
+    val: "CTPelvic1K validation split ('Val'): CLINIC 21, MSD_T10 31, KITS19 9; never written (fetch_config exclude); not needed
+      for evaluation either"
+    test: "CTPelvic1K test split ('Ts'): CLINIC 21, MSD_T10 31, KITS19 9 (and the 14 annotated CLINIC-metal volumes, never
+      downloaded); never written or opened"
+  use: [train]
+  group_key: case_id
+  notes: "Split file read 2026-11-27 from splits_final.pkl (opcodes walked with pickletools; nothing unpickled): 22 folds of
+    OrderedDict(train, val, test) numpy string arrays; fold 0 (datasets 1-6) has 665 / 222 / 222 cases and its dataset 3, 4 and 6
+    parts equal folds 3, 4 and 6 exactly (paper 4.1: 'we randomly select 3/5, 1/5, 1/5 cases in each sub-dataset as the training
+    set, validation set, and testing set, respectively, and keep such a data partition unchanged'); case ids
+    train_dataset6_CLINIC_NNNN, train_dataset3_colon_NNN, train_dataset4_case_NNNNN. Source-split intersection: CTPelvic1K's 93
+    MSD_T10 training cases vs the 126 MSD Task10 imagesTr case ids in the msd_task10_colon compact cache: 61 shared, 32 are MSD
+    imagesTs (official MSD test, labels withheld) and are excluded; KITS19: 21 of 26 within case_00000-00209. One volume per case;
+    group = case. CLINIC cases hash under this entry's key (ctpelvic1k). MSD and KiTS cases are the same scans as in msd_task10_colon
+    and kits23_segmentation, so they must take those entries' holdout sides: hash them under 'msd_task10_colon' and 'kits23' with
+    those adapters' group strings (adapter_args.holdout_by_source; check against both adapters before the first build)."
+tasks:
+  - type: grounded_mask
+    label_source: "CTPelvic1K masks (CLINIC '*_mask_4label.nii.gz'; datasets 3-4 '*_mask_mappingback' volumes on the original MSD /
+      KiTS geometry), values 1 sacrum, 2 right hip, 3 left hip, 4 lumbar vertebrae, resampled with the CT onto axial and coronal
+      planes; label set = the bones overlaid"
+  - type: grounded_box
+    label_source: "box around one bone's largest 2D component on the rendered plane, derived from the mask"
+  - type: detection
+    label_source: "box of the requested bone on the rendered plane (one instance per bone and image), derived from the mask; K <= 10"
+labels:
+  - {native: "sacrum", target: "sacrum", renderings: ["sacrum"], synonyms: ["sacral bone", "os sacrum"], field: "mask value 1", provenance: "https://github.com/MIRACLE-Center/CTPelvic1K/blob/ebd422e00d4ca64c6a7e1d3e92a50b75d5e87af7/nnunet/dataset_conversion/JstPelvisSegmentation_5label.py (json_dict['labels'] {'0': 'background', '1': 'sacrum', '2': 'right_hip', '3': 'left_hip', '4': 'lumbar_vertebra'}); arXiv 2012.08721 abstract ('segmenting lumbar spine, sacrum, left hip, and right hip')"}
+  - {native: "right_hip", target: "right hip bone", renderings: ["right hip bone", "right hip"], synonyms: ["right os coxae", "right innominate bone"], field: "mask value 2 (patient's right)", provenance: "JstPelvisSegmentation_5label.py @ ebd422e0 ('2': 'right_hip'); arXiv 2012.08721 Fig. 5 ('blue ... right hip bone')"}
+  - {native: "left_hip", target: "left hip bone", renderings: ["left hip bone", "left hip"], synonyms: ["left os coxae", "left innominate bone"], field: "mask value 3 (patient's left)", provenance: "JstPelvisSegmentation_5label.py @ ebd422e0 ('3': 'left_hip'); arXiv 2012.08721 Fig. 5 ('green ... left hip bone')"}
+  - {native: "lumbar_vertebra", target: "lumbar vertebrae", renderings: ["lumbar vertebrae", "lumbar spine"], synonyms: ["lumbar spine"], field: "mask value 4 (all lumbar vertebrae in the field of view as one class)", provenance: "JstPelvisSegmentation_5label.py @ ebd422e0 ('4': 'lumbar_vertebra'); arXiv 2012.08721 ('lumbar spine', Fig. 5 'yellow ... lumbar spine')"}
+question:
+  options_name: "pelvic bone"
+  context: "An axial or coronal computed tomography image of the human pelvis"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null                        # CLINIC: contrast not stated; MSD Task10 scans are portal venous phase CTs and KiTS19 contrast-enhanced preoperative CTs, so per-source values differ (per_class_overrides cannot express a per-source value; left null)
+  per_class_overrides: {}
+  provenance: "arXiv 2012.08721 Table 1 (CLINIC 103 volumes, mean spacing (0.85, 0.85, 0.80) mm, 'Collected 2020'; MSD T10 155 and
+    KITS19 44 from public datasets) and section 2.1 ('two of which come from a clinic', 'related to pelvic fractures collected from an
+    orthopedic hospital' per the repo readme; CLINIC 'is collected from preoperative images without metal artifact'); Fig. 1 shows
+    pelvic fracture, low dose, contrasted vessels, chyme, coprolith. 'conventional ct': acquisition mode not reported (registry default
+    for unspecified CT). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/ctpelvic1k.py (module = download_group): CLINIC volumes + masks; datasets 3-4 masks paired with re-fetched MSD / KiTS volumes
+adapter_args:
+  status: "PROPOSED: verify on download (tar member names, mask value coding, mask-to-image geometry for the mapped-back masks, left /
+    right convention, orientation)"
+  train_cases:
+    clinic: [CLINIC_0003, CLINIC_0005, CLINIC_0006, CLINIC_0009, CLINIC_0010, CLINIC_0011, CLINIC_0014, CLINIC_0015, CLINIC_0016,
+      CLINIC_0019, CLINIC_0020, CLINIC_0021, CLINIC_0024, CLINIC_0025, CLINIC_0026, CLINIC_0029, CLINIC_0030, CLINIC_0031,
+      CLINIC_0034, CLINIC_0035, CLINIC_0036, CLINIC_0037, CLINIC_0040, CLINIC_0041, CLINIC_0042, CLINIC_0045, CLINIC_0046,
+      CLINIC_0047, CLINIC_0051, CLINIC_0052, CLINIC_0053, CLINIC_0057, CLINIC_0058, CLINIC_0059, CLINIC_0060, CLINIC_0063,
+      CLINIC_0064, CLINIC_0065, CLINIC_0066, CLINIC_0069, CLINIC_0070, CLINIC_0071, CLINIC_0074, CLINIC_0075, CLINIC_0076,
+      CLINIC_0079, CLINIC_0080, CLINIC_0081, CLINIC_0082, CLINIC_0085, CLINIC_0086, CLINIC_0087, CLINIC_0088, CLINIC_0091,
+      CLINIC_0092, CLINIC_0093, CLINIC_0097, CLINIC_0098, CLINIC_0099, CLINIC_0102, CLINIC_0103]
+    msd_task10: [colon_008, colon_009, colon_011, colon_012, colon_022, colon_024, colon_030, colon_031, colon_033, colon_036,
+      colon_040, colon_041, colon_045, colon_046, colon_050, colon_053, colon_065, colon_072, colon_074, colon_081, colon_095,
+      colon_099, colon_100, colon_103, colon_106, colon_115, colon_118, colon_119, colon_120, colon_124, colon_126, colon_129,
+      colon_136, colon_138, colon_140, colon_141, colon_143, colon_149, colon_155, colon_159, colon_162, colon_165, colon_166,
+      colon_169, colon_171, colon_172, colon_175, colon_176, colon_185, colon_192, colon_193, colon_194, colon_196, colon_202,
+      colon_206, colon_207, colon_208, colon_215, colon_216, colon_218, colon_219]
+    kits19: [case_00014, case_00019, case_00026, case_00027, case_00032, case_00040, case_00046, case_00052, case_00059, case_00082,
+      case_00096, case_00100, case_00123, case_00135, case_00144, case_00151, case_00155, case_00156, case_00159, case_00188,
+      case_00202]
+  excluded_training_cases: {msd_imagesTs: 32, kits19_test: [case_00246, case_00253, case_00264, case_00293, case_00299]}   # in CTPelvic1K's training split but official test images of the source; never written
+  never_open: "every case not in train_cases (the fetch_config exclude list names the 42 + 94 + 23 excluded ids); the adapter raises
+    if one is on disk"
+  mask_values: {1: sacrum, 2: right_hip, 3: left_hip, 4: lumbar_vertebra}   # JstPelvisSegmentation_5label.py; verify on the masks
+  images:
+    clinic: "CTPelvic1K_dataset6_data/ (expected '*_data.nii.gz'; conversion script: data '*_data.nii.gz', label '*_mask_4label.nii.gz')"
+    msd_task10: "re-fetched Task10_Colon/imagesTr/colon_NNN.nii.gz (approved msd_task10_colon ref; only the 61 listed cases)"
+    kits19: "re-fetched images/case_NNNNN.nii.gz of the kits23 hf ref (21 listed cases); check that each mapped-back mask matches the
+      KiTS23 volume's shape and affine (KiTS19 and KiTS23 imaging of cases 0-299 should be the same scans), else skip the case"
+  holdout_by_source: {clinic: ctpelvic1k, msd_task10: msd_task10_colon, kits19: kits23}   # hash key per source (core.assign key); group strings as in those entries' adapters
+  orientation: "radiological convention: right_hip is the patient's right; never mirror planes (a flipped plane would swap the
+    left / right labels)"
+  ct_windows: [[400, 1800], [500, 2000], [300, 1500]]   # bone windows [center, width] HU
+size_gb: 8.848
+notes: "1,184 pelvic CT volumes (CTPelvic1K) from seven sources; the paper's annotation pipeline (deep-network proposals, junior
+  annotators, senior orthopaedic experts) covers 1,109 metal-free volumes and 14 metal-affected ones. This entry trains on the 61
+  official-training CLINIC volumes (preoperative pelvic fractures, collected 2020, new to public use) and, if the source volumes are
+  re-fetched (needs_human 3), on 61 MSD Task10 and 21 KiTS19 volumes whose pelvic-bone masks CTPelvic1K added. Adds pelvic bone
+  identification (sacrum vs left / right hip bone vs lumbar spine) on CT, including fractured pelves; totalsegmentator_ct has hip and
+  sacrum classes on another population. size_gb is the four manual files (8.85 GB; kept share after the exclusions about 60 percent
+  of the CLINIC tar). Source evidence: GMAI-MMBench uses CTPelvic1K (168 cases, screener) and SA-Med2D-20M / SAT-DS reuse it; the
+  NC-SA reading makes it nc_hidden_only. Hash-dedup every rendered plane against the reference sets before use (docs/compliance.md
+  section 4); a hit drops the whole case."

@@ -1,0 +1,140 @@
+# RSNA Pediatric Bone Age Machine Learning Challenge 2017 (Halabi et al., Radiology 2019): paediatric hand radiographs from Children's
+# Hospital Colorado and Lucile Packard Children's Hospital at Stanford, labelled with the skeletal (bone) age in months from the
+# clinical radiology report. One label space: bone age in two-year bins (the approval condition 'binned-age answer convention').
+# Registry batch 5, rank 25 (user 'defaults', checklist item 2, 2026-11-27: 'RSNA Bone Age (binned-age answer convention; tier B
+# terms)'). Written 2026-11-27 from primary sources only: the RSNA challenge page, its terms-of-use PDF and dataset-description PDF
+# (read as licence and README pages), HTTP HEAD of the three RSNA S3 zips (sizes, ETags) and the challenge paper (PMC6358027). No
+# image or annotation byte was downloaded.
+id: rsna_bone_age_2017
+name: "RSNA Pediatric Bone Age Challenge 2017 - paediatric hand radiographs, bone age in two-year bins, official training set"
+version: "RSNA Pediatric Bone Age Challenge (2017) public release: 'Bone Age Training Set.zip' 9,799,344,140 bytes (Last-Modified
+  2020-10-30) and 'Bone Age Training Set Annotations.zip' 44,679 bytes (Last-Modified 2020-10-29) on the RSNA S3 bucket
+  east1.public.rsna.org (HEAD 2026-11-27); dataset description PDF 'V1 02/07/2022'"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.rsna.org/artificial-intelligence/ai-image-challenge/rsna-pediatric-bone-age-challenge-2017
+  paper: https://doi.org/10.1148/radiol.2018180736
+  download_group: rsna_bone_age
+  download:
+    - method: http
+      ref: https://s3.amazonaws.com/east1.public.rsna.org/AI/2017/Bone+Age+Training+Set.zip
+      filename: Bone+Age+Training+Set.zip
+      bytes: 9799344140
+      size_gb: 9.799
+      note: "'Download training dataset' link of the RSNA challenge page (read 2026-11-27); open HTTP, no login (HEAD 200,
+        application/zip, multipart ETag d389446539df154fbcf1c788ddb4b376-585, so no md5). The 12,611 official training images
+        (PNG, dataset description). The page's 'Download validation dataset' zip (Bone+Age+Validation+Set.zip, 1,108,281,435 bytes)
+        is never a ref and the 200 test images are not linked; fetch_config rsna_bone_age.extract.exclude guards against any
+        validation or test member."
+    - method: http
+      ref: https://s3.amazonaws.com/east1.public.rsna.org/AI/2017/Bone+Age+Training+Set+Annotations.zip
+      filename: Bone+Age+Training+Set+Annotations.zip
+      bytes: 44679
+      md5: 2e22501b1ba0cda20c911b083bfaad30
+      size_gb: 0.000045
+      note: "'Download training dataset annotations' link (HEAD 2026-11-27; md5 = the single-part S3 ETag). Expected: one CSV with
+        the image id, bone age in months and sex (columns verified on download)."
+license:
+  terms: "RSNA Pediatric Bone Age Challenge Terms of Use and Attribution: the de-identified images and annotations may be used for
+    academic research and education and other non-commercial purposes; no attempt to identify or contact any subject; any sharing or
+    redistribution must link to the RSNA download page and cite Halabi et al. (Radiology 2019). Non-commercial research use with
+    attribution"
+  url: https://www.rsna.org/-/media/files/rsna/education/ai-resources-and-training/ai-image-challenge/rsna-2017-ai-challenge-terms-of-use-and-attribution_final.pdf
+  evidence: "Terms PDF linked from the challenge page as 'RSNA Pediatric Bone Age Challenge Terms of Use and Attribution' (167,499
+    bytes, sha256 63287c99..., read 2026-11-27): 'You may access and use these de-identified imaging datasets and annotations (\"the
+    data\") for the purposes of academic research and education, and other non-commercial purposes as long as you agree to abide by
+    the following provisions: 1. Not to make any attempt to identify or contact any individual(s) who may be the subjects of the
+    data. 2. If you share or re-distribute the data in any form, to meet the attribution requirements described below: Provide a link
+    to download the RSNA Pediatric Bone Age Challenge image datasets and annotation files. Include a citation to the 2018 Radiology
+    paper: Halabi SS, Prevedello LM, Kalpathy-Cramer J, et al. The RSNA Pediatric Bone Age Machine Learning Challenge. Radiology
+    2018; 290(2):498-503.' Dataset description PDF ('2017 RSNA Pediatric Bone Age Challenge Dataset Description', V1 02/07/2022,
+    read 2026-11-27): 'Data use agreement/licensing: Non-commercial purpose; References to dataset'. https://www.rsna.org/artificial-intelligence/ai-image-challenge/rsna-pediatric-bone-age-challenge-2017
+    (read 2026-11-27) links the training images, training annotations and validation images on s3.amazonaws.com/east1.public.rsna.org.
+    Unlike the RSNA 2024 lumbar and 2022 cervical-spine competition terms, these terms contain no ban on redistribution or derivative
+    use."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Halabi SS, Prevedello LM, Kalpathy-Cramer J, et al. The RSNA Pediatric Bone Age Machine Learning Challenge. Radiology
+    290(2):498-503 (2019), doi:10.1148/radiol.2018180736. Data: RSNA Pediatric Bone Age Challenge (2017),
+    https://www.rsna.org/artificial-intelligence/ai-image-challenge/rsna-pediatric-bone-age-challenge-2017; images resized and
+    re-encoded by us"
+  generator: null                    # training labels: 'skeletal age estimates and sex from the accompanying clinical radiology report' (Halabi 2019), Greulich and Pyle standard
+  needs_human: "(1) Licence: RSNA's own non-commercial research terms (tier B, nc_hidden_only), the same reading as the other NC
+    entries: our use is non-commercial research and the weights are released CC BY-NC-SA 4.0 with the data disclosure; attribution
+    (download link and Halabi et al.) goes into the disclosure. (2) ANSWER CONVENTION (approval condition): the label is a continuous
+    bone age in months, so this entry registers nine two-year bins (labels; adapter_args.bins), each named by its age range in
+    years. Two-year bins are coarse enough for single-reader clinical-report labels (Greulich-Pyle atlas readings; the challenge's best
+    models reached 4.2-4.5 months mean absolute difference against a four-radiologist reference on the test set) and still separate
+    infancy, childhood and puberty. Bins are labels, not licence fields, so the coordinator can change them before the first build
+    without clearing the ledger approval. (3) The sex column is not a label (not a visual finding) and is not put into the context.
+    (4) MMBU requires classification, detection or segmentation tasks; a binned bone age is an ordinal classification, kept mainly for
+    paediatric hand-radiograph coverage (screener)."
+  permission: null
+split:
+  official:
+    train: "Training set: 12,611 images with annotations (dataset description 'Number of images Training: 12,611'; Halabi 2019:
+      '14 236 hand radiographs (12 611 training set, 1425 validation set, 200 test set)'); training and validation images come from
+      Children's Hospital Colorado and Lucile Packard Children's Hospital at Stanford"
+    val: "Validation set: 1,425 images (separate zip on the RSNA page): never downloaded (evaluation only per the organizer
+      clarification of 2026-10-19; not needed)"
+    test: "Test set: 200 images from Lucile Packard Children's Hospital with a four-radiologist reference; not linked on the page and
+      never downloaded"
+  use: [train]
+  group_key: image
+  notes: "No patient id is released, and a child may have more than one study, so group = image, joined into near-duplicate clusters
+    (1023-bit long hash, union-find at a cutoff calibrated on the training images) before core's holdout is carved (download_group
+    key rsna_bone_age, default fraction). MSV-ID stays optimistic if repeat studies of one child look different enough to escape the
+    clustering."
+tasks:
+  - type: ungrounded_classification
+    label_source: "training annotation CSV: bone age in months of each image id, mapped to its two-year bin (adapter_args.bins); one
+      label per radiograph"
+labels:
+  - {native: "0-23", target: "under 2 years", renderings: ["under 2 years", "0-1 years", "0-23 months"], synonyms: ["infant bone age"], field: "0 <= boneage <= 23 months", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: Element ID RDE123 'Skeletal age', 'The estimated skeletal age in months', Minimum 0, Maximum 216, step 1); two-year bin convention of this entry (approval condition 'binned-age answer convention', docs/registry_batch5_2026-11-27.md checklist item 2)"}
+  - {native: "24-47", target: "2-3 years", renderings: ["2-3 years", "24-47 months"], synonyms: [], field: "24 <= boneage <= 47", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: skeletal age in months); two-year bin convention of this entry"}
+  - {native: "48-71", target: "4-5 years", renderings: ["4-5 years", "48-71 months"], synonyms: [], field: "48 <= boneage <= 71", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: skeletal age in months); two-year bin convention of this entry"}
+  - {native: "72-95", target: "6-7 years", renderings: ["6-7 years", "72-95 months"], synonyms: [], field: "72 <= boneage <= 95", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: skeletal age in months); two-year bin convention of this entry"}
+  - {native: "96-119", target: "8-9 years", renderings: ["8-9 years", "96-119 months"], synonyms: [], field: "96 <= boneage <= 119", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: skeletal age in months); two-year bin convention of this entry"}
+  - {native: "120-143", target: "10-11 years", renderings: ["10-11 years", "120-143 months"], synonyms: [], field: "120 <= boneage <= 143 (training mean age 127 months, dataset description)", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: 'Training: Female 0.46 (Mean age 127 months)'); two-year bin convention of this entry"}
+  - {native: "144-167", target: "12-13 years", renderings: ["12-13 years", "144-167 months"], synonyms: [], field: "144 <= boneage <= 167", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: skeletal age in months); two-year bin convention of this entry"}
+  - {native: "168-191", target: "14-15 years", renderings: ["14-15 years", "168-191 months"], synonyms: [], field: "168 <= boneage <= 191", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: skeletal age in months); two-year bin convention of this entry"}
+  - {native: "192+", target: "16 years or older", renderings: ["16 years or older", "192 months or more"], synonyms: ["skeletally mature or near mature"], field: "boneage >= 192 (the description gives a maximum of 216; any larger training value also falls here)", provenance: "https://www.rsna.org/-/media/Files/RSNA/Education/AI%20resources%20and%20training/AI%20image%20challenge/RSNA-2017-Pediatric-Bone-Age-Challenge-Dataset-Description.ashx (dataset description PDF V1 02/07/2022: 'Maximum Value: 216'); two-year bin convention of this entry"}
+question:
+  options_name: "bone age"
+  context: "A radiograph of the hand and wrist of a human child or adolescent"
+metadata:
+  medical_domain: [radiology, endocrinology, orthopedics]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Hand radiography (digital radiography, RadLex RID10351 per the dataset description) has no submodality in the
+    MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray, fluoroscopy and mammography under x-ray); left null, as for fracatlas
+    and grazpedwri_dx"
+  specimen: homo sapiens
+  body_part: hand
+  stain: null
+  per_class_overrides: {}
+  provenance: "Dataset description PDF ('Imaging Modality X-ray, Preferred name: digital radiography, RadLex ID: RID10351'; 'Imaging
+    file/structure set format PNG'; 'Burned-in PHI No'); Halabi 2019 (PMC6358027): 'a curated data set of pediatric hand radiographs',
+    images from Children's Hospital Colorado and Lucile Packard Children's Hospital at Stanford, Greulich and Pyle standard. Domain
+    radiology, endocrinology (skeletal maturity assessment) and orthopedics (screener domain 'Orthopedics / Rheumatology'). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/rsna_bone_age.py (module = download_group): CSV join, month-to-bin mapping, near-duplicate groups
+adapter_args:
+  status: "PROPOSED: verify on download (archive layout, CSV name and columns, id-to-file matching, image bit depth and size, bone
+    age range)"
+  images: "PNG files of Bone+Age+Training+Set.zip (expected <id>.png in one folder; verify)"
+  label_csv: "the CSV in Bone+Age+Training+Set+Annotations.zip (expected columns id, boneage, male; verify)"
+  label_column: boneage              # months; 'male' is never a label
+  bins: {"0-23": [0, 23], "24-47": [24, 47], "48-71": [48, 71], "72-95": [72, 95], "96-119": [96, 119], "120-143": [120, 143], "144-167": [144, 167], "168-191": [168, 191], "192+": [192, 10000]}   # inclusive month ranges; a non-integer or negative value raises
+  expected_records: 12611            # CSV rows = PNG files; a different count raises
+  near_dup_max_dist: null            # long-hash cutoff for repeat studies, calibrated on the training images before the first build
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-27: no RSNA bone age, Kaggle kmader/rsna-bone-age or Stanford AIMI copy registered)
+size_gb: 9.799
+notes: "14,236 paediatric hand radiographs from two US children's hospitals, released for the 2017 RSNA challenge; this entry uses
+  the 12,611 official training images and their clinical-report bone ages (skeletal age per Greulich and Pyle). Fills the paediatric
+  hand-radiograph gap next to ram_w600_* (adult wrists) and grazpedwri_dx (paediatric wrist trauma). Source evidence: cited in
+  GMAI-MMBench (1 case) and on the GMAI-VL card's restricted list (screener); the Kaggle mirror kmader/rsna-bone-age (about 46,000
+  downloads) and the Stanford AIMI copy are not used. Registered nc_hidden_only because of the non-commercial terms. Hash-dedup
+  against all reference sets before use (docs/compliance.md section 4); a hit drops the whole near-duplicate group."

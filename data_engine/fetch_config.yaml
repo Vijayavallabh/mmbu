@@ -1323,3 +1323,104 @@ kpis2024:
               "*TEST*", "*12-173*", "*12-174*", "*11-359*", "*11-361*", "*18-575*", "*18-577*", "*normal_M1*", "*normal_M2*",
               "*12-299*", "*12-300*", "*12-301*", "*11-362*", "*11-363*", "*11-364*", "*18-578*", "*18-579*", "*18-580*",
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
+# ---- Registry batch 5, group 'ortho' (registered 2026-11-27; user 'defaults' on docs/registry_batch5_2026-11-27.md items 1-2) ----
+verse:
+  extract:
+    # VerSe 2019 + 2020, subject-based 'VerSe-complete' release (registry verse_vertebrae / verse_fracture_grade), fetched by the
+    # server from https://s3.bonescreen.de/public/VerSe-complete/. Only the two official TRAINING zips are refs
+    # (dataset-verse19training.zip 6,991,481,921 bytes, dataset-verse20training.zip 11,514,076,813 bytes), plus
+    # info_and_license.zip and the OSF grading CSV (a plain file). The validation and test zips of both editions are separate
+    # objects that are never fetched, so the first globs are a guard against any validation or test member. Licence exclusion:
+    # the 10 VerSe 2020 training scans taken from Glocker's spine dataset (sub-gl003, gl016, gl047, gl090, gl124, gl240, gl247,
+    # gl295, gl364, gl453; upstream CC BY-NC-ND 4.0) are never written, whatever the spelling (sub-glNNN in the subject-based
+    # release, GLNNN in the MICCAI format). Member names were not read at registration (whole-file fetch; the zips serve byte
+    # ranges if a member-wise route is wanted later): check the extracted subject folders against the registry lists
+    # (verse_vertebrae adapter_args.train_subjects). Each archive goes to its own folder (into_stem).
+    into_stem: true
+    exclude: ["*validation*", "*Validation*", "*test*", "*Test*", "*sub-gl*", "*/gl[0-9][0-9][0-9]*", "gl[0-9][0-9][0-9]*",
+              "*GL[0-9][0-9][0-9]*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+digital_knee_xray:
+  extract:
+    # Digital Knee X-ray Images (registry digital_knee_xray_kl), fetched by the server from Mendeley Data t9ndx37v5h v1: two RARs
+    # (MedicalExpert-I.rar 60,950,510 bytes, MedicalExpert-II.rar 60,952,212 bytes; sha256 in the registry refs). Both hold the
+    # same 1,650 radiographs, each sorted by one expert's KL grade, so identical member names are likely: into_stem extracts each
+    # archive into its own folder (MedicalExpert-I/, MedicalExpert-II/). No official split and no test material: the globs only
+    # drop OS metadata. A RAR has no central directory to read first, so the layout is checked after the download.
+    into_stem: true
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "Thumbs.db", "*/Thumbs.db"]
+ctpelvic1k:
+  extract:
+    manual_reviewed: false
+    # CTPelvic1K (registry ctpelvic1k_pelvic_bones), MANUAL-DROP group: zenodo.org answers this server with HTTP 403. A teammate
+    # downloads exactly four files of record 4588403 from another network and places them, unrenamed, in
+    # raw/ctpelvic1k/_downloads/: CTPelvic1K_dataset6_data.tar.gz (8,811,634,327 bytes), CTPelvic1K_dataset6_Anonymized_mask.tar.gz,
+    # CTPelvic1K_dataset3_mask_mappingback.tar.gz and CTPelvic1K_dataset4_mask_mappingback.tar.gz (bytes and md5 in the registry
+    # refs). --local lists each archive's members and extracts nothing until the coordinator has compared the lists with these
+    # rules and set manual_reviewed: true. Never written (globs written 2026-11-27 from the official split file splits_final.pkl
+    # of MIRACLE-Center/CTPelvic1K @ ebd422e0 and the MSD Task10 imagesTr ids; member names unseen, so check them on the lists):
+    #  - loose files of the other sub-datasets: dataset 7 (CLINIC-metal: its 14 annotated volumes are the official TEST set, the
+    #    other 61 carry no mask), the masks of datasets 1, 2 and 5 (unregistered sources) and the trained models. A dropped copy
+    #    stops the group unread (delete it, rerun). The batch 5 doc asked for 'dataset6 and dataset7 data plus the seven mask
+    #    tars': only the four files above are wanted;
+    #  - CLINIC: the 21 validation and 21 test cases;
+    #  - MSD_T10: the 31 validation and 31 test cases and the 32 CTPelvic1K-training cases that are MSD Task10 imagesTs (official
+    #    MSD test) images;
+    #  - KITS19: the 9 validation and 9 test cases and the 5 CTPelvic1K-training cases above case_00209 (KiTS19 test images).
+    # Ids are fixed-width (CLINIC_NNNN, colon_NNN, case_NNNNN), so '*<id>*' cannot match another id (checked: no kept case of the
+    # registry adapter_args.train_cases matches any glob). Each archive goes to its own folder (into_stem).
+    into_stem: true
+    exclude: ["*CTPelvic1K_dataset1_*", "*CTPelvic1K_dataset2_*", "*CTPelvic1K_dataset5_*", "*CTPelvic1K_dataset7_*",
+              "*CTPelvic1K_Models*", "__MACOSX", "*/.DS_Store", ".DS_Store",
+              "*CLINIC_0001*", "*CLINIC_0002*", "*CLINIC_0004*", "*CLINIC_0007*", "*CLINIC_0008*", "*CLINIC_0012*",
+              "*CLINIC_0013*", "*CLINIC_0017*", "*CLINIC_0018*", "*CLINIC_0022*", "*CLINIC_0023*", "*CLINIC_0027*",
+              "*CLINIC_0028*", "*CLINIC_0032*", "*CLINIC_0033*", "*CLINIC_0038*", "*CLINIC_0039*", "*CLINIC_0043*",
+              "*CLINIC_0044*", "*CLINIC_0048*", "*CLINIC_0049*", "*CLINIC_0050*", "*CLINIC_0054*", "*CLINIC_0055*",
+              "*CLINIC_0056*", "*CLINIC_0061*", "*CLINIC_0062*", "*CLINIC_0067*", "*CLINIC_0068*", "*CLINIC_0072*",
+              "*CLINIC_0073*", "*CLINIC_0077*", "*CLINIC_0078*", "*CLINIC_0083*", "*CLINIC_0084*", "*CLINIC_0089*",
+              "*CLINIC_0090*", "*CLINIC_0094*", "*CLINIC_0095*", "*CLINIC_0096*", "*CLINIC_0100*", "*CLINIC_0101*",
+              "*colon_001*", "*colon_003*", "*colon_004*", "*colon_005*", "*colon_013*", "*colon_017*", "*colon_019*",
+              "*colon_020*", "*colon_021*", "*colon_023*", "*colon_025*", "*colon_028*", "*colon_032*", "*colon_037*",
+              "*colon_039*", "*colon_048*", "*colon_049*", "*colon_054*", "*colon_055*", "*colon_056*", "*colon_061*",
+              "*colon_063*", "*colon_066*", "*colon_070*", "*colon_071*", "*colon_076*", "*colon_077*", "*colon_078*",
+              "*colon_079*", "*colon_083*", "*colon_084*", "*colon_086*", "*colon_087*", "*colon_088*", "*colon_089*",
+              "*colon_092*", "*colon_096*", "*colon_098*", "*colon_101*", "*colon_102*", "*colon_104*", "*colon_105*",
+              "*colon_109*", "*colon_110*", "*colon_112*", "*colon_116*", "*colon_117*", "*colon_122*", "*colon_123*",
+              "*colon_127*", "*colon_128*", "*colon_131*", "*colon_132*", "*colon_133*", "*colon_134*", "*colon_137*",
+              "*colon_139*", "*colon_142*", "*colon_144*", "*colon_146*", "*colon_147*", "*colon_148*", "*colon_150*",
+              "*colon_151*", "*colon_153*", "*colon_154*", "*colon_156*", "*colon_158*", "*colon_161*", "*colon_163*",
+              "*colon_164*", "*colon_168*", "*colon_174*", "*colon_177*", "*colon_178*", "*colon_179*", "*colon_180*",
+              "*colon_181*", "*colon_182*", "*colon_183*", "*colon_184*", "*colon_186*", "*colon_188*", "*colon_189*",
+              "*colon_190*", "*colon_191*", "*colon_195*", "*colon_198*", "*colon_201*", "*colon_203*", "*colon_204*",
+              "*colon_205*", "*colon_209*", "*colon_217*", "*case_00016*", "*case_00022*", "*case_00033*", "*case_00060*",
+              "*case_00066*", "*case_00071*", "*case_00084*", "*case_00093*", "*case_00095*", "*case_00132*",
+              "*case_00133*", "*case_00146*", "*case_00170*", "*case_00203*", "*case_00214*", "*case_00246*",
+              "*case_00253*", "*case_00264*", "*case_00276*", "*case_00293*", "*case_00294*", "*case_00298*",
+              "*case_00299*"]
+ram_w600:
+  # RAM-W600 (registry ram_w600_wrist_bones / ram_w600_erosion_score): HF dataset TokyoTechMagicYang/RAM-W600 at revision
+  # 98af1c15ce8b5ff907a180c5d6b883d29a76045f, gated 'auto' (accepted with the team account once the ledger rows are approved,
+  # MMBU_PLAN.md WS0). BoneSegmentation/images/ and JointLocationDetection/images/ hold every split in one folder, so the snapshot
+  # is fetched ONLY through allow_from; while the list is missing the ref is deferred and nothing is requested.
+  # allow_from = raw/ram_w600/_fetch/hf/allow_ids.json ({"ids": [...]}, kept outside git), built from the HF API file listing at
+  # that revision (https://huggingface.co/api/datasets/TokyoTechMagicYang/RAM-W600, names only, readable without the gate): the
+  # internal identifiers <pppp>_<ssss>_<L|R> (never EXT_*, the 132 external-centre images: condition 'internal-site images only')
+  # of BoneSegmentation/masks/train that are not in SvdHBEScoreClassification/val or /test (263), united with the identifiers of
+  # SvdHBEScoreClassification/train that are not in BoneSegmentation/masks/val or /test (460): 554 ids. The dropped ids (68 and
+  # 99) are listed in both registry entries (adapter_args.cross_task_drop). Measured on the listing 2026-11-27: 3,751 files,
+  # 2,144,071,025 bytes, no val/test path and no EXT_* file. Every id goes into every template, which stays safe: a cleaned id
+  # is never validation or test material of either task, and a template that names a file of the other task's train folder
+  # that does not exist matches nothing.
+  hf:
+    allow_from: "_fetch/hf/allow_ids.json"
+    allow_templates: ["BoneSegmentation/images/{id}.bmp", "BoneSegmentation/masks/train/{id}.npy",
+                      "SvdHBEScoreClassification/train/{id}/*", "JointLocationDetection/images/{id}.bmp"]
+    allow_patterns: ["README.md", "Metadata.xlsx", "SvdHBEScoreClassification/JointBE_SvdH_GT.json",
+                     "SvdHBEScoreClassification/JointBE_SvdH_GT_Ori.json", "JointLocationDetection/Joints.coco.json"]
+    workers: 4
+rsna_bone_age:
+  extract:
+    # RSNA Pediatric Bone Age 2017 (registry rsna_bone_age_2017), fetched by the server from the RSNA S3 bucket: only the training
+    # images zip (9,799,344,140 bytes) and the training annotations zip (44,679 bytes) are refs. The validation zip
+    # (1,108,281,435 bytes) is never fetched and the 200 test images are not linked, so the globs are a guard against any
+    # validation or test member, plus OS metadata.
+    exclude: ["*alidation*", "*VALIDATION*", "*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]

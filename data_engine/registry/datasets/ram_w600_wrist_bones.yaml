@@ -1,0 +1,154 @@
+# RAM-W600 (Yang et al., 'RAM-W600: A Multi-Task Wrist Dataset and Benchmark for Rheumatoid Arthritis', NeurIPS 2025 Datasets and
+# Benchmarks; arXiv 2507.05193): wrist conventional radiographs from six centres. This entry is the wrist bone instance
+# segmentation label space (14 bones); the Sharp/van der Heijde bone-erosion score is ram_w600_erosion_score (same download).
+# Registry batch 5, rank 24, approved with the condition 'internal-site images only' (user 'defaults', checklist item 2,
+# 2026-11-27). Written 2026-11-27 from primary sources only: the Hugging Face API for TokyoTechMagicYang/RAM-W600 (card data,
+# gating, file list with sizes; revision 98af1c15ce8b5ff907a180c5d6b883d29a76045f), its README.md (readable without the gate), the
+# paper (arXiv 2507.05193v4, sections 3, A, B and Tables 6-8) and the benchmark code (GitHub YSongxiao/RAM-W600 @ 9a3d4b17:
+# README.md, datasets/carpal.py, main_cls.py). The gate was NOT accepted, so Metadata.xlsx and no image, mask or label byte was
+# downloaded.
+id: ram_w600_wrist_bones
+name: "RAM-W600 (wrist radiographs, Hokkaido and Tokyo) - instance masks of 14 wrist bones, internal-centre official training images"
+version: "Hugging Face dataset TokyoTechMagicYang/RAM-W600 at revision 98af1c15ce8b5ff907a180c5d6b883d29a76045f (lastModified
+  2026-06-16; created 2025-04-27; HF DOI 10.57967/hf/5328): 6,842 files, 4,661,715,584 bytes. Code README: 2025-08-29 'major
+  update ... expanded the dataset with 427 additional X-ray images, updated the split and released the metadata'"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://huggingface.co/datasets/TokyoTechMagicYang/RAM-W600
+  paper: https://arxiv.org/abs/2507.05193
+  download_group: ram_w600
+  download:
+    - method: hf
+      ref: TokyoTechMagicYang/RAM-W600
+      revision: 98af1c15ce8b5ff907a180c5d6b883d29a76045f
+      size_gb: 2.144
+      note: "Gated repository ('gated': 'auto'): the HF auto-approval gate is accepted with the team account once this ledger row
+        is approved (MMBU_PLAN.md WS0: 'Accept auto-gates on public datasets listed in the ledger'). Fetched only through
+        fetch_config ram_w600.hf.allow_from: about 554 identifiers x the four allow_templates plus the label and metadata files
+        (3,751 files, 2,144,071,025 bytes, both RAM-W600 entries together, measured on the API listing 2026-11-27). The snapshot
+        never requests BoneSegmentation/masks/val, /test, any EXT_* (external-centre) image, any SvdHBEScoreClassification/val or
+        /test folder, or the image of an identifier that is validation or test material in either task. Until the allow list
+        exists the ref is deferred."
+license:
+  terms: "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International), the licence of the Hugging Face dataset card,
+    applied as the stricter of two statements (the paper's appendix says CC BY 4.0); non-commercial use with attribution and
+    share-alike"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://huggingface.co/api/datasets/TokyoTechMagicYang/RAM-W600 (read 2026-11-27) - cardData.license 'cc-by-nc-sa-4.0',
+    tags 'license:cc-by-nc-sa-4.0', gated 'auto', private false, sha 98af1c15ce8b5ff907a180c5d6b883d29a76045f, createdAt 2025-04-27,
+    downloads 5,769; README.md front matter 'license: cc-by-nc-sa-4.0'. arXiv 2507.05193v4 (14 May 2026) Appendix B.1 'License and
+    Attribution': 'The conventional radiographs and associated annotations (segmentation masks and SvdH BE scores) in the dataset are
+    licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).' Section 3 'Ethical Considerations':
+    approval from the Ethics Committee of Hokkaido University (24-104) and Institute of Science Tokyo (A24672); 'All radiographs
+    included in this dataset were collected with informed consent for research use and public release.' Benchmark code licence MIT
+    (GitHub API, YSongxiao/RAM-W600; code not used)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yang S, Wang H, Fu Y, Tian Y, Kamishima T, Ikebe M, Ou Y, Okutomi M. RAM-W600: A Multi-Task Wrist Dataset and
+    Benchmark for Rheumatoid Arthritis. Advances in Neural Information Processing Systems 38 (2025), arXiv:2507.05193; dataset
+    doi:10.57967/hf/5328, used under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/); images resized and
+    re-encoded by us"
+  generator: null                    # contours by a radiological technologist, verified by a board-certified radiologist (paper 3.1)
+  needs_human: "(1) CONDITION internal sites only: the segmentation subset holds 132 external non-RA images from the USC Digital
+    Hand Atlas, BTXRD (Monash; includes Radiopaedia / MedPix images) and FracAtlas (paper Fig. 5, Tables 6 and 8a). In the release
+    they are exactly the files named EXT_<nnnn>_<nnnn>_<L|R> (132 BoneSegmentation images: 94 train, 14 validation, 24 test masks),
+    so the allow list never names them; after the download the adapter also checks Metadata.xlsx InstitutionName (HMCRD, SCGH or
+    HU) for every record and raises otherwise. (2) CROSS-TASK TEST OVERLAP: the two tasks were split independently ('The wrist bone
+    segmentation dataset and the SvdH BE scoring dataset are split independently', paper B.4), so one radiograph can be
+    segmentation-training and erosion-test. Following the IDRiD / ARCADE rule, 68 segmentation-training identifiers that are
+    erosion validation or test images are dropped (adapter_args.cross_task_drop), leaving 263 of the 331 internal training images.
+    The by-patient variant gives the same 263 (no further loss). (3) Licence: stricter CC BY-NC-SA reading (tier B,
+    nc_hidden_only) over the paper's CC BY 4.0. (4) Access: accepting the HF auto-gate is pre-authorised under WS0 once this row is
+    approved; no form, no e-mail."
+  permission: null
+split:
+  official:
+    train: "BoneSegmentation/masks/train: 425 masks (paper Table 7a: 425), of which 331 internal (<pppp>_<ssss>_<L|R>) and 94
+      external (EXT_*); used: the 263 internal ones that are not erosion validation or test images (adapter_args)"
+    val: "BoneSegmentation/masks/val: 69 (55 internal); never fetched"
+    test: "BoneSegmentation/masks/test: 124 (100 internal); never fetched. BoneSegmentation/images/ holds the images of all three
+      splits in one folder, so images are requested by identifier only"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split ('we randomly partition the cases into training, validation, and test sets based on unique
+    patient IDs using an approximate ratio of 70%/10%/20%', paper B.4), checked 2026-11-27 on the API file names: no internal patient
+    id occurs in two splits of the segmentation task (and none in two splits of the erosion task). Identifier = PatientID_StudyID_side
+    (paper A: '[PatientID]_[StudyID]_[L/R].bmp'); group = the 4-digit PatientID, so both hands and all study dates of a patient
+    take one side. Holdout by group hash under the download_group key ram_w600, shared with ram_w600_erosion_score (169 internal
+    images are training images of both tasks). Training after the cross-task drop: 263 images of 115 patients."
+tasks:
+  - type: grounded_mask
+    label_source: "BoneSegmentation/masks/train/<id>.npy, a 14-channel binary array (14, H, W) aligned with BoneSegmentation/images/<id>.bmp
+      (README 'BoneSegmentation Mask Channel Mapping'); channels may overlap where bones overlap on the radiograph (multi-label
+      annotation, paper 3.1)"
+  - type: grounded_box
+    label_source: "box around one bone's largest connected component in its channel, derived from the mask"
+  - type: detection
+    label_source: "box of the requested bone (one instance per bone and image), derived from the mask; K <= 10"
+labels:
+  - {native: "Capitate", target: "capitate", renderings: ["capitate", "capitate bone"], synonyms: [], field: "mask channel 0", provenance: "https://huggingface.co/datasets/TokyoTechMagicYang/RAM-W600/blob/98af1c15ce8b5ff907a180c5d6b883d29a76045f/README.md (channel table: '0 | Capitate | Capitate bone'); arXiv 2507.05193 section 3.1 ('capitate (Cap)')"}
+  - {native: "DistalRadius", target: "distal radius", renderings: ["distal radius", "radius"], synonyms: [], field: "mask channel 1", provenance: "RAM-W600 README @ 98af1c15 ('1 | DistalRadius | Distal radius'); arXiv 2507.05193 section 3.1 ('distal radius (Radius)')"}
+  - {native: "DistalUlna", target: "distal ulna", renderings: ["distal ulna", "ulna"], synonyms: [], field: "mask channel 2", provenance: "RAM-W600 README @ 98af1c15 ('2 | DistalUlna | Distal ulna'); arXiv 2507.05193 section 3.1 ('distal ulna (Ulna)')"}
+  - {native: "Hamate", target: "hamate", renderings: ["hamate", "hamate bone"], synonyms: [], field: "mask channel 3", provenance: "RAM-W600 README @ 98af1c15 ('3 | Hamate | Hamate bone'); arXiv 2507.05193 section 3.1 ('hamate (Ham)')"}
+  - {native: "Lunate", target: "lunate", renderings: ["lunate", "lunate bone"], synonyms: [], field: "mask channel 4", provenance: "RAM-W600 README @ 98af1c15 ('4 | Lunate | Lunate bone'); arXiv 2507.05193 section 3.1 ('lunate (Lu)')"}
+  - {native: "Tri", target: "triquetrum and pisiform", renderings: ["triquetrum and pisiform", "triquetrum"], synonyms: ["pisiform and triquetrum"], field: "mask channel 5 (one channel for both bones)", provenance: "RAM-W600 README @ 98af1c15 ('5 | Tri | Triquetrum / pisiform region'); arXiv 2507.05193 section 3.1 ('pisiform & triquetrum (Tri)') and B.6 ('the Pisiform and Triquetrum bones are difficult to distinguish in clinical practice due to their overlapping appearance')"}
+  - {native: "Scaphoid", target: "scaphoid", renderings: ["scaphoid", "scaphoid bone"], synonyms: [], field: "mask channel 6", provenance: "RAM-W600 README @ 98af1c15 ('6 | Scaphoid | Scaphoid bone'); arXiv 2507.05193 section 3.1 ('scaphoid (Sca)')"}
+  - {native: "Trapzium", target: "trapezium", renderings: ["trapezium", "trapezium bone"], synonyms: [], field: "mask channel 7 (the release spells it 'Trapzium')", provenance: "RAM-W600 README @ 98af1c15 ('7 | Trapzium | Trapezium bone'); arXiv 2507.05193 section 3.1 ('trapezium (Tr)')"}
+  - {native: "Trapezoid", target: "trapezoid", renderings: ["trapezoid", "trapezoid bone"], synonyms: [], field: "mask channel 8", provenance: "RAM-W600 README @ 98af1c15 ('8 | Trapezoid | Trapezoid bone'); arXiv 2507.05193 section 3.1 ('trapezoid (Tz)')"}
+  - {native: "Metacarpal1st", target: "first metacarpal", renderings: ["first metacarpal", "1st metacarpal"], synonyms: ["thumb metacarpal"], field: "mask channel 9", provenance: "RAM-W600 README @ 98af1c15 ('9 | Metacarpal1st | First metacarpal'); arXiv 2507.05193 section 3.1 ('first-fifth metacarpals (MC1-5)')"}
+  - {native: "Metacarpal2nd", target: "second metacarpal", renderings: ["second metacarpal", "2nd metacarpal"], synonyms: [], field: "mask channel 10", provenance: "RAM-W600 README @ 98af1c15 ('10 | Metacarpal2nd | Second metacarpal'); arXiv 2507.05193 section 3.1"}
+  - {native: "Metacarpal3rd", target: "third metacarpal", renderings: ["third metacarpal", "3rd metacarpal"], synonyms: [], field: "mask channel 11", provenance: "RAM-W600 README @ 98af1c15 ('11 | Metacarpal3rd | Third metacarpal'); arXiv 2507.05193 section 3.1"}
+  - {native: "Metacarpal4th", target: "fourth metacarpal", renderings: ["fourth metacarpal", "4th metacarpal"], synonyms: [], field: "mask channel 12", provenance: "RAM-W600 README @ 98af1c15 ('12 | Metacarpal4th | Fourth metacarpal'); arXiv 2507.05193 section 3.1"}
+  - {native: "Metacarpal5th", target: "fifth metacarpal", renderings: ["fifth metacarpal", "5th metacarpal"], synonyms: [], field: "mask channel 13", provenance: "RAM-W600 README @ 98af1c15 ('13 | Metacarpal5th | Fifth metacarpal'); arXiv 2507.05193 section 3.1"}
+question:
+  options_name: "wrist bone"
+  context: "A posteroanterior conventional radiograph of the adult human wrist"
+metadata:
+  medical_domain: [rheumatology, orthopedics, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Conventional (plain) hand-wrist radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10: chest
+    x-ray, fluoroscopy, mammography only); left null, as for fracatlas and grazpedwri_dx"
+  specimen: homo sapiens
+  body_part: wrist
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2507.05193v4 section 3.1 ('1048 hand posteroanterior projection (PA) radiographs from 207 patients with RA and
+    181 patients without RA'; internal centres Hokkaido Medical Center for Rheumatic Diseases, Sapporo City General Hospital and
+    Hokkaido University; 'image cropping techniques were applied to focus on the wrist region'), Table 1 (age 49.86 +/- 20.26 years,
+    0.15 mm/pixel internal), Table 6 (FUJIFILM / HITACHI Radnext 32 / TOSHIBA KXO-50G systems). Domain rheumatology (the dataset's
+    purpose), orthopedics and radiology; body part free text. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/ram_w600.py (module = download_group), mode bones; shared with ram_w600_erosion_score (mode erosion)
+adapter_args:
+  status: "PROPOSED: verify on download (BMP and .npy shapes and alignment, channel order against the README table, Metadata.xlsx
+    InstitutionName of every record, absence of EXT_* and val/test files)"
+  mode: bones
+  images: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/images/<id>.bmp"
+  masks: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/masks/train/<id>.npy"
+  channels: [Capitate, DistalRadius, DistalUlna, Hamate, Lunate, Tri, Scaphoid, Trapzium, Trapezoid, Metacarpal1st, Metacarpal2nd,
+    Metacarpal3rd, Metacarpal4th, Metacarpal5th]   # README channel order 0-13 = natives
+  internal_institutions: [HMCRD, SCGH, HU]   # Metadata.xlsx InstitutionName; any other value or an EXT_* id raises
+  train_rule: "internal ids of BoneSegmentation/masks/train minus cross_task_drop (263 ids at revision 98af1c15)"
+  cross_task_drop: [0002_0001_L, 0005_0001_R, 0007_0001_L, 0018_0001_L, 0018_0001_R, 0020_0001_L, 0020_0001_R, 0021_0001_R,
+    0033_0001_L, 0034_0001_L, 0034_0001_R, 0044_0001_L, 0044_0001_R, 0056_0001_L, 0068_0001_L, 0068_0001_R, 0071_0001_L,
+    0071_0001_R, 0079_0001_L, 0079_0001_R, 0083_0001_L, 0083_0001_R, 0084_0001_R, 0095_0001_L, 0095_0001_R, 0097_0001_L,
+    0097_0001_R, 0103_0001_L, 0103_0001_R, 0107_0001_L, 0107_0001_R, 0113_0001_L, 0113_0001_R, 0115_0001_L, 0115_0001_R,
+    0116_0001_L, 0116_0001_R, 0122_0001_L, 0122_0001_R, 0128_0001_L, 0128_0001_R, 0128_0003_R, 0128_0006_R, 0130_0001_L,
+    0134_0001_L, 0134_0001_R, 0134_0002_L, 0134_0003_L, 0134_0003_R, 0134_0004_L, 0138_0001_R, 0138_0002_R, 0138_0003_R,
+    0174_0001_L, 0174_0001_R, 0174_0002_R, 0174_0003_L, 0174_0004_L, 0174_0004_R, 0312_0001_R, 0312_0002_R, 0314_0002_L,
+    0321_0001_L, 0321_0001_R, 0321_0002_L, 0321_0002_R, 0334_0001_L, 0334_0002_L]   # segmentation-train ids that are erosion val/test images (68); never requested by this entry's templates
+  group_from: "re:^(?P<g>\\d{4})_"   # PatientID
+  holdout_namespace: null            # core keys the holdout by download_group ram_w600 for both entries
+  allow_list_rule: "fetch_config ram_w600.hf.allow_from = the union of this entry's 263 ids and ram_w600_erosion_score's 460 ids
+    (554 unique), read from the HF API listing at revision 98af1c15 (names only)"
+size_gb: 1.63
+notes: "Wrist crops of posteroanterior hand radiographs; the segmentation subset excludes 430 images with bony ankylosis (paper
+  Fig. 5) and spans RA patients and non-RA controls. 14 bone channels with careful handling of overlap boundaries. Adds carpal and
+  metacarpal bone identification on plain radiographs, which the registry lacks (grazpedwri_dx and fracatlas carry fracture labels;
+  rsna_bone_age_2017 carries bone-age bins). size_gb: this entry's share of the allow-listed snapshot (263 images + 263 masks, 1.63
+  GB of the 2.14 GB). Released 2025 on Hugging Face, an MMBU discovery host, about a year before MMBU curation; not in GMAI-MMBench
+  or other benchmark source lists checked by the screener; registered nc_hidden_only because of the NC-SA card licence. Hash-dedup
+  against all reference sets before use; a hit drops the whole patient."

@@ -1,0 +1,137 @@
+# RAM-W600 (NeurIPS 2025 Datasets and Benchmarks; arXiv 2507.05193): the Sharp/van der Heijde (SvdH) bone-erosion score of six wrist
+# joint surfaces, scored on 800 radiographs of rheumatoid-arthritis patients from the three internal Japanese centres. Second label
+# space of the RAM-W600 download (download_group ram_w600, shared with ram_w600_wrist_bones). Registry batch 5, rank 24 (user
+# 'defaults', checklist item 2, 2026-11-27; condition 'internal-site images only'). Written 2026-11-27 from the same primary sources
+# as ram_w600_wrist_bones (HF API listing and README at revision 98af1c15, arXiv 2507.05193v4, benchmark code @ 9a3d4b17). No image
+# or label byte was downloaded (the gate was not accepted).
+id: ram_w600_erosion_score
+name: "RAM-W600 (wrist radiographs, Hokkaido and Tokyo) - Sharp/van der Heijde bone erosion score of six wrist joint surfaces, official training images"
+version: "Hugging Face dataset TokyoTechMagicYang/RAM-W600 at revision 98af1c15ce8b5ff907a180c5d6b883d29a76045f (see
+  ram_w600_wrist_bones.version); label file SvdHBEScoreClassification/JointBE_SvdH_GT.json (212,002 bytes) and joint boxes
+  JointLocationDetection/Joints.coco.json (1,243,729 bytes) per the API listing"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://huggingface.co/datasets/TokyoTechMagicYang/RAM-W600
+  paper: https://arxiv.org/abs/2507.05193
+  download_group: ram_w600
+  download:
+    - method: hf
+      ref: TokyoTechMagicYang/RAM-W600
+      revision: 98af1c15ce8b5ff907a180c5d6b883d29a76045f
+      size_gb: 2.144
+      note: "Same gated repository and allow list as ram_w600_wrist_bones (fetch_config ram_w600.hf; HF auto-gate accepted with the
+        team account after the ledger approval, WS0). This entry reads SvdHBEScoreClassification/train/<id>/*.bmp (six joint crops
+        per hand), JointLocationDetection/images/<id>.bmp (the whole wrist image of the same id), Joints.coco.json,
+        JointBE_SvdH_GT.json and Metadata.xlsx for its 460 identifiers. Never requested: SvdHBEScoreClassification/val and /test
+        (81 and 160 hands) and any image whose id is validation or test material of either task."
+license:
+  terms: "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International), the licence of the Hugging Face dataset card,
+    applied as the stricter of two statements (the paper's appendix says CC BY 4.0); non-commercial use with attribution and
+    share-alike"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://huggingface.co/api/datasets/TokyoTechMagicYang/RAM-W600 (read 2026-11-27) - cardData.license 'cc-by-nc-sa-4.0',
+    gated 'auto', sha 98af1c15ce8b5ff907a180c5d6b883d29a76045f; README.md front matter 'license: cc-by-nc-sa-4.0'. arXiv 2507.05193v4
+    Appendix B.1: 'The conventional radiographs and associated annotations (segmentation masks and SvdH BE scores) in the dataset are
+    licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).' Ethics (section 3): Hokkaido University
+    (24-104) and Institute of Science Tokyo (A24672) approvals; 'collected with informed consent for research use and public
+    release.'"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yang S, Wang H, Fu Y, Tian Y, Kamishima T, Ikebe M, Ou Y, Okutomi M. RAM-W600: A Multi-Task Wrist Dataset and
+    Benchmark for Rheumatoid Arthritis. Advances in Neural Information Processing Systems 38 (2025), arXiv:2507.05193; dataset
+    doi:10.57967/hf/5328, used under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/); images resized and
+    re-encoded by us"
+  generator: null                    # 'three annotators independently assigned labels, and any discrepancies were resolved through discussion and consensus' (paper 3.1)
+  needs_human: "(1) CONDITION internal sites only: met by construction (the 800 scored radiographs are 'RA cases from our internal
+    dataset', paper B.4 and Table 8b: HMCRD, SCGH, HU); the adapter still checks Metadata.xlsx InstitutionName per record. (2)
+    CROSS-TASK TEST OVERLAP: the erosion and segmentation tasks were split independently, so 99 erosion-training identifiers are
+    segmentation validation or test images; they are dropped (adapter_args.cross_task_drop), leaving 460 of 559 training hands. A
+    stricter by-patient drop would leave 414; the coordinator may choose it. (3) LABEL FILE: JointBE_SvdH_GT.json is expected to
+    hold the scores of all 800 hands, test included (paper A: 'ground-truth annotations for the joint scores, indexed by case
+    identifiers'; the benchmark loader datasets/carpal.py reads one JSON for train and val and keeps the ids whose crops exist);
+    it is read as a table and only identifiers on this entry's training list become records, as for other label tables that list
+    every split. The screener's note that the file is 'public test ground truth' that is 'never used' does not match the release: it is
+    the only score file, and its test rows are never used. JointBE_SvdH_GT_Ori.json (211,737 bytes) is fetched for comparison only.
+    (4) Licence: stricter CC BY-NC-SA reading (tier B, nc_hidden_only)."
+  permission: null
+split:
+  official:
+    train: "SvdHBEScoreClassification/train: 559 hands = 3,354 joint crops (paper Table 7b: 559 per joint); used: 460 hands that are
+      not segmentation validation or test images (adapter_args)"
+    val: "SvdHBEScoreClassification/val: 81 hands; never fetched"
+    test: "SvdHBEScoreClassification/test: 160 hands; never fetched (their rows in JointBE_SvdH_GT.json are skipped)"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split (paper B.4, 70/10/20 by patient id; verified on names: no patient in two erosion splits).
+    JointLocationDetection/images holds the same 800 identifiers as the erosion folders (checked on the API listing) in one folder
+    without splits, so it inherits the erosion split. Group = PatientID; holdout under the download_group key ram_w600, shared with
+    ram_w600_wrist_bones. After the cross-task drop: 460 hands of 119 patients, 2,760 joint crops."
+tasks:
+  - type: ungrounded_classification
+    label_source: "JointBE_SvdH_GT.json entry {identifier, joints: {Metacarpal1st, Trapezium, Scaphoid, Lunate, DistalRadius,
+      DistalUlna}} (paper A), one record per joint crop SvdHBEScoreClassification/train/<id>/<joint>.bmp (crop files are named
+      DistalRadius, DistalUlna, Lunate, Metacarpal1st, Scaphoid and Trapzium); label = that joint's integer score"
+  - type: grounded_box
+    label_source: "JointLocationDetection/Joints.coco.json box of one joint (category names DistalRadius, DistalUlna, ... per paper A)
+      on the whole wrist image JointLocationDetection/images/<id>.bmp; label = that joint's score from JointBE_SvdH_GT.json"
+labels:
+  - {native: "0", target: "erosion score 0", renderings: ["erosion score 0", "SvdH erosion score 0", "no erosion"], synonyms: ["no bone erosion"], field: "joint score 0 (training hands per joint: MC1 493, Tr 357, Sca 338, Lu 531, Radius 541, Ulna 470, paper Table 7b)", provenance: "arXiv 2507.05193v4 Table 7b (scores 0, 1, 2, 3, 5 by joint and split) and section 4.2 ('A joint surface was labeled as BE if its corresponding SvdH BE score was greater than 0'); JSON value per paper Appendix A example ('Metacarpal1st': 0)"}
+  - {native: "1", target: "erosion score 1", renderings: ["erosion score 1", "SvdH erosion score 1"], synonyms: [], field: "joint score 1 (training: MC1 55, Tr 117, Sca 123, Lu 11, Radius 8, Ulna 37)", provenance: "arXiv 2507.05193v4 Table 7b; Sharp/van der Heijde method (van der Heijde D, J Rheumatol 27:261-263, 2000) cited as [71]"}
+  - {native: "2", target: "erosion score 2", renderings: ["erosion score 2", "SvdH erosion score 2"], synonyms: [], field: "joint score 2 (training: MC1 11, Tr 83, Sca 79, Lu 8, Radius 4, Ulna 38)", provenance: "arXiv 2507.05193v4 Table 7b"}
+  - {native: "3", target: "erosion score 3", renderings: ["erosion score 3", "SvdH erosion score 3"], synonyms: [], field: "joint score 3 (training: Tr 2, Sca 16, Lu 5, Radius 6)", provenance: "arXiv 2507.05193v4 Table 7b"}
+  - {native: "5", target: "erosion score 5", renderings: ["erosion score 5", "SvdH erosion score 5"], synonyms: [], field: "joint score 5 (training: Sca 3, Lu 4, Ulna 4); score 4 does not occur in any split (Table 7b lists 0, 1, 2, 3, 5)", provenance: "arXiv 2507.05193v4 Table 7b and section 3.2 ('Higher scores, such as 3 or 5, are nearly absent')"}
+question:
+  options_name: "Sharp/van der Heijde erosion score"
+  context: "A region-of-interest crop around one joint surface of the wrist from a posteroanterior conventional radiograph of an adult human hand"
+metadata:
+  medical_domain: [rheumatology, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Conventional (plain) hand-wrist radiography has no submodality in the MMBU paper taxonomy; left null (as
+    ram_w600_wrist_bones)"
+  specimen: homo sapiens
+  body_part: wrist
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2507.05193v4 section 3.1 (hand posteroanterior radiographs, six joint surfaces scored with the SvdH system,
+    three annotators with consensus), B.4 ('we exclude only 248 non-RA images from the internal and external cohorts, retaining 800
+    RA cases from our internal dataset ... six joint-level crops are extracted per image'), Table 6 (internal centres' CR systems).
+    Domain rheumatology (erosion scoring in rheumatoid arthritis) and radiology. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/ram_w600.py, mode erosion (shared module with ram_w600_wrist_bones)
+adapter_args:
+  status: "PROPOSED: verify on download (JSON layout and joint keys, crop file names, COCO category names and image ids, score values
+    present, Metadata.xlsx institutions)"
+  mode: erosion
+  label_file: SvdHBEScoreClassification/JointBE_SvdH_GT.json
+  crops: "SvdHBEScoreClassification/train/<id>/<joint>.bmp"
+  boxes: "JointLocationDetection/Joints.coco.json on JointLocationDetection/images/<id>.bmp"
+  joints: {Metacarpal1st: Metacarpal1st, Trapezium: Trapzium, Scaphoid: Scaphoid, Lunate: Lunate, DistalRadius: DistalRadius, DistalUlna: DistalUlna}   # JSON key -> crop file stem (the release spells the crop 'Trapzium'); the scored joint is the trapezium (Table 7 'Tr', B.4 'Trapezium'; section 3.1's 'Trapezoid' is a typo); check the COCO category names too
+  score_values: {"0": "0", "1": "1", "2": "2", "3": "3", "5": "5"}   # any other value (e.g. 4) raises
+  context_by_joint: "crop records append the joint (e.g. ', centred on the scaphoid'); box records use 'A posteroanterior conventional
+    radiograph of the adult human wrist'"
+  internal_institutions: [HMCRD, SCGH, HU]
+  train_rule: "ids of SvdHBEScoreClassification/train minus cross_task_drop (460 ids at revision 98af1c15)"
+  cross_task_drop: [0008_0001_L, 0008_0001_R, 0019_0001_L, 0019_0001_R, 0022_0001_L, 0022_0001_R, 0029_0001_L, 0029_0001_R,
+    0035_0001_L, 0035_0001_R, 0036_0001_L, 0036_0001_R, 0039_0001_L, 0039_0001_R, 0047_0001_L, 0047_0001_R, 0049_0001_L,
+    0049_0001_R, 0050_0001_L, 0050_0001_R, 0058_0001_L, 0058_0001_R, 0060_0001_L, 0060_0001_R, 0061_0001_L, 0061_0001_R,
+    0064_0001_L, 0065_0001_L, 0065_0001_R, 0066_0001_L, 0066_0001_R, 0073_0001_R, 0078_0001_L, 0078_0001_R, 0081_0001_R,
+    0082_0001_L, 0082_0001_R, 0085_0001_L, 0085_0001_R, 0087_0001_L, 0087_0001_R, 0090_0001_L, 0104_0001_R, 0118_0001_L,
+    0118_0001_R, 0121_0001_L, 0121_0001_R, 0124_0001_R, 0124_0002_L, 0127_0001_R, 0131_0001_L, 0131_0002_L, 0132_0001_L,
+    0132_0001_R, 0132_0002_L, 0132_0002_R, 0132_0003_L, 0132_0003_R, 0132_0004_L, 0132_0004_R, 0132_0005_L, 0142_0001_L,
+    0142_0001_R, 0142_0003_L, 0142_0004_L, 0142_0004_R, 0143_0002_L, 0143_0004_L, 0143_0005_L, 0143_0006_L, 0143_0007_L,
+    0143_0009_L, 0143_0011_L, 0143_0012_L, 0143_0014_L, 0148_0001_L, 0148_0001_R, 0172_0001_R, 0172_0002_R, 0172_0003_L,
+    0172_0003_R, 0299_0001_L, 0299_0001_R, 0299_0002_L, 0299_0002_R, 0300_0001_R, 0300_0002_R, 0301_0001_L, 0301_0002_L,
+    0301_0002_R, 0313_0001_L, 0313_0001_R, 0313_0002_L, 0313_0002_R, 0316_0001_L, 0316_0001_R, 0316_0002_L, 0316_0002_R,
+    0317_0001_R]   # erosion-train ids that are segmentation val/test images (99); their crops and whole images are never requested
+  group_from: "re:^(?P<g>\\d{4})_"   # PatientID
+  holdout_namespace: null            # core keys the holdout by download_group ram_w600
+size_gb: 0.514
+notes: "800 internal RA radiographs (HMCRD, SCGH, HU), each with six joint-surface erosion scores agreed by three annotators. Highly
+  imbalanced: most joint surfaces score 0 and scores 3 and 5 are rare (Table 7b); the benchmark reports BE vs non-BE balanced
+  accuracy near chance (52.6 percent best), so the label space is hard. The registry has no rheumatology label space yet (screener:
+  'Rheumatology has no training coverage today'). size_gb is this entry's share (crops 0.137 GB + whole images 0.377 GB). Released
+  2025 on Hugging Face, an MMBU discovery host, about a year before MMBU curation; nc_hidden_only because of the NC-SA card licence.
+  Hash-dedup against all reference sets before use; a hit drops the whole patient."

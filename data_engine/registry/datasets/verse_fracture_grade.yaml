@@ -1,0 +1,147 @@
+# VerSe (MICCAI 2019/2020, TUM) spine CT: the Genant semiquantitative vertebral fracture grade of thoracolumbar vertebrae. Second
+# label space of the VerSe download (download_group verse, shared with verse_vertebrae, size counted once). Registry batch 5,
+# rank 5 (user 'defaults', 2026-11-27; the screener listed 'Genant fracture grade and type ... (Loeffler et al. 2020; confirm the
+# file at download)'). Written 2026-11-27 from the same primary sources as verse_vertebrae plus the OSF API metadata of
+# 4skx2/fracture_data/Genant_Fractures_thoracolumbar_reference.csv (name, size, md5, sha256, date only: the file was NOT read, so
+# its columns and value coding are unverified). No image, mask or label byte was downloaded.
+id: verse_fracture_grade
+name: "VerSe 2019 + 2020 (TUM spine CT): Genant semiquantitative fracture grade of thoracolumbar vertebrae, official training subjects"
+version: "VerSe-complete subject-based release (see verse_vertebrae.version) plus the grading table
+  fracture_data/Genant_Fractures_thoracolumbar_reference.csv on OSF node 4skx2 (11,823 bytes, md5 fadc7de0faa4ae6190ded9e9538fba73,
+  modified 2025-12-19 per the OSF API)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/anjany/verse
+  paper: https://doi.org/10.1148/ryai.2020190138
+  download_group: verse
+  download:
+    - method: http
+      ref: https://s3.bonescreen.de/public/VerSe-complete/dataset-verse19training.zip
+      filename: dataset-verse19training.zip
+      bytes: 6991481921
+      size_gb: 6.991
+      note: "Same object as verse_vertebrae (VerSe 2019 training folder, 67 subjects); fetched once for the group."
+    - method: http
+      ref: https://s3.bonescreen.de/public/VerSe-complete/dataset-verse20training.zip
+      filename: dataset-verse20training.zip
+      bytes: 11514076813
+      size_gb: 11.514
+      note: "Same object as verse_vertebrae (VerSe 2020 training folder; the 10 Glocker scans are never extracted)."
+    - method: http
+      ref: https://s3.bonescreen.de/public/VerSe-complete/info_and_license.zip
+      filename: info_and_license.zip
+      bytes: 11121
+      md5: 4b52a5a85c6326af7b559e28d08d0025
+      sha256: 92642df34e075c757ea4e901d9af79764462465e5c11e208d4e95e23d19512f2
+      size_gb: 0.000011
+      note: "Licence record of the release (readme.txt, license.txt, log-of-changes.txt)."
+    - method: http
+      ref: https://osf.io/download/zy68u/
+      filename: Genant_Fractures_thoracolumbar_reference.csv
+      bytes: 11823
+      md5: fadc7de0faa4ae6190ded9e9538fba73
+      sha256: 9859a382c65bb23c374db7e269a7e090a928e0f6ea3fe1510f42407e186b5629
+      size_gb: 0.000012
+      note: "The only fracture-grading file the release exposes (OSF API 2026-11-27: node 4skx2 'VerSe 2020 (subject based data
+        structure)', folder fracture_data/, one file, modified 2025-12-19). Liebl 2021 Usage Notes announced it: 'Additional
+        metadata e.g., additional anatomical ratings, fracture grading, bone mineral density measurements will be continuously
+        updated and published at the open science framework website 10.17605/OSF.IO/T98FZ'. Expected to hold per-vertebra Genant
+        grades (and possibly types) for subjects of both editions, keyed by subject and level; it may also list validation and
+        test subjects, whose rows are skipped. Plain CSV, nothing to extract; the OSF download link redirects to the OSF storage
+        host."
+license:
+  terms: "CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike 4.0 International) for the VerSe images, masks and the OSF metadata
+    tables, with the authors' request to cite three papers (section 3(a)(1)(A)(i) of the shipped license.txt). The 10 training
+    scans that VerSe took from a third-party dataset (Glocker's spine CT) are not part of this entry: their upstream licence is
+    stricter (verse_vertebrae needs_human 1), so they are never extracted"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "As verse_vertebrae.license.evidence (GitHub README @ 02b292b8: 'The data is provided under the [CC BY-SA 4.0
+    License](https://creativecommons.org/licenses/by-sa/4.0/), making it fully open-sourced.'; info_and_license.zip readme.txt: 'The
+    data is published under the licence CC BY-SA 4.0 (see licence.txt).'). The OSF node that holds the grading table: OSF API
+    https://api.osf.io/v2/nodes/4skx2/ (read 2026-11-27) - title 'VerSe 2020 (subject based data structure)', public, child of
+    t98fz whose readme.txt says 'The data is published under the licence CC BY-SA 4.0 (see licence.txt).' Loeffler et al. 2020
+    (doi:10.1148/ryai.2020190138, PMC8082364): 'Published under the creative commons license CC BY-SA 4.0, the data are hosted at
+    the open science framework' and 'Additionally, we provide the fracture classification for each vertebra in a spreadsheet
+    (Appendix E1 [supplement]).' Upstream terms of the excluded Glocker scans: https://biomedia.doc.ic.ac.uk/data/spine/ - 'This work
+    is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License.' (read 2026-11-27)"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Loeffler MT, Sekuboyina A, Jacob A, et al. A Vertebral Segmentation Dataset with Fracture Grading. Radiol Artif Intell
+    2(4):e190138 (2020), doi:10.1148/ryai.2020190138; Sekuboyina A, et al. VerSe: A Vertebrae labelling and segmentation benchmark
+    for multi-detector CT images. Med Image Anal 73:102166 (2021), doi:10.1016/j.media.2021.102166; Liebl H, et al. Sci Data 8:284
+    (2021), doi:10.1038/s41597-021-01060-0. Data: VerSe 2019 / 2020, doi:10.17605/OSF.IO/NQJYW and 10.17605/OSF.IO/T98FZ, CC BY-SA
+    4.0; reformatted planes and crops made by us"
+  generator: null                    # 'Image assessment was performed in consensus by two radiologists' (Loeffler 2020, VerSe 2019); the grader of VerSe 2020 rows is not documented
+  needs_human: "Advisory (tier A) plus one verification gate. (1) LABEL FILE UNVERIFIED: the CSV was located through the OSF API
+    but not read (registration rule: no data bytes). Before the adapter is written, read it and check: which subjects it covers
+    (VerSe 2019 only, or both editions), the level naming, and how grades are coded. The natives below are the paper's Genant grades
+    0-3; if the CSV codes them differently (e.g. 'mild' / 'moderate' / 'severe', or with fracture types such as wedge, biconcave,
+    crush), rename the natives to the CSV's verbatim values before any shard build (labels are outside the licence terms hash) and
+    register the type as a separate entry if wanted. If the CSV covers no training subject, reject this entry. (2) Only
+    thoracolumbar vertebrae were graded ('Only thoracolumbar vertebrae were evaluated, as fractures are rare and usually of
+    nonosteoporotic origin at the cervical spine', Loeffler 2020); cervical levels carry no grade and are never asked. (3) Glocker
+    scans excluded as in verse_vertebrae. (4) ShareAlike: same BY-SA group as verse_vertebrae."
+  permission: null
+split:
+  official:
+    train: "01_training of both editions (see verse_vertebrae.split.official.train; 67 + 51 TUM subjects); only vertebrae with a
+      grade row are records"
+    val: "02_validation of both editions: never downloaded"
+    test: "03_test of both editions: never downloaded; their rows in the CSV, if any, are skipped before any record is built"
+  use: [train]
+  group_key: subject_id
+  notes: "Same subjects, groups and holdout namespace (verse) as verse_vertebrae, so a subject takes the same side in both entries;
+    see verse_vertebrae.split.notes for the cross-edition duplicate check (355 distinct subjects, 0 split mismatches between the
+    MICCAI-format and subject-based releases). Grades are per vertebra; a record shows one graded thoracolumbar vertebra boxed on a
+    sagittal plane through it."
+tasks:
+  - type: grounded_box
+    label_source: "Genant grade of one thoracolumbar vertebra from Genant_Fractures_thoracolumbar_reference.csv (to be verified),
+      shown as the box around that vertebra's cross-section on a sagittal reformatted plane (from its *_seg-vert_msk.nii.gz
+      mask, as in verse_vertebrae)"
+  - type: grounded_mask
+    label_source: "the same vertebra's mask outline on the plane, with its Genant grade"
+labels:
+  - {native: "0", target: "no fracture", renderings: ["no fracture", "Genant grade 0"], synonyms: ["normal vertebra", "no vertebral fracture"], field: "Genant grade 0 (height loss below 20 percent), coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138 (PMC8082364) Assessment of Vertebral Fractures and BMD: 'Prevalent vertebral fractures were classified using the semiquantitative method by Genant et al'; Genant HK et al., J Bone Miner Res 8:1137-1148 (1993), grade 0 = normal"}
+  - {native: "1", target: "mild fracture", renderings: ["mild fracture", "Genant grade 1"], synonyms: ["mild vertebral fracture"], field: "Genant grade 1, coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138: 'vertebral fractures were graded as mild for a height loss >= 20% and < 25%'; 'Wedge type and grade 1 fractures predominated (Fig E3 [supplement])'"}
+  - {native: "2", target: "moderate fracture", renderings: ["moderate fracture", "Genant grade 2"], synonyms: ["moderate vertebral fracture"], field: "Genant grade 2, coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138: 'as moderate for a height loss of >= 25% and < 40%'"}
+  - {native: "3", target: "severe fracture", renderings: ["severe fracture", "Genant grade 3"], synonyms: ["severe vertebral fracture"], field: "Genant grade 3, coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138: 'and as severe for a height loss >= 40%'"}
+question:
+  options_name: "vertebral fracture grade"
+  context: "A sagittal reformatted computed tomography image of the adult human thoracolumbar spine"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: spine
+  stain: null                        # mixed contrast and non-contrast scans (verse_vertebrae)
+  per_class_overrides: {}
+  provenance: "As verse_vertebrae.metadata.provenance (doi:10.1148/ryai.2020190138: helical MDCT at 120 kVp, bone kernel;
+    doi:10.1038/s41597-021-01060-0: multi-vendor MDCT); thoracolumbar per the grading scope. Field values from the arXiv 2606.06696
+    taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/verse.py, mode fracture (shares loading, planes and windows with mode vertebrae)
+adapter_args:
+  status: "PROPOSED: verify on download. The grading CSV's columns, level naming and grade coding are unknown (needs_human 1);
+    the natives and grade_values below follow the paper until the file is read"
+  mode: fracture
+  grades_file: Genant_Fractures_thoracolumbar_reference.csv
+  grade_values: {"0": "0", "1": "1", "2": "2", "3": "3"}   # CSV value -> native; replace with the verified coding
+  levels: [T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, L1, L2, L3, L4, L5, L6]   # thoracolumbar only; level names via verse_vertebrae.adapter_args.level_names
+  train_subjects: "verse_vertebrae.adapter_args.train_subjects (identical lists; the adapter reads them from that entry)"
+  excluded_subjects: "verse_vertebrae.adapter_args.excluded_subjects (the 10 Glocker scans)"
+  plane: "sagittal plane through the graded vertebra's body centroid (Genant grading is read on sagittal reformations); box =
+    largest 2D component of that vertebra's mask on the plane; neighbours stay visible and unboxed"
+  ct_windows: [[400, 1800], [500, 2000], [300, 1500]]
+  holdout_namespace: verse
+size_gb: 18.506
+notes: "VerSe 2019 (Loeffler 2020): 141 patients, 1,725 vertebrae, 'Ninety-one patients had at least one osteoporotic vertebral
+  fracture', graded per level in consensus by two radiologists (5 and 17 years of experience); deformities and developmental
+  abnormalities such as Scheuermann disease were not graded as fractures. VerSe 2020 grading provenance is not documented beyond the
+  Usage Notes announcement. Classes are imbalanced (grade 0 dominates; grade 1 wedge fractures predominate among fractures). Adds
+  osteoporotic vertebral fracture grading on CT, absent from the registry (ribfrac covers rib fractures, garden_femoral_neck_ct
+  femoral neck fractures). Same download as verse_vertebrae (size counted once). Hash-dedup against the reference sets before use;
+  a hit drops the whole subject."

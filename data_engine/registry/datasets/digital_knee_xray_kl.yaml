@@ -1,0 +1,125 @@
+# Digital Knee X-ray Images (Gornale & Patravali, Rani Channamma University, Belagavi, India; Mendeley Data 2020): 1,650 knee
+# radiographs, each graded on the Kellgren-Lawrence scale by two medical experts (orthopaedic surgeons) independently. One label
+# space: KL grade 0-4, trained only where both experts agree. Registry batch 5, rank 7 (user 'defaults', checklist item 1,
+# 2026-11-27). Written 2026-11-27 from primary sources only: the Mendeley Data public API record t9ndx37v5h (licence, description,
+# file list with sizes and sha256), HTTP HEAD of both file links (302 to Mendeley's S3 bucket), the DataCite record of
+# doi:10.17632/t9ndx37v5h.1 and the authors' article (Gornale, Patravali, Hiremath, IJITEE 8(12), 2019,
+# doi:10.35940/ijitee.L3011.1081219, Table 2). No image or archive byte was downloaded.
+id: digital_knee_xray_kl
+name: "Digital Knee X-ray Images (Rani Channamma University) - Kellgren-Lawrence grade of knee radiographs, two-expert agreement"
+version: "Mendeley Data t9ndx37v5h version 1 (doi:10.17632/t9ndx37v5h.1, published 2020-06-23; the only version): MedicalExpert-I.rar
+  60,950,510 bytes, sha256 ae315cd0527259cb98a68e27e12d7ff315e37e5d8ef465630a9e751452795e0e; MedicalExpert-II.rar 60,952,212 bytes,
+  sha256 813585e02f5c3ad2d26e697a4e681a74c35bd40f439e76e9060ae1ea04a93f10"
+mmbu_source_risk: possible_source
+source:
+  url: https://data.mendeley.com/datasets/t9ndx37v5h/1
+  paper: https://doi.org/10.35940/ijitee.L3011.1081219
+  download_group: digital_knee_xray
+  download:
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/t9ndx37v5h/files/360517f1-54df-4d21-8077-1f4d0271dda3/file_downloaded
+      filename: MedicalExpert-I.rar
+      bytes: 60950510
+      sha256: ae315cd0527259cb98a68e27e12d7ff315e37e5d8ef465630a9e751452795e0e
+      size_gb: 0.061
+      note: "The 1,650 images as graded by expert I (size and sha256 from https://data.mendeley.com/public-api/datasets/t9ndx37v5h,
+        2026-11-27). HEAD: 302 to prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com. No login. RAR: no central
+        directory can be read before the download, so the layout (expected: one folder per KL grade) is checked after it."
+    - method: http
+      ref: https://data.mendeley.com/public-files/datasets/t9ndx37v5h/files/fc9452db-a1a3-4cbc-a862-fefa59e1989b/file_downloaded
+      filename: MedicalExpert-II.rar
+      bytes: 60952212
+      sha256: 813585e02f5c3ad2d26e697a4e681a74c35bd40f439e76e9060ae1ea04a93f10
+      size_gb: 0.061
+      note: "The same images as graded by expert II (same API record; same redirect host). Both archives are needed: the label of
+        an image is kept only when the two experts agree (adapter_args.label_rule)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Mendeley Data record"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://data.mendeley.com/public-api/datasets/t9ndx37v5h (landing page https://data.mendeley.com/datasets/t9ndx37v5h/1;
+    read 2026-11-27) - data_licence short_name 'CC BY 4.0', url 'http://creativecommons.org/licenses/by/4.0', description 'You can
+    share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if
+    changes were made'; publish_date 2020-06-23; institution Rani Channamma University; dataset description 'The dataset consists
+    of 1650 digital X-ray images of knee joint which are collected from well reputed hospitals and diagnostic centres. The X-ray
+    images are acquired using PROTEC PRS 500E X-ray machine. Original images are 8-bit grayscale image. Each radiographic knee X-ray
+    image is manually annotated /labelled as per Kellgren and Lawrence grades by 2 medical experts.' https://api.datacite.org/dois/10.17632/t9ndx37v5h.1
+    (read 2026-11-27) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'CC-BY-4.0'), issued
+    2020-06-23, publisher Mendeley. The authors' IJITEE article is itself CC BY-NC-ND 4.0 ('This is an open access article under
+    the CC-BY-NC-ND license'); that covers the article text only, none of which is reused."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Gornale SS, Patravali PU. Digital Knee X-ray Images. Mendeley Data, v1 (2020), doi:10.17632/t9ndx37v5h.1, licensed
+    under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); Gornale SS, Patravali PU, Hiremath PS. Detection of
+    Osteoarthritis in Knee Radiographic Images using Artificial Neural Network. IJITEE 8(12):2429-2434 (2019),
+    doi:10.35940/ijitee.L3011.1081219; images resized and re-encoded by us"
+  generator: null                    # KL grades assigned manually by two orthopaedic surgeons (IJITEE 2019)
+  needs_human: "Advisory, not a block (tier A). (1) LABEL RULE (decided here, task item 'decide and document the rule for the two
+    experts' KL grades'): an image is a record only when expert I and expert II give the same KL grade; images they grade
+    differently are dropped from training and from MSV. The article's Table 2 totals differ only between KL 0 and KL 1 (expert I
+    514 / 477, expert II 503 / 488; KL 2-4 identical at 232 / 221 / 206), so at least 11 images disagree and at most 1,639 of 1,650
+    can survive; more disagreements are possible if they cancel out in the totals, and only the paired archives tell. The adapter
+    reports the real agreement table. Fallback if
+    agreement were unexpectedly low (below 90 percent): stop and ask, do not switch to one expert silently. (2) Images are matched
+    across the two archives by file name, and by sha256 when names differ; an image present in only one archive is skipped. (3) No
+    patient ids are released and both knees of a patient may be separate images, so the holdout is approximate (split.notes)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "The record and the article publish no split (the article reports accuracies without a reusable partition). No patient id
+    exists, so group = image, joined into near-duplicate clusters (1023-bit long hash, union-find at a cutoff calibrated on the
+    download: left and right knees of one radiograph, or repeated exposures, must not straddle core's holdout). Holdout by group
+    hash under the download_group key, default fraction. The two archives hold the same images (one copy per expert), so pairing
+    happens before grouping and each image is one record."
+tasks:
+  - type: ungrounded_classification
+    label_source: "KL grade of the image in MedicalExpert-I.rar and in MedicalExpert-II.rar (expected: grade folders per archive;
+      verified on download), kept when both agree (adapter_args.label_rule)"
+labels:
+  - {native: "0", target: "Kellgren-Lawrence grade 0", renderings: ["Kellgren-Lawrence grade 0", "KL grade 0", "normal"], synonyms: ["KL 0", "KLG 0", "no osteoarthritis"], field: "agreed grade 0; expert I 514, expert II 503 images", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade0 (Normal OA)') and Table 2 ('Normal(G-0) 514 503'); Mendeley t9ndx37v5h description ('labelled as per Kellgren and Lawrence grades by 2 medical experts'); native string to be verified against the archive folder names"}
+  - {native: "1", target: "Kellgren-Lawrence grade 1", renderings: ["Kellgren-Lawrence grade 1", "KL grade 1", "doubtful"], synonyms: ["KL 1", "KLG 1"], field: "agreed grade 1; expert I 477, expert II 488 images", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade1 (Doubtful OA)') and Table 2 ('Doubtful(G-1) 477 488')"}
+  - {native: "2", target: "Kellgren-Lawrence grade 2", renderings: ["Kellgren-Lawrence grade 2", "KL grade 2", "mild"], synonyms: ["KL 2", "KLG 2"], field: "agreed grade 2; 232 images for both experts", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade2 (Mild OA)') and Table 2 ('Mild(G-2) 232 232')"}
+  - {native: "3", target: "Kellgren-Lawrence grade 3", renderings: ["Kellgren-Lawrence grade 3", "KL grade 3", "moderate"], synonyms: ["KL 3", "KLG 3"], field: "agreed grade 3; 221 images for both experts", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade3 (Moderate OA)') and Table 2 ('Moderate(G-3) 221 221')"}
+  - {native: "4", target: "Kellgren-Lawrence grade 4", renderings: ["Kellgren-Lawrence grade 4", "KL grade 4", "severe"], synonyms: ["KL 4", "KLG 4"], field: "agreed grade 4; 206 images for both experts", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade4 (Severe OA)') and Table 2 ('Severe(G-4) 206 206')"}
+question:
+  options_name: "Kellgren-Lawrence grade"
+  context: "A plain radiograph of the human knee joint"
+metadata:
+  medical_domain: [orthopedics, rheumatology, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Plain knee radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray,
+    fluoroscopy and mammography under x-ray); left null so Pass-2 training never supervises a wrong value (as fracatlas,
+    grazpedwri_dx)"
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "Mendeley t9ndx37v5h description ('digital X-ray images of knee joint ... acquired using PROTEC PRS 500E X-ray machine.
+    Original images are 8-bit grayscale'); doi:10.35940/ijitee.L3011.1081219 ('radiographic images of knee joints of OA patients are
+    collected from different hospitals', 'annotated by two different orthopedic surgeons'); domain orthopedics / rheumatology
+    (screener 'Orthopedics / Rheumatology') and radiology; body part 'knee' is in Fig. 3d of arXiv 2606.06696. Field values from the
+    taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/digital_knee_xray.py (module = download_group): pairs the two experts' copies and keeps agreed grades
+adapter_args:
+  status: "PROPOSED: verify on download (archive layout, grade folder names, image format and size, pairing between the two
+    archives, agreement table)"
+  archives: {expert_1: MedicalExpert-I.rar, expert_2: MedicalExpert-II.rar}   # each extracted into its own folder (fetch_config digital_knee_xray.extract.into_stem): identical member names would otherwise overwrite each other
+  label_rule: agreement              # record only when expert_1 grade == expert_2 grade; disagreements dropped and counted
+  pair_by: "file name, else sha256 of the image bytes"
+  expected_counts:                   # IJITEE 2019 Table 2, images per grade per expert; a different total (1,650 each) raises
+    expert_1: {"0": 514, "1": 477, "2": 232, "3": 221, "4": 206}
+    expert_2: {"0": 503, "1": 488, "2": 232, "3": 221, "4": 206}
+  grade_values: {"0": "0", "1": "1", "2": "2", "3": "3", "4": "4"}   # archive folder name -> native; fill in the verified folder names
+  holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-27: no Mendeley t9ndx37v5h or Rani Channamma entry)
+size_gb: 0.122
+notes: "1,650 knee radiographs from Indian hospitals and diagnostic centres (PROTEC PRS 500E), graded KL 0-4 by two orthopaedic
+  surgeons who 'examine 85 to 95' images per day (IJITEE 2019). The only clean route to knee-osteoarthritis KL grading on
+  radiographs in the registry: oaizib_cm_kl_grade (MRI, OAI-derived), mrnet_* and skm_tea_* are blocked or MRI-based, and the
+  OAI-derived Chen knee X-ray set (GMAI-MMBench, OmniMedVQA, Med-MAT) is excluded because OAI forbids third-party
+  redistribution. This set uses the same KL vocabulary. Source evidence: Med-MAT lists it (#49) and a Kaggle mirror exists (not
+  used); MMBU does not name it -> possible_source. Hash-dedup against all reference sets before use (docs/compliance.md section 4),
+  in particular against the knee images of GMAI-MMBench."

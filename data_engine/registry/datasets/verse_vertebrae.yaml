@@ -1,0 +1,228 @@
+# VerSe (Large Scale Vertebrae Segmentation Challenge, MICCAI 2019 and 2020; Technical University of Munich): multi-detector
+# spine CT with voxel-level vertebra masks and vertebral labels. This entry is the vertebral-level label space (C1-C7, T1-T12,
+# L1-L6, T13) of the subject-based 'VerSe-complete' release, official training folders of both editions; the Genant fracture
+# grade is verse_fracture_grade (one YAML = one label space). Registry batch 5, rank 5 (user 'defaults', checklist item 1,
+# 2026-11-27). Written 2026-11-27 from primary sources only: the GitHub README (anjany/verse @
+# 02b292b86021a8873043124982f5f58da9ba1cb8), the release's info_and_license.zip (readme.txt, log-of-changes.txt, license.txt;
+# 11,121 bytes, read as a licence page), HTTP HEAD and an S3 ListObjects of https://s3.bonescreen.de/public/VerSe-complete/
+# (names, sizes, ETags), the OSF API v2 (nodes nqjyw, t98fz and their children jtfa5, 4skx2, 923ap, b2wxj: folder and file
+# names, sizes and hashes only, plus their readme.txt / license.txt / log-of-changes.txt), the papers (Loeffler et al. 2020,
+# PMC8082364; Liebl et al. 2021, PMC8553749) and the Glocker spine dataset page https://biomedia.doc.ic.ac.uk/data/spine/.
+# No image, mask, centroid file or archive member was downloaded.
+id: verse_vertebrae
+name: "VerSe 2019 + 2020 (Large Scale Vertebrae Segmentation Challenge, TUM): vertebral level masks C1-L6 and T13 on spine CT, official training subjects"
+version: "VerSe-complete subject-based release at https://s3.bonescreen.de/public/VerSe-complete/ (S3 ListObjects 2026-11-27: 7 keys;
+  the six split zips Last-Modified 2022-11-17, info_and_license.zip 2022-11-28; its log-of-changes.txt ends '22-Nov-2022 JSK added
+  limited meta-data to the imaging files in json format'). The readme in that zip names it the patient-based format of OSF nodes
+  jtfa5 (VerSe 2019) and 4skx2 (VerSe 2020); subjects and splits below are from those nodes' folder listings (OSF API, 2026-11-27)"
+mmbu_source_risk: possible_source
+source:
+  url: https://github.com/anjany/verse
+  paper: https://doi.org/10.1016/j.media.2021.102166
+  download_group: verse
+  download:
+    - method: http
+      ref: https://s3.bonescreen.de/public/VerSe-complete/dataset-verse19training.zip
+      filename: dataset-verse19training.zip
+      bytes: 6991481921
+      size_gb: 6.991
+      note: "VerSe 2019 official training folder, subject-based (README 'Download' item 1; S3 multipart ETag
+        365fb00b3eaf63da43d0fbe3353db957-13, so no md5 is published). Per the OSF listing of the same folder
+        (jtfa5/dataset-verse19training/rawdata): 67 subjects = 80 image series (12 subjects sub-verse4NN hold 2-3 series each,
+        file entity 'split-verseNNN'). The validation and test zips of both editions (dataset-verse19validation.zip,
+        dataset-verse19test.zip, dataset-verse20validation.zip, dataset-verse20test.zip) are separate objects and are never refs.
+        Open HTTP (HEAD 200, Accept-Ranges bytes), fetched by the server."
+    - method: http
+      ref: https://s3.bonescreen.de/public/VerSe-complete/dataset-verse20training.zip
+      filename: dataset-verse20training.zip
+      bytes: 11514076813
+      size_gb: 11.514
+      note: "VerSe 2020 official training folder, subject-based (README item 4; multipart ETag 0519cf129d449e22fe11cbe1a849a527-21).
+        OSF listing of the same folder (4skx2/01_training/rawdata): 61 subjects = 51 new TUM subjects (sub-verse500 ...
+        sub-verse835) and 10 scans from Glocker's spine dataset (sub-gl003 ... sub-gl453), which are never extracted
+        (license.needs_human 1; fetch_config verse.extract.exclude). The 86 VerSe 2019 subjects that the MICCAI 2020 challenge
+        reused are not repeated here (split.notes)."
+    - method: http
+      ref: https://s3.bonescreen.de/public/VerSe-complete/info_and_license.zip
+      filename: info_and_license.zip
+      bytes: 11121
+      md5: 4b52a5a85c6326af7b559e28d08d0025
+      sha256: 92642df34e075c757ea4e901d9af79764462465e5c11e208d4e95e23d19512f2
+      size_gb: 0.000011
+      note: "readme.txt, license.txt (CC BY-SA 4.0 legal code), log-of-changes.txt of the release (read 2026-11-27; md5 equals the
+        single-part S3 ETag). Kept with the data as the licence record."
+license:
+  terms: "CC BY-SA 4.0 (Creative Commons Attribution-ShareAlike 4.0 International) for the VerSe images, masks and centroid
+    labels, with the authors' request to cite three papers (written into section 3(a)(1)(A)(i) of the shipped license.txt).
+    The 10 training scans that VerSe took from a third-party dataset (Glocker's spine CT) are not part of this entry: their
+    upstream licence is stricter (needs_human 1), so they are never extracted"
+  url: https://creativecommons.org/licenses/by-sa/4.0/
+  evidence: "https://github.com/anjany/verse/blob/02b292b86021a8873043124982f5f58da9ba1cb8/README.md (read 2026-11-27) - 'The data
+    is provided under the [CC BY-SA 4.0 License](https://creativecommons.org/licenses/by-sa/4.0/), making it fully open-sourced.'
+    and 'The rest of this repository is under the [MIT License]'. https://s3.bonescreen.de/public/VerSe-complete/info_and_license.zip
+    (2022-11-28; read 2026-11-27) readme.txt - 'The data is published under the licence CC BY-SA 4.0 (see licence.txt). When using
+    the data you must cite the three papers mentioned above.' and 'In VerSe 2020, there are also 30 scans contained from Glocker's
+    spine dataset, described here: https://biomedia.doc.ic.ac.uk/data/spine/ These scans are indicated by \"gl000\" as name tag.
+    We only use the CT data and created own annotations for this data.'; its license.txt is the CC BY-SA 4.0 legal code with
+    3(a)(1)(A)(i) reading 'identification of the creator(s) of the Licensed, in particular cite the appropriate papers in your
+    scientific work or commercial products' (byte-identical to OSF t98fz license.txt, sha256 6c49ad73...). OSF nqjyw readme.txt
+    (VerSe 2019) - 'The data is published under the license CC BY-SA 4.0 (see licence.txt).'; its license.txt (sha256
+    d8859033...) is the CC BY-SA 2.0 legal code instead (an inconsistency inside the 2019 node; both are BY-SA). Loeffler et al.
+    2020, doi:10.1148/ryai.2020190138 (PMC8082364) - 'Published under the creative commons license CC BY-SA 4.0, the data are hosted
+    at the open science framework (https://osf.io/nqjyw/).' Liebl et al. 2021, doi:10.1038/s41597-021-01060-0 (PMC8553749) - 'made
+    publicly available under the creative commons license CC BY-SA 4.0 hosted at the open science framework 10.17605/OSF.IO/T98FZ'
+    and Usage Notes 'Due to the medical nature of the data, it is published under the creative commons license CC BY-SA 4.0'.
+    Upstream terms of the Glocker scans: https://biomedia.doc.ic.ac.uk/data/spine/ (read 2026-11-27) - 'This work is licensed
+    under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International License.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Sekuboyina A, Bayat AH, Husseini ME, Loeffler M, Menze BM, et al. VerSe: A Vertebrae labelling and segmentation benchmark for multi-detector
+    CT images. Med Image Anal 73:102166 (2021), doi:10.1016/j.media.2021.102166; Loeffler MT, Sekuboyina A, Jacob A, et al. A
+    Vertebral Segmentation Dataset with Fracture Grading. Radiol Artif Intell 2(4):e190138 (2020), doi:10.1148/ryai.2020190138;
+    Liebl H, Schinz D, Sekuboyina A, et al. A computed tomography vertebral segmentation dataset with anatomical variations and
+    multi-vendor scanner data. Sci Data 8:284 (2021), doi:10.1038/s41597-021-01060-0. Data: VerSe 2019 (doi:10.17605/OSF.IO/NQJYW)
+    and VerSe 2020 (doi:10.17605/OSF.IO/T98FZ), CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/); reformatted
+    planes, windows and crops made by us"
+  generator: null                    # masks: in-house CNN pipeline, then manual correction by medical students and approval by a neuroradiologist (both papers); no text generator
+  needs_human: "Advisory, not a block (tier A). (1) GLOCKER SCANS (condition): the VerSe 2020 training folder holds 10 scans of
+    Glocker's spine dataset (sub-gl003, gl016, gl047, gl090, gl124, gl240, gl247, gl295, gl364, gl453 per the OSF listing; 'Unknown'
+    vendor rows of Liebl 2021 Table 1). VerSe made the annotations but the CT images are CC BY-NC-ND 4.0 at the source
+    (evidence), i.e. tier C (no-derivatives) for training. They are never written at extraction (fetch_config verse.extract
+    exclude '*sub-gl*' and two spelling variants) and the adapter refuses them; approving this row does not approve them.
+    (2) ShareAlike: CC BY-SA joins the BY-SA group the user accepted on 2026-11-27 (docs/compliance.md section 5); list VerSe with
+    the other BY-SA entries in the data disclosure (docs/licence_compatibility_2026-11-27.md) when the row is approved. (3) The
+    2019 OSF node ships the CC BY-SA 2.0 legal text while its readme, the paper and the 2022 release say CC BY-SA 4.0; recorded,
+    no effect on the tier."
+  permission: null
+split:
+  official:
+    train: "01_training of both editions in the subject-based release: VerSe 2019 'dataset-verse19training' 67 subjects (80 image
+      series; Loeffler 2020: 'training (80 image series, 862 vertebrae)') and VerSe 2020 '01_training' 61 subjects (51 TUM subjects
+      used here + 10 Glocker scans excluded). Lists in adapter_args.train_subjects"
+    val: "02_validation ('(Formerly) PUBLIC test data', README): VerSe 2019 37 subjects, VerSe 2020 80 subjects. Separate zips that
+      are never downloaded (evaluation only per the organizer clarification of 2026-10-19; not even needed for that)"
+    test: "03_test ('(Formerly) HIDDEN test data'): VerSe 2019 37 subjects, VerSe 2020 73 subjects. Separate zips, never
+      downloaded or opened"
+  use: [train]
+  group_key: subject_id
+  notes: "Cross-edition duplicates (task condition 'deduplicate patients present in both editions'). The MICCAI 2020 challenge
+    reused 86 VerSe 2019 subjects / 105 series (Liebl 2021: '300 subjects, including 86 subjects from VerSe 2019 and 214 new
+    subjects'). The subject-based release lists every patient once: checked 2026-11-27 on names only (OSF API listings), the six
+    split folders hold 355 distinct subject ids (VerSe 2019 67 / 37 / 37 = 141 patients; VerSe 2020 61 / 80 / 73 = 214 new
+    patients; no id in two folders), and every image series of both MICCAI-format releases (923ap: 80 / 40 / 40 series; b2wxj:
+    100 / 100 / 100 folders, 39 / 20 / 27 of them VerSe 2019 series) maps to a subject whose subject-based split has the same name
+    (0 mismatches, multi-series subjects resolved through their 'split-verseNNN' file names). So no training subject was a
+    validation or test case in either challenge, and no patient is listed twice. The adapter still (a) refuses any subject outside
+    adapter_args.train_subjects, (b) checks that no subject sits in both training folders, and (c) clusters near-duplicate volumes
+    across all 118 training subjects (long hash of rendered mid-sagittal planes) and merges their holdout groups, in case a patient
+    returns under a second id. Group = subject (sub-verseNNN; a multi-series subject sub-verse4NN is one group); core's group-hash
+    holdout under holdout_namespace verse, shared with verse_fracture_grade so a subject takes one side in both entries.
+    VerSe 2020 cases were selected for anatomical variants (6 lumbar vertebrae in 85 of 319 series, 13 thoracic in 6, Liebl Table 2),
+    so L6 and T13 are real classes here."
+tasks:
+  - type: grounded_mask
+    label_source: "derivatives/<subject>/*_seg-vert_msk.nii.gz voxel labels (README: '1-7: cervical spine: C1-C7', '8-19: thoracic
+      spine: T1-T12', '20-25: lumbar spine: L1-L6', '28: additional 13th thoracic vertebra, T13'; 26 sacrum and 27 coccyx are not
+      labelled), resampled with the CT onto sagittal and coronal reformatted planes; label set = the levels of the overlaid masks"
+  - type: grounded_box
+    label_source: "box around the cross-section of one vertebra (largest 2D connected component of its mask) on the rendered plane,
+      derived from the masks"
+  - type: detection
+    label_source: "box of the requested vertebral level on the rendered plane (one instance per level and image), derived from the
+      masks; K <= 10"
+labels:
+  - {native: "1", target: "C1 vertebra", renderings: ["C1 vertebra", "C1"], synonyms: ["atlas", "first cervical vertebra"], field: "mask value 1", provenance: "https://github.com/anjany/verse/blob/02b292b86021a8873043124982f5f58da9ba1cb8/README.md (Data: \"'label' corresponds to the vertebral label: 1-7: cervical spine: C1-C7\"); info_and_license.zip readme.txt (same list)"}
+  - {native: "2", target: "C2 vertebra", renderings: ["C2 vertebra", "C2"], synonyms: ["axis", "second cervical vertebra"], field: "mask value 2", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "3", target: "C3 vertebra", renderings: ["C3 vertebra", "C3"], synonyms: ["third cervical vertebra"], field: "mask value 3", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "4", target: "C4 vertebra", renderings: ["C4 vertebra", "C4"], synonyms: ["fourth cervical vertebra"], field: "mask value 4", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "5", target: "C5 vertebra", renderings: ["C5 vertebra", "C5"], synonyms: ["fifth cervical vertebra"], field: "mask value 5", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "6", target: "C6 vertebra", renderings: ["C6 vertebra", "C6"], synonyms: ["sixth cervical vertebra"], field: "mask value 6", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "7", target: "C7 vertebra", renderings: ["C7 vertebra", "C7"], synonyms: ["seventh cervical vertebra", "vertebra prominens"], field: "mask value 7", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "8", target: "T1 vertebra", renderings: ["T1 vertebra", "T1"], synonyms: ["first thoracic vertebra"], field: "mask value 8", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "9", target: "T2 vertebra", renderings: ["T2 vertebra", "T2"], synonyms: ["second thoracic vertebra"], field: "mask value 9", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "10", target: "T3 vertebra", renderings: ["T3 vertebra", "T3"], synonyms: ["third thoracic vertebra"], field: "mask value 10", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "11", target: "T4 vertebra", renderings: ["T4 vertebra", "T4"], synonyms: ["fourth thoracic vertebra"], field: "mask value 11", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "12", target: "T5 vertebra", renderings: ["T5 vertebra", "T5"], synonyms: ["fifth thoracic vertebra"], field: "mask value 12", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "13", target: "T6 vertebra", renderings: ["T6 vertebra", "T6"], synonyms: ["sixth thoracic vertebra"], field: "mask value 13", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "14", target: "T7 vertebra", renderings: ["T7 vertebra", "T7"], synonyms: ["seventh thoracic vertebra"], field: "mask value 14", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "15", target: "T8 vertebra", renderings: ["T8 vertebra", "T8"], synonyms: ["eighth thoracic vertebra"], field: "mask value 15", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "16", target: "T9 vertebra", renderings: ["T9 vertebra", "T9"], synonyms: ["ninth thoracic vertebra"], field: "mask value 16", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "17", target: "T10 vertebra", renderings: ["T10 vertebra", "T10"], synonyms: ["tenth thoracic vertebra"], field: "mask value 17", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "18", target: "T11 vertebra", renderings: ["T11 vertebra", "T11"], synonyms: ["eleventh thoracic vertebra"], field: "mask value 18", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "19", target: "T12 vertebra", renderings: ["T12 vertebra", "T12"], synonyms: ["twelfth thoracic vertebra"], field: "mask value 19", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "20", target: "L1 vertebra", renderings: ["L1 vertebra", "L1"], synonyms: ["first lumbar vertebra"], field: "mask value 20", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "21", target: "L2 vertebra", renderings: ["L2 vertebra", "L2"], synonyms: ["second lumbar vertebra"], field: "mask value 21", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "22", target: "L3 vertebra", renderings: ["L3 vertebra", "L3"], synonyms: ["third lumbar vertebra"], field: "mask value 22", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "23", target: "L4 vertebra", renderings: ["L4 vertebra", "L4"], synonyms: ["fourth lumbar vertebra"], field: "mask value 23", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "24", target: "L5 vertebra", renderings: ["L5 vertebra", "L5"], synonyms: ["fifth lumbar vertebra"], field: "mask value 24", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "25", target: "L6 vertebra", renderings: ["L6 vertebra", "L6"], synonyms: ["sixth lumbar vertebra", "supernumerary lumbar vertebra"], field: "mask value 25 (enumeration variant: 85 of the 319 VerSe 2020 series have 6 lumbar vertebrae, 28 of them in the public training subset, Liebl 2021 Table 2)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); doi:10.1038/s41597-021-01060-0 Table 2 ('6 lumbar vertebrae (n) 29 / 38 / 28 / 85')"}
+  - {native: "28", target: "T13 vertebra", renderings: ["T13 vertebra", "T13"], synonyms: ["thirteenth thoracic vertebra", "supernumerary thoracic vertebra"], field: "mask value 28 (VerSe 2019 readme: 'not present in this dataset'; 6 VerSe 2020 series have 13 thoracic vertebrae, 2 in the public training subset, Liebl 2021 Table 2)", provenance: "anjany/verse README @ 02b292b8 (Data: '28: additional 13th thoracic vertebra, T13'); doi:10.1038/s41597-021-01060-0 Table 2 ('13 thoracic vertebrae (n) 2 / 2 / 2 / 6')"}
+question:
+  options_name: "vertebral level"
+  context: "A sagittal or coronal reformatted computed tomography image of the adult human spine"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: ct
+  submodality: spiral ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: spine
+  stain: null                        # mixed: 'some scans were performed after administration of either both oral ... and intravenous ... contrast medium or only intravenous contrast material' (Loeffler 2020); contrast is not recorded per scan, so none is asserted
+  per_class_overrides: {}
+  provenance: "doi:10.1148/ryai.2020190138 (PMC8082364) CT Imaging: 'Image data were acquired with all scanners in helical mode with a
+    peak tube voltage of 120 kVp, a slice thickness of 0.9-1 mm' (Philips Brilliance 64, iCT 256, IQon; Siemens Somatom Definition
+    AS/AS+), patients older than 30 years, mean age 66.1; doi:10.1038/s41597-021-01060-0 (PMC8553749): 'Subjects older than 18 years',
+    multidetector CT from Philips, Siemens, Toshiba and GE, edge-enhancing (bone kernel) reconstructions, 'Part of these examinations
+    was carried out with additional administration of oral and/or intravenous contrast medium'. 'spiral ct' = taxonomy synonym
+    'helical ct'; domain orthopedics (screener domain 'Orthopedics / Rheumatology') and radiology. Field values from the arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); body_part free text"
+adapter: custom                      # PROPOSED data_engine/adapters/custom/verse.py (module = download_group), mode vertebrae, shared with verse_fracture_grade; model on data_engine/adapters/custom/spine_mets_ct_seg.py (sagittal/coronal planes with anchored level runs)
+adapter_args:
+  status: "PROPOSED: verify on download. Nothing below is measured yet: member names, the dir-orient file naming, centroid JSON
+    layout, label values present and per-level counts are checked on the extracted training folders before the adapter is written"
+  mode: vertebrae
+  root: "<raw>/verse/ after extraction (expected per the release readme: <split>/rawdata/sub-<id>/sub-<id>_dir-orient_ct.nii.gz,
+    sub-<id>_dir-orient_ct.json; <split>/derivatives/sub-<id>/sub-<id>_dir-orient_seg-vert_msk.nii.gz,
+    *_seg-subreg_ctd.json, *_seg-vert_snp.png; multi-series subjects add a 'split-verseNNN' entity)"
+  train_subjects:
+    verse19: [verse004, verse005, verse006, verse007, verse008, verse009, verse014, verse015, verse031, verse033, verse034, verse036,
+      verse043, verse046, verse048, verse051, verse056, verse060, verse061, verse063, verse064, verse065, verse068, verse072,
+      verse074, verse075, verse076, verse082, verse088, verse091, verse096, verse097, verse100, verse102, verse104, verse105,
+      verse107, verse111, verse112, verse113, verse122, verse127, verse133, verse134, verse135, verse137, verse139, verse141,
+      verse145, verse146, verse151, verse152, verse207, verse254, verse257, verse401, verse402, verse403, verse405, verse406,
+      verse407, verse408, verse409, verse410, verse411, verse413, verse415]
+    verse20: [verse500, verse503, verse504, verse506, verse507, verse510, verse514, verse518, verse519, verse521, verse525, verse527,
+      verse532, verse533, verse534, verse535, verse536, verse537, verse539, verse541, verse542, verse544, verse557, verse561,
+      verse564, verse565, verse577, verse581, verse584, verse586, verse588, verse593, verse594, verse596, verse605, verse619,
+      verse629, verse631, verse641, verse642, verse646, verse807, verse808, verse811, verse818, verse820, verse823, verse824,
+      verse825, verse833, verse835]
+  excluded_subjects: [gl003, gl016, gl047, gl090, gl124, gl240, gl247, gl295, gl364, gl453]   # Glocker scans in VerSe 2020 01_training (upstream CC BY-NC-ND 4.0): never extracted; the adapter raises if one is on disk
+  subject_lists_evidence: "OSF API v2 folder listings read 2026-11-27 (names only): jtfa5/dataset-verse19training/rawdata (67),
+    4skx2/01_training/rawdata (61 = 51 + 10 sub-gl*); multi-series training subjects sub-verse401-403, 405-411, 413, 415 hold the
+    series verse201, 202, 208, 212, 214, 215, 223, 226, 227, 232, 239, 243, 251, 253, 255, 258, 259, 261, 262, 265, 266, 267, 270,
+    272, 275 (file entity 'split-verseNNN')"
+  never_open: ["*validation*", "*test*", "*sub-gl*"]   # never downloaded or extracted; the adapter raises if a path like these is below its root
+  level_names: {1: C1, 2: C2, 3: C3, 4: C4, 5: C5, 6: C6, 7: C7, 8: T1, 9: T2, 10: T3, 11: T4, 12: T5, 13: T6, 14: T7, 15: T8, 16: T9, 17: T10, 18: T11, 19: T12, 20: L1, 21: L2, 22: L3, 23: L4, 24: L5, 25: L6, 28: T13}   # README label list; any other mask value raises (26/27 sacrum/coccyx are documented as unlabelled)
+  level_rule: "Levels follow the authors' rib-based rule (VerSe 2019 readme 'Labeling rules'; Liebl 2021: a vertebra with at least
+    one rib > 38 mm is thoracic, free vertebrae below are lumbar, Castellvi III/IV transitional vertebrae fused with the sacrum are
+    not segmented; 'If T1 is not present in the scan ... the thoracic spine is considered to have 12 vertebrae'). A level name is
+    only answerable from the image when the rendered run includes an anchor: C1/C2 at the skull base, or the sacrum under the last
+    lumbar vertebra (spine_mets_ct_seg anchor_view_mm logic). Runs that contain T13 or L6 must show the whole thoracolumbar
+    junction and the sacrum; runs without an anchor are skipped"
+  ct_windows: [[400, 1800], [500, 2000], [300, 1500]]   # bone windows [center, width] HU, as spine_mets_ct_seg
+  holdout_namespace: verse
+  near_dup_check: "long hash of the rendered mid-sagittal plane per series across the 118 training subjects; a pair below the
+    calibrated near-copy cutoff merges the two subjects' groups (split.notes)"
+size_gb: 18.506
+notes: "Multi-detector spine CT of 355 patients from TUM (Klinikum rechts der Isar) and imported external studies, 374 series in all
+  (README: 'a large scale, multi-detector, multi-site, CT spine dataset consisting of 374 scans from 355 patients'); this entry uses
+  the 118 TUM training subjects of both editions (67 subjects / 80 series + 51 subjects, series counted on download). Masks were produced by a CNN pipeline and corrected
+  voxel-wise, then approved by a neuroradiologist; only 'free' vertebrae are labelled (no sacrum, no coccyx, no Castellvi III/IV
+  transitional vertebrae). Adds whole-spine level identification including cervical levels and enumeration variants (L6, T13),
+  which spine_mets_ct_vertebrae (T1-L5, metastatic spines) and totalsegmentator_ct lack. size_gb is the transfer of the two training
+  zips (the Glocker members are skipped at extraction; kept share measured on download). Source evidence: GMAI-MMBench lists VerSe
+  2019 and VerSe 2020 among its sources (screener, batch 5 doc), SA-Med2D-20M and SAT-DS reuse it; MMBU does not name it ->
+  possible_source. Hash-dedup every rendered plane against the reference sets before use (docs/compliance.md section 4); a hit drops
+  the whole subject."
