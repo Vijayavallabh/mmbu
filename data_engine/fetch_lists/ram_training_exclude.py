@@ -21,9 +21,10 @@ They are found from file names and training-row identity columns only, as the st
 training ids per task are the RAM-W600 allow list (raw/ram_w600/_fetch/hf/allow_ids.json, built from the names-only HF
 listing), the validation and test images per task are names of the ram_test member list
 (raw/ram_reference/_fetch/ram_test_members.json, names only; EXT_* external-centre names are not patients of the internal
-centres), and the Metadata.xlsx PatientID of every training study (an identity column; rows are filtered to training
-studies as they are read) must equal the training ids' prefix. No validation or test row of any table is read, and the
-file holds patient groups and training ids only, never a validation or test identifier.
+centres), and the Metadata.xlsx PatientID of every training study must equal the training ids' prefix (the stager's
+xlsx_columns reads the two identity columns 'Mapped Image Stem' and 'PatientID' only, and the rows are filtered to the
+training studies before any other use). No score or other clinical column is read, no validation or test row is used, and
+the file holds patient groups and training ids only, never a validation or test identifier.
 """
 from __future__ import annotations
 
@@ -70,8 +71,9 @@ def cross_task(train: dict[str, set[str]], vt: dict[str, set[str]]) -> dict[str,
 
 
 def check_patient_ids(train_ids: set[str], metadata: Path = METADATA) -> int:
-    """Metadata.xlsx PatientID (identity column) of every training study equals the training ids' four-digit prefix; rows
-    are filtered to the training studies as they are read. Returns the number of training studies checked."""
+    """Metadata.xlsx PatientID of every training study equals the training ids' four-digit prefix. Only the identity
+    columns 'Mapped Image Stem' and 'PatientID' are read, and the rows are filtered to the training studies before any
+    other use. Returns the number of training studies checked."""
     from data_engine.decontam.stage_ram_test import xlsx_columns
     stems = {i[:9] for i in train_ids}
     rows = {r["Mapped Image Stem"]: r["PatientID"]
