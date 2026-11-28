@@ -2146,6 +2146,43 @@ otitismediakpj:
     # 'Training-validation' pool); the member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store"]
+cellcognition_demo:
+  extract:
+    manual_reviewed: true
+    # members lists checked 2026-11-28 (the eight archives placed from the registered refs through the downloader's own
+    # assert_download_allowed + fetch_http, each equal to its registered bytes; --local wrote <archive>.members.txt). Every
+    # archive is a plain zip (unencrypted, every name safe); one top folder per archive (plus __MACOSX in three classifier zips):
+    #   classifier zips, <root>/samples/<class>/P<pos>_T<frame>_X<x>_Y<y>__img.png   gallery crops, KEEP: GalT_10x_MD_exp835
+    #     797, H2b_20x_MD_exp911 1,011, H2b_10x_MD_exp835 695, PCNA_10x_MD1_MO_exp090_shift 1,266, Tub_20x_MD_exp911 699
+    #     (per-class counts = the registry's adapter_args.expected_counts)
+    #   the same folders' __msk.png contour masks (one per crop; software output)                       4,468 SKIP
+    #   <root>/class_definition.txt, annotations/ (CellCounter .xml / .tsv marker files), data/ (features.arff,
+    #     features.model, .range, .sparse, .samples.txt, .confusion.txt)                                  43 KEEP
+    #   __MACOSX/ resource forks (GalT 4, H2b_10x 3, PCNA 4)                                               11 SKIP
+    #   raw-frame zips, <folder>/<position>/..._C{gfp,rfp}...tif: H2b_GalT_MD10x_exp835_classifier/0055 481 + 481,
+    #     H2b_aTub_MD20x_exp911_classifier/{0013,0037,0046} 206 + 206 each, H2b_PCNA_MD10x_MOexp90_classifier/P0015__B10__S01
+    #     240 + 240 (LZW TIFF, 1392 x 1040; 8-bit, the exp090 PCNA frames 16-bit)                         2,678 KEEP
+    # No member is test or validation material (no split word, train / test / val / eval / hold / fold, in any name; the demo
+    # release has no split), so no split glob matches and none needed narrowing. Keep 7,189 / skip 4,479 of 11,668 file members.
+    # Extracted by --local 2026-11-28 19:04 (7,189 written). The eight archives were deleted from _downloads after compact
+    # --verify passed for all four entries (2026-11-28; .done, .members.txt and the log kept; caches rebuilt and re-verified
+    # on the new raw fingerprint): re-place them from the registered refs (place-and-list as above) before any --local rerun.
+    # CellCognition demo data (registry cellcognition_golgi, cellcognition_h2b, cellcognition_pcna, cellcognition_tubulin;
+    # approved 2026-11-28 with the data owner's written permission, license.permission). Eight http refs on
+    # gerlichlab.imba.oeaw.ac.at (HEAD 2026-11-28: HTTP 200, sizes equal the registered bytes): five classifier zips
+    # (GalT_10x_MD_exp835, H2b_20x_MD_exp911, H2b_10x_MD_exp835, PCNA_10x_MD1_MO_exp090_shift, Tub_20x_MD_exp911; 2.9-5.1 MB
+    # each: samples/<class>/ crops, annotations/, data/, class_definition.txt) and three raw-frame zips
+    # (H2b_GalT_MD10x_exp835_classifier 758 MB, H2b_aTub_MD20x_exp911_classifier 943 MB, H2b_PCNA_MD10x_MOexp90_classifier
+    # 459 MB; two-channel TIFF frames of the annotated positions, used for the channel check). LIST-FIRST group: the files are
+    # placed in raw/cellcognition_demo/_downloads/ through the downloader's own ledger gate (assert_download_allowed and
+    # fetch_http on each registered ref, bytes checked against the ref), then `data_engine.download --local
+    # cellcognition_golgi` writes <archive>.members.txt; nothing is extracted before those lists have been compared with
+    # these rules and manual_reviewed set to true. The demo release has no split (no test or validation material is
+    # described anywhere), so the split globs are guards written before any member name was seen; the validation globs match
+    # only a path component that STARTS with val / Val / VAL. '*__msk.png' skips CellCognition's own segmentation-contour
+    # masks (software output, not human labels; no entry uses them); macOS resource forks are skipped.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*__msk.png", "__MACOSX",
+              "*/__MACOSX", "*/.DS_Store", ".DS_Store"]
 herlev:
   extract:
     manual_reviewed: true
@@ -2162,7 +2199,9 @@ herlev:
     #     members have the same relative names, CRC-32 and sizes, read in memory 2026-11-28)            1 SKIP (redundant)
     # No member is test or validation material (no split word, train / test / val / eval / hold / fold, in any name; the
     # release has no split), so no split glob matches; '*/New database pictures.zip' was added at this review. 1,838 keep /
-    # 1 skip.
+    # 1 skip. Extracted by --local 2026-11-28 18:38 (1,838 written). smear2005.zip was deleted from _downloads after compact
+    # --verify passed for herlev_pap_smear (2026-11-28; .done, .members.txt and the log kept; cache rebuilt and re-verified
+    # on the new raw fingerprint): re-place it from the registered ref before any --local rerun.
     # Herlev / DTU Pap smear database, New Pap-smear Database (registry herlev_pap_smear; approved 2026-11-28 with the data
     # owner's written permission, license.permission): smear2005.zip from the MDE-Lab downloads page (89,310,390 bytes,
     # Last-Modified 2016-11-22; no checksum published). LIST-FIRST group: the file is placed in raw/herlev/_downloads/
