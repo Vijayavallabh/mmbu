@@ -90,6 +90,16 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
     accepted that risk.
   - The released models are licensed CC BY-NC-SA 4.0, matching the non-commercial majority of the data. The tension is
     disclosed in the data disclosure (`docs/licence_compatibility_2026-11-27.md`).
+- **BTCV-Cervix exception (user ruling 2026-11-28):** the cervix part of the MICCAI 2015 challenge "Multi-Atlas Labeling
+  Beyond the Cranial Vault" (Synapse syn3193805, folder syn3378972; planning CTs from Erasmus MC) is trained on although
+  no licence is stated.
+  - The challenge released its training data to registered participants "under the conditions of the data sponsors", but
+    no conditions were ever published. The Rules page covers only challenge entries.
+  - Synapse lists no access requirement for the project or the Cervix folder (API, checked 2026-11-28).
+  - This is a user-approved exception to the "unclear terms" rule of tier C, for this dataset only. It does not extend to
+    the abdomen part.
+  - Only the 30 official training subjects (`RawData/Training`) are used. The 20 testing subjects and the
+    training-to-testing registration data are never extracted. The use is disclosed.
 - **Denylisted mirrors** are listed in `configs/denylist.yaml`.
 
 ## 6. Synthetic data and external APIs

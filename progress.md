@@ -1170,3 +1170,19 @@
   validation subset was published). The 160 'Testing' images are never trained on: they become the chile_ear_test
   reference set (hashed, then deleted). To do at merge: record the ruling in the YAML split.notes (not hashed) and
   disclose it in docs/training_data_inventory.md.
+- 2026-11-28 03:00 USER decisions:
+  - RAM-H1200 (batch-5 rank 68): the user accepted the Hugging Face gate of TokyoTechMagicYang/RAM-H1200-v1 (public
+    since 2026-05-04; the server account has access, auth_check OK). Approved under the batch-5 defaults (item 6, a
+    condition I can check: Metadata.xlsx third-party image sources; keep internal-site images only). Registration,
+    download and adapters go to a builder together with the RAM-W600 adapters (RAM-W600 download running since 02:50,
+    logs/download_ram_w600.log).
+  - RUS-CHN (batch-5 rank 8): "yes", accepting the provenance caveat (CC0 declared by an individual AI Studio uploader;
+    image source not stated; mmbu_source_risk possible_source). The user downloads arthrosis.zip (or clones
+    git.aistudio.baidu.com/181096/SnGEHZ4Q with their own access token) into raw/rus_chn/_downloads/.
+  - BTCV-Cervix (batch-5 rank 60): "proceed to use". Synapse API (2026-11-28): no access requirement on syn3193805 or
+    the Cervix folder syn3378972; the wiki Rules page has no data-use terms; the Data page says training data were
+    released "under the conditions of the data sponsors", and none were published. Recorded as a user-approved
+    exception to the tier-C "unclear terms" rule in docs/compliance.md section 5 (this dataset only, not the abdomen
+    part: AMOS22, FLARE22, TotalSegmentator and WORD already cover its 13 organs). The user downloads
+    CervixRawData.zip (2.1 GB; never Cervixx.zip or CervixRegData) into raw/btcv_cervix/_downloads/; only
+    RawData/Training (30 subjects) is extracted.
