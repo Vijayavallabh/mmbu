@@ -71,7 +71,13 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   approved archive FETAL_PLANES_ZENODO.zip into a reference-only folder, hashed, then deleted). The FOCUS four-chamber
   set and the large-scale fetal head biometry set re-annotate FETAL_PLANES_DB images from both partitions under new
   file names, so a test image can reappear in a training set. Matching training images are dropped, and both sets
-  enter training only after that dedup.
+  enter training only after that dedup. Added 2026-11-28 (user approval): the official validation and test images of
+  both RAM releases (`ram_test`: RAM-W600 and RAM-H1200-v1, images only, fetched read-only from the gated Hugging Face
+  repositories the user's account was granted, into a reference-only folder, hashed, then deleted). The two releases
+  come from one group and share radiographs, but their splits were drawn independently, so a training image of one
+  release can be a validation or test image of the other. If the releases store a shared radiograph at different
+  framings, the match adds a crop-tolerant check, because whole-image hashes miss crops. Matching training items are
+  dropped as whole groups, and the RAM entries enter training only after that dedup.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.

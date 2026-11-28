@@ -1339,3 +1339,9 @@
     approval), then whole-group dedup.
   - Coordinator decision: the TUOMC hands (RAM-W600 patients 0172, 0174, 0175; 14 training hands) stay excluded, since
     the paper does not name TUOMC as an internal centre. Raw for both releases is kept until the overlap is resolved.
+- 2026-11-28 07:55 USER approval: ram_test reference set (compliance section 4 amended). Both RAM releases' official
+  validation and test images are fetched read-only from the gated HF repos into a reference-only folder, hashed (with
+  a crop-tolerant check if shared radiographs differ in framing), then deleted. RAM training items matching them are
+  dropped as whole groups before the training holds lift.
+  - Three reference sets now await staging: chile_ear_test (archive on disk), ram_test (val/test fetch), and fpdb_test
+    (waits for the user's FETAL_PLANES_ZENODO.zip).
