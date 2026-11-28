@@ -1274,3 +1274,17 @@
     - Lizard (CoNIC) via a grand-challenge join;
     - a PANDA mask-based subset;
     - screening UAAL and Spiner.
+- 2026-11-28 03:30 Round-2 ingestion checks (`download --local`): all 10 groups passed bytes and md5, and member lists
+  were written. Notable member counts:
+  - EBTC: 2 of 1,756 members pass, because images stay excluded until the split column is read;
+  - CystoDS: the project zip is 612 MB against a 1.63 GB file listing, so it must be checked;
+  - HtK: 45 of 2,314 members pass (the 15 training WSIs);
+  - SegSperm: 865 of 1,333 pass.
+  - Raw space released under the standing OK, after compact --verify for every entry:
+    - BRACS raw (45.86 GB) and OtitisMediaKPJ raw (0.13 GB), via compact --release-raw;
+    - CATARACTS Videos.zip (126.5 GB, which also held the never-extracted test videos); the extracted 21 training
+      videos are kept (raw/cataracts/_downloads/Videos.zip.released.txt);
+    - lld_mmri and edd2020 were refused by the tool (deferred refs in their last download log) and stay.
+    - raw went from 370 GB to 210 GB.
+  - Round-2 build workflow w3o4r0moy launched: 4 builders (ENT: cenbi, otomatch, bagls; uro: ebtc, cystods,
+    open_kidney_us; kidpath: kpis2024, hubmap_htk; orthoandro: ctpelvic1k, segsperm), each with an independent verifier.
