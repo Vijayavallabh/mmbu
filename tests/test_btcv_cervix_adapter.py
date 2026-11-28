@@ -1,7 +1,8 @@
 """BTCV-Cervix (btcv_cervix): split guards decided before any read (a Testing case and a test_ids case are never opened),
-missing delineations recorded as unknown and never outlined, the uterus and anterior-posterior checks, the superior slice
-limit, the layout guards, the fetch_config member rules on realistic names, and the registry entry with its ledger
-approval. The real-data test runs once CervixRawData.zip has been reviewed and extracted."""
+missing delineations recorded as unknown and never outlined, the prone-header turn followed by the uterus and
+anterior-posterior checks (a prone header that is not turned is skipped), the superior slice limit, the layout guards, the
+fetch_config member rules, and the registry entry with its ledger approval. The real-data test (while the extracted
+training files are on disk) checks the 30 training headers and the prone turn on real label maps."""
 import copy
 import pickle
 from collections import Counter
@@ -23,9 +24,13 @@ NATIVES = {"bladder", "uterus", "rectum", "small bowel"}
 LIMIT_Z = 7                                       # highest bladder / uterus / rectum slice of the synthetic cases
 
 
-def _case(raw: Path, folder: str, cid: str, organs=(1, 2, 3, 4), flip_ap: bool = False) -> None:
+SUPINE = set(ARGS["supine_ids"])
+
+
+def _case(raw: Path, folder: str, cid: str, organs=(1, 2, 3, 4), flip_ap: bool = False, stored_turned=None) -> None:
     """A 40 x 40 x 12 case with an LPS affine (stored y grows towards the patient's back, as in DICOM-derived NIfTI):
-    bladder in front of the uterus, rectum behind it, small bowel above them."""
+    bladder in front of the uterus, rectum behind it, small bowel above them. Like the real headers, a prone case (an id
+    not on supine_ids) is stored turned 180 degrees about the long axis unless stored_turned is False."""
     lab = np.zeros((40, 40, 12), np.uint8)
     img = np.full(lab.shape, -1000, np.int16)
     img[2:38, 2:38] = 40
@@ -37,6 +42,8 @@ def _case(raw: Path, folder: str, cid: str, organs=(1, 2, 3, 4), flip_ap: bool =
     for v in (4, 1, 2, 3):
         if v in organs:
             lab[boxes[v]] = v
+    if (cid not in SUPINE) if stored_turned is None else stored_turned:
+        lab, img = np.ascontiguousarray(lab[::-1, ::-1, :]), np.ascontiguousarray(img[::-1, ::-1, :])
     aff = np.diag([-1.0, -1.0, 2.5, 1.0])
     d = raw / ARGS["root"] / folder
     for sub, arr, name in (("img", img, f"{cid}-Image.nii.gz"), ("label", lab, f"{cid}-Mask.nii.gz")):
@@ -46,10 +53,11 @@ def _case(raw: Path, folder: str, cid: str, organs=(1, 2, 3, 4), flip_ap: bool =
 
 def make_raw(tmp: Path) -> Path:
     raw = tmp / "raw"
-    _case(raw, "Training", "0507688")                                  # complete, prone
+    _case(raw, "Training", "0507688")                                  # complete, prone (stored turned, as real)
     _case(raw, "Training", "1577656", organs=(1, 2, 3))                # supine on the page; small bowel not delineated
     _case(raw, "Training", "2222222", flip_ap=True)                    # bladder behind the rectum: skipped whole
     _case(raw, "Training", "3333333", organs=(1, 3, 4))                # no uterus: skipped whole
+    _case(raw, "Training", "5555555", stored_turned=False)             # prone id whose header is NOT turned: skipped whole
     for folder, cid in (("Testing", "1258230"), ("Training", "4444444")):   # official test / test_ids: never opened
         (raw / ARGS["root"] / folder / "img").mkdir(parents=True, exist_ok=True)
         (raw / ARGS["root"] / folder / "img" / f"{cid}-Image.nii.gz").write_bytes(b"not a volume")
@@ -59,7 +67,7 @@ def make_raw(tmp: Path) -> Path:
 def entry(**over):
     e = copy.deepcopy(ENTRY)
     e["adapter_args"].update({"workers": 1, "min_area": 30, "box_min_area": 16, "speck_area": 4,
-                              "expected_train_cases": 4, "test_ids": ["4444444"], **over})
+                              "expected_train_cases": 5, "test_ids": ["4444444"], **over})
     return e
 
 
@@ -75,8 +83,8 @@ def test_records_guards_and_unknown_delineations(tmp_path):
     raw = make_raw(tmp_path)
     st = Counter()
     recs = list(iter_dataset(entry(), raw, tmp_path / "w", st, source="raw"))
-    assert st["skipped_split:test"] == 2 and st["cases:train"] == 4
-    assert st["skip:anterior_posterior"] == 1 and st["ap_fail:1/3"] == 1 and st["skip:no_required_label"] == 1
+    assert st["skipped_split:test"] == 2 and st["cases:train"] == 5 and st["cases_prone"] == 4 and st["cases_supine"] == 1
+    assert st["skip:anterior_posterior"] == 2 and st["ap_fail:1/3"] == 2 and st["skip:no_required_label"] == 1
     assert st["undelineated:small bowel"] == 1 and st["slices_above_limit_dropped"] >= 2
     assert recs and {r["group"] for r in recs} == {"0507688", "1577656"}
     windows = [list(w) for w in ARGS["ct_windows"]]
@@ -89,16 +97,17 @@ def test_records_guards_and_unknown_delineations(tmp_path):
     full = [r for r in recs if r["group"] == "0507688"]
     part = [r for r in recs if r["group"] == "1577656"]
     assert full and part
-    assert all(r["undelineated"] == [] and r["patient_position"] == "prone" for r in full)
+    assert all(r["undelineated"] == [] and r["patient_position"] == "prone" and r["rotated_180"] for r in full)
     assert any("small bowel" in r["mask_labels"] for r in full)
-    assert all(r["undelineated"] == ["small bowel"] and r["patient_position"] == "supine" for r in part)
+    assert all(r["undelineated"] == ["small bowel"] and r["patient_position"] == "supine" and not r["rotated_180"]
+               for r in part)
     assert all(r["delineated"] == ["bladder", "rectum", "uterus"] for r in part)
 
 
 def test_layout_guards(tmp_path):
     raw = make_raw(tmp_path)
-    with pytest.raises(AdapterError, match="expected 5"):
-        list(iter_dataset(entry(expected_train_cases=5), raw, tmp_path / "w", Counter(), source="raw"))
+    with pytest.raises(AdapterError, match="expected 6"):
+        list(iter_dataset(entry(expected_train_cases=6), raw, tmp_path / "w", Counter(), source="raw"))
     (raw / ARGS["root"] / "Training" / "label" / "3333333-Mask.nii.gz").unlink()
     with pytest.raises(AdapterError, match="no label map"):
         list(iter_dataset(entry(), raw, tmp_path / "w", Counter(), source="raw"))
@@ -118,10 +127,10 @@ def test_worker_pickles_and_params_follow_the_registry():
     assert p["required_values"] == [2] and p["anterior_posterior"] == [[1, 3]] and p["default_region"] == "pelvis"
 
 
-# ---- fetch_config member rules (written before any member name was seen) ---------------------------------------------
+# ---- fetch_config member rules (written before any member name was seen; reviewed on the member list 2026-11-28) -----
 def test_member_rules_keep_training_and_skip_testing_and_registrations():
     cfg = _extract_cfg("btcv_cervix")
-    assert cfg["manual_reviewed"] is False
+    assert cfg["manual_reviewed"] is True
     excl = cfg["exclude"]
     keep = ["CervixRawData.zip", "RawData/", "RawData/Training/img/0507688-Image.nii.gz",
             "RawData/Training/label/0507688-Mask.nii.gz", "/RawData/Training/img/1577656-Image.nii.gz",
@@ -143,6 +152,10 @@ def test_registry_entry():
     assert ARGS["mask_values"][1] == "bladder" and ARGS["mask_values"][3] == "rectum" and ARGS["anterior_posterior"] == [[1, 3]]
     assert ARGS["split_dirs"] == {"Training": "train", "Testing": "test"} and ARGS["expected_train_cases"] == 30
     assert all(isinstance(i, str) and len(i) == 7 for i in ARGS["supine_ids"] + ARGS["test_ids"])
+    assert len(set(ARGS["test_ids"])) == 20 and len(set(ARGS["supine_ids"]) & set(ARGS["test_ids"])) == 4
+    assert ARGS["prone_rotate_180"] is True and ARGS["verified_counts"]["records"] == {"train": 400, "holdout": 80}
+    targets = {lab["native"]: lab["target"] for lab in ENTRY["labels"]}
+    assert targets["small bowel"] == "bowel bag" and targets["bladder"] == "urinary bladder"
     assert ENTRY["split"]["use"] == ["train"] and "never opened" in ENTRY["split"]["official"]["test"]
     assert ENTRY["mmbu_source_risk"] == "possible_source" and "training_hold" not in ENTRY
     lic = ENTRY["license"]
@@ -173,8 +186,16 @@ def test_real_extraction_layout():
     ctx = Context(ENTRY, raw_dir(ENTRY), raw_dir(ENTRY), ARGS)
     cases = m.list_cases(ctx)                                           # 30 training cases, each with its label map
     assert len(cases) == 30 and all(s == "train" for *_, s in cases)
-    cid, img, lab, _ = cases[0]
-    vol, seg = nib.load(img), nib.load(lab)
-    assert vol.shape == seg.shape and vol.shape[:2] == (512, 512) and 148 <= vol.shape[2] <= 241
-    vals = set(np.unique(np.asanyarray(seg.dataobj)).astype(int).tolist())
+    assert not {c[0] for c in cases} & set(ARGS["test_ids"])
+    for cid, img, lab, _ in cases:                                      # headers: 512 x 512 x 125-242, LPS, equal grids
+        vol, seg = nib.load(img), nib.load(lab)
+        assert vol.shape == seg.shape and vol.shape[:2] == (512, 512) and 125 <= vol.shape[2] <= 242, cid
+        assert nib.aff2axcodes(vol.affine) == ("L", "P", "S") and np.allclose(vol.affine, seg.affine), cid
+    vals = set(np.unique(np.asanyarray(nib.load(cases[0][2]).dataobj)).astype(int).tolist())
     assert 2 in vals and vals <= {0, 1, 2, 3, 4}
+    # prone headers come out turned 180 degrees: the bladder lies behind the rectum until the adapter turns them back
+    for cid in ("0507688", "0759564", "1577656"):
+        lab = np.asanyarray(nib.as_closest_canonical(nib.load(REAL / "Training" / "label" / f"{cid}-Mask.nii.gz")).dataobj)
+        prone = cid not in ARGS["supine_ids"]
+        assert bool(m.ap_failures(lab, [(1, 3)])) is prone, cid
+        assert not m.ap_failures(lab[::-1, ::-1, :] if prone else lab, [(1, 3)]), cid

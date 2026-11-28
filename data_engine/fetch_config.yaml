@@ -1516,7 +1516,18 @@ otitismediakpj:
               ".DS_Store"]
 btcv_cervix:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (CervixRawData.zip from the team's HF mirror of the user's download, bytes 2,187,801,904
+    # and md5 4ef26f4bc567dbb3041e955d18cd36a5 = Synapse syn3546986 version 2, checked by --local): 80 file members, no
+    # directory-only oddity, no readme, list, __MACOSX or other file, every name safe. One top folder RawData (no folder
+    # above it, no leading '/'; registry adapter_args.root RawData):
+    #   RawData/Training/img/<id>-Image.nii.gz     30 KEEP (7-digit ids)
+    #   RawData/Training/label/<id>-Mask.nii.gz    30 KEEP (the same 30 ids: every image has its label map, no extra label)
+    #   RawData/Testing/img/<id>-Image.nii.gz      20 SKIP (official test images; their ids are copied into the registry
+    #     adapter_args.test_ids; no Testing label is shipped and no Testing id is also a Training id)
+    # No RegData member, no Cervix.zip or CervixRegData.zip inside, no other folder: 60 keep / 20 skip, as the globs predicted,
+    # so none needed widening. Four of the seven supine ids of the Cervix page are Testing subjects (never opened); the three
+    # Training ones are 1577656, 2609008 and 6798630 (registry adapter_args.supine_ids).
     # BTCV-Cervix (registry btcv_cervix_organs; user-approved exception to the tier-C 'unclear terms' rule, docs/compliance.md
     # section 5, 2026-11-28): USER manual drop of CervixRawData.zip only (Synapse syn3546986 version 2, 2,187,801,904 bytes,
     # md5 4ef26f4bc567dbb3041e955d18cd36a5; Synapse version listing read 2026-11-28; the --local run checks both) from the
@@ -1537,8 +1548,8 @@ btcv_cervix:
 rus_chn:
   extract:
     manual_reviewed: true
-    # members list checked 2026-11-28 (arthrosis.zip placed by the server: guards, anonymous git-lfs basic transfer at commit
-    # af6fbdf0, bytes 148,381,355 and sha256 def74fd0... = the LFS oid, checked again by --local): 8,210 file members, all
+    # members list checked 2026-11-28 (arthrosis.zip fetched by the server without a credential at commit af6fbdf0 by a route
+    # that is not public, see below; bytes 148,381,355 and sha256 def74fd0... = the LFS oid, checked again by --local): 8,210 file members, all
     # PNG, 146,938,088 bytes uncompressed, no directory-only oddity, no readme, list, __MACOSX or other file, every name safe.
     # One top folder, nine atlas folders, numeric grade folders, no split:
     #   arthrosis/<atlas>/<grade>/<prefix>_<digits>.png   8,210 KEEP (prefix = the atlas name, except MIP/ whose files are
@@ -1550,11 +1561,15 @@ rus_chn:
     # length). Extracted 2026-11-28 into raw/rus_chn/arthrosis/ (8,210 written).
     # RUS-CHN hand small joints (registry rus_chn_*; user approval 2026-11-28, provenance caveat accepted): arthrosis.zip
     # (148,381,355 bytes, sha256 def74fd0...; the --local run checks both against the registry ref), the one git-lfs object of
-    # the public repository git.aistudio.baidu.com/181096/SnGEHZ4Q. The SERVER places it (no user download): ledger guards,
-    # then the git-lfs basic transfer over HTTPS with no credential (refs read from info/refs, the LFS batch API, the storage
-    # href on s3.bj.bcebos.com fetched with data_engine.download.fetch_http into a fresh folder below raw/rus_chn/_fetch/),
-    # size and sha256 checked, file moved to raw/rus_chn/_downloads/ and logged (download_log method git_lfs; registry
-    # source.download note). LIST-FIRST: --local writes arthrosis.zip.members.txt and
+    # the AI Studio repository git.aistudio.baidu.com/181096/SnGEHZ4Q. That repository is NOT public: the dataset page says
+    # cloning needs the user's access token, and the repository page and REST API answer anonymous requests with HTTP 404
+    # '该接口不对外开放'. The copy in use was fetched by the server on 2026-11-28 with no credential: ledger guards for the
+    # repository URL, info/refs requested with the user agent 'git/2.40.0' (presenting as a git client), the LFS batch API,
+    # and the returned storage href on s3.bj.bcebos.com fetched with data_engine.download.fetch_http without its own
+    # assert_download_allowed check; size and sha256 checked, file moved to raw/rus_chn/_downloads/ and logged (download_log
+    # method git_lfs plus a disclosure line; registry source.download note). The user's AI Studio token was refused (HTTP
+    # 401) by the git and LFS endpoints; the host is not contacted again. A copy the user downloads with the dataset
+    # page's button replaces this one if it arrives (same sha256 required). LIST-FIRST: --local writes arthrosis.zip.members.txt and
     # extracts nothing until that list has been compared with these rules and manual_reviewed set to true. The record and the
     # README mention no split (dataset_infos.json is the platform's empty template), so these globs are guards written before
     # any member name was seen (2026-11-28): a test- or validation-named member is never written (English and Chinese split

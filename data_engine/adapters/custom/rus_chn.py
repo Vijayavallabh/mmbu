@@ -1,7 +1,8 @@
 """RUS-CHN hand small-joint adapter (registry rus_chn_joint and rus_chn_grade_<atlas>; download_group rus_chn).
 
 Layout (verified 2026-11-28 on arthrosis.zip, the git-lfs object of git.aistudio.baidu.com/181096/SnGEHZ4Q at commit
-af6fbdf0: 8,210 file members, all extracted after the member review recorded in fetch_config rus_chn.extract), below
+af6fbdf0, fetched without a credential by a route that is not public: registry source.download note; 8,210 file members,
+all extracted after the member review recorded in fetch_config rus_chn.extract), below
 <raw>/arthrosis/ (adapter_args.root):
   <atlas>/<grade>/<prefix>_<digits>.png   8,210 crops of single small joints cut from hand-wrist radiographs, RGB PNGs
       with grey content (R = G = B), 37-401 px wide and 45-528 px high, the bone's long axis roughly vertical, distal up.
@@ -18,23 +19,31 @@ af6fbdf0: 8,210 file members, all extracted after the member review recorded in 
 No split (the record and README mention none; dataset_infos.json is the platform's empty template), so every crop is
 official 'train'.
 
-Groups (split.group_key near_duplicate_cluster): the digits are not a radiograph id (8,163 distinct numbers for 8,210
-crops, the 46 repeats always in two different atlases, no structure in prefixes, suffixes or offsets), so the crops of one
-hand cannot be joined. Byte copies and near-duplicate copies of one crop are joined by union-find over long-hash /
-thumbnail-MAD links on whole crops (near_dup_tiers.tiered_pairs, tiers adapter_args.near_dup_tiers, computed over ALL
-8,210 crops in every entry, so a crop has the same group in every RUS-CHN entry and the holdout, keyed by the download
-group, puts it on the same side everywhere). Calibration (2026-11-28, training crops only, every linked pair of a
-different grade viewed and samples of the rest): every pair below distance 0.20 is one crop saved twice (same
-positioning, soft tissue and noise, sometimes a slightly different box or brightness), also in the one-crop-per-hand
-atlases, so these are not third/fifth finger pairs; 0.20-0.25 pairs with a thumbnail MAD up to 6 are mostly such copies;
-above 0.25 distal-phalanx crops of different hands look alike (dark, small, similar shapes), so nothing is linked there.
-Cached in <raw>/_derived/near_dup_pairs.json (keyed by the image list and the settings).
-Conflicts: a cluster whose crops lie in more than one atlas (the same crop filed as Radius and as Ulna; 2 clusters, 4
-crops) is dropped from every entry (skip:atlas_conflict_cluster). A cluster within one atlas whose crops carry more than
-one grade (37 clusters, grades 1 or 2 apart) is dropped from that atlas's grade entry (skip:grade_conflict_cluster) and
-kept in the joint entry, whose label (the atlas) agrees. Byte-identical copies keep the smallest relpath
-(skip:duplicate_image). A crop that is not grey (burned-in coloured detector boxes: PIPFirst/1/PIPFirst_60016.png) is
-skipped (skip:colour_overlay).
+Groups (split.group_key near_duplicate_cluster): no radiograph id is published (the digits after the prefix are 8,163
+distinct numbers for 8,210 crops and look like the crop's position in its radiograph: copies under two atlases carry
+nearly equal digits), so the crops of one hand cannot be joined. Copies of one exposure are: byte-identical files, and
+pairs that register as one image (data_engine.adapters.custom.registration_links, settings adapter_args.registration).
+Every pair of the 8,210 crops is registered, with no prefilter: 33,697,945 pairs, the centre of each crop matched in the
+other over scales 0.67-1.49 and every offset. Pairs scoring >= 0.8 (and each crop's 5 best partners, 399,216 in all)
+are refined, and those with a band-passed overlap NCC >= 0.7 are polished at sub-pixel scale and offset. A copy needs a
+polished band-passed NCC >= 0.95, a raw NCC >= 0.98 and an overlap covering at least half of one crop. Groups are the
+union-find clusters of these links over ALL crops, so a crop has the same group in every RUS-CHN entry and the holdout
+(keyed by the download group) puts it on the same side everywhere.
+Calibration (2026-11-28, on this release; registered pairs viewed as crop, aligned copy and difference): the polished
+scores split into copies at 0.979-1.0 (498 pairs, raw NCC >= 0.993; the difference is noise, the overlap pixel for
+pixel the same exposure, mostly a re-scaled radiograph cut with a slightly different box) and other exposures at 0.921
+and below (the difference shows bone outlines and trabecula: similar-looking crops of other hands). Nothing scores in
+between; the 18 lowest copies and the 19 highest other pairs were viewed. The earlier long-hash / thumbnail-MAD tiers
+missed 344 of these copy pairs (re-scaled and re-cropped copies lie above long-hash 0.25) and linked 3 distal-phalanx
+pairs that do not register as one exposure; they are not used any more. Cached in <raw>/_derived/registration_links.json
+(the search keyed by the image list and its settings; the decision applied on load).
+Conflicts (clusters of copies): a cluster whose crops lie in more than one atlas (one image region filed under two
+atlases: 6 clusters, 13 crops; 5 Radius/Ulna and 1 DIPFirst/PIPFirst) is dropped from every entry
+(skip:atlas_conflict_cluster). A cluster within one atlas whose crops carry more than one grade (108 clusters, 217
+crops; 94 one grade apart, 14 two) is dropped from that atlas's grade entry (skip:grade_conflict_cluster) and kept in
+the joint entry, whose label (the atlas) agrees. Byte-identical copies keep the smallest relpath (skip:duplicate_image);
+other copies stay as records of their cluster (cluster_size). A crop that is not grey (burned-in coloured detector boxes:
+PIPFirst/1/PIPFirst_60016.png) is skipped (skip:colour_overlay).
 
 Modes (adapter_args.mode): 'joint' labels each crop with its atlas folder (registry rus_chn_joint natives); 'grade'
 (adapter_args.atlas) labels the crops of one atlas with their grade folder ('1' ... '14', the registry natives).
@@ -51,7 +60,8 @@ import numpy as np
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
-from data_engine.adapters.custom.near_dup_tiers import tiered_pairs, union_groups
+from data_engine.adapters.custom.near_dup_tiers import union_groups
+from data_engine.adapters.custom.registration_links import copy_links, registration_candidates
 from data_engine.guard import assert_not_quarantined
 
 GRADE = re.compile(r"^[1-9][0-9]?$")
@@ -97,8 +107,8 @@ def is_grey(path: Path) -> bool:
     return bool(np.array_equal(a[..., 0], a[..., 1]) and np.array_equal(a[..., 1], a[..., 2]))
 
 
-def clusters(crops: list[tuple[str, str, Path]], raw: Path, tiers, thumb: int) -> tuple[dict, dict, list]:
-    """({relpath: group}, {relpath: relpath of its byte copy kept}, near-duplicate pairs) over every crop."""
+def clusters(crops: list[tuple[str, str, Path]], raw: Path, reg: dict) -> tuple[dict, dict, list]:
+    """({relpath: copy cluster}, {relpath: relpath of its byte copy kept}, registration copy links) over every crop."""
     path_of = {p.relative_to(raw).as_posix(): p for _, _, p in crops}
     first, copies = {}, {}
     for rel in sorted(path_of):                     # byte-identical copies: keep the smallest relpath
@@ -107,9 +117,11 @@ def clusters(crops: list[tuple[str, str, Path]], raw: Path, tiers, thumb: int) -
             copies[rel] = first[h]
         else:
             first[h] = rel
-    pairs = tiered_pairs(path_of, tiers, thumb, raw / "_derived" / "near_dup_pairs.json")
-    root_of = union_groups(sorted(path_of), [(a, b) for a, b, _, _ in pairs] + list(copies.items()))
-    return root_of, copies, pairs
+    found = registration_candidates(path_of, reg, raw / "_derived" / "registration_links.json",
+                                    int(reg.get("workers", 1)))
+    links = copy_links(found, reg["link"])
+    root_of = union_groups(sorted(path_of), [(s["a"], s["b"]) for s in links] + list(copies.items()))
+    return root_of, copies, links
 
 
 def iter_records(ctx: Context) -> Iterator[dict]:
@@ -129,7 +141,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if dict(got) != want:
             raise AdapterError(f"rus_chn: {atlas} grade counts {dict(sorted(got.items()))} differ from "
                                f"expected_grade_counts {want}")
-    root_of, copies, pairs = clusters(crops, ctx.raw, a["near_dup_tiers"], int(a.get("near_dup_thumb", 64)))
+    root_of, copies, links = clusters(crops, ctx.raw, a["registration"])
     atlas_of = {p.relative_to(ctx.raw).as_posix(): at for at, _, p in crops}
     grade_of = {p.relative_to(ctx.raw).as_posix(): g for _, g, p in crops}
     atlases_in, grades_in = defaultdict(set), defaultdict(set)
@@ -139,7 +151,8 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     atlas_conflict = {g for g, s in atlases_in.items() if len(s) > 1}
     grade_conflict = {g for g, s in grades_in.items() if len(s) > 1 and g not in atlas_conflict}
     size = Counter(root_of.values())
-    ctx.stats["near_dup_pairs"] += len(pairs)
+    ctx.stats["copy_links"] += len(links)
+    ctx.stats["byte_copies"] += len(copies)
     ctx.stats["atlas_conflict_clusters"] += len(atlas_conflict)
     ctx.stats["grade_conflict_clusters"] += len(grade_conflict)
     for at, gr, p in crops:

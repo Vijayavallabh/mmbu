@@ -8,8 +8,10 @@
 # project wiki pages 89480 (overview), 217752 (Challenge Overview), 217753 (Data), 217790 (Cervix), 217754 (How to
 # Participate), 218292 (Rules) and 217760 (Organizers); the children, version listings (size, md5), ACL and access
 # requirements of the Cervix folder syn3378972, its files and the project; and team 3324903. No image, label map or archive
-# byte was downloaded: the folder grants DOWNLOAD only to the challenge participants' team, and the user downloads the one
-# file by hand.
+# byte was downloaded for the registration: the folder grants DOWNLOAD only to the challenge participants' team, and the
+# user downloaded the one file by hand (placed 2026-11-28 through the team's HF mirror; --local checked bytes and md5).
+# Then checked on the real files (2026-11-28): member list (fetch_config btcv_cervix), volumes, orientation and contours
+# (adapter_args, labels).
 id: btcv_cervix_organs
 name: "BTCV-Cervix (MICCAI 2015 Multi-Atlas Labeling Beyond the Cranial Vault, cervix part) - radiotherapy planning CT of the female pelvis: bladder, uterus, rectum, small bowel"
 version: "Synapse file syn3546986 'CervixRawData.zip', version 2 (modified 2015-04-29): 2,187,801,904 bytes, md5
@@ -99,8 +101,11 @@ license:
     source (possible_source): open to challenge participants since 2015-04-15; the batch-5 screener lists GMAI-MMBench (96
     cases) among the users of the cervix data, so every rendered slice is hash-deduplicated against the reference sets and the
     whole case is dropped on a hit (docs/compliance.md section 4). (6) Labels: a missing organ delineation is unknown, never
-    absent (adapter docstring); at the member review check on the contact sheet how the small bowel is contoured (loops or a
-    bowel bag) and whether the uterus contour includes the cervix."
+    absent (adapter docstring). Checked 2026-11-28 on the real files: the 'small bowel' delineation is a bowel-bag envelope
+    (fat between the loops, in some scans colon-like loops), so it is rendered as 'bowel bag' (labels); whether the uterus
+    contour includes the cervix was not checked (the cervix is part of the uterus). (7) Orientation: the headers do not
+    encode the patient position; the 27 prone training scans are turned 180 degrees about the long axis
+    (adapter_args.prone_rotate_180, adapter docstring)."
   permission: "no written permission; user-approved exception, docs/compliance.md section 5 (2026-11-28)"
 split:
   official:
@@ -126,8 +131,8 @@ tasks:
       four organs, adapter_args.mask_values), resliced to axial 2D; every DELINEATED organ present on the slice is outlined. An
       organ not delineated in a case is unknown for that case, never absent: no item is built from its absence"
   - type: grounded_box
-    label_source: "the box of one organ on the rendered axial slice from its label-map pixels: one box per organ; the small
-      bowel is mask-only (bowel loops, never boxed)"
+    label_source: "the box of one organ on the rendered axial slice from its label-map pixels: one box per organ; the bowel
+      bag (native 'small bowel') is mask-only, never boxed"
   - type: detection
     label_source: "boxes of the boxable organs outlined on the rendered axial slice (the grounded_box boxes), K<=10; only
       organs delineated in the case are ever targets"
@@ -141,33 +146,40 @@ labels:
     provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page, Synapse API copy read 2026-11-28: 'The
       delineations were used in clinical practice and are provided for four structures that have all been renamed
       consistently: (1) bladder (2) uterus (3) rectum (4) small bowel'; 'In the label images, these organs are labeled as
-      their associate numbers listed above.'); verify the value on the first label maps"
+      their associate numbers listed above.'); value 1 = the bladder on all 30 training label maps (2026-11-28: anterior to
+      the uterus and rectum once prone scans are turned, adapter_args.prone_rotate_180)"
   - native: uterus
     target: uterus
     renderings: []
     synonyms: []
-    field: "label value 2; the only organ delineated in every scan ('Only the uterus delineations are given for all scans.'):
-      a case without it is skipped (adapter_args.required_values). Whether the contour includes the cervix is not stated:
-      check on the contact sheet"
+    field: "label value 2; the only organ the page says is delineated in every scan ('Only the uterus delineations are given
+      for all scans.'): a case without it is skipped (adapter_args.required_values; none of the 30 is). Whether the contour
+      includes the cervix is not stated and was not checked; the cervix is part of the uterus, so the target holds either
+      way"
     provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(2) uterus'; 'Only the uterus
-      delineations are given for all scans.'); verify on the first label maps"
+      delineations are given for all scans.'); present on all 30 training label maps (2026-11-28)"
   - native: rectum
     target: rectum
     renderings: []
     synonyms: []
-    field: "label value 3; missing in a few scans, like the bladder and the small bowel ('For a few scans, delineations of one
-      of the other organs are missing.'): unknown there, never absent"
-    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(3) rectum'); verify on the first label
-      maps"
+    field: "label value 3; delineated in all 30 training cases (the page's 'For a few scans, delineations of one of the other
+      organs are missing.' are, among the training cases, the 2 without a small-bowel delineation); a missing delineation
+      would be unknown, never absent"
+    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(3) rectum'); present on all 30
+      training label maps, posterior to the bladder (2026-11-28)"
   - native: small bowel
-    target: small bowel
-    renderings: []
-    synonyms: [small intestine]
-    field: "label value 4; radiotherapy contours of the small bowel are drawn as bowel loops or as a bowel bag around the
-      planning region (unstated here): check on the contact sheet. Mask-only (adapter_args.mask_only_labels), and only slices
-      at or below the highest bladder / uterus / rectum voxel are used (adapter_args.superior_limit_values)"
-    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(4) small bowel'); verify on the first
-      label maps"
+    target: bowel bag
+    renderings: [bowel bag]
+    synonyms: []
+    field: "label value 4, named 'small bowel' by the organisers but drawn as a bowel bag: checked 2026-11-28 on one slice
+      per case at full size and on all 26 cases with value 4 on a written slice. It is a blocky envelope around the bowel loops
+      that takes in the fat between them and, in some scans (e.g. 3463338, 6798630), loops with stool and gas that look like
+      colon, so it is rendered with the radiotherapy organ-at-risk name 'bowel bag', never as small bowel or small intestine.
+      Delineated in 28 of the 30 training cases (not 2780380 and 3388252: unknown there, never absent). Mask-only
+      (adapter_args.mask_only_labels), and only slices at or below the highest bladder / uterus / rectum voxel are used
+      (adapter_args.superior_limit_values)"
+    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(4) small bowel'); contour shape from
+      the label maps themselves (QA renderings of 2026-11-28, adapter docstring)"
 question:
   options_name: anatomical structure
   context: "An axial slice from a radiotherapy planning computed tomography scan of the human female pelvis"
@@ -193,26 +205,30 @@ metadata:
     (data_engine/registry/taxonomy.yaml); body_part is free text"
 adapter: custom                      # data_engine/adapters/custom/btcv_cervix.py (module name = download_group; slicing in custom/organ_slices.py)
 adapter_args:
-  status: "WRITTEN 2026-11-28 from the Cervix page before any member name was seen (data_engine/adapters/custom/btcv_cervix.py;
-    tests tests/test_btcv_cervix_adapter.py, whose real-data test is skipped until the files exist). Layout, file names, label
-    values, HU storage and orientation are checked at the member review and on the contact sheet; the adapter refuses to run on
-    another layout (unparsed names, a missing label map, a training count other than expected_train_cases)"
-  root: RawData                      # <raw>/btcv_cervix/RawData/, written by data_engine.download --local after the member review (check the top folder on the member list)
+  status: "RUN 2026-11-28 on the real files (data_engine/adapters/custom/btcv_cervix.py; tests tests/test_btcv_cervix_adapter.py):
+    member review in fetch_config btcv_cervix (60 kept, the 20 Testing images skipped), 30 training cases sliced (27 prone
+    turned 180 degrees, 3 supine), 480 records (16 slices per case), none skipped; contact sheet and bowel-bag renderings
+    viewed. The adapter refuses to run on another layout (unparsed names, a missing label map, a training count other than
+    expected_train_cases)"
+  verified_counts: {"records": {"train": 400, "holdout": 80}, "groups": {"train": 25, "holdout": 5}}   # adapters.check / compact 2026-11-28
+  root: RawData                      # <raw>/btcv_cervix/RawData/, written by data_engine.download --local after the member review (no folder above it)
   split_dirs: {Training: train, Testing: test}   # decided from the folder name before any file of a case is opened
   image_dir: img
   label_dir: label
   image_pattern: '^(?P<id>\d{7})-Image\.nii\.gz$'   # Cervix page: '/RawData/Training/img/0507688-Image.nii.gz'
   label_name: '{id}-Mask.nii.gz'     # '/RawData/Training/label/0507688-Mask.nii.gz'
   expected_train_cases: 30           # 'Raw data are separated into 30 training and 20 testing subjects': any other count raises
-  test_ids: []                       # guard: copy the 20 RawData/Testing ids from the member list; such an id is 'test' (never opened) wherever it sits
+  test_ids: ["1258230", "1614236", "1689606", "2101064", "2545676", "2717726", "3230752", "3431484", "3465508", "4202226",
+             "4661980", "4746810", "5399088", "5463446", "5515606", "5681868", "6342318", "6770262", "8640656", "9521432"]   # guard: the 20 RawData/Testing ids of the member list (2026-11-28); such an id is 'test' (never opened) wherever it sits
   supine_ids: ["1577656", "1689606", "2609008", "5463446", "5681868", "6770262", "6798630"]   # Cervix page: scanned supine; every other subject prone ('Most patients were scanned in prone position using a belly board'); records carry patient_position
+  prone_rotate_180: true             # the headers ignore the patient position: all 30 LPS with equal signs; in that frame the bladder lies behind the rectum in all 27 prone training cases (in front in the 3 supine) and the liver on the viewer's right (left in supine), i.e. head-first prone written as supine; the adapter turns every non-supine case 180 deg about the long axis, then runs the anterior_posterior check (2026-11-28)
   mask_values: {1: bladder, 2: uterus, 3: rectum, 4: small bowel}   # Cervix page: '(1) bladder (2) uterus (3) rectum (4) small bowel'; a voxel value outside these raises
   required_values: [2]               # 'Only the uterus delineations are given for all scans': a case without uterus voxels is skipped and counted (skip:no_required_label)
   anterior_posterior: [[1, 3]]       # [anterior value, posterior value]: in RAS the bladder centroid must lie anterior to the rectum centroid, else the case is skipped (skip:anterior_posterior)
-  mask_only_labels: [small bowel]    # bowel loops: outlined, never boxed (as word_organs intestine and pediatric_ct_seg bowel)
+  mask_only_labels: [small bowel]    # the bowel-bag envelope (labels): outlined, never boxed (as word_organs intestine and pediatric_ct_seg bowel)
   superior_limit_values: [1, 2, 3]   # slices above the highest bladder / uterus / rectum voxel are dropped, so every slice is pelvic (question.context) even where the small-bowel contour reaches into the abdomen
   intensity: ct
-  hu_offset: 0                       # stored value + offset = HU; verify on the first volumes (a case without air below -500 HU is skipped)
+  hu_offset: 0                       # stored value + offset = HU; verified 2026-11-28: int16 HU, every training volume has air below -500 HU (a case without is skipped)
   ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]   # [center, width] HU soft-tissue windows, one per slice from a seeded generator (as word_organs)
   axes: [axial]
   max_slices: 16                     # per case, evenly spaced over slices with >= min_area labelled px
@@ -222,25 +238,29 @@ adapter_args:
   workers: 6
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these patients (see split.notes)
-  render: "reorient to RAS (nibabel as_closest_canonical) and show axial slices in radiological convention (patient right on the
-    viewer's left, anterior up), never flipped left-right; prone scans then show the belly board at the top of the image. Check
-    on the contact sheet that the bladder lies anterior to the uterus and the rectum"
+  render: "reorient to RAS (nibabel as_closest_canonical), turn prone scans 180 degrees about the long axis (prone_rotate_180),
+    and show axial slices in radiological convention (patient right on the viewer's left, anterior up), never flipped
+    left-right; prone scans then show the belly board at the top of the image. Checked 2026-11-28 on the contact sheet: anterior
+    up in every panel, the bladder in front of the uterus and the rectum, the belly board at the top in prone scans and the
+    couch at the bottom in supine ones"
   layout_evidence: "Cervix page (wiki 217790, Synapse API copy read 2026-11-28): 'Raw data are separated into 30 training and 20
     testing subjects. /RawData/Training/ /RawData/Testing/ To access an image file, e.g., /RawData/Training/img/0507688-Image.nii.gz
     To access an label file, e.g., /RawData/Training/label/0507688-Mask.nii.gz Note that the label files for the testing
-    subjects are used for scoring the submission, and thus not provided.' The member names were not seen (Synapse serves the
-    file only to team members); the leading '/' of the page's paths and any top folder above RawData are checked on the member
-    list"
+    subjects are used for scoring the submission, and thus not provided.' Confirmed on the member list (2026-11-28,
+    fetch_config btcv_cervix): no leading '/', no folder above RawData, 30 Training images with their 30 label maps, 20
+    Testing images, nothing else"
   expected_volume_format: "Cervix page: 'between 148 and 241 axial slices (depending on body size) of 512x512 voxels. Voxel
-    resolution was either 1.27x1.27 or 0.977x0.977, both with a slice thickness of 2.5mm'; check dtype, HU range, label values
-    and image/label affines on the first volumes"
+    resolution was either 1.27x1.27 or 0.977x0.977, both with a slice thickness of 2.5mm'. The 30 training volumes
+    (2026-11-28): int16 HU, 512 x 512 x 125-242 slices, in-plane 0.777-1.27 mm, 2.5 mm slices, label maps with values 0-4
+    on the same grid and affine; headers stored LPS without the patient position (prone_rotate_180)"
 size_gb: 2.19
 notes: "BTCV-Cervix: 50 radiotherapy planning CTs of cervical cancer patients from routine care at the Erasmus MC Cancer
   Institute, Rotterdam (148-241 axial slices of 512 x 512 voxels, 1.27 or 0.977 mm in plane, 2.5 mm slices, full-bladder
   drinking protocol, mostly prone on a belly board, seven supine; fiducial markers implanted around the cervix). Four
   clinical delineations by a trained radiation oncologist, renamed consistently by the organisers: bladder, uterus, rectum,
-  small bowel; the uterus is delineated in every scan and another organ is missing in a few. Only the 30 training subjects
-  are used; the 20 testing subjects (images only) and the registration data are never downloaded or read. Adds female pelvic
+  small bowel; the last is drawn as a bowel-bag envelope and rendered as 'bowel bag' (labels). In the training set bladder,
+  uterus and rectum are delineated in all 30 cases and the bowel bag in 28. Only the 30 training subjects are used (480
+  slices); the 20 testing subjects (images only) and the registration data are never downloaded or read. Adds female pelvic
   organs on planning CT to a mixture whose CT organ sets are mostly abdominal or male pelvic (prostate_aec_anatomy). The
   abdomen part of the same challenge (30 + 20 Vanderbilt CTs, 13 organs) is not registered and is not covered by the
   exception. MMBU-source evidence: 'BTCV' appears in the MMBU paper's Fig. 1 word cloud of datasets commonly used in VLM

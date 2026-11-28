@@ -1,12 +1,13 @@
 """BTCV-Cervix adapter (registry btcv_cervix_organs; download_group btcv_cervix).
 
-WRITTEN 2026-11-28 BEFORE ANY MEMBER NAME WAS SEEN. CervixRawData.zip (Synapse syn3546986) is downloaded by the user after
-joining the challenge team, so the layout below is the one the challenge's Cervix page documents (registry
-adapter_args.layout_evidence); it is checked at the member review of fetch_config btcv_cervix. The adapter refuses to run
-on any other layout: an unparsed image name, a training image without its label map, or a training count other than
-adapter_args.expected_train_cases raises AdapterError before a volume is opened.
+Written 2026-11-28 from the challenge's Cervix page before any member name was seen; the layout was then confirmed on the
+member list of CervixRawData.zip (Synapse syn3546986 v2; fetch_config btcv_cervix: 30 Training images + 30 label maps
+kept, 20 Testing images skipped, top folder RawData) and on the volumes (int16 HU, 512 x 512 x 125-242, label values 0-4,
+image and label affines equal). The adapter refuses to run on any other layout: an unparsed image name, a training image
+without its label map, or a training count other than adapter_args.expected_train_cases raises AdapterError before a
+volume is opened.
 
-Layout below <raw>/<root>/ (root 'RawData'; the page writes '/RawData/...'):
+Layout below <raw>/<root>/ (root 'RawData'):
   Training/img/<id>-Image.nii.gz, Training/label/<id>-Mask.nii.gz   30 training subjects (7-digit patient numbers)
   Testing/img/<id>-Image.nii.gz                                    20 testing subjects, images only: never extracted
                                                                    (fetch_config btcv_cervix.extract.exclude)
@@ -20,11 +21,19 @@ other organs are missing.' A class without any voxel in a case is UNKNOWN for th
 `undelineated` (information only; stats undelineated:<class> count the cases), and every task is built from the classes
 outlined on the slice (mask_labels, box_labels), so no item says or implies that an organ is absent. A case without a
 voxel of a required_values class (the uterus) contradicts the page and is skipped (skip:no_required_label).
-Orientation (anterior_posterior [[anterior value, posterior value], ...]): after reorientation to RAS (axis 1 grows towards
-the patient's front) the anterior class's mean y index must exceed the posterior class's (bladder before rectum); a case
-that fails is skipped (skip:anterior_posterior, ap_fail:<pair>). Most subjects were scanned prone on a belly board (the page
-lists the seven supine ones: adapter_args.supine_ids; records carry patient_position), so a header that lost the patient
-position would show up here.
+Prone headers (adapter_args.prone_rotate_180): the headers do not encode the patient position. All 30 are stored LPS with
+the same axis signs, and in that header frame the 27 prone subjects come out turned 180 degrees about the long axis: the
+bladder lies behind the rectum in all 27 and in front of it in the 3 supine ones (adapter_args.supine_ids, from the page),
+and on the upper slices the liver lies on the viewer's right in prone scans but on the viewer's left in supine ones
+(checked 2026-11-28 on header-RAS renderings of 4 prone and 2 supine cases). Superior-inferior agrees in every case (the
+small bowel lies above the pelvic organs). This is what a head-first-prone series written with supine axes looks like, so
+every subject not on supine_ids is turned back (organ_slices job rotate_180: RAS axes 0 and 1 reversed). That restores
+anterior up and the patient's right on the viewer's left, and the belly board then lies at the top of the image. Records
+carry patient_position and rotated_180.
+Orientation check (anterior_posterior [[anterior value, posterior value], ...]), run after that turn: in RAS (axis 1 grows
+towards the patient's front) the anterior class's mean y index must exceed the posterior class's (bladder before
+rectum). A case that fails is skipped (skip:anterior_posterior, ap_fail:<pair>), so a header that does not follow the
+pattern above is dropped and counted rather than shown upside down.
 Group: the subject id (one planning CT per patient), so the MSV-ID holdout (core's group hash, keyed by download_group
 btcv_cervix) holds out whole patients and a reference-hash hit drops the whole case.
 Slices (data_engine.adapters.custom.organ_slices, select 'even'): up to max_slices axial slices evenly spaced over the
@@ -94,6 +103,8 @@ def slice_btcv_case(job: dict) -> tuple[list[dict], dict]:
     p = job["params"]
     values = {int(k): v for k, v in p["values"].items()}
     lab = np.asanyarray(nib.as_closest_canonical(nib.load(job["label"])).dataobj)
+    if job.get("rotate_180"):                                   # prone subject, supine header (module docstring)
+        lab = lab[::-1, ::-1, :]
     if lab.dtype.kind == "f" and not np.array_equal(lab, np.round(lab)):
         return [], {"skip:non_integer_labels": 1}
     lab = lab.astype(np.int16, copy=False)
@@ -163,16 +174,19 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     out_dir = ctx.raw / "_derived" / "slices"
     p = params(ctx)
     supine = {str(s) for s in a.get("supine_ids") or []}
+    turn = bool(a.get("prone_rotate_180"))
     jobs = [{"image": str(img), "label": str(lab), "case": cid, "out_dir": str(out_dir), "params": p,
-             "seed": f"btcv_cervix::{cid}", "meta": split} for cid, img, lab, split in cases]
+             "seed": f"btcv_cervix::{cid}", "meta": split, "rotate_180": turn and cid not in supine}
+            for cid, img, lab, split in cases]
     for job, (slices, stats) in run_jobs(jobs, int(a.get("workers", 6)), fn=slice_btcv_case):
         ctx.stats.update(stats)
         ctx.stats[f"cases:{job['meta']}"] += 1
-        rel_case = Path(job["image"]).relative_to(ctx.raw).as_posix()
         position = "supine" if job["case"] in supine else "prone"
+        ctx.stats[f"cases_{position}"] += 1
+        rel_case = Path(job["image"]).relative_to(ctx.raw).as_posix()
         for f in slices:
             f = dict(f)
             image = Path(f.pop("image"))
             f["ct_window"] = f.pop("window")
             yield ctx.record(image, f"{rel_case}#axial{f['z']}", job["meta"], group_override=job["case"],
-                             patient_position=position, **f)
+                             patient_position=position, rotated_180=job["rotate_180"], **f)
