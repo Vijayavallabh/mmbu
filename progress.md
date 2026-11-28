@@ -1170,7 +1170,7 @@
   validation subset was published). The 160 'Testing' images are never trained on: they become the chile_ear_test
   reference set (hashed, then deleted). To do at merge: record the ruling in the YAML split.notes (not hashed) and
   disclose it in docs/training_data_inventory.md.
-- 2026-11-28 03:00 USER decisions:
+- 2026-11-28 02:40 USER decisions:
   - RAM-H1200 (batch-5 rank 68): the user accepted the Hugging Face gate of TokyoTechMagicYang/RAM-H1200-v1 (public
     since 2026-05-04; the server account has access, auth_check OK). Approved under the batch-5 defaults (item 6, a
     condition I can check: Metadata.xlsx third-party image sources; keep internal-site images only). Registration,
@@ -1186,3 +1186,24 @@
     part: AMOS22, FLARE22, TotalSegmentator and WORD already cover its 13 organs). The user downloads
     CervixRawData.zip (2.1 GB; never Cervixx.zip or CervixRegData) into raw/btcv_cervix/_downloads/; only
     RawData/Training (30 subjects) is extracted.
+- 2026-11-28 02:50 OtitisMediaKPJ merged (cherry-picks 0cd8a7f, f404b78 of the builder's aa7a611, 5885b2c):
+  otitismediakpj_diagnosis, 776 records in 643 near-duplicate groups (720 train / 56 holdout records), all gates green
+  in the builder's worktree. Kaggle API (metadata only): version 1 created 2026-01-09 ("Initial release"), licence
+  CC BY-NC-SA 4.0, so tier B as approved; figshare and DataCite say CC BY 4.0.
+  - Coordinator decisions on the builder's open questions:
+    - keep near-duplicate grouping on a centre crop. Grouping by capture date would turn every reference-dedup hit
+      into a whole clinic day dropped from a possible MMBU source; MSV-ID for this entry is somewhat optimistic,
+      since 19 of 29 capture dates straddle the split;
+    - keep the 25 frames with a burned-in device prompt (24 of them disease classes), documented in the YAML;
+    - cap NORMAL (39% of the set) when the v9 mix is built.
+  - Builder slip: one `python3 --version` call on the system interpreter (version string only, no data read).
+- 2026-11-28 02:50 RUS-CHN: the user offered the GitHub token for it. Not used: the token is for this challenge
+  repository only, and the dataset sits on Baidu's git server (git.aistudio.baidu.com), so the token would have
+  been sent to a third-party host and rejected there. The repo turned out to be public: anonymous ls-remote and a
+  pointer-only clone (credential helpers disabled) show README front matter `license: CC0` and the 9 RUS-CHN atlases
+  with 10-14 grades each. The LFS batch API serves arthrosis.zip (sha256 def74fd0..., 148,381,355 bytes) without
+  credentials from s3.bj.bcebos.com. The registration builder now registers the git ref and fetches it through the
+  guard, so there is no user download.
+- 2026-11-28 02:50 BTCV-Cervix courtesy note (docs/permission_emails_2026-11-28.md, draft 1) sent by the user to
+  masicranialvault@gmail.com and bennett.landman@vanderbilt.edu, cc t.langerak@erasmusmc.nl. We proceed meanwhile; if
+  they object, the entry is removed before the next training build.
