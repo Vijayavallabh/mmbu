@@ -1199,7 +1199,19 @@ chile_ear:
               "*evaluaci*", "*Evaluaci*", "*EVALUACI*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 bagls:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (training.zip placed by the coordinator from the user's HF repo jvv7/mmbu-user @
+    # cf404990, the team's hand download from Zenodo 3762320; --local checked bytes 3,533,810,759 and md5 600d2d75...,
+    # sha256 7850fd46...): 167,250 file members, no directory entry, every one below training/ and nothing else (no test/,
+    # raw/, videos/, readme, video file or macOS metadata):
+    #   training/<n>.png, training/<n>_seg.png, training/<n>.meta for n = 0..55,749   55,750 complete triples   167,250 KEEP
+    # The .meta JSONs (read in memory before the extraction) carry 'Video Id' for 570 recordings (545 x 100 + 25 x 50
+    # frames = 55,750, the descriptor's official training set); the ids run 0-639 with exactly 70 absent, the official test
+    # videos (the descriptor's test/0.meta example, 'Video Id 27', is one of the absent ids). No member matches an exclude
+    # glob (167,250 keep / 0 skip) and none needed narrowing; the globs stay as the guard against a dropped test.zip,
+    # raw.zip or videos.zip. Extracted by --local 2026-11-28 03:38 (167,250 written). training.zip was deleted from
+    # _downloads after compact --verify passed for bagls_glottis (2026-11-28; .done, .members.txt and the log kept):
+    # re-place it from jvv7/mmbu-user @ cf404990 before any --local rerun, which would otherwise log the ref as deferred.
     # BAGLS v1.1a (registry bagls_glottis). One route (audit fix 2026-11-27): a TEAM MANUAL DROP of training.zip only (Zenodo
     # 3762320, 3,533,810,759 bytes, md5 600d2d75...). zenodo.org answers this server with HTTP 403 (2026-11-27) and
     # data_engine.download no longer tries to get past that block, so a teammate downloads the file from another network into
@@ -1215,7 +1227,22 @@ bagls:
               "*/videos/*", "*.mp4", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 cenbi:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (Larynx_CE-NBI_Dataset.zip placed by the coordinator from the user's HF repo
+    # jvv7/mmbu-user @ cf404990; --local checked bytes 1,411,475,854 and md5 17425958..., sha256 a2a03c9e...): 11,145 file
+    # members, no directory entry, no readme or macOS metadata:
+    #   Patients_List_Updated_Final.xlsx (17,605 bytes; sheet 'Final', one row per patient: Patient, Histopathology,
+    #     Type of Lesion, Leukoplakia, Number of Images, Image Size)                                              1 KEEP
+    #   {Benign,Malignant}/<class folder>/Patient<NNN>/P<NNN> (<k>).jpg: 210 patient folders, each in one class 11,144 KEEP
+    #     Benign 7,657: Amyloidosis 87, Cyst 407, Granuloma 92, Hemangioma 75, Hyperkeratosis 675, Hyperplasia 180,
+    #     Inflammation 9, Low_grade_dysplasia 1,428, Namboo_node [sic] 93, Nodule 26, Papillomatosis 1,103, Polyp 821,
+    #     Reinkes_edema 2,661; Malignant 3,487: Carcinoma_in_situ 542, High_grade_dysplasia 1,039, SCC 1,906
+    # No member is test or validation material (no split folder, list or split word in any name; the descriptor publishes
+    # no split), so no exclude glob matches (11,145 keep / 0 skip) and none needed narrowing. The file names carry the
+    # patient number (not random strings, as the descriptor says), equal to the patient folder in every member.
+    # Extracted by --local 2026-11-28 03:37 (11,145 written). The zip was deleted from _downloads after compact --verify
+    # passed for all three cenbi entries (2026-11-28; .done, .members.txt and the log kept): re-place it from
+    # jvv7/mmbu-user @ cf404990 before any --local rerun.
     # CE-NBI (registry cenbi_histopathology, cenbi_lesion_type, cenbi_leukoplakia): Larynx_CE-NBI_Dataset.zip (Zenodo 6674034,
     # 1,411,475,854 bytes, md5 17425958...), a manual drop (zenodo.org answers this server with HTTP 403, 2026-11-27; on the
     # batch 5 Zenodo priority list). Descriptor (Sci Data 10:733): benign/ and malignant/ folders with one folder per
@@ -1225,12 +1252,28 @@ cenbi:
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 otomatch:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (OtoMatch.zip and 'Image Names and Labels.xlsx' placed by the coordinator from the
+    # user's HF repo jvv7/mmbu-user @ cf404990; --local checked bytes and md5 of both: 32,538,283 / 03ee92b0... and
+    # 19,810 / dc9b64d9...): 458 file members, no directory entry, one top folder 'Tube_Effusion_Normal - 11_7_19':
+    #   README.txt (253 bytes: 'There are three classes; Effusion (170), Normal(179), and Tube(96) of eardrum images.')   1 KEEP
+    #   {Effusion 179, Normal 179, Tube 96}/<2 letters><number><L|R>.jpg (also GE78L/R_JedMEd.jpg, 23 OT<6 digits>.jpg) 454 KEEP
+    #   {Effusion,Normal,Tube}/Thumbs.db (Windows thumbnail caches, no data)                                            3 SKIP
+    # The 454 JPEGs are exactly the 454 rows of the label table (same name, same class); the README's (and the record
+    # description's) 'Effusion (170)' is 9 fewer than both the folder and the table hold (the paper's Table 1 has 179). No
+    # split word in any name (the record suggests ten-fold cross validation), so no member is test or validation material.
+    # The block had no exclude list: the standard split guards were added at this review (validation globs match only a
+    # path component that starts with val, as otitismediakpj), plus Thumbs.db; 455 keep / 3 skip. Extracted by --local
+    # 2026-11-28 03:37 (455 written). OtoMatch.zip was deleted from _downloads after compact --verify passed for
+    # otomatch_eardrum (2026-11-28; .done, .members.txt, the log and the label table kept): re-place it from
+    # jvv7/mmbu-user @ cf404990 before any --local rerun, which would otherwise log the ref as deferred.
     # OtoMatch (registry otomatch_eardrum): OtoMatch.zip (Zenodo 4558155, 32,538,283 bytes, md5 03ee92b0...) and 'Image Names and
     # Labels.xlsx' (19,810 bytes, md5 dc9b64d9...), a manual drop (HTTP 403 here, 2026-11-27; on the batch 5 Zenodo priority
     # list). The record's 331 loose JPEGs are not refs and are not dropped. No official split ('Simply use ten fold cross
-    # validation for testing and left out set for training and validation'), so no member is test material; the globs are a
-    # guard written before any member name was seen.
+    # validation for testing and left out set for training and validation'), so no member is test material (registration
+    # wrote no exclude list; the guards below come from the member review above).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 # Registry batch 5, group urology_a (2026-11-27; checklist item 1, user answer "defaults"): cystods, ebtc, kidney_us_stone,
 # uti_urine_microscopy. Written at registration from the hosts' metadata APIs and the papers; no archive member list was read.
 cystods:
