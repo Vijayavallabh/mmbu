@@ -1491,7 +1491,17 @@ fassd:
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
 otitismediakpj:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (Dataset.zip placed from the registered ref through the downloader's own
+    # assert_download_allowed + fetch_http; --local checked bytes 65,452,097 and md5 9aacbbf6..., sha256 cbe36ae5...): 793
+    # file members, no directory entry, no other file (no readme, no list, no __MACOSX), stored deflated, unencrypted, 65,991,328
+    # bytes uncompressed (= the Kaggle copy's totalBytes), every name safe. One top folder and six class folders, no split:
+    #   'Final Dataset 1992025 - Copy'/{AOM 98, CAOM 85, CIOM 103, COMC 62, NORMAL 308, OME 137}/Processed_<name>.jpg  793 KEEP
+    #     (names Processed_<D><M>25.<k>.jpg for 737 of them, apparently capture date + counter; the rest Processed_<n>.jpg,
+    #     Processed_IMAGE<nnn>.jpg, Processed_I<nnnn>.jpg and five one-offs: 'Processed_22125.13(1).jpg' style copies, 'Processed_6
+    #     (2).jpg', 'Processed_COM.jpg', 'Processed_Ant ear.jpg', 'Processed_24325,7.jpg')
+    # No member is test or validation material (no split word in any name: only 'Copy', in the top folder), so no exclude glob
+    # matches (793 keep / 0 skip) and none needed widening; 'Copy' is the folder name, not a split.
     # OtitisMediaKPJ (registry otitismediakpj_diagnosis; training entry on the user's 'yes' of 2026-11-28, which replaces the
     # batch-5 checklist item-7 MSV-OOD default for this dataset): figshare 33127385 v1 Dataset.zip (file 67138391, 65,452,097
     # bytes, md5 9aacbbf6...). figshare answers this server (HEAD 2026-11-28: 302 to figshare storage), so the file is placed

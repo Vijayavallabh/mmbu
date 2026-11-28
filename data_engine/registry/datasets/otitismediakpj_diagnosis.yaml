@@ -78,65 +78,74 @@ license:
   permission: null
 split:
   official:
-    train: "No official split expected: the figshare and Kaggle records describe 793 images in six classes and mention no
-      split (verify on download)"
+    train: "No official split: the records mention none, and Dataset.zip holds one top folder 'Final Dataset 1992025 - Copy'
+      with six class folders and nothing else (no split folder, list, readme or split word in any of the 793 names; member
+      review 2026-11-28, fetch_config otitismediakpj.extract), so all 793 images are training material"
     test: none
   use: [train]
   group_key: near_duplicate_cluster
-  notes: "PROPOSED (verify on download). No patient, ear or exam id is published, and the record says the images were
-    'preprocessed to ensure consistency, including standardization of image resolution and illumination normalization', so
-    copies of one exam (re-captures, re-normalized or augmented copies) are expected: group = union-find cluster over
-    near-duplicate links (long-hash distance and thumbnail difference, as chile_ear_imagery), calibrated on this release;
-    clusters whose members carry different labels are dropped and counted. Organizer scope (2026-10-19): official training
-    material only (here: all of it)."
+  notes: "Verified on the archive 2026-11-28. No patient, ear or exam id is published. Most names read
+    Processed_<day><month>25.<counter>.jpg (29 capture dates in 2025, 1-66 images each; recorded per record as 'session'),
+    but one date holds many patients and the counters repeat within a date across class folders (46 names occur in two or
+    more folders, always different images), so a name identifies neither a patient nor an exam. Group = union-find cluster
+    over near-duplicate links on the centre crop of each image (the square inscribed in the circular otoscope field; on whole
+    frames the shared black corners make different ears look alike), tiers calibrated on this release
+    (adapter_args.near_dup_tiers; data_engine/adapters/custom/otitismediakpj.py): 643 groups for the 776 records (793 minus
+    17 byte copies), 128 groups of 2-3 records (consecutive captures of one ear), no link across classes, so no cluster with
+    conflicting labels (the adapter would drop such a cluster whole and count it). No rotated, flipped or brightness-shifted
+    copies beyond these were found. Both ears of one patient cannot be joined without an id, so MSV-ID on this entry is
+    somewhat optimistic; a coarser alternative is one group per capture date (29 sessions plus the 45 undated images).
+    Organizer scope (2026-10-19): official training material only (here: all of it)."
 tasks:
   - type: ungrounded_classification
-    label_source: "the class of each image in Dataset.zip (folder or file naming unverified); one label per image, the ENT
-      specialists' diagnosis"
+    label_source: "the class folder of each image, 'Final Dataset 1992025 - Copy'/<class>/ in Dataset.zip (verified
+      2026-11-28); one label per image, the ENT specialists' diagnosis"
 labels:
-  - native: "Acute Otitis Media (AOM)"
+  - native: "AOM"
     target: acute otitis media
-    renderings: [acute otitis media]
-    synonyms: [AOM]
-    field: "class name as listed in the record description; the archive's folder naming is unverified: update this native
-      to the verbatim archive string on download"
+    renderings: [AOM, acute otitis media]
+    synonyms: [aom]
+    field: "archive folder 'Final Dataset 1992025 - Copy/AOM/' (98 images; verified 2026-11-28); the record description
+      names the class 'Acute Otitis Media (AOM)'"
     provenance: "https://api.figshare.com/v2/articles/33127385 (description, list of the six diagnostic classes: 'Acute Otitis
-      Media (AOM)'); the same list in the Kaggle copy's description (Kaggle API datasets/view, 2026-11-28)"
-  - native: "Chronic Active Otitis Media without Cholesteatoma (CAOM)"
+      Media (AOM)'); the same list in the Kaggle copy's description (Kaggle API datasets/view, 2026-11-28); folder name from
+      the Dataset.zip member list"
+  - native: "CAOM"
     target: chronic active otitis media without cholesteatoma
-    renderings: [chronic active otitis media without cholesteatoma, chronic active otitis media]
-    synonyms: [CAOM]
-    field: "class name as listed in the record description (archive naming unverified)"
+    renderings: [CAOM, chronic active otitis media without cholesteatoma, chronic active otitis media]
+    synonyms: [caom]
+    field: "archive folder 'Final Dataset 1992025 - Copy/CAOM/' (85 images; verified 2026-11-28)"
     provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Chronic Active Otitis Media without Cholesteatoma
-      (CAOM)'); Kaggle copy description (2026-11-28)"
-  - native: "Chronic Inactive Otitis Media (CIOM)"
+      (CAOM)'); Kaggle copy description (2026-11-28); folder name from the Dataset.zip member list"
+  - native: "CIOM"
     target: chronic inactive otitis media
-    renderings: [chronic inactive otitis media]
-    synonyms: [CIOM]
-    field: "class name as listed in the record description (archive naming unverified)"
+    renderings: [CIOM, chronic inactive otitis media]
+    synonyms: [ciom]
+    field: "archive folder 'Final Dataset 1992025 - Copy/CIOM/' (103 images; verified 2026-11-28)"
     provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Chronic Inactive Otitis Media (CIOM)'); Kaggle copy
-      description (2026-11-28)"
-  - native: "Chronic Otitis Media with Cholesteatoma (COMC)"
+      description (2026-11-28); folder name from the Dataset.zip member list"
+  - native: "COMC"
     target: chronic otitis media with cholesteatoma
-    renderings: [chronic otitis media with cholesteatoma, cholesteatoma]
-    synonyms: [COMC]
-    field: "class name as listed in the record description (archive naming unverified)"
+    renderings: [COMC, chronic otitis media with cholesteatoma, cholesteatoma]
+    synonyms: [comc]
+    field: "archive folder 'Final Dataset 1992025 - Copy/COMC/' (62 images; verified 2026-11-28)"
     provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Chronic Otitis Media with Cholesteatoma (COMC)');
-      Kaggle copy description (2026-11-28)"
-  - native: "Otitis Media with Effusion (OME)"
+      Kaggle copy description (2026-11-28); folder name from the Dataset.zip member list"
+  - native: "OME"
     target: otitis media with effusion
-    renderings: [otitis media with effusion]
-    synonyms: [OME]
-    field: "class name as listed in the record description (archive naming unverified)"
+    renderings: [OME, otitis media with effusion]
+    synonyms: [ome]
+    field: "archive folder 'Final Dataset 1992025 - Copy/OME/' (137 images; verified 2026-11-28)"
     provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Otitis Media with Effusion (OME)'); Kaggle copy
-      description (2026-11-28)"
-  - native: "Normal Tympanic Membrane"
+      description (2026-11-28); folder name from the Dataset.zip member list"
+  - native: "NORMAL"
     target: normal tympanic membrane
     renderings: [normal tympanic membrane, normal]
     synonyms: []
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Final Dataset 1992025 - Copy/NORMAL/' (308 images; verified 2026-11-28); the record description
+      names the class 'Normal Tympanic Membrane'"
     provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Normal Tympanic Membrane'); Kaggle copy description
-      (2026-11-28)"
+      (2026-11-28); folder name from the Dataset.zip member list"
 question:
   options_name: "diagnosis"          # the record calls the six classes 'clinically relevant diagnostic classes'
   context: "A color digital video otoscope image of the human tympanic membrane and external ear canal"
@@ -155,23 +164,37 @@ metadata:
     selected KPJ Healthcare Specialist Hospitals using a digital video otoscope'); Kaggle API datasets/metadata
     userSpecifiedSources ('All images were captured using digital video otoscopes during real patient consultations');
     arXiv 2606.06696v2 Fig. 9 (domain and submodality rings) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/otitismediakpj.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/otitismediakpj.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Dataset.zip layout unknown (expected one folder per class, 793
-    images in all, no split)"
-  root: "<raw>/otitismediakpj (extracted into the group folder after the member review)"
-  label_values: "set from the real folder (or file) names on download, each mapped to one of the six natives; the adapter
-    raises on any unmapped name"
-  expected_total: 793                # record description; per-class counts are not published
-  group_from: "near-duplicate union-find over all images (near_dup_tiers.tiered_pairs; tiers calibrated on this release)"
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/otitismediakpj.py; layout verified on Dataset.zip: 793 members,
+    all extracted, one folder per class, no split). 776 records after 17 byte copies were dropped, in 643 near-duplicate
+    groups (centre-crop tiers below), no conflicting-label cluster; per split in verified_counts"
+  verified_counts: {records: {train: 720, holdout: 56}, groups: {train: 594, holdout: 49}, "AOM": {train: 96, holdout: 2}, "CAOM": {train: 78, holdout: 7}, "CIOM": {train: 93, holdout: 8}, "COMC": {train: 56, holdout: 4}, "NORMAL": {train: 274, holdout: 24}, "OME": {train: 123, holdout: 11}}   # adapters.check / compact 2026-11-28
+  root: "Final Dataset 1992025 - Copy"   # <raw>/otitismediakpj/<root>/, written by data_engine.download --local after the member review
+  label_values: {"AOM": "AOM", "CAOM": "CAOM", "CIOM": "CIOM", "COMC": "COMC", "NORMAL": "NORMAL", "OME": "OME"}   # archive class folder -> native; any other folder raises
+  expected_counts: {"AOM": 98, "CAOM": 85, "CIOM": 103, "COMC": 62, "NORMAL": 308, "OME": 137}   # files per class folder (793; the record gives only the total)
+  group_from: "near-duplicate union-find over all 793 images on the centre crop (otitismediakpj.crop_pairs: long-hash
+    distance and 64 x 64 crop-thumbnail MAD tiers below, calibrated 2026-11-28; see the adapter docstring); group = smallest
+    relpath of the cluster; a cluster with more than one label is dropped and counted"
+  near_dup_tiers: [[0.25, null], [0.40, 12.0], [0.45, 11.0]]   # [max centre-crop long-hash distance, max crop-thumbnail MAD (null: hash only)]
+  near_dup_thumb: 64
+  near_dup_crop: 0.70                # centre square of 0.70 x the shorter side (inside the circular otoscope field)
   holdout_frac: 0.08
-  holdout_namespace: null            # no other registry entry holds these images
+  holdout_namespace: null            # no other registry entry holds these images (no near-duplicate in chile_ear_imagery's 719 cached frames)
 size_gb: 0.065
 notes: "793 otoscopy images from routine ENT consultations at KPJ Tawakkal KL Specialist Hospital and affiliated KPJ centres
   (Ampang Puteri, Rawang, Klang), Malaysia, taken with digital video otoscopes, each reviewed and annotated by ENT
   specialists; resolution standardized and illumination normalized by the authors. Adds six otitis media classes that the
   training mixture lacks (chile_ear_imagery has only 'chronic otitis media', otomatch_eardrum only effusion, normal and
   tube); ENT scored 0% on 68 public-dev items (docs/registry_batch5_2026-11-27.md section 1). Moved from the MSV-OOD
-  candidate list to training by the user (2026-11-28). MMBU-source evidence: the Kaggle copy was public from 2026-01-09,
-  before the MMBU cutoff; not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets before
-  use (docs/compliance.md section 4)."
+  candidate list to training by the user (2026-11-28). Class balance: NORMAL 308 of 793. Data quality (review 2026-11-28,
+  every image viewed): the 44 frames named Processed_<n>, IMAGE<nnn>, I<nnnn>, COM or 'Ant ear' come from another capture
+  setup; about 25 of them carry the device prompt '...head button/footswitch to unfreeze' burned in along the bottom edge
+  (24 in disease classes, 1 in NORMAL) and about 12 a capture clock time at the top left (one an unset device date,
+  '06-1-10 11:17:47'): a weak label cue on 3% of the images. No name, record number or exam date is burned into any image,
+  so all are kept, as otomatch_eardrum keeps its capture time stamps. White balance differs by capture date (yellow or pink
+  casts) and some dates are mostly NORMAL (22/1: 51 of 63; 10/2: 26 of 29; 6/1: 24 of 34; 19/1: 14 of 15), another weak
+  label cue. No near-duplicate of chile_ear_imagery (centre-crop and whole-frame long hash against its 719 cached training
+  frames, closest 0.39). MMBU-source evidence: the Kaggle copy was public from
+  2026-01-09, before the MMBU cutoff; not named in the MMBU paper; hence possible_source. Hash-dedup against the reference
+  sets before use (docs/compliance.md section 4)."
