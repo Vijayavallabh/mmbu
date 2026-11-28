@@ -5,8 +5,25 @@ mmbu_source_risk: possible_source
 source:
   url: https://scholar.cu.edu.eg/?q=afahmy/pages/dataset
   paper: https://doi.org/10.1016/j.dib.2019.104863
-  download:                          # official Cairo University host (its TLS chain is incomplete, so strict clients fail); do NOT download before tier is resolved
-    - {method: http, ref: "https://scholar.cu.edu.eg/Dataset_BUSI.zip", size_gb: 0.206}
+  download_group: busi
+  download:                          # route change 2026-11-28 (licence unchanged, ledger re-stamped): download_group, declared file name, manual drop. Official Cairo University host only; third-party re-hosts (Kaggle, Zenodo 'curated' copies) are never used
+    - method: manual
+      ref: "https://scholar.cu.edu.eg/Dataset_BUSI.zip"
+      filename: Dataset_BUSI.zip
+      size_gb: 0.206
+      needs_human: "HUMAN STEP (manual drop): the host refuses this server. On 2026-11-28 a HEAD request (17:23 UTC) got HTTP 302
+        to /challenge?next=%2FDataset_BUSI.zip, a browser-check page, and the downloader's own fetch (ledger.assert_download_allowed
+        + download.fetch_http, plain curl, default user agent, 17:26 UTC) received that HTML page instead of the zip; it was
+        deleted and not retried (raw/busi/download_log.jsonl). No user-agent, proxy or other workaround is used. A teammate
+        downloads Dataset_BUSI.zip in a browser from the official page and places it unopened in
+        /home/prachh/work/mmbu/raw/busi/_downloads/ by a private route only (the permission excludes redistribution, so the
+        zip never goes through a public repository such as a public HF mirror), then runs `uv run python -m
+        data_engine.download --local busi`: the zip's member list is written and nothing is extracted until the coordinator has
+        compared it with fetch_config busi.extract and set manual_reviewed: true"
+      note: "The official zip (Last-Modified 2019-09-05 at registration, 2026-10-03; about 0.21 GB). Expected layout
+        Dataset_BUSI_with_GT/{benign,malignant,normal}/ with '<class> (<n>).png' images and '<class> (<n>)_mask[_k].png' masks
+        (Data in Brief section 2.3; registration listing: benign 437 images / 454 masks, malignant 210 / 211, normal 133 / 133);
+        unverified on this server"
 license:
   terms: "unclear - the official dataset page states no license (it only asks for a citation); the Data in Brief article is CC BY 4.0, but that covers the article, not the separately hosted images"
   url: https://scholar.cu.edu.eg/?q=afahmy/pages/dataset
@@ -54,4 +71,4 @@ adapter_args:
   mask_pattern: "{stem}_mask.png, {stem}_mask_1.png, {stem}_mask_2.png"
   layout_evidence: "https://doi.org/10.1016/j.dib.2019.104863 (section 2.3: three class folders; mask = image name + '_mask') + Dataset_BUSI.zip directory listing (benign 437 images / 454 masks, malignant 210 / 211, normal 133 / 133)"
 size_gb: 0.206
-notes: "TIER C - registered as blocked: not usable until written permission is recorded in license.permission (the validator accepts tier C only with needs_human or permission; the ledger download gate refuses it without permission). The official page answers HTTP 403 to non-browser clients and loads with a browser user agent (checked 2026-10-03); its zip is reachable only with a relaxed TLS chain check. Folder counts are 437 benign / 210 malignant / 133 normal = 780; the article's Table 1 prints 'Benign 487', which does not add up to its own total of 780. Images were cropped from LOGIQ E9 screens and can carry text or caliper marks. The dataset is heavily mirrored and widely reused in public benchmarks, so expect many decontamination hits."
+notes: "TIER C with the data owners' written permission (license.permission, 2026-11-28); ledger approved, re-stamped for the route change of 2026-11-28 (download_group busi, manual drop). NOT BUILT: the official host refuses this server (2026-11-28: a browser-check redirect, /challenge?next=%2FDataset_BUSI.zip; see the download ref's needs_human), so the zip waits for a teammate's browser download into raw/busi/_downloads/; fetch_config busi.extract holds the member-review guards (manual_reviewed: false). No adapter is written before the real archive is seen. Build plan once it lands: member review, then a custom adapter that groups near-duplicate clusters (no patient ids; known duplicates, Pawlowska et al. 2023), drops clusters that carry more than one class, attaches the '_mask' / '_mask_1' / '_mask_2' masks and checks the burned-in caliper and text marks. Earlier (2026-10-03): the official page answered HTTP 403 to non-browser clients and the zip was reachable only with a relaxed TLS chain check (the chain is complete now: Let's Encrypt YE1, checked 2026-11-28). Folder counts are 437 benign / 210 malignant / 133 normal = 780; the article's Table 1 prints 'Benign 487', which does not add up to its own total of 780. Images were cropped from LOGIQ E9 screens and can carry text or caliper marks. The dataset is heavily mirrored and widely reused in public benchmarks, so expect many decontamination hits."

@@ -2146,3 +2146,55 @@ otitismediakpj:
     # 'Training-validation' pool); the member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store"]
+# ---- Endoscopy / breast-ultrasound permission entries (user 2026-11-28: 'All the mails requesting permission were approved') ----
+kvasir_capsule:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-28 (kvasir-capsule-labeled-images.zip placed from the registered ref through the
+    # downloader's own assert_download_allowed + fetch_http; --local checked bytes 546,316,156, sha256 f8fcaee9..., md5
+    # 493a0690...): 14 file members, 546,229,261 bytes, no directory entry and nothing else (no readme, list, video or
+    # macOS metadata), exactly the per-class archives of the registry:
+    #   labelled_images/{ampulla_of_vater, angiectasia, blood_fresh, blood_hematin, erosion, erythema, foreign_body,
+    #     ileocecal_valve, lymphangiectasia, normal_clean_mucosa, polyp, pylorus, reduced_mucosal_view, ulcer}.tar.gz  14 KEEP
+    # No member name matches an exclude glob (14 keep / 0 skip; 'ileocecal_valve' passes the val globs) and none needed
+    # narrowing. Second level, read by streaming each inner archive out of the zip (nothing written; scratch listing
+    # kvasir_inner_members.tsv): each tar.gz holds one folder named after its class ('Ampulla of vater', 'Angiectasia',
+    # 'Blood - fresh', 'Blood - hematin', 'Erosion', 'Erythema', 'Foreign body', 'Ileocecal valve', 'Lymphangiectasia',
+    # 'Normal clean mucosa', 'Polyp', 'Pylorus', 'Reduced mucosal view', 'Ulcer') and only regular files
+    # '<16-hex video id>_<frame number>.jpg': 47,238 JPEGs (10 / 866 / 446 / 12 / 506 / 159 / 776 / 4,189 / 592 / 34,338 /
+    # 55 / 1,529 / 2,906 / 854), no link, device, '..' path or split word (test, val, train, eval, hold, fold, video).
+    # 47,229 distinct names: 9 frames sit in two class folders (8 Pylorus + Erosion, 1 Pylorus + Ampulla of vater), the
+    # multi-row frames of metadata.csv. The inner archives are extracted by the adapter only for the frames it keeps
+    # (data_engine/adapters/custom/kvasir_capsule.py, into <raw>/_derived/frames/); --local extracts the outer zip only.
+    # Extracted by --local 2026-11-28 18:33 (14 written). The zip was deleted from _downloads after compact --verify passed
+    # for kvasir_capsule (2026-11-28; .done, .members.txt and the log kept; download_log 'archive_deleted'): re-place it
+    # through the registered ref before any --local rerun, which would otherwise log the ref as deferred.
+    # Kvasir-Capsule (registry kvasir_capsule; tier C with Simula's written permission, 2026-11-28). Route change 2026-11-28:
+    # datasets.simula.no answers this server (HEAD: 200, Content-Length 546,316,156; its TLS chain lacks the Sectigo DV R36
+    # intermediate, which fetch_http adds from the leaf's AIA URL with verification kept on), so the four http refs are placed
+    # in raw/kvasir_capsule/_downloads/ through the downloader's own ledger gate (assert_download_allowed + fetch_http), then
+    # `uv run python -m data_engine.download --local kvasir_capsule` checks the declared bytes and writes
+    # kvasir-capsule-labeled-images.zip.members.txt; nothing is extracted before that list has been compared with these rules
+    # and manual_reviewed set to true. Expected members (registry layout_evidence, written before the review): 14 per-class
+    # archives labelled_images/<class>.tar.gz of the labelled frames. The release has no official test or validation split (the GitHub
+    # two-fold cross-validation CSVs are loose refs, not archive members), so these globs are guards written before any member
+    # name was seen: a test- or validation-named member, any video (the 43 labelled and 74 unlabelled videos are out of scope)
+    # and macOS metadata are never written. The validation globs match only a path component that STARTS with val / Val / VAL
+    # ('ileocecal_valve' must pass); the member review checks every name for other split words (train, eval, hold, fold).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*video*", "*Video*",
+              "*VIDEO*", "*.mp4", "*.MP4", "*.avi", "*.AVI", "*.mov", "*.mkv", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+busi:
+  extract:
+    manual_reviewed: false
+    # BUSI (registry busi; tier C with the authors' written permission, 2026-11-28). MANUAL DROP: scholar.cu.edu.eg answers this
+    # server with a browser-check redirect (HTTP 302 to /challenge?next=%2FDataset_BUSI.zip, 2026-11-28; the downloader's fetch
+    # received the HTML page, deleted, not retried; no user-agent or other workaround). A teammate downloads Dataset_BUSI.zip in
+    # a browser and places it unopened in raw/busi/_downloads/; `uv run python -m data_engine.download --local busi` then
+    # writes Dataset_BUSI.zip.members.txt and extracts nothing until that list has been compared with these rules and
+    # manual_reviewed set to true. Expected members (registration listing, unverified here):
+    # Dataset_BUSI_with_GT/{benign,malignant,normal}/'<class> (<n>).png' images and '<class> (<n>)_mask[_k].png' masks. No
+    # official split exists (Data in Brief 2020), so the globs are guards written before any member name was seen: a test- or
+    # validation-named member and macOS metadata are never written; validation globs match only a path component that STARTS
+    # with val / Val / VAL. Check the list for other split words and for files outside the three class folders.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]
