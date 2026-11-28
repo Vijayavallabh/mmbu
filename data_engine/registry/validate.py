@@ -97,6 +97,12 @@ def validate_entry(d: dict, path: str = "<entry>") -> list[str]:
     for dom in ([domain] if isinstance(domain, str) else (domain or [])):
         if dom not in doms:
             errs.append(f"{path}: metadata.medical_domain {dom!r} not in paper taxonomy")
+    if "dedup" in d:                           # opt-in candidate-side dedup variants (data_engine.decontam.index)
+        from data_engine.decontam.index import candidate_variants
+        try:
+            candidate_variants(d)
+        except ValueError as e:
+            errs.append(f"{path}: {e}")
     return errs
 
 

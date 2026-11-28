@@ -168,6 +168,24 @@ adapter_args:
   holdout_frac: 0.08
   never_open: ["*_valid.npy", "*_test.npy"]   # official validation and test arrays: never refs; the adapter raises if one is on disk
   holdout_namespace: null            # no other registry entry holds MHSMA or HSMA-DS images (checked 2026-11-27)
+dedup:                               # opt-in candidate-side variants (data_engine/decontam/index.py candidate_variants); identical in the four mhsma_* entries
+  candidate_variants:
+    shifts_px: [1, 2, 3]             # re-crops 1-3 px away: the 48 offsets of the 7 x 7 grid (hashing.shift_offsets), uncovered border edge-replicated
+    centre_crop_px: 64               # the centre 64 px crop (the form of MHSMA's x_64 files) and the centre crop re-cut at the same 48 offsets
+    long_t: 0.20                     # cap: long-hash distance <= min(0.20, the reference set's own cutoff), both polarities
+    near_exact: false                # the 64-bit near-exact rule is not applied to the variants
+    provenance: "Calibration 2026-11-28 on the 1,000 MHSMA training crops only (no reference hash read; scripts in the
+      session scratchpad). Positives: 300 sampled crops with 145 synthetic copies each (re-crops at the 48 offsets, once
+      with an edge-replicated border and once with real pixels on both sides as shifted 122 px windows; the centre 64 px
+      crop at offset 0 and at the 48 offsets), each copy under six transforms (lossless; JPEG q60-95; rescale x0.6-1.0 or
+      x1-4; rescale + JPEG; pad_to_512 + JPEG; rescale + pad + JPEG) and hashed as a reference image
+      (hash_image(reference=True)). True-match rate at 0.20 (standard rule alone in brackets): lossless 1.000 (0.206),
+      rescaled 1.000, JPEG 0.685 (0.159; re-crops 0.88-1.00, centre crops 0.19-0.23), rescale + JPEG 0.738. Negatives:
+      every crop's variants against copies of every crop in another near-duplicate group (998,732 pairs): 7 pairs (0.7%
+      of crops) beyond the standard rule at 0.20, every one the same sperm on visual review; the first clearly different
+      sperm matches at 0.221 (through a rotated / flipped reference row), 21 pairs at 0.22, 76 at 0.24. No match against
+      2,184 images of 364 other compact caches at any cap up to 0.24 (nearest 0.295). Near-exact on the variants would add
+      61 pairs (5.1% of crops). Distances are even multiples of 1/1023, so 0.20 admits <= 204/1023."
 training_hold:                       # build_shards refuses an entry with a training_hold
   since: "2026-11-28"
   reason: "Decontamination readiness: MHSMA is a GMAI-MMBench source, and the standard reference matcher misses 2-3 px
