@@ -5,8 +5,9 @@
 # 2026-11-27). Written 2026-11-27 from primary sources only: the Hugging Face API for TokyoTechMagicYang/RAM-W600 (card data,
 # gating, file list with sizes; revision 98af1c15ce8b5ff907a180c5d6b883d29a76045f), its README.md (readable without the gate), the
 # paper (arXiv 2507.05193v4, sections 3, A, B and Tables 6-8) and the benchmark code (GitHub YSongxiao/RAM-W600 @ 9a3d4b17:
-# README.md, datasets/carpal.py, main_cls.py). The gate was NOT accepted, so Metadata.xlsx and no image, mask or label byte was
-# downloaded.
+# README.md, datasets/carpal.py, main_cls.py). The user accepted the Hugging Face gate on 2026-11-28; the allow-listed snapshot
+# (3,751 files, 2,144,071,025 bytes, revision 98af1c15) was downloaded the same day (raw/ram_w600/download_log.jsonl) and the
+# adapter was written and checked against it (adapter_args.status).
 id: ram_w600_wrist_bones
 name: "RAM-W600 (wrist radiographs, Hokkaido and Tokyo) - instance masks of 14 wrist bones, internal-centre official training images"
 version: "Hugging Face dataset TokyoTechMagicYang/RAM-W600 at revision 98af1c15ce8b5ff907a180c5d6b883d29a76045f (lastModified
@@ -77,7 +78,8 @@ split:
     id occurs in two splits of the segmentation task (and none in two splits of the erosion task). Identifier = PatientID_StudyID_side
     (paper A: '[PatientID]_[StudyID]_[L/R].bmp'); group = the 4-digit PatientID, so both hands and all study dates of a patient
     take one side. Holdout by group hash under the download_group key ram_w600, shared with ram_w600_erosion_score (169 internal
-    images are training images of both tasks). Training after the cross-task drop: 263 images of 115 patients."
+    images are training images of both tasks). Training after the cross-task drop: 263 images of 115 patients; the adapter skips
+    the 2 TUOMC images (adapter_args.status), leaving 261."
 tasks:
   - type: grounded_mask
     label_source: "BoneSegmentation/masks/train/<id>.npy, a 14-channel binary array (14, H, W) aligned with BoneSegmentation/images/<id>.bmp
@@ -121,23 +123,29 @@ metadata:
     0.15 mm/pixel internal), Table 6 (FUJIFILM / HITACHI Radnext 32 / TOSHIBA KXO-50G systems). Domain rheumatology (the dataset's
     purpose), orthopedics and radiology; body part free text. Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/ram_w600.py (module = download_group), mode bones; shared with ram_w600_erosion_score (mode erosion)
+adapter: custom                      # data_engine/adapters/custom/ram_w600.py (module = download_group), mode bones; shared with ram_w600_erosion_score (mode erosion)
 adapter_args:
-  status: "BLOCKED 2026-11-27 (HF gate not accepted; no data byte fetched, no adapter written). The allow list is built and
-    checked (data_engine/fetch_lists/ram_w600_allow.py -> raw/ram_w600/_fetch/hf/allow_ids.json: 263 segmentation + 460 erosion
-    ids, 554 together, 3,746 files + 5 label/metadata files; drops equal both cross_task_drop lists). Accepting the auto gate with
-    the team token failed: POST https://huggingface.co/datasets/TokyoTechMagicYang/RAM-W600/ask-access -> HTTP 403 (HTML page),
-    and the download stops with GatedRepoError 403 'Access to dataset TokyoTechMagicYang/RAM-W600 is restricted and you are not
-    in the authorized list'. Needed: a person logged in as the team HF account clicks 'Agree and access repository' on the
-    dataset page (WS0-authorised), then `uv run python -m data_engine.download ram_w600_wrist_bones`. Still to verify on
-    download: BMP and .npy shapes and alignment, channel order against the README table, Metadata.xlsx InstitutionName of every
-    record, absence of EXT_* and val/test files)"
+  status: "VERIFIED 2026-11-28 on the downloaded snapshot (the user accepted the HF gate on 2026-11-28; 3,751 files, 2,144,071,025
+    bytes at revision 98af1c15, raw/ram_w600/download_log.jsonl). Every fetched file is a training-id file of the allow_templates
+    or one of the five allow_patterns files, with nothing below val/ or test/ and no EXT_* file (re-checked on disk 2026-11-28:
+    263 segmentation images, 263 masks, 460 x 6 erosion crops, 460 joint images). The 263 BoneSegmentation/masks/train ids equal
+    the allow list's segmentation_ids. Masks: int8 (14, H, W), values 0/1, aligned with the 8-bit grey images (600 x 600, one
+    720 x 720). Channel order is as in the README; channels overlap on 8.7% of the labelled area (at most 14%). Label maps are
+    painted smaller-bone-wins, and boxes come from each full channel's largest component (5 channels hold a second component of
+    22-167 px). Condition 'internal-site images only': Metadata.xlsx InstitutionName of the 263 ids is HMCRD 227, SCGH 30, HU 4,
+    TUOMC 2. TUOMC is not named in the paper (internal-style ids, RA patients 0172, 0174 and 0175, 0.15 mm/pixel), so its 2 images
+    are skipped (skip:institution:TUOMC) until a ruling; adding TUOMC to internal_institutions would include them. External
+    sources (DHA, BTXRD, FA) raise if ever present."
   mode: bones
+  snapshot: "_hf/TokyoTechMagicYang__RAM-W600"
+  allow_list: "_fetch/hf/allow_ids.json"   # the training folder must equal its segmentation_ids
   images: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/images/<id>.bmp"
   masks: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/masks/train/<id>.npy"
   channels: [Capitate, DistalRadius, DistalUlna, Hamate, Lunate, Tri, Scaphoid, Trapzium, Trapezoid, Metacarpal1st, Metacarpal2nd,
     Metacarpal3rd, Metacarpal4th, Metacarpal5th]   # README channel order 0-13 = natives
-  internal_institutions: [HMCRD, SCGH, HU]   # Metadata.xlsx InstitutionName; any other value or an EXT_* id raises
+  internal_institutions: [HMCRD, SCGH, HU]   # Metadata.xlsx InstitutionName; another internal-style value (TUOMC) is skipped
+  external_institutions: [DHA, BTXRD, FA]    # USC Digital Hand Atlas, BTXRD (Radiopaedia / MedPix), FracAtlas: raise, as an EXT_* id does
+  overlap_rule: "smaller bone wins in the label map (ram_common.paint_label_map); boxes from each full channel"
   train_rule: "internal ids of BoneSegmentation/masks/train minus cross_task_drop (263 ids at revision 98af1c15)"
   cross_task_drop: [0002_0001_L, 0005_0001_R, 0007_0001_L, 0018_0001_L, 0018_0001_R, 0020_0001_L, 0020_0001_R, 0021_0001_R,
     0033_0001_L, 0034_0001_L, 0034_0001_R, 0044_0001_L, 0044_0001_R, 0056_0001_L, 0068_0001_L, 0068_0001_R, 0071_0001_L,
@@ -147,7 +155,7 @@ adapter_args:
     0134_0001_L, 0134_0001_R, 0134_0002_L, 0134_0003_L, 0134_0003_R, 0134_0004_L, 0138_0001_R, 0138_0002_R, 0138_0003_R,
     0174_0001_L, 0174_0001_R, 0174_0002_R, 0174_0003_L, 0174_0004_L, 0174_0004_R, 0312_0001_R, 0312_0002_R, 0314_0002_L,
     0321_0001_L, 0321_0001_R, 0321_0002_L, 0321_0002_R, 0334_0001_L, 0334_0002_L]   # segmentation-train ids that are erosion val/test images (68); never requested by this entry's templates
-  group_from: "re:^(?P<g>\\d{4})_"   # PatientID
+  group: "PatientID, the four-character identifier prefix (checked against Metadata.xlsx PatientID)"
   holdout_namespace: null            # core keys the holdout by download_group ram_w600 for both entries
   allow_list_rule: "fetch_config ram_w600.hf.allow_from = the union of this entry's 263 ids and ram_w600_erosion_score's 460 ids
     (554 unique), read from the HF API listing at revision 98af1c15 (names only)"
@@ -158,4 +166,18 @@ notes: "Wrist crops of posteroanterior hand radiographs; the segmentation subset
   rsna_bone_age_2017 carries bone-age bins). size_gb: this entry's share of the allow-listed snapshot (263 images + 263 masks, 1.63
   GB of the 2.14 GB). Released 2025 on Hugging Face, an MMBU discovery host, about a year before MMBU curation; not in GMAI-MMBench
   or other benchmark source lists checked by the screener; registered nc_hidden_only because of the NC-SA card licence. Hash-dedup
-  against all reference sets before use; a hit drops the whole patient."
+  against all reference sets before use; a hit drops the whole patient. Downloaded 2026-11-28 (gate accepted by the user that day):
+  3,751 files, 2.14 GB at revision 98af1c15; adapter records: 261 images (263 training ids minus 2 TUOMC)."
+training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
+  since: "2026-11-28"
+  reason: "Cross-release test overlap with RAM-H1200 (ram_h1200_hand_bones / _erosion_score / _jsn_score, same group, ethics
+    approvals 24-104 / A24672 and centres HMCRD, SCGH, HU). The two Metadata.xlsx files share radiographs: on identity columns only
+    (centre, patient, sex, age, study day), 72 multi-study RAM-W600 patients have the exact study-day offsets of a RAM-H1200
+    patient at the same centre, and the 45 unique links follow fixed patient-number offsets (HMCRD +44, SCGH -286). RAM-W600's
+    wrist images are crops of those hand radiographs, and the two releases drew their splits separately, so a RAM-W600 training
+    image can be a RAM-H1200 validation or test radiograph. A conservative candidate rule (single-study patients matched on
+    centre, sex and age) exposes 165 of the 263 segmentation and 124 of the 460 erosion training ids. Lift only after a decision:
+    a radiograph-level link of the two releases (block offsets plus sex, age and study-day checks), with RAM-W600 training ids
+    whose radiograph is RAM-H1200 validation or test material dropped (and the reverse for RAM-H1200), or a user-approved
+    reference-set hash of the other release's validation and test images (as idrid_test / arcade_test; docs/compliance.md
+    section 4)."
