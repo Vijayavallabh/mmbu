@@ -134,21 +134,37 @@ metadata:
   provenance: "arXiv 2502.07288 section 3.2.1 (PAS-stained sections of four mouse groups scanned with a KF-pro-040-Hi scanner at
     Vanderbilt University Medical Center) and Table 1; as kpis2024_glomeruli. Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/kpis2024.py (shared with kpis2024_glomeruli; mode mouse_model)
+adapter: custom                      # module data_engine/adapters/custom/kpis2024.py (shared with kpis2024_glomeruli; mode mouse_model)
 adapter_args:
-  status: "PROPOSED: verify on download. Written 2026-11-27 from the challenge pages, the organisers' README, the Synapse folder
-    names and the paper; the zip layout, folder spellings and pixel sizes are expectations"
+  status: "VERIFIED 2026-11-28 on the extracted training archive (all 10,662 members, fetch_config kpis2024 member review):
+    group folders 56Nx, DN, NEP25, normal with the 30 training cases; adapter run, compact cache built and verified"
   mode: mouse_model
   archive: Training_Data_Task1_patch_level.zip
-  label_values: {"normal": "normal", "56Nx": "56Nx", "56NX": "56Nx", "DN": "DN", "NEP25": "NEP25"}   # group folder -> native (case only); an unlisted folder stops the adapter
-  expected_cases: {"56Nx": 5, "DN": 5, "NEP25": 15, "normal": 5}   # WSI cases per group on Synapse (NEP25: 5 mice x 3 sections)
+  label_values: {"normal": "normal", "56Nx": "56Nx", "56NX": "56Nx", "DN": "DN", "NEP25": "NEP25"}   # group folder -> native (case only; the archive spells 56Nx, the README 56NX); an unlisted folder stops the adapter
+  layout: "as kpis2024_glomeruli (train/<group>/<case>/img/ and mask/, 2048 px JPEG patches on a 1024 px slide grid)"
+  train_cases: {"56Nx": ["12_116", "12_117", "12_169", "12_170", "12_171"], "DN": ["11_356", "11_357", "11_358", "11_367", "11_370"],
+                "NEP25": ["08_368_01", "08_368_02", "08_368_03", "08_373_01", "08_373_02", "08_373_03", "08_471_01", "08_471_02",
+                          "08_471_03", "08_472_01", "08_472_02", "08_472_03", "08_474_01", "08_474_02", "08_474_03"],
+                "normal": ["normal_F1", "normal_F1576", "normal_F2", "normal_F3", "normal_F4"]}   # 5 mice per group (NEP25: 5 mice x 3 sections)
+  expected_patches: 5331
+  held_out_cases: ["12-173", "12-174", "11-359", "11-361", "18-575", "18-577", "normal_M1", "normal_M2", "12-299", "12-300", "12-301",
+                   "11-362", "11-363", "11-364", "18-578", "18-579", "18-580", "normal_M1574", "normal_M1580", "normal_M1581"]   # official validation and testing cases: a path naming one stops the adapter
   never_open: ["KPIs24 Validation Data", "KPIs24 Testing Data", "Validation_Data_Task1_patch_level.zip", "Test_Data_Task1_patch_level.zip", "Task2_WSI_level"]   # never downloaded (user ruling 2026-11-27: the patch-level training archive only); the adapter raises if any is on disk
-  target_mpp: 0.44                   # one physical scale for all groups (NEP25 patches are 0.24 um/px, the others 0.11 um/px per Table 1), so pixel scale cannot identify the group; read the true pixel size from the files
-  record_size: 512
-  tissue_min_frac: 0.6
-  max_per_mouse: 60                  # windows per mouse, so that the 15 NEP25 sections and the larger slides do not dominate
-  group_from: "case id from the folder name with a trailing _NN section suffix removed (08-368_01 -> 08-368)"
+  tiling: {cell: 1024, reduce: 2, mask_threshold: 128, min_area: 400, agree_mad: 1.0, pad_max_frac: 0.005, tissue_min_frac: 0.6, jpeg_quality: 95}   # identical in kpis2024_glomeruli (one shared cell cache); records need tissue >= tissue_min_frac
+  scale_note: "One scale for all groups, no per-group resampling: normal and NEP25 glomeruli have the same size in pixels (median
+    profile diameters 226 and 231 px at full resolution), so pixel scale does not identify the group (kpis2024_glomeruli
+    scale_note); every record is a 1024 px cell reduced 2x to 512 px"
+  near_dup: {thumb: 32, max_rms: 6.0, min_tissue: 0.25}   # as kpis2024_glomeruli (same groups, same dropped clusters)
+  max_per_mouse: 60                  # cells per mouse, so that the 15 NEP25 sections and the larger slides do not dominate; cells with a whole glomerulus first (the models differ mainly in glomerular injury), then by a hash of the cell key
+  group_rule: "as kpis2024_glomeruli: mouse (case id in the Synapse spelling without the NEP25 section suffix), mice linked by
+    near-duplicate cells joined; holdout by core's group hash keyed by the download group (the same mice in both entries)"
   holdout_namespace: null
+  workers: 6
+  verified_counts:                   # 2026-11-28, adapter on the extracted archive = compact cache (--verify ok); documentation, not read by the adapter
+    records: {"56Nx": {train: 300, holdout: 0}, "DN": {train: 300, holdout: 0}, "NEP25": {train: 300, holdout: 0},
+              "normal": {train: 240, holdout: 60}}                # 60 cells per mouse; holdout mouse normal_F3 only (shared with kpis2024_glomeruli)
+    groups: 20
+    conflicting_label_clusters: 0
 size_gb: 3.37
 notes: "Which of four mouse groups a PAS kidney section comes from: normal (8-week-old mice), 5/6 nephrectomy (12 weeks after
   surgery), eNOS-/- db/db diabetic nephropathy (18 weeks) and NEP25 immunotoxin-induced podocyte injury (3 weeks after injury).

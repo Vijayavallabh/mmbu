@@ -106,8 +106,9 @@ split:
     are never downloaded, and fetch_config kpis2024 refuses any dropped file or member that names them. Group = mouse: the case
     id with the section suffix removed (the NEP25 cases 08-368_01/_02/_03 etc. are three sections of one kidney, Synapse names),
     so 20 groups (5 per model); the patches of a case stay together. Core's group-hash holdout carves MSV-ID from the 20 mice;
-    shared with kpis2024_mouse_model (same download_group, same holdout). Discrepancy to resolve on download: 30 training WSIs
-    on Synapse and the Data page vs 25 in the paper's Table 1 (NEP25 15 vs 10)."
+    shared with kpis2024_mouse_model (same download_group, same holdout). Resolved on download (2026-11-28): the archive holds
+    the 30 training WSIs of Synapse and the Data page (NEP25: 15 sections of 5 mice) and 5,331 patches, not the 25 WSIs and
+    4,918 patches of the paper's Table 1; every member is under train/, none names a validation or testing case."
 tasks:
   - type: grounded_mask
     label_source: "binary glomerulus mask of each training patch (<case>/mask/<patch>_mask.<ext> next to <case>/img/<patch>.<ext>
@@ -151,29 +152,56 @@ metadata:
     5/6Nx and DN, 0.24 um/px for NEP25); Data page ('derived from 4 groups of mouse models'). Domain: kidney pathology of
     preclinical rodent models (pathology, nephrology; biology for the animal models, as nuinsseg_mouse). Field values from the
     arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/kpis2024.py (module = download_group), shared with kpis2024_mouse_model (mode)
+adapter: custom                      # module data_engine/adapters/custom/kpis2024.py (module = download_group), shared with kpis2024_mouse_model (mode)
 adapter_args:
-  status: "PROPOSED: verify on download. Written 2026-11-27 from the challenge pages, the organisers' README and the paper; the
-    zip layout, file formats and pixel sizes are expectations"
+  status: "VERIFIED 2026-11-28 on the extracted training archive (all 10,662 members, fetch_config kpis2024 member review):
+    5,331 patches of the 30 training cases, layout and names as below; adapter run, compact cache built and verified"
   mode: glomeruli
   archive: Training_Data_Task1_patch_level.zip
-  layout: "expected <group>/<case>/img/<patch>.<ext> and <group>/<case>/mask/<patch>_mask.<ext>, groups 56Nx (or 56NX), DN, NEP25,
-    normal (organisers' README 'File structure (task1)'); image format JPEG per the README, PNG per the paper, TIFF per the Data
-    page: verify"
-  expected_patches: 5331             # Data page v1.1 (the paper's Table 1 says 4,918); any other count is reported before records are built
-  expected_cases: 30
+  layout: "train/<group>/<case>/img/<prefix>_<index>_<x>_<y>_img.jpg with train/<group>/<case>/mask/<same>_mask.jpg: 2048 x 2048
+    JPEG (RGB image; grey mask, 0 / 255 with JPEG noise); groups 56Nx, DN, NEP25, normal (no '56NX' folder); case folders spelt
+    with underscores (12_116, 08_368_01, normal_F1); prefixes '56Nx_12_171', 'DN_11_370', '11-358' (11-356 and 11-358 keep the
+    hyphen), '08_471_02', 'normal_F2'; x, y = the patch's top-left in its slide on a 1024 px grid, so neighbouring patches
+    overlap by half and show the same pixels there (exact at 1/8 scale in 29 cases; 08_368_02 mixes three coordinate frames).
+    No pixel size in the files (JPEG without density)"
+  train_cases: {"56Nx": ["12_116", "12_117", "12_169", "12_170", "12_171"], "DN": ["11_356", "11_357", "11_358", "11_367", "11_370"],
+                "NEP25": ["08_368_01", "08_368_02", "08_368_03", "08_373_01", "08_373_02", "08_373_03", "08_471_01", "08_471_02",
+                          "08_471_03", "08_472_01", "08_472_02", "08_472_03", "08_474_01", "08_474_02", "08_474_03"],
+                "normal": ["normal_F1", "normal_F1576", "normal_F2", "normal_F3", "normal_F4"]}   # the 30 training WSIs of the Synapse listing = the 30 case folders of the archive
+  expected_patches: 5331             # Data page v1.1 and the archive (the paper's Table 1 says 4,918 for 25 WSIs); any other count stops the adapter
+  held_out_cases: ["12-173", "12-174", "11-359", "11-361", "18-575", "18-577", "normal_M1", "normal_M2", "12-299", "12-300", "12-301",
+                   "11-362", "11-363", "11-364", "18-578", "18-579", "18-580", "normal_M1574", "normal_M1580", "normal_M1581"]   # official validation and testing cases (Synapse listing): a path naming one, in either spelling, stops the adapter
   never_open: ["KPIs24 Validation Data", "KPIs24 Testing Data", "Validation_Data_Task1_patch_level.zip", "Test_Data_Task1_patch_level.zip", "Task2_WSI_level"]   # never downloaded (user ruling 2026-11-27: the patch-level training archive only); the adapter raises if any is on disk
-  mask_threshold: 128
-  min_area: 400                      # px at the record scale; smaller components (mask specks) are dropped
-  target_mpp: 0.44                   # resample every patch to one physical scale (Table 1: 0.11 um/px for normal, 5/6Nx and DN, 0.24 um/px for NEP25), so that scale never reveals the mouse group (kpis2024_mouse_model); read the true pixel size from the files
-  record_size: 512                   # 512 px windows at 0.44 um/px (225 um, one 0.11 um/px patch); NEP25 patches give up to 4 windows
-  group_from: "case id from the folder name with a trailing _NN section suffix removed (08-368_01 -> 08-368)"
+  tiling: {cell: 1024, reduce: 2, mask_threshold: 128, min_area: 400, agree_mad: 1.0, pad_max_frac: 0.005, tissue_min_frac: 0.6, jpeg_quality: 95}   # identical in kpis2024_mouse_model (one shared cell cache)
+  scale_note: "A record is one 1024 px cell of the slide grid reduced 2x to 512 px, the size of the training render: each slide
+    area is used once (patches overlap by half), the field is about 256 um if the patches are 0.25 um/px (40x), and glomeruli
+    span about 110-170 px. One scale for all groups: median profile diameters of fully inside mask components at full resolution
+    are normal 226, NEP25 231, DN 313, 56Nx 337 px (all 5,331 masks, 2026-11-28), so normal and NEP25 glomeruli have the same size
+    in pixels. The per-group pixel sizes quoted from the paper's Table 1 (0.11 um/px; 0.24 um/px for NEP25) would make normal
+    glomeruli 2.2x larger than NEP25 ones; they describe the WSIs, not these patches, and resampling by them would create the
+    scale cue kpis2024_mouse_model must not have. The larger 56Nx and DN glomeruli are the glomerular hypertrophy of those models"
+  near_dup: {thumb: 32, max_rms: 6.0, min_tissue: 0.25}   # cross-mouse near-duplicate cells (grey thumbnails): join the mice into one group; a cluster across group folders is a conflicting-label cluster, dropped and counted
+  max_detection_boxes: 10
+  group_rule: "mouse = the case id in the Synapse spelling with the NEP25 section suffix removed (08_368_02 -> 08-368, 12_116 ->
+    12-116, normal_F1 as is): 20 groups, the three sections of one kidney together; mice linked by near-duplicate cells are
+    joined. Holdout: core's group hash keyed by the download group (shared with kpis2024_mouse_model)"
   holdout_namespace: null            # no other registry entry holds these slides (checked 2026-11-27)
+  workers: 6
+  verified_counts:                   # 2026-11-28, adapter on the extracted archive = compact cache (--verify ok); documentation, not read by the adapter
+    records: {train: 3605, holdout: 271}                          # holdout mouse: normal_F3 (core's hash; 1 of 20 mice)
+    records_per_group_folder: {"56Nx": 417, "DN": 560, "NEP25": 1524, "normal": 1375}
+    glomeruli_boxes_per_group_folder: {"56Nx": 532, "DN": 833, "NEP25": 2671, "normal": 2506}
+    counting_eligible: {"1": 746, "2": 146, "3": 20, "4": 1}      # records with no glomerulus on the border
+    cells: {positions: 7594, versions: 7638, conflicting_positions: 44, dropped_black_padding: 360, written: 5815}
+    groups: 20
+    conflicting_label_clusters: 0                                 # no cross-mouse near-duplicate (smallest cross-mouse thumbnail RMS 9.2, link cut 6.0)
 size_gb: 3.37
 notes: "Mouse kidney PAS sections of four groups (normal; 5/6 nephrectomy; eNOS-/- db/db diabetic nephropathy; NEP25 podocyte
   injury) with pathologist masks of every glomerulus, normal and injured; the training release has 30 WSIs (20 mice) and 5,331
   patches of 2048 x 2048 px. Adds mouse glomeruli across injury models next to the human healthy-kidney glomeruli of
-  hubmap_htk_glomeruli. size_gb is the kept training zip (manual archives are never deleted); extraction adds about as much again.
+  hubmap_htk_glomeruli. size_gb is the training zip; extracted it takes 3.2 GB. The zip itself was deleted from _downloads on
+  2026-11-28 once both entries' compact caches had passed --verify (coordinator instruction, raw budget; download_log line
+  'archive_deleted' with its sha256; re-placeable from the team's HF copy).
   MMBU-source evidence (papers only): released 2024, before MMBU curation; not in GMAI-MMBench Table 4 (arXiv 2408.03361v7,
   checked 2026-11-27); NC licence, hence nc_hidden_only. Hash-dedup every record against the reference sets before use
   (docs/compliance.md section 4)."

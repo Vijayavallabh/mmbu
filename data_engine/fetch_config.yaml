@@ -1318,7 +1318,19 @@ hubmap_htk:
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
 kpis2024:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (Training_Data_Task1_patch_level.zip, 10,662 file members, no other file): every member
+    # is train/<group>/<case>/img/<patch>_img.jpg or train/<group>/<case>/mask/<patch>_mask.jpg, 5,331 image + 5,331 mask JPEGs
+    # (the Data page's 5,331 training patches), in 30 case folders = the 30 training WSIs of the Synapse listing (56Nx: 12_116,
+    # 12_117, 12_169, 12_170, 12_171; DN: 11_356, 11_357, 11_358, 11_367, 11_370; NEP25: 08_368, 08_373, 08_471, 08_472, 08_474,
+    # sections _01-_03 each; normal: normal_F1, normal_F2, normal_F3, normal_F4, normal_F1576). Group folder '56Nx' (not the
+    # README's '56NX'); case folders use underscores, patch names '56Nx_12_171_..', 'DN_11_370_..', '11-358_..' (two DN cases
+    # keep the hyphen), '08_471_02_..', 'normal_F2_..' + '_<index>_<x>_<y>_'. No validation, testing or WSI-level member. The
+    # first list skipped 18 members (9 training patches of 9 cases) because the unanchored glob '*12_174*' hit the coordinates
+    # '_13312_17408_'; the underscore spellings are now digit-anchored ('*[!0-9]12_174[!0-9]*' and '12_174[!0-9]*': not inside
+    # a longer number), so all 10,662 members pass and the held-out ids stay excluded in folder, patch-name and bare-name form.
+    # Extracted 2026-11-28 (10,662 written); the zip was then deleted after compact --verify of both entries (download_log
+    # 'archive_deleted'), keeping its .done marker and members list.
     # KPIs 2024 (registry kpis2024_glomeruli, kpis2024_mouse_model; registry batch 5, user approval 2026-11-27): USER manual drop
     # of the official training data only (user ruling 2026-11-27, progress.md 10:39 item 3: the user downloads the training
     # folder and reports back). Synapse project syn54077668; the user's account is in the KPIs24 Data Access Team (granted
@@ -1340,8 +1352,14 @@ kpis2024:
     exclude: ["*Validation*", "*validation*", "*VALIDATION*", "*Testing*", "*testing*", "*TESTING*", "*test*", "*Test*",
               "*TEST*", "*12-173*", "*12-174*", "*11-359*", "*11-361*", "*18-575*", "*18-577*", "*normal_M1*", "*normal_M2*",
               "*12-299*", "*12-300*", "*12-301*", "*11-362*", "*11-363*", "*11-364*", "*18-578*", "*18-579*", "*18-580*",
-              "*12_173*", "*12_174*", "*11_359*", "*11_361*", "*18_575*", "*18_577*",
-              "*12_299*", "*12_300*", "*12_301*", "*11_362*", "*11_363*", "*11_364*", "*18_578*", "*18_579*", "*18_580*",
+              "*[!0-9]12_173[!0-9]*", "12_173[!0-9]*", "*[!0-9]12_174[!0-9]*", "12_174[!0-9]*",
+              "*[!0-9]11_359[!0-9]*", "11_359[!0-9]*", "*[!0-9]11_361[!0-9]*", "11_361[!0-9]*",
+              "*[!0-9]18_575[!0-9]*", "18_575[!0-9]*", "*[!0-9]18_577[!0-9]*", "18_577[!0-9]*",
+              "*[!0-9]12_299[!0-9]*", "12_299[!0-9]*", "*[!0-9]12_300[!0-9]*", "12_300[!0-9]*",
+              "*[!0-9]12_301[!0-9]*", "12_301[!0-9]*", "*[!0-9]11_362[!0-9]*", "11_362[!0-9]*",
+              "*[!0-9]11_363[!0-9]*", "11_363[!0-9]*", "*[!0-9]11_364[!0-9]*", "11_364[!0-9]*",
+              "*[!0-9]18_578[!0-9]*", "18_578[!0-9]*", "*[!0-9]18_579[!0-9]*", "18_579[!0-9]*",
+              "*[!0-9]18_580[!0-9]*", "18_580[!0-9]*",
               "*WSI_level*", "*_wsi.tif*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 # ---- Registry batch 5, group 'ortho' (registered 2026-11-27; user 'defaults' on docs/registry_batch5_2026-11-27.md items 1-2) ----
 verse:
