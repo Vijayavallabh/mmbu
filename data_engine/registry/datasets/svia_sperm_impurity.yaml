@@ -71,11 +71,14 @@ split:
   use: [train]
   group_key: video_id
   notes: "No official split: the group's own papers divide the 101 Subset-A videos at random 6:2:2 by video without publishing
-    the lists (TOD-CNN section 4.1.2; ACTIVE, data set paragraph). Group = video ('S_<video>', the prefix of every frame and XML name in
-    the GitHub sample), so all frames of a video take one side of core's group-hash holdout (holdout_frac 0.08, about 8
-    videos). Subset-B (sperm masks of 10 videos) and Subset-C (object crops, file names marked 'S' or 'I', 2 x 2 to 150 x 172
-    px per Mahali et al. 2023, PMC10385996) are not used by default: they are used only if their file names map to the same
-    video ids, so that the video-level holdout holds across subsets."
+    the lists (TOD-CNN section 4.1.2; ACTIVE, data set paragraph). Group = video ('S_<video>', the prefix of every frame and
+    XML name, verified on the release), so all frames of a video take one side of core's group-hash holdout (holdout_frac
+    0.08). Every frame of each 30 fps clip is annotated (4-100 frames per video), so adjacent frames are near-duplicates:
+    frame_step 5 keeps six frames per second, and frames whose box set repeats an earlier kept frame of the video (frozen
+    or duplicated video frames, e.g. S_0092_0062-0074) are dropped. S_0068_0024.xml carries frame 25's boxes (its <path> says
+    S_0068_0025.png) and is dropped. Subset-B (sperm masks of 10 videos) and Subset-C (object crops named
+    V<video>-F<frame>-S<n> / -I<n>, so they do map to the video ids) are not used: this entry registers the box label space
+    only."
 tasks:
   - type: detection
     label_source: "Subset-A Pascal VOC XML of the frame (<object><name> 'S' or 'Impurity', <bndbox>; objects with
@@ -89,7 +92,7 @@ labels:
     target: sperm
     renderings: [sperm, spermatozoon]
     synonyms: []
-    field: "VOC <name> 'S' (authors' parser: classes = ['S', 'Impurity']; unverified in the XML files)"
+    field: "VOC <name> 'S' (verified 2026-11-27: 121,401 objects in the 3,622 Subset-A XMLs; the authors' parser lists classes = ['S', 'Impurity'])"
     provenance: "https://github.com/Demozsj/Detection-Sperm make_txt.py (classes = ['S', 'Impurity']) and
       model_data/sperm_classes.txt ('S', 'Impurity'); figshare 15074253 description ('more than 125,000 objects with bounding box
       annotation with category information of 101 videos'); TOD-CNN, arXiv 2204.08166, Fig. 6 caption ('Sperms are in green
@@ -98,7 +101,7 @@ labels:
     target: impurity
     renderings: [impurity, non-sperm impurity]
     synonyms: []
-    field: "VOC <name> 'Impurity' (bacteria, protein clumps, bubbles and similar particles, TOD-CNN section 4.1.1)"
+    field: "VOC <name> 'Impurity' (verified 2026-11-27: 4,479 objects in 2,247 frames; bacteria, protein clumps, bubbles and similar particles, TOD-CNN section 4.1.1)"
     provenance: "https://github.com/Demozsj/Detection-Sperm make_txt.py and model_data/sperm_classes.txt; TOD-CNN, arXiv
       2204.08166, section 4.1.1 ('impurities (such as bacteria, protein clumps, and bubbles)')"
 question:
@@ -111,7 +114,9 @@ metadata:
   submodality: null
   submodality_note: "Videos from a WLJY-9000 computer-aided sperm analysis system under a 20x objective and a 20x electronic
     eyepiece (TOD-CNN, arXiv 2204.08166, section 4.1.1). Such systems usually image fresh semen with phase-contrast optics, but
-    no source read states the optics, so no submodality is asserted. Revisit from the contact sheet."
+    no source read states the optics, so no submodality is asserted. Revisited 2026-11-27 on the contact sheet and frames
+    (e.g. S_0050_0001.png): light grey background, dark heads with faint bright rims and faint tails, which positive phase
+    contrast and slightly defocused bright field both produce, so it stays null."
   specimen: homo sapiens
   body_part: semen
   stain: null                        # wet film of semen for motility analysis; no staining is described
@@ -121,20 +126,34 @@ metadata:
     object sizes about 5 to 50 um^2); ACTIVE, arXiv 2301.06002 ('deeply located in the wet film of semen'; 'Subset-A contains
     101 videos and 3622 sperm images (frames)'). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from
     the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/svia.py (module name = download_group): VOC XML boxes per frame, video groups
+adapter: custom                      # data_engine/adapters/custom/svia.py (module name = download_group): VOC XML boxes per frame, video groups
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout and class names from the authors' GitHub sample and parser
-    code, not from the release"
-  subset_a: "Subset-A/S_<video>_<frame>.xml (VOC: filename, size, object/name, object/difficult, object/bndbox xmin ymin xmax
-    ymax) paired with 'Frames from original videos/S_<video>/S_<video>_<frame>.png' (698 x 528 RGB per the SVIA literature);
-    confirm the pairing on the release, and stop on an XML whose frame is missing"
-  label_values: {"S": "S", "Impurity": "Impurity"}   # any other <name> is counted and reported, never mapped (license.needs_human item 3)
-  skip_difficult: true               # as the authors' make_txt.py
-  detection_rule: "PROPOSED: grounded_box for both classes; detection items only for 'Impurity' frames and for 'S' frames with
-    at most 10 sperm boxes, accepting that undisputed-only annotation can leave objects unboxed (license.needs_human item 2)"
-  group_from: 're:(?P<g>S_\d{4})_\d+'   # video id from the frame / XML name (GitHub sample: S_0001_0001.xml)
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/svia.py; tests/test_svia_adapter.py). Verified on 'Data Set.rar'
+    (md5 equal to the ref): Data Set/{readme.txt, Subset-A (3,622 VOC XML), 'Frames from original videos' (101 videos, 3,622
+    PNG frames, one per XML), 'original videos' (101 mp4 at 30 fps whose frame counts equal the annotated frames), Subset-B
+    (10 videos of masks), Subset-C (125,880 crops)}; VOC names only 'S' (121,401) and 'Impurity' (4,479), none difficult.
+    763 records (frame_step 5 skips 2,857 frames; S_0068_0024 dropped: its XML carries frame 25's boxes; 1 repeated
+    annotation: S_0092_0071 = S_0092_0066), all official train; split train 717 / holdout 46 frames, 93 / 8 videos; boxes
+    S 23,849 / 1,563, Impurity 844 / 97; frames with S 717 / 46, with Impurity 430 / 43; detection_ok on 508 frames (465 /
+    43)"
+  root: "Data Set"                   # the RAR's top folder
+  subset_a: "Subset-A/S_<video>_<frame>.xml (VOC: <path> = the frame's PNG name, size, object/name, object/difficult,
+    object/bndbox xmin ymin xmax ymax in labelImg pixel coordinates) paired with 'Frames from original
+    videos/S_<video>/S_<video>_<frame>.png' (698 x 528 or 696 x 524, RGB with grey content); verified one-to-one, sizes equal;
+    the adapter raises on an XML whose frame is missing"
+  label_values: {"S": "S", "Impurity": "Impurity"}   # verified: the only VOC names in the 3,622 XMLs; any other name raises (license.needs_human item 3)
+  skip_difficult: true               # as the authors' make_txt.py (no object is marked difficult in this release)
+  frame_step: 5                      # every frame of a clip is annotated (30 fps): frames 1, 6, 11, ... of each video are kept
+  detection_k: 10
+  detection_rule: "grounded_box for both classes on every kept frame; detection_ok only when the class the record is balanced
+    on (build_shards.class_key: its rarest label, 'Impurity' whenever the frame has one) has at most detection_k boxes, i.e.
+    every frame with impurities (1-5 per frame) and sperm-only frames with at most 10 sperm, accepting that undisputed-only
+    annotation can leave objects unboxed (license.needs_human item 2)"
+  group_from: 're:(?P<g>S_\d{4})_\d+'   # video id = the S_<vvvv> prefix of the frame / XML name (the adapter sets it directly)
   holdout_frac: 0.08
-  subsets_b_c: "not read by default (split.notes)"
+  subsets_b_c: "not read: Subset-B holds sperm masks of 10 videos only (S_0001, S_0003, S_0005-S_0012), and Subset-C's crops
+    (V<vvvv>-F<ffff>-S<n>.png / -I<n>.png, named by video and frame) are the Subset-A objects again, a classification label
+    space this entry does not register"
   holdout_namespace: null            # no other registry entry holds SVIA frames (checked 2026-11-27)
 size_gb: 1.42
 notes: "101 short CASA videos (30 fps) collected 2017-2020 with a WLJY-9000 system (Northeastern University and Jinghua Hospital

@@ -17,7 +17,12 @@ version: "Zenodo record 7293726, version 2.0 (doi:10.5281/zenodo.7293726, publis
   one file VISEM-Tracking.zip, 6,316,224,959 bytes, md5 d15bd34b706aef401a0387d4268222e5. Fetched from the authors' Hugging Face
   copy SimulaMet-HOST/VISEM-Tracking at commit 93baef7f620846583256b2d516f6d00c346ebe17 (2024-09-24): VISEM_tracking.zip,
   uploaded 2023-02-20 (commit e709c16), 6,366,512,545 bytes, LFS sha256 a1d8f7a9e5e35e56596cd5c2046cfbc2d0f799e565ead270cf3dd11ebe558002;
-  50.3 MB larger than the Zenodo zip, so not byte-identical (member list to be compared on download)"
+  50.3 MB larger than the Zenodo zip, so not byte-identical. Its member list was read on 2026-11-27 (the central directory, by
+  range requests after the size and LFS sha256 checks) and agrees with the data descriptor: 88,313 file members, the 20
+  annotated videos with 29,196 YOLO label files (= the frames of Table 2), the four validation videos among them, plus 502
+  unlabelled clips and root files (review raw/visem_tracking/_downloads/VISEM_tracking.zip.members.txt). Only the 950
+  members of fetch_lists/visem_tracking_members.json (training frames N % 50 == 0 and their labels) were fetched; the zip is
+  never stored"
 mmbu_source_risk: possible_source
 source:
   url: https://zenodo.org/records/7293726
@@ -102,10 +107,15 @@ split:
   group_key: video_id
   notes: "One video = one participant ('This dataset contains 20 videos (collected from 20 different patients)', Data Records),
     so the video is the group. With 16 training videos, core's group-hash holdout at 0.08 may select no video: the adapter
-    asserts that at least one training video is held out and raises otherwise (then raise holdout_frac for this entry). The
+    asserts that at least one training video is held out and raises otherwise (then raise holdout_frac for this entry). At
+    the default 0.08 the hash held out only video 29 (hash 0.019; 30 frames, no small or pinhead sperm box), so no MSV-ID
+    item could ask for that class. Audit fix 2026-11-28: adapter_args.holdout_frac 0.15 for this entry. The training videos
+    sorted by hash value: 29 0.019, 47 0.150, 22 0.158, 30 0.215, 11 0.247, ...; at 0.15 the holdout is videos 29 and 47 (60
+    frames; boxes sperm 238, sperm cluster 10 (video 29), small or pinhead sperm 15 in 15 frames (video 47)), 14 videos /
+    415 frames train. The
     unlabelled material (166 further 30-second clips of the 20 annotated videos and 336 clips of the other VISEM videos) has
-    no boxes and is never extracted or opened. Consecutive frames (45-50 fps) are near-duplicates, so frames are subsampled
-    (adapter_args.frame_sampling)."
+    no boxes and is never fetched. Consecutive frames (45-50 fps) are near-duplicates, so only frames N % 50 == 0 are
+    fetched and used (adapter_args.frame_step: one per second, 475 frames of the 16 training videos)."
 tasks:
   - type: detection
     label_source: "per-frame YOLO label files of the training videos ('All bounding box coordinates are given using the YOLO
@@ -149,13 +159,14 @@ question:
 metadata:
   medical_domain: [andrology]
   modality: light microscopy
-  submodality: null
-  submodality_note: "Null until the contact sheet confirms phase contrast (audit 2026-11-27: no supervision is better than wrong
-    supervision). Phase contrast is inferred, not quoted: the descriptor names the microscope (Olympus CX31, 400x, heated
-    stage, IDS UEye UI-2210C camera) and then states 'According to the WHO recommendations light microscope equipped with
-    phase-contrast optics is necessary for all examinations of unstained preparations of fresh semen', with motility assessed
-    'following the WHO recommendations'. Set 'phase contrast' only if the sampled frames show the phase-contrast halo around
-    the heads; keep null if they look like plain bright field."
+  submodality: phase contrast
+  submodality_note: "Set 2026-11-27 from the contact sheet and the fetched frames, as the audit rule asked (null until the
+    contact sheet confirms phase contrast; no supervision is better than wrong supervision): every sampled frame shows bright
+    sperm heads ringed by a halo, dark tails and a mid-grey background (e.g. Train/12/images/12_frame_700.jpg), the
+    phase-contrast appearance, not plain bright field (light background, dark heads) or dark field (bright tails on black).
+    Consistent with the descriptor, which names the microscope (Olympus CX31, 400x, heated stage, IDS UEye UI-2210C camera)
+    and states 'According to the WHO recommendations light microscope equipped with phase-contrast optics is necessary for
+    all examinations of unstained preparations of fresh semen', with motility assessed 'following the WHO recommendations'."
   specimen: homo sapiens
   body_part: semen
   stain: null                        # unstained wet preparations of fresh semen
@@ -166,32 +177,37 @@ metadata:
     years or older were recruited between 2008 and 2013') and Fig. 1 caption ('Video frames of wet semen preparations'); Table 2 (45-50 fps;
     VISEM videos are 640 x 480). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/visem_tracking.py (module name = download_group): reads the zip in place
+adapter: custom                      # data_engine/adapters/custom/visem_tracking.py (module name = download_group): reads the range-fetched training frames and labels
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the data descriptor (Data Records) and the authors' code
-    (header); the zip's member names were not read"
-  archive: "_hf/SimulaMet-HOST__VISEM-Tracking/VISEM_tracking.zip"   # data_engine.download hf snapshot local_dir
-  integrity: "sha256 of the zip must equal the hf ref's sha256 before the first read"
-  read_in_place: true                # zipfile members are read without extracting the archive
-  layout: "per the authors' code: VISEM_Tracking_Train_v4/Train/<id>/ for each of the 20 annotated videos, with bare numeric
-    ids (generate_a_csv_of_sperm_counts.py reads <...>/VISEM_Tracking_Train_v4/Train/<id>/labels/), each folder holding
-    images/<id>_frame_<N>.jpg (every frame, N from 0), labels/<id>_frame_<N>.txt (YOLO boxes, annotated frames only),
-    labels_ftid/<id>_frame_<N>_with_ftid.txt (the same boxes with tracking ids), <id>.mp4 (the full video) and <id>.txt (a
-    list of the label files) (labelbox_to_yolov5_sperm_BB_and_feature_ids.py). 30-second clips are named
-    <id>_<start>_<stop>.mp4 (trim_all_30s_videos.py) or <id>.mp4 for the first 30 seconds (trim_first_30s_videos.py).
-    Participant CSVs (*_Train.csv). Train/ holds the four validation videos too, so the adapter selects folders by id
-    (train_videos). Exact member paths to be confirmed from the zip's name list"
-  train_videos: [11, 12, 13, 14, 15, 19, 21, 22, 23, 24, 29, 30, 35, 36, 38, 47]   # the authors' 'train' list (VISEM_Tracking_after_index_corrections.yaml); the adapter reads only the Train/<id>/ folders of these ids and raises on any other folder it would select
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/visem_tracking.py; tests/test_visem_tracking_adapter.py). Fetched
+    member-wise from the HF zip (size and LFS sha256 equal to the ref; fetch_config visem_tracking.hf.range_members): only
+    the frames on the one-per-second grid of the 16 training videos and their YOLO label files, no byte of any validation
+    member (950 members, 28.3 MB of 6.37 GB; review in raw/visem_tracking/_downloads/VISEM_tracking.zip.members.txt). 475
+    records (frames N % 50 == 0: 30 per video, 29 for video 35, 26 for video 23), all official train, 640 x 480 RGB; 10,826
+    boxes (0: 10,183, 1: 365, 2: 278); split (holdout_frac 0.15, audit fix 2026-11-28) train 415 / holdout 60 frames = 14
+    videos / 2 (videos 29 and 47); boxes 0: 9,945 / 238, 1: 355 / 10, 2: 263 / 15; detection_ok on 403 frames (343 / 60)"
+  archive_members: "VISEM_Tracking_Train_v4/Train/<id>/images/<id>_frame_<N>.jpg and labels/<id>_frame_<N>.txt below the raw
+    dir, written by the range fetch at their zip member paths (fetch_lists/visem_tracking_members.json lists them); the zip
+    itself is never stored"
+  layout: "verified 2026-11-27 on the zip's central directory (88,313 file members): VISEM_Tracking_Train_v4/Train/<id>/ for
+    each of the 20 annotated videos with bare numeric ids, holding images/<id>_frame_<N>.jpg (every frame, N from 0; 1,440-1,500
+    per video), labels/<id>_frame_<N>.txt (YOLO boxes; every frame except 174 of video 23), labels_ftid/<id>_frame_<N>_with_ftid.txt,
+    <id>.mp4 and <id>.txt; unlabelled clips <id>_<a>_<b>.mp4 in visem-extracted-30s-excluding-selected-20/ (336) and
+    visem-extracted-30s-selected-20-videos-excluding-first-30s/ (166); root CSVs (participant data, sperm_counts_per_frame.csv),
+    an AVI, a PNG and a JPG. Train/ holds the four validation videos too, so members are selected by id (train_videos)"
+  train_videos: [11, 12, 13, 14, 15, 19, 21, 22, 23, 24, 29, 30, 35, 36, 38, 47]   # the authors' 'train' list (VISEM_Tracking_after_index_corrections.yaml); the member list and the adapter take only these ids and raise on any other folder
   label_format: "YOLO text: '<class> <x_center> <y_center> <width> <height>' normalised to the frame size (640 x 480);
     converted to pixel boxes"
   label_values: {"0": "0", "1": "1", "2": "2"}   # any other class id raises
-  frame_sampling: "PROPOSED: one frame per second of each training video (about 30 frames per video) by default"
+  frame_step: 50                     # one frame per second: frames N % 50 == 0 (1,440-1,500 frames per 30-second video, 45-50 fps) that have a label file; the member list fetches only these
   detection_k: 10                    # docs/compliance.md section 7: boxes <= true count, capped at K = 10
   group_from: "video id = the bare number of the Train/<id>/ folder"
   never_open: ["*/52/*", "*/54/*", "*/60/*", "*/82/*", "52/*", "54/*", "60/*", "82/*",
                "*/52_*", "*/54_*", "*/60_*", "*/82_*", "52_*", "54_*", "60_*", "82_*",
                "*/52.*", "*/54.*", "*/60.*", "*/82.*", "52.*", "54.*", "60.*", "82.*",
-               "*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*"]   # = fetch_config visem_tracking.extract.exclude without the OS-metadata globs (tests/test_registry_batch5_audit.py); the adapter raises if a validation-video member is ever selected
+               "*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*",
+               "visem-extracted-30s-*", "*sperm_counts_per_frame*"]   # = fetch_config visem_tracking.extract.exclude without the OS-metadata globs (tests/test_registry_batch5_audit.py); the adapter raises if a file below the raw dir matches one
+  holdout_frac: 0.15                 # audit fix 2026-11-28 (split.notes): holds out videos 29 and 47, so all three classes have MSV-ID items; at the default 0.08 only video 29 (no small or pinhead sperm box)
   holdout_namespace: null            # no other registry entry holds VISEM frames (checked 2026-11-27)
 size_gb: 6.367
 notes: "20 annotated 30-second videos (29,196 frames at 45-50 fps, 656,334 boxes) of wet semen preparations from 20 men of the

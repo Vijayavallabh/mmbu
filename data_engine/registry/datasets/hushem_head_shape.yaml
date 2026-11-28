@@ -59,9 +59,13 @@ split:
   use: [train]
   group_key: image
   notes: "No official split and no patient ids: the record says the 725 source images came from 15 patients, but neither the
-    file names (unverified) nor the record map crops to patients. Group = image, joined into near-duplicate clusters (long
-    hash) before core's group-hash holdout (holdout_frac 0.08, about 17 crops), so MSV-ID is optimistic: crops of one patient
-    can fall on both sides. If the file names carry a source-image or patient token on download, group by it instead."
+    file names (verified 2026-11-27: image_<NNN>.BMP numbered per class folder, no source-image or patient token) nor the
+    record map crops to patients. Group = image, joined into near-duplicate clusters before core's group-hash holdout
+    (holdout_frac 0.08), so MSV-ID is optimistic: crops of one patient can fall on both sides. The clusters come from a
+    shift-tolerant normalised cross-correlation instead of the long hash (translation sensitive; see mhsma_acrosome
+    split.notes), threshold set on the data: at 0.94, 7 pairs, all within one class (three are the same head cropped twice,
+    e.g. Amorphous image_042 / image_043); at 0.92, 12 links already join heads of different classes (centred heads on a
+    plain background look alike)."
 tasks:
   - type: ungrounded_classification
     label_source: "class folder of the crop (record: 'consists of four folders, each corresponding to a specific set of sperm
@@ -72,7 +76,7 @@ labels:
     target: normal
     renderings: [normal, normal head, normal sperm head]
     synonyms: []
-    field: "class folder 'Normal' (folder name unverified, e.g. '01_Normal'): 54 crops"
+    field: "class folder 'HuSHem/01_Normal' (verified 2026-11-27): 54 crops"
     provenance: "https://data.mendeley.com/datasets/tt3yj2pf38/3 and DataCite doi:10.17632/tt3yj2pf38.3 description ('Four
       classes of Normal, Pyriform, Tapered, and Amorphous are included in this dataset.'; 'There are 54 Normal, 53 Tapered, 57
       Pyriform, and 52 Amorphous sperm heads.'); Shaker et al. 2017 (PMID 29100112)"
@@ -80,19 +84,19 @@ labels:
     target: tapered
     renderings: [tapered, tapered head, tapered sperm head]
     synonyms: []
-    field: "class folder 'Tapered': 53 crops"
+    field: "class folder 'HuSHem/02_Tapered' (verified 2026-11-27): 53 crops"
     provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('53 Tapered'); https://data.mendeley.com/datasets/tt3yj2pf38/3"
   - native: "Pyriform"
     target: pyriform
     renderings: [pyriform, pyriform head, pyriform sperm head]
     synonyms: []
-    field: "class folder 'Pyriform': 57 crops"
+    field: "class folder 'HuSHem/03_Pyriform' (verified 2026-11-27): 57 crops"
     provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('57 Pyriform'); https://data.mendeley.com/datasets/tt3yj2pf38/3"
   - native: "Amorphous"
     target: amorphous
     renderings: [amorphous, amorphous head, amorphous sperm head]
     synonyms: []
-    field: "class folder 'Amorphous': 52 crops"
+    field: "class folder 'HuSHem/04_Amorphous' (verified 2026-11-27): 52 crops"
     provenance: "DataCite doi:10.17632/tt3yj2pf38.3 description ('52 Amorphous'); https://data.mendeley.com/datasets/tt3yj2pf38/3"
 question:
   options_name: "sperm head shape"
@@ -113,16 +117,19 @@ metadata:
     576x720 pixels. From these images, the sperm heads were cropped'; 'The images of sperm heads are in the RGB format with the
     size of 131x131 pixels.'). Stained smear under a transmitted-light microscope = brightfield. Domain andrology (MMBU paper
     Fig. 3c laboratory domains). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: imagefolder                 # PROPOSED: generic folder-per-class adapter; switch to custom only if the layout needs it
+adapter: custom                      # data_engine/adapters/custom/hushem.py: class folders + near-duplicate groups (crop_groups.py); the generic imagefolder adapter cannot merge near-duplicates
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from the record text only (four class folders of 131 x 131 RGB crops); the RAR
-    member names were not read"
-  root: "."                          # set to the RAR's top folder once extracted (unknown; the class folders sit below it)
-  label_level: -1                    # leaf folder name = class
-  label_values: {"01_Normal": "Normal", "02_Tapered": "Tapered", "03_Pyriform": "Pyriform", "04_Amorphous": "Amorphous",
-                 "Normal": "Normal", "Tapered": "Tapered", "Pyriform": "Pyriform", "Amorphous": "Amorphous"}   # folder names unverified: any other leaf folder is an unknown label (stop and report)
-  expected_counts: {"Normal": 54, "Tapered": 53, "Pyriform": 57, "Amorphous": 52}   # record description; any difference raises
-  group_from: image                  # near-duplicate clusters merged before the holdout (split.notes)
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/hushem.py; tests/test_hushem_adapter.py). Verified on HuSHem.rar
+    (sha256 equal to the ref): HuSHem/{01_Normal, 02_Tapered, 03_Pyriform, 04_Amorphous}/image_<NNN>.BMP, 216 RGB BMP crops,
+    131 x 131 except six slightly smaller ones, no other member, no byte-identical pair, no patient token in the names;
+    216 records, all official train: Normal 54, Tapered 53, Pyriform 57, Amorphous 52 (= the record description);
+    split train 202 / holdout 14 (Normal 52 / 2, Tapered 50 / 3, Pyriform 51 / 6, Amorphous 49 / 3); 209 near-duplicate
+    groups (195 / 14), no cross-class cluster"
+  root: "HuSHem"                     # the RAR's top folder; the four class folders sit directly below it
+  label_values: {"01_Normal": "Normal", "02_Tapered": "Tapered", "03_Pyriform": "Pyriform", "04_Amorphous": "Amorphous"}   # verified folder names; any other folder raises
+  expected_counts: {"Normal": 54, "Tapered": 53, "Pyriform": 57, "Amorphous": 52}   # record description; verified equal; any difference raises
+  group_from: "near-duplicate cluster of the crop (split.notes); group = smallest relpath of the cluster"
+  near_dup: {res: 128, max_shift: 16, min_score: 0.94}   # shift-tolerant cross-correlation at about the native 131 px (crop_groups.py); 7 linked pairs, all within one class (hushem.py docstring)
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds HuSHeM crops (checked 2026-11-27)
 size_gb: 0.0016
@@ -130,7 +137,9 @@ notes: "216 consensus-labelled sperm-head crops (Normal 54, Tapered 53, Pyriform
   patients at the Isfahan Fertility and Infertility Center; the specialists' fifth class ('Others') and every crop without
   consensus were left out by the authors. The canonical sperm-head shape vocabulary, shared with SCIAN-MorphoSpermGS (not
   registered) and the planned HMHSSP. A secondary source reports that the crops were rotated by hand so that heads point the
-  same way (Aktas et al. 2025, PMC12453802): verify on the contact sheet. MMBU-source evidence (papers only): OmniMedVQA uses
+  same way (Aktas et al. 2025, PMC12453802); checked 2026-11-27 on the crops and the contact sheet: each crop is centred on one
+  head, but orientations vary (tails point down, sideways or up), so no common rotation is apparent; the labels on the sheet
+  match the head shapes. MMBU-source evidence (papers only): OmniMedVQA uses
   it (row 51, arXiv 2402.09181); not in GMAI-MMBench Table 4 (arXiv 2408.03361); hence possible_source. OmniMedVQA is not one
   of our dedup reference sets (source overlap is allowed by the organizers). Hash-dedup against all reference sets before use
   (compliance section 4)."
