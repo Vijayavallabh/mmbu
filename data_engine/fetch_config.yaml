@@ -2269,6 +2269,8 @@ busi:
     # official split exists (Data in Brief 2020), so the globs are guards written before any member name was seen: a test- or
     # validation-named member and macOS metadata are never written; validation globs match only a path component that STARTS
     # with val / Val / VAL. Check the list for other split words and for files outside the three class folders.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]
 # User-drop groups (registration 2026-11-28, workflow label pendingreg). Each data owner's written permission is recorded in
 # the registry YAML's license.permission and the ledger row is stamped; the files come only from a person. All seven groups
 # are LIST-FIRST: `uv run python -m data_engine.download --local <entry id>` hashes what a person placed in
