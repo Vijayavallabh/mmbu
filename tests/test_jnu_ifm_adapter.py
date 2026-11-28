@@ -74,6 +74,7 @@ def _entry(base: dict, **args) -> dict:
     e = copy.deepcopy(base)
     e["adapter_args"]["patient_videos"] = copy.deepcopy(VIDEOS)
     e["adapter_args"].pop("expected_counts", None)
+    e["adapter_args"].pop("skip_frames", None)             # the release's list names frames this synthetic set lacks
     e["adapter_args"].update(args)
     return e
 
@@ -132,6 +133,25 @@ def test_duplicate_copies_that_disagree_yield_nothing(tmp_path):
     by, st = _run(raw, _entry(CATEG))
     assert ("20190904T101559", 0) not in by and ("20190904T101559", 1) not in by
     assert st["skip:duplicate_conflict"] == 2 and not st.get("skip:duplicate_frame")
+
+
+def test_listed_overlay_frames_yield_nothing_and_are_never_read(tmp_path):
+    raw = make_raw(tmp_path)
+    v1, v2 = raw / "us_data" / "20190830T115515", raw / "us_data" / "20190904T101559"
+    (v2 / "image" / "20190904T101559_0.png").write_bytes((v1 / "image" / "20190830T115515_29.png").read_bytes())
+    _mask(v2 / "mask" / "20190904T101559_0_mask.png", specks=[(5, 5, 9)])    # a copy across patients, an invalid value
+    with pytest.raises(AdapterError):
+        _run(raw, _entry(CATEG))                                             # read: the frame stops the adapter
+    skip = {"20190904T101559": [0], "20190830T115515": [19]}
+    for base in (CATEG, STRUCT):
+        by, st = _run(raw, _entry(base, skip_frames=skip))
+        assert ("20190904T101559", 0) not in by and ("20190830T115515", 19) not in by
+        assert ("20190904T101559", 1) in by and ("20190830T115515", 29) in by    # the unlisted frames are kept
+        assert st["skip:listed_overlay"] == 2 and not st.get("skip:duplicate_frame")
+    with pytest.raises(AdapterError, match="not on disk"):                     # a stale list raises
+        _run(raw, _entry(CATEG, skip_frames={"20190904T101559": [0, 9]}))
+    with pytest.raises(AdapterError, match="twice"):
+        _run(raw, _entry(CATEG, skip_frames={"20190904T101559": [0, 0]}))
 
 
 def test_copies_across_patients_raise(tmp_path):
@@ -239,3 +259,8 @@ def test_registry_entries():
     assert held == ["04", "07", "19", "29", "31"]                 # split.notes (419 frames)
     assert {t["type"] for t in STRUCT["tasks"]} == {"grounded_mask", "grounded_box", "detection"}
     assert {t["type"] for t in CATEG["tasks"]} == {"ungrounded_classification"}
+    frames = [0, 9, 19, 29, 39, 49, 59, 69, 79]                   # the toast frames (audit 2026-11-28; module docstring)
+    assert sa["skip_frames"] == ca["skip_frames"] == {"20190904T101559": frames, "20190918T123437": frames}
+    assert len(m.skip_list(sa["skip_frames"])) == 18
+    assert "20190904T101559" in pv["02"] and "20190918T123437" in pv["14"]
+    assert not {"02", "14"} & set(held)                          # the skip list leaves the holdout as it was

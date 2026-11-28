@@ -157,10 +157,11 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/jnu_ifm.py (module name = download_group), shared with jnu_ifm_frame_category
 adapter_args:
   mode: structures
-  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/jnu_ifm.py, tests/test_jnu_ifm_adapter.py; layout verified on the
-    downloaded us_data.zip, md5 as registered: 78 video folders, 6,224 frames; 5,199 records, one per frame showing a structure
-    (the 1,022 None frames carry empty masks; 3 byte-identical copies skipped): SP 4,063, Head 4,876, one box per structure
-    (8,939); train 4,820 (SP 3,750, Head 4,571), holdout 379 of patients 04, 07, 19, 29 and 31 (SP 313, Head 305))"
+  status: "WRITTEN 2026-11-27, REVISED 2026-11-28 after the audit (skip_frames) (data_engine/adapters/custom/jnu_ifm.py,
+    tests/test_jnu_ifm_adapter.py; layout verified on the downloaded us_data.zip, md5 as registered: 78 video folders, 6,224
+    frames; 5,189 records, one per frame showing a structure (None frames carry empty masks: 1,014 give no record; 3
+    byte-identical copies and the 18 toast frames of skip_frames, 8 of them None, skipped): SP 4,062, Head 4,866, one box per
+    structure (8,928); train 4,810, holdout 379 of patients 04, 07, 19, 29 and 31 (per class in notes))"
   root: "us_data"                    # verified: the zip's single top folder, holding exactly the 78 video folders
   images: "<video>/image/<video>_<frame>.png (verified: 6,224 frames, all 1295 x 1026, 8-bit L)"
   masks: "<video>/mask/<video>_<frame>_mask.png (verified: one per frame, same size, 8-bit L, values 0 / 7 / 8 only)"
@@ -171,6 +172,9 @@ adapter_args:
   label_values: {"3": "None", "4": "OnlySP", "5": "OnlyHead", "6": "SP+Head"}   # frame-label codes (jnu_ifm_frame_category natives), read only for the consistency check, never a label here
   min_area: 64                       # px: components under it are erased (measured: specks of 1-2 px only; every real structure is one component of >= 8,201 px)
   dup_min_iou: 0.5                   # byte-identical copies yield one record when labels agree and every structure overlaps at IoU >= this
+  skip_frames:                       # audit 2026-11-28: a burned-in Android toast ('/storage/emulated/0/SonoiQ/Video/<timestamp>__B_产科.mp4') covers the scan; no record in either entry, the same list in jnu_ifm_frame_category; a listed frame missing on disk raises
+    "20190904T101559": [0, 9, 19, 29, 39, 49, 59, 69, 79]       # patient 02: all 9 frames of its only video
+    "20190918T123437": [0, 9, 19, 29, 39, 49, 59, 69, 79]       # patient 14: the first 9 of 76 frames (the toast is gone from frame 89)
   expected_counts: {videos: 78, frames: 6224, patients: 51}   # verified; a difference raises
   group_from: "patient: patient_videos maps each video folder to its patient (corrigendum Table 1); a folder missing from the
     table raises (verified: the 78 folders on disk are exactly the 78 listed)"
@@ -253,4 +257,9 @@ notes: "6,224 intrapartum transperineal ultrasound frames (1295 x 1026 grayscale
   training set (Zenodo 7851339) holds the 3,743 SPHead frames at 256 x 256; never register that part separately (dedup, not
   addition; license.needs_human (2)). The Maternal-Fetal Ultrasound Video Dataset (Niu et al., Sci Data 2026,
   doi:10.1038/s41597-026-06900-5; batch 5 rank 94) comes from three other hospitals and holds no Nanfang video. Hash-dedup every
-  frame against the reference sets before use (docs/compliance.md section 4)."
+  frame against the reference sets before use (docs/compliance.md section 4).
+  Overlay frames (audit 2026-11-28): 18 frames carry a burned-in Android file-path toast over the scan and give no record in
+  either entry (adapter_args.skip_frames: all 9 frames of patient 02's only video, so patient 02 gives no record, and the
+  first 9 of patient 14's video 20190918T123437).
+  Holdout for MSV-ID (audit 2026-11-28; no re-split): 379 records of patients 04, 07, 19, 29 and 31. Records with the
+  structure, train / holdout: SP 3,749 / 313, Head 4,561 / 305 (one box each)."

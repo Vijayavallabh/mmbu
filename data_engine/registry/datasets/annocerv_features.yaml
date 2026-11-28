@@ -89,8 +89,12 @@ tasks:
       brown '#' symbols on mosaic), with anti-aliased edges. The mask of a class is its strokes as drawn (alpha >= 128, RGB
       within 60 of a class shade), never filled; one colour per pixel, so masks of different classes never overlap"
   - type: grounded_box
-    label_source: "derived, not native: the box around one connected stroke of one colour (an outline, a vessel stroke or a
-      symbol) whose shorter side is at least 1% of the image's longer side; punctation dots and stray dots get no box"
+    label_source: "derived, not native (rule revised 2026-11-28 after the audit): the box around the region enclosed by one
+      CLOSED outline of one colour and that outline (adapter_args.box_classes: junction, aceto-white areas, Naboth cysts,
+      cuffed gland openings, polyp; closed = the outline as drawn encloses background of at least
+      adapter_args.closed_min_frac of its filled area; a pen tail that leaves the loop is cut off), shorter side at least 1%
+      of the image's longer side. Open outlines and outline fragments (most aceto-white outlines run off the frame or end
+      against another class's line), punctation dots, vessel strokes and the mosaic '#' symbols get no box; their masks stay"
   # No detection task (removed 2026-11-27 on the files): one region's outline is often several strokes and punctation is a
   # field of dots, so the connected strokes of a colour are no instance set (adapter records carry detection_ok false).
 labels:
@@ -171,13 +175,14 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_image_type
 adapter_args:
   mode: features
-  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/annocerv.py, tests/test_annocerv_adapter.py; verified on the
-    downloaded archive of commit eb910d5: 297 Aceto images with RGBA stroke annotations; 257 records (13 agreeing copies
-    skipped, the 8 Case 21 / Case 28 copies dropped as conflicting, 19 transparent PNGs give none); images with
-    Squamous-cylindrical junction 248, Aceto-white areas 180, Atypical vessels and punctations 92, Mosaics 49, Naboth cysts 21,
-    Cuffed gland openings 14, polyp 11; 1,222 boxes; train 244 (1,127 boxes), holdout 13 of cases 13, 17, 37, 45 and 58 (95
-    boxes; junction 13, polyp 5, aceto-white 4, vessels and punctation 4, Naboth 4, mosaic 2, no cuffed gland openings: all
-    14 such images train); 95 case groups)"
+  status: "WRITTEN 2026-11-27, box rule REVISED 2026-11-28 after the audit (data_engine/adapters/custom/annocerv.py,
+    tests/test_annocerv_adapter.py; verified on the downloaded archive of commit eb910d5: 297 Aceto images with RGBA stroke
+    annotations; 257 records (13 agreeing copies skipped, the 8 Case 21 / Case 28 copies dropped as conflicting, 19
+    transparent PNGs give none); images with Squamous-cylindrical junction 248, Aceto-white areas 180, Atypical vessels and
+    punctations 92, Mosaics 49, Naboth cysts 21, Cuffed gland openings 14, polyp 11; 405 boxes, each around one closed
+    outline (junction 175, cuffed gland openings 103, aceto-white 79, Naboth cysts 37, polyp 11; 200 records hold one; the
+    rule of 2026-11-27 boxed every stroke: 1,222); train 244 (384 boxes), holdout 13 of cases 13, 17, 37, 45 and 58 (21
+    boxes; per class in notes); 95 case groups)"
   root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # verified: GitHub archive top folder <repo>-<sha>/ + dataset/
   images: "Case <N>/C<N>Aceto (<k>).jpg (verified: 297 RGB JPEGs in all 100 cases, 2976 x 1984 or 6000 x 4000; every one has
     its PNG)"
@@ -194,7 +199,9 @@ adapter_args:
   colour_tol: 60                     # max channel difference to the nearest shade; farther opaque pixels (blends where strokes cross) stay background
   alpha_min: 128                     # anti-aliased stroke edges: a pixel belongs to the stroke from half opacity up
   min_area: 64                       # px: 8-connected stroke components under it are erased (measured: 212 brush-edge remnants, 195 of 1-3 px, none above 39 px)
-  box_min_side_frac: 0.01            # a stroke gets a box when its shorter side is >= 1% of the image's longer side (punctation dots are ~0.5%)
+  box_min_side_frac: 0.01            # a closed contour's box needs a shorter side >= 1% of the image's longer side
+  box_classes: ["Squamous-cylindrical junction", "Aceto-white areas", "Naboth cysts", "Cuffed gland openings", "polyp"]   # outline classes: only their closed contours get boxes; never the red dots and vessel strokes or the mosaic '#' symbols (audit 2026-11-28)
+  closed_min_frac: 0.05              # closed = background enclosed as drawn >= 5% of the filled stroke (measured on all 1,012 box-class strokes: open ones <= 0.012, closed outlines >= 0.115); no gap bridging (annocerv.py docstring)
   annotation_swaps:                  # verified 2026-11-27: size match only after the swap, contours fit the anatomy (overlays inspected)
     "Case 3/C3Aceto (1).jpg": "Case 3/C3Aceto (4).png"
     "Case 3/C3Aceto (4).jpg": "Case 3/C3Aceto (1).png"
@@ -230,4 +237,12 @@ notes: "Colposcopy images from 100 medical records (cases; University of Medicin
   99 cases). It is a composite of five criteria that include iodine staining and lesion size, so it is a
   per-examination label that a single image does not determine; registering it per image would train on unanswerable items.
   It can be added later as an examination-level label space if a multi-image item type exists. Hash-dedup every image against
-  the reference sets before use (docs/compliance.md section 4)."
+  the reference sets before use (docs/compliance.md section 4).
+  Boxes (revised 2026-11-28 after the audit): only closed outlines of the outline classes get a grounded_box, boxed around
+  the region they enclose; open outline fragments, the red punctation dots and vessel strokes and the mosaic '#' symbols keep
+  their masks but get no box (tasks; adapter docstring).
+  Holdout for MSV-ID (audit 2026-11-28; no re-split): 13 records of cases 13, 17, 37, 45 and 58. Records with the class,
+  train / holdout: Squamous-cylindrical junction 235 / 13, Aceto-white areas 176 / 4, Atypical vessels and punctations 88 / 4,
+  Mosaics 47 / 2, Naboth cysts 17 / 4, Cuffed gland openings 14 / 0, polyp 6 / 5. Boxes, train / holdout: junction 170 / 5,
+  aceto-white 77 / 2, Naboth cysts 28 / 9, cuffed gland openings 103 / 0, polyp 6 / 5. No cuffed gland opening is held out
+  (all 14 images, of cases 15, 69 and 73, train), so MSV-ID cannot score that class."

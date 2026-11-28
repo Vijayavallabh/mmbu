@@ -82,7 +82,10 @@ split:
     Group = subject (169 subjects, 'each contributing a variable number of fetal abdomen circumference (AC) images'). VERIFIED
     2026-11-27: the file names carry the subject (P<s>_IMG<k>, s = '0' + subject number, P01-P0169, 169 subjects, 3-17 images
     each); three subject pairs share byte-identical images (P019 = P0119, P031 = P033, P058 = P0128) and are merged into one
-    group each (adapter_args.group_from): 166 groups. Holdout key: download_group fassd."
+    group each (adapter_args.group_from). REVISED 2026-11-28 (audit): P03 and P04 share three re-exported frames (cropped,
+    resized and grey in P03, so not byte-identical), found by the crop-tolerant near-copy check over all subjects
+    (adapter_args.near_copy; it links no other subject pair), so they form one group too: 165 groups. Holdout key:
+    download_group fassd."
 tasks:
   - type: grounded_mask
     label_source: "the .npy annotation dictionaries ('maps the annotated structures to their respective images', record method
@@ -154,12 +157,14 @@ metadata:
     from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); 2D grayscale ultrasound = b-mode"
 adapter: custom                      # data_engine/adapters/custom/fassd.py (module name = download_group) + fassd_npy.py (the isolated converter)
 adapter_args:
-  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/fassd.py and fassd_npy.py, tests/test_fassd_adapter.py; verified
-    on the downloaded zip, bytes and sha256 as registered, member list reviewed: 1,588 image / annotation pairs of 169
-    subjects; 1,562 records (24 agreeing byte-identical copies skipped, the conflicting P058_IMG5 / P0128_IMG5 pair dropped):
-    artery 1,546, vein 1,556, stomach 1,492, liver 1,561; train 1,376 (artery 1,361, vein 1,370, stomach 1,314, liver 1,375),
-    holdout 186 of 20 subject groups (185 / 186 / 178 / 186: P02, P03, P012, P014, P020, P029, P036, P043, P047, P065, P091,
-    P099, P0104, P0111, P0114, P0127, P0144, P0149, P0160, P0162); 166 groups)"
+  status: "WRITTEN 2026-11-27, groups REVISED 2026-11-28 after the audit (data_engine/adapters/custom/fassd.py and
+    fassd_npy.py, tests/test_fassd_adapter.py; verified on the downloaded zip, bytes and sha256 as registered, member list
+    reviewed: 1,588 image / annotation pairs of 169 subjects; 1,562 records (24 agreeing byte-identical copies skipped, the
+    conflicting P058_IMG5 / P0128_IMG5 pair dropped): artery 1,546, vein 1,556, stomach 1,492, liver 1,561; the near-copy
+    check links only P03 and P04 (5 links: the 3 re-exported frames, P03_IMG9 = P03_IMG1, and one neighbouring frame of the
+    same examination), merged into 'P03+P04', which trains; train 1,384, holdout 178 of 19 subject groups (P02, P012, P014,
+    P020, P029, P036, P043, P047, P065, P091, P099, P0104, P0111, P0114, P0127, P0144, P0149, P0160, P0162; per structure in
+    notes); 165 groups)"
   root: "."                          # verified: the zip holds IMAGES/ and ARRAY_FORMAT/ at its top (no wrapper folder); extracted into the group dir
   images: "IMAGES/P<s>_IMG<k>.png (verified: 1,588 PNGs, 1024 x 768, 1,507 RGB and 81 L; burned-in scanner text and settings
     as on the scanner screen; s = '0' + subject number)"
@@ -178,11 +183,19 @@ adapter_args:
   min_area: 16                       # px: components under it are erased (measured: one 1-px vein speck; real parts start at 69 px)
   dup_min_iou: 0.5                   # byte-identical copies yield one record when every structure overlaps at IoU >= this (or both empty)
   group_from: "subject token P<s> of the file name (verified: 169 subjects), merged over byte-identical images into 'P019+P0119',
-    'P031+P033' and 'P058+P0128' (166 groups)"
+    'P031+P033' and 'P058+P0128' and over re-exported copies (near_copy) into 'P03+P04' (165 groups)"
   duplicates: "verified (md5 of the PNGs): 25 byte-identical pairs, 13 across the three subject pairs above and 12 within a
     subject; their masks were drawn separately and agree (IoU 0.56-1.0 per structure) except P058_IMG5 / P0128_IMG5 (artery and
-    stomach IoU 0), which yield no record (skip:duplicate_conflict). No other cross-subject copy: the closest different-subject
-    pairs (1023-bit long hash 0.19-0.23) are the same scanner layout with other anatomy (inspected)"
+    stomach IoU 0), which yield no record (skip:duplicate_conflict). Re-exported copies (audit 2026-11-28, near_copy): P03_IMG7 =
+    P04_IMG7, P03_IMG8 = P04_IMG8 and P03_IMG1 (= P03_IMG9) = P04_IMG9, P03's copies grey and without P04's top 60 px, stretched
+    back to 768 rows (POC peaks 0.832-0.842; no other pair of subjects reaches 0.3, the closest unrelated pair 0.135); both
+    copies keep their records (separate renderings and annotations) and the subjects form one group"
+  near_copy:                         # crop-tolerant duplicate check over all images of different groups (fassd.py docstring, near_copies)
+    reduce: 4                        # grey frames at 1/4 size (256 x 192; the box then spans 154 x 146 px, at least the 128 px the check needs)
+    box: [0.2, 0.8, 0.12, 0.88]      # sector box (x0, x1, y0, y1 as image fractions): the scan without the side text and the top line
+    scale_range: [0.8, 1.25]         # per-axis scales searched: a crop of up to 20% of an axis, resized back
+    min_peak: 0.3                    # stage-3 POC peak that links two images (measured 2026-11-28: the P03 / P04 copies 0.832-0.842, 800 synthetic re-exports >= 0.354, any two unrelated subjects <= 0.135)
+  expected_merges: ["P019+P0119", "P03+P04", "P031+P033", "P058+P0128"]   # the merged groups the copies give; any other result raises
   expected_counts: {images: 1588, subjects: 169}   # verified (the record says 'nearly 1500'; FETAL-GAUGE Table 3 counts 1,588); a difference raises
   holdout_namespace: null            # no other registry entry holds these images
 size_gb: 1.138
@@ -191,9 +204,15 @@ notes: "1,588 2D ultrasound images (verified 2026-11-27; the record says 'nearly
   University Hospital Polydoro Ernani de São Thiago, Florianópolis, Brazil, 2021-2023; Siemens Acuson, GE Voluson 730 and
   Philips EPIQ Elite), quality-controlled by two team members (images with calipers or bony acoustic shadows excluded), with
   manual masks of four structures drawn by expert clinicians. The images keep the scanner's burned-in settings text (as on
-  the screen); the release holds 25 byte-identical image pairs (3 subject pairs share images; adapter_args.duplicates). Adds a fetal-abdomen anatomy label space; the registry's prenatal
+  the screen); the release holds 25 byte-identical image pairs (3 subject pairs share images) and 3 re-exported copies shared
+  by subjects P03 and P04 (adapter_args.duplicates). Adds a fetal-abdomen anatomy label space; the registry's prenatal
   entries (hc18_fetal_head; fetal_planes_db_* with a whole-plane 'Fetal abdomen' class) have no abdominal-organ masks. OB/GYN
   is a near-zero public-dev domain (0-2% of 63 items, docs/registry_batch5_2026-11-27.md section 1). MMBU evidence: none in
   the MMBU paper; the set is reused by public benchmarks (U2-Bench organ detection, 102 cases, as 'Echogenic'; FETAL-GAUGE
   visual grounding, 1,588 images), hence possible_source. Hash-dedup every image against the reference sets before use
-  (docs/compliance.md section 4)."
+  (docs/compliance.md section 4).
+  Holdout for MSV-ID (audit 2026-11-28; no re-split): 178 records (11.4%) of 19 subject groups (P02, P012, P014, P020, P029,
+  P036, P043, P047, P065, P091, P099, P0104, P0111, P0114, P0127, P0144, P0149, P0160, P0162). Records with the structure,
+  train / holdout: artery 1,369 / 177, vein 1,378 / 178, stomach 1,322 / 170, liver 1,383 / 178; boxes, train / holdout:
+  artery 1,369 / 177, vein 1,496 / 181, stomach 1,323 / 170, liver 1,383 / 178. P03 (8 records), held out until the
+  near-copy merge, now trains with P04."

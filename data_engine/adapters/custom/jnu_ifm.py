@@ -34,6 +34,18 @@ every structure's cleaned masks overlap with IoU >= dup_min_iou (0.5); otherwise
 (skip:duplicate_frame, 3) in both entries; no cross-patient copy or near-copy (the closest cross-patient frames, long
 hash 0.139, are blank probe-lifted None frames).
 
+Overlay frames (adapter_args.skip_frames; audit 2026-11-28): 18 frames carry a burned-in Android toast across the centre of
+the scan, a light-grey box with the file path '/storage/emulated/0/SonoiQ/Video/<timestamp>__B_产科.mp4' of the
+previous recording over the anatomy: all 9 frames of 20190904T101559 (patient 02, frames 0-79; the toast names
+20190904T101526, which is not in the release) and the first 9 of the 76 frames of 20190918T123437 (patient 14, frames
+0-79; the toast names the patient's other video 20190918T123342). They yield no record in either entry
+(skip:listed_overlay), decided from (video, frame) before the frame or its mask is read, and they take no part in the
+duplicate check. Every listed frame must be on disk (else the list is stale and raises). Measured 2026-11-28 by a
+normalized cross-correlation search of every whole frame (quarter resolution) for the toast box of 20190904T101559 frame
+0 (rows 466-556, columns 208-688): the 18 frames score 0.94-1.00 (frame 79 of each video, fading but legible, 0.98 and
+0.94), every other frame at most 0.64 (bright anatomy edges; frame 89 of 20190918T123437, the next one, 0.40: the toast
+is gone; inspected). Patient 02 has no other video, so it gives no record.
+
 Groups: the patient, f'patient{NN}' with NN from patient_videos (51 patients, 1-3 videos each). Core's holdout hash is
 keyed by the download group 'jnu_ifm', so both entries hold out the same patients: 04, 07, 19, 29 and 31 (419 frames:
 None 40, OnlySP 74, OnlyHead 66, SP+Head 239, equal to corrigendum Table 1).
@@ -163,12 +175,24 @@ def _iou(a: np.ndarray, b: np.ndarray) -> float:
     return int(np.count_nonzero(a & b)) / union if union else 1.0
 
 
+def skip_list(spec: dict | None) -> set[tuple[str, int]]:
+    """{(video, frame)} from adapter_args.skip_frames {video: [frame numbers]}; a frame listed twice raises."""
+    out: set[tuple[str, int]] = set()
+    for v, nums in (spec or {}).items():
+        for f in nums:
+            if (str(v), int(f)) in out:
+                raise AdapterError(f"jnu_ifm: skip_frames lists {v} frame {f} twice")
+            out.add((str(v), int(f)))
+    return out
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     assert_not_quarantined(ctx.raw)
     mode = a["mode"]
     if mode not in MODES:
         raise AdapterError(f"jnu_ifm: adapter_args.mode must be one of {MODES}, not {mode!r}")
+    skip = skip_list(a.get("skip_frames"))
     if not ctx.usable("train"):              # no official split: every frame is official train, decided before any read
         return
     codes = {str(k): v for k, v in a["label_values"].items()}
@@ -210,6 +234,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             raise AdapterError(f"jnu_ifm: unknown expected_counts key {key!r}")
         if found.get(key, 0) != int(n):
             raise AdapterError(f"jnu_ifm: {found.get(key, 0)} {key}, expected_counts says {n}")
+    stale = skip - {(v, f) for v, f, *_ in frames}
+    if stale:
+        raise AdapterError(f"jnu_ifm: skip_frames lists frames that are not on disk: {sorted(stale)[:5]}")
+    ctx.stats["skip:listed_overlay"] += sum((v, f) in skip for v, f, *_ in frames)
+    frames = [fr for fr in frames if (fr[0], fr[1]) not in skip]   # never read: no record, no part in the duplicate check
 
     def cleaned(mask_path: Path) -> tuple[np.ndarray, int]:
         with Image.open(mask_path) as m:

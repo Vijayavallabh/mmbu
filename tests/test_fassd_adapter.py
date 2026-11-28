@@ -1,7 +1,8 @@
 """FASSD adapter (data_engine/adapters/custom/fassd.py) and its isolated annotation converter (fassd_npy.py): the restricted
 unpickler refuses crafted pickles without running them, the converter runs as a separate python -I process and checks the
 dictionaries, the adapter reads only plain .npz masks; records (priority label map, boxes from each structure's own
-mask), byte-identical copies and merged subject groups, layout guards and the registry entry."""
+mask), byte-identical copies and merged subject groups, re-exported (cropped, stretched) copies found by the
+crop-tolerant near-copy check and merged likewise, layout guards and the registry entry."""
 import copy
 import pickle
 import subprocess
@@ -13,6 +14,7 @@ import numpy.lib.format as npy_format
 import pytest
 import yaml
 from PIL import Image
+from scipy import ndimage
 
 from data_engine.adapters.core import AdapterError, Context, iter_dataset
 from data_engine.adapters.custom import fassd as m
@@ -63,7 +65,8 @@ def make_raw(tmp: Path) -> Path:
 
 def _entry(**args) -> dict:
     e = copy.deepcopy(ENTRY)
-    e["adapter_args"].pop("expected_counts", None)
+    for k in ("expected_counts", "expected_merges", "near_copy"):   # release values: these 40 x 30 images lack them
+        e["adapter_args"].pop(k, None)
     e["adapter_args"].update(args)
     return e
 
@@ -206,6 +209,79 @@ def test_layout_drift_raises(tmp_path, damage):
         _run(raw)
 
 
+def _texture(seed: int, size=(256, 192)) -> np.ndarray:
+    """A grey stand-in for a scan: smooth random structure at two scales, uint8 (h, w)."""
+    rng = np.random.default_rng(seed)
+    a = ndimage.gaussian_filter(rng.normal(size=size[::-1]), 2) + 0.5 * ndimage.gaussian_filter(rng.normal(size=size[::-1]), 6)
+    return ((a - a.min()) / (a.max() - a.min()) * 255).astype(np.uint8)
+
+
+def _reexport(img: np.ndarray, top: int) -> np.ndarray:
+    """As P03's copies of P04's frames: the top `top` rows cut off, the rest stretched back to the full height."""
+    h, w = img.shape
+    return np.asarray(Image.fromarray(img).crop((0, top, w, h)).resize((w, h), Image.BILINEAR))
+
+
+def _write_scan(raw: Path, stem: str, img: np.ndarray) -> None:
+    """IMAGES/<stem>.png (grey) and its .npy (the grey image and one rectangle per structure at the image's size)."""
+    h, w = img.shape
+    (raw / "IMAGES").mkdir(parents=True, exist_ok=True)
+    (raw / "ARRAY_FORMAT").mkdir(parents=True, exist_ok=True)
+    Image.fromarray(img).save(raw / "IMAGES" / f"{stem}.png")
+    st = {}
+    for k, (x0, y0, x1, y1) in zip(NAMES, ((100, 90, 120, 110), (40, 40, 150, 120), (160, 120, 200, 160),
+                                           (130, 60, 170, 80))):
+        st[k] = np.zeros((h, w), np.uint8)
+        st[k][y0:y1, x0:x1] = 1
+    np.save(raw / "ARRAY_FORMAT" / f"{stem}.npy", np.array({"image": img, "structures": st}, dtype=object),
+            allow_pickle=True)                       # writing our own synthetic file; the adapter never loads it this way
+
+
+NEAR = {"reduce": 1, "box": [0.2, 0.8, 0.12, 0.88], "scale_range": [0.8, 1.25], "min_peak": 0.3}   # the release's, at
+#                                                       reduce 1 for 256 x 192 images (the box then spans 154 x 146 px)
+
+
+def test_near_copies_link_a_cropped_and_stretched_copy_only():
+    src = [_texture(s) for s in (11, 12, 13, 14)]
+    frames = np.stack(src + [_reexport(src[0], 15)])          # frame 4: frame 0 without its top 15 rows, stretched back
+    st = Counter()
+    links = m.near_copies(frames, ["A", "B", "C", "D", "E"], NEAR["box"], NEAR["scale_range"], NEAR["min_peak"], st)
+    assert [(i, j) for i, j, *_ in links] == [(0, 4)]
+    peak, sx, sy = links[0][2:]
+    assert peak > 0.5 and abs(sx - 1) < 0.03 and abs(sy - 192 / 177) < 0.03   # frame 0's box = frame 4's box x (1, 1.085)
+    assert st["near_copy_links"] == 1 and st["near_copy_max_unlinked_peak_x1000"] < 300
+    assert m.near_copies(frames, ["A", "B", "C", "D", "A"], NEAR["box"], NEAR["scale_range"], NEAR["min_peak"]) == []
+    flipped = frames.copy()
+    flipped[4] = flipped[4][:, ::-1]                          # a mirror image is no copy (no flip is searched)
+    assert m.near_copies(flipped, ["A", "B", "C", "D", "E"], NEAR["box"], NEAR["scale_range"], NEAR["min_peak"]) == []
+
+
+def test_near_copies_merge_their_subjects_and_keep_both_records(tmp_path):
+    raw = tmp_path / "raw"
+    a = _texture(21)
+    _write_scan(raw, "P01_IMG1", a)
+    _write_scan(raw, "P01_IMG2", _texture(22))
+    _write_scan(raw, "P02_IMG1", _reexport(a, 15))           # P01_IMG1 re-exported: other bytes, other hash
+    _write_scan(raw, "P03_IMG1", _texture(23))
+    _write_scan(raw, "P04_IMG1", _texture(24))
+    (raw / "_downloads").mkdir()
+    by, st = _run(raw, _entry(near_copy=NEAR, expected_merges=["P01+P02"]))
+    assert {k.split("/")[1]: r["group"] for k, r in by.items()} == {
+        "P01_IMG1.png": "P01+P02", "P01_IMG2.png": "P01+P02", "P02_IMG1.png": "P01+P02", "P03_IMG1.png": "P03",
+        "P04_IMG1.png": "P04"}                               # both renderings keep their records, in one group
+    assert st["near_copy_links"] == 1 and st["near_copy_pairs:P01+P02"] == 1 and (st["groups"], st["merged_groups"]) == (3, 1)
+    with pytest.raises(AdapterError, match="expected_merges"):
+        _run(raw, _entry(near_copy=NEAR, expected_merges=[]))
+    by, _ = _run(raw, _entry())                              # without the check the copy is a subject of its own
+    assert by["IMAGES/P02_IMG1.png"]["group"] == "P02"
+
+
+def test_near_copy_box_must_not_be_upsampled(tmp_path):
+    raw = make_raw(tmp_path)                                 # 40 x 30 images: the box spans 24 x 23 px
+    with pytest.raises(AdapterError, match="near_copy box"):
+        _run(raw, _entry(near_copy=NEAR))
+
+
 def test_expected_counts_are_checked(tmp_path):
     raw = make_raw(tmp_path)
     _run(raw, _entry(expected_counts={"images": 4, "subjects": 3}))
@@ -245,5 +321,10 @@ def test_registry_entry():
     assert sorted(a["mask_priority"]) == sorted(a["label_values"]) and a["mask_priority"][-1] == "liver"
     assert a["expected_counts"] == {"images": 1588, "subjects": 169} and a["min_area"] == 16
     assert {t["type"] for t in ENTRY["tasks"]} == {"grounded_mask", "grounded_box", "detection"}
+    nc = a["near_copy"]
+    assert (nc["reduce"], nc["box"], nc["scale_range"], nc["min_peak"]) == (4, [0.2, 0.8, 0.12, 0.88], [0.8, 1.25], 0.3)
+    assert min((nc["box"][1] - nc["box"][0]) * 1024, (nc["box"][3] - nc["box"][2]) * 768) / nc["reduce"] >= m.FINE
+    assert a["expected_merges"] == ["P019+P0119", "P03+P04", "P031+P033", "P058+P0128"]
     ctx = Context(ENTRY, Path("."), Path("."), a)
     assert ctx.assign("P019+P0119") in ("train", "holdout")
+    assert (ctx.assign("P03"), ctx.assign("P03+P04")) == ("holdout", "train")   # audit 2026-11-28: P03 left the holdout

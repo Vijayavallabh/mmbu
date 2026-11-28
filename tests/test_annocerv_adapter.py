@@ -1,7 +1,8 @@
 """AnnoCerv adapter (data_engine/adapters/custom/annocerv.py) on a synthetic release: image-type records, stroke masks from
-the colour map (anti-aliased edges, unmapped blends, specks), boxes only for strokes of a minimum size, the listed
-annotation swaps, byte-identical copies (merged case groups, one record when the copies agree, none when the feature
-copies disagree), layout guards, and the two registry entries."""
+the colour map (anti-aliased edges, unmapped blends, specks), boxes only around closed outlines of the outline classes
+(as drawn, pen tails cut off; never the red class or the mosaic symbols), the listed annotation swaps, byte-identical
+copies (merged case groups, one record when the copies agree, none when the feature copies disagree), layout guards, and
+the two registry entries."""
 import copy
 import hashlib
 from collections import Counter
@@ -116,7 +117,7 @@ def test_feature_strokes_boxes_and_duplicates(tmp_path):
     lm = np.asarray(Image.open(r["mask"]))
     assert (lm == 1).sum() == 2 * 40 * 3 + 2 * 24 * 3 and (lm == 2).sum() == 20 * 4     # the soft edge is not a stroke
     assert lm[45, 65] == 0 and lm[56, 3] == 0                          # the blend is unmapped, the red speck erased
-    assert r["boxes"] == [[10.0, 10.0, 40.0, 30.0]]                    # 8 px minimum side: the 4-px purple stroke has none
+    assert r["boxes"] == [[10.0, 10.0, 40.0, 30.0]]                    # the closed blue outline; the purple stroke is open
     assert r["box_labels"] == ["Squamous-cylindrical junction"] and r["detection_ok"] is False
     assert st["unmapped_px"] == 100 and st["erased_components"] >= 1 and st["skip:no_feature"] == 1   # C1Aceto (2)
     assert st["skip:duplicate_image"] == 1 and st["skip:duplicate_conflict"] == 2      # Case 2 copy; Case 4 vs 5
@@ -126,15 +127,63 @@ def test_feature_strokes_boxes_and_duplicates(tmp_path):
         "images_with:Mosaics": 1, "images_with:Atypical vessels and punctations": 1}
 
 
-def test_box_rule_drops_small_strokes(tmp_path):
-    raw = make_raw(tmp_path)
-    by, _ = _run(raw, _entry(FEAT, box_min_side_frac=0.06))         # 4.8 px at 80 px: the 4-px purple stroke gets no box
+def _outline(rgb, x0, y0, x1, y1, t=3, gap=None, sides=("top", "bottom", "left", "right")):
+    """A rectangle outline of thickness t (only the listed sides); gap = (gx0, gx1) cut out of the top side."""
+    rect = {"top": (x0, y0, x1, y0 + t), "bottom": (x0, y1 - t, x1, y1), "left": (x0, y0, x0 + t, y1),
+            "right": (x1 - t, y0, x1, y1)}
+    out = [(rgb, 255, rect[s]) for s in sides]
+    if gap:
+        out.append(((0, 0, 0), 0, (gap[0], y0, gap[1], y0 + t)))            # transparent: a pen lift
+    return out
+
+
+BLACK = (0, 0, 0)
+SHAPES = (_outline(BLUE, 10, 10, 50, 40)                                   # junction, closed
+          + _outline(PURPLE, 60, 10, 90, 30)                               # aceto-white, closed
+          + _outline(PURPLE, 60, 40, 90, 60, sides=("top", "bottom", "left"))    # aceto-white, open (a 'C')
+          + _outline(PURPLE, 100, 10, 130, 30, gap=(114, 116))             # aceto-white, closed but for a 2-px pen lift
+          + [(BROWN, 255, (5, 65, 25, 67)), (BROWN, 255, (5, 71, 25, 73)),     # mosaic '#': its centre square is
+             (BROWN, 255, (10, 60, 12, 80)), (BROWN, 255, (16, 60, 18, 80))]   # enclosed, but never boxed
+          + _outline(RED, 95, 60, 115, 80, t=2)                            # a closed red loop: never boxed
+          + [((255, 240, 0), 255, (35, 55, 50, 70)), ((0, 0, 0), 0, (42, 62, 43, 63))]   # Naboth: a pinhole only
+          + _outline(BLACK, 125, 50, 145, 70) + [(BLACK, 255, (134, 35, 137, 50))])   # cuffed gland ring with a pen tail
+
+
+def test_boxes_only_for_closed_outlines_of_box_classes(tmp_path):
+    raw = tmp_path / "raw"
+    d = raw / ROOT / "Case 1"
+    _jpg(d / "C1Aceto (1).jpg", 1, size=(160, 100))
+    _png(d / "C1Aceto (1).png", SHAPES, size=(160, 100))
+    by, st = _run(raw, _entry(FEAT, annotation_swaps={}))
     r = by["Case 1/C1Aceto (1).jpg"]
-    assert r["boxes"] == [[10.0, 10.0, 40.0, 30.0]] and r["box_labels"] == ["Squamous-cylindrical junction"]
-    by, _ = _run(raw, _entry(FEAT, box_min_side_frac=0.04))         # 3.2 px: it does
-    r = by["Case 1/C1Aceto (1).jpg"]
-    assert r["box_labels"] == ["Squamous-cylindrical junction", "Aceto-white areas"]
-    assert r["boxes"][1] == [55.0, 5.0, 20.0, 4.0]
+    assert r["labels"] == ["Aceto-white areas", "Atypical vessels and punctations", "Cuffed gland openings", "Mosaics",
+                           "Naboth cysts", "Squamous-cylindrical junction"]   # every class keeps its mask
+    assert r["box_labels"] == ["Squamous-cylindrical junction", "Aceto-white areas", "Cuffed gland openings"]
+    assert r["boxes"][:2] == [[10.0, 10.0, 40.0, 30.0], [60.0, 10.0, 30.0, 20.0]]     # the closed outlines as drawn
+    assert r["boxes"][2] == [125.0, 48.0, 20.0, 22.0]     # the ring grown by the stroke width (5 px at the tail's joint),
+    #                                                       not the tail, which reaches up to y 35
+    assert st["unboxed_class:Mosaics"] == 1 and st["unboxed_class:Atypical vessels and punctations"] == 1
+    assert st["unboxed_open_strokes"] == 3                 # the 'C', the pen-lift outline (no gap bridging), the pinhole
+    assert st["images_with_box:Aceto-white areas"] == 1 and st["images_with_box:Cuffed gland openings"] == 1
+    by, st = _run(raw, _entry(FEAT, annotation_swaps={}, box_min_side_frac=0.15))   # 24 px: the 20-px boxes drop
+    assert by["Case 1/C1Aceto (1).jpg"]["boxes"] == [[10.0, 10.0, 40.0, 30.0]] and st["unboxed_small_contours"] == 2
+    with pytest.raises(AdapterError, match="box_classes"):
+        _run(raw, _entry(FEAT, annotation_swaps={}, box_classes=["Aceto-white areas", "polyps"]))
+
+
+def test_closed_contours_unit():
+    lm = np.zeros((40, 60), np.uint8)
+    lm[2:20, 2:6] = lm[2:20, 16:20] = lm[2:6, 2:20] = lm[16:20, 2:20] = 1     # closed 4-px ring: encloses 10 x 10 of 18 x 18
+    lm[25:39, 2:20] = 1                                                     # filled block with a 1-px pinhole
+    lm[30, 10] = 0
+    lm[2:20, 30:32] = lm[2:4, 30:50] = lm[18:20, 30:50] = 1                 # a 'C', open on the right
+    boxes, n_open = m.closed_contours(lm, 1, 16, 0.05)
+    assert boxes == [(2, 2, 18, 18)] and n_open == 2
+    lm[10:12, 20:28] = 1                                                   # a pen tail leaving the ring to the right
+    assert m.closed_contours(lm, 1, 16, 0.05) == ([(2, 2, 20, 18)], 2)    # not the component's (2, 2, 26, 18): the
+    #   enclosed 10 x 10 grown by the stroke width estimate (6 px: 2 x 2.83 at the ring's inner corners), so 2 px of tail
+    lm[2:6, 10:12] = 0                                                     # a 2-px gap through the ring's top side
+    assert m.closed_contours(lm, 1, 16, 0.05) == ([], 3)                   # open as drawn: gaps are not bridged
 
 
 def test_listed_swaps_are_applied_and_unlisted_mismatches_raise(tmp_path):
@@ -217,6 +266,10 @@ def test_registry_entries():
     assert {lab["native"] for lab in TYPE["labels"]} == set(ta["label_values"].values()) == {"Aceto", "Iod", "Green"}
     assert {t["type"] for t in FEAT["tasks"]} == {"grounded_mask", "grounded_box"}      # no detection task
     assert (fa["colour_tol"], fa["alpha_min"], fa["min_area"], fa["box_min_side_frac"]) == (60, 128, 64, 0.01)
+    assert fa["closed_min_frac"] == 0.05 and "closed_gap_px" not in fa   # closure as drawn (annocerv.py docstring)
+    assert fa["box_classes"] == ["Squamous-cylindrical junction", "Aceto-white areas", "Naboth cysts",
+                                 "Cuffed gland openings", "polyp"]       # never the red dots / vessels or the mosaic symbols
+    assert not {"Atypical vessels and punctations", "Mosaics"} & set(fa["box_classes"])
     swaps = m._swaps(fa)
     assert sorted(swaps) == ["Case 3/C3Aceto (1).jpg", "Case 3/C3Aceto (4).jpg", "Case 53/C53Aceto (1).jpg",
                              "Case 53/C53Aceto (4).jpg"]

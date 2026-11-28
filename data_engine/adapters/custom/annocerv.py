@@ -45,11 +45,30 @@ both entries hold out the same groups: cases 13, 17, 37, 45 and 58.
 
 Records. image_type: one per unique image, labels [label_values[type]]: Aceto 280, Iod 200, Green 24 (504). features:
 one per unique Aceto image with at least one class after cleaning (257): mask + mask_values (present classes) +
-mask_labels; boxes = the 8-connected components of each class with at least min_area px and a shorter side of at least
-box_min_side_frac (0.01) of the image's longer side, largest first, so outlines, strokes and symbols get boxes and
-punctation dots (about 15 px across at 2976 px) and stray dots do not; labels = mask_labels; size [w, h];
-detection_ok False (no detection task: one region's outline is often several strokes and punctation is a field of
-dots, so the components are no instance set).
+mask_labels; labels = mask_labels; size [w, h]; detection_ok False (no detection task: one region's outline is often
+several strokes and punctation is a field of dots, so the components are no instance set).
+
+Boxes (rule revised 2026-11-28 after the audit: a box must show the extent of the feature its label names): only CLOSED
+CONTOURS of the outline classes (adapter_args.box_classes: junction, aceto-white areas, Naboth cysts, cuffed gland
+openings, polyp) get a box, the box around the region the contour encloses. A stroke component (8-connected, >= min_area
+px) is closed when the background it encloses as drawn (scipy binary_fill_holes: background not reachable from outside
+the stroke) is at least closed_min_frac (0.05) of its filled area. Its box is the box of that enclosed background grown on
+each side by the stroke's width (twice its largest distance to the background) and clipped to the component's box: the
+outline around the enclosed region, without a pen tail that leaves the loop (the '6'-shaped cuffed gland marks of cases
+69 and 73 trail up to 72 px). The box must also have a shorter side of at least box_min_side_frac (0.01) of the image's
+longer side; largest stroke first. Measured on the 297 label maps (components >= 64 px): open strokes enclose at most
+0.012 of their filled area (a pinhole), closed outlines at least 0.115 (a cuffed gland ring), so 0.05 sits in a clear
+gap; closed: junction 181 of 395 components, aceto-white 84 of 415, Naboth cysts 40 of 52, cuffed gland openings 103 of
+139, polyp 11 of 11. Closure is judged as drawn, without bridging pen lifts: a 4-px bridge (binary closing, disk radius
+2) closes 25 more strokes, but one of them is no outline (an open aceto-white line in Case 79 Aceto (2) whose narrow
+hairpin it seals into a sliver), and neither the sliver's enclosed fraction (0.069, against 0.114 for the smallest gland
+ring) nor its width (1.5 stroke widths, as wide as small gland rings) sets it apart by a safe margin. Never boxed: the
+red class (punctation dots and vessel strokes) and the mosaic '#' symbols
+(their centre square is enclosed, but a symbol marks a pattern, not its extent). Open outlines get no box: most
+aceto-white outlines run off the frame or end against another class's line, and a fragment's box is not the region's
+extent. Every class keeps its mask. One union box per class and image was rejected: Naboth cysts and cuffed gland
+openings come as several small marks per image (cuffed openings about ten) and aceto-white areas as several regions, so
+their union box would span the tissue between them and other classes' regions.
 """
 from __future__ import annotations
 
@@ -66,7 +85,7 @@ from PIL import Image
 from scipy import ndimage
 
 from data_engine.adapters.core import AdapterError, Context
-from data_engine.adapters.masks import EIGHT, components
+from data_engine.adapters.masks import EIGHT
 from data_engine.guard import assert_not_quarantined
 
 MODES = ("features", "image_type")
@@ -182,6 +201,37 @@ def stroke_map(png: Path, colours: list[list[tuple[int, int, int]]], tol: int, a
     return lm, unmapped, erased
 
 
+def closed_contours(label_map: np.ndarray, value: int, min_area: int,
+                    closed_min_frac: float) -> tuple[list[tuple[int, int, int, int]], int]:
+    """([(x, y, w, h)] of the closed contours of `label_map == value`, largest stroke first; number of open strokes).
+    An 8-connected stroke component of at least min_area px is closed when the background it encloses as drawn
+    (binary_fill_holes: background not 4-connected to the outside of its box) is at least closed_min_frac of its filled
+    area. Its box is that of the enclosed background grown on each side by the stroke's width (2 x the largest distance
+    of a stroke pixel to the background) and clipped to the component's box: the outline around the enclosed region, with
+    a pen tail that leaves the loop cut off."""
+    lab, _ = ndimage.label(label_map == value, structure=EIGHT)
+    found, n_open = [], 0
+    for i, sl in enumerate(ndimage.find_objects(lab), start=1):
+        if sl is None:
+            continue
+        comp = lab[sl] == i
+        area = int(comp.sum())
+        if area < min_area:
+            continue
+        holes = ndimage.binary_fill_holes(comp) & ~comp
+        enclosed = int(holes.sum())
+        if enclosed < closed_min_frac * (area + enclosed):
+            n_open += 1
+            continue
+        pen = int(np.ceil(2 * ndimage.distance_transform_edt(np.pad(comp, 1)).max()))
+        ys, xs = np.nonzero(holes)
+        x0, y0 = max(0, int(xs.min()) - pen), max(0, int(ys.min()) - pen)
+        x1, y1 = min(comp.shape[1], int(xs.max()) + 1 + pen), min(comp.shape[0], int(ys.max()) + 1 + pen)
+        found.append((area, (sl[1].start + x0, sl[0].start + y0, x1 - x0, y1 - y0)))
+    found.sort(key=lambda t: (-t[0], t[1][1], t[1][0]))
+    return [b for _, b in found], n_open
+
+
 def _colours(colour_map: dict) -> tuple[list[str], list[list[tuple[int, int, int]]]]:
     names, cols = [], []
     for native, cs in colour_map.items():
@@ -248,7 +298,10 @@ def iter_records(ctx: Context) -> Iterator[dict]:
 
     names, cols = _colours(a["colour_map"])
     tol, alpha_min, min_area = int(a["colour_tol"]), int(a["alpha_min"]), int(a["min_area"])
-    side_frac = float(a["box_min_side_frac"])
+    side_frac, closed_min_frac = float(a["box_min_side_frac"]), float(a["closed_min_frac"])
+    box_classes = list(a["box_classes"])
+    if not set(box_classes) <= set(names) or len(set(box_classes)) != len(box_classes):
+        raise AdapterError(f"annocerv: box_classes must name colour_map classes once each: {box_classes}")
     swaps = _swaps(a)
     settings = {"colour_map": a["colour_map"], "colour_tol": tol, "alpha_min": alpha_min, "min_area": min_area,
                 "annotation_swaps": swaps, "method": "strokes_v1"}
@@ -305,12 +358,19 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         min_side = side_frac * max(w, h)
         boxes, box_labels = [], []
         for v in vals:
-            for b in components(lm, v, min_area):
+            if names[v - 1] not in box_classes:           # punctation dots, vessel strokes, mosaic symbols: mask only
+                ctx.stats[f"unboxed_class:{names[v - 1]}"] += 1
+                continue
+            found, n_open = closed_contours(lm, v, min_area, closed_min_frac)
+            ctx.stats["unboxed_open_strokes"] += n_open
+            for b in found:
                 if min(b[2], b[3]) >= min_side:
                     boxes.append([float(t) for t in b])
                     box_labels.append(names[v - 1])
                 else:
-                    ctx.stats["unboxed_components"] += 1
+                    ctx.stats["unboxed_small_contours"] += 1
+        for lab in set(box_labels):
+            ctx.stats[f"images_with_box:{lab}"] += 1
         labs = sorted(names[v - 1] for v in vals)
         for lab in labs:
             ctx.stats[f"images_with:{lab}"] += 1

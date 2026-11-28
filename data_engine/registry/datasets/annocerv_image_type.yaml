@@ -141,4 +141,7 @@ notes: "532 colposcopy JPEGs of 100 cases (University of Medicine and Pharmacy I
   504 unique images: 280 / 200 / 24; adapter_args.duplicates). Gives the iodine and green-filter images,
   which have no feature masks, a native label and the stain metadata (per_class_overrides). Imbalanced (Green 4.5%):
   build_shards samples class-uniformly. MMBU evidence: as annocerv_features (about 90 MMBU colposcopy items from unnamed
-  sources), possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."
+  sources), possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4).
+  Holdout for MSV-ID (audit 2026-11-28; no re-split): 22 records of cases 13, 17, 37, 45 and 58. Records per class, train /
+  holdout: Aceto 267 / 13, Iod 191 / 9, Green 24 / 0. No Green image is held out (all 11 Green cases train), so MSV-ID cannot
+  score that class."
