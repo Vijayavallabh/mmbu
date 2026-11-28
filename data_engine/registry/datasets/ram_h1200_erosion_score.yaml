@@ -123,6 +123,16 @@ notes: "793 training hands, 16 joint surfaces each (the SvdH erosion joints of t
   records, 154 patients; holdout 14 patients / 111 hands (one SARC patient has 30 hands), shared with the other RAM-H1200 entries.
   Joint scores 0/1/2/3/5 over the 12,688 training joints: 10,045/1,869/536/73/165; grade 5 occurs at every joint except IP, MCP-R
   and CMC-T."
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-28); the compact cache stays as it is
+  ids_file: ram_training_exclude.json
+  pattern: "JP_([A-Z0-9]+_P\\d{4})_\\d{8}_\\d{4}_[LR]"
+  since: "2026-11-28"
+  reason: "docs/compliance.md section 4 (reference set ram_test, user approval 2026-11-28): every record group (RAM-H1200
+    <centre>_P<patient>) listed in data_engine/fetch_lists/ram_training_exclude.json is dropped at shard build. Its RAM-H1200
+    groups are the 32 of data_engine/registry/ram_test_drop.json: training radiographs that hold an internal RAM-W600
+    validation or test image as a crop (crop-tolerant match while the reference images were on disk). This entry's pattern,
+    the RAM-H1200 pattern of ram_test_drop.json training_exclude_patterns, finds <centre>_P<patient> groups only, so the
+    file's RAM-W600 groups (the RAM-W600 cross-task patients among them) never match here."
 training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
   since: "2026-11-28"
   reason: "Cross-dataset test overlap with ram_w600_*: see ram_h1200_hand_bones training_hold (same group, ethics approvals and
