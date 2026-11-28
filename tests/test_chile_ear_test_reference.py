@@ -4,8 +4,8 @@ the checked local RAR into the reference-only folder (no other member's data is 
 be the one data_engine.download --local checked), the folder lying outside the adapter root, the 'images' kind of
 build_reference_hashes on that layout, the staging entry point (explicit spec, TEST_SPLIT_SETS untouched), the npz checks,
 the overlap attribution (which must agree with build_shards' Deduper), the near-duplicate tier count, the linked clusters
-the hash rule keeps (the ids file of chile_ear_imagery's registry training_exclude: training group ids only) and the
-exclusion check (exactly the listed groups go)."""
+the hash rule keeps (the ids file of chile_ear_imagery's registry training_exclude: training group ids only) and that
+exclusion on the compact cache (exactly the listed groups go; the training_hold is lifted)."""
 import contextlib
 import hashlib
 import json
@@ -350,6 +350,34 @@ def test_exclusion_check_drops_exactly_the_listed_groups(tmp_path, monkeypatch):
         S.exclusion_check(entry, recs, ids)
     with pytest.raises(ValueError, match="training_exclude is not"):
         S.exclusion_check({"id": F.ENTRY}, recs, ids)
+
+
+def test_registry_lifts_the_hold_and_excludes_the_kept_near_duplicate_cluster():
+    """chile_ear_imagery's training_hold of 2026-11-27 is lifted (the testing frames are the installed reference set
+    chile_ear_test) and its training_exclude drops the one cluster with a frame inside the adapter's near-duplicate tiers
+    of a testing frame that the hash rule keeps (2026-11-28); the ids file holds training group ids only."""
+    import re
+    e = load_entries()[F.ENTRY]
+    assert "training_hold" not in e and "lifted 2026-11-28" in e["notes"] and S.SET_NAME in e["notes"]
+    te = e["training_exclude"]
+    assert (te["ids_file"], te["pattern"], te["since"]) == (S.NEARDUP_IDS.name, S.TRAINING_EXCLUDE_PATTERN, "2026-11-28")
+    assert S.SET_NAME in B.TEST_SPLIT_SETS and te["reason"]
+    text = S.NEARDUP_IDS.read_text()
+    d = json.loads(text)
+    assert d["set"] == S.SET_NAME and d["entry"] == F.ENTRY and d["pattern"] == S.TRAINING_EXCLUDE_PATTERN
+    assert len(d["ids"]) == 1 and all(re.fullmatch(S.TRAINING_EXCLUDE_PATTERN, g) for g in d["ids"])
+    assert "Datos/Testing" not in text
+
+
+def _cache_present() -> bool:
+    from data_engine.adapters.core import compact_root
+    return (compact_root() / F.ENTRY / "records.jsonl").exists()
+
+
+@pytest.mark.skipif(not _cache_present(), reason="chile_ear_imagery compact cache not on this machine")
+def test_registry_training_exclude_drops_exactly_the_listed_group_from_the_cache():
+    got = S.exclusion_check()                                        # raises unless exactly the listed groups go
+    assert got["ids"] == 1 and got["train"]["groups_excluded"] == 1 and got["holdout"]["groups_excluded"] == 0
 
 
 def test_ear_entries_are_the_other_ear_entries():
