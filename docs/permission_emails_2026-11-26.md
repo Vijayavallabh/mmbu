@@ -1,6 +1,6 @@
 # Permission e-mails: drafts for the team to send (2026-11-26)
 
-Drafted by the assistant for registry batch 4 checklist item 7 (user: defaults = drafts 1-6). **Nothing has been sent.**
+Drafted by the assistant for registry batch 4 checklist item 7 (user: defaults = drafts 1-6). **Sent by the user on 2026-11-28: drafts 1-6 (CellCognition, Kvasir-Capsule, SUN, GynSurg, M&Ms via its download form, HaN-Seg). Replies are pasted into the session as they arrive.**
 A team member reviews, fills in the bracketed fields, and sends them from their own address. Replies that arrive after about Dec 1
 miss the current data round, but still count for later rounds.
 

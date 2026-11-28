@@ -1386,3 +1386,13 @@
     - likely exposure: RAM-W600 bones about 95 of 261, erosion about 124 of 448 (the whole W600 HMCRD 1-122 cohort
       sits inside H1200's val/test HMCRD 48-166); RAM-H1200 154 of 793 hands from 30 linked patients.
     - The stager's ram_test drop list is reconciled against these deterministic links before merge.
+- 2026-11-28 09:00 USER: the six 2026-11-26 permission drafts were also sent (CellCognition, Kvasir-Capsule, SUN,
+  GynSurg, M&Ms via its download form, HaN-Seg); 12 requests are now out in total. Replies are pasted into the session.
+  - M&Ms: the user received a MEGA folder link from the download form. It is private and kept out of git and logs. The
+    ledger rows (mnms_structures, mnms_pathology) stay blocked: clause 1 needs the organizers' written approval for
+    non-academic use covering training, rendered slices and weight release. Nothing is downloaded until that approval
+    (or confirmation that the link came with it) is recorded.
+  - RUS-CHN: the user's AI Studio username (Vijayavallabh) with the token also gets HTTP 401. So do git info/refs with
+    basic auth and the LFS batch API with 'Authorization: token' (anonymous gets 200 on both). The token does not
+    authenticate on the git host, perhaps because it is API-scoped. Stopped probing. Clean provenance now needs a
+    browser download by the user (148 MB); otherwise the disclosed anonymous copy (identical sha256) stays.
