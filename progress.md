@@ -1252,3 +1252,25 @@
     - JNU-IFM: drop the 18 pop-up frames;
     - VerSe: codes 5/8 stay skipped and anchor_view_mm stays 25;
     - no re-splits; holdout counts recorded in the YAML notes.
+- 2026-11-28 03:15 Round-2 manual downloads: all 10 items (14 files, 51.8 GB) were uploaded by the user to
+  jvv7/mmbu-user (head cf404990; the repo is still PUBLIC, including the KPIs patch zip and the Open Kidney images, which
+  must not be public). The user was asked again to make it private. The coordinator placed every file into
+  raw/<group>/_downloads/ (scratchpad hf_mirror_fetch_r2.py, pinned revision, guards and ledger checks, 0 size
+  mismatches, 03:11-03:13). raw is at 370 GB. `download --local` checks are running per group.
+- 2026-11-28 03:10 Incident: SendMessage to two builders still running inside workflow wgpg302xk (RAM; RUS-CHN/BTCV)
+  "resumed" a second copy of each, so two instances worked in the same worktree. The RAM copy reported the other
+  writer. The coordinator stopped the workflow; the two resumed copies are now sole owners (RAM: W600 plus H1200;
+  manualreg: RUS-CHN public fetch plus BTCV) and were told to reconcile any partial work. Verifiers run separately
+  afterwards. Lesson saved to memory: never message an agent while its workflow runs.
+- 2026-11-28 03:20 Human-action sweep (workflow wf_6f06bc20-c00) done:
+  - Round 3: docs/manual_downloads_round3_2026-11-28.md. Batch-5b Zenodo records in two tiers: tier 1, 7 records,
+    5.8 GB; tier 2, 9 records, 34 GB. Exact files and md5 come from Zenodo JSON cached before the block; drop folders
+    were created.
+  - Open user decisions:
+    - an fpdb_test reference set (FETAL_PLANES_DB's 5,271 official test images), which FOCUS and fetal head biometry
+      need;
+    - permission e-mails: BUSI, LC25000, Herlev, EndoVis 2017/2018, 5K+ fractured-limb CT, CellCognition and
+      Kvasir-Capsule. TCB was excluded because it is on compliance section 4's GMAI-heavy drop list;
+    - Lizard (CoNIC) via a grand-challenge join;
+    - a PANDA mask-based subset;
+    - screening UAAL and Spiner.
