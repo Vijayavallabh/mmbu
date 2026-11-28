@@ -87,7 +87,9 @@ def test_new_entries_validate_and_carry_permission(ds_id):
 def test_new_ledger_rows_are_stamped(ds_id):
     row = _state()[0][ds_id]
     assert (row["status"], row["approved_by"], row["approved_date"]) == ("approved", "Vijayavallabh", "2026-11-28")
-    assert row["notes"] == STAMP_NOTE
+    # the coordinator's route-change re-stamp (2026-11-28: organizers' private MEGA links registered as a manual ref)
+    # appends its own note to the original stamp
+    assert row["notes"] == STAMP_NOTE or row["notes"].startswith(STAMP_NOTE + " | re-approved in Claude Code session")
     assert row["terms_hash"] == terms_hash(_entry(ds_id))
     _approved(ds_id)
 
