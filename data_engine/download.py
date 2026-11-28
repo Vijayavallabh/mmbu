@@ -597,12 +597,21 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
         log["files"].append(rec)
 
 
+def names_sha256(names) -> str:
+    """sha256 of the sorted member names joined by newlines: the 'sha256_of_names' a fetch_lists builder records."""
+    return hashlib.sha256("\n".join(sorted(str(n).lstrip("/") for n in names)).encode()).hexdigest()
+
+
 def _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log) -> None:
     """fetch_config <group>.hf {range_members: true, range_file, include_from}: only the include_from members of the
     repository file range_file (a zip; the hf ref's own filename) are requested, by HTTP range requests on Hugging Face's
     storage (fetchers.hf_file_source -> fetchers.remote_zip_members); the zip itself and its other members (e.g. official
     validation videos) are never downloaded. Nothing is fetched unless the file's size and LFS sha256 from the resolve
-    answer equal the ref's bytes and sha256, and no listed member matches the group's extract.exclude."""
+    answer equal the ref's bytes and sha256, and no listed member matches the group's extract.exclude.
+    The <range_file>.done marker is keyed to the member list (names_sha256, equal to the list's own sha256_of_names, which
+    must match its members): it ends a run only for the list it was written for. When the list changed since (or a
+    marker without the key does not match the members fetched under it, <range_file>.members.json), the run is flagged
+    and fetches the listed members not fetched yet; members no longer listed stay on disk and are counted in the flag."""
     from data_engine.fetchers import _throttled_budget, hf_file_source, remote_zip_members
     name = str(hcfg.get("range_file") or "")
     if not name or name != ref.get("filename") or not ref.get("revision"):
@@ -613,17 +622,35 @@ def _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log) -> None:
                                f"{name} is read only through that member list)")
         return
     want = include_names(hcfg)
+    names_sha = names_sha256(want)
+    data = json.loads(inc.read_text())
+    declared = data.get("sha256_of_names") if isinstance(data, dict) else None
+    if declared and declared != names_sha:
+        raise ValueError(f"{inc.name}: sha256_of_names {declared} does not match its members ({names_sha}); rebuild the "
+                         "list with its fetch_lists builder")
     hit = sorted(n for n in want if _excluded(n, _extract_cfg(dest.name).get("exclude") or ()))
     if hit:
         raise ComplianceError(f"{inc.name}: {len(hit)} listed members match {dest.name}.extract.exclude, e.g. {hit[:3]}")
     out = dest / "_downloads" / name
     if dry_run:
-        log["files"].append({"ref": target, "range_file": name, "members_listed": len(want), "dry_run": True})
+        log["files"].append({"ref": target, "range_file": name, "members_listed": len(want), "names_sha256": names_sha,
+                             "dry_run": True})
         return
     done_marker = out.with_name(out.name + ".done")
+    state = out.with_name(out.name + ".members.json")
     if done_marker.exists():
-        log["files"].append(json.loads(done_marker.read_text()))
-        return
+        prev = json.loads(done_marker.read_text())
+        fetched = json.loads(state.read_text()) if state.exists() else {}
+        seen = prev.get("names_sha256")
+        if seen is None and fetched:                     # a marker written before the key existed (2026-11-28): the
+            seen = names_sha256(fetched)                 # members fetched under it stand in for its list
+        if seen == names_sha:
+            log["files"].append(prev)
+            return
+        gone = len({n.lstrip("/") for n in fetched} - want)
+        log["flags"].append(f"{name}: member list {hcfg['include_from']} changed since {done_marker.name} was written "
+                            f"(sha256 of names {seen or 'unknown'} -> {names_sha}); fetching the listed members not "
+                            f"fetched yet; {gone} member(s) fetched earlier are no longer listed and stay on disk (review)")
     fetch, size, meta = hf_file_source(target, name, str(ref["revision"]))
     bad = [f"size {size} != registered bytes {ref['bytes']}"] if ref.get("bytes") and size != int(ref["bytes"]) else []
     bad += [f"sha256 {meta.get('sha256')} != registered"] if ref.get("sha256") and meta.get("sha256") != ref["sha256"] else []
@@ -631,12 +658,12 @@ def _hf_range_members(target, ref, dest, raw_root, hcfg, dry_run, log) -> None:
         log["flags"].append(f"{target}/{name}: {'; '.join(bad)} (nothing fetched; review)")
         return
     left = float(hcfg.get("max_gb_per_run") or 1e6) * 1e9 - log.setdefault("range_bytes", 0)
-    rec = remote_zip_members(meta["url"], want, dest, out.with_name(out.name + ".members.json"),
+    rec = remote_zip_members(meta["url"], want, dest, state,
                              _throttled_budget(lambda gb: check_budget(gb, raw_root)), max_bytes=left,
                              fetch=fetch, size=size, workers=int(hcfg.get("range_workers") or 2))
     log["range_bytes"] += rec["bytes"]
     rec.update(method="hf_range_members", revision=ref["revision"], sha256=meta.get("sha256"), archive_bytes=size,
-               include_from=hcfg["include_from"], time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+               include_from=hcfg["include_from"], names_sha256=names_sha, time=time.strftime("%Y-%m-%dT%H:%M:%S"))
     if not rec["selected"]:
         log["flags"].append(f"{name}: none of its members is on {hcfg['include_from']}")
         raise ExtractStop(f"{name} matched no listed member")

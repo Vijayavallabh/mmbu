@@ -177,4 +177,17 @@ notes: "1,540 sperm crops (128 x 128 and 64 x 64 versions of the same instances)
   dedup (GMAI-MMBench VAL and TEST and the MMBU dev set are reference sets) drops any training crop they hold. OmniMedVQA
   uses it too (arXiv 2402.09181 row 54), but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by
   the organizers). Tagged nc_hidden_only because the licence is non-commercial. The 64 x 64 crops are centre crops of the
-  same instances and are not used."
+  same instances and are not used.
+  Dedup readiness for the four mhsma_* entries, measured 2026-11-28 on the 1,000 training crops only (no reference hash and
+  no benchmark image read). Method: each crop is the candidate (hashing.candidate_hashes); its shifted re-crop plays the
+  benchmark copy, hashed as build_reference_hashes hashes one (hashing.hash_image(reference=True): raw, depad, nooverlay and
+  the dihedral rows); the match is index.RefIndex.match under the '*' rule (long hash <= 0.275 or pHash and dHash <= 3). Share
+  of crops linked to their own copy, for shifts along x / y / the diagonal:
+  1 px 100 / 100 / 100%, 2 px 96.3 / 97.6 / 10.3%, 3 px 1.4 / 2.8 / 0.8%, for a 128 px re-crop with the new border
+  edge-replicated. With real pixels on both sides (122 px windows): 100 / 100 / 100%, 86.8 / 88.9 / 5.8% and 1.1 / 1.1 / 0.4%.
+  The near-exact rule does not rescue the misses (it holds for 0.3-12.6% of crops at 2-3 px), and de-padding changes nothing on
+  these unpadded crops. A re-crop rescaled back to 128 px is linked at 1-2 px (100%) and at 3 px along an axis (99.7-99.9%),
+  but only 37.8% diagonally. A centre 64 x 64 crop, the form the registry gives for MHSMA's x_64 files, is never linked
+  (0%); a 64 px downscale always is (100%). The two exact shifted copies inside the training set (#0422 / #0844 at long-hash
+  0.162, #0835 / #0991 at 0.239) are linked. So the standard dedup would miss GMAI-MMBench MHSMA items that are 2 px diagonal
+  or 3 px re-crops, or centre crops, of a training crop; this is an open point for the dedup stage."

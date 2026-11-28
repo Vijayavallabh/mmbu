@@ -163,4 +163,6 @@ notes: "Tail attribute of MHSMA (see mhsma_acrosome for the dataset). Training s
   configs/mixture.yaml), because the tail is not fully visible and there are only 46 abnormal training crops. Same benchmark
   exposure as the other mhsma_* entries: GMAI-MMBench, a dedup reference set, so reference-set dedup before use; OmniMedVQA
   uses it too, but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by the organizers). Tagged
-  nc_hidden_only (non-commercial licence)."
+  nc_hidden_only (non-commercial licence). The holdout (61 crops, holdout_frac 0.08 shared by the four mhsma_* entries) holds
+  only 2 abnormal tail crops, so MSV-ID for this attribute is very noisy. The coordinator accepted that on 2026-11-28
+  (holdout_frac unchanged); report this attribute's MSV-ID with a confidence interval."

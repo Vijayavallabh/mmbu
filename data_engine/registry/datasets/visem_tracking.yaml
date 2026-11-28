@@ -17,7 +17,12 @@ version: "Zenodo record 7293726, version 2.0 (doi:10.5281/zenodo.7293726, publis
   one file VISEM-Tracking.zip, 6,316,224,959 bytes, md5 d15bd34b706aef401a0387d4268222e5. Fetched from the authors' Hugging Face
   copy SimulaMet-HOST/VISEM-Tracking at commit 93baef7f620846583256b2d516f6d00c346ebe17 (2024-09-24): VISEM_tracking.zip,
   uploaded 2023-02-20 (commit e709c16), 6,366,512,545 bytes, LFS sha256 a1d8f7a9e5e35e56596cd5c2046cfbc2d0f799e565ead270cf3dd11ebe558002;
-  50.3 MB larger than the Zenodo zip, so not byte-identical (member list to be compared on download)"
+  50.3 MB larger than the Zenodo zip, so not byte-identical. Its member list was read on 2026-11-27 (the central directory, by
+  range requests after the size and LFS sha256 checks) and agrees with the data descriptor: 88,313 file members, the 20
+  annotated videos with 29,196 YOLO label files (= the frames of Table 2), the four validation videos among them, plus 502
+  unlabelled clips and root files (review raw/visem_tracking/_downloads/VISEM_tracking.zip.members.txt). Only the 950
+  members of fetch_lists/visem_tracking_members.json (training frames N % 50 == 0 and their labels) were fetched; the zip is
+  never stored"
 mmbu_source_risk: possible_source
 source:
   url: https://zenodo.org/records/7293726
@@ -102,8 +107,12 @@ split:
   group_key: video_id
   notes: "One video = one participant ('This dataset contains 20 videos (collected from 20 different patients)', Data Records),
     so the video is the group. With 16 training videos, core's group-hash holdout at 0.08 may select no video: the adapter
-    asserts that at least one training video is held out and raises otherwise (then raise holdout_frac for this entry);
-    verified 2026-11-27: the hash holds out one video (30 frames, no small or pinhead sperm box among them), 15 train. The
+    asserts that at least one training video is held out and raises otherwise (then raise holdout_frac for this entry). At
+    the default 0.08 the hash held out only video 29 (hash 0.019; 30 frames, no small or pinhead sperm box), so no MSV-ID
+    item could ask for that class. Audit fix 2026-11-28: adapter_args.holdout_frac 0.15 for this entry. The training videos
+    sorted by hash value: 29 0.019, 47 0.150, 22 0.158, 30 0.215, 11 0.247, ...; at 0.15 the holdout is videos 29 and 47 (60
+    frames; boxes sperm 238, sperm cluster 10 (video 29), small or pinhead sperm 15 in 15 frames (video 47)), 14 videos /
+    415 frames train. The
     unlabelled material (166 further 30-second clips of the 20 annotated videos and 336 clips of the other VISEM videos) has
     no boxes and is never fetched. Consecutive frames (45-50 fps) are near-duplicates, so only frames N % 50 == 0 are
     fetched and used (adapter_args.frame_step: one per second, 475 frames of the 16 training videos)."
@@ -175,8 +184,8 @@ adapter_args:
     the frames on the one-per-second grid of the 16 training videos and their YOLO label files, no byte of any validation
     member (950 members, 28.3 MB of 6.37 GB; review in raw/visem_tracking/_downloads/VISEM_tracking.zip.members.txt). 475
     records (frames N % 50 == 0: 30 per video, 29 for video 35, 26 for video 23), all official train, 640 x 480 RGB; 10,826
-    boxes (0: 10,183, 1: 365, 2: 278); split train 445 / holdout 30 frames = 15 videos / 1 (video 29); boxes 0: 10,093 / 90,
-    1: 355 / 10, 2: 278 / 0 (no small or pinhead sperm in the holdout video); detection_ok on 403 frames (373 / 30)"
+    boxes (0: 10,183, 1: 365, 2: 278); split (holdout_frac 0.15, audit fix 2026-11-28) train 415 / holdout 60 frames = 14
+    videos / 2 (videos 29 and 47); boxes 0: 9,945 / 238, 1: 355 / 10, 2: 263 / 15; detection_ok on 403 frames (343 / 60)"
   archive_members: "VISEM_Tracking_Train_v4/Train/<id>/images/<id>_frame_<N>.jpg and labels/<id>_frame_<N>.txt below the raw
     dir, written by the range fetch at their zip member paths (fetch_lists/visem_tracking_members.json lists them); the zip
     itself is never stored"
@@ -198,6 +207,7 @@ adapter_args:
                "*/52.*", "*/54.*", "*/60.*", "*/82.*", "52.*", "54.*", "60.*", "82.*",
                "*video_82*", "*video_60*", "*video_54*", "*video_52*", "*unlabel*", "*Unlabel*", "*UNLABEL*",
                "visem-extracted-30s-*", "*sperm_counts_per_frame*"]   # = fetch_config visem_tracking.extract.exclude without the OS-metadata globs (tests/test_registry_batch5_audit.py); the adapter raises if a file below the raw dir matches one
+  holdout_frac: 0.15                 # audit fix 2026-11-28 (split.notes): holds out videos 29 and 47, so all three classes have MSV-ID items; at the default 0.08 only video 29 (no small or pinhead sperm box)
   holdout_namespace: null            # no other registry entry holds VISEM frames (checked 2026-11-27)
 size_gb: 6.367
 notes: "20 annotated 30-second videos (29,196 frames at 45-50 fps, 656,334 boxes) of wet semen preparations from 20 men of the

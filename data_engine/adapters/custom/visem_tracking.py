@@ -6,9 +6,10 @@ member paths below <raw>:
   VISEM_Tracking_Train_v4/Train/<id>/images/<id>_frame_<N>.jpg   475 frames, 640 x 480 RGB JPEG
   VISEM_Tracking_Train_v4/Train/<id>/labels/<id>_frame_<N>.txt   their YOLO label files
 for the 16 training ids of adapter_args.train_videos and N % frame_step == 0 (frame_step 50, one frame per second of the
-1,440-1,500-frame videos; 30 frames per video, 29 for video 35 (1,440 frames), 26 for video 23, whose frames 823-996 have no
-label file). No member of the validation videos 52, 54, 60 and 82, no unlabelled clip and no CSV was transferred (member
-review: <raw>/_downloads/VISEM_tracking.zip.members.txt).
+1,440-1,500-frame videos; 30 frames per video, 29 for video 35 (1,440 frames), 26 for video 23, whose frames 823-972 and
+1084-1107 (174 frames, the grid frames 850, 900, 950 and 1100 among them) have no label file). No member of the validation
+videos 52, 54, 60 and 82, no unlabelled clip and no CSV was transferred (member review:
+<raw>/_downloads/VISEM_tracking.zip.members.txt).
 
 Guards, decided before any image or label is opened: a file below the raw dir that matches adapter_args.never_open (the
 validation ids as path components, the clip folders, the per-frame count CSV) raises; Train/ may hold only folders of
@@ -26,7 +27,9 @@ frame with a cluster or a pinhead box, and sperm-only frames with at most 10 spe
 
 Groups: the video id (one video = one participant), so a video takes one side of core's group-hash holdout (keyed by
 'visem_tracking'). With 16 training videos the hash could hold out none: the adapter raises unless at least one training
-video is held out and at least one trains.
+video is held out and at least one trains. adapter_args.holdout_frac 0.15 (registry split.notes, 2026-11-28) holds out
+videos 29 and 47 (60 frames, all three classes present); the default 0.08 held out video 29 alone, without any small or
+pinhead sperm box.
 """
 from __future__ import annotations
 

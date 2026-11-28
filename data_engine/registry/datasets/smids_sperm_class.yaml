@@ -94,8 +94,9 @@ labels:
       step). How they were labelled is described two ways: 'manually validated and labeled by experts' after automatic
       candidate extraction (Gul et al. 2026, PMC13706106) versus 'classified as non-sperm using spatial-based automated
       features' (Thambawita et al. 2023, PMC10167330, Background). Checked 2026-11-27 on two random samples of 48 patches
-      each: mostly stained debris clumps, round cells, fibres and slide-edge artefacts, as described, but about 1 in 10 shows
-      a sperm-head-like object (e.g. Non-Sperm (449), (930), (965), (163)), and two Non-Sperm patches are copies of
+      each: mostly stained debris clumps, round cells, fibres and slide-edge artefacts, as described, but a sizeable share shows
+      a sperm-head-like object (e.g. Non-Sperm (449), (930), (965), (163); measured 2026-11-28 on a blinded random sample of
+      240: 13.8% clearly, 22.1% borderline, see notes), and two Non-Sperm patches are copies of
       Abnormal_Sperm patches (Non-Sperm (952) = Abnormal_Sperm (9) pixel for pixel; Non-Sperm (946), a tighter crop of
       Abnormal_Sperm (622)); those two clusters are dropped as label conflicts, the rest is kept as labelled"
     provenance: "DataCite doi:10.17632/6xvdhc9fyb.1 description ('non-sperm (974)'); Ilhan et al. 2020 (PMID 32144650: 'labels
@@ -142,4 +143,18 @@ notes: "3,000 RGB patches from 200 smartphone photographs (through the eyepiece 
   subjects aged 19-39 (Thambawita et al. 2023, PMC10167330, Background); normal 1,021 / abnormal 1,005 / non-sperm 974. The
   largest open whole-sperm morphology set and the only one with a non-sperm class. MMBU-source evidence (papers only): not in
   GMAI-MMBench Table 4 (arXiv 2408.03361) or OmniMedVQA (arXiv 2402.09181); a standard benchmark in sperm-morphology papers
-  and on Mendeley and Kaggle, hence possible_source. Hash-dedup against all reference sets before use (compliance section 4)."
+  and on Mendeley and Kaggle, hence possible_source. Hash-dedup against all reference sets before use (compliance section 4).
+  Non-Sperm label noise, measured 2026-11-28 (audit fix; the native labels are kept as they are, with no relabelling and no
+  down-weighting, the coordinator's default; keeping, down-weighting or dropping the class is the user's decision). Method:
+  240 Non-Sperm records drawn uniformly at random without replacement (numpy default_rng(20261128)) from the 971 Non-Sperm
+  records (train and holdout; the 3 label-conflict patches are not records), shuffled with 40 controls (20 normal and 20
+  abnormal records, same generator) into 7 grids of 40 unlabelled cells (each patch scaled to 156 px), every cell rated
+  before unblinding: S = a sperm head or whole sperm clearly visible, fully or nearly fully inside the patch; B = borderline
+  (a head-like object cut by the edge, embedded in debris, blurred or atypical); N = no sperm-head-like object (stain debris,
+  precipitate, fibres, round cells, slide edge). Result: S 33 / 240 = 13.8% (Wilson 95% CI 10.0-18.7%), B 53 / 240 = 22.1%
+  (17.3-27.7%), S or B 35.8% (30.0-42.1%), N 64.2%; the 40 controls were all rated S. The S patches cluster at the highest
+  file numbers: Non-Sperm (881)-(974) 13 / 24 S (54%, CI 35-72%) against 20 / 216 (9.3%, CI 6.1-13.9%) for (1)-(880); the
+  two Non-Sperm copies of Abnormal_Sperm patches, (946) and (952), are in that range too. Rated S: Non-Sperm (2), (3), (6),
+  (20), (71), (76), (195), (197), (205), (309), (335), (398), (412), (415), (472), (610), (679), (747), (753), (834), (891),
+  (892), (894), (895), (899), (902), (903), (905), (908), (938), (944), (951), (953). One rater (the agent, not a
+  biologist), and S is a visual likeness to a sperm head, not a morphology call."
