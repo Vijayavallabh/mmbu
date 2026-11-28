@@ -1293,7 +1293,19 @@ open_kidney_us:
     exclude: ["*test*", "*Test*", "*TEST*", "*imagesTs*", "*labelsTs*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 hubmap_htk:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (data.zip, 2,314 file members): exactly 45 pass, the 15 official training WSIs of
+    # registry adapter_args.train_wsis as data/hubmap/kidney/images/train/<id>.tiff with their glomerulus files
+    # (gt_masks/<id>.json) and anatomical-region files (gt_masks/<id>-anatomical-structure.json). Skipped: the 5 public-test
+    # (validation) WSIs, which the deposit files under images/train/ (2ec3f1bb9, 3589adb90, 57512b7f1, aa05346ff, d488c759a;
+    # 5 TIFFs + 10 JSONs, by id), the 10 private-test WSIs under images/test/ (10 TIFFs + 20 JSONs), the 101 kidney prediction
+    # files of the 5 winning teams (pred_masks/<n>-<team>/pred_<test id>.*), the HuBMAP colon part (62, including
+    # colon/HuBMAP-metadata.csv), the HPA kidney and colon part (2,041) and the figure source data (20). The release has no
+    # kidney metadata table (no donor column), so the adapter groups by the HuBMAP donor id that 8 TIFF headers carry (OME
+    # image or file name, e.g. VAN0005-RK-4-172-PAS.ome.tif), else by WSI. '*pred_masks*' was added to name the prediction
+    # folders explicitly (each of their members was already skipped by its test id); the kept set is unchanged. Extracted
+    # 2026-11-28 (45 written); data.zip was then deleted after compact --verify (download_log 'archive_deleted'), keeping
+    # data.zip.done and data.zip.members.txt.
     # HuBMAP 'Hacking the Kidney' (registry hubmap_htk_glomeruli; registry batch 5, user approval 2026-11-27: the 15
     # public-training WSIs only). data.zip of Zenodo record 7729610 (concept 7729609; 33,596,097,575 bytes, md5
     # 7b94d816d4faf84bb562e447be8eb566): manual drop, because zenodo.org answered this server with HTTP 403 on 2026-11-27 (08:27,
@@ -1312,7 +1324,7 @@ hubmap_htk:
               "*00a67c839*", "*0749c6ccc*", "*1eb18739d*", "*5274ef79a*", "*5d8b53a68*", "*9e81e2693*", "*a14e495cf*",
               "*bacb03928*", "*e464d2f6c*", "*ff339c0b2*",
               "*test*", "*Test*", "*TEST*", "*colon*", "*Colon*", "*COLON*", "*crypt*", "*Crypt*", "*HandE*",
-              "*HPA*", "*hpa*", "*Hpa*", "*predict*", "*Predict*", "*PREDICT*", "*submission*", "*Submission*",
+              "*HPA*", "*hpa*", "*Hpa*", "*predict*", "*Predict*", "*PREDICT*", "*pred_masks*", "*submission*", "*Submission*",
               "*Tom*", "*Gleb*", "*Whats*", "*whats*", "*DeepLive*", "*Deeplive*", "*deeplive*", "*Deepflash*", "*deepflash*",
               "*Figure*", "*figure*", "*Fig*", "*source_data*", "*Source_Data*", "*Source Data*", "*source data*",
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
