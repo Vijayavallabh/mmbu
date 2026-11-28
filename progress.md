@@ -1321,3 +1321,21 @@
     20 Testing images are skipped).
   - The repo is still PUBLIC. That now includes BTCV, which contradicts the e-mail sent to the BTCV organizers ("data
     never redistributed"). The user has been asked again.
+- 2026-11-28 07:50 RAM-W600 + RAM-H1200 built by the RAM agent (branch worktree-wf_fb5cf6db-93c-1: 831b3b9, 6e456de,
+  c764fa3, 9fe4162; not merged; independent verifier workflow wa5zoy80f running).
+  - Entries (records, train/holdout):
+    - ram_w600_wrist_bones 261 (251/10); ram_w600_erosion_score 3,136 (3,136/0);
+    - ram_h1200_hand_bones 793 (682/111); ram_h1200_erosion_score 13,481 (11,594/1,887);
+      ram_h1200_jsn_score 12,688 (10,912/1,776);
+    - all caches verified; no val, test or external-centre id in any record.
+  - RAM-H1200: CC BY-NC-SA 4.0 (HF card, README, arXiv 2605.05616 App. C.1); all 793 training images are from the six
+    internal centres per Metadata.xlsx. Ledger rows stamped with the batch-5 item-6 note.
+  - RAM-W600 erosion scores are taken from Metadata.xlsx, because JointBE_SvdH_GT.json is all-zero for the HU training
+    hands; Metadata.xlsx matches the paper's Table 8b. The JSON stays as a cross-check.
+  - Training holds on all five until the user decides the cross-release overlap. The releases share radiographs with
+    independently drawn splits: by identity offsets, at least 39 RAM-W600 and 144 RAM-H1200 training items belong to
+    the other release's val/test patients; 116 RAM-W600 patients cannot be resolved from identity columns.
+    Recommendation: a reference set of both releases' official val+test images (compliance section 4, needs user
+    approval), then whole-group dedup.
+  - Coordinator decision: the TUOMC hands (RAM-W600 patients 0172, 0174, 0175; 14 training hands) stay excluded, since
+    the paper does not name TUOMC as an internal centre. Raw for both releases is kept until the overlap is resolved.
