@@ -13,7 +13,10 @@
   (sha256, size) and checked against the bytes/md5/sha256 its ref declares; archives are listed into
   <archive>.members.txt and extracted with the group's extract rules only after the coordinator has reviewed that list
   and set fetch_config <group>.extract.manual_reviewed: true. Manual archives are never deleted. In such a group the
-  http route never fetches or extracts (it points to --local).
+  http route never fetches or extracts (it points to --local). With <group>.extract.truncated_zip: true, a drop that is
+  a streamed zip cut short (no central directory, e.g. OSF's on-the-fly project zip whose download stopped early) is
+  walked by its local headers (zipstream_walk): the complete members are CRC-checked, listed and extracted under the
+  same rules, and the member that the end of the file cuts is never written.
 - Entries sharing `source.download_group` share one raw directory and are downloaded once.
 - Disk budget: raw staging <= RAW_BUDGET_GB in total and >= MIN_FREE_GB free on /home before each file.
 - Files land in raw/<group>/_downloads/; zip/tar/rar archives (recognised by content, not name) are extracted into
@@ -37,11 +40,13 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
 import time
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import unquote, urlparse
@@ -747,9 +752,10 @@ def manual_files(drop: Path) -> list[str]:
     return out
 
 
-def archive_kind(path: Path) -> str | None:
+def archive_kind(path: Path, stream_ok: bool = False) -> str | None:
     """'zip' | 'tar' | 'rar' for an archive that extract() unpacks (detected by content), else None. Zip-based data files
-    (Office documents, .npz, ...) are not archives."""
+    (Office documents, .npz, ...) are not archives. With stream_ok (fetch_config <group>.extract.truncated_zip), a file
+    that starts with a zip local header but has no central directory is 'zipstream' (zipstream_walk)."""
     if path.suffix.lower() in ZIP_DATA_SUFFIXES:
         return None
     if is_rar(path):
@@ -757,7 +763,157 @@ def archive_kind(path: Path) -> str | None:
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as z:
             return None if "[Content_Types].xml" in z.namelist() else "zip"
-    return "tar" if tarfile.is_tarfile(path) else None
+    if tarfile.is_tarfile(path):
+        return "tar"
+    return "zipstream" if stream_ok and is_zip_stream(path) else None
+
+
+# ---- truncated streamed zips (fetch_config <group>.extract.truncated_zip) ----------------------------------------------
+ZIP_LOCAL_HEADER, ZIP_CENTRAL_HEADER, ZIP_DATA_DESCRIPTOR = b"PK\x03\x04", b"PK\x01\x02", b"PK\x07\x08"
+
+
+def is_zip_stream(path: Path) -> bool:
+    """A file that starts with a zip local file header but has no central directory, so zipfile cannot open it: a
+    streamed zip (e.g. OSF's on-the-fly 'Download as zip', which writes data descriptors) whose download stopped early."""
+    with open(path, "rb") as f:
+        head = f.read(4)
+    return head == ZIP_LOCAL_HEADER and not zipfile.is_zipfile(path)
+
+
+def zipstream_walk(path: Path, dest: Path | None = None, wanted=None, chunk: int = 1 << 20) -> dict:
+    """Walk a zip by its local file headers in archive order (no central directory needed). Every member is read through
+    (stored, or deflated: the deflate stream marks its own end) and its CRC-32 and sizes are checked against its local
+    header or data descriptor. A member that the end of the file cuts ends the walk; it is reported and never written.
+    Returns {"members": [(name, bytes, is_dir), ...] of the complete members, "cut": {"name", "offset"} | None, "end":
+    "central directory" | "end of file" | "cut"}. Raises ComplianceError on a '..' or empty member path, an encrypted or
+    unsupported member (method other than stored / deflate, or a stored member with a data descriptor), bytes that are
+    neither a local header nor the central directory where a member should start, or a CRC / size mismatch.
+    With dest and wanted(name, is_dir) -> bool, the wanted complete members are written below dest: each file is written
+    to a temporary '<dest>/.zipstream.<pid>.part' and moved into place only after its CRC-32 and sizes check out (a cut
+    or failing member leaves nothing behind, not even its folder). Callers run a listing walk first (no dest), so a
+    corrupt archive is refused before anything is written."""
+    members, cut, end = [], None, None
+    with open(path, "rb") as f:
+        pos = 0
+        while True:
+            f.seek(pos)
+            sig = f.read(4)
+            if sig != ZIP_LOCAL_HEADER:
+                if sig == ZIP_CENTRAL_HEADER or not sig:
+                    end = "central directory" if sig else "end of file"
+                    break
+                if len(sig) < 4:
+                    cut, end = {"name": None, "offset": pos}, "cut"
+                    break
+                raise ComplianceError(f"{path.name}: no zip local header at offset {pos} ({sig!r})")
+            hdr = f.read(26)
+            if len(hdr) < 26:
+                cut, end = {"name": None, "offset": pos}, "cut"
+                break
+            _, flag, method, _, _, crc, csize, usize, nlen, xlen = struct.unpack("<HHHHHIIIHH", hdr)
+            raw_name, extra = f.read(nlen), f.read(xlen)
+            if len(raw_name) < nlen or len(extra) < xlen:
+                cut, end = {"name": None, "offset": pos}, "cut"
+                break
+            name = raw_name.decode("utf-8" if flag & 0x800 else "cp437")
+            rel = Path(name.lstrip("/"))
+            if ".." in rel.parts or not rel.parts:
+                raise ComplianceError(f"unsafe path in {path.name}: {name!r}")
+            if flag & 0x1:
+                raise ComplianceError(f"{path.name}: encrypted member {name!r}")
+            is_dir = name.endswith("/")
+            if method not in (0, 8) or (method == 0 and flag & 0x08 and not is_dir):
+                # a stored FILE with a data descriptor has no end marker; a stored folder entry has no data at all
+                raise ComplianceError(f"{path.name}: unsupported member {name!r} (method {method}, flags {flag:#x})")
+            if method == 0 and flag & 0x08:
+                csize = 0
+            write = dest is not None and wanted is not None and wanted(name, is_dir)
+            target = dest / rel if write else None
+            if write and is_dir:
+                target.mkdir(parents=True, exist_ok=True)
+            part = dest / f".zipstream.{os.getpid()}.part" if write and not is_dir else None   # moved into place when verified
+            if part is not None:
+                dest.mkdir(parents=True, exist_ok=True)
+            out = open(part, "wb") if part is not None else None
+            data_start = pos + 30 + nlen + xlen
+            crc_calc = n_out = comp = 0
+            complete = True
+            try:
+                f.seek(data_start)
+                if method == 8:
+                    d = zlib.decompressobj(-15)
+                    while not d.eof:
+                        block = f.read(chunk)
+                        if not block:
+                            complete = False
+                            break
+                        try:
+                            data = d.decompress(block)
+                        except zlib.error as e:
+                            raise ComplianceError(f"{path.name}: member {name!r} holds corrupt deflate data ({e})") from e
+                        crc_calc, n_out = zlib.crc32(data, crc_calc), n_out + len(data)
+                        if out is not None:
+                            out.write(data)
+                        comp += len(block) - len(d.unused_data) if d.eof else len(block)
+                else:
+                    left = csize
+                    while left:
+                        block = f.read(min(chunk, left))
+                        if not block:
+                            complete = False
+                            break
+                        crc_calc, n_out, comp, left = zlib.crc32(block, crc_calc), n_out + len(block), comp + len(block), \
+                            left - len(block)
+                        if out is not None:
+                            out.write(block)
+                nxt = data_start + comp
+                if complete and flag & 0x08:
+                    f.seek(nxt)
+                    dd = f.read(24)
+                    off = 4 if dd[:4] == ZIP_DATA_DESCRIPTOR else 0
+                    if len(dd) < off + 12:
+                        complete = False
+                    else:
+                        crc, csize, usize = struct.unpack("<III", dd[off:off + 12])
+                        dlen = off + 12
+                        if (csize, usize) != (comp & 0xFFFFFFFF, n_out & 0xFFFFFFFF) and len(dd) >= off + 20:
+                            crc, csize, usize = struct.unpack("<IQQ", dd[off:off + 20])     # ZIP64 descriptor
+                            dlen = off + 20
+                        nxt += dlen
+            except BaseException:
+                if out is not None:
+                    out.close()
+                    out = None
+                if part is not None:
+                    part.unlink(missing_ok=True)
+                raise
+            finally:
+                if out is not None:
+                    out.close()
+            if not complete:
+                if part is not None:
+                    part.unlink(missing_ok=True)
+                cut, end = {"name": name, "offset": pos}, "cut"
+                break
+            if (crc, csize, usize) != (crc_calc, comp, n_out):
+                if part is not None:
+                    part.unlink(missing_ok=True)
+                raise ComplianceError(f"{path.name}: member {name!r} fails its CRC-32 / size check")
+            if part is not None:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(part, target)
+            members.append((name, n_out, is_dir))
+            pos = nxt
+    return {"members": members, "cut": cut, "end": end}
+
+
+def extract_zipstream(archive: Path, dest: Path, exclude=(), include=None, counts: dict | None = None) -> bool:
+    """extract() for a truncated streamed zip (zipstream_walk): the complete members that the rules keep are written
+    (CRC-checked); a member cut by the end of the file is never written."""
+    walk = zipstream_walk(archive, dest, lambda name, is_dir: _wanted(name, is_dir, exclude, include))
+    files = [n for n, _, d in walk["members"] if not d]
+    _count(counts, len(files), sum(_wanted(n, False, exclude, include) for n in files))
+    return True
 
 
 def list_members(path: Path, kind: str) -> list[tuple[str, int, bool]]:
@@ -886,6 +1042,8 @@ def ingest_local(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, co
     include = None if inc is None else (include_names(xcfg) if inc.exists() else frozenset())
     rules = {k: xcfg.get(k) for k in ("exclude", "include_from", "into", "into_stem")}
     rules["include_sha1"] = hashlib.sha1(inc.read_bytes()).hexdigest() if inc is not None and inc.exists() else None
+    if xcfg.get("truncated_zip"):                        # only when set, so the rules hash of every other group is unchanged
+        rules["truncated_zip"] = True
     rules_hash = hashlib.sha1(json.dumps(rules, sort_keys=True, default=str).encode()).hexdigest()[:12]
     idx_path = drop / MANUAL_INDEX
     index = json.loads(idx_path.read_text()) if idx_path.exists() else {}
@@ -952,17 +1110,28 @@ def _ingest_file(drop, rel, dest, raw_root, refs, ledger, entries, index, xcfg, 
         rec["html_page"] = True
         log["flags"].append(f"{rel}: an HTML page (login wall or error page saved in place of the file); replace it")
         return
-    kind = archive_kind(path)
+    kind = archive_kind(path, stream_ok=bool(xcfg.get("truncated_zip")))
     rec["archive"] = kind or False
     if kind is None:
         if path.name.lower().endswith(UNSUPPORTED_ARCHIVES):
             log["flags"].append(f"{rel}: archive format not handled by data_engine.download (zip, tar and rar are)")
         return
     group = dest.name
-    plan = write_members_txt(path, list_members(path, kind), exclude, include,
+    stream_note = ""
+    if kind == "zipstream":                              # listing walk: every member's CRC is checked before any write
+        walk = zipstream_walk(path)
+        members = walk["members"]
+        rec.update(stream_end=walk["end"], **({"cut_member": walk["cut"]} if walk["cut"] else {}))
+        cut = walk["cut"]
+        tail = (f"the file ends inside member {cut['name']!r} at offset {cut['offset']} (never written)" if cut
+                else f"the {walk['end']}")
+        stream_note = f"; streamed zip without central directory: {len(members)} complete members (CRC-checked), then {tail}"
+    else:
+        members = list_members(path, kind)
+    plan = write_members_txt(path, members, exclude, include,
                              f"fetch_config {group}.extract: {len(exclude)} exclude globs, include_from "
                              f"{xcfg.get('include_from') or '-'}{' (list not built yet)' if include == frozenset() else ''}"
-                             f"; manual_reviewed: {reviewed}")
+                             f"; manual_reviewed: {reviewed}{stream_note}")
     rec.update(members=plan["members"], members_passing=plan["keep"], members_passing_bytes=plan["keep_bytes"],
                members_list=plan["list"].relative_to(dest).as_posix())
     if not reviewed:
@@ -990,7 +1159,7 @@ def _ingest_file(drop, rel, dest, raw_root, refs, ledger, entries, index, xcfg, 
     check_budget(plan["keep_bytes"] / 1e9, raw_root)
     counts = {}
     out_dir = extract_dest(dest, path.name, xcfg)
-    extract(path, out_dir, exclude, include, counts)
+    (extract_zipstream if kind == "zipstream" else extract)(path, out_dir, exclude, include, counts)
     rec.update(extracted=True, extract_dest=out_dir.relative_to(dest).as_posix() or ".", written=counts.get("written"),
                archive_kept=True)
     marker.write_text(json.dumps({**rec, "rules": rules_hash, "mtime_ns": st.st_mtime_ns}))

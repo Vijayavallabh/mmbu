@@ -26,6 +26,9 @@ source:
   download:
     - method: registration
       ref: https://github.com/rsingla92/kidneyUS
+      filename: kidneyUS_images_14_june_2022.zip
+      bytes: 129297553
+      sha256: f8d665eb87375dbc4c18c9f7cd97b850085a261cedb750bd8809d8bbc1e46f1e
       size_gb: 0.13
       note: "Images and the release's label spreadsheets. Done by the user: the registration form linked from the dataset page and
         the README (https://ubc.ca1.qualtrics.com/jfe/form/SV_1TfBnLm1wwZ9srk: name, institution, department, country,
@@ -35,7 +38,11 @@ source:
         well as spreadsheets for the labels', datasheet; 'approximately 130 megabytes', paper section 3.5). Manual drop
         (fetch_config open_kidney_us): the coordinator downloads the files by hand and places them unopened in
         raw/open_kidney_us/_downloads/; the link is never written into the repository or a log. File names and sizes of the
-        release are not published"
+        release are not published. Received 2026-11-28 (route change, licence unchanged): the drop is one file,
+        kidneyUS_images_14_june_2022.zip (129,297,553 bytes: 534 PNGs and 535 macOS resource forks, no label
+        spreadsheet), downloaded by the user from the registration link and placed from the team's HF mirror
+        (jvv7/mmbu-user @ cf404990; LFS sha256 = the sha256 here); --local checks its bytes and sha256, those of the
+        received file (the authors publish none)"
     - method: http
       ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_1.csv"
       filename: reviewed_labels_1.csv
@@ -110,10 +117,12 @@ split:
     132, 164, 169, 202, 303, 333; e.g. 100_IM-0246-0030 and 100_IM-0246-0082), i.e. two frames of one cine. The 20 repeats
     (paper section 3.3: 'a random set of 10 images were repeated three times (20 copies of original data)') keep the
     series-instance stem of their original under another leading number (e.g. 102_IM-0262-0009 = 400_IM-0262-0009 =
-    404_IM-0262-0009; originals 102, 104, 110, 117, 121, 132, 142, 164, 169, 179). Rule (PROPOSED, verify on download with the
-    release's 'list of these copied images', paper section 3.5): drop the 20 copies first (keep the lowest leading number of
-    each stem; 404 holds copies of two different originals, so copies must go before grouping), then group = leading number,
-    then join long-hash near-duplicate clusters. Core's group-hash holdout carves MSV-ID from these groups. Shared with
+    404_IM-0262-0009; originals 102, 104, 110, 117, 121, 132, 142, 164, 169, 179). Rule (verified 2026-11-28 on the release:
+    the drop holds no 'list of these copied images', paper section 3.5, but the 10 stems under 3 leading numbers are exactly
+    the 20 copies, each byte-identical to its original): drop the 20 copies first (keep the lowest leading number of each
+    stem; 404 holds copies of two different originals, so copies must go before grouping), then group = leading number, then
+    join long-hash near-duplicate clusters (none among the 514 originals: the closest pair of two different images lies at
+    0.21, the two kidneys of study 333). Core's group-hash holdout carves MSV-ID from these groups. Shared with
     open_kidney_us_view and open_kidney_us_kidney_type (same images and groups; core keys the holdout by download_group, so the
     three entries hold out the same images)."
 tasks:
@@ -185,26 +194,42 @@ metadata:
     S2000 and Toshiba TUS-A500 scanners); senior clinical author from Urologic Sciences, UBC. Domain urology first (the kidney
     entries' convention, e.g. kits23_segmentation, ct_kidney_islam2022), nephrology for the chronic kidney disease and transplant
     population. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/open_kidney_us.py (module = download_group), shared by the three open_kidney_us_* entries (mode)
+adapter: custom                      # data_engine/adapters/custom/open_kidney_us.py (module = download_group), shared by the three open_kidney_us_* entries (mode)
 adapter_args:
-  status: "PROPOSED: verify on download. Written 2026-11-27 from the repository documentation and the authors' scripts; nothing
-    below has been checked against the release (layout, file names, CSV keys and values are expectations)"
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/open_kidney_us.py; layout verified on the extracted release: 534
+    PNGs, both VIA CSVs name exactly these files). Sonographer 1's polygons, two records per image (the capsule encloses the
+    other classes): '<relpath>#capsule' with the whole traced kidney (468), and '<relpath>' with central echo complex /
+    medulla / cortex (454). 514 images after the 20 copies; 6 Unsatisfactory (skip:quality) and 40 without a polygon of
+    sonographer 1 (skip:no_traces: the 39 Poor originals, among them 169_IM-0885-0035 whose only shape is the 'rect', and
+    331_IM-0053-0007, graded Fair but traced by sonographer 2 only) give none. Counts per split in verified_counts"
+  verified_counts: {records: {train: 849, holdout: 73}, groups: {train: 423, holdout: 36}, Capsule: {train: 431, holdout: 37}, Cortex: {train: 295, holdout: 25}, Medulla: {train: 295, holdout: 25}, "Central Echo Complex": {train: 417, holdout: 36}}   # adapters.check 2026-11-28: 922 records of 468 images in 459 groups; per class = records whose mask holds it. The reviewed CSVs at the pinned commit trace more frames than the preprint's Table 1 (file 1, all 534 files: capsule 486, central echo complex 471, cortex and medulla 336 each; Table 1: 452 / 315 / 452 / 316)
   mode: anatomy
-  annotator: 1                       # reviewed_labels_1.csv (sonographer 1) for every image; or a seeded per-image choice of either sonographer (the paper's 'Both' model); one annotation per image, never both
-  label_csv: {"1": reviewed_labels_1.csv, "2": reviewed_labels_2.csv}   # registry refs (commit 73d671ee); compare with the release's spreadsheets and stop on any difference
-  label_field: "region_attributes JSON key 'Anatomy' (create_masks.py); polygon in region_shape_attributes ('polygon' all_points_x /
-    all_points_y, or 'rect' x / y as create_masks.py reads it)"
+  annotator: 1                       # reviewed_labels_1.csv (sonographer 1) for every image; one annotation per image, never both
+  label_csv: {"1": reviewed_labels_1.csv, "2": reviewed_labels_2.csv}   # loose files of raw/open_kidney_us/_downloads/ (registry refs, GitHub @ 73d671ee)
+  label_csv_sha256: {"1": "81ada086a1ad38e865c8d99629385c4f3b3849ba2425cbf07516ada15b991251", "2": "7682645a6ff25333bc378be0e420977d6999e4813b76771467364fef7c1088e8"}   # as hashed by --local 2026-11-27 / 28; any other hash stops the adapter
+  image_dir: kidneyUS_images_14_june_2022   # <raw>/<image_dir>/<n>_IM-<series>-<instance>[-<k>]_anon.png, extracted from the release zip
+  expected_images: 534               # PNGs on disk (514 unique + 20 intra-rater copies); any other count stops the adapter
+  copies: "the 20 intra-rater repeats are dropped first (open_kidney_us.repeats: a file whose IM stem also occurs under a lower
+    leading number; verified: 10 stems under 3 numbers each, e.g. 102 / 400 / 404_IM-0262-0009, the three files byte-identical
+    (md5); 404 holds copies of two originals): 514 images. Their traces are not read (a copy's missing cortex or medulla trace
+    is no label conflict: both are traced in partial portions by design)"
+  group_from: "'study<n>', the leading number of the file name after the copies are dropped (13 numbers hold two frames of one
+    series), joined over near-duplicate links of the 514 originals (tiers below; none in the release)"
+  near_dup_tiers: [[0.10, null]]     # [max long-hash distance, max thumbnail MAD]; calibrated 2026-11-28 on the 534 PNGs: the 30 pairs of the copies lie at 0 (byte copies), every other pair at 0.21 or more (viewed below 0.27: different patients and dates, or the two kidneys of study 333), so the tier would join copies only and links none of the 514 originals
+  near_dup_thumb: 64
+  holdout_frac: 0.08
+  label_field: "region_attributes JSON key 'Anatomy' (create_masks.py); polygon in region_shape_attributes ('polygon'
+    all_points_x / all_points_y); the one 'rect' of file 1 (a 517 x 11 px strip at the top of 169_IM-0885-0035, not a
+    kidney) is skipped"
   label_values: {"Capsule": "Capsule", "Cortex": "Cortex", "Medulla": "Medulla", "Central Echo Complex": "Central Echo Complex"}
-  images: "<n>_IM-<series>-<instance>_anon.png (534 names in the repository's mask tree, e.g. 100_IM-0246-0030_anon.png); 'Images
-    are provided in their original dimensionality' (paper section 3.2)"
-  copies: "the 20 repeats are dropped before grouping (the release's list of copied images; else every file whose IM stem also
-    occurs under a lower leading number: 10 stems x 2 copies)"
-  group_from: "leading number of the file name after the copies are dropped, joined over long-hash near-duplicate clusters
-    (split.notes)"
+  mask_values: {capsule: {"1": "Capsule"}, regions: {"1": "Central Echo Complex", "2": "Medulla", "3": "Cortex"}}   # the authors' capsule and regions masks; regions painted largest first so nested traces stay visible
+  skip_quality: ["Unsatisfactory"]   # no kidney in view (guidelines); such images carry no traces anyway
   min_area: 64                       # px; smaller rasterized components are dropped as tracing slivers
   holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-27: no kidney ultrasound entry)
-  layout_evidence: "repository tree at commit 73d671ee (GitHub API, names and sizes only, 2026-11-27): labels/reviewed_labels_1.csv,
-    reviewed_labels_2.csv, reviewed_masks_{1,2}/{capsule,regions}/ with 534 PNG names each; the release itself was not seen"
+  layout_evidence: "release zip kidneyUS_images_14_june_2022.zip read 2026-11-28 (members list: 534 PNGs and 535 macOS
+    resource forks, nothing else) and the two VIA CSVs (1,698 and 1,689 rows; file_attributes keys Quality, View, Comments;
+    region_attributes key Anatomy; 47 rows per file without a region: in file 2 the 41 Poor and 6 Unsatisfactory files, in
+    file 1 40 Poor (the 41st, 169_IM-0885-0035, has the 'rect'), the 6 Unsatisfactory and the Fair 331_IM-0053-0007)"
 size_gb: 0.13
 notes: "514 unique B-mode kidney images (one per patient according to the README; see split.notes) from one urban tertiary
   hospital in British Columbia (2015-2019; chronic kidney disease, prospective donors and transplant recipients; Table 1: native

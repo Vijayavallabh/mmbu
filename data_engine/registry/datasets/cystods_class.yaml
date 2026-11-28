@@ -21,8 +21,25 @@ source:
   paper: https://doi.org/10.1038/s41597-026-06887-z
   download_group: cystods
   download:
+    - method: manual
+      ref: "https://osf.io/xvdhy/"
+      filename: xvdhy-osfstorage-archive.zip
+      bytes: 612289260
+      sha256: 2325d0b2debc71465f8364fbb6815d882ac6ff69f2b667707e2db62f3f666502
+      size_gb: 0.612
+      note: "HUMAN STEP, manual drop (route change 2026-11-28, licence unchanged; the server route below stopped at HTTP 429):
+        the project page's 'Download as zip' (README.txt: 'Click on \"Download As Zip\"'), saved by a teammate and placed
+        from the team's HF mirror (jvv7/mmbu-user @ cf404990; LFS sha256 = the sha256 here) into raw/cystods/_downloads/.
+        `data_engine.download --local cystods_class` checks bytes and sha256 and walks the members (fetch_config
+        cystods.extract, truncated_zip). The file is OSF's on-the-fly zip cut short (612,289,260 of about 1.63 GB; no central
+        directory): 3,847 complete members, each equal to the osfstorage listing of 2026-11-28 by name, size and sha256
+        (README.txt, cystods_dictionary.csv, cystods.csv version 2 and 3,844 of the 8,067 images, in listing order), then the
+        stream ends inside images/4894e921.png. The other 4,223 images and all 768 segmentation JSONs are missing
+        (fetch_lists/cystods_missing.json). PNG data does not compress (deflate ratio 0.998), so the size gap is the missing
+        files, not compression."
     - method: osf
       ref: "https://osf.io/xvdhy/"
+      optional: true
       size_gb: 1.628
       bytes: 1628191889
       note: "The publisher's own OSF project (the paper's Data Records and data citation give doi:10.17605/OSF.IO/XVDHY); open,
@@ -34,7 +51,10 @@ source:
         789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5, https://osf.io/download/n8cxz/), images/ 8,067 PNG
         named '<8 alphanumerics>.png' (1,529,144,919 bytes), segmentations/ 768 JSON with the stems of 768 images (98,550,787
         bytes); 1,628,191,889 bytes in all. OSF gives an md5 and a sha256 for every file. No split column, list or folder
-        exists, so there is no official test or validation material."
+        exists, so there is no official test or validation material.
+        Optional since 2026-11-28 (route change): this server fetch of 2026-11-27 got README.txt, cystods_dictionary.csv,
+        cystods.csv and 205 segmentation JSONs, then OSF answered the file downloads with HTTP 429. data_engine.download
+        skips an optional ref; it is kept to complete the missing files later (a new route change)."
 license:
   terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence of the OSF project (node licence, set
     2025-11-12), restated in the project's README.txt and in the DataCite rights of its DOI; attribution required, no other
@@ -70,7 +90,11 @@ license:
     (3) Not registered: stage (Ta / T1 / T2 / Tis is the pathological depth of invasion, not visible on a mucosal image),
     bca (repeats class Malignant), multifocal (an enumeration estimate) and modality (WLC / BLC, used for metadata, not a
     label space). Say if a stage entry is wanted. (4) White-light (7,617) and blue-light (450) images are mixed, so
-    metadata.submodality is null until record-level metadata overrides are read (metadata.submodality_note)."
+    metadata.submodality is null until record-level metadata overrides are read (metadata.submodality_note). (5) INCOMPLETE
+    DROP (2026-11-28): the manual zip (OSF 'Download as zip') was cut short, so only 3,844 of the 8,067 images are on disk
+    and no segmentation JSON; the 4,223 missing images and 768 JSONs are listed in fetch_lists/cystods_missing.json. A
+    complete download (or the optional OSF route, after HTTP 429 clears) would finish the set; the adapter's images_on_disk
+    and the verified counts then change."
   permission: null
 split:
   official: none
@@ -85,7 +109,10 @@ split:
     stay on one side: 160 patients, 83 with one visit, 57 with two, 14 three, 3 four, 2 five and 1 seven (paper Data
     Records). Within a visit several images show one ROI from different perspectives (column 'lesion', 'LX-X'), so
     image-level groups would leak. Core's holdout hash is keyed by download_group cystods, so cystods_class,
-    cystods_subclass and cystods_morphology hold out the same patients."
+    cystods_subclass and cystods_morphology hold out the same patients.
+    The images on disk are 3,844 of the 8,067 (the manual zip is cut short; fetch_lists/cystods_missing.json lists the
+    rest): only rows with an image become records, and near-duplicate links (adapter_args.near_dup_tiers) join no two
+    patients."
 tasks:
   - type: ungrounded_classification
     label_source: "cystods.csv column 'class' (data dictionary: 'one of five class labels', choices 'Malignant | Non-malignant |
@@ -178,24 +205,27 @@ metadata:
     arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # proposed data_engine/adapters/custom/cystods.py (module = download_group), shared by cystods_class / cystods_subclass / cystods_morphology (adapter_args.mode)
 adapter_args:
-  status: "NOT FETCHED, NO ADAPTER (2026-11-27): data_engine.download cystods_class (fetchers.osf_fetch) listed the node and
-    fetched README.txt, cystods_dictionary.csv, cystods.csv and 205 of the 768 segmentation JSONs into raw/cystods/_fetch/osf/,
-    then OSF answered the file downloads (curl of the osfstorage download links) with HTTP 429 (Too Many Requests: 'curl: (22)
-    The requested URL returned error: 429', 25 times); the fetch was stopped and not retried (no image
-    on disk). Verified on the fetched files: cystods.csv sha256 = label_table_sha256, 8,067 rows, 160 pids, the class strings
-    and counts in expected_counts and labels, filename = the image stem without extension, 'NA' for empty cells; the JSONs are
-    LabelMe 3-style (shapes, lineColor, fillColor, imagePath, imageData; no imageWidth / imageHeight; polygons without
-    shape_type), shape labels Tumor, Air bubble, Right / Left ureteral orifice, Resection scar on the 205 files. Images,
-    image sizes and the polygon / image agreement are unverified."
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/cystods.py, shared by the three cystods_* entries; mode below).
+    Images from the manual drop xvdhy-osfstorage-archive.zip, OSF's 'Download as zip' cut short (route change 2026-11-28):
+    3,847 complete members, each CRC-checked and equal to the OSF listing by name, size and sha256, written into _fetch/osf/
+    by data_engine.download --local (truncated_zip): the three root files and 3,844 of the 8,067 images (127 of the 160
+    patients), no segmentation JSON (masks are not built; the 205 JSONs of the stopped OSF fetch stay unread). Only rows
+    whose image is on disk become records; the other 4,223 images and the 768 JSONs are listed in
+    fetch_lists/cystods_missing.json. Counts per split in verified_counts"
+  verified_counts: {records: {train: 3673, holdout: 145}, groups: {train: 115, holdout: 12}, "Anatomical landmarks": {train: 80, holdout: 3}, "Foreign bodies": {train: 104, holdout: 5}, Malignant: {train: 321, holdout: 33}, Non-malignant: {train: 23, holdout: 2}, "Normal mucosa": {train: 3145, holdout: 102}}   # adapters.check 2026-11-28 on the 3,844 images on disk: 3,818 records after 3 conflicting-label clusters (26 AirBubble / Normal mucosa frames of patients 988, 1131, 1088) are dropped; 127 patients
   mode: class
   root: "_fetch/osf"                 # fetchers.osf_fetch writes the node's files to raw/cystods/_fetch/osf/ (download.py: <group>/_fetch/<method>)
   label_table: "cystods.csv"
   label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17 (the fetched table matches); any other hash stops the adapter
   image_col: filename                # verified: the 8-character stem WITHOUT extension (e.g. 'c0271166'), although the dictionary says 'followed by file extension'
-  images: "images/<filename>.png"    # 8,067 PNG per the OSF listing ('<8 alphanumerics>.png'); not fetched yet
+  images: "images/<filename>.png"    # 3,844 of the 8,067 PNG are on disk (the complete members of the truncated zip); rows without one are skipped (skip:image_not_in_drop)
   label_col: class
   label_values: {Malignant: Malignant, Non-malignant: Non-malignant, "Anatomical landmarks": "Anatomical landmarks", "Foreign bodies": "Foreign bodies", "Normal mucosa": "Normal mucosa"}   # the table's verbatim class strings; any other value raises
-  group_from: "col:pid"
+  group_from: "pid (cystods.csv column pid; group 'pid<n>'), joined over near-duplicate links of all images on disk (tiers
+    below; mode-independent, so the three entries keep identical groups) and byte copies"
+  near_dup_tiers: [[0.10, null], [0.15, 10.0], [0.20, 6.0]]   # [max long-hash distance, max 64 x 64 thumbnail MAD (null: hash only)]; calibrated 2026-11-28 on the 3,844 images: every pair below 0.10 is one patient and one label except one AirBubble / Normal mucosa frame pair; pairs of different patients below 0.16 (viewed) are different scenes with MAD >= 14 (the oval field outline drives the hash), and no pair of different patients has MAD <= 9.9 below 0.195, so no link joins two patients; the links put AirBubble and Normal mucosa frames of one view of patients 988, 1131 and 1088 in three clusters (viewed: the bubble is ambiguous or seen in frames labelled Normal mucosa), which are dropped in the class and subclass spaces
+  near_dup_thumb: 64
+  images_on_disk: 3844               # PNGs in images/; any other count stops the adapter (a completed fetch must update it and the verified counts)
   segmentations: "segmentations/<filename stem>.json for rows with json = 1 (768 files; every JSON stem is an image stem in the
     listing). LabelMe JSON (paper Methods): polygons rasterised to a mask; the shape labels are read only to cross-check. The
     files are 76-380 KB (median 124 KB), so they probably embed the image as LabelMe 'imageData': read the polygons only and
@@ -204,6 +234,7 @@ adapter_args:
   expected_counts: {"Normal mucosa": 6386, Malignant: 998, "Foreign bodies": 251, Non-malignant: 221, "Anatomical landmarks": 211}   # verified on the fetched table 2026-11-27 (8,067 rows; the paper's Fig. 3 counts are right, its Technical Validation counts are not); json = 1 on 768 rows (Malignant 423, Foreign bodies 210, Anatomical landmarks 129, Non-malignant 6); WLC 7,617, BLC 450
   image_format: "PNG, 252-5120 px wide and 209-2880 px high (paper Data Records); OSF sizes 45,144-6,380,208 bytes, median
     97,123 (the paper says 44-8,787 KB)"
+  holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these patients (EBTC is IEO Milan; the cystoscopy-video set Zenodo 19002839 is not registered)
 size_gb: 1.628
 notes: "8,067 PNG images (stills and video frames from 208 cystoscopies per the paper's Methods: n = 200 at transurethral
