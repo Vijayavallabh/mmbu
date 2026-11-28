@@ -1412,6 +1412,9 @@ ctpelvic1k:
     # Datasets 3 and 4 are extracted (82 training masks) but NOT used: their image volumes (MSD Task10 imagesTr, KiTS19) are
     # not on disk (raw/msd_task10_colon RAW_RELEASED 2026-10-11, raw/kits23 RAW_RELEASED 2026-10-19; msd_task10_colon__work
     # holds only rendered tumour slices), so the adapter reads the 61 CLINIC cases only (registry adapter_args.sources).
+    # The four archives were deleted from _downloads after compact --verify passed for ctpelvic1k_pelvic_bones (2026-11-28;
+    # 8.85 GB; .done, .members.txt, the index and the log kept; the cache was then rebuilt and re-verified on the extracted
+    # files): re-place them from jvv7/mmbu-user @ cf404990 before any --local rerun, which would otherwise log them deferred.
     # CTPelvic1K (registry ctpelvic1k_pelvic_bones), MANUAL-DROP group: zenodo.org answers this server with HTTP 403. A teammate
     # downloads exactly four files of record 4588403 from another network and places them, unrenamed, in
     # raw/ctpelvic1k/_downloads/: CTPelvic1K_dataset6_data.tar.gz (8,811,634,327 bytes), CTPelvic1K_dataset6_Anonymized_mask.tar.gz,
