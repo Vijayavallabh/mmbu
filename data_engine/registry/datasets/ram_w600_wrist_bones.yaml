@@ -171,13 +171,16 @@ notes: "Wrist crops of posteroanterior hand radiographs; the segmentation subset
 training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
   since: "2026-11-28"
   reason: "Cross-release test overlap with RAM-H1200 (ram_h1200_hand_bones / _erosion_score / _jsn_score, same group, ethics
-    approvals 24-104 / A24672 and centres HMCRD, SCGH, HU). The two Metadata.xlsx files share radiographs: on identity columns only
-    (centre, patient, sex, age, study day), 72 multi-study RAM-W600 patients have the exact study-day offsets of a RAM-H1200
-    patient at the same centre, and the 45 unique links follow fixed patient-number offsets (HMCRD +44, SCGH -286). RAM-W600's
-    wrist images are crops of those hand radiographs, and the two releases drew their splits separately, so a RAM-W600 training
-    image can be a RAM-H1200 validation or test radiograph. A conservative candidate rule (single-study patients matched on
-    centre, sex and age) exposes 165 of the 263 segmentation and 124 of the 460 erosion training ids. Lift only after a decision:
-    a radiograph-level link of the two releases (block offsets plus sex, age and study-day checks), with RAM-W600 training ids
-    whose radiograph is RAM-H1200 validation or test material dropped (and the reverse for RAM-H1200), or a user-approved
-    reference-set hash of the other release's validation and test images (as idrid_test / arcade_test; docs/compliance.md
-    section 4)."
+    approvals 24-104 / A24672 and centres HMCRD, SCGH, HU). The two Metadata.xlsx files share radiographs: on identity columns
+    only (centre, patient, sex, age, study day), 72 multi-study RAM-W600 patients have the exact study-day offsets of a
+    RAM-H1200 patient at the same centre, and the 45 unique links follow fixed patient-number offsets (HMCRD +44, SCGH -286).
+    RAM-W600's wrist images are crops of those hand radiographs, and the two releases drew their splits separately, so a
+    RAM-W600 training image can be a RAM-H1200 validation or test radiograph. A conservative candidate rule (single-study
+    patients matched on centre, sex and age) exposes 165 of the 263 segmentation and 124 of the 460 erosion training ids.
+    Block mapping (the three offset blocks HMCRD -343 / +44 and SCGH -286 only; non-RA block confirmed by RAM-H1200's 37 HMCRD
+    isRA=0 patients 1-47): 10 segmentation and 29 erosion RAM-W600 training ids (2 patients each) and 144 RAM-H1200 training
+    hands (28 patients) belong to the other release's validation or test patients; 76 of the 154 RAM-H1200 training patients
+    are linked, and 116 RAM-W600 patients (mostly HMCRD) stay unresolved. Lift only after a decision: a radiograph-level link
+    of the two releases (block offsets plus sex, age and study-day checks), with RAM-W600 training ids whose radiograph is
+    RAM-H1200 validation or test material dropped (and the reverse for RAM-H1200), or a user-approved reference-set hash of
+    the other release's validation and test images (as idrid_test / arcade_test; docs/compliance.md section 4)."
