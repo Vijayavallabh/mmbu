@@ -63,8 +63,9 @@ split:
   use: [train]
   group_key: case_id
   notes: "No official split (README, paper). One 'Case <N>' folder per medical record (100 cases, 2-10 images each); group = the
-    case folder. Holdout by core's group hash under the download_group key annocerv, shared with annocerv_features; with the
-    folder names as group strings and the default holdout_frac 0.08 it holds out cases 13, 17, 28, 37, 45 and 58. Cases with
+    case folder, merged for the five case pairs that share byte-identical images (verified 2026-11-27; annocerv_features
+    split.notes): 95 groups. Holdout by core's group hash under the download_group key annocerv, shared with
+    annocerv_features; with these group strings and the default holdout_frac 0.08 it holds out cases 13, 17, 37, 45 and 58. Cases with
     each type (git tree 2026-11-27): Aceto 100, Iod 94, Green 11 (paper Fig. 5: iodine images in 94% of cases, green-filter
     images in 11%). All records are official 'train'."
 tasks:
@@ -116,22 +117,31 @@ metadata:
     images'); doi:10.2478/ausi-2023-0019 sections 2.1.1 ('upon application of acetic acid'; 'Iodine-Induced Color Changes'), 3.1
     (Fig. 3 'confirmed with Iodine solution'; 'Colposcopy with a green filter'). The green filter is optical, so the Green class
     carries no stain. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED: data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_features
+adapter: custom                      # data_engine/adapters/custom/annocerv.py (module name = download_group), shared with annocerv_features
 adapter_args:
   mode: image_type
-  status: "PROPOSED: verify on download. No adapter yet. Layout and counts from the git tree of commit eb910d5 (names and sizes,
-    read 2026-11-27 through the GitHub API) and the README"
-  root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # GitHub archive top folder <repo>-<sha>/ (expected) + dataset/
-  images: "Case <N>/C<N>(Aceto|Iod|Green) (<k>).jpg; every one of the 532 tree names matches this pattern with <N> = its folder
-    number (checked on the tree 2026-11-27); any other JPEG name raises"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/annocerv.py, tests/test_annocerv_adapter.py; verified on the
+    downloaded archive of commit eb910d5: 532 JPEGs in 100 cases; 504 records (28 byte-identical copies skipped): Aceto 280,
+    Iod 200, Green 24; train 482 (Aceto 267, Iod 191, Green 24), holdout 22 of cases 13, 17, 37, 45 and 58 (Aceto 13, Iod 9;
+    no Green: the 11 Green cases all train); 95 case groups)"
+  root: "AnnoCerv-eb910d50554f25436f9c95de4c44618b76aef94d/dataset"   # verified: GitHub archive top folder <repo>-<sha>/ + dataset/
+  images: "Case <N>/C<N>(Aceto|Iod|Green) (<k>).jpg; verified: all 532 JPEGs match this pattern with <N> = their folder number
+    (RGB, 504 at 2976 x 1984 and 28 at 6000 x 4000); any other name raises"
   label_values: {"Aceto": "Aceto", "Iod": "Iod", "Green": "Green"}
-  expected_counts: {"Aceto": 297, "Iod": 211, "Green": 24}   # git tree of commit eb910d5; README / paper say 527 images in all (annocerv_features license.needs_human (3))
-  group_from: "case folder 'Case <N>' (100 groups)"
+  expected_files: {"Aceto": 297, "Iod": 211, "Green": 24}   # JPEGs per type on disk (verified = the git tree of commit eb910d5; README / paper say 527 images); a difference raises
+  duplicates: "verified (md5): 28 byte-identical copies (17 Aceto, 11 Iod; cases 1 = 23, 16 = 26, 21 = 28, 55 = 87, 98 = 100 and
+    Case 27 Aceto (2) = (3), annocerv_features adapter_args.duplicates); every set has one type, so the first copy in (case,
+    type, index) order is kept (skip:duplicate_image 28): 504 unique images, which also explains part of the 527 vs 532 count"
+  group_from: "case folder 'Case <N>', merged over byte-identical images (95 groups; the same as annocerv_features)"
   not_records: "the PNG annotations (annocerv_features), dataset/swede_scores.csv and the notebooks (not extracted)"
   holdout_namespace: null            # no other registry entry holds these images
 size_gb: 1.673
 notes: "532 colposcopy JPEGs of 100 cases (University of Medicine and Pharmacy Iasi, Romania; public since 2023-10-15) by
-  capture type: after acetic acid 297, after iodine 211, through a green filter 24. Gives the iodine and green-filter images,
+  capture type: after acetic acid 297, after iodine 211, through a green filter 24 (verified; 28 are byte-identical copies, so
+  504 unique images: 280 / 200 / 24; adapter_args.duplicates). Gives the iodine and green-filter images,
   which have no feature masks, a native label and the stain metadata (per_class_overrides). Imbalanced (Green 4.5%):
   build_shards samples class-uniformly. MMBU evidence: as annocerv_features (about 90 MMBU colposcopy items from unnamed
-  sources), possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."
+  sources), possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4).
+  Holdout for MSV-ID (audit 2026-11-28; no re-split): 22 records of cases 13, 17, 37, 45 and 58. Records per class, train /
+  holdout: Aceto 267 / 13, Iod 191 / 9, Green 24 / 0. No Green image is held out (all 11 Green cases train), so MSV-ID cannot
+  score that class."
