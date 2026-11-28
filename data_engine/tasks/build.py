@@ -25,6 +25,10 @@ CONTEXT_WEIGHTS = {"full": 0.88, "modality": 0.07, "none": 0.05}
 THINKING_BRANCH_PROB = 0.2
 PARAPHRASE_PROB = 0.5          # share of questions drawn from the linted Qwen paraphrase bank (stems_paraphrased.json)
 META_FIELDS = ["body_part", "medical_domain", "modality", "specimen", "stain", "submodality"]
+# Requested fields are listed (and answered) in the challenge brief's order, which the official Pass-2 prompt uses
+# (eval.harness_replica.official_parse.PASS2_FIELDS). v8 sorted them alphabetically, and the 0.8B then nested the
+# rationale inside predicted_metadata and dropped a brace (progress.md 2026-11-28).
+BRIEF_META_ORDER = ["modality", "submodality", "specimen", "body_part", "stain", "medical_domain"]
 
 
 def _choice_weighted(d: dict, rng: random.Random):
@@ -242,7 +246,7 @@ def metadata(entry, rec, rng, vocab: dict | None = None, style_weights=None) -> 
     if not available:
         raise ValueError(f"{entry['id']}: no metadata field has a ground-truth value")
     k = rng.randint(max(1, len(available) - 2), len(available))
-    fields = sorted(rng.sample(available, k))
+    fields = sorted(rng.sample(available, k), key=BRIEF_META_ORDER.index)   # brief order, as the official Pass-2 prompt lists them
     intro = _stem("METADATA_INTRO", rng).format(fields=", ".join(fields))
     if vocab and rng.random() < 0.28:  # candidate-value lists, in case the official prompt provides vocabularies
         intro += " " + " ".join(f"Allowed {f} values: {', '.join(v for v in vocab[f] if _gt_value(v) is not None)}."

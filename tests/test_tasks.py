@@ -131,3 +131,23 @@ def test_pluralize_and_counting_objects_fallback():
         ["nuclei", "polyps", "bodies", "boxes", "white blood cells"]
     rec = dict(REC, box_labels=["polyp", "polyp", "barretts"])
     assert B.counting_objects(ENTRY, rec) == ("polyps", "polyp")
+
+
+def test_metadata_fields_follow_the_brief_order_and_rationales_vary():
+    """Requested fields are listed and answered in the brief's order (official Pass-2 prompt), not alphabetically,
+    and the rationale pool is varied (progress.md 2026-11-28)."""
+    import json as _json
+    from data_engine.tasks import templates as T
+    assert B.BRIEF_META_ORDER == ["modality", "submodality", "specimen", "body_part", "stain", "medical_domain"]
+    assert set(B.BRIEF_META_ORDER) == set(B.META_FIELDS)
+    assert len(set(T.RATIONALE_META)) >= 10
+    seen_official = 0
+    for seed in range(200):
+        s = B.metadata(ENTRY, REC, random.Random(seed))
+        if s["container"] != "json:metadata_official":
+            continue
+        seen_official += 1
+        obj = _json.loads(s["messages"][-1]["content"])
+        words = [w.replace(" ", "_") for w in obj["predicted_metadata"]]
+        assert words == sorted(words, key=B.BRIEF_META_ORDER.index)
+    assert seen_official > 0

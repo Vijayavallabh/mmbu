@@ -61,8 +61,30 @@ RATIONALE_GROUNDED = [
 ]
 RATIONALE_DET = ["The {target} is visible at the reported location.", "The boxed coordinates cover the visible {target}."]
 RATIONALE_COUNT = ["Counting each distinct {obj_singular} in the image gives {n}.", "There are {n} {objects} visible."]
-RATIONALE_META = ["The image characteristics indicate the reported acquisition and specimen properties.",
-                  "These properties follow from the visual appearance of the image."]
+# 20 neutral rationale sentences (v8 had 2, which the 0.8B learned as if the rationale were another field;
+# progress.md 2026-11-28). No grader-directed strings (docs/compliance.md section 7).
+RATIONALE_META = [
+    'The acquisition appearance, texture and structures visible in the image support these metadata values.',
+    'Contrast, resolution and the visible structures indicate the modality and the region shown.',
+    "The visible structures and the image's acquisition characteristics determine these properties.",
+    'The field of view, signal pattern and depicted structures support the predicted acquisition and specimen.',
+    'Image texture, intensity distribution and the depicted region are consistent with these values.',
+    'The appearance of the image, including its contrast and the structures in view, supports these predictions.',
+    'These values follow from the imaging characteristics and the structures that are visible.',
+    "The image's visual properties, such as contrast and texture, and the visible region indicate these fields.",
+    'The structures in view and the way the image was acquired point to these metadata values.',
+    'Observable features of the image, including its appearance and the depicted region, support these values.',
+    'The visible region and the imaging appearance are consistent with the reported modality and specimen.',
+    'Visual cues in the image, such as texture, contrast and the depicted tissue, support the predicted fields.',
+    "The predictions rest on the image's acquisition appearance and the tissue or anatomy it shows.",
+    'The depicted structures and the characteristic look of this imaging technique indicate these properties.',
+    "These fields are inferred from the visible structures and the image's acquisition characteristics.",
+    'The image shows features typical of this acquisition, and the visible content indicates the region.',
+    'The contrast pattern, resolution and visible tissue support the predicted metadata.',
+    'The imaging appearance and the region shown in the image are consistent with these values.',
+    'The visible content and the characteristic texture of the image support these metadata predictions.',
+    "These values are supported by the image's visual characteristics and the structures it depicts.",
+]
 # Pass-2 answer containers (the official schema is unknown): fields-only JSON and a rationale + <answer>JSON</answer> tag
 # form, besides the JSON-with-rationale container. Placeholders: {keys} = quoted comma-separated field names.
 METADATA_FIELDS_ONLY_INSTR = [
