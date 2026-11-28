@@ -78,46 +78,55 @@ split:
       and never read"
   use: [train]
   group_key: video_cluster
-  notes: "Frames were selected from video otoscopies ('we selected 90 video otoscopies for each condition ... and the same number
-    of videos for normal cases'; 'we extracted the frames of each recording and selected the best frames'; ROI cropped to 420 x
-    380), so frames of one video are near-duplicates (audit: 145 near-duplicate sets, average size 5, maximum 17) and must share
-    one holdout side. No video or patient id is documented (verify the file names on download): proposed group = union-find
-    over near-identical frames (long-hash distance and thumbnail difference, as red_lesion_endoscopy), or a video id from the file
-    names if one exists. The 360 videos come from 180 patients, probably both ears of each (paper Fig. 2 shows 'The right and
-    left ear examination'), which no grouping can join without an id, so MSV-ID on this entry is optimistic. Organizer scope
-    (2026-10-19): official training split only."
+  notes: "USER RULING 2026-11-28: all 720 Datos/Training-validation frames are the official training split (the source study
+    re-drew its validation images at random from this pool for each run; no fixed validation subset was published); disclosed.
+    Verified on the archive 2026-11-27 (member list of Datos.rar, fetch_config chile_ear.extract): the split is marked by
+    folders, Datos/Training-validation/<class>/ (720 frames, 180 per class: official train, extracted) and Datos/Testing/<class>/
+    (160 frames, 40 per class: official test, never written or read); nothing else is in the archive. Frames were selected from
+    video otoscopies ('we selected 90 video otoscopies for each condition ... and the same number of videos for normal cases'; 'we
+    extracted the frames of each recording and selected the best frames'; ROI cropped to 420 x 380), so frames of one video are
+    near-duplicates and must share one holdout side. The file names carry no video or patient id (<prefix><n>.jpg, numbered 1..180
+    per class), so the group is a union-find cluster over near-duplicate links, calibrated on the 720 training frames
+    (adapter_args.near_dup_tiers, near_dup_xcorr and near_dup_manual; data_engine/adapters/custom/chile_ear.py). The long-hash
+    tiers alone (289 groups) left frames of one video on both sides of the holdout (batch-5 audit, 2026-11-28: camera motion
+    puts them at long-hash 0.43-0.58); shift-tolerant NCC tiers and 94 reviewed links fixed that: 87 groups
+    (adapter_args.status). No link crosses classes. The 360 videos come from 180 patients, probably both ears of each (paper Fig. 2
+    shows 'The right and left ear examination'), which no grouping can join without an id, so MSV-ID on this entry is optimistic.
+    Organizer scope (2026-10-19): official training split only."
 tasks:
   - type: ungrounded_classification
-    label_source: "the class of each training image in Datos.rar (folder or file naming unverified); one label per frame, the
-      otolaryngologist's otoscopy diagnosis"
+    label_source: "the class folder of each training frame, Datos/Training-validation/<class>/ in Datos.rar (verified
+      2026-11-27); one label per frame, the otolaryngologist's otoscopy diagnosis"
 labels:
   - native: "Earwax plug"
     target: earwax plug
     renderings: [earwax plug, cerumen impaction]
     synonyms: [impacted cerumen, cerumen plug, earwax impaction]
-    field: "class name as listed in the record description; the archive's own folder or file naming is unverified (possibly
-      Spanish): update this native to the verbatim archive string on download"
+    field: "archive folder 'Datos/Training-validation/Earwax plug/' (e<n>.jpg, 180 training frames; verified 2026-11-27); the
+      record description uses the same name"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Earwax plug'); PMC7067442 Table 1 ('Earwax plug ...
       Total 220') and Fig 9 ('it highlights the area with wax found in the eardrum or the ear canal')"
   - native: "Myringosclerosis"
     target: myringosclerosis
     renderings: [myringosclerosis]
     synonyms: [tympanosclerosis of the tympanic membrane, tympanic membrane sclerosis]
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Datos/Training-validation/Myringosclerosis/' (mi<n>.jpg, 180 training frames; verified 2026-11-27)"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Myringosclerosis'); PMC7067442 Table 1 and Fig 10
       ('the system highlights the white areas found in the tympanic membrane')"
   - native: "Chronic otitis media"
     target: chronic otitis media
     renderings: [chronic otitis media]
     synonyms: []
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Datos/Training-validation/Chronic otitis media/' (o<n>.jpg, 180 training frames, one of them a byte
+      copy of another; verified 2026-11-27)"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Chronic otitis media'); PMC7067442 Table 1 and Fig 11
       ('the system highlights the perforated area denoted by red color')"
-  - native: "Normal ear"
+  - native: "Normal"
     target: normal ear
     renderings: [normal ear, normal, normal tympanic membrane]
     synonyms: [normal otoscopy]
-    field: "class name as listed in the record description (archive naming unverified)"
+    field: "archive folder 'Datos/Training-validation/Normal/' (n<n>.jpg, 180 training frames; verified 2026-11-27); the record
+      description calls the class 'Normal ear', the archive folder 'Normal' (native set to the verbatim folder name on download)"
     provenance: "https://api.figshare.com/v2/articles/11886630 (description 'Normal ear'); PMC7067442 Table 1 ('Normal ... Total
       220') and section Participants ('met just one of the four following conditions at otoscopy: earwax plug, myringosclerosis,
       chronic otitis media or a normal otoscopy')"
@@ -142,21 +151,127 @@ metadata:
     connected to a computer. We acquired the video files at 20 FPS (frames per second) with a 640x480 pixels resolution') and Data
     pre-processing ('we obtained an image of 420x380 pixels where the ROI was centered'); arXiv 2606.06696v2 Fig. 9 (domain and
     submodality rings, p. 24) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/chile_ear.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/chile_ear.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Datos.rar layout unknown (RAR, no central directory): expected a
-    training part and a testing part (720 / 160, names unknown, possibly Spanish) with one folder per class, JPEG or PNG frames of
-    420 x 380"
-  root: "<raw>/chile_ear (extracted into the group folder after the member review; top folder probably Datos/)"
-  label_values: "set from the real folder (or file) names on download, each mapped to one of the four natives; the adapter
-    raises on any unmapped name"
-  expected_counts: {"Earwax plug": 180, "Myringosclerosis": 180, "Chronic otitis media": 180, "Normal ear": 180}   # the official training part; 220 each only if the archive marks no split
-  never_open: "every member of the testing part and any member named for a test, testing, prueba, validation or evaluation part
-    (fetch_config chile_ear.extract.exclude never writes them; the adapter raises if one is on disk, and on any other split-like
-    folder it does not recognise)"
-  group_from: "near-duplicate union-find over all training frames (1023-bit long hash distance <= 0.30, same size, 64 x 64
-    thumbnail mean absolute grey difference <= 3.0; as red_lesion_endoscopy adapter_args), or a video id in the file names if one
-    exists"
+  status: "WRITTEN 2026-11-27, regrouped 2026-11-28 (data_engine/adapters/custom/chile_ear.py; layout verified on Datos.rar:
+    880 members = 720 Training-validation (extracted) + 160 Testing (never written). 719 records (Chronic otitis media 179
+    after the byte copy o103 = o99 was dropped, Earwax plug 180, Myringosclerosis 180, Normal 180). Groups after the batch-5
+    audit fix: 87 (largest 26 frames, 714 records in multi-frame groups) from the long-hash tiers, four NCC tiers and 94
+    reviewed links (22 of them conservative); no same-class pair crosses the holdout at whole-frame NCC >= 0.92, and every
+    pair of groups of one class with a frame pair above the review floors was viewed and shows different scenes. Holdout 41
+    records in 3 groups, none of them Chronic otitis media: see verified_counts. training_hold kept)"
+  verified_counts: {records: {train: 678, holdout: 41}, groups: {train: 84, holdout: 3}, "Chronic otitis media": {train: 179, holdout: 0}, "Earwax plug": {train: 160, holdout: 20}, "Myringosclerosis": {train: 164, holdout: 16}, "Normal": {train: 175, holdout: 5}}   # adapters.check / compact 2026-11-28
+  root: "Datos"                      # <raw>/chile_ear/Datos/, written by data_engine.download --local after the member review
+  train_folder: "Training-validation"   # the only name allowed below Datos/ (official train); Testing/ (official test) never extracted
+  label_values: {"Chronic otitis media": "Chronic otitis media", "Earwax plug": "Earwax plug", "Myringosclerosis": "Myringosclerosis", "Normal": "Normal"}   # archive class folder -> native; any other folder raises
+  file_prefix: {"Chronic otitis media": "o", "Earwax plug": "e", "Myringosclerosis": "mi", "Normal": "n"}   # <prefix><n>.jpg, n = 1..180
+  expected_counts: {"Chronic otitis media": 180, "Earwax plug": 180, "Myringosclerosis": 180, "Normal": 180}   # files per class on disk (official training part)
+  never_open: ["Datos/Testing"]      # the official testing set (40 frames per class): never written (fetch_config chile_ear.extract), the adapter raises if it is on disk
+  group_from: "near-duplicate union-find over the 720 training frames: long-hash tiers (near_dup_tiers, calibrated 2026-11-27),
+    shift-tolerant NCC tiers (near_dup_xcorr, calibrated 2026-11-28 after the batch-5 audit), the byte copy and the reviewed
+    links below; group = smallest relpath of the cluster (see the adapter docstring)"
+  near_dup_tiers: [[0.30, null], [0.40, 20.0], [0.45, 12.0]]   # [max long-hash distance, max thumbnail MAD (null: hash only)]
+  near_dup_thumb: 64
+  near_dup_xcorr:                    # tiers; a tier links a pair when all its conditions hold. Calibrated 2026-11-28 on all 258,840 pairs of the 720 frames: no pair of different classes (different ears, 194,400 pairs) reaches any tier
+    - [{mode: template, res: 64, tpl: 32, max_shift: 12, blur: 1.5, min_score: 0.94}]   # central template; cross-class maximum 0.9136, glare-driven false links seen up to 0.938
+    - [{mode: template, res: 64, tpl: 24, max_shift: 16, blur: 1.0, min_score: 0.95}]   # smaller template; cross-class maximum 0.948
+    - [{mode: frame, res: 64, max_shift: 8, min_score: 0.95}]                           # whole frame (crop_groups.xcorr_pairs definition); cross-class maximum 0.946
+    - [{mode: frame, res: 64, max_shift: 8, min_score: 0.94}, {mode: template, res: 64, tpl: 32, max_shift: 12, blur: 1.5, min_score: 0.80}]   # whole frame backed by the centre; cross-class maximum 0.9242 with the centre at 0.80
+  near_dup_manual:                   # reviewed links, 2026-11-28: same scene on contact sheets (camera motion, zoom, blur or light below every tier); 'conservative' = same layout, one ear likely but not certain
+    - [o2, o11]                      # same perforation with dark brown content (o1 group)
+    - [o11, o137]
+    - [o31, o32]                     # yellow glare at the top, the same dark tissue below (o30-o33)
+    - [o44, o45]                     # same hole and red fold, camera moved (o41-o50)
+    - [o45, o46]                     # same perforated drum, vessels around the hole (o41-o50)
+    - [o46, o50]
+    - [o47, o48]                     # blurred pale frames of one scene (o47-o57); conservative
+    - [o48, o57]
+    - [o48, o52]                     # conservative
+    - [o53, o57]                     # conservative
+    - [o49, o52]                     # conservative
+    - [o52, o54]                     # conservative
+    - [o55, o56]                     # same pale perforation
+    - [o56, o57]
+    - [o63, o67]                     # same pink fold with a red-yellow band
+    - [o64, o65]                     # same pink membrane, pale fold at the top, vessels
+    - [o68, o74]                     # same perforation, yellow rim (o68-o74)
+    - [o73, o74]
+    - [o75, o81]                     # same vessels on pale tissue, glare at the right (o75-o84)
+    - [o76, o82]
+    - [o79, o84]
+    - [o80, o81]
+    - [o81, o83]
+    - [o113, o138]                   # same fold over a pink membrane
+    - [o123, o129]                   # same red granulation with yellow discharge (o119-o130)
+    - [o148, o159]                   # same dark round hole in red tissue
+    - [o149, o160]                   # same hole and pink rim; conservative
+    - [o169, o171]                   # same pink tissue with red dots and yellow
+    - [e11, e14]                     # same white wax plug (e11-e25)
+    - [e3, e10]                      # same orange wax, brown edge, white crescent (e1-e10)
+    - [e13, e14]
+    - [e26, e29]                     # same brown hairy wax against white skin; conservative
+    - [e29, e38]                     # same brown hair mass, white crescent at the right (e26-e40)
+    - [e36, e40]                     # conservative
+    - [e30, e126]                    # same yellow wax, dark hole at the top, grey area at the left
+    - [e61, e64]                     # same yellow crusty wax over pink skin
+    - [e70, e75]                     # same yellow hairy wax over pink skin (e66-e75)
+    - [e72, e73]
+    - [e99, e100]                    # same hairy canal with wax, two runs of one video (e96-e115)
+    - [e100, e115]
+    - [e102, e103]
+    - [e136, e138]                   # same dark hairy wax with white specks
+    - [e136, e137]
+    - [e134, e139]                   # same dark hairy wax with yellow-white specks
+    - [e147, e149]                   # same yellow crust beside grey skin
+    - [e153, e154]
+    - [e153, e157]
+    - [e159, e177]                   # same dark wax plug
+    - [e161, e177]
+    - [e158, e180]
+    - [e162, e179]                   # same yellow wax with a dark streak (e162-e179), zoom change
+    - [e163, e164]
+    - [e171, e172]
+    - [mi1, mi3]                     # same drum with a hair across it, red vessels left, purple right with the reflex
+    - [mi11, mi25]                   # same white plaque, red vessels at the top
+    - [mi60, mi63]                   # same pale drum with a vertical fold
+    - [mi97, mi113]                  # orange stripe, reflex and yellow spot at the bottom right; conservative
+    - [mi104, mi106]                 # orange stripe with the purple part right of it; conservative
+    - [mi105, mi106]                 # conservative
+    - [mi100, mi101]                 # orange fold, reflex, bright crescent at the right (mi96-mi101); conservative
+    - [mi119, mi130]                 # same purple drum, white plaque, pink dot, yellow spot (mi114-mi132)
+    - [mi147, mi148]                 # same white plaque over a brown granular patch (mi137-mi158)
+    - [mi150, mi155]
+    - [n31, n40]                     # same fold and dark wedge
+    - [n33, n34]
+    - [n42, n92]                     # same malleus fold and reflex in other light; conservative
+    - [n43, n137]                    # same pink fold with vessels, glare at the left; conservative
+    - [n43, n94]                     # same view (n94, n95, n179)
+    - [n137, n153]                   # conservative
+    - [n49, n60]                     # same purple drum, reflex, bright crescent at the right
+    - [n50, n138]                    # same drum with the same instrument across it
+    - [n66, n125]                    # same layout under another white balance; conservative
+    - [n70, n71]
+    - [n71, n72]                     # n72 with an instrument
+    - [n79, n164]                    # same drum outline, n79 with an instrument; conservative
+    - [n95, n179]                    # same pink fold, glare at the left, dark band at the bottom
+    - [n100, n109]                   # same pale drum, dark region at the right, reflex
+    - [n103, n104]
+    - [n107, n108]
+    - [n111, n119]                   # same layout under another white balance; conservative
+    - [n113, n132]                   # same pale drum, whitish fold and reflex (n110-n132)
+    - [n121, n122]
+    - [n125, n132]
+    - [n128, n129]
+    - [n143, n144]                   # same radial drum
+    - [n144, n147]
+    - [n153, n154]
+    - [n157, n158]                   # same grey-yellow drum and reflex; conservative
+    - [n163, n164]                   # same drum outline; conservative
+    - [n164, n165]                   # conservative
+    - [n165, n176]                   # same fold, n165 out of focus; conservative
+    - [n167, n168]
+    - [n168, n170]                   # same orange-brown band with bright spots at the top (n166-n171)
+    - [n172, n177]                   # same white fold with a knob at its end over a dark area (n136, n172, n177-n180)
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these images (the rejected Kaggle otoscopy compilations may)
 training_hold:                       # build_shards refuses an entry with a training_hold; download, member review, adapter and cache may proceed

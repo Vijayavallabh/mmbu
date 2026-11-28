@@ -65,31 +65,33 @@ split:
   official: none
   use: [train]
   group_key: near_duplicate_cluster
-  notes: "No official split: the record has one zip and describes no split, so every image is official training material
-    (organizer scope 2026-10-19, docs/compliance.md section 4); a test or validation folder, if the zip unexpectedly has one,
-    is never written (fetch_config kidney_us_stone.extract guards) and the expected counts then fail. No patient, study or
-    scanner id is published. Ultrasound sessions give runs of near-identical frames, so images are grouped by union-find over
-    near-duplicate pairs (1023-bit long hash plus a small pixel check, threshold calibrated on the download as for
-    ct_kidney_islam2022 and red_lesion_endoscopy) before core's holdout hash (keyed by download_group kidney_us_stone). If the
-    file names carry a patient or study token, group by it instead."
+  notes: "No official split: the record has one zip and describes no split, and the zip (verified 2026-11-27: 9,416 files in
+    'my dataset final 512x512(implemented)/Normal/' and '.../stone/', nothing else) holds no split folder, so every image is
+    official training material (organizer scope 2026-10-19, docs/compliance.md section 4). No patient, study or scanner id is
+    published and the file names are bare sequence numbers (Normal_<n>.JPG, Stone_<n>.JPG). The set is inflated with augmented
+    copies (brightness, contrast, tint, calipers removed), so images are grouped by union-find over long-hash near-duplicate
+    pairs (hash only, distance <= 0.22, calibrated on the download; adapter_args.near_dup_tiers) before core's holdout hash
+    (keyed by download_group kidney_us_stone): whole copy clusters are held out. Exams of one patient that are not copies
+    cannot be joined, so MSV-ID on this entry is optimistic."
 tasks:
   - type: ungrounded_classification
-    label_source: "class folder (or file-name class) of each image, 'Normal' or 'Stone' per the record description (verify on
-      download); one label per image"
+    label_source: "class folder of each image, 'Normal' or 'stone' below 'my dataset final 512x512(implemented)/' (verified
+      2026-11-27; the file names repeat the class: Normal_<n>.JPG, Stone_<n>.JPG); one label per image"
 labels:
   - native: "Normal"
     target: normal
     renderings: [Normal, normal kidney, no stone]
     synonyms: [no kidney stone]
-    field: "class 'Normal': 4,414 images (record description). The record title calls this class 'No Stone': if the folder is
-      named 'No Stone', adapter_args.folder_labels maps it to this native"
+    field: "class folder 'Normal' (Normal_<n>.JPG, 4,414 files, the record description's count; verified 2026-11-27). The
+      record title calls this class 'No Stone'; the archive uses 'Normal'"
     provenance: "https://data.mendeley.com/public-api/datasets/h6jc4xm4py (description: 'categorized into 'Normal' and 'Stone'
       with 4414 and 5002 images respectively'; title 'Kidney Ultrasound Images \"Stone\" and \"No Stone\"'), read 2026-11-27"
   - native: "Stone"
     target: stone
     renderings: [Stone, kidney stone, renal stone]
     synonyms: [renal calculus, nephrolithiasis, urolithiasis]
-    field: "class 'Stone': 5,002 images (record description)"
+    field: "class folder 'stone' with files Stone_<n>.JPG (5,002 files, the record description's count; verified
+      2026-11-27); native capitalised as in the record description and the file names"
     provenance: "https://data.mendeley.com/public-api/datasets/h6jc4xm4py (description, as above; category 'Epidemiology of
       Kidney Stones'), read 2026-11-27"
 question:
@@ -109,19 +111,33 @@ metadata:
     B-mode is the grey-scale mode of these general-purpose scanners and is to be confirmed on the images (no Doppler colour
     expected). Domains: urology and nephrology (kidney stones), radiology (ultrasound reading), as for ct_kidney_islam2022.
     Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed data_engine/adapters/custom/kidney_us_stone.py: class folders plus near-duplicate cluster groups, which core's group_from cannot express
+adapter: custom                      # data_engine/adapters/custom/kidney_us_stone.py: class folders, patient-banner skip and near-duplicate cluster groups, which core's group_from cannot express
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Nothing about the archive layout is known beyond the record
-    description (two classes, 9,416 images); folder names, image format and sizes are unverified."
-  root: null                         # set on download (top folder of 'kidney US images.zip')
-  folder_labels: {Normal: Normal, "No Stone": Normal, Stone: Stone}   # class folder -> native; any other folder raises
-  expected_counts: {Normal: 4414, Stone: 5002}   # record description; any difference raises
-  group_rule: "near-duplicate clusters: union-find over pairs within near_dup_max_dist (1023-bit long hash, data_engine.decontam.hashing)
-    and a thumbnail check, never across classes without review; group = '<class>/cluster<smallest file name>'"
-  near_dup_max_dist: null            # calibrate on the download (inspect pairs across the distance range, as for red_lesion_endoscopy)
-  content_checks: "planned on download: burned-in text (patient name, date, site), caliper or measurement marks on Stone images
-    (keep for classification only if the marks are not a shortcut, or mask them), Doppler colour (would contradict b-mode),
-    cross-class duplicates (an image in both classes raises)"
+  status: "WRITTEN 2026-11-27 (data_engine/adapters/custom/kidney_us_stone.py; layout verified on the 9,416 extracted files).
+    8,359 records (Normal 4,330, Stone 4,029) after dropping 1,040 byte-identical copies and the 17 patient-banner frames, in
+    2,850 near-duplicate groups; per split in verified_counts. HELD (training_hold): the classes are separable by export
+    artefacts (content_checks) and 17 frames carry patient names"
+  verified_counts: {records: {train: 7687, holdout: 672}, groups: {train: 2614, holdout: 236}, Normal: {train: 3960, holdout: 370}, Stone: {train: 3727, holdout: 302}, skipped: {duplicate_image: 1040, patient_banner: 17}}   # adapters.check / compact 2026-11-27
+  root: "my dataset final 512x512(implemented)"   # the zip's only top folder
+  folder_labels: {Normal: Normal, stone: Stone}   # class folder -> native (folder 'stone', files 'Stone_<n>.JPG'); any other folder raises
+  expected_counts: {Normal: 4414, Stone: 5002}   # files on disk = the record description; any difference raises
+  banner_reference: "stone/Stone_1098.JPG"   # a frame with the scanner's patient banner (relative to root); only its logo and MI / TIs regions are compared
+  banner_regions: {logo: [4, 30, 0, 56], mi_tis: [4, 42, 376, 432]}   # [y0, y1, x0, x1] in the 512 x 512 frame; no region covers the name, date or site text
+  banner_min_ncc: 0.8                # both regions >= this: a patient-banner frame, never a record (measured: 17 frames >= 0.9, all others < 0.4)
+  group_rule: "near-duplicate clusters: union-find over long-hash pairs within near_dup_tiers (hash only; the augmented copies
+    differ in brightness), never across classes (raises); group = smallest relpath of the cluster"
+  near_dup_tiers: [[0.22, null]]     # calibrated 2026-11-27 (adapter docstring): copies up to 0.235, different kidneys from 0.25
+  near_dup_thumb: 64
+  content_checks: "done 2026-11-27 on all 9,416 images. (1) Burned-in patient data: 17 Stone frames (12 patients; 5 of them as
+    byte copies) show the scanner banner with the patient's full name, exam date and time and the scan centre; skipped by the
+    adapter (banner_*). (2) Label shortcut: Stone images are full scanner screens, Normal images tinted sector crops. Parameter
+    text at the top left: Stone 93.6% / Normal 1.2%; depth scale at the right edge 89.2% / 6.7%; green caliper marks or
+    measurement boxes ('1 D 4.2 mm', 'D1 0.30 cm') 14.7% / 0.3%, white calipers on more Stone frames; greyscale JPEG (mode L)
+    22.1% / 0%; blue tint (mean B - R > 4) 21.6% / 85.6%. One of the first four cues marks 99.2% of Stone and 7.7% of Normal
+    images, and the top-left text alone separates the classes with 96.0% accuracy. Masking the text and calipers would leave
+    the layout and tint cues. (3) No Doppler colour seen (the colour is UI text, calipers and the Normal tint). (4) Duplicates:
+    907 byte-identical sets (1,947 files) and augmented copies (at long-hash <= 0.10, 9,382 images have a copy, 2,946 clusters);
+    no image or near copy in both classes."
   holdout_namespace: null            # no other registry entry holds these images (ct_kidney_islam2022 is CT; the Open Kidney Ultrasound set is a separate registration)
 training_hold:                       # build_shards refuses an entry with a training_hold
   since: "2026-11-28"
@@ -132,7 +148,10 @@ training_hold:                       # build_shards refuses an entry with a trai
     expected gain is about 0.02 points or less. Raw data, cache and derivatives were deleted on 2026-11-28
     (raw/kidney_us_stone/DELETED_REJECTED.txt); the ledger status is rejected."
 size_gb: 0.225
-notes: "9,416 kidney ultrasound images (4,414 normal, 5,002 with stones) from several scan centres and hospitals that the
+notes: "Download check 2026-11-27 (adapter_args.content_checks; training_hold): the labels can be read off export artefacts
+  (Stone = full scanner screens with text, depth scale and calipers; Normal = tinted sector crops), 17 Stone frames show a
+  patient's name, exam date and scan centre, and most images are augmented copies (about 2,946 distinct frames among 9,416).
+  9,416 kidney ultrasound images (4,414 normal, 5,002 with stones) from several scan centres and hospitals that the
   record does not name (the uploaders are at Punjabi University, Patiala, India), four Samsung scanner models. Cheap coverage of 'kidney stone on
   ultrasound' for urology, which is near zero on public dev (docs/registry_batch5_2026-11-27.md); the registry's other kidney
   stone entry (ct_kidney_islam2022) is CT. MMBU evidence: none found (not named in the MMBU paper, docs/mmbu_source_coverage.csv,

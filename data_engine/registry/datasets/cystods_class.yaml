@@ -89,7 +89,8 @@ split:
 tasks:
   - type: ungrounded_classification
     label_source: "cystods.csv column 'class' (data dictionary: 'one of five class labels', choices 'Malignant | Non-malignant |
-      Anatomical | Foreign | NormalMucosa'); one label per image"
+      Anatomical | Foreign | NormalMucosa'; the fetched table, verified 2026-11-27, spells them 'Malignant', 'Non-malignant',
+      'Anatomical landmarks', 'Foreign bodies', 'Normal mucosa'); one label per image"
   - type: grounded_mask
     label_source: "segmentations/<filename stem>.json for the 768 rows with json = 1 (LabelMe; paper Methods: 'ROIs in select
       images (n = 768, 9.6% of total images) were segmented by an expert urologist using LabelMe', reviewed by a second
@@ -106,8 +107,8 @@ labels:
     target: malignant lesion
     renderings: [Malignant, malignant, malignant region of interest]
     synonyms: []                     # not 'bladder cancer': the class also holds the premalignant subclass PreMalignant (PUNLMP, UPUMP), and every synonym is accepted as a correct answer (audit fix 2026-11-27)
-    field: "class 'Malignant': 998 images (paper Fig. 3; 994 in the Technical Validation); subclasses LowGradePapillary,
-      HighGradePapillary, CIS, PreMalignant"
+    field: "cystods.csv class 'Malignant': 998 rows (paper Fig. 3; verified 2026-11-27 on the fetched table); subclasses
+      LowGradePapillary, HighGradePapillary, CIS, PreMalignant"
     provenance: "https://osf.io/download/g37fe/ (cystods_dictionary.csv, row 'class': 'Malignant | Non-malignant | Anatomical |
       Foreign | NormalMucosa'); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Malignant includes pathologically confirmed
       papillary urothelial carcinoma, carcinoma in situ (CIS), and a pre-malignant urothelial tumor') and Fig. 3 ('Malignant (n
@@ -116,33 +117,35 @@ labels:
     target: non-malignant lesion
     renderings: [Non-malignant, non-malignant, benign lesion]
     synonyms: [benign cancer-mimicking lesion]
-    field: "class 'Non-malignant': 221 images; subclasses BenignNOS, InflammationNOS, CCG, Denuded, UrothelialPapilloma,
-      SquamousMetaplasia, NephrogenicAdenoma, BenignRare"
+    field: "cystods.csv class 'Non-malignant': 221 rows (verified 2026-11-27); subclasses BenignNOS, InflammationNOS, CCG,
+      Denuded, UrothelialPapilloma, SquamousMetaplasia, NephrogenicAdenoma, BenignRare"
     provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Non-malignant are
       cancer-mimicking in appearance but confirmed pathologically to be benign') and Fig. 3 ('Non-malignant (n = 221)')"
-  - native: "Anatomical"
+  - native: "Anatomical landmarks"
     target: anatomical landmark
-    renderings: [Anatomical, anatomical landmark, bladder landmark]
+    renderings: [Anatomical landmarks, anatomical landmark, bladder landmark]
     synonyms: []
-    field: "class 'Anatomical': 211 images (Fig. 3) or 421 (Technical Validation); subclasses UreteralOrifice, ResectionBed,
-      ResectionScar, ProstaticUrethra, Trabeculation, Diverticulum"
+    field: "cystods.csv class 'Anatomical landmarks' (verbatim; the dictionary's short form 'Anatomical' does not occur): 211
+      rows, as in Fig. 3 (verified 2026-11-27 on the fetched table); subclasses UreteralOrifice, ResectionBed, ResectionScar,
+      ProstaticUrethra, Trabeculation, Diverticulum"
     provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Anatomical
       landmarks are structures (e.g. ureteral orifice) or features within the bladder as determined by experienced
       urologists') and Fig. 3 ('Anatomical landmarks (n = 211)')"
-  - native: "Foreign"
+  - native: "Foreign bodies"
     target: foreign body
-    renderings: [Foreign, foreign body, surgical instrument or foreign body]
+    renderings: [Foreign bodies, foreign body, surgical instrument or foreign body]
     synonyms: []
-    field: "class 'Foreign': 251 images (Fig. 3) or 41 (Technical Validation); subclasses AirBubble, ResectionLoop,
-      BiopsyForcep, Stent"
+    field: "cystods.csv class 'Foreign bodies' (verbatim; the dictionary's short form 'Foreign' does not occur): 251 rows, as in
+      Fig. 3 (verified 2026-11-27); subclasses AirBubble, ResectionLoop, BiopsyForcep, Stent"
     provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Fig. 2 legend ('Foreign bodies
       include surgical instruments and other findings that are not normally present in the bladder') and Fig. 3 ('Foreign
       bodies (n = 251)')"
-  - native: "NormalMucosa"
+  - native: "Normal mucosa"
     target: normal mucosa
-    renderings: [NormalMucosa, normal mucosa, normal bladder mucosa]
+    renderings: [Normal mucosa, normal mucosa, normal bladder mucosa]
     synonyms: [normal-appearing urothelium]
-    field: "class 'NormalMucosa': 6,386 images (79% of the set; subclass NA)"
+    field: "cystods.csv class 'Normal mucosa' (verbatim; the dictionary's 'NormalMucosa' does not occur): 6,386 rows (79% of the
+      set), subclass NA on every one of them (verified 2026-11-27)"
     provenance: "cystods_dictionary.csv row 'class' (as above); doi:10.1038/s41597-026-06887-z Data Records ('Normal mucosa:
       Images of visually normal-appearing bladder tissue are assigned this class and NA (not applicable) for subclass') and
       Fig. 3 legend ('Normal mucosa images (n = 6,386)')"
@@ -175,24 +178,30 @@ metadata:
     arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # proposed data_engine/adapters/custom/cystods.py (module = download_group), shared by cystods_class / cystods_subclass / cystods_morphology (adapter_args.mode)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Layout from the OSF listing of 2026-11-27 (names, sizes and hashes
-    only) and the data dictionary; label values, counts, the CSV header spelling and the LabelMe format are unverified."
+  status: "NOT FETCHED, NO ADAPTER (2026-11-27): data_engine.download cystods_class (fetchers.osf_fetch) listed the node and
+    fetched README.txt, cystods_dictionary.csv, cystods.csv and 205 of the 768 segmentation JSONs into raw/cystods/_fetch/osf/,
+    then OSF answered the file downloads (curl of the osfstorage download links) with HTTP 429 (Too Many Requests: 'curl: (22)
+    The requested URL returned error: 429', 25 times); the fetch was stopped and not retried (no image
+    on disk). Verified on the fetched files: cystods.csv sha256 = label_table_sha256, 8,067 rows, 160 pids, the class strings
+    and counts in expected_counts and labels, filename = the image stem without extension, 'NA' for empty cells; the JSONs are
+    LabelMe 3-style (shapes, lineColor, fillColor, imagePath, imageData; no imageWidth / imageHeight; polygons without
+    shape_type), shape labels Tumor, Air bubble, Right / Left ureteral orifice, Resection scar on the 205 files. Images,
+    image sizes and the polygon / image agreement are unverified."
   mode: class
   root: "_fetch/osf"                 # fetchers.osf_fetch writes the node's files to raw/cystods/_fetch/osf/ (download.py: <group>/_fetch/<method>)
   label_table: "cystods.csv"
-  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17; any other hash stops the adapter
-  image_col: filename                # 'de-identified image file name', '8 alphanumeric characters followed by file extension'
-  images: "images/<filename>"        # 8,067 PNG; every listed name matches '<8 alphanumerics>.png'
+  label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17 (the fetched table matches); any other hash stops the adapter
+  image_col: filename                # verified: the 8-character stem WITHOUT extension (e.g. 'c0271166'), although the dictionary says 'followed by file extension'
+  images: "images/<filename>.png"    # 8,067 PNG per the OSF listing ('<8 alphanumerics>.png'); not fetched yet
   label_col: class
-  label_values: {Malignant: Malignant, Non-malignant: Non-malignant, Anatomical: Anatomical, Foreign: Foreign, NormalMucosa: NormalMucosa}   # any other value raises
+  label_values: {Malignant: Malignant, Non-malignant: Non-malignant, "Anatomical landmarks": "Anatomical landmarks", "Foreign bodies": "Foreign bodies", "Normal mucosa": "Normal mucosa"}   # the table's verbatim class strings; any other value raises
   group_from: "col:pid"
   segmentations: "segmentations/<filename stem>.json for rows with json = 1 (768 files; every JSON stem is an image stem in the
     listing). LabelMe JSON (paper Methods): polygons rasterised to a mask; the shape labels are read only to cross-check. The
     files are 76-380 KB (median 124 KB), so they probably embed the image as LabelMe 'imageData': read the polygons only and
     check imageWidth / imageHeight against the PNG"
   per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}   # applied once record-level metadata overrides are read (metadata.submodality_note)
-  expected_counts: "verify against the fetched table: 8,067 rows; Malignant 998, Non-malignant 221, Anatomical 211 or 421,
-    Foreign 251 or 41, NormalMucosa 6,386 (paper Fig. 3 vs Technical Validation); json = 1 on 768 rows; WLC 7,617, BLC 450"
+  expected_counts: {"Normal mucosa": 6386, Malignant: 998, "Foreign bodies": 251, Non-malignant: 221, "Anatomical landmarks": 211}   # verified on the fetched table 2026-11-27 (8,067 rows; the paper's Fig. 3 counts are right, its Technical Validation counts are not); json = 1 on 768 rows (Malignant 423, Foreign bodies 210, Anatomical landmarks 129, Non-malignant 6); WLC 7,617, BLC 450
   image_format: "PNG, 252-5120 px wide and 209-2880 px high (paper Data Records); OSF sizes 45,144-6,380,208 bytes, median
     97,123 (the paper says 44-8,787 KB)"
   holdout_namespace: null            # no other registry entry holds these patients (EBTC is IEO Milan; the cystoscopy-video set Zenodo 19002839 is not registered)

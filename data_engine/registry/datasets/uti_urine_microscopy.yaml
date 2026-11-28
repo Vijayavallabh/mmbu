@@ -61,27 +61,38 @@ license:
     Large EPC sheet 10 and Small EPC sheet 26. (4) 'RBC/WBC' is one class in the release and stays one native (never split)."
   permission: null
 split:
-  official: none
+  official:
+    train: "ds1.zip train/ (img/cls/, mult_mask/cls/, bin_mask/cls/: 0001-0100.tif, 100 images; verified 2026-11-27): the
+      paper's training subset"
+    val: "ds1.zip validation/ (100 images, same layout): the paper's validation subset. Never written (fetch_config
+      uti_urine_microscopy.extract exclude '*valid*'), never read"
+    test: "ds1.zip test/ (100 images, same layout): the paper's test subset. Never written (exclude '*test*'), never read"
   use: [train]
   group_key: image
-  notes: "No official split in the release: the paper's technical validation split the 300 images 'equally and randomly ...
-    into train, validate, and test subsets with 100 images each' but published no lists, and the archive holds only img/,
-    bin_mask/ and mult_mask/ (record description). Every image is therefore official training material and nothing is skipped
-    (organizer scope 2026-10-19, docs/compliance.md section 4). One image per urine sample and one sample per patient ('300 urine
-    samples were randomly obtained from patients with symptomatic UTI'; '300 patients (mean 42 +- 15 years, 95.1% female) were
-    recruited'), so group = image = patient; the incremental file numbers carry no patient id. Holdout (MSV-ID) = core's group
-    hash over images, keyed by download_group uti_urine_microscopy."
+  notes: "Official split found on download (2026-11-27): the paper's technical validation split the 300 images 'equally and
+    randomly ... into train, validate, and test subsets with 100 images each', and ds1.zip publishes exactly that as three top
+    folders train/, validation/ and test/ (each with img/cls/, bin_mask/cls/ and mult_mask/cls/, files 0001-0100.tif; the
+    member list is _downloads/ds1.zip.members.txt), although the record description names only img/, bin_mask/ and mult_mask/.
+    The fetch_config guards (written as guards only) wrote train/ alone (300 of 900 members); validation/ and test/ were never
+    written (organizer scope 2026-10-19, docs/compliance.md section 4: official training split only). One image per urine sample
+    and one sample per patient ('300 urine samples were randomly obtained from patients with symptomatic UTI'; '300 patients
+    (mean 42 +- 15 years, 95.1% female) were recruited'), so group = image = patient; the file numbers carry no patient id and
+    restart at 0001 in each folder. The adapter cuts every image into six tiles that share the image's group. Holdout (MSV-ID) =
+    core's group hash over the 100 training images, keyed by download_group uti_urine_microscopy."
 tasks:
   - type: grounded_mask
-    label_source: "mult_mask/<n>.tif, a 1392 x 1040 label map 'with a label as pixel value from 0-7, where 0 is background' (record
-      description; paper Table 1: Rod 1, RBC/WBC 2, Yeast 3, Miscellaneous 4, Single EPC 5, Small EPC sheet 6, Large EPC sheet 7);
-      same file number as img/<n>.tif"
+    label_source: "train/mult_mask/cls/<nnnn>.tif, a 1392 x 1040 8-bit label map 'with a label as pixel value from 0-7, where 0 is
+      background' (record description; paper Table 1: Rod 1, RBC/WBC 2, Yeast 3, Miscellaneous 4, Single EPC 5, Small EPC sheet
+      6, Large EPC sheet 7; verified 2026-11-27: values 0-7 only, and bin_mask = mult_mask > 0 on all 100 training images); same
+      file name as train/img/cls/<nnnn>.tif. Components under adapter_args.min_area erased; a piece of an object cut by the 3 x 2
+      tile grid stays labelled in its tile when it holds at least adapter_args.min_piece_fraction of the object, else it is erased"
   - type: detection
-    label_source: "connected components of each class in mult_mask (paper Technical Validation: 'Multi-class segmentation
-      annotations can be translated into object-detection annotations ... obtaining bounding boxes of each connected
-      component'), K <= 10 per class; a class with more than K components in an item is not a detection target there"
+    label_source: "connected components of each class in the tile's label map (paper Technical Validation: 'Multi-class
+      segmentation annotations can be translated into object-detection annotations ... obtaining bounding boxes of each
+      connected component'), K <= 10 per class; a tile with a class of more than K components gets detection_ok false
+      (box- and mask-grounded only)"
   - type: grounded_box
-    label_source: "one connected-component box of mult_mask and its class per item"
+    label_source: "one connected-component box of the tile's label map and its class per item"
 labels:
   - native: "Rod"
     target: rod-shaped bacteria
@@ -157,23 +168,35 @@ metadata:
     Domains: urology (urinary tract) and infectious disease (cellular markers of infection), as the malaria smear entries pair
     infectious disease with their organ domain. Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: image_mask                  # generic (data_engine/adapters/generic.py); becomes custom if the 16-bit colour TIFFs need a dedicated reader or tiling
+adapter: custom                      # data_engine/adapters/custom/uti_urine_microscopy.py: 16-bit RGB TIFF reader and 3 x 2 native-resolution tiles
 adapter_args:
-  status: "PROPOSED: verify on download. Layout from the record description (img/, bin_mask/, mult_mask/, 300 TIFFs each,
-    'labelled with an incremental number'); the archive's top folder, file names, bit depth and mask encoding are unverified."
-  images_root: "img"                 # under the archive's top folder, if any (set on download)
-  masks_root: "mult_mask"
-  mask_name: "{name}"                # same file name as the image (verify)
-  mask_values: {1: "Rod", 2: "RBC/WBC", 3: "Yeast", 4: "Miscellaneous", 5: "Single EPC", 6: "Small EPC sheet", 7: "Large EPC sheet"}   # record and paper Table 1
-  min_area: 4                        # components below this many pixels give no box; rods are only a few pixels wide (calibrate on download)
-  not_items: "bin_mask/ (binary foreground masks; the same objects as mult_mask > 0 per the paper; used only to cross-check)"
-  image_format: "1392 x 1040 colour TIFF, 16-bit per the paper (Table 1 pixel values 0-65535) or 8-bit per the record's table
-    (0-255): PIL cannot decode 16-bit RGB TIFF, so if needed a custom reader (tifffile) scales to 8 bits per channel"
-  expected_counts: "300 images and 300 masks; 3,562 objects: Rod 1,697, RBC/WBC 1,056, Yeast 41, Miscellaneous 550, Single EPC
-    182, Small EPC sheet 26, Large EPC sheet 10 (connected-component counts may differ where objects touch)"
+  status: "WRITTEN 2026-11-27, cut objects fixed 2026-11-28 (data_engine/adapters/custom/uti_urine_microscopy.py; layout
+    verified on ds1.zip: train/, validation/ and test/ with 100 images each, train/ only extracted). 362 records = the non-empty
+    464 x 520 tiles of 97 training images (0007, 0050 and 0056 have empty masks; 238 empty tiles skipped, 48 specks under 4 px
+    erased, detection off on 24 tiles). Batch-5 audit fix: of the 1,528 objects, 98 are cut by the tile grid into 213 pieces;
+    the 143 pieces holding at least 25% of their object stay labelled (45 objects in two or more tiles, none lost) and the 70
+    smaller pieces are erased, so 1,573 boxes (before the fix 1,635, every piece of 4 px or more a box); per split in
+    verified_counts (tiles per class, then boxes per class)"
+  verified_counts: {records: {train: 325, holdout: 37}, images: {train: 88, holdout: 9}, tiles: {Rod: [148, 9], RBC/WBC: [132, 22], Yeast: [10, 0], Miscellaneous: [57, 8], Single EPC: [121, 16], Small EPC sheet: [24, 4], Large EPC sheet: [7, 0]}, boxes: {Rod: [580, 21], RBC/WBC: [375, 282], Yeast: [12, 0], Miscellaneous: [80, 10], Single EPC: [158, 19], Small EPC sheet: [25, 4], Large EPC sheet: [7, 0]}}   # [train, holdout]; adapters.check / compact 2026-11-28
+  root: "train"                      # the only folder allowed next to _downloads/ and _derived/ (validation/ and test/ are never written)
+  expected_images: 100               # train/{img,mult_mask,bin_mask}/cls/0001.tif .. 0100.tif, the same names in all three
+  mask_values: {1: "Rod", 2: "RBC/WBC", 3: "Yeast", 4: "Miscellaneous", 5: "Single EPC", 6: "Small EPC sheet", 7: "Large EPC sheet"}   # record and paper Table 1; any other mask value raises
+  tile_grid: [3, 2]                  # columns x rows of 464 x 520 px tiles without overlap (rods 1-3 px wide survive the <= 512 px storage size)
+  min_area: 4                        # components of a class under this many px are erased from the label map and give no box (specks)
+  min_piece_fraction: 0.25           # a piece of an object cut by the tile grid is kept (labelled in its tile) when it holds >= 25% of the object's full-image area; smaller pieces are erased (batch-5 audit fix)
+  max_detection_boxes: 10            # a class with more components in a tile turns detection off for that tile (detection_ok false)
+  not_items: "train/bin_mask/ (binary foreground masks, equal to mult_mask > 0 on all 100 training images; not read)"
+  image_format: "verified 2026-11-27: 1392 x 1040 uncompressed 16-bit-per-sample RGB TIFF (one strip, little-endian), values
+    about 5,000-65,000; read with numpy from the strip after a tag check and reduced to the high byte (value >> 8, the same 8-bit
+    values Pillow 12 decodes), then tiled to 8-bit RGB PNG in <raw>/_derived/tiles_3x2_a4_f0.25/"
+  expected_counts: "the record's 3,562 objects (Rod 1,697, RBC/WBC 1,056, Yeast 41, Miscellaneous 550, Single EPC 182, Small EPC
+    sheet 26, Large EPC sheet 10) cover all 300 images. The 100 training images (8-connected components, 2026-11-27): Rod 618 (in
+    42 images), RBC/WBC 641 (57), Yeast 12 (6), Miscellaneous 115 (39), Single EPC 159 (65), Small EPC sheet 26 (18), Large EPC
+    sheet 5 (5); 20 rod and 27 miscellaneous components are under 4 px"
   holdout_namespace: null            # no other registry entry holds these images
 size_gb: 2.266
-notes: "300 brightfield images (Olympus BX41F, 20x, Infinity 3S-1UR camera, 1392 x 1040, 16-bit colour TIFF) of fresh,
+notes: "Download check 2026-11-27: ds1.zip splits the 300 images into the paper's train/ (used), validation/ and test/ folders
+  (100 each, never written), so this entry trains on 100 images, cut into native-resolution tiles (adapter_args). 300 brightfield images (Olympus BX41F, 20x, Infinity 3S-1UR camera, 1392 x 1040, 16-bit colour TIFF) of fresh,
   unstained, unspun urine from 300 patients with symptomatic UTI at the Whittington Health NHS Trust, London (April-August 2022;
   mean age 42, 95.1% female); an enriched dataset (images chosen to maximise cellular content), objects segmented with ilastik
   and hand refinement, then classified by two expert microscopists. Adds urine microscopy, absent from the registry, to

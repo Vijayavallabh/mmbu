@@ -156,6 +156,12 @@ adapter_args:
   holdout_frac: 0.08
   never_open: ["*_valid.npy", "*_test.npy"]   # official validation and test arrays: never refs; the adapter raises if one is on disk
   holdout_namespace: null            # no other registry entry holds MHSMA or HSMA-DS images (checked 2026-11-27)
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-11-28"
+  reason: "Decontamination readiness: MHSMA is a GMAI-MMBench source, and the standard reference matcher misses 2-3 px
+    re-crops and all centre 64 px crops of these 128 px crops (measured on the training crops, mhsma_acrosome notes). Lift
+    after candidate-side variants (shifts of 1-3 px and a centre 64 px crop, hashed and matched under a calibrated cap)
+    are added to the dedup for the mhsma_* entries and run (coordinator decision 2026-11-28, option a)."
 size_gb: 0.0164
 notes: "Tail attribute of MHSMA (see mhsma_acrosome for the dataset). Training split: 954 normal / 46 abnormal. Weakest of the
   four label spaces (license.needs_human item 3): the tail is only partly in the 128 x 128 crop, the abnormal class is tiny,
