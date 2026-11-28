@@ -32,8 +32,8 @@ Round 1 (`docs/manual_downloads_2026-11-26.md`) is complete except CORN-Pro.
 | 7 | SegSperm (`segsperm_parts`) | `SegSperm.zip` | 28,704,325 | not published | https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0 (browser) | `segsperm` |
 | 8 | Open Kidney Ultrasound (`open_kidney_us_anatomy`, `_view`, `_kidney_type`) | Everything behind the OneDrive link in the registration reply e-mail: the image zip and the label spreadsheets | about 130 MB | not published | the e-mail link (private; keep it out of git and chat logs) | `open_kidney_us` |
 | 9 | CystoDS cystoscopy (`cystods_class`, `cystods_subclass`, `cystods_morphology`) | The OSF project's "Download as zip" (one archive of all files) | about 1.63 GB | per-file sha256 from the OSF listing | https://osf.io/xvdhy/ | `cystods` |
-| 11 | RUS-CHN hand small joints (approved by the user 2026-11-28, provenance caveat accepted) | `arthrosis.zip` from the dataset page (needs an AI Studio login), or `git lfs install` then `git clone https://git.aistudio.baidu.com/181096/SnGEHZ4Q.git` with your own access token | 148,381,355 | not published | https://aistudio.baidu.com/datasetdetail/69582/0 | `rus_chn` |
-| 12 | BTCV-Cervix (user-approved exception, `docs/compliance.md` section 5) | `CervixRawData.zip` only, from the "Cervix" folder (syn3378972) of the joined challenge project. Never `Cervixx.zip` (24 GB) or `CervixRegData` (22 GB). | about 2.1 GB | not published | https://www.synapse.org/#!Synapse:syn3193805/files/ | `btcv_cervix` |
+| 11 | RUS-CHN hand small joints (`rus_chn_joint`, nine `rus_chn_grade_*`; approved by the user 2026-11-28, provenance caveat accepted) | **Nothing for you (done by the server 2026-11-28).** The dataset's git repository is public: `arthrosis.zip` was fetched anonymously (git-lfs object, commit af6fbdf0), checked, reviewed and extracted. | 148,381,355 | sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253 (= the LFS oid) | https://git.aistudio.baidu.com/181096/SnGEHZ4Q.git | `rus_chn` |
+| 12 | BTCV-Cervix (`btcv_cervix_organs`; user-approved exception, `docs/compliance.md` section 5) | `CervixRawData.zip` only (Synapse syn3546986, version 2), from the "Cervix" folder (syn3378972). First join the challenge with the Join button on https://www.synapse.org/#!Synapse:syn3193805/wiki/217753 (Synapse team 3324903, open join; the folder lets only that team download). If joining shows any data-use terms, send them before downloading. Never `Cervix.zip` (the page's "Cervixx.zip", syn3797657, 25.1 GB) or `CervixRegData.zip` (syn3794538, 22.9 GB). | 2,187,801,904 | 4ef26f4bc567dbb3041e955d18cd36a5 | https://www.synapse.org/#!Synapse:syn3193805/files/ (folder Cervix) | `btcv_cervix` |
 | 10 | KPIs 2024 glomeruli (`kpis2024_glomeruli`, `kpis2024_mouse_model`); Synapse access already granted (2026-11-27) | `Training_Data_Task1_patch_level.zip` (Synapse syn60280711, folder "KPIs24 Training Data" / Task1_patch_level). Never the Task2_WSI_level folder (120 GB), validation or testing. | 3,369,510,383 | d194c63d546c4537373d9f9d90b69a3c | Synapse | `kpis2024` |
 
 ## 2. One click, no download (done)
@@ -45,7 +45,8 @@ Round 1 (`docs/manual_downloads_2026-11-26.md`) is complete except CORN-Pro.
 ## 3. Waiting or conditional
 - **CORN-Pro** (`corn_pro_ccm_cells`): once Zenodo grants the access request for record 14263883, download all of its
   files into `corn_pro`. If the grant shows any terms, send them first.
-- **RUS-CHN** and **BTCV-Cervix**: approved on 2026-11-28 and moved to section 1 (rows 11 and 12).
+- **RUS-CHN** and **BTCV-Cervix**: approved on 2026-11-28 and moved to section 1 (rows 11 and 12). RUS-CHN needed no
+  download from you after all (row 11).
 
 ## 4. Next
 Batch 5b (ranks 26-101 marked "approve", about ten more Zenodo records) is registered first: each needs a ledger row

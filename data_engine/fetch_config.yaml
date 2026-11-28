@@ -1514,3 +1514,51 @@ otitismediakpj:
     # 'Training-validation' pool); the member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store"]
+btcv_cervix:
+  extract:
+    manual_reviewed: false
+    # BTCV-Cervix (registry btcv_cervix_organs; user-approved exception to the tier-C 'unclear terms' rule, docs/compliance.md
+    # section 5, 2026-11-28): USER manual drop of CervixRawData.zip only (Synapse syn3546986 version 2, 2,187,801,904 bytes,
+    # md5 4ef26f4bc567dbb3041e955d18cd36a5; Synapse version listing read 2026-11-28; the --local run checks both) from the
+    # folder 'Cervix' (syn3378972) of project syn3193805, which only members of the challenge team 3324903 may download (the
+    # user joins it first). Layout per the challenge's Cervix page (wiki 217790): /RawData/Training/img/<id>-Image.nii.gz and
+    # /RawData/Training/label/<id>-Mask.nii.gz (30 training subjects) and /RawData/Testing/ (20 testing subjects, images only).
+    # Never written: every member under RawData/Testing (official test images), and anything from the registration data
+    # (RegData/img/F<test id>/M<train id>F<test id>-Image.nii.gz: training atlases warped onto testing images). A dropped
+    # Cervix.zip (syn3797657, 25,086,306,093 bytes: all data, the testing subjects and the registrations included; the page
+    # calls it 'Cervixx.zip') or CervixRegData.zip (syn3794538, 22,898,484,719 bytes) stops the group unread. The globs were
+    # written before any member name was seen (Synapse serves the file only to team members). Before setting manual_reviewed:
+    # true, check on CervixRawData.zip.members.txt that exactly the 30 Training/img + 30 Training/label files are 'keep' and
+    # every Testing member is 'skip', note any top folder above RawData (registry adapter_args.root), and copy the 20 testing
+    # ids into the registry adapter_args.test_ids (a guard: such an id is never opened wherever it sits).
+    exclude: ["*test*", "*Test*", "*TEST*", "*RegData*", "*regdata*", "*REGDATA*", "*/F[0-9][0-9][0-9][0-9][0-9][0-9][0-9]/*",
+              "*M[0-9][0-9][0-9][0-9][0-9][0-9][0-9]F[0-9][0-9][0-9][0-9][0-9][0-9][0-9]*", "*Cervix.zip", "*Cervixx.zip",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+rus_chn:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-28 (arthrosis.zip placed by the server: guards, anonymous git-lfs basic transfer at commit
+    # af6fbdf0, bytes 148,381,355 and sha256 def74fd0... = the LFS oid, checked again by --local): 8,210 file members, all
+    # PNG, 146,938,088 bytes uncompressed, no directory-only oddity, no readme, list, __MACOSX or other file, every name safe.
+    # One top folder, nine atlas folders, numeric grade folders, no split:
+    #   arthrosis/<atlas>/<grade>/<prefix>_<digits>.png   8,210 KEEP (prefix = the atlas name, except MIP/ whose files are
+    #     MID_<digits>.png): DIP 1,262 (grades 1-11), DIPFirst 632 (1-11), MCP 1,262 (1-10), MCPFirst 633 (1-11), MIP 1,262
+    #     (1-12), PIP 1,262 (1-12), PIPFirst 632 (1-12), Radius 633 (1-14), Ulna 632 (1-12)
+    # No member is test or validation material (no train / test / val / eval / hold / fold / split word or Chinese split word in
+    # any name), so no exclude glob matches (8,210 keep / 0 skip) and none needed widening. The digits are not a radiograph id
+    # (8,163 distinct numbers for 8,210 crops, the 46 repeats always in two different atlases, suffixes uniform at every
+    # length). Extracted 2026-11-28 into raw/rus_chn/arthrosis/ (8,210 written).
+    # RUS-CHN hand small joints (registry rus_chn_*; user approval 2026-11-28, provenance caveat accepted): arthrosis.zip
+    # (148,381,355 bytes, sha256 def74fd0...; the --local run checks both against the registry ref), the one git-lfs object of
+    # the public repository git.aistudio.baidu.com/181096/SnGEHZ4Q. The SERVER places it (no user download): ledger guards,
+    # then the git-lfs basic transfer over HTTPS with no credential (refs read from info/refs, the LFS batch API, the storage
+    # href on s3.bj.bcebos.com fetched with data_engine.download.fetch_http into a fresh folder below raw/rus_chn/_fetch/),
+    # size and sha256 checked, file moved to raw/rus_chn/_downloads/ and logged (download_log method git_lfs; registry
+    # source.download note). LIST-FIRST: --local writes arthrosis.zip.members.txt and
+    # extracts nothing until that list has been compared with these rules and manual_reviewed set to true. The record and the
+    # README mention no split (dataset_infos.json is the platform's empty template), so these globs are guards written before
+    # any member name was seen (2026-11-28): a test- or validation-named member is never written (English and Chinese split
+    # words; the validation globs match only a path component that STARTS with val / Val / VAL, as otitismediakpj), nor
+    # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]

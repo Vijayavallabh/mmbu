@@ -1,0 +1,230 @@
+"""RUS-CHN hand small joints (rus_chn): the member-review rules on the archive's real member names (8,210 kept, no split),
+the adapter on a synthetic release (atlas and grade labels from the folders, byte copies, a near-duplicate group, a crop
+filed under two grades dropped from the grade entry only, a crop filed under two atlases dropped everywhere, a coloured
+crop skipped, one group per crop across entries), the layout guards, the ten registry entries with their ledger approvals,
+and, while the extracted files are on disk, the real release against the registry counts."""
+import copy
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+from PIL import Image
+
+from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.custom import rus_chn as m
+from data_engine.download import _excluded, _extract_cfg, raw_dir
+from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger, terms_hash
+
+ATLASES = ["DIP", "DIPFirst", "MCP", "MCPFirst", "MIP", "PIP", "PIPFirst", "Radius", "Ulna"]
+SUFFIX = {"Radius": "radius", "Ulna": "ulna", "MCPFirst": "mcpfirst", "PIPFirst": "pipfirst", "DIPFirst": "dipfirst",
+          "MCP": "mcp", "PIP": "pip", "MIP": "mip", "DIP": "dip"}
+GRADES = {"Radius": 14, "Ulna": 12, "MCPFirst": 11, "PIPFirst": 12, "DIPFirst": 11, "MCP": 10, "PIP": 12, "MIP": 12,
+          "DIP": 11}
+IDS = ["rus_chn_joint"] + [f"rus_chn_grade_{SUFFIX[a]}" for a in ATLASES]
+E = {i: yaml.safe_load((DATASETS / f"{i}.yaml").read_text()) for i in IDS}
+NOTES = ("approved in Claude Code session on user instruction (2026-11-28: 'you have my yes on RUS-CHN', accepting the "
+         "provenance caveat: CC0 declared by an individual uploader, image source not stated)")
+
+
+# ---- member review (fetch_config rus_chn.extract) ---------------------------------------------------------------------
+REAL_NAMES = [   # verbatim member names from arthrosis.zip.members.txt (2026-11-28)
+    "arthrosis/DIP/1/DIP_10061143.png", "arthrosis/DIP/6/DIP_235631.png", "arthrosis/PIP/6/PIP_235631.png",
+    "arthrosis/PIP/12/PIP_71220.png", "arthrosis/MCPFirst/3/MCPFirst_71220.png", "arthrosis/MIP/6/MID_840780.png",
+    "arthrosis/Radius/1/Radius_952346.png", "arthrosis/Ulna/1/Ulna_952346.png", "arthrosis/Radius/11/Radius_413359.png",
+    "arthrosis/Radius/12/Radius_413358.png", "arthrosis/PIPFirst/1/PIPFirst_60016.png",
+    "arthrosis/DIPFirst/11/DIPFirst_633358.png", "arthrosis/MCP/10/MCP_302713.png", "arthrosis/Ulna/5/Ulna_366254.png",
+]
+
+
+def test_member_rules_keep_every_real_member_and_skip_split_names():
+    cfg = _extract_cfg("rus_chn")
+    assert cfg["manual_reviewed"] is True
+    excl = cfg["exclude"]
+    assert not [n for n in REAL_NAMES + ["arthrosis.zip"] if _excluded(n, excl)]
+    for name in ("arthrosis/test/DIP/1/x.png", "arthrosis/DIP/Test/x.png", "arthrosis/TEST/x.png", "arthrosis/val/x.png",
+                 "val/x.png", "arthrosis/Validation/x.png", "arthrosis/VAL/x.png", "arthrosis/测试/x.png",
+                 "arthrosis/验证集/x.png", "__MACOSX/arthrosis/._x.png", "arthrosis/.DS_Store", "arthrosis/Thumbs.db"):
+        assert _excluded(name, excl), name
+
+
+# ---- synthetic release ------------------------------------------------------------------------------------------------
+def _crop(seed: int, w: int = 40, h: int = 56) -> np.ndarray:
+    """A smooth random grey crop (distinct structure per seed), stored as RGB with R = G = B."""
+    small = np.random.default_rng(seed).integers(0, 256, (7, 5), dtype=np.uint8)
+    g = np.asarray(Image.fromarray(small).resize((w, h), Image.BICUBIC))
+    return np.repeat(g[..., None], 3, axis=2)
+
+
+def _save(path: Path, a: np.ndarray) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(a).save(path)
+
+
+def make_release(tmp: Path) -> tuple[Path, dict]:
+    """raw/arthrosis/<atlas>/<grade>/<prefix>_<n>.png with the cases the adapter must handle; returns (raw, files)."""
+    raw = tmp / "raw"
+    root = raw / "arthrosis"
+    files = {}
+    seed = 0
+
+    def put(atlas, grade, n, a=None):
+        nonlocal seed
+        seed += 1
+        a = _crop(1000 + seed) if a is None else a
+        prefix = "MID" if atlas == "MIP" else atlas
+        rel = f"arthrosis/{atlas}/{grade}/{prefix}_{n}.png"
+        _save(raw / rel, a)
+        files[rel] = a
+        return a
+
+    for atlas in ATLASES:                               # two distinct crops in grades 1 and 2 of every atlas
+        for grade in (1, 2):
+            put(atlas, grade, 10 * grade + 1)
+            put(atlas, grade, 10 * grade + 2)
+    same = put("Radius", 1, 100)                        # byte copy within one grade: the second is skipped
+    put("Radius", 1, 101, same)
+    two = put("Radius", 1, 300)                         # one crop under Radius 1 and 2: dropped from the grade entry
+    put("Radius", 2, 301, two)
+    cross = put("Radius", 1, 400)                       # one crop under Radius and Ulna: dropped everywhere
+    put("Ulna", 1, 400, cross)
+    near = put("Ulna", 2, 500)                          # a brightness-shifted copy: one group, both kept
+    put("Ulna", 2, 501, np.clip(near.astype(int) + 3, 0, 255).astype(np.uint8))
+    colour = _crop(77)                                  # coloured detector box burned in: skipped
+    colour[2:6, 2:30] = [200, 0, 160]
+    put("MCP", 1, 600, colour)
+    return raw, files
+
+
+def _entry(eid: str, raw: Path, **over) -> dict:
+    e = copy.deepcopy(E[eid])
+    counts = Counter(p.parts[-3] for p in (raw / "arthrosis").rglob("*.png"))
+    e["adapter_args"].update({"expected_atlas_counts": dict(counts), **over})
+    if e["adapter_args"]["mode"] == "grade":
+        atlas = e["adapter_args"]["atlas"]
+        e["adapter_args"]["expected_grade_counts"] = dict(Counter(p.parts[-2] for p in (raw / "arthrosis" / atlas).rglob("*.png")))
+    return e
+
+
+def test_joint_and_grade_records_on_a_synthetic_release(tmp_path):
+    raw, files = make_release(tmp_path)
+    st_j, st_r, st_u = Counter(), Counter(), Counter()
+    joint = list(iter_dataset(_entry("rus_chn_joint", raw), raw, tmp_path / "w", st_j, source="raw"))
+    radius = list(iter_dataset(_entry("rus_chn_grade_radius", raw), raw, tmp_path / "w", st_r, source="raw"))
+    ulna = list(iter_dataset(_entry("rus_chn_grade_ulna", raw), raw, tmp_path / "w", st_u, source="raw"))
+    rels_j = {r["relpath"] for r in joint}
+    # joint: every crop once, except the second byte copies, the Radius/Ulna crop and the coloured crop
+    gone = {"arthrosis/Radius/1/Radius_101.png", "arthrosis/Radius/2/Radius_301.png", "arthrosis/Radius/1/Radius_400.png",
+            "arthrosis/Ulna/1/Ulna_400.png", "arthrosis/MCP/1/MCP_600.png"}
+    assert rels_j == set(files) - gone
+    assert st_j["skip:duplicate_image"] == 2 and st_j["skip:atlas_conflict_cluster"] == 2
+    assert st_j["skip:colour_overlay"] == 1 and st_j["atlas_conflict_clusters"] == 1 and st_j["grade_conflict_clusters"] == 1
+    assert all(r["labels"] == [r["relpath"].split("/")[1]] and r["official_split"] == "train" for r in joint)
+    assert "arthrosis/Radius/1/Radius_300.png" in rels_j          # the two-grade crop keeps its (agreeing) atlas label
+    # grade entries: the folder grade; the two-grade crop is dropped from the Radius grades, the Radius/Ulna crop from both
+    assert {r["relpath"] for r in radius} == {r for r in rels_j if r.startswith("arthrosis/Radius/")} - \
+        {"arthrosis/Radius/1/Radius_300.png"}
+    assert st_r["skip:grade_conflict_cluster"] == 2 and st_r["skip:atlas_conflict_cluster"] == 1
+    assert st_r["skip:duplicate_image"] == 1
+    assert all(r["labels"] == [r["relpath"].split("/")[2]] for r in radius + ulna)
+    assert {r["relpath"] for r in ulna} == {r for r in rels_j if r.startswith("arthrosis/Ulna/")}
+    # one group per crop in every entry; the brightness-shifted copy shares its original's group
+    g = {r["relpath"]: (r["group"], r["split"]) for r in joint}
+    assert all(g[r["relpath"]] == (r["group"], r["split"]) for r in radius + ulna)
+    a, b = "arthrosis/Ulna/2/Ulna_500.png", "arthrosis/Ulna/2/Ulna_501.png"
+    assert g[a][0] == g[b][0] == a and next(r for r in joint if r["relpath"] == b)["cluster_size"] == 2
+    assert len({g[r][0] for r in rels_j}) == len(rels_j) - 1
+    assert (raw / "_derived" / "near_dup_pairs.json").is_file()
+
+
+def test_layout_guards(tmp_path):
+    raw, _ = make_release(tmp_path)
+    with pytest.raises(AdapterError, match="mode"):
+        list(iter_dataset(_entry("rus_chn_joint", raw, mode="other"), raw, tmp_path / "w", Counter(), source="raw"))
+    e = _entry("rus_chn_joint", raw)
+    e["adapter_args"]["expected_atlas_counts"]["DIP"] += 1
+    with pytest.raises(AdapterError, match="expected"):
+        list(iter_dataset(e, raw, tmp_path / "w", Counter(), source="raw"))
+    e = _entry("rus_chn_grade_radius", raw)
+    e["adapter_args"]["expected_grade_counts"]["1"] += 1
+    with pytest.raises(AdapterError, match="grade counts"):
+        list(iter_dataset(e, raw, tmp_path / "w", Counter(), source="raw"))
+    for bad in ("arthrosis/MIP/1/MIP_9.png", "arthrosis/Radius/1/radius_9.png", "arthrosis/Radius/x/Radius_9.png",
+                "arthrosis/Radius/1/Radius_9.jpg"):
+        raw2, _ = make_release(tmp_path / bad.replace("/", "_"))
+        _save(raw2 / bad, _crop(5))
+        with pytest.raises(AdapterError, match="unexpected"):
+            list(iter_dataset(_entry("rus_chn_joint", raw2), raw2, tmp_path / "w", Counter(), source="raw"))
+    raw3, _ = make_release(tmp_path / "c")
+    (raw3 / "arthrosis" / "Other").mkdir()
+    with pytest.raises(AdapterError, match="atlas folders"):
+        list(iter_dataset(_entry("rus_chn_joint", raw3), raw3, tmp_path / "w", Counter(), source="raw"))
+    with pytest.raises(AdapterError, match="does not exist"):
+        list(iter_dataset(_entry("rus_chn_joint", raw3), tmp_path / "none", tmp_path / "w", Counter(), source="raw"))
+
+
+# ---- registry entries and ledger ----------------------------------------------------------------------------------------
+def test_registry_entries_share_one_source_and_licence():
+    hashes = {terms_hash(e) for e in E.values()}
+    assert len(hashes) == 1
+    for eid, e in E.items():
+        assert e["source"]["download_group"] == "rus_chn" and e["adapter"] == "custom" and e["mmbu_source_risk"] == "possible_source"
+        refs = e["source"]["download"]
+        assert [(r["method"], r["ref"], r["filename"], r["bytes"], r["sha256"]) for r in refs] == [
+            ("http", "https://git.aistudio.baidu.com/181096/SnGEHZ4Q.git", "arthrosis.zip", 148381355,
+             "def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253")]
+        assert e["license"]["tier"] == "A" and e["license"]["terms"].startswith("CC0") and e["license"]["permission"] is None
+        assert e["split"]["use"] == ["train"] and e["split"]["group_key"] == "near_duplicate_cluster"
+        a = e["adapter_args"]
+        assert a["root"] == "arthrosis" and a["file_prefixes"] == {"MIP": "MID"}
+        assert a["expected_atlas_counts"] == {"DIP": 1262, "DIPFirst": 632, "MCP": 1262, "MCPFirst": 633, "MIP": 1262,
+                                              "PIP": 1262, "PIPFirst": 632, "Radius": 633, "Ulna": 632}
+        assert a["near_dup_tiers"] == [[0.20, None], [0.25, 6.0]] and "training_hold" not in e
+        assert "RUS-CHN" not in e["question"]["context"]         # no acronym in the full-context sentence
+    joint = E["rus_chn_joint"]
+    assert [lab["native"] for lab in joint["labels"]] and {lab["native"] for lab in joint["labels"]} == set(ATLASES)
+    assert joint["adapter_args"]["mode"] == "joint"
+    assert sum(joint["adapter_args"]["verified_counts"]["records"].values()) == 8192
+    total = 0
+    for atlas in ATLASES:
+        e = E[f"rus_chn_grade_{SUFFIX[atlas]}"]
+        a = e["adapter_args"]
+        assert a["mode"] == "grade" and a["atlas"] == atlas
+        grades = [str(g) for g in range(1, GRADES[atlas] + 1)]
+        assert [lab["native"] for lab in e["labels"]] == grades == list(a["expected_grade_counts"])
+        assert sum(a["expected_grade_counts"].values()) == a["expected_atlas_counts"][atlas]
+        v = a["verified_counts"]
+        assert all(v[g]["train"] + v[g]["holdout"] <= a["expected_grade_counts"][g] for g in grades)
+        total += sum(v["records"].values())
+    assert total == 8118
+
+
+def test_ledger_rows_are_approved_on_the_user_instruction():
+    ledger = load_ledger()
+    for eid in IDS:
+        row = ledger[eid]
+        assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-28"
+        assert row["tier"] == "A" and row["notes"] == NOTES and "git.aistudio.baidu.com" in row["host"]
+        assert_dataset_approved(eid)
+
+
+# ---- the real release (while the extracted files are on disk) -----------------------------------------------------------
+REAL = raw_dir(E["rus_chn_joint"]) / "arthrosis"
+
+
+@pytest.mark.skipif(not REAL.is_dir(), reason="arthrosis.zip not extracted (or raw released after compaction)")
+def test_real_release_matches_the_registry():
+    a = E["rus_chn_joint"]["adapter_args"]
+    crops = m.list_crops(REAL, a["expected_atlas_counts"], a["file_prefixes"])
+    assert len(crops) == 8210
+    for atlas in ATLASES:
+        got = Counter(g for at, g, _ in crops if at == atlas)
+        assert dict(got) == E[f"rus_chn_grade_{SUFFIX[atlas]}"]["adapter_args"]["expected_grade_counts"], atlas
+    st = Counter()
+    recs = list(iter_dataset(E["rus_chn_joint"], raw_dir(E["rus_chn_joint"]), None, st, source="raw"))
+    assert dict(Counter(r["split"] for r in recs)) == a["verified_counts"]["records"]
+    assert st["atlas_conflict_clusters"] == 2 and st["grade_conflict_clusters"] == 37 and st["skip:colour_overlay"] == 1
+    assert json.loads((raw_dir(E["rus_chn_joint"]) / "_derived" / "near_dup_pairs.json").read_text())["settings"]["tiers"] \
+        == a["near_dup_tiers"]

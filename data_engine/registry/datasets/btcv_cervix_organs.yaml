@@ -1,0 +1,250 @@
+# BTCV-Cervix: the cervix part of the MICCAI 2015 workshop and challenge 'Multi-Atlas Labeling Beyond the Cranial Vault'
+# (Synapse project syn3193805; organisers Landman, Xu, Iglesias, Styner, Langerak, Klein): radiotherapy planning CTs of 50
+# cervical cancer patients from the Erasmus MC Cancer Institute (Rotterdam) with clinical delineations of bladder, uterus,
+# rectum and small bowel; 30 training subjects with label maps, 20 testing subjects without. One label space. Registered
+# 2026-11-28 on the user's instruction ('proceed to use BTCV-Cervix') as the user-approved exception to the tier-C 'unclear
+# terms' rule recorded in docs/compliance.md section 5 (this dataset only, not the abdomen part). Written from primary
+# sources only, read 2026-11-28 through the Synapse REST API without a login (https://repo-prod.prod.sagebase.org): the
+# project wiki pages 89480 (overview), 217752 (Challenge Overview), 217753 (Data), 217790 (Cervix), 217754 (How to
+# Participate), 218292 (Rules) and 217760 (Organizers); the children, version listings (size, md5), ACL and access
+# requirements of the Cervix folder syn3378972, its files and the project; and team 3324903. No image, label map or archive
+# byte was downloaded: the folder grants DOWNLOAD only to the challenge participants' team, and the user downloads the one
+# file by hand.
+id: btcv_cervix_organs
+name: "BTCV-Cervix (MICCAI 2015 Multi-Atlas Labeling Beyond the Cranial Vault, cervix part) - radiotherapy planning CT of the female pelvis: bladder, uterus, rectum, small bowel"
+version: "Synapse file syn3546986 'CervixRawData.zip', version 2 (modified 2015-04-29): 2,187,801,904 bytes, md5
+  4ef26f4bc567dbb3041e955d18cd36a5 (Synapse version listing, read 2026-11-28; version 1 of 2015-04-13 was 2,338,845,930 bytes,
+  md5 92c640d298c4a11876fa8089680ddd48), in the folder 'Cervix' (syn3378972) of project syn3193805 'Multi-Atlas Labeling
+  Beyond the Cranial Vault - Workshop and Challenge'; data released 2015-04-15 (overview page, Important Dates)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.synapse.org/#!Synapse:syn3193805/wiki/89480
+  paper: null                        # no data paper for the cervix set; the organisers ask for a citation of the website (license.attribution)
+  download_group: btcv_cervix
+  download:
+    - method: synapse
+      ref: syn3546986
+      filename: CervixRawData.zip
+      bytes: 2187801904
+      md5: 4ef26f4bc567dbb3041e955d18cd36a5
+      size_gb: 2.188
+      needs_human: "HUMAN STEP (user manual drop). The Cervix folder (syn3378972) has its own ACL: READ and DOWNLOAD only for
+        the team 'Segmentation Outside the Cranial Vault 2015 Participants' (Synapse team 3324903, open to join: canPublicJoin
+        true) and a few named accounts (read 2026-11-28); the project, the folder and the file carry no access requirement.
+        The user logs in to Synapse, joins the challenge with the Join button on
+        https://www.synapse.org/#!Synapse:syn3193805/wiki/217753 (Data page: 'You need to join the challenge for the data
+        access.'), downloads ONLY CervixRawData.zip (the current version 2) from the Files tab, folder Cervix, and places it
+        unopened in /home/prachh/work/mmbu/raw/btcv_cervix/_downloads/; then `uv run python -m data_engine.download --local
+        btcv_cervix_organs` checks bytes and md5 and writes the member list. If joining shows any data-use terms, send them
+        before downloading: the exception (docs/compliance.md section 5) rests on none having been published"
+      note: "The raw data of the cervix challenge (Cervix page: 'Two separate zip files for the raw data
+        (\"CervixRawData.zip\",2.1GB), and the training-testing registrations (\"CervixRegData\",22GB) can be downloaded for the
+        participants' own needs.'). Layout per that page: /RawData/Training/img/<id>-Image.nii.gz and /RawData/Training/label/<id>-Mask.nii.gz
+        for the 30 training subjects and /RawData/Testing/ for the 20 testing subjects (images only). LIST-FIRST group
+        (fetch_config btcv_cervix): nothing is extracted before the member list has been compared with the exclude rules, and
+        nothing under RawData/Testing is ever written. The folder's two other files are NEVER downloaded and are not refs:
+        Cervix.zip (syn3797657, 25,086,306,093 bytes, md5 4e127fb99aa5c2a041e0772a0e2294c9; the page's '\"Cervixx.zip\" (24GB)
+        include all data') and CervixRegData.zip (syn3794538, 22,898,484,719 bytes, md5 335c41050235837581c8832c3cd9ea64): the
+        registrations warp each training atlas onto each testing image ('/RegData/img/F1258230/M0507688F1258230-Image.nii.gz'),
+        so they carry testing-subject geometry. A dropped copy of either stops the group unread"
+license:
+  terms: "No licence is stated anywhere. The challenge released its training data to registered participants 'with access
+    under the conditions of the data sponsors' (Data page), but no such conditions were ever published (the Rules page covers
+    only challenge entries); the overview page says the datasets 'will be freely available both during and after the
+    challenge' and 'are still open to public' after the workshop, and asks for a citation of the website when the data are
+    used outside the challenge. Used under the user-approved exception to the tier-C 'unclear terms' rule (docs/compliance.md
+    section 5, user ruling 2026-11-28): the cervix part only and its 30 official training subjects only; nothing is
+    redistributed; the use is disclosed"
+  url: https://www.synapse.org/#!Synapse:syn3193805/wiki/89480
+  evidence: "Synapse REST API, read 2026-11-28 without a login (https://repo-prod.prod.sagebase.org/repo/v1/entity/syn3193805/wiki/<id>).
+    Overview page 89480 (https://www.synapse.org/#!Synapse:syn3193805/wiki/89480, modified 2016-09-16) - 'The datasets will be
+    freely available both during and after the challenge.'; 'Please note that after the on-site workshop, the challenge dataset
+    are still open to public. You are also very welcome to submit your results to our evaluation system, and the results will
+    be ranked in the leaderboards. We will appreciate your quote of our website
+    (https://www.synapse.org/#!Synapse:syn3193805/wiki/89480) if you use the dataset outside of this challenge.' Challenge
+    Overview 217752 - 'another set of 50 clinically acquired pelvic images of cervical cancer patients in which the uterus,
+    bowel, bladder and rectum have been manually labeled'. Data page 217753 (modified 2015-04-16) - 'All scans were acquired
+    for routine clinical care: ... the cervix images were acquired from CT scanners at the Erasmus Medical Center (EMC) Cancer
+    Institute in Rotterdam. All datasets have been manually labeled by trained raters and reviewed for label accuracy by a
+    radiologist or radiation oncologist.'; 'Training data will be released at the conclusion of the challenge (with access
+    under the conditions of the data sponsors).'; 'We have already secured IRB approval, departmental approval, and medical
+    center approval for this data release.'; 'You need to join the challenge for the data access.' Rules page 218292 - seven
+    rules on entries, scoring and disqualification of entries; no data-use term. How to Participate 217754 - join button and
+    download instructions only. No page names a licence or any sponsor condition. Access objects: GET
+    /repo/v1/entity/{syn3193805,syn3378972,syn3546986}/accessRequirement - totalNumberOfResults 0 for each; GET
+    /repo/v1/entity/syn3378972/acl - resourceAccess READ and DOWNLOAD for principal 3324903 and four other principals,
+    administration for two (the folder is the files' ACL benefactor); GET /repo/v1/team/3324903 - name 'Segmentation Outside
+    the Cranial Vault 2015 Participants', description 'A team for people who have joined the challenge', canPublicJoin true.
+    Anonymous file-handle requests answer 403 'Anonymous users have only READ access permission.'"
+  tier: C
+  redistribution_ok: false           # not granted (no licence); nothing is redistributed
+  derivatives_ok: false              # not granted (no licence); training rests on the user-approved exception (permission)
+  commercial_ok: false               # not granted (no licence)
+  attribution: "Landman B, Xu Z, Iglesias JE, Styner M, Langerak TR, Klein A. MICCAI 2015 Multi-Atlas Labeling Beyond the
+    Cranial Vault - Workshop and Challenge, cervix data set (radiotherapy planning CTs and clinical delineations from the Erasmus
+    MC Cancer Institute, Rotterdam), Synapse syn3193805, https://www.synapse.org/#!Synapse:syn3193805/wiki/89480 (the
+    organisers ask that this website be quoted when the data are used outside the challenge); planes, windows and crops made
+    by us"
+  generator: null                    # labels = clinical delineations by a radiation oncologist ('The delineations were used in clinical practice')
+  needs_human: "Decided (user ruling 2026-11-28; docs/compliance.md section 5). (1) Licence: none is stated; the training data
+    were released 'with access under the conditions of the data sponsors' and no conditions were ever published. Used as a
+    user-approved exception to the tier-C 'unclear terms' rule, for this dataset only (not the abdomen part, whose 13 organs
+    amos22_ct, flare22, totalsegmentator_ct and word_organs already cover). license.permission records that there is NO
+    written permission; the ledger row is stamped on the user's instruction ('proceed to use BTCV-Cervix'). (2) Access (user):
+    join the challenge (team 3324903, open join) and download CervixRawData.zip version 2 only (source.download needs_human);
+    if joining shows any data-use terms, send them before downloading. (3) Never downloaded, extracted or read: Cervix.zip and
+    CervixRegData.zip (all data with the testing subjects, and the training-to-testing registrations) and anything under
+    RawData/Testing (fetch_config btcv_cervix). (4) Disclosure: the exception and the use go into the data disclosure
+    (docs/training_data_inventory.md) at merge, with the website citation the organisers ask for (attribution). (5) Benchmark
+    source (possible_source): open to challenge participants since 2015-04-15; the batch-5 screener lists GMAI-MMBench (96
+    cases) among the users of the cervix data, so every rendered slice is hash-deduplicated against the reference sets and the
+    whole case is dropped on a hit (docs/compliance.md section 4). (6) Labels: a missing organ delineation is unknown, never
+    absent (adapter docstring); at the member review check on the contact sheet how the small bowel is contoured (loops or a
+    bowel bag) and whether the uterus contour includes the cervix."
+  permission: "no written permission; user-approved exception, docs/compliance.md section 5 (2026-11-28)"
+split:
+  official:
+    train: "RawData/Training: 30 subjects, img/<id>-Image.nii.gz with label/<id>-Mask.nii.gz (Cervix page: 'Raw data are
+      separated into 30 training and 20 testing subjects.')"
+    test: "RawData/Testing: 20 subjects, images only ('the label files for the testing subjects are used for scoring the
+      submission, and thus not provided'). Official test material: never extracted (fetch_config btcv_cervix.extract.exclude)
+      and never opened (the adapter decides each case's split from its folder before any read, and adapter_args.test_ids,
+      copied from the member list, guards those ids wherever they sit). The registration data (RegData: every training subject
+      warped onto every testing subject, 30 x 20 = 600 pairs) carries testing-subject geometry and is never downloaded"
+  use: [train]
+  group_key: patient_id
+  notes: "One planning CT per subject, named by a 7-digit patient number, so group = subject id: the MSV-ID holdout (core's
+    group hash, holdout_frac 0.08, keyed by download_group btcv_cervix) holds out whole patients, and a reference-hash hit
+    drops the whole case (docs/compliance.md section 4). The page calls the training/testing division pseudo-random across
+    scanners ('Division of scans into training and testing cohorts was performed pseudo randomly such that data from all
+    scanners was included in both'). No other registry entry holds these patients: CTPelvic1K's sub-dataset 2 (pelvic-bone
+    masks of these CTs) is not registered; if it ever is, it must use holdout_namespace btcv_cervix. Organizer scope
+    (2026-10-19): official training material only."
+tasks:
+  - type: grounded_mask
+    label_source: "RawData/Training/label/<id>-Mask.nii.gz: one label map per case on the image grid (0 = background, 1-4 = the
+      four organs, adapter_args.mask_values), resliced to axial 2D; every DELINEATED organ present on the slice is outlined. An
+      organ not delineated in a case is unknown for that case, never absent: no item is built from its absence"
+  - type: grounded_box
+    label_source: "the box of one organ on the rendered axial slice from its label-map pixels: one box per organ; the small
+      bowel is mask-only (bowel loops, never boxed)"
+  - type: detection
+    label_source: "boxes of the boxable organs outlined on the rendered axial slice (the grounded_box boxes), K<=10; only
+      organs delineated in the case are ever targets"
+labels:
+  - native: bladder
+    target: urinary bladder
+    renderings: [bladder]
+    synonyms: []
+    field: "label value 1 (adapter_args.mask_values); filled by the drinking protocol ('patients were asked to drink 300 ml of
+      water on hour prior to treatment')"
+    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page, Synapse API copy read 2026-11-28: 'The
+      delineations were used in clinical practice and are provided for four structures that have all been renamed
+      consistently: (1) bladder (2) uterus (3) rectum (4) small bowel'; 'In the label images, these organs are labeled as
+      their associate numbers listed above.'); verify the value on the first label maps"
+  - native: uterus
+    target: uterus
+    renderings: []
+    synonyms: []
+    field: "label value 2; the only organ delineated in every scan ('Only the uterus delineations are given for all scans.'):
+      a case without it is skipped (adapter_args.required_values). Whether the contour includes the cervix is not stated:
+      check on the contact sheet"
+    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(2) uterus'; 'Only the uterus
+      delineations are given for all scans.'); verify on the first label maps"
+  - native: rectum
+    target: rectum
+    renderings: []
+    synonyms: []
+    field: "label value 3; missing in a few scans, like the bladder and the small bowel ('For a few scans, delineations of one
+      of the other organs are missing.'): unknown there, never absent"
+    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(3) rectum'); verify on the first label
+      maps"
+  - native: small bowel
+    target: small bowel
+    renderings: []
+    synonyms: [small intestine]
+    field: "label value 4; radiotherapy contours of the small bowel are drawn as bowel loops or as a bowel bag around the
+      planning region (unstated here): check on the contact sheet. Mask-only (adapter_args.mask_only_labels), and only slices
+      at or below the highest bladder / uterus / rectum voxel are used (adapter_args.superior_limit_values)"
+    provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(4) small bowel'); verify on the first
+      label maps"
+question:
+  options_name: anatomical structure
+  context: "An axial slice from a radiotherapy planning computed tomography scan of the human female pelvis"
+metadata:
+  medical_domain: [oncology, radiology, obstetrics & gynecology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null                        # intravenous contrast is not documented (the bladder is filled with water by the drinking protocol)
+  per_class_overrides: {}
+  provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: 'The dataset consists of planning CT
+    scans of cervical cancer patients that were in varying stages of the disease but that were all eligible for
+    radiotherapy. The CT scans consist of between 148 and 241 axial slices (depending on body size) of 512x512 voxels. Voxel
+    resolution was either 1.27x1.27 or 0.977x0.977, both with a slice thickness of 2.5mm.'; 'Most patients were scanned in
+    prone position using a belly board'; 'The images were all delineated by a trained radiation oncologist.');
+    https://www.synapse.org/#!Synapse:syn3193805/wiki/217753 (Data page: 'All scans were acquired for routine clinical care'
+    at the Erasmus MC Cancer Institute, Rotterdam). Female pelvis: cervical cancer patients with a uterus label in every scan.
+    Ages are not stated, so the context names no age group. Helical acquisition is not stated, so 'conventional ct' (as
+    prostate_aec_anatomy and word_organs). Domains: radiotherapy planning of cervical cancer (oncology), CT (radiology), the
+    uterus and cervix (obstetrics & gynecology). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml); body_part is free text"
+adapter: custom                      # data_engine/adapters/custom/btcv_cervix.py (module name = download_group; slicing in custom/organ_slices.py)
+adapter_args:
+  status: "WRITTEN 2026-11-28 from the Cervix page before any member name was seen (data_engine/adapters/custom/btcv_cervix.py;
+    tests tests/test_btcv_cervix_adapter.py, whose real-data test is skipped until the files exist). Layout, file names, label
+    values, HU storage and orientation are checked at the member review and on the contact sheet; the adapter refuses to run on
+    another layout (unparsed names, a missing label map, a training count other than expected_train_cases)"
+  root: RawData                      # <raw>/btcv_cervix/RawData/, written by data_engine.download --local after the member review (check the top folder on the member list)
+  split_dirs: {Training: train, Testing: test}   # decided from the folder name before any file of a case is opened
+  image_dir: img
+  label_dir: label
+  image_pattern: '^(?P<id>\d{7})-Image\.nii\.gz$'   # Cervix page: '/RawData/Training/img/0507688-Image.nii.gz'
+  label_name: '{id}-Mask.nii.gz'     # '/RawData/Training/label/0507688-Mask.nii.gz'
+  expected_train_cases: 30           # 'Raw data are separated into 30 training and 20 testing subjects': any other count raises
+  test_ids: []                       # guard: copy the 20 RawData/Testing ids from the member list; such an id is 'test' (never opened) wherever it sits
+  supine_ids: ["1577656", "1689606", "2609008", "5463446", "5681868", "6770262", "6798630"]   # Cervix page: scanned supine; every other subject prone ('Most patients were scanned in prone position using a belly board'); records carry patient_position
+  mask_values: {1: bladder, 2: uterus, 3: rectum, 4: small bowel}   # Cervix page: '(1) bladder (2) uterus (3) rectum (4) small bowel'; a voxel value outside these raises
+  required_values: [2]               # 'Only the uterus delineations are given for all scans': a case without uterus voxels is skipped and counted (skip:no_required_label)
+  anterior_posterior: [[1, 3]]       # [anterior value, posterior value]: in RAS the bladder centroid must lie anterior to the rectum centroid, else the case is skipped (skip:anterior_posterior)
+  mask_only_labels: [small bowel]    # bowel loops: outlined, never boxed (as word_organs intestine and pediatric_ct_seg bowel)
+  superior_limit_values: [1, 2, 3]   # slices above the highest bladder / uterus / rectum voxel are dropped, so every slice is pelvic (question.context) even where the small-bowel contour reaches into the abdomen
+  intensity: ct
+  hu_offset: 0                       # stored value + offset = HU; verify on the first volumes (a case without air below -500 HU is skipped)
+  ct_windows: [[40, 400], [50, 350], [60, 300], [40, 350]]   # [center, width] HU soft-tissue windows, one per slice from a seeded generator (as word_organs)
+  axes: [axial]
+  max_slices: 16                     # per case, evenly spaced over slices with >= min_area labelled px
+  min_area: 500
+  speck_area: 20
+  box_min_area: 50
+  workers: 6
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these patients (see split.notes)
+  render: "reorient to RAS (nibabel as_closest_canonical) and show axial slices in radiological convention (patient right on the
+    viewer's left, anterior up), never flipped left-right; prone scans then show the belly board at the top of the image. Check
+    on the contact sheet that the bladder lies anterior to the uterus and the rectum"
+  layout_evidence: "Cervix page (wiki 217790, Synapse API copy read 2026-11-28): 'Raw data are separated into 30 training and 20
+    testing subjects. /RawData/Training/ /RawData/Testing/ To access an image file, e.g., /RawData/Training/img/0507688-Image.nii.gz
+    To access an label file, e.g., /RawData/Training/label/0507688-Mask.nii.gz Note that the label files for the testing
+    subjects are used for scoring the submission, and thus not provided.' The member names were not seen (Synapse serves the
+    file only to team members); the leading '/' of the page's paths and any top folder above RawData are checked on the member
+    list"
+  expected_volume_format: "Cervix page: 'between 148 and 241 axial slices (depending on body size) of 512x512 voxels. Voxel
+    resolution was either 1.27x1.27 or 0.977x0.977, both with a slice thickness of 2.5mm'; check dtype, HU range, label values
+    and image/label affines on the first volumes"
+size_gb: 2.19
+notes: "BTCV-Cervix: 50 radiotherapy planning CTs of cervical cancer patients from routine care at the Erasmus MC Cancer
+  Institute, Rotterdam (148-241 axial slices of 512 x 512 voxels, 1.27 or 0.977 mm in plane, 2.5 mm slices, full-bladder
+  drinking protocol, mostly prone on a belly board, seven supine; fiducial markers implanted around the cervix). Four
+  clinical delineations by a trained radiation oncologist, renamed consistently by the organisers: bladder, uterus, rectum,
+  small bowel; the uterus is delineated in every scan and another organ is missing in a few. Only the 30 training subjects
+  are used; the 20 testing subjects (images only) and the registration data are never downloaded or read. Adds female pelvic
+  organs on planning CT to a mixture whose CT organ sets are mostly abdominal or male pelvic (prostate_aec_anatomy). The
+  abdomen part of the same challenge (30 + 20 Vanderbilt CTs, 13 organs) is not registered and is not covered by the
+  exception. MMBU-source evidence: 'BTCV' appears in the MMBU paper's Fig. 1 word cloud of datasets commonly used in VLM
+  evaluation sets (docs/mmbu_source_coverage.csv, context only) and the batch-5 screener names GMAI-MMBench among its users
+  (license.needs_human 5): possible_source. Hash-dedup every rendered slice against the reference sets before use and drop
+  the whole case on a hit (docs/compliance.md section 4). Batch-5 rank 60 (docs/registry_batch5_2026-11-27.md), approved by
+  the user on 2026-11-28."
