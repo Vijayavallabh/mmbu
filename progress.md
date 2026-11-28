@@ -1435,3 +1435,24 @@
     exited 128; they were not conflict checks. Merge for real, and abort if needed.
   - Usage limits stopped the obgyn verify, the round-2 orthoandro verify and the ortho fix (workflows gave up after two
     resets). Relaunched as workflow wn5qliflw: ortho fix then verify, obgyn verify, orthoandro verify.
+- 2026-11-28 18:10 DIAGNOSIS + PRE-REGISTERED RULE (format polish), committed before any result.
+  - Cause of the 0.8B Pass-2 failures: kd98's flat_metadata_object answers (304 of 2,654 MSV items) put
+    perception_rationale INSIDE predicted_metadata and drop one closing brace, so the parser's last complete object is
+    the unwrapped inner one.
+  - Likely data causes, both in data_engine/tasks/build.py:
+    - training prompts list the requested fields alphabetically (`fields = sorted(...)`), while the harness replica
+      (and presumably the hidden test) lists them in the brief order (official_parse.PASS2_FIELDS);
+    - the rationale pool has only 2 sentences (43k rows each), so the rationale reads like another field.
+  - Experiment polish_t3_08b_kd98:
+    - start from the kd98_t3_08b_v8 export;
+    - data: 1 epoch over v8's 86,442 metadata rows rewritten into the brief order (prompt field lists and target key
+      order), with rationales drawn from a varied 20-sentence pool, plus 86,442 Pass-1 rows sampled from v8 (seed 0)
+      as replay;
+    - lr 1e-5, GPU 0. No dev access before the rule below is applied on MSV.
+  - ADOPT as the best 0.8B checkpoint only if ALL hold:
+    - (1) MSV v1cu_meta strict parse failures <= 2.0% (kd98: 11.45%);
+    - (2) MSV v1cu_f strict >= 68.24 (kd98 69.24 minus 1.0);
+    - (3) MSV v1cu_meta strict accuracy >= 86.53 (kd98);
+    - (4) only if (1)-(3) hold: one dev run (section 2 (e), checkpoint selection) with base > 0.2866 (kd97, the
+      current best).
+    - If (1) fails, the fix moves into v9 data (brief field order and a varied rationale pool) without polish.
