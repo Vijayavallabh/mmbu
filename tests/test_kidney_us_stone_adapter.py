@@ -130,5 +130,6 @@ def test_registry_entry():
     assert a["root"] == ROOT and a["folder_labels"] == {"Normal": "Normal", "stone": "Stone"}
     assert a["expected_counts"] == {"Normal": 4414, "Stone": 5002} and a["near_dup_tiers"] == [[0.22, None]]
     assert a["banner_reference"] == "stone/Stone_1098.JPG" and 0.4 < a["banner_min_ncc"] < 0.9
-    assert ENTRY["training_hold"]["since"] == "2026-11-27" and "patient" in ENTRY["training_hold"]["reason"]
+    # rejected on user instruction 2026-11-28 (labels readable from export artefacts; raw and cache deleted)
+    assert ENTRY["training_hold"]["since"] == "2026-11-28" and ENTRY["training_hold"]["reason"].startswith("REJECTED")
     assert ENTRY["mmbu_source_risk"] == "possible_source" and not a["status"].startswith("PROPOSED")
