@@ -1489,3 +1489,18 @@ fassd:
     # names have their own globs (audit fix 2026-11-27).
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "val/*", "*/val/*", "Val/*", "*/Val/*", "*VAL*",
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
+otitismediakpj:
+  extract:
+    manual_reviewed: false
+    # OtitisMediaKPJ (registry otitismediakpj_diagnosis; training entry on the user's 'yes' of 2026-11-28, which replaces the
+    # batch-5 checklist item-7 MSV-OOD default for this dataset): figshare 33127385 v1 Dataset.zip (file 67138391, 65,452,097
+    # bytes, md5 9aacbbf6...). figshare answers this server (HEAD 2026-11-28: 302 to figshare storage), so the file is placed
+    # in raw/otitismediakpj/_downloads/ through the downloader's own ledger gate (assert_download_allowed + fetch_http on the
+    # registered ref), then `uv run python -m data_engine.download --local otitismediakpj_diagnosis` checks bytes and md5 and
+    # writes Dataset.zip.members.txt; nothing is extracted before that list has been compared with these rules and
+    # manual_reviewed set to true. The record mentions no split, so the globs are guards written before any member name was
+    # seen: a test- or validation-named member is never written, nor macOS metadata. The validation globs match only a path
+    # component that STARTS with val / Val / VAL (the Chile ear review found '*valid*' also matching a combined
+    # 'Training-validation' pool); the member review checks every name for other split words (train, eval, hold, fold).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]

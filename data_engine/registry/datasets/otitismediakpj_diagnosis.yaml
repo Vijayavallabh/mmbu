@@ -1,0 +1,177 @@
+# OtitisMediaKPJ (Zaka Ur Rehman; KPJ Healthcare Specialist Hospitals, Malaysia): 793 de-identified otoscopic images from a
+# digital video otoscope in six diagnostic classes (acute otitis media, chronic active otitis media without cholesteatoma,
+# chronic inactive otitis media, chronic otitis media with cholesteatoma, otitis media with effusion, normal tympanic
+# membrane). One label space. Registered 2026-11-28 as a TRAINING entry on the user's instruction ("yes" of 2026-11-28 to
+# training on OtitisMediaKPJ; it replaces the batch-5 checklist item-7 default, which kept this set on the MSV-OOD candidate
+# list: docs/registry_batch5_2026-11-27.md rank 31 and item 7). Primary sources only: the figshare record API
+# https://api.figshare.com/v2/articles/33127385 (licence, file, size, md5, description), the DataCite record of
+# doi:10.6084/m9.figshare.33127385.v1 (rights), an HTTP HEAD on the file's download URL (302 to figshare storage), and the
+# Kaggle API metadata of the author's Kaggle copy (datasets/view and datasets/metadata: licence, versions, sources; read with
+# the team token through data_engine.fetchers.kaggle_token, metadata only, no file). No paper is linked from either record
+# and a web search for the dataset name (2026-11-28) found none.
+id: otitismediakpj_diagnosis
+name: "OtitisMediaKPJ (KPJ Healthcare, Malaysia) - digital video otoscopy: five otitis media diagnoses (acute, chronic active, chronic inactive, with cholesteatoma, with effusion) and normal tympanic membrane"
+version: "figshare article 33127385, version 1 (doi:10.6084/m9.figshare.33127385.v1, published 2026-07-31): one file Dataset.zip,
+  65,452,097 bytes, md5 9aacbbf68bff154ba75d0fed83e46c91 (supplied and computed md5 agree). The same images are on Kaggle as
+  zakaurrehmanmmu/otitismediakpj-otoscopic-dataset-for-otitis-media version 1 (created 2026-01-09; not a ref)"
+mmbu_source_risk: possible_source
+source:
+  url: https://figshare.com/articles/dataset/OtitisMediaKPJ_Otoscopic_Dataset_for_Otitis_Media/33127385
+  paper: null                        # no article linked from the figshare or Kaggle record; none found by a web search (2026-11-28)
+  download_group: otitismediakpj
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/67138391
+      filename: Dataset.zip
+      bytes: 65452097
+      md5: 9aacbbf68bff154ba75d0fed83e46c91
+      size_gb: 0.065
+      note: "The record's only file (figshare file id 67138391, mimetype application/zip; size and md5 from the record API,
+        read 2026-11-28; supplied and computed md5 agree). Open download, no login: HEAD 2026-11-28 answered HTTP 302 to
+        figshare's storage host, which this server reaches. LIST-FIRST group (fetch_config otitismediakpj.extract
+        manual_reviewed): the record mentions no split, but no member name had been seen at registration, so the file is
+        placed in raw/otitismediakpj/_downloads/ through the downloader's own ledger gate (assert_download_allowed and
+        fetch_http on this ref), `uv run python -m data_engine.download --local otitismediakpj_diagnosis` checks bytes and md5
+        and writes Dataset.zip.members.txt, and nothing is extracted until that member list has been compared with fetch_config
+        otitismediakpj.extract.exclude and manual_reviewed has been set to true there."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), applied as the stricter of
+    two licences the same author set on the same 793-image release: the figshare record (the download source) is CC BY 4.0 and
+    the author's Kaggle copy is CC BY-NC-SA 4.0: attribution, non-commercial use only, adapted material under the same licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://api.figshare.com/v2/articles/33127385 (record of
+    https://figshare.com/articles/dataset/OtitisMediaKPJ_Otoscopic_Dataset_for_Otitis_Media/33127385, read 2026-11-28) - license
+    {'value': 1, 'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'}; author Zaka Ur Rehman (ORCID
+    0000-0003-1341-6366); funding 'KPJU/KPJRC/GRANT/2024/01(CRGS8)'; published 2026-07-31; description: 'a curated and clinically
+    validated otoscopic image dataset collected during routine ENT consultations at selected KPJ Healthcare Specialist Hospitals
+    using a digital video otoscope', 793 images 'each independently reviewed and annotated by expert ENT specialists', 'Ethical
+    approval for data collection and usage was granted by the KPJ Research Ethics Committee (Reference: KPJ/051/24).'
+    https://api.datacite.org/dois/10.6084/m9.figshare.33127385.v1 (read 2026-11-28) - rightsList 'Creative Commons Attribution
+    4.0 International' (rightsIdentifier 'cc-by-4.0'). Kaggle copy https://www.kaggle.com/datasets/zakaurrehmanmmu/otitismediakpj-otoscopic-dataset-for-otitis-media
+    (Kaggle API, read 2026-11-28, metadata only) - datasets/view: licenseName 'CC BY-NC-SA 4.0', ownerName and creatorName
+    'Zaka Ur Rehman', isPrivate false, currentVersionNumber 1, versions [{versionNumber 1, creationDate '2026-01-09T02:58:13Z',
+    versionNotes 'Initial release', status 'Ready'}], totalBytes 65,991,328, the same description text as figshare;
+    datasets/metadata: licenses [{'name': 'CC-BY-NC-SA-4.0'}], userSpecifiedSources 'The dataset was sourced directly from
+    routine otoscopic examinations performed at KPJ Tawakkal KL Specialist Hospital and affiliated KPJ centers (Ampang Puteri,
+    Rawang, Klang). All images were captured using digital video otoscopes during real patient consultations with informed
+    consent.' Neither record states any term beyond its licence name (no no-derivatives, no-AI-training or
+    no-redistribution clause, no extra agreement); the images are the authors' own clinical recordings (no third-party image
+    source named)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Rehman, Zaka Ur (2026). OtitisMediaKPJ: Otoscopic Dataset for Otitis Media. figshare. Dataset.
+    https://doi.org/10.6084/m9.figshare.33127385.v1 (CC BY 4.0); Kaggle copy
+    https://www.kaggle.com/datasets/zakaurrehmanmmu/otitismediakpj-otoscopic-dataset-for-otitis-media (CC BY-NC-SA 4.0, the
+    licence applied); images from KPJ Healthcare Specialist Hospitals, Malaysia (KPJ Research Ethics Committee KPJ/051/24)"
+  generator: null                    # labels = ENT specialists' diagnoses ('each independently reviewed and annotated by expert ENT specialists')
+  needs_human: "Advisory, not a block (decided). (1) Licence: tier B, CC BY-NC-SA 4.0 applied over the figshare record's
+    CC BY 4.0; the user's 'yes' of 2026-11-28 to training on this set also approved this licence record (ledger row stamped
+    in that session). The ShareAlike-mixing decision of 2026-11-27 (docs/compliance.md section 5) covers NC-SA entries.
+    (2) Benchmark source (possible_source): the Kaggle copy's version 1 was public before the MMBU cutoff of 2026-06-04 (the
+    user checked the version history, 2026-11-27; the Kaggle API gives creationDate 2026-01-09 for version 1, while its first
+    DOI, 10.34740/kaggle/dsv/14440136, dates from 2026-07-29), so MMBU may hold these images: hash-dedup every training image
+    against the reference sets before use (docs/compliance.md section 4), chile_ear_test included; hits are dropped.
+    (3) It was an MSV-OOD candidate (candidates.csv role msv_ood) and is now a training entry, so it no longer serves as an
+    out-of-distribution benchmark."
+  permission: null
+split:
+  official:
+    train: "No official split expected: the figshare and Kaggle records describe 793 images in six classes and mention no
+      split (verify on download)"
+    test: none
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "PROPOSED (verify on download). No patient, ear or exam id is published, and the record says the images were
+    'preprocessed to ensure consistency, including standardization of image resolution and illumination normalization', so
+    copies of one exam (re-captures, re-normalized or augmented copies) are expected: group = union-find cluster over
+    near-duplicate links (long-hash distance and thumbnail difference, as chile_ear_imagery), calibrated on this release;
+    clusters whose members carry different labels are dropped and counted. Organizer scope (2026-10-19): official training
+    material only (here: all of it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class of each image in Dataset.zip (folder or file naming unverified); one label per image, the ENT
+      specialists' diagnosis"
+labels:
+  - native: "Acute Otitis Media (AOM)"
+    target: acute otitis media
+    renderings: [acute otitis media]
+    synonyms: [AOM]
+    field: "class name as listed in the record description; the archive's folder naming is unverified: update this native
+      to the verbatim archive string on download"
+    provenance: "https://api.figshare.com/v2/articles/33127385 (description, list of the six diagnostic classes: 'Acute Otitis
+      Media (AOM)'); the same list in the Kaggle copy's description (Kaggle API datasets/view, 2026-11-28)"
+  - native: "Chronic Active Otitis Media without Cholesteatoma (CAOM)"
+    target: chronic active otitis media without cholesteatoma
+    renderings: [chronic active otitis media without cholesteatoma, chronic active otitis media]
+    synonyms: [CAOM]
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Chronic Active Otitis Media without Cholesteatoma
+      (CAOM)'); Kaggle copy description (2026-11-28)"
+  - native: "Chronic Inactive Otitis Media (CIOM)"
+    target: chronic inactive otitis media
+    renderings: [chronic inactive otitis media]
+    synonyms: [CIOM]
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Chronic Inactive Otitis Media (CIOM)'); Kaggle copy
+      description (2026-11-28)"
+  - native: "Chronic Otitis Media with Cholesteatoma (COMC)"
+    target: chronic otitis media with cholesteatoma
+    renderings: [chronic otitis media with cholesteatoma, cholesteatoma]
+    synonyms: [COMC]
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Chronic Otitis Media with Cholesteatoma (COMC)');
+      Kaggle copy description (2026-11-28)"
+  - native: "Otitis Media with Effusion (OME)"
+    target: otitis media with effusion
+    renderings: [otitis media with effusion]
+    synonyms: [OME]
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Otitis Media with Effusion (OME)'); Kaggle copy
+      description (2026-11-28)"
+  - native: "Normal Tympanic Membrane"
+    target: normal tympanic membrane
+    renderings: [normal tympanic membrane, normal]
+    synonyms: []
+    field: "class name as listed in the record description (archive naming unverified)"
+    provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'Normal Tympanic Membrane'); Kaggle copy description
+      (2026-11-28)"
+question:
+  options_name: "diagnosis"          # the record calls the six classes 'clinically relevant diagnostic classes'
+  context: "A color digital video otoscope image of the human tympanic membrane and external ear canal"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Digital video otoscopy (the record names no device model). The paper taxonomy has no otoscopy entry;
+    mapped to white-light endoscopy as chile_ear_imagery and otomatch_eardrum (MMBU Fig. 9 lists white-light endoscopy under
+    otolaryngology; the taxonomy also files colposcopy, another examination with an external optical device, under endoscopy)"
+  specimen: homo sapiens
+  body_part: ear
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://api.figshare.com/v2/articles/33127385 (description: 'collected during routine ENT consultations at
+    selected KPJ Healthcare Specialist Hospitals using a digital video otoscope'); Kaggle API datasets/metadata
+    userSpecifiedSources ('All images were captured using digital video otoscopes during real patient consultations');
+    arXiv 2606.06696v2 Fig. 9 (domain and submodality rings) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: custom                      # proposed data_engine/adapters/custom/otitismediakpj.py (module name = download_group)
+adapter_args:
+  status: "PROPOSED: verify on download. No adapter yet. Dataset.zip layout unknown (expected one folder per class, 793
+    images in all, no split)"
+  root: "<raw>/otitismediakpj (extracted into the group folder after the member review)"
+  label_values: "set from the real folder (or file) names on download, each mapped to one of the six natives; the adapter
+    raises on any unmapped name"
+  expected_total: 793                # record description; per-class counts are not published
+  group_from: "near-duplicate union-find over all images (near_dup_tiers.tiered_pairs; tiers calibrated on this release)"
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 0.065
+notes: "793 otoscopy images from routine ENT consultations at KPJ Tawakkal KL Specialist Hospital and affiliated KPJ centres
+  (Ampang Puteri, Rawang, Klang), Malaysia, taken with digital video otoscopes, each reviewed and annotated by ENT
+  specialists; resolution standardized and illumination normalized by the authors. Adds six otitis media classes that the
+  training mixture lacks (chile_ear_imagery has only 'chronic otitis media', otomatch_eardrum only effusion, normal and
+  tube); ENT scored 0% on 68 public-dev items (docs/registry_batch5_2026-11-27.md section 1). Moved from the MSV-OOD
+  candidate list to training by the user (2026-11-28). MMBU-source evidence: the Kaggle copy was public from 2026-01-09,
+  before the MMBU cutoff; not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets before
+  use (docs/compliance.md section 4)."
