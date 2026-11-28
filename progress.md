@@ -1511,3 +1511,33 @@
   - the archive was deleted again (logged; the group stays RAW_RELEASED).
   - This unlocks FOCUS (rank 66) and fetal head biometry (rank 43) once the user downloads them (round 3, Zenodo).
   - Usage limit hit again around 20:45 (reset 22:10).
+- 2026-11-28 23:00 obgyn merged (9e75e51) and pushed; ./init.sh 2324 passed, 29 skipped.
+  - Round-2 orthoandro verify (wn5qliflw): FAIL.
+    - SegSperm: 9 of 38 holdout frames are overlapping 512-px crops of training video frames (shift up to about
+      400 px, overlap >= 15%).
+    - 11 byte-identical training pairs carry two different masks. Coordinator decision: drop both copies; the one pair
+      with identical masks keeps one record.
+    - Fix and re-verify: workflow w8zssbevb (a fresh fixer, because workflow agents' transcripts cannot be resumed by
+      message).
+  - CTPelvic1K (pre-existing, NEEDS USER RULING): its official val/test include 41 MSD Task10 imagesTr scans and 14
+    KiTS19 scans that msd_task10_colon and kits23 train on. Option: a ctpelvic1k_test exclusion, as for
+    ChestX-Det/NIH (compliance section 4).
+  - Coordinator decisions for the hold lifts (workflow wny81ffta: finisher, then independent verifier per group):
+    - RAM: merge the verified builder branch plus e12f80a. The TUOMC hands come back in (TUOMC = RAM-H1200 internal
+      centre HU2; the reversal was told to the user at 07:16; the RAM branch still skipped them). The ram_test drop
+      list is wired as training_exclude in all five entries. The 5 remaining RAM-W600 cross-task patients (12 ids,
+      56 erosion records) are dropped as whole groups. Then the holds lift.
+    - Chile: the one training cluster inside the adapter's near-duplicate tiers of a testing frame, which the hash
+      rule kept, is dropped as well. The 160 testing frames are re-staged for this, within the same approved
+      reference-only purpose, then deleted again. The denominator wording is fixed (46 of 84 training clusters,
+      49 of 87 overall). Then the hold lifts.
+    - MHSMA: candidate-side 1-3 px shift and centre-64 variants in the dedup (option a), calibrated, then the four
+      holds lift.
+  - Workflow wzbu7l8bh: M&Ms adapters (training split only), and EndoVis 2018 RSS + 2017 KBD registered with
+    approved ledger rows (organizer permission). The coordinator downloads from the private MEGA links afterwards.
+  - Workflow waldc2gys: v9 BASE data, built like v8 (base, then extensions): the v8 recipe (dihedral 0.3), the
+    generator fix 5d33af1, 14 reference sets (plus chile_ear_test, ram_test, fpdb_test), and every non-held
+    registry-v1 entry not yet in v8. Extension 1 follows about 2026-11-29/30 (the holds above, the permission builds,
+    segsperm/ctpelvic1k, ortho), extension 2 on 2026-12-01.
+  - GPUs 0, 1, 2 and 7 are idle; GPUs 3-6 hold a Qwen3-235B vLLM server that is not ours (left alone). v9 training
+    starts on the v9 data.
