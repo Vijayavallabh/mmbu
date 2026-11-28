@@ -3,7 +3,9 @@ user approval 2026-11-28): the member selection (the 160 Datos/Testing frames, n
 the checked local RAR into the reference-only folder (no other member's data is read out of the archive; the archive must
 be the one data_engine.download --local checked), the folder lying outside the adapter root, the 'images' kind of
 build_reference_hashes on that layout, the staging entry point (explicit spec, TEST_SPLIT_SETS untouched), the npz checks,
-the overlap attribution (which must agree with build_shards' Deduper) and the near-duplicate tier count."""
+the overlap attribution (which must agree with build_shards' Deduper), the near-duplicate tier count, the linked clusters
+the hash rule keeps (the ids file of chile_ear_imagery's registry training_exclude: training group ids only) and the
+exclusion check (exactly the listed groups go)."""
 import contextlib
 import hashlib
 import json
@@ -277,6 +279,77 @@ def test_tier_links_find_frames_of_one_video(tmp_path):
     texture(12, size=(105, 120)).save(other)
     lt, lr, per_tier = S.tier_links([str(test)], [str(near), str(other)])
     assert lt == {0} and lr == {0} and sum(per_tier.values()) >= 1
+
+
+# ---- the linked clusters the hash rule keeps: NEARDUP_IDS, the registry training_exclude -------------------------------
+G1, G2, G3 = f"{TRAIN}/Normal/n1.jpg", f"{TRAIN}/Normal/n3.jpg", f"{TRAIN}/Earwax plug/e1.jpg"
+
+
+def test_near_dup_counts_list_the_linked_clusters_the_rule_keeps(tmp_path, monkeypatch):
+    """Cluster G1 holds a copy of a testing frame (the hash rule drops it) and an unrelated frame, G2 a frame that only
+    the tiers link (tier_links stubbed: the adapter's tiers reach beyond the rule's cutoff), G3 an unrelated frame: the
+    kept ids are exactly G2, counted on both holdout sides, and the ids file holds training group ids only."""
+    ref, out, raw = tmp_path / "ref", tmp_path / "out", tmp_path / "raw"
+    images = _ref(ref, monkeypatch)
+    B.build_test_split_spec(S.SET_NAME, ("images", F.ENTRY, str(ref), F.IMAGE_GLOB), out_dir=out, workers=1)
+    index = RefIndex.load([out / f"{S.SET_NAME}.npz"])
+    frames = {G1: images[F.member_names()[2]], f"{TRAIN}/Normal/n2.jpg": texture(901, size=(105, 95)),
+              G2: texture(902, size=(105, 95)), G3: texture(903, size=(105, 95))}
+    for rel, im in frames.items():
+        (raw / rel).parent.mkdir(parents=True, exist_ok=True)
+        im.save(raw / rel, quality=95)
+    train = [{"dataset_id": F.ENTRY, "group": rel, "image": str(raw / rel), "relpath": rel} for rel in frames]
+    cluster = {G1: G1, f"{TRAIN}/Normal/n2.jpg": G1, G2: G2, G3: G3}
+    cache = [{**r, "group": cluster[r["relpath"]], "split": "holdout" if r["relpath"] == G3 else "train"} for r in train]
+    monkeypatch.setattr(S, "tier_links", lambda test, tr, tiers=S.NEAR_DUP_TIERS: ({0, 1}, {0, 2}, {"0.3/None": 2}))
+    got, kept = S.near_dup_counts(index, ref, cache, workers=1, train=train)
+    assert kept == [G2] and got["testing_frames"] == 8 and got["training_frames_linked"] == 2
+    assert (got["cache_groups"], got["cache_groups_with_a_linked_frame"], got["of_which_dropped_by_the_rule"],
+            got["of_which_kept_by_the_rule"], got["cache_records_in_linked_groups"]) == (3, 2, 1, 1, 3)
+    assert S.near_dup_counts(index, tmp_path / "empty", cache, workers=1, train=train)[1] is None    # frames deleted
+    assert S.near_dup_counts(index, ref, None, workers=1, train=train)[1] is None                   # no cache
+    ids = tmp_path / "ids.json"
+    d = S.write_neardup_ids(kept, ids)
+    text = ids.read_text()
+    assert json.loads(text) == d and d["ids"] == [G2] and d["pattern"] == S.TRAINING_EXCLUDE_PATTERN
+    assert "Datos/Testing" not in text and d["set"] == S.SET_NAME and d["entry"] == F.ENTRY
+    with pytest.raises(ValueError, match="refused"):                    # a testing member is never written
+        S.write_neardup_ids([G2, F.member_names()[0]], tmp_path / "bad.json")
+    assert not (tmp_path / "bad.json").exists()
+
+
+def test_training_exclude_pattern_finds_the_group_of_every_record():
+    """build_shards._ids_in with the pattern finds a record's group id (and its own relpath) in group / relpath /
+    image_source, for every class folder and prefix; testing paths and mismatched prefixes never match."""
+    import re
+    from data_engine.build_shards import _ids_in
+    pat = re.compile(S.TRAINING_EXCLUDE_PATTERN)
+    for folder, p in F.CLASSES.items():
+        g, rel = f"{TRAIN}/{folder}/{p}3.jpg", f"{TRAIN}/{folder}/{p}117.jpg"
+        assert _ids_in({"group": g, "relpath": rel, "image_source": f"/raw/chile_ear/{rel}"}, pat) == {g, rel}
+        assert pat.fullmatch(g) and not pat.search(f"Datos/Testing/{folder}/{p}3.jpg")
+    assert not pat.fullmatch(f"{TRAIN}/Normal/o3.jpg") and not pat.fullmatch(f"{TRAIN}/Normal/n0.jpg")
+
+
+def test_exclusion_check_drops_exactly_the_listed_groups(tmp_path, monkeypatch):
+    from data_engine import build_shards as BS
+    lists = tmp_path / "fetch_lists"
+    lists.mkdir()
+    ids = lists / S.NEARDUP_IDS.name
+    S.write_neardup_ids([G2], ids)
+    monkeypatch.setattr(BS, "FETCH_LISTS", lists)
+    entry = {"id": F.ENTRY, "training_exclude": {"ids_file": ids.name, "pattern": S.TRAINING_EXCLUDE_PATTERN}}
+    recs = [{"dataset_id": F.ENTRY, "group": g, "relpath": rel, "split": s, "image_source": f"/raw/chile_ear/{rel}"}
+            for g, rel, s in ((G2, G2, "train"), (G2, f"{TRAIN}/Normal/n17.jpg", "train"), (G1, G1, "train"),
+                              (G3, G3, "holdout"))]
+    got = S.exclusion_check(entry, recs, ids)
+    assert got == {"ids": 1, "train": {"records": 3, "groups": 2, "records_excluded": 2, "groups_excluded": 1},
+                   "holdout": {"records": 1, "groups": 1, "records_excluded": 0, "groups_excluded": 0}}
+    S.write_neardup_ids([G2, f"{TRAIN}/Normal/n99.jpg"], ids)             # a listed group that nothing drops
+    with pytest.raises(ValueError, match="1 of the 2 listed"):
+        S.exclusion_check(entry, recs, ids)
+    with pytest.raises(ValueError, match="training_exclude is not"):
+        S.exclusion_check({"id": F.ENTRY}, recs, ids)
 
 
 def test_ear_entries_are_the_other_ear_entries():
