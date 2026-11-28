@@ -1,0 +1,78 @@
+# EndoVis 2017 Kidney Boundary Detection Sub-Challenge (MICCAI 2017; Intuitive Surgical): the visible outer edge of the
+# kidney, hand-labelled on left-camera frames of a da Vinci Xi stereo laparoscope during porcine partial nephrectomies.
+# One label space (kidney boundary).
+# Registered 2026-11-28 (workflow label pendingreg) as a USER-DROP entry: frames AND training labels come only from the
+# sub-challenge Downloads page (grand-challenge.org login, joined sub-challenge, signed EndoVis rules; HTTP 403
+# anonymously). Use is covered by the organizers' written permission (license.permission; docs/permission_emails_2026-11-28.md
+# draft 5). TRAINING DATA ONLY.
+# The KiBo-Net repository named by the sub-challenge Home page (github.com/ghattab/kidney-edge-detection, CC BY-NC-SA 4.0,
+# head commit dd85d5351b3a53006f825a5000926e8863521c4b of 2019-12-13) publishes boundary labels, but its tree (GitHub API,
+# read 2026-11-28; names and sizes only) holds exactly the OFFICIAL TEST labels: labels/ and processed_labels/
+# kidney_dataset_1..15 ground_truth/frame100-frame149 (the '15x 50-frames' test sequences that follow each training
+# sequence) and kidney_dataset_16..20 frame000-frame149 (the '5 new 150-frames test sets'). It is therefore NOT a ref and
+# nothing was fetched from it except README.md and EVAL.md (documentation); see notes.
+# Primary sources read 2026-11-28: the sub-challenge pages (Home, Data, Submission; Downloads 403), the EndoVis
+# Registration_Rules page and rules PDF, the KiBo-Net repository README and tree at dd85d535, the Europe PMC record of the
+# challenge paper (Hattab et al., Int J CARS 2020; the full text is not open access and was not read) and the open-access
+# follow-up by Arnold et al. (BMC Med Imaging 2021, PMC8340540). No data file was seen (gated).
+id: endovis2017_kbd
+name: "EndoVis 2017 Kidney Boundary Detection Sub-Challenge (official MICCAI 2017 release, Intuitive Surgical) - kidney boundary in porcine partial nephrectomy frames"
+version: "2017 challenge training release (15 x 100-frame sequences, 2 Hz); challenge paper Hattab et al., Int J CARS 15:379-387 (2020), doi:10.1007/s11548-019-02102-0"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://endovissub2017-kidneyboundarydetection.grand-challenge.org/
+  paper: https://doi.org/10.1007/s11548-019-02102-0
+  download_group: endovis2017_kbd
+  download:
+    - {method: grand-challenge, ref: "https://endovissub2017-kidneyboundarydetection.grand-challenge.org/Downloads/", size_gb: null, note: "Official release only (frames and the training labels). The Downloads page answers HTTP 403 'Forbidden' when not logged in (rechecked 2026-11-28); access needs a grand-challenge.org account, joining the sub-challenge and a signed copy of the EndoVis rules, or a transfer from the organizers under their written permission. USER DROP: a team member places the TRAINING archive(s) only (the 15 x 100-frame sequences with their boundary labels), unopened and with their original names, in /home/prachh/work/mmbu/raw/endovis2017_kbd/_downloads/; never the test sequences (the 15 x 50-frame continuations and the 5 x 150-frame sets, images or labels). `uv run python -m data_engine.download --local endovis2017_kbd` then hashes each file and writes <archive>.members.txt; nothing is extracted before that list has been compared with fetch_config endovis2017_kbd.extract and manual_reviewed set to true there. Archive names, sizes and checksums are not visible without access: record them on arrival. The KiBo-Net GitHub repository holds the official TEST labels and is never a ref (file header)."}
+license:
+  terms: "EndoVis challenge rules (no named licence) for the challenge frames and training labels. Data access requires joining the sub-challenge and a signed copy of the rules. Rule 1 limits registered teams to use 'only in the scope of the challenge', with no passing to third parties, no publication and no commercial use, and says the data will afterwards be 'made publicly available for non-commercial use'. The KiBo-Net repository's CC BY-NC-SA 4.0 covers that repository (code, test labels, results), not the challenge frames or training labels."
+  url: https://endovis.grand-challenge.org/Registration_Rules/
+  evidence: "https://endovis.grand-challenge.org/Registration_Rules/ (read 2026-11-28) - 'By registering, you agree and accept all the challenge rules.' and 'To receive access to the data of the subchallenges you have to first send a signed version of the challenge rules to the subchallenge organizers.' The linked rules (https://www.dropbox.com/s/t2iimyrdg43qiio/EndoVis_Rules.pdf, re-read 2026-11-28), rule 1 - 'By registering, each team agrees to use the provided data only in the scope of the challenge and neither pass it on to a third party nor use it for any publication or for commercial uses. After the challenge and the challenge paper submission the data will be made publicly available for non-commercial use.'; rule 4 - 'The test data has not been used for training the method.' Sub-challenge Home page - 'we have provided 15x 100-frames video sequences, sampled at 2 Hz, where the kidney boundary is manually extracted by a trained team'; 'The winner of this challenge will be rewarded with a $1000 prize from Intuitive Surgical'; links the paper and 'The associated GitHub repo' (no licence for the data). .../Downloads/ - HTTP 403 when not logged in (2026-11-28). https://github.com/ghattab/kidney-edge-detection README @ dd85d5351b3a53006f825a5000926e8863521c4b - 'This work is available under an Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).' (GitHub API license: 'other'); Europe PMC abstract of PMID 31828502 - 'All source code, reference data, models, and evaluation results are openly available for download: https://github.com/ghattab/kidney-edge-detection/.' The repository's reference data are the test labels (file header), so this licence does not reach the training labels."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Hattab G, Arnold M, Strenger L, Allan M, Arsentjeva D, Gold O, Simpfendörfer T, Maier-Hein L, Speidel S. Kidney edge detection in laparoscopic image data for computer-assisted surgery. Int J Comput Assist Radiol Surg 15(3):379-387 (2020). doi:10.1007/s11548-019-02102-0; data: EndoVis 2017 Kidney Boundary Detection Sub-Challenge, Intuitive Surgical, https://endovissub2017-kidneyboundarydetection.grand-challenge.org/"
+  generator: null
+  needs_human: "Resolved at registration (2026-11-28): written permission from the data owner (see permission). Without it the entry is tier C (blocked): competition-only access (grand-challenge account, joined sub-challenge, signed EndoVis rules), rule 1 limits use to 'the scope of the challenge' with no third parties, publications or commercial use, and no licence is named for the frames and training labels."
+  permission: "Written permission from the EndoVis organizers (Max Allan, Intuitive Surgical), received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-28.md draft 5, which names the EndoVis 2017 Kidney Boundary Detection training data and asks for the official training frames and labels only, never the test data): training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence (CC BY-NC-SA 4.0), no redistribution of the data, citation and disclosure. Recorded on the user's report that all permission requests were approved; the reply text is archived when the user forwards it."
+split:
+  official:
+    train: "15 sequences x 100 frames with their boundary labels (Data page: 'The dataset we are providing will be made up of 15x 100-frames sequences of stereo camera images acquired from a da Vinci Xi robot during porcine partial nephrectomies')"
+    test: "15 x 50-frame sequences 'containing footage sampled immediately after each training sequence' and '5 full 150-frames sequences' (Data page) - never downloaded, extracted, opened or used. Their labels are public in the KiBo-Net repository (labels/ and processed_labels/: kidney_dataset_1..15 frame100-frame149, kidney_dataset_16..20 frame000-frame149): never fetched"
+  use: [train, val]
+  group_key: video_id
+  notes: "No official validation split: carve val by whole sequence. Frames are 2 Hz samples of one procedure ('we sample the frames from 30 Hz video at 2 Hz'), so consecutive frames are near duplicates: never split within a sequence. Each training sequence's test continuation starts right after its frame 099 (Data page: participants 'should exclude the corresponding training set when evaluating on one of the 50-frames sequences'); it is never used, so this does not leak into training, but MSV items from this entry must come only from the group-hash holdout of training sequences. Whether two sequences share an animal is not stated: merge sequences linked by near-duplicate hash clusters. Cross-entry: EndoVis 2017 RIS (endovis2017_ris_*) and 2018 RSS (endovis2018_rss) were also recorded by Intuitive Surgical in porcine nephrectomies on da Vinci Xi systems; hash-compare frames across the three download groups before the first build and keep any cross-entry cluster on one side of the holdout."
+tasks:
+  - {type: grounded_mask, label_source: "label image of each left frame: pixels of value 255 = the visible kidney boundary (Data page: 'In each frame we have hand labelled the visible border of the kidney, skipping regions where it is fully occluded by fat and other tissue' and 'This will extract the boundary for the kidney (label 255)'); a thin contour, drawn dilated (adapter_args.render)"}
+  - {type: grounded_box, label_source: "tight box around the value-255 boundary pixels of a frame (derived, not released)"}
+labels:
+  - {native: "kidney boundary", target: "kidney boundary", renderings: ["kidney boundary", "kidney edge", "outer edge of the kidney"], synonyms: ["kidney border", "kidney contour", "renal boundary"], provenance: "https://endovissub2017-kidneyboundarydetection.grand-challenge.org/Submission/ ('the value 255 at every pixel where you predict a kidney boundary'); .../Data/ ('the boundary for the kidney (label 255)'; 'hand labelled the visible border of the kidney'); .../ (Home: 'extracting the border/outer edge of the kidney'; 'the kidney boundary is manually extracted by a trained team')"}
+question:
+  options_name: "anatomical boundary"
+  context: "A color frame from the left camera of a robotic stereo laparoscope, recorded during a robot-assisted partial nephrectomy on a pig"
+metadata:
+  medical_domain: [surgery, urology]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: sus scrofa
+  body_part: kidney
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://endovissub2017-kidneyboundarydetection.grand-challenge.org/Data/ ('stereo camera images acquired from a da Vinci Xi robot during porcine partial nephrectomies') -> surgery and urology (partial nephrectomy), kidney, laparoscopy (robotic stereo laparoscope); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); specimen is the pig species name in the registry's Latin-binomial style (as endovis2017_ris_*)"
+adapter: custom
+adapter_args:
+  layout: "15 training sequences; per sequence the left and right frames, one label image per left frame and, as in the KiBo-Net README's sample input, a camera_calibration.txt. The KiBo-Net repository names its test-label folders kidney_dataset_<N>/ground_truth/frame<NNN>.png, so the training release probably uses kidney_dataset_<1-15>/ with frame000-frame099: confirm on the --local member list (not inspected; gated)."
+  crop: "Data page: 'To extract the 1280x1024 camera images from the video frames, crop the image from the pixel (320, 28)'. Apply it to frames that are 1920x1080 and to full-size label images; check the label size on receipt."
+  mask_values: {255: "kidney boundary"}
+  occlusion_label: "value 10 marks the boundary interpolated under an instrument (Data page: 'The only exception to this rule is instrument occlusion where we provide a separate labelling and interpolate over the occlusion'; 'the boundary for the kidney (label 255) rather than the instrument (label 10)'). It is not visible in the frame: set it to 0 for masks and boxes"
+  render: "the reference contour is about 1 px wide (the Data page offers skeletonization for wider training contours): dilate it to a visible line at the harness resolution before drawing the mask; choose the width at the contact-sheet check"
+  frames: "only frames 000-099 of sequences 1-15 belong to the training release; any frame numbered 100 or higher and any sequence 16-20 is test material, and fetch_config skips such names"
+  right_frames: "never read; fetch_config skips them"
+  group_from: "sequence folder (kidney_dataset_<N> expected), merged with any sequence it shares a near-duplicate hash cluster with (split.notes)"
+  never_read: "the KiBo-Net repository (labels/ and processed_labels/: official test labels; submissions/, allsubmissions.7z.*, network_weights/, analysis/): not a ref and never fetched; fetch_config skips its members and its archive name if one is dropped by mistake"
+  layout_evidence: "https://endovissub2017-kidneyboundarydetection.grand-challenge.org/Data/ and .../Submission/ (read 2026-11-28); KiBo-Net repository README and tree at dd85d5351b3a53006f825a5000926e8863521c4b (folder and file names only). Data not inspected (gated)."
+size_gb: null
+notes: "Recorded in pigs (porcine partial nephrectomy), not humans: specimen sus scrofa. Labelled by 'a trained team' (Home page) at Intuitive Surgical; the boundary is drawn only where visible ('skipping regions where it is fully occluded by fat and other tissue'). The task text of this registration said the KiBo-Net labels were public CC BY-NC-SA 4.0 training labels to fetch; the repository tree shows they are the official TEST labels (frame numbers 100-149 of sequences 1-15 and all 150 frames of 16-20, matching the Data page's test description), so they were not fetched and stay out of every route. The follow-up paper (Arnold M, Speidel S, Hattab G, BMC Med Imaging 21:119 (2021), PMC8340540) describes the set as '2250 images captured during porcine partial nephrectomies'. The challenge paper's full text (Springer, not open access) was not read. Single-label entry: the grounded tasks teach the name of the outlined boundary. Dedup against the reference sets before use (compliance section 4)."

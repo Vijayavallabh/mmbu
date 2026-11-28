@@ -2269,5 +2269,109 @@ busi:
     # official split exists (Data in Brief 2020), so the globs are guards written before any member name was seen: a test- or
     # validation-named member and macOS metadata are never written; validation globs match only a path component that STARTS
     # with val / Val / VAL. Check the list for other split words and for files outside the three class folders.
+# User-drop groups (registration 2026-11-28, workflow label pendingreg). Each data owner's written permission is recorded in
+# the registry YAML's license.permission and the ledger row is stamped; the files come only from a person. All seven groups
+# are LIST-FIRST: `uv run python -m data_engine.download --local <entry id>` hashes what a person placed in
+# raw/<group>/_downloads/ and writes <archive>.members.txt, and nothing is extracted before the coordinator has compared that
+# list with these rules and set manual_reviewed: true. Every glob below was written before any member name was seen
+# (2026-11-28): check each against the real list (false hits as well as misses) before setting manual_reviewed. The
+# validation globs match only a path component that STARTS with val / Val / VAL (the Chile ear review found '*valid*'
+# matching a combined 'Training-validation' pool). A loose file in _downloads/ that matches a glob stops the group unread.
+endovis2018_rss:
+  extract:
+    manual_reviewed: false
+    # EndoVis 2018 Robotic Scene Segmentation (registry endovis2018_rss; organizers' written permission, draft 5 of
+    # docs/permission_emails_2026-11-28.md). Drop: the TRAINING archives from the sub-challenge Downloads page (grand-challenge
+    # login, joined sub-challenge, signed EndoVis rules; or the organizers' own transfer), unopened, with their original names,
+    # into raw/endovis2018_rss/_downloads/. Never the test release: 4 sequences of 250 frames from other procedures (Data
+    # page), whose names may repeat the training sequence names (seq_1 ...), so the member review must place every sequence
+    # folder in the training release by its archive or top folder. Guards: test / validation names; frame numbers 149 and up
+    # (a training procedure has 149 labelled frames, Data page, so a higher number can only be a test frame); right-eye
+    # frames (unlabelled, never read: registry adapter_args.right_frames); macOS and Windows metadata. If the training
+    # sequences turn out to hold more than 149 frames (the report says 300 per sequence), narrow the frame globs at review.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "*frame149.*", "*frame1[5-9][0-9].*", "*frame[2-9][0-9][0-9].*", "*frame[1-9][0-9][0-9][0-9]*",
+              "*right_frames*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+endovis2017_kbd:
+  extract:
+    manual_reviewed: false
+    # EndoVis 2017 Kidney Boundary Detection (registry endovis2017_kbd; same permission, draft 5). Drop: the TRAINING
+    # archive(s) from the sub-challenge Downloads page (15 sequences x 100 frames WITH their boundary labels), unopened, into
+    # raw/endovis2017_kbd/_downloads/. Never the test material: the 50-frame continuation of each training sequence
+    # (frames 100-149) and the 5 new 150-frame sequences (16-20) (Data page). The KiBo-Net repository
+    # (github.com/ghattab/kidney-edge-detection) publishes exactly those TEST labels (labels/ and processed_labels/: sequences
+    # 1-15 frame100-frame149, sequences 16-20 frame000-frame149; tree read 2026-11-28 at dd85d535), so it is not a ref and
+    # its archive name, its label folders, its submissions and network weights are skipped here as well. Guards: test /
+    # validation names; frame numbers 100 and up; sequences 16-29 (the KiBo-Net folders are named kidney_dataset_<N>; the
+    # globs catch <anything>dataset_<N> followed by a separator or the end, so a folder such as 'dataset_2017' passes);
+    # right-eye frames (never read); macOS and Windows metadata.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "*frame[1-9][0-9][0-9].*", "*frame[1-9][0-9][0-9][0-9]*", "*dataset_1[6-9]", "*dataset_1[6-9][/._-]*",
+              "*dataset_2[0-9]", "*dataset_2[0-9][/._-]*",
+              "kidney-edge-detection*", "*/kidney-edge-detection*", "*processed_labels*", "*submissions*",
+              "*network_weights*", "*right_frames*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+fractured_limbs_ct:
+  extract:
+    manual_reviewed: false
+    # 5K+ CT Images on Fractured Limbs (registry fractured_limbs_ct_bones; written permission of K.C. Santosh, draft 6).
+    # Drop: the complete set from the author's password-protected SharePoint folder (README 'Dataset-link'; SharePoint packs a
+    # folder download as one zip), unopened, into raw/fractured_limbs_ct/_downloads/. An archive the author encrypted is
+    # unpacked on the team member's machine first (the password never enters the repository, a log or a chat); not the
+    # GitHub sample zip, a subset of the same files. No split exists (article, README), so the test / validation globs are
+    # guards only. Also skipped: ColorAnnotations and Superimposed (colour drawings and drawings over the CT slices:
+    # overlays the adapter never reads) and the .eps copies (the article: 'three different file formats: bmp, png, and eps');
+    # the folder case varies in the public sample ('colorAnnotations', 'superimposed'), hence the character classes.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "*/[Cc]olor[Aa]nnotations*", "[Cc]olor[Aa]nnotations*", "*/[Ss]uper[Ii]mposed*", "[Ss]uper[Ii]mposed*",
+              "*.eps", "*.EPS", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+hanseg:
+  extract:
+    manual_reviewed: false
+    # HaN-Seg (registry hanseg_ct; ledger approved 2026-11-28 with the organizers' written permission, commit 58b91b7).
+    # Drop: HaN-Seg.zip from https://zenodo.org/records/7442914 (the registry ref; 4,938,848,306 bytes per its note), unopened,
+    # into raw/hanseg/_downloads/. zenodo.org answers this server with HTTP 403 (rechecked 2026-11-28), so a person downloads
+    # it; while this block has manual_reviewed the http route only points to --local. The ref declares no file name or md5,
+    # so --local records the bytes and sha256 without a check: compare the bytes with the figure above (and the md5 the
+    # Zenodo page shows) at review. The archive holds only the 42 public cases (Set 1); Set 2 was never released, so the
+    # test / validation globs are guards (no OAR or file name in the registry contains test or starts with val). The MR
+    # volumes, which no entry reads, are small enough to keep.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store"]
+endovis2017_ris:
+  extract:
+    manual_reviewed: false
+    # EndoVis 2017 Robotic Instrument Segmentation (registry endovis2017_ris_binary, _parts, _types; ledger approved 2026-11-28
+    # with the organizers' written permission, commit 58b91b7). Drop: the TRAINING archive(s) from the sub-challenge Downloads
+    # page (8 sequences x 225 labelled frames), unopened, into raw/endovis2017_ris/_downloads/. Never the test material: the
+    # last 75 frames of sequences 1-8 (frames 225-299, 'footage sampled immediately after each training sequence') and the
+    # 2 full test sequences 9 and 10 (report). Never the denylisted Hugging Face mirror or any other re-host. Guards: test /
+    # validation names; sequences 9 and 10 (instrument_dataset_<N>, the folder names of the participant code cited in the
+    # registry); frame numbers 225 and up; right-eye frames (unlabelled, never read); macOS and Windows metadata.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "*instrument_dataset_9*", "*instrument_dataset_10*", "*frame22[5-9].*", "*frame2[3-9][0-9].*",
+              "*frame[3-9][0-9][0-9].*", "*frame[1-9][0-9][0-9][0-9]*", "*right_frames*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+sun_colonoscopy:
+  extract:
+    manual_reviewed: false
+    # SUN Colonoscopy Video Database (registry sun_colonoscopy_polyp, _pathology, _shape, _location; ledger approved
+    # 2026-11-28 with Mori Lab's written permission, commit 58b91b7). Drop: the zips named in the e-mail reply of the SUN
+    # team ('sundatabase_positive_part*': 11.5 + 9.7 GB unzipped, all four label spaces; the negative parts, 44.3 GB
+    # unzipped, only for the polyp / non-polyp frames of sun_colonoscopy_polyp: raw budget permitting), into
+    # raw/sun_colonoscopy/_downloads/. The zips are password protected (password by e-mail): --local can list them but not
+    # extract encrypted members, so unpack them on the team member's machine and drop the unpacked folders or unencrypted
+    # re-zips; the password never enters the repository, a log or a chat. SUN publishes no split, so the test / validation
+    # globs are guards; they also skip the test clips of the SUN-SEG re-cut (TestEasyDataset, TestHardDataset) if its files
+    # are ever dropped (registry split.notes).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+lc25000:
+  extract:
+    manual_reviewed: false
+    # LC25000 (registry lc25000_lung, lc25000_colon; ledger approved 2026-11-28 with A. A. Borkowski's written permission,
+    # commit 58b91b7). Drop: LC25000.zip ('a 1.85 GB zip file', README of github.com/tampapath/lung_colon_image_set @ 004ad01c;
+    # 1.89 GB on Academic Torrents) from the registry's torrent ref (data_engine.download has no torrent client), unopened,
+    # into raw/lc25000/_downloads/. Expected tree (README): lung_colon_image_set/{colon_image_sets/{colon_aca,colon_n},
+    # lung_image_sets/{lung_aca,lung_scc,lung_n}}/, 5,000 JPEGs per class. No split, so the globs are guards.
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store"]
