@@ -1241,8 +1241,23 @@ cystods:
     # sha256 789eb367...; the adapter checks this hash), images/ (8,067 PNG, 1,529,144,919 bytes) and segmentations/ (768
     # LabelMe JSON, 98,550,787 bytes), 1,628,191,889 bytes in all, plain files (no archive). The project has no split column,
     # list or folder (data dictionary; paper Data Records), so no file is official test or validation material and every
-    # top-level item is fetched.
+    # top-level item is fetched. Route of 2026-11-27, stopped by HTTP 429; since 2026-11-28 an optional registry ref, kept
+    # to complete the files the manual zip below lacks (osf_fetch skips files already on disk under _fetch/osf/).
     include: ["images", "segmentations", "cystods.csv", "cystods_dictionary.csv", "README.txt"]
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-28: xvdhy-osfstorage-archive.zip (612,289,260 bytes, sha256 2325d0b2...; the registry's
+    # manual ref, route change 2026-11-28) is OSF's on-the-fly 'Download as zip' of the project, cut short: no central
+    # directory, so it is walked by its local headers (truncated_zip). 3,847 complete members, each CRC-checked and equal to
+    # the OSF listing (name and sha256): README.txt, cystods_dictionary.csv, cystods.csv (version 2, sha256 789eb367...) and
+    # 3,844 of the 8,067 images; the stream ends inside images/4894e921.png (never written) and holds no segmentation JSON.
+    # All 3,847 pass: the release has no split column, list or folder (no official test or validation material); the
+    # test / validation globs are guards only (no member name matches them). Written into _fetch/osf/, the osfstorage
+    # mirror of the stopped OSF fetch (the three root files there are byte-identical), so a later OSF completion fills the
+    # same tree.
+    truncated_zip: true
+    into: "_fetch/osf"
+    exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 ebtc:
   extract:
     manual_reviewed: true

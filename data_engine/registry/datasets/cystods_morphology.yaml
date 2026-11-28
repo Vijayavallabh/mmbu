@@ -15,15 +15,29 @@ source:
   paper: https://doi.org/10.1038/s41597-026-06887-z
   download_group: cystods
   download:
+    - method: manual
+      ref: "https://osf.io/xvdhy/"
+      filename: xvdhy-osfstorage-archive.zip
+      bytes: 612289260
+      sha256: 2325d0b2debc71465f8364fbb6815d882ac6ff69f2b667707e2db62f3f666502
+      size_gb: 0.612
+      note: "Same manual drop as cystods_class (route change 2026-11-28, licence unchanged): OSF's 'Download as zip' of the
+        project, cut short: 3,847 complete members equal to the osfstorage listing by name, size and sha256 (the three root
+        files and 3,844 of the 8,067 images); 4,223 images and all 768 segmentation JSONs missing
+        (fetch_lists/cystods_missing.json)."
     - method: osf
       ref: "https://osf.io/xvdhy/"
+      optional: true
       size_gb: 1.628
       bytes: 1628191889
       note: "Same download as cystods_class (one OSF project, fetched once for the group). osfstorage listing of 2026-11-27 (OSF
         API, metadata only): README.txt 646 bytes, cystods_dictionary.csv 1,400 bytes, cystods.csv 494,137 bytes (version 2,
         sha256 789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5), images/ 8,067 PNG (1,529,144,919 bytes),
         segmentations/ 768 JSON (98,550,787 bytes); 1,628,191,889 bytes in all. No split column, list or folder exists, so
-        there is no official test or validation material."
+        there is no official test or validation material.
+        Optional since 2026-11-28 (route change): this server fetch of 2026-11-27 got README.txt, cystods_dictionary.csv,
+        cystods.csv and 205 segmentation JSONs, then OSF answered the file downloads with HTTP 429. data_engine.download
+        skips an optional ref; it is kept to complete the missing files later (a new route change)."
 license:
   terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): the licence of the OSF project (node licence, set
     2025-11-12), restated in the project's README.txt and in the DataCite rights of its DOI; attribution required, no other
@@ -60,7 +74,10 @@ split:
   notes: "No official split (as cystods_class): no split column, list or folder in the release, and the paper's patient-level
     70:15:15 technical-validation split published no lists, so every image is official training material. Group = pid (160
     patients; all visits of a patient on one side). Core's holdout hash is keyed by download_group cystods, so the three
-    cystods_* entries hold out the same patients."
+    cystods_* entries hold out the same patients.
+    The images on disk are 3,844 of the 8,067 (the manual zip is cut short; fetch_lists/cystods_missing.json lists the
+    rest): only rows with an image become records, and near-duplicate links (adapter_args.near_dup_tiers) join no two
+    patients."
 tasks:
   - type: ungrounded_classification
     label_source: "cystods.csv column 'morphology' (data dictionary: 'physical appearance of lesion', choices 'Papillary |
@@ -111,22 +128,27 @@ metadata:
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # proposed data_engine/adapters/custom/cystods.py, shared with cystods_class and cystods_subclass (adapter_args.mode)
 adapter_args:
-  status: "NOT FETCHED, NO ADAPTER (2026-11-27): the OSF image downloads answered HTTP 429 and were stopped (see cystods_class
-    adapter_args.status); the label table was fetched and verified (sha256 = label_table_sha256): morphology values and counts in
-    expected_counts. Images and the LabelMe polygons against the images are unverified."
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/cystods.py, mode morphology; see cystods_class adapter_args.status):
+    3,844 of the 8,067 images on disk (truncated manual zip), rows without an image skipped; counts in verified_counts"
+  verified_counts: {records: {train: 344, holdout: 35}, groups: {train: 82, holdout: 9}, Papillary: {train: 294, holdout: 21}, "Non-papillary": {train: 50, holdout: 14}}   # adapters.check 2026-11-28: 379 records (3 ResectionBed rows with a morphology skipped); 91 patients
   mode: morphology
   root: "_fetch/osf"
   label_table: "cystods.csv"
   label_table_sha256: "789eb367917a64e2f5ee163b83fce81041edb3b22f8659897b8e7ac6ca0ce6b5"   # OSF version 2 of 2026-11-17 (the fetched table matches); any other hash stops the adapter
   image_col: filename                # the 8-character image stem without extension (verified)
-  images: "images/<filename>.png"
+  images: "images/<filename>.png"    # 3,844 of the 8,067 PNG are on disk (the complete members of the truncated zip); rows without one are skipped (skip:image_not_in_drop)
   label_col: morphology
   label_values: {Papillary: Papillary, Non-papillary: Non-papillary}   # NA rows are skipped; any other value raises
   allowed_classes: [Malignant, Non-malignant]   # morphology on a row of another class is skipped, not raised: the fetched table gives 33 ResectionBed rows (class 'Anatomical landmarks') a morphology (26 Papillary, 7 Non-papillary), while the paper assigns it to malignant and non-malignant ROIs only
-  group_from: "col:pid"
+  group_from: "pid (cystods.csv column pid; group 'pid<n>'), joined over near-duplicate links of all images on disk (tiers
+    below; mode-independent, so the three entries keep identical groups) and byte copies"
+  near_dup_tiers: [[0.10, null], [0.15, 10.0], [0.20, 6.0]]   # [max long-hash distance, max 64 x 64 thumbnail MAD (null: hash only)]; calibrated 2026-11-28 on the 3,844 images: every pair below 0.10 is one patient and one label except one AirBubble / Normal mucosa frame pair; pairs of different patients below 0.16 (viewed) are different scenes with MAD >= 14 (the oval field outline drives the hash), and no pair of different patients has MAD <= 9.9 below 0.195, so no link joins two patients; the links put AirBubble and Normal mucosa frames of one view of patients 988, 1131 and 1088 in three clusters (viewed: the bubble is ambiguous or seen in frames labelled Normal mucosa), which are dropped in the class and subclass spaces
+  near_dup_thumb: 64
+  images_on_disk: 3844               # PNGs in images/; any other count stops the adapter (a completed fetch must update it and the verified counts)
   segmentations: "segmentations/<filename stem>.json for rows with json = 1"
   per_image_metadata: {modality: {WLC: {submodality: "white-light endoscopy"}, BLC: {submodality: null}}}
   expected_counts: {Papillary: 878, Non-papillary: 341}   # Malignant and Non-malignant rows of the fetched table (verified 2026-11-27; every one of the 1,219 has a morphology); the paper's Fig. 4 legend says 875 / 344
+  holdout_frac: 0.08
   holdout_namespace: null
 size_gb: 1.628
 notes: "Morphology label space of CystoDS (see cystods_class for the cohort and acquisition): papillary vs non-papillary
