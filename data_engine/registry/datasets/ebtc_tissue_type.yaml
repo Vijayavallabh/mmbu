@@ -62,32 +62,40 @@ license:
     Dataset, Zenodo (2023), doi:10.5281/zenodo.7741476, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
   generator: null                    # labels from the histopathology of the resected tissue, matched to frames with an expert surgeon (arXiv 2212.11375 III-D)
   needs_human: "Advisory, not a block (tier A). (1) ACCESS: manual drop by a teammate from another network (source.download
-    note; batch-5 checklist item 11). (2) EXTRACTION: the split is a column of the annotation file, so the frames of the
-    validation and test rows can only be told apart after that file is read. fetch_config ebtc.extract therefore writes no
-    image in pass 1 (annotation file only; it can also be read with unzip -p), then a train-only member list
-    (fetch_lists/ebtc_members.json, to be written from the 'train' rows) drives pass 2. Validation and test frames are never
-    written. (3) White-light and NBI frames are mixed, so metadata.submodality is null (submodality_note). (4) The paper's
-    Table I per-class WLI column does not add up to its totals (386 + 454 + 439 + 97 = 1,376, not 1,433): take counts from
-    the annotation file."
+    note; batch-5 checklist item 11); placed 2026-11-28 from the team's HF mirror, bytes and md5 checked by --local. (2)
+    EXTRACTION (done 2026-11-28): the split is a column of the annotation file (sub_dataset), read in place from the zip, so
+    fetch_config ebtc.extract skips the 497 frames of the 'val' and 'test' rows by exact member name (built by
+    fetch_lists/ebtc_members.py from the archive's names and its annotation file; the planned pass-1 / include_from route was
+    replaced by this one pass). Only annotations.csv and the 1,257 'train' frames were written. (3) White-light and NBI
+    frames are mixed, so metadata.submodality is null (submodality_note); WLI records carry a record-level submodality
+    override. (4) The paper's Table I per-class WLI column does not add up to its totals (386 + 454 + 439 + 97 = 1,376, not
+    1,433): counts come from the annotation file (adapter_args.expected_counts)."
   permission: null
 split:
   official:
-    train: "rows whose split column reads 'train' (Zenodo description: 'the dataset in which they were used to train the
-      classifier (train/val/test)'); the only rows used"
-    val: "rows 'val': the paper's validation part ('The rest of the dataset was divided randomly in a 75/25 ratio for
+    train: "rows whose column sub_dataset reads 'train' (1,257 rows: HGC 309, LGC 482, NST 379, NTL 87; Zenodo description:
+      'the dataset in which they were used to train the classifier (train/val/test)'); the only rows used"
+    val: "rows 'val' (308): the paper's validation part ('The rest of the dataset was divided randomly in a 75/25 ratio for
       training/validation', arXiv 2212.11375 III-E). Evaluation only (organizer clarification 2026-10-19); their frames are
-      never written (fetch_config ebtc.extract keeps only the training rows' frames)"
-    test: "rows 'test': the held-out patients ('a hold-out strategy was used, 4 patient cases randomly chosen were held as test
-      dataset', III-E). Never written, read or used"
+      never written (fetch_config ebtc.extract skips them by exact member name)"
+    test: "rows 'test' (189): the held-out patients ('a hold-out strategy was used, 4 patient cases randomly chosen were held as
+      test dataset', III-E): every row of cases 006, 011 and 021 and the 51 HGC rows of case 017. Never written, read or used"
   use: [train]
   group_key: case_id
-  notes: "Official split = the annotation file's split column (values train / val / test per the Zenodo description; column
-    name and spelling unverified). Test is 4 whole patients; train and val were drawn at random from the other 19 patients'
-    frames, so validation frames probably come from the same videos as training frames (near-duplicates): they stay unused
-    and are never extracted. Group = the patient case, read from the frame names (a later study grouped this set by 'file-derived case':
-    Taskin, J Imaging Inform Med 2026, doi:10.1007/s10278-026-02568-w; verify the name pattern on download), else
-    near-duplicate clusters (long hash, calibrated on the download). Holdout (MSV-ID) = core's group hash over the training
-    rows' cases, keyed by download_group ebtc."
+  notes: "Verified on the archive 2026-11-28 (members list and annotation file read in place; the 'train' frames extracted).
+    Official split = the annotation file's column sub_dataset (train / val / test). Test rows occur only in cases 006, 011,
+    017 and 021 (the paper's 4 held-out patients), but the table keeps 3 NST rows of case 017 in 'train' (official training
+    rows, used). Train and val were drawn at random from the other patients' frames, so validation frames come from the same
+    videos as training frames: they stay unused and are never extracted. Group = the patient case read from the frame names
+    (a later study grouped this set by 'file-derived case': Taskin, J Imaging Inform Med 2026,
+    doi:10.1007/s10278-026-02568-w): 'case_<nnn>_pt_<p>_...' (20 numbers) and the NST / NTL series 'cys_case_<n>...' and
+    'case_<n>_cys_...' (11 numbers) are joined on the number, because 20 + 11 numbers give 22 distinct ones against the
+    paper's 23 patients (one numbering; joining can only merge groups), then joined by near-duplicate links (long hash +
+    thumbnail tiers, adapter_args.near_dup_tiers, calibrated on the 1,257 training frames 2026-11-28): the links join case
+    1 and case 10 (cys_case_1 and cys_case_10 hold the same video: frames 1128 / 1130 and 1069, 2308 and 2237, 2321 and
+    2259 are the same images). If 'cys_case_6' and 'cys_case_011' are the test patients 006 and 011, their NST frames are
+    also official training rows (used). A near-duplicate cluster with more than one tissue type would be dropped whole and
+    counted; none occurs. Holdout (MSV-ID) = core's group hash over these groups, keyed by download_group ebtc."
 tasks:
   - type: ungrounded_classification
     label_source: "annotation file column with the tissue type (HGC, LGC, NTL, NST; Zenodo description), training rows only;
@@ -97,7 +105,7 @@ labels:
     target: high-grade cancer
     renderings: [HGC, high-grade carcinoma, high-grade bladder cancer]
     synonyms: [high-grade urothelial carcinoma]
-    field: "tissue type 'HGC': 469 frames of 8 patients (paper Table I totals; WLI / NBI and split shares unverified)"
+    field: "annotations.csv tissue type 'HGC': 469 rows (train 309, val 86, test 74; verified 2026-11-28); paper Table I: 469 frames of 8 patients"
     provenance: "https://zenodo.org/api/records/7741476 (description: 'two categories were considered for cancerous tissue:
       Low-Grade Cancer (LGC) and High-Grade Cancer (HGC)'; 'the tissue type (HGC, LGC, NTL, NST)'); arXiv 2212.11375 III-D
       ('Taking into consideration the general classification of BC as defined in [2] by the WHO and the International Society
@@ -107,14 +115,14 @@ labels:
     target: low-grade cancer
     renderings: [LGC, low-grade carcinoma, low-grade bladder cancer]
     synonyms: [low-grade urothelial carcinoma]
-    field: "tissue type 'LGC': 647 frames of 9 patients (paper Table I totals)"
+    field: "annotations.csv tissue type 'LGC': 647 rows (train 482, val 112, test 53; verified 2026-11-28); paper Table I: 647 frames of 9 patients"
     provenance: "https://zenodo.org/api/records/7741476 (description, as above); arXiv 2212.11375 III-D (as above) and Table I
       row 'LGC'; Fig. 1 legend 'Low-Grade Carcinoma (LGC)'"
   - native: "NTL"
     target: no tumor lesion
     renderings: [NTL, non-tumor lesion, non-tumour lesion]
     synonyms: [inflammatory lesion, cystitis]
-    field: "tissue type 'NTL': 134 frames of 5 patients (paper Table I: WLI 97, NBI 37)"
+    field: "annotations.csv tissue type 'NTL': 134 rows (train 87, val 22, test 25; verified 2026-11-28); paper Table I: 134 frames of 5 patients (WLI 97, NBI 37)"
     provenance: "https://zenodo.org/api/records/7741476 (description: '2 extra categories were considered for No Tumor Lesion
       (NTL) which comprehends cystitis, caused by infections or other inflammatory agents, and Non-Suspicious Tissue (NST)');
       arXiv 2212.11375 III-D (same wording) and Table I row 'NTL'"
@@ -122,7 +130,7 @@ labels:
     target: non-suspicious tissue
     renderings: [NST, non-suspicious bladder tissue]
     synonyms: [normal-appearing bladder mucosa]
-    field: "tissue type 'NST': 504 frames of 5 patients (paper Table I totals)"
+    field: "annotations.csv tissue type 'NST': 504 rows (train 379, val 88, test 37; verified 2026-11-28); paper Table I: 504 frames of 5 patients"
     provenance: "https://zenodo.org/api/records/7741476 (description, as above: 'Non-Suspicious Tissue (NST)'); arXiv
       2212.11375 III-D and Table I row 'NST'; section I ('Non-Suspicious Tissue (NST) usually receives less attention during
       interventions, therefore fewer amount of image data is collected from it than from lesions')"
@@ -150,22 +158,28 @@ metadata:
     1,433, NBI 321, total 1,754); Zenodo description ('This endoscopic procedure is usually carried out using White Light
     Imaging (WLI) and when available Narrow Band Imaging (NBI) is also used.'). Domains: urology (cystoscopy) and oncology
     (tumour grading). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed data_engine/adapters/custom/ebtc.py (module = download_group), or the generic csv adapter if the annotation file names image paths directly
+adapter: custom                      # data_engine/adapters/custom/ebtc.py (module = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Nothing about the archive layout is known beyond the Zenodo
-    description (annotation file with frame name, imaging type, tissue type and split; 1,754 frames); file names, column
-    names, image format and the case token are unverified."
-  annotation: "the archive's annotation file (name and format unverified); columns per the Zenodo description: frame name,
-    imaging type (NBI / WLI), tissue type (HGC / LGC / NTL / NST), split (train / val / test)"
-  split_from: "col:<split column>"   # set on download
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/ebtc.py; layout verified on baldder_tissue_classification.zip:
+    1,756 members, annotations.csv and the 1,257 'train' frames extracted after the member review). 1,256 records after one
+    byte copy is dropped (case_025_pt_001 frames 0027 = 0028), 20 groups from 21 case numbers (near-duplicate links join
+    case 1 and case 10), no conflicting-label cluster; per split in verified_counts"
+  verified_counts: {records: {train: 1194, holdout: 62}, groups: {train: 19, holdout: 1}, HGC: {train: 256, holdout: 53}, LGC: {train: 481, holdout: 0}, NST: {train: 370, holdout: 9}, NTL: {train: 87, holdout: 0}}   # adapters.check 2026-11-28; holdout = group case004 (case_004 HGC + cys_case_4 NST)
+  root: baldder_tissue_classification   # <raw>/ebtc/<root>/: annotations.csv and <HGC|LGC|NST|NTL>/<frame>.png ('train' rows only)
+  annotation: annotations.csv        # header 'HLY,imaging type,tissue type,sub_dataset' ('HLY' = frame name), 1,754 rows (WLI 1,433 / NBI 321; HGC 469, LGC 647, NST 504, NTL 134; train 1,257, val 308, test 189)
+  annotation_sha256: "a59c3e39119df42bb5384c39055ca54f0c6ac286bfeebb959fbde41e8d95f042"   # 75,511 bytes, read in place and as extracted 2026-11-28; any other hash stops the adapter
+  split_from: "col:sub_dataset"      # read by the adapter before any frame is opened; only 'train' rows become records
   split_map: {train: train, val: val, test: test}
-  label_values: {HGC: HGC, LGC: LGC, NTL: NTL, NST: NST}   # any other value raises
-  group_from: "re:<case token in the frame name> (set on download; else near-duplicate clusters)"
-  never_open: "the frames of every val and test row: never written (fetch_config ebtc.extract), and the adapter raises if one
-    is on disk"
-  per_image_metadata: {imaging_type: {WLI: {submodality: "white-light endoscopy"}, NBI: {submodality: null}}}   # applied once record-level metadata overrides are read
-  expected_counts: "verify against the annotation file: 1,754 rows (WLI 1,433 / NBI 321; HGC 469, LGC 647, NST 504, NTL 134 by
-    the paper's Table I totals); training rows only become records"
+  label_values: {HGC: HGC, LGC: LGC, NTL: NTL, NST: NST}   # the table's verbatim tissue types; any other value raises
+  group_from: "case number of the frame name ('case_<nnn>_pt_...', 'cys_case_<n>...', 'case_<n>_cys_...'; ebtc.group_of),
+    one group per number across the three families, joined over near-duplicate links (tiers below) and byte copies"
+  near_dup_tiers: [[0.15, null], [0.20, 12.0], [0.30, 8.0]]   # [max long-hash distance, max 64 x 64 thumbnail MAD (null: hash only)]; calibrated 2026-11-28 on the 1,257 training frames: every pair below 0.15 is one case and one tissue type; the 0.20 / 12 and 0.30 / 8 tiers add only cys_case_1 / cys_case_10 pairs (viewed: the same images); viewed pairs of different cases or types up to 0.27 with MAD >= 9.6 are different scenes
+  near_dup_thumb: 64
+  never_open: "the frames of every val and test row: never written (fetch_config ebtc.extract skips them by exact member name),
+    and the adapter raises if one is on disk (name check, before any frame is opened)"
+  per_image_metadata: {imaging_type: {WLI: {submodality: "white-light endoscopy"}, NBI: {submodality: null}}}   # WLI records carry metadata_overrides {submodality: white-light endoscopy}, for consumers that honour record-level overrides
+  expected_counts: {HGC: 309, LGC: 482, NST: 379, NTL: 87}   # 'train' rows per tissue type of annotations.csv (1,257); any difference raises
+  holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these patients (CystoDS is Stanford / VA Palo Alto)
 size_gb: 0.241
 notes: "1,754 frames from transurethral resection videos of 23 patients (IEO Milan), labelled per frame by the histology of the
