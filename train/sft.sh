@@ -1,6 +1,7 @@
 #!/bin/bash
 # Full-parameter SFT with ms-swift (feat-018/019; MMBU_PLAN.md WS4). Usage:
 #   train/sft.sh <hf_model_id> <cuda_devices e.g. 0,1,2,5> <train.jsonl> <run_name> [epochs] [llm_lr] [zero2|zero3] [max_steps]
+# MODEL_TYPE (optional env, e.g. qwen3_5) is passed as --model_type, needed when MODEL is a local export directory.
 # Settings: packing 16k + padding_free, ViT unfrozen (vit_lr 2e-6, aligner 1e-5), cosine with 3% warmup,
 # IMAGE_MIN/MAX_TOKEN_NUM matched to the shipped processor, norm_bbox none (our boxes are plain pixel text),
 # non-thinking prefix on (empty think block in the labels, as the shipped template renders it), checkpoints
@@ -28,7 +29,7 @@ assert_allowed_hf_repo('$MODEL', purpose='train'); assert_not_quarantined('$DATA
 CUDA_VISIBLE_DEVICES=$DEVICES NPROC_PER_NODE=$NPROC IMAGE_MIN_TOKEN_NUM=64 IMAGE_MAX_TOKEN_NUM=16384 \
 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
 uv run --project envs/train --no-sync swift sft \
-  --model "$MODEL" --use_hf true --template "${TEMPLATE:-qwen3_5}" --tuner_type full --torch_dtype bfloat16 \
+  --model "$MODEL" ${MODEL_TYPE:+--model_type "$MODEL_TYPE"} --use_hf true --template "${TEMPLATE:-qwen3_5}" --tuner_type full --torch_dtype bfloat16 \
   --dataset "$DATA" --split_dataset_ratio 0 \
   --packing true --padding_free true --max_length 16384 --attn_impl flash_attn --use_liger_kernel true \
   --deepspeed "$ZERO" --gradient_checkpointing true \
