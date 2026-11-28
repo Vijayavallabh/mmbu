@@ -1,0 +1,188 @@
+# RAM-H1200 (Yang et al., 'RAM-H1200: A Unified Evaluation and Dataset on Hand Radiographs for Rheumatoid Arthritis', arXiv
+# 2605.05616; dataset card title '[NeurIPS 2026] RAM-H1200'): 1,200 posteroanterior full-hand radiographs of 291 patients from six
+# institutions in the Sapporo region of Japan. This entry is the whole-hand bone instance segmentation label space; the joint-level
+# Sharp/van der Heijde scores are ram_h1200_erosion_score and ram_h1200_jsn_score (same download, download_group ram_h1200).
+# Registry batch 5, rank 68 ('approve if: Released a month before the cutoff, so MMBU likelihood is low. Check Metadata.xlsx for
+# third-party image sources'), approved under checklist item 6 of the user's 'defaults' answer (2026-11-27); the user accepted the
+# Hugging Face gate on 2026-11-28. Written 2026-11-28 from primary sources only: the Hugging Face API for
+# TokyoTechMagicYang/RAM-H1200-v1 (card data, gating, commit list, file list with sizes at revision
+# 4fd528bbf697dd5d7db293cbba0f849297ad536d), its README.md (readable without the gate) and the paper (arXiv 2605.05616v3, sections
+# 3 and C.1-C.6, Tables 1, 8, 9 and 14). No image, mask, label or metadata byte was read before the ledger rows were approved.
+id: ram_h1200_hand_bones
+name: "RAM-H1200 (full-hand radiographs, six Sapporo institutions) - instance masks of hand bones, official training images"
+version: "Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revision 4fd528bbf697dd5d7db293cbba0f849297ad536d (lastModified
+  2026-11-26, commit 'Upload Metadata.xlsx'; created 2026-05-04, images and annotations uploaded 2026-05-04 in 193 batches, last data
+  commit 'fix' 2026-06-01): 38,421 files, 2,750,143,420 bytes"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://huggingface.co/datasets/TokyoTechMagicYang/RAM-H1200-v1
+  paper: https://arxiv.org/abs/2605.05616
+  download_group: ram_h1200
+  download:
+    - method: hf
+      ref: TokyoTechMagicYang/RAM-H1200-v1
+      revision: 4fd528bbf697dd5d7db293cbba0f849297ad536d
+      size_gb: 1.870
+      note: "Gated repository ('gated': 'auto'); the user accepted the HF auto-approval gate on 2026-11-28 and the server account
+        has access. Fetched only through fetch_config ram_h1200.hf.allow_from (data_engine/fetch_lists/ram_h1200_allow.py): the 793
+        training identifiers x the three allow_templates plus the six training label files, Metadata.xlsx and README.md (25,384
+        files, 1,870,257,615 bytes, all three RAM-H1200 entries together, measured on the API listing 2026-11-28). The snapshot never
+        requests a file below a val/ or test/ folder (140 and 267 images and their crops) or the validation and test label files.
+        Until the allow list exists the ref is deferred."
+license:
+  terms: "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International), stated by the Hugging Face dataset card and the
+    paper; non-commercial use with attribution and share-alike"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://huggingface.co/api/datasets/TokyoTechMagicYang/RAM-H1200-v1 (read 2026-11-28) - cardData.license
+    'cc-by-nc-sa-4.0', tags 'license:cc-by-nc-sa-4.0', gated 'auto', private false, sha 4fd528bbf697dd5d7db293cbba0f849297ad536d,
+    createdAt 2026-05-04, downloads 13,134. README.md (same revision) '## License': 'This dataset is released under the Creative
+    Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY NC SA 4.0) license.' arXiv 2605.05616v3 (20 Oct 2026)
+    Appendix C.1 'License and Attribution': 'The conventional radiographs and associated annotations (bone structure segmentation
+    masks, BE segmentation masks, SvdH-defined joint ROIs for BE / JSN scoring, and SvdH BE / JSN scores) in the dataset are licensed
+    under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0).' Ethics: approval
+    of the Ethics Committee of Hokkaido University (24-104) and the Institute of Science Tokyo (A24672); 'All radiographs included in
+    this dataset were collected with informed consent for research use and public release.'"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yang S, Wang H, Fu Y, Peng J, Fan L, Chen H, Song J, Ikebe M, Takamaeda-Yamazaki S, Okutomi M, Kamishima T, Ou Y.
+    RAM-H1200: A Unified Evaluation and Dataset on Hand Radiographs for Rheumatoid Arthritis. arXiv:2605.05616 (2026); dataset
+    https://huggingface.co/datasets/TokyoTechMagicYang/RAM-H1200-v1, used under CC BY-NC-SA 4.0
+    (https://creativecommons.org/licenses/by-nc-sa/4.0/); images resized and re-encoded by us"
+  generator: null                    # three radiological technologists and two clinical experts, each image annotated by at least two, consensus, verified by a senior radiologist (paper 3)
+  needs_human: "(1) CONDITION internal-site images only (batch-5 rank 68: 'Check Metadata.xlsx for third-party image sources'): the
+    paper names six institutions in the Sapporo region of Japan, HMCRD, SCGH, SARC (Sagawa Akira Rheumatology Clinic) and HU1-HU3
+    (Faculty of Health Sciences, Hokkaido University), and no public or third-party source; every image name carries one of these
+    centre tokens (JP_<centre>_P<patient>_<date>_<image>_<L|R>). The allow-list builder fetches Metadata.xlsx (40,787 bytes) after
+    this row is approved and before any image, checks the centre of every training image there, and writes nothing if third-party
+    rows are the majority; the adapter checks the centre of every record again. (2) CROSS-DATASET OVERLAP with ram_w600_* (see
+    training_hold): same group, same ethics approvals and three of the same centres, and RAM-W600's wrist images are crops of hand
+    radiographs, so one radiograph can be RAM-W600 validation or test material and a RAM-H1200 training image, or the reverse. (3)
+    Licence: CC BY-NC-SA 4.0 (tier B, nc_hidden_only). (4) Access: HF auto-gate, accepted by the user on 2026-11-28."
+  permission: null
+split:
+  official:
+    train: "Segmentation/train: 793 images (HMCRD 377, SARC 297, SCGH 107, HU2 8, HU1 2, HU3 2) of 154 patients"
+    val: "Segmentation/val: 140 images; never fetched"
+    test: "Segmentation/test: 267 images; never fetched (validation and test images and label files sit in their own folders)"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split (paper C.6: 'the train, validation, and test sets were split at the patient level, ensuring
+    that all radiographs from the same patient, including bilateral hands and longitudinal follow-up studies, were assigned to the
+    same subset'), checked 2026-11-28 on the API file names: the three task folders (Segmentation, SvdH_BE_Scoring, SvdH_JSN_Scoring)
+    hold the same 793 / 140 / 267 identifiers and no (centre, patient) pair occurs in two splits. Identifier =
+    JP_<centre>_P<patient>_<date>_<image>_<L|R> (README 'Data Organization'); group = <centre>_P<patient> (verified 2026-11-28:
+    the image-name patient number equals Metadata.xlsx Normalized PatientID for all 793 training images, and that number counts
+    per centre). Holdout by group hash under the download_group key ram_h1200, shared by the three RAM-H1200 entries."
+tasks:
+  - type: grounded_mask
+    label_source: "Segmentation/train/_annotations_bone_rle.coco.json: one compressed-RLE COCO instance per structure (README 'Bone
+      Segmentation Annotations'); the 29 bone categories are painted into one label map, smaller structure on top where bones
+      overlap; SoftTissue, Ring, Metal Implant and Intravenous cannula are not emitted (adapter_args.skip_categories)"
+  - type: grounded_box
+    label_source: "box of one bone from its decoded mask (largest instance; every Sesamoid instance)"
+  - type: detection
+    label_source: "boxes of the requested bone from the decoded masks: one per bone and image except the sesamoids (1-5); K <= 10"
+labels:
+  - {native: "Radius", target: "distal radius", renderings: ["distal radius", "radius"], synonyms: [], field: "COCO category 'Radius'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Radius'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Radius'); arXiv 2605.05616v3 section 3 ('the distal radius and ulna')"}
+  - {native: "Ulna", target: "distal ulna", renderings: ["distal ulna", "ulna"], synonyms: [], field: "COCO category 'Ulna' (two pieces in 13 training images; box = larger piece)", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Ulna'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Ulna'); arXiv 2605.05616v3 section 3 ('the distal radius and ulna')"}
+  - {native: "Scaphoid", target: "scaphoid", renderings: ["scaphoid", "scaphoid bone"], synonyms: [], field: "COCO category 'Scaphoid'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Scaphoid'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Scaphoid'); arXiv 2605.05616v3 section 3 (carpal bones)"}
+  - {native: "Lunate", target: "lunate", renderings: ["lunate", "lunate bone"], synonyms: [], field: "COCO category 'Lunate'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Lunate'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Lunate'); arXiv 2605.05616v3 section 3 (carpal bones)"}
+  - {native: "Pisifrom_Triquetrum", target: "triquetrum and pisiform", renderings: ["triquetrum and pisiform", "triquetrum"], synonyms: ["pisiform and triquetrum"], field: "COCO category 'Pisifrom_Triquetrum' (the release's spelling; one category for both bones, as RAM-W600 'Tri')", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Pisifrom_Triquetrum'); arXiv 2605.05616v3 section 3 ('pisiform and triquetrum') and Table 14 ('Pis&Tri')"}
+  - {native: "Trapezium", target: "trapezium", renderings: ["trapezium", "trapezium bone"], synonyms: [], field: "COCO category 'Trapezium'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Trapezium'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Trapezium'); arXiv 2605.05616v3 section 3 (carpal bones)"}
+  - {native: "Trapezoid", target: "trapezoid", renderings: ["trapezoid", "trapezoid bone"], synonyms: [], field: "COCO category 'Trapezoid'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Trapezoid'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Trapezoid'); arXiv 2605.05616v3 section 3 (carpal bones)"}
+  - {native: "Capitate", target: "capitate", renderings: ["capitate", "capitate bone"], synonyms: [], field: "COCO category 'Capitate'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Capitate'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Capitate'); arXiv 2605.05616v3 section 3 (carpal bones)"}
+  - {native: "Hamate", target: "hamate", renderings: ["hamate", "hamate bone"], synonyms: [], field: "COCO category 'Hamate'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Hamate'); README @ 4fd528bb 'Bone Segmentation Annotations' ('Hamate'); arXiv 2605.05616v3 section 3 (carpal bones)"}
+  - {native: "MC1", target: "first metacarpal", renderings: ["first metacarpal", "1st metacarpal"], synonyms: ["thumb metacarpal"], field: "COCO category 'MC1'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MC1'); README @ 4fd528bb 'Bone Segmentation Annotations' ('MC1--MC5'); arXiv 2605.05616v3 Table 14 ('MC1-MC5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MC2", target: "second metacarpal", renderings: ["second metacarpal", "2nd metacarpal"], synonyms: [], field: "COCO category 'MC2'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MC2'); README @ 4fd528bb 'Bone Segmentation Annotations' ('MC1--MC5'); arXiv 2605.05616v3 Table 14 ('MC1-MC5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MC3", target: "third metacarpal", renderings: ["third metacarpal", "3rd metacarpal"], synonyms: [], field: "COCO category 'MC3'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MC3'); README @ 4fd528bb 'Bone Segmentation Annotations' ('MC1--MC5'); arXiv 2605.05616v3 Table 14 ('MC1-MC5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MC4", target: "fourth metacarpal", renderings: ["fourth metacarpal", "4th metacarpal"], synonyms: [], field: "COCO category 'MC4'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MC4'); README @ 4fd528bb 'Bone Segmentation Annotations' ('MC1--MC5'); arXiv 2605.05616v3 Table 14 ('MC1-MC5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MC5", target: "fifth metacarpal", renderings: ["fifth metacarpal", "5th metacarpal"], synonyms: [], field: "COCO category 'MC5'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MC5'); README @ 4fd528bb 'Bone Segmentation Annotations' ('MC1--MC5'); arXiv 2605.05616v3 Table 14 ('MC1-MC5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "PP1", target: "proximal phalanx of the thumb", renderings: ["proximal phalanx of the thumb", "first proximal phalanx"], synonyms: [], field: "COCO category 'PP1'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'PP1'); README @ 4fd528bb 'Bone Segmentation Annotations' ('PP1--PP5'); arXiv 2605.05616v3 Table 14 ('PP1-PP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "PP2", target: "proximal phalanx of the index finger", renderings: ["proximal phalanx of the index finger", "second proximal phalanx"], synonyms: [], field: "COCO category 'PP2'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'PP2'); README @ 4fd528bb 'Bone Segmentation Annotations' ('PP1--PP5'); arXiv 2605.05616v3 Table 14 ('PP1-PP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "PP3", target: "proximal phalanx of the middle finger", renderings: ["proximal phalanx of the middle finger", "third proximal phalanx"], synonyms: [], field: "COCO category 'PP3'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'PP3'); README @ 4fd528bb 'Bone Segmentation Annotations' ('PP1--PP5'); arXiv 2605.05616v3 Table 14 ('PP1-PP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "PP4", target: "proximal phalanx of the ring finger", renderings: ["proximal phalanx of the ring finger", "fourth proximal phalanx"], synonyms: [], field: "COCO category 'PP4'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'PP4'); README @ 4fd528bb 'Bone Segmentation Annotations' ('PP1--PP5'); arXiv 2605.05616v3 Table 14 ('PP1-PP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "PP5", target: "proximal phalanx of the little finger", renderings: ["proximal phalanx of the little finger", "fifth proximal phalanx"], synonyms: [], field: "COCO category 'PP5'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'PP5'); README @ 4fd528bb 'Bone Segmentation Annotations' ('PP1--PP5'); arXiv 2605.05616v3 Table 14 ('PP1-PP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MP2", target: "middle phalanx of the index finger", renderings: ["middle phalanx of the index finger", "second middle phalanx"], synonyms: [], field: "COCO category 'MP2'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MP2'); arXiv 2605.05616v3 Table 14 ('MP2-MP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MP3", target: "middle phalanx of the middle finger", renderings: ["middle phalanx of the middle finger", "third middle phalanx"], synonyms: [], field: "COCO category 'MP3'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MP3'); arXiv 2605.05616v3 Table 14 ('MP2-MP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MP4", target: "middle phalanx of the ring finger", renderings: ["middle phalanx of the ring finger", "fourth middle phalanx"], synonyms: [], field: "COCO category 'MP4'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MP4'); arXiv 2605.05616v3 Table 14 ('MP2-MP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "MP5", target: "middle phalanx of the little finger", renderings: ["middle phalanx of the little finger", "fifth middle phalanx"], synonyms: [], field: "COCO category 'MP5'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'MP5'); arXiv 2605.05616v3 Table 14 ('MP2-MP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "DP1", target: "distal phalanx of the thumb", renderings: ["distal phalanx of the thumb", "first distal phalanx"], synonyms: [], field: "COCO category 'DP1' (absent in 3 training images)", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'DP1'); README @ 4fd528bb 'Bone Segmentation Annotations' ('DP1--DP5'); arXiv 2605.05616v3 Table 14 ('DP1-DP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "DP2", target: "distal phalanx of the index finger", renderings: ["distal phalanx of the index finger", "second distal phalanx"], synonyms: [], field: "COCO category 'DP2' (absent in 2 training images)", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'DP2'); README @ 4fd528bb 'Bone Segmentation Annotations' ('DP1--DP5'); arXiv 2605.05616v3 Table 14 ('DP1-DP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "DP3", target: "distal phalanx of the middle finger", renderings: ["distal phalanx of the middle finger", "third distal phalanx"], synonyms: [], field: "COCO category 'DP3'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'DP3'); README @ 4fd528bb 'Bone Segmentation Annotations' ('DP1--DP5'); arXiv 2605.05616v3 Table 14 ('DP1-DP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "DP4", target: "distal phalanx of the ring finger", renderings: ["distal phalanx of the ring finger", "fourth distal phalanx"], synonyms: [], field: "COCO category 'DP4'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'DP4'); README @ 4fd528bb 'Bone Segmentation Annotations' ('DP1--DP5'); arXiv 2605.05616v3 Table 14 ('DP1-DP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "DP5", target: "distal phalanx of the little finger", renderings: ["distal phalanx of the little finger", "fifth distal phalanx"], synonyms: [], field: "COCO category 'DP5'", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'DP5'); README @ 4fd528bb 'Bone Segmentation Annotations' ('DP1--DP5'); arXiv 2605.05616v3 Table 14 ('DP1-DP5'); ray numbering 1 = thumb to 5 = little finger (the thumb has no middle phalanx, hence MP2-MP5)"}
+  - {native: "Sesamoid", target: "sesamoid bone", renderings: ["sesamoid bone", "sesamoid"], synonyms: [], field: "COCO category 'Sesamoid' (1-5 instances per image, one box each)", provenance: "Segmentation/train/_annotations_bone_rle.coco.json @ 4fd528bb (category 'Sesamoid'); arXiv 2605.05616v3 section 3 ('sesamoids') and Table 14 ('Ses')"}
+question:
+  options_name: "hand bone"
+  context: "A posteroanterior conventional radiograph of the adult human hand"
+metadata:
+  medical_domain: [rheumatology, orthopedics, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Conventional (plain) hand radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10: chest x-ray,
+    fluoroscopy, mammography only); left null, as for ram_w600_wrist_bones and rsna_bone_age_2017"
+  specimen: homo sapiens
+  body_part: hand
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2605.05616v3 section 3 ('1,200 hand radiographs collected from six medical centers'; 'The images were collected
+    from six institutions in the Sapporo region of Japan'; 'Each institution used its own CR system'), Table 8 (Radnext 32, KXO-50G,
+    CS-7 and FUJIFILM systems); README.md 'full-hand radiographs in BMP format'. Domain rheumatology (the dataset's purpose),
+    orthopedics and radiology; body part free text. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/ram_h1200.py (module = download_group), mode bones
+adapter_args:
+  status: "VERIFIED 2026-11-28 on the downloaded training snapshot (25,384 files, 1,870,257,615 bytes at revision 4fd528bb,
+    raw/ram_h1200/download_log.jsonl; every file on disk re-checked against the allow list, nothing below val/ or test/). The 793
+    Segmentation/train BMPs equal the allow list, both scoring train folders and the COCO images. They are 8-bit grey: 1300 x 1700
+    (297 SARC, 2 HMCRD) or 1431 px high (494), and left hands are stored mirrored. _annotations_bone_rle.coco.json holds 24,480
+    compressed-RLE instances in 34 categories: the 29 bones of categories (Sesamoid 1-5 per image, in every image; Ulna in two
+    pieces in 13 images; DP1 absent in 3 and DP2 in 2 images), plus SoftTissue (the whole-hand silhouette, one per image), Ring (9
+    images), Metal Implant (7 instances in 6 images), Intravenous cannula (2 images) and the Roboflow supercategory (no instance).
+    Every RLE size equals its image. Bones overlap on 4.5% of the labelled pixels; the label map is painted smaller-bone-wins.
+    Condition 'internal-site images only': all 793 images pass (centre token = Metadata.xlsx Center, an internal centre; side in LR;
+    patient = Normalized PatientID; Metadata.xlsx has no third-party row)."
+  mode: bones
+  snapshot: "_hf/TokyoTechMagicYang__RAM-H1200-v1"
+  allow_list: "_fetch/hf/allow_ids.json"   # Segmentation/train (= both scoring train folders) must equal its ids
+  metadata: Metadata.xlsx
+  metadata_sheet: Sheet1
+  annotations: Segmentation/train/_annotations_bone_rle.coco.json
+  categories: [Radius, Ulna, Scaphoid, Lunate, Pisifrom_Triquetrum, Trapezium, Trapezoid, Capitate, Hamate, MC1, MC2, MC3, MC4, MC5,
+    PP1, PP2, PP3, PP4, PP5, MP2, MP3, MP4, MP5, DP1, DP2, DP3, DP4, DP5, Sesamoid]   # label-map value = position + 1; = the registry natives
+  skip_categories: ["bone-6U7D-RuyD", SoftTissue, Ring, Metal Implant, Intravenous cannula]   # Roboflow supercategory (no instances), whole-hand soft-tissue silhouette (contains every bone), foreign objects in 9 / 6 / 2 images
+  multi_instance: [Sesamoid]         # one box per instance; other categories: the box of the largest instance
+  internal_centres: [HMCRD, SCGH, SARC, HU1, HU2, HU3]   # image-name centre token = Metadata.xlsx Center; anything else raises
+  group: "<centre>_P<patient> (Normalized PatientID is numbered per centre)"
+  holdout_namespace: null            # core keys the holdout by download_group ram_h1200 for all three entries
+  allow_list_rule: "fetch_config ram_h1200.hf.allow_from = the 793 identifiers of Segmentation/train (equal to those of
+    SvdH_BE_Scoring/train and SvdH_JSN_Scoring/train), every one with an internal centre token and an internal Metadata.xlsx centre,
+    read from the HF API listing at revision 4fd528bb (names only) and the pre-checked Metadata.xlsx"
+size_gb: 1.290
+notes: "Full-hand posteroanterior radiographs of patients with rheumatoid arthritis (paper: a larger share of moderate-to-advanced
+  cases than RAM-W600), with instance masks of the carpal, metacarpal and phalangeal bones, sesamoids, distal radius and ulna. Adds
+  whole-hand bone identification on plain radiographs (ram_w600_wrist_bones covers only the wrist). size_gb: this entry's share of the
+  allow-listed snapshot (793 images 1.272 GB + the two segmentation annotation files 0.018 GB). Released 2026-05-04 on Hugging Face,
+  an MMBU discovery host, a month before the MMBU cutoff (2026-06-04), so it may be an MMBU source; registered nc_hidden_only because
+  of the NC-SA licence (train/prepare_data.py --exclude-risk keeps it out of the clean mixture). Hash-dedup against all reference
+  sets before use; a hit drops the whole patient. Downloaded 2026-11-28 (gate accepted by the user that day; training folders only,
+  through the allow list). Adapter records: 793 images of 154 patients (HMCRD 377 / 84, SARC 297 / 39, SCGH 107 / 28, HU1-HU3
+  12 / 3). The holdout is 14 patients / 111 images (one SARC patient has 30 images) and is shared with ram_h1200_erosion_score and
+  ram_h1200_jsn_score."
+training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
+  since: "2026-11-28"
+  reason: "Cross-release test overlap with RAM-W600 (ram_w600_wrist_bones / ram_w600_erosion_score; license.needs_human item
+    2), confirmed 2026-11-28 on the two Metadata.xlsx files (identity columns only: centre, patient, sex, age, study day): 72
+    multi-study RAM-W600 patients have the exact study-day offsets of a RAM-H1200 patient at the same centre, and the 45
+    unique links follow fixed patient-number offsets (the RAM-H1200 number is the RAM-W600 number + 44 at HMCRD and - 286 at
+    SCGH). RAM-W600's wrist images are crops of these radiographs, and the splits were drawn separately. A conservative
+    candidate rule (single-study patients matched on centre, sex and age) exposes 400 of the 793 RAM-H1200 training hands to
+    RAM-W600 validation or test material. Block mapping (the three offset blocks HMCRD -343 / +44 and SCGH -286 only; non-RA
+    block confirmed by RAM-H1200's 37 HMCRD isRA=0 patients 1-47): 10 segmentation and 29 erosion RAM-W600 training ids (2
+    patients each) and 144 RAM-H1200 training hands (28 patients) belong to the other release's validation or test patients;
+    76 of the 154 RAM-H1200 training patients are linked, and 116 RAM-W600 patients (mostly HMCRD) stay unresolved. Lift only
+    after a decision: a radiograph-level link (block offsets plus sex, age and study-day checks) that drops RAM-H1200 training
+    hands whose radiograph is RAM-W600 validation or test material (and the reverse in ram_w600_*), or a user-approved
+    reference-set hash of the other release's validation and test images (as idrid_test / arcade_test; docs/compliance.md
+    section 4)."
