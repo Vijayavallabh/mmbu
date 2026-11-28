@@ -66,7 +66,12 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   (`chile_ear_test`: the source study's 160 otoscopy testing images, 40 per class, images only, read from the approved
   local archive into a reference-only folder, hashed, then deleted). A 2026 audit (PLOS ONE, PMC13152134) found a
   near-duplicate copy in the training images for 84 of the 160; matching training clusters are dropped, and the set
-  enters training only after that dedup.
+  enters training only after that dedup. Added 2026-11-28 (user approval): the FETAL_PLANES_DB official test images
+  (`fpdb_test`: the 5,271 images whose `Train ` column is `0 ` in FETAL_PLANES_DB_data.csv, images only, read from the
+  approved archive FETAL_PLANES_ZENODO.zip into a reference-only folder, hashed, then deleted). The FOCUS four-chamber
+  set and the large-scale fetal head biometry set re-annotate FETAL_PLANES_DB images from both partitions under new
+  file names, so a test image can reappear in a training set. Matching training images are dropped, and both sets
+  enter training only after that dedup.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.

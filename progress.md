@@ -1310,3 +1310,14 @@
   - Takeaway for v9: the 0.8B Pass-2 format failures (flat objects) cost more than v8's answer gains. Restoring parse
     to about 0.98 on kd98 would put its base near kd97's or above. The metadata format fix is therefore the top v9
     item, alongside the batch-5 data.
+- 2026-11-28 07:35 USER approval: fpdb_test reference set (compliance section 4 amended). FETAL_PLANES_DB's 5,271
+  official test images (CSV 'Train ' = '0 ') are hashed from FETAL_PLANES_ZENODO.zip into a reference-only folder,
+  then deleted. This unlocks FOCUS (rank 66) and fetal head biometry (rank 43), which re-annotate FPDB images from both
+  partitions. FPDB raw was released earlier and Zenodo blocks the server, so the zip (2.09 GB, md5 2a5fcc2c...) is a
+  manual download, added at the top of the round-3 doc. Staging follows the idrid_test pattern once it lands.
+  - The user's HF repo has one new file since round 2: CervixRawData.zip (2,187,801,904 bytes, matching Synapse). It
+    was placed into raw/btcv_cervix/_downloads/ using the registration branch's ledger (btcv_cervix not merged yet);
+    `--local` from that branch: md5 OK, 60 of 80 members pass (RawData/Training img and label for 30 subjects; the
+    20 Testing images are skipped).
+  - The repo is still PUBLIC. That now includes BTCV, which contradicts the e-mail sent to the BTCV organizers ("data
+    never redistributed"). The user has been asked again.

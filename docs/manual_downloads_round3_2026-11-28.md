@@ -12,6 +12,15 @@ zenodo.org still blocks the server (HTTP 403), so these need a person.
 - scp into `/home/prachh/work/mmbu/raw/<folder>/_downloads/`; the folders exist.
 - Or upload to `jvv7/mmbu-user`, but only once it is private.
 
+## Needed first: the archive for the fpdb_test reference set (user approval 2026-11-28)
+
+| Dataset | Record | File, exactly | Bytes | md5 | Folder |
+|---|---|---|---|---|---|
+| FETAL_PLANES_DB (already registered as `fetal_planes_db_plane` / `fetal_planes_db_brain_plane`; its raw was released after caching) | https://zenodo.org/records/3904280 | `FETAL_PLANES_ZENODO.zip` | about 2.09 GB | 2a5fcc2cefb789bcc0f6c1f73e0ea43f | `fetal_planes_db` |
+
+The server reads only the 5,271 official test images (CSV `Train ` = `0 `) into a reference-only folder, hashes them, and
+deletes them and the archive again. This unlocks FOCUS and the fetal head biometry set below.
+
 ## Tier 1: download first (about 5.8 GB)
 
 | Dataset (batch-5 rank) | Record | File(s), exactly | Bytes | md5 | Folder |
