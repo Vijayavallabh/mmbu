@@ -1492,3 +1492,13 @@
   - New best 0.8B checkpoint: /home/prachh/work/mmbu/ckpt/polish_t3_08b_kd98/export. The gain is all in C (format
     fixed); T is level with kd98 (-0.16 points).
   - The generator fix (5d33af1: brief field order, 20-sentence rationale pool) carries the same correction into v9.
+- 2026-11-28 20:00 EndoVis training data links (MEGA, from the organizers via the user; private, never stored in git):
+  - 2017 RIS (4 files: instrument_1_4_training.zip, instrument_1_training_FIXED.zip, instrument_5_8_training.zip,
+    instrument_type_mapping.json): downloading into raw/endovis2017_ris/_downloads (entries approved; guard OK);
+  - 2018 RSS (5 files: release 1 part 1 halves, 7 corrected frames, release 2 part 2 halves) and 2017 KBD
+    (kidney_1_4_training.zip, kidney_5_15_training.zip): links kept in a 0600 temp folder, to fetch once their
+    registry entries and ledger rows exist (the registrar is still working).
+  - Scratch downloader mega_folder.py gained public file-link support (links read from a 0600 file, not argv;
+    per-file MEGA MAC check).
+  - Process slip: a stray `python3 -c "1"` (system interpreter, no-op, no data read) ran inside one of the
+    coordinator's commands.
