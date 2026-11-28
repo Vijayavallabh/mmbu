@@ -143,6 +143,18 @@ TEST_SPLIT_SETS = {
     # 7aa3a51a...). The RAM entries enter training only after the drop list is applied and the dedup against this set.
     "ram_test": ("images", "ram_w600_wrist_bones", "/home/prachh/work/mmbu/raw/ram_reference/_reference_only/ram_test",
                  "*/*/*/*.bmp"),
+    # FETAL_PLANES_DB official test images (docs/compliance.md section 4, user approval 2026-11-28): the 5,271 images
+    # whose 'Train ' value is '0 ' in FETAL_PLANES_DB_data.csv (896 patients; images only, never a label column), read from
+    # the approved archive FETAL_PLANES_ZENODO.zip (Zenodo 3904280, bytes / sha256 / md5 of the 2026-10-11 download) into
+    # this reference-only folder by `uv run python -m data_engine.fetch_lists.fpdb_test_reference`, hashed, then deleted
+    # by hand (`... --confirm-deleted` checks it). The FOCUS four-chamber set and the fetal head biometry set re-annotate
+    # FETAL_PLANES_DB images from both partitions under new file names; matching training images are dropped, and both
+    # sets enter training only after the dedup against this set. Staged 2026-11-28 by the coordinator: build 755 s,
+    # check rows_equal (5,271 images re-hashed; 3,837 with 9 rows, 1,434 with 16 incl. depad), the 5,271 staged files
+    # removed and confirmed; npz sha256 202605325e82ddafe183e6152256c9c236d5cc6927a7997965538d91f47fb170. Sampled overlap
+    # (counts only): no hit in the sampled caches; nearest distance 0.2991.
+    "fpdb_test": ("images", "fetal_planes_db_plane",
+                  "/home/prachh/work/mmbu/raw/fetal_planes_db/_reference_only/fpdb_test", "Images/*.png"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw

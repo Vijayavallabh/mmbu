@@ -1502,3 +1502,12 @@
     per-file MEGA MAC check).
   - Process slip: a stray `python3 -c "1"` (system interpreter, no-op, no data read) ran inside one of the
     coordinator's commands.
+- 2026-11-28 22:20 fpdb_test reference set STAGED and REGISTERED (coordinator):
+  - 5,271 FETAL_PLANES_DB official test images (CSV 'Train ' = '0 ', 896 patients) received from the archive the user
+    uploaded (md5 2a5fcc2c, matching the registry);
+  - build 755 s; check rows_equal (the first check run hit my own 30-minute timeout and was rerun);
+  - sampled overlap: no hits, nearest distance 0.2991; staged files removed and deletion confirmed;
+  - npz installed (sha256 2026053...), TEST_SPLIT_SETS entry added; tests 37 passed;
+  - the archive was deleted again (logged; the group stays RAW_RELEASED).
+  - This unlocks FOCUS (rank 66) and fetal head biometry (rank 43) once the user downloads them (round 3, Zenodo).
+  - Usage limit hit again around 20:45 (reset 22:10).
