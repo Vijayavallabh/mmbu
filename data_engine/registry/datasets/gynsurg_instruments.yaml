@@ -19,8 +19,8 @@ license:
   commercial_ok: false
   attribution: "Nasirihaghighi, Ghamsarian, Peschek, Munari, Husslein, Sznitman, Schoeffmann. GynSurg: A Comprehensive Gynecology Laparoscopic Surgery Dataset. arXiv:2506.11356 (2025)"
   generator: null
-  needs_human: "Blocked (tier C): the paper licenses the datasets CC BY-NC-ND (NoDerivatives), and the page's CC BY-NC block names a different dataset (ENID). Written permission to train and publicly release a model, plus clarification of NC vs NC-ND, is needed from Assoc. Prof. Klaus Schoeffmann (ks@itec.aau.at) / Prof. Heinrich Husslein (heinrich.husslein@meduniwien.ac.at). Outward contact must follow MMBU_PLAN.md section 7 WS0."
-  permission: null
+  needs_human: "Resolved 2026-11-28: written permission from the data owner (see permission). Earlier blocked as tier C: Blocked (tier C): the paper licenses the datasets CC BY-NC-ND (NoDerivatives), and the page's CC BY-NC block names a different dataset (ENID). Written permission to train and publicly release a model, plus clarification of NC vs NC-ND, is needed from Assoc. Pr..."
+  permission: "Written permission from Klaus Schoeffmann (ITEC, University of Klagenfurt), cc Heinrich Husslein, received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-26.md draft 4): training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence (CC BY-NC-SA 4.0), no redistribution of the data, citation and disclosure. Recorded on the user's report that all permission requests were approved; the reply text is archived when the user forwards it."
 split:
   official: none
   use: [train, val]

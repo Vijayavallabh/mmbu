@@ -26,12 +26,8 @@ license:
   attribution: Borkowski AA, Bui MM, Thomas LB, Wilson CP, DeLand LA, Mastorides SM. Lung and Colon Cancer Histopathological
     Image Dataset (LC25000). arXiv:1912.12142 (2019)
   generator: null
-  needs_human: 'License unclear: none of the README, repo, arXiv paper or Academic Torrents record states one (''freely available
-    for download to AI researchers'' is not a license). Ask the corresponding author (Andrew A. Borkowski, James A. Haley
-    Veterans'' Hospital / University of South Florida) for written terms that allow model training and release of trained
-    weights. The images were made at a US VA hospital, so possible US-government-work status could be checked by legal review.
-    Do not download until a ledger row is approved.'
-  permission: null
+  needs_human: "Resolved 2026-11-28: written permission from the data owner (see permission). Earlier blocked as tier C: License unclear: none of the README, repo, arXiv paper or Academic Torrents record states one ('freely available for download to AI researchers' is not a license). Ask the corresponding author (Andrew A. Borkowski, James A. Haley Veterans' Hospital / Universit..."
+  permission: "Written permission from Andrew A. Borkowski (University of South Florida), received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-28.md draft 3): training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence (CC BY-NC-SA 4.0), no redistribution of the data, citation and disclosure. Recorded on the user's report that all permission requests were approved; the reply text is archived when the user forwards it."
 split:
   official: none
   use:

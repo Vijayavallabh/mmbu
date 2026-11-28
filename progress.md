@@ -1456,3 +1456,15 @@
     - (4) only if (1)-(3) hold: one dev run (section 2 (e), checkpoint selection) with base > 0.2866 (kd97, the
       current best).
     - If (1) fails, the fix moves into v9 data (brief field order and a varied rationale pool) without polish.
+- 2026-11-28 18:30 USER: "All the mails requesting permission were approved by them. So proceed with them." 12 requests
+  approved: CellCognition, Kvasir-Capsule, SUN, GynSurg, M&Ms, HaN-Seg, BTCV-Cervix, BUSI, LC25000, Herlev, EndoVis 2018
+  RSS / 2017 KBD (plus RIS 2017, which was asked as optional), and 5K+ fractured-limb CT.
+  - 19 blocked entries were moved to approved: license.permission records the owner's written permission (on the
+    user's report; reply texts archived when forwarded), needs_human resolved, ledger re-stamped (only those 19 CSV
+    lines changed). Entries: cellcognition x4, kvasir_capsule, sun_colonoscopy x4, gynsurg x3, hanseg_ct, busi,
+    lc25000 x2, endovis2017_ris x3.
+  - To do: register Herlev, EndoVis 2018 RSS, EndoVis 2017 KBD and 5K+ CT; update BTCV-Cervix's basis from the
+    user-approved exception to the organizers' written confirmation (at its merge); downloads and builds.
+  - User's HF repo: one new file, FETAL_PLANES_ZENODO.zip, placed into raw/fetal_planes_db/_downloads (md5 matches the
+    registry) for the fpdb_test staging. The repo is still public.
+  - M&Ms MEGA link: already downloaded at 12:57 (training split only).

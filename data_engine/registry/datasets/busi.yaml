@@ -17,8 +17,8 @@ license:
   commercial_ok: false               # unknown; conservative until written terms exist
   attribution: "Al-Dhabyani W, Gomaa M, Khaled H, Fahmy A. Dataset of breast ultrasound images. Data in Brief 28:104863 (2020), doi:10.1016/j.dib.2019.104863"
   generator: null                    # radiologist-reviewed class labels and freehand masks
-  needs_human: "license unclear - ask the authors (Al-Dhabyani / Fahmy, Faculty of Computers and AI, Cairo University) for written terms that allow model training and public release of the derived weights. Third-party re-hosts are not authoritative: a Kaggle mirror tagged CC0, and a 2026 Zenodo 'curated version' (record 21128640, Universidad de La Rioja) tagged CC BY 4.0. Their uploaders cannot relicense the data."
-  permission: null
+  needs_human: "Resolved 2026-11-28: written permission from the data owner (see permission). Earlier blocked as tier C: license unclear - ask the authors (Al-Dhabyani / Fahmy, Faculty of Computers and AI, Cairo University) for written terms that allow model training and public release of the derived weights. Third-party re-hosts are not authoritative: a Kaggle mirror tagged CC0..."
+  permission: "Written permission from Walid Al-Dhabyani and Aly Fahmy (Cairo University), received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-28.md draft 2): training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence (CC BY-NC-SA 4.0), no redistribution of the data, citation and disclosure. Recorded on the user's report that all permission requests were approved; the reply text is archived when the user forwards it."
 split:
   official: none
   use: [train, val]

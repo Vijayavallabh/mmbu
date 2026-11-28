@@ -26,8 +26,8 @@ license:
   commercial_ok: false
   attribution: "Held M, Schmitz MHA, Fischer B, Walter T, Neumann B, Olma MH, Peter M, Ellenberg J, Gerlich DW. CellCognition: time-resolved phenotype annotation in high-throughput live cell imaging. Nat Methods 7(9):747-754 (2010). doi:10.1038/nmeth.1486. Demo data: https://cellcognition-project.org/demo_data.html (exp835 data acquired by Michael Schmitz, Gerlich group, ETH Zurich)."
   generator: null
-  needs_human: "BLOCKED - licence unclear after checking every primary page (see evidence); same block as cellcognition_h2b. Request written permission from the CellCognition project leader Daniel Gerlich (IMBA Vienna; listed on https://cellcognition-project.org/about.html), covering training on the demo images and classifier annotations, publicly releasing the trained weights, and generated derivatives (crops, VQA items). One request can cover all cellcognition_demo entries (h2b, tubulin, golgi, pcna). Record the reply in license.permission and docs/license_ledger.csv before any download for training. Until then the entry is documentation only."
-  permission: null
+  needs_human: "Resolved 2026-11-28: written permission from the data owner (see permission). Earlier blocked as tier C: BLOCKED - licence unclear after checking every primary page (see evidence); same block as cellcognition_h2b. Request written permission from the CellCognition project leader Daniel Gerlich (IMBA Vienna; listed on https://cellcognition-project.org/about.html),..."
+  permission: "Written permission from Daniel Gerlich (IMBA Vienna, CellCognition project), received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-26.md draft 1): training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence (CC BY-NC-SA 4.0), no redistribution of the data, citation and disclosure. Recorded on the user's report that all permission requests were approved; the reply text is archived when the user forwards it."
 split:
   official: none
   use: [train]

@@ -18,8 +18,8 @@ license:
   commercial_ok: false
   attribution: "Misawa M, Kudo S-E, Mori Y, Hotta K, Ohtsuka K, Matsuda T, Saito S, Kudo T, Baba T, Ishida F, Itoh H, Oda M, Mori K. Gastrointest Endosc 93(4):960-967.e3 (2021), doi:10.1016/j.gie.2020.07.060; SUN Colonoscopy Video Database. Itoh H, Misawa M, Mori Y, Oda M, Kudo S-E, Mori K, 2020, http://amed8k.sundatabase.org/"
   generator: null
-  needs_human: "Tier C (blocked) until written permission from Mori Lab., Nagoya University: the terms forbid distributing any copied/edited/processed form of the database 'in whole or in part' and allow only non-commercial research/education use. Confirm in writing that model training and public release of trained weights are allowed, and that a company-affiliated team is eligible. The database was built to validate a detector and has no official split. Same blockers as sun_colonoscopy_polyp; only a human sends the request (MMBU_PLAN.md section 7 WS0)."
-  permission: null
+  needs_human: "Resolved 2026-11-28: written permission from the data owner (see permission). Earlier blocked as tier C: Tier C (blocked) until written permission from Mori Lab., Nagoya University: the terms forbid distributing any copied/edited/processed form of the database 'in whole or in part' and allow only non-commercial research/education use. Confirm in writing that mode..."
+  permission: "Written permission from Mori Lab., Nagoya University (SUN Colonoscopy Video Database), received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-26.md draft 3): training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence (CC BY-NC-SA 4.0), no redistribution of the data, citation and disclosure. Recorded on the user's report that all permission requests were approved; the reply text is archived when the user forwards it."
 split:
   official: none
   use: [train, val]
