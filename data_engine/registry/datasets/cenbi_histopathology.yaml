@@ -6,6 +6,10 @@
 # the Zenodo record API and landing page of record 6674034 (licence, file, size, md5, description; read through WebFetch because
 # zenodo.org answers this server with HTTP 403), the DataCite record of doi:10.5281/zenodo.6674034 and the data descriptor
 # (PMC10590430 through PubMed). No image, label file or archive byte was downloaded.
+# Verified on the archive 2026-11-28 (team manual drop placed from the user's HF repo jvv7/mmbu-user @ cf404990; bytes and
+# md5 checked by data_engine.download --local; member review in fetch_config cenbi.extract): labels, natives, split notes and
+# adapter_args below rewritten from the real files (Patients_List_Updated_Final.xlsx and the folders); source and license
+# unchanged.
 id: cenbi_histopathology
 name: "CE-NBI: contact endoscopy with narrow band imaging of vocal fold lesions (Magdeburg) - laryngeal histopathology (16 classes)"
 version: "Zenodo record 6674034, 'Version 1' (doi:10.5281/zenodo.6674034; concept doi:10.5281/zenodo.6674033; published
@@ -67,34 +71,43 @@ split:
     test: none
   use: [train]
   group_key: patient_id
-  notes: "Group = patient, from the Excel file that maps every image file to its patient (descriptor Data Records); file names
-    were randomised at export ('a random name was assigned to each file before it was exported'), so they carry no patient id.
-    The three CE-NBI entries share download_group cenbi, so core's group hash holds out the same patients in all three. Images of a
-    patient were taken one in three frames from good-quality video intervals and then hand-picked by two otolaryngologists for
-    'unique and non-redundant vascular patterns', yet frames of one patient remain similar: never split a patient across train
-    and holdout. Organizer scope (2026-10-19): official training material only (here: all of it)."
+  notes: "Verified on the archive 2026-11-28. Group = patient: the workbook Patients_List_Updated_Final.xlsx (sheet 'Final',
+    one row per patient: Patient, Histopathology, Type of Lesion, Leukoplakia, Number of Images, Image Size) lists the 210
+    patients, and every image sits in {Benign,Malignant}/<class>/Patient<NNN>/P<NNN> (<k>).jpg, so folder, file name and
+    workbook name the same patient (the descriptor's 'a random name was assigned to each file' does not hold for this release;
+    every patient's image count equals its 'Number of Images'). Patients that share copies of images are merged into one
+    group: a search over all 11,144 images (md5 and long-hash near-duplicates across patients, closest pairs viewed) found
+    exactly three such pairs, Patient060 / Patient061 (36 near-identical pairs, one byte-identical), Patient148 / Patient166 (86,
+    26 byte-identical) and Patient155 / Patient178 (62, re-encoded copies); the workbook gives the members of the first two
+    pairs different diagnoses (Hyperkeratosis vs Reinke’s edema; High grade dysplasia vs Reinke’s edema), so both groups are
+    dropped here as conflicting-label clusters (356 images). The three CE-NBI entries share download_group cenbi and the
+    group names, so core's group hash holds out the same patients in all three. Images of a patient were taken one in three
+    frames from good-quality video intervals and hand-picked for 'unique and non-redundant vascular patterns', yet frames of
+    one patient remain similar: never split a patient across train and holdout. Classes with one patient (Bamboo nodes,
+    Nodule, Inflammation) are wholly train or holdout. Organizer scope (2026-10-19): official training material only (here: all
+    of it)."
 tasks:
   - type: ungrounded_classification
-    label_source: "the diagnosed laryngeal histopathology of each image: its class folder below benign/ or malignant/ and the
-      histopathology column of the Excel file (column names and spellings unverified; the adapter checks that folder and Excel
-      agree)"
-labels:
-  - {native: "Cyst", target: cyst, renderings: [cyst, vocal fold cyst], synonyms: [], field: "benign histopathology class folder / Excel value (spelling unverified)", provenance: "PMC10590430 Table 2 ('Cyst', 9 patients, 407 images) and Fig. 2(a); doi:10.1038/s41597-023-02629-7"}
-  - {native: "Polyp", target: polyp, renderings: [polyp, vocal fold polyp], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Polyp', 20 patients, 821 images) and Fig. 2(b)"}
-  - {native: "Reinke's edema", target: "Reinke's edema", renderings: ["Reinke's edema", "Reinke's oedema"], synonyms: [polypoid corditis], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 (\"Reinke's edema\", 45 patients, 2,661 images, the largest class) and Fig. 2(c)"}
-  - {native: "Hemangioma", target: hemangioma, renderings: [hemangioma, haemangioma], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Hemangioma', 2 patients, 75 images) and Fig. 2(d)"}
-  - {native: "Bamboo nodes", target: bamboo nodes, renderings: [bamboo nodes], synonyms: [bamboo nodules], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Bamboo nodes', 1 patient, 93 images) and Fig. 2(f)"}
-  - {native: "Nodule", target: nodule, renderings: [nodule, vocal fold nodule], synonyms: [vocal nodule], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Nodule', 1 patient, 26 images) and Fig. 2(i)"}
-  - {native: "Granuloma", target: granuloma, renderings: [granuloma, vocal fold granuloma], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Granuloma', 3 patients, 92 images) and Fig. 2(e)"}
-  - {native: "Amyloidosis", target: amyloidosis, renderings: [amyloidosis, laryngeal amyloidosis], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Amyloidosis', 3 patients, 87 images) and Fig. 2(g)"}
-  - {native: "Inflammation", target: inflammation, renderings: [inflammation], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Inflammation', 1 patient, 9 images) and Fig. 2(h)"}
-  - {native: "Papillomatosis", target: papillomatosis, renderings: [papillomatosis, laryngeal papillomatosis], synonyms: [recurrent respiratory papillomatosis], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Papillomatosis', 22 patients, 1,103 images) and Fig. 2(l)"}
-  - {native: "Hyperplasia", target: hyperplasia, renderings: [hyperplasia], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Hyperplasia', 5 patients, 180 images) and Fig. 2(j)"}
-  - {native: "Hyperkeratosis", target: hyperkeratosis, renderings: [hyperkeratosis], synonyms: [], field: "benign class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Hyperkeratosis', 14 patients, 675 images) and Fig. 2(k)"}
-  - {native: "Low grade dysplasia", target: low-grade dysplasia, renderings: [low-grade dysplasia, low grade dysplasia], synonyms: [], field: "benign class (labelled benign by the authors; spelling unverified)", provenance: "PMC10590430 Table 2 ('Low grade dysplasia', 24 patients, 1,428 images), Fig. 2(m) and Methods ('low grade dysplasia was labeled benign because of its low malignant transformation potential')"}
-  - {native: "High grade dysplasia", target: high-grade dysplasia, renderings: [high-grade dysplasia, high grade dysplasia], synonyms: [], field: "malignant class (spelling unverified)", provenance: "PMC10590430 Table 2 ('High grade dysplasia', 18 patients, 1,039 images) and Fig. 2(n)"}
-  - {native: "Carcinoma in situ", target: carcinoma in situ, renderings: [carcinoma in situ], synonyms: [], field: "malignant class (spelling unverified)", provenance: "PMC10590430 Table 2 ('Carcinoma in situ', 12 patients, 542 images) and Fig. 2(o)"}
-  - {native: "SCC", target: squamous cell carcinoma, renderings: [squamous cell carcinoma], synonyms: [SCC, laryngeal squamous cell carcinoma], field: "malignant class (spelling unverified)", provenance: "PMC10590430 Table 2 ('SCC', 30 patients, 1,906 images) and Fig. 2(p)"}
+    label_source: "the workbook 'Histopathology' value of the image's patient (Patients_List_Updated_Final.xlsx, sheet 'Final';
+      verified 2026-11-28), which the class folder below Benign/ or Malignant/ repeats for every patient (folder names differ in
+      spelling: adapter_args.folder_classes); one label per patient, the biopsy diagnosis"
+labels:                              # natives = the verbatim workbook 'Histopathology' values (Patients_List_Updated_Final.xlsx, sheet 'Final'; read 2026-11-28)
+  - {native: "Cyst", target: cyst, renderings: [cyst, vocal fold cyst], synonyms: [], field: "workbook 'Histopathology' value 'Cyst' (9 patients, 407 images); archive folder Benign/Cyst/", provenance: "Patients_List_Updated_Final.xlsx in Larynx_CE-NBI_Dataset.zip (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Cyst', 9 patients, 407 images) and Fig. 2(a); doi:10.1038/s41597-023-02629-7"}
+  - {native: "Polyp", target: polyp, renderings: [polyp, vocal fold polyp], synonyms: [], field: "workbook value 'Polyp' (20 patients, 821 images); archive folder Benign/Polyp/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Polyp', 20 patients, 821 images) and Fig. 2(b)"}
+  - {native: "Reinke’s edema", target: "Reinke's edema", renderings: ["Reinke's edema", "Reinke's oedema"], synonyms: [polypoid corditis], field: "workbook value 'Reinke’s edema' with a typographic apostrophe (U+2019; 45 patients, 2,661 images); archive folder Benign/Reinkes_edema/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 (\"Reinke's edema\", 45 patients, 2,661 images, the largest class) and Fig. 2(c)"}
+  - {native: "Hemangioma", target: hemangioma, renderings: [hemangioma, haemangioma], synonyms: [], field: "workbook value 'Hemangioma' (2 patients, 75 images); archive folder Benign/Hemangioma/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Hemangioma', 2 patients, 75 images) and Fig. 2(d)"}
+  - {native: "Bamboo nodes", target: bamboo nodes, renderings: [bamboo nodes], synonyms: [bamboo nodules], field: "workbook value 'Bamboo nodes' (1 patient, 93 images); archive folder Benign/Namboo_node/ [sic]", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Bamboo nodes', 1 patient, 93 images) and Fig. 2(f)"}
+  - {native: "Nodule", target: nodule, renderings: [nodule, vocal fold nodule], synonyms: [vocal nodule], field: "workbook value 'Nodule' (1 patient, 26 images); archive folder Benign/Nodule/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Nodule', 1 patient, 26 images) and Fig. 2(i)"}
+  - {native: "Granuloma", target: granuloma, renderings: [granuloma, vocal fold granuloma], synonyms: [], field: "workbook value 'Granuloma' (3 patients, 92 images); archive folder Benign/Granuloma/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Granuloma', 3 patients, 92 images) and Fig. 2(e)"}
+  - {native: "Amyloidosis", target: amyloidosis, renderings: [amyloidosis, laryngeal amyloidosis], synonyms: [], field: "workbook value 'Amyloidosis' (3 patients, 87 images); archive folder Benign/Amyloidosis/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Amyloidosis', 3 patients, 87 images) and Fig. 2(g)"}
+  - {native: "Inflammation", target: inflammation, renderings: [inflammation], synonyms: [], field: "workbook value 'Inflammation' (1 patient, 9 images); archive folder Benign/Inflammation/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Inflammation', 1 patient, 9 images) and Fig. 2(h)"}
+  - {native: "Papilloma", target: papilloma, renderings: [papilloma, laryngeal papilloma], synonyms: [papillomatosis, laryngeal papillomatosis, recurrent respiratory papillomatosis], field: "workbook value 'Papilloma' (22 patients, 1,103 images); archive folder Benign/Papillomatosis/ (the descriptor's name, kept as a synonym)", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Papillomatosis', 22 patients, 1,103 images) and Fig. 2(l)"}
+  - {native: "Squamous hyperplasia", target: squamous hyperplasia, renderings: [squamous hyperplasia], synonyms: [hyperplasia], field: "workbook value 'Squamous hyperplasia' (5 patients, 180 images); archive folder Benign/Hyperplasia/ (the descriptor's name, kept as a synonym)", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Hyperplasia', 5 patients, 180 images) and Fig. 2(j)"}
+  - {native: "Hyperkeratosis", target: hyperkeratosis, renderings: [hyperkeratosis], synonyms: [], field: "workbook value 'Hyperkeratosis' (14 patients, 675 images); archive folder Benign/Hyperkeratosis/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Hyperkeratosis', 14 patients, 675 images) and Fig. 2(k)"}
+  - {native: "Low grade dysplasia", target: low-grade dysplasia, renderings: [low-grade dysplasia, low grade dysplasia], synonyms: [], field: "workbook value 'Low grade dysplasia' (24 patients, 1,428 images; labelled benign by the authors); archive folder Benign/Low_grade_dysplasia/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Low grade dysplasia', 24 patients, 1,428 images), Fig. 2(m) and Methods ('low grade dysplasia was labeled benign because of its low malignant transformation potential')"}
+  - {native: "High grade dysplasia", target: high-grade dysplasia, renderings: [high-grade dysplasia, high grade dysplasia], synonyms: [], field: "workbook value 'High grade dysplasia' (18 patients, 1,039 images); archive folder Malignant/High_grade_dysplasia/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('High grade dysplasia', 18 patients, 1,039 images) and Fig. 2(n)"}
+  - {native: "Carcinoma in situ", target: carcinoma in situ, renderings: [carcinoma in situ], synonyms: [], field: "workbook value 'Carcinoma in situ' (12 patients, 542 images); archive folder Malignant/Carcinoma_in_situ/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('Carcinoma in situ', 12 patients, 542 images) and Fig. 2(o)"}
+  - {native: "SCC", target: squamous cell carcinoma, renderings: [squamous cell carcinoma], synonyms: [SCC, laryngeal squamous cell carcinoma], field: "workbook value 'SCC' (30 patients, 1,906 images); archive folder Malignant/SCC/", provenance: "Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28); PMC10590430 Table 2 ('SCC', 30 patients, 1,906 images) and Fig. 2(p)"}
 question:
   options_name: "histopathological diagnosis"
   context: "A narrow band imaging contact endoscopy image of the human vocal fold mucosa at 60 or 150 times magnification, showing
@@ -117,20 +130,26 @@ metadata:
     Germany) as well as a rigid 30-degree contact endoscope (Karl Storz, Tuttlingen, Germany)'; '60x or 150x magnification of the
     contact endoscope'; 'adult patients with suspicious benign, premalignant, and malignant lesions in the vocal fold'); arXiv
     2606.06696v2 Fig. 9 and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/cenbi.py (module name = download_group), mode histopathology
+adapter: custom                      # data_engine/adapters/custom/cenbi.py (module name = download_group), mode histopathology
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet; one module serves the three CE-NBI entries (mode histopathology /
-    lesion_type / leukoplakia)"
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/cenbi.py, one module for the three CE-NBI entries; layout verified on
+    Larynx_CE-NBI_Dataset.zip: 11,145 members, all extracted: the workbook and 11,144 JPEGs of 210 patients in 16 class
+    folders, 1280 x 1008: 6,701, 868 x 540: 1,476, 1736 x 1080: 1,266, 720 x 544: 1,153, 1842 x 1080: 548). Patients sharing
+    image copies are merged (3 pairs); conflicting-label groups dropped; per split in verified_counts"
+  verified_counts: {records: {train: 10034, holdout: 750}, groups: {train: 190, holdout: 15}, "Amyloidosis": {train: 87}, "Bamboo nodes": {train: 93}, "Carcinoma in situ": {train: 427, holdout: 115}, "Cyst": {train: 337, holdout: 70}, "Granuloma": {train: 92}, "Hemangioma": {train: 75}, "High grade dysplasia": {train: 868, holdout: 30}, "Hyperkeratosis": {train: 585}, "Inflammation": {train: 9}, "Low grade dysplasia": {train: 1402, holdout: 25}, "Nodule": {train: 26}, "Papilloma": {train: 1103}, "Polyp": {train: 741, holdout: 80}, "Reinke’s edema": {train: 2282, holdout: 251}, "SCC": {train: 1727, holdout: 179}, "Squamous hyperplasia": {train: 180}}   # adapters.check / compact 2026-11-28: 11,144 - 356 (groups 060/061 and 148/166) - 4 byte copies
   mode: histopathology
-  layout: "expected <raw>/cenbi/<top>/{benign,malignant}/<histopathology>/<random name>.jpg and one .xlsx label file (descriptor
-    Data Records); 11,144 JPEG images in five sizes (1280 x 1008: 6,701, 868 x 540: 1,476, 1736 x 1080: 1,266, 720 x 544: 1,153,
-    1842 x 1080: 548; descriptor Table 1)"
-  label_table: "the Excel file: one row per image with patient, histopathology, lesion type, leukoplakia and image dimension
-    (column names unverified); the adapter requires folder class and Excel class to agree and raises otherwise"
-  label_values: "set from the real folder / Excel values on download, mapped to the 16 natives; the adapter raises on any unmapped
-    value"
-  expected_counts: {"Cyst": 407, "Polyp": 821, "Reinke's edema": 2661, "Hemangioma": 75, "Bamboo nodes": 93, "Nodule": 26, "Granuloma": 92, "Amyloidosis": 87, "Inflammation": 9, "Papillomatosis": 1103, "Hyperplasia": 180, "Hyperkeratosis": 675, "Low grade dysplasia": 1428, "High grade dysplasia": 1039, "Carcinoma in situ": 542, "SCC": 1906}   # descriptor Table 2 (images); patients 9/20/45/2/1/1/3/3/1/22/5/14/24/18/12/30
-  group_from: "Excel patient column"
+  label_table: Patients_List_Updated_Final.xlsx   # <raw>/cenbi/, extracted from the archive (17,605 bytes)
+  label_sheet: Final
+  folder_classes: {"Benign/Amyloidosis": "Amyloidosis", "Benign/Cyst": "Cyst", "Benign/Granuloma": "Granuloma", "Benign/Hemangioma": "Hemangioma", "Benign/Hyperkeratosis": "Hyperkeratosis", "Benign/Hyperplasia": "Squamous hyperplasia", "Benign/Inflammation": "Inflammation", "Benign/Low_grade_dysplasia": "Low grade dysplasia", "Benign/Namboo_node": "Bamboo nodes", "Benign/Nodule": "Nodule", "Benign/Papillomatosis": "Papilloma", "Benign/Polyp": "Polyp", "Benign/Reinkes_edema": "Reinke’s edema", "Malignant/Carcinoma_in_situ": "Carcinoma in situ", "Malignant/High_grade_dysplasia": "High grade dysplasia", "Malignant/SCC": "SCC"}   # archive class folder -> the workbook 'Histopathology' value of every patient in it (all 210 agree; any other folder raises)
+  label_values: {"Amyloidosis": "Amyloidosis", "Bamboo nodes": "Bamboo nodes", "Carcinoma in situ": "Carcinoma in situ", "Cyst": "Cyst", "Granuloma": "Granuloma", "Hemangioma": "Hemangioma", "High grade dysplasia": "High grade dysplasia", "Hyperkeratosis": "Hyperkeratosis", "Inflammation": "Inflammation", "Low grade dysplasia": "Low grade dysplasia", "Nodule": "Nodule", "Papilloma": "Papilloma", "Polyp": "Polyp", "Reinke’s edema": "Reinke’s edema", "SCC": "SCC", "Squamous hyperplasia": "Squamous hyperplasia"}   # workbook value -> native (verbatim; an unmapped value raises)
+  expected_counts: {"Cyst": 407, "Polyp": 821, "Reinke’s edema": 2661, "Hemangioma": 75, "Bamboo nodes": 93, "Nodule": 26, "Granuloma": 92, "Amyloidosis": 87, "Inflammation": 9, "Papilloma": 1103, "Squamous hyperplasia": 180, "Hyperkeratosis": 675, "Low grade dysplasia": 1428, "High grade dysplasia": 1039, "Carcinoma in situ": 542, "SCC": 1906}   # images per label before any drop (archive = descriptor Table 2); patients 9/20/45/2/1/1/3/3/1/22/5/14/24/18/12/30
+  expected_source_conflicts: []      # the workbook and the class folders agree for all 210 patients
+  group_from: "patient (workbook 'Patient' = folder Patient<NNN> = file prefix P<NNN>), merged by union-find with every
+    patient that shares a byte-identical file or a near-duplicate (cenbi.patient_groups; group_links.cross_group_pairs over all
+    11,144 images, tiers below, calibrated 2026-11-28); group = smallest patient id; a group with more than one label is
+    dropped and counted"
+  near_dup_tiers: [[0.25, 4.0]]      # [max whole-frame long-hash distance, max 64 x 64 grey thumbnail MAD]: copies 0.0-0.4 MAD, other patients >= 7.2
+  near_dup_thumb: 64
   holdout_frac: 0.08
   holdout_namespace: null            # shared automatically with cenbi_lesion_type and cenbi_leukoplakia through download_group cenbi
 size_gb: 1.411
@@ -141,4 +160,9 @@ notes: "11,144 contact endoscopy - narrow band imaging images of 210 adult patie
   group with healthy cases'). Strong class imbalance (Reinke's edema 2,661 images vs inflammation 9); classes with one patient
   (bamboo nodes, nodule, inflammation) land wholly in train or holdout. MMBU-source evidence: Zenodo-hosted (MMBU's discovery agent
   searched Zenodo, arXiv 2606.06696v2 section 3.1), 1,961 downloads of the record; not named in the MMBU paper; hence
-  possible_source. Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
+  possible_source. Hash-dedup against the reference sets before use (docs/compliance.md section 4). Data quality (archive
+  review 2026-11-28): three patient pairs share image copies (byte-identical or re-encoded: Patient060 / 061, Patient148 / 166,
+  Patient155 / 178), and the workbook labels two of them differently, so the release holds at least two mislabelled or
+  mis-filed patients; their groups are dropped where the labels conflict (split.notes). Four byte-identical copies sit inside
+  one patient (Patient006, 017, 018). The workbook's 'Type of Lesion' books Patient092 (SCC, filed under Malignant/) as
+  'Benign' (cenbi_lesion_type drops it). The descriptor's 'random' file names are P<NNN> (<k>).jpg with the patient number."

@@ -5,6 +5,9 @@
 # record 4558155 (licence, files, sizes, md5s, description; read through WebFetch because zenodo.org answers this server with HTTP
 # 403), the DataCite record of doi:10.5281/zenodo.4558155, the paper (PMC7228122 through PubMed) and the independent audit of this
 # set (Xu et al., PLOS ONE 21(5):e0338867, 2026; PMC13152134). No image, label file or archive byte was downloaded.
+# Verified on the files 2026-11-28 (team manual drop placed from the user's HF repo jvv7/mmbu-user @ cf404990; bytes and md5 of
+# both files checked by data_engine.download --local; member review in fetch_config otomatch.extract): labels, split notes
+# and adapter_args below rewritten from the real archive and label table; source and license unchanged.
 id: otomatch_eardrum
 name: "OtoMatch eardrum images (Ohio State / Nationwide Children's) - digital otoscopy: middle ear effusion, normal, tympanostomy tube"
 version: "Zenodo record 4558155, 'Version v4' (doi:10.5281/zenodo.4558155; concept doi:10.5281/zenodo.3595566; publication date
@@ -74,42 +77,53 @@ license:
   permission: null
 split:
   official:
-    train: "No official split: the record holds 445 labelled images (Effusion 170, Normal 179, Tube 96) and suggests ten-fold cross
-      validation; the paper reports 454 (179 / 179 / 96). The 2026 audit: 'For the Ohio, USA dataset, which did not include
-      predefined splits'"
+    train: "No official split: the record suggests ten-fold cross validation, and OtoMatch.zip holds one top folder
+      'Tube_Effusion_Normal - 11_7_19' with README.txt and three class folders and nothing else (no split folder, list or split
+      word in any of the 458 names; member review 2026-11-28), so all 454 labelled images are training material. The record
+      description and README say 445 (Effusion 170), but the folders and the label table both hold 454 (179 / 179 / 96, the
+      paper's Table 1). The 2026 audit: 'For the Ohio, USA dataset, which did not include predefined splits'"
     test: none
   use: [train]
   group_key: patient_id
-  notes: "Proposed group = patient = the file-name stem without its ear letter (e.g. AM75 for AM75L.jpg and AM75R.jpg), upper-cased
-    ('Ce95L' next to 'CE95R') and merged by union-find with near-identical images (the tube class contains several frames from one
-    otoscopy video: 'we also selected some frames from otoscopy video clips with the same size and resolution to increase the
-    number of images in the tympanostomy tube category'; the audit found 8 near-duplicate sets). Verify on download that the stem
-    is a patient id (the meaning of the prefixes AM, CE, GE, CF, AN is undocumented; 'AN341R' next to 'AM341R' may be a typo of one
-    patient). Organizer scope (2026-10-19): official training material only (here: all of it)."
+  notes: "Verified on the files 2026-11-28. Group = patient = the file name without its ear letter, upper-cased (AM75L.jpg and
+    AM75R.jpg are patient AM75; Ce95L.jpg joins CE95R.jpg; GE78L_JedMEd.jpg is GE78): 332 patient keys for 431 images, 99 of
+    them with both ears. The 23 OT<hhmmss>.jpg images (all Effusion) carry only a capture clock time: images within 600 s of each
+    other, chained, form one session group (8 sessions of 1-6 images; within a session the same ear recurs minutes apart).
+    Patients are merged with every patient that shares an image copy: a search over all 454 images (md5, whole-frame and
+    centre-crop long hash) found Tube/GE32R.jpg = Tube/GE67R.jpg (byte-identical: GE32 and GE67 merged, GE67R dropped) and
+    Effusion/AM341R.jpg ~ Effusion/AN341R.jpg (the same frame two pixels narrower: AM341 and AN341 merged, so 'AN' is a typo
+    of 'AM'); no other pair comes closer than long-hash 0.26, always different ears. The audit's 'eight near-duplicate sets'
+    are not reproduced in this release, and the tube class, where the paper added frames from otoscopy video clips, holds no
+    near-identical pair besides GE32R / GE67R. Three patients have one effusion ear and one tube or normal ear (AM428, CF2, GE117),
+    which is not a label conflict. Organizer scope (2026-10-19): official training material only (here: all of it)."
 tasks:
   - type: ungrounded_classification
-    label_source: "'Image Names and Labels.xlsx': one label per image name (columns and values unverified)"
+    label_source: "the 'Label' column of 'Image Names and Labels.xlsx' (Sheet1, columns 'Image Name' / 'Label', 454 rows;
+      verified 2026-11-28), which equals the class folder of every image in OtoMatch.zip; one label per image (per ear)"
 labels:
   - native: "Effusion"
     target: middle ear effusion
     renderings: [middle ear effusion, effusion]
     synonyms: [otitis media with effusion]
-    field: "label value in 'Image Names and Labels.xlsx' (verbatim value unverified; the record description's class name)"
-    provenance: "https://zenodo.org/records/4558155 (description 'Effusion (170)'); PMC7228122 (doi:10.1371/journal.pone.0232776)
-      Table 1 ('Middle Ear Effusion 179') and abstract ('for normal, middle ear effusion, and tympanostomy tube conditions')"
+    field: "label table value 'Effusion' = archive folder 'Tube_Effusion_Normal - 11_7_19/Effusion/' (179 images, 23 of them
+      OT<hhmmss>.jpg; verified 2026-11-28)"
+    provenance: "'Image Names and Labels.xlsx' and OtoMatch.zip of https://zenodo.org/records/4558155 (read 2026-11-28; record
+      description 'Effusion (170)'); PMC7228122 (doi:10.1371/journal.pone.0232776) Table 1 ('Middle Ear Effusion 179') and
+      abstract ('for normal, middle ear effusion, and tympanostomy tube conditions')"
   - native: "Normal"
     target: normal
     renderings: [normal, normal tympanic membrane, normal eardrum]
     synonyms: []
-    field: "label value in 'Image Names and Labels.xlsx' (verbatim value unverified)"
-    provenance: "https://zenodo.org/records/4558155 (description 'Normal(179)'); PMC7228122 Table 1 ('Normal 179')"
+    field: "label table value 'Normal' = archive folder 'Tube_Effusion_Normal - 11_7_19/Normal/' (179 images; verified 2026-11-28)"
+    provenance: "'Image Names and Labels.xlsx' and OtoMatch.zip of https://zenodo.org/records/4558155 (read 2026-11-28; record
+      description 'Normal(179)'); PMC7228122 Table 1 ('Normal 179')"
   - native: "Tube"
     target: tympanostomy tube
     renderings: [tympanostomy tube, tube]
     synonyms: [ventilation tube, pressure equalization tube, grommet]
-    field: "label value in 'Image Names and Labels.xlsx' (verbatim value unverified)"
-    provenance: "https://zenodo.org/records/4558155 (description 'Tube(96)'); PMC7228122 Table 1 ('Tympanostomy Tube 96') and Fig 2
-      (e, f)"
+    field: "label table value 'Tube' = archive folder 'Tube_Effusion_Normal - 11_7_19/Tube/' (96 images; verified 2026-11-28)"
+    provenance: "'Image Names and Labels.xlsx' and OtoMatch.zip of https://zenodo.org/records/4558155 (read 2026-11-28; record
+      description 'Tube(96)'); PMC7228122 Table 1 ('Tympanostomy Tube 96') and Fig 2 (e, f)"
 question:
   options_name: "finding"
   context: "A color digital otoscope image of the human tympanic membrane and external ear canal"
@@ -129,22 +143,30 @@ metadata:
     1440 by 1080 pixels in the JPEG format'; adult and pediatric patients) and Data augmentation and preprocessing ('Some images
     have large black margins and embedded text (to mark the capture date and time)'); PMC13152134 Methods ('using a JEDMED HORUS +
     digital video otoscope'); arXiv 2606.06696v2 Fig. 9 and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/otomatch.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/otomatch.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Expected OtoMatch.zip = the 445 labelled JPEGs (folders unknown) and
-    'Image Names and Labels.xlsx' = image name -> class"
-  label_table: "_downloads/Image Names and Labels.xlsx (read with the image names as keys; the adapter raises on an image without a
-    label, a label row without an image, or an unmapped value)"
-  label_values: "set from the real xlsx values on download, mapped to Effusion / Normal / Tube"
-  expected_counts: {"Effusion": 170, "Normal": 179, "Tube": 96}   # record description; the paper's 179 effusion images would mean a different release
-  group_from: "proposed (custom code, not core's group_from): the file-name stem matched case-insensitively by
-    ([A-Z]{2}[0-9]+)[LR]?, upper-cased, merged with near-duplicate clusters (long-hash union-find as red_lesion_endoscopy)"
-  preprocess_note: "black margins and the burned-in time stamp are kept as acquired (no cropping), so every record shows the
-    examiner's full frame; the time stamp is a capture time, not an identifier"
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/otomatch.py; layout verified on OtoMatch.zip: 458 members, 455
+    extracted, 454 JPEGs in three class folders, labels from 'Image Names and Labels.xlsx'). 453 records after one byte copy,
+    patient groups merged over the two cross-id copies, no conflicting-label cluster; per split in verified_counts"
+  verified_counts: {records: {train: 430, holdout: 23}, groups: {train: 317, holdout: 21}, "Effusion": {train: 172, holdout: 7}, "Normal": {train: 169, holdout: 10}, "Tube": {train: 89, holdout: 6}}   # adapters.check / compact 2026-11-28: 454 - 1 byte copy (Tube/GE67R.jpg)
+  root: "Tube_Effusion_Normal - 11_7_19"   # <raw>/otomatch/<root>/, written by data_engine.download --local after the member review
+  label_table: "_downloads/Image Names and Labels.xlsx"   # the manual-drop label file (not an archive, so it stays in _downloads)
+  label_sheet: Sheet1
+  label_values: {"Effusion": "Effusion", "Normal": "Normal", "Tube": "Tube"}   # table 'Label' value (= class folder) -> native; any other value raises
+  expected_counts: {"Effusion": 179, "Normal": 179, "Tube": 96}   # images per label in the table and the folders (454); the record description's 170 effusion images is wrong
+  group_from: "patient key = file name without its ear letter, upper-cased (otomatch.patient_key); OT<hhmmss>.jpg images by
+    capture-time session (ot_session_gap_s, chained); merged by union-find with every key that shares a byte-identical file
+    or a near-duplicate (group_links.cross_group_pairs, tiers below, calibrated 2026-11-28); group = smallest key; copies of
+    one scene with more than one label are dropped and counted"
+  ot_session_gap_s: 600              # OT images within 10 min of each other are one session group (8 sessions of the 23 images)
+  near_dup_tiers: [[0.25, 4.0]]      # [max whole-frame long-hash distance, max 64 x 64 grey thumbnail MAD]: the two copies 0.0 / 0.047 (MAD <= 1.0), other ears >= 0.26 (MAD >= 13)
+  near_dup_thumb: 64
+  preprocess_note: "kept as released: the archive's images are already cropped to the otoscope field (198 x 274 to 1440 x 997
+    px); no burned-in date, time or name is visible in a sample of 36 images viewed (2026-11-28)"
   holdout_frac: 0.08
-  holdout_namespace: null            # no other registry entry holds these images
+  holdout_namespace: null            # no copy in chile_ear_imagery or otitismediakpj_diagnosis (closest long hash 0.276; 0.39 on centre crops)
 size_gb: 0.033
-notes: "445 otoscopy images of adult and pediatric patients from ENT and primary care clinics at the Ohio State University and
+notes: "454 otoscopy images (the record says 445) of adult and pediatric patients from ENT and primary care clinics at the Ohio State University and
   Nationwide Children's Hospital. Adds middle ear effusion and tympanostomy tube, which chile_ear_imagery lacks. Data quality: the
   audit (Xu et al. 2026, PMC13152134) found image style and framing that correlate with the label and models that score internal
   AUC above 0.90 with the tympanic membrane masked, so this set teaches shortcuts if over-weighted. MMBU-source evidence: Zenodo-
