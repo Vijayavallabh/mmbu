@@ -32,20 +32,20 @@ Round 1 (`docs/manual_downloads_2026-11-26.md`) is complete except CORN-Pro.
 | 7 | SegSperm (`segsperm_parts`) | `SegSperm.zip` | 28,704,325 | not published | https://mostwiedzy.pl/en/open-research-data/segsperm-a-dataset-of-sperm-images-for-blurry-and-small-object-segmentation,21706154024044-0 (browser) | `segsperm` |
 | 8 | Open Kidney Ultrasound (`open_kidney_us_anatomy`, `_view`, `_kidney_type`) | Everything behind the OneDrive link in the registration reply e-mail: the image zip and the label spreadsheets | about 130 MB | not published | the e-mail link (private; keep it out of git and chat logs) | `open_kidney_us` |
 | 9 | CystoDS cystoscopy (`cystods_class`, `cystods_subclass`, `cystods_morphology`) | The OSF project's "Download as zip" (one archive of all files) | about 1.63 GB | per-file sha256 from the OSF listing | https://osf.io/xvdhy/ | `cystods` |
+| 11 | RUS-CHN hand small joints (approved by the user 2026-11-28, provenance caveat accepted) | `arthrosis.zip` from the dataset page (needs an AI Studio login), or `git lfs install` then `git clone https://git.aistudio.baidu.com/181096/SnGEHZ4Q.git` with your own access token | 148,381,355 | not published | https://aistudio.baidu.com/datasetdetail/69582/0 | `rus_chn` |
+| 12 | BTCV-Cervix (user-approved exception, `docs/compliance.md` section 5) | `CervixRawData.zip` only, from the "Cervix" folder (syn3378972) of the joined challenge project. Never `Cervixx.zip` (24 GB) or `CervixRegData` (22 GB). | about 2.1 GB | not published | https://www.synapse.org/#!Synapse:syn3193805/files/ | `btcv_cervix` |
 | 10 | KPIs 2024 glomeruli (`kpis2024_glomeruli`, `kpis2024_mouse_model`); Synapse access already granted (2026-11-27) | `Training_Data_Task1_patch_level.zip` (Synapse syn60280711, folder "KPIs24 Training Data" / Task1_patch_level). Never the Task2_WSI_level folder (120 GB), validation or testing. | 3,369,510,383 | d194c63d546c4537373d9f9d90b69a3c | Synapse | `kpis2024` |
 
-## 2. One click, no download
-- **RAM-W600** (`ram_w600_wrist_bones`, `ram_w600_erosion_score`): open
-  https://huggingface.co/datasets/TokyoTechMagicYang/RAM-W600 while logged in as `jvv7`. Click "Agree and access
-  repository" and fill in any fields truthfully. The server's automated accept was refused with HTTP 403. Once the
-  account has access, the server fetches the training files itself.
+## 2. One click, no download (done)
+- **RAM-W600** (`ram_w600_wrist_bones`, `ram_w600_erosion_score`): gate accepted by the user on 2026-11-28. The server
+  then downloaded the allow-listed training files: 3,751 files, 2.14 GB, revision 98af1c15.
+- **RAM-H1200** (`TokyoTechMagicYang/RAM-H1200-v1`, batch-5 rank 68): gate accepted by the user on 2026-11-28. The server
+  registers it and fetches internal-site training images only.
 
 ## 3. Waiting or conditional
 - **CORN-Pro** (`corn_pro_ccm_cells`): once Zenodo grants the access request for record 14263883, download all of its
   files into `corn_pro`. If the grant shows any terms, send them first.
-- **RUS-CHN**: only if you confirm the provenance caveat (CC0 declared by an individual uploader, image source not
-  stated; default "no"). Then download `arthrosis.zip` (148,381,355 bytes) from
-  https://aistudio.baidu.com/datasetdetail/69582/0. It is not registered yet; it would be registered before ingestion.
+- **RUS-CHN** and **BTCV-Cervix**: approved on 2026-11-28 and moved to section 1 (rows 11 and 12).
 
 ## 4. Next
 Batch 5b (ranks 26-101 marked "approve", about ten more Zenodo records) is registered first: each needs a ledger row
