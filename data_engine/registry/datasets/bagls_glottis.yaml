@@ -9,6 +9,9 @@
 # PubMed). No image, mask, video or archive byte was downloaded. Audit fix 2026-11-27: the Kaggle copy is no longer a ref
 # (fetchers.kaggle_fetch extracts every member of a version archive with no exclude rules); the only route is a team manual
 # drop of training.zip from Zenodo 3762320.
+# Verified on the archive 2026-11-28 (training.zip placed from the user's HF repo jvv7/mmbu-user @ cf404990; bytes and md5
+# checked by data_engine.download --local; member review in fetch_config bagls.extract): split notes, tasks, label field
+# and adapter_args below rewritten from the real files; source and license unchanged.
 id: bagls_glottis
 name: "BAGLS: Benchmark for Automatic Glottis Segmentation - laryngeal high-speed videoendoscopy frames with glottis masks"
 version: "Zenodo record 3762320, version 1.1a (doi:10.5281/zenodo.3762320; concept doi:10.5281/zenodo.3377544; published
@@ -90,8 +93,11 @@ split:
   notes: "Official split by video: 'videos were randomly split into test and training sets so that each group contributed ten
     videos to the test data and the rest to the training data' (descriptor, Expert Annotations step 4). No official validation
     split (the authors' own 52,962 / 2,788 validation split is not released). Group = the 'Video Id' field of each frame's .meta
-    JSON (descriptor Table 6, example test/0.meta: 'Video Id 27'); verify on download that the training metadata carries it. No
-    subject id is released and a subject may have several recordings, so MSV-ID is optimistic. raw.zip (raw/) holds the full
+    JSON (descriptor Table 6, example test/0.meta: 'Video Id 27'). Verified 2026-11-28: every training .meta carries it, 570
+    ids (545 with 100 frames, 25 with 50), the 70 ids of 0..639 that are absent (27 among them) are the test videos, and the
+    other metadata fields are constant within a video. Videos sharing a near-duplicate frame are merged: a search over all
+    55,750 frames found one pair, videos 86 and 399 (the same recording; their metadata disagree on age range and sex), so 569
+    groups. No subject id is released and a subject may have several recordings, so MSV-ID is optimistic. raw.zip (raw/) holds the full
     videos of all 640 recordings, the 70 test videos included, with segmentation maps made by the authors' baseline network, and
     videos.zip holds 559 network-segmented 30-frame snippets: neither is ever fetched or written. Related releases that re-use
     these frames (BAGLS-RT, Zenodo 7113473; BAGLS-VF, Zenodo 19593658, which re-annotates all 59,250 frames, test frames
@@ -100,8 +106,9 @@ split:
 tasks:
   - type: grounded_mask
     label_source: "training/<n>_seg.png, the expert binary segmentation map of training/<n>.png (descriptor: 'two binary images
-      classifying each pixel into foreground (1, glottis) and background (0, not glottis)'; pixel values unverified, expected 0 /
-      255); frames whose map is empty (closed glottis, glottis not visible) carry no mask item"
+      classifying each pixel into foreground (1, glottis) and background (0, not glottis)'; verified 2026-11-28: 8-bit grey PNGs
+      of the frame's size with values 0 / 255 only); frames whose map is empty (3,521, closed glottis or glottis not visible) or
+      holds only components under min_area (1,213) carry no item; at most max_per_video frames per video (adapter_args)"
   - type: grounded_box
     label_source: "derived, not native: the box around each connected glottis component of the map (>= min_area)"
   - type: detection
@@ -112,8 +119,8 @@ labels:
     target: glottis
     renderings: [glottis, glottal area, glottal opening]
     synonyms: [rima glottidis, glottal gap]
-    field: "foreground (value 1, or 255 in the PNG) of training/<n>_seg.png; the release names no class in its files, so the
-      native is the descriptor's name for the foreground class"
+    field: "foreground (value 255 in the PNG; verified 2026-11-28) of training/<n>_seg.png; the release names no class in its
+      files, so the native is the descriptor's name for the foreground class"
     provenance: "PMC7305104 (doi:10.1038/s41597-020-0526-3) Technical Validation ('foreground (1, glottis) and background (0, not
       glottis)') and Videoendoscopy and Glottis Segmentation ('the binary segmentation into the classes background and glottal
       area'); _readme.md of Zenodo 3762320 ('Endoscopic images and segmentation maps are in PNG file format (e.g. 0.png and
@@ -138,20 +145,24 @@ metadata:
     the USA and Europe'; 'The data contain pre-dominantly grayscale, but also color images (RGB)'; 'rigid oral endoscopes at an
     angle of 70° and 90° as well as flexible nasal endoscopes'; 'Overall, 618 videos contained grayscale data and 22 featured RGB
     data'); arXiv 2606.06696v2 Fig. 9 (p. 24) and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/bagls.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/bagls.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet. Expected training/<n>.png (frame), <n>_seg.png (binary map), <n>.meta
-    (JSON with 'Video Id', 'Camera', 'Sampling rate (Hz)', 'Video resolution (px, HxW)', 'Color', 'Endoscope orientation',
-    'Endoscope application', 'Age range (yrs)', 'Subject sex', 'Subject disorder status', 'Segmenter', 'Post-processed';
-    descriptor Table 6)"
-  root: "training (extracted from the dropped training.zip after the member review: <raw>/bagls/training/; layout unverified)"
-  mask_name: "{stem}_seg.png"
-  mask_values: {"255": "glottis"}    # verify (0/1 or 0/255); binarize at half range either way
-  min_area: 16                       # px per glottis component for boxes and mask items
-  group_from: "meta 'Video Id' (descriptor Table 6)"
-  max_per_video: 20                  # proposal: 570 training videos x <= 20 frames (about 11,400) instead of 55,750 near-repeats (50-100 random frames per video)
-  skip_empty: "frames with an empty map (closed glottis or glottis not visible) give no mask or box item; counted per video"
-  never_open: ["test/", "raw/", "videos/", "test.zip", "raw.zip", "videos.zip"]   # never written (fetch_config bagls.extract.exclude); the adapter raises if any is under its root
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/bagls.py; layout verified on training.zip: 167,250 members, all
+    extracted, 55,750 frame / map / meta triples of 570 videos). 20 frames per video spread over the glottal-area range, videos
+    86 and 399 merged; per split in verified_counts"
+  verified_counts: {records: {train: 10520, holdout: 880}, groups: {train: 525, holdout: 44}, "glottis": {train: 10520, holdout: 880}, boxes: 13502}   # adapters.check / compact 2026-11-28: 570 videos x 20 frames; frames skipped: 3,521 empty maps, 1,213 under min_area, 39,616 not sampled
+  root: training                    # <raw>/bagls/training/, written by data_engine.download --local after the member review
+  expected_frames: 55750             # training/<n>.png, <n>_seg.png, <n>.meta for n = 0..55,749 (any other file raises)
+  expected_videos: 570               # 545 x 100 + 25 x 50 frames
+  frames_per_video: [50, 100]        # any other count per video raises
+  mask_values: {"255": "glottis"}    # what the adapter emits (maps hold 0 / 255 only; any other value raises)
+  min_area: 16                       # px per 8-connected glottis component for boxes; a frame needs one such component
+  max_per_video: 20                  # usable frames kept per video, at evenly spaced ranks of (glottal area, frame number): 570 x 20 = 11,400 records instead of 55,750 near-repeats
+  group_from: "meta 'Video Id' (descriptor Table 6), merged by union-find with every video that shares a near-duplicate frame
+    (group_links.cross_group_pairs over all 55,750 frames, tiers below, calibrated 2026-11-28); group = 'video<smallest id>'"
+  near_dup_tiers: [[0.25, 4.0]]      # [max whole-frame long-hash distance, max 64 x 64 grey thumbnail MAD]: videos 86 / 399 at 0.065 / MAD 1.0, every other video pair MAD >= 9.7
+  near_dup_thumb: 64
+  never_open: ["test/", "raw/", "videos/", "test.zip", "raw.zip", "videos.zip"]   # never written (fetch_config bagls.extract.exclude); the adapter raises if any is below <raw> or <raw>/_downloads
   holdout_frac: 0.08
   holdout_namespace: null            # BAGLS-RT / BAGLS-VF are not registered; if they are, they share these videos' groups
 size_gb: 3.534
