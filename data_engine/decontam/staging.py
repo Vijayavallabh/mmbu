@@ -255,6 +255,27 @@ def cache_records(eid: str) -> list[dict]:
     return list(iter_dataset(entry, raw_dir(entry), stats=Counter(), source="compact"))
 
 
+def cache_split_records(eid: str) -> tuple[list[dict] | None, str]:
+    """(records, how they were read) of the entry's compact cache: as build_shards reads them (cache_records) when the
+    cache matches this checkout's registry entry, else straight from its records.jsonl (a cache built from an entry or
+    adapter edited in another worktree, or an entry not merged here); (None, 'no cache') without one. (The stagers after
+    stage_idrid_test.py use this shared copy of its cache_split_records.)"""
+    from data_engine.adapters.core import AdapterError, compact_root
+    d = compact_root() / eid
+    if not (d / "manifest.json").exists() or not (d / "records.jsonl").exists():
+        return None, "no cache"
+    try:
+        return cache_records(eid), "iter_dataset (compact)"
+    except (AdapterError, KeyError) as e:
+        recs = []
+        with open(d / "records.jsonl") as f:
+            for ln in f:
+                r = json.loads(ln)
+                recs.append({"dataset_id": eid, "group": str(r.get("group")), "split": str(r.get("split")),
+                             "image": str(d / r["image"]), "relpath": r.get("relpath")})
+        return recs, f"records.jsonl ({type(e).__name__}: {str(e)[:120]})"
+
+
 def sample(npz: Path, set_name: str, per: int = SAMPLE_PER_CACHE, workers: int = 4) -> dict:
     """Collateral estimate for the install (every training dataset is deduplicated against every registered set): a
     deterministic random sample of up to `per` records of every compact cache, deduplicated against the staged set
