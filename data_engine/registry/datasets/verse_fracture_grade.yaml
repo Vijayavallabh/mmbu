@@ -157,4 +157,9 @@ notes: "VerSe 2019 (Loeffler 2020): 141 patients, 1,725 vertebrae, 'Ninety-one p
   Usage Notes announcement. Classes are imbalanced (grade 0 dominates; grade 1 wedge fractures predominate among fractures). Adds
   osteoporotic vertebral fracture grading on CT, absent from the registry (ribfrac covers rib fractures, garden_femoral_neck_ct
   femoral neck fractures). Same download as verse_vertebrae (size counted once). Hash-dedup against the reference sets before use;
-  a hit drops the whole subject."
+  a hit drops the whole subject. Holdout, read MSV-ID with care (counted 2026-11-28 on the compact cache; no re-split): core's
+  group hash under holdout_namespace verse (a subject takes one side in both entries; checked: the 96 subjects of both entries
+  sit on the same side) holds out 6 of 115 subject groups (verse100, verse104, verse403, verse408, verse581, verse584; 8 of 124
+  series; verse100 and verse584 give no verse_vertebrae record), 86 of 1,306 records: grade 0 80, grade 1 0,
+  grade 2 5, grade 3 1. MSV-ID cannot measure grade 1 on this entry and rests on 6 fractured vertebrae, so report it with the
+  group count or a confidence interval."

@@ -16,15 +16,18 @@ requests through the ledger gate, no member data, after a check that each archiv
                                 the entity 'dir-<ax|iso|sag>', e.g. sub-verse500_dir-ax_ct.nii.gz, 2 without) and the 10
                                 Glocker scans sub-gl003 ... sub-gl453 (CT + mask + centroids + snapshot, no ct.json;
                                 upstream CC BY-NC-ND 4.0)
-The list holds, per official TRAINING subject of the registry (verse_vertebrae adapter_args.train_subjects: 67 + 51), its
-CT volume, CT sidecar JSON, vertebra mask and centroid JSON, plus the three licence files: 663 files. Never listed: every
-member of the 10 Glocker subjects (adapter_args.excluded_subjects), the macOS resource forks and .DS_Store files, and the
-authors' snapshot PNGs
-(*_seg-vert_snp.png: rendered previews with drawn labels, not needed). The validation and test zips are separate objects
-and are never refs. A member outside this layout, a subject that is not on the registry lists, a training subject without
-its four files per series, or a listed member that matches fetch_config verse.extract.exclude raises (layout drift).
+The list holds, per official TRAINING series of the registry subjects (verse_vertebrae adapter_args.train_subjects: 67
+subjects / 80 series + 51 subjects / 51 series), its CT volume, CT sidecar JSON, vertebra mask and centroid JSON, plus the
+three licence files: 527 files (80 x 4 = 320 + 51 x 4 = 204 + 3; verse_members.json n_members). Never listed: every member
+of the 10 Glocker subjects (adapter_args.excluded_subjects), the macOS resource forks and .DS_Store files, and the authors'
+snapshot PNGs (*_seg-vert_snp.png: rendered previews with drawn labels, not needed). The validation and test zips are
+separate objects and are never refs. A member outside this layout, a subject that is not on the registry lists, a training
+subject without its four files per series, or a listed member that matches fetch_config verse.extract.exclude raises
+(layout drift).
 With verse.extract.range_members, data_engine.download streams only the listed members (fetchers.remote_zip_members), so
-no byte of a Glocker scan is transferred and the zips are never stored.
+no byte of a Glocker scan is transferred and the zips are never stored. That route takes the member list alone: it does
+not apply verse.extract.exclude (the globs act only where whole archives are extracted: the whole-file and local routes),
+so the exclude check in build() above is what keeps an excluded name off the list.
 """
 from __future__ import annotations
 

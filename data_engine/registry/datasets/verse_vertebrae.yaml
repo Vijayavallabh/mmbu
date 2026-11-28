@@ -254,4 +254,7 @@ notes: "Multi-detector spine CT of 355 patients from TUM (Klinikum rechts der Is
   zips (the Glocker members are skipped at extraction; kept share measured on download). Source evidence: GMAI-MMBench lists VerSe
   2019 and VerSe 2020 among its sources (screener, batch 5 doc), SA-Med2D-20M and SAT-DS reuse it; MMBU does not name it ->
   possible_source. Hash-dedup every rendered plane against the reference sets before use (docs/compliance.md section 4); a hit drops
-  the whole subject."
+  the whole subject. Holdout, read MSV-ID with care (counted 2026-11-28 on the compact cache; no re-split): core's group hash under
+  holdout_namespace verse holds out 4 of 97 subject groups (verse104, verse403, verse408, verse581; 6 of 109 series), 38 of 536
+  records; levels C1-L6 have 6-25 holdout records each and T13 none. MSV-ID on this entry rests on 4 patients, so report it with
+  the group count or a confidence interval, not as a precise estimate."

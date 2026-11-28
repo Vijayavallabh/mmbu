@@ -140,4 +140,8 @@ notes: "14,236 paediatric hand radiographs from two US children's hospitals, rel
   hand-radiograph gap next to ram_w600_* (adult wrists) and grazpedwri_dx (paediatric wrist trauma). Source evidence: cited in
   GMAI-MMBench (1 case) and on the GMAI-VL card's restricted list (screener); the Kaggle mirror kmader/rsna-bone-age (about 46,000
   downloads) and the Stanford AIMI copy are not used. Registered nc_hidden_only because of the non-commercial terms. Hash-dedup
-  against all reference sets before use (docs/compliance.md section 4); a hit drops the whole near-duplicate group."
+  against all reference sets before use (docs/compliance.md section 4); a hit drops the whole near-duplicate group. Holdout, read
+  MSV-ID with care (counted 2026-11-28 on the compact cache; no re-split): core's group hash holds out 1,020 of 12,611 groups, each
+  a single image (0-23 7, 24-47 30, 48-71 63, 72-95 135, 96-119 107, 120-143 219, 144-167 268, 168-191 142, 192+ 49 records).
+  No patient id is released, so repeat studies of one child cannot be grouped and can sit on both sides: MSV-ID on this entry may
+  be optimistic."
