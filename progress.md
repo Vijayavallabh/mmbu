@@ -1423,3 +1423,15 @@
     - BTCV built: 30 cases, 480 records; prone cases rotated 180 degrees.
     - Coordinator correction: BTCV label 4's target goes back to the source label 'small bowel', since MMBU answers
       would use it. Re-verification wv9z5458x makes that fix and checks the rest.
+- 2026-11-28 17:45 Round-2 merges into registry-v1, each independently verified pass:
+  - ENT (99eca8a): cenbi_histopathology 10,784, cenbi_lesion_type 10,869, cenbi_leukoplakia 10,592 (held: visual check
+    failed), otomatch_eardrum 453, bagls_glottis 11,400 (20 frames per video).
+  - Kidney pathology (56d1b75): kpis2024_glomeruli, kpis2024_mouse_model, hubmap_htk_glomeruli. Weak MSV-ID: the KPIs
+    holdout is 1 normal mouse; the HuBMAP donor separation is unproven for 7 WSIs without donor ids.
+  - Urology (7c8e7e7): ebtc_tissue_type, cystods x3 (OSF project zip route, re-stamped), open_kidney_us x3. The CystoDS
+    YAML conflict was resolved to the round-2 side (built status), and approvals and terms hashes all match.
+  - ./init.sh: 2195 passed.
+  - Lesson: git here is 2.34, so `git merge-tree --write-tree` does not exist. Earlier "dry runs" printed nothing and
+    exited 128; they were not conflict checks. Merge for real, and abort if needed.
+  - Usage limits stopped the obgyn verify, the round-2 orthoandro verify and the ortho fix (workflows gave up after two
+    resets). Relaunched as workflow wn5qliflw: ortho fix then verify, obgyn verify, orthoandro verify.
