@@ -1345,3 +1345,22 @@
   dropped as whole groups before the training holds lift.
   - Three reference sets now await staging: chile_ear_test (archive on disk), ram_test (val/test fetch), and fpdb_test
     (waits for the user's FETAL_PLANES_ZENODO.zip).
+- 2026-11-28 08:30 Verification of the RUS-CHN + BTCV branch (02dce01): FAIL on RUS-CHN; BTCV confirmed.
+  - RUS-CHN grouping misses re-scaled and re-cropped copies. A registration NCC finds 142 ungrouped copy pairs: 20 cross
+    the holdout and 33 carry two grades in one atlas.
+  - RUS-CHN route overstated as 'public' (by the coordinator first, after an anonymous ls-remote and LFS batch probe):
+    - the repo web page and REST API answer '该接口不对外开放' (not open to the public);
+    - the dataset page says cloning needs an access token;
+    - the agent's curl emulation sent UA 'git/2.40.0' to info/refs, and fetched the bcebos href outside
+      assert_download_allowed.
+  - No credential was used, and bytes and sha256 match the LFS pointer.
+  - Remedy:
+    - disclose in the YAML and download_log;
+    - no further fetches from that host;
+    - ask the user for an authenticated copy (148 MB; must match sha256 def74fd0...), after which provenance switches
+      to the user's download;
+    - regroup with a scale- and crop-tolerant NCC tier.
+  - The manualreg agent was resumed with the fixes plus the BTCV real-data build (drop placed 03:39). Re-verification
+    follows.
+  - kidney_us_stone.yaml line 58 (licence block) still says the user declined RUS-CHN. It is left as is: the entry is
+    rejected, and editing the hashed block would drop the rejected status on regeneration.
