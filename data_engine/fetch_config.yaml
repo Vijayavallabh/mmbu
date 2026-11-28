@@ -1287,10 +1287,17 @@ kidney_us_stone:
 uti_urine_microscopy:
   extract:
     # Clinical urine microscopy for urinary tract infections (registry uti_urine_microscopy): Rodare record 2563 ds1.zip
-    # (2,266,088,198 bytes, md5 07d94bb6...), fetched by the server (open HTTP download, byte ranges served). The record
-    # describes three root folders img/, bin_mask/ and mult_mask/ with 300 TIFFs each and no split; the paper's random
-    # 100 / 100 / 100 technical-validation split published no lists, so nothing in the archive is official test or
-    # validation material. The test / validation globs are guards only.
+    # (2,266,088,198 bytes, md5 07d94bb6...), fetched by the server (open HTTP download, byte ranges served).
+    # Member list checked 2026-11-27 (raw/uti_urine_microscopy/_downloads/ds1.zip.members.txt): contrary to the record
+    # description (three root folders img/, bin_mask/ and mult_mask/ with 300 TIFFs each, no split), the archive publishes
+    # the paper's random 100 / 100 / 100 technical-validation split as three top folders, 900 file members:
+    #   train/{img,bin_mask,mult_mask}/cls/0001..0100.tif       300 KEEP (official training split; registry split.use)
+    #   validation/{img,bin_mask,mult_mask}/cls/0001..0100.tif  300 SKIP (official validation split, by '*valid*')
+    #   test/{img,bin_mask,mult_mask}/cls/0001..0100.tif        300 SKIP (official test split, by '*test*')
+    # So the '*valid*' and '*test*' globs, written as guards before any member name was seen, now exclude real official
+    # splits: keep them. validation/ is not extracted (evaluation-only material under the organizer rule, not used here) and
+    # test/ is never written or read. The registry's source.download note still repeats the record description; it is
+    # covered by the licence terms hash, so it is left as it was.
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 open_kidney_us:
   extract:

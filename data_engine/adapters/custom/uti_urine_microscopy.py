@@ -22,9 +22,24 @@ the sensor noise.
 Tiles (adapter_args.tile_grid [columns, rows] = [3, 2]): rods are 0.25-1 um wide (paper), i.e. 1-3 px in these 20x images,
 and the training views store images at <= 512 px, so a whole field (1392 x 1040 -> 512 x 383) would erase them. Each image
 is cut into 3 x 2 tiles of 464 x 520 px without overlap (adapter_args.tile_grid), written as 8-bit RGB PNG with the label
-map tile next to it in <raw>/_derived/tiles_<cols>x<rows>_a<min_area>/ (rewritten only when absent). Label maps are
-cleaned per tile: 8-connected components of a class under min_area px are erased (specks of 1-3 px: 20 rod and 27
-miscellaneous components in the whole images). A tile with no object left yields no record (skip:empty_tile).
+map tile next to it in <raw>/_derived/tiles_<cols>x<rows>_a<min_area>_f<min_piece_fraction>/ (rewritten only when absent).
+
+Label maps are cleaned on the whole image before tiling (assign_cut_objects): 8-connected components of a class under
+min_area px are erased (specks of 1-3 px: 20 rod, 27 miscellaneous and 1 RBC/WBC component in the 100 training images).
+An object (8-connected component of a class) that the tile grid cuts falls into pieces (its 8-connected parts inside one
+tile); a piece stays labelled in its tile when it holds at least adapter_args.min_piece_fraction (0.25) of the object's
+full-image area, and smaller pieces are erased, so no sliver becomes a box or a mask region of a class (batch-5 audit
+fix, 2026-11-28: before it, a 5 x 21 px sliver was a detection target). A kept piece is a truncated object, labelled the
+way an object cut by an image border is. Erased pieces stay visible in the tile image as unlabelled pixels.
+Counted on the 100 training images: 98 of the 1,528 objects are cut, into 213 pieces; 143 pieces are kept (45 objects
+are labelled in two or more tiles, none is lost) and 70 erased (41 under 10% of their object). Alternatives, counted:
+  - keeping only the largest piece of each object (one label per object) erases 115 pieces, 46 of them holding 25-50% of
+    their object (Single EPC halves of 2,000-5,400 px among them: plainly visible cells left unlabelled), and the largest
+    piece of 3 objects cut at a tile corner holds only 46-49%; a fraction of 0.5 also loses those 3 objects entirely;
+  - overlapping tiles (a 4 x 3 grid of the same 464 x 520 px tiles, neighbours sharing 155 px across and 260 px down)
+    would hold every object but 2 Large EPC sheets whole in some tile, but double the tiles per image and cut objects
+    at every extra tile border, which then needs this same piece rule in the neighbouring tiles.
+A tile with no object left yields no record (skip:empty_tile).
 
 Records (one per non-empty tile): mask (label map tile, mask_values {value: native} for the classes present),
 mask_labels = labels = the classes present, boxes = the 8-connected components of each class (largest first, at least
@@ -37,6 +52,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Iterator
 
@@ -80,22 +96,59 @@ def read_rgb16_high_byte(path: Path) -> np.ndarray:
     return (a >> 8).astype(np.uint8)
 
 
-def clean_label_map(lm: np.ndarray, values, min_area: int) -> tuple[np.ndarray, int]:
-    """The label map with every 8-connected component of a class value under min_area px set to 0, and the number of
-    components erased."""
+def assign_cut_objects(lm: np.ndarray, values: dict[int, str], tiles, min_area: int,
+                       min_fraction: float) -> tuple[np.ndarray, Counter]:
+    """The whole label map cleaned for tiling, and counts: every 8-connected component of a class under min_area px is
+    erased (specks_erased); an object cut by the tiles (several pieces: 8-connected parts of it inside one tile) keeps
+    every piece that holds at least min_fraction of the object's full-image area (and min_area px), so a truncated
+    object is labelled in each tile that shows a fair share of it, and every smaller piece is erased
+    (cut_pieces_erased). cut_objects_in_several_tiles counts cut objects with more than one piece kept, cut_objects_lost
+    those with none."""
     out = lm.copy()
-    erased = 0
-    for v in values:
+    st = Counter()
+    for v, name in values.items():
         lab, k = ndimage.label(lm == v, structure=EIGHT)
         if not k:
             continue
-        areas = np.bincount(lab.ravel())
-        small = np.nonzero(areas < min_area)[0]
-        small = small[small > 0]
+        areas = np.bincount(lab.ravel(), minlength=k + 1)
+        small = np.nonzero(areas[1:] < min_area)[0] + 1
         if len(small):
             out[np.isin(lab, small)] = 0
-            erased += len(small)
-    return out, erased
+            st["specks_erased"] += len(small)
+        pieces = defaultdict(list)                       # object -> [(area, tile, piece label, slice)]
+        plabs = []
+        for t, (_, _, x0, y0, x1, y1) in enumerate(tiles):
+            sub = lab[y0:y1, x0:x1]
+            plab, _ = ndimage.label(sub > 0, structure=EIGHT)     # objects never touch, so a piece has one object
+            plabs.append(plab)
+            for j, sl in enumerate(ndimage.find_objects(plab), start=1):
+                if sl is None:
+                    continue
+                m = plab[sl] == j
+                obj = int(sub[sl][m][0])
+                if areas[obj] >= min_area:
+                    pieces[obj].append((int(m.sum()), t, j, sl))
+        for obj, ps in pieces.items():
+            if len(ps) == 1:
+                continue
+            st["cut_objects"] += 1
+            st[f"cut_objects:{name}"] += 1
+            kept = 0
+            for area, t, j, sl in ps:
+                if area >= min_area and area >= min_fraction * areas[obj]:
+                    kept += 1
+                    continue
+                _, _, x0, y0, x1, y1 = tiles[t]
+                view = out[y0:y1, x0:x1][sl]
+                view[plabs[t][sl] == j] = 0
+                st["cut_pieces_erased"] += 1
+                st[f"cut_pieces_erased:{name}"] += 1
+            st["cut_pieces_kept"] += kept
+            if kept > 1:
+                st["cut_objects_in_several_tiles"] += 1
+            elif kept == 0:
+                st["cut_objects_lost"] += 1
+    return out, st
 
 
 def list_images(root: Path, expected: int) -> list[str]:
@@ -139,7 +192,10 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     values = {int(k): v for k, v in a["mask_values"].items()}
     min_area, kmax = int(a["min_area"]), int(a.get("max_detection_boxes", 10))
     cols, rows = (int(v) for v in a["tile_grid"])
-    out_dir = ctx.raw / "_derived" / f"tiles_{cols}x{rows}_a{min_area}"
+    frac = a.get("min_piece_fraction")
+    if not isinstance(frac, (int, float)) or isinstance(frac, bool) or not 0 < frac <= 1:
+        raise AdapterError(f"uti_urine_microscopy: adapter_args.min_piece_fraction must be in (0, 1], not {frac!r}")
+    out_dir = ctx.raw / "_derived" / f"tiles_{cols}x{rows}_a{min_area}_f{float(frac):g}"
     out_dir.mkdir(parents=True, exist_ok=True)
     for name in names:
         rel_img = f"{a['root']}/img/cls/{name}"
@@ -153,9 +209,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             raise AdapterError(f"uti_urine_microscopy: mult_mask {name} holds values {extra} outside mask_values")
         h, w = lm_full.shape
         img = None
-        for r, c, x0, y0, x1, y1 in tile_boxes(w, h, cols, rows):
-            lm, erased = clean_label_map(lm_full[y0:y1, x0:x1], values, min_area)
-            ctx.stats["components_erased"] += erased
+        tiles = tile_boxes(w, h, cols, rows)
+        lm_clean, cut_stats = assign_cut_objects(lm_full, values, tiles, min_area, float(frac))
+        ctx.stats.update(cut_stats)
+        for r, c, x0, y0, x1, y1 in tiles:
+            lm = lm_clean[y0:y1, x0:x1]
             present = [v for v in sorted(values) if (lm == v).any()]
             if not present:
                 ctx.stats["skip:empty_tile"] += 1
