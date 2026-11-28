@@ -1364,3 +1364,25 @@
     follows.
   - kidney_us_stone.yaml line 58 (licence block) still says the user declined RUS-CHN. It is left as is: the entry is
     rejected, and editing the hashed block would drop the rejected status on regeneration.
+- 2026-11-28 08:45 USER: all six permission e-mails in docs/permission_emails_2026-11-28.md were sent (BTCV-Cervix,
+  BUSI, LC25000, Herlev, EndoVis 2018 RSS / 2017 KBD, 5K+ fractured-limb CT). The user will paste replies into the
+  session; act on each: a yes means a ledger permission plus registration, a no means the entry stays blocked or is
+  removed (BTCV). The CellCognition and Kvasir-Capsule drafts (2026-11-26) were not sent.
+  - The user put an AI Studio access token in /home/prachh/v/mmbu/.env. The file was mode 664 and not gitignored. The
+    coordinator set it to 0600 and added .env to .gitignore (c6dde6d); the token is never printed or logged.
+  - Authenticated RUS-CHN fetch attempt:
+    - the git LFS route with the token as password and username 'aistudio' got HTTP 401 on the batch API (anonymous
+      gets 200), and git-lfs, forced to basic auth, retried silently for about 20 minutes before it was stopped;
+    - one more attempt with the token as username (Gitea form) also got 401;
+    - stopped there to avoid locking the account. Next: the user's AI Studio username, or a browser download. The
+      existing copy (anonymous route, identical sha256) stays, disclosed.
+  - Process slip: a `pkill -f` pattern matched the coordinator's own shell command line and killed that shell before
+    anything else ran; no file or credential was left behind. Lesson: kill by PID or by an anchored pattern.
+  - RAM verification wa5zoy80f: PASS. Notable findings:
+    - TUOMC is RAM-H1200's internal centre HU2 (the paper's Table 8b counts it under HU), so the coordinator reverses
+      the TUOMC exclusion;
+    - every RAM-W600 wrist image is a crop of an RAM-H1200 hand radiograph, so ram_test needs a crop-tolerant
+      matcher (scale about 0.857, mirror left hands);
+    - likely exposure: RAM-W600 bones about 95 of 261, erosion about 124 of 448 (the whole W600 HMCRD 1-122 cohort
+      sits inside H1200's val/test HMCRD 48-166); RAM-H1200 154 of 793 hands from 30 linked patients.
+    - The stager's ram_test drop list is reconciled against these deterministic links before merge.

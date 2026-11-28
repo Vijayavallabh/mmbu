@@ -1,6 +1,6 @@
 # Permission e-mails, 2026-11-28
 
-Drafted by the assistant on the user's request. **Sent: draft 1 (BTCV-Cervix), by the user on 2026-11-28. Drafts 2-6 not yet sent.** The user sends each one from their own
+Drafted by the assistant on the user's request. **Sent: all six drafts (1 BTCV-Cervix; 2 BUSI; 3 LC25000; 4 Herlev; 5 EndoVis 2018 RSS and 2017 KBD; 6 5K+ fractured-limb CT), by the user on 2026-11-28. The user pastes replies into the session as they arrive.** The user sends each one from their own
 account, after filling in the bracketed fields. Use your real name and affiliation, including the company.
 
 ## 1. BTCV-Cervix: confirming research use (courtesy check). SENT by the user on 2026-11-28
