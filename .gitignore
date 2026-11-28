@@ -12,3 +12,6 @@ __pycache__/
 outputs/
 # agent worktrees and local Claude state
 .claude/
+
+# local secrets (never commit)
+.env
