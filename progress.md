@@ -1406,3 +1406,20 @@
     adapter must read only the training subjects' rows.
   - The user will paste the approval text for the archive.
   - RUS-CHN: the token is also refused with username 'default' (token name). Probing has ended.
+- 2026-11-28 13:10 Merges into registry-v1, pushed:
+  - batch-5a andrology (9219420) and urology/ENT (34b913e), both independently verified pass;
+  - kidney_us_stone.yaml conflict resolved to the builder's adapter_args plus the single REJECTED hold;
+  - mhsma_* (4) put on a training_hold (option a: candidate-side shift and centre-crop variants in the dedup, to build
+    next); the chile ruling recorded in split.notes;
+  - VISEM ledger version text refreshed (approval intact);
+  - kidney test updated to the rejection hold (9decd8b). ./init.sh 2016 passed.
+  - Chile ear: 87 groups (84/3), 719 records. The training hold stays until the chile_ear_test reference set is
+    installed.
+  - M&Ms: training split on disk (150 studies, 300 NIfTI, 3.5 GB, per-file MEGA MAC verified) plus the diagnosis CSV;
+    download_log written; adapter build queued.
+  - RUS-CHN/BTCV fix round (19117fe):
+    - RUS-CHN regrouped by all-pairs registration NCC (478 clusters; 217 grade-conflict and 13 cross-atlas crops
+      dropped); route disclosed everywhere; ledger re-stamped.
+    - BTCV built: 30 cases, 480 records; prone cases rotated 180 degrees.
+    - Coordinator correction: BTCV label 4's target goes back to the source label 'small bowel', since MMBU answers
+      would use it. Re-verification wv9z5458x makes that fix and checks the rest.
