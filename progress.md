@@ -1165,3 +1165,8 @@
     cb6-2, then independent verifiers). Coordinator default for SMIDS Non-Sperm: keep native labels, record the measured
     noise rate. Open for the user: is chile_ear's 'Training-validation' pool the official training split (the paper
     re-draws train/validation at random from it; Testing is the official test set)?
+- 2026-11-28 02:35 USER ruling: chile_ear_imagery trains on all 720 'Training-validation' images as the official
+  training split (the source study re-drew its validation images at random from this pool for each run; no fixed
+  validation subset was published). The 160 'Testing' images are never trained on: they become the chile_ear_test
+  reference set (hashed, then deleted). To do at merge: record the ruling in the YAML split.notes (not hashed) and
+  disclose it in docs/training_data_inventory.md.
