@@ -87,12 +87,15 @@ split:
   notes: "Official Kaggle split, reproduced by the paper ('using same hyperparameter values and data split as used in the
     competition'). Organizer scope (docs/compliance.md section 4): the 15 training WSIs only; the public test (the competition's
     validation) and the private test are never extracted. Groups: the 30 WSIs come from 16 donors (paper, pilot study: one
-    female donor has 4 tissue blocks, others 2-3), so group = donor, read from the release's per-image metadata table (the Kaggle
-    dataset information table carried donor metadata per image: sex, age, BMI, laterality, ...; paper Supplementary Fig. 1:
-    'Blocks that have the same age are from the same donor'); PROPOSED: verify on download, falling back to sex + age as the
-    donor key. Training-set donors may also have blocks in the validation or test WSIs; that does not matter for training, which
-    never sees those slides. The training-id list comes from a commented line in the organisers' notebook; cross-check it with
-    the release's own split marker (folder names or table) before the first build: the adapter refuses any WSI outside
+    female donor has 4 tissue blocks, others 2-3), so group = donor where the release tells it. Verified 2026-11-28: the release
+    has NO per-image metadata table (its only CSV is colon/HuBMAP-metadata.csv, colon part, never extracted), but 8 of the 15
+    training TIFFs name their HuBMAP sample in the OME-XML header (VAN0003, VAN0005 x2, VAN0006, VAN0009, VAN0011, VAN0014,
+    VAN0016); those WSIs are grouped by donor, the 7 others (5 'default.png' conversions, 2 without metadata) by WSI id, so no
+    WSI and no known donor crosses the holdout; an unknown-donor WSI may still share a donor with another training WSI (MSV-ID
+    for this entry may be slightly optimistic). Training-set donors may also have blocks in the validation or test WSIs; that
+    does not matter for training, which never sees those slides. Cross-check of the training-id list (a commented line in the
+    organisers' notebook) against the release (2026-11-28): data/hubmap/kidney/images/train/ holds those 15 plus the 5
+    public-test ids (excluded by id), images/test/ the 10 private-test ids; the adapter refuses any WSI outside
     adapter_args.train_wsis."
 tasks:
   - type: grounded_mask
@@ -110,8 +113,8 @@ labels:
     target: glomerulus
     renderings: [glomerulus, glomeruli, renal glomerulus]
     synonyms: [glomeruli, renal corpuscle]
-    field: "classification name of the features in each glomerulus segmentation file (expected 'glomerulus'; verify the verbatim
-      value on download); every polygon is a non-sclerotic glomerulus"
+    field: "properties.classification.name of the features in each glomerulus segmentation file: 'glomerulus' verbatim for all
+      3,785 polygons of the 15 training files (verified 2026-11-28); every polygon is a non-sclerotic glomerulus"
     provenance: "doi:10.1038/s42003-023-04848-5 (PMC10356924) Methods 'HuBMAP data' ('Each of the 30 kidney datasets used in the
       Kaggle competition included a PAS stain WSI, anatomical region (AR) masks, and glomeruli segmentation masks.'; 'Initial
       segmentations were generated automatically by a segmentation pipeline, then manually inspected and corrected by subject
@@ -137,36 +140,53 @@ metadata:
     brightfield scanner, and the resulting images were converted from vendor formats to Tagged Image File Format (TIFF)'; 0.5 um
     per pixel; glomeruli of healthy adult kidneys for the Human Reference Atlas). Field values from the arXiv 2606.06696 taxonomy
     (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/hubmap_htk.py (module = download_group)
+adapter: custom                      # module data_engine/adapters/custom/hubmap_htk.py (module = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. Written 2026-11-27 from the paper and the organisers' code repository; the layout of
-    data.zip was not read, so every path below is an expectation"
+  status: "VERIFIED 2026-11-28 on the 45 extracted training members of data.zip (fetch_config hubmap_htk member review): the 15
+    training TIFFs and their two JSON files each, 3,785 glomerulus polygons; adapter run, compact cache built and verified"
   train_wsis: ["0486052bb", "095bf7a1f", "1e2425f28", "26dc41664", "2f6ecfcdf", "4ef6695ce", "54f2eec69", "8242609fa",
                "aaa6a05cc", "afa5e8098", "b2dc8411c", "b9a3865fc", "c68fe75ea", "cb2d976f4", "e79de561c"]
   never_open_wsis: ["2ec3f1bb9", "3589adb90", "57512b7f1", "aa05346ff", "d488c759a",
                     "00a67c839", "0749c6ccc", "1eb18739d", "5274ef79a", "5d8b53a68", "9e81e2693", "a14e495cf", "bacb03928",
-                    "e464d2f6c", "ff339c0b2"]   # official validation (public test) and private test: never extracted; the adapter raises if any is on disk
-  expected_glomeruli: {train: 3785}  # paper; any large difference stops the adapter
-  label_values: {"glomerulus": "glomerulus"}   # classification name in the glomerulus files (verify); an unlisted name stops the adapter
-  never_labels: ["predicted masks of the five models", "HPA and colon data", "figure source data"]   # never extracted (fetch_config hubmap_htk)
-  wsi_mpp: 0.5                       # paper Methods ('a spatial resolution of 0.5 um per pixel'); check the TIFF tags
-  patch: {size: 1024, mpp: 1.0}      # 1 mm tiles at 2x downsampling: glomeruli (100-350 um, paper) span about 100-350 px
-  detection_patch: {size: 1024, mpp: 1.0}
-  max_per_wsi: 300                   # cap of tiles per WSI (glomerulus-centred positives plus cortex tiles without glomeruli for detection)
+                    "e464d2f6c", "ff339c0b2"]   # official validation (public test; the deposit files these 5 under images/train/) and private test: never extracted; the adapter raises if any is on disk
+  expected_glomeruli: {train: 3785}  # paper; the 15 training files hold exactly 3,785 polygons (2026-11-28); any other count stops the adapter
+  label_values: {"glomerulus": "glomerulus"}   # verbatim properties.classification.name of all 3,785 polygons; an unlisted name stops the adapter
+  layout: "data/hubmap/kidney/images/train/<id>.tiff (Kaggle ids), data/hubmap/kidney/gt_masks/<id>.json (GeoJSON Feature list:
+    Polygon in level-0 pixels, id 'PathAnnotationObject', classification 'glomerulus') and <id>-anatomical-structure.json
+    (Cortex, Medulla, Outer Stripe, Outer / Inner medulla polygons; not used). TIFF layouts: 7 classic RGB JPEG-tiled OME
+    pyramids (0.65 um/px), 5 BigTIFFs with one Deflate-tiled IFD per colour channel (0.5 um/px), 1 BigTIFF with uncompressed
+    RGB tiles (0.5 um/px), 2 classic TIFFs with one uncompressed plane per channel (no metadata). All read by level-0 region
+    reads (data_engine/adapters/custom/hubmap_htk.py WSI), never decoded whole. No donor table in the release"
+  wsi_mpp: 0.5                       # paper Methods ('a spatial resolution of 0.5 um per pixel'): used only for the 2 TIFFs without a pixel size (54f2eec69, e79de561c, whose glomeruli have the 0.5 um/px size in pixels); the OME-XML PhysicalSizeX of the others wins (0.65 for the 7 FFPE pyramids)
+  patch: {size: 1024, mpp: 1.0}      # 1 mm tiles resampled to 1.0 um/px: glomeruli (median 154 um, p10-p90 106-206 um) span 106-206 px, about 53-103 px in the 512 px training render, with several glomeruli per tile
+  placement: {tries: 8, margin: 8, max_overlap: 0.25}   # around each annotated glomerulus not yet wholly inside a tile: a tile holding it at a random position (margin px), overlapping earlier tiles by <= 25 % of its area
+  max_per_wsi: 300                   # cap of tiles per WSI
   tissue_min_frac: 0.5
-  min_area: 400                      # px at 1.0 um/px; smaller clipped polygon parts are not items
-  anatomical_regions: "the per-WSI anatomical-region files (cortex, medulla, ...; 'rough estimates', paper) may steer tile
-    sampling towards cortex; they are not labels of this entry"
-  group_from: "donor column of the release's per-image metadata table (verify; fallback sex + age)"
+  pad_max_frac: 0.005                # black (unscanned) pixels allowed in a tile
+  min_area: 400                      # px at 1.0 um/px; smaller clipped polygon parts are not instances
+  max_detection_boxes: 10
+  background_note: "Tiles without a glomerulus are not records (a record needs an annotation and detection needs a box); the
+    random position of the glomerulus in its tile makes most of every tile non-glomerular tissue"
+  group_rule: "HuBMAP donor from the TIFF's OME-XML (image name or TiffData file name, e.g. 'VAN0005-RK-4-172-PAS.ome.tif'):
+    8 WSIs of 7 donors (VAN0005 has afa5e8098 and b9a3865fc); the other 7 WSIs carry no donor id and are their own group.
+    Holdout: core's group hash keyed by the download group; no WSI and no known donor crosses it"
   holdout_namespace: null            # no other registry entry holds these slides (checked 2026-11-27)
-  layout: "unknown until the member list is read (--local writes data.zip.members.txt): expected per-WSI TIFFs named by Kaggle
-    id (e.g. aaa6a05cc.tiff) with <id>.json glomerulus and <id>-anatomical-structure.json files, as in the competition release;
-    if members are named by HuBMAP dataset ids instead, map them through the release's metadata table"
+  workers: 6
+  verified_counts:                   # 2026-11-28, adapter on the extracted members = compact cache (--verify ok); documentation, not read by the adapter
+    records: {train: 1402, holdout: 214}                          # holdout groups: VAN0006 (cb2d976f4) and e79de561c
+    tiles_per_wsi: {"0486052bb": 64, "095bf7a1f": 143, "1e2425f28": 94, "26dc41664": 97, "2f6ecfcdf": 71, "4ef6695ce": 204,
+                    "54f2eec69": 54, "8242609fa": 246, "aaa6a05cc": 39, "afa5e8098": 106, "b2dc8411c": 48, "b9a3865fc": 171,
+                    "c68fe75ea": 65, "cb2d976f4": 145, "e79de561c": 69}
+    glomerulus_instances: 5518                                    # boxes over all tiles (a glomerulus in an overlap counts in each tile); at most 10 per tile
+    glomeruli_coverage: {wholly_inside_a_tile: 3212, only_partly: 500, in_no_tile: 73}   # of the 3,785 polygons
+    groups: 14                                                    # 7 donors (8 WSIs) + 7 WSIs without a donor id
 size_gb: 33.6
 notes: "30 PAS-stained human kidney WSIs (16 donors; average 33,897 x 31,469 px at 0.5 um/px) from the HuBMAP Vanderbilt tissue
   mapping centre, glomeruli segmented by a pipeline and corrected by experts in QuPath; 1,200 teams entered the Kaggle competition.
-  This entry trains on the 15 public-training WSIs (3,785 glomeruli). size_gb is the kept archive (manual archives are never
-  deleted); the extracted training share is smaller but unknown until the member list is read. Adds a human glomerulus
+  This entry trains on the 15 public-training WSIs (3,785 glomeruli). size_gb is the archive; its 45 training members (24.9 GB)
+  are extracted. The archive itself was deleted from _downloads on 2026-11-28 once the compact cache had passed --verify
+  (coordinator instruction, raw budget; download_log line 'archive_deleted' with its sha256; re-placeable from the team's HF
+  copy), so the download note's 'the archive is kept, never deleted' no longer holds. Adds a human glomerulus
   segmentation label space (the registry had none; kpis2024_glomeruli adds mouse glomeruli). Not registered: the colon crypt and
   HPA immunohistochemistry parts of the same deposit (the paper used the HPA sets and 2 colon WSIs only as test sets) and the
   anatomical-region masks (rough cortex / medulla estimates). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4
