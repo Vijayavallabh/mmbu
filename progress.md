@@ -1541,3 +1541,16 @@
     segsperm/ctpelvic1k, ortho), extension 2 on 2026-12-01.
   - GPUs 0, 1, 2 and 7 are idle; GPUs 3-6 hold a Qwen3-235B vLLM server that is not ours (left alone). v9 training
     starts on the v9 data.
+- 2026-11-28 23:20 Third RUS-CHN + BTCV verification (wxe74sy39): FAIL on RUS-CHN only.
+  - BTCV confirmed again: cache verifies (480), prone turn in btcv_cervix.py, anatomy orientation checked.
+  - RUS-CHN problem 1: 491 crop pairs share textured, pixel-identical overlaps thinner than 8 px, which the 8x8 seed
+    windows cannot see. 59 of these pairs straddle the holdout (58 of rus_chn_joint's 620 holdout records).
+  - RUS-CHN problem 2: the "every request to the host" lists leave out five anonymous requests (02:46:13, 02:54:37
+    probe, the verifier's 07:13 GETs, 08:15:26 LFS batch, 08:19:49 info/refs).
+  - Fix round 4 plus a fourth verification: workflow w22g743f3. It covers:
+    - thin-overlap links proven by pixel identity;
+    - honest docstring and split notes;
+    - complete request lists;
+    - manual_downloads rows 11/12 taken from registry-v1;
+    - BTCV permission text updated to the organizers' approval as reported by the user. docs/compliance.md section 5
+      is untouched; updating it needs the user.
