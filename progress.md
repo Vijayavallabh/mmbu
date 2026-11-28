@@ -1475,3 +1475,13 @@
   - Not in the rule: OOD v1 strict 3.35 (kd98 3.96), with Pass-1 malformed_json 15 of 328 (kd98 5).
   - So step (4) runs: one dev run (section 2 (e), checkpoint selection). The checkpoint is adopted as the best 0.8B
     if dev base > 0.2866 (kd97).
+- 2026-11-28 19:30 USER decision: RUS-CHN keeps the anonymously fetched copy (identical bytes, fetch disclosed). This
+  closes the verifier's open point on the agent's re-stamp; the manualreg agent writes it into the disclosure and the
+  ledger notes.
+  - Download pages given to the user:
+    - EndoVis 2017 RIS, 2018 RSS and 2017 KBD (grand-challenge, training data visible after joining; KBD labels on
+      GitHub ghattab/kidney-edge-detection);
+    - SUN (amed8k.sundatabase.org; download path e-mailed after registration);
+    - 5K+ CT (the README's SharePoint folder, password from the author).
+  - Drop folders: raw/endovis2017_ris/_downloads, raw/sun_colonoscopy/_downloads, and raw/_incoming/{endovis2018_rss,
+    endovis2017_kbd,fractured_limbs_ct} until those three are registered.
