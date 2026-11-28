@@ -108,6 +108,41 @@ TEST_SPLIT_SETS = {
     # training_hold is lifted only after the merged same-eye grouping fix.
     "idrid_test": ("images", "idrid_segmentation", "/home/prachh/work/mmbu/raw/idrid/_reference_only/idrid_test",
                    "*/1. Original Images/b. Testing Set/*.jpg"),
+    # Chile ear imagery database official testing images (docs/compliance.md section 4, user approval 2026-11-28): the
+    # source study's 160 otoscopy testing frames (Datos/Testing/<class>/<prefix><1..40>.jpg, 40 per class) of the
+    # approved local Datos.rar (figshare 11886630; images only), copied alone into this reference-only folder by
+    # `uv run python -m data_engine.fetch_lists.chile_ear_test_reference`, hashed, then deleted by hand (`...
+    # --confirm-deleted` checks it). A 2026 audit (PMC13152134) found a near-duplicate copy in the training images for 84
+    # of the 160. Measured 2026-11-28 (data_engine/decontam/stage_chile_ear_test.py; counts only): the standard rule hits
+    # 197 of the 720 training frames (78 testing frames have a training copy below long-hash distance 0.025); on the
+    # compact cache it drops 46 near-duplicate clusters (448 of 678 train records) and all 41 holdout records (3
+    # clusters). 85 testing frames have a training frame inside the adapter's own near-duplicate tiers; the rule drops
+    # 49 of the 50 training clusters holding one. No hit in otitismediakpj_diagnosis (nearest distance >= 0.399) or in a
+    # 40-record sample of every other compact cache. Installed 2026-11-28 (npz sha256 86a94d2d...).
+    # chile_ear_imagery enters training only after the dedup against this set.
+    "chile_ear_test": ("images", "chile_ear_imagery",
+                       "/home/prachh/work/mmbu/raw/chile_ear/_reference_only/chile_ear_test",
+                       "Datos/Testing/*/*.jpg"),
+    # RAM-W600 and RAM-H1200-v1 official validation and test images (docs/compliance.md section 4, user approval
+    # 2026-11-28): RAM-W600 BoneSegmentation images of the segmentation validation / test identifiers (69 + 124, 38 of
+    # them EXT_* external-centre images) and JointLocationDetection images of the erosion validation / test identifiers
+    # (81 + 160); RAM-H1200-v1 Segmentation/{val,test} hand radiographs (140 + 267). Images only (no mask, score file or
+    # joint crop), fetched read-only at the pinned revisions (98af1c15 / 4fd528bb) from the gated Hugging Face
+    # repositories into this reference-only folder by `uv run python -m data_engine.fetch_lists.ram_test_reference`,
+    # hashed, then deleted by hand (`... --confirm-deleted` checks it); one set of 841 images keyed by <release>/<repo
+    # path>. The releases store a shared radiograph at different framings (RAM-W600 a wrist crop at the native 0.15
+    # mm/pixel, RAM-H1200 the whole hand at ~0.175 mm/pixel, left hands mirrored), which whole-image hashes cannot link,
+    # and RAM-W600 stores some radiographs under two patient identifiers as shifted crops: while the images were on disk,
+    # data_engine/decontam/stage_ram_test.py matched them crop-tolerantly (2026-11-28; counts only) and wrote the drop
+    # list data_engine/registry/ram_test_drop.json: 66 RAM-W600 and 32 RAM-H1200 patient groups, i.e. 127 of 261
+    # ram_w600_wrist_bones, 1,400 of 3,136 ram_w600_erosion_score, 182 of 793 ram_h1200_hand_bones, 3,094 of 13,481
+    # ram_h1200_erosion_score and 2,912 of 12,688 ram_h1200_jsn_score records. This set's standard rule also drops 3
+    # RAM-W600 and 22 RAM-H1200 groups that the list does not hold (30 RAM-H1200 test radiographs are byte copies of
+    # RAM-H1200 training radiographs filed under other patient numbers); no hit outside the RAM caches (fracatlas,
+    # grazpedwri_dx, rsna_bone_age_2017, a 40-record sample of every compact cache). Installed 2026-11-28 (npz sha256
+    # 7aa3a51a...). The RAM entries enter training only after the drop list is applied and the dedup against this set.
+    "ram_test": ("images", "ram_w600_wrist_bones", "/home/prachh/work/mmbu/raw/ram_reference/_reference_only/ram_test",
+                 "*/*/*/*.bmp"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw
