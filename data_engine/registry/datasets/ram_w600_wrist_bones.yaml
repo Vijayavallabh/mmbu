@@ -171,7 +171,16 @@ notes: "Wrist crops of posteroanterior hand radiographs; the segmentation subset
   3,751 files, 2.14 GB at revision 98af1c15; adapter records: 263 images of 115 patients (253 train / 10 holdout), the 2 TUOMC
   images of patient 0175 included since the TUOMC reversal of 2026-11-28 (261 images before; cache rebuilt and verified
   2026-11-28). license.needs_human item (1) predates that ruling and still names HMCRD, SCGH or HU; it is not edited (licence
-  block)."
+  block).
+  Training hold of 2026-11-28 lifted 2026-11-28 (docs/compliance.md section 4: reference set ram_test, user approval
+  2026-11-28; coordinator decisions 2026-11-28 on TUOMC and on the cross-task patients). The hold existed because RAM-W600's
+  wrist images are crops of RAM-H1200 hand radiographs and the two releases drew their splits separately, so a training
+  image could be validation or test material of the other release. Both releases' official validation and test images are
+  now the installed reference set ram_test (hashed, then deleted). While they were on disk, every training radiograph was
+  matched crop-tolerantly against them (data_engine/registry/ram_test_drop.json). training_exclude drops the matched patient
+  groups and the RAM-W600 cross-task patients at shard build, and build_shards still dedups every record against ram_test
+  and every other reference set before use. Records before / after the exclusion (compact cache, 2026-11-28): train 253 /
+  124, holdout 10 / 10; 57 of 115 patient groups excluded."
 training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-28); the compact cache stays as it is
   ids_file: ram_training_exclude.json
   pattern: "(?<![0-9A-Za-z_])(\\d{4})_\\d{4}_[LR]"
@@ -185,19 +194,3 @@ training_exclude:                    # data_engine.build_shards.apply_exclusions
     0132, 0172, 0300, 0317: erosion-training radiographs while other radiographs of theirs are segmentation validation or test
     images; the other 9 such patients are drop-list groups). This entry's pattern, the RAM-W600 pattern of
     ram_test_drop.json training_exclude_patterns, finds RAM-W600 patient numbers only."
-training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
-  since: "2026-11-28"
-  reason: "Cross-release test overlap with RAM-H1200 (ram_h1200_hand_bones / _erosion_score / _jsn_score, same group, ethics
-    approvals 24-104 / A24672 and centres HMCRD, SCGH, HU). The two Metadata.xlsx files share radiographs: on identity columns
-    only (centre, patient, sex, age, study day), 72 multi-study RAM-W600 patients have the exact study-day offsets of a
-    RAM-H1200 patient at the same centre, and the 45 unique links follow fixed patient-number offsets (HMCRD +44, SCGH -286).
-    RAM-W600's wrist images are crops of those hand radiographs, and the two releases drew their splits separately, so a
-    RAM-W600 training image can be a RAM-H1200 validation or test radiograph. A conservative candidate rule (single-study
-    patients matched on centre, sex and age) exposes 165 of the 263 segmentation and 124 of the 460 erosion training ids.
-    Block mapping (the three offset blocks HMCRD -343 / +44 and SCGH -286 only; non-RA block confirmed by RAM-H1200's 37 HMCRD
-    isRA=0 patients 1-47): 10 segmentation and 29 erosion RAM-W600 training ids (2 patients each) and 144 RAM-H1200 training
-    hands (28 patients) belong to the other release's validation or test patients; 76 of the 154 RAM-H1200 training patients
-    are linked, and 116 RAM-W600 patients (mostly HMCRD) stay unresolved. Lift only after a decision: a radiograph-level link
-    of the two releases (block offsets plus sex, age and study-day checks), with RAM-W600 training ids whose radiograph is
-    RAM-H1200 validation or test material dropped (and the reverse for RAM-H1200), or a user-approved reference-set hash of
-    the other release's validation and test images (as idrid_test / arcade_test; docs/compliance.md section 4)."

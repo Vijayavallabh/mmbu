@@ -122,7 +122,16 @@ notes: "793 training hands, 16 joint surfaces each (the SvdH erosion joints of t
   before use; a hit drops the whole patient. Adapter records (2026-11-28): 13,481 = 12,688 joint-crop records + 793 whole-hand box
   records, 154 patients; holdout 14 patients / 111 hands (one SARC patient has 30 hands), shared with the other RAM-H1200 entries.
   Joint scores 0/1/2/3/5 over the 12,688 training joints: 10,045/1,869/536/73/165; grade 5 occurs at every joint except IP, MCP-R
-  and CMC-T."
+  and CMC-T.
+  Training hold of 2026-11-28 lifted 2026-11-28 (docs/compliance.md section 4: reference set ram_test, user approval
+  2026-11-28). The hold existed because RAM-W600's wrist images are crops of these hand radiographs and the two releases
+  drew their splits separately, so a training radiograph could hold validation or test material of the other release. Both
+  releases' official validation and test images are now the installed reference set ram_test (hashed, then deleted). While
+  they were on disk, every training radiograph was matched crop-tolerantly against them
+  (data_engine/registry/ram_test_drop.json). training_exclude drops the matched patient groups at shard build, and
+  build_shards still dedups every record against ram_test and every other reference set before use. Records before / after
+  the exclusion (compact cache, 2026-11-28): train 11,594 / 8,976, holdout 1,887 / 1,411; 32 of 154 patient groups excluded.
+  license.needs_human item (2) still says 'see training_hold' (licence block, not edited); this note replaces that pointer."
 training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-28); the compact cache stays as it is
   ids_file: ram_training_exclude.json
   pattern: "JP_([A-Z0-9]+_P\\d{4})_\\d{8}_\\d{4}_[LR]"
@@ -133,9 +142,3 @@ training_exclude:                    # data_engine.build_shards.apply_exclusions
     validation or test image as a crop (crop-tolerant match while the reference images were on disk). This entry's pattern,
     the RAM-H1200 pattern of ram_test_drop.json training_exclude_patterns, finds <centre>_P<patient> groups only, so the
     file's RAM-W600 groups (the RAM-W600 cross-task patients among them) never match here."
-training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
-  since: "2026-11-28"
-  reason: "Cross-dataset test overlap with ram_w600_*: see ram_h1200_hand_bones training_hold (same group, ethics approvals and
-    centres; RAM-W600 wrist images are crops of hand radiographs; splits drawn separately). Lift only together with
-    ram_h1200_hand_bones, after the two releases are linked and overlapping validation or test material is removed, or after a
-    user-approved reference-set hash."

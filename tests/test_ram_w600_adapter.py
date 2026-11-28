@@ -248,4 +248,7 @@ def test_registry_arguments():
         assert a["external_institutions"] == ["DHA", "BTXRD", "FA"]
         assert a["snapshot"] == SNAP and a["allow_list"] == "_fetch/hf/allow_ids.json"
     assert len(ab["cross_task_drop"]) == 68 and len(ae["cross_task_drop"]) == 99
-    assert b.get("training_hold") and e.get("training_hold")         # cross-release test overlap with RAM-H1200
+    for x in (b, e):                    # hold lifted 2026-11-28: ram_test installed, drop list + cross-task patients excluded
+        assert "training_hold" not in x and "lifted 2026-11-28" in x["notes"] and "ram_test" in x["notes"]
+        te = x["training_exclude"]
+        assert te["ids_file"] == "ram_training_exclude.json" and te["since"] == "2026-11-28"

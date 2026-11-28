@@ -284,6 +284,7 @@ def test_registry_arguments():
         assert set(a["score_values"].values()) == {lab["native"] for lab in ents[eid]["labels"]}
     for eid in ("ram_h1200_hand_bones", "ram_h1200_erosion_score", "ram_h1200_jsn_score"):
         e = ents[eid]
-        assert e["training_hold"] and e["source"]["download_group"] == "ram_h1200"
+        assert e["source"]["download_group"] == "ram_h1200" and "training_hold" not in e   # lifted 2026-11-28 (ram_test)
+        assert e["training_exclude"]["ids_file"] == "ram_training_exclude.json" and "lifted 2026-11-28" in e["notes"]
         assert e["adapter_args"]["internal_centres"] == ["HMCRD", "SCGH", "SARC", "HU1", "HU2", "HU3"]
         assert e["license"]["tier"] == "B" and e["mmbu_source_risk"] == "nc_hidden_only"
