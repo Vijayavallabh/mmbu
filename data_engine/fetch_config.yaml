@@ -2146,3 +2146,30 @@ otitismediakpj:
     # 'Training-validation' pool); the member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store"]
+herlev:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-28 (smear2005.zip placed from the registered ref through the downloader's own
+    # assert_download_allowed + fetch_http; bytes 89,310,390 = the HEAD size, sha256 1821d478..., md5 0f2304d5...): 1,839 file
+    # members (9 directory entries), deflated, unencrypted, every name safe, one top folder smear2005/:
+    #   'New database pictures'/<class>/<9 digits>-<9 digits>-<3 digits>.BMP   917 cell images                   917 KEEP
+    #   'New database pictures'/<class>/<same stem>-d.bmp                       917 segmentation masks (unused)   917 KEEP
+    #     classes (cells): carcinoma_in_situ 150, light_dysplastic 182, moderate_dysplastic 146, normal_columnar 98,
+    #     normal_intermediate 70, normal_superficiel [sic] 74, severe_dysplastic 197 = the 917 of NiSIS 2006 Table 1;
+    #     every stem has exactly one .BMP and one -d.bmp
+    #   B22b_p_Jantzen.pdf, martin2003.pdf, norup2005.pdf (papers), new_database_results.xls (feature table)   4 KEEP
+    #   'New database pictures.zip' (43,874,210 bytes): an exact copy of the 'New database pictures' folder (its 1,834 file
+    #     members have the same relative names, CRC-32 and sizes, read in memory 2026-11-28)            1 SKIP (redundant)
+    # No member is test or validation material (no split word, train / test / val / eval / hold / fold, in any name; the
+    # release has no split), so no split glob matches; '*/New database pictures.zip' was added at this review. 1,838 keep /
+    # 1 skip.
+    # Herlev / DTU Pap smear database, New Pap-smear Database (registry herlev_pap_smear; approved 2026-11-28 with the data
+    # owner's written permission, license.permission): smear2005.zip from the MDE-Lab downloads page (89,310,390 bytes,
+    # Last-Modified 2016-11-22; no checksum published). LIST-FIRST group: the file is placed in raw/herlev/_downloads/
+    # through the downloader's own ledger gate (assert_download_allowed and fetch_http on the registered ref, bytes checked),
+    # then `data_engine.download --local herlev_pap_smear` checks the bytes and writes smear2005.zip.members.txt; nothing is
+    # extracted before that list has been compared with these rules and manual_reviewed set to true. The release has no
+    # split (the source papers use s-fold cross-validation), so the split globs are guards written before any member name
+    # was seen; the validation globs match only a path component that STARTS with val / Val / VAL. macOS metadata skipped.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/__MACOSX",
+              "*/.DS_Store", ".DS_Store", "*/New database pictures.zip"]

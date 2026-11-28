@@ -1,0 +1,195 @@
+# Herlev / DTU Pap smear database, "New Pap-smear Database" (smear2005): 917 single-cell images from conventional
+# Papanicolaou-stained cervical smears, Herlev University Hospital (Denmark), each classified by two cyto-technicians (and a
+# doctor for difficult samples) into one of seven classes. One label space. Registered 2026-11-28 with the data owner's
+# written permission (license.permission). Primary sources only: the MDE-Lab downloads page
+# https://mde-lab.aegean.gr/index.php/downloads (read 2026-11-28; the http:// address in the permission request redirects
+# there), an HTTP HEAD on the archive (size and Last-Modified), the page's own documents "The Pap-Smear Benchmark"
+# (NISIS-pap-smear.pdf, editorial) and Papers.zip ("Analysis of pap smear data - NISIS 2006.pdf": Jantzen and Dounias,
+# Analysis of pap-smear image data, Proc. NiSIS 2006, Table 1; "CBM-journal-09.pdf": Marinakis, Dounias and Jantzen,
+# Comput Biol Med 39:69-78, 2009, section 4.2-4.3), and the archive itself: its member names (data_engine.download --local
+# member list) and the database paper it bundles, smear2005/B22b_p_Jantzen.pdf (Jantzen, Norup, Dounias and Bjerregaard,
+# Pap-smear benchmark data for pattern classification, Proc. NiSIS 2005: Table 1, 'Data description', k-fold
+# cross-validation). No benchmark (GMAI-MMBench, OmniMedVQA, ...) was opened; no label string, prompt or metadata value
+# comes from one.
+id: herlev_pap_smear
+name: "Herlev / DTU Pap smear database (New Pap-smear Database, smear2005) - single-cell Papanicolaou smear images: three normal cell types, three dysplasia grades and carcinoma in situ"
+version: "smear2005.zip from the MDE-Lab downloads page (89,310,390 bytes, Last-Modified 2016-11-22 17:03:04 GMT, HEAD
+  2026-11-28); the database itself was formed in 2005 ('the New Pap Smear Database (improved) was formed within 2005')"
+mmbu_source_risk: possible_source
+source:
+  url: https://mde-lab.aegean.gr/index.php/downloads
+  paper: "Jantzen J, Norup J, Dounias G, Bjerregaard B. Pap-smear benchmark data for pattern classification. Proc. NiSIS 2005, Albufeira, Portugal, pp. 1-9 (2005)"
+  download_group: herlev
+  download:
+    - method: http
+      ref: https://mde-lab.aegean.gr/images/stories/docs/smear2005.zip
+      filename: smear2005.zip
+      bytes: 89310390
+      size_gb: 0.089
+      note: "Downloads page, 'Part II: smear2005.zip [85.17 MB] New Pap-smear Database (images)' (link
+        /images/stories/docs/smear2005.zip). Open download, no login: HEAD 2026-11-28 answered HTTP 200, content-length
+        89,310,390, application/zip, Last-Modified 2016-11-22 (the http:// form redirects to https). No checksum is
+        published. LIST-FIRST group (fetch_config herlev.extract manual_reviewed): the file is placed in
+        raw/herlev/_downloads/ through the downloader's own ledger gate (assert_download_allowed and fetch_http on this ref,
+        bytes checked), `data_engine.download --local herlev_pap_smear` writes smear2005.zip.members.txt, and nothing is
+        extracted until that member list has been compared with fetch_config herlev.extract.exclude and manual_reviewed has
+        been set to true there. Not registered: smear.zip (Old Pap-smear database, 500 cells, superseded by this release per
+        the benchmark editorial) and the three Master-thesis bundles (byriel.zip, martin2003.zip, norup2005.zip)."
+license:
+  terms: "No licence or terms of use stated at the source: the downloads page asks only for citation ('In case you use
+    material from this site, please cite the current link and related studies.'; '[PLEASE CITE AS APPROPRIATE, in case you
+    use the above data or analyses presented]'). Used with the data owner's written permission (see permission)"
+  url: https://mde-lab.aegean.gr/index.php/downloads
+  evidence: "https://mde-lab.aegean.gr/index.php/downloads (read 2026-11-28), section 'PAP-SMEAR (DTU/HERLEV) DATABASES &
+    RELATED STUDIES': 'This is the new website that hosts the DTU/Herlev Pap Smear Databases ... pap-smear data acquired from
+    images of healthy & cancerous smears coming from the Herlev University Hospital (Denmark), thanks to Dr MD Beth
+    Bjerregaard. The Old Pap Smear Database was formed in the late 90's while the New Pap Smear Database (improved) was formed
+    within 2005.' and 'In case you use material from this site, please cite the current link and related studies.'; 'For
+    further information contact: g[dot]dounias[at]aegean[dot]gr'. No licence, terms-of-use or copyright statement for the
+    data on the page, in the benchmark editorial (NISIS-pap-smear.pdf: 'Students and researchers can access the database on
+    the Internet, and use it to test and compare their own classification methods.') or in the related papers. Treated as
+    tier C (unclear terms) until the written permission below."
+  tier: C
+  redistribution_ok: false
+  derivatives_ok: false
+  commercial_ok: false
+  attribution: "Jantzen J, Norup J, Dounias G, Bjerregaard B. Pap-smear benchmark data for pattern classification. In: Proc.
+    NiSIS 2005 (Nature inspired Smart Information Systems), Albufeira, Portugal, pp. 1-9 (2005). Jantzen J, Dounias G.
+    Analysis of pap-smear image data. In: Proc. NiSIS 2006, Tenerife, Spain (2006). Data: DTU/Herlev Pap Smear Databases,
+    New Pap-smear Database (smear2005), https://mde-lab.aegean.gr/index.php/downloads (Herlev University Hospital, Denmark;
+    MDE-Lab, University of the Aegean)."
+  generator: null                    # labels = cyto-technicians' and doctors' manual classification (NiSIS 2006 introduction)
+  needs_human: "Resolved 2026-11-28: written permission from the data owner (see permission). Earlier: tier C, citation request
+    only and no licence (docs/registry_batch5_2026-11-27.md rank 72: 'ask permission ... G. Dounias (MDE-Lab, University of
+    the Aegean)'). Benchmark source: Herlev is a GMAI-MMBench source (docs/permission_emails_2026-11-28.md draft 4), so every
+    training image must pass the reference-set hash dedup (GMAI-MMBench VAL+TEST among the reference sets, docs/compliance.md
+    section 4) before use; hits are dropped as whole near-duplicate clusters."
+  permission: "Written permission from G. Dounias (MDE-Lab, University of the Aegean, the database's host and contact),
+    received by the user on 2026-11-28 in reply to our request (docs/permission_emails_2026-11-28.md draft 4): training a
+    research vision-language model for the Stanford MMBU challenge on the cell images and their seven diagnostic classes,
+    trained weights released under CC BY-NC-SA 4.0 (non-commercial), no redistribution of the images, citation of the
+    database and its related studies and listing in the public data disclosure. Recorded on the user's report that all
+    permission requests were approved; the reply text is archived when the user forwards it."
+split:
+  official: none                     # the source papers evaluate by s-fold cross-validation (CBM 2009 section 4.3), no published split
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "No official split: the release has one folder per class and no split list (member review 2026-11-28, fetch_config
+    herlev.extract), and the papers that define the benchmark use k-fold cross-validation (Jantzen et al. 2005; Marinakis et
+    al. 2009, section 4.3). No patient, slide or field id is published. File names read <A>-<B>-<NNN>.BMP (three undocumented
+    numbers; 323 distinct A, 538 distinct A-B, at most 14 cells per A); every A-B holds one class, and cells re-saved from
+    one capture share A. Group = union-find over same-cell near-duplicate links, the shared A and byte copies, named by its
+    smallest A (adapter_args.group_from; data_engine/adapters/custom/herlev.py). The exhaustive same-scale template search
+    (adapter_args.near_dup) links 21 pairs of re-captured cells (20 within one A, 1 across A: normal_columnar
+    153958154-153958248-003 / 153958345-153958364-001), never two classes, so no conflicting-label cluster exists (the
+    adapter would drop one whole and count it); no byte copy. Result: 322 groups for the 917 records (verified 2026-11-28).
+    39 of the 323 A values hold two adjacent grades (different cells of one smear, e.g. severe dysplasia and carcinoma in
+    situ); they stay in one group. The A values run in long single-class stretches, as if captured slide by slide, so
+    cells of one smear under different A may still straddle the holdout (MSV-ID somewhat optimistic); a coarser session
+    grouping (A values less than 300 apart: 126 groups) would leave no carcinoma in situ in the holdout and is not used.
+    Organizer scope (2026-10-19): official training material only (here: all of it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder of each cell image in smear2005.zip (exact folder names, member list 2026-11-28); one
+      label per image, the cyto-technicians' / doctors' classification ('Each cell was examined by two cyto-technicians, and
+      difficult samples also by a doctor. In case of disagreement the sample was discarded.', NiSIS 2006)"
+labels:
+  - native: "normal_superficiel"
+    target: normal superficial
+    renderings: [normal superficial, normal_superficiel, superficial squamous epithelial cell, normal superficial squamous epithelial cell]
+    synonyms: [superficial squamous epithelial]
+    field: "class folder normal_superficiel/ (sic: the archive spells the folder 'superficiel'; 74 images, = Table 1)"
+    provenance: "Table 1 of Jantzen, Norup, Dounias and Bjerregaard 2005 (smear2005/B22b_p_Jantzen.pdf in the archive) and of
+      Jantzen and Dounias 2006 (Papers.zip on the downloads page): 'Class 1, Normal, Superficial squamous epithelial, 74';
+      folder name from the smear2005.zip member list"
+  - native: "normal_intermediate"
+    target: normal intermediate
+    renderings: [normal intermediate, intermediate squamous epithelial cell, normal intermediate squamous epithelial cell]
+    synonyms: [intermediate squamous epithelial]
+    field: "class folder normal_intermediate/ (70 cells in Table 1)"
+    provenance: "NiSIS 2005 and 2006 Table 1: 'Class 2, Normal, Intermediate squamous epithelial, 70'; folder name from the smear2005.zip
+      member list"
+  - native: "normal_columnar"
+    target: normal columnar
+    renderings: [normal columnar, columnar epithelial cell, normal columnar epithelial cell]
+    synonyms: [columnar epithelial]
+    field: "class folder normal_columnar/ (98 cells in Table 1)"
+    provenance: "NiSIS 2005 and 2006 Table 1: 'Class 3, Normal, Columnar epithelial, 98'; folder name from the smear2005.zip member list"
+  - native: "light_dysplastic"
+    target: light dysplasia
+    renderings: [light dysplasia, light dysplastic, mild dysplasia, mild squamous non-keratinizing dysplasia]
+    synonyms: [mild dysplasia]
+    field: "class folder light_dysplastic/ (182 cells in Table 1)"
+    provenance: "NiSIS 2005 and 2006 Table 1: 'Class 4, Abnormal, Mild squamous non-keratinizing dysplasia, 182' (the folder calls the
+      grade 'light'); text: 'classes 4, 5, and 6 denote mild, moderate, and severe dysplasia'; folder name from the
+      smear2005.zip member list"
+  - native: "moderate_dysplastic"
+    target: moderate dysplasia
+    renderings: [moderate dysplasia, moderate dysplastic, moderate squamous non-keratinizing dysplasia]
+    synonyms: []
+    field: "class folder moderate_dysplastic/ (146 cells in Table 1)"
+    provenance: "NiSIS 2005 and 2006 Table 1: 'Class 5, Abnormal, Moderate squamous non-keratinizing dysplasia, 146'; folder name from the
+      smear2005.zip member list"
+  - native: "severe_dysplastic"
+    target: severe dysplasia
+    renderings: [severe dysplasia, severe dysplastic, severe squamous non-keratinizing dysplasia]
+    synonyms: []
+    field: "class folder severe_dysplastic/ (197 cells in Table 1)"
+    provenance: "NiSIS 2005 and 2006 Table 1: 'Class 6, Abnormal, Severe squamous non-keratinizing dysplasia, 197'; folder name from the
+      smear2005.zip member list"
+  - native: "carcinoma_in_situ"
+    target: carcinoma in situ
+    renderings: [carcinoma in situ, squamous cell carcinoma in situ, squamous cell carcinoma in situ intermediate]
+    synonyms: []
+    field: "class folder carcinoma_in_situ/ (150 cells in Table 1)"
+    provenance: "NiSIS 2005 and 2006 Table 1: 'Class 7, Abnormal, Squamous cell carcinoma in situ intermediate, 150'; CBM 2009 section 4.1
+      ('normal epithelium, that becomes dysplastic, evolves to carcinoma in situ, and then to cancer'); folder name from the
+      smear2005.zip member list"
+question:
+  options_name: "cell type"          # NiSIS 2006 Table 1 heads the seven classes 'Cell type'
+  context: "A brightfield light microscopy photograph, taken with a digital camera on a microscope, of a single cell from a
+    conventional Papanicolaou-stained smear of human cells collected from the uterine cervix"
+metadata:
+  medical_domain: [cytology]
+  modality: light microscopy
+  submodality: brightfield
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: cervix
+  stain: papanicolaou
+  per_class_overrides: {}
+  provenance: "Jantzen and Dounias, NiSIS 2006 (Papers.zip on the downloads page): 'The term Pap-smear refers to samples of
+    human cells smeared onto a glass slide and coloured by means of the Papanicolau method. The colouring enables examination
+    under a microscope'; 'A database of single cells has been collected at the Herlev University Hospital, Denmark, by means
+    of a digital camera and a microscope.'; Marinakis et al. 2009 section 4.1: 'Cervical smears are cytology specimens taken
+    from the uterine cervix.' Field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696), as for the other
+    Pap-smear entries (cric_cervix_cells, riva_pap_smear_cells)."
+adapter: custom                      # data_engine/adapters/custom/herlev.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/herlev.py; layout verified on smear2005.zip: 1,838 of 1,839
+    members extracted after the member review, the skipped one an exact copy of the pictures folder). 917 records in 322
+    groups, 21 near-duplicate links, no conflicting-label cluster, no byte copy; per split in verified_counts"
+  verified_counts: {records: {train: 850, holdout: 67}, groups: {train: 298, holdout: 24}, near_dup_pairs: 21, "carcinoma_in_situ": {train: 137, holdout: 13}, "light_dysplastic": {train: 172, holdout: 10}, "moderate_dysplastic": {train: 143, holdout: 3}, "normal_columnar": {train: 81, holdout: 17}, "normal_intermediate": {train: 65, holdout: 5}, "normal_superficiel": {train: 70, holdout: 4}, "severe_dysplastic": {train: 182, holdout: 15}}   # adapters.check / compact 2026-11-28
+  root: "smear2005/New database pictures"   # <raw>/herlev/<root>/<class folder>/, written by data_engine.download --local
+  label_values: {"carcinoma_in_situ": "carcinoma_in_situ", "light_dysplastic": "light_dysplastic", "moderate_dysplastic": "moderate_dysplastic", "normal_columnar": "normal_columnar", "normal_intermediate": "normal_intermediate", "normal_superficiel": "normal_superficiel", "severe_dysplastic": "severe_dysplastic"}   # archive class folder -> native; any other folder raises
+  expected_counts: {"carcinoma_in_situ": 150, "light_dysplastic": 182, "moderate_dysplastic": 146, "normal_columnar": 98, "normal_intermediate": 70, "normal_superficiel": 74, "severe_dysplastic": 197}   # .BMP cell images per class folder (= NiSIS 2005 Table 1, 917)
+  group_from: "union-find over (1) same-cell near-duplicate links (near_dup below: same-scale central-template NCC and aligned
+    RGB residual, exhaustive over all pairs), (2) the shared first file-name number A (<A>-<B>-<NNN>.BMP; re-saves of one
+    capture share it) and (3) byte copies; group = the smallest A of the component. A near-duplicate cluster (links and
+    copies only) with more than one label is dropped whole and counted"
+  near_dup: {scale: 0.5, template: 0.6, max_area_ratio: 4.0, min_ncc: 0.85, max_residual: 4.5}   # calibrated 2026-11-28 on all 917 images (adapter docstring)
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these images
+size_gb: 0.089
+notes: "917 single-cell images (Table 1: 74 / 70 / 98 normal, 182 / 146 / 197 / 150 abnormal), collected at Herlev University
+  Hospital (Denmark) with a digital camera and a microscope and segmented with the commercial CHAMP software (Dimac); each
+  cell was examined by two cyto-technicians and difficult samples also by a doctor, and samples with disagreement were
+  discarded. 'The cells were selected, not to collect a natural distribution, but to make a good collection of the important
+  classes' (Jantzen et al. 2005). The authors note that the classes, especially mild, moderate and severe dysplasia, overlap
+  even for professionals. Images (review 2026-11-28): RGB BMP crops of one cell each, 40-768 x 32-439 px (median 124 x 113),
+  from whole squamous cells with a small nucleus to nucleus-only crops; Papanicolaou colours vary (pink, blue, green
+  cytoplasm); no text or marks burned in. The '-d.bmp' masks (CHAMP segmentation: nucleus, cytoplasm, background) and the
+  feature table new_database_results.xls are not used. Adds a seven-class Pap-smear scheme (normal cell types and dysplasia
+  grades) that the Bethesda-style cytology entries (cric_cervix_cells, riva_pap_smear_cells, lbc_pap_smear_hussain2019) lack.
+  GMAI-MMBench source (166 cases per docs/permission_emails_2026-11-28.md draft 4): hash-dedup every image against the
+  reference sets before use (docs/compliance.md section 4); possible_source for MMBU."
