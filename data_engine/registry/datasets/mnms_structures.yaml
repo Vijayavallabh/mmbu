@@ -12,6 +12,10 @@ source:
   download_group: mnms
   download:
     - {method: form, ref: "https://www.ub.edu/mnms/ (Download tab = download.php: contact form plus acceptance of https://www.ub.edu/mnms/documents/data_use_agreement.pdf; a download link is emailed)", size_gb: null, note: "'The data from the Spanish and German clinical centres can be downloaded directly by filling in this form (total = 345 cases)'; the Canadian centre's 30 cases 'can be accessed only upon collaboration'. Submitting the form is an outward-facing action (MMBU_PLAN.md section 7 WS0). Archive size not published."}
+    - method: manual
+      ref: "MEGA folder link e-mailed to the user by the M&Ms organizers together with their clause-1 approval (2026-11-28); private, never stored in the repository"
+      files: "OpenDataset/Training/Labeled/<subject>/<subject>_sa.nii.gz and <subject>_sa_gt.nii.gz (150 studies, 300 files, 3,754,718,285 bytes) plus OpenDataset/211230_M&Ms_Dataset_information_diagnosis_opendataset.csv (14,139 bytes)"
+      note: "The folder holds the whole OpenDataset (691 files, 15,380,121,327 bytes; listed 2026-11-28). Only the files above are fetched. Training/Unlabeled, Validation and Testing are never fetched. Placed by the coordinator with a guarded MEGA script (assert_dataset_approved, per-file MEGA MAC check)."
 license:
   terms: "M&Ms Dataset Research Use Agreement (custom): research purposes only; non-academic research use needs case-by-case written approval; no redistribution; no derivative works except computational models (clause 2)"
   url: https://www.ub.edu/mnms/documents/data_use_agreement.pdf
@@ -22,16 +26,16 @@ license:
   commercial_ok: false
   attribution: "V. M. Campello et al. Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation: The M&Ms Challenge. IEEE Transactions on Medical Imaging 40(12):3543-3554 (2021). doi:10.1109/TMI.2021.3090082; C. Martin-Isla et al. Deep Learning Segmentation of the Right Ventricle in Cardiac MRI: The M&Ms Challenge. IEEE Journal of Biomedical and Health Informatics (2023). doi:10.1109/JBHI.2023.3267857"
   generator: null
-  needs_human: "Blocked (tier C). The Research Use Agreement allows research use only and requires case-by-case organizer approval for any non-academic research use (clause 1), forbids redistribution (clause 5) and forbids derivative works except computational models under clause 2 (clause 6). Unless every team member's use is academic research, written approval is needed from the organizers (victor.campello@ub.edu, karim.lekadir@ub.edu) covering: training our VLM, the rendered 2D slices/overlays used as intermediate training items, and public release of the trained weights (clause 2 encourages sharing weights). Getting the data also requires submitting the request form (outward-facing; MMBU_PLAN.md section 7 WS0). M&Ms-2 (https://www.ub.edu/mnms-2/) uses a byte-identical agreement (same PDF md5 54493f5a5ed7a15333c2c107a5330d13) and is not registered separately."
-  permission: null
+  needs_human: "Resolved 2026-11-28: the user reports written clause-1 approval from the organizers, received with the download link (see permission). Earlier this entry was blocked (tier C) pending that approval; the agreement still allows research use only, forbids redistribution (clause 5) and derivative works except computational models (clause 6), so the data and rendered intermediates never leave our training pipeline."
+  permission: "Written clause-1 approval for non-academic research use from the M&Ms organizers, received by the user together with the download link on 2026-11-28 (user message: the link came with approval), in reply to the form request: training a research vision-language model for the Stanford MMBU challenge, trained weights released under a non-commercial licence, no redistribution of the data, citation (docs/permission_emails_2026-11-26.md draft 5). The approval text is archived when the user pastes it."
 split:
   official:
     train: "Training: 175 studies = 150 annotated (vendor A Siemens, centre 1: 75; vendor B Philips, centres 2 + 3: 50 + 25) + 25 unannotated (vendor C GE, centre 4)"
     val: "Validation: 40 studies (centre 1: 5, centre 6: 5, centre 2: 5, centre 3: 5, centre 4: 10, centre 5 Canon: 10); the 5 centre-6 studies are not in the downloadable set"
     test: "Testing: 160 studies (centre 1: 16, centre 6: 24, centre 2: 19, centre 3: 21, centre 4: 40, centre 5: 40) - never use"
-  use: [train, val]
+  use: [train]                       # organizer ruling 2026-10-19: official validation splits are evaluation only
   group_key: patient_id
-  notes: "Split counts from paper Table IV; one study per subject (375 studies from 375 participants). Use the 150 annotated training studies plus the annotated validation studies; carve our internal val by study (patient). The 25 unannotated vendor C training studies carry no masks. The open release covers all 345 Spanish and German studies (download page: 'total = 345 cases'), so it includes the official test studies: drop them using the official split assignment (folder or information-file column; verify after access) before any processing."
+  notes: "Train on the 150 annotated training studies only (organizer ruling 2026-10-19; Validation and Testing are never fetched). Earlier plan, superseded: Split counts from paper Table IV; one study per subject (375 studies from 375 participants). Use the 150 annotated training studies plus the annotated validation studies; carve our internal val by study (patient). The 25 unannotated vendor C training studies carry no masks. The open release covers all 345 Spanish and German studies (download page: 'total = 345 cases'), so it includes the official test studies: drop them using the official split assignment (folder or information-file column; verify after access) before any processing."
 tasks:
   - {type: grounded_mask, label_source: "ground-truth label maps at the ED and ES frames (values 1 LV, 2 MYO, 3 RV), resliced to 2D short-axis slices"}
   - {type: grounded_box, label_source: "box around one structure's connected component on the rendered slice, derived from the label map"}

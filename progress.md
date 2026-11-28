@@ -1396,3 +1396,13 @@
     basic auth and the LFS batch API with 'Authorization: token' (anonymous gets 200 on both). The token does not
     authenticate on the git host, perhaps because it is API-scoped. Stopped probing. Clean provenance now needs a
     browser download by the user (148 MB); otherwise the disclosed anonymous copy (identical sha256) stays.
+- 2026-11-28 12:40 USER: the M&Ms MEGA link "came with approval. Go ahead and download it." Recorded:
+  - mnms_structures and mnms_pathology: license.permission set (written clause-1 approval received by the user with the
+    download link), needs_human resolved, a manual MEGA ref added (no link stored), split.use -> [train] (organizer
+    ruling 2026-10-19);
+  - ledger rows re-stamped approved (Vijayavallabh, 2026-11-28; tier C with permission); only those 2 CSV lines changed.
+  - MEGA folder (OpenDataset, 691 files, 15.38 GB): only Training/Labeled (150 studies, 300 files, 3.75 GB) and the
+    diagnosis CSV are fetched. Unlabeled, Validation and Testing are never fetched. The CSV lists all splits; the
+    adapter must read only the training subjects' rows.
+  - The user will paste the approval text for the archive.
+  - RUS-CHN: the token is also refused with username 'default' (token name). Probing has ended.
