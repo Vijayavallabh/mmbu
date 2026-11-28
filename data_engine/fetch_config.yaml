@@ -1796,7 +1796,16 @@ uti_urine_microscopy:
     exclude: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 open_kidney_us:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28: kidneyUS_images_14_june_2022.zip (129,297,553 bytes, sha256 f8d665eb...; declared by
+    # the registration refs since the route change of 2026-11-28, so --local checks bytes and sha256) holds 1,069 file
+    # members: 534 PNGs in kidneyUS_images_14_june_2022/, all named <n>_IM-<series>-<instance>[-<k>]_anon.png (the names of
+    # the GitHub label CSVs: every PNG has rows in both, every row an image), 534 macOS resource forks
+    # __MACOSX/kidneyUS_images_14_june_2022/._<png name> and the folder's own __MACOSX/._kidneyUS_images_14_june_2022
+    # (535 skipped by the '__MACOSX' glob). No test folder, split list, nnU-Net imagesTs / labelsTs or label spreadsheet,
+    # and no member name matches a test glob: the release has no official split, so all 534 PNGs are training material
+    # and pass (the 20 intra-rater repeats among them are dropped by the adapter, not here). The two label CSVs are loose
+    # files of the drop. The globs below stay as guards.
     # Open Kidney Ultrasound Data Set (registry open_kidney_us_anatomy, open_kidney_us_view, open_kidney_us_kidney_type; registry
     # batch 5, user approval 2026-11-27): manual drop. The release (images and label spreadsheets, about 130 MB) comes from a
     # private link in the registration e-mail the user received (university OneDrive); the link is never written into this

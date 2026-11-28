@@ -16,10 +16,15 @@ source:
   download:
     - method: registration
       ref: https://github.com/rsingla92/kidneyUS
+      filename: kidneyUS_images_14_june_2022.zip
+      bytes: 129297553
+      sha256: f8d665eb87375dbc4c18c9f7cd97b850085a261cedb750bd8809d8bbc1e46f1e
       size_gb: 0.13
       note: "Same registration-link release as open_kidney_us_anatomy (download_group open_kidney_us; size counted once there). The
         kidney type may sit only in the release's label spreadsheets. Manual drop: the coordinator places the files from the
-        user's private link unopened in raw/open_kidney_us/_downloads/; the link is never written into the repository or a log"
+        user's private link unopened in raw/open_kidney_us/_downloads/; the link is never written into the repository or a log.
+        Received 2026-11-28 (route change, licence unchanged): kidneyUS_images_14_june_2022.zip, bytes and sha256 of the
+        received file (see open_kidney_us_anatomy); it holds images only, no label spreadsheet with the kidney type"
     - method: http
       ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_1.csv"
       filename: reviewed_labels_1.csv
@@ -108,18 +113,32 @@ metadata:
   provenance: "arXiv 2206.06657 abstract and section 3.1 (B-mode kidney ultrasound of adults with chronic kidney disease,
     prospective kidney donors and transplant recipients, 2015-2019); as open_kidney_us_anatomy. Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/open_kidney_us.py (shared by the three open_kidney_us_* entries; mode kidney_type)
+adapter: custom                      # data_engine/adapters/custom/open_kidney_us.py (shared by the three open_kidney_us_* entries; mode kidney_type)
 adapter_args:
-  status: "PROPOSED: verify on download. Written 2026-11-27 from the repository documentation; the field holding the kidney type
-    and its values are unknown until the release is read"
+  status: "BLOCKED 2026-11-28: no field of the release on disk carries the kidney type. The drop is the image zip only (534 PNGs,
+    no label spreadsheet); the VIA CSVs' file_attributes hold Quality, View and Comments only. Free-text comments name a
+    transplant on 160 (file 1) / 166 (file 2) of the 534 files, some hedged ('probably transplant', '?transplant'), against
+    386 transplanted frames in Table 1, and never say 'native': not a label. Burned-in scanner text ('RLQ TRANSPL', 'RIF TX
+    KID') is not a label either. The adapter's kidney_type mode raises; the entry has no records until the release's label
+    spreadsheet with the kidney type is placed (ask the user whether the registration link holds one: the datasheet speaks
+    of 'a zip of the images themselves as well as spreadsheets for the labels')"
   mode: kidney_type
-  label_field: "to be found on download: a file_attributes key of the VIA CSVs or a column of the release's label spreadsheets"
-  label_values: {"Native": "Native", "Transplanted": "Transplanted"}   # expected from Table 1; map the release's verbatim strings (e.g. 'Transplant') here; an unlisted value stops the adapter
-  agreement: "if both CSVs carry the kidney type, they must agree (a disagreement stops the adapter: it is a cohort fact, not a
-    judgement)"
-  skip_quality: ["Unsatisfactory"]   # no kidney in view (guidelines)
-  copies: "drop the 20 repeats before grouping (as open_kidney_us_anatomy)"
-  group_from: "leading number of the file name after the copies are dropped, joined over long-hash near-duplicate clusters"
+  label_csv: {"1": reviewed_labels_1.csv, "2": reviewed_labels_2.csv}   # loose files of raw/open_kidney_us/_downloads/ (registry refs, GitHub @ 73d671ee)
+  label_csv_sha256: {"1": "81ada086a1ad38e865c8d99629385c4f3b3849ba2425cbf07516ada15b991251", "2": "7682645a6ff25333bc378be0e420977d6999e4813b76771467364fef7c1088e8"}   # as hashed by --local 2026-11-27 / 28; any other hash stops the adapter
+  image_dir: kidneyUS_images_14_june_2022   # <raw>/<image_dir>/<n>_IM-<series>-<instance>[-<k>]_anon.png, extracted from the release zip
+  expected_images: 534               # PNGs on disk (514 unique + 20 intra-rater copies); any other count stops the adapter
+  copies: "the 20 intra-rater repeats are dropped first (open_kidney_us.repeats: a file whose IM stem also occurs under a lower
+    leading number; verified: 10 stems under 3 numbers each, e.g. 102 / 400 / 404_IM-0262-0009, the three files byte-identical
+    (md5); 404 holds copies of two originals): 514 images"
+  group_from: "'study<n>', the leading number of the file name after the copies are dropped (13 numbers hold two frames of one
+    series), joined over near-duplicate links of the 514 originals (tiers below; none in the release)"
+  near_dup_tiers: [[0.10, null]]     # [max long-hash distance, max thumbnail MAD]; calibrated 2026-11-28 on the 534 PNGs: the 30 pairs of the copies lie at 0 (byte copies), every other pair at 0.21 or more (viewed below 0.27: different patients and dates, or the two kidneys of study 333), so the tier would join copies only and links none of the 514 originals
+  near_dup_thumb: 64
+  holdout_frac: 0.08
+  label_field: "not in the release on disk (see status): a column of the release's label spreadsheets, if they exist"
+  label_values: {"Native": "Native", "Transplanted": "Transplanted"}   # expected from Table 1; map the release's verbatim strings here once found
+  agreement: "if both files carry the kidney type, they must agree (a disagreement stops the adapter: it is a cohort fact)"
+  skip_quality: ["Unsatisfactory"]
   holdout_namespace: null
 size_gb: 0.13
 notes: "Native vs transplanted kidney, a cohort label of each image (Table 1, frames incl. the 20 repeats: native 148, transplanted

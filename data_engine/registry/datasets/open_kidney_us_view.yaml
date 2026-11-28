@@ -16,10 +16,14 @@ source:
   download:
     - method: registration
       ref: https://github.com/rsingla92/kidneyUS
+      filename: kidneyUS_images_14_june_2022.zip
+      bytes: 129297553
+      sha256: f8d665eb87375dbc4c18c9f7cd97b850085a261cedb750bd8809d8bbc1e46f1e
       size_gb: 0.13
       note: "Same registration-link release as open_kidney_us_anatomy (download_group open_kidney_us; size counted once there).
         Manual drop: the coordinator places the files from the user's private link unopened in raw/open_kidney_us/_downloads/;
-        the link is never written into the repository or a log"
+        the link is never written into the repository or a log. Received 2026-11-28 (route change, licence unchanged):
+        kidneyUS_images_14_june_2022.zip, bytes and sha256 of the received file (see open_kidney_us_anatomy)"
     - method: http
       ref: "https://raw.githubusercontent.com/rsingla92/kidneyUS/73d671ee6143b72e0606884eb9ab3353f0224be0/labels/reviewed_labels_1.csv"
       filename: reviewed_labels_1.csv
@@ -98,8 +102,9 @@ labels:
     target: other view
     renderings: [other, other view]  # not 'oblique view': an oblique plane is only one example of the class ('such as in an oblique plane'), and every rendering is accepted as a correct answer (audit fix 2026-11-27)
     synonyms: [non-standard view]
-    field: "file_attributes 'View' value of the third category; view_counter.py counts every value other than 'Transverse' and
-      'Longitudinal' as other, so the verbatim string ('Other' expected from the guidelines) is verified on download"
+    field: "file_attributes 'View' value 'Other' (view_counter.py counts every value other than 'Transverse' and 'Longitudinal'
+      as other; the release's verbatim third value is 'Other', the only one besides those two in both CSVs, verified
+      2026-11-28)"
     provenance: "arXiv 2206.06657 section 3.3 ('A third category, \"other\", was used for images acquired in a non-standard manner
       such as in an oblique plane.') and Table 1 (Other 18 frames, 3.4%); annotation_guidelines.docx ('TRANSVERSE LONGITUDINAL
       OTHER')"
@@ -118,18 +123,36 @@ metadata:
   provenance: "arXiv 2206.06657 abstract and section 3.1 (B-mode kidney ultrasound of adults with chronic kidney disease,
     prospective kidney donors and transplant recipients, 2015-2019); as open_kidney_us_anatomy. Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED module data_engine/adapters/custom/open_kidney_us.py (shared by the three open_kidney_us_* entries; mode view)
+adapter: custom                      # data_engine/adapters/custom/open_kidney_us.py (shared by the three open_kidney_us_* entries; mode view)
 adapter_args:
-  status: "PROPOSED: verify on download. Written 2026-11-27 from the repository documentation and the authors' scripts; nothing
-    below has been checked against the release"
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/open_kidney_us.py, mode view; see open_kidney_us_anatomy). Records
+    where both sonographers give one view: of the 514 images after the 20 copies, 6 Unsatisfactory (skip:quality), 6 whose
+    rows in one file carry two views (skip:view_inconsistent), 5 sonographer disagreements (skip:view_disagreement) and 2
+    conflicting-label clusters (below) give none; counts per split in verified_counts"
+  verified_counts: {records: {train: 456, holdout: 39}, groups: {train: 446, holdout: 38}, Transverse: {train: 117, holdout: 6}, Longitudinal: {train: 328, holdout: 32}, Other: {train: 11, holdout: 1}}   # adapters.check 2026-11-28: 495 records in 484 groups (Table 1, frames incl. the repeats: transverse 145, longitudinal 371, other 18)
+  conflicting_label_clusters: "an original with its copies (and near-duplicate originals; none in the release) is one cluster;
+    a cluster whose files carry more than one View in either file is dropped whole (skip:conflicting_label_cluster). Two of
+    the ten repeated images: 121 / 404 / 422_IM-0084-0022 (file 1: Longitudinal, Longitudinal, Other; file 2: Longitudinal,
+    Transverse, Other) and 132 / 405 / 500_IM-0115-17408 (both files: Other, Transverse, Transverse)"
   mode: view
-  label_csv: {"1": reviewed_labels_1.csv, "2": reviewed_labels_2.csv}   # registry refs (commit 73d671ee); compare with the release's spreadsheets
-  label_field: "file_attributes JSON key 'View' (view_counter.py)"
-  label_values: {"Transverse": "Transverse", "Longitudinal": "Longitudinal", "Other": "Other"}   # verify the third value on download; an unlisted value stops the adapter
-  agreement: both                    # record only when both sonographers give the same view; disagreements are counted and skipped
-  skip_quality: ["Unsatisfactory"]   # no kidney in view (guidelines); verbatim quality value and key to be verified
-  copies: "drop the 20 repeats before grouping (as open_kidney_us_anatomy)"
-  group_from: "leading number of the file name after the copies are dropped, joined over long-hash near-duplicate clusters"
+  label_csv: {"1": reviewed_labels_1.csv, "2": reviewed_labels_2.csv}   # loose files of raw/open_kidney_us/_downloads/ (registry refs, GitHub @ 73d671ee)
+  label_csv_sha256: {"1": "81ada086a1ad38e865c8d99629385c4f3b3849ba2425cbf07516ada15b991251", "2": "7682645a6ff25333bc378be0e420977d6999e4813b76771467364fef7c1088e8"}   # as hashed by --local 2026-11-27 / 28; any other hash stops the adapter
+  image_dir: kidneyUS_images_14_june_2022   # <raw>/<image_dir>/<n>_IM-<series>-<instance>[-<k>]_anon.png, extracted from the release zip
+  expected_images: 534               # PNGs on disk (514 unique + 20 intra-rater copies); any other count stops the adapter
+  copies: "the 20 intra-rater repeats are dropped first (open_kidney_us.repeats: a file whose IM stem also occurs under a lower
+    leading number; verified: 10 stems under 3 numbers each, e.g. 102 / 400 / 404_IM-0262-0009, the three files byte-identical
+    (md5); 404 holds copies of two originals): 514 images. The copies' views still count for the cluster check
+    (conflicting_label_clusters)"
+  group_from: "'study<n>', the leading number of the file name after the copies are dropped (13 numbers hold two frames of one
+    series), joined over near-duplicate links of the 514 originals (tiers below; none in the release)"
+  near_dup_tiers: [[0.10, null]]     # [max long-hash distance, max thumbnail MAD]; calibrated 2026-11-28 on the 534 PNGs: the 30 pairs of the copies lie at 0 (byte copies), every other pair at 0.21 or more (viewed below 0.27: different patients and dates, or the two kidneys of study 333), so the tier would join copies only and links none of the 514 originals
+  near_dup_thumb: 64
+  holdout_frac: 0.08
+  label_field: "file_attributes JSON key 'View' (view_counter.py); verbatim values Transverse, Longitudinal, Other (verified
+    2026-11-28 in both files)"
+  label_values: {"Transverse": "Transverse", "Longitudinal": "Longitudinal", "Other": "Other"}   # an unlisted value stops the adapter
+  agreement: both                    # record only when both sonographers give the same view; disagreements are counted and skipped; a file whose rows of one image repeat the attributes with two views is ambiguous for that image (skip:view_inconsistent)
+  skip_quality: ["Unsatisfactory"]   # no kidney in view (guidelines); verbatim key 'Quality' and value verified 2026-11-28
   holdout_namespace: null
 size_gb: 0.13
 notes: "Imaging-plane label of each kidney image: Table 1 (frames incl. the 20 repeats): transverse 145, longitudinal 371, other 18
