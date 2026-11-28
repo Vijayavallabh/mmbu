@@ -1485,3 +1485,10 @@
     - 5K+ CT (the README's SharePoint folder, password from the author).
   - Drop folders: raw/endovis2017_ris/_downloads, raw/sun_colonoscopy/_downloads, and raw/_incoming/{endovis2018_rss,
     endovis2017_kbd,fractured_limbs_ct} until those three are registered.
+- 2026-11-28 19:45 FORMAT POLISH ADOPTED (rule a58efc8, step 4; one dev run, section 2 (e)). polish_t3_08b_kd98 dev:
+  base 0.2939, T 0.1900, Pass-1 parse 0.9975, Pass-2 parse 1.000, C 0.7094. Comparisons:
+  - kd97_t3_08b_v7 (previous best): base 0.2866 (T 0.1843, parse 0.981, C 0.6956);
+  - kd98_t3_08b_v8: base 0.2691 (T 0.1916, parse 0.823, C 0.5789).
+  - New best 0.8B checkpoint: /home/prachh/work/mmbu/ckpt/polish_t3_08b_kd98/export. The gain is all in C (format
+    fixed); T is level with kd98 (-0.16 points).
+  - The generator fix (5d33af1: brief field order, 20-sentence rationale pool) carries the same correction into v9.
