@@ -155,7 +155,10 @@ def test_registry_entry():
     assert len(set(ARGS["test_ids"])) == 20 and len(set(ARGS["supine_ids"]) & set(ARGS["test_ids"])) == 4
     assert ARGS["prone_rotate_180"] is True and ARGS["verified_counts"]["records"] == {"train": 400, "holdout": 80}
     targets = {lab["native"]: lab["target"] for lab in ENTRY["labels"]}
-    assert targets["small bowel"] == "bowel bag" and targets["bladder"] == "urinary bladder"
+    assert targets["small bowel"] == "small bowel" and targets["bladder"] == "urinary bladder"   # source label kept
+    bowel = next(lab for lab in ENTRY["labels"] if lab["native"] == "small bowel")
+    assert bowel["synonyms"] == ["bowel bag"] and "bowel bag" not in bowel["renderings"]
+    assert "envelope" in bowel["field"] and "fat between them" in bowel["field"]          # provenance: a bowel-bag contour
     assert ENTRY["split"]["use"] == ["train"] and "never opened" in ENTRY["split"]["official"]["test"]
     assert ENTRY["mmbu_source_risk"] == "possible_source" and "training_hold" not in ENTRY
     lic = ENTRY["license"]

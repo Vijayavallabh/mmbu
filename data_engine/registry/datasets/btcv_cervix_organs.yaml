@@ -102,8 +102,9 @@ license:
     cases) among the users of the cervix data, so every rendered slice is hash-deduplicated against the reference sets and the
     whole case is dropped on a hit (docs/compliance.md section 4). (6) Labels: a missing organ delineation is unknown, never
     absent (adapter docstring). Checked 2026-11-28 on the real files: the 'small bowel' delineation is a bowel-bag envelope
-    (fat between the loops, in some scans colon-like loops), so it is rendered as 'bowel bag' (labels); whether the uterus
-    contour includes the cervix was not checked (the cervix is part of the uterus). (7) Orientation: the headers do not
+    (fat between the loops, in some scans colon-like loops); its target stays the source label 'small bowel', with 'bowel
+    bag' as a synonym (labels); whether the uterus contour includes the cervix was not checked (the cervix is part of the
+    uterus). (7) Orientation: the headers do not
     encode the patient position; the 27 prone training scans are turned 180 degrees about the long axis
     (adapter_args.prone_rotate_180, adapter docstring)."
   permission: "no written permission; user-approved exception, docs/compliance.md section 5 (2026-11-28)"
@@ -131,8 +132,8 @@ tasks:
       four organs, adapter_args.mask_values), resliced to axial 2D; every DELINEATED organ present on the slice is outlined. An
       organ not delineated in a case is unknown for that case, never absent: no item is built from its absence"
   - type: grounded_box
-    label_source: "the box of one organ on the rendered axial slice from its label-map pixels: one box per organ; the bowel
-      bag (native 'small bowel') is mask-only, never boxed"
+    label_source: "the box of one organ on the rendered axial slice from its label-map pixels: one box per organ; the small
+      bowel (a bowel-bag envelope, labels) is mask-only, never boxed"
   - type: detection
     label_source: "boxes of the boxable organs outlined on the rendered axial slice (the grounded_box boxes), K<=10; only
       organs delineated in the case are ever targets"
@@ -168,16 +169,17 @@ labels:
     provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(3) rectum'); present on all 30
       training label maps, posterior to the bladder (2026-11-28)"
   - native: small bowel
-    target: bowel bag
-    renderings: [bowel bag]
-    synonyms: []
-    field: "label value 4, named 'small bowel' by the organisers but drawn as a bowel bag: checked 2026-11-28 on one slice
+    target: small bowel
+    renderings: []
+    synonyms: [bowel bag]
+    field: "label value 4, named 'small bowel' by the organisers and drawn as a bowel bag: checked 2026-11-28 on one slice
       per case at full size and on all 26 cases with value 4 on a written slice. It is a blocky envelope around the bowel loops
       that takes in the fat between them and, in some scans (e.g. 3463338, 6798630), loops with stool and gas that look like
-      colon, so it is rendered with the radiotherapy organ-at-risk name 'bowel bag', never as small bowel or small intestine.
-      Delineated in 28 of the 30 training cases (not 2780380 and 3388252: unknown there, never absent). Mask-only
-      (adapter_args.mask_only_labels), and only slices at or below the highest bladder / uterus / rectum voxel are used
-      (adapter_args.superior_limit_values)"
+      colon (the radiotherapy organ-at-risk 'bowel bag'). The training target keeps the source label 'small bowel', the
+      string an MMBU item built from this source would use (verifier fix 2026-11-28; a model trained to answer 'bowel bag'
+      would miss those items); 'bowel bag' is a synonym. Delineated in 28 of the 30 training cases (not 2780380 and 3388252:
+      unknown there, never absent). Mask-only (adapter_args.mask_only_labels), and only slices at or below the highest
+      bladder / uterus / rectum voxel are used (adapter_args.superior_limit_values)"
     provenance: "https://www.synapse.org/#!Synapse:syn3193805/wiki/217790 (Cervix page: '(4) small bowel'); contour shape from
       the label maps themselves (QA renderings of 2026-11-28, adapter docstring)"
 question:
@@ -258,8 +260,9 @@ notes: "BTCV-Cervix: 50 radiotherapy planning CTs of cervical cancer patients fr
   Institute, Rotterdam (148-241 axial slices of 512 x 512 voxels, 1.27 or 0.977 mm in plane, 2.5 mm slices, full-bladder
   drinking protocol, mostly prone on a belly board, seven supine; fiducial markers implanted around the cervix). Four
   clinical delineations by a trained radiation oncologist, renamed consistently by the organisers: bladder, uterus, rectum,
-  small bowel; the last is drawn as a bowel-bag envelope and rendered as 'bowel bag' (labels). In the training set bladder,
-  uterus and rectum are delineated in all 30 cases and the bowel bag in 28. Only the 30 training subjects are used (480
+  small bowel; the last is drawn as a bowel-bag envelope and keeps the source label 'small bowel' as its target, with 'bowel
+  bag' as a synonym (labels). In the training set bladder, uterus and rectum are delineated in all 30 cases and the small
+  bowel in 28. Only the 30 training subjects are used (480
   slices); the 20 testing subjects (images only) and the registration data are never downloaded or read. Adds female pelvic
   organs on planning CT to a mixture whose CT organ sets are mostly abdominal or male pelvic (prostate_aec_anatomy). The
   abdomen part of the same challenge (30 + 20 Vanderbilt CTs, 13 organs) is not registered and is not covered by the
