@@ -2069,6 +2069,28 @@ ram_w600:
     allow_patterns: ["README.md", "Metadata.xlsx", "SvdHBEScoreClassification/JointBE_SvdH_GT.json",
                      "SvdHBEScoreClassification/JointBE_SvdH_GT_Ori.json", "JointLocationDetection/Joints.coco.json"]
     workers: 4
+ram_h1200:
+  # RAM-H1200 (registry ram_h1200_hand_bones / ram_h1200_erosion_score / ram_h1200_jsn_score): HF dataset
+  # TokyoTechMagicYang/RAM-H1200-v1 at revision 4fd528bbf697dd5d7db293cbba0f849297ad536d, gated 'auto' (accepted by the user on
+  # 2026-11-28; ledger rows approved 2026-11-28). Every split has its own folders, but the snapshot is still fetched ONLY through
+  # allow_from (condition 'internal-site images only per Metadata.xlsx'); while the list is missing the ref is deferred.
+  # allow_from = raw/ram_h1200/_fetch/hf/allow_ids.json ({"ids": [...]}, kept outside git), written by
+  # data_engine/fetch_lists/ram_h1200_allow.py from the HF API file listing at that revision (names only): the 793 identifiers
+  # JP_<centre>_P<patient>_<date>_<image>_<L|R> of Segmentation/train (equal to those of SvdH_BE_Scoring/train and
+  # SvdH_JSN_Scoring/train), every one with an internal centre token (HMCRD, SCGH, SARC, HU1-HU3) and, in Metadata.xlsx (fetched
+  # by the builder into raw/ram_h1200/_precheck/ after the ledger gate, before any image), an internal centre. Measured on the
+  # listing 2026-11-28: 25,384 files, 1,870,257,615 bytes, no val/test path.
+  hf:
+    allow_from: "_fetch/hf/allow_ids.json"
+    allow_templates: ["Segmentation/train/{id}.bmp", "SvdH_Scoring/SvdH_BE_Scoring/train/{id}/*",
+                      "SvdH_Scoring/SvdH_JSN_Scoring/train/{id}/*"]
+    allow_patterns: ["README.md", "Metadata.xlsx", "Segmentation/train/_annotations_bone_rle.coco.json",
+                     "Segmentation/train/_annotations_be_rle.coco.json",
+                     "SvdH_Scoring/SvdH_BE_Scoring/train/_annotation_be_scores.json",
+                     "SvdH_Scoring/SvdH_BE_Scoring/train/_annotations_be_joint_detection.coco.json",
+                     "SvdH_Scoring/SvdH_JSN_Scoring/train/_annotation_jsn_scores.json",
+                     "SvdH_Scoring/SvdH_JSN_Scoring/train/_annotations_jsn_joint_detection.coco.json"]
+    workers: 4
 rsna_bone_age:
   extract:
     # RSNA Pediatric Bone Age 2017 (registry rsna_bone_age_2017), fetched by the server from the RSNA S3 bucket: only the training
