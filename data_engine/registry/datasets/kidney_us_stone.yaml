@@ -123,6 +123,14 @@ adapter_args:
     (keep for classification only if the marks are not a shortcut, or mask them), Doppler colour (would contradict b-mode),
     cross-class duplicates (an image in both classes raises)"
   holdout_namespace: null            # no other registry entry holds these images (ct_kidney_islam2022 is CT; the Open Kidney Ultrasound set is a separate registration)
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-11-28"
+  reason: "REJECTED (user decision 2026-11-28: drop the set 'if it doesn't improve our chances of winning'). The labels
+    are readable from export artefacts: 0.989 balanced accuracy from 32 px grey frames, and 0.930 from anatomy-free
+    statistics even after cropping to the scan sector, greying and dropping marked frames (crop geometry dominates).
+    MMBU source odds are about 0.13-0.2, with at most a few hundred nephrology or urology items in about 78K, so the
+    expected gain is about 0.02 points or less. Raw data, cache and derivatives were deleted on 2026-11-28
+    (raw/kidney_us_stone/DELETED_REJECTED.txt); the ledger status is rejected."
 size_gb: 0.225
 notes: "9,416 kidney ultrasound images (4,414 normal, 5,002 with stones) from several scan centres and hospitals that the
   record does not name (the uploaders are at Punjabi University, Patiala, India), four Samsung scanner models. Cheap coverage of 'kidney stone on

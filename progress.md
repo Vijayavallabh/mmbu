@@ -1207,3 +1207,25 @@
 - 2026-11-28 02:50 BTCV-Cervix courtesy note (docs/permission_emails_2026-11-28.md, draft 1) sent by the user to
   masicranialvault@gmail.com and bennett.landman@vanderbilt.edu, cc t.langerak@erasmusmc.nl. We proceed meanwhile; if
   they object, the entry is removed before the next training build.
+- 2026-11-28 03:00 kidney_us_stone REJECTED and deleted (user: drop it and delete both copies "if it doesn't improve
+  our chances of winning"). Evidence from the keep-or-drop workflow wsy9t6j0g (results in the session scratchpad,
+  kidney_probe/out/cv_results.json):
+  - Shortcut probe (2x5-fold group CV, balanced accuracy):
+    - raw 32 px grey frames: 0.989;
+    - after sector crop, grey and drops of marked frames: pixels 0.769, but anatomy-free global statistics 0.930;
+    - sector margins only: 0.786;
+    - crop geometry dominates (crop width alone 0.846; median crop Normal 479x476, Stone 375x429);
+    - the stricter clean-up is worse (0.943) and costs 28% of Stone images. The mitigation is not feasible.
+  - Source evidence (public only): P(MMBU drew items from this set) about 0.13. The paper's Urology wedge shows no
+    ultrasound, and Nephrology is about 300 of about 78K images. No other public kidney-ultrasound stone set exists.
+  - The cold adversary argued for about 0.2 and keeping a small slice. Even then the expected gain is about 0.02 points
+    or less, against an unmeasured risk of 'text means stone' spilling into other ultrasound items, so the set does
+    not measurably improve our chances.
+  - Done:
+    - deleted the extracted images (including the 17 patient-banner frames), near-duplicate caches, compact cache, QA
+      sheets and probe image derivatives;
+    - kept download_log, member lists and a DELETED_REJECTED.txt marker;
+    - ledger status rejected (Vijayavallabh, 2026-11-28), registry training_hold (REJECTED), candidates.csv excluded;
+    - pytest 1883 passed.
+  - At the cb6-2 merge: keep the rejection version of kidney_us_stone.yaml, and remove or skip the kidney adapter's
+    real-data tests.
