@@ -2,6 +2,8 @@
 # study-level pathology label space. Written from primary sources only: https://www.ub.edu/mnms/ pages, the M&Ms Dataset
 # Research Use Agreement PDF, and Campello et al., IEEE TMI 2021 (open-access PDF; Table II read from the rendered page).
 # The data sit behind a request form; nothing was requested or downloaded. Accessed 2026-10-03.
+# 2026-11-28: training release downloaded with the organizers' approval; adapter written and checked on it
+# (data_engine/adapters/custom/mnms.py); 'NOR' rendering added and 'Other' taken out of the labels (see notes).
 id: mnms_pathology
 name: "M&Ms: Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation Challenge (pathology)"
 version: "STACOM-MICCAI 2020 challenge release (open dataset; 345 studies downloadable via form)"
@@ -35,11 +37,11 @@ split:
     test: "Testing: 160 studies - never use"
   use: [train]                       # organizer ruling 2026-10-19: official validation splits are evaluation only
   group_key: patient_id
-  notes: "Train on the 150 annotated training studies only (organizer ruling 2026-10-19; Validation and Testing are never fetched). Earlier plan, superseded: Split counts from paper Table IV; one study per subject. The pathology mix differs strongly by centre (Table II), and the training centres (1-3) hold only healthy volunteers, HCM, DCM, HHD (centre 2) and ARV (centre 1), so most rare classes (AHS, IHD, LVNC) exist only in centres 4-6, i.e. mainly in validation/test. Drop official test studies before any processing; split internally by study."
+  notes: "Train on the 150 annotated training studies only (organizer ruling 2026-10-19; Validation and Testing are never fetched). One study per subject (split counts from paper Table IV). Verified 2026-11-28: only OpenDataset/Training/Labeled is on disk. The information CSV also covers subjects outside Training/Labeled, so only rows whose External code names a training folder are read (decided on that field alone), as for mnms_structures. The pathology mix differs strongly by centre (Table II). The 150 training subjects are DCM 54, HCM 49, NOR (healthy) 38, ARV 8 and HHD 1, with no AHS, IHD, LVNC or Other, so those classes exist only in the validation and test centres. The holdout is core's group hash over subjects, the same 17 subjects as mnms_structures (DCM 6, HCM 8, ARV 2, healthy 1, HHD 0). It is not class-stratified, so its per-class numbers are small."
 tasks:
-  - {type: ungrounded_classification, label_source: "study-level pathology from the dataset information spreadsheet shipped with the data (categories of paper Table II); one label per study"}
+  - {type: ungrounded_classification, label_source: "column 'Pathology' of the information CSV shipped with the data (Table II categories; the CSV code 'NOR' is 'Healthy vol.'); one label per study, on 3 mid-ventricular slices (2 ED + 1 ES)"}
 labels:
-  - {native: "Healthy vol.", target: "healthy volunteer", renderings: ["Healthy vol.", "healthy"], synonyms: ["healthy subject", "normal"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'Healthy vol.'; caption 'DISTRIBUTION OF THE MOST FREQUENT PATHOLOGIES AND HEALTHY VOLUNTEERS BETWEEN CENTRES'); https://www.ub.edu/mnms/data.html ('375 patients with hypertrophic and dilated cardiomyopathies as well as healthy subjects')"}
+  - {native: "Healthy vol.", target: "healthy volunteer", renderings: ["Healthy vol.", "healthy", "NOR"], synonyms: ["healthy subject", "normal"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'Healthy vol.'; caption 'DISTRIBUTION OF THE MOST FREQUENT PATHOLOGIES AND HEALTHY VOLUNTEERS BETWEEN CENTRES'); https://www.ub.edu/mnms/data.html ('375 patients with hypertrophic and dilated cardiomyopathies as well as healthy subjects'); rendering 'NOR': the Pathology code of the healthy subjects in the dataset information file 211230_M&Ms_Dataset_information_diagnosis_opendataset.csv (training rows, read 2026-11-28), spelled out as 'Healthy/within normal limits (NOR)' in Daniel et al., arXiv 2501.08245 (section 'A. M&Ms Dataset')"}
   - {native: "HCM", target: "hypertrophic cardiomyopathy", renderings: ["HCM"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'HCM'; caption 'THE ABBREVIATIONS CORRESPOND TO HYPERTROPHIC CARDIOMYOPATHY (HCM)')"}
   - {native: "DCM", target: "dilated cardiomyopathy", renderings: ["DCM"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'DCM'; caption 'DILATED CARDIOMYOPATHY (DCM)')"}
   - {native: "HHD", target: "hypertensive heart disease", renderings: ["HHD"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'HHD'; caption 'HYPERTENSIVE HEART DISEASE (HHD)')"}
@@ -47,7 +49,7 @@ labels:
   - {native: "AHS", target: "athlete heart syndrome", renderings: ["AHS"], synonyms: ["athlete's heart"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'AHS'; caption 'ATHLETE HEART SYNDROME (AHS)')"}
   - {native: "IHD", target: "ischemic heart disease", renderings: ["IHD"], synonyms: ["ischaemic heart disease"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'IHD'; caption 'ISCHEMIC HEART DISEASE (IHD)')"}
   - {native: "LVNC", target: "left ventricle non-compaction", renderings: ["LVNC"], synonyms: ["left ventricular non-compaction", "non-compaction cardiomyopathy"], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'LVNC'; caption 'LEFT VENTRICLE NON-COMPACTION (LVNC)')"}
-  - {native: "Other", target: "other", renderings: ["Other"], synonyms: [], provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table II (row 'Other')"}
+  # Table II row 'Other' (a catch-all, not a diagnosis) is deliberately not a label: adapter_args.exclude_pathologies skips its studies, and leaving it out of the labels keeps it out of every option set (data_engine/msv label_set draws distractors from the labels)
 question:
   options_name: "cardiac diagnosis"
   context: "A short-axis slice from a cine magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 tesla on scanners from four different vendors"
@@ -61,11 +63,30 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1109/TMI.2021.3090082 Tables II-IV (pathologies per centre; downloadable centres 1-5 scanned at 1.5 T on Siemens, Philips, GE and Canon systems) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/mnms.py (written 2026-11-28; serves mnms_structures too)
 adapter_args:
-  label_from: "pathology column of the dataset information spreadsheet shipped with the download (exact column name and value strings unverified; map them to the Table II natives and record any differing spelling as a rendering after review)"
-  images: "ED (optionally ES) frame of the 4D short-axis NIfTI; mid-ventricular slices only; 1-3 slices per study"
-  exclude: "studies whose pathology is 'Other' as answer options (keep them out of option sets); all official test studies"
-  layout_evidence: "https://www.ub.edu/mnms/faq.html (4D short-axis studies, ED/ES annotations, 'This information is provided along with images in an Excel file'); file names unverified (data behind the request form)"
-size_gb: null
-notes: "Table II counts over all 375 studies (centres 1-6): healthy volunteers 125, HCM 103, DCM 51, HHD 25, ARV 16, AHS 3, IHD 8, LVNC 4, Other 40. The paper also lists coronary heart disease, myocarditis and ischemic cardiomyopathy among the recruited groups; these are not separate Table II rows (likely inside IHD/Other) and are not added as classes. 'Other' is a catch-all, not a diagnosis: never offer it as an option. The study-level diagnosis is derived from clinical work-up, so single short-axis slices are only weakly informative (as for acdc_diagnosis); keep weight low. ACDC uses different codes for overlapping concepts (ACDC 'RV' vs M&Ms 'ARV'; ACDC 'NOR' vs 'Healthy vol.'). Shares the download with mnms_structures (download_group mnms)."
+  status: "WRITTEN 2026-11-28 (450 records = 3 mid-ventricular slices (2 ED + 1 ES) per training subject, all
+    official_split train: train 399 (133 subjects) / holdout 51 (17 subjects, the same as mnms_structures); records
+    (subjects) per label train/holdout: DCM 144/18 (48/6), HCM 123/24 (41/8), Healthy vol. 111/3 (37/1), ARV 18/6
+    (6/2), HHD 3/0 (1/0); AHS, IHD and LVNC have no training subject and no study is 'Other'; every frame has a
+    mid-ventricular slice; chosen slices lie at 0.33-0.75 of the labelled run from the base (median 0.5), 432 of 450
+    within 0.35-0.65. Contact sheet checked 2026-11-28)"
+  mode: pathology
+  root: OpenDataset
+  info_csv: "211230_M&Ms_Dataset_information_diagnosis_opendataset.csv"   # read by External code first: rows of non-training subjects are dropped on that field alone
+  expected_subjects: 150
+  frames: [ED, ES]                   # CSV ED / ES = 0-based t indices (both are checked against the label maps)
+  slices_per_frame: {ED: 2, ES: 1}   # 3 mid-ventricular slices per study (planning note: '1-3 slices per study')
+  label_from: "column 'Pathology' of the information CSV; training-subject codes: DCM 54, HCM 49, NOR 38, ARV 8, HHD 1 (read 2026-11-28). DCM, HCM, HHD and ARV are the Table II natives verbatim; NOR is the code of the healthy subjects, mapped to 'Healthy vol.' (label_values) and kept as a rendering"
+  label_values: {NOR: "Healthy vol."}
+  exclude_pathologies: [Other]       # a catch-all, not a diagnosis: its studies are skipped (none among the 150 training subjects) and it is not a label, so it never enters an option set
+  mask_values: {1: "LV", 2: "MYO", 3: "RV"}   # only selects mid-ventricular slices (LV, MYO and RV each >= min_area px, LV cavity enclosed by myocardium); no mask is emitted
+  min_area: 30
+  box_min_area: 16                   # specks of a structure under this many native px are ignored when selecting slices
+  display_min_side: 384              # rendering args identical to mnms_structures, so a slice used by both entries is one PNG
+  display_max_side: 512
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]
+  test_guard: "as mnms_structures: Training/Unlabeled, Validation and Testing were never fetched, and any other entry of OpenDataset/ makes the adapter raise before an image is opened"
+  layout_evidence: "see mnms_structures adapter_args.layout_evidence (same files, same module)"
+size_gb: 3.75
+notes: "Table II counts over all 375 studies (centres 1-6): healthy volunteers 125, HCM 103, DCM 51, HHD 25, ARV 16, AHS 3, IHD 8, LVNC 4, Other 40. The paper also lists coronary heart disease, myocarditis and ischemic cardiomyopathy among the recruited groups; these are not separate Table II rows (likely inside IHD/Other) and are not added as classes. 'Other' is a catch-all, not a diagnosis: it is not a label, so it is never offered as an option, and its studies are skipped (adapter_args.exclude_pathologies; no training study has it). The study-level diagnosis is derived from clinical work-up, so single short-axis slices are only weakly informative (as for acdc_diagnosis); keep weight low. HHD has a single training subject (3 records, all on the train side). ACDC uses different codes for overlapping concepts (ACDC 'RV' vs M&Ms 'ARV'). The M&Ms information CSV codes healthy subjects 'NOR', as ACDC does; the code is mapped to the Table II native 'Healthy vol.' and accepted as a rendering. Shares the download with mnms_structures (download_group mnms)."
