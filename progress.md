@@ -1468,3 +1468,10 @@
   - User's HF repo: one new file, FETAL_PLANES_ZENODO.zip, placed into raw/fetal_planes_db/_downloads (md5 matches the
     registry) for the fpdb_test staging. The repo is still public.
   - M&Ms MEGA link: already downloaded at 12:57 (training split only).
+- 2026-11-28 19:10 FORMAT POLISH RESULT (rule a58efc8, applied as committed). polish_t3_08b_kd98 versus kd98, MSV strict:
+  - (1) v1cu_meta parse failures 0.00% (kd98 11.45%): PASS;
+  - (2) v1cu_f 68.57 (needs >= 68.24; kd98 69.24): PASS;
+  - (3) v1cu_meta accuracy 98.27 (needs >= 86.53): PASS.
+  - Not in the rule: OOD v1 strict 3.35 (kd98 3.96), with Pass-1 malformed_json 15 of 328 (kd98 5).
+  - So step (4) runs: one dev run (section 2 (e), checkpoint selection). The checkpoint is adopted as the best 0.8B
+    if dev base > 0.2866 (kd97).
