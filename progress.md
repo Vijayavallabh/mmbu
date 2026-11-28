@@ -1151,3 +1151,17 @@
   agent (label readable from export artefacts: the corner settings text alone separates the classes at 96.0%; 17 Stone
   frames from 12 patients show full name, exam date and time and scan-centre name; skipped by the adapter but still in
   raw). Recommendation to the user: drop the entry and delete its raw download and cache. User decision pending.
+- 2026-11-28 02:20 Usage limit hit at about 01:10 (reset 02:10): the OtitisMediaKPJ build agent stopped (resumed by
+  message at 02:12); the kidney keep-or-drop workflow (wsy9t6j0g) and the batch-5a audit half-2 restarted their agents
+  on their own. GPU jobs were unaffected: exp_ms 16,269/28,432 steps (training ends about 04:30), exp_mix
+  9,270/28,854 (about 06:00), KD kd98 9,493/20,710 (about 06:00).
+  - USER (2026-11-28): drop kidney_us_stone and delete both copies "if it doesn't improve our chances of winning". The
+    keep-or-drop workflow measures (a) whether a cropped, grey version still carries non-anatomy cues (group-split
+    probe), (b) MMBU source odds from public evidence only (no hit statistics), then (c) a cold adversary attacks the
+    drop decision.
+  - Audit half-1 (andrology pass; uro_ent fail): chile_ear_imagery groups split same-scene frames across the holdout
+    (major), kidney_us_stone groups leak (major, moot if dropped), UTI non-overlapping tiles cut objects into boxes
+    labelled as whole objects; plus minor items. Fix workflow wwuy0ju6t (fixers in the builder worktrees cb6-1 and
+    cb6-2, then independent verifiers). Coordinator default for SMIDS Non-Sperm: keep native labels, record the measured
+    noise rate. Open for the user: is chile_ear's 'Training-validation' pool the official training split (the paper
+    re-draws train/validation at random from it; Testing is the official test set)?
