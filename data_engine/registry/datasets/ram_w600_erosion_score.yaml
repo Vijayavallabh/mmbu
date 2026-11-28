@@ -117,7 +117,9 @@ adapter_args:
     distribution 0/1/>=2 = 0.670/0.217/0.114, paper Table 8b HU train 0.678/0.206/0.117; JSON 1.000/0/0). So scores come from
     Metadata.xlsx, and the JSON is a cross-check that raises on any other disagreement. Condition 'internal-site images only':
     InstitutionName of the 460 ids is HMCRD 227, HU 167, SCGH 54, TUOMC 12. TUOMC is not named in the paper, but its hands are
-    among the '800 RA cases from our internal dataset' (B.4). Its 12 hands (patients 0172, 0174, 0175) are skipped until a ruling."
+    among the '800 RA cases from our internal dataset' (B.4). Its 12 hands (patients 0172 and 0175) were skipped until the RAM
+    verifier showed that TUOMC is RAM-H1200's internal centre HU2 (the paper's Table 8b counts it under HU). TUOMC REVERSAL
+    (coordinator decision 2026-11-28): TUOMC is on internal_institutions, so all 460 ids are records."
   mode: erosion
   snapshot: "_hf/TokyoTechMagicYang__RAM-W600"
   allow_list: "_fetch/hf/allow_ids.json"   # the training folders must equal its erosion_ids
@@ -130,7 +132,7 @@ adapter_args:
   boxes_file: JointLocationDetection/Joints.coco.json
   crops: "SvdHBEScoreClassification/train/<id>/<joint>.bmp"
   boxes: "JointLocationDetection/Joints.coco.json on JointLocationDetection/images/<id>.bmp"
-  internal_institutions: [HMCRD, SCGH, HU]   # another internal-style value (TUOMC) is skipped
+  internal_institutions: [HMCRD, SCGH, HU, TUOMC]   # TUOMC = RAM-H1200 centre HU2 (coordinator decision 2026-11-28); any other value is skipped
   external_institutions: [DHA, BTXRD, FA]    # raise if ever present
   train_rule: "ids of SvdHBEScoreClassification/train minus cross_task_drop (460 ids at revision 98af1c15)"
   cross_task_drop: [0008_0001_L, 0008_0001_R, 0019_0001_L, 0019_0001_R, 0022_0001_L, 0022_0001_R, 0029_0001_L, 0029_0001_R,
@@ -154,11 +156,14 @@ notes: "800 internal RA radiographs (HMCRD, SCGH, HU), each with six joint-surfa
   'Rheumatology has no training coverage today'). size_gb is this entry's share (crops 0.137 GB + whole images 0.377 GB). Released
   2025 on Hugging Face, an MMBU discovery host, about a year before MMBU curation; nc_hidden_only because of the NC-SA card licence.
   Hash-dedup against all reference sets before use; a hit drops the whole patient. Downloaded 2026-11-28 (gate accepted by the user
-  that day): adapter records 448 hands of 117 patients (460 training ids minus 12 TUOMC) = 2,688 crop records + 448 whole-image
-  records (39 joint boxes clipped to the image). Scores of the 448 hands (Metadata.xlsx, per joint 0/1/2/3/5): MC1 390/50/8/0/0,
-  Trapezium 269/106/71/2/0, Scaphoid 258/115/61/11/3, Lunate 423/10/6/5/4, distal radius 431/7/4/6/0, distal ulna 375/35/24/10/4
-  (adapter run on raw, 2026-11-28). The holdout hash puts none of the 117 patients in the MSV-ID holdout (the 5 holdout patients
-  of the download group are segmentation-only non-RA controls)."
+  that day): adapter records 460 hands of 119 patients (all 460 training ids: the 12 TUOMC hands of patients 0172 and 0175 are
+  included since the TUOMC reversal of 2026-11-28; 448 hands of 117 patients before) = 2,760 crop records + 460 whole-image
+  records (39 joint boxes clipped to the image; cache rebuilt and verified 2026-11-28). Scores of the 460 hands (Metadata.xlsx,
+  per joint 0/1/2/3/5): MC1 401/51/8/0/0, Trapezium 273/110/75/2/0, Scaphoid 259/118/67/13/3, Lunate 434/11/6/5/4, distal
+  radius 443/7/4/6/0, distal ulna 385/35/26/10/4 (adapter run on raw, 2026-11-28). The holdout hash puts none of the 119
+  patients in the MSV-ID holdout (the 5 holdout patients of the download group are segmentation-only non-RA controls).
+  license.needs_human item (1) names HMCRD, SCGH and HU from paper Table 8b, which counts TUOMC under HU; it is not edited
+  (licence block)."
 training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
   since: "2026-11-28"
   reason: "Cross-release test overlap with RAM-H1200: see ram_w600_wrist_bones training_hold (shared radiographs, splits drawn

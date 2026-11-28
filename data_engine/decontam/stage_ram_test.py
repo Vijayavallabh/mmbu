@@ -221,7 +221,8 @@ def entry_records(eids) -> dict[str, list[dict]]:
 def w600_training_files(recs: dict[str, list[dict]] | None = None, snap: Path | None = None) -> dict[str, str]:
     """{'<folder>/<id>.bmp': id} of every RAM-W600 whole image of the training snapshot (BoneSegmentation/images and
     JointLocationDetection/images; the allow list fetched training identifiers only), so radiographs the adapters skip
-    today (e.g. the TUOMC hands) are matched too. recs: every RAM-W600 record's parent must be among them."""
+    are matched too (the TUOMC hands were skipped until the 2026-11-28 reversal). recs: every RAM-W600 record's parent
+    must be among them."""
     snap = W_SNAP if snap is None else snap
     out = {f"{folder}/{p.name}": p.stem for folder in W_FOLDERS for p in sorted((snap / folder).glob("*.bmp"))}
     bad = sorted(f for f, i in out.items() if not W_ID.fullmatch(i) or i.startswith("EXT_"))

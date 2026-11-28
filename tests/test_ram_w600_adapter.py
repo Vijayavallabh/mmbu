@@ -142,8 +142,9 @@ def test_bones_records_only_training_ids_smaller_bone_wins(tmp_path):
     raw = tmp_path / "ram_w600"
     _release(raw)
     recs, stats = _run(_entry("ram_w600_wrist_bones"), raw)
-    assert [r["relpath"] for r in recs] == ["BoneSegmentation/images/0001_0001_L.bmp", "BoneSegmentation/images/0002_0001_R.bmp"]
-    assert stats["skip:institution:TUOMC"] == 1 and stats["allow_list_checked"] == 1
+    assert [r["relpath"] for r in recs] == ["BoneSegmentation/images/0001_0001_L.bmp", "BoneSegmentation/images/0002_0001_R.bmp",
+                                            "BoneSegmentation/images/0003_0001_L.bmp"]       # 0003 is TUOMC: internal
+    assert not [k for k in stats if k.startswith("skip:institution:")] and stats["allow_list_checked"] == 1
     assert not any(_ids_in(r) & VALTEST for r in recs)
     r = recs[0]
     assert r["official_split"] == "train" and r["group"] == "0001" and r["detection_ok"] is True
@@ -155,7 +156,20 @@ def test_bones_records_only_training_ids_smaller_bone_wins(tmp_path):
     box = dict(zip(r["box_labels"], r["boxes"]))
     assert box[channels[0]] == [0.0, 0.0, 30.0, 30.0]            # boxes come from the full channel
     assert box[channels[9]] == [2.0, 11.0, 10.0, 8.0]            # largest component only (the 2 x 2 px fragment is ignored)
-    assert stats["channels_with_extra_components"] == 2
+    assert stats["channels_with_extra_components"] == 3
+
+
+@pytest.mark.parametrize("eid", ["ram_w600_wrist_bones", "ram_w600_erosion_score"])
+def test_tuomc_is_internal_and_unlisted_institutions_are_skipped(tmp_path, eid):
+    """TUOMC is RAM-H1200's internal centre HU2 (coordinator decision 2026-11-28), so the registry lists it as internal and
+    its hands become records; an institution on neither list (here TUOMC with the earlier list) is skipped and counted."""
+    raw = tmp_path / "ram_w600"
+    _release(raw)
+    assert "TUOMC" in load_entries()[eid]["adapter_args"]["internal_institutions"]
+    recs, stats = _run(_entry(eid), raw)
+    assert "0003" in {r["group"] for r in recs} and not [k for k in stats if k.startswith("skip:institution:")]
+    recs, stats = _run(_entry(eid, internal_institutions=["HMCRD", "SCGH", "HU"]), raw)
+    assert "0003" not in {r["group"] for r in recs} and stats["skip:institution:TUOMC"] == 1
 
 
 @pytest.mark.parametrize("case", ["external_name", "dropped_on_disk", "allow_list_differs", "external_institution"])
@@ -187,18 +201,18 @@ def test_erosion_scores_from_metadata_tables_filtered_first(tmp_path):
     recs, stats = _run(_entry("ram_w600_erosion_score"), raw)
     assert not any(_ids_in(r) & VALTEST for r in recs)         # validation / test rows hold score 4 and category 99
     assert {r["relpath"].split("/")[2] if "/train/" in r["relpath"] else Path(r["relpath"]).stem for r in recs} == \
-        {"0001_0001_L", "0006_0001_R"}
-    assert stats["skip:institution:TUOMC"] == 1
-    assert stats["json_zero_metadata_nonzero:HU"] == 2 and stats["json_agrees"] == 10
+        {"0001_0001_L", "0003_0001_L", "0006_0001_R"}                  # 0003 is TUOMC: internal
+    assert not [k for k in stats if k.startswith("skip:institution:")]
+    assert stats["json_zero_metadata_nonzero:HU"] == 2 and stats["json_agrees"] == 16   # the JSON agrees on TUOMC hands
     crops = {(Path(r["relpath"]).parent.name, r["joint"]): r["labels"] for r in recs if r.get("joint")}
-    assert len(crops) == 12
+    assert len(crops) == 18 and crops[("0003_0001_L", "Lunate")] == ["1"]
     assert crops[("0001_0001_L", "DistalUlna")] == ["5"] and crops[("0006_0001_R", "Scaphoid")] == ["2"]   # Metadata.xlsx, not the zeroed JSON
     whole = [r for r in recs if r["relpath"].startswith("JointLocationDetection/")]
-    assert len(whole) == 2 and all(r["labels"] == [] and r["detection_ok"] is False and len(r["boxes"]) == 6 for r in whole)
+    assert len(whole) == 3 and all(r["labels"] == [] and r["detection_ok"] is False and len(r["boxes"]) == 6 for r in whole)
     w = next(r for r in whole if "0001_0001_L" in r["relpath"])
     assert w["box_joints"] == sorted(JOINTS) and w["box_labels"] == [TRAIN_SCORES["0001_0001_L"][j] for j in sorted(JOINTS)]
     assert w["boxes"][w["box_joints"].index("DistalRadius")] == [30.0, 30.0, 10.0, 5.0]   # clipped to the 40 x 40 image
-    assert stats["box_clipped"] == 2 and {r["group"] for r in recs} == {"0001", "0006"}
+    assert stats["box_clipped"] == 3 and {r["group"] for r in recs} == {"0001", "0003", "0006"}
 
 
 @pytest.mark.parametrize("case", ["json_disagrees_outside_hu", "score_4_on_a_training_hand"])
@@ -230,7 +244,8 @@ def test_registry_arguments():
     assert set(ae["score_values"].values()) == {lab["native"] for lab in e["labels"]}
     assert set(ae["label_columns"]) == set(JOINTS) and ae["json_zeroed_institutions"] == ["HU"]
     for a in (ab, ae):
-        assert a["internal_institutions"] == ["HMCRD", "SCGH", "HU"] and a["external_institutions"] == ["DHA", "BTXRD", "FA"]
+        assert a["internal_institutions"] == ["HMCRD", "SCGH", "HU", "TUOMC"]           # TUOMC reversal, 2026-11-28
+        assert a["external_institutions"] == ["DHA", "BTXRD", "FA"]
         assert a["snapshot"] == SNAP and a["allow_list"] == "_fetch/hf/allow_ids.json"
     assert len(ab["cross_task_drop"]) == 68 and len(ae["cross_task_drop"]) == 99
     assert b.get("training_hold") and e.get("training_hold")         # cross-release test overlap with RAM-H1200

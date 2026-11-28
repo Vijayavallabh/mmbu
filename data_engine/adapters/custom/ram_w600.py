@@ -29,7 +29,9 @@ Validation and test folders are never listed. Any of these on disk raises: an id
 identifier, or an image of an external institution (adapter_args.external_institutions).
 Condition 'internal-site images only' (registry batch 5): an identifier whose Metadata.xlsx InstitutionName is not in
 adapter_args.internal_institutions is skipped (stat skip:institution:<name>). TUOMC (12 erosion and 2 segmentation training
-hands of 3 patients) is not named by the paper and awaits a ruling.
+hands of patients 0172 and 0175) is not named by the paper, but the RAM verifier showed it is RAM-H1200's internal centre HU2
+(the paper's Table 8b counts it under HU), so internal_institutions lists it (coordinator decision 2026-11-28, reversing the
+earlier skip).
 
 Mode bones: one record per image. The label map <raw>/_derived/bones/<id>.png (uint8, value = channel + 1) is painted in
 decreasing order of channel area, so a pixel of two bones goes to the smaller one: the larger bone loses the overlapping

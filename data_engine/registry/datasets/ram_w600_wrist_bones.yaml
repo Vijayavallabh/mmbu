@@ -78,8 +78,8 @@ split:
     id occurs in two splits of the segmentation task (and none in two splits of the erosion task). Identifier = PatientID_StudyID_side
     (paper A: '[PatientID]_[StudyID]_[L/R].bmp'); group = the 4-digit PatientID, so both hands and all study dates of a patient
     take one side. Holdout by group hash under the download_group key ram_w600, shared with ram_w600_erosion_score (169 internal
-    images are training images of both tasks). Training after the cross-task drop: 263 images of 115 patients; the adapter skips
-    the 2 TUOMC images (adapter_args.status), leaving 261."
+    images are training images of both tasks). Training after the cross-task drop: 263 images of 115 patients, all of them
+    adapter records since the TUOMC reversal of 2026-11-28 (the adapter skipped the 2 TUOMC images before, leaving 261)."
 tasks:
   - type: grounded_mask
     label_source: "BoneSegmentation/masks/train/<id>.npy, a 14-channel binary array (14, H, W) aligned with BoneSegmentation/images/<id>.bmp
@@ -133,8 +133,9 @@ adapter_args:
     720 x 720). Channel order is as in the README; channels overlap on 8.7% of the labelled area (at most 14%). Label maps are
     painted smaller-bone-wins, and boxes come from each full channel's largest component (5 channels hold a second component of
     22-167 px). Condition 'internal-site images only': Metadata.xlsx InstitutionName of the 263 ids is HMCRD 227, SCGH 30, HU 4,
-    TUOMC 2. TUOMC is not named in the paper (internal-style ids, RA patients 0172, 0174 and 0175, 0.15 mm/pixel), so its 2 images
-    are skipped (skip:institution:TUOMC) until a ruling; adding TUOMC to internal_institutions would include them. External
+    TUOMC 2. TUOMC is not named in the paper (internal-style ids, RA patients, 0.15 mm/pixel); its 2 images (patient 0175) were
+    skipped until the RAM verifier showed that TUOMC is RAM-H1200's internal centre HU2 (the paper's Table 8b counts it under HU).
+    TUOMC REVERSAL (coordinator decision 2026-11-28): TUOMC is on internal_institutions, so all 263 ids are records. External
     sources (DHA, BTXRD, FA) raise if ever present."
   mode: bones
   snapshot: "_hf/TokyoTechMagicYang__RAM-W600"
@@ -143,7 +144,7 @@ adapter_args:
   masks: "_hf/TokyoTechMagicYang__RAM-W600/BoneSegmentation/masks/train/<id>.npy"
   channels: [Capitate, DistalRadius, DistalUlna, Hamate, Lunate, Tri, Scaphoid, Trapzium, Trapezoid, Metacarpal1st, Metacarpal2nd,
     Metacarpal3rd, Metacarpal4th, Metacarpal5th]   # README channel order 0-13 = natives
-  internal_institutions: [HMCRD, SCGH, HU]   # Metadata.xlsx InstitutionName; another internal-style value (TUOMC) is skipped
+  internal_institutions: [HMCRD, SCGH, HU, TUOMC]   # Metadata.xlsx InstitutionName; TUOMC = RAM-H1200 centre HU2 (coordinator decision 2026-11-28); any other value is skipped
   external_institutions: [DHA, BTXRD, FA]    # USC Digital Hand Atlas, BTXRD (Radiopaedia / MedPix), FracAtlas: raise, as an EXT_* id does
   overlap_rule: "smaller bone wins in the label map (ram_common.paint_label_map); boxes from each full channel"
   train_rule: "internal ids of BoneSegmentation/masks/train minus cross_task_drop (263 ids at revision 98af1c15)"
@@ -167,7 +168,10 @@ notes: "Wrist crops of posteroanterior hand radiographs; the segmentation subset
   GB of the 2.14 GB). Released 2025 on Hugging Face, an MMBU discovery host, about a year before MMBU curation; not in GMAI-MMBench
   or other benchmark source lists checked by the screener; registered nc_hidden_only because of the NC-SA card licence. Hash-dedup
   against all reference sets before use; a hit drops the whole patient. Downloaded 2026-11-28 (gate accepted by the user that day):
-  3,751 files, 2.14 GB at revision 98af1c15; adapter records: 261 images (263 training ids minus 2 TUOMC)."
+  3,751 files, 2.14 GB at revision 98af1c15; adapter records: 263 images of 115 patients (253 train / 10 holdout), the 2 TUOMC
+  images of patient 0175 included since the TUOMC reversal of 2026-11-28 (261 images before; cache rebuilt and verified
+  2026-11-28). license.needs_human item (1) predates that ruling and still names HMCRD, SCGH or HU; it is not edited (licence
+  block)."
 training_hold:                       # build_shards refuses an entry with a training_hold; download, review, adapter and cache may proceed
   since: "2026-11-28"
   reason: "Cross-release test overlap with RAM-H1200 (ram_h1200_hand_bones / _erosion_score / _jsn_score, same group, ethics
