@@ -27,9 +27,11 @@ bladder lies behind the rectum in all 27 and in front of it in the 3 supine ones
 and on the upper slices the liver lies on the viewer's right in prone scans but on the viewer's left in supine ones
 (checked 2026-11-28 on header-RAS renderings of 4 prone and 2 supine cases). Superior-inferior agrees in every case (the
 small bowel lies above the pelvic organs). This is what a head-first-prone series written with supine axes looks like, so
-every subject not on supine_ids is turned back (organ_slices job rotate_180: RAS axes 0 and 1 reversed). That restores
-anterior up and the patient's right on the viewer's left, and the belly board then lies at the top of the image. Records
-carry patient_position and rotated_180.
+every subject not on supine_ids is turned back here, before slicing: the image and the label map are reoriented to RAS,
+their axes 0 and 1 reversed, and saved once with the canonical affine to <raw>/_derived/turned/<id>-Image.nii.gz and
+<id>-Mask.nii.gz (turned_copy); organ_slices then slices those copies exactly as it slices any volume (the shared slicer is
+not changed). That restores anterior up and the patient's right on the viewer's left, and the belly board then lies at the
+top of the image. Records carry patient_position and rotated_180.
 Orientation check (anterior_posterior [[anterior value, posterior value], ...]), run after that turn: in RAS (axis 1 grows
 towards the patient's front) the anterior class's mean y index must exceed the posterior class's (bladder before
 rectum). A case that fails is skipped (skip:anterior_posterior, ap_fail:<pair>), so a header that does not follow the
@@ -46,6 +48,7 @@ ct_windows (seeded); body_part 'pelvis' (metadata). Volumes are reoriented to RA
 """
 from __future__ import annotations
 
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -95,9 +98,27 @@ def ap_failures(lab, pairs) -> list[str]:
     return bad
 
 
+def turned_copy(src: str, dst: Path) -> str:
+    """Path of the volume at src reoriented to RAS and turned 180 degrees about the long axis (RAS axes 0 and 1 reversed),
+    saved with the canonical affine (values and dtype unchanged); written once, atomically, and reused while its shape
+    matches the source."""
+    import nibabel as nib
+    import numpy as np
+    can = nib.as_closest_canonical(nib.load(src))
+    if dst.exists() and nib.load(str(dst)).shape == can.shape:
+        return str(dst)
+    arr = np.ascontiguousarray(np.asanyarray(can.dataobj)[::-1, ::-1, :])
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.with_name(f".{dst.name[:-len('.nii.gz')]}.{os.getpid()}.tmp.nii.gz")
+    nib.save(nib.Nifti1Image(arr, can.affine, can.header), str(tmp))
+    os.replace(tmp, dst)
+    return str(dst)
+
+
 def slice_btcv_case(job: dict) -> tuple[list[dict], dict]:
-    """Worker (module level, so that it pickles): the required-class and anterior-posterior checks on the RAS label map,
-    then organ_slices.slice_case; every slice gets the case's delineated and undelineated classes."""
+    """Worker (module level, so that it pickles): the required-class and anterior-posterior checks on the RAS label map
+    (turned first for a prone subject), then organ_slices.slice_case on the original volumes or, for a prone subject, on
+    their turned copies; every slice gets the case's delineated and undelineated classes."""
     import nibabel as nib
     import numpy as np
     p = job["params"]
@@ -119,7 +140,12 @@ def slice_btcv_case(job: dict) -> tuple[list[dict], dict]:
         stats.update(f"ap_fail:{f}" for f in fails)
         return [], dict(stats)
     del lab
-    slices, st = slice_case(job)
+    work = job
+    if job.get("rotate_180"):                                   # slice the turned copies; organ_slices is unchanged
+        tdir = Path(job["out_dir"]).parent / "turned"
+        work = {**job, "image": turned_copy(job["image"], tdir / f"{job['case']}-Image.nii.gz"),
+                "label": turned_copy(job["label"], tdir / f"{job['case']}-Mask.nii.gz")}
+    slices, st = slice_case(work)
     stats.update(st)
     delineated = sorted(values[v] for v in present if v in values)
     undelineated = sorted(n for v, n in values.items() if v not in present)

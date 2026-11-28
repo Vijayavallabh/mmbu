@@ -35,9 +35,6 @@ structure's mean x index must exceed the left structure's (axis 0 grows toward t
 any pair is skipped whole (stats skip:laterality, lateral_fail:<pair>).
 Label bands (label_band_mm {class value: mm}, label_band_groups): see apply_label_bands; applied after the lateral check
 and before slice choice, so slices below a band never count that class.
-Header turn (job rotate_180, opt-in, default off): right after reorientation both volumes are turned 180 degrees about the
-long axis (RAS axes 0 and 1 reversed), for a case whose header was written as if supine although the patient lay prone
-(btcv_cervix); every later step (lateral check, crop, slices) works on the turned volumes.
 """
 from __future__ import annotations
 
@@ -225,8 +222,6 @@ def slice_case(job: dict) -> tuple[list[dict], dict]:
         return [], dict(stats)
     data = np.asanyarray(vol.dataobj)
     lab = np.asanyarray(seg.dataobj)
-    if job.get("rotate_180"):                                      # prone scan with a supine header (module docstring)
-        data, lab = data[::-1, ::-1, :], lab[::-1, ::-1, :]
     if lab.dtype.kind == "f" and not np.array_equal(lab, np.round(lab)):
         stats["skip:non_integer_labels"] += 1
         return [], dict(stats)

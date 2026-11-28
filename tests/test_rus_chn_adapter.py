@@ -1,9 +1,10 @@
 """RUS-CHN hand small joints (rus_chn): the member-review rules on the archive's real member names (8,210 kept, no split),
 the adapter on a synthetic release (atlas and grade labels from the folders; copy clusters from byte copies and from
 registration links, including re-scaled and re-cropped copies; a copy under two grades dropped from the grade entry only,
-a copy under two atlases dropped everywhere, a coloured crop skipped, one group per crop across entries), the layout
+a copy under two atlases dropped everywhere; neighbouring bones of one radiograph grouped by their pixel-identical
+overlap without becoming copies or conflicts; a coloured crop skipped, one group per crop across entries), the layout
 guards, the ten registry entries with their ledger approvals and the disclosed fetch route, and, while the extracted
-files are on disk, the real release against the registry counts and the registration cache."""
+files are on disk, the real release against the registry counts, the link caches and the holdout."""
 import copy
 import json
 from collections import Counter
@@ -16,6 +17,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 from data_engine.adapters.core import AdapterError, iter_dataset
+from data_engine.adapters.custom import exposure_links as el
 from data_engine.adapters.custom import registration_links as rl
 from data_engine.adapters.custom import rus_chn as m
 from data_engine.download import _excluded, _extract_cfg, raw_dir
@@ -29,8 +31,9 @@ GRADES = {"Radius": 14, "Ulna": 12, "MCPFirst": 11, "PIPFirst": 12, "DIPFirst": 
 IDS = ["rus_chn_joint"] + [f"rus_chn_grade_{SUFFIX[a]}" for a in ATLASES]
 E = {i: yaml.safe_load((DATASETS / f"{i}.yaml").read_text()) for i in IDS}
 NOTES = ("approved in Claude Code session on user instruction (2026-11-28: 'you have my yes on RUS-CHN', accepting the "
-         "provenance caveat: CC0 declared by an individual uploader, image source not stated); re-stamped the same day "
-         "after source.download note was corrected to disclose the anonymous fetch route (licence terms unchanged)")
+         "provenance caveat: CC0 declared by an individual uploader, image source not stated); the user confirmed on "
+         "2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed); re-stamped "
+         "by the coordinator on the user's RUS-CHN approval and this confirmation, licence unchanged")
 
 
 # ---- member review (fetch_config rus_chn.extract) ---------------------------------------------------------------------
@@ -111,6 +114,9 @@ def make_release(tmp: Path) -> tuple[Path, dict]:
     a, b = recrop_pair(9)                               # one exposure twice in one grade: one group, both kept
     put("Ulna", 2, 500, a)
     put("Ulna", 2, 501, b)
+    hand = _base(10, 120, 90)                           # neighbouring bones of one radiograph, boxes overlapping by
+    put("MCP", 2, 700, hand[0:70, 10:80].copy())        # 20-24%: one group, no copy, no conflict, both kept
+    put("PIP", 2, 701, hand[50:120, 0:60].copy())
     colour = _base(77, 56, 40)                          # coloured detector box burned in: skipped
     colour[2:6, 2:30] = [200, 0, 160]
     put("MCP", 1, 600, colour)
@@ -122,6 +128,7 @@ def _entry(eid: str, raw: Path, **over) -> dict:
     counts = Counter(p.parts[-3] for p in (raw / "arthrosis").rglob("*.png"))
     e["adapter_args"].update({"expected_atlas_counts": dict(counts), **over})
     e["adapter_args"]["registration"]["workers"] = 1
+    e["adapter_args"]["exposure"]["workers"] = 1
     if e["adapter_args"]["mode"] == "grade":
         atlas = e["adapter_args"]["atlas"]
         e["adapter_args"]["expected_grade_counts"] = dict(Counter(p.parts[-2] for p in (raw / "arthrosis" / atlas).rglob("*.png")))
@@ -142,6 +149,7 @@ def test_joint_and_grade_records_on_a_synthetic_release(tmp_path):
     assert st_j["skip:duplicate_image"] == 1 and st_j["skip:atlas_conflict_cluster"] == 2
     assert st_j["skip:colour_overlay"] == 1 and st_j["atlas_conflict_clusters"] == 1 and st_j["grade_conflict_clusters"] == 1
     assert st_j["byte_copies"] == 1 and st_j["copy_links"] == 4            # the byte copy and the three re-crops register
+    assert st_j["exposure_links"] == 2                                       # the byte copy and the neighbouring bones
     assert all(r["labels"] == [r["relpath"].split("/")[1]] and r["official_split"] == "train" for r in joint)
     assert {"arthrosis/Radius/1/Radius_300.png", "arthrosis/Radius/2/Radius_301.png"} <= rels_j   # same atlas: kept in joint
     # grade entries: the folder grade; the two-grade copy is dropped from the Radius grades, the Radius/Ulna copy from both
@@ -157,11 +165,21 @@ def test_joint_and_grade_records_on_a_synthetic_release(tmp_path):
     a, b = "arthrosis/Ulna/2/Ulna_500.png", "arthrosis/Ulna/2/Ulna_501.png"
     assert g[a][0] == g[b][0] == a and next(r for r in joint if r["relpath"] == b)["cluster_size"] == 2
     assert g["arthrosis/Radius/1/Radius_300.png"][0] == g["arthrosis/Radius/2/Radius_301.png"][0]
-    assert len({g[r][0] for r in rels_j}) == len(rels_j) - 2
+    # neighbouring bones of one radiograph: one group, but neither a copy nor a conflict (both kept, own labels)
+    m7, p7 = "arthrosis/MCP/2/MCP_700.png", "arthrosis/PIP/2/PIP_701.png"
+    rec = {r["relpath"]: r for r in joint}
+    assert {m7, p7} <= rels_j and g[m7] == g[p7] and rec[m7]["labels"] == ["MCP"] and rec[p7]["labels"] == ["PIP"]
+    assert rec[m7]["cluster_size"] == rec[p7]["cluster_size"] == 1 and rec[m7]["exposure_group_size"] == 2
+    assert len({g[r][0] for r in rels_j}) == len(rels_j) - 3
     found = json.loads((raw / "_derived" / "registration_links.json").read_text())
     assert found["stats"]["pairs_scored"] == len(files) * (len(files) - 1) // 2   # every pair, no prefilter
     links = rl.copy_links(found, E["rus_chn_joint"]["adapter_args"]["registration"]["link"])
     assert {(s["a"], s["b"]) for s in links} >= {(a, b), ("arthrosis/Radius/1/Radius_400.png", "arthrosis/Ulna/1/Ulna_401.png")}
+    assert (m7, p7) not in {(s["a"], s["b"]) for s in links}
+    ex = el.exposure_links(json.loads((raw / "_derived" / "exposure_links.json").read_text()),
+                           E["rus_chn_joint"]["adapter_args"]["exposure"])
+    hit = next(s for s in ex if (s["a"], s["b"]) == (m7, p7))
+    assert hit["equal"] == 1.0 and hit["area"] == 20 * 50 and (hit["dy"], hit["dx"]) == (50, -10)
 
 
 def test_layout_guards(tmp_path):
@@ -202,8 +220,14 @@ def test_registry_entries_share_one_source_licence_and_grouping():
             ("http", "https://git.aistudio.baidu.com/181096/SnGEHZ4Q.git", "arthrosis.zip", 148381355,
              "def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253")]
         note = refs[0]["note"]
-        assert "NOT PUBLIC" in note and "git/2.40.0" in note and "HTTP 401" in note and "not contacted again" in note
-        assert "public git repository" not in json.dumps(e, ensure_ascii=False)
+        assert "NOT A PUBLIC DOWNLOAD" in note and "git/2.40.0" in note and "not contacted again" in note
+        for fact in ("02:44-02:46", "pointer-only clone", "/api/v1/repos/181096/SnGEHZ4Q answer HTTP 404", "HTTP 200",
+                     "08:03", "08:15", "git never sent the token", "HTTP 401", "'aistudio'", "'Vijayavallabh'", "'default'",
+                     "'Authorization: token' header", "user confirmed on 2026-11-28 to keep this anonymously fetched copy"):
+            assert fact in note, fact
+        text = json.dumps(e, ensure_ascii=False)
+        assert "public git repository" not in text and "REST API" not in text and "pending the user" not in text
+        assert "share no image region" not in e["split"]["notes"] and "3,817 links" in e["split"]["notes"]
         assert e["license"]["tier"] == "A" and e["license"]["terms"].startswith("CC0") and e["license"]["permission"] is None
         assert e["split"]["use"] == ["train"] and e["split"]["group_key"] == "near_duplicate_cluster"
         a = e["adapter_args"]
@@ -211,8 +235,10 @@ def test_registry_entries_share_one_source_licence_and_grouping():
         assert a["expected_atlas_counts"] == {"DIP": 1262, "DIPFirst": 632, "MCP": 1262, "MCPFirst": 633, "MIP": 1262,
                                               "PIP": 1262, "PIPFirst": 632, "Radius": 633, "Ulna": 632}
         assert a["registration"] == reg0 and a["registration"]["link"] == {"bp_ncc": 0.95, "raw_ncc": 0.98, "overlap": 0.5}
+        assert a["exposure"] == {"k": 8, "min_std": 3.0, "max_run": 32, "seed": 12345, "min_equal": 0.99, "min_area": 64,
+                                 "workers": 16}
         assert "training_hold" not in e and "RUS-CHN" not in e["question"]["context"]
-        assert "478 clusters" in e["split"]["notes"] and "108 clusters" in e["split"]["notes"]
+        assert "478 copy clusters" in e["split"]["notes"] and "108 clusters" in e["split"]["notes"]
     joint = E["rus_chn_joint"]
     assert {lab["native"] for lab in joint["labels"]} == set(ATLASES) and joint["adapter_args"]["mode"] == "joint"
     assert sum(joint["adapter_args"]["verified_counts"]["records"].values()) == 8183
@@ -245,6 +271,10 @@ REAL = raw_dir(E["rus_chn_joint"]) / "arthrosis"
 EXAMPLES = [("PIP/7/PIP_262613", "PIP/8/PIP_458763"), ("Radius/3/Radius_415265", "Radius/3/Radius_574379"),
             ("MIP/6/MID_531436", "MIP/6/MID_911742"), ("DIPFirst/5/DIPFirst_1047395", "DIPFirst/7/DIPFirst_711345"),
             ("Ulna/4/Ulna_426339", "Ulna/5/Ulna_674388")]   # re-scaled / re-cropped copies the hash tiers had missed
+SAME_EXPOSURE = [("MCP/6/MCP_368703", "PIP/7/PIP_349703"), ("Radius/6/Radius_643512", "Ulna/4/Ulna_609511"),
+                 ("DIP/6/DIP_116617", "MIP/11/MID_181617"), ("MIP/3/MID_124233", "PIP/4/PIP_195233"),
+                 ("MCP/10/MCP_875790", "PIP/12/PIP_519694"), ("DIPFirst/4/DIPFirst_1029379", "PIPFirst/4/PIPFirst_676264")]
+# neighbouring bones of one radiograph the copy links had left apart (the last two pair a crop with a re-scaled copy)
 
 
 @pytest.mark.skipif(not REAL.is_dir(), reason="arthrosis.zip not extracted (or raw released after compaction)")
@@ -264,6 +294,13 @@ def test_real_release_matches_the_registry():
     assert dict(Counter(r["split"] for r in recs)) == a["verified_counts"]["records"]
     assert st["copy_links"] == 498 and st["byte_copies"] == 15 and st["skip:colour_overlay"] == 1
     assert st["atlas_conflict_clusters"] == 6 and st["grade_conflict_clusters"] == 108
+    assert st["exposure_links"] == 3817 and st["exposure_groups_multi"] == 2369
+    efound = json.loads((raw_dir(E["rus_chn_joint"]) / "_derived" / "exposure_links.json").read_text())
+    assert efound["settings"] == el.settings_of(a["exposure"])
     grp = {r["relpath"]: r["group"] for r in recs}
-    for x, y in EXAMPLES:
+    assert len(set(grp.values())) == sum(a["verified_counts"]["groups"].values())
+    for x, y in EXAMPLES + SAME_EXPOSURE:
         assert grp[f"arthrosis/{x}.png"] == grp[f"arthrosis/{y}.png"], (x, y)
+    side = {}
+    for r in recs:                                                   # no group on both sides of the holdout
+        assert side.setdefault(r["group"], r["split"]) == r["split"], r["relpath"]

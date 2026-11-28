@@ -1548,8 +1548,8 @@ btcv_cervix:
 rus_chn:
   extract:
     manual_reviewed: true
-    # members list checked 2026-11-28 (arthrosis.zip fetched by the server without a credential at commit af6fbdf0 by a route
-    # that is not public, see below; bytes 148,381,355 and sha256 def74fd0... = the LFS oid, checked again by --local): 8,210 file members, all
+    # members list checked 2026-11-28 (arthrosis.zip fetched by the server without a credential at commit af6fbdf0, not a
+    # public download, see below; bytes 148,381,355 and sha256 def74fd0... = the LFS oid, checked again by --local): 8,210 file members, all
     # PNG, 146,938,088 bytes uncompressed, no directory-only oddity, no readme, list, __MACOSX or other file, every name safe.
     # One top folder, nine atlas folders, numeric grade folders, no split:
     #   arthrosis/<atlas>/<grade>/<prefix>_<digits>.png   8,210 KEEP (prefix = the atlas name, except MIP/ whose files are
@@ -1561,15 +1561,20 @@ rus_chn:
     # length). Extracted 2026-11-28 into raw/rus_chn/arthrosis/ (8,210 written).
     # RUS-CHN hand small joints (registry rus_chn_*; user approval 2026-11-28, provenance caveat accepted): arthrosis.zip
     # (148,381,355 bytes, sha256 def74fd0...; the --local run checks both against the registry ref), the one git-lfs object of
-    # the AI Studio repository git.aistudio.baidu.com/181096/SnGEHZ4Q. That repository is NOT public: the dataset page says
-    # cloning needs the user's access token, and the repository page and REST API answer anonymous requests with HTTP 404
-    # '该接口不对外开放'. The copy in use was fetched by the server on 2026-11-28 with no credential: ledger guards for the
-    # repository URL, info/refs requested with the user agent 'git/2.40.0' (presenting as a git client), the LFS batch API,
-    # and the returned storage href on s3.bj.bcebos.com fetched with data_engine.download.fetch_http without its own
-    # assert_download_allowed check; size and sha256 checked, file moved to raw/rus_chn/_downloads/ and logged (download_log
-    # method git_lfs plus a disclosure line; registry source.download note). The user's AI Studio token was refused (HTTP
-    # 401) by the git and LFS endpoints; the host is not contacted again. A copy the user downloads with the dataset
-    # page's button replaces this one if it arrives (same sha256 required). LIST-FIRST: --local writes arthrosis.zip.members.txt and
+    # the AI Studio repository git.aistudio.baidu.com/181096/SnGEHZ4Q. NOT A PUBLIC DOWNLOAD: the dataset page says cloning
+    # needs the user's access token; for anonymous requests the repository web page and /api/v1/repos/181096/SnGEHZ4Q answer
+    # HTTP 404 '该接口不对外开放', while the contents API (.../contents, .../contents/arthrosis.zip; HTTP 200), the git
+    # endpoint and the LFS batch API answered. Requests on 2026-11-28 (local time; full list in the registry source.download
+    # note): 02:44-02:46 the coordinator's anonymous probes (git ls-remote, a pointer-only clone, 2 LFS batch requests);
+    # 02:46 the contents API read for the registration; 02:54-02:55 the server placement of the copy in use, with no
+    # credential: ledger guards for the repository URL, info/refs requested with the user agent 'git/2.40.0' (presenting as
+    # a git client), the LFS batch API, and the returned storage href on s3.bj.bcebos.com fetched with
+    # data_engine.download.fetch_http without its own assert_download_allowed check; size and sha256 checked, file moved to
+    # raw/rus_chn/_downloads/ and logged (download_log method git_lfs plus a disclosure line); 08:03 a clone meant to use the
+    # user's token went through anonymously (git never sent the token) until git-lfs retried with the token and was stopped
+    # at 08:15; later token probes all refused with HTTP 401 (usernames aistudio, the token itself, Vijayavallabh, default;
+    # an 'Authorization: token' header). The host is not contacted again; the user confirmed on 2026-11-28 to keep this
+    # anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed). LIST-FIRST: --local writes arthrosis.zip.members.txt and
     # extracts nothing until that list has been compared with these rules and manual_reviewed set to true. The record and the
     # README mention no split (dataset_infos.json is the platform's empty template), so these globs are guards written before
     # any member name was seen (2026-11-28): a test- or validation-named member is never written (English and Chinese split

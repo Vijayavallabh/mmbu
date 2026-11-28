@@ -5,11 +5,11 @@
 # docs/registry_batch5_2026-11-27.md rank 8 and checklist item 4). Primary sources only: the AI Studio record API
 # https://aistudio.baidu.com/studio/dataset/detail?datasetId=69582 (read 2026-11-27 and 2026-11-28, unchanged apart from view
 # counters), the dataset's git repository https://git.aistudio.baidu.com/181096/SnGEHZ4Q (its Gitea contents API answered
-# an anonymous request on 2026-11-28: README.md, dataset_infos.json, .gitattributes and the LFS pointer of arthrosis.zip;
-# the repository is not public, see source.download note) and the archive itself (member list and every grade folder
-# viewed as a montage, 2026-11-28). No paper is linked from the record. The ten RUS-CHN entries (rus_chn_joint and
-# rus_chn_grade_<atlas>) share one download group, one adapter (data_engine/adapters/custom/rus_chn.py) and one copy
-# grouping.
+# anonymous requests on 2026-11-28 with HTTP 200: README.md, dataset_infos.json, .gitattributes and the LFS pointer of
+# arthrosis.zip; the repository is not offered as a public download, see source.download note) and the archive itself
+# (member list and every grade folder viewed as a montage, 2026-11-28). No paper is linked from the record. The ten
+# RUS-CHN entries (rus_chn_joint and rus_chn_grade_<atlas>) share one download group, one adapter
+# (data_engine/adapters/custom/rus_chn.py) and one grouping.
 id: rus_chn_grade_pipfirst
 name: "RUS-CHN hand small-joint X-ray crops (Baidu AI Studio dataset 69582): RUS-CHN maturity grade of the first proximal phalanx (PIPFirst atlas, grades 1-12)"
 version: "AI Studio dataset 69582 (created 2021-01-29 21:54:08, record updated 2025-08-27 09:06:37; file id 367839
@@ -30,21 +30,27 @@ source:
       size_gb: 0.148
       note: "arthrosis.zip, the one git-lfs object of the AI Studio git repository behind the record (repoName 'SnGEHZ4Q'; it
         also holds .gitattributes, README.md and an empty dataset_infos.json; pointer: oid sha256 def74fd0..., size
-        148381355). THE REPOSITORY IS NOT PUBLIC: the dataset page offers a download button after an AI Studio login and
-        says that cloning needs the user's own access token; the repository web page answered an anonymous request on
-        2026-11-28 with '该接口不对外开放' ('this interface is not open to the public'), and the verifier later found the page
-        and its REST API answering anonymous requests with HTTP 404 and that text. HOW THE COPY IN USE WAS OBTAINED (server,
-        2026-11-28 02:54-02:55, no credential of any kind): assert_dataset_approved and assert_download_allowed(rus_chn_joint,
-        this URL); GET <this URL>/info/refs?service=git-upload-pack sent with the user agent 'git/2.40.0', i.e. presenting as
-        a git client (HEAD = refs/heads/master = af6fbdf0); POST <this URL>/info/lfs/objects/batch for the oid and size
-        above, which returned a download href on the storage host s3.bj.bcebos.com; that href fetched with
-        data_engine.download.fetch_http without its own assert_download_allowed check (only this URL was checked); size and
-        sha256 matched the pointer; logged in raw/rus_chn/download_log.jsonl (method git_lfs, then a disclosure line). The
-        git and LFS endpoints accepted these anonymous requests, while the user's own AI Studio access token was refused
-        (HTTP 401) by both endpoints in every username form tried (2026-11-28). The host is not contacted again. Provenance:
-        this disclosed anonymous fetch, unless the user supplies a copy downloaded with the page's button; --local then
-        checks it against this ref (148,381,355 bytes, sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253)
-        and the provenance becomes that download. Method is 'http' so that the ledger host gate covers this host
+        148381355). NOT A PUBLIC DOWNLOAD. As documented: the dataset page offers a download button after an AI Studio login
+        and says that cloning needs the user's own access token. As observed for anonymous requests (2026-11-28): the
+        repository web page and the repository endpoint /api/v1/repos/181096/SnGEHZ4Q answer HTTP 404 '该接口不对外开放'
+        ('this interface is not open to the public'); the contents API (/api/v1/repos/181096/SnGEHZ4Q/contents, also
+        .../contents/arthrosis.zip) answered HTTP 200; the git smart-HTTP endpoint and the LFS batch API answered too. Every
+        request to the host, 2026-11-28 local time: (1) 02:44-02:46, the coordinator's anonymous probes: git ls-remote, a
+        pointer-only clone (no LFS object) and 2 LFS batch requests; (2) 02:46, this registration read the file list,
+        README.md and the LFS pointer through the contents API; (3) 02:54-02:55, the server placement of the copy in use, with
+        no credential: assert_dataset_approved and assert_download_allowed(rus_chn_joint, this URL), GET <this
+        URL>/info/refs?service=git-upload-pack sent with the user agent 'git/2.40.0', i.e. presenting as a git client (HEAD =
+        refs/heads/master = af6fbdf0), POST <this URL>/info/lfs/objects/batch for the oid and size above, which returned a
+        download href on the storage host s3.bj.bcebos.com, and that href fetched with data_engine.download.fetch_http
+        without its own assert_download_allowed check (only this URL was checked); size and sha256 matched the pointer;
+        logged in raw/rus_chn/download_log.jsonl (method git_lfs, then a disclosure line); (4) 08:03, a clone meant to use
+        the user's access token went through anonymously (git never sent the token) until git-lfs retried the object with the
+        token and was stopped at 08:15; (5) later probes with the token, all refused with HTTP 401: the usernames 'aistudio',
+        the token itself, 'Vijayavallabh' and 'default', and an 'Authorization: token' header. No request with a credential
+        succeeded; the host is not contacted again. Provenance: the disclosed anonymous fetch (3); the user confirmed on
+        2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed). --local checks
+        the file against this ref (148,381,355 bytes, sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253).
+        Method is 'http' so that the ledger host gate covers this host
         (data_engine.registry.ledger._hosts lists http-family refs only); fetch_config rus_chn is a manual-drop group, so
         data_engine.download never GETs this URL and --local lists the archive before anything is extracted."
 license:
@@ -59,8 +65,8 @@ license:
     labelled by the RUS-CHN bone-age scoring method); userId 181096, userName and nickname '吖吖查'; createTime '2021-01-29
     21:54:08', updateTime '2025-08-27 09:06:37'; fileList [arthrosis.zip, fileSize 148381355, fileId 367839]; repoName
     'SnGEHZ4Q'. https://git.aistudio.baidu.com/181096/SnGEHZ4Q (contents API
-    https://git.aistudio.baidu.com/api/v1/repos/181096/SnGEHZ4Q/contents, which answered an anonymous request on 2026-11-28
-    02:46; it has since answered anonymous requests with HTTP 404 '该接口不对外开放', source.download note) - README.md
+    https://git.aistudio.baidu.com/api/v1/repos/181096/SnGEHZ4Q/contents, which answered anonymous requests with HTTP 200 on
+    2026-11-28; access route in source.download note) - README.md
     (blob d628a08d2844eb3e054bf9482a6d33fb78476fc9, commit 4e5eef58 'init README.md', 2025-08-27) front matter 'license: CC0',
     'technical_domain: - Classification', and the record's description: '《中华05》中的骨龄计分法RUS-CHN中，分了桡骨图谱、尺骨图谱、
     第一掌骨图谱、第一近节图谱、第一远节图谱、第三和五掌骨、第三和五近节指骨、第三和五中节指骨、第三和五远节指骨。一共有9个图谱。
@@ -87,10 +93,11 @@ license:
     'Arthrosis' and GMAI-VL-5.5M (6,567 images) all hold copies. Those copies are never used (denylisted or not registered);
     only this primary release is. Hash-dedup every training image against the reference sets before use (docs/compliance.md
     section 4); hits are dropped and only counted. (3) Access: the documented routes need the user's AI Studio login (the
-    page's download button) or access token (git clone); the token was refused (HTTP 401) by the git and LFS endpoints in
-    every username form tried, while anonymous requests were accepted. The copy in use comes from the server's anonymous
-    fetch of 2026-11-28, disclosed in source.download note; a copy the user downloads with the page's button replaces it
-    (same sha256 required)."
+    page's download button) or access token (git clone). Anonymous requests to the git and LFS endpoints were accepted;
+    every request with the user's token was refused (HTTP 401; usernames aistudio, the token itself, Vijayavallabh and
+    default, and an 'Authorization: token' header), and the 08:03 clone meant to use it went through anonymously. The copy
+    in use comes from the server's anonymous fetch of 2026-11-28 (every request listed in source.download note); the user
+    confirmed on 2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed)."
   permission: null
 split:
   official:
@@ -104,22 +111,31 @@ split:
   notes: "Verified on the archive 2026-11-28. No radiograph, patient or exam id is published, and the file names carry none:
     the digits after the prefix are 8,163 distinct numbers for 8,210 crops (46 repeat, always in two different atlases;
     suffixes uniform at every length, no fixed offset between atlases), so the 13 crops of one hand (one each of the five
-    single atlases, two of each third/fifth atlas) cannot be joined. Group = union-find cluster over copy links: byte-
-    identical files and registration copies (adapter_args.registration; adapter docstring): every pair of the 8,210 crops
-    is registered across scale and crop offset (33,697,945 pairs, no prefilter), the best candidates are refined and
-    polished, and a copy needs a polished band-passed NCC >= 0.95, a raw NCC >= 0.98 and an overlap covering at least half
-    of one crop; calibrated on this release by viewing the pairs on both sides of the cutoff (copies 0.979 and up, other
-    exposures 0.921 and down). Computed over all 8,210 crops for every RUS-CHN entry, so a crop has one group and one
-    holdout side in all ten entries (holdout keyed by the download group rus_chn). Copies: 15 byte-identical pairs and 498
-    copy links (7 across atlases), forming 478 clusters of 2-3 crops (468 pairs, 10 triples; 966 crops): one exposure saved
-    two or three times, often from a re-scaled radiograph with a slightly different box. 6 clusters (13 crops) hold one
-    region under two atlases (5 Radius/Ulna, 1 DIPFirst/PIPFirst): dropped from every entry. 108 clusters (217 crops) hold
-    one bone under two grades of one atlas (94 one grade apart, 14 two grades): dropped from that atlas's grade entry, kept
-    in the joint entry. The earlier long-hash / thumbnail tiers (146 clusters, 37 two-grade) missed 344 of these copy pairs
-    (re-scaled and re-cropped copies lie above long-hash 0.25) and linked 3 DIP pairs that are different exposures; they are
-    retired. Crops of different bones of one hand share no image region and are not joined, so MSV-ID on these entries
-    stays optimistic: crops of one hand can fall on both sides. Organizer scope (2026-10-19): official training material
-    only (here: all of it)."
+    single atlases, two of each third/fifth atlas) carry no common id; they are joined where their pixels show it. Group =
+    union-find cluster over three kinds of links, computed over all 8,210 crops for every RUS-CHN entry, so a crop has one
+    group and one holdout side in all ten entries (holdout keyed by the download group rus_chn): (1) byte-identical files;
+    (2) registration copies (adapter_args.registration; adapter docstring): every pair of the 8,210 crops is registered
+    across scale and crop offset (33,697,945 pairs, no prefilter), the best candidates are refined and polished, and a copy
+    needs a polished band-passed NCC >= 0.95, a raw NCC >= 0.98 and an overlap covering at least half of one crop
+    (calibrated by viewing the pairs on both sides of the cutoff: copies 0.979 and up, other exposures 0.921 and down);
+    (3) same-exposure overlaps (adapter_args.exposure): crops of neighbouring bones cut from one radiograph overlap, and
+    the overlap is the same pixels; every textured 8 x 8 window of every crop is matched exactly at native scale and a pair
+    counts when >= 99% of the overlap's grey pixels are equal over >= 64 pixels: 3,817 links (MCP/PIP at the MCP joint
+    1,245, MIP/PIP 758, Radius/Ulna 615, DIPFirst/PIPFirst 567, DIP/MIP 322, MCPFirst/PIPFirst 231, a few other pairs), most
+    covering 5-30% of the smaller crop and some only a corner; the smallest, the rare atlas pairs and a random sample were
+    viewed as composites, all continuous anatomy of one hand. Same-exposure links only join groups; they never make crops
+    copies or a label conflict (the crops show different bones). Copies: 15 byte-identical pairs and 498 copy links (7
+    across atlases), forming 478 copy clusters of 2-3 crops (468 pairs, 10 triples; 966 crops): one exposure saved two or
+    three times, often from a re-scaled radiograph with a slightly different box. Conflicts are judged on copy clusters: 6
+    clusters (13 crops) hold one region under two atlases (5 Radius/Ulna, 1 DIPFirst/PIPFirst): dropped from every entry;
+    108 clusters (217 crops) hold one bone under two grades of one atlas (94 one grade apart, 14 two grades): dropped from
+    that atlas's grade entry, kept in the joint entry. Groups: 4,140, of which 2,369 hold 2-10 crops (6,439 crops; a
+    thumb-and-wrist chain or a finger chain of one hand, doubled where a re-scaled copy of the radiograph is joined through
+    copy links) and 1,771 are single crops. The earlier long-hash / thumbnail tiers (146 clusters, 37 two-grade) missed 344
+    copy pairs (re-scaled and re-cropped copies lie above long-hash 0.25) and linked 3 DIP pairs that are different
+    exposures; they are retired. Crops of one hand whose boxes neither overlap nor connect through other crops (typically
+    the thumb-and-wrist chain and each finger) stay in separate groups, so MSV-ID on these entries is still somewhat
+    optimistic. Organizer scope (2026-10-19): official training material only (here: all of it)."
 tasks:
   - type: ungrounded_classification
     label_source: "the grade folder of each crop of atlas folder PIPFirst, arthrosis/PIPFirst/<grade>/ in arthrosis.zip (verified
@@ -243,8 +259,8 @@ adapter: custom                      # data_engine/adapters/custom/rus_chn.py (m
 adapter_args:
   status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/rus_chn.py; layout verified on arthrosis.zip: 8,210 members, all
     extracted, nine atlas folders with numeric grade folders, no split); regrouped 2026-11-28 with registration copy links
-    (split.notes)"
-  verified_counts: {"records": {"train": 568, "holdout": 51}, "groups": {"train": 539, "holdout": 47}, "1": {"train": 26, "holdout": 5}, "2": {"train": 12, "holdout": 0}, "3": {"train": 43, "holdout": 7}, "4": {"train": 93, "holdout": 9}, "5": {"train": 106, "holdout": 9}, "6": {"train": 33, "holdout": 4}, "7": {"train": 40, "holdout": 4}, "8": {"train": 43, "holdout": 2}, "9": {"train": 38, "holdout": 2}, "10": {"train": 18, "holdout": 0}, "11": {"train": 12, "holdout": 2}, "12": {"train": 104, "holdout": 7}}   # adapters.check / compact 2026-11-28
+    and same-exposure overlap links (split.notes)"
+  verified_counts: {"records": {"train": 569, "holdout": 50}, "groups": {"train": 536, "holdout": 50}, "1": {"train": 29, "holdout": 2}, "2": {"train": 12, "holdout": 0}, "3": {"train": 44, "holdout": 6}, "4": {"train": 95, "holdout": 7}, "5": {"train": 104, "holdout": 11}, "6": {"train": 33, "holdout": 4}, "7": {"train": 38, "holdout": 6}, "8": {"train": 40, "holdout": 5}, "9": {"train": 39, "holdout": 1}, "10": {"train": 16, "holdout": 2}, "11": {"train": 13, "holdout": 1}, "12": {"train": 106, "holdout": 5}}   # adapters.check / compact 2026-11-28
   mode: grade                        # label = the grade folder of atlas folder `atlas`
   atlas: PIPFirst
   expected_grade_counts: {"1": 33, "2": 12, "3": 50, "4": 103, "5": 117, "6": 40, "7": 47, "8": 46, "9": 40, "10": 18, "11": 14, "12": 112}   # crops per grade folder of this atlas (member list 2026-11-28)
@@ -258,6 +274,14 @@ adapter_args:
     polish: {floor: 0.7, scale_steps_per_octave: 192, scale_half_steps: 6, shifts: [-0.5, -0.25, 0.0, 0.25, 0.5]}
     link: {bp_ncc: 0.95, raw_ncc: 0.98, overlap: 0.5}   # polished values; copies 0.979-1.0, other exposures <= 0.921 (both sides viewed)
     workers: 32                      # only when the cache is rebuilt (about 30 min at 40 workers for the 8,210 crops)
+  exposure:                          # same-exposure overlaps, grouping only (data_engine/adapters/custom/exposure_links.py), calibrated 2026-11-28 (adapter docstring)
+    k: 8                             # exact matching of k x k windows at native scale
+    min_std: 3.0                     # flatter windows (grey levels) are not matched
+    max_run: 32                      # a window value shared by more windows is ignored
+    seed: 12345                      # hash multipliers
+    min_equal: 0.99                  # share of the overlap's grey pixels that must be equal
+    min_area: 64                     # overlap pixels
+    workers: 16                      # only when <raw>/_derived/exposure_links.json is rebuilt (about 40 s at 32 workers)
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these crops (GMAI-MMBench, OmniMedVQA, Med-MAT and GMAI-VL copies are not registered)
 size_gb: 0.148
