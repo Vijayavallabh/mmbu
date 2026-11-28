@@ -3,6 +3,8 @@
 # second label; cenbi_histopathology (16 classes) and cenbi_leukoplakia share the images and download_group cenbi. Registered
 # 2026-11-27 (registry batch 5, rank 12) from the same primary sources as cenbi_histopathology (Zenodo record 6674034 API and
 # landing page through WebFetch, DataCite, descriptor PMC10590430). No image, label file or archive byte was downloaded.
+# Verified on the archive 2026-11-28 (as cenbi_histopathology): labels, split notes and adapter_args below rewritten from the
+# real files; source and license unchanged.
 id: cenbi_lesion_type
 name: "CE-NBI: contact endoscopy with narrow band imaging of vocal fold lesions (Magdeburg) - lesion type (benign / malignant)"
 version: "Zenodo record 6674034, 'Version 1' (doi:10.5281/zenodo.6674034; concept doi:10.5281/zenodo.6674033; published
@@ -55,21 +57,30 @@ split:
     test: none
   use: [train]
   group_key: patient_id
-  notes: "Group = patient from the Excel file (file names are random); download_group cenbi makes the holdout patients identical to
-    those of cenbi_histopathology and cenbi_leukoplakia. Organizer scope (2026-10-19): official training material only (here: all
-    of it)."
+  notes: "Verified on the archive 2026-11-28. Group = patient (workbook 'Patient' = folder Patient<NNN> = file prefix P<NNN>;
+    the file names are not random), merged with every patient that shares image copies (Patient060 / 061, Patient148 / 166,
+    Patient155 / 178; cenbi_histopathology split.notes); group names and download_group cenbi make the holdout patients
+    identical to those of cenbi_histopathology and cenbi_leukoplakia. Here 148 / 166 is a conflicting-label group (Malignant /
+    Benign; 225 images dropped); 060 / 061 (both Benign) and 155 / 178 (both Benign) are kept, the one byte-identical copy of
+    060 / 061 once. Patient092 (45 images) is dropped: the archive files it under Malignant/SCC/ and its biopsy is SCC, but the
+    workbook's 'Type of Lesion' says 'Benign' (the only disagreement between the two sources). Organizer scope (2026-10-19):
+    official training material only (here: all of it)."
 tasks:
   - type: ungrounded_classification
-    label_source: "the lesion-type label of each image: the top folder (benign / malignant) and the lesion-type column of the Excel
-      file (names unverified; the adapter checks that they agree)"
+    label_source: "the top folder of the image (Benign/ or Malignant/ in Larynx_CE-NBI_Dataset.zip, verified 2026-11-28),
+      cross-checked against the workbook 'Type of Lesion' value of its patient; a patient whose two sources disagree
+      (Patient092) is dropped; one label per patient, the authors' benign / malignant grouping of the biopsy diagnosis"
 labels:
   - native: "Benign"
     target: benign
     renderings: [benign, benign lesion]
     synonyms: []
-    field: "top folder 'benign' / Excel lesion-type value (spelling unverified): cyst, polyp, Reinke's edema, hemangioma, bamboo
-      nodes, nodule, granuloma, amyloidosis, inflammation, papillomatosis, hyperplasia, hyperkeratosis and low-grade dysplasia"
-    provenance: "PMC10590430 (doi:10.1038/s41597-023-02629-7) Table 2 ('Benign', 150 patients, 7,657 images) and Data preparation
+    field: "archive top folder 'Benign/' (150 patients, 7,657 images; 13 class folders: cyst, polyp, Reinke's edema, hemangioma,
+      bamboo nodes, nodule, granuloma, amyloidosis, inflammation, papillomatosis, hyperplasia, hyperkeratosis, low-grade
+      dysplasia) = workbook 'Type of Lesion' value 'Benign' (verified 2026-11-28; the workbook also books Patient092 as
+      'Benign', which is dropped)"
+    provenance: "Larynx_CE-NBI_Dataset.zip folder Benign/ and Patients_List_Updated_Final.xlsx (Zenodo 6674034, read 2026-11-28);
+      PMC10590430 (doi:10.1038/s41597-023-02629-7) Table 2 ('Benign', 150 patients, 7,657 images) and Data preparation
       ('the benign lesions included histopathologies such as cyst, polyp, reinke's edema, bamboo nodes, nodule, granuloma,
       amyloidosis, inflammation, hemangioma, papillomatosis, hyperplasia, hyperkeratosis'; 'low grade dysplasia was labeled
       benign'); Zenodo 6674034 description ('Lesion type benign-malignant label.')"
@@ -77,9 +88,11 @@ labels:
     target: malignant
     renderings: [malignant, malignant lesion]
     synonyms: []
-    field: "top folder 'malignant' / Excel lesion-type value (spelling unverified): high-grade dysplasia, carcinoma in situ and
-      squamous cell carcinoma"
-    provenance: "PMC10590430 Table 2 ('Malignant', 60 patients, 3,487 images) and Data preparation ('high grade dysplasia and
+    field: "archive top folder 'Malignant/' (60 patients, 3,487 images; class folders High_grade_dysplasia, Carcinoma_in_situ,
+      SCC) = workbook 'Type of Lesion' value 'Malignant' for 59 of them (verified 2026-11-28; Patient092 disagrees and is
+      dropped)"
+    provenance: "Larynx_CE-NBI_Dataset.zip folder Malignant/ and Patients_List_Updated_Final.xlsx (Zenodo 6674034, read
+      2026-11-28); PMC10590430 Table 2 ('Malignant', 60 patients, 3,487 images) and Data preparation ('high grade dysplasia and
       carcinoma in situ were labeled malignant. Hence, the malignant lesions contained histopathologies as high grade dysplasia,
       carcinoma in situ, and squamous cell carcinoma (SCC).')"
 question:
@@ -100,15 +113,23 @@ metadata:
   provenance: "PMC10590430 (doi:10.1038/s41597-023-02629-7) Data acquisition (Evis Exera II / III with an integrated NBI filter;
     'rigid 30-degree contact endoscope'; '60x or 150x magnification'); arXiv 2606.06696v2 Fig. 9 and Fig. 3b; field values from
     data_engine/registry/taxonomy.yaml"
-adapter: custom                      # proposed data_engine/adapters/custom/cenbi.py (module name = download_group), mode lesion_type
+adapter: custom                      # data_engine/adapters/custom/cenbi.py (module name = download_group), mode lesion_type
 adapter_args:
-  status: "PROPOSED: verify on download. No adapter yet; data_engine/adapters/custom/cenbi.py with mode lesion_type (shared with
-    cenbi_histopathology and cenbi_leukoplakia)"
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/cenbi.py, mode lesion_type; layout verified on
+    Larynx_CE-NBI_Dataset.zip as cenbi_histopathology). Patient092 dropped (folder / workbook disagree), one conflicting-label
+    group dropped; per split in verified_counts"
+  verified_counts: {records: {train: 10119, holdout: 750}, groups: {train: 190, holdout: 15}, "Benign": {train: 7142, holdout: 426}, "Malignant": {train: 2977, holdout: 324}}   # adapters.check / compact 2026-11-28: 11,144 - 45 (Patient092) - 225 (group 148/166) - 5 byte copies
   mode: lesion_type
-  label_values: "set from the real top-folder / Excel values on download, mapped to Benign / Malignant; the adapter raises on any
-    unmapped value or on a folder / Excel disagreement"
-  expected_counts: {"Benign": 7657, "Malignant": 3487}   # descriptor Table 2 (images); 150 / 60 patients
-  group_from: "Excel patient column"
+  label_table: Patients_List_Updated_Final.xlsx   # <raw>/cenbi/, extracted from the archive
+  label_sheet: Final
+  folder_classes: {"Benign/Amyloidosis": "Amyloidosis", "Benign/Cyst": "Cyst", "Benign/Granuloma": "Granuloma", "Benign/Hemangioma": "Hemangioma", "Benign/Hyperkeratosis": "Hyperkeratosis", "Benign/Hyperplasia": "Squamous hyperplasia", "Benign/Inflammation": "Inflammation", "Benign/Low_grade_dysplasia": "Low grade dysplasia", "Benign/Namboo_node": "Bamboo nodes", "Benign/Nodule": "Nodule", "Benign/Papillomatosis": "Papilloma", "Benign/Polyp": "Polyp", "Benign/Reinkes_edema": "Reinke’s edema", "Malignant/Carcinoma_in_situ": "Carcinoma in situ", "Malignant/High_grade_dysplasia": "High grade dysplasia", "Malignant/SCC": "SCC"}   # layout check, as cenbi_histopathology
+  label_values: {"Benign": "Benign", "Malignant": "Malignant"}   # top folder -> native (verbatim; = the workbook 'Type of Lesion' values)
+  expected_counts: {"Benign": 7657, "Malignant": 3487}   # images per top folder before any drop (= descriptor Table 2); 150 / 60 patients
+  expected_source_conflicts: ["Patient092"]   # Malignant/SCC/ in the archive, 'Benign' in the workbook: dropped (any other disagreement raises)
+  group_from: "patient merged with every patient that shares image copies, as cenbi_histopathology (same group names, so the
+    same holdout); a group with more than one label is dropped and counted"
+  near_dup_tiers: [[0.25, 4.0]]      # as cenbi_histopathology (shared cache <raw>/_derived/near_dup_pairs.json)
+  near_dup_thumb: 64
   holdout_frac: 0.08
   holdout_namespace: null            # shared automatically through download_group cenbi
 size_gb: 1.411
