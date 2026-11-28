@@ -1288,3 +1288,25 @@
     - raw went from 370 GB to 210 GB.
   - Round-2 build workflow w3o4r0moy launched: 4 builders (ENT: cenbi, otomatch, bagls; uro: ebtc, cystods,
     open_kidney_us; kidpath: kpis2024, hubmap_htk; orthoandro: ctpelvic1k, segsperm), each with an independent verifier.
+- 2026-11-28 07:30 EXPERIMENT DECISIONS by the pre-registered rules (2026-11-27, amended 2026-11-28 00:17 before any
+  result). Paired against sft_t3_08b_v8 on the same items; strict parsing; scored with eval.devsize score --vs
+  (reports in eval/<arm>/devsize/report_vs_sft_t3_08b_v8.*).
+  (a) exp_ms (multi-scale storage): NOT ADOPTED. The primary fails: dev-size v1cu_f all at 299 px +1.0 [-0.1, +2.1]
+      (needs >= +3.0). It passes at 224 px (+3.0 [+1.9, +4.1]) and on X-ray at both sizes (+4.4 / +6.2). Guards pass:
+      native v1cu_f -0.8; rotation probe orig +0.6 and rot +1.45. No repeat seed, because the borderline rule needs a
+      passing primary.
+  (b) exp_mix (hidden-share rebalancing): NOT ADOPTED.
+      - The primary fails: share-weighted native v1cu_f -1.33 (needs >= +1.5).
+      - Guards: unweighted -1.46 (passes, limit 1.5); CT -5.38 (fails, limit 4.0); MSV-OOD +1.52 (passes).
+      - Weights are the published private-set modality shares (sft/v8_mix/mix_report.json target_share_listed).
+  - v9 therefore keeps the v8 recipe (dihedral 0.3). Both arms also lost MSV metadata: v1cu_meta 91.8 -> 64.8
+    (exp_ms) and 84.3 (exp_mix). This is the known 0.8B format instability; it is not part of either rule.
+  - KD kd98_t3_08b_v8 (teacher sft_t2_9b_v8):
+    - MSV v1cu_f strict 69.24 (sft_v8 68.45), OOD 3.96 (3.66), meta 86.53 with 11.5% flat_metadata_object failures;
+    - dev (section 2 (e), aggregates only): base 0.2691, T 0.1916 (best 0.8B T so far), Pass-2 parse 0.823 (556
+      flat_metadata_object).
+    - Best 0.8B checkpoint by dev base stays kd97_t3_08b_v7 (0.2866: T 0.1843, parse 0.981). sft_t3_08b_v7 is
+      0.2822, sft_t3_08b_v8 0.2608.
+  - Takeaway for v9: the 0.8B Pass-2 format failures (flat objects) cost more than v8's answer gains. Restoring parse
+    to about 0.98 on kd98 would put its base near kd97's or above. The metadata format fix is therefore the top v9
+    item, alongside the batch-5 data.
