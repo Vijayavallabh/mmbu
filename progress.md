@@ -1229,3 +1229,26 @@
     - pytest 1883 passed.
   - At the cb6-2 merge: keep the rejection version of kidney_us_stone.yaml, and remove or skip the kidney adapter's
     real-data tests.
+- 2026-11-28 03:10 Batch-5a build workflow wvpmwdqda complete. Audit half-2:
+  - ortho (concerns):
+    - MAJOR: digital_knee_xray_kl groups miss shifted or re-cropped copies and single-knee crops of the bilateral
+      images, so the same knee crosses the split and some radiographs carry two KL grades;
+    - RAM-W600 status text is stale and its label JSONs hold validation/test rows (forwarded to the RAM builder,
+      which owns those files);
+    - the ortho builder sent the RAM-W600 gate request with the user's HF token through ad-hoc requests.post (process
+      note: from now on the user clicks gates; agents make read-only HF calls only);
+    - VerSe docstring/comment inaccurate; weak holdouts.
+  - obgyn (concerns):
+    - FASSD subjects P03/P04 share re-exported frames across the split;
+    - FASSD was fetched outside data_engine.download (process deviation);
+    - AnnoCerv boxes sit around stroke fragments and symbols;
+    - 18 JNU-IFM frames show a burned-in Android file-path pop-up;
+    - thin holdouts.
+  - Half-2 fix workflow wonppvs8f launched (fixers in the cb6-3 and cb6-4 worktrees, then verifiers). Coordinator
+    decisions:
+    - knee: drop clusters with conflicting grades; keep one record per same-grade re-windowed cluster;
+    - AnnoCerv: masks as drawn are accepted; boxes only for closed contours or one union box per class per image;
+      no boxes for mosaic or punctation symbols;
+    - JNU-IFM: drop the 18 pop-up frames;
+    - VerSe: codes 5/8 stay skipped and anchor_view_mm stays 25;
+    - no re-splits; holdout counts recorded in the YAML notes.
