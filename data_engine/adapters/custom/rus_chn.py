@@ -22,8 +22,10 @@ official 'train'.
 Groups (split.group_key near_duplicate_cluster): no radiograph id is published (the digits after the prefix are 8,163
 distinct numbers for 8,210 crops; they look like the crop's position in its radiograph, since crops of one radiograph
 carry nearly equal digits, but positions do not identify a radiograph), so crops are joined from their pixels only.
-Holdout groups are the union-find clusters, over ALL crops, of three kinds of links, so a crop has the same group in every
-RUS-CHN entry and the holdout (keyed by the download group) puts it on the same side everywhere:
+Groups are the union-find clusters, over ALL crops, of three kinds of links, so a crop has the same group in every RUS-CHN
+entry. No holdout (adapter_args.holdout_frac 0, 2026-11-29): crops of one radiograph overlap down to 1-7 px strips, or
+not at all (the thumb-and-wrist chain and each finger), and carry no radiograph id, so no leak-free holdout exists; every
+record trains and these entries give no MSV-ID items. The groups decide the whole-group drops of the reference-set dedup.
   copies (byte-identical files, and pairs that register as one image: data_engine.adapters.custom.registration_links,
   settings adapter_args.registration). Every pair of the 8,210 crops is registered, with no prefilter: 33,697,945 pairs,
   the centre of each crop matched in the other over scales 0.67-1.49 and every offset. Pairs scoring >= 0.8 (and each
@@ -31,16 +33,21 @@ RUS-CHN entry and the holdout (keyed by the download group) puts it on the same 
   sub-pixel scale and offset. A copy needs a polished band-passed NCC >= 0.95, a raw NCC >= 0.98 and an overlap
   covering at least half of one crop;
   same-exposure overlaps (data_engine.adapters.custom.exposure_links, settings adapter_args.exposure): crops of
-  neighbouring bones cut from one radiograph overlap, and that overlap is the same 8-bit pixels (checked: MAD 0). Every
-  textured 8 x 8 window of every crop is matched exactly at native scale (119 million windows, no prefilter), each shared
-  window votes for an offset, and a pair counts when >= 99% of the overlap's grey pixels are equal over >= 64 pixels:
-  3,817 links (1,245 MCP/PIP at the MCP joint, 758 MIP/PIP, 615 Radius/Ulna, 567 DIPFirst/PIPFirst, 322 DIP/MIP, 231
-  MCPFirst/PIPFirst, the rest other neighbours), mostly 5-30% of the smaller crop and some only a corner. These crops
-  show different bones: the links only join groups, never copies or conflicts. A neighbour cut from a re-scaled copy
-  of the radiograph joins through that copy's own overlaps and the copy links.
-  Result: 4,140 groups, 2,369 of them with 2-10 crops (6,439 crops: a thumb-and-wrist chain or a finger chain, doubled
-  where a re-scaled copy of the radiograph is joined), 1,771 single crops. Crops of one hand whose boxes neither overlap
-  nor connect through other crops stay apart, so MSV-ID is still somewhat optimistic.
+  neighbouring bones cut from one radiograph overlap, and that overlap is the same 8-bit pixels (checked: MAD 0).
+  Linked: every placement at native scale whose overlap is pixel-identical over >= 64 pixels (grey in both crops) and
+  holds a textured seed (grey std >= 3): an 8 x 8 window, or, where the overlap is only w = 1-7 px thick, a
+  w x max(8, ceil(64 / w)) window of that edge strip (exposure_links docstring: why every such overlap is proposed).
+  Every textured seed of every crop is matched exactly (119,360,845 windows and 15,117,371 edge-strip windows, no
+  prefilter; no seed value occurs more than 4 times, so none is ignored), each shared seed proposes a placement, and the
+  4,389 proposed placements are checked on the whole overlap: 4,342 links, all 100% equal. 3,817 overlaps are at least
+  8 px thick (72-41,796 pixels, 86% of them covering 5-30% of the smaller crop, some only a corner) and 525 are 1-7 px
+  thick (64-1,806 pixels). By atlas pair: 1,250 MCP/PIP at the MCP joint, 914 MIP/PIP, 625 Radius/Ulna, 605
+  DIPFirst/PIPFirst, 536 DIP/MIP, 295 MCPFirst/PIPFirst, 49 MCPFirst/Radius, 68 other. Not linked: identical overlaps
+  without a textured seed (flat background, saturated strips), overlaps under 64 pixels, and crops whose boxes do not
+  overlap. These crops show different bones: the links only join groups, never copies or conflicts. A neighbour cut
+  from a re-scaled copy of the radiograph joins through that copy's own overlaps and the copy links.
+  Result: 3,661 groups, 2,367 of them with 2-10 crops (6,916 crops: a thumb-and-wrist chain or a finger chain, doubled
+  where a re-scaled copy of the radiograph is joined), 1,294 single crops.
 Calibration (2026-11-28, on this release; registered pairs viewed as crop, aligned copy and difference): the polished
 scores split into copies at 0.979-1.0 (498 pairs, raw NCC >= 0.993; the difference is noise, the overlap pixel for
 pixel the same exposure, mostly a re-scaled radiograph cut with a slightly different box) and other exposures at 0.921
@@ -49,17 +56,20 @@ between; the 18 lowest copies and the 19 highest other pairs were viewed. The ea
 missed 344 of these copy pairs (re-scaled and re-cropped copies lie above long-hash 0.25) and linked 3 distal-phalanx
 pairs that do not register as one exposure; they are not used any more. Cached in <raw>/_derived/registration_links.json
 (the search keyed by the image list and its settings; the decision applied on load). Same-exposure calibration: of the
-3,863 crop pairs and offsets sharing at least one exact window, 3,817 have pixel-identical overlaps; the other 46 share
-1-3 windows by chance and their overlaps differ (about 8% of pixels equal). The smallest overlaps, the rare atlas pairs and a random
-sample were viewed as composites (both crops at their offset): continuous anatomy of one hand in every one. Cached in
-<raw>/_derived/exposure_links.json (keyed by the image list and the matching settings).
+4,389 placements proposed by shared seeds (3,863 by 8 x 8 windows, 526 by edge strips), 4,342 have pixel-identical
+overlaps; the other 47 share 1-3 seeds by chance and their overlaps differ (3-76% of pixels equal, median 9%). The
+smallest overlaps, the rare atlas pairs, a random sample and 12 of the 1-7 px links were viewed as composites (both crops
+at their offset): continuous anatomy of one hand in every one. The third verification's own all-pairs edge-strip search
+(written separately, 2026-11-28) found 524 textured pixel-identical overlaps 1-7 px thick; all 524 are among these links.
+Cached in <raw>/_derived/exposure_links.json (keyed by the image list and the matching settings; recomputed from scratch
+on 2026-11-29 in 47 s at 32 workers, identical).
 Conflicts (copy clusters only): a cluster whose crops lie in more than one atlas (one image region filed under two
 atlases: 6 clusters, 13 crops; 5 Radius/Ulna and 1 DIPFirst/PIPFirst) is dropped from every entry
 (skip:atlas_conflict_cluster). A cluster within one atlas whose crops carry more than one grade (108 clusters, 217
 crops; 94 one grade apart, 14 two) is dropped from that atlas's grade entry (skip:grade_conflict_cluster) and kept in
 the joint entry, whose label (the atlas) agrees. Byte-identical copies keep the smallest relpath (skip:duplicate_image);
-other copies stay as records of their cluster (cluster_size; exposure_group_size counts the holdout group). A crop that is not grey (burned-in coloured detector boxes:
-PIPFirst/1/PIPFirst_60016.png) is skipped (skip:colour_overlay).
+other copies stay as records of their cluster (cluster_size; exposure_group_size counts the group). A crop that is not
+grey (burned-in coloured detector boxes: PIPFirst/1/PIPFirst_60016.png) is skipped (skip:colour_overlay).
 
 Modes (adapter_args.mode): 'joint' labels each crop with its atlas folder (registry rus_chn_joint natives); 'grade'
 (adapter_args.atlas) labels the crops of one atlas with their grade folder ('1' ... '14', the registry natives).
@@ -127,7 +137,8 @@ def is_grey(path: Path) -> bool:
 def clusters(crops: list[tuple[str, str, Path]], raw: Path, reg: dict, exp: dict) -> tuple[dict, dict, dict, list, list]:
     """({relpath: copy cluster}, {relpath: exposure group}, {relpath: relpath of its byte copy kept}, registration copy
     links, same-exposure links) over every crop. Copy clusters (byte copies + copy links) decide duplicates and label
-    conflicts; exposure groups (copy clusters joined by same-exposure overlaps) are the holdout groups."""
+    conflicts; exposure groups (copy clusters joined by same-exposure overlaps) are the record groups (whole-group dedup
+    drops; the holdout, were holdout_frac above 0)."""
     path_of = {p.relative_to(raw).as_posix(): p for _, _, p in crops}
     rels = sorted(path_of)
     first, copies = {}, {}
@@ -143,6 +154,9 @@ def clusters(crops: list[tuple[str, str, Path]], raw: Path, reg: dict, exp: dict
     pairs = [(s["a"], s["b"]) for s in links] + list(copies.items())
     copy_root = union_groups(rels, pairs)
     efound = exposure_overlaps(path_of, exp, raw / "_derived" / "exposure_links.json", int(exp.get("workers", 1)))
+    if efound["stats"].get("ignored_windows", -1) != 0:      # the search claims every textured seed was matched
+        raise AdapterError(f"rus_chn: the same-exposure search ignored {efound['stats'].get('ignored_windows')} seed "
+                           f"windows (a hash shared by more than max_run windows); raise adapter_args.exposure.max_run")
     elinks = exposure_links(efound, exp)
     group_root = union_groups(rels, pairs + [(s["a"], s["b"]) for s in elinks])
     return copy_root, group_root, copies, links, elinks
@@ -179,6 +193,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     ctx.stats["copy_links"] += len(links)
     ctx.stats["byte_copies"] += len(copies)
     ctx.stats["exposure_links"] += len(elinks)
+    ctx.stats["exposure_links_thin"] += sum(1 for s in elinks if s["thin"])
     ctx.stats["exposure_groups_multi"] += sum(1 for v in gsize.values() if v > 1)
     ctx.stats["atlas_conflict_clusters"] += len(atlas_conflict)
     ctx.stats["grade_conflict_clusters"] += len(grade_conflict)

@@ -1564,17 +1564,24 @@ rus_chn:
     # the AI Studio repository git.aistudio.baidu.com/181096/SnGEHZ4Q. NOT A PUBLIC DOWNLOAD: the dataset page says cloning
     # needs the user's access token; for anonymous requests the repository web page and /api/v1/repos/181096/SnGEHZ4Q answer
     # HTTP 404 '该接口不对外开放', while the contents API (.../contents, .../contents/arthrosis.zip; HTTP 200), the git
-    # endpoint and the LFS batch API answered. Requests on 2026-11-28 (local time; full list in the registry source.download
-    # note): 02:44-02:46 the coordinator's anonymous probes (git ls-remote, a pointer-only clone, 2 LFS batch requests);
-    # 02:46 the contents API read for the registration; 02:54-02:55 the server placement of the copy in use, with no
+    # endpoint and the LFS batch API answered. Every request to the host, and to the storage href it returned, on 2026-11-28
+    # (local time; details in the registry source.download note): 02:44:47-02:46:25 the coordinator's anonymous probes (git
+    # ls-remote, a pointer-only clone, 2 LFS batch requests whose download hrefs were not fetched); 02:46:12-02:46:15 the
+    # registration's anonymous GETs of the repository web page (HTTP 404) and of the contents API (HTTP 200);
+    # 02:54:28-02:54:37 the placement script's --probe run (info/refs requested with the user agent 'git/2.40.0', then an
+    # LFS batch request; the returned href not fetched); 02:54:43-02:55:45 the server placement of the copy in use, with no
     # credential: ledger guards for the repository URL, info/refs requested with the user agent 'git/2.40.0' (presenting as
     # a git client), the LFS batch API, and the returned storage href on s3.bj.bcebos.com fetched with
     # data_engine.download.fetch_http without its own assert_download_allowed check; size and sha256 checked, file moved to
-    # raw/rus_chn/_downloads/ and logged (download_log method git_lfs plus a disclosure line); 08:03 a clone meant to use the
-    # user's token went through anonymously (git never sent the token) until git-lfs retried with the token and was stopped
-    # at 08:15; later token probes all refused with HTTP 401 (usernames aistudio, the token itself, Vijayavallabh, default;
-    # an 'Authorization: token' header). The host is not contacted again; the user confirmed on 2026-11-28 to keep this
-    # anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed). LIST-FIRST: --local writes arthrosis.zip.members.txt and
+    # raw/rus_chn/_downloads/ and logged (download_log method git_lfs plus a disclosure line); 07:13:19-07:13:26 a verifier's
+    # three anonymous GETs (the repository web page, HTTP 404; contents/arthrosis.zip?ref=master, HTTP 200;
+    # /api/v1/repos/181096/SnGEHZ4Q, HTTP 404); 08:03 a clone meant to use the user's token went through anonymously (git
+    # never sent the token) until git-lfs retried with the token and was stopped at 08:15; 08:15:26 an anonymous LFS batch
+    # request (HTTP 200, a download href returned and not fetched); 08:19:49 an anonymous info/refs request (HTTP 200);
+    # token probes at 08:15:26, 08:15:42, 08:19:28, 08:19:49 and 12:12, all refused with HTTP 401 (usernames aistudio, the
+    # token itself, Vijayavallabh, default; an 'Authorization: token' header). The host is not contacted again; the user
+    # confirmed on 2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed).
+    # LIST-FIRST: --local writes arthrosis.zip.members.txt and
     # extracts nothing until that list has been compared with these rules and manual_reviewed set to true. The record and the
     # README mention no split (dataset_infos.json is the platform's empty template), so these globs are guards written before
     # any member name was seen (2026-11-28): a test- or validation-named member is never written (English and Chinese split

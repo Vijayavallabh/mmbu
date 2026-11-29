@@ -35,19 +35,32 @@ source:
         repository web page and the repository endpoint /api/v1/repos/181096/SnGEHZ4Q answer HTTP 404 '该接口不对外开放'
         ('this interface is not open to the public'); the contents API (/api/v1/repos/181096/SnGEHZ4Q/contents, also
         .../contents/arthrosis.zip) answered HTTP 200; the git smart-HTTP endpoint and the LFS batch API answered too. Every
-        request to the host, 2026-11-28 local time: (1) 02:44-02:46, the coordinator's anonymous probes: git ls-remote, a
-        pointer-only clone (no LFS object) and 2 LFS batch requests; (2) 02:46, this registration read the file list,
-        README.md and the LFS pointer through the contents API; (3) 02:54-02:55, the server placement of the copy in use, with
+        request to git.aistudio.baidu.com, and to the storage href it returned, on 2026-11-28 (local time, CET; from the
+        session transcripts; without a credential unless stated): (1) 02:44:47-02:46:25, the coordinator's probes: git
+        ls-remote, a pointer-only clone (no LFS object) and 2 LFS batch requests, each answered with a download href
+        that was not fetched; (2) 02:46:12-02:46:15, this registration: GET of the repository web page (HTTP 404
+        '该接口不对外开放') and GET of the contents API (/api/v1/repos/181096/SnGEHZ4Q/contents, HTTP 200: the file list with
+        README.md and the LFS pointer); (3) 02:54:28-02:54:37, the placement script's --probe run: GET <this
+        URL>/info/refs?service=git-upload-pack with the user agent 'git/2.40.0' and POST <this
+        URL>/info/lfs/objects/batch, which returned a download href that was not fetched; (4) 02:54:43-02:55:45, the
+        server placement of the copy in use, with
         no credential: assert_dataset_approved and assert_download_allowed(rus_chn_joint, this URL), GET <this
         URL>/info/refs?service=git-upload-pack sent with the user agent 'git/2.40.0', i.e. presenting as a git client (HEAD =
         refs/heads/master = af6fbdf0), POST <this URL>/info/lfs/objects/batch for the oid and size above, which returned a
         download href on the storage host s3.bj.bcebos.com, and that href fetched with data_engine.download.fetch_http
         without its own assert_download_allowed check (only this URL was checked); size and sha256 matched the pointer;
-        logged in raw/rus_chn/download_log.jsonl (method git_lfs, then a disclosure line); (4) 08:03, a clone meant to use
-        the user's access token went through anonymously (git never sent the token) until git-lfs retried the object with the
-        token and was stopped at 08:15; (5) later probes with the token, all refused with HTTP 401: the usernames 'aistudio',
-        the token itself, 'Vijayavallabh' and 'default', and an 'Authorization: token' header. No request with a credential
-        succeeded; the host is not contacted again. Provenance: the disclosed anonymous fetch (3); the user confirmed on
+        logged in raw/rus_chn/download_log.jsonl (method git_lfs, then a disclosure line); (5) 07:13:19-07:13:26, a
+        verifier's three GETs: the repository web page (HTTP 404),
+        /api/v1/repos/181096/SnGEHZ4Q/contents/arthrosis.zip?ref=master (HTTP 200) and /api/v1/repos/181096/SnGEHZ4Q
+        (HTTP 404 '该接口不对外开放'; the only request behind the repository-endpoint 404 stated above); (6) 08:03, a clone
+        meant to use the user's access token went through anonymously (git never sent the token) until git-lfs retried
+        the object with the token and was stopped at 08:15; (7) 08:15:26, POST <this URL>/info/lfs/objects/batch without
+        a credential (HTTP 200: a download href, not fetched), then the same request with the token as the password of
+        the username 'aistudio' (HTTP 401); (8) later probes with the token, all refused with HTTP 401: the token itself
+        as the username (08:15:42), 'Vijayavallabh' (08:19:28 on the LFS batch API, 08:19:49 on info/refs), an
+        'Authorization: token' header on the LFS batch API (08:19:49) and 'default' (12:12); at 08:19:49 also GET <this
+        URL>/info/refs?service=git-upload-pack without a credential (HTTP 200). No request with a credential succeeded;
+        the host is not contacted again. Provenance: the disclosed anonymous fetch (4); the user confirmed on
         2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed). --local checks
         the file against this ref (148,381,355 bytes, sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253).
         Method is 'http' so that the ledger host gate covers this host
@@ -113,29 +126,46 @@ split:
     suffixes uniform at every length, no fixed offset between atlases), so the 13 crops of one hand (one each of the five
     single atlases, two of each third/fifth atlas) carry no common id; they are joined where their pixels show it. Group =
     union-find cluster over three kinds of links, computed over all 8,210 crops for every RUS-CHN entry, so a crop has one
-    group and one holdout side in all ten entries (holdout keyed by the download group rus_chn): (1) byte-identical files;
+    group in all ten entries (the groups decide the whole-group drops of the reference-set dedup; there is no holdout,
+    see the end): (1) byte-identical files;
     (2) registration copies (adapter_args.registration; adapter docstring): every pair of the 8,210 crops is registered
     across scale and crop offset (33,697,945 pairs, no prefilter), the best candidates are refined and polished, and a copy
     needs a polished band-passed NCC >= 0.95, a raw NCC >= 0.98 and an overlap covering at least half of one crop
     (calibrated by viewing the pairs on both sides of the cutoff: copies 0.979 and up, other exposures 0.921 and down);
-    (3) same-exposure overlaps (adapter_args.exposure): crops of neighbouring bones cut from one radiograph overlap, and
-    the overlap is the same pixels; every textured 8 x 8 window of every crop is matched exactly at native scale and a pair
-    counts when >= 99% of the overlap's grey pixels are equal over >= 64 pixels: 3,817 links (MCP/PIP at the MCP joint
-    1,245, MIP/PIP 758, Radius/Ulna 615, DIPFirst/PIPFirst 567, DIP/MIP 322, MCPFirst/PIPFirst 231, a few other pairs), most
-    covering 5-30% of the smaller crop and some only a corner; the smallest, the rare atlas pairs and a random sample were
-    viewed as composites, all continuous anatomy of one hand. Same-exposure links only join groups; they never make crops
+    (3) same-exposure overlaps (adapter_args.exposure; data_engine/adapters/custom/exposure_links.py): crops of
+    neighbouring bones cut from one radiograph overlap, and the overlap is the same pixels. Linked: every placement of
+    one crop on another at native scale whose overlap is pixel-identical on >= 64 pixels grey in both crops and
+    textured, i.e. holds a seed window with grey std >= 3: an 8 x 8 window, or, where the overlap is only w = 1-7 px
+    thick (it then lies along both crops' edges), a w x max(8, ceil(64 / w)) window of that edge strip (1 x 64, 2 x 32
+    ... 7 x 10). Every textured seed of every crop is matched exactly (119,360,845 windows and 15,117,371 edge-strip
+    windows, no prefilter; no seed value occurs more than 4 times, so none is ignored); the 4,389 placements that shared
+    seeds propose are checked pixel by pixel on the whole overlap: 4,342 links, all 100% equal (the other 47 share 1-3
+    seeds by chance and differ, 3-76% of pixels equal). 3,817 of the linked overlaps are at least 8 px thick (72-41,796
+    pixels, 86% of them covering 5-30% of the smaller crop, some only a corner); 525 are 1-7 px thick (64-1,806 pixels;
+    214 DIP/MIP, 156 MIP/PIP, 64 MCPFirst/PIPFirst, 38 DIPFirst/PIPFirst, 17 MCPFirst/Radius, 10 Radius/Ulna, 26 other
+    pairs). All links: MCP/PIP at the MCP joint 1,250, MIP/PIP 914, Radius/Ulna 625, DIPFirst/PIPFirst 605, DIP/MIP 536,
+    MCPFirst/PIPFirst 295, MCPFirst/Radius 49, 68 other pairs. The smallest, the rare atlas pairs, a random sample and
+    12 of the 1-7 px links were viewed as composites, all continuous anatomy of one hand; an all-pairs edge-strip search
+    written separately for the third verification (2026-11-28) found 524 textured pixel-identical overlaps 1-7 px thick,
+    all among these links. Not linked: overlaps without a textured seed (flat background or saturated strips: a flat
+    window matches any flat window and says nothing about the exposure), overlaps under 64 pixels, and crops of one hand
+    whose boxes do not overlap (every case in the exposure_links docstring). Same-exposure links only join groups; they
+    never make crops
     copies or a label conflict (the crops show different bones). Copies: 15 byte-identical pairs and 498 copy links (7
     across atlases), forming 478 copy clusters of 2-3 crops (468 pairs, 10 triples; 966 crops): one exposure saved two or
     three times, often from a re-scaled radiograph with a slightly different box. Conflicts are judged on copy clusters: 6
     clusters (13 crops) hold one region under two atlases (5 Radius/Ulna, 1 DIPFirst/PIPFirst): dropped from every entry;
     108 clusters (217 crops) hold one bone under two grades of one atlas (94 one grade apart, 14 two grades): dropped from
-    that atlas's grade entry, kept in the joint entry. Groups: 4,140, of which 2,369 hold 2-10 crops (6,439 crops; a
-    thumb-and-wrist chain or a finger chain of one hand, doubled where a re-scaled copy of the radiograph is joined through
-    copy links) and 1,771 are single crops. The earlier long-hash / thumbnail tiers (146 clusters, 37 two-grade) missed 344
+    that atlas's grade entry, kept in the joint entry. Groups: 3,661, of which 2,367 hold 2-10 crops (6,916 crops; a
+    thumb-and-wrist chain or a finger chain of one hand, doubled where a re-scaled copy of the radiograph is joined
+    through copy links) and 1,294 are single crops. The earlier long-hash / thumbnail tiers (146 clusters, 37 two-grade)
+    missed 344
     copy pairs (re-scaled and re-cropped copies lie above long-hash 0.25) and linked 3 DIP pairs that are different
     exposures; they are retired. Crops of one hand whose boxes neither overlap nor connect through other crops (typically
-    the thumb-and-wrist chain and each finger) stay in separate groups, so MSV-ID on these entries is still somewhat
-    optimistic. Organizer scope (2026-10-19): official training material only (here: all of it)."
+    the thumb-and-wrist chain and each finger) stay in separate groups, and neighbouring crops overlap down to 1-7 px
+    strips, so no leak-free holdout exists: adapter_args.holdout_frac is 0 (2026-11-29), every record trains and these
+    entries give no MSV-ID items (a leaky holdout would only inflate internal practice scores; the reference-set dedup
+    protects the benchmark). Organizer scope (2026-10-19): official training material only (here: all of it)."
 tasks:
   - type: ungrounded_classification
     label_source: "the grade folder of each crop of atlas folder PIP, arthrosis/PIP/<grade>/ in arthrosis.zip (verified
@@ -259,8 +289,9 @@ adapter: custom                      # data_engine/adapters/custom/rus_chn.py (m
 adapter_args:
   status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/rus_chn.py; layout verified on arthrosis.zip: 8,210 members, all
     extracted, nine atlas folders with numeric grade folders, no split); regrouped 2026-11-28 with registration copy links
-    and same-exposure overlap links (split.notes)"
-  verified_counts: {"records": {"train": 1137, "holdout": 95}, "groups": {"train": 1078, "holdout": 90}, "1": {"train": 29, "holdout": 3}, "2": {"train": 9, "holdout": 1}, "3": {"train": 69, "holdout": 4}, "4": {"train": 217, "holdout": 23}, "5": {"train": 109, "holdout": 6}, "6": {"train": 182, "holdout": 13}, "7": {"train": 101, "holdout": 10}, "8": {"train": 62, "holdout": 4}, "9": {"train": 81, "holdout": 6}, "10": {"train": 41, "holdout": 2}, "11": {"train": 23, "holdout": 2}, "12": {"train": 214, "holdout": 21}}   # adapters.check / compact 2026-11-28
+    and same-exposure overlap links (split.notes); 2026-11-29: same-exposure links extended to overlaps 1-7 px thick
+    (edge-strip seeds) and holdout_frac 0 (split.notes)"
+  verified_counts: {"records": {"train": 1232}, "groups": {"train": 1161}, "1": {"train": 32}, "2": {"train": 10}, "3": {"train": 73}, "4": {"train": 240}, "5": {"train": 115}, "6": {"train": 195}, "7": {"train": 111}, "8": {"train": 66}, "9": {"train": 87}, "10": {"train": 43}, "11": {"train": 25}, "12": {"train": 235}}   # adapters.check / compact 2026-11-29
   mode: grade                        # label = the grade folder of atlas folder `atlas`
   atlas: PIP
   expected_grade_counts: {"1": 32, "2": 10, "3": 74, "4": 243, "5": 116, "6": 204, "7": 118, "8": 69, "9": 88, "10": 45, "11": 26, "12": 237}   # crops per grade folder of this atlas (member list 2026-11-28)
@@ -274,15 +305,15 @@ adapter_args:
     polish: {floor: 0.7, scale_steps_per_octave: 192, scale_half_steps: 6, shifts: [-0.5, -0.25, 0.0, 0.25, 0.5]}
     link: {bp_ncc: 0.95, raw_ncc: 0.98, overlap: 0.5}   # polished values; copies 0.979-1.0, other exposures <= 0.921 (both sides viewed)
     workers: 32                      # only when the cache is rebuilt (about 30 min at 40 workers for the 8,210 crops)
-  exposure:                          # same-exposure overlaps, grouping only (data_engine/adapters/custom/exposure_links.py), calibrated 2026-11-28 (adapter docstring)
-    k: 8                             # exact matching of k x k windows at native scale
+  exposure:                          # same-exposure overlaps, grouping only (data_engine/adapters/custom/exposure_links.py), calibrated 2026-11-28, edge strips 2026-11-29 (adapter docstring)
+    k: 8                             # exact matching of k x k windows at native scale, and of w x max(k, ceil(min_area / w)) edge strips for overlaps w < k px thick
     min_std: 3.0                     # flatter windows (grey levels) are not matched
-    max_run: 32                      # a window value shared by more windows is ignored
+    max_run: 32                      # a window value shared by more windows would be ignored; the adapter refuses to run if any was (none: at most 4)
     seed: 12345                      # hash multipliers
     min_equal: 0.99                  # share of the overlap's grey pixels that must be equal
-    min_area: 64                     # overlap pixels
-    workers: 16                      # only when <raw>/_derived/exposure_links.json is rebuilt (about 40 s at 32 workers)
-  holdout_frac: 0.08
+    min_area: 64                     # overlap pixels grey in both crops; also sets the edge-strip lengths
+    workers: 16                      # only when <raw>/_derived/exposure_links.json is rebuilt (47 s at 32 workers, 2026-11-29)
+  holdout_frac: 0                    # every record trains, no MSV-ID items: crops of one radiograph overlap down to 1-7 px strips or not at all and carry no radiograph id, so no leak-free holdout exists (split.notes; 2026-11-29)
   holdout_namespace: null            # no other registry entry holds these crops (GMAI-MMBench, OmniMedVQA, Med-MAT and GMAI-VL copies are not registered)
 size_gb: 0.148
 notes: "The 1,262 crops of the RUS-CHN PIP atlas (third or fifth proximal phalanx; README '第三和五近节指骨'), graded 1-12 by the uploader with the
@@ -290,4 +321,6 @@ notes: "The 1,262 crops of the RUS-CHN PIP atlas (third or fifth proximal phalan
   on the montages). Crops of the same bone saved twice under two grades are dropped (split.notes). Class balance follows
   the release (grade counts in adapter_args.expected_grade_counts). Registered on the user's approval of 2026-11-28 with the
   provenance caveat (license.needs_human). MMBU-source evidence: GMAI-MMBench, OmniMedVQA, Med-MAT and GMAI-VL-5.5M copies
-  (possible_source); hash-dedup against the reference sets before use (docs/compliance.md section 4)."
+  (possible_source); hash-dedup against the reference sets before use (docs/compliance.md section 4). Every record
+  trains (adapter_args.holdout_frac 0, 2026-11-29): crops of one radiograph overlap down to 1-7 px strips and carry no
+  radiograph id, so no leak-free holdout exists (split.notes); this entry gives no MSV-ID items."
