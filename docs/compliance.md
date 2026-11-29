@@ -77,7 +77,13 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   come from one group and share radiographs, but their splits were drawn independently, so a training image of one
   release can be a validation or test image of the other. If the releases store a shared radiograph at different
   framings, the match adds a crop-tolerant check, because whole-image hashes miss crops. Matching training items are
-  dropped as whole groups, and the RAM entries enter training only after that dedup.
+  dropped as whole groups, and the RAM entries enter training only after that dedup. Added 2026-11-29 (user approval):
+  CTPelvic1K re-annotates pelvic bones on scans from other public datasets, and its official validation and test cases
+  (`splits_final.pkl` fold 0) include scans that other training entries train on: 41 MSD Task10 imagesTr scans
+  (`msd_task10_colon`) and 14 KiTS19 training-range cases (`kits23_segmentation`, `kits23_histology`). Under the same
+  rule, its CERVIX sub-dataset's validation and test cases are excluded from `btcv_cervix_organs` wherever they are
+  BTCV-Cervix training subjects. These cases are excluded from those entries by case id (`training_exclude`, ids derived
+  from the split file); CTPelvic1K itself trains only on its official training split.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.
@@ -111,6 +117,9 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
     the abdomen part.
   - Only the 30 official training subjects (`RawData/Training`) are used. The 20 testing subjects and the
     training-to-testing registration data are never extracted. The use is disclosed.
+  - The organizers were asked to confirm this use (`docs/permission_emails_2026-11-28.md`, draft 1, sent 2026-11-28).
+    The user reported the same day that all of that day's requests had been approved, and on 2026-11-29 asked that this
+    be recorded here. The entry's `license.permission` cites the confirmation.
 - **Denylisted mirrors** are listed in `configs/denylist.yaml`.
 
 ## 6. Synthetic data and external APIs

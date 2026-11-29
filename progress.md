@@ -1586,3 +1586,12 @@
   - SegSperm fix (wjnm91p0o) and RUS-CHN fix round 4 (w0uevae45).
   - M&Ms (we9r93f8n): commit aa0c72c, gates and verify still to come.
   - HaN-Seg + LC25000 (wqr1epkcc).
+- 2026-11-29 19:40 USER: "yes to CTPelvic1K exclusion and the BTCV note". docs/compliance.md amended:
+  - Section 4: CTPelvic1K's official validation/test cases (splits_final.pkl fold 0) that other entries train on are
+    excluded from those entries by case id: 41 MSD Task10 imagesTr scans (msd_task10_colon) and 14 KiTS19 cases
+    (kits23_segmentation and kits23_histology, the same scans).
+    - Same rule for the CERVIX sub-dataset: its validation/test cases that are BTCV-Cervix training subjects are
+      excluded from btcv_cervix_organs. Coordinator application of the approved rule, reported to the user.
+  - Section 5: BTCV-Cervix records the organizers' confirmation. The user reported on 2026-11-28 that all of that
+    day's requests were approved.
+  - Implementation and independent verification: next workflow (training_exclude lists derived from the split file).
