@@ -11,6 +11,7 @@ Every other entry must be deduplicated exactly as before, byte for byte:
 The helpers above the tests use only the API that existed at 9e75e51, so the digest can be recomputed against that tree.
 """
 import hashlib
+import io
 import json
 from collections import Counter
 from dataclasses import dataclass, field
@@ -20,13 +21,39 @@ from typing import Callable
 import numpy as np
 import pytest
 from PIL import Image
+from scipy.ndimage import zoom
 
 from data_engine.decontam.hashing import hash_image
 from data_engine.decontam.index import Deduper, RefIndex, candidate_depad_rule, open_image
 from eval.harness_replica.images import pad_to_512
-from tests.test_dedup_dihedral import image, jpeg
 
 REGISTRY = Path(__file__).resolve().parents[1] / "data_engine" / "registry" / "datasets"
+
+
+# The fixture images (verbatim copies of tests/test_dedup_dihedral.py image() and jpeg() as of 9e75e51, kept here so
+# that DEFAULT_DIGEST depends on nothing outside this file and the code under test).
+def image(seed: int, size=(300, 220)) -> Image.Image:
+    """Smooth random texture (no symmetry) with a bright blob and an intensity ramp at random places / directions:
+    every dihedral transform changes it, and different seeds give unrelated images."""
+    rng = np.random.default_rng(seed)
+    w, h = size
+    tex = zoom(rng.random((h // 12 + 1, w // 12 + 1)), 12, order=3)[:h, :w]
+    yy, xx = np.mgrid[0:h, 0:w]
+    cx, cy = rng.uniform(0.15, 0.85) * w, rng.uniform(0.15, 0.85) * h
+    blob = ((xx - cx) ** 2 + (yy - cy) ** 2) < (min(w, h) * rng.uniform(0.08, 0.2)) ** 2
+    ang = rng.uniform(0, 2 * np.pi)
+    ramp = (np.cos(ang) * xx / w + np.sin(ang) * yy / h) * 60
+    a = np.clip(60 + 140 * tex + 60 * blob + ramp, 0, 255).astype(np.uint8)
+    return Image.fromarray(np.stack([a, a, (a * 0.8).astype(np.uint8)], -1))
+
+
+def jpeg(img: Image.Image, q: int = 85) -> Image.Image:
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, "JPEG", quality=q)
+    buf.seek(0)
+    return Image.open(buf).convert("RGB")
+
+
 MHSMA = ("mhsma_acrosome", "mhsma_head", "mhsma_tail", "mhsma_vacuole")
 # sha256 of _default_outputs on _default_fixture, computed with the tree of commit 9e75e51 (data_engine/ and eval/ as of
 # that commit; run 2026-11-28): the standard dedup path before the candidate variants existed.
