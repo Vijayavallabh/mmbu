@@ -1607,3 +1607,11 @@
       x2. The CERVIX ids are mapped to BTCV-Cervix subjects and wired after the manualreg merge.
   - Same policy for future overlap-prone datasets: holdout_frac 0 rather than repeated grouping rounds. Groups still
     drive whole-group reference dedup, so the best complete grouping is kept.
+- 2026-11-29 20:05 USER: "yes, include BTCV in the exclusion". The CERVIX validation/test cases of CTPelvic1K that are
+  BTCV-Cervix training subjects are excluded from btcv_cervix_organs (already worded in compliance section 4,
+  fe77e2a). They are wired after the manualreg merge, from the ids that workflow wjs6pzqh1 derives.
+  - The user asked for their remaining manual downloads. The list was given from a registry scan of approved entries
+    without a cache, plus round 3.
+    - User downloads: BUSI, SUN positive parts, 5K+ CT, Lizard (CoNIC), CORN-Pro (Zenodo access), and the round-3
+      Zenodo tiers. zenodo.org still answers the server 403 (2026-11-29 19:55).
+    - Server-side: EndoVis RSS/KBD (MEGA queue) and GynSurg (http, ftp.itec.aau.at).
