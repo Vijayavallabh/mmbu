@@ -88,11 +88,15 @@ license:
     organisers ask that this website be quoted when the data are used outside the challenge); planes, windows and crops made
     by us"
   generator: null                    # labels = clinical delineations by a radiation oncologist ('The delineations were used in clinical practice')
-  needs_human: "Decided (user ruling 2026-11-28; docs/compliance.md section 5). (1) Licence: none is stated; the training data
-    were released 'with access under the conditions of the data sponsors' and no conditions were ever published. Used as a
-    user-approved exception to the tier-C 'unclear terms' rule, for this dataset only (not the abdomen part, whose 13 organs
-    amos22_ct, flare22, totalsegmentator_ct and word_organs already cover). license.permission records that there is NO
-    written permission; the ledger row is stamped on the user's instruction ('proceed to use BTCV-Cervix'). (2) Access (user):
+  needs_human: "Decided (user ruling 2026-11-28; docs/compliance.md section 5; license.permission). (1) Licence: none is
+    stated; the training data were released 'with access under the conditions of the data sponsors' and no conditions were
+    ever published. Used as a user-approved exception to the tier-C 'unclear terms' rule, for this dataset only (not the
+    abdomen part, whose 13 organs amos22_ct, flare22, totalsegmentator_ct and word_organs already cover). The organizers
+    were asked to confirm this use (docs/permission_emails_2026-11-28.md, draft 1, sent by the user on 2026-11-28); the user
+    reported the same day that all of that day's requests had been approved ('All the mails requesting permission were
+    approved by them'), and on 2026-11-29 asked that this be recorded (docs/compliance.md section 5, amended 2026-11-29;
+    license.permission cites the confirmation; the organizers' reply itself is not in the repository). The ledger row is
+    stamped on the user's instruction ('proceed to use BTCV-Cervix') and re-stamped with this confirmation. (2) Access (user):
     join the challenge (team 3324903, open join) and download CervixRawData.zip version 2 only (source.download needs_human);
     if joining shows any data-use terms, send them before downloading. (3) Never downloaded, extracted or read: Cervix.zip and
     CervixRegData.zip (all data with the testing subjects, and the training-to-testing registrations) and anything under
@@ -107,7 +111,14 @@ license:
     uterus). (7) Orientation: the headers do not
     encode the patient position; the 27 prone training scans are turned 180 degrees about the long axis
     (adapter_args.prone_rotate_180, adapter docstring)."
-  permission: "no written permission; user-approved exception, docs/compliance.md section 5 (2026-11-28)"
+  permission: "User-approved exception to the tier-C 'unclear terms' rule (docs/compliance.md section 5, user ruling
+    2026-11-28), with the organizers' confirmation as docs/compliance.md section 5 records it (amended 2026-11-29): the
+    organizers were asked to confirm this use (docs/permission_emails_2026-11-28.md, draft 1, sent by the user on
+    2026-11-28: the 30 training subjects of CervixRawData.zip only, a model trained on 2D renderings of them, weights
+    released under CC BY-NC-SA 4.0 for non-commercial use, no redistribution of the data, citation and disclosure; it asked
+    whether this use is consistent with the data sponsors' conditions), and the user reported the same day that all of
+    that day's requests had been approved ('All the mails requesting permission were approved by them', 2026-11-28); on
+    2026-11-29 the user asked that this be recorded. The organizers' reply itself is not in the repository."
 split:
   official:
     train: "RawData/Training: 30 subjects, img/<id>-Image.nii.gz with label/<id>-Mask.nii.gz (Cervix page: 'Raw data are

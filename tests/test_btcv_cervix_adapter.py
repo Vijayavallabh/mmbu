@@ -163,7 +163,14 @@ def test_registry_entry():
     assert ENTRY["mmbu_source_risk"] == "possible_source" and "training_hold" not in ENTRY
     lic = ENTRY["license"]
     assert lic["tier"] == "C" and lic["commercial_ok"] is False
-    assert lic["permission"] == "no written permission; user-approved exception, docs/compliance.md section 5 (2026-11-28)"
+    perm = lic["permission"]                 # the organizers' confirmation as docs/compliance.md section 5 records it
+    for fact in ("User-approved exception to the tier-C 'unclear terms' rule (docs/compliance.md section 5",
+                 "docs/permission_emails_2026-11-28.md, draft 1, sent by the user on 2026-11-28",
+                 "the user reported the same day that all of that day's requests had been approved",
+                 "'All the mails requesting permission were approved by them', 2026-11-28",
+                 "on 2026-11-29 the user asked that this be recorded", "reply itself is not in the repository"):
+        assert fact in perm, fact
+    assert "no written permission" not in perm and "18:30" not in perm and "license.permission cites" in lic["needs_human"]
     refs = ENTRY["source"]["download"]
     assert [(r["method"], r["ref"], r["filename"]) for r in refs] == [("synapse", "syn3546986", "CervixRawData.zip")]
     assert refs[0]["bytes"] == 2187801904 and refs[0]["md5"] == "4ef26f4bc567dbb3041e955d18cd36a5"
@@ -175,7 +182,11 @@ def test_ledger_row_is_approved_on_the_user_instruction():
     assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-28"
     assert row["tier"] == "C" and row["permission"] == ENTRY["license"]["permission"]
     assert row["notes"] == ("approved in Claude Code session on user instruction (2026-11-28: 'proceed to use BTCV-Cervix'; "
-                            "user-approved exception to the tier-C unclear-terms rule, docs/compliance.md section 5)")
+                            "user-approved exception to the tier-C unclear-terms rule, docs/compliance.md section 5) | "
+                            "re-stamped in Claude Code session on the user's instruction of 2026-11-29 to record the "
+                            "organizers' confirmation (docs/compliance.md section 5; licence unchanged; license.permission "
+                            "now cites it: asked via docs/permission_emails_2026-11-28.md draft 1, all of that day's "
+                            "requests reported approved by the user on 2026-11-28)")
     assert_dataset_approved("btcv_cervix_organs")
 
 
