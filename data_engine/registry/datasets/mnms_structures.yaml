@@ -2,6 +2,10 @@
 # cardiac-structure segmentation label space. Written from primary sources only: https://www.ub.edu/mnms/ (home, data, download,
 # FAQ pages), the M&Ms Dataset Research Use Agreement PDF linked from the download form, and Campello et al., IEEE TMI 2021
 # (open-access PDF, CC BY 4.0). The data sit behind a request form; nothing was requested or downloaded. Accessed 2026-10-03.
+# 2026-11-28: training release downloaded with the organizers' approval; adapter written and checked on it
+# (data_engine/adapters/custom/mnms.py; adapter_args, split.notes, notes).
+# 2026-11-29: question.context no longer says 'on scanners from four different vendors' (a dataset-level fact; each
+# image comes from one scanner, and the training subjects are Siemens and Philips only); rendering note added (notes).
 id: mnms_structures
 name: "M&Ms: Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation Challenge (cardiac structures)"
 version: "STACOM-MICCAI 2020 challenge release (open dataset; 345 studies downloadable via form)"
@@ -35,9 +39,9 @@ split:
     test: "Testing: 160 studies (centre 1: 16, centre 6: 24, centre 2: 19, centre 3: 21, centre 4: 40, centre 5: 40) - never use"
   use: [train]                       # organizer ruling 2026-10-19: official validation splits are evaluation only
   group_key: patient_id
-  notes: "Train on the 150 annotated training studies only (organizer ruling 2026-10-19; Validation and Testing are never fetched). Earlier plan, superseded: Split counts from paper Table IV; one study per subject (375 studies from 375 participants). Use the 150 annotated training studies plus the annotated validation studies; carve our internal val by study (patient). The 25 unannotated vendor C training studies carry no masks. The open release covers all 345 Spanish and German studies (download page: 'total = 345 cases'), so it includes the official test studies: drop them using the official split assignment (folder or information-file column; verify after access) before any processing."
+  notes: "Train on the 150 annotated training studies only (organizer ruling 2026-10-19; Validation and Testing are never fetched). Verified 2026-11-28: the official split is the release folder: only OpenDataset/Training/Labeled (exactly the 150 annotated training studies) is on disk. The information CSV has no split column and also covers subjects outside Training/Labeled (validation and test), so the adapter keeps a row only when its External code names a training folder, decided on that field alone; other rows are never parsed further, stored or written. One study per subject (split counts from paper Table IV; the External code is the group). The holdout is core's group hash over subjects (17 of 150 at the default 0.08), the same subjects as mnms_pathology. Earlier plan, superseded: also use the annotated validation studies, and drop official test studies by their split assignment."
 tasks:
-  - {type: grounded_mask, label_source: "ground-truth label maps at the ED and ES frames (values 1 LV, 2 MYO, 3 RV), resliced to 2D short-axis slices"}
+  - {type: grounded_mask, label_source: "ground-truth label maps at the ED and ES frames named by the information CSV (values 1 LV, 2 MYO, 3 RV), cut along the acquisition slice axis (never resliced)"}
   - {type: grounded_box, label_source: "box around one structure's connected component on the rendered slice, derived from the label map"}
   - {type: detection, label_source: "structure boxes derived from the label map on the rendered slice; K<=10"}
 labels:
@@ -46,7 +50,7 @@ labels:
   - {native: "RV", target: "right ventricular cavity", renderings: ["RV", "right ventricle"], synonyms: ["right ventricular blood pool", "right ventricle cavity"], provenance: "https://www.ub.edu/mnms/data.html ('right ventricle (RV) blood pools'; label 3); https://doi.org/10.1109/TMI.2021.3090082 Sec. II-A"}
 question:
   options_name: "cardiac structure"
-  context: "A short-axis slice from a cine magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 tesla on scanners from four different vendors"
+  context: "A short-axis slice from a cine magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 tesla"
 metadata:
   medical_domain: [cardiology, radiology]
   modality: mri
@@ -57,14 +61,29 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "https://doi.org/10.1109/TMI.2021.3090082 Table III (centres 1-5 at 1.5 T: Siemens MAGNETOM Avanto, Philips Achieva x2, GE Signa Excite, Canon Vantage Orian; centre 6 Siemens MAGNETOM Skyra 3.0 T is the non-downloadable Canadian centre; slice thickness 9.2-10 mm) and Sec. II-A (short-axis views annotated at ED and ES); https://www.ub.edu/mnms/faq.html ('four dimensional short-axis cardiac MRI studies'); vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: nifti_seg
+adapter: custom                      # data_engine/adapters/custom/mnms.py (written 2026-11-28; serves mnms_pathology too). Not the generic nifti_seg planned before access: it cannot take each subject's ED/ES frame from the information CSV, and it reorients to RAS before slicing, which would cut the oblique short-axis stacks along the wrong axis
 adapter_args:
-  format: "4D short-axis NIfTI (x, y, z, t) with ground truth only at the ED and ES frames; ED/ES frame indices and per-study metadata in the dataset information spreadsheet shipped with the data (FAQ: 'This information is provided along with images in an Excel file')"
-  mask_values: {1: "LV", 2: "MYO", 3: "RV"}
-  axes: "slice along z (short-axis slice index) at t = ED and t = ES; never resample through-plane (about 10 mm slices)"
-  intensity: "mri: per-volume percentile windowing (vendor intensity ranges differ)"
-  split_from: "official split/vendor/centre columns of the dataset information file (verify column names after access)"
-  group_from: "study code (one study per subject)"
-  layout_evidence: "https://www.ub.edu/mnms/faq.html ('The images provided are four dimensional short-axis cardiac MRI studies with coordinates (x,y,z,t) in order, t being time. Additionally, annotations are provided for 150 studies for only two cardiac time frames, end-diastole (ED) and end-systole (ES).'); exact file names unverified (data behind the request form)"
-size_gb: null
-notes: "Label value order is the reverse of ACDC (M&Ms 1 = LV, 2 = MYO, 3 = RV; ACDC 1 = RV cavity, 2 = myocardium, 3 = LV cavity): never share a value map. Contours follow the ACDC SOP ('LV and RV cavities must be completely covered, with papillary muscles included'; 'RV must have a larger surface in end-diastole compared to end-systole and avoid the pulmonary artery'); clinical contours corrected by two annotators. Centre names differ between sources: the website lists 'Hospital de la Santa Creu i Sant Pau' where the paper's Table I lists 'Clinica Creu Blanca' (centre 5). Shares the download with mnms_pathology (download_group mnms). No overlap with ACDC patients (different hospitals)."
+  status: "WRITTEN 2026-11-28 (2,267 records from the 150 training subjects, all official_split train: train 2,017
+    (133 subjects) / holdout 250 (17 subjects, core group hash under download_group mnms, as mnms_pathology); ED 1,174
+    + ES 1,093 slices, 3-8 per frame (817 unlabelled slices beyond the contoured run skipped, 202 labelled slices over
+    max_slices left out); records per label train/holdout: LV 2,002/249, MYO 2,017/249, RV 1,622/202; boxes 2,251 /
+    2,268 / 1,824 (one per structure, except 2 slices with the myocardium in two pieces); label sets LV+MYO+RV 1,820,
+    LV+MYO 431 (206 basal-most and 141 apical-most slices of their frame, 84 others), MYO 12, MYO+RV 3 and RV 1 (all
+    apical-most); 406 myocardium and 4 LV components under box_min_area erased; detection_ok on all 2,267. Contact
+    sheet and per-subject review sheets checked 2026-11-28)"
+  mode: structures
+  root: OpenDataset
+  info_csv: "211230_M&Ms_Dataset_information_diagnosis_opendataset.csv"   # read by External code first: rows of non-training subjects are dropped on that field alone
+  expected_subjects: 150             # Training/Labeled folders on disk (75 vendor A centre 1, 50 + 25 vendor B centres 2 + 3)
+  frames: [ED, ES]                   # CSV ED / ES = 0-based t indices; on all 150 label maps exactly these two frames hold labels
+  mask_values: {1: "LV", 2: "MYO", 3: "RV"}   # data page; np.unique on all 150 maps gives {0, 1, 2, 3} only (6 uint8 maps store 0/85/170/255 with scl_slope 1/85); meaning checked on the maps (adapter docstring)
+  max_slices: 8                      # per frame, evenly spaced over the labelled slices with the basal-most and apical-most kept (3-13 labelled slices per frame, median 8; 126 of 300 frames have more than 8)
+  min_area: 30                       # labelled native px for a slice to qualify (smallest labelled slice: 58 px, so every labelled slice qualifies)
+  box_min_area: 16                   # native px, as acdc_structures; smaller components are erased first (406 of 2,876 myocardium components, 375 of them under 4 px; 4 LV, 0 RV)
+  display_min_side: 384              # as acdc_structures: integer upscale, e.g. 196 x 240 -> 392 x 480; vendor B 288-384 px stays native
+  display_max_side: 512
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # one window per frame volume over the voxels above its minimum (organ_slices / hvsmr2 convention)
+  test_guard: "Training/Unlabeled, Validation and Testing were never fetched; the adapter refuses any entry of OpenDataset/ other than the information CSV and Training/Labeled/<code>/ (exactly <code>_sa.nii.gz and <code>_sa_gt.nii.gz), and any subject count other than expected_subjects, before an image is opened"
+  layout_evidence: "OpenDataset/Training/Labeled/<code>/<code>_sa.nii.gz and <code>_sa_gt.nii.gz (150 x 2 files, 3,754,718,285 bytes) and the information CSV (14,139 bytes; columns '', External code, VendorName, Vendor, Centre, ED, ES, Age, Pathology, Sex, Height, Weight), read 2026-11-28. Cines float32 (x, y, z, t), 25 frames (vendor A) or 18-30 (vendor B), 5-16 slices of 5-10 mm, square in-plane pixels 0.98-1.63 mm; ground truth on the same grid (shape, zooms, affine), 144 float32 + 6 uint8 maps. Oblique headers (aff2axcodes LIP 70, PIR 53, PIL 15, LPS 12) whose in-plane axes all give a view from the apex: slices shown as data[:, :, z, t].T (ACDC display) are never mirrored, RV left of LV on the mid-ventricular ED slices of 149/150 subjects"
+size_gb: 3.75
+notes: "Label value order is the reverse of ACDC (M&Ms 1 = LV, 2 = MYO, 3 = RV; ACDC 1 = RV cavity, 2 = myocardium, 3 = LV cavity): never share a value map. Contours follow the ACDC SOP ('LV and RV cavities must be completely covered, with papillary muscles included'; 'RV must have a larger surface in end-diastole compared to end-systole and avoid the pulmonary artery'); clinical contours corrected by two annotators. Centre names differ between sources: the website lists 'Hospital de la Santa Creu i Sant Pau' where the paper's Table I lists 'Clinica Creu Blanca' (centre 5). Shares the download with mnms_pathology (download_group mnms). No overlap with ACDC patients (different hospitals). Read on the data (2026-11-28): the 150 training subjects are 75 Siemens (centre 1) and 75 Philips (centres 2 + 3) cines, all 1.5 T. The ED and ES frames come from the information CSV and are the only frames with labels. The short-axis view keeps the in-plane rotation of the scan planning: no reorientation. All slices are seen from the apex, so none is mirrored. Edge cases keep their partial label sets: the basal-most slice of a frame often has no RV contour (206 records; the ACDC SOP keeps the pulmonary artery out of the RV), and apical-most slices may hold the myocardium alone (12) or with the RV (3). One apical slice (J6K6P5, ED) holds only a 137-px RV contour. A few subjects lack the RV contour on basal slices that still show a right-heart chamber (e.g. L1Q9V8, Q3R9W7). Their label sets stay as annotated, because grounded tasks ask only about the outlined structures. Rendering (checked 2026-11-29 on the cached slices): the vendor A (Siemens) cines carry a strong surface-coil intensity bias (bright subcutaneous fat sets the upper percentile), so their blood pool renders darker than vendor B's: median LV value 82 vs 173 of 255, myocardium 26 vs 59. A per-slice window with the same percentiles barely changes this (LV 87 vs 178), so the per-volume window convention is kept and the vendor A slices stay dimmer but readable."
