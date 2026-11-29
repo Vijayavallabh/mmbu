@@ -1179,7 +1179,27 @@ svia:
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 segsperm:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (SegSperm.zip placed from jvv7/mmbu-user @ cf404990; --local checked bytes 28,704,325,
+    # sha256 339a66bd...): 1,333 file members (+ 18 folder entries), none encrypted, 1,191 deflated and 142 stored, every name
+    # safe; the archive's own README.txt (kept member, read on disk: 'The [test] folder contains 119 sperm images and 119
+    # segmentation masks (annotator GT1). The [test_small] folder
+    # contains 23 sperm images and 23 segmentation masks of head, tail and full sperm, manually prepared by 3 raters
+    # (annotators GT1, GT2, GT3). The [train] folder contains 432 sperm images and 432 segmentation masks (annotator GT1).'):
+    #   SegSperm/README.txt                                                             1 KEEP
+    #   SegSperm/train/images/<n>.png and SegSperm/train/GT1_full/<n>.png (n = 0..431)    864 KEEP (official training set;
+    #     names carry no video id)
+    #   SegSperm/test/images/ and SegSperm/test/GT1_full/ (119 + 119, '<video>_<frame>_<k>.png', 9 videos 194-202)  238 SKIP
+    #     (official test set)
+    #   SegSperm/test_small/{images,GT1_full,GT1_head,GT1_tail,GT2_full,GT2_head,GT2_tail,GT3_full,GT3_head,GT3_tail}/
+    #     (10 x 23)                                                                    230 SKIP (the 23 three-rater images,
+    #     the DataCite description's 'validation set'; all 23 names are test-set images, so they lie inside the test set)
+    # 865 keep / 468 skip, exactly the published counts; no member had to be re-classified, so the globs were left as written.
+    # Every skipped member is official test material (test/ or its three-rater subset test_small/): the '*test*' glob alone
+    # covers all 468. Extracted by --local 2026-11-28 03:35 (865 written; the files on disk equal the 865 'keep' rows in name
+    # and size, re-checked 07:40). No head or tail mask exists for any training image: the per-part masks (GT*_head /
+    # GT*_tail) are test_small members only, so the training masks are the first rater's binary full-sperm masks (registry
+    # segsperm_parts labels: one native, 'full sperm').
     # SegSperm (registry segsperm_parts; MOST Wiedzy doi:10.34808/6wm7-1159, CC BY-NC 4.0: the record page's 'License: CC
     # BY-NC' line, read 2026-11-27): the record page blocks automated clients, so the user downloads SegSperm.zip (28,704,325
     # bytes, shown as 27.4 MB; --local checks the bytes) in a browser into raw/segsperm/_downloads/ and runs --local. Official
@@ -2002,7 +2022,31 @@ digital_knee_xray:
     exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store", "Thumbs.db", "*/Thumbs.db"]
 ctpelvic1k:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members lists checked 2026-11-28 (the four files placed from jvv7/mmbu-user @ cf404990; --local checked bytes and md5 of
+    # each): 405 file members (plus one folder entry, CTPelvic1K_dataset6_data/, in the data tar; tar -tv), no README, OS
+    # metadata, link or other name; every member is '<folder>/dataset<k>_<case id>_{data,mask_4label}.nii.gz' with fixed-width ids:
+    #   CTPelvic1K_dataset6_data.tar.gz            CTPelvic1K_dataset6_data/dataset6_CLINIC_NNNN_data.nii.gz          103: 61 KEEP
+    #     (5,293,165,221 of 8,825,225,392 bytes) / 42 SKIP (the 21 validation + 21 test cases)
+    #   CTPelvic1K_dataset6_Anonymized_mask.tar.gz ipcai2021_dataset6_Anonymized/dataset6_CLINIC_NNNN_mask_4label.nii.gz  103: 61 KEEP
+    #     / 42 SKIP (same ids; the folder is not named like the archive, the CLINIC_NNNN globs still apply)
+    #   CTPelvic1K_dataset3_mask_mappingback.tar.gz CTPelvic1K_dataset3_mask_mappingback/dataset3_colon_NNN_mask_4label.nii.gz
+    #     155: 61 KEEP / 94 SKIP (31 validation, 31 test, 32 training cases that are MSD Task10 imagesTs)
+    #   CTPelvic1K_dataset4_mask_mappingback.tar.gz CTPelvic1K_dataset4_mask_mappingback/dataset4_case_NNNNN_mask_4label.nii.gz
+    #     44: 21 KEEP / 23 SKIP (9 validation, 9 test, 5 training cases above case_00209)
+    # Re-derived from the split file (scratchpad copy of splits_final.pkl, sha256 c34453c2... as registered; opcodes walked,
+    # nothing unpickled): folds 6, 3 and 4 equal the dataset-6, -3 and -4 parts of fold 0 (61/21/21, 93/31/31, 26/9/9), their
+    # train/val/test sets are disjoint, and the KEEP ids of each archive equal the train fold intersected with the source's
+    # official training split (MSD Task10 imagesTr: the 126 ids of the msd_task10_colon compact cache; KiTS19 case_00000-00209)
+    # = registry adapter_args.train_cases (61, 61, 21); no kept id matches any glob. Globs left as written. (A second,
+    # independent opcode walk of the same file reproduced every count and id set.) Extracted by --local 2026-11-28 07:44
+    # (61 + 61 + 61 + 21 written, each archive into its own folder; on disk equal to the 'keep' rows in name and size).
+    # Datasets 3 and 4 are extracted (82 training masks) but NOT used: their image volumes (MSD Task10 imagesTr, KiTS19) are
+    # not on disk (raw/msd_task10_colon RAW_RELEASED 2026-10-11, raw/kits23 RAW_RELEASED 2026-10-19; msd_task10_colon__work
+    # holds only rendered tumour slices), so the adapter reads the 61 CLINIC cases only (registry adapter_args.sources).
+    # The four archives were deleted from _downloads after compact --verify passed for ctpelvic1k_pelvic_bones (2026-11-28;
+    # 8.85 GB; .done, .members.txt, the index and the log kept; the cache was then rebuilt and re-verified on the extracted
+    # files): re-place them from jvv7/mmbu-user @ cf404990 before any --local rerun, which would otherwise log them deferred.
     # CTPelvic1K (registry ctpelvic1k_pelvic_bones), MANUAL-DROP group: zenodo.org answers this server with HTTP 403. A teammate
     # downloads exactly four files of record 4588403 from another network and places them, unrenamed, in
     # raw/ctpelvic1k/_downloads/: CTPelvic1K_dataset6_data.tar.gz (8,811,634,327 bytes), CTPelvic1K_dataset6_Anonymized_mask.tar.gz,

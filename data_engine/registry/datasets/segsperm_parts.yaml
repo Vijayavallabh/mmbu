@@ -9,8 +9,16 @@
 # 2026-11-27: license.evidence now quotes the record page itself (its licence line and JSON-LD, read 2026-11-27), the
 # manual ref declares the archive's bytes, and split.official.val states the validation rule (GT2* / GT3* images).
 # No image, mask or archive byte was downloaded.
+# Verified on the release 2026-11-28 (SegSperm.zip placed from the user's HF repo; member review in fetch_config
+# segsperm.extract; adapter data_engine/adapters/custom/segsperm.py): the training masks are the first rater's FULL-sperm masks
+# only (head and tail masks exist for the 23 test_small images, which are official test images), so the label space is one
+# native, 'full sperm' (labels, tasks); names carry no video id, so groups are near-duplicate clusters (split.notes). The id
+# keeps its registered name; licence and source blocks are unchanged.
+# 2026-11-29: byte-identical training frames are de-duplicated, and both copies are dropped when their masks differ
+# (adapter_args.copies); no holdout (adapter_args.holdout_frac 0, user decision relayed 2026-11-29: overlapping crops could
+# not be grouped reliably, split.notes). Licence and source blocks unchanged.
 id: segsperm_parts
-name: "SegSperm - grayscale frames from intracytoplasmic sperm injection videos: sperm head and tail masks"
+name: "SegSperm - grayscale frames from intracytoplasmic sperm injection videos: full-sperm masks"
 version: "MOST Wiedzy Open Research Data record (doi:10.34808/6wm7-1159, publisher Gdańsk University of Technology, DataCite
   registered 2023-02-28, publicationYear 2023): SegSperm.zip, 28,704,325 bytes (27.4 MB as shown on the record page on
   2026-11-27; no checksum published, so the sha256 is recorded at the --local step)"
@@ -69,44 +77,46 @@ split:
     test: "119 images from 9 videos ('the test set consists of 119 images from 9 videos'): never written (fetch_config
       segsperm.extract.exclude), never opened"
     val: "'23 images of sperm from the validation set were annotated by two more raters' (DataCite description). SPLIT RULE:
-      every image that carries the extra raters' masks (the GT2* / GT3* mask files of the second and third rater, naming to be
-      confirmed on the member list) belongs to the official validation subset and is never trained on: the adapter drops the
-      image itself and its first-rater masks, not only the GT2* / GT3* files (adapter_args.val_rule). The record does not say
-      whether the validation set lies inside the 432 training images or the 119 test images, so the rule applies either way.
-      Members named as validation in any spelling ('valid', 'Valid', 'VALID', 'val/', 'Val/', 'VAL'; fnmatch is
-      case-sensitive) are never written (fetch_config segsperm.extract.exclude). The GT2* / GT3* files are not excluded from
-      extraction because the adapter needs their names to find the validation images; their masks are never used"
+      every image that carries the extra raters' masks (GT2* / GT3*) is never trained on. Verified on the member list
+      2026-11-28: those masks (GT2_full/head/tail, GT3_full/head/tail) exist only in SegSperm/test_small/, whose 23 images all
+      carry official TEST names ('<video>_<frame>_<k>.png', videos 194-202, each also in SegSperm/test/), so the 'validation
+      set' lies inside the test set; test/ and test_small/ (468 members) were never extracted ('*test*' glob) and no training
+      image has a GT2* / GT3* mask (adapter_args.val_rule). Members named as validation in any spelling are never written
+      (fetch_config segsperm.extract.exclude)"
   use: [train]
-  group_key: video_id
-  notes: "Official split by video (40 training vs 9 test videos). If the file names carry the video id, group = video, so all
-    frames of an ICSI video take one side of core's group-hash holdout (holdout_frac 0.08, about 3 videos); otherwise group =
-    image joined into near-duplicate clusters (frames of one video look alike). Verify on the member list."
+  group_key: near_duplicate_cluster
+  notes: "Official split by video (40 training vs 9 test videos); the training names ('0.png' .. '431.png') carry no video id and
+    the frame numbers are shuffled, so the group is a near-duplicate cluster of frames (union-find over a whole-frame hash
+    link, a hash + thumbnail link and a masked background-correlation link that joins shifted crops of one field, over all
+    432 frames; adapter_args, calibrated on all pairs 2026-11-28): 35 groups, which hold the 411 records left after the
+    copy drops (adapter_args.copies). NO HOLDOUT (adapter_args.holdout_frac 0, user decision 2026-11-29): the frames are
+    512 px crops of larger video frames, and overlapping crops of the same video frames (shifts up to about 400 px, beyond
+    the shifted-crop link's 96 px) could not be grouped reliably; the 2026-11-28 verification found 9 of the 38 frames of
+    the former hash-order holdout (holdout_frac 0.08) overlapping training frames. So no holdout is kept: every record is
+    'train' and this entry gives no MSV-ID items. A holdout here would only have measured our own practice scores; the
+    official test split is never extracted, and the reference-set dedup, which drops whole groups, protects the benchmark."
 tasks:
   - type: grounded_mask
-    label_source: "the first rater's head and tail masks of a training image (DataCite description: 'binary ground truth masks
-      of full sperm'; 'The ground truth masks of each rater were split into head and tail part.'); mask format unverified"
+    label_source: "the first rater's binary full-sperm mask of a training image (SegSperm/train/GT1_full/<n>.png, L >= 128;
+      README.txt: 'The [train] folder contains 432 sperm images and 432 segmentation masks (annotator GT1)'); every sperm in
+      the frame is outlined"
   - type: grounded_box
-    label_source: "boxes of the connected components of the head or tail mask (one sperm part per box)"
+    label_source: "box of one 8-connected piece of the full-sperm mask (one sperm, or sperm whose outlines touch or cross);
+      no detection or counting task, because crossing sperm form one piece"
 labels:
-  - native: "head"
-    target: sperm head
-    renderings: [sperm head, head]
-    synonyms: []
-    field: "head part of the first rater's mask (file or value naming unverified)"
-    provenance: "DataCite doi:10.34808/6wm7-1159 description ('The ground truth masks of each rater were split into head and tail
-      part.'); Lewandowska et al. 2023 (PMID 37804777: 'segmentation of full sperm, which consists of the head and tail parts';
-      'Human raters agree more on the head than tail masks.')"
-  - native: "tail"
-    target: sperm tail
-    renderings: [sperm tail, tail, flagellum]
-    synonyms: [sperm flagellum]
-    field: "tail part of the first rater's mask (file or value naming unverified)"
-    provenance: "DataCite doi:10.34808/6wm7-1159 description ('split into head and tail part'; 'the segmentation of the
-      flagellum is much more challenging than the segmentation of the head'); Lewandowska et al. 2023 (PMID 37804777)"
+  - native: "full sperm"
+    target: sperm
+    renderings: [sperm, spermatozoon]
+    synonyms: [sperm cell, spermatozoa, full sperm]
+    field: "foreground (L >= 128) of the first rater's GT1_full mask"
+    provenance: "SegSperm.zip README.txt (kept member, read 2026-11-28): 'binary segmentation masks', 'segmentation masks of
+      head, tail and full sperm', and the training mask folder train/GT1_full/; DataCite doi:10.34808/6wm7-1159 description
+      ('551 gray images of resolution 512x512 pixels and associated binary ground truth masks of full sperm'); target and
+      renderings as for 'sperm' in svia_sperm_impurity and visem_tracking"
 question:
-  options_name: "sperm part"
-  context: "A 512 x 512 pixel grayscale frame from a light-microscopy video of human spermatozoa, recorded during an
-    intracytoplasmic sperm injection procedure"
+  options_name: "cell type"
+  context: "A 512 x 512 pixel grayscale frame from a light-microscopy video of a human semen sample, recorded during an in
+    vitro fertilization procedure"   # the class ('sperm') is not named (registry QA); the ICSI procedure is a form of IVF
 metadata:
   medical_domain: [andrology]
   modality: light microscopy
@@ -123,23 +133,40 @@ metadata:
     ground truth masks of full sperm'); PMID 37804777 (affiliations: Cameras and Algorithms Lab, Gdańsk University of
     Technology; Invicta Research and Development Center, Sopot). Domain andrology (MMBU paper Fig. 3c laboratory domains). Field
     values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/segsperm.py (module name = download_group) once the layout is known
+adapter: custom                      # data_engine/adapters/custom/segsperm.py (module name = download_group)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing was downloaded; archive layout, mask format (separate head and tail masks or
-    one label map) and file naming are unknown. Manual-drop group: extraction waits for the coordinator's member-list review"
-  rater: "first rater only (the one who annotated all 551 images); the second and third raters' masks of 23 images are never
-    records"
-  val_rule: "an image is official validation, and gives no record at all, if any GT2* or GT3* member (the second or third
-    rater's mask; naming to be confirmed on the member list) belongs to it; the adapter reads only those members' names, never
-    their masks, and reports the count (23 expected)"
-  group_from: "video id from the file name if present (verify), else image with near-duplicate merging"
-  holdout_frac: 0.08
+  status: "WRITTEN 2026-11-28 on the extracted training files (SegSperm/README.txt, train/images/<n>.png and
+    train/GT1_full/<n>.png, n = 0..431; layout, mask coding and grouping in the module docstring). 2026-11-29: copy drops
+    (copies) and no holdout (holdout_frac 0, split.notes)"
+  copies: "byte-identical training images (same md5) are copies of one frame. When their first-rater GT1_full label maps
+    are equal, the lowest file id is kept (skip:identical_copy for the others); when they differ, every copy is dropped
+    (skip:conflicting_mask_copy), because nothing tells which mask is right. Found from the data (image md5, then the label
+    maps compared), not from a list. On the release (2026-11-29): 11 byte-identical pairs; 10 with different masks (IoU
+    0.53-0.77, e.g. 10/364, 100/405, 133/375): 20 frames dropped; 56/367 with equal label maps (an L and an LA mask file):
+    367 dropped. 411 of 432 frames give records"
+  rater: "first rater only (GT1, the one who annotated all 551 images); the second and third raters' masks exist for the 23
+    test_small images only and were never extracted"
+  val_rule: "no training image carries a GT2* / GT3* mask: those masks are SegSperm/test_small/ members (23 test images), never
+    extracted; the adapter raises if test/ or test_small/ or any never_open path is below SegSperm/"
+  expected_images: 432
+  speck_area: 20                     # 8-connected mask pieces under 20 px are erased (one 11 px piece in 183.png)
+  box_min_area: 20
+  hash_max: 0.41                     # T1: long-hash distance alone
+  hash_mad: [0.45, 1.0]              # T2: long-hash distance and 64 x 64 thumbnail MAD together
+  bg_min: 0.45                       # T3: masked background NCC (128 px thumbnails, shifts <= bg_shift px, sperm dilated by bg_dilate px)
+  bg_shift: 24
+  bg_dilate: 12
+  holdout_frac: 0                    # no holdout (user decision 2026-11-29, split.notes): every record trains, no MSV-ID items
   never_open: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "*/Val/*", "Val/*", "*VAL*"]   # = fetch_config segsperm.extract.exclude without the OS-metadata globs
   holdout_namespace: null            # no other registry entry holds SegSperm frames (checked 2026-11-27)
 size_gb: 0.0287
-notes: "551 frames (432 train from 40 videos, 119 test from 9 videos) of ICSI procedure videos with full-sperm masks split into
-  head and tail; the only open head-plus-tail sperm segmentation set found by the batch-5 search. Uses the first rater's
-  masks of the 432 training frames, minus any official validation image (the images with GT2* / GT3* masks,
-  split.official.val). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv 2408.03361) or
-  OmniMedVQA (arXiv 2402.09181); hosted on MOST Wiedzy only. Tagged nc_hidden_only (non-commercial licence). Hash-dedup every
-  frame against the reference sets before use (compliance section 4)."
+notes: "551 frames (432 train from 40 videos, 119 test from 9 videos) of ICSI procedure videos with full-sperm masks; head and
+  tail masks were published for the 23 three-rater test images only, so this entry trains on the first rater's full-sperm
+  masks of the 432 training frames (one native, 'full sperm' -> sperm), mask-grounded and box-grounded. 21 of the 432 are
+  dropped as byte-identical copies (10 pairs whose two masks differ lose both frames; one pair with equal masks keeps the
+  lower file id; adapter_args.copies), so 411 records, 1,058 boxes. No holdout (holdout_frac 0, 2026-11-29): overlapping
+  512 px crops of the same video frames (shifts up to about 400 px) could not be grouped reliably, so every record trains
+  and no MSV-ID item comes from this entry (split.notes). Registered as the batch-5 head-plus-tail set; that label space is
+  not in the training release (verified 2026-11-28). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv
+  2408.03361) or OmniMedVQA (arXiv 2402.09181); hosted on MOST Wiedzy only. Tagged nc_hidden_only (non-commercial licence).
+  Hash-dedup every frame against the reference sets before use (compliance section 4)."
