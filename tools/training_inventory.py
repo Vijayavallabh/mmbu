@@ -95,8 +95,12 @@ Do not edit by hand.
   - `mmbu_dev` is the public MMBU dev set, read only by the quarantined builder.
   - The test-split sets guard against test overlap across training datasets: ChestX-Det test, NIH ChestX-ray14
     official test, Medical Segmentation Decathlon Task01 BrainTumour test, the ARCADE official test frames of both
-    objectives, syntax and stenosis (the two objectives re-export shared frames), and the IDRiD official testing images
-    of the segmentation and disease-grading parts (the two parts share photographs under different numbering).
+    objectives, syntax and stenosis (the two objectives re-export shared frames), the IDRiD official testing images
+    of the segmentation and disease-grading parts (the two parts share photographs under different numbering), the
+    Chile ear imagery database's official testing images (an audit found near-duplicate copies of them among its
+    training images), the official validation and test images of both RAM releases, RAM-W600 and RAM-H1200 (the
+    releases share radiographs with independently drawn splits), and the FETAL_PLANES_DB official test images (other
+    fetal ultrasound sets re-annotate FETAL_PLANES_DB images of both partitions under new file names).
 - **Hashes:** perceptual hashing with a 1023-bit long DCT hash plus near-exact pHash/dHash. The reference images also get
   de-padded and overlay-suppressed variants, and each of them in all 8 rotation/flip (dihedral) variants. Every training
   image is matched as stored and, when it has a padded border, also through its de-padded crop.
