@@ -47,14 +47,17 @@ structures: per frame (ED, ES), components of a class smaller than box_min_area 
     components across all labelled slices are specks, 375 of them under 4 px; 4 LV and no RV components fall under
     16 px), then the slices with >= min_area labelled pixels are candidates and at most max_slices of them are kept,
     evenly spaced with the first and last included, so the basal-most and apical-most labelled slices stay in.
-    Unlabelled slices (beyond the contoured run at the base and apex, 0-8 per frame) are never used: they can still show
+    Unlabelled slices (beyond the contoured run at the base and apex, 0-8 per frame, plus 6 gaps inside a run: D1M1S6 ED/ES
+    z5 and z8, H1I3W0 ED/ES z5) are never used: they can still show
     the heart (atria above the base, the apical tip), so they are not negatives. A slice lists only the structures left
     on it: basal slices without the RV and apical slices with myocardium only (or myocardium and RV) are kept as they
     are. Every remaining component gets a box (one per structure on nearly every slice); detection_ok when each listed
     structure has 1-10 boxes. Records carry frame, t, slice, sax_from_base (0 = basal-most labelled slice of the
     frame), vendor, centre and mri_window.
 pathology: labels = [the Pathology column mapped by label_values]. Codes in exclude_pathologies (Other: a catch-all, not
-    a diagnosis) are skipped; any other code that is neither a native nor mapped raises. Per frame in slices_per_frame,
+    a diagnosis) are skipped; then subjects of a centre in exclude_centres are skipped (stat skip:centre_excluded:<c>;
+    centre 3 since 2026-11-29: the CSV codes all 25 of its training subjects DCM, against the paper's Table II and the
+    preserved LVEF of their label maps); any other code that is neither a native nor mapped raises. Per frame in slices_per_frame,
     the mid-ventricular slices are those where LV, MYO and RV each keep >= min_area px after the speck erasure and the
     LV cavity is enclosed by myocardium (no LV pixel 4-adjacent to background or RV); the slices_per_frame[frame] of them
     closest to the middle of the frame's labelled run (base to apex) are kept. No mask is emitted.
@@ -380,6 +383,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         raise AdapterError("mnms: mask_values must name LV and MYO (mid-ventricular slice rule)")
     label_values = {str(k): v for k, v in (a.get("label_values") or {}).items()}
     exclude = {str(x) for x in a.get("exclude_pathologies") or []}
+    exclude_centres = {int(x) for x in a.get("exclude_centres") or []}
     if not ctx.usable("train"):                    # every subject is official train; decided before anything is listed
         return
     root = ctx.raw / a.get("root", ROOT)
@@ -408,6 +412,9 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             raw_label = row["Pathology"]
             if raw_label in exclude:
                 ctx.stats[f"skip:pathology_excluded:{raw_label}"] += 1
+                continue
+            if int(row["Centre"]) in exclude_centres:
+                ctx.stats[f"skip:centre_excluded:{int(row['Centre'])}"] += 1
                 continue
             label = label_values.get(raw_label, raw_label)
             if label not in natives:

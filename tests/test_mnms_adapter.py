@@ -222,6 +222,19 @@ def test_pathology_mid_ventricular_slices_labels_and_exclusion(tmp_path):
     assert m.central([2, 3, 6], 1, 4.0) == [3] and m.central([1, 2, 3], 2, 2.0) == [1, 2]
 
 
+def test_pathology_skips_excluded_centres(tmp_path):
+    subjects = dict(SUBJECTS)
+    subjects["D4E5F6"] = ("Philips", "B", "3", 4, 1, "NOR", False, True)          # a centre-3 subject with a real code
+    raw = make_raw(tmp_path, subjects)
+    recs, st = _run(raw, _entry(PATHO))
+    assert st["skip:centre_excluded:3"] == 1 and st["skip:pathology_excluded:Other"] == 1
+    assert {r["group"] for r in recs} == {"A1B2C3", "J1K2L3"}
+    recs, st = _run(raw, _entry(PATHO, exclude_centres=[]))
+    assert "D4E5F6" in {r["group"] for r in recs} and not st.get("skip:centre_excluded:3")
+    recs, st = _run(raw, _entry(STRUCT))                                     # structures never reads the column
+    assert "D4E5F6" in {r["group"] for r in recs}
+
+
 def test_both_entries_share_slice_pngs(tmp_path):
     raw = make_raw(tmp_path)
     s_recs, _ = _run(raw, _entry(STRUCT))
@@ -386,6 +399,7 @@ def test_registry_entries():
     assert {t["type"] for t in STRUCT["tasks"]} == {"grounded_mask", "grounded_box", "detection"}
     natives = {lab["native"]: lab for lab in PATHO["labels"]}
     assert "Other" not in natives and PATHO["adapter_args"]["exclude_pathologies"] == ["Other"]
+    assert PATHO["adapter_args"]["exclude_centres"] == [3] and "exclude_centres" not in STRUCT["adapter_args"]
     assert PATHO["adapter_args"]["label_values"] == {"NOR": "Healthy vol."} and "NOR" in natives["Healthy vol."]["renderings"]
     assert {"DCM", "HCM", "HHD", "ARV"} <= set(natives) and PATHO["adapter_args"]["slices_per_frame"] == {"ED": 2, "ES": 1}
     assert [t["type"] for t in PATHO["tasks"]] == ["ungrounded_classification"]

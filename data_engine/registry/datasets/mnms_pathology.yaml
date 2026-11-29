@@ -66,12 +66,12 @@ metadata:
   provenance: "https://doi.org/10.1109/TMI.2021.3090082 Tables II-IV (pathologies per centre; downloadable centres 1-5 scanned at 1.5 T on Siemens, Philips, GE and Canon systems) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/mnms.py (written 2026-11-28; serves mnms_structures too)
 adapter_args:
-  status: "WRITTEN 2026-11-28 (450 records = 3 mid-ventricular slices (2 ED + 1 ES) per training subject, all
-    official_split train: train 399 (133 subjects) / holdout 51 (17 subjects, the same as mnms_structures); records
-    (subjects) per label train/holdout: DCM 144/18 (48/6), HCM 123/24 (41/8), Healthy vol. 111/3 (37/1), ARV 18/6
-    (6/2), HHD 3/0 (1/0); AHS, IHD and LVNC have no training subject and no study is 'Other'; every frame has a
-    mid-ventricular slice; chosen slices lie at 0.33-0.75 of the labelled run from the base (median 0.5), 432 of 450
-    within 0.35-0.65. Contact sheet checked 2026-11-28)"
+  status: "WRITTEN 2026-11-28; centre 3 excluded 2026-11-29 (exclude_centres): 375 records = 3 mid-ventricular slices (2 ED
+    + 1 ES) per kept training subject (125 subjects of centres 1 and 2), all official_split train: train 330 / holdout 45
+    (the holdout subjects are a subset of mnms_structures' 17); records (subjects) per label train/holdout: DCM 75/12
+    (25/4), HCM 123/24 (41/8), Healthy vol. 111/3 (37/1), ARV 18/6 (6/2), HHD 3/0 (1/0); AHS, IHD and LVNC have no
+    training subject and no study is 'Other'. Before the exclusion (2026-11-28): 450 records, 150 subjects; contact
+    sheet checked 2026-11-28)"
   mode: pathology
   root: OpenDataset
   info_csv: "211230_M&Ms_Dataset_information_diagnosis_opendataset.csv"   # read by External code first: rows of non-training subjects are dropped on that field alone
@@ -81,6 +81,7 @@ adapter_args:
   label_from: "column 'Pathology' of the information CSV; training-subject codes: DCM 54, HCM 49, NOR 38, ARV 8, HHD 1 (read 2026-11-28). DCM, HCM, HHD and ARV are the Table II natives verbatim; NOR is the code of the healthy subjects, mapped to 'Healthy vol.' (label_values) and kept as a rendering"
   label_values: {NOR: "Healthy vol."}
   exclude_pathologies: [Other]       # a catch-all, not a diagnosis: its studies are skipped (none among the 150 training subjects) and it is not a label, so it never enters an option set
+  exclude_centres: [3]               # coordinator decision 2026-11-29 (verifier finding): the CSV codes all 25 centre-3 (Hamburg, Philips) training subjects DCM, but paper Table II gives centre 3 only 5 DCM of 51 studies and their label maps show preserved LVEF (0.56-0.71, median 0.64, 25/25 >= 0.55); the labels are likely wrong and perfectly tied to site and vendor (a shortcut), so these subjects are skipped here (mnms_structures keeps them: it does not use the Pathology column)
   mask_values: {1: "LV", 2: "MYO", 3: "RV"}   # only selects mid-ventricular slices (LV, MYO and RV each >= min_area px, LV cavity enclosed by myocardium); no mask is emitted
   min_area: 30
   box_min_area: 16                   # specks of a structure under this many native px are ignored when selecting slices
