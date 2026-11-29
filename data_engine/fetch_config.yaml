@@ -2326,7 +2326,27 @@ fractured_limbs_ct:
               "*.eps", "*.EPS", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 hanseg:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (HaN-Seg.zip placed from the user's Hugging Face mirror jvv7/mmbu-user @ 79b9c277,
+    # download_log 'hf_mirror_placement'; --local: 4,938,848,306 bytes = the registry figure, sha256 20226dd7... = the
+    # mirror's LFS sha256, md5 c3d3070de3034933a63031b73b9cf0fc = the checksum of HaN-Seg.zip in the Zenodo record API
+    # (zenodo.org/api/records/7442914, read 2026-11-28 through a web fetch, since zenodo.org refuses this server; md5sum
+    # here)). 1,347 file members, 5,146,597,764 bytes, no directory entry, link or '..' path:
+    #   HaN-Seg/README.md, HaN-Seg/LICENSE.txt                                                       2 KEEP (documentation)
+    #   HaN-Seg/set_1/OAR_data.csv (per-case OAR availability 1 / 0.5 / 0), set_1/patient_data.csv     2 KEEP (tables)
+    #   HaN-Seg/set_1/case_NN/case_NN_IMG_CT.nrrd, case_NN_IMG_MR_T1.nrrd and case_NN_OAR_<name>.seg.nrrd for the 30
+    #     registry natives, NN = 01-42 (42 x 32 files; case_19 has no OpticChiasm mask, 31)               1,343 KEEP
+    # Every member name was matched against that pattern (folder and file case numbers agree) and none holds a split word
+    # (test, val, valid, eval): 1,347 keep / 0 skip, no glob needed narrowing. The README describes exactly this tree ('42
+    # patients', set_1 only); Set 2 (the 14 hidden test cases) is not in the archive. LICENSE.txt is the CC BY-NC-ND 4.0
+    # text (as the Zenodo record and the ledger); the README's License line says CC BY-ND 4.0. The MR volumes are kept
+    # on disk but never read (registry adapter_args.images).
+    # Re-checked 2026-11-29 when the build resumed: the member list against a strict name pattern (1,347 keep), the 1,347
+    # extracted files against the list (names and bytes), the md5 (md5sum) and the Zenodo record API (bytes, md5) again.
+    # HaN-Seg.zip was deleted after compact --verify (download_log 'archive_deleted', 2026-11-29); .done, .members.txt,
+    # .manual_index.json and the log stay. Re-checked 2026-11-30 (second resume): the member list against a strict name
+    # pattern, the extracted tree against the list (1,347 files, names and bytes, no link, nothing extra), and the Zenodo
+    # record API again (4,938,848,306 bytes, md5 c3d3070d... = the md5 logged at deletion).
     # HaN-Seg (registry hanseg_ct; ledger approved 2026-11-28 with the organizers' written permission, commit 58b91b7).
     # Drop: HaN-Seg.zip from https://zenodo.org/records/7442914 (the registry ref; 4,938,848,306 bytes per its note), unopened,
     # into raw/hanseg/_downloads/. zenodo.org answers this server with HTTP 403 (rechecked 2026-11-28), so a person downloads
