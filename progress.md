@@ -1595,3 +1595,15 @@
   - Section 5: BTCV-Cervix records the organizers' confirmation. The user reported on 2026-11-28 that all of that
     day's requests were approved.
   - Implementation and independent verification: next workflow (training_exclude lists derived from the split file).
+- 2026-11-29 19:50 USER (relayed side-agent note): the RUS-CHN and SegSperm overlap failures touch only our internal
+  MSV-ID holdouts, and each fix round costs about 0.5M agent tokens. Decision: those entries get holdout_frac 0 (no
+  MSV-ID items, as cellcognition_*), instead of more overlap-grouping rounds.
+  - Fix rounds wjnm91p0o (SegSperm) and w0uevae45 (RUS-CHN round 4) stopped.
+  - Workflow wjs6pzqh1, each part independently verified (light: no overlap hunting where no holdout exists):
+    - SegSperm: holdout 0, plus the conflicting-mask drop.
+    - RUS-CHN x10: holdout 0, plus the five missing requests added to the disclosure, manual_downloads rows 11/12
+      from registry-v1, and the BTCV permission text (re-stamp). BTCV keeps its holdout.
+    - CTPelvic1K: val/test exclusion lists, derived from splits_final.pkl, wired into msd_task10_colon and kits23
+      x2. The CERVIX ids are mapped to BTCV-Cervix subjects and wired after the manualreg merge.
+  - Same policy for future overlap-prone datasets: holdout_frac 0 rather than repeated grouping rounds. Groups still
+    drive whole-group reference dedup, so the best complete grouping is kept.
