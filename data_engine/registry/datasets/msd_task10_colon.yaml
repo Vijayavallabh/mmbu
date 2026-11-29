@@ -65,5 +65,13 @@ adapter_args:
   shared_scans: "2026-10-11, imagesTr only: no MSD Task03/07/08/09 training volume shares a colon volume's shape and affine (the affines are generic: z origin 0, x/y from the pixel spacing), so no colon scan is duplicated there; no two colon volumes share one either"
   apple_double: "the tar carries macOS '._*' resource-fork members (./._Task10_Colon, ._dataset.json, ._imagesTr, ._imagesTs, ._labelsTr and a '._colon_NNN.nii.gz' twin of every volume); the colon_* glob skips them"
   layout_evidence: "Official tar member headers and dataset.json read 2026-10-03 (training entries {'image': './imagesTr/colon_219.nii.gz', 'label': './labelsTr/colon_219.nii.gz'}, test entries './imagesTs/colon_198.nii.gz'); https://arxiv.org/abs/1902.09063 (Data Records). Extracted tree 2026-10-04: imagesTr 126, labelsTr 126, imagesTs 64 volumes, matching dataset.json 'training'/'test'"
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-29); the compact cache stays as it is
+  ids_file: ctpelvic1k_eval_overlap.json
+  pattern: "(?<![A-Za-z0-9])colon_\\d{3}(?!\\d)"
+  since: "2026-11-29"
+  reason: "docs/compliance.md section 4 (amended 2026-11-29, user approval): CTPelvic1K (ctpelvic1k_pelvic_bones) re-annotates
+    pelvic bones on MSD Task10 scans, and 41 of this entry's 126 imagesTr cases are CTPelvic1K official validation or test
+    cases (splits_final.pkl fold 0, sub-dataset 3 MSD_T10). Their record groups (whole cases) are dropped at shard build. List
+    and derivation: data_engine/fetch_lists/ctpelvic1k_eval_overlap.py (part msd_task10_colon)."
 size_gb: 6.24
 notes: "Many scans came from outside institutions ('the scan protocols varied widely'), so expect heterogeneous noise, slice thickness and contrast timing. The tumour was 'manually segmented using ITK Snap ... by an expert radiologist in body imaging'. The challenge paper calls this task hard because of 'heterogeneous appearance, and the annotation difficulties'. CT values are in Hounsfield units (unscaled)."
