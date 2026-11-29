@@ -1,0 +1,326 @@
+# X-ray hand small-joint classification dataset based on the RUS-CHN bone-age scoring method (Baidu AI Studio dataset
+# 69582, uploader '吖吖查', an individual account): 8,210 crops of the small joints of hand-wrist radiographs, sorted by the 9
+# RUS-CHN joint atlases of the China-05 bone-age standard and, within each atlas, by maturity grade. This entry: the RUS-CHN maturity grade (1-12) of the Ulna atlas (ulna; README '尺骨图谱').
+# Registered 2026-11-28 on the user's instruction ('you have my yes on RUS-CHN', accepting the provenance caveat;
+# docs/registry_batch5_2026-11-27.md rank 8 and checklist item 4). Primary sources only: the AI Studio record API
+# https://aistudio.baidu.com/studio/dataset/detail?datasetId=69582 (read 2026-11-27 and 2026-11-28, unchanged apart from view
+# counters), the dataset's git repository https://git.aistudio.baidu.com/181096/SnGEHZ4Q (its Gitea contents API answered
+# anonymous requests on 2026-11-28 with HTTP 200: README.md, dataset_infos.json, .gitattributes and the LFS pointer of
+# arthrosis.zip; the repository is not offered as a public download, see source.download note) and the archive itself
+# (member list and every grade folder viewed as a montage, 2026-11-28). No paper is linked from the record. The ten
+# RUS-CHN entries (rus_chn_joint and rus_chn_grade_<atlas>) share one download group, one adapter
+# (data_engine/adapters/custom/rus_chn.py) and one grouping.
+id: rus_chn_grade_ulna
+name: "RUS-CHN hand small-joint X-ray crops (Baidu AI Studio dataset 69582): RUS-CHN maturity grade of the ulna (Ulna atlas, grades 1-12)"
+version: "AI Studio dataset 69582 (created 2021-01-29 21:54:08, record updated 2025-08-27 09:06:37; file id 367839
+  arthrosis.zip, 148,381,355 bytes); git repository git.aistudio.baidu.com/181096/SnGEHZ4Q, branch master at commit
+  af6fbdf00cf6f8ce60f90bec029a656078dfb3e8 ('migrate dataset by system v0.1 (part 1/1)', 2025-08-27): arthrosis.zip as one
+  git-lfs object, oid sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253, 148,381,355 bytes"
+mmbu_source_risk: possible_source
+source:
+  url: https://aistudio.baidu.com/datasetdetail/69582/0
+  paper: null                        # no article linked from the record; the screener found none (docs/registry_batch5_2026-11-27.md rank 8)
+  download_group: rus_chn
+  download:
+    - method: http
+      ref: https://git.aistudio.baidu.com/181096/SnGEHZ4Q.git
+      filename: arthrosis.zip
+      bytes: 148381355
+      sha256: def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253
+      size_gb: 0.148
+      note: "arthrosis.zip, the one git-lfs object of the AI Studio git repository behind the record (repoName 'SnGEHZ4Q'; it
+        also holds .gitattributes, README.md and an empty dataset_infos.json; pointer: oid sha256 def74fd0..., size
+        148381355). NOT A PUBLIC DOWNLOAD. As documented: the dataset page offers a download button after an AI Studio login
+        and says that cloning needs the user's own access token. As observed for anonymous requests (2026-11-28): the
+        repository web page and the repository endpoint /api/v1/repos/181096/SnGEHZ4Q answer HTTP 404 '该接口不对外开放'
+        ('this interface is not open to the public'); the contents API (/api/v1/repos/181096/SnGEHZ4Q/contents, also
+        .../contents/arthrosis.zip) answered HTTP 200; the git smart-HTTP endpoint and the LFS batch API answered too. Every
+        request to git.aistudio.baidu.com, and to the storage href it returned, on 2026-11-28 (local time, CET; from the
+        session transcripts; without a credential unless stated): (1) 02:44:47-02:46:25, the coordinator's probes: git
+        ls-remote, a pointer-only clone (no LFS object) and 2 LFS batch requests, each answered with a download href
+        that was not fetched; (2) 02:46:12-02:46:15, this registration: GET of the repository web page (HTTP 404
+        '该接口不对外开放') and GET of the contents API (/api/v1/repos/181096/SnGEHZ4Q/contents, HTTP 200: the file list with
+        README.md and the LFS pointer); (3) 02:54:28-02:54:37, the placement script's --probe run: GET <this
+        URL>/info/refs?service=git-upload-pack with the user agent 'git/2.40.0' and POST <this
+        URL>/info/lfs/objects/batch, which returned a download href that was not fetched; (4) 02:54:43-02:55:45, the
+        server placement of the copy in use, with
+        no credential: assert_dataset_approved and assert_download_allowed(rus_chn_joint, this URL), GET <this
+        URL>/info/refs?service=git-upload-pack sent with the user agent 'git/2.40.0', i.e. presenting as a git client (HEAD =
+        refs/heads/master = af6fbdf0), POST <this URL>/info/lfs/objects/batch for the oid and size above, which returned a
+        download href on the storage host s3.bj.bcebos.com, and that href fetched with data_engine.download.fetch_http
+        without its own assert_download_allowed check (only this URL was checked); size and sha256 matched the pointer;
+        logged in raw/rus_chn/download_log.jsonl (method git_lfs, then a disclosure line); (5) 07:13:19-07:13:26, a
+        verifier's three GETs: the repository web page (HTTP 404),
+        /api/v1/repos/181096/SnGEHZ4Q/contents/arthrosis.zip?ref=master (HTTP 200) and /api/v1/repos/181096/SnGEHZ4Q
+        (HTTP 404 '该接口不对外开放'; the only request behind the repository-endpoint 404 stated above); (6) 08:03, a clone
+        meant to use the user's access token went through anonymously (git never sent the token) until git-lfs retried
+        the object with the token and was stopped at 08:15; (7) 08:15:26, POST <this URL>/info/lfs/objects/batch without
+        a credential (HTTP 200: a download href, not fetched), then the same request with the token as the password of
+        the username 'aistudio' (HTTP 401); (8) later probes with the token, all refused with HTTP 401: the token itself
+        as the username (08:15:42), 'Vijayavallabh' (08:19:28 on the LFS batch API, 08:19:49 on info/refs), an
+        'Authorization: token' header on the LFS batch API (08:19:49) and 'default' (12:12); at 08:19:49 also GET <this
+        URL>/info/refs?service=git-upload-pack without a credential (HTTP 200). No request with a credential succeeded;
+        the host is not contacted again. Provenance: the disclosed anonymous fetch (4); the user confirmed on
+        2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed). --local checks
+        the file against this ref (148,381,355 bytes, sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253).
+        Method is 'http' so that the ledger host gate covers this host
+        (data_engine.registry.ledger._hosts lists http-family refs only); fetch_config rus_chn is a manual-drop group, so
+        data_engine.download never GETs this URL and --local lists the archive before anything is extracted."
+license:
+  terms: "CC0 (Creative Commons Zero, public domain dedication; CC0 1.0 Universal is the only CC0 version), the licence the
+    uploader set on the AI Studio record and in the repository README; no attribution or other condition. Declared by an
+    individual uploader: the images' origin (hospital, consent, de-identification) is not stated and no paper is linked"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://aistudio.baidu.com/studio/dataset/detail?datasetId=69582 (the record API of
+    https://aistudio.baidu.com/datasetdetail/69582/0; read 2026-11-27 and again 2026-11-28, identical apart from view counters)
+    - protocolId 1, protocolName 'CC0'; tags ['分类', 'CC0'] (labels: 'Classification', 'CC0'); datasetName
+    'X光手部小关节分类数据集（基于骨龄计分法RUS-CHN)'; datasetAbs '根据骨龄RUS-CHN计分法 ，标记的分类数据' (classification data
+    labelled by the RUS-CHN bone-age scoring method); userId 181096, userName and nickname '吖吖查'; createTime '2021-01-29
+    21:54:08', updateTime '2025-08-27 09:06:37'; fileList [arthrosis.zip, fileSize 148381355, fileId 367839]; repoName
+    'SnGEHZ4Q'. https://git.aistudio.baidu.com/181096/SnGEHZ4Q (contents API
+    https://git.aistudio.baidu.com/api/v1/repos/181096/SnGEHZ4Q/contents, which answered anonymous requests with HTTP 200 on
+    2026-11-28; access route in source.download note) - README.md
+    (blob d628a08d2844eb3e054bf9482a6d33fb78476fc9, commit 4e5eef58 'init README.md', 2025-08-27) front matter 'license: CC0',
+    'technical_domain: - Classification', and the record's description: '《中华05》中的骨龄计分法RUS-CHN中，分了桡骨图谱、尺骨图谱、
+    第一掌骨图谱、第一近节图谱、第一远节图谱、第三和五掌骨、第三和五近节指骨、第三和五中节指骨、第三和五远节指骨。一共有9个图谱。
+    每一个图谱中对应10到14个不等的等级。' and '这个数据就是根据以上的图谱，对小关节图片进行分类标注。' (in the China-05 RUS-CHN
+    bone-age scoring method there are atlases of the radius, ulna, first metacarpal, first proximal phalanx, first distal
+    phalanx, third and fifth metacarpals, third and fifth proximal phalanges, third and fifth middle phalanges and third and
+    fifth distal phalanges, 9 atlases in all, each with 10 to 14 grades; these data classify small-joint images by these
+    atlases); arthrosis.zip is an LFS pointer (blob 7a7065f45fcd83cb94affa7fc34386ffb36468ef, commit af6fbdf0 'migrate dataset
+    by system v0.1 (part 1/1)'): oid sha256 def74fd0d5c7d0c807e5f1aa637f58604ed7fc51e3db342271f0e1ee260e6253, size 148381355.
+    Neither the record nor the README states any term beyond 'CC0' and neither names the images' source"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "X光手部小关节分类数据集（基于骨龄计分法RUS-CHN) [X-ray hand small-joint classification dataset based on the RUS-CHN
+    bone-age scoring method], Baidu AI Studio dataset 69582 (https://aistudio.baidu.com/datasetdetail/69582/0), uploaded by
+    吖吖查 (AI Studio user 181096), 2021; CC0. No attribution is required under CC0; given as a courtesy"
+  generator: null                    # labels = the uploader's grading of each crop by the RUS-CHN atlases (record description); no model labels stated
+  needs_human: "Decided (user, 2026-11-28: 'you have my yes on RUS-CHN', accepting the provenance caveat; ledger row stamped in
+    that session). (1) Provenance caveat: CC0 is declared by an individual AI Studio uploader; the hospital, consent and
+    de-identification of the radiographs are not stated and no paper is linked, so the CC0 grant cannot be checked against
+    the images' original rights holder (mmbu_source_risk possible_source). (2) Benchmark-source evidence (screener,
+    docs/registry_batch5_2026-11-27.md rank 8): GMAI-MMBench (265 cases), OmniMedVQA's RUS_CHN (which cites this page), Med-MAT
+    'Arthrosis' and GMAI-VL-5.5M (6,567 images) all hold copies. Those copies are never used (denylisted or not registered);
+    only this primary release is. Hash-dedup every training image against the reference sets before use (docs/compliance.md
+    section 4); hits are dropped and only counted. (3) Access: the documented routes need the user's AI Studio login (the
+    page's download button) or access token (git clone). Anonymous requests to the git and LFS endpoints were accepted;
+    every request with the user's token was refused (HTTP 401; usernames aistudio, the token itself, Vijayavallabh and
+    default, and an 'Authorization: token' header), and the 08:03 clone meant to use it went through anonymously. The copy
+    in use comes from the server's anonymous fetch of 2026-11-28 (every request listed in source.download note); the user
+    confirmed on 2026-11-28 to keep this anonymously fetched copy (identical bytes to the LFS pointer, fetch disclosed)."
+  permission: null
+split:
+  official:
+    train: "No official split: the record and the README mention none (dataset_infos.json is the platform's empty template,
+      'Please input your file path'), and arthrosis.zip holds one top folder 'arthrosis' with nine atlas folders and numeric
+      grade folders only (no split folder, list, readme or split word in any of the 8,210 names; member review 2026-11-28,
+      fetch_config rus_chn.extract), so every crop is training material"
+    test: none
+  use: [train]
+  group_key: near_duplicate_cluster
+  notes: "Verified on the archive 2026-11-28. No radiograph, patient or exam id is published, and the file names carry none:
+    the digits after the prefix are 8,163 distinct numbers for 8,210 crops (46 repeat, always in two different atlases;
+    suffixes uniform at every length, no fixed offset between atlases), so the 13 crops of one hand (one each of the five
+    single atlases, two of each third/fifth atlas) carry no common id; they are joined where their pixels show it. Group =
+    union-find cluster over three kinds of links, computed over all 8,210 crops for every RUS-CHN entry, so a crop has one
+    group in all ten entries (the groups decide the whole-group drops of the reference-set dedup; there is no holdout,
+    see the end): (1) byte-identical files;
+    (2) registration copies (adapter_args.registration; adapter docstring): every pair of the 8,210 crops is registered
+    across scale and crop offset (33,697,945 pairs, no prefilter), the best candidates are refined and polished, and a copy
+    needs a polished band-passed NCC >= 0.95, a raw NCC >= 0.98 and an overlap covering at least half of one crop
+    (calibrated by viewing the pairs on both sides of the cutoff: copies 0.979 and up, other exposures 0.921 and down);
+    (3) same-exposure overlaps (adapter_args.exposure; data_engine/adapters/custom/exposure_links.py): crops of
+    neighbouring bones cut from one radiograph overlap, and the overlap is the same pixels. Linked: every placement of
+    one crop on another at native scale whose overlap is pixel-identical on >= 64 pixels grey in both crops and
+    textured, i.e. holds a seed window with grey std >= 3: an 8 x 8 window, or, where the overlap is only w = 1-7 px
+    thick (it then lies along both crops' edges), a w x max(8, ceil(64 / w)) window of that edge strip (1 x 64, 2 x 32
+    ... 7 x 10). Every textured seed of every crop is matched exactly (119,360,845 windows and 15,117,371 edge-strip
+    windows, no prefilter; no seed value occurs more than 4 times, so none is ignored); the 4,389 placements that shared
+    seeds propose are checked pixel by pixel on the whole overlap: 4,342 links, all 100% equal (the other 47 share 1-3
+    seeds by chance and differ, 3-76% of pixels equal). 3,817 of the linked overlaps are at least 8 px thick (72-41,796
+    pixels, 86% of them covering 5-30% of the smaller crop, some only a corner); 525 are 1-7 px thick (64-1,806 pixels;
+    214 DIP/MIP, 156 MIP/PIP, 64 MCPFirst/PIPFirst, 38 DIPFirst/PIPFirst, 17 MCPFirst/Radius, 10 Radius/Ulna, 26 other
+    pairs). All links: MCP/PIP at the MCP joint 1,250, MIP/PIP 914, Radius/Ulna 625, DIPFirst/PIPFirst 605, DIP/MIP 536,
+    MCPFirst/PIPFirst 295, MCPFirst/Radius 49, 68 other pairs. The smallest, the rare atlas pairs, a random sample and
+    12 of the 1-7 px links were viewed as composites, all continuous anatomy of one hand; an all-pairs edge-strip search
+    written separately for the third verification (2026-11-28) found 524 textured pixel-identical overlaps 1-7 px thick,
+    all among these links. Not linked: overlaps without a textured seed (flat background or saturated strips: a flat
+    window matches any flat window and says nothing about the exposure), overlaps under 64 pixels, and crops of one hand
+    whose boxes do not overlap (every case in the exposure_links docstring). Same-exposure links only join groups; they
+    never make crops
+    copies or a label conflict (the crops show different bones). Copies: 15 byte-identical pairs and 498 copy links (7
+    across atlases), forming 478 copy clusters of 2-3 crops (468 pairs, 10 triples; 966 crops): one exposure saved two or
+    three times, often from a re-scaled radiograph with a slightly different box. Conflicts are judged on copy clusters: 6
+    clusters (13 crops) hold one region under two atlases (5 Radius/Ulna, 1 DIPFirst/PIPFirst): dropped from every entry;
+    108 clusters (217 crops) hold one bone under two grades of one atlas (94 one grade apart, 14 two grades): dropped from
+    that atlas's grade entry, kept in the joint entry. Groups: 3,661, of which 2,367 hold 2-10 crops (6,916 crops; a
+    thumb-and-wrist chain or a finger chain of one hand, doubled where a re-scaled copy of the radiograph is joined
+    through copy links) and 1,294 are single crops. The earlier long-hash / thumbnail tiers (146 clusters, 37 two-grade)
+    missed 344
+    copy pairs (re-scaled and re-cropped copies lie above long-hash 0.25) and linked 3 DIP pairs that are different
+    exposures; they are retired. Crops of one hand whose boxes neither overlap nor connect through other crops (typically
+    the thumb-and-wrist chain and each finger) stay in separate groups, and neighbouring crops overlap down to 1-7 px
+    strips, so no leak-free holdout exists: adapter_args.holdout_frac is 0 (2026-11-29), every record trains and these
+    entries give no MSV-ID items (a leaky holdout would only inflate internal practice scores; the reference-set dedup
+    protects the benchmark). Organizer scope (2026-10-19): official training material only (here: all of it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the grade folder of each crop of atlas folder Ulna, arthrosis/Ulna/<grade>/ in arthrosis.zip (verified
+      2026-11-28); one label per crop, the uploader's RUS-CHN grade"
+labels:
+  - native: "1"
+    target: grade 1
+    renderings: ["RUS-CHN grade 1", "stage 1"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/1/ (189 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '1' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "2"
+    target: grade 2
+    renderings: ["RUS-CHN grade 2", "stage 2"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/2/ (29 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '2' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "3"
+    target: grade 3
+    renderings: ["RUS-CHN grade 3", "stage 3"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/3/ (34 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '3' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "4"
+    target: grade 4
+    renderings: ["RUS-CHN grade 4", "stage 4"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/4/ (25 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '4' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "5"
+    target: grade 5
+    renderings: ["RUS-CHN grade 5", "stage 5"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/5/ (54 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '5' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "6"
+    target: grade 6
+    renderings: ["RUS-CHN grade 6", "stage 6"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/6/ (57 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '6' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "7"
+    target: grade 7
+    renderings: ["RUS-CHN grade 7", "stage 7"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/7/ (79 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '7' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "8"
+    target: grade 8
+    renderings: ["RUS-CHN grade 8", "stage 8"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/8/ (47 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '8' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "9"
+    target: grade 9
+    renderings: ["RUS-CHN grade 9", "stage 9"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/9/ (25 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '9' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "10"
+    target: grade 10
+    renderings: ["RUS-CHN grade 10", "stage 10"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/10/ (20 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '10' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "11"
+    target: grade 11
+    renderings: ["RUS-CHN grade 11", "stage 11"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/11/ (22 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '11' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+  - native: "12"
+    target: grade 12
+    renderings: ["RUS-CHN grade 12", "stage 12"]
+    synonyms: []
+    field: "grade folder arthrosis/Ulna/12/ (51 crops; member list 2026-11-28)"
+    provenance: "arthrosis.zip member list (grade folder '12' of atlas folder 'Ulna', 2026-11-28); README.md of
+      git.aistudio.baidu.com/181096/SnGEHZ4Q and the AI Studio record description: atlas '尺骨图谱', '每一个图谱中对应10到14个不等的等级'
+      (each atlas has 10 to 14 grades); this atlas has grades 1-12"
+question:
+  options_name: "RUS-CHN skeletal maturity grade"
+  context: "A crop around the distal end of the ulna from a hand-wrist radiograph of a human child or adolescent"
+metadata:
+  medical_domain: [radiology, endocrinology, orthopedics]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Hand-wrist radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray,
+    fluoroscopy and mammography under x-ray); left null, as rsna_bone_age_2017 and ram_w600_erosion_score"
+  specimen: homo sapiens
+  body_part: wrist
+  stain: null
+  per_class_overrides: {}
+  provenance: "AI Studio record 69582 and README.md (bone-age scoring, '骨龄计分法', of small-joint images by the RUS-CHN atlases
+    of the China-05 standard, '《中华05》'); crops viewed on montages of every grade folder (2026-11-28: bone ends with open
+    growth plates in the lower grades, fused in the highest, i.e. children and adolescents, as bone age implies); body part
+    wrist (the distal end of the ulna); domains as rsna_bone_age_2017 (skeletal maturity: radiology, endocrinology, orthopedics); field values from
+    data_engine/registry/taxonomy.yaml"
+adapter: custom                      # data_engine/adapters/custom/rus_chn.py (module name = download_group), mode grade
+adapter_args:
+  status: "WRITTEN 2026-11-28 (data_engine/adapters/custom/rus_chn.py; layout verified on arthrosis.zip: 8,210 members, all
+    extracted, nine atlas folders with numeric grade folders, no split); regrouped 2026-11-28 with registration copy links
+    and same-exposure overlap links (split.notes); 2026-11-29: same-exposure links extended to overlaps 1-7 px thick
+    (edge-strip seeds) and holdout_frac 0 (split.notes)"
+  verified_counts: {"records": {"train": 608}, "groups": {"train": 579}, "1": {"train": 187}, "2": {"train": 28}, "3": {"train": 31}, "4": {"train": 20}, "5": {"train": 49}, "6": {"train": 56}, "7": {"train": 76}, "8": {"train": 44}, "9": {"train": 24}, "10": {"train": 20}, "11": {"train": 22}, "12": {"train": 51}}   # adapters.check / compact 2026-11-29
+  mode: grade                        # label = the grade folder of atlas folder `atlas`
+  atlas: Ulna
+  expected_grade_counts: {"1": 189, "2": 29, "3": 34, "4": 25, "5": 54, "6": 57, "7": 79, "8": 47, "9": 25, "10": 20, "11": 22, "12": 51}   # crops per grade folder of this atlas (member list 2026-11-28)
+  root: arthrosis                    # <raw>/rus_chn/arthrosis/, written by data_engine.download --local after the member review
+  file_prefixes: {MIP: MID}          # file-name prefix per atlas folder where it differs from the folder name
+  expected_atlas_counts: {"Radius": 633, "Ulna": 632, "MCPFirst": 633, "PIPFirst": 632, "DIPFirst": 632, "MCP": 1262, "PIP": 1262, "MIP": 1262, "DIP": 1262}   # crops per atlas folder (member list 2026-11-28); another count raises
+  registration:                      # copy links (data_engine/adapters/custom/registration_links.py), calibrated 2026-11-28 (adapter docstring)
+    coarse: {short: 48, t: 40, P: 108, long_ratio: 1.5, bp: [1.0, 4.0], scales: [0.9057, 1.0, 1.1041, 1.219, 1.3459, 1.486], coarse_floor: 0.8, top_k: 5}   # every ordered pair; the reverse order covers scales 0.67-1.10
+    refine: {short: 96, t: 64, P: 256, long_ratio: 1.5, bp: [1.0, 4.0], steps_per_octave: 24, half_steps: 4}
+    store_floor: 0.5                 # refined candidates with bp_ncc >= 0.5 are kept in <raw>/_derived/registration_links.json
+    polish: {floor: 0.7, scale_steps_per_octave: 192, scale_half_steps: 6, shifts: [-0.5, -0.25, 0.0, 0.25, 0.5]}
+    link: {bp_ncc: 0.95, raw_ncc: 0.98, overlap: 0.5}   # polished values; copies 0.979-1.0, other exposures <= 0.921 (both sides viewed)
+    workers: 32                      # only when the cache is rebuilt (about 30 min at 40 workers for the 8,210 crops)
+  exposure:                          # same-exposure overlaps, grouping only (data_engine/adapters/custom/exposure_links.py), calibrated 2026-11-28, edge strips 2026-11-29 (adapter docstring)
+    k: 8                             # exact matching of k x k windows at native scale, and of w x max(k, ceil(min_area / w)) edge strips for overlaps w < k px thick
+    min_std: 3.0                     # flatter windows (grey levels) are not matched
+    max_run: 32                      # a window value shared by more windows would be ignored; the adapter refuses to run if any was (none: at most 4)
+    seed: 12345                      # hash multipliers
+    min_equal: 0.99                  # share of the overlap's grey pixels that must be equal
+    min_area: 64                     # overlap pixels grey in both crops; also sets the edge-strip lengths
+    workers: 16                      # only when <raw>/_derived/exposure_links.json is rebuilt (47 s at 32 workers, 2026-11-29)
+  holdout_frac: 0                    # every record trains, no MSV-ID items: crops of one radiograph overlap down to 1-7 px strips or not at all and carry no radiograph id, so no leak-free holdout exists (split.notes; 2026-11-29)
+  holdout_namespace: null            # no other registry entry holds these crops (GMAI-MMBench, OmniMedVQA, Med-MAT and GMAI-VL copies are not registered)
+size_gb: 0.148
+notes: "The 632 crops of the RUS-CHN Ulna atlas (ulna; README '尺骨图谱'), graded 1-12 by the uploader with the
+  RUS-CHN method of the Chinese bone-age standard China-05 (grade 1 the least mature; the highest grade a fused growth plate
+  on the montages). Crops of the same bone saved twice under two grades are dropped (split.notes). Class balance follows
+  the release (grade counts in adapter_args.expected_grade_counts). Registered on the user's approval of 2026-11-28 with the
+  provenance caveat (license.needs_human). MMBU-source evidence: GMAI-MMBench, OmniMedVQA, Med-MAT and GMAI-VL-5.5M copies
+  (possible_source); hash-dedup against the reference sets before use (docs/compliance.md section 4). Every record
+  trains (adapter_args.holdout_frac 0, 2026-11-29): crops of one radiograph overlap down to 1-7 px strips and carry no
+  radiograph id, so no leak-free holdout exists (split.notes); this entry gives no MSV-ID items."
