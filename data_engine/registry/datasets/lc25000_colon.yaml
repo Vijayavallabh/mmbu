@@ -34,11 +34,14 @@ split:
   - train
   - val
   group_key: case_id
-  notes: No official split and no patient or case IDs. The 10,000 colon images are rotation/flip augmentations (Augmentor)
-    of 500 originals (250 per class; arXiv 1912.12142 Sec. 2.1-2.2), so image-level random splits leak near-duplicates. Define
-    case_id = cluster of augmented copies of one original (rotation/flip-invariant perceptual-hash clustering) and split by
-    cluster. The colon adenocarcinoma originals came from 50 cases (Fed Pract 2019, PMC6837334), but case membership is not
-    released.
+  notes: "No official split and no patient or case IDs. The 10,000 colon images are Augmentor copies (an integer
+    rotation of -25..25 degrees with Augmentor's crop and resize, then horizontal and vertical flips at 0.5) of 500
+    originals (250 per class; arXiv 1912.12142 Sec. 2.1-2.2), drawn with replacement, so image-level splits leak
+    copies. case_id here is the cluster of copies of one original photograph, found by sampling every image back into
+    the original's frame under the exact Augmentor geometry (data_engine/adapters/custom/lc25000.py): exactly 250
+    clusters per class, 7-34 copies each; the holdout keeps whole clusters. The colon adenocarcinoma originals came
+    from 50 cases (Fed Pract 2019, PMC6837334), but case membership is not released, so fields of one patient can
+    still sit on both sides."
 tasks:
 - type: ungrounded_classification
   label_source: leaf folder name under lung_colon_image_set/colon_image_sets
@@ -81,12 +84,24 @@ metadata:
     Borkowski et al. Fed Pract 36(10):456-463 (2019), https://pmc.ncbi.nlm.nih.gov/articles/PMC6837334/ (Leica MC190 HD camera
     on an Olympus BX41 microscope, 60x dry objective) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696). The stain is
     not stated in either primary source, so stain is null.
-adapter: imagefolder
+adapter: custom                      # data_engine/adapters/custom/lc25000.py: class folders, byte-duplicate drop and one group per original photograph (the cluster of its Augmentor copies); the generic imagefolder adapter cannot group copies
 adapter_args:
-  root: lung_colon_image_set/colon_image_sets
-  label_from: leaf folder name
-  layout_evidence: https://github.com/tampapath/lung_colon_image_set (README folder description)
+  status: "WRITTEN 2026-11-29 (data_engine/adapters/custom/lc25000.py; tests/test_lc25000_adapter.py). Verified on LC25000.zip (sha256 42affdb2..., byte-identical to the official torrent: all 29 SHA-1 pieces match; 25,000 members kept by the member review in fetch_config lc25000.extract): 10,000 colon JPEGs (768 x 768, 5,000 per class); 475 byte-identical copies dropped (lowest number kept); 9,525 records in 500 clusters of Augmentor copies (250 per class, 9-34 copies, none across classes), split train 8,734 / holdout 791 (460 / 40 clusters); per class in verified_counts. The clusters are computed over the whole release together with lc25000_lung (1,250 clusters; linked pairs >= 0.99785, all other candidate pairs <= 0.927; reference check: own >= 0.99792, any other <= 0.844, no merge)"
+  verified_counts: {records: {train: 8734, holdout: 791}, groups: {train: 460, holdout: 40}, "colon_aca": {train: 4364, holdout: 389}, "colon_n": {train: 4370, holdout: 402}}   # adapters.check / compact 2026-11-29
+  release_root: lung_colon_image_set   # the zip's top folder, extracted to <raw>/lung_colon_image_set/ by data_engine.download --local after the member review
+  release_folders: {"colon_image_sets/colon_aca": colonca, "colon_image_sets/colon_n": colonn, "lung_image_sets/lung_aca": lungaca, "lung_image_sets/lung_n": lungn, "lung_image_sets/lung_scc": lungscc}   # the whole release (both entries): folder -> file prefix; <prefix><n>.jpeg; any other folder or file raises
+  release_count: 5000                # files per folder, numbered 1..5000 without gaps (README; verified)
+  originals_per_folder: 250          # arXiv 1912.12142 Sec. 2.1; the matcher must find exactly this many clusters in every folder or the adapter raises
+  augment_match: {max_angle: 25, grid: 24, supersample: 3, disk: 0.39, min_ncc: 0.98, lsh_tables: 8, lsh_bits: 32, seed: 0}   # lc25000.py: canonical frames under the exact Augmentor geometry; linked pairs >= 0.99785, other pairs <= 0.9234 (2026-11-29)
+  root: colon_image_sets             # this entry's organ folder below release_root
+  label_values: {colon_aca: colon_aca, colon_n: colon_n}   # class folder -> native; any other folder raises
+  group_from: "the cluster of Augmentor copies of one original photograph (lc25000.py); group = the cluster's smallest relpath; shared with lc25000_lung through one cache (<raw>/_derived/augment_clusters.json)"
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds LC25000 images (checked 2026-11-29: chaoyang_colon and ebhiseg only name it as another dataset)
 size_gb: 1.89
-notes: 'Tier C: unusable until written permission is recorded in license.permission and the ledger. Archive size is shared
-  with lc25000_lung (one zip). Heavy augmentation means only about 500 independent colon images; weight accordingly. Third-party
-  re-hosts (e.g. Kaggle copies) are not official and their license tags must not be relied on.'
+notes: "Tier C, used with the data owner's written permission (license.permission; ledger approved 2026-11-28; no
+  redistribution). Archive size is shared with lc25000_lung (one zip). Heavy augmentation: 500 independent colon
+  photographs behind the 10,000 files. Every distinct copy is kept (byte-identical ones dropped) so that the shard
+  build's whole-group reference dedup sees all of them, and each record carries augment_angle for a later preference for
+  unstretched copies (data_engine/adapters/custom/lc25000.py docstring); the planner's per-class quota caps the samples.
+  Third-party re-hosts (e.g. Kaggle copies) are not official and their license tags must not be relied on."
