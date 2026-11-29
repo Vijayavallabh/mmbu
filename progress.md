@@ -1615,3 +1615,16 @@
     - User downloads: BUSI, SUN positive parts, 5K+ CT, Lizard (CoNIC), CORN-Pro (Zenodo access), and the round-3
       Zenodo tiers. zenodo.org still answers the server 403 (2026-11-29 19:55).
     - Server-side: EndoVis RSS/KBD (MEGA queue) and GynSurg (http, ftp.itec.aau.at).
+- 2026-11-29 21:00 v9 BASE DATA built and verified pass (workflow wtekwm4kn):
+  - sft/v9/full.jsonl 690,428 rows from 322 datasets (v8's 298 + 24 new); V9_READY written; generator fix applied
+    (all 90,056 metadata rows in brief order, 20-sentence rationale pool); all 14 reference sets in every manifest.
+  - DO NOT TRAIN on the base: 373 rows come from CTPelvic1K fold-0 val/test cases (msd_task10_colon 206, kits23_seg 72,
+    kits23_hist 95). Extension 1 re-renders these three with their training_exclude lists.
+  - The KiTS scope is 18 cases, not 14: plus case_00214/00276/00294/00298, which KiTS21/23 re-released as training.
+    Compliance section 4 count corrected (a factual fix within the approved rule).
+  - Coordinator calls pending from the verifier: hushem_head_shape weight (its note asks to cap it), otitismediakpj
+    NORMAL share 33%, and accepting the code_equiv pair dea71eec->992a7bf7 (MHSMA hook).
+  - Merged: the v9 inventory docs (55d8974) and M&Ms (f34e71d).
+    - The M&Ms verifier found the CSV codes all 25 centre-3 training subjects DCM, against paper Table II and their
+      preserved LVEF. Coordinator decision: mnms_pathology excludes centre 3 (375 records, 330/45, cache verified);
+      mnms_structures keeps it (2,267 records).

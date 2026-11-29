@@ -80,7 +80,9 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   dropped as whole groups, and the RAM entries enter training only after that dedup. Added 2026-11-29 (user approval):
   CTPelvic1K re-annotates pelvic bones on scans from other public datasets, and its official validation and test cases
   (`splits_final.pkl` fold 0) include scans that other training entries train on: 41 MSD Task10 imagesTr scans
-  (`msd_task10_colon`) and 14 KiTS19 training-range cases (`kits23_segmentation`, `kits23_histology`). Under the same
+  (`msd_task10_colon`) and 18 KiTS cases (`kits23_segmentation`, `kits23_histology`): 14 in KiTS19's training range and
+  4 KiTS19 test-range cases (case_00214, case_00276, case_00294, case_00298) that KiTS21/23 re-released as training
+  data. Under the same
   rule, its CERVIX sub-dataset's validation and test cases are excluded from `btcv_cervix_organs` wherever they are
   BTCV-Cervix training subjects. These cases are excluded from those entries by case id (`training_exclude`, ids derived
   from the split file); CTPelvic1K itself trains only on its official training split.
