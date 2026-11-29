@@ -5,6 +5,7 @@ match the two RAM releases crop-tolerantly while the reference images are on dis
   uv run python -m data_engine.decontam.stage_ram_test build      # received images -> STAGING/ram_test.{npz,json}
   uv run python -m data_engine.decontam.stage_ram_test check      # the staged npz (+ a re-hash while images exist)
   uv run python -m data_engine.decontam.stage_ram_test crop       # the val/test crop match -> CROP_LOG, DROP_LIST
+  uv run python -m data_engine.decontam.stage_ram_test rederive --why <text>   # DROP_LIST's groups on today's caches
   uv run python -m data_engine.decontam.stage_ram_test views      # check images of the pairs around each cutoff
   uv run python -m data_engine.decontam.stage_ram_test overlap    # RAM and hand / wrist caches vs the staged set
   uv run python -m data_engine.decontam.stage_ram_test sample     # a sample of every compact cache vs the staged set
@@ -48,7 +49,8 @@ crops, whole-image erosion records) belong to their parent radiograph. crop writ
 DROP_LIST (per entry the groups, record relpaths and counts; the group ids and per-release patterns in the form of
 build_shards' training_exclude): training-side identifiers only, counts only (docs/compliance.md section 4: hit statistics
 are logged only as counts and never steer data weighting); --views draws pairs around each cutoff into REF_DIR/_views,
-which is deleted with the images.
+which is deleted with the images. rederive applies DROP_LIST's groups to today's caches again after an adapter change adds
+or removes records (cache side only, drop_groups; crop's radiograph-level counts stay under crop_run_counts).
 
 calibrate (TRAINING images only, no test material): A's search on every RAM-W600 training image x every RAM-H1200 training
 radiograph, classified by identity (identity_links, IDENTITY_OFFSETS: identity columns of the two Metadata.xlsx files,
@@ -219,7 +221,8 @@ def entry_records(eids) -> dict[str, list[dict]]:
 def w600_training_files(recs: dict[str, list[dict]] | None = None, snap: Path | None = None) -> dict[str, str]:
     """{'<folder>/<id>.bmp': id} of every RAM-W600 whole image of the training snapshot (BoneSegmentation/images and
     JointLocationDetection/images; the allow list fetched training identifiers only), so radiographs the adapters skip
-    today (e.g. the TUOMC hands) are matched too. recs: every RAM-W600 record's parent must be among them."""
+    are matched too (the TUOMC hands were skipped until the 2026-11-28 reversal). recs: every RAM-W600 record's parent
+    must be among them."""
     snap = W_SNAP if snap is None else snap
     out = {f"{folder}/{p.name}": p.stem for folder in W_FOLDERS for p in sorted((snap / folder).glob("*.bmp"))}
     bad = sorted(f for f, i in out.items() if not W_ID.fullmatch(i) or i.startswith("EXT_"))
@@ -829,31 +832,79 @@ def draw_views(ref_dir: Path = F.REF_DIR, n: int = 8) -> list[Path]:
     return out
 
 
-def drop_entries(recs: dict[str, list[dict]], hits: dict[str, set[str]],
-                 reasons: dict[str, tuple[str, set[str]]] | None = None) -> dict[str, dict]:
-    """{entry: {release, groups, records, counts}}: the patient groups (group_of) of the matched training radiographs of
-    a release, and every record of every entry of that release in one of those groups (whole groups go, from every
-    entry of the release, since the groups are shared). counts also give, per search (reasons: {name: (release,
-    matched ids)}), the groups it alone would drop, and the matched groups without a record in the entry (radiographs
-    the adapters skip today)."""
+def drop_groups(recs: dict[str, list[dict]], groups: dict[str, set[str]]) -> dict[str, dict]:
+    """{entry: {release, groups, records, counts}}: every record of every entry of a release whose patient group is one of
+    that release's groups ({release: groups}; whole groups go, from every entry of the release, since the groups are
+    shared). counts are group-level: records, records dropped (train / holdout), groups, groups dropped, and the listed
+    groups without a record in the entry (radiographs the adapters skip)."""
     out = {}
     for rel, eids in (("RAM-W600", W_ENTRIES), ("RAM-H1200-v1", H_ENTRIES)):
-        groups = {group_of(rel, i) for i in hits[rel]}
+        gs = set(groups.get(rel) or ())
         for eid in eids:
-            drop = sorted((r for r in recs[eid] if r["group"] in groups), key=lambda r: r["relpath"])
+            drop = sorted((r for r in recs[eid] if r["group"] in gs), key=lambda r: r["relpath"])
             have = {r["group"] for r in recs[eid]}
             counts = {"records": len(recs[eid]), "records_dropped": len(drop),
                       "train_records_dropped": sum(r.get("split") == "train" for r in drop),
                       "holdout_records_dropped": sum(r.get("split") == "holdout" for r in drop),
                       "groups": len(have), "groups_dropped": len({r["group"] for r in drop}),
-                      "matched_groups_without_records_here": len(groups - have),
-                      "matched_radiographs_in_entry": len({r["parent"] for r in recs[eid]} & hits[rel])}
-            for name, (rr, ids) in (reasons or {}).items():
-                if rr == rel:
-                    counts[f"groups_dropped_by_{name}"] = len({group_of(rel, i) for i in ids} & have)
+                      "matched_groups_without_records_here": len(gs - have)}
             out[eid] = {"release": rel, "groups": sorted({r["group"] for r in drop}),
                         "records": [r["relpath"] for r in drop], "counts": counts}
     return out
+
+
+def drop_entries(recs: dict[str, list[dict]], hits: dict[str, set[str]],
+                 reasons: dict[str, tuple[str, set[str]]] | None = None) -> dict[str, dict]:
+    """{entry: {release, groups, records, counts}}: the patient groups (group_of) of the matched training radiographs of
+    a release, and every record of every entry of that release in one of those groups (drop_groups). counts also give
+    the matched radiographs among the entry's records and, per search (reasons: {name: (release, matched ids)}), the
+    groups it alone would drop (radiograph-level counts: only crop, which has the matched radiographs, can give them)."""
+    out = drop_groups(recs, {rel: {group_of(rel, i) for i in hits[rel]} for rel in ("RAM-W600", "RAM-H1200-v1")})
+    for eid, d in out.items():
+        rel, have = d["release"], {r["group"] for r in recs[eid]}
+        d["counts"]["matched_radiographs_in_entry"] = len({r["parent"] for r in recs[eid]} & hits[rel])
+        for name, (rr, ids) in (reasons or {}).items():
+            if rr == rel:
+                d["counts"][f"groups_dropped_by_{name}"] = len({group_of(rel, i) for i in ids} & have)
+    return out
+
+
+RELEASE_GROUP = {"RAM-W600": re.compile(r"\d{4}"), "RAM-H1200-v1": re.compile(r"[A-Z0-9]+_P\d{4}")}
+
+
+def rederive(drop_list: Path = DROP_LIST, recs: dict[str, list[dict]] | None = None, why: str = "",
+             out: Path | None = None) -> dict:
+    """The committed drop list applied again to today's caches (the cache side of decide; no reference image is needed):
+    the same matched patient groups (ids, split by release with RELEASE_GROUP) and, per entry, every record of those
+    groups with group-level counts (drop_groups). Run it when an adapter change adds or removes records, e.g. the TUOMC
+    reversal of 2026-11-28, which added the records of the matched group 0175 that the adapters skipped when crop ran.
+    The radiograph-level counts of crop (matched_radiographs_in_entry, groups_dropped_by_<search>) need the matched
+    radiographs, which only crop had, so crop's per-entry counts stay as written under crop_run_counts (with
+    crop_run_built). ids, matched, method and training_exclude_patterns are unchanged. Writes out (default drop_list);
+    returns {entry: {groups_added, groups_removed, records_added, records_removed}} against the list read."""
+    d = json.loads(drop_list.read_text())
+    ids = set(d["ids"])
+    groups = {rel: {g for g in ids if rx.fullmatch(g)} for rel, rx in RELEASE_GROUP.items()}
+    if set().union(*groups.values()) != ids:
+        raise SystemExit(f"ids that are no patient group of either release: {sorted(ids - set().union(*groups.values()))}")
+    recs = entry_records(W_ENTRIES + H_ENTRIES) if recs is None else recs
+    drops = drop_groups(recs, groups)
+    changed = {}
+    for eid, new in drops.items():
+        old = d["entries"][eid]
+        if old["release"] != new["release"]:
+            raise SystemExit(f"{eid}: release {new['release']} differs from the list's {old['release']}")
+        changed[eid] = {"groups_added": sorted(set(new["groups"]) - set(old["groups"])),
+                        "groups_removed": sorted(set(old["groups"]) - set(new["groups"])),
+                        "records_added": len(set(new["records"]) - set(old["records"])),
+                        "records_removed": len(set(old["records"]) - set(new["records"]))}
+    d.setdefault("crop_run_counts", d["counts"])         # the first re-derivation keeps crop's own counts
+    d.setdefault("crop_run_built", d["built"])
+    d["counts"] = {e: x["counts"] for e, x in drops.items()}
+    d["entries"] = {e: {k: x[k] for k in ("release", "groups", "records")} for e, x in drops.items()}
+    d.setdefault("rederived", []).append({"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "why": why, "changed": changed})
+    (out or drop_list).write_text(json.dumps(d, indent=1) + "\n")
+    return changed
 
 
 def write_drop_list(drops: dict[str, dict], summary: dict, path: Path = DROP_LIST,
@@ -939,8 +990,9 @@ def record(staging: Path, key: str, value) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("step", choices=["calibrate", "build", "check", "crop", "decide", "views", "overlap", "sample",
-                                     "entry"])
+    ap.add_argument("step", choices=["calibrate", "build", "check", "crop", "decide", "rederive", "views", "overlap",
+                                     "sample", "entry"])
+    ap.add_argument("--why", default="", help="rederive: the adapter change that made the caches change")
     ap.add_argument("--staging", default=str(STAGING))
     ap.add_argument("--workers", type=int, default=WORKERS, help="processes (hashing, fine search)")
     ap.add_argument("--threads", type=int, default=None, help="calibrate / crop: coarse-search threads")
@@ -985,6 +1037,13 @@ def main(argv: list[str] | None = None) -> int:
             res = decide(json.loads((F.REF_DIR / "_crop" / "pairs.json").read_text()),
                          entry_records(W_ENTRIES + H_ENTRIES))
         record(staging, "crop_match", {**res, "log": str(CROP_LOG), "drop_list": str(DROP_LIST)})
+        print(json.dumps(res, indent=1))
+    elif a.step == "rederive":                  # cache side only: the list's groups applied to today's caches
+        if not a.why:
+            raise SystemExit("rederive needs --why (the adapter change that changed the caches)")
+        res = rederive(why=a.why)
+        if (staging / f"{SET_NAME}.json").exists():
+            record(staging, "drop_list_rederived", {"changed": res, "why": a.why, "time": now})
         print(json.dumps(res, indent=1))
     elif a.step == "views":
         print(len(draw_views(n=a.views or 8)), "views below", F.REF_DIR / "_views")

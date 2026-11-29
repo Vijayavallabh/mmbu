@@ -421,6 +421,42 @@ def test_drop_entries_drop_whole_groups_from_every_entry_of_the_release(tmp_path
     assert got["ids"] == ["0001", "0174", "HMCRD_P0001"]                        # 0174: matched, no record today
 
 
+def test_rederive_applies_the_listed_groups_to_todays_caches(tmp_path):
+    """rederive (cache side only): when an adapter change adds records of a listed group (0174: matched by crop while the
+    adapters skipped its radiographs, as the TUOMC hands were until 2026-11-28), the group's records join every entry of
+    its release; ids, matched and patterns stay; crop's own per-entry counts stay under crop_run_counts."""
+    recs = _recs()
+    hits = {"RAM-W600": {"0001_0002_L", "0174_0001_R"}, "RAM-H1200-v1": {"JP_HMCRD_P0001_20200101_0001_L"}}
+    d = S.drop_entries(recs, hits, {"A": ("RAM-W600", {"0001_0002_L"}), "C": ("RAM-W600", {"0174_0001_R"})})
+    summary = {"rule": {}, "w_rule": {}, "inner_frac": 0.6, "coarse": {}, "fine": {}, "time": "t0",
+               **{s: {"pairs": 1, "hist": {}} for s in "ABC"}}
+    path = tmp_path / "drop.json"
+    S.write_drop_list(d, summary, path, {"RAM-W600": {"0001", "0174"}, "RAM-H1200-v1": {"HMCRD_P0001"}})
+    before = json.loads(path.read_text())
+    wb, we = "ram_w600_wrist_bones", "ram_w600_erosion_score"
+    recs[wb].append(_rec(wb, "BoneSegmentation/images/0174_0002_L.bmp", "0174"))
+    recs[we].append(_rec(we, "SvdHBEScoreClassification/train/0174_0003_R/Lunate.bmp", "0174", "holdout"))
+    changed = S.rederive(path, recs, why="test")
+    got = json.loads(path.read_text())
+    assert changed[wb] == {"groups_added": ["0174"], "groups_removed": [], "records_added": 1, "records_removed": 0}
+    assert changed["ram_h1200_hand_bones"]["groups_added"] == [] and got["ids"] == before["ids"]
+    assert got["entries"][wb]["groups"] == got["entries"][we]["groups"] == ["0001", "0174"]
+    assert "BoneSegmentation/images/0174_0002_L.bmp" in got["entries"][wb]["records"]
+    assert got["entries"]["ram_h1200_erosion_score"] == before["entries"]["ram_h1200_erosion_score"]
+    c = got["counts"][we]
+    assert c["records_dropped"] == 2 and c["holdout_records_dropped"] == 1 and c["matched_groups_without_records_here"] == 0
+    assert "matched_radiographs_in_entry" not in c and got["crop_run_counts"] == before["counts"]
+    assert got["crop_run_built"] == got["built"] == "t0" and got["rederived"][0]["why"] == "test"
+    assert got["matched"] == before["matched"] and got["training_exclude_patterns"] == before["training_exclude_patterns"]
+    S.rederive(path, recs, why="again")                                       # a second run keeps crop's counts
+    again = json.loads(path.read_text())
+    assert again["crop_run_counts"] == before["counts"] and len(again["rederived"]) == 2
+    assert again["entries"] == got["entries"] and again["rederived"][1]["changed"][wb]["groups_added"] == []
+    path.write_text(json.dumps({**again, "ids": again["ids"] + ["P0001"]}))
+    with pytest.raises(SystemExit, match="no patient group"):
+        S.rederive(path, recs, why="bad id")
+
+
 def test_training_exclude_patterns_find_every_record_of_a_dropped_group():
     """With the drop list's ids and the per-release pattern, build_shards.apply_exclusions drops exactly the groups."""
     import re

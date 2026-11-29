@@ -1,0 +1,144 @@
+# RAM-H1200 (arXiv 2605.05616): the Sharp/van der Heijde (SvdH) bone-erosion (BE) score of 16 hand and wrist joints per hand, on
+# full-hand radiographs from six institutions in the Sapporo region of Japan. Second label space of the RAM-H1200 download
+# (download_group ram_h1200, shared with ram_h1200_hand_bones and ram_h1200_jsn_score). Registry batch 5, rank 68 (user 'defaults',
+# checklist item 6, 2026-11-27; condition 'internal-site images only per Metadata.xlsx'; HF gate accepted by the user 2026-11-28).
+# Written 2026-11-28 from the same primary sources as ram_h1200_hand_bones (HF API listing and README at revision 4fd528bb, arXiv
+# 2605.05616v3). No label byte was read before the ledger rows were approved.
+id: ram_h1200_erosion_score
+name: "RAM-H1200 (full-hand radiographs, six Sapporo institutions) - Sharp/van der Heijde bone erosion score of 16 hand joints, official training images"
+version: "Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revision 4fd528bbf697dd5d7db293cbba0f849297ad536d (see
+  ram_h1200_hand_bones.version); scores SvdH_Scoring/SvdH_BE_Scoring/train/_annotation_be_scores.json (259,679 bytes) and joint boxes
+  SvdH_Scoring/SvdH_BE_Scoring/train/_annotations_be_joint_detection.coco.json (4,158,977 bytes) per the API listing"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://huggingface.co/datasets/TokyoTechMagicYang/RAM-H1200-v1
+  paper: https://arxiv.org/abs/2605.05616
+  download_group: ram_h1200
+  download:
+    - method: hf
+      ref: TokyoTechMagicYang/RAM-H1200-v1
+      revision: 4fd528bbf697dd5d7db293cbba0f849297ad536d
+      size_gb: 1.870
+      note: "Same gated repository and allow list as ram_h1200_hand_bones (fetch_config ram_h1200.hf; HF auto-gate accepted by the
+        user on 2026-11-28). This entry reads SvdH_Scoring/SvdH_BE_Scoring/train/<id>/*.bmp (16 joint crops per hand), the whole-hand
+        image Segmentation/train/<id>.bmp, _annotation_be_scores.json, _annotations_be_joint_detection.coco.json and Metadata.xlsx for
+        the 793 training identifiers. Never requested: SvdH_BE_Scoring/val and /test (140 and 267 hands) and their label files."
+license:
+  terms: "CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International), stated by the Hugging Face dataset card and the
+    paper; non-commercial use with attribution and share-alike"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://huggingface.co/api/datasets/TokyoTechMagicYang/RAM-H1200-v1 (read 2026-11-28) - cardData.license
+    'cc-by-nc-sa-4.0', gated 'auto', sha 4fd528bbf697dd5d7db293cbba0f849297ad536d. README.md '## License': 'This dataset is released
+    under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY NC SA 4.0) license.' arXiv
+    2605.05616v3 Appendix C.1: the radiographs and annotations ('SvdH-defined joint ROIs for BE / JSN scoring, and SvdH BE / JSN
+    scores') 'are licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA
+    4.0).' Ethics: Hokkaido University (24-104) and Institute of Science Tokyo (A24672) approvals; 'collected with informed consent
+    for research use and public release.'"
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Yang S, Wang H, Fu Y, Peng J, Fan L, Chen H, Song J, Ikebe M, Takamaeda-Yamazaki S, Okutomi M, Kamishima T, Ou Y.
+    RAM-H1200: A Unified Evaluation and Dataset on Hand Radiographs for Rheumatoid Arthritis. arXiv:2605.05616 (2026); dataset
+    https://huggingface.co/datasets/TokyoTechMagicYang/RAM-H1200-v1, used under CC BY-NC-SA 4.0
+    (https://creativecommons.org/licenses/by-nc-sa/4.0/); images resized and re-encoded by us"
+  generator: null                    # expert SvdH scoring, at least two annotators per image with consensus (paper 3)
+  needs_human: "(1) CONDITION internal-site images only: as ram_h1200_hand_bones item 1 (six Sapporo institutions, no third-party
+    source in the paper or the image names; Metadata.xlsx centre checked before any image is fetched and again per record). (2)
+    CROSS-DATASET OVERLAP with ram_w600_erosion_score / ram_w600_wrist_bones: see training_hold. (3) Licence: CC BY-NC-SA 4.0 (tier
+    B, nc_hidden_only)."
+  permission: null
+split:
+  official:
+    train: "SvdH_Scoring/SvdH_BE_Scoring/train: 793 hands x 16 joint crops (12,688 files), the identifiers of Segmentation/train"
+    val: "SvdH_BE_Scoring/val: 140 hands; never fetched"
+    test: "SvdH_BE_Scoring/test: 267 hands; never fetched (their scores sit in the test folder's own _annotation_be_scores.json)"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split shared by the three task folders (paper C.6; checked on the API names 2026-11-28, see
+    ram_h1200_hand_bones split.notes). Group = centre + patient; holdout under the download_group key ram_h1200, shared with
+    ram_h1200_hand_bones and ram_h1200_jsn_score."
+tasks:
+  - type: ungrounded_classification
+    label_source: "_annotation_be_scores.json entry '<id>.bmp' -> {'BE_<joint>': score} (README 'BE Score Labels'), one record per
+      joint crop SvdH_BE_Scoring/train/<id>/<joint>.bmp; label = that joint's integer score"
+  - type: grounded_box
+    label_source: "_annotations_be_joint_detection.coco.json box of one joint (categories R, U, L, CMC-T, S, Tm, IP, MCP-T, MCP-I,
+      MCP-M, MCP-R, MCP-S, PIP-I, PIP-M, PIP-R, PIP-S per the README) on the whole-hand image; label = that joint's score"
+labels:
+  - {native: "0", target: "erosion score 0", renderings: ["erosion score 0", "SvdH erosion score 0", "no erosion"], synonyms: ["no bone erosion"], field: "joint BE score 0", provenance: "arXiv 2605.05616v3 section 4 ('BE scoring uses the label set {0,1,2,3,5}'); README @ 4fd528bb 'BE Score Labels' example ('BE_MCP-T': 0)"}
+  - {native: "1", target: "erosion score 1", renderings: ["erosion score 1", "SvdH erosion score 1"], synonyms: [], field: "joint BE score 1", provenance: "arXiv 2605.05616v3 section 4 (label set {0,1,2,3,5}); README @ 4fd528bb example ('BE_MCP-I': 1)"}
+  - {native: "2", target: "erosion score 2", renderings: ["erosion score 2", "SvdH erosion score 2"], synonyms: [], field: "joint BE score 2", provenance: "arXiv 2605.05616v3 section 4 (label set {0,1,2,3,5})"}
+  - {native: "3", target: "erosion score 3", renderings: ["erosion score 3", "SvdH erosion score 3"], synonyms: [], field: "joint BE score 3", provenance: "arXiv 2605.05616v3 section 4 (label set {0,1,2,3,5})"}
+  - {native: "5", target: "erosion score 5", renderings: ["erosion score 5", "SvdH erosion score 5"], synonyms: [], field: "joint BE score 5 (score 4 is not used: label set {0,1,2,3,5})", provenance: "arXiv 2605.05616v3 section 4 ('grade 5 denotes complete joint destruction')"}
+question:
+  options_name: "Sharp/van der Heijde erosion score"
+  context: "A posteroanterior conventional radiograph of the adult human hand, shown whole or cropped around one joint"
+metadata:
+  medical_domain: [rheumatology, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Conventional (plain) hand radiography has no submodality in the MMBU paper taxonomy; left null (as
+    ram_h1200_hand_bones)"
+  specimen: homo sapiens
+  body_part: hand
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2605.05616v3 section 3 (full-hand radiographs, joint-level SvdH BE scores for 16 joints) and section 4 (label
+    set {0,1,2,3,5}); README.md 'SvdH BE Scoring' (16 ROI crops per case). Domain rheumatology (erosion scoring in rheumatoid
+    arthritis) and radiology. Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/ram_h1200.py, mode erosion (shared module with ram_h1200_hand_bones)
+adapter_args:
+  status: "VERIFIED 2026-11-28 on the downloaded training snapshot (25,384 files, 1,870,257,615 bytes at revision
+    4fd528bb, raw/ram_h1200/download_log.jsonl; every file on disk re-checked against the allow list, nothing below val/ or test/).
+    _annotation_be_scores.json is a dict of 793 '<id>.bmp' keys equal to the allow list, each with exactly the 16 keys
+    'BE_<joint>' and integer values in {0, 1, 2, 3, 5} (no 4). Each of the 793 crop folders holds exactly the 16 joint crops
+    (8-bit grey BMP, 80-244 px). _annotations_be_joint_detection.coco.json has 20 categories, of which DIP-I, DIP-M, DIP-R and
+    DIP-S carry no annotation. Every training image has exactly one box per scored joint, all inside the image and on an image
+    whose COCO size equals the Segmentation/train BMP. Category names were checked against the anatomy on one left and one right
+    hand (IP and MCP-T on the thumb; R, U, L, S, Tm and CMC-T at the wrist; left hands are stored mirrored, so every hand shows
+    the thumb on the left). Condition 'internal-site images only': all 793 hands pass (centre token = Metadata.xlsx Center, an
+    internal centre; side in LR; patient = Normalized PatientID)."
+  mode: erosion
+  snapshot: "_hf/TokyoTechMagicYang__RAM-H1200-v1"
+  allow_list: "_fetch/hf/allow_ids.json"   # Segmentation/train (= both scoring train folders) must equal its ids
+  metadata: Metadata.xlsx
+  metadata_sheet: Sheet1
+  score_file: SvdH_Scoring/SvdH_BE_Scoring/train/_annotation_be_scores.json
+  boxes_file: SvdH_Scoring/SvdH_BE_Scoring/train/_annotations_be_joint_detection.coco.json
+  crops: "SvdH_Scoring/SvdH_BE_Scoring/train/<id>/<joint>.bmp"
+  score_prefix: "BE_"
+  joints: [CMC-T, IP, L, MCP-I, MCP-M, MCP-R, MCP-S, MCP-T, PIP-I, PIP-M, PIP-R, PIP-S, R, S, Tm, U]   # crop stems = score keys without the prefix = COCO categories (README)
+  score_values: {"0": "0", "1": "1", "2": "2", "3": "3", "5": "5"}   # any other value (e.g. 4) raises
+  internal_centres: [HMCRD, SCGH, SARC, HU1, HU2, HU3]   # image-name centre token = Metadata.xlsx Center; anything else raises
+  group: "<centre>_P<patient> (Normalized PatientID is numbered per centre)"
+  holdout_namespace: null
+size_gb: 0.335
+notes: "793 training hands, 16 joint surfaces each (the SvdH erosion joints of the hand and wrist: thumb interphalangeal, MCP 1-5,
+  PIP 2-5, first carpometacarpal, trapezium, scaphoid, lunate, distal radius and ulna), scored 0-5 without 4. Extends
+  ram_w600_erosion_score (six wrist joints) to the finger joints. size_gb is this entry's share (crops 0.330 GB + score and box files
+  0.004 GB, measured on disk 2026-11-28); the box task reuses the whole-hand images of ram_h1200_hand_bones. Released 2026-05-04 on
+  Hugging Face, a month before the MMBU cutoff; nc_hidden_only because of the NC-SA licence. Hash-dedup against all reference sets
+  before use; a hit drops the whole patient. Adapter records (2026-11-28): 13,481 = 12,688 joint-crop records + 793 whole-hand box
+  records, 154 patients; holdout 14 patients / 111 hands (one SARC patient has 30 hands), shared with the other RAM-H1200 entries.
+  Joint scores 0/1/2/3/5 over the 12,688 training joints: 10,045/1,869/536/73/165; grade 5 occurs at every joint except IP, MCP-R
+  and CMC-T.
+  Training hold of 2026-11-28 lifted 2026-11-28 (docs/compliance.md section 4: reference set ram_test, user approval
+  2026-11-28). The hold existed because RAM-W600's wrist images are crops of these hand radiographs and the two releases
+  drew their splits separately, so a training radiograph could hold validation or test material of the other release. Both
+  releases' official validation and test images are now the installed reference set ram_test (hashed, then deleted). While
+  they were on disk, every training radiograph was matched crop-tolerantly against them
+  (data_engine/registry/ram_test_drop.json). training_exclude drops the matched patient groups at shard build, and
+  build_shards still dedups every record against ram_test and every other reference set before use. Records before / after
+  the exclusion (compact cache, 2026-11-28): train 11,594 / 8,976, holdout 1,887 / 1,411; 32 of 154 patient groups excluded.
+  license.needs_human item (2) still says 'see training_hold' (licence block, not edited); this note replaces that pointer."
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-28); the compact cache stays as it is
+  ids_file: ram_training_exclude.json
+  pattern: "JP_([A-Z0-9]+_P\\d{4})_\\d{8}_\\d{4}_[LR]"
+  since: "2026-11-28"
+  reason: "docs/compliance.md section 4 (reference set ram_test, user approval 2026-11-28): every record group (RAM-H1200
+    <centre>_P<patient>) listed in data_engine/fetch_lists/ram_training_exclude.json is dropped at shard build. Its RAM-H1200
+    groups are the 32 of data_engine/registry/ram_test_drop.json: training radiographs that hold an internal RAM-W600
+    validation or test image as a crop (crop-tolerant match while the reference images were on disk). This entry's pattern,
+    the RAM-H1200 pattern of ram_test_drop.json training_exclude_patterns, finds <centre>_P<patient> groups only, so the
+    file's RAM-W600 groups (the RAM-W600 cross-task patients among them) never match here."

@@ -77,28 +77,22 @@
  },
  "counts": {
   "ram_w600_wrist_bones": {
-   "records": 261,
-   "records_dropped": 127,
-   "train_records_dropped": 127,
+   "records": 263,
+   "records_dropped": 129,
+   "train_records_dropped": 129,
    "holdout_records_dropped": 0,
-   "groups": 114,
-   "groups_dropped": 56,
-   "matched_groups_without_records_here": 10,
-   "matched_radiographs_in_entry": 95,
-   "groups_dropped_by_A": 56,
-   "groups_dropped_by_C": 3
+   "groups": 115,
+   "groups_dropped": 57,
+   "matched_groups_without_records_here": 9
   },
   "ram_w600_erosion_score": {
-   "records": 3136,
-   "records_dropped": 1400,
-   "train_records_dropped": 1400,
+   "records": 3220,
+   "records_dropped": 1456,
+   "train_records_dropped": 1456,
    "holdout_records_dropped": 0,
-   "groups": 117,
-   "groups_dropped": 63,
-   "matched_groups_without_records_here": 3,
-   "matched_radiographs_in_entry": 142,
-   "groups_dropped_by_A": 63,
-   "groups_dropped_by_C": 4
+   "groups": 119,
+   "groups_dropped": 64,
+   "matched_groups_without_records_here": 2
   },
   "ram_h1200_hand_bones": {
    "records": 793,
@@ -107,9 +101,7 @@
    "holdout_records_dropped": 28,
    "groups": 154,
    "groups_dropped": 32,
-   "matched_groups_without_records_here": 0,
-   "matched_radiographs_in_entry": 128,
-   "groups_dropped_by_B": 32
+   "matched_groups_without_records_here": 0
   },
   "ram_h1200_erosion_score": {
    "records": 13481,
@@ -118,9 +110,7 @@
    "holdout_records_dropped": 476,
    "groups": 154,
    "groups_dropped": 32,
-   "matched_groups_without_records_here": 0,
-   "matched_radiographs_in_entry": 128,
-   "groups_dropped_by_B": 32
+   "matched_groups_without_records_here": 0
   },
   "ram_h1200_jsn_score": {
    "records": 12688,
@@ -129,9 +119,7 @@
    "holdout_records_dropped": 448,
    "groups": 154,
    "groups_dropped": 32,
-   "matched_groups_without_records_here": 0,
-   "matched_radiographs_in_entry": 128,
-   "groups_dropped_by_B": 32
+   "matched_groups_without_records_here": 0
   }
  },
  "entries": {
@@ -192,6 +180,7 @@
     "0144",
     "0145",
     "0149",
+    "0175",
     "0343",
     "0350"
    ],
@@ -319,6 +308,8 @@
     "BoneSegmentation/images/0149_0005_L.bmp",
     "BoneSegmentation/images/0149_0006_L.bmp",
     "BoneSegmentation/images/0149_0007_L.bmp",
+    "BoneSegmentation/images/0175_0001_L.bmp",
+    "BoneSegmentation/images/0175_0001_R.bmp",
     "BoneSegmentation/images/0343_0001_L.bmp",
     "BoneSegmentation/images/0343_0001_R.bmp",
     "BoneSegmentation/images/0350_0001_L.bmp",
@@ -390,7 +381,8 @@
     "0144",
     "0145",
     "0148",
-    "0149"
+    "0149",
+    "0175"
    ],
    "records": [
     "JointLocationDetection/images/0001_0001_L.bmp",
@@ -593,6 +585,14 @@
     "JointLocationDetection/images/0149_0007_L.bmp",
     "JointLocationDetection/images/0149_0007_R.bmp",
     "JointLocationDetection/images/0149_0008_L.bmp",
+    "JointLocationDetection/images/0175_0001_L.bmp",
+    "JointLocationDetection/images/0175_0001_R.bmp",
+    "JointLocationDetection/images/0175_0002_L.bmp",
+    "JointLocationDetection/images/0175_0002_R.bmp",
+    "JointLocationDetection/images/0175_0003_L.bmp",
+    "JointLocationDetection/images/0175_0003_R.bmp",
+    "JointLocationDetection/images/0175_0004_L.bmp",
+    "JointLocationDetection/images/0175_0004_R.bmp",
     "SvdHBEScoreClassification/train/0001_0001_L/DistalRadius.bmp",
     "SvdHBEScoreClassification/train/0001_0001_L/DistalUlna.bmp",
     "SvdHBEScoreClassification/train/0001_0001_L/Lunate.bmp",
@@ -1792,7 +1792,55 @@
     "SvdHBEScoreClassification/train/0149_0008_L/Lunate.bmp",
     "SvdHBEScoreClassification/train/0149_0008_L/Metacarpal1st.bmp",
     "SvdHBEScoreClassification/train/0149_0008_L/Scaphoid.bmp",
-    "SvdHBEScoreClassification/train/0149_0008_L/Trapzium.bmp"
+    "SvdHBEScoreClassification/train/0149_0008_L/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_L/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_L/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_L/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_L/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_L/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_L/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_R/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_R/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_R/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_R/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_R/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0001_R/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_L/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_L/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_L/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_L/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_L/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_L/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_R/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_R/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_R/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_R/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_R/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0002_R/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_L/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_L/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_L/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_L/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_L/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_L/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_R/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_R/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_R/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_R/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_R/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0003_R/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_L/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_L/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_L/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_L/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_L/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_L/Trapzium.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_R/DistalRadius.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_R/DistalUlna.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_R/Lunate.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_R/Metacarpal1st.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_R/Scaphoid.bmp",
+    "SvdHBEScoreClassification/train/0175_0004_R/Trapzium.bmp"
    ]
   },
   "ram_h1200_hand_bones": {
@@ -8205,5 +8253,107 @@
   "RAM-W600": "(?<![0-9A-Za-z_])(\\d{4})_\\d{4}_[LR]",
   "RAM-H1200-v1": "JP_([A-Z0-9]+_P\\d{4})_\\d{8}_\\d{4}_[LR]"
  },
- "built": "2026-11-28T13:46:34"
+ "built": "2026-11-28T13:46:34",
+ "crop_run_counts": {
+  "ram_w600_wrist_bones": {
+   "records": 261,
+   "records_dropped": 127,
+   "train_records_dropped": 127,
+   "holdout_records_dropped": 0,
+   "groups": 114,
+   "groups_dropped": 56,
+   "matched_groups_without_records_here": 10,
+   "matched_radiographs_in_entry": 95,
+   "groups_dropped_by_A": 56,
+   "groups_dropped_by_C": 3
+  },
+  "ram_w600_erosion_score": {
+   "records": 3136,
+   "records_dropped": 1400,
+   "train_records_dropped": 1400,
+   "holdout_records_dropped": 0,
+   "groups": 117,
+   "groups_dropped": 63,
+   "matched_groups_without_records_here": 3,
+   "matched_radiographs_in_entry": 142,
+   "groups_dropped_by_A": 63,
+   "groups_dropped_by_C": 4
+  },
+  "ram_h1200_hand_bones": {
+   "records": 793,
+   "records_dropped": 182,
+   "train_records_dropped": 154,
+   "holdout_records_dropped": 28,
+   "groups": 154,
+   "groups_dropped": 32,
+   "matched_groups_without_records_here": 0,
+   "matched_radiographs_in_entry": 128,
+   "groups_dropped_by_B": 32
+  },
+  "ram_h1200_erosion_score": {
+   "records": 13481,
+   "records_dropped": 3094,
+   "train_records_dropped": 2618,
+   "holdout_records_dropped": 476,
+   "groups": 154,
+   "groups_dropped": 32,
+   "matched_groups_without_records_here": 0,
+   "matched_radiographs_in_entry": 128,
+   "groups_dropped_by_B": 32
+  },
+  "ram_h1200_jsn_score": {
+   "records": 12688,
+   "records_dropped": 2912,
+   "train_records_dropped": 2464,
+   "holdout_records_dropped": 448,
+   "groups": 154,
+   "groups_dropped": 32,
+   "matched_groups_without_records_here": 0,
+   "matched_radiographs_in_entry": 128,
+   "groups_dropped_by_B": 32
+  }
+ },
+ "crop_run_built": "2026-11-28T13:46:34",
+ "rederived": [
+  {
+   "time": "2026-11-28T22:40:57",
+   "why": "TUOMC reversal (coordinator decision 2026-11-28): ram_w600_* adapter_args.internal_institutions lists TUOMC, so the W600 caches gained the records of patients 0172 and 0175 (0175 is a listed group that had no records when crop ran)",
+   "changed": {
+    "ram_w600_wrist_bones": {
+     "groups_added": [
+      "0175"
+     ],
+     "groups_removed": [],
+     "records_added": 2,
+     "records_removed": 0
+    },
+    "ram_w600_erosion_score": {
+     "groups_added": [
+      "0175"
+     ],
+     "groups_removed": [],
+     "records_added": 56,
+     "records_removed": 0
+    },
+    "ram_h1200_hand_bones": {
+     "groups_added": [],
+     "groups_removed": [],
+     "records_added": 0,
+     "records_removed": 0
+    },
+    "ram_h1200_erosion_score": {
+     "groups_added": [],
+     "groups_removed": [],
+     "records_added": 0,
+     "records_removed": 0
+    },
+    "ram_h1200_jsn_score": {
+     "groups_added": [],
+     "groups_removed": [],
+     "records_added": 0,
+     "records_removed": 0
+    }
+   }
+  }
+ ]
 }
