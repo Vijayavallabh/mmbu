@@ -120,8 +120,8 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   - Only the 30 official training subjects (`RawData/Training`) are used. The 20 testing subjects and the
     training-to-testing registration data are never extracted. The use is disclosed.
   - The organizers were asked to confirm this use (`docs/permission_emails_2026-11-28.md`, draft 1, sent 2026-11-28).
-    The user reported the same day that all of that day's requests had been approved, and on 2026-11-29 asked that this
-    be recorded here. The entry's `license.permission` cites the confirmation.
+    The user reported the same day that all of that day's requests had been approved, and on 2026-11-29 approved
+    recording this here. The entry's `license.permission` cites the confirmation.
 - **Denylisted mirrors** are listed in `configs/denylist.yaml`.
 
 ## 6. Synthetic data and external APIs

@@ -1,6 +1,6 @@
 """CTPelvic1K official validation and test cases that other training entries train on (ctpelvic1k_eval_overlap.json beside
 this file): the case-id list named by the registry `training_exclude` of msd_task10_colon, kits23_segmentation and
-kits23_histology (docs/compliance.md section 4, amended 2026-11-29 with the user's approval).
+kits23_histology and btcv_cervix_organs (docs/compliance.md section 4, amended 2026-11-29 with the user's approval).
 
   uv run python -m data_engine.fetch_lists.ctpelvic1k_eval_overlap           # (re)writes ctpelvic1k_eval_overlap.json
   uv run python -m data_engine.fetch_lists.ctpelvic1k_eval_overlap --check   # rebuilds it in memory; exit 1 if it differs
@@ -11,7 +11,8 @@ into validation and test. Sub-dataset 3 (MSD_T10) holds MSD Task10 scans, and ms
 cases. Sub-dataset 4 (KITS19) holds KiTS19 scans, and kits23_segmentation / kits23_histology train on every KiTS23 training
 case, which includes the KiTS19 test range case_00210-00299. A listed case is dropped as a whole record group at shard build
 (data_engine.build_shards.apply_exclusions). The compact caches stay valid: training_exclude is not part of the compact
-config hash. Sub-dataset 5 (CERVIX, BTCV-Cervix scans, btcv_cervix_organs) is pending (PENDING below).
+config hash. Sub-dataset 5 (CERVIX) holds BTCV-Cervix scans, and btcv_cervix_organs trains on the 30 BTCV training
+subjects: its part is the CERVIX validation and test ids (CERVIX_VAL_TEST, read from the split file) that its cache holds.
 
 Source. The split file (SPLIT_FILE; sha256 prefix as registered in ctpelvic1k_pelvic_bones.yaml) is not reachable through a
 registered route. That entry's download allowlist is zenodo.org (its refs are four Zenodo archives), while the file is in the
@@ -46,22 +47,24 @@ SPLIT_FILE = {"name": "splits_final.pkl", "repository": "https://github.com/MIRA
               "commit": "ebd422e00d4ca64c6a7e1d3e92a50b75d5e87af7", "sha256": "c34453c2..."}
 ID_GLOB = re.compile(r"\*(CLINIC_\d{4}|colon_\d{3}|case_\d{5})\*")     # the fixed-width case ids of sub-datasets 6, 3, 4
 # The registry training_exclude.pattern of each part. Each one finds only ids of its own form and never a piece of a
-# longer id; btcv_cervix (the 7-digit BTCV-Cervix subject number) waits for its part (PENDING).
+# longer id; btcv_cervix is the 7-digit BTCV-Cervix subject number.
 PATTERNS = {"msd_task10_colon": r"(?<![A-Za-z0-9])colon_\d{3}(?!\d)",
             "kits23": r"(?<![A-Za-z0-9])case_\d{5}(?!\d)",
             "btcv_cervix": r"(?<![0-9])[0-9]{7}(?![0-9])"}
-ENTRIES = {"msd_task10_colon": "msd_task10_colon", "kits23_segmentation": "kits23", "kits23_histology": "kits23"}
+ENTRIES = {"msd_task10_colon": "msd_task10_colon", "kits23_segmentation": "kits23", "kits23_histology": "kits23",
+           "btcv_cervix_organs": "btcv_cervix"}
 # CTPelvic1K paper Table 1 'Val' + 'Ts' per sub-dataset (ctpelvic1k_pelvic_bones.yaml split.official)
 VAL_TEST = {"CLINIC": 21 + 21, "colon": 31 + 31, "case": 9 + 9}
 KITS19_TRAINING_LAST = 209           # KiTS19's official training range: case_00000-00209
-PENDING = {"btcv_cervix": (
-    "Not derived. The CERVIX (sub-dataset 5) validation and test ids are only in the split file (fold 0), which is not "
-    "reachable through a registered route, and no repository file lists them: fetch_config skips the whole sub-dataset "
-    "with '*CTPelvic1K_dataset5_*'. Needed: those ids, and whether they carry the BTCV-Cervix 7-digit subject numbers "
-    "(shown by the split file's strings, or by the member names of the record's dataset-5 mask archive, which is not a "
-    "ref). No image is needed if they do. Then this part = those ids that are btcv_cervix_organs training subjects, and "
-    "btcv_cervix_organs gets training_exclude with the btcv_cervix pattern of the builder (PATTERNS) once its branch is "
-    "merged.")}
+# Sub-dataset 5 (CERVIX = BTCV-Cervix): the fold-0 validation (8) and test (9) ids, read on 2026-11-29 by the coordinator
+# from a local copy of the split file (sha256 c34453c228a8e8f75885c584ab42c9153e5d3d4ab4a542218f61388a08e24d51, the file
+# the registration read on 2026-11-27) by walking pickle opcodes (nothing unpickled). The names are
+# 'train_dataset5_<7-digit BTCV subject number>_Image'. 6 of the 17 are BTCV testing subjects, which no entry holds; an
+# independent verifier derived the same 11 that btcv_cervix_organs trains on.
+CERVIX_VAL_TEST = ["0763890", "1411226", "1614236", "1689606", "2101064", "2477092", "2609008", "2717726", "3388252",
+                   "3431484", "3463338", "4746810", "5458334", "5502532", "5664630", "8745574", "9570942"]
+CERVIX_COUNTS = (8, 9)
+PENDING: dict[str, str] = {}             # nothing pending since 2026-11-29 (the CERVIX part is CERVIX_VAL_TEST)
 # Sub-datasets whose validation / test scans no other training entry holds (registry-v1 and the open branches checked
 # 2026-11-29: no entry but ctpelvic1k_pelvic_bones, and btcv_cervix_organs for the cervix part only, names the challenge
 # or the collection), so they need no part.
@@ -135,11 +138,13 @@ def build(exclude: list[str], ctp: dict, caches: dict[str, set[str]], val_test: 
                         f"{len(kits_held)} listed training cases")
     if any(int(c[5:]) <= KITS19_TRAINING_LAST for c in kits_held):
         problems.append("a listed KiTS19 test-range training case lies in KiTS19's training range")
+    if len(CERVIX_VAL_TEST) != sum(CERVIX_COUNTS) or len(set(CERVIX_VAL_TEST)) != len(CERVIX_VAL_TEST):
+        problems.append(f"{len(CERVIX_VAL_TEST)} CERVIX validation + test ids, expected {sum(CERVIX_COUNTS)} distinct")
     if problems:
         raise ValueError("; ".join(problems))
     kits_vt = sorted(set(g["case"]) - kits_held)
     parts = {"msd_task10_colon": sorted(set(g["colon"]) & msd), "kits23": [c for c in kits_vt if c in kits],
-             "btcv_cervix": []}
+             "btcv_cervix": sorted(set(CERVIX_VAL_TEST) & caches.get("btcv_cervix_organs", set()))}
     kits_low = [c for c in parts["kits23"] if int(c[5:]) <= KITS19_TRAINING_LAST]
     kits_high = [c for c in parts["kits23"] if int(c[5:]) > KITS19_TRAINING_LAST]
     return {
@@ -151,7 +156,7 @@ def build(exclude: list[str], ctp: dict, caches: dict[str, set[str]], val_test: 
         "rule": "docs/compliance.md section 4, amended 2026-11-29 with the user's approval: CTPelvic1K's official "
                 "validation and test cases are excluded by case id from the training entries that hold the same scans; "
                 "CTPelvic1K itself trains only on its official training split.",
-        "source": {"split_file": SPLIT_FILE, "split_file_read": False,
+        "source": {"split_file": SPLIT_FILE, "split_file_read": "CERVIX part only (CERVIX_VAL_TEST, 2026-11-29)",
                    "route": "not reachable through a registered route: the ctpelvic1k_pelvic_bones download allowlist "
                             "is zenodo.org and the file is in the GitHub repository (assert_download_allowed refuses "
                             "github.com and raw.githubusercontent.com for this entry)",
@@ -161,7 +166,10 @@ def build(exclude: list[str], ctp: dict, caches: dict[str, set[str]], val_test: 
                                     "data_engine/registry/datasets/ctpelvic1k_pelvic_bones.yaml adapter_args.train_cases "
                                     "and excluded_training_cases",
                                     "compact caches of msd_task10_colon, kits23_segmentation and kits23_histology "
-                                    "(case ids only, read-only)"]},
+                                    "(case ids only, read-only)",
+                                    "CERVIX_VAL_TEST: fold-0 sub-dataset 5 validation and test ids, read from a local "
+                                    "copy of the split file by pickle opcodes (2026-11-29), and the btcv_cervix_organs "
+                                    "compact cache (subject numbers only, read-only)"]},
         "counts": {"fetch_config_globs": {k: len(v) for k, v in g.items()},
                    "ctpelvic1k_training_among_globs": {"colon (MSD imagesTs)": held["msd_imagesTs"],
                                                        "case (KiTS19 test range)": len(kits_held)},
@@ -169,12 +177,13 @@ def build(exclude: list[str], ctp: dict, caches: dict[str, set[str]], val_test: 
                    "colon_in_msd_imagesTr": len(parts["msd_task10_colon"]),
                    "colon_in_msd_imagesTs": len(outside) - held["msd_imagesTs"],
                    "case_in_kits19_training_range": len(kits_low),
-                   "case_in_kits19_test_range": len(kits_high)},
+                   "case_in_kits19_test_range": len(kits_high),
+                   "cervix_validation_and_test": len(CERVIX_VAL_TEST),
+                   "cervix_in_btcv_training": len(parts["btcv_cervix"])},
         "notes": f"kits23: {len(kits_low)} cases in KiTS19's training range case_00000-00{KITS19_TRAINING_LAST} plus "
                  f"{len(kits_high)} KiTS19 test-range cases ({', '.join(kits_high)}) that KiTS21 / KiTS23 release as "
-                 "training cases and kits23_* train on; the rule covers both. docs/compliance.md section 4 "
-                 "(2026-11-29) names the training-range cases only.",
-        "contained_in": {eid: len(set(parts[part]) & caches[eid]) for eid, part in ENTRIES.items()},
+                 "training cases and kits23_* train on; the rule covers both, and docs/compliance.md section 4 names all 18.",
+        "contained_in": {eid: len(set(parts[part]) & caches.get(eid, set())) for eid, part in ENTRIES.items()},
         "parts": parts,
         "pending": PENDING,
         "other_sub_datasets": OTHER,

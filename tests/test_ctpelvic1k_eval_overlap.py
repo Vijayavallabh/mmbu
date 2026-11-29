@@ -20,7 +20,7 @@ DOC = json.loads(M.OUT.read_text())
 CTP = yaml.safe_load(M.CTP_YAML.read_text())
 E = load_entries()
 CACHED = all((compact_root() / e / "records.jsonl").is_file() for e in M.ENTRIES)
-needs_caches = pytest.mark.skipif(not CACHED, reason="compact caches of msd_task10_colon / kits23_* not on disk")
+needs_caches = pytest.mark.skipif(not CACHED, reason="compact caches of msd_task10_colon / kits23_* / btcv_cervix_organs not on disk")
 KITS_TEST_RANGE = ["case_00214", "case_00276", "case_00294", "case_00298"]
 # one record per entry in its cache layout (group / relpath / image_source as the adapters write them)
 LAYOUT = {
@@ -30,11 +30,14 @@ LAYOUT = {
     "kits23": {
         "group": "case_{n}", "relpath": "_hf/neheller__KiTS-Challenge-Imaging/images/case_{n}.nii.gz#axial117",
         "image_source": "/w/raw/kits23/_derived/slices/case_{n}/case_{n}_axi0117_c50_w350.png"},
+    "btcv_cervix": {
+        "group": "{n}", "relpath": "RawData/Training/img/{n}-Image.nii.gz#axial47",
+        "image_source": "/w/raw/btcv_cervix/_derived/slices/{n}/{n}_axi0047.png"},
 }
 
 
 def _rec(part: str, cid: str) -> dict:
-    n = cid.rsplit("_", 1)[1]
+    n = cid.rsplit("_", 1)[-1]
     return {k: v.format(n=n) for k, v in LAYOUT[part].items()}
 
 
@@ -57,12 +60,15 @@ def test_build_on_synthetic_inputs():
     assert doc["parts"] == {"msd_task10_colon": ["colon_001", "colon_002"], "kits23": ["case_00016", "case_00214"],
                             "btcv_cervix": []}
     assert doc["ids"] == ["case_00016", "case_00214", "colon_001", "colon_002"]
-    assert doc["contained_in"] == {"msd_task10_colon": 2, "kits23_segmentation": 2, "kits23_histology": 1}
+    assert doc["contained_in"] == {"msd_task10_colon": 2, "kits23_segmentation": 2, "kits23_histology": 1,
+                                   "btcv_cervix_organs": 0}
     c = doc["counts"]
     assert c["fetch_config_globs"] == {"CLINIC": 1, "colon": 3, "case": 3}
     assert (c["colon_in_msd_imagesTr"], c["colon_in_msd_imagesTs"]) == (2, 0)
     assert (c["case_in_kits19_training_range"], c["case_in_kits19_test_range"]) == (1, 1)
-    assert "btcv_cervix" in doc["pending"] and doc["source"]["split_file_read"] is False
+    assert doc["pending"] == {} and doc["source"]["split_file_read"].startswith("CERVIX part only")
+    cervix = M.build(TOY_EXCL, TOY_CTP, {**TOY_CACHES, "btcv_cervix_organs": {"0763890", "0507688"}}, TOY_VT)
+    assert cervix["parts"]["btcv_cervix"] == ["0763890"] and cervix["contained_in"]["btcv_cervix_organs"] == 1
     assert json.loads(M.render(doc)) == doc
 
 
@@ -99,7 +105,8 @@ def test_cache_ids_reads_one_id_per_group(tmp_path):
 # ---- the committed list -------------------------------------------------------------------------------------------
 def test_committed_list():
     """41 MSD Task10 imagesTr cases; 18 KiTS19 cases (14 in KiTS19's training range, the count docs/compliance.md section 4
-    names, plus the 4 KiTS19 test-range cases KiTS23 trains on); CERVIX pending; ids = the union of the parts."""
+    names, plus the 4 KiTS19 test-range cases KiTS23 trains on); 11 BTCV-Cervix training subjects among the 17 CERVIX
+    validation / test cases; ids = the union of the parts."""
     parts = DOC["parts"]
     assert set(parts) == {"msd_task10_colon", "kits23", "btcv_cervix"}
     assert DOC["ids"] == sorted({i for ids in parts.values() for i in ids})
@@ -107,8 +114,11 @@ def test_committed_list():
     kits = parts["kits23"]
     assert len(kits) == 18 and all(re.fullmatch(r"case_\d{5}", i) for i in kits)
     assert len([c for c in kits if int(c[5:]) <= 209]) == 14 and [c for c in kits if int(c[5:]) > 209] == KITS_TEST_RANGE
-    assert parts["btcv_cervix"] == [] and "split file" in DOC["pending"]["btcv_cervix"]
-    assert DOC["contained_in"] == {"msd_task10_colon": 41, "kits23_segmentation": 18, "kits23_histology": 17}
+    assert parts["btcv_cervix"] == ["0763890", "1411226", "2477092", "2609008", "3388252", "3463338", "5458334", "5502532",
+                                    "5664630", "8745574", "9570942"] and DOC["pending"] == {}
+    assert set(parts["btcv_cervix"]) <= set(M.CERVIX_VAL_TEST) and len(M.CERVIX_VAL_TEST) == 17
+    assert DOC["contained_in"] == {"msd_task10_colon": 41, "kits23_segmentation": 18, "kits23_histology": 17,
+                                   "btcv_cervix_organs": 11}
     split = DOC["source"]["split_file"]
     assert split["name"] == "splits_final.pkl" and split["sha256"].startswith("c34453c2")
     assert "c34453c2" in M.CTP_YAML.read_text()                          # the prefix the registry entry records
@@ -121,7 +131,7 @@ def test_no_entry_holds_abdomen_or_colonography_scans():
     part while no other registry entry names those sources. A new one must get its CTPelvic1K validation / test cases
     excluded (docs/compliance.md section 4) before this list is widened."""
     names = re.compile(r"colonograph|ACRIN.?6664|beyond the cranial vault|\bBTCV\b|syn3193805", re.I)
-    allowed = {"ctpelvic1k_pelvic_bones", "btcv_cervix_organs"}      # the latter: the cervix part only (PENDING)
+    allowed = {"ctpelvic1k_pelvic_bones", "btcv_cervix_organs"}      # the latter: the cervix part only (wired)
     hits = {p.stem for p in M.CTP_YAML.parent.glob("*.yaml") if names.search(p.read_text())}
     assert hits <= allowed, hits - allowed
 
@@ -174,7 +184,8 @@ def test_patterns_find_only_their_own_ids():
             assert B._ids_in(_rec(part, cid), rx) == {cid}
 
 
-KEEP = {"msd_task10_colon": "colon_008", "kits23": "case_00014"}      # CTPelvic1K training cases: never listed
+KEEP = {"msd_task10_colon": "colon_008", "kits23": "case_00014",      # CTPelvic1K training cases: never listed
+        "btcv_cervix": "0507688"}
 
 
 def test_apply_exclusions_drops_listed_cases_only():

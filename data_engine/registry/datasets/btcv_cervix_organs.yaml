@@ -266,6 +266,15 @@ adapter_args:
     resolution was either 1.27x1.27 or 0.977x0.977, both with a slice thickness of 2.5mm'. The 30 training volumes
     (2026-11-28): int16 HU, 512 x 512 x 125-242 slices, in-plane 0.777-1.27 mm, 2.5 mm slices, label maps with values 0-4
     on the same grid and affine; headers stored LPS without the patient position (prone_rotate_180)"
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-29); the compact cache stays as it is
+  ids_file: ctpelvic1k_eval_overlap.json
+  pattern: "(?<![0-9])[0-9]{7}(?![0-9])"
+  since: "2026-11-29"
+  reason: "docs/compliance.md section 4 (amended 2026-11-29, user approval, BTCV included on the user's instruction):
+    CTPelvic1K (ctpelvic1k_pelvic_bones) re-annotates pelvic bones on BTCV-Cervix scans (its sub-dataset 5, CERVIX), and 11
+    of this entry's 30 training subjects are CTPelvic1K official validation or test cases (splits_final.pkl fold 0). Their
+    record groups (whole subjects) drop at shard build. The list is data_engine/fetch_lists/ctpelvic1k_eval_overlap.json
+    (part btcv_cervix), built by data_engine/fetch_lists/ctpelvic1k_eval_overlap.py."
 size_gb: 2.19
 notes: "BTCV-Cervix: 50 radiotherapy planning CTs of cervical cancer patients from routine care at the Erasmus MC Cancer
   Institute, Rotterdam (148-241 axial slices of 512 x 512 voxels, 1.27 or 0.977 mm in plane, 2.5 mm slices, full-bladder

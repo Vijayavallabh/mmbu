@@ -8,12 +8,13 @@
    "commit": "ebd422e00d4ca64c6a7e1d3e92a50b75d5e87af7",
    "sha256": "c34453c2..."
   },
-  "split_file_read": false,
+  "split_file_read": "CERVIX part only (CERVIX_VAL_TEST, 2026-11-29)",
   "route": "not reachable through a registered route: the ctpelvic1k_pelvic_bones download allowlist is zenodo.org and the file is in the GitHub repository (assert_download_allowed refuses github.com and raw.githubusercontent.com for this entry)",
   "derived_from": [
    "data_engine/fetch_config.yaml ctpelvic1k.extract.exclude (one glob per never-written sub-dataset 3 / 4 / 6 case, written from the split file 2026-11-27 and checked against it twice on 2026-11-28)",
    "data_engine/registry/datasets/ctpelvic1k_pelvic_bones.yaml adapter_args.train_cases and excluded_training_cases",
-   "compact caches of msd_task10_colon, kits23_segmentation and kits23_histology (case ids only, read-only)"
+   "compact caches of msd_task10_colon, kits23_segmentation and kits23_histology (case ids only, read-only)",
+   "CERVIX_VAL_TEST: fold-0 sub-dataset 5 validation and test ids, read from a local copy of the split file by pickle opcodes (2026-11-29), and the btcv_cervix_organs compact cache (subject numbers only, read-only)"
   ]
  },
  "counts": {
@@ -34,13 +35,16 @@
   "colon_in_msd_imagesTr": 41,
   "colon_in_msd_imagesTs": 21,
   "case_in_kits19_training_range": 14,
-  "case_in_kits19_test_range": 4
+  "case_in_kits19_test_range": 4,
+  "cervix_validation_and_test": 17,
+  "cervix_in_btcv_training": 11
  },
- "notes": "kits23: 14 cases in KiTS19's training range case_00000-00209 plus 4 KiTS19 test-range cases (case_00214, case_00276, case_00294, case_00298) that KiTS21 / KiTS23 release as training cases and kits23_* train on; the rule covers both. docs/compliance.md section 4 (2026-11-29) names the training-range cases only.",
+ "notes": "kits23: 14 cases in KiTS19's training range case_00000-00209 plus 4 KiTS19 test-range cases (case_00214, case_00276, case_00294, case_00298) that KiTS21 / KiTS23 release as training cases and kits23_* train on; the rule covers both, and docs/compliance.md section 4 names all 18.",
  "contained_in": {
   "msd_task10_colon": 41,
   "kits23_segmentation": 18,
-  "kits23_histology": 17
+  "kits23_histology": 17,
+  "btcv_cervix_organs": 11
  },
  "parts": {
   "msd_task10_colon": [
@@ -106,11 +110,21 @@
    "case_00294",
    "case_00298"
   ],
-  "btcv_cervix": []
+  "btcv_cervix": [
+   "0763890",
+   "1411226",
+   "2477092",
+   "2609008",
+   "3388252",
+   "3463338",
+   "5458334",
+   "5502532",
+   "5664630",
+   "8745574",
+   "9570942"
+  ]
  },
- "pending": {
-  "btcv_cervix": "Not derived. The CERVIX (sub-dataset 5) validation and test ids are only in the split file (fold 0), which is not reachable through a registered route, and no repository file lists them: fetch_config skips the whole sub-dataset with '*CTPelvic1K_dataset5_*'. Needed: those ids, and whether they carry the BTCV-Cervix 7-digit subject numbers (shown by the split file's strings, or by the member names of the record's dataset-5 mask archive, which is not a ref). No image is needed if they do. Then this part = those ids that are btcv_cervix_organs training subjects, and btcv_cervix_organs gets training_exclude with the btcv_cervix pattern of the builder (PATTERNS) once its branch is merged."
- },
+ "pending": {},
  "other_sub_datasets": {
   "1 ABDOMEN": "BTCV abdomen (MICCAI 2015 Beyond the Cranial Vault, abdomen part): no registry entry holds these scans",
   "2 COLONOG": "TCIA CT Colonography: no registry entry holds these scans",
@@ -118,6 +132,17 @@
   "7 CLINIC-metal": "new clinical data of CTPelvic1K (its 14 annotated volumes are the test set): never downloaded"
  },
  "ids": [
+  "0763890",
+  "1411226",
+  "2477092",
+  "2609008",
+  "3388252",
+  "3463338",
+  "5458334",
+  "5502532",
+  "5664630",
+  "8745574",
+  "9570942",
   "case_00016",
   "case_00022",
   "case_00033",
