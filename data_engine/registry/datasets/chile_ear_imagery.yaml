@@ -274,13 +274,17 @@ adapter_args:
     - [n172, n177]                   # same white fold with a knob at its end over a dark area (n136, n172, n177-n180)
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these images (the rejected Kaggle otoscopy compilations may)
-training_hold:                       # build_shards refuses an entry with a training_hold; download, member review, adapter and cache may proceed
-  since: "2026-11-27"
-  reason: "Official-test overlap inside the release (license.needs_human item 2): the 2026 audit (PMC13152134 Table 7) found a
-    near-duplicate copy in the training images for 84 of the 160 official testing images, and identical copies cannot be ruled
-    out before the download. Lift only after a user decision: either hash the 160 testing images as a reference set (hash only,
-    like idrid_test / arcade_test; docs/compliance.md section 4) and drop every training cluster that matches one, or accept the
-    official training images as they are."
+training_exclude:                    # data_engine.build_shards.apply_exclusions (2026-11-28); the compact cache stays as it is
+  ids_file: chile_ear_test_neardup.json
+  pattern: "Datos/Training-validation/(?:Chronic otitis media/o|Earwax plug/e|Myringosclerosis/mi|Normal/n)[1-9]\\d*\\.jpg"
+  since: "2026-11-28"
+  reason: "docs/compliance.md section 4 (reference set chile_ear_test, user approval 2026-11-28; coordinator decision
+    2026-11-28): the near-duplicate clusters (adapter group ids) that hold a training frame inside the adapter's own
+    near-duplicate tiers (adapter_args.near_dup_tiers) of an official testing frame but that the standard hash rule against
+    chile_ear_test keeps. Frames of one otoscopy video are near-duplicates (the 2026 audit, PMC13152134, counts them so) and
+    can lie beyond the rule's cutoff. Of the 50 clusters holding such a frame the rule drops 49; the remaining one is the
+    ids file's single group, found by data_engine/decontam/stage_chile_ear_test.py overlap while the testing frames were
+    re-staged on 2026-11-28 (then deleted again). Its records are dropped as one whole group at shard build."
 size_gb: 0.011
 notes: "880 otoscopy frames of 180 patients (7-65 years) recorded in the otolaryngology outpatient clinic of the Clinical Hospital,
   Universidad de Chile, with a digital video otoscope; one diagnosis per frame from the examining otolaryngologist. Adds the first
@@ -291,4 +295,12 @@ notes: "880 otoscopy frames of 180 patients (7-65 years) recorded in the otolary
   otoscopy sets examined in that audit, and its classes reappear in popular Kaggle otoscopy compilations (rejected as re-uploads
   without provenance); not named in the MMBU paper; hence possible_source. The OtitisMediaKPJ set (MSV-OOD candidate, Malaysia)
   is an independent collection, but check it against this set with the hash dedup before using it as an OOD benchmark.
-  Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
+  Hash-dedup against the reference sets before use (docs/compliance.md section 4).
+  Training hold of 2026-11-27 lifted 2026-11-28 (user approval 2026-11-28, docs/compliance.md section 4; coordinator decision
+  2026-11-28 on the last cluster): the source study's 160 official testing frames are the installed reference set
+  chile_ear_test (standard match rule), build_shards drops every training cluster that matches it (whole near-duplicate
+  groups), and training_exclude drops the one further cluster that holds a frame inside the adapter's near-duplicate tiers of
+  a testing frame (data_engine/fetch_lists/chile_ear_test_neardup.json). Left after the dedup against every installed
+  reference set and the exclusion (data_engine/decontam/stage_chile_ear_test.py left, 2026-11-28): 229 of the 678 train
+  records (37 of the 84 train clusters) and none of the 41 holdout records (all 3 holdout clusters match), so MSV-ID has no
+  item from this entry."

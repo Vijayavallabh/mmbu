@@ -115,11 +115,13 @@ TEST_SPLIT_SETS = {
     # --confirm-deleted` checks it). A 2026 audit (PMC13152134) found a near-duplicate copy in the training images for 84
     # of the 160. Measured 2026-11-28 (data_engine/decontam/stage_chile_ear_test.py; counts only): the standard rule hits
     # 197 of the 720 training frames (78 testing frames have a training copy below long-hash distance 0.025); on the
-    # compact cache it drops 46 near-duplicate clusters (448 of 678 train records) and all 41 holdout records (3
-    # clusters). 85 testing frames have a training frame inside the adapter's own near-duplicate tiers; the rule drops
-    # 49 of the 50 training clusters holding one. No hit in otitismediakpj_diagnosis (nearest distance >= 0.399) or in a
-    # 40-record sample of every other compact cache. Installed 2026-11-28 (npz sha256 86a94d2d...).
-    # chile_ear_imagery enters training only after the dedup against this set.
+    # compact cache it drops 46 of the 84 train clusters (448 of 678 train records) and all 3 holdout clusters (41
+    # records), i.e. 49 of the 87 clusters overall. 85 testing frames have a training frame inside the adapter's own
+    # near-duplicate tiers; 50 of the 87 clusters hold one, and the rule drops 49 of them (the 50th is dropped by
+    # chile_ear_imagery's training_exclude, data_engine/fetch_lists/chile_ear_test_neardup.json). No hit in
+    # otitismediakpj_diagnosis (nearest distance >= 0.399) or in a 40-record sample of every other compact cache.
+    # Installed 2026-11-28 (npz sha256 86a94d2d...). chile_ear_imagery enters training only after the dedup against
+    # this set.
     "chile_ear_test": ("images", "chile_ear_imagery",
                        "/home/prachh/work/mmbu/raw/chile_ear/_reference_only/chile_ear_test",
                        "Datos/Testing/*/*.jpg"),

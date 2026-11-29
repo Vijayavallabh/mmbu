@@ -268,7 +268,10 @@ def test_registry_entry():
     assert len(links) == 94 and len({frozenset(x) for x in links}) == 94
     assert all(len(x) == 2 and set(x) <= stems for x in links)
     assert all(x[0].rstrip("0123456789") == x[1].rstrip("0123456789") for x in links)                # one class each
-    assert ENTRY["training_hold"]["since"] == "2026-11-27"            # the user's decision on the 160 test frames is pending
+    # the hold of 2026-11-27 was lifted on 2026-11-28: the 160 testing frames are the installed reference set chile_ear_test,
+    # and the one near-duplicate cluster the hash rule keeps is excluded (tests/test_chile_ear_test_reference.py)
+    assert "training_hold" not in ENTRY and "lifted 2026-11-28" in ENTRY["notes"] and "chile_ear_test" in ENTRY["notes"]
+    assert ENTRY["training_exclude"]["ids_file"] == "chile_ear_test_neardup.json"
     assert not a["status"].startswith("PROPOSED")
 
 

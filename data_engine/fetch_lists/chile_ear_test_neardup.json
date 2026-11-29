@@ -1,0 +1,12 @@
+{
+ "set": "chile_ear_test",
+ "entry": "chile_ear_imagery",
+ "description": "chile_ear_imagery training clusters (adapter group ids: the smallest relpath of a near-duplicate cluster of training frames) that hold a frame inside the adapter's own near-duplicate tiers (registry adapter_args.near_dup_tiers) of an official testing frame of the reference set chile_ear_test, but that build_shards' standard hash rule against that set keeps. Dropped as whole groups at shard build by the registry training_exclude (coordinator decision 2026-11-28).",
+ "derivation": "data_engine/decontam/stage_chile_ear_test.py overlap, while the testing frames were on disk (received by data_engine.fetch_lists.chile_ear_test_reference into the reference-only folder, then deleted); training-side group ids only",
+ "rule": "docs/compliance.md section 4 (chile_ear_test, user approval 2026-11-28); whole-group drop",
+ "pattern": "Datos/Training-validation/(?:Chronic otitis media/o|Earwax plug/e|Myringosclerosis/mi|Normal/n)[1-9]\\d*\\.jpg",
+ "ids": [
+  "Datos/Training-validation/Chronic otitis media/o4.jpg"
+ ],
+ "built": "2026-11-28T22:41:52"
+}
