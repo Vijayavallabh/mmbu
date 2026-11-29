@@ -1646,3 +1646,21 @@
     file). The user is asked to rotate it.
   - CERVIX: the 11 CTPelvic1K val/test cases that are BTCV-Cervix training subjects are identified (verifier). They
     are wired into btcv_cervix_organs at its merge, with a test that fails if the entry lacks the exclusion.
+- 2026-11-30 00:35 Merged into registry-v1 through integration worktree integ-1129, then fast-forwarded. All parts
+  were independently verified pass. ./init.sh: 2602 passed, 29 skipped.
+  - RAM (9adc9d6): RAM builder branch, e12f80a, TUOMC back in, ram_training_exclude (drop list + 5 cross-task
+    patients) in all five entries, holds lifted.
+  - Chile (72e0d97): the near-tier cluster kept by the hash rule is excluded; hold lifted.
+  - SegSperm + CTPelvic1K (358e29a): segsperm_parts 411 records, holdout_frac 0, 20 conflicting-mask copies + 1
+    identical copy dropped; ctpelvic1k_pelvic_bones 61 CLINIC training cases, 1,098 records.
+  - CTPelvic1K exclusion (e81f759): ctpelvic1k_eval_overlap.json is training_exclude in msd_task10_colon (41) and
+    kits23 x2 (18; 17 in histology).
+  - RUS-CHN x10 + BTCV (1aef6ec): holdout_frac 0, exposure grouping, complete request disclosure, BTCV organizers'
+    confirmation.
+  - CERVIX (870b58b): the coordinator read the 17 CERVIX val/test ids from a local copy of splits_final.pkl
+    (sha256 c34453c2..., pickle opcodes only, no unpickling); they equal the verifier's derivation. 11 are
+    btcv_cervix_organs training subjects and are excluded (list now 70 ids). test_registry_wiring fails if the entry
+    loses its exclusion.
+  - Compliance section 5 wording made exact: the user approved recording the confirmation.
+  - RSS: MEGA anonymous quota (HTTP 509) since 19:21; the queue retries every 30 min, up to 48 tries.
+  - Next: v9 extension 1 with KEEP_OLD_IMAGES=1, because v9pre training reads base images in v9/processed.
