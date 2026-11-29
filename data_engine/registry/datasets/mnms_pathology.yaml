@@ -4,6 +4,7 @@
 # The data sit behind a request form; nothing was requested or downloaded. Accessed 2026-10-03.
 # 2026-11-28: training release downloaded with the organizers' approval; adapter written and checked on it
 # (data_engine/adapters/custom/mnms.py); 'NOR' rendering added and 'Other' taken out of the labels (see notes).
+# 2026-11-29: question.context no longer says 'on scanners from four different vendors' (as mnms_structures).
 id: mnms_pathology
 name: "M&Ms: Multi-Centre, Multi-Vendor and Multi-Disease Cardiac Segmentation Challenge (pathology)"
 version: "STACOM-MICCAI 2020 challenge release (open dataset; 345 studies downloadable via form)"
@@ -52,7 +53,7 @@ labels:
   # Table II row 'Other' (a catch-all, not a diagnosis) is deliberately not a label: adapter_args.exclude_pathologies skips its studies, and leaving it out of the labels keeps it out of every option set (data_engine/msv label_set draws distractors from the labels)
 question:
   options_name: "cardiac diagnosis"
-  context: "A short-axis slice from a cine magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 tesla on scanners from four different vendors"
+  context: "A short-axis slice from a cine magnetic resonance image of the human heart at end-diastole or end-systole, acquired at 1.5 tesla"
 metadata:
   medical_domain: [cardiology, radiology]
   modality: mri
