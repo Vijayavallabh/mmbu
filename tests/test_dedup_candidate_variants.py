@@ -337,6 +337,18 @@ def test_registry_only_the_mhsma_entries_opt_in():
         assert entries[k]["dedup"] == entries["mhsma_acrosome"]["dedup"], k
 
 
+def test_mhsma_training_holds_lifted_only_with_the_variants():
+    """The four training holds of 2026-11-28 were lifted 2026-11-29, after the dedup with the variants ran for the four
+    entries against every installed reference set (mhsma_acrosome notes): an mhsma_* entry may go without a training_hold
+    only while it carries the variants, and its notes record the lift."""
+    import yaml
+    from data_engine.decontam.index import candidate_variants
+    for k in MHSMA:
+        e = yaml.safe_load((REGISTRY / f"{k}.yaml").read_text())
+        assert "training_hold" not in e and candidate_variants(e) is not None, k
+        assert "lifted 2026-11-29" in e["notes"], k
+
+
 def _mhsma_like_fixture(root: Path):
     """Grey 128 px crops cut at (6, 6) from 140 px textures; references are copies the standard rule misses: a 3 px
     diagonal re-crop and a 3 px axial re-crop (real pixels), a centre 64 px crop and the centre crop of a (1, -2) re-crop."""

@@ -168,18 +168,13 @@ dedup:                               # opt-in candidate-side variants (data_engi
       crop at offset 0 and at the 48 offsets), each copy under six transforms (lossless; JPEG q60-95; rescale x0.6-1.0 or
       x1-4; rescale + JPEG; pad_to_512 + JPEG; rescale + pad + JPEG) and hashed as a reference image
       (hash_image(reference=True)). True-match rate at 0.20 (standard rule alone in brackets): lossless 1.000 (0.206),
-      rescaled 1.000, JPEG 0.685 (0.159; re-crops 0.88-1.00, centre crops 0.19-0.23), rescale + JPEG 0.738. Negatives:
+      rescaled 1.000, JPEG 0.685 (0.159; by shift distance, re-crops 0.88-0.99, centre crops 0.19-0.21), rescale + JPEG
+      0.738. Negatives:
       every crop's variants against copies of every crop in another near-duplicate group (998,732 pairs): 7 pairs (0.7%
       of crops) beyond the standard rule at 0.20, every one the same sperm on visual review; the first clearly different
       sperm matches at 0.221 (through a rotated / flipped reference row), 21 pairs at 0.22, 76 at 0.24. No match against
       2,184 images of 364 other compact caches at any cap up to 0.24 (nearest 0.295). Near-exact on the variants would add
       61 pairs (5.1% of crops). Distances are even multiples of 1/1023, so 0.20 admits <= 204/1023."
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-11-28"
-  reason: "Decontamination readiness: MHSMA is a GMAI-MMBench source, and the standard reference matcher misses 2-3 px
-    re-crops and all centre 64 px crops of these 128 px crops (measured on the training crops, mhsma_acrosome notes). Lift
-    after candidate-side variants (shifts of 1-3 px and a centre 64 px crop, hashed and matched under a calibrated cap)
-    are added to the dedup for the mhsma_* entries and run (coordinator decision 2026-11-28, option a)."
 size_gb: 0.0164
 notes: "Tail attribute of MHSMA (see mhsma_acrosome for the dataset). Training split: 954 normal / 46 abnormal. Weakest of the
   four label spaces (license.needs_human item 3): the tail is only partly in the 128 x 128 crop, the abnormal class is tiny,
@@ -189,4 +184,7 @@ notes: "Tail attribute of MHSMA (see mhsma_acrosome for the dataset). Training s
   uses it too, but OmniMedVQA is not one of our dedup reference sets (source overlap is allowed by the organizers). Tagged
   nc_hidden_only (non-commercial licence). The holdout (61 crops, holdout_frac 0.08 shared by the four mhsma_* entries) holds
   only 2 abnormal tail crops, so MSV-ID for this attribute is very noisy. The coordinator accepted that on 2026-11-28
-  (holdout_frac unchanged); report this attribute's MSV-ID with a confidence interval."
+  (holdout_frac unchanged); report this attribute's MSV-ID with a confidence interval.
+  Training hold of 2026-11-28 lifted 2026-11-29: the dedup with candidate-side variants (dedup.candidate_variants:
+  re-crops 1-3 px away and centre 64 px crops, cap 0.20) ran for the four mhsma_* entries against all installed reference
+  sets; see the mhsma_acrosome notes."
