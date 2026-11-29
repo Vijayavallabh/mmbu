@@ -1554,3 +1554,35 @@
     - manual_downloads rows 11/12 taken from registry-v1;
     - BTCV permission text updated to the organizers' approval as reported by the user. docs/compliance.md section 5
       is untouched; updating it needs the user.
+- 2026-11-28 23:30 - 2026-11-29 19:20: the previous account hit its WEEKLY usage limit. Every running agent stopped:
+  v9 base build, the SegSperm / ortho / RUS-CHN fixes, the MHSMA fixer, the RAM and Chile verifiers, M&Ms, HaN-Seg and
+  LC25000. Before the limit:
+  - Merged and pushed: Herlev + CellCognition x4 (27f24cd), Kvasir-Capsule with BUSI routed to a manual drop
+    (91746c0), and the EndoVis RSS/KBD + 5K+ CT registrations (412cab8). All were independently verified.
+    - Slip: my fetch_config conflict resolution dropped busi's exclude globs, because both sides ended with an
+      identical exclude pair. init caught it in test_busi_registration, and 9995725 restored the globs. Every
+      fetch_config block now matches its source branch.
+    - Slip: `python -m data_engine.registry.ledger --help` ran a regeneration, because the tool takes no --help. The
+      output was byte-identical, so nothing changed.
+  - EndoVis route (258ec43): the organizers' private MEGA links are now a manual download ref in RIS x3, RSS and
+    KBD (no link stored), and the five ledger rows are re-stamped as a route change. The RIS files fetched before
+    this registration are disclosed in the ref note and in raw/endovis2017_ris/download_log.jsonl.
+    - RIS is complete as of 2026-11-29 00:57: 4 files, md5 logged.
+    - KBD then RSS are queued by scratchpad mega_env/mega_queue.sh, which runs the guard before each group.
+  - HaN-Seg.zip (4.94 GB) and LC25000.zip (1.89 GB) are placed from the user's HF mirror @79b9c277 (sizes match).
+    - The mirror is STILL PUBLIC and holds no-redistribution data: HaN-Seg, LC25000, KPIs, Open Kidney and BTCV.
+      The user was asked to make it private.
+  - endovis_reg (workflow wzbu7l8bh) duplicated the merged pendingreg registration and is NOT merged (branch
+    worktree-wf_ccc48e04-8be-2, 70bed52). Points to carry into the KBD/RSS adapter builds:
+    - KBD shares the committee, robot, crop and 2 Hz sampling with RIS 2017. Run a cross-dataset near-duplicate
+      check against the RIS training frames before KBD trains.
+    - KBD training = sequences 1-15, frames 000-099. The GitHub labels are the test frames.
+    - RSS has 11 classes. Assert the colour codes against the organizers' labels.json.
+- 2026-11-29 19:20 Resumed on the new login (user: "continue and resume failed/stopped agents"). Each agent continues
+  in its existing worktree with a RESUME note; finished agents replayed from cache.
+  - v9 base build (wtekwm4kn): continues from /home/prachh/work/mmbu/v9/ (14 GB done).
+  - RAM/Chile verifiers + MHSMA fixer (wn3stz33c): the RAM and Chile fixes replayed from cache.
+  - Ortho fix (wukrzpddg): the obgyn and orthoandro verifies replayed from cache.
+  - SegSperm fix (wjnm91p0o) and RUS-CHN fix round 4 (w0uevae45).
+  - M&Ms (we9r93f8n): commit aa0c72c, gates and verify still to come.
+  - HaN-Seg + LC25000 (wqr1epkcc).
