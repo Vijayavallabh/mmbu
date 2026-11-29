@@ -1628,3 +1628,21 @@
     - The M&Ms verifier found the CSV codes all 25 centre-3 training subjects DCM, against paper Table II and their
       preserved LVEF. Coordinator decision: mnms_pathology excludes centre 3 (375 records, 330/45, cache verified);
       mnms_structures keeps it (2,267 records).
+- 2026-11-29 20:35 v9pre TRAINING STARTED (scratchpad v9pre/chain_v9pre.sh, logs/chain_v9pre.log):
+  - sft/v9pre/full.jsonl = the v9 base minus the 373 rows of CTPelvic1K val/test cases: msd 206, kits_seg 72,
+    kits_hist 95, matching the verifier exactly. The ids come from verified branch worktree-wf_4538c20b-6ac-3
+    (80cf331). 690,055 rows; filter_report.json; V9PRE_TRAIN_GO.
+  - A: sft_t2_9b_v9pre on GPUs 1,2,7 (ZeRO-3, 2 ep, 1e-5).
+  - B: sft_t3_08b_v9pre on GPU 0 (2 ep, 2e-5). Its Pass-2 parse without a polish stage tests the generator fix.
+  - C: KD 0.8B <- 9B v9pre after both exports. Each run gets eval_official (MSV + dev aggregates, section 2(e)).
+  - This is an early read and fallback. The final v9 trains on the extensions (ext1 after tonight's merges, ext2
+    on 2026-12-01).
+  - Coordinator calls for ext1: hushem_head_shape and otitismediakpj_diagnosis dataset_scale 0.5 in
+    v9/mixture_v9.yaml (backup .bak_20261129); code_equiv pair dea71eec->992a7bf7 accepted (MHSMA hook,
+    reviewed by builder and verifier).
+  - Verified, to merge after init: RAM, Chile, SegSperm+CTPelvic1K, CTPelvic1K exclusion. MHSMA and
+    RUS-CHN/BTCV verifies are still running.
+  - SECURITY: the RAM fixer printed the user's HF token in its tool output (session transcript only, not in any repo
+    file). The user is asked to rotate it.
+  - CERVIX: the 11 CTPelvic1K val/test cases that are BTCV-Cervix training subjects are identified (verifier). They
+    are wired into btcv_cervix_organs at its merge, with a test that fails if the entry lacks the exclusion.
