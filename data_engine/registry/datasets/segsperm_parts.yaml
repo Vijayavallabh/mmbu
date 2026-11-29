@@ -14,6 +14,9 @@
 # only (head and tail masks exist for the 23 test_small images, which are official test images), so the label space is one
 # native, 'full sperm' (labels, tasks); names carry no video id, so groups are near-duplicate clusters (split.notes). The id
 # keeps its registered name; licence and source blocks are unchanged.
+# 2026-11-29: byte-identical training frames are de-duplicated, and both copies are dropped when their masks differ
+# (adapter_args.copies); no holdout (adapter_args.holdout_frac 0, user decision relayed 2026-11-29: overlapping crops could
+# not be grouped reliably, split.notes). Licence and source blocks unchanged.
 id: segsperm_parts
 name: "SegSperm - grayscale frames from intracytoplasmic sperm injection videos: full-sperm masks"
 version: "MOST Wiedzy Open Research Data record (doi:10.34808/6wm7-1159, publisher Gdańsk University of Technology, DataCite
@@ -84,9 +87,14 @@ split:
   group_key: near_duplicate_cluster
   notes: "Official split by video (40 training vs 9 test videos); the training names ('0.png' .. '431.png') carry no video id and
     the frame numbers are shuffled, so the group is a near-duplicate cluster of frames (union-find over a whole-frame hash
-    link, a hash + thumbnail link and a masked background-correlation link that joins shifted crops of one field;
-    adapter_args, calibrated on all pairs 2026-11-28): 35 groups. Core's group-hash slice holds none of them, so the holdout
-    takes groups in that hash order up to holdout_frac of the records (holdout_max_share caps a large group)."
+    link, a hash + thumbnail link and a masked background-correlation link that joins shifted crops of one field, over all
+    432 frames; adapter_args, calibrated on all pairs 2026-11-28): 35 groups, which hold the 411 records left after the
+    copy drops (adapter_args.copies). NO HOLDOUT (adapter_args.holdout_frac 0, user decision 2026-11-29): the frames are
+    512 px crops of larger video frames, and overlapping crops of the same video frames (shifts up to about 400 px, beyond
+    the shifted-crop link's 96 px) could not be grouped reliably; the 2026-11-28 verification found 9 of the 38 frames of
+    the former hash-order holdout (holdout_frac 0.08) overlapping training frames. So no holdout is kept: every record is
+    'train' and this entry gives no MSV-ID items. A holdout here would only have measured our own practice scores; the
+    official test split is never extracted, and the reference-set dedup, which drops whole groups, protects the benchmark."
 tasks:
   - type: grounded_mask
     label_source: "the first rater's binary full-sperm mask of a training image (SegSperm/train/GT1_full/<n>.png, L >= 128;
@@ -128,7 +136,14 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/segsperm.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-11-28 on the extracted training files (SegSperm/README.txt, train/images/<n>.png and
-    train/GT1_full/<n>.png, n = 0..431; layout, mask coding and grouping in the module docstring)"
+    train/GT1_full/<n>.png, n = 0..431; layout, mask coding and grouping in the module docstring). 2026-11-29: copy drops
+    (copies) and no holdout (holdout_frac 0, split.notes)"
+  copies: "byte-identical training images (same md5) are copies of one frame. When their first-rater GT1_full label maps
+    are equal, the lowest file id is kept (skip:identical_copy for the others); when they differ, every copy is dropped
+    (skip:conflicting_mask_copy), because nothing tells which mask is right. Found from the data (image md5, then the label
+    maps compared), not from a list. On the release (2026-11-29): 11 byte-identical pairs; 10 with different masks (IoU
+    0.53-0.77, e.g. 10/364, 100/405, 133/375): 20 frames dropped; 56/367 with equal label maps (an L and an LA mask file):
+    367 dropped. 411 of 432 frames give records"
   rater: "first rater only (GT1, the one who annotated all 551 images); the second and third raters' masks exist for the 23
     test_small images only and were never extracted"
   val_rule: "no training image carries a GT2* / GT3* mask: those masks are SegSperm/test_small/ members (23 test images), never
@@ -141,15 +156,17 @@ adapter_args:
   bg_min: 0.45                       # T3: masked background NCC (128 px thumbnails, shifts <= bg_shift px, sperm dilated by bg_dilate px)
   bg_shift: 24
   bg_dilate: 12
-  holdout_frac: 0.08                 # hash-order holdout (module docstring): groups in core's hash order up to 8% of the records
-  holdout_max_share: 0.15            # a group that would lift the holdout above 15% of the records is skipped
+  holdout_frac: 0                    # no holdout (user decision 2026-11-29, split.notes): every record trains, no MSV-ID items
   never_open: ["*test*", "*Test*", "*TEST*", "*valid*", "*Valid*", "*VALID*", "*/val/*", "val/*", "*/Val/*", "Val/*", "*VAL*"]   # = fetch_config segsperm.extract.exclude without the OS-metadata globs
   holdout_namespace: null            # no other registry entry holds SegSperm frames (checked 2026-11-27)
 size_gb: 0.0287
 notes: "551 frames (432 train from 40 videos, 119 test from 9 videos) of ICSI procedure videos with full-sperm masks; head and
   tail masks were published for the 23 three-rater test images only, so this entry trains on the first rater's full-sperm
-  masks of the 432 training frames (one native, 'full sperm' -> sperm), mask-grounded and box-grounded. Registered as the
-  batch-5 head-plus-tail set; that label space is not in the training release (verified 2026-11-28). MMBU-source evidence
-  (papers only): not in GMAI-MMBench Table 4 (arXiv 2408.03361) or OmniMedVQA (arXiv 2402.09181); hosted on MOST Wiedzy only.
-  Tagged nc_hidden_only (non-commercial licence). Hash-dedup every frame against the reference sets before use (compliance
-  section 4)."
+  masks of the 432 training frames (one native, 'full sperm' -> sperm), mask-grounded and box-grounded. 21 of the 432 are
+  dropped as byte-identical copies (10 pairs whose two masks differ lose both frames; one pair with equal masks keeps the
+  lower file id; adapter_args.copies), so 411 records, 1,058 boxes. No holdout (holdout_frac 0, 2026-11-29): overlapping
+  512 px crops of the same video frames (shifts up to about 400 px) could not be grouped reliably, so every record trains
+  and no MSV-ID item comes from this entry (split.notes). Registered as the batch-5 head-plus-tail set; that label space is
+  not in the training release (verified 2026-11-28). MMBU-source evidence (papers only): not in GMAI-MMBench Table 4 (arXiv
+  2408.03361) or OmniMedVQA (arXiv 2402.09181); hosted on MOST Wiedzy only. Tagged nc_hidden_only (non-commercial licence).
+  Hash-dedup every frame against the reference sets before use (compliance section 4)."

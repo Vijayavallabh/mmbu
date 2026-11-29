@@ -21,6 +21,15 @@ has a head or tail mask (those exist for the 23 test_small images only), so the 
 not available. Boxes: one per remaining 8-connected piece (>= box_min_area px). Sperm whose outlines touch or cross form
 one piece, so a piece is not always one sperm: detection_ok is False and count None (no detection or counting task).
 
+Copies: frames whose PNG bytes are identical (md5) are copies of one image. When the copies' label maps are equal, the
+lowest file id is kept and the others are dropped (skip:identical_copy). When they differ, nothing tells which mask is
+right, so every copy is dropped (skip:conflicting_mask_copy). Both cases are found from the data (image md5, then the
+label maps compared), never from a list. On the release (checked 2026-11-29): 11 byte-identical pairs. In 10 of them the
+first rater's two masks differ (IoU 0.53-0.77: 5/397, 10/364, 100/405, 106/379, 133/375, 162/377, 193/366, 202/376,
+261/400, 413/422), so those 20 frames are dropped; in 56/367 the mask files differ only in their encoding (L vs LA) and the
+label maps are equal, so 56 is kept and 367 is dropped. 411 records remain. Dropped frames still take part in the links
+below, so the groups are the clusters of all 432 frames.
+
 Groups (split.group_key near_duplicate_cluster): 432 frames come from 40 videos (DataCite description), but no video id is
 published and the frame numbers are shuffled (one scene's frames are spread over the whole range). Frames are joined by
 union-find over three links, calibrated on all 93,096 pairs (2026-11-28; pairs in every band viewed):
@@ -34,13 +43,21 @@ union-find over three links, calibrated on all 93,096 pairs (2026-11-28; pairs i
       frame) with >= half of the smaller unmasked area in common. It joins shifted crops and exposure changes of one
       field that the hash misses (e.g. 22~327 0.71, 122~69 0.69, 139~10 0.55); different fields score 0.05-0.2, and the
       histogram has its valley at 0.40-0.50.
-Result on the release: 35 groups (the largest 116 frames of fields that overlap in a chain, then 45, 34, 32, 30, 28, 27,
-25, 24, 23, 7, four of 4, two of 3, one of 2 and 17 single frames). The links are cached in <raw>/_derived/near_dup_pairs.json, keyed by every image's relpath
-and md5 and by the settings. A group with more than one label would be dropped and counted (conflicting_label_clusters);
-with one native there is none.
-Holdout: core's group-hash slice (sha1('segsperm::<group>') < 0.08) holds no group of this release, so groups are taken in
-that hash order (lowest first) until they hold >= holdout_frac of the records, skipping a group that would lift the share
-above holdout_max_share. Group = the smallest relpath of the cluster.
+Result on the release: 35 clusters of the 432 frames (the largest 116 frames of fields that overlap in a chain, then 45,
+34, 32, 30, 28, 27, 25, 24, 23, 7, four of 4, two of 3, one of 2 and 17 single frames). The 411 records left after the copy
+drops fall in the same 35 groups (110, 45, 34, 32, 29, 25, 24, 23, 22, 21, 7, four of 4, one of 3, one of 2 and 18 single
+records). The links are cached in <raw>/_derived/near_dup_pairs.json, keyed by every image's relpath and md5 and by the
+settings. A group is named by the smallest relpath among its records. A group with more than one label would be dropped
+and counted (conflicting_label_clusters); with one native there is none.
+The links do not join every crop of one field: the frames are 512 px crops of larger video frames, and two crops of one
+video frame can overlap at shifts up to about 400 px, beyond the 96 px that T3 searches. The 2026-11-28 verification found
+9 of the 38 frames of the former hash-order holdout (holdout_frac 0.08) overlapping training frames that way (>= 15% of
+the frame in common). Such crops could not be grouped reliably, so the entry keeps no holdout (below); the groups still
+drive whole-group drops in the reference-set dedup.
+Holdout: none on the release (registry holdout_frac 0: every record is 'train', so the entry gives no MSV-ID items; user
+decision 2026-11-29). For a positive holdout_frac, groups are taken in core's group-hash order (sha1('segsperm::<group>'),
+lowest first) until they hold >= holdout_frac of the records, skipping a group that would lift the share above
+holdout_max_share (required with a positive holdout_frac).
 """
 from __future__ import annotations
 
@@ -131,6 +148,24 @@ def piece_boxes(lm: np.ndarray, min_area: int) -> list[list[float]]:
     return out
 
 
+def copy_drops(names: list[str], md5_of: dict[str, str], maps: dict[str, np.ndarray]) -> dict[str, str]:
+    """{name: skip reason} for byte-identical frames (same md5): when every copy's label map equals the first's, the lowest
+    file id is kept and the others get 'skip:identical_copy'; when any differs, every copy gets 'skip:conflicting_mask_copy'.
+    `names` are sorted by file id."""
+    sets = defaultdict(list)
+    for n in names:
+        sets[md5_of[n]].append(n)
+    drop = {}
+    for ns in sets.values():
+        if len(ns) < 2:
+            continue
+        if all(np.array_equal(maps[ns[0]], maps[k]) for k in ns[1:]):
+            drop.update({k: "skip:identical_copy" for k in ns[1:]})
+        else:
+            drop.update({k: "skip:conflicting_mask_copy" for k in ns})
+    return drop
+
+
 # ---- near-duplicate links ------------------------------------------------------------------------------------------------
 def _md5(path: Path) -> str:
     return hashlib.md5(path.read_bytes()).hexdigest()
@@ -187,16 +222,17 @@ def background_ncc(feats: list[tuple[np.ndarray, np.ndarray]], max_shift: int) -
     return out
 
 
-def near_dup_links(raw: Path, rels: list[str], masks: dict[str, Path], args: dict, cache: Path) -> list[list]:
+def near_dup_links(raw: Path, rels: list[str], md5s: dict[str, str], masks: dict[str, Path], args: dict,
+                   cache: Path) -> list[list]:
     """[[relpath a, relpath b, hash distance, MAD, background NCC, tier], ...] (a < b) of every linked pair; cached in `cache`,
-    keyed by (relpath, md5) of every image and by the settings."""
+    keyed by (relpath, md5) of every image (md5s: {relpath: md5 of the image bytes}) and by the settings."""
     rels = sorted(rels)
     settings = {"method": "segsperm T1 hash | T2 hash+MAD | T3 masked background NCC",
                 "hash_max": float(args["hash_max"]), "hash_mad": [float(v) for v in args["hash_mad"]],
                 "bg_min": float(args["bg_min"]), "bg_shift": int(args["bg_shift"]), "bg_dilate": int(args["bg_dilate"]),
                 "thumb": THUMB, "bg_side": BG_SIDE, "bg_sigmas": list(BG_SIGMAS), "bg_border": BG_BORDER,
                 "bg_overlap": BG_OVERLAP, "fg_min": FG_MIN}
-    images = [[r, _md5(raw / r)] for r in rels]
+    images = [[r, md5s[r]] for r in rels]
     if cache.exists():
         c = json.loads(cache.read_text())
         if c.get("images") == images and c.get("settings") == settings:
@@ -250,8 +286,9 @@ def holdout_groups(key: str, sizes: dict[str, int], frac: float, max_share: floa
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     assert_not_quarantined(ctx.raw)
-    if "holdout_frac" in a and "holdout_max_share" not in a:
-        raise AdapterError("segsperm: holdout_frac needs holdout_max_share (hash-order holdout, see the module docstring)")
+    if "holdout_frac" in a and float(a["holdout_frac"]) > 0 and "holdout_max_share" not in a:
+        raise AdapterError("segsperm: a positive holdout_frac needs holdout_max_share (hash-order holdout, see the module "
+                           "docstring)")
     if not ctx.usable("train"):              # every frame is official train (the test folders were never extracted)
         return
     natives = {lab["native"] for lab in ctx.entry["labels"]}
@@ -261,12 +298,18 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     names = list_frames(root, int(a["expected_images"]), a.get("never_open"))
     rel_of = {n: f"{ROOT}/train/images/{n}" for n in names}
     mask_of = {rel_of[n]: root / "train" / "GT1_full" / n for n in names}
+    speck, box_min = int(a.get("speck_area", 20)), int(a.get("box_min_area", 20))
+    md5_of = {n: _md5(ctx.raw / rel_of[n]) for n in names}
+    maps = {n: label_map(mask_of[rel_of[n]], speck) for n in names}
+    drop = copy_drops(names, md5_of, maps)
     out_dir = ctx.raw / "_derived" / "masks"
     out_dir.mkdir(parents=True, exist_ok=True)
-    speck, box_min = int(a.get("speck_area", 20)), int(a.get("box_min_area", 20))
     fields = {}
     for n in names:
-        lm = label_map(mask_of[rel_of[n]], speck)
+        if n in drop:
+            ctx.stats[drop[n]] += 1
+            continue
+        lm = maps[n]
         if not lm.any():
             ctx.stats["skip:empty_mask"] += 1
             continue
@@ -277,9 +320,16 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         boxes = piece_boxes(lm, box_min)
         ctx.stats["pieces"] += len(boxes)
         fields[rel_of[n]] = {"mask": str(mpath), "boxes": boxes, "size": [int(lm.shape[1]), int(lm.shape[0])]}
+    ctx.stats["byte_identical_sets"] += len({md5_of[n] for n in drop})
+    all_rels = [rel_of[n] for n in names]                # every frame links, dropped copies included (module docstring)
+    pairs = near_dup_links(ctx.raw, all_rels, {rel_of[n]: md5_of[n] for n in names}, mask_of, a,
+                           ctx.raw / "_derived" / "near_dup_pairs.json")
+    comp = union_groups(all_rels, [(x, y) for x, y, *_ in pairs])
     rels = sorted(fields)
-    pairs = near_dup_links(ctx.raw, rels, mask_of, a, ctx.raw / "_derived" / "near_dup_pairs.json")
-    root_of = union_groups(rels, [(x, y) for x, y, *_ in pairs])
+    name_of = {}
+    for r in rels:
+        name_of.setdefault(comp[r], r)                   # a group is named by the smallest relpath among its records
+    root_of = {r: name_of[comp[r]] for r in rels}
     labels_of = defaultdict(set)
     for r in rels:
         labels_of[root_of[r]].add(NATIVE)                                   # one native: no conflicting cluster possible
