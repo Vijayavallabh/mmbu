@@ -4,6 +4,7 @@
 # official algorithm template GitHub gasperpodobnik/HanSeg2023Algorithm @ 66bf0657 (process.py LABEL_dict, README), the
 # dataset paper abstract and article licence (Europe PMC PMID 36594372; Semantic Scholar record), and the AAPM TG-263 report
 # (naming rules). The Wiley full text was not retrievable (HTTP 403). No image data or zip archive downloaded. Accessed 2026-10-04.
+# Built 2026-11-29 on the release with the organizers' written permission: adapter_args (layout, verified counts) and notes.
 id: hanseg_ct
 name: "HaN-Seg: head and neck organ-at-risk CT & MR segmentation dataset - CT organ-at-risk masks"
 version: "1.0 (Zenodo 7442914, published 2023-01-05; record metadata updated 2025-04-23)"
@@ -19,7 +20,7 @@ license:
   url: https://creativecommons.org/licenses/by-nc-nd/4.0/
   evidence: "https://zenodo.org/records/7442914 - license id 'cc-by-nc-nd-4.0' and 'any research originating from its usage is required to cite this paper'; https://han-seg2023.grand-challenge.org/ (Closing Remarks) - 'The HaN-Seg dataset is publicly available under the CC BY-NC-ND 4.0 license.'; https://doi.org/10.1002/mp.16197 - article licence 'cc by-nc-nd' (Europe PMC / Semantic Scholar metadata; this covers the article) and abstract 'The data are publicly available through an open-access repository' (accessed 2026-10-04)"
   tier: C
-  redistribution_ok: true
+  redistribution_ok: false            # 2026-11-30: the organizers' written permission excludes redistributing the data (as for the other permission entries)
   derivatives_ok: false
   commercial_ok: false
   attribution: "Podobnik G, Strojan P, Peterlin P, Ibragimov B, Vrtovec T. HaN-Seg: The head and neck organ-at-risk CT and MR segmentation dataset. Medical Physics 50(3):1917-1927 (2023). doi:10.1002/mp.16197 (citation required by the Zenodo record); data doi:10.5281/zenodo.7442914; challenge: Podobnik G, Ibragimov B, Tappeiner E, et al. HaN-Seg: The head and neck organ-at-risk CT and MR segmentation challenge. Radiotherapy and Oncology 198:110410 (2024). doi:10.1016/j.radonc.2024.110410"
@@ -34,7 +35,7 @@ split:
   group_key: patient_id
   notes: "One CT + one T1-weighted MR per patient (56 patients in total, 42 public). Carve val from Set 1 by case (case_XX = patient); keep all slices of a case together. The organizers split Set 1 / Set 2 'by maintaining the distribution of patient age and gender, and annotation type'."
 tasks:
-  - {type: grounded_mask, label_source: "per-OAR binary CT masks (NRRD; 'OAR filenames correspond to the nomenclature recommended by the American Association of Physicists in Medicine'), merged into one label map with the challenge LABEL_dict values 1-30, resliced to axial 2D"}
+  - {type: grounded_mask, label_source: "per-OAR binary CT masks (NRRD; 'OAR filenames correspond to the nomenclature recommended by the American Association of Physicists in Medicine'), merged into one label map with the challenge LABEL_dict values 1-30 (lossless: no two masks share a voxel, checked 2026-11-29), resliced to axial 2D"}
   - {type: grounded_box, label_source: "box around one connected component of a single organ on the rendered axial slice, derived from its binary mask"}
   - {type: detection, label_source: "boxes of the connected components of one organ on the rendered axial slice, derived from its binary mask; K<=10"}
 labels:
@@ -47,8 +48,8 @@ labels:
   - {native: "Cavity_Oral", target: "oral cavity", renderings: ["oral cavity"], synonyms: ["Cavity_Oral"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cavity_Oral': 7)"}
   - {native: "Cochlea_L", target: "left cochlea", renderings: ["left cochlea", "cochlea (left)"], synonyms: ["Cochlea_L"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cochlea_L': 8); TG-263 rule 7a"}
   - {native: "Cochlea_R", target: "right cochlea", renderings: ["right cochlea", "cochlea (right)"], synonyms: ["Cochlea_R"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cochlea_R': 9); TG-263 rule 7b"}
-  - {native: "Cricopharyngeus", target: "cricopharyngeus", renderings: ["cricopharyngeus", "cricopharyngeus muscle"], synonyms: [], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cricopharyngeus': 10)"}
-  - {native: "Esophagus_S", target: "superior esophagus", renderings: ["superior esophagus", "esophagus (superior part)"], synonyms: ["Esophagus_S", "superior oesophagus"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Esophagus_S': 11); TG-263 rule 7f ('S for Superior')"}
+  - {native: "Cricopharyngeus", target: "cricopharyngeus", renderings: ["cricopharyngeus", "cricopharyngeus muscle", "cricopharyngeal inlet"], synonyms: ["cricopharyngeal inlet"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Cricopharyngeus': 10)"}
+  - {native: "Esophagus_S", target: "superior esophagus", renderings: ["superior esophagus", "esophagus (superior part)", "cervical esophagus"], synonyms: ["Esophagus_S", "superior oesophagus", "cervical esophagus"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Esophagus_S': 11); TG-263 rule 7f ('S for Superior')"}
   - {native: "Eye_AL", target: "anterior left eye", renderings: ["anterior left eye", "anterior segment of the left eye"], synonyms: ["Eye_AL"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_AL': 12); TG-263 rules 7a ('L for left') and 7c ('A for Anterior')"}
   - {native: "Eye_AR", target: "anterior right eye", renderings: ["anterior right eye", "anterior segment of the right eye"], synonyms: ["Eye_AR"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_AR': 13); TG-263 rules 7b and 7c"}
   - {native: "Eye_PL", target: "posterior left eye", renderings: ["posterior left eye", "posterior segment of the left eye"], synonyms: ["Eye_PL"], provenance: "https://github.com/gasperpodobnik/HanSeg2023Algorithm/blob/66bf0657fa2e0988be2670f38642536c721a7985/process.py LABEL_dict ('Eye_PL': 14); TG-263 rules 7a and 7d ('P for Posterior')"}
@@ -81,21 +82,60 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "Europe PMC abstract of https://doi.org/10.1002/mp.16197 ('For the cancer in the head and neck (HaN), radiotherapy (RT) represents an important treatment modality'; 'HaN images of 56 patients that underwent both CT and T1-weighted MR imaging for image-guided RT'; 'reference segmentations of up to 30 OARs were obtained by experts performing manual pixel-wise image annotation'); contrast use and helical acquisition are not stated in the sources read, so stain is null and the generic 'conventional ct' is used; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/hanseg.py (module name = download_group)
 adapter_args:
-  root: "HaN-Seg.zip extract; one folder per case with 'case_XX_IMG_CT.nrrd' and 'case_XX_IMG_MR_T1.nrrd' (image names from the HanSeg2023Algorithm README: 'e.g. case_01_IMG_CT.nrrd', 'case_01_IMG_MR_T1.nrrd'; 'The test images can be in the same format as the images provided in our Zenodo dataset')"
-  masks: "one binary NRRD mask per OAR in the same case folder, file name carrying the TG-263 OAR name (paper abstract); the exact pattern (expected 'case_XX_OAR_<name>.seg.nrrd') must be confirmed on download"
-  volume_format: "NRRD (read with SimpleITK or pynrrd; nibabel cannot read it, hence a custom adapter); CT intensities in Hounsfield units"
+  status: "WRITTEN 2026-11-29 (data_engine/adapters/custom/hanseg.py, tests/test_hanseg_adapter.py); layout verified on the
+    extracted release (HaN-Seg.zip from the user's Hugging Face mirror jvv7/mmbu-user @ 79b9c277, md5 = the Zenodo record's;
+    member review in fetch_config hanseg.extract): 42 Set 1 cases, each a CT, an unregistered T1 MR and 30 binary OAR masks
+    (29 in case_19), no two masks sharing a voxel. 30 axial slices per case; per split in verified_counts"
+  verified_counts: {records: {train: 1080, holdout: 180}, groups: {train: 36, holdout: 6}, cropped: {train: 518, holdout: 91},
+    msv_ok: {train: 845, holdout: 137},
+    per_class: {A_Carotid_L: {train: 771, holdout: 123}, A_Carotid_R: {train: 770, holdout: 123}, Arytenoid: {train: 102, holdout: 17},
+      Bone_Mandible: {train: 359, holdout: 51}, Brainstem: {train: 309, holdout: 55}, BuccalMucosa: {train: 156, holdout: 26},
+      Cavity_Oral: {train: 251, holdout: 37}, Cochlea_L: {train: 99, holdout: 17}, Cochlea_R: {train: 97, holdout: 17},
+      Cricopharyngeus: {train: 67, holdout: 7}, Esophagus_S: {train: 80, holdout: 12}, Eye_AL: {train: 173, holdout: 33},
+      Eye_AR: {train: 183, holdout: 30}, Eye_PL: {train: 280, holdout: 50}, Eye_PR: {train: 273, holdout: 50},
+      Glnd_Lacrimal_L: {train: 176, holdout: 34}, Glnd_Lacrimal_R: {train: 175, holdout: 32}, Glnd_Submand_L: {train: 144, holdout: 21},
+      Glnd_Submand_R: {train: 141, holdout: 21}, Glnd_Thyroid: {train: 171, holdout: 23}, Glottis: {train: 126, holdout: 22},
+      Larynx_SG: {train: 134, holdout: 24}, Lips: {train: 206, holdout: 34}, OpticChiasm: {train: 80, holdout: 13},
+      OpticNrv_L: {train: 141, holdout: 24}, OpticNrv_R: {train: 147, holdout: 24}, Parotid_L: {train: 232, holdout: 37},
+      Parotid_R: {train: 239, holdout: 41}, Pituitary: {train: 98, holdout: 19}, SpinalCord: {train: 579, holdout: 92}}}   # adapters.check / compact 2026-11-29, cache rebuilt and re-verified 2026-11-30 (same counts): 1,260 of the 7,581 CT slices; per_class = records whose label map holds the class (boxed on most: unboxed_small stats, e.g. lacrimal glands 87, carotids 128 of 1,787); holdout cases 01, 03, 30, 31, 33, 39
+  root: "HaN-Seg"                      # extracted by data_engine.download --local from HaN-Seg.zip: README.md, LICENSE.txt, set_1/
+  sets: {set_1: train}                 # Set 1 = the 42 public training cases (README: 42 patients, set_1 only); Set 2 (the 14 hidden test cases) is not in the release; any other set folder is 'unknown' and never opened
+  oar_table: "OAR_data.csv"            # in each set folder: per-case OAR availability 1 / 0.5 / 0 (README 'segmentation availability information'); the mask files must agree with it
+  oar_table_columns: {Eye_L: Eye_PL, Eye_R: Eye_PR, Lens_L: Eye_AL, Lens_R: Eye_AR}   # the table names the eye columns Eye_* / Lens_*, the mask files Eye_P* / Eye_A*: the anterior masks (median 1.0 mL, in front of the posterior ones) hold the lens, the posterior ones (median 7.6 mL) the rest of the globe; all 42 cases have all four, so the mapping changes no availability
+  masks: "case_XX_OAR_<native>.seg.nrrd in the case folder (verified 2026-11-29: 'unsigned char', values {0, 1}, on exactly the
+    CT grid; no two masks of a case share a voxel; case_19 has no OpticChiasm file, OAR table 0)"
+  volume_format: "NRRD with attached gzip data, left-posterior-superior space, axis-aligned spacings, read by the adapter's own
+    reader (nibabel cannot read NRRD). CT 'short' (31 cases) or 'int' (11) in HU: minimum -1000 in every case, maximum
+    2,810-3,000; 1024 x 1024 (35) or 512 x 512 (7) pixels of 0.52-1.56 mm, 116-323 slices of 2 mm (27) or 3 mm (15); fields
+    of view 500-800 mm"
   mask_values: {1: "A_Carotid_L", 2: "A_Carotid_R", 3: "Arytenoid", 4: "Bone_Mandible", 5: "Brainstem", 6: "BuccalMucosa", 7: "Cavity_Oral", 8: "Cochlea_L", 9: "Cochlea_R", 10: "Cricopharyngeus", 11: "Esophagus_S", 12: "Eye_AL", 13: "Eye_AR", 14: "Eye_PL", 15: "Eye_PR", 16: "Glnd_Lacrimal_L", 17: "Glnd_Lacrimal_R", 18: "Glnd_Submand_L", 19: "Glnd_Submand_R", 20: "Glnd_Thyroid", 21: "Glottis", 22: "Larynx_SG", 23: "Lips", 24: "OpticChiasm", 25: "OpticNrv_L", 26: "OpticNrv_R", 27: "Parotid_L", 28: "Parotid_R", 29: "Pituitary", 30: "SpinalCord"}
-  mask_values_evidence: "challenge label values from HanSeg2023Algorithm process.py LABEL_dict (background 0, organs 1-30; README: 'output_seg should only include integer labels between 0-30'); the dataset ships separate binary masks, so these values exist only after merging. Binary masks may overlap (e.g. Cavity_Oral / BuccalMucosa / Lips, Glottis / Larynx_SG): keep per-organ masks for grounded_mask items instead of a winner-takes-all merge"
-  images: "case_XX_IMG_CT.nrrd only. The T1-weighted MR volumes have no masks and are not registered to CT (challenge site: 'provided CT and MR images are not yet registered'), so they are not used"
-  axes: [axial]
+  mask_values_evidence: "challenge label values from HanSeg2023Algorithm process.py LABEL_dict (background 0, organs 1-30; README: 'output_seg should only include integer labels between 0-30'); the dataset ships separate binary masks, merged here into one label map with these values. Checked 2026-11-29 on all 42 cases: no two masks share a voxel, so the merge loses nothing (the adapter raises on any overlap)"
+  images: "case_XX_IMG_CT.nrrd only. The T1-weighted MR volumes have no masks and are not registered to CT (challenge site: 'provided CT and MR images are not yet registered'); they stay on disk and are never opened"
+  axes: [axial]                        # 2-3 mm slices of 0.5-1.6 mm pixels: no coronal or sagittal reformats
   intensity: ct
-  ct_windows: [[40, 400], [50, 350]]
-  max_slices: 12
-  case_id_from: "case folder / case_XX prefix"
-  split_from: "all cases in the public zip are Set 1 (train); Set 2 is not in the archive"
+  ct_windows: [[40, 400], [50, 350]]   # [center, width] HU soft-tissue windows, the default on every slice
+  window_rules:                        # in order: a rule applies when one of its classes counts on the slice and a draw < prob (generator seeded by download group, case and slice)
+    - {classes: [Cochlea_L, Cochlea_R], windows: [[400, 1800], [500, 2000]], prob: 0.5}     # bone windows (totalsegmentator_ct 'bone'): the cochlea inside the petrous bone
+    - {classes: [Brainstem, OpticChiasm, OpticNrv_L, OpticNrv_R, Pituitary], windows: [[40, 80], [40, 120]], prob: 0.5}   # brain windows (totalsegmentator_ct 'head')
+  max_slices: 30                       # per case (organ_slices.per_class_picks): every class's largest section first (about 23 distinct slices per case), then the extras, rarest class first
+  per_class_slices: 2                  # extras per class, evenly spaced over its slices
+  min_mm2_default: 10                  # a class counts on a slice with >= 10 mm2, and smaller pieces are erased as specks
+  min_mm2: {Cochlea_L: 4, Cochlea_R: 4, A_Carotid_L: 4, A_Carotid_R: 4, Arytenoid: 4, Eye_AL: 4, Eye_AR: 4, Glnd_Lacrimal_L: 4,
+    Glnd_Lacrimal_R: 4, OpticChiasm: 4, OpticNrv_L: 4, OpticNrv_R: 4, Pituitary: 4}   # small organs (cochlea median 0.16 mL)
+  box_min_side_px: 4                   # a class is boxed on a slice only when each of its pieces keeps a >= 4 px shorter side at the storage size; else mask-grounded there
+  box_storage_side: 512                # harness_view.ViewConfig.max_side
+  body_crop_prob: 0.5                  # share of slices cropped to the patient (the rest keep the full field of view)
+  body_crop_hu: -300                   # body = 8-connected pieces above -300 HU that hold labelled pixels (the couch and head rest are separate pieces)
+  body_crop_margin_mm: 10
+  max_boxes: 10
+  lateral_pairs: [[A_Carotid_R, A_Carotid_L], [Cochlea_R, Cochlea_L], [Eye_AR, Eye_AL], [Eye_PR, Eye_PL], [Glnd_Lacrimal_R, Glnd_Lacrimal_L],
+    [Glnd_Submand_R, Glnd_Submand_L], [OpticNrv_R, OpticNrv_L], [Parotid_R, Parotid_L]]   # [right, left]: every pair passes in all 42 cases
+  workers: 8
+  case_id_from: "case folder name (case_NN), equal to the file prefix"
+  split_from: "set folder (sets): all 42 cases are Set 1 (train)"
   group_from: "case_id"
-  laterality: "_L / _R are the patient's left / right; in radiological display (patient right on the viewer's left) check one case visually before trusting left/right labels"
+  laterality: "_L / _R are the patient's left / right (LPS masks: a left structure has the larger x index). Checked per case by lateral_pairs (all 42 pass) and by eye on name-labelled renders of cached slices (radiological display: the right parotid, posterior eye and cochlea on the viewer's left). Absolute orientation checked on case_28's thorax slices rendered the same way (2026-11-30): aortic arch, descending aorta and cardiac apex on the viewer's right (patient left)"
 size_gb: 4.94
-notes: "42 public head-and-neck cases, each with a CT and an unregistered T1-weighted MR; reference masks of up to 30 organs-at-risk exist only on CT ('reference 3D OAR binary segmentation masks for CT images'), drawn by experts ('obtained by curating manual pixel-wise expert image annotations', Zenodo description). Not every organ is annotated in every case ('up to 30 OARs'); the per-case OAR list is in the dataset's CSV files ('OAR and demographics information is stored in separate comma-separated value files'). Small structures (cochleae, optic chiasm, lacrimal glands, pituitary) cover few voxels; raise min_area only for large organs. Targets expand the TG-263 abbreviations by the report's naming rules (A = artery, Glnd = gland, Nrv = nerve, L/R/A/P/S = left/right/anterior/posterior/superior, SG = supraglottic); the paper's own full-name table could not be read (Wiley HTTP 403) - cross-check the targets against it (doi:10.1002/mp.16197, Table 1) before use. No registry overlap (TotalSegmentator CT, AMOS and MSD come from other hospitals). The discovery notes list HaN-Seg among public benchmark sources (not verified; benchmark data not consulted): dedupe against reference sets before use (compliance section 4)."
+notes: "BUILT 2026-11-29 with the HaN-Seg organizers' written permission (license.permission; no redistribution: the data and every derived slice stay under /home/prachh/work/mmbu/). HaN-Seg.zip (Zenodo 7442914, byte-identical: md5 = the record's) came through the user's Hugging Face mirror (download_log hf_mirror_placement); member review kept all 1,347 members (fetch_config hanseg.extract), and the zip was deleted after compact --verify (.done, .members.txt and the log kept). CT only: 1,260 records (train 1,080 / holdout 180) in 42 case groups (36 / 6), 30 axial slices per case chosen per class (every organ's largest section in every case), half of them cropped to the patient; soft-tissue windows, with bone windows on cochlea slices and brain windows on intracranial and optic slices half of the time. OAR masks are exclusive (no voxel shared), so the label map is lossless. case_19's scan ends at mid-orbit level: no OpticChiasm (OAR table 0), and twelve masks reach its top slice, the four the table marks 0.5 (Brainstem, OpticNrv_L/R, Pituitary) and eight it marks 1 (both carotids, the four eye segments, both lacrimal glands); all are used as delineated (in the other 41 cases no mask touches the first or last slice). The eye natives are the anterior segment (Eye_AL/AR, with the lens; the OAR table calls them Lens_L/R) and the posterior segment (Eye_PL/PR; table Eye_L/R). The README's file list confirms three targets (A_Carotid_L 'left carotid artery', A_Carotid_R 'right carotid artery', SpinalCord 'spinal cord'); the paper's Table 1 is still unread (Wiley HTTP 403, no PubMed Central copy), so the other targets rest on the TG-263 naming rules. mmbu_source_risk stays nc_hidden_only. Hash-dedup against the reference sets before use (docs/compliance.md section 4). Registration notes: 42 public head-and-neck cases, each with a CT and an unregistered T1-weighted MR; reference masks of up to 30 organs-at-risk exist only on CT ('reference 3D OAR binary segmentation masks for CT images'), drawn by experts ('obtained by curating manual pixel-wise expert image annotations', Zenodo description). Not every organ is annotated in every case ('up to 30 OARs'); the per-case OAR list is in the dataset's CSV files ('OAR and demographics information is stored in separate comma-separated value files'). Small structures (cochleae, optic chiasm, lacrimal glands, pituitary) cover few voxels; raise min_area only for large organs. Targets expand the TG-263 abbreviations by the report's naming rules (A = artery, Glnd = gland, Nrv = nerve, L/R/A/P/S = left/right/anterior/posterior/superior, SG = supraglottic); the paper's own full-name table could not be read (Wiley HTTP 403) - cross-check the targets against it (doi:10.1002/mp.16197, Table 1) before use. No registry overlap (TotalSegmentator CT, AMOS and MSD come from other hospitals). The discovery notes list HaN-Seg among public benchmark sources (not verified; benchmark data not consulted): dedupe against reference sets before use (compliance section 4)."
