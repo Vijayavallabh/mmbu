@@ -1,5 +1,6 @@
 """LC25000 adapter (registry lc25000_lung, lc25000_colon; download_group lc25000): class folders, byte-duplicate drop and
-one group per original photograph (the cluster of its augmented copies).
+one group per original photograph (the cluster of its augmented copies), joined with the groups of other originals that
+show the same stretch of tissue (shifted fields).
 
 Layout (verified 2026-11-29 on LC25000.zip, sha256 42affdb2..., byte-identical to the official Academic Torrents release:
 all 29 SHA-1 pieces of torrent 7a638ed1... match; member review in fetch_config lc25000.extract), below
@@ -35,18 +36,41 @@ original, so no flip hypotheses are needed on the sampling side). Pairs:
   4. reference check (the safety net against missed candidates): every image's 204 versions against one reference per
      cluster (smallest relpath, at the angle that best fits its cluster mates; a singleton contributes all 51 angles);
      an image reaching min_ncc against another cluster's reference merges the two clusters.
-Calibration and result (2026-11-29, all 25,000 images): 514,091 candidate pairs; scores split into 249,808 pairs >=
-0.99785 (all inside one final cluster; the lowest are colonca2154 with its copies, a finely textured field) and pairs <=
-0.9234 (the highest are fields whose central disk is almost all empty lumen with a sliver of tissue at the rim, e.g.
-lungn2658 / lungn4797, or lungaca4143 / lungn2280: different tissue, stain and background on viewing), nothing in
-0.9234-0.9978; min_ncc 0.98 sits in the gap. Pairs on both sides were viewed in the original frame (copies at +17 / -22
-degrees align with mean absolute RGB difference 1.8 grey levels). Reference check: every image reaches its own
-cluster's reference at >= 0.99796 and no other reference above 0.842 (no merge). Exactly 250 clusters per class
+Calibration and result (2026-11-29, all 25,000 images; adapter run 2026-11-30): 509,415 candidate pairs; scores split
+into 249,808 pairs >= 0.99785 (all inside one final cluster; the lowest are colonca2154 with its copies, a finely
+textured field) and pairs <= 0.92701 (in the prototype's 514,091 candidates the highest were 0.9234, fields whose
+central disk is almost all empty lumen with a sliver of tissue at the rim, e.g. lungn2658 / lungn4797, or lungaca4143 /
+lungn2280: different tissue, stain and background on viewing), nothing in 0.927-0.9978; min_ncc 0.98 sits in the gap.
+Pairs on both sides were viewed in the original frame (copies at +17 / -22 degrees align with mean absolute RGB
+difference 1.8 grey levels). Reference check: every image reaches its own cluster's reference at >= 0.99792 and no
+other reference above 0.84431 (no merge). Exactly 250 clusters per class
 (adapter_args.originals_per_folder, checked on every run), no cluster across classes or organs, sizes 7-34 (mean 20.00,
 sd 4.44; Binomial(5000, 1/250) predicts sd 4.46, chi-square 2.5 on 8 df), estimated angles uniform on -25..25 with 0 doubled
 (chi-square 48.6 on 50 df). Checked and absent: crops other than the rotation's crop and colour shifts (3,000 aligned pairs
 with different angles: per-channel mean offsets <= 1.1 grey levels, gains about 1). 1,243 sets of byte-identical files
 (1,280 redundant files), all inside one cluster: the lowest number of each set is kept (skip:duplicate_image).
+
+Shifted fields (stage 2, field_overlaps; settings adapter_args.field_match; found 2026-11-29/30). Different originals
+can show one stretch of tissue: the stage moved a little between two captures, so the two originals share a shifted
+region (the paper does not say so; the data do). Per cluster the copy with the smallest |angle| is band-passed in its own
+frame (difference of Gaussians, band; it removes illumination and blank-area gradients, which otherwise align by chance)
+and sampled back into the original frame (n x n cells of `cell` px, supersample x supersample bilinear samples each),
+inside the largest centred square that copy shows whole (half side 95 of 96 cells at 0 degrees, 72 at 8). Every pair of
+clusters within an organ (all its classes, so shifted fields filed under two classes are seen) is scored by overlap-
+normalised NCC under the 4 relative flips and every shift (cross term by FFT, box sums from integral images). A pair
+links when a tier [min_overlap, min_ncc] holds: its best NCC over the shifts whose overlap covers >= min_overlap of the
+frame reaches min_ncc. Union-find over the clusters; a group whose clusters sit in two class folders is dropped whole
+(skip:label_conflict).
+Calibration (2026-11-30, all 405,625 within-organ pairs, pairs on both sides of each cut viewed aligned in RGB):
+  overlap >= 20 %: 45 pairs score >= 0.888 (the same tissue on viewing, focus and exposure a little different), every
+    other pair <= 0.55 (cross-class <= 0.45): tier [0.2, 0.7];
+  overlap >= 10 %: tier [0.1, 0.9] adds 25 pairs (10-19 % overlap, 0.909-0.992; the 13 viewed are all the same tissue).
+    Below 0.9 true thin strips (0.883 and 0.825 viewed) and blank-lumen alignments (the highest a cross-class pair at
+    0.854, different slides on viewing) interleave, so an overlap of 10-20 % scoring < 0.9 stays unlinked; overlaps
+    under 10 % are not searched.
+  Without the band, plain luma gives the same 45 pairs at >= 20 % with a narrower gap (0.78-0.90) and no usable cut at
+    10 % (blank-area alignments up to 0.93).
+Result: 70 links, the 1,250 clusters in 1,181 groups (55 of two clusters, 7 of three), no group across classes.
 
 Copies per cluster (decision 2026-11-29): every distinct copy is kept. The shard build's reference dedup hashes only the
 records it receives and drops a whole group on any hit; LC25000 is a likely benchmark source, so a benchmark image that
@@ -54,15 +78,17 @@ is one LC25000 file is found through its identical file here, and the group carr
 thinned away in the adapter would be invisible to that dedup, and the remaining copies of the same original (rotated by
 a non-right angle and stretched, which no whole-image or dihedral hash matches) would train. The planner's per-class
 quota caps the dataset's samples whatever the copy count. Each record carries augment_angle (degrees in the canonical
-convention: |value| is Augmentor's rotation, the sign absorbs the flips; the stretch is below 2 % for |value| <= 10), so
-a later mixture can prefer undistorted copies after the dedup.
+convention: |value| is Augmentor's rotation, the sign absorbs the flips; the stretch is below 2 % for |value| <= 10) and
+augment_cluster (its original's cluster), so a later mixture can prefer undistorted copies or cap copies per original
+after the dedup.
 
-Groups (split.group_key case_id): the cluster's smallest relpath. core's group hash (holdout_frac, keyed by the download
-group) holds out whole clusters. The clusters are computed once over the whole release (both organs: label conflicts
-across organs are seen too) and cached in <raw>/_derived/augment_clusters.json, keyed by the image list (relpath, bytes),
-the folder layout and the settings; both entries read the same cache. A cluster whose members sit in two class folders
-would be dropped whole (none). The 250 originals of a class come from about 50 cases per malignant class (Fed Pract
-2019); case membership is not released, so the holdout (one original per group) cannot exclude same-patient fields.
+Groups (split.group_key case_id): the smallest relpath of the group's clusters (a cluster's own smallest relpath when no
+shifted field joins it). core's group hash (holdout_frac, keyed by the download group) holds out whole groups. Clusters
+and groups are computed once over the whole release (both organs: label conflicts across organs are seen too) and
+cached in <raw>/_derived/augment_clusters.json, keyed by the image list (relpath, bytes), the folder layout and the
+settings; both entries read the same cache. A group whose members sit in two class folders is dropped whole (none). The
+250 originals of a class come from about 50 cases per malignant class (Fed Pract 2019); case membership is not
+released, so the holdout cannot exclude fields of one patient that do not overlap.
 """
 from __future__ import annotations
 
@@ -70,24 +96,33 @@ import hashlib
 import io
 import json
 import math
+import multiprocessing
 import os
 import re
+import threading
 from collections import Counter, defaultdict
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from typing import Iterator
 
 import numpy as np
+import scipy.fft as sfft
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 from data_engine.adapters.core import AdapterError, Context
 from data_engine.guard import assert_not_quarantined
 
 MATCH_KEYS = {"max_angle", "grid", "supersample", "disk", "min_ncc", "lsh_tables", "lsh_bits", "seed"}
+FIELD_KEYS = {"cell", "supersample", "band", "tiers"}
 FLIPS = ("I", "H", "V", "HV")
 CACHE_NAME = "augment_clusters.json"
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 MAX_RUN = 400                      # an LSH key shared by more images is skipped (counted; the reference check still runs)
+FIELD_CHUNK = 16                   # fields scored per batched inverse FFT
+FIELD_NEAR = 20                    # unlinked field pairs kept in the cache for audit (highest scores)
+FIELD_WORKERS = min(32, os.cpu_count() or 1)   # stage 2 worker processes (shared node; ~15 min for the real release)
+_FIELD_JOB: dict = {}              # the running field_overlaps job, read by its fork workers
 
 
 # ---- Augmentor geometry (PIL 12 Image.rotate, Augmentor 0.2.x RotateRange) -------------------------------------------
@@ -330,6 +365,164 @@ def reference_check(V: np.ndarray, perms, members: list[list[int]], refs: list[i
     return best_own, best_other, own_angle, hits
 
 
+# ---- shifted fields: different originals that show one stretch of tissue -----------------------------------------
+def check_field(cfg) -> dict:
+    """adapter_args.field_match with exactly FIELD_KEYS, in range; raises otherwise. band: null or [sigma1, sigma2]
+    (difference of Gaussians, copy px); tiers: [[min_overlap, min_ncc], ...] (a pair links when any tier holds)."""
+    if not isinstance(cfg, dict) or set(cfg) != FIELD_KEYS:
+        raise AdapterError(f"adapter_args.field_match needs exactly {sorted(FIELD_KEYS)}; got {cfg!r}")
+    band, tiers = cfg["band"], cfg["tiers"]
+    ok = (isinstance(cfg["cell"], int) and 1 <= cfg["cell"] <= 64 and isinstance(cfg["supersample"], int)
+          and 1 <= cfg["supersample"] <= 8
+          and (band is None or (isinstance(band, list) and len(band) == 2 and 0 <= float(band[0]) < float(band[1])))
+          and isinstance(tiers, list) and len(tiers) >= 1
+          and all(isinstance(t, list) and len(t) == 2 and 0 < float(t[0]) < 1 and 0 < float(t[1]) < 1 for t in tiers))
+    if not ok:
+        raise AdapterError(f"adapter_args.field_match out of range: {cfg!r}")
+    return dict(cfg)
+
+
+def half_window(angle: int, size: int, cell: int) -> int:
+    """Half side, in cells, of the largest centred square of the original frame that a copy rotated by `angle` shows
+    whole: its four corners map inside the copy's sample range (the copy region is convex)."""
+    k, off = original_to_copy(angle, size)
+    c = size / 2
+    for h in range(size // cell // 2, 0, -1):
+        r = h * cell
+        q = k @ np.array([[c - r, c + r, c + r, c - r], [c - r, c - r, c + r, c + r]]) + off[:, None]
+        if (q >= 0.5).all() and (q <= size - 0.5).all():
+            return h
+    return 0
+
+
+def _integral(x: np.ndarray) -> np.ndarray:
+    return np.pad(x, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+
+
+class Field:
+    """One original as its least-rotated copy shows it: the copy's luma (band-passed by a difference of Gaussians when
+    band is set, in the copy's own frame) sampled back into the original frame (n x n cells of `cell` px, supersample x
+    supersample bilinear samples per cell), z-scored inside the largest centred square that copy shows whole (half side
+    h cells) and zero outside; per flip (FLIPS order) the spectrum zero-padded to 2n x 2n and the integral images of
+    the values and of their squares. A flat square scores 0 against anything."""
+
+    def __init__(self, img: Image.Image, angle: int, cfg: dict):
+        size, cell, ss = img.size[0], cfg["cell"], cfg["supersample"]
+        if img.size[1] != size or size % cell:
+            raise AdapterError(f"lc25000: field_match cell {cell} does not tile a {img.size} image")
+        self.n = n = size // cell
+        k, off = original_to_copy(angle, size)
+        ks = k @ (np.eye(2) * (cell / ss))
+        lum = np.asarray(img.convert("F"), np.float32)
+        if cfg["band"]:
+            lum = gaussian_filter(lum, float(cfg["band"][0])) - gaussian_filter(lum, float(cfg["band"][1]))
+        f = Image.fromarray(np.ascontiguousarray(lum, np.float32)).transform(
+            (n * ss, n * ss), Image.AFFINE, (ks[0, 0], ks[0, 1], off[0], ks[1, 0], ks[1, 1], off[1]),
+            resample=Image.BILINEAR)
+        x = np.asarray(f.reduce(ss), np.float64)
+        self.h = h = half_window(angle, size, cell)
+        m = np.zeros((n, n), bool)
+        m[n // 2 - h:n // 2 + h, n // 2 - h:n // 2 + h] = True
+        sd = float(x[m].std()) if h else 0.0
+        x = (x - x[m].mean()) / sd if sd > 1e-6 else np.zeros_like(x)
+        x[~m] = 0.0
+        fl = [x, x[:, ::-1], x[::-1, :], x[::-1, ::-1]]
+        self.spec = np.stack([sfft.rfft2(v, s=(2 * n, 2 * n)) for v in fl]).astype(np.complex64)
+        self.ii = np.stack([_integral(v) for v in fl])
+        self.ii2 = np.stack([_integral(v * v) for v in fl])
+
+
+def _box(ii: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Sums over the squares [a_i, b_i) x [a_j, b_j) of integral image(s) ii (..., n+1, n+1): (..., K, K)."""
+    rb, ra = ii[..., b, :], ii[..., a, :]
+    return rb[..., b] - ra[..., b] - rb[..., a] + ra[..., a]
+
+
+def field_scores(fa: Field, fbs: list[Field], min_cells: list[int], shifts: np.ndarray) -> list[list[tuple]]:
+    """For each field of fbs, per entry of min_cells: (score, dy, dx, flip, cells), the best overlap-normalised NCC of
+    fa against the flipped fb (FLIPS index) shifted by (dy, dx) cells (fa[y, x] meets fb[y - dy, x - dx]) over every
+    shift whose overlap holds >= that many cells; score -2.0 when no shift does."""
+    n = fa.n
+    p = 2 * n
+    c = n // 2
+    idx = shifts % p
+    spec = np.stack([fb.spec for fb in fbs])                                        # (b, 4, p, p // 2 + 1)
+    corr = sfft.irfft2(fa.spec[0] * np.conj(spec), s=(p, p))[..., idx, :][..., idx]   # (b, 4, K, K)
+    out, cache_a = [], {}
+    for bi, fb in enumerate(fbs):
+        ya = np.clip(np.maximum(c - fa.h, c - fb.h + shifts), c - fa.h, c + fa.h)   # overlap rows/cols in fa's frame
+        yb = np.clip(np.minimum(c + fa.h, c + fb.h + shifts), ya, c + fa.h)
+        if fb.h not in cache_a:
+            cache_a[fb.h] = (_box(fa.ii[0], ya, yb), _box(fa.ii2[0], ya, yb))
+        sa1, sa2 = cache_a[fb.h]
+        ba = np.clip(ya - shifts, 0, n)                                             # the same overlap in fb's frame
+        bb = np.clip(yb - shifts, ba, n)
+        sb1, sb2 = _box(fb.ii, ba, bb), _box(fb.ii2, ba, bb)                        # (4, K, K)
+        cnt = np.outer(yb - ya, yb - ya).astype(np.float64)
+        nn = np.maximum(cnt, 1.0)
+        va = np.maximum(sa2 - sa1 ** 2 / nn, 1e-9)
+        vb = np.maximum(sb2 - sb1 ** 2 / nn, 1e-9)
+        ncc = (corr[bi] - sa1 * sb1 / nn) / np.sqrt(va * vb)
+        res = []
+        for mc in min_cells:
+            v = np.where(cnt >= mc, ncc, -2.0)
+            k = int(np.argmax(v))
+            f, dy, dx = np.unravel_index(k, v.shape)
+            res.append((float(v.flat[k]), int(shifts[dy]), int(shifts[dx]), int(f), int(cnt[dy, dx])))
+        out.append(res)
+    return out
+
+
+def _field_row(t: int) -> list[tuple]:
+    """Every pair (keys[t], later key of the same scope), from the job in _FIELD_JOB (fork workers inherit it)."""
+    j = _FIELD_JOB
+    keys, fields, scope = j["keys"], j["fields"], j["scope"]
+    ci = keys[t]
+    js = [cj for cj in keys[t + 1:] if scope[cj] == scope[ci]]
+    res = []
+    for s in range(0, len(js), FIELD_CHUNK):
+        chunk = js[s:s + FIELD_CHUNK]
+        res += [(ci, cj, r) for cj, r in zip(chunk, field_scores(fields[ci], [fields[x] for x in chunk],
+                                                                   j["min_cells"], j["shifts"]))]
+    return res
+
+
+def field_overlaps(fields: dict, scope: dict, cfg: dict, workers: int | None = None) -> list[tuple]:
+    """[(ci, cj, per-tier [(score, dy, dx, flip, cells), ...])] for every pair ci < cj of fields (keys) with the same
+    scope value; a tier's score is the best over shifts whose overlap holds >= its min_overlap of the n x n frame, and
+    shifts go only as far as the smallest min_overlap can still reach. Fork workers (FIELD_WORKERS by default) when
+    this process runs a single Python thread (as data_engine.adapters.custom.segpc2021 does), else threads."""
+    workers = FIELD_WORKERS if workers is None else workers
+    keys = sorted(fields)
+    if not keys:
+        return []
+    n = fields[keys[0]].n
+    min_cells = [int(math.ceil(float(mo) * n * n)) for mo, _ in cfg["tiers"]]
+    hmax = max(1, max(f.h for f in fields.values()))
+    smax = max(0, 2 * hmax - int(math.ceil(min(min_cells) / (2 * hmax))))
+    _FIELD_JOB.update(keys=keys, fields=fields, scope=scope, min_cells=min_cells, shifts=np.arange(-smax, smax + 1))
+    rows = range(len(keys))
+    try:
+        if workers > 1 and len(keys) > 2 and threading.active_count() == 1:
+            with ProcessPoolExecutor(min(workers, len(keys)), mp_context=multiprocessing.get_context("fork")) as ex:
+                parts = list(ex.map(_field_row, rows))
+        else:
+            with ThreadPoolExecutor(max(1, workers)) as ex:
+                parts = list(ex.map(_field_row, rows))
+    finally:
+        _FIELD_JOB.clear()
+    return [x for p in parts for x in p]
+
+
+def field_linked(tier_scores: list[tuple], tiers: list) -> bool:
+    return any(r[0] >= float(t[1]) for r, t in zip(tier_scores, tiers))
+
+
+def field_margin(tier_scores: list[tuple], tiers: list) -> float:
+    """max over tiers of score - min_ncc: >= 0 exactly when the pair links."""
+    return max(r[0] - float(t[1]) for r, t in zip(tier_scores, tiers))
+
+
 # ---- release listing and clustering ---------------------------------------------------------------------------------
 def list_release(raw: Path, a: dict) -> list[tuple[str, str, int]]:
     """[(relpath, folder, number)] of every image of the release, checked against release_folders / release_count:
@@ -369,10 +562,11 @@ def augment_clusters(raw: Path, a: dict, workers: int = 8) -> dict:
     {group: {relpath: group}, angle: {relpath: degrees}, duplicate_of: {relpath: kept relpath}, conflicts: [group...],
     summary: {...}}. Raises when a folder does not hold exactly originals_per_folder clusters."""
     cfg = check_match(a["augment_match"])
+    fcfg = check_field(a.get("field_match"))
     items = list_release(raw, a)
     rels = [rel for rel, _, _ in items]
     images = [[rel, (raw / rel).stat().st_size] for rel in rels]
-    settings = {"version": CACHE_VERSION, "match": cfg, "release_root": a["release_root"],
+    settings = {"version": CACHE_VERSION, "match": cfg, "field": fcfg, "release_root": a["release_root"],
                 "release_folders": dict(sorted(a["release_folders"].items())), "release_count": int(a["release_count"]),
                 "originals_per_folder": int(a["originals_per_folder"])}
     cache = raw / "_derived" / CACHE_NAME
@@ -409,13 +603,9 @@ def augment_clusters(raw: Path, a: dict, workers: int = 8) -> dict:
     groups = defaultdict(list)
     for c, m in enumerate(mem):
         groups[final[c]].extend(m)
-    group_of, folders_of = {}, defaultdict(set)
-    for m in groups.values():
-        g = min(rels[i] for i in m)
-        for i in m:
-            group_of[rels[i]] = g
-            folders_of[g].add(items[i][1])
-    per_folder = Counter(f for fs in folders_of.values() for f in fs)
+    clusters = [sorted(m) for _, m in sorted(groups.items())]          # one per original photograph
+    cl_name = [min(rels[i] for i in m) for m in clusters]
+    per_folder = Counter(f for m in clusters for f in {items[i][1] for i in m})
     expect = int(a["originals_per_folder"])
     if any(per_folder.get(f, 0) != expect for f in a["release_folders"]):
         raise AdapterError(f"lc25000: clusters per folder {dict(sorted(per_folder.items()))} differ from "
@@ -423,6 +613,51 @@ def augment_clusters(raw: Path, a: dict, workers: int = 8) -> dict:
     angles = canon.angles
     angle = {rels[i]: angles[int(own_angle[i])] for i in range(len(rels))
              if ref_angles[int(cid[i])] is not None or refs[int(cid[i])] != i}
+    # stage 2: originals that are shifted fields of one stretch of tissue (field_match) join one group
+    rep = {}
+    for c, m in enumerate(clusters):
+        known = [i for i in m if rels[i] in angle]
+        if known:
+            rep[c] = min(known, key=lambda i: (abs(angle[rels[i]]), rels[i]))
+
+    def field(c: int) -> Field:
+        with Image.open(raw / rels[rep[c]]) as im:
+            im.draft("L", im.size)
+            return Field(im.convert("L"), angle[rels[rep[c]]], fcfg)
+    with ThreadPoolExecutor(max(1, workers)) as ex:
+        fields = dict(zip(sorted(rep), ex.map(field, sorted(rep))))
+    scope = {c: items[clusters[c][0]][1].split("/")[0] for c in rep}           # organ folder: all its classes
+    scored = field_overlaps(fields, scope, fcfg)
+    tiers = fcfg["tiers"]
+    froot = union_find(len(clusters), [(ci, cj) for ci, cj, r in scored if field_linked(r, tiers)])
+    fgroups = defaultdict(list)
+    for c in range(len(clusters)):
+        fgroups[froot[c]].append(c)
+    group_of, cluster_of, folders_of = {}, {}, defaultdict(set)
+    for cs in fgroups.values():
+        g = min(cl_name[c] for c in cs)
+        for c in cs:
+            for i in clusters[c]:
+                group_of[rels[i]] = g
+                cluster_of[rels[i]] = cl_name[c]
+                folders_of[g].add(items[i][1])
+    cells = next(iter(fields.values())).n if fields else 0
+
+    def audit(t: tuple) -> list:
+        """[margin, cluster a, cluster b, per tier [score, dy px, dx px, flip, overlap fraction]]"""
+        ci, cj, r = t
+        return [round(field_margin(r, tiers), 5), cl_name[ci], cl_name[cj],
+                [[round(s, 5), dy * fcfg["cell"], dx * fcfg["cell"], FLIPS[f], round(cnt / cells ** 2, 3)]
+                 for s, dy, dx, f, cnt in r]]
+    by_margin = sorted(scored, key=lambda t: (-field_margin(t[2], tiers), t[0], t[1]))
+    flinked = [t for t in by_margin if field_linked(t[2], tiers)]
+    funlinked = [t for t in by_margin if not field_linked(t[2], tiers)]
+    tier_summary = []
+    for k, (mo, mn) in enumerate(tiers):
+        by_tier = [t[2][k][0] for t in flinked if t[2][k][0] >= float(mn)]
+        tier_summary.append({"min_overlap": mo, "min_ncc": mn, "links": len(by_tier),
+                             "link_min": round(min(by_tier), 5) if by_tier else None,
+                             "unlinked_max": round(max((t[2][k][0] for t in funlinked), default=-2.0), 5)})
     first = {}
     dup = {}
     for i in sorted(range(len(rels)), key=lambda i: (items[i][1], items[i][2])):
@@ -432,19 +667,25 @@ def augment_clusters(raw: Path, a: dict, workers: int = 8) -> dict:
             first[md5[i]] = rels[i]
     scores = [s for _, _, s, *_ in verified]
     linked = [s for s in scores if s >= tau]
-    size = Counter(len(m) for m in groups.values())
-    out = {"settings": settings, "images": images, "image_size": [side, side], "group": group_of, "angle": angle,
-           "duplicate_of": dup,
+    size = Counter(len(m) for m in clusters)
+    out = {"settings": settings, "images": images, "image_size": [side, side], "group": group_of,
+           "cluster": cluster_of, "angle": angle, "duplicate_of": dup,
            "conflicts": sorted(g for g, fs in folders_of.items() if len(fs) > 1),
+           "field_links": [audit(t) for t in flinked], "field_near": [audit(t) for t in funlinked[:FIELD_NEAR]],
            "summary": {"candidates": len(scores), "links": len(linked), "lsh_runs_skipped": skipped, "flat_disks": flat,
                        "link_min_ncc": round(min(linked), 5) if linked else None,
                        "unlinked_max_ncc": round(max([s for s in scores if s < tau], default=-1.0), 5),
                        "own_reference_min_ncc": round(float(best_own.min()), 5) if len(rels) else None,
                        "other_reference_max_ncc": round(float(best_other.max()), 5) if len(rels) else None,
-                       "reference_merges": len(merges), "clusters": len(groups),
+                       "reference_merges": len(merges), "clusters": len(clusters),
                        "cluster_sizes": {str(k): v for k, v in sorted(size.items())},
                        "duplicate_sets": len({first_rel for first_rel in dup.values()}),
-                       "canonical_cells": canon.dim}}
+                       "canonical_cells": canon.dim,
+                       "field_cells": cells, "field_unknown_angle": len(clusters) - len(rep),
+                       "field_pairs": len(scored), "field_links": len(flinked), "field_tiers": tier_summary,
+                       "groups": len(fgroups),
+                       "clusters_per_group": {str(k): v for k, v in
+                                              sorted(Counter(len(cs) for cs in fgroups.values()).items())}}}
     _atomic_write(cache, json.dumps(out, indent=0))
     return out
 
@@ -473,7 +714,15 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     ctx.stats["augment_unlinked_max_ncc"] = sm["unlinked_max_ncc"]
     ctx.stats["augment_other_reference_max_ncc"] = sm["other_reference_max_ncc"] or 0.0
     ctx.stats["augment_reference_merges"] = sm["reference_merges"]
-    entry_groups, entry_conflicts = Counter(), set()
+    ctx.stats["field_pairs"] = sm["field_pairs"]
+    ctx.stats["field_links"] = sm["field_links"]
+    for k, t in enumerate(sm["field_tiers"], 1):
+        ctx.stats[f"field_tier{k}_links"] = t["links"]
+        ctx.stats[f"field_tier{k}_link_min_ncc"] = t["link_min"] if t["link_min"] is not None else 0.0
+        ctx.stats[f"field_tier{k}_unlinked_max_ncc"] = t["unlinked_max"]
+    ctx.stats["field_unknown_angle"] = sm["field_unknown_angle"]
+    entry_clusters, entry_groups = Counter(), defaultdict(set)
+    conflict_groups, conflict_clusters = set(), set()
     size = list(res["image_size"])
     for rel, _ in res["images"]:
         if not rel.startswith(prefix):
@@ -482,20 +731,25 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         native = label_values.get(folder)
         if native is None:
             raise AdapterError(f"lc25000: folder {folder} not in label_values")
-        g = res["group"][rel]
-        if g in conflicts:                       # one original filed under two classes: no label is trusted
-            entry_conflicts.add(g)
-            ctx.stats["skip:augment_label_conflict"] += 1
+        g, cl = res["group"][rel], res["cluster"][rel]
+        if g in conflicts:      # one original, or shifted fields of one stretch of tissue, under two classes: dropped
+            conflict_groups.add(g)
+            conflict_clusters.add(cl)
+            ctx.stats["skip:label_conflict"] += 1
             continue
-        entry_groups[g] += 1
+        entry_clusters[cl] += 1
+        entry_groups[g].add(cl)
         if rel in res["duplicate_of"]:
             ctx.stats["skip:duplicate_image"] += 1
             continue
         angle = res["angle"].get(rel)
         ctx.stats["augment_angle_unknown" if angle is None else f"augment_angle_abs_le10:{abs(angle) <= 10}"] += 1
         yield ctx.record(ctx.raw / rel, rel, "train", labels=[native], size=size, group_override=g,
-                         augment_angle=angle)
-    ctx.stats["augment_clusters"] = len(entry_groups)
-    ctx.stats["augment_clusters_label_conflict"] = len(entry_conflicts)
-    ctx.stats["augment_largest_cluster"] = max(entry_groups.values(), default=0)
-    ctx.stats["augment_smallest_cluster"] = min(entry_groups.values(), default=0)
+                         augment_cluster=cl, augment_angle=angle)
+    ctx.stats["augment_clusters"] = len(entry_clusters)
+    ctx.stats["augment_largest_cluster"] = max(entry_clusters.values(), default=0)
+    ctx.stats["augment_smallest_cluster"] = min(entry_clusters.values(), default=0)
+    ctx.stats["groups"] = len(entry_groups)
+    ctx.stats["groups_of_several_clusters"] = sum(len(v) > 1 for v in entry_groups.values())
+    ctx.stats["label_conflict_groups"] = len(conflict_groups)
+    ctx.stats["label_conflict_clusters"] = len(conflict_clusters)
