@@ -139,11 +139,36 @@ metadata:
     (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/platif.py (module name = download_group)
 adapter_args:
-  status: "PENDING: layout to be verified on the extracted release (member review in fetch_config platif.extract)"
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/platif.py, tests/test_platif_adapter.py); layout verified on the
+    extracted release (the five zips from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo
+    record's; member review in fetch_config platif.extract); per split in verified_counts"
+  verified_counts: {records: {train: 370, holdout: 49}, groups: {train: 162, holdout: 24},
+    per_class: {"1": {train: 57, holdout: 6}, "2": {train: 60, holdout: 9}, "3": {train: 18, holdout: 8}, "4": {train: 17},
+      "5": {train: 18, holdout: 3}, "6": {train: 70, holdout: 9}, "7": {train: 130, holdout: 14}}}   # adapters.check / compact / compact --verify 2026-11-30: 419 of the 421 radiographs (2 skipped: mask of another shape); type IV (17) has no holdout record at the default holdout; holdout patients 015, 045, 048, 081, 091, 097, 111, 139, 143, 164, 178, 202, 215, 224, 235, 246, 254, 258, 270, 279, 280, 282, 287, 288. Cross-split near-duplicate check (1023-bit long hash of every cached crop): holdout-to-train minimum 0.256, no pair <= 0.24; the ten closest pairs (0.256-0.299) viewed side by side: different knees and fracture patterns (similar anatomy under one crop rule); train cross-patient minimum 0.264
+  mode: schatzker
+  schatzker_values: ["1", "2", "3", "4", "5", "6", "7"]   # the label field of each imX (any other value raises)
+  crop_side: 0.35                     # knee_crop: the tibia mask's columns widened by 0.35 x its width on each side (the fibular head)
+  crop_above: 1.0                     # from 1.0 x the mask width above its top row (the whole femoral condyles and the joint) ...
+  crop_below: 1.3                     # ... to 1.3 x the mask width below it (proximal tibia and fibula), or the mask's last row
+  min_crop_px: 256                    # a crop with a shorter side under 256 px is skipped (none today)
+  workers: 8
+  split_rule: "no official split (record and descriptor): every radiograph is official train (split_default)"
+  group_rule: "patient id (Patient_ID_<NNN>): all radiographs of a patient, both knees, in one group, shared by both PlaTiF entries"
 size_gb: 6.046
-notes: "Registered 2026-11-30 (batch 5b, rank 63). Schatzker types by a senior orthopedic resident, reviewed by an attending
-  surgeon, discrepancies settled by a knee surgeon, validated with CT (descriptor, Methods); every radiograph and label
-  reviewed by at least two blinded experts with consensus meetings (Technical Validation). Patient-level shares (Table 1): I
-  14.5%, II 18.3%, III 6.5%, IV 5.9%, V 6.5%, VI 17.2%, no plateau fracture 31.2%. Each patient file may also hold one coronal
-  CT section ('Coronal_CT (optional)'); not registered as a label space here. Pre-cutoff public record (2025-12-21), hence
+notes: "BUILT 2026-11-30. The five zips (Zenodo 18007397, byte-identical: md5 = the record's) came through the user's Hugging
+  Face mirror (download_log hf_mirror_placement); member review kept all 186 patient files (fetch_config platif.extract), and
+  the zips were deleted after compact --verify (.done, .members.txt, the spreadsheet and the log kept). Release findings
+  (2026-11-30): bilateral radiographs are stored once per knee, each copy with one tibia mask and that knee's label, and the
+  two knees can carry different types (Patient_ID_092: type I and 'no tibial plateau fracture'; also 112, 147), so a whole
+  film would have two answers; every record is therefore a crop around the labelled knee (adapter knee_crop, from the bbox
+  of its tibia mask: the whole femoral condyles to the proximal tibia and fibula), checked by eye on bilateral pairs, a type
+  VI with displaced fragments, a radiograph whose top edge is the plateau, and a knee with patellar cerclage. Two radiographs
+  whose mask has another shape (Patient_ID_047 im1, Patient_ID_081 im1) are skipped. 419 records (train 370 / holdout 49) in
+  186 patient groups (162 / 24). Registration notes: Schatzker types by a senior orthopedic resident, reviewed by an
+  attending surgeon, discrepancies settled by a knee surgeon, validated with CT (descriptor, Methods); every radiograph and
+  label reviewed by at least two blinded experts with consensus meetings (Technical Validation). Patient-level shares (Table
+  1): I 14.5%, II 18.3%, III 6.5%, IV 5.9%, V 6.5%, VI 17.2%, no plateau fracture 31.2%; image-level labels in the release: 7
+  144, 6 81, 2 69, 1 63, 3 26, 5 21, 4 17. Class 7 can show other fractures or hardware (e.g. a patellar cerclage). Each
+  patient file may also hold one coronal CT section ('Coronal_CT', 150 of 186 files); not registered as a label space. No
+  registry overlap expected (Shariati Hospital, Tehran; no other entry from it). Pre-cutoff public record (2025-12-21), hence
   possible_source; hash-dedup against the reference sets before use (docs/compliance.md section 4)."

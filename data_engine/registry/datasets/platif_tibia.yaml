@@ -126,9 +126,24 @@ metadata:
     (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/platif.py (module name = download_group), mode tibia
 adapter_args:
-  status: "PENDING: layout to be verified on the extracted release (member review in fetch_config platif.extract)"
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/platif.py, tests/test_platif_adapter.py); layout verified on the
+    extracted release (the five zips from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo
+    record's; member review in fetch_config platif.extract); per split in verified_counts"
+  verified_counts: {records: {train: 370, holdout: 49}, groups: {train: 162, holdout: 24}, per_class: {tibia: {train: 370, holdout: 49}}}   # adapters.check / compact / compact --verify 2026-11-30: the same 419 crops as platif_schatzker (2 radiographs skipped: mask of another shape), one tibia mask and box each; same holdout patients
+  mode: tibia
+  crop_side: 0.35                     # knee_crop: the tibia mask's columns widened by 0.35 x its width on each side (the fibular head)
+  crop_above: 1.0                     # from 1.0 x the mask width above its top row (the whole femoral condyles and the joint) ...
+  crop_below: 1.3                     # ... to 1.3 x the mask width below it (proximal tibia and fibula), or the mask's last row
+  min_crop_px: 256                    # a crop with a shorter side under 256 px is skipped (none today)
+  workers: 8
+  split_rule: "no official split (record and descriptor): every radiograph is official train (split_default)"
+  group_rule: "patient id (Patient_ID_<NNN>): all radiographs of a patient, both knees, in one group, shared by both PlaTiF entries"
 size_gb: 6.046
-notes: "Registered 2026-11-30 (batch 5b, rank 63) as the second label space of PlaTiF (see platif_schatzker for the
-  Schatzker types). One binary tibia mask per radiograph, drawn with MATLAB's Image Segmenter and reviewed by at least two
-  blinded experts (descriptor, Technical Validation). Pre-cutoff public record (2025-12-21), hence possible_source; hash-dedup
-  against the reference sets before use (docs/compliance.md section 4)."
+notes: "BUILT 2026-11-30 with platif_schatzker (same adapter module, mode tibia; same crops, groups and holdout; see its notes
+  for the release findings and the knee crop). Each record: the knee crop with the largest piece of its tibia mask (masks
+  hold 1-6 pieces, the largest >= 99.2%; the specks are dropped) and its box; the mask runs from the plateau down the shaft
+  and is cut by the crop's lower edge. 419 records (train 370 / holdout 49) in 186 patient groups. One binary tibia mask per
+  radiograph, drawn with MATLAB's Image Segmenter and reviewed by at least two blinded experts (descriptor, Technical
+  Validation). On bilateral films only the labelled knee's tibia is masked; the crop keeps the other knee out of view.
+  Pre-cutoff public record (2025-12-21), hence possible_source; hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."
