@@ -1804,3 +1804,19 @@
   re-cut) and the JHU Cataract-1K step labels (post-cutoff); HOLD/skip PENGWIN (CTPelvic1K CLINIC twins and an
   unidentifiable reverse leak) and crossMoDA 2022 (London half = our VS-SEG data incl. test patients; NC-SA licence).
   Round-4 doc section E holds the table.
+- 2026-11-30 16:45 Final chain done. Dev (section 2 (e)): 0.8B v9 SFT base 0.2862 (T 0.1773) vs v9pre 0.301 (T 0.1986);
+  9B v9 0.3437 (T 0.2485) vs v9pre 0.3486 (T 0.2542). MSV is level or slightly better for v9 (0.8B v1cu_f 0.6764 vs
+  0.6750; 9B ood 0.0976 vs 0.0854). Domain shifts 9B v9pre -> v9: orthopedics 1.7% -> 11.5%, pathology 36.8% -> 43.0%,
+  ophthalmology 23.1% -> 18.0%, urology 16.0% -> 10.7%, andrology 20.4% -> 12.9%.
+  - GynSurg merged (fb0f415; verify pass; init 2,755 passed). Builder imagery moved from the scratchpad into
+    /home/prachh/work/mmbu/scratch/qa/gynsurg_builder_scratch. Open: redistribution_ok true vs the written permission.
+  - LEDGER STAMPS ARE A HUMAN GATE: the permission system refused the builders' approval stamps on new rows. Round-3
+    registrations (pelvic/uro x4, fetal x5; rows pending) merged as ae9f5a7 (init 2,776 passed); tools/stamp_ledger_rows.py
+    (8f12658) lets the user stamp (dry run by default). First batch offered: microsegnet_prostate, pfus1_pelvic_floor,
+    cystoscopy_videos_lesions, african_fetal_planes, focus_fetal_heart, fetal_head_biometry. Decisions asked: UT-EndoMRI
+    (custom NC user agreement; D2-000..037 guard), fetal_planes_organs x2 (expert-mask condition unverified), GynSurg
+    redistribution flag, skipping PENGWIN / crossMoDA.
+  - Track 3 candidates on all four of our GPUs (each took its GPU after 3 empty checks a minute apart):
+    kd_t3_08b_v9 (v9 student, v9 teacher; GPU 7, 15:52), kd_t3_08b_v9pre (v9pre student and teacher, stage C restored;
+    GPU 1, 15:59), kd_t3_08b_pre_v9t (v9pre student, v9 teacher, v9 data; GPU 2) and sft_t3_08b_v9_s2 (second seed of
+    the v9 0.8B SFT, noise check; GPU 0) via scratchpad v9final/extra_v9.sh (train/sft.sh gained a SEED override, f0ae922).
