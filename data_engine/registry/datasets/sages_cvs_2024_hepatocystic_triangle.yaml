@@ -111,6 +111,12 @@ metadata:
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/sages_cvs_2024.py (module name = download_group): mode of the 3 votes on criterion C2 per annotated frame
 adapter_args:
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/sages_cvs_2024.py, tests/test_sages_cvs_2024_adapter.py).
+    Downloaded 2026-11-30 through the allow list only (2,103 files, 41,556,795,252 bytes; download_log). All 700 training
+    clips decoded (12,600 annotated frames, none missing); 39 duplicate copies (near_duplicate_check) and 5 non-surgical
+    frames (drop_frames) dropped: 661 clips, 11,893 records. No overlap with any laparoscopy entry (cross_entry_check). Per
+    split in verified_counts"
+  verified_counts: {records: {train: 11011, holdout: 882}, groups: {train: 612, holdout: 49}, "achieved": {train: 2621, holdout: 225}, "not achieved": {train: 8390, holdout: 657}, cvs_votes: {"0": 7287, "1": 1760, "2": 1323, "3": 1523}}   # adapters.check 2026-11-30: 661 clips x 18 frames - 5 dropped frames
   criterion: 2                       # frame.csv columns c2_rater1..c2_rater3
   label_values: {"1": "achieved", "0": "not achieved"}   # majority of the 3 votes: votes >= 2 -> "1"; the count is record field cvs_votes
   unanimous_only: false              # true keeps only frames with 0 or 3 votes
@@ -118,10 +124,106 @@ adapter_args:
   group_from: "re:^train/videos/(?P<g>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.mp4#"
   fps: 30                            # README: 'Frame numbering is 0-indexed and based on the clip FPS (30)'
   jpeg_quality: 95
-  workers: 6                         # frame-extraction processes (shared node: at most 6)
+  workers: 5                         # frame-extraction processes; with the calling process at most 6 on the shared node
   decode_threads: 1
+  holdout_frac: 0.08                 # core's standard group-hash holdout of whole clips, stated; drawn after the duplicate copies are dropped
+  drop_clips:                        # near_duplicate_check: 2nd / 3rd copies of 35 procedures released under several clip ids (skip:drop_clip:duplicate)
+    "1e2b4e17-2016-4779-aa2f-5c528c06e6a9": "duplicate: same procedure as kept clip 024e5eee-3a7b-484d-ab29-d2944d781795 (1280x720 vs 1280x720; thumbnail correlation 14 frame matches >= 0.95, best 0.979; seen by eye)"
+    "a6fdf011-8217-45f3-a82c-47d364e6c9d9": "duplicate: same procedure as kept clip 0292df36-cf87-4144-a649-0d901c0c3f4e (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "b9bcf032-f2ac-4733-adb7-56d2c302d622": "duplicate: same procedure as kept clip 0458c082-d317-4712-afc2-b87cac85a76c (854x480 vs 854x480; thumbnail correlation 15 frame matches >= 0.95, best 0.997; seen by eye)"
+    "60d20abe-d7c2-4edd-9bd2-90f47d86aba9": "duplicate: same procedure as kept clip 0f2464cc-896f-4f67-bab8-ce30dd959e54 (1280x720 vs 1280x720; thumbnail correlation 12 frame matches >= 0.95, best 0.997; seen by eye)"
+    "efd9654f-282f-49f6-a907-ad4fb584d759": "duplicate: same procedure as kept clip 15c0e57a-97d2-4add-8404-063e3747cd47 (854x480 vs 854x480; thumbnail correlation 34 frame matches >= 0.95, best 1.000; seen by eye)"
+    "20759dd1-ba78-4edf-ae7b-91208f3cc9b5": "duplicate: same procedure as kept clip 1740583a-282b-4dfe-956c-8e0f9f55a2d7 (854x480 vs 854x480; thumbnail correlation 30 frame matches >= 0.95, best 0.999; seen by eye)"
+    "216ca2c0-f08c-4fe8-a7df-92f6873ae3ab": "duplicate: same procedure as kept clip 18931fed-2f4a-4736-b6ab-3e6579d1070f (720x576 vs 720x576; thumbnail correlation 36 frame matches >= 0.95, best 0.996; seen by eye)"
+    "99f27b94-5d30-4f9b-94f9-fdcacd27d25f": "duplicate: same procedure as kept clip 25f7ebfe-9bcb-4a6a-9a4b-18d48f202e2a (720x576 vs 720x576; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "84d4ec35-0305-4ec8-a627-1e2353d06c48": "duplicate: same procedure as kept clip 2626baa4-afda-48a2-a5be-5185ea5f042e (1280x720 vs 1280x720; thumbnail correlation 6 frame matches >= 0.95, best 0.972; seen by eye)"
+    "4ca2827d-2cae-4d6e-bf91-24f7f43e2ac6": "duplicate: same procedure as kept clip 2e3f0fc9-9cbc-4b1e-8542-af593c4e7c58 (1280x720 vs 1280x720; thumbnail correlation 14 frame matches >= 0.95, best 0.996; seen by eye)"
+    "f09ac878-c22a-491b-a162-d35a13ade289": "duplicate: same procedure as kept clip 32ce2f2e-9aaf-45fa-aea3-b84fdfc242ac (1280x720 vs 1280x720; thumbnail correlation 26 frame matches >= 0.95, best 0.997; seen by eye)"
+    "99efe709-956f-438d-a70e-7403325670a9": "duplicate: same procedure as kept clip 3bc9d7fa-a9d3-4d67-b898-90c43cb20ce4 (1280x720 vs 1280x720; thumbnail correlation 22 frame matches >= 0.95, best 0.999; seen by eye)"
+    "8c8b8b8a-eb0a-4c33-9975-6f43df4d582c": "duplicate: same procedure as kept clip 3ca31378-bd5d-4c76-93af-dd032d038363 (1280x720 vs 1280x720; thumbnail correlation 20 frame matches >= 0.95, best 0.990; seen by eye)"
+    "9eb24edf-30ca-4cf0-a1bb-96442c067aa7": "duplicate: same procedure as kept clip 3ca31378-bd5d-4c76-93af-dd032d038363 (1280x720 vs 1280x720; thumbnail correlation 21 frame matches >= 0.95, best 1.000; seen by eye)"
+    "9f9fa6fc-a344-4aa7-886a-b715819744d4": "duplicate: same procedure as kept clip 400157be-6378-4ce5-bcf5-cb7c71c1b377 (1280x720 vs 1280x720; thumbnail correlation 24 frame matches >= 0.95, best 0.999; seen by eye)"
+    "ee028894-e134-4387-a03b-c850616fb298": "duplicate: same procedure as kept clip 4425679a-bd41-4199-9913-de30572ce6d4 (854x480 vs 854x480; thumbnail correlation 24 frame matches >= 0.95, best 0.994; seen by eye)"
+    "6a7b1d7b-56e0-4500-8b8a-2c8295aa6556": "duplicate: same procedure as kept clip 45f2052c-5547-4136-b085-61ee1283153d (720x480 vs 720x480; thumbnail correlation 2 frame matches >= 0.95, best 0.954; seen by eye)"
+    "701a8013-862c-4f04-992b-e8b703c6e542": "duplicate: same procedure as kept clip 4bf377a4-5b38-440b-9dcc-e28873555409 (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "c5144dc1-086e-4d62-8965-cd67091e0986": "duplicate: same procedure as kept clip 5d82c782-7862-450e-8e60-906b9a4290b0 (720x576 vs 720x576; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "da2d6116-2aaa-4f92-b376-feb283a6dfc8": "duplicate: same procedure as kept clip 5d82c782-7862-450e-8e60-906b9a4290b0 (720x576 vs 720x576; thumbnail correlation 10 frame matches >= 0.95, best 0.988; seen by eye)"
+    "e110c58c-6236-4989-aa38-e8a364144ca5": "duplicate: same procedure as kept clip 66ce9e47-3034-4f98-a064-e3c466b73a20 (1280x720 vs 1280x720; thumbnail correlation 16 frame matches >= 0.95, best 0.999; seen by eye)"
+    "cab291ca-b966-4393-a75c-a968af97e575": "duplicate: same procedure as kept clip 6c86c2b8-f63f-4c43-8d53-6150f8815505 (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "7ef40c98-63be-4b2d-8ccf-a48070a61159": "duplicate: same procedure as kept clip 6e9df5e0-ff85-4494-a56e-2ab21b3b283d (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "bafa5371-cb47-465b-b3fa-bc58c49501bf": "duplicate: same procedure as kept clip 746cbc7e-6f97-41ba-b9eb-a8e2de237c41 (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "dc686863-0476-4e61-8df2-5648a912653b": "duplicate: same procedure as kept clip 746cbc7e-6f97-41ba-b9eb-a8e2de237c41 (1280x720 vs 1280x720; thumbnail correlation 34 frame matches >= 0.95, best 0.996; seen by eye)"
+    "c40e050c-9dbb-4e83-82e6-0a53d79a7591": "duplicate: same procedure as kept clip 7902bbad-1b6b-461d-baab-b1f3b6b8e76f (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "b0fb35f6-83e2-47e9-8f26-372298df0620": "duplicate: same procedure as kept clip 90401976-f486-4f3c-ae5b-f9d77e14e861 (1280x720 vs 1280x720; thumbnail correlation 8 frame matches >= 0.95, best 0.982; seen by eye)"
+    "c7d920fe-d139-4a64-bc64-e3f96f66d769": "duplicate: same procedure as kept clip 9284beec-4540-41bb-b93d-893d4f7c4e12 (1280x720 vs 1280x720; thumbnail correlation 30 frame matches >= 0.95, best 0.999; seen by eye)"
+    "b8830a75-94fb-475b-a3a6-24e7691bcf22": "duplicate: same procedure as kept clip 95198112-4969-4d21-9b98-9b890b821e67 (1280x720 vs 1280x720; thumbnail correlation 20 frame matches >= 0.95, best 0.998; seen by eye)"
+    "f32ec0ed-0c36-4a1b-9757-4b98715649f9": "duplicate: same procedure as kept clip 95198112-4969-4d21-9b98-9b890b821e67 (1280x720 vs 1280x720; thumbnail correlation 22 frame matches >= 0.95, best 0.998; seen by eye)"
+    "f598ad83-a349-4e32-9026-74c67907730f": "duplicate: same procedure as kept clip 9656e7ab-d6b2-421e-8eaa-1807586e9bd8 (1280x720 vs 1280x720; thumbnail correlation 8 frame matches >= 0.95, best 0.984; seen by eye)"
+    "a60c1922-71e9-49c4-8dcd-5ec66835cd71": "duplicate: same procedure as kept clip 99eb0e6e-fb4d-470b-854f-f60488825353 (1280x720 vs 1280x720; thumbnail correlation 10 frame matches >= 0.95, best 0.997; seen by eye)"
+    "fcde9c55-6448-4ed9-91a3-ee93f8e9003f": "duplicate: same procedure as kept clip 9ab6c7a4-ceb1-48b1-a866-f8cb6827490f (1280x720 vs 1280x720; thumbnail correlation 34 frame matches >= 0.95, best 1.000; seen by eye)"
+    "bdc1223d-7fd5-49f6-965d-65f05d1d84dd": "duplicate: same procedure as kept clip a0414d6f-fc4a-4a1f-ae39-106b75a9c001 (720x480 vs 720x480; thumbnail correlation 2 frame matches >= 0.95, best 0.985; seen by eye)"
+    "b8249b41-69f1-4bf7-bf71-f9361b1a09be": "duplicate: same procedure as kept clip a28a0b7b-0b89-4a3d-b61e-fe9be46e345a (854x480 vs 854x480; thumbnail correlation 32 frame matches >= 0.95, best 1.000; seen by eye)"
+    "e1d38185-a128-4218-a48f-c5e4993a09d8": "duplicate: same procedure as kept clip a6fab6ba-1211-40be-b7b8-23f7ed7a9e9f (854x480 vs 854x480; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "ba4ad6ea-797a-451a-84f4-9aa69fac7835": "duplicate: same procedure as kept clip ad633603-42a1-4dea-a6a5-9b173c1cdc5d (1280x720 vs 1280x720; thumbnail correlation 28 frame matches >= 0.95, best 0.999; seen by eye)"
+    "e43e6812-ec5c-4a82-b00a-38fd6140b028": "duplicate: same procedure as kept clip bc366e15-0b71-40cf-a944-a32c59d9d295 (1280x720 vs 1280x720; thumbnail correlation 4 frame matches >= 0.95, best 0.976; seen by eye)"
+    "cd293186-665a-45f5-94ac-a8a47f2f5f37": "duplicate: same procedure as kept clip c0ddb3f3-581a-4334-a15b-248ae1db73ff (720x480 vs 720x480; thumbnail correlation 20 frame matches >= 0.95, best 0.997; seen by eye)"
+  drop_frames:                       # reviewed 2026-11-30 (darkness and tissue-colour screen of all 12,600 frames, then by eye): non-surgical frames
+    "4ced82cd-b3d4-4d84-b45a-6a1c02467acd#f001650": "title_card: black slide with the text '7. Critical View of Safety' (an edited teaching video; the clip's other frames show surgery)"
+    "4ced82cd-b3d4-4d84-b45a-6a1c02467acd#f002400": "title_card: black slide with a Greek caption ('8. ... take a break') and a countdown leader (same edited video)"
+    "42c6fdfa-e032-4b85-adb5-cedfd633de68#f001350": "blank: solid blue frame (recorder signal loss; grey std 0.01)"
+    "cbda1476-d7d2-43ce-a333-51be7d181fe1#f001500": "blank: near-black frame with no visible anatomy (lit fraction 0.004, grey mean 14)"
+    "3b9750a1-98c5-4879-a62a-595311c7ab95#f002250": "blank: black frame with only on-screen display marks (lit fraction 0.02)"
+  verify_on_download: "Done 2026-11-30. (a) The snapshot holds exactly the 2,103 allow-listed files: 700 clips x (mp4,
+    frame.csv, video.csv), README.md, LICENSE_CC_BY_NC_4.0.txt and train/labels/metadata.csv; no test/, splits/ or tools/
+    path (the adapter raises if test/ appears). (b) Headers of all 700 mp4s (PyAV): 30 fps, time base 1/15360, start 0, 2,700
+    frames each; mpeg4 610, h264 90; 1280 x 720 (531), 720 x 480 (68), 854 x 480 (33), 640 x 360 (32), 720 x 576 (23) and 13
+    at six other sizes down to 320 x 240; frames are taken by pts index (tests cover the index rule). (c) Every frame.csv has
+    the 10-column header and 18 rows (frames 0, 150, ..., 2550) with votes 0 or 1 only; every clip has a metadata.csv row
+    (icg 1,098, robotic 809, ioc 1,134 of the 11,893 records). (d) Contact sheets (adapters.check --sheet, all three entries)
+    and a sheet of unanimous frames (all three criteria 3 of 3 votes vs 0 of 3) checked by eye: the 3-of-3 frames show the
+    dissected hepatocystic triangle with two structures and the lower gallbladder off the liver bed, the 0-of-3 frames
+    undissected fields, fundus views or blur. Clips with at least one achieved frame: C1 245, C2 389, C3 261 of 661 (37, 59
+    and 39 %), in line with paper section 4.2 (413, 600 and 395 of all 1,000 clips)"
+  near_duplicate_check: "Done 2026-11-30 within the training split (method as lapgyn4 / glenda_endometriosis: zero-mean
+    unit-norm 32 x 32 grey thumbnails of all 12,600 frames, as the full frame and cropped to its non-black content; best match
+    of each frame in every other clip). Byte-identical mp4s (LFS sha256 of the API listing): one training pair (4bf377a4 =
+    701a8013). 43 clip pairs have at least 2 frames matching at >= 0.95 (best 0.954-1.000); each was checked by eye and shows
+    one procedure released under 2 or 3 clip ids (35 procedures, 39 extra copies, mostly at the same frame size). No pair has
+    exactly one such frame, and the next pair (best 0.942, none >= 0.95) shows two procedures of one site. Per procedure the
+    clip with the largest frame (then the lowest id) is kept and the other copies are dropped whole (drop_clips) before the
+    holdout is drawn; this also removes the only two clusters that straddled the holdout (the copies ee028894 and bdc1223d
+    hashed to holdout). Among the kept clips, the 8 best holdout-train pairs (best 0.910-0.931; 290 pairs reach 0.85) were
+    checked by eye: different patients, some from one site (same scope and instruments)"
+  cross_entry_check: "Done 2026-11-30 (method as surgicalactions160 / glenda_endometriosis: zero-mean unit-norm 32 x 32 grey
+    thumbnails, dot product = correlation, best of the full-frame and content-crop variants on both sides) for all 12,600
+    extracted frames (700 clips) against the 160,307 compact images of every laparoscopy entry with a cache (28 entries, 13
+    download groups), among them cholec80_cvs (18,854 images of cholec80_cvs_*, cholec80_phase and cholec80_tool), cholect50
+    (7,971), endoscapes (9,008) and cholecseg8k (528): 183 distinct cholecystectomies (Cholec80 videos 1-4, 8, 11-13, 15-21,
+    23, 25, 27, 28, 30, 31, 34, 36-38, 40, 43, 48 and 155 Endoscapes videos). Best match per SAGES frame against those four
+    groups: median 0.77, 99.9th percentile 0.93, maximum 0.952; overall maximum 0.958 (a featureless close-up of the
+    abdominal wall against MultiBypass140 SBP40). The 39 dropped copies matched their kept clip at 0.954-1.000 with 2-36 frames
+    >= 0.95; across entries only 3 clip-group pairs have a frame >= 0.95 (two of them with a gastric-bypass video). Checked by
+    eye on side-by-side sheets of the two best frame pairs: the 16 strongest pairs with the cholecystectomy groups, all 23
+    pairs >= 0.90 of a SAGES training clip with another entry's held-out group (cholect50 VID01, VID02, VID36; endoscapes 39,
+    124; cholec80 video30), all 14 pairs >= 0.90 of a SAGES held-out clip with another entry's training group, and the 4
+    strongest pairs with other groups: every pair shows two different scenes (circular scope field, featureless close-ups, one
+    site's instruments); the closest Cholec80 candidates (clips 5dda9404 and f32d0fc8 against video 23) also differ at full
+    size. So no clip is a frame source of our Cholec80, CholecT50, CholecSeg8k or Endoscapes entries (paper 3.2: donors 'were
+    instructed not to submit data from publicly available cholecystectomy datasets'), and no link or drop is needed. Not
+    checkable: Endoscapes test videos 162-201, Cholec80 videos 49-80 and the CholecT50 test videos are in none of our caches
+    (raw released, test never read); with no match among the 183 cholecystectomies we hold, an overlap with them is unlikely.
+    Re-check when a new laparoscopic cholecystectomy entry (e.g. HeiChole) is cached"
 size_gb: 41.56
-notes: "C2 (paper 4.1): 'The hepatocystic triangle is cleared of fat and fibrous tissue'. Paper Fig. 5 / section
+notes: "BUILT 2026-11-30: 11,893 records (train 11,011 / holdout 882) from 661 of the 700 official training clips
+  (612 / 49 clip groups); C2 achieved 2,846 / not achieved 9,047 (mode of the 3 votes; record field cvs_votes keeps the count).
+  39 duplicate copies of 35 procedures and 5 non-surgical frames were dropped after review (adapter_args.near_duplicate_check,
+  drop_frames); no overlap with any laparoscopy entry, including the Cholec80, CholecT50, CholecSeg8k and Endoscapes caches
+  (adapter_args.cross_entry_check; its median of 0.77 is the per-group median for cholec80_cvs and endoscapes, while over the
+  four cholecystectomy groups combined the best match per frame has median 0.79, 99.9th percentile 0.935 and maximum
+  0.952). compact --verify ok for all three entries (0 problems); raw released 2026-11-30 after
+  verification (download_log.jsonl and RAW_RELEASED kept; the pinned snapshot can be re-fetched through the allow list in
+  about 10 minutes). mmbu_source_risk stays nc_hidden_only; hash-dedup against the reference sets before use
+  (docs/compliance.md section 4). C2 (paper 4.1): 'The hepatocystic triangle is cleared of fat and fibrous tissue'. Paper Fig. 5 / section
   4.2 report clip-level counts over all 1,000 clips (C1 achieved in 413, C2 in 600, C3 in 395 clips) and say 'Not Achieved'
   states dominate and carry higher agreement, while 'Achieved' states show more 2-1 votes, especially for C1 and C3. The
   annotation protocol and binary criteria match Endoscapes2023 (endoscapes_cvs_hepatocystic_triangle, same options_name and
