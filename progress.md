@@ -1786,3 +1786,14 @@
     from the 4 files on disk (the 5th organizer file has failed for 12+ h on MEGA HTTP 509; its name and size come
     from link metadata so the user can fetch it by hand). Two verifiers per build (compliance lens, labels lens).
   - m2caiseg stays out (ledger row rejected 2026-10-03).
+- 2026-11-30 10:51 USAGE LIMIT (about 07:17-10:50) paused every workflow agent; at the reset the workflow runtime re-ran
+  the interrupted agents in their SAME worktrees (they see their predecessors' commits and edits), so no relaunch was
+  needed. Training was unaffected (0.8B 69%, 9B 50% at 10:51).
+  - The MEGA queue (b8eg6hvfe) fetched the EndoVis 2018 fifth file at 07:24: miccai_challenge_release_4.zip,
+    1,418,042,148 B, MAC ok; all five RSS files logged. The user's later copy on the HF mirror is byte-identical.
+  - User uploads at 10:05 (HF 79003c32): BiCervi 9/9, NPC MRI 3/3, bony labyrinth 23/23 (sizes match the Zenodo
+    records), CORN-Pro.zip (train/test folders), Messidor2.zip (split IMAGES zip + messidor-2.csv). Workflow wfl4lwo5w
+    (mmbu-round4-intake) registers/places/builds them with two-lens verification. The vet workflow was trimmed to the
+    five open decisions (wgr8ojvtg: PENGWIN, crossMoDA, intrapartum, tier B, OCTA-500 + Cataract-1K).
+  - jvv7/mmbu-user is STILL PUBLIC and now also holds EndoVis 2018 (written permission, no redistribution), Messidor-2
+    (redistribution prohibited) and CORN-Pro (restricted-access grant): user asked again to make it private.
