@@ -2609,7 +2609,10 @@ platif:
     #   Part 1: 50 files, ids 001-095   Part 2: 50, ids 097-189   Part 3: 25, ids 190-218   Part 4: 25, ids 221-249
     #   Part 5: 36, ids 250-291          186 distinct ids (the descriptor's 186 patients; gaps in 1-291), no id twice
     # Every name was matched against that pattern and none holds a split word (test, val, valid, eval): 186 keep / 0 skip,
-    # no glob needed narrowing.
+    # no glob needed narrowing. Extracted by --local 2026-11-30 07:00-07:02 (186 written). The five zips were deleted from
+    # _downloads after compact --verify passed for both entries (2026-11-30; .done, .members.txt, the spreadsheet and the log
+    # kept; caches rebuilt and re-verified on the new raw fingerprint): re-place them from jvv7/mmbu-user @ ec892f9f before
+    # any --local rerun, which would otherwise log the refs as deferred.
     # PlaTiF (registry platif_schatzker, platif_tibia; batch 5b, rank 63). Patient Data_Part 1.zip ... Part 5.zip and Tibial
     # Plateau Fracture Metadata.xlsx (Zenodo 18007397; bytes and md5 per registry ref), the user's hand download placed from
     # the team's HF mirror jvv7/mmbu-user @ ec892f9f. LIST-FIRST (as nasalseg). No split is defined by the record or the
