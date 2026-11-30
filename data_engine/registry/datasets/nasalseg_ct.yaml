@@ -95,12 +95,57 @@ metadata:
     (ENT)') and radiology; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/nasalseg.py (module name = download_group)
 adapter_args:
-  status: "PENDING: layout to be verified on the extracted release (member review in fetch_config nasalseg.extract)"
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/nasalseg.py, tests/test_nasalseg_adapter.py); layout verified on
+    the extracted release (NasalSeg.zip from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo
+    record's; member review in fetch_config nasalseg.extract). 107 distinct scans (23 copies skipped), 106 sliced (P047
+    skipped: laterality); axial and coronal slices per class; per split in verified_counts"
+  verified_counts: {records: {train: 1529, holdout: 185}, groups: {train: 95, holdout: 11},
+    axes: {axial: {train: 668, holdout: 81}, coronal: {train: 861, holdout: 104}}, msv_ok: {train: 839, holdout: 102},
+    per_class: {"Maxillary Sinus (R)": {train: 1194, holdout: 156}, "Maxillary Sinus (L)": {train: 1181, holdout: 156},
+      "Nasal Cavity (R)": {train: 1334, holdout: 163}, "Nasal Cavity (L)": {train: 1334, holdout: 163},
+      "Nasal Pharynx": {train: 830, holdout: 102}}}   # adapters.check / compact / compact --verify 2026-11-30; every record boxed (detection_ok on all); holdout scans P005, P016, P036, P050, P052, P067, P071, P080, P086, P105, P124. Cross-split near-duplicate check (1023-bit long hash of every cached slice): holdout-to-train minimum distance 0.350 (no pair <= 0.24; train cross-scan minimum 0.313), so no copy crosses the split
+  images: images                      # images/P<NNN>_img.nrrd, NNN = 001-130
+  labels: labels                      # labels/P<NNN>_seg.nrrd on the same voxel grid (by index; see geometry)
+  layout: "130 cases; pynrrd NRRD with gzip data, 'int16', left-posterior-superior space, axis-aligned spacings. Volumes are
+    crops around the sinonasal region: 109-184 x 153-229 x 39-59 voxels of 0.586 x 0.586 x 1.5 mm (one case 1.51 mm);
+    CT in HU (minimum -1024 in every case, maximum 1,735-3,071). Every label map holds exactly the values 0-5"
+  geometry: "the image header is used for both volumes. 12 label headers disagree with their image while the sizes agree:
+    P025, P042, P074, P089, P100, P101, P108, P118 and P129 negate the z direction (origin at the other end), P039, P096 and
+    P105 give a z spacing of 1. The voxels pair by index in every case: air share (< -300 HU) under the airway labels
+    0.835-0.99 for the index pairing (0.93-0.99 in those 12), lower for a label flipped along any axis (checked 2026-11-30)"
+  duplicate_clusters: [[P002, P003], [P005, P006], [P009, P010], [P026, P027], [P030, P031], [P033, P034], [P040, P041],
+    [P047, P048, P049], [P053, P054], [P060, P061, P062], [P072, P073], [P076, P077, P078, P079], [P080, P081], [P083, P084],
+    [P090, P091], [P101, P102], [P110, P111], [P117, P118], [P127, P128]]   # byte-identical image AND label voxel arrays (md5 of the decoded arrays, 2026-11-30; some copies differ only in the header origin): 130 cases = 107 distinct scans. The first case of each cluster is used, the copies are skipped unread; the adapter raises on an unlisted identical pair
+  mask_values: {1: "Maxillary Sinus (R)", 2: "Maxillary Sinus (L)", 3: "Nasal Cavity (R)", 4: "Nasal Cavity (L)", 5: "Nasal Pharynx"}   # descriptor Table 2
+  lateral_pairs: [["Maxillary Sinus (R)", "Maxillary Sinus (L)"], ["Nasal Cavity (R)", "Nasal Cavity (L)"]]   # [right, left]: the right structure's mean RAS x index must exceed the left's; a failing case is skipped whole. Only P047 (= P048, P049) fails, on the nasal-cavity pair (its label map swaps the two nasal cavities; its maxillary sinuses pass)
+  axes: [axial, coronal]              # 1.5 mm slices: coronal reformats keep 0.586 x 1.5 mm pixels (resampled to square); sinus CT is read in both planes
+  max_slices: {axial: 12, coronal: 10}   # per case and axis (organ_slices.per_class_picks: every class's largest section first, then the extras, rarest class first)
+  per_class_slices: 1                 # extras per class and axis, evenly spaced over its slices
+  min_mm2_default: 20                 # a class counts on a slice with >= 20 mm2, and smaller pieces are erased as specks (about 58 px at 0.586 mm)
+  ct_windows: [[40, 400], [50, 350]]  # [center, width] HU soft-tissue windows
+  bone_windows: [[400, 1800], [500, 2000]]   # bone windows (the sinus walls; totalsegmentator_ct 'bone')
+  bone_window_prob: 0.5               # per slice, generator seeded by (download group, case, axis, slice)
+  box_min_side_px: 4                  # a class is boxed only when its union box keeps a >= 4 px shorter side at the storage size; else mask-grounded there
+  box_storage_side: 512               # harness_view.ViewConfig.max_side
+  max_boxes: 10
+  workers: 8
+  split_rule: "no official split (five cross-validation folds over all cases): every kept case is official train (split_default)"
+  group_rule: "case id P<NNN> (one scan per patient; a duplicate cluster is one case)"
 size_gb: 0.224
-notes: "Registered 2026-11-30 (batch 5b, rank 48). 130 head CT scans (Siemens Biograph 64, Huashan Hospital PET center; 74
-  men, 56 women, age 24-82) with masks of the right and left maxillary sinus, right and left nasal cavity and the nasopharynx,
-  drawn in 3D Slicer (air threshold -400 to 1000 HU, edge sharpening, Segment Editor) by three junior annotators with an
-  nnU-Net human-in-the-loop step, checked by two senior annotators and verified by four radiology / otolaryngology experts.
-  Laterality: (R) / (L) are the patient's right / left; checked per case on the RAS grid. No registry overlap expected (no
-  other Huashan head CT entry). Pre-cutoff public record (2024-10-05), hence possible_source; hash-dedup against the reference
-  sets before use (docs/compliance.md section 4)."
+notes: "BUILT 2026-11-30. NasalSeg.zip (Zenodo 13893419, byte-identical: md5 = the record's) came through the user's Hugging
+  Face mirror (download_log hf_mirror_placement); member review kept all 260 members (fetch_config nasalseg.extract), and the
+  zip was deleted after compact --verify (.done, .members.txt and the log kept). Release findings (2026-11-30): (1) the 130
+  cases are 107 distinct scans: 19 clusters of byte-identical image and label voxel arrays (adapter_args.duplicate_clusters;
+  the descriptor reports '130 head CT scans collected from 130 independent patients'); the first case of a cluster is used.
+  (2) P047 (= P048, P049) swaps the two nasal-cavity labels (laterality check) and is not used. (3) 12 label headers carry
+  a wrong z geometry while the voxels pair by index with the image (adapter_args.geometry). (4) The released volumes are crops
+  around the sinonasal region (about 64-108 x 90-134 x 58-88 mm), not whole head scans, so the slices show the nose, the
+  maxillary sinuses and the nasopharynx only. 1,714 records (train 1,529 / holdout 185) in 106 scan groups (95 / 11), axial
+  and coronal. Registration notes: 130 head CT scans (Siemens Biograph 64, Huashan Hospital PET center; 74 men, 56 women, age
+  24-82) with masks of the right and left maxillary sinus, right and left nasal cavity and the nasopharynx, drawn in 3D Slicer
+  (air threshold -400 to 1000 HU, edge sharpening, Segment Editor) by three junior annotators with an nnU-Net
+  human-in-the-loop step, checked by two senior annotators and verified by four radiology / otolaryngology experts.
+  Laterality: (R) / (L) are the patient's right / left; checked per case on the RAS grid and on the contact sheet (the right
+  maxillary sinus on the viewer's left). No registry overlap expected (no other Huashan head CT entry). Pre-cutoff public
+  record (2024-10-05), hence possible_source; hash-dedup against the reference sets before use (docs/compliance.md
+  section 4)."

@@ -2578,7 +2578,18 @@ rus_chn:
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 nasalseg:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-30 (NasalSeg.zip placed from the user's HF mirror jvv7/mmbu-user @ ec892f9f, download_log
+    # 'hf_mirror_placement'; --local: 224,005,800 bytes and md5 ba83df47... = the Zenodo record's, sha256 60c6facf... = the
+    # mirror's LFS sha256). 260 file members, 224,251,648 bytes, no directory entry, link or '..' path, exactly the
+    # descriptor's two folders:
+    #   images/P<NNN>_img.nrrd   NNN = 001-130 without gaps (CT volumes)        130 KEEP
+    #   labels/P<NNN>_seg.nrrd   the same 130 case numbers (label maps 0-5)     130 KEEP
+    # Every name was matched against that pattern (each case has exactly one image and one label file) and none holds a
+    # split word (test, val, valid, eval, fold): 260 keep / 0 skip, no glob needed narrowing. Extracted by --local
+    # 2026-11-30 06:43 (260 written). NasalSeg.zip was deleted from _downloads after compact --verify passed for nasalseg_ct
+    # (2026-11-30; .done, .members.txt and the log kept; cache rebuilt and re-verified on the new raw fingerprint): re-place
+    # it from jvv7/mmbu-user @ ec892f9f before any --local rerun, which would otherwise log the ref as deferred.
     # NasalSeg (registry nasalseg_ct; batch 5b, rank 48). NasalSeg.zip (Zenodo 13893419, 224,005,800 bytes, md5 ba83df47...),
     # the user's hand download placed from the team's HF mirror jvv7/mmbu-user @ ec892f9f. LIST-FIRST: --local writes
     # NasalSeg.zip.members.txt and extracts nothing until that list has been compared with these rules and manual_reviewed is
