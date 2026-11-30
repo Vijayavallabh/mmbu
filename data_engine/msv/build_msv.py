@@ -29,7 +29,7 @@ import yaml
 from data_engine.adapters.core import iter_dataset
 from data_engine.build_shards import class_key, eligible, task_labels
 from data_engine.decontam.hashing import hash_image
-from data_engine.decontam.index import Deduper, RefIndex
+from data_engine.decontam.index import Deduper, RefIndex, candidate_variants
 from data_engine.harness_view import ViewConfig, storage_resize
 from data_engine.overlay import draw_boxes, draw_mask, sample_box_style, sample_mask_style
 from data_engine.render import MASK_ALL_CLASSES_PROB, MASK_ALL_MAX_COVERAGE, _region_mask, _resize_mask, load_image
@@ -95,8 +95,9 @@ def build_dataset_items(entry: dict, raw_dir: Path, out_dir: Path, bank: dict, r
     ok = [r for r in recs if r.get("msv_ok", True)]    # adapters can mark records unfit to be asked about (e.g. RibFrac:
     stats["msv_ok_excluded"] = len(recs) - len(ok)     # not the largest cross-section, or a class one slice cannot show)
     recs = ok
-    if ref_dedup is not None:
-        recs = ref_dedup.filter(recs)
+    if ref_dedup is not None:                          # the entry's opt-in candidate variants, as in build_shards
+        variants = candidate_variants(entry)
+        recs = ref_dedup.filter(recs) if variants is None else ref_dedup.filter(recs, candidate_variants=variants)
     if train_idx is not None and len(train_idx):
         recs = Deduper(train_idx).filter(recs)
     stats["after_dedup"] = len(recs)

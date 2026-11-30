@@ -137,7 +137,24 @@ def _cutoffs() -> str:
     per = "; ".join(f"`{k}` {rule(v)}" for k, v in sorted(SET_MATCH_RULES.items()) if k != "*")
     return (f"Long-hash cutoffs (normalized Hamming distance; calibrated on training images only): {rule(std)} for the "
             f"reference sets{', except ' + per if per else ''}; the de-padded crops of training images "
-            f"{rule(CANDIDATE_DEPAD_RULE)}.")
+            f"{rule(CANDIDATE_DEPAD_RULE)}.{_candidate_variant_cutoffs(rule)}")
+
+
+def _candidate_variant_cutoffs(rule) -> str:
+    """One sentence per distinct registry `dedup.candidate_variants` setting (entries that opt in), or ''."""
+    from data_engine.decontam.index import candidate_variants
+    from data_engine.registry.ledger import load_entries
+    groups: dict = {}
+    for eid, e in sorted(load_entries().items()):
+        v = candidate_variants(e)
+        if v is not None:
+            groups.setdefault(v, []).append(eid)
+    return "".join(
+        f" For {', '.join(f'`{i}`' for i in ids)}, each training image is also matched through its re-crops 1-"
+        f"{max(v.shifts_px)} px away" + (f", its centre {v.centre_crop_px} px crop and that crop re-cut the same way"
+                                         if v.centre_crop_px else "")
+        + f" (registry `dedup.candidate_variants`) at {rule({'long_t': v.long_t, 'near_exact': v.near_exact})}."
+        for v, ids in groups.items())
 
 
 def write(rows: list[dict], out: Path, shards: Path) -> None:

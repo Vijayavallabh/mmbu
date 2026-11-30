@@ -13,6 +13,7 @@ Every sample carries mmbu_source_risk, so a clean mixture is a filter, not a reb
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import random
 import re
@@ -24,6 +25,7 @@ from pathlib import Path
 import yaml
 
 from data_engine.adapters.core import iter_dataset
+from data_engine.decontam.index import candidate_variants
 from data_engine.guard import assert_dataset_not_excluded, assert_not_quarantined
 from data_engine.harness_view import ViewConfig
 from data_engine.tasks.build import OFFICIAL_META_WEIGHTS, check_meta_style_weights
@@ -222,8 +224,9 @@ def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, de
     records = apply_exclusions(entry, records, stats)
     n_adapted = len(records)
     dedup_before = Counter(deduper.stats) if deduper is not None else None
+    variants = candidate_variants(entry)     # registry dedup.candidate_variants (opt-in, e.g. mhsma_*); None: standard
     if deduper is not None:
-        records = deduper.filter(records)
+        records = deduper.filter(records) if variants is None else deduper.filter(records, candidate_variants=variants)
     rng = random.Random(f"{cfg.seed}:{entry['id']}")
     plan = plan_dataset(entry, records, cfg, rng)
     img_dir = out_root / "processed" / entry["id"]
@@ -258,6 +261,8 @@ def build_dataset(entry: dict, raw_dir: Path, out_root: Path, cfg: MixConfig, de
         "containers": dict(Counter(s["container"] for s in samples)),
         "thinking_branch": sum(s["thinking_branch"] for s in samples),
     }
+    if variants is not None:                 # only entries that opt in carry the key (other manifests are unchanged)
+        manifest["dedup_candidate_variants"] = {**dataclasses.asdict(variants), "shifts_px": list(variants.shifts_px)}
     (shard_dir / "manifest.json").write_text(json.dumps(manifest, indent=1))
     return manifest
 
