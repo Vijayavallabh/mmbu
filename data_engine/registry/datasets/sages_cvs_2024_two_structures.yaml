@@ -1,0 +1,130 @@
+# SAGES Critical View of Safety (CVS) Challenge 2024 (MICCAI 2024; SAGES with IHU / CAMMA Strasbourg, MGH and partners):
+# 90-second clips of minimally invasive cholecystectomies from 54 institutions in 24 countries, each annotated every 5 s by
+# three surgeons for the three Strasberg criteria. This entry is criterion C1 (two structures); C2 and C3 are
+# sages_cvs_2024_hepatocystic_triangle and sages_cvs_2024_cystic_plate (same download, download_group sages_cvs_2024).
+# Candidate list of 2026-11-30 for the weakest public-dev domains (compliance section 2 (e): surgery), approved by the user
+# ('approve all', 2026-11-30). Written 2026-11-30 from primary sources only: the Hugging Face API for
+# CAMMA-public/SAGES_CVS_Challenge_2024 (file list with sizes and LFS hashes, commit history, gating) at revision
+# 60c3362d7d4ed32a7cd1189652cbf0573f06e374, its README.md, LICENSE_CC_BY_NC_4.0.txt and splits/subchallenge_c_splits.json
+# (documentation files, read before registration), the challenge paper (arXiv:2509.17100v3, sections 3.2, 4.1-4.3, Table 2,
+# Data and code availability), the challenge website (https://www.cvschallenge.org/) and its data donation agreement
+# (DataDonation_TC.pdf linked from https://www.cvschallenge.org/data-donation-1).
+id: sages_cvs_2024_two_structures
+name: "SAGES CVS Challenge 2024 (critical view of safety criterion C1: two structures), official training clips"
+version: "Hugging Face dataset CAMMA-public/SAGES_CVS_Challenge_2024 at revision 60c3362d7d4ed32a7cd1189652cbf0573f06e374
+  (lastModified 2026-11-11; repository created 2026-01-26, data uploaded 2026-01-27 in commit 35421e6284f7): 3,225 files,
+  63,879,744,006 bytes; the inaugural MICCAI 2024 edition only (README: 'Data and annotations from subsequent editions of the
+  challenge are not included')"
+mmbu_source_risk: nc_hidden_only    # CC BY-NC 4.0; public on Hugging Face since 2026-01-27, before the 2026-06-04 MMBU cutoff
+source:
+  url: https://huggingface.co/datasets/CAMMA-public/SAGES_CVS_Challenge_2024
+  paper: https://arxiv.org/abs/2509.17100
+  download_group: sages_cvs_2024
+  download:
+    - method: hf
+      ref: CAMMA-public/SAGES_CVS_Challenge_2024
+      revision: 60c3362d7d4ed32a7cd1189652cbf0573f06e374
+      size_gb: 41.56
+      note: "Official release named by the challenge paper (Data and code availability) and linked from
+        https://www.cvschallenge.org/ ('The SAGES CVS Challenge Dataset is Now Publicly Available!'); public and not gated (HF
+        API 2026-11-30: gated false, private false). Fetched ONLY through fetch_config sages_cvs_2024.hf.allow_from: the 700
+        official training clip ids (data_engine/fetch_lists/sages_cvs_2024_allow.py, from the API listing at this revision)
+        expanded to train/videos/<id>.mp4 and train/labels/<id>/{frame,video}.csv, plus README.md, LICENSE_CC_BY_NC_4.0.txt and
+        train/labels/metadata.csv (2,103 files, about 41.6 GB). test/ (300 clips and their labels), splits/ (the subchallenge C
+        variant sets, all of them test clips) and tools/ are never requested; until the allow list exists the ref is deferred."
+license:
+  terms: "CC BY-NC 4.0 (Attribution-NonCommercial 4.0 International): non-commercial use with attribution; sharing and
+    adaptation allowed; no additional restrictions may be applied"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://huggingface.co/datasets/CAMMA-public/SAGES_CVS_Challenge_2024 README.md, section License (revision
+    60c3362d, read 2026-11-30) - 'This dataset is released under the Creative Commons Attribution-NonCommercial 4.0
+    International License (CC BY-NC 4.0). You are free to share and adapt the material for non-commercial purposes, provided
+    that appropriate attribution is given and no additional restrictions are applied. A full copy of the license is included in
+    this dataset as: LICENSE_CC_BY_NC_4.0.txt'; LICENSE_CC_BY_NC_4.0.txt - full legal code 'Attribution-NonCommercial 4.0
+    International' (19,346 bytes, sha256 3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19, byte-identical in
+    the first data upload, commit 35421e6284f7 of 2026-01-27); HF API (2026-11-30): gated false, private false, cardData none,
+    createdAt 2026-01-26, 20 commits. arXiv:2509.17100v3 (11 Nov 2026), Data and code availability - 'The dataset and
+    benchmark evaluation code for metric calculation is publicly accessible within the challenge repository' (footnote: the
+    Hugging Face URL); the 'License: CC BY-NC-SA 4.0' line of the arXiv page is the paper's own licence, not the data's.
+    Provenance of the videos: paper section 3.2 - 'we launched a broad video sourcing campaign over a three-year period ...
+    Data donors were instructed not to submit data from publicly available cholecystectomy datasets to the challenge. This
+    effort yielded a total of 1,419 donated surgical videos. We supported contributors with practical tools and resources,
+    including institutional review board (IRB) templates and a custom-built de-identification platform'; data donation
+    agreement (https://static1.squarespace.com/static/623170e59d613c595e138336/t/63f28182276b3e6d7842f8dc/1676837252362/DataDonation_TC.pdf,
+    linked from https://www.cvschallenge.org/data-donation-1, read 2026-11-30) - 'Those videos must have been collected and/or
+    developed within the framework of clinical quality improvement, and scientific and/or educational research approved by
+    operative surgical consent from the patient or other means of institutional approval', 'You are donating a copy of the
+    original video, which will be completely deidentified', 'You assert that you have the full legal rights to donate the
+    data, and you are making this donation free of charge.' No competition-only clause, no gate, no fee; donated clinical
+    videos, not images collected from the web."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Alapatt D, Eckhoff J, Lyu Z, Ban Y, Mazellier J-P, Choksi S, Yang K, Chiang P-H, Zorzetti N, Cannas S, Neimark
+    D, Bar O, Yamlahi A, Hennighausen J, Wang X, Li R, Liang L, Wang Y, Koju S, Bhattarai B, Jaspers T, Mao Z, Wijekoon A, Ma J,
+    Xu Y, Weng Z, Okran AM, Rashwan HA, Shen B, Yang K, Zhang Y, Wang H, 2024 CVS Challenge Consortium, Li Q, Filicori F, Li X,
+    Mascagni P, Hashimoto DA, Rosman G, Meireles O, Padoy N. The SAGES Critical View of Safety Challenge: A Global Benchmark for
+    AI-Assisted Surgical Quality Assessment. Medical Image Analysis (accepted 2026), arXiv:2509.17100; data:
+    https://huggingface.co/datasets/CAMMA-public/SAGES_CVS_Challenge_2024, CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/);
+    frames extracted and re-encoded by us"
+  generator: null                    # labels by 20 qualified surgeons (paper 3.1), three per clip
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "700 clips: train/videos/<clip id>.mp4 with train/labels/<clip id>/frame.csv and video.csv (paper 4.2: 'The dataset
+      is split into a training set of 700 videos and a test set of 300 videos (Table 2). The split was performed randomly')"
+    test: "300 clips (test/videos, test/labels): never fetched or read. splits/subchallenge_c_splits.json lists the 10
+      robustness variant sets (300 distinct ids, all test clips; no training id; checked on the API listing 2026-11-30)"
+  use: [train]
+  group_key: video_id
+  notes: "Official random clip-level split; no validation split. One clip is one procedure of one patient (one 90-second
+    window before clipping per donated video, paper 3.2), so the clip id is the group. The API listing at the pinned revision
+    has 700 training clips, each with an mp4, frame.csv and video.csv, and no clip id in both train/ and test/. MSV-ID items
+    come only from the group-hash holdout of training clips (adapter_args.holdout_frac)."
+tasks:
+  - {type: ungrounded_classification, label_source: "train/labels/<clip id>/frame.csv columns c1_rater1, c1_rater2, c1_rater3
+      (0 or 1) on the clip's annotated frames (frame_id, 0-based at the clip's 30 fps, one frame every 5 s, 18 per clip: README
+      'Frame Labels', paper 4.2). Consensus = mode of the three votes (paper, Subchallenge A, eq. 1: y = mode({l_i})):
+      'achieved' when at least 2 of the 3 raters marked C1 achieved, else 'not achieved'. The vote count is kept as record field
+      cvs_votes (0-3). video.csv (clip-level ratings and confidences) is not a label source."}
+labels:
+  - {native: "achieved", target: "achieved", renderings: ["criterion achieved", "two-structure criterion achieved"], synonyms: ["criterion met"], provenance: "https://arxiv.org/abs/2509.17100 (section 4.1: 'CVS is composed of three binary criteria'; 'Criterion 1 (C1): Two and only two tubular structures are visible entering the gallbladder'; Subchallenge A eq. 1: frame ground truth = mode of the three annotators' binary labels); README.md 'Frame Labels' (c{x}_rater{y}: 'Whether rater y assessed Criterion x to be achieved'); file value: at least 2 of c1_rater1..3 equal 1"}
+  - {native: "not achieved", target: "not achieved", renderings: ["criterion not achieved", "two-structure criterion not achieved"], synonyms: ["criterion not met"], provenance: "https://arxiv.org/abs/2509.17100 (section 4.1: three binary criteria; Subchallenge A eq. 1: mode of the three votes); README.md 'Frame Labels' (c{x}_rater{y}, integer 0 or 1); file value: at most 1 of c1_rater1..3 equal 1"}
+question:
+  options_name: "assessment of the two-structure criterion of the critical view of safety"
+  context: "A color video frame of the human abdominal cavity from a laparoscopic or robot-assisted cholecystectomy, recorded in the 90 seconds before the cystic duct or artery is first clipped"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2509.17100 (section 3.2: minimally invasive cholecystectomies, 'either laparoscopic or
+    robotic', clipped to 'the 90-second window immediately prior to clipping of the cystic duct or artery'; section 4.2: 653 of
+    the 700 training clips laparoscopic, the others robotic, some with ICG fluorescence or cholangiography; 23 countries and 8
+    device vendors in the training split) + README.md ('Videos vary in resolution and acquisition characteristics') + arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/sages_cvs_2024.py (module name = download_group): mode of the 3 votes on criterion C1 per annotated frame
+adapter_args:
+  criterion: 1                       # frame.csv columns c1_rater1..c1_rater3
+  label_values: {"1": "achieved", "0": "not achieved"}   # majority of the 3 votes: votes >= 2 -> "1"; the count is record field cvs_votes
+  unanimous_only: false              # true keeps only frames with 0 or 3 votes
+  root: "_hf/CAMMA-public__SAGES_CVS_Challenge_2024"   # snapshot dir under raw/sages_cvs_2024 (download.py: _hf/<repo with __>)
+  group_from: "re:^train/videos/(?P<g>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.mp4#"
+  fps: 30                            # README: 'Frame numbering is 0-indexed and based on the clip FPS (30)'
+  jpeg_quality: 95
+  workers: 6                         # frame-extraction processes (shared node: at most 6)
+  decode_threads: 1
+size_gb: 41.56
+notes: "C1 (paper 4.1): 'Two and only two tubular structures are visible entering the gallbladder'. Paper Fig. 5 / section
+  4.2 report clip-level counts over all 1,000 clips (C1 achieved in 413, C2 in 600, C3 in 395 clips) and say 'Not Achieved'
+  states dominate and carry higher agreement, while 'Achieved' states show more 2-1 votes, especially for C1 and C3. The
+  annotation protocol and binary criteria match Endoscapes2023 (endoscapes_cvs_two_structures, same options_name and
+  natives); Cholec80-CVS grades criteria on a 0-2 scale and stays a separate label space. Overall CVS (all three criteria) is
+  derived and not registered. Same download as sages_cvs_2024_hepatocystic_triangle and sages_cvs_2024_cystic_plate
+  (download_group sages_cvs_2024; size counted once)."

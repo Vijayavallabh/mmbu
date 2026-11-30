@@ -2576,3 +2576,32 @@ rus_chn:
     # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+sages_cvs_2024:
+  # SAGES CVS Challenge 2024 (registry sages_cvs_2024_two_structures / _hepatocystic_triangle / _cystic_plate; user approval
+  # 'approve all', 2026-11-30): HF dataset CAMMA-public/SAGES_CVS_Challenge_2024 at revision
+  # 60c3362d7d4ed32a7cd1189652cbf0573f06e374, public and not gated. train/ and test/ sit side by side in one repository, so the
+  # snapshot is fetched ONLY through allow_from; while the list is missing the ref is deferred and nothing is requested.
+  # allow_from = raw/sages_cvs_2024/_fetch/hf/allow_ids.json ({"ids": [...]}, kept outside git), written by
+  # data_engine/fetch_lists/sages_cvs_2024_allow.py from the HF API file listing at that revision (names only): the 700 clip ids
+  # of train/videos that also have train/labels/<id>/frame.csv and video.csv, none of them anywhere under test/ or in the
+  # subchallenge C variant sets (splits/subchallenge_c_splits.json, test clips only). Never requested: test/ (300 clips and
+  # their labels), splits/, tools/, the editor lock files ('.~lock.*#') and banner_sages.png.
+  hf:
+    allow_from: "_fetch/hf/allow_ids.json"
+    allow_templates: ["train/videos/{id}.mp4", "train/labels/{id}/frame.csv", "train/labels/{id}/video.csv"]
+    allow_patterns: ["README.md", "LICENSE_CC_BY_NC_4.0.txt", "train/labels/metadata.csv"]
+    workers: 4
+cholecinstanceseg:
+  extract:
+    # CholecInstanceSeg (registry cholecinstanceseg; user approval 'approve all', 2026-11-30; REGISTRATION AND ANALYSIS ONLY):
+    # the user's manual Synapse download, placed from the user's HF dataset repo jvv7/mmbu-user @ fa66cf03 into _downloads/:
+    # cholecinstanceseg.zip (syn66477541; 70,703,958 bytes, sha256 da179fcb... = the mirror's LFS oid, checked again by --local)
+    # and cholecinstanceseg_metadata.csv (syn66477699; 5,337,979 bytes, sha256 47aa7d07... computed on arrival).
+    # Member NAMES read 2026-11-30 (central directory only): 41,933 JSON files, all cholecinstanceseg/<split>/VIDxx_<source>/
+    # ann_dir/<source>_VIDxx_<frame>.json; train 55 sequence folders (26,830 files), val 18 (4,284), test 22 (10,819); no other
+    # member; every path equals a row's Annotation_Path in the metadata CSV, whose Dataset_Split equals the folder and the
+    # authors' dataset_variables.py seq_to_split_dict for all 95 sequences. manual_reviewed is NOT set: --local hashes, checks
+    # and lists, and nothing is extracted while the entry is analysis only (training_hold). The globs keep the validation and
+    # test folders out of any later extraction.
+    exclude: ["cholecinstanceseg/val/*", "cholecinstanceseg/test/*", "*/val/*", "*/test/*", "val/*", "test/*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store"]

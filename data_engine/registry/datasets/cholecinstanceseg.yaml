@@ -1,0 +1,181 @@
+# CholecInstanceSeg (Alabi et al., King's College London; Sci Data 12, 825 (2025)): tool instance segmentation annotations
+# (LabelMe polygons with instance ids, seven tool classes) on 41,933 laparoscopic cholecystectomy frames drawn from Cholec80,
+# CholecT50 and CholecSeg8k. The release holds annotations only: the frames come from the source datasets. Candidate list of
+# 2026-11-30 for the weakest public-dev domains (compliance section 2 (e): surgery), approved by the user ('approve all',
+# 2026-11-30). REGISTRATION AND ANALYSIS ONLY: no adapter, no build (training_hold below). Written 2026-11-30 from primary
+# sources only: the Synapse REST API for project syn60239970 (entity, wiki 628710, children, restriction information), the data
+# descriptor (doi:10.1038/s41597-025-05163-w: Methods, Data Records, Recommended Data Splits) and the authors' code repository
+# (github.com/cai4cai/cholec_instance_seg, formerly labdeeman7/cholec_instance_seg, commit 3079a0d0:
+# utilities/_general_utils/dataset_variables.py, which names the classes and the split of every sequence). The user downloaded
+# both Synapse files and uploaded them unchanged to the user's Hugging Face dataset repo jvv7/mmbu-user (revision
+# fa66cf03e012ef5d62518245b8948324b8d5c816); a coordinator script places them in raw/cholecinstanceseg/_downloads/.
+id: cholecinstanceseg
+name: "CholecInstanceSeg: tool instance segmentation in laparoscopic cholecystectomy frames (annotations only; frames from Cholec80, CholecT50 and CholecSeg8k)"
+version: "Synapse project syn60239970 (created 2024-06-03): cholecinstanceseg.zip (syn66477541, version 1, 2025-05-06) and
+  cholecinstanceseg_metadata.csv (syn66477699, version 1, 2025-05-06); data descriptor Sci Data 12, 825 (2025),
+  doi:10.1038/s41597-025-05163-w"
+mmbu_source_risk: nc_hidden_only    # annotations CC BY 4.0, but every image is a CC BY-NC-SA 4.0 Cholec80 / CholecT50 / CholecSeg8k frame
+source:
+  url: https://www.synapse.org/Synapse:syn60239970
+  paper: https://doi.org/10.1038/s41597-025-05163-w
+  download_group: cholecinstanceseg
+  download:
+    - method: synapse
+      ref: syn66477541
+      filename: cholecinstanceseg.zip
+      bytes: 70703958
+      sha256: da179fcbc82c057ac61c852c67fdff2e9cb2413d524b501b094f7a36ec1de2f0
+      size_gb: 0.071
+      needs_human: "HUMAN STEP, done by the user: Synapse serves files only to logged-in users (the project, both files and
+        their parent carry no access requirement: restrictionLevel OPEN, hasUnmetAccessRequirement false, read 2026-11-30). The
+        user downloaded the file and uploaded it unchanged to the user's Hugging Face dataset repo jvv7/mmbu-user (revision
+        fa66cf03e012ef5d62518245b8948324b8d5c816; bytes and LFS sha256 as declared here). A coordinator script places it in
+        raw/cholecinstanceseg/_downloads/ and `uv run python -m data_engine.download --local cholecinstanceseg` checks bytes
+        and sha256 and writes the member list (list-first group)."
+      note: "41,933 LabelMe-style JSON annotation files (shapes with label, points and group_id = instance id), no images; one
+        folder per sequence (VIDxx_<source>/ann_dir/). LIST-FIRST group (fetch_config cholecinstanceseg): nothing is extracted
+        while the entry is registration and analysis only, and no validation or test member is ever extracted or read."
+    - method: synapse
+      ref: syn66477699
+      filename: cholecinstanceseg_metadata.csv
+      bytes: 5337979
+      size_gb: 0.005
+      needs_human: "HUMAN STEP, done by the user: as for cholecinstanceseg.zip (same Synapse project, same mirror revision).
+        Not an LFS file on the mirror, so no sha256 is published; the placement log records the sha256 computed on arrival."
+      note: "One row per annotation file linking it to its source dataset, sequence and frame (data descriptor, Data Records):
+        the split-membership table read for the cross-entry analysis."
+license:
+  terms: "Annotations: CC BY 4.0 (Synapse wiki, section License). Images (not in this release; each is a frame of the source
+    datasets): Cholec80 and CholecSeg8k frames CC BY-NC-SA 4.0, CholecT50 frames CC BY-NC-SA 4.0. The combined data follow the
+    stricter image licence: non-commercial, share-alike"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn60239970/wiki (wiki 628710 of
+    https://www.synapse.org/Synapse:syn60239970, modified 2025-12-18, read 2026-11-30) - 'This work is licensed under a Creative
+    Commons Attribution 4.0 International License (CC BY 4.0)', and 'Derived from the existing CholecT50 and Cholec80 datasets,
+    CholecInstanceSeg provides novel annotations'; Synapse restriction information for syn60239970, syn66477541 and syn66477699
+    (2026-11-30): restrictionLevel OPEN, no access requirement, canPublicRead true. Data descriptor doi:10.1038/s41597-025-05163-w
+    (Methods, Data Sources) - 'CholecInstanceSeg includes frames from publicly available datasets that already have the
+    necessary consents and ethical considerations. Additionally, the licenses for the source datasets permit the enhancement of
+    the data with further annotations (Cholec80 license, CholecT50 license, CholecSeg8k license)'; Data Records - 'Cholec80 and
+    CholecT50 video frames used to generate the dataset can be obtained from the CAMMA research group website
+    (http://camma.u-strasbg.fr/datasets). CholecSeg8k can be obtained at (https://www.kaggle.com/datasets/newslab/cholecseg8k)'.
+    Source-frame licences as recorded in the approved rows of cholec80_cvs_two_structures (Cholec80 README.txt: 'CC-BY-NC-SA
+    4.0'), cholect50_verb (CholecT50 README: 'CC BY-NC-SA 4.0') and cholecseg8k (Kaggle: 'CC BY-NC-SA 4.0'). Code repository
+    licence Apache-2.0 (GitHub API, cai4cai/cholec_instance_seg; code not used)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Alabi O, Toe KKZ, Zhou Z, Budd C, Raison N, Shi M, Vercauteren T. CholecInstanceSeg: A Tool Instance
+    Segmentation Dataset for Laparoscopic Surgery. Sci Data 12, 825 (2025), doi:10.1038/s41597-025-05163-w; annotations
+    https://www.synapse.org/Synapse:syn60239970 (CC BY 4.0); frames from Cholec80 (Twinanda et al., IEEE TMI 36(1):86-97, 2017),
+    CholecT50 (Nwoye et al., Medical Image Analysis 78, 102433, 2022) and CholecSeg8k (Hong et al., arXiv:2012.12453), CC
+    BY-NC-SA 4.0"
+  generator: null                    # human annotators with SAM-assisted tools; part of CholecT50-full pre-labelled by an RTMDet model and corrected by hand (descriptor, Annotation workflow)
+  needs_human: "Advisory, not a licence block (tier B; approved by the user on 2026-11-30). The entry stays registration and
+    analysis only (training_hold): building it needs (1) source frames that are no longer on the server (the raw folders of
+    cholect50, cholecseg8k and cholec80_cvs were released after caching), and (2) a decision on the cross-entry exclusion,
+    because 13 of CholecInstanceSeg's 40 validation and test videos (test 15, 16, 20, 21, 38; validation 3, 11, 17, 19, 23,
+    28, 34, 37) are Cholec80 videos that our cholec80_*, cholecseg8k and cholect50_* entries train on (adapter_args.analysis)."
+  permission: null
+split:
+  official:
+    recommended: "Data descriptor, Recommended Data Splits, and dataset_variables.py seq_to_split_dict (the authors' per-sequence
+      split): train 55 sequences (26,830 frames), validation 18 (4,284), test 22 (10,819). Sequence names are VIDxx_<source>
+      with source seg8k (CholecSeg8k clips), t50_full (all CholecT50 frames), t50_sparse (1 in 30 CholecT50 frames) or
+      t80_sparse (1 in 30 frames of Cholec80 videos outside CholecT50 and CholecSeg8k); VIDxx is the Cholec80 / CholecT50 video
+      id"
+    test: "VID09, 20, 24, 55 (seg8k); VID14, 15, 22, 29 (t50_full); VID07, 16, 21, 33, 38, 41, 45, 53, 58, 61, 64, 69, 72, 77
+      (t80_sparse) - never extracted or read"
+    val: "VID17, 28, 37 (seg8k); VID23 (t50_full); VID03, 11, 19, 30, 34, 39, 44, 46, 54, 59, 63, 67, 71, 76 (t80_sparse) -
+      never extracted or read (organizer clarification 2026-10-19: validation splits are for evaluation only)"
+  use: [train]
+  group_key: video_id
+  notes: "Split by video: a video's seg8k and t50 sequences always share a split (descriptor: shared sequences 'were included
+    in the training dataset to avoid redundancy in the validation and testing subsets'). Cross-entry analysis (2026-11-30, from
+    dataset_variables.py and the metadata CSV): see adapter_args.analysis. Under the Cholec80-family policy (user decision
+    2026-11-27, option (a): each entry trains on its own source's training split, test videos are excluded family-wide,
+    validation-only overlaps stay and are disclosed), a build would train only on CholecInstanceSeg training videos that are no
+    test video of any Cholec80-family split."
+tasks:
+  - {type: grounded_mask, label_source: "<split>/VIDxx_<source>/ann_dir/<frame>.json shapes[]: label (class), points (polygon in pixels of the source frame), group_id (instance id); rasterised per class (NOT BUILT)"}
+  - {type: grounded_box, label_source: "boxes derived from the instance polygons (one per group_id; derived, not native; NOT BUILT)"}
+labels:
+  - {native: "grasper", target: "grasper", renderings: ["grasper", "laparoscopic grasper"], synonyms: ["grasping forceps"], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '1': 'grasper'; Synapse wiki 628710 ('seven tool categories ... Grasper, Bipolar, Hook, Clipper, Scissors, Irrigator, Snare'); sample annotation utilities/_sample_files/VID03_t80_sparse/ann_dir/t80_VID03_000030.json ('label': 'grasper')"}
+  - {native: "hook", target: "hook", renderings: ["hook", "electrocautery hook"], synonyms: ["L-hook electrode"], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '2': 'hook'; Synapse wiki 628710"}
+  - {native: "irrigator", target: "irrigator", renderings: ["irrigator", "suction-irrigation cannula"], synonyms: [], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '3': 'irrigator'; Synapse wiki 628710"}
+  - {native: "clipper", target: "clipper", renderings: ["clipper", "clip applier"], synonyms: [], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '4': 'clipper'; Synapse wiki 628710"}
+  - {native: "bipolar", target: "bipolar", renderings: ["bipolar", "bipolar forceps"], synonyms: [], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '5': 'bipolar'; Synapse wiki 628710"}
+  - {native: "scissors", target: "scissors", renderings: ["scissors", "laparoscopic scissors"], synonyms: [], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '6': 'scissors'; Synapse wiki 628710"}
+  - {native: "snare", target: "snare", renderings: ["snare"], synonyms: [], provenance: "https://github.com/cai4cai/cholec_instance_seg utilities/_general_utils/dataset_variables.py (commit 3079a0d0) instrument_id_to_instrument_class_dict '7': 'snare'; Synapse wiki 628710"}
+question:
+  options_name: "surgical instrument"
+  context: "A color laparoscopic video frame of the human abdominal cavity recorded during a cholecystectomy"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-025-05163-w (Data Sources: frames of Cholec80, CholecT50 and CholecSeg8k, 'publicly available
+    subsets of the in-house Cholec120 dataset ... recorded at the University Hospital of Strasbourg', mostly 854 x 480, three
+    CholecT50 sequences at 1920 x 1080) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); field values identical
+    to cholec80_tool"
+adapter: custom                      # NOT WRITTEN (registration and analysis only, 2026-11-30)
+adapter_args:
+  status: "NOT BUILT (registration and analysis only, 2026-11-30): no adapter, no cache. See analysis and the training_hold."
+  analysis:                          # 2026-11-30; numbers from the metadata CSV, the zip's member names and our compact caches
+    checks: "Metadata CSV (41,933 rows: Ann_filename, Img_filename_in_source_dataset, Video_ID, Dataset_Split, Source_Dataset,
+      Annotation_Path) = the zip's 41,933 member names; 95 sequences; each sequence's split is the same in the CSV, the zip
+      folder and the authors' dataset_variables.py; no video in two splits. Train 55 sequences / 26,830 frames, validation 18 /
+      4,284, test 22 / 10,819 (the descriptor's numbers). Training members only (validation and test never opened): natives
+      exactly the seven lowercase classes, instances grasper 26,865, hook 12,741, bipolar 1,957, irrigator 1,204, clipper 947,
+      scissors 453, snare 43; 2,542 training frames have no shape; 14,544 frames 854 x 480 and 224 at 1920 x 1080 declared."
+    videos: "train: seg8k 1, 12, 18, 25, 26, 27, 35, 43, 48, 52 and CholecT50 1, 2, 4, 5, 6, 8, 10, 12, 13, 18, 25, 26, 27, 31,
+      32, 35, 36, 40, 42, 43, 47-52, 56, 57, 60, 62, 65, 66, 68, 70, 73-75, 78-80, 92, 96, 103, 110, 111; validation: Cholec80
+      3, 11, 19, 30, 34, 39, 44, 46, 54, 59, 63, 67, 71, 76, seg8k 17, 28, 37, CholecT50 23; test: Cholec80 7, 16, 21, 33, 38,
+      41, 45, 53, 58, 61, 64, 69, 72, 77, seg8k 9, 20, 24, 55, CholecT50 14, 15, 22, 29 (video ids are Cholec80 / CholecT50
+      ids; Endoscapes shares only Cholec80 66-72, excluded from endoscapes_* already, and CholecT50 96, 103, 110)"
+    overlap_with_our_training: "Our caches put these CholecInstanceSeg validation/test videos on the training side: cholec80_*
+      (six entries) test 15, 16, 20, 21, 38 and validation 3, 11, 17, 19, 23, 28, 34, 37 (video 30, validation, sits in their
+      holdout); cholecseg8k test 20 and validation 17, 28, 37; cholect50_* test 15 and validation 23; endoscapes_* none."
+    exclusion_test_only: "Removing CholecInstanceSeg's test videos (the 2026-11-27 family rule: test videos excluded
+      family-wide): cholec80_cvs_two_structures 737 of 6,968 training records, _cystic_plate 738 / 6,966,
+      _hepatocystic_triangle 738 / 6,989, _critical_view 738 / 6,966, cholec80_phase 1,653 / 7,853, cholec80_tool 1,190 /
+      5,306 (videos 15, 16, 20, 21, 38); cholecseg8k 16 / 528 (video 20); cholect50_verb 368 / 2,959 and cholect50_target 368 /
+      3,074 (VID15). No holdout record is affected."
+    exclusion_val_and_test: "CTPelvic1K-style (validation and test videos): cholec80_* lose 14 videos (3, 11, 15, 16, 17, 19,
+      20, 21, 23, 28, 30, 34, 37, 38): 3,218 + 221 holdout (two_structures), 3,225 + 221 (cystic_plate), 3,224 + 221
+      (hepatocystic_triangle), 3,225 + 221 (critical_view), 3,958 + 552 (phase), 2,902 + 455 (tool) training + holdout records,
+      about half of each entry; cholecseg8k 152 of 528 (videos 17, 20, 28, 37); cholect50_verb 818 / 2,959 and cholect50_target
+      1,011 / 3,074 (VID15, VID23)."
+    source_frames: "No source frame is on the server as raw: raw/cholect50, raw/cholecseg8k and raw/cholec80_cvs carry
+      RAW_RELEASED (raw/endoscapes too). The compact caches hold copies of few of the needed frames: of the 17,617 frames of the
+      usable training sequences (build_rule) 3,543 are cached (cholect50_*: 3,167 of 13,857 CholecT50 frames; cholecseg8k: 376
+      of 3,760). No Cholec80 frame is needed (every t80_sparse sequence is validation or test)."
+    build_rule: "Proposed: train only on CholecInstanceSeg training sequences whose video is no test video of any Cholec80-family
+      split (Cholec80 49-80; Cholec80-CVS baseline test; CholecT50 Rendezvous and challenge test; CholecInstanceSeg test): 22
+      sequences, 17,617 frames = seg8k 1, 12, 18, 25, 27, 43, 48 (3,760), t50_full 1, 12, 18, 25, 27, 43, 48 (13,181),
+      t50_sparse 2, 4, 8, 13, 31, 36, 40, 47 (676). 33 training sequences drop (5, 6, 10, 26, 32, 35, 42, 49-52, 56, 57, 60,
+      62, 65, 66, 68, 70, 73-75, 78-80, 92, 96, 103, 110, 111). Validation-only overlaps stay and are disclosed: 1, 2
+      (Cholec80-CVS baseline val), 8, 12 (Rendezvous val), 18, 36 (challenge val), 43, 47, 48 (Cholec80 41-48). Holdout under
+      holdout_namespace cholecseg8k with groups videoNN, as the family entries; subsample the 25 fps seg8k clips and the 1 fps
+      t50_full sequences."
+    fetch: "CholecT50: the 13,857 listed PNG members of CholecT50.zip on the user's mirror jvv7/mmbu-user (revision 0aa73c42,
+      62,719,346,108 bytes, LFS sha256 57cf2078..., as placed for cholect50 on 2026-11-27) by HF range requests (the
+      hf.range_members route), never a validation or test video. CholecSeg8k: the 7 video folders (3,760 frames) of Kaggle
+      newslab/cholecseg8k (whole 3.11 GB archive through the kaggle fetcher, extracted with an include list)."
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-11-30"
+  reason: "Registration and analysis only (coordinator brief 2026-11-30). A build needs the user's decision on the cross-entry
+    exclusion (CholecInstanceSeg validation and test videos that our cholec80_*, cholecseg8k and cholect50_* entries train on)
+    and a fresh fetch of the CholecT50 and CholecSeg8k source frames; the proposal is in adapter_args.analysis."
+size_gb: 0.076
+notes: "Annotations only: the release ships no image, so every record would pair a JSON file with a source frame fetched from
+  Cholec80 (CAMMA S3), CholecT50 (CAMMA request form; the team's copy is on the user's Hugging Face mirror) or CholecSeg8k
+  (Kaggle). Class vocabulary overlaps cholec80_tool (Grasper, Bipolar, Hook, Scissors, Clipper, Irrigator) and adds snare;
+  cholecseg8k has only grasper and L-hook electrocautery masks. Frames are shared with every Cholec80-family entry
+  (descriptor: these datasets 'share frames with CholecInstanceSeg but are annotated for different tasks')."
