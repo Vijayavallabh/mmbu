@@ -162,4 +162,9 @@ notes: "VerSe 2019 (Loeffler 2020): 141 patients, 1,725 vertebrae, 'Ninety-one p
   sit on the same side) holds out 6 of 115 subject groups (verse100, verse104, verse403, verse408, verse581, verse584; 8 of 124
   series; verse100 and verse584 give no verse_vertebrae record), 86 of 1,306 records: grade 0 80, grade 1 0,
   grade 2 5, grade 3 1. MSV-ID cannot measure grade 1 on this entry and rests on 6 fractured vertebrae, so report it with the
-  group count or a confidence interval."
+  group count or a confidence interval. '2xx' rows (checked 2026-11-28 and 2026-11-30 on names and ids only: the table's ID column,
+  the training series on disk, the member state files, the committed member list and the saved OSF names-only listings of both
+  editions): none of the 239 validation or test ids (subject folders and MICCAI-format series, 24 of them 2xx) equals a training
+  subject or series id. Of the 24 mapped '2xx' rows, 21 are split-verse2xx series of sub-verse401-415, all VerSe 2019
+  MICCAI-format training series, and 3 are the training subjects verse207, verse254 and verse257, so no mapped row can belong to
+  validation or test material; all 211 skipped rows are validation or test ids."
