@@ -1,0 +1,222 @@
+"""Kaggle competition files (data_engine.fetchers.kaggle_competition_fetch and the download route): the listing is paged,
+only the files that fetch_config <group>.kaggle.competition_files selects are requested, one by one, and a selection that
+differs from `expect` or holds a test-named file stops everything before any file request. The token goes only to
+www.kaggle.com (unredirected header); the signed storage URL is fetched without it. Files served wrapped in a one-member
+zip (as Kaggle serves each APTOS 2019 PNG) are unwrapped and size-checked; a rerun requests nothing but the listing."""
+import copy
+import email.message
+import io
+import json
+import urllib.error
+import urllib.parse
+import zipfile
+
+import pytest
+
+from data_engine import fetchers as F
+
+COMP = "eye-comp-2019"
+FILES = {"sample_submission.csv": b"id_code,diagnosis\n", "test.csv": b"id_code\nt1\n",
+         "train.csv": b"id_code,diagnosis\na1,0\nb2,4\n", "test_images/t1.png": b"\x89PNG-test",
+         "train_images/a1.png": b"\x89PNG-a1" * 10, "train_images/b2.png": b"\x89PNG-b2" * 20}
+WRAPPED = {"train_images/a1.png", "train_images/b2.png", "test_images/t1.png"}      # served as <name>.zip
+CFG = {"include": ["train.csv", "train_images/*.png"], "exclude": ["test*", "sample_submission.csv"],
+       "expect": {"train.csv": 1, "train_images/*.png": 2}, "workers": 2}
+
+
+class Resp(io.BytesIO):
+    status = 200
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def _wrap(name: str, data: bytes) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(name.rsplit("/", 1)[-1], data)
+    return buf.getvalue()
+
+
+class FakeKaggle:
+    """The API (listing pages of 2 files, a 302 per download) and the storage host, recording every request."""
+
+    def __init__(self, files=FILES, wrapped=WRAPPED, host="storage.googleapis.com", body=None):
+        self.files, self.wrapped, self.host, self.body = files, wrapped, host, body or {}
+        self.api, self.storage = [], []
+
+    def opener(self, req, timeout=0):
+        self.api.append(req)
+        u = urllib.parse.urlparse(req.full_url)
+        assert u.hostname == "www.kaggle.com" and req.unredirected_hdrs.get("Authorization") == "Bearer KGAT_test"
+        assert "Authorization" not in req.headers
+        if "/competitions/data/list/" in u.path:
+            q = urllib.parse.parse_qs(u.query)
+            names, start = sorted(self.files), int((q.get("pageToken") or ["0"])[0])
+            page = names[start:start + 2]
+            nxt = str(start + 2) if start + 2 < len(names) else ""
+            return Resp(json.dumps({"files": [{"name": n, "totalBytes": len(self.files[n])} for n in page],
+                                    "nextPageToken": nxt}).encode())
+        assert "/competitions/data/download/" in u.path and "/download-all/" not in u.path
+        name = urllib.parse.unquote(u.path.split(f"/download/{COMP}/", 1)[1])
+        assert "/" not in u.path.split(f"/download/{COMP}/", 1)[1]                     # '/' sent as %2F
+        hdrs = email.message.Message()
+        hdrs["Location"] = f"https://{self.host}/bucket/{COMP}/{name}{'.zip' if name in self.wrapped else ''}?Signature=x"
+        raise urllib.error.HTTPError(req.full_url, 302, "Found", hdrs, None)
+
+    def storage_opener(self, req, timeout=0):
+        self.storage.append(req)
+        assert "Authorization" not in req.headers and "Authorization" not in req.unredirected_hdrs
+        path = urllib.parse.urlparse(req.full_url).path.split(f"/{COMP}/", 1)[1]
+        name = path[:-4] if path.endswith(".zip") and path[:-4] in self.wrapped else path
+        if name in self.body:
+            return Resp(self.body[name])
+        return Resp(_wrap(name, self.files[name]) if name in self.wrapped else self.files[name])
+
+
+def _fetch(tmp_path, k, cfg=CFG):
+    return F.kaggle_competition_fetch(COMP, tmp_path, cfg, token="KGAT_test", opener=k.opener,
+                                      storage_opener=k.storage_opener, pause=lambda s: None)
+
+
+def test_selected_files_only_wrapped_and_raw_and_resume(tmp_path):
+    k = FakeKaggle()
+    got = _fetch(tmp_path, k)
+    root = tmp_path / COMP
+    assert sorted(p.relative_to(root.resolve()).as_posix() for p in got) == ["train.csv", "train_images/a1.png",
+                                                                            "train_images/b2.png"]
+    for name in ("train.csv", "train_images/a1.png", "train_images/b2.png"):
+        assert (root / name).read_bytes() == FILES[name]
+    assert not (root / "test.csv").exists() and not (root / "test_images").exists()
+    asked = [urllib.parse.unquote(r.full_url.rsplit("/", 1)[1]) for r in k.api if "/data/download/" in r.full_url]
+    assert sorted(asked) == ["train.csv", "train_images/a1.png", "train_images/b2.png"]       # nothing else requested
+    assert len([r for r in k.api if "/data/list/" in r.full_url]) == 3                        # 6 files, 2 per page
+    state = json.loads((root / "_files.json").read_text())
+    assert state["train_images/a1.png"]["wrapped"] and not state["train.csv"]["wrapped"]
+    done = json.loads((root / "_complete.json").read_text())
+    assert done["files"] == 3 and done["listed_files"] == 6 and done["bytes"] == sum(len(FILES[n]) for n in state)
+    assert not list(root.rglob("*.part")) and not list(root.rglob("*.unwrap"))
+    k2 = FakeKaggle()
+    _fetch(tmp_path, k2)
+    assert not k2.storage and not [r for r in k2.api if "/data/download/" in r.full_url]     # rerun: listing only
+
+
+def test_expect_mismatch_and_test_names_stop_before_any_file_request(tmp_path):
+    k = FakeKaggle()
+    with pytest.raises(F.FetchError, match="expects 3"):
+        _fetch(tmp_path, k, {**CFG, "expect": {"train.csv": 1, "train_images/*.png": 3}})
+    with pytest.raises(F.FetchError, match="test-named"):
+        _fetch(tmp_path, k, {**CFG, "include": ["*"], "exclude": ["sample_submission.csv"],
+                             "expect": {"*.csv": 2, "*_images/*.png": 3}})
+    with pytest.raises(F.FetchError, match="expect glob"):
+        _fetch(tmp_path, k, {**CFG, "expect": {"train.csv": 1, "train_images/a1.png": 1}})
+    with pytest.raises(F.FetchError, match="include globs and expect"):
+        _fetch(tmp_path, k, {"include": ["train.csv"]})
+    assert not k.storage and not [r for r in k.api if "/data/download/" in r.full_url]
+    assert not (tmp_path / COMP / "train.csv").exists()
+
+
+def test_storage_host_and_wrapper_checks(tmp_path):
+    with pytest.raises(F.FetchError, match="failed"):
+        _fetch(tmp_path / "a", FakeKaggle(host="evil.example.com"))
+    assert not list((tmp_path / "a").rglob("*.png"))
+    two = io.BytesIO()
+    with zipfile.ZipFile(two, "w") as z:
+        z.writestr("a1.png", FILES["train_images/a1.png"])
+        z.writestr("extra.png", b"x")
+    k = FakeKaggle(body={"train_images/a1.png": two.getvalue()})
+    with pytest.raises(F.FetchError, match="1 file"):
+        _fetch(tmp_path / "b", k)
+    assert not (tmp_path / "b" / COMP / "train_images" / "a1.png").exists()
+    assert (tmp_path / "b" / COMP / "train_images" / "b2.png").exists()                     # the others completed
+    k = FakeKaggle(body={"train.csv": FILES["train.csv"] + b"c3,1\n"})                       # size differs from listing
+    with pytest.raises(F.FetchError, match="1 file"):
+        _fetch(tmp_path / "c", k)
+    assert not (tmp_path / "c" / COMP / "train.csv").exists() and not list((tmp_path / "c").rglob("*.part"))
+
+
+class RateLimited(FakeKaggle):
+    """Answers 429 (Retry-After 145) to the first `n` API requests of a kind, then behaves."""
+
+    def __init__(self, n_list=0, n_download=0, **kw):
+        super().__init__(**kw)
+        self.left = {"list": n_list, "download": n_download}
+
+    def opener(self, req, timeout=0):
+        kind = "list" if "/data/list/" in req.full_url else "download"
+        if self.left[kind] > 0:
+            self.left[kind] -= 1
+            self.api.append(req)
+            hdrs = email.message.Message()
+            hdrs["Retry-After"] = "145"
+            raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", hdrs, None)
+        return super().opener(req, timeout)
+
+
+def test_rate_limit_waits_as_told_and_slows_down(tmp_path):
+    waits = []
+    k = RateLimited(n_list=1, n_download=3)
+    got = F.kaggle_competition_fetch(COMP, tmp_path, {**CFG, "min_interval": 0.1, "workers": 1}, token="KGAT_test",
+                                     opener=k.opener, storage_opener=k.storage_opener, pause=waits.append)
+    assert len(got) == 3 and all(p.exists() for p in got)
+    assert any(w >= 144 for w in waits)                                  # Retry-After honoured (fake clock: no sleep)
+    done = json.loads((tmp_path / COMP / "_complete.json").read_text())
+    assert done["rate_limit_waits_this_run"] == 4 and done["requested_this_run"] == 3   # 1 listing + 3 file 429s
+    p = F.KagglePacer(0.5, max_interval=2.0, pause=lambda s: None, clock=lambda: 0.0)
+    for _ in range(5):
+        p.rate_limited("10")
+    assert p.interval == 2.0 and p.next_at >= 10.0 and p.limited == 5
+    p.rate_limited("not-a-number")
+    assert p.next_at >= 60.0                                             # no usable Retry-After: 60 s
+
+
+def test_failures_stop_the_run_early(tmp_path):
+    files = {"train.csv": FILES["train.csv"], **{f"train_images/i{n:02d}.png": b"\x89PNG" + bytes([n]) * 50
+                                                for n in range(30)}}
+    k = FakeKaggle(files=files, wrapped=set(), body={n: b"short" for n in files if n != "train.csv"})
+    cfg = {"include": ["train.csv", "train_images/*.png"], "expect": {"train.csv": 1, "train_images/*.png": 30},
+           "workers": 1, "min_interval": 0}
+    with pytest.raises(F.FetchError, match=r"20 file\(s\) failed.*not attempted"):
+        F.kaggle_competition_fetch(COMP, tmp_path, cfg, token="KGAT_test", opener=k.opener,
+                                   storage_opener=k.storage_opener, pause=lambda s: None)
+    assert len(k.storage) < 31                                           # stopped before trying every file
+
+
+def test_unsafe_names_and_slug_refused():
+    with pytest.raises(F.FetchError, match="unsafe"):
+        F.kaggle_competition_select([{"name": "train_images/../x.png", "bytes": 3}],
+                                    {"include": ["train_images/*"], "expect": {"train_images/*": 1}})
+    with pytest.raises(F.FetchError, match="slug"):
+        F.kaggle_competition_files("../other", token="KGAT_test", opener=lambda *a, **k: None)
+    assert F.TEST_NAME.search("contest.csv") is None and F.TEST_NAME.search("latest") is None
+    assert F.TEST_NAME.search("test_images") and F.TEST_NAME.search("public_test.csv")
+
+
+def test_download_routes_competition_refs_only_with_a_selection(tmp_path, monkeypatch):
+    from data_engine import download as DL
+    from tests.test_download import GOOD, _approved
+    e = copy.deepcopy(GOOD)
+    e["source"].update(url=f"https://www.kaggle.com/competitions/{COMP}", download_group="eyecomp",
+                       download=[{"method": "kaggle", "ref": f"competitions/{COMP}", "size_gb": 0.001}])
+    monkeypatch.setattr(F, "kaggle_token", lambda: "KGAT_test")
+    calls, real_run_fetcher = [], F.run_fetcher
+    monkeypatch.setattr(F, "run_fetcher", lambda *a, **kw: calls.append(a) or {"items": 3})
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    monkeypatch.setattr(F, "load_config", lambda: {})
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert log["human_actions"] and not calls                       # no competition_files block: a human action
+    monkeypatch.setattr(F, "load_config", lambda: {"eyecomp": {"kaggle": {"competition_files": CFG}}})
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert not log["human_actions"] and calls and calls[0][:3] == ("kaggle", f"competitions/{COMP}", "eyecomp")
+    e2 = copy.deepcopy(e)
+    e2["source"]["url"] = "https://example.org/data"                # www.kaggle.com not on the entry's host list
+    from data_engine.guard import ComplianceError
+    with pytest.raises(ComplianceError, match="allowlist"):
+        DL.download_dataset(e2["id"], tmp_path, _approved(e2), {e2["id"]: e2})
+    monkeypatch.setattr(F, "load_config", lambda: {})
+    with pytest.raises(F.FetchError, match="competition_files"):
+        real_run_fetcher("kaggle", f"competitions/{COMP}", "eyecomp", tmp_path / "x", 0.001)
+    assert len(calls) == 1

@@ -467,11 +467,17 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             log["files"].append(rec)
             return
         if method == "kaggle":                         # needs the team's API token; competitions need rules acceptance
-            from data_engine.fetchers import kaggle_token
-            if target.startswith("competitions/") or not kaggle_token():
+            from data_engine.fetchers import kaggle_token, load_config
+            competition = target.startswith("competitions/")
+            kcfg = (load_config().get(dest.name) or {}).get("kaggle") or {}
+            # a competition is fetched only file by file through fetch_config <group>.kaggle.competition_files, after a
+            # human accepted its rules with the team account (fetchers.kaggle_competition_fetch); never as one archive
+            if not kaggle_token() or (competition and not kcfg.get("competition_files")):
                 log["human_actions"].append(f"kaggle: {target} (competition rules or API token needed)")
                 return
-            assert_download_allowed(ds_id, f"https://www.kaggle.com/datasets/{target}", ledger, entries)
+            page = (f"https://www.kaggle.com/competitions/{target.split('/', 1)[1]}" if competition
+                    else f"https://www.kaggle.com/datasets/{target}")
+            assert_download_allowed(ds_id, page, ledger, entries)
         if method == "aspera":                         # only TCIA's Faspex public links, and only with aspera-cli installed
             from data_engine.fetchers import ASCLI, SERVICE_HOSTS
             if urlparse(target).netloc.lower() not in SERVICE_HOSTS["aspera"] or not Path(ASCLI).exists():
