@@ -1706,3 +1706,9 @@
   0.9997, Pass-2 parse 1.000, C 0.7106. New best 0.8B, above polish_t3_08b_kd98 (0.2939, T 0.1900).
   - The generator fix alone gives Pass-2 parse 1.000 without a polish stage (v8 SFT: 0.847).
   - T is +2.1 points over v8 SFT and above every KD model so far.
+- 2026-11-30 04:20 USER (relayed side-agent note): GynSurg was never queued. Workflow wphse59yj (builder + verifier) now
+  downloads and builds the segmentation parts only (anatomy 0.34 + instrument 2.38 + auxiliary 0.76 GB; not the 10 GB
+  originals or the 73 GB action videos), with a LapGyn4 cross-check (same Klagenfurt group).
+  - If it verifies before the final 9B starts (expected ~07:30): stop chain_v9, run extension 3 (~30 min), rewrite
+    V9_READY / V9_TRAIN_GO, restart.
+  - Otherwise GynSurg waits for a post-v9 refresh and the final run is not delayed.
