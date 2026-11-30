@@ -1,0 +1,110 @@
+# Maternal-fetal ultrasound planes from low-resource imaging settings in five African countries (Sendra-Balcells, Campello,
+# Torrents-Barrena et al.; Zenodo 7540448, 2023): 2D screening ultrasound images of the four most common fetal planes
+# (abdomen, brain, femur, thorax) from five centres in Malawi, Egypt, Uganda, Ghana and Algeria. One label space (plane).
+# Registered 2026-11-30 (registry batch 5b, rank 79; batch-5 checklist item 5 answered "defaults" on 2026-11-27 = approve)
+# from primary sources only: the Zenodo record JSON cached on 2026-11-27 before zenodo.org started refusing this server
+# (files, bytes, md5, licence, description), DataCite https://api.datacite.org/dois/10.5281/zenodo.7540448 (rights, read live
+# 2026-11-30) and the dataset paper (Sci Rep 13:2728, 2023, doi:10.1038/s41598-023-29490-3; full text PMC9932015 via Europe
+# PMC). Layout, label strings, split and patient columns are verified on the placed archive (adapter_args.status).
+id: african_fetal_planes
+name: "Maternal-fetal ultrasound planes from low-resource imaging settings in five African countries - fetal plane"
+version: "Zenodo record 7540448 version v1.0 (doi:10.5281/zenodo.7540448, concept doi:10.5281/zenodo.7540447, published
+  2023-02-06; the only version): Zenodo_dataset.tar.xz, 42,845,356 bytes, md5 8777c3430bfb0b9be5fa80927c2a2675"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7540448
+  paper: https://doi.org/10.1038/s41598-023-29490-3
+  download_group: african_fetal_planes
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/7540448/files/Zenodo_dataset.tar.xz/content
+      filename: Zenodo_dataset.tar.xz
+      bytes: 42845356
+      size_gb: 0.043
+      md5: 8777c3430bfb0b9be5fa80927c2a2675
+      note: "The record's only file (name, bytes and md5 from the Zenodo record JSON cached 2026-11-27). zenodo.org answers this
+        server with HTTP 403 (2026-11-28 to 2026-11-30), so the team downloads it by hand and the coordinator places it into
+        raw/african_fetal_planes/_downloads/ (docs/manual_downloads_round3_2026-11-28.md); --local checks bytes and md5. Per the
+        record description it holds the images and 'A CSV file ... where image filenames are associated to plane types and
+        patient number as well as the partitioning in training and testing splits as used in the associated publication': only
+        the training partition is used; test-partition images are never read."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON for https://zenodo.org/records/7540448 (cached 2026-11-27 before the 403 block) - metadata.license
+    {'id': 'cc-by-4.0'}, access_right 'open', title 'Maternal fetal ultrasound planes from low-resource imaging settings in five
+    African countries', description 'This resource is a dataset of routinely acquired maternal-fetal screening ultrasound images
+    collected in five centers of five countries in Africa (Malawi, Egypt, Uganda, Ghana and Algeria) that is associated to the
+    journal article ...'. https://api.datacite.org/dois/10.5281/zenodo.7540448 (read live 2026-11-30) - rightsList 'Creative
+    Commons Attribution 4.0 International', rightsIdentifier 'cc-by-4.0', rightsUri
+    https://creativecommons.org/licenses/by/4.0/legalcode; state findable; concept doi 10.5281/zenodo.7540447 has this one
+    version (HasVersion 7540448). Paper Data availability (PMC9932015): 'The African datasets will be made available at Zenodo
+    (10.5281/zenodo.7540448) upon publication.' No additional terms restrict training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Sendra-Balcells C, Campello VM, Torrents-Barrena J, Ahmed YA, Elattar M, Ohene-Botwe B, Nyangulu P, Stones W,
+    Ammar M, Benamer LN, Kisembo HN, Sereke SG, Wanyonyi SZ, Temmerman M, Gratacós E, Bonet E, Eixarch E, Mikolaj K, Tolsgaard
+    MG, Lekadir K. Generalisability of fetal ultrasound deep learning models to low-resource imaging settings in five African
+    countries. Sci Rep 13, 2728 (2023), doi:10.1038/s41598-023-29490-3; data: Zenodo doi:10.5281/zenodo.7540448, licensed under
+    CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images resized and re-encoded by us"
+  generator: null                    # 'clinical experts or research technicians who received extensive training in US classification' labelled every image (paper Methods)
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the Zenodo record and in DataCite: no non-commercial,
+    ShareAlike or academic-only clause; attribution required. Ethics per the paper: informed consent and ethics approval in
+    Ghana and Algeria; 'For Malawi, Egypt and Uganda datasets, no individual consent was necessary according to national
+    guidelines since no identifiable data was collected'. (2) The images are new acquisitions (2021-2022), not copies of
+    FETAL_PLANES_DB; the label space is the same as fetal_planes_db_plane without 'Maternal cervix' and 'Other'."
+  permission: null
+split:
+  official:
+    train: "the CSV's training partition ('the partitioning in training and testing splits as used in the associated
+      publication'; paper: 'The different datasets were split into 50% for training and 50% for testing because of the small
+      sample size of the African datasets. Different patients were included in each split to avoid data leakage')"
+    test: "the CSV's testing partition: never read or used"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split in the release CSV; only its training rows are used. Group = the CSV's patient number
+    within its country (25 patients per centre per the paper, Table 2). Holdout for MSV-ID: core's group hash of whole patients
+    (download group african_fetal_planes), checked for near-duplicates across the split (adapter_args.status)."
+tasks:
+  - {type: ungrounded_classification, label_source: "the CSV's plane column, one label per image ('clinical experts or research
+      technicians who received extensive training in US classification were asked to classify all images into femur, thorax,
+      head and abdomen', paper Methods)"}
+labels:
+  - {native: "Fetal abdomen", target: "fetal abdomen", renderings: ["Fetal abdomen", "fetal abdomen plane"], synonyms: ["fetal abdominal plane"], provenance: "paper Table 2 column 'Abdomen' (25 images per centre) and Methods ('classify all images into femur, thorax, head and abdomen'); Zenodo description 'The images correspond to the four most common fetal planes: abdomen, brain, femur and thorax'. Native string verified in the release CSV at build (adapter_args.status)"}
+  - {native: "Fetal brain", target: "fetal brain", renderings: ["Fetal brain", "fetal brain plane"], synonyms: ["fetal head plane"], provenance: "paper Table 2 column 'Brain' (25 images per centre); Zenodo description ('abdomen, brain, femur and thorax'). Native string verified in the release CSV at build"}
+  - {native: "Fetal femur", target: "fetal femur", renderings: ["Fetal femur", "fetal femur plane"], synonyms: [], provenance: "paper Table 2 column 'Femur' (25 images per centre); Zenodo description. Native string verified in the release CSV at build"}
+  - {native: "Fetal thorax", target: "fetal thorax", renderings: ["Fetal thorax", "fetal thorax plane"], synonyms: ["fetal chest"], provenance: "paper Table 2 column 'Thorax' (25 images in Malawi, Egypt and Algeria; none in Uganda and Ghana, 'two of them do not contain samples of the thorax'); Zenodo description. Native string verified in the release CSV at build"}
+question:
+  options_name: "maternal-fetal ultrasound plane"
+  context: "A two-dimensional grayscale ultrasound image from a routine second- or third-trimester prenatal screening
+    examination"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetus
+  stain: null
+  per_class_overrides: {"Fetal abdomen": {body_part: abdomen}, "Fetal brain": {body_part: brain}, "Fetal femur": {body_part: femur}, "Fetal thorax": {body_part: chest}}
+  provenance: "paper (PMC9932015) Methods and Table 1: Malawi (Queen Elizabeth Central Hospital, Mindray DC-N2, 2nd and 3rd
+    trimester), Egypt (Sayedaty Center, GE Voluson P8, 2nd trimester), Uganda (Mulago National Referral Hospital, Siemens ACUSON
+    X600, 3rd trimester), Ghana (KBTH Polyclinic Accra, EDAN DUS 60, 2nd and 3rd), Algeria (EPH Kouba and Clinique Des Lilas,
+    GE Voluson S8, 2nd and 3rd), curvilinear transducers 3-7.5 MHz, November 2021 to February 2022; 'stored in Portable Network
+    Graphic (PNG) format without compression ... Since US images do not contain colour information, images were stored as
+    grayscale bitmaps'; 2D grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv
+    2606.06696). Per-class overrides name the imaged region of each plane, as in fetal_planes_db_plane"
+adapter: csv
+adapter_args:
+  status: "PENDING: registered 2026-11-30 before placement; the CSV columns, label strings and image paths are read from the
+    placed archive and filled in here before the adapter runs"
+size_gb: 0.043
+notes: "450 images per the paper (Malawi 100, Egypt 100, Uganda 75, Ghana 75, Algeria 100; 25 patients per centre; 25 images
+  per plane per centre, no thorax in Uganda and Ghana), half of the patients in the official training partition. Adds African
+  devices (Mindray, EDAN, Siemens, GE Voluson P8/S8) and populations to the registry's prenatal plane classification
+  (fetal_planes_db_plane: Barcelona only). The images were not processed after acquisition (paper: the authors cropped and
+  resized only for their own model input). MMBU evidence: none in the MMBU paper; the set is reused by public benchmarks
+  (U2-Bench), hence possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md
+  section 4)."

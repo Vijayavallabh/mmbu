@@ -1,0 +1,145 @@
+# Large-Scale Annotation Dataset for Fetal Head Biometry in Ultrasound Images (Alzubaidi, Agus, Makhlouf, Anver, Alyafei,
+# Househ; Hamad Bin Khalifa University / Sidra Medicine, Doha; Zenodo 8265464, Data in Brief 2023): 3,832 fetal head ultrasound
+# images re-annotated from two public sets (FETAL_PLANES_DB brain planes of both partitions, registry fetal_planes_db_*; HC18
+# training images, registry hc18_fetal_head) with a brain ellipse and boxes of the cavum septi pellucidi and the lateral
+# ventricle. One label space (fetal head structures).
+# Registered 2026-11-30 (registry batch 5b, rank 43; batch-5 checklist item 6 answered "defaults" on 2026-11-27: approve where
+# the condition is a check I can do myself; the condition, dropping FETAL_PLANES_DB test images through a reference set, was
+# approved by the user on 2026-11-28 as the fpdb_test reference set, docs/compliance.md section 4) from primary sources only:
+# the Zenodo record JSON cached on 2026-11-27 before zenodo.org started refusing this server (files, bytes, md5, licence,
+# description), DataCite https://api.datacite.org/dois/10.5281/zenodo.8265464 (rights, read live 2026-11-30) and the data
+# article (Data in Brief 51:109708, 2023, doi:10.1016/j.dib.2023.109708; full text PMC10630602 via Europe PMC). Layout, label
+# strings and the source of each image are verified on the placed archives (adapter_args.status).
+id: fetal_head_biometry
+name: "Large-Scale Annotation Dataset for Fetal Head Biometry in Ultrasound Images - brain, cavum septi pellucidi and lateral ventricle"
+version: "Zenodo record 8265464 (doi:10.5281/zenodo.8265464, concept doi:10.5281/zenodo.7757789 with versions 7757790 and
+  8265464, published 2023-03-21, record created 2023-08-19; the latest version): Trans-thalamic.zip, Trans-cerebellum.zip,
+  Trans-ventricular.zip, 'Diverse Fetal Head Images.zip' and Readme.txt (1,415,556,725 bytes in total); the four
+  '-orginal-size' / '-orginal-image' zips of the record are not used"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/8265464
+  paper: https://doi.org/10.1016/j.dib.2023.109708
+  download_group: fetal_head_biometry
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/8265464/files/Trans-thalamic.zip/content
+      filename: Trans-thalamic.zip
+      bytes: 596477018
+      size_gb: 0.596
+      md5: 769b750aff291e837791749f87a8a16f
+      note: "Trans-thalamic plane group: resized 959 x 661 images, the pixel-size CSV and 11 annotation formats (data article
+        section 2: 'Each main zip folder consists of two key components: a folder with the resized images and a CSV file
+        specifying the pixel sizes in millimeters (mm) for each image. Within each of the four main zip folders, 11 sub-zip
+        folders are present'). 1,565 images (article Table 2). Name, bytes and md5 from the Zenodo record JSON cached
+        2026-11-27; zenodo.org refuses this server (HTTP 403), so the file is downloaded by hand and placed into
+        raw/fetal_head_biometry/_downloads/ (docs/manual_downloads_round3_2026-11-28.md); --local checks bytes and md5."
+    - method: http
+      ref: https://zenodo.org/api/records/8265464/files/Trans-cerebellum.zip/content
+      filename: Trans-cerebellum.zip
+      bytes: 273998699
+      size_gb: 0.274
+      md5: f7332caae63746bea7eaa368740a23af
+      note: "Trans-cerebellum plane group (684 images, article Table 2), same structure as Trans-thalamic.zip. Manual drop as
+        above."
+    - method: http
+      ref: https://zenodo.org/api/records/8265464/files/Trans-ventricular.zip/content
+      filename: Trans-ventricular.zip
+      bytes: 232097035
+      size_gb: 0.232
+      md5: bfae5f04ffde1c49c529b4385d35c597
+      note: "Trans-ventricular plane group (584 images, article Table 2), same structure. Manual drop as above."
+    - method: http
+      ref: https://zenodo.org/api/records/8265464/files/Diverse%20Fetal%20Head%20Images.zip/content
+      filename: "Diverse Fetal Head Images.zip"
+      bytes: 312980029
+      size_gb: 0.313
+      md5: 235b2eea5539d4042a9eff36699054fd
+      note: "'Diverse head images' group: the 999 HC18 training images re-annotated (article section 3.1: 'we only utilized the
+        training subset, which comprised 999 images, and reannotated them'), same structure. Manual drop as above."
+    - method: http
+      ref: https://zenodo.org/api/records/8265464/files/Readme.txt/content
+      filename: Readme.txt
+      bytes: 3944
+      size_gb: 0.000004
+      md5: f8cd5bf871b7672c42bef1ea5518fec7
+      note: "The record's readme ('For additional details, including data structure, annotation guidelines, and access
+        instructions, please refer to the readme.txt file'). Manual drop as above."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record and of both source
+    datasets; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON for https://zenodo.org/records/8265464 (cached 2026-11-27 before the 403 block) -
+    metadata.license {'id': 'cc-by-4.0'}, access_right 'open', description 'License: Creative Commons Attribution 4.0
+    International (CC BY 4.0) Total Images: 3,832 Image Dimensions: 959 x 661 pixels'. https://api.datacite.org/dois/10.5281/zenodo.8265464
+    (read live 2026-11-30) - rightsList 'Creative Commons Attribution 4.0 International', rightsIdentifier 'cc-by-4.0'; state
+    findable. Data article (PMC10630602, itself CC BY) Ethics Statement: 'This study employed publicly available Fetal
+    ultrasound images obtained under the Creative Commons Attribution 4.0 International (CC BY 4.0) license ... This new dataset
+    was also published under the same CC BY 4.0 license, in compliance with the terms of use, adaptation, and redistribution.'
+    Upstream: FETAL_PLANES_DB (Zenodo 3904280) and HC18 (Zenodo 1327317) are both CC BY 4.0 (registry fetal_planes_db_plane,
+    hc18_fetal_head), so no upstream term restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Alzubaidi M, Agus M, Makhlouf M, Anver F, Alyafei K, Househ M. Large-scale annotation dataset for fetal head
+    biometry in ultrasound images. Data in Brief 51:109708 (2023), doi:10.1016/j.dib.2023.109708; data: Zenodo
+    doi:10.5281/zenodo.8265464, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); images from
+    FETAL_PLANES_DB (Burgos-Artizzu et al., Sci Rep 10, 10200 (2020), doi:10.5281/zenodo.3904280) and HC18 (van den Heuvel et
+    al., PLoS ONE 13(8):e0200412 (2018), doi:10.5281/zenodo.1327317); images resized and re-encoded by us"
+  generator: null                    # drawn in CVAT by the first author (PhD student), reviewed by a senior attending physician (12 years, maternal-fetal medicine) and a radiologic technologist (data article section 3.4)
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the record, in DataCite and upstream: no non-commercial,
+    ShareAlike or academic-only clause; attribution required; IRB exempt review (HBKU QBRI-IRB-2023-24). (2) The batch-5
+    condition: the FETAL_PLANES_DB part holds images of both of that set's partitions under new file names; the user's
+    fpdb_test approval (docs/compliance.md section 4, 2026-11-28) drops the FETAL_PLANES_DB test images at shard build through
+    the standard reference dedup. The HC18 part is the HC18 official training set only (article section 3.1). (3) Images
+    duplicated in fetal_planes_db_* or hc18_fetal_head take that entry's group and train/holdout side (adapter_args)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient_id
+  notes: "No official split ('The dataset does not include predefined training and testing splits', data article). The
+    FETAL_PLANES_DB test images inside it are removed at shard build by the fpdb_test reference set; groups and holdout are set
+    at build (adapter_args.status): images that duplicate fetal_planes_db_* or hc18_fetal_head training images take that entry's
+    patient / examination group and side; everything else trains (re-annotated, overlap-prone set: holdout policy of
+    2026-11-29)."
+tasks:
+  - {type: grounded_mask, label_source: "the released segmentation masks (data article section 3.3: the brain ellipse 'was subsequently converted into a corresponding mask', and 'rectangles representing the CSP and LV were converted into masks, each encompassing its respective bounding-box coordinates'), verified at build"}
+  - {type: grounded_box, label_source: "derived, not native: the axis-aligned box around one structure's own region (the oriented CSP / LV rectangles and the brain ellipse)"}
+  - {type: detection, label_source: "derived, not native: one box per annotated structure instance"}
+labels:
+  - {native: "Brain", target: "fetal brain", renderings: ["fetal brain", "brain"], synonyms: ["brain region", "fetal head"], provenance: "data article section 3.2 ('we utilized an ellipse to represent the brain region, which includes the Fetal skull as well as the brain itself') and Fig. 2 ('Brain: 3794'); Zenodo description. Native string verified in the release annotations at build (adapter_args.status)"}
+  - {native: "CSP", target: "cavum septi pellucidi", renderings: ["cavum septi pellucidi", "cavum septum pellucidum"], synonyms: ["CSP"], provenance: "data article Abstract ('cavum septum pellucidum (CSP)'), section 3.2 ('the presence of the cavum septi pellucidi (CSP) and the lateral ventricle (LV) were denoted by oriented rectangles') and Fig. 2 ('CSP: 1865'). Native string verified at build"}
+  - {native: "LV", target: "lateral ventricle", renderings: ["lateral ventricle", "fetal lateral ventricle"], synonyms: ["LV"], provenance: "data article Abstract ('lateral ventricles (LV)'), section 3.2 and Fig. 2 ('LV: 1512'). Native string verified at build"}
+question:
+  options_name: "fetal anatomical structure"
+  context: "A two-dimensional grayscale ultrasound image of a transverse section through the fetal head from a routine prenatal
+    screening examination"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetal head
+  stain: null
+  per_class_overrides: {}
+  provenance: "data article (PMC10630602) section 3.1: Database A = FETAL_PLANES_DB (BCNatal Barcelona, October 2018 to April
+    2019, routine second and third trimesters, gestational age 18 to 40 weeks; 'three Fetal head planes (Trans-cerebellum,
+    Trans-Thalamic, and Trans-Ventricular)'); Database B = HC18 (Radboud University Medical Center, May 2014 to May 2015, 551
+    pregnant women; 'we only utilized the training subset, which comprised 999 images'); all resized to 959 x 661 with OpenCV
+    (INTER_AREA down, INTER_CUBIC up). 2D grayscale ultrasound = b-mode; body_part as hc18_fetal_head; vocabulary from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  status: "PENDING: registered 2026-11-30 before placement; layout, annotation format, label strings and the cross-entry matches
+    are read from the placed archives and filled in here before the adapter runs"
+size_gb: 1.416
+notes: "3,832 images (article Table 2: Trans-thalamic 1,565, Trans-ventricular 584, Trans-cerebellum 684, all from
+  FETAL_PLANES_DB; diverse head images 999 = the HC18 training set), annotated with one brain ellipse (3,794 instances) and
+  oriented boxes of the cavum septi pellucidi (1,865) and the lateral ventricle (1,512); images without any class were
+  discarded. Adds two fetal brain structures not in the registry (cavum septi pellucidi, lateral ventricle); the plane groups
+  repeat FETAL_PLANES_DB's own Brain_plane labels (fetal_planes_db_brain_plane) and are not registered as a label space. MMBU
+  evidence: none in the MMBU paper; public since 2023, hence possible_source. Hash-dedup every image against the reference sets
+  before use (docs/compliance.md section 4)."
