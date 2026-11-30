@@ -2,8 +2,10 @@
 
 Layout (verified 2026-11-30 on Dataset_BUSI.zip: 1,578 file members, all extracted after the member review recorded in
 fetch_config busi.extract), below <raw>/Dataset_BUSI_with_GT/ (adapter_args.root):
-  {benign,malignant,normal}/'<class> (<n>).png'        the ultrasound image (RGB, grey content; 639 distinct sizes, about
-                                                        430-900 px wide), n = 1..437 / 1..210 / 1..133 without gaps
+  {benign,malignant,normal}/'<class> (<n>).png'        the ultrasound image (RGB, grey apart from 14 images with colour
+                                                        Doppler or overlay marks; 639 distinct sizes from 190 to 1,048 px
+                                                        wide and 310 to 719 px high, most about 560 x 470), n = 1..437 /
+                                                        1..210 / 1..133 without gaps
   {benign,malignant,normal}/'<class> (<n>)_mask.png'   its lesion mask, the image's size: mode '1' (663 files) or RGBA
                                                         0 / 255 (2) for lesions, RGB all black for the 133 normal images;
                                                         '_mask_1' / '_mask_2' add further lesions (16 benign images with
