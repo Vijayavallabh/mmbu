@@ -1,0 +1,111 @@
+# FOCUS: Four-chamber Ultrasound Image Dataset for Fetal Cardiac Biometric Measurement (Wu, Zhang, Ye, Xie, Zeng, Sun, Wang,
+# Huang, Du, Wu; Shenzhen University; Zenodo 14597550, 2025): fetal four-chamber-view ultrasound images re-selected from the
+# public FETAL_PLANES_DB (fetal_planes_db_*), with ellipse annotations of the cardiac and the thoracic region (plus rotated-box
+# and mask versions). One label space (fetal cardiac / thoracic region).
+# Registered 2026-11-30 (registry batch 5b, rank 66; batch-5 checklist item 5 answered "defaults" on 2026-11-27 = approve) from
+# primary sources only: the Zenodo record JSON cached on 2026-11-27 before zenodo.org started refusing this server (file, bytes,
+# md5, licence, description), DataCite https://api.datacite.org/dois/10.5281/zenodo.14597550 (rights, read live 2026-11-30),
+# the authors' GitHub README (github.com/szuboy/FOCUS-dataset @ tree e3f0888b, read 2026-11-30 through the GitHub API) and the
+# MICCAI 2025 paper (Zhang, Xie, Ye, Wu, 'You Can Detect It: Fetal Biometric Estimation Using Ellipse Detection', LNCS,
+# doi:10.1007/978-3-032-04927-8_65; text read from the copy cached on 2026-11-28). Layout, label strings and split are
+# verified on the placed archive (adapter_args.status).
+# FETAL_PLANES_DB overlap (docs/compliance.md section 4, user approval 2026-11-28): FOCUS re-annotates FETAL_PLANES_DB images of
+# both of its partitions under new file names, so its FETAL_PLANES_DB test images are dropped at shard build by the fpdb_test
+# reference set; this entry enters training only after that dedup.
+id: focus_fetal_heart
+name: "FOCUS: Four-chamber Ultrasound Image Dataset for Fetal Cardiac Biometric Measurement - cardiac and thoracic regions"
+version: "Zenodo record 14597550 version 1.0 (doi:10.5281/zenodo.14597550, concept doi:10.5281/zenodo.14597549, published
+  2025-01-01; the only version): FOCUS-dataset.zip, 61,152,682 bytes, md5 6dbe819b119b58765e71b83a2d3c871f"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/14597550
+  paper: https://doi.org/10.1007/978-3-032-04927-8_65
+  download_group: focus_fetal_heart
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/14597550/files/FOCUS-dataset.zip/content
+      filename: FOCUS-dataset.zip
+      bytes: 61152682
+      size_gb: 0.061
+      md5: 6dbe819b119b58765e71b83a2d3c871f
+      note: "The record's only file (name, bytes and md5 from the Zenodo record JSON cached 2026-11-27). zenodo.org answers this
+        server with HTTP 403 (2026-11-28 to 2026-11-30), so the team downloads it by hand and the coordinator places it into
+        raw/focus_fetal_heart/_downloads/ (docs/manual_downloads_round3_2026-11-28.md); --local checks bytes and md5. The paper
+        describes 300 images 'divided into 200 training sets, 50 validation sets and 50 test sets based on the patient-level':
+        only the official training material is extracted and used; validation and test members are never written."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON for https://zenodo.org/records/14597550 (cached 2026-11-27 before the 403 block) -
+    metadata.license {'id': 'cc-by-4.0'}, access_right 'open', description 'This dataset includes 300 images that have been
+    manually annotated with cardiac and thoracic regions for fetal biometric estimation with the help of an expert sonographer
+    ... As part of open science, the FOCUS dataset is made publicly available under the CC-BY 4.0 license.'
+    https://api.datacite.org/dois/10.5281/zenodo.14597550 (read live 2026-11-30) - rightsList 'Creative Commons Attribution
+    4.0 International', rightsIdentifier 'cc-by-4.0'; state findable; concept doi 10.5281/zenodo.14597549 has this one version.
+    The authors' GitHub repository (github.com/szuboy/FOCUS-dataset, MIT licence for its code) points to this record for the
+    data ('To access the dataset, please visit the following Zenodo repo'). The images come from FETAL_PLANES_DB (Zenodo
+    3904280, CC BY 4.0: registry fetal_planes_db_plane), so no upstream term restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wu S, Zhang H, Ye T, Xie H, Zeng P, Sun Q, Wang P, Huang B, Du L, Wu G. FOCUS: Four-chamber Ultrasound Image
+    Dataset for Fetal Cardiac Biometric Measurement. Zenodo (2025), doi:10.5281/zenodo.14597550, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); paper: Zhang H, Xie H, Ye T, Wu S. You Can Detect It: Fetal Biometric
+    Estimation Using Ellipse Detection. MICCAI 2025, LNCS, doi:10.1007/978-3-032-04927-8_65; images from FETAL_PLANES_DB
+    (Burgos-Artizzu et al., Sci Rep 10, 10200 (2020), doi:10.5281/zenodo.3904280); images resized and re-encoded by us"
+  generator: null                    # ellipses drawn by two experts with more than 5 years of clinical experience (paper section 3.1; record: 'with the help of an expert sonographer')
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the Zenodo record and in DataCite, and CC BY 4.0 upstream
+    (FETAL_PLANES_DB): no non-commercial, ShareAlike or academic-only clause; attribution required. (2) FETAL_PLANES_DB
+    overlap: resolved by the user's fpdb_test approval (docs/compliance.md section 4, 2026-11-28): FETAL_PLANES_DB test images
+    are dropped at shard build by the standard reference dedup. Images that duplicate FETAL_PLANES_DB training images take the
+    same train/holdout side as in fetal_planes_db_* (adapter_args)."
+  permission: null
+split:
+  official:
+    train: "the release's training partition (paper section 3.1: '300 images ... divided into 200 training sets, 50 validation
+      sets and 50 test sets based on the patient-level'; the archive's own partition is verified at build)"
+    val: "the 50-image validation partition: official validation, not extracted (only training material is written)"
+    test: "the 50-image test partition: never extracted or used"
+  use: [train]
+  group_key: patient_id
+  notes: "Official patient-level split (217 subjects, paper section 3.1). Groups and holdout are set at build from the archive
+    (adapter_args.status): images that are FETAL_PLANES_DB training images take that entry's patient group and side (holdout
+    namespace fetal_planes_db); everything else trains (small, re-annotated set: holdout policy of 2026-11-29)."
+tasks:
+  - {type: grounded_mask, label_source: "the released per-case segmentation masks or, if absent, the inside of the released ellipse annotations (center, semi-axes, angle; paper section 2.1), verified at build"}
+  - {type: grounded_box, label_source: "derived, not native: the box around one structure's own region"}
+  - {type: detection, label_source: "derived, not native: one box per structure (one heart and one thorax per image)"}
+labels:
+  - {native: "cardiac", target: "heart", renderings: ["heart", "fetal heart", "cardiac region"], synonyms: ["cardiac", "fetal cardiac region"], provenance: "Zenodo record description ('manually annotated with cardiac and thoracic regions'); paper section 3.1 ('ellipse annotations for both cardiac and thoracic across all cases') and Fig. 1 ('Fetal Cardiac'); GitHub README ('ellipse annotations for both cardiac and thoracic regions'). Native string verified in the release annotations at build (adapter_args.status)"}
+  - {native: "thoracic", target: "thorax", renderings: ["thorax", "fetal thorax", "thoracic region"], synonyms: ["thoracic", "fetal chest", "chest"], provenance: "Zenodo record description ('cardiac and thoracic regions'); paper section 3.1 and Fig. 1 ('Fetal Thoracic'). Native string verified in the release annotations at build"}
+question:
+  options_name: "fetal anatomical structure"
+  context: "A two-dimensional grayscale ultrasound image of the fetal four-chamber view plane from a routine second- or
+    third-trimester prenatal screening examination"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: chest
+  stain: null
+  per_class_overrides: {}
+  provenance: "Zenodo record description ('the four-chamber view ultrasound is a crucial imaging plane used in second-trimester
+    screenings and fetal echocardiography, providing direct visualization of the fetal heart's chambers'); paper section 3.1
+    (images 'from two medical centers within the public FETAL_PLANE database'); FETAL_PLANES_DB acquisition (BCNatal Barcelona,
+    routine second- and third-trimester screening, 18-40 weeks, GE Voluson and Aloka scanners, grayscale PNG: registry
+    fetal_planes_db_plane metadata). 2D grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv
+    2606.06696)"
+adapter: custom
+adapter_args:
+  status: "PENDING: registered 2026-11-30 before placement; layout, annotation format, split and the FETAL_PLANES_DB matches
+    are read from the placed archive and filled in here before the adapter runs"
+size_gb: 0.061
+notes: "300 fetal four-chamber-view images of 217 subjects re-selected from FETAL_PLANES_DB, each with one cardiac and one
+  thoracic ellipse drawn by two experts (paper), the basis of the cardiothoracic diameter ratio. The only open fetal cardiac
+  view set in the registry; FETAL_PLANES_DB itself gives only a whole-plane 'Fetal thorax' class. Every image is a
+  FETAL_PLANES_DB image (README: 'sourced from public FETAL_PLANE database'), so cross-entry duplicates with fetal_planes_db_*
+  are expected by design (adapter_args). MMBU evidence: none in the MMBU paper; public since 2025-01-04, before the MMBU cutoff,
+  hence possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."

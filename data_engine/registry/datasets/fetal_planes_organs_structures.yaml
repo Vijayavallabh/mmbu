@@ -1,0 +1,249 @@
+# Fetal planes and organs (Smaranda Belciug, University of Craiova; Zenodo 14093338, 2024): second-trimester fetal morphology
+# scan images of nine abdominal view planes with organ annotations (eight segmentation exports, nine YOLO-format exports) and
+# three brain view planes, from the PARADISE study at the University Emergency County Hospital of Craiova, Romania.
+# Registered 2026-11-30 (registry batch 5b, rank 53; batch-5 checklist item 6 answered "defaults" on 2026-11-27: approve where
+# the condition is a check I can do myself). The condition 'Confirm that the released organ masks are expert-made; the related
+# paper labels organs with deep learning plus clustering' was checked in the related papers: the deep learning + clustering
+# step differentiates view planes and YOLOv8 is the model that is evaluated; the reference organ labels were drawn by the
+# study's OB-GYN doctors (BMC Med Inform Decis Mak 24:102, 2024, PMC11027391: 'Using LabelStudio (https://labelstud.io/), the
+# doctors have labeled each anatomical structure that can be assessed in each view plane'; PARADISE protocol, BMJ Open 2024,
+# PMC10875539: 'The sonographers will segment the anatomical structures on the clean version of the images'). The released
+# files are checked at build for model-output traces (confidence scores, prediction folders) before any label is used.
+# Primary sources: the Zenodo record JSON cached on 2026-11-27 before zenodo.org started refusing this server (files, bytes,
+# md5, licence, description), DataCite https://api.datacite.org/dois/10.5281/zenodo.14093338 (rights, read live 2026-11-30) and
+# the two articles above (Europe PMC full texts). Layout and label strings are verified on the placed archives.
+id: fetal_planes_organs_structures
+name: "Fetal planes and organs (Belciug 2024, Craiova) - fetal abdominal organs in nine view planes"
+version: "Zenodo record 14093338 (doi:10.5281/zenodo.14093338, concept doi:10.5281/zenodo.14093337, published 2024-11-12; the
+  only version): 20 zips, 1,103,404,958 bytes in total"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/14093338
+  paper: https://doi.org/10.1186/s12911-024-02505-3
+  download_group: fetal_planes_organs
+  download:
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/3vesselsbladder_format_YOLO-20241112T072905Z-001.zip/content
+      filename: 3vesselsbladder_format_YOLO-20241112T072905Z-001.zip
+      bytes: 123952140
+      size_gb: 0.124
+      md5: ae0aae6d891c21e1a4115d3e19e199fe
+      note: "One of the record's 20 files (name, bytes and md5 from the Zenodo record JSON cached 2026-11-27; 1,103,404,958
+        bytes in total). zenodo.org answers this server with HTTP 403 (2026-11-28 to 2026-11-30), so the team downloads
+        the files by hand and the coordinator places them into raw/fetal_planes_organs/_downloads/
+        (docs/manual_downloads_round3_2026-11-28.md); --local checks bytes and md5 of each. Per the file names, eight
+        *_segmentare.zip (Romanian: segmentation) and nine *_YOLO* zips hold the nine abdominal view planes in two
+        annotation formats, and transcerebelos.zip, transventricular.zip and translamic.zip three brain planes; the record
+        defines no split, so no member is test material (the member lists are reviewed before extraction)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/3vesselsbladder_segmentare.zip/content
+      filename: 3vesselsbladder_segmentare.zip
+      bytes: 101252243
+      size_gb: 0.101
+      md5: 662546562ec971ff0058b611d72a7a3a
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/abdomcirc_segmentare.zip/content
+      filename: abdomcirc_segmentare.zip
+      bytes: 56832233
+      size_gb: 0.057
+      md5: 64568cba4b336090301b715cd2a74d5b
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/abdomen_format_YOLO-20241112T074439Z-001.zip/content
+      filename: abdomen_format_YOLO-20241112T074439Z-001.zip
+      bytes: 61247663
+      size_gb: 0.061
+      md5: b240e70214d19edbd21b4093bb80a9fb
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/antepostkidney_segmentare.zip/content
+      filename: antepostkidney_segmentare.zip
+      bytes: 54272045
+      size_gb: 0.054
+      md5: bfdcb452f8a17a99622d9adf4d97c537
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/antepostkidney_Yolo.zip/content
+      filename: antepostkidney_Yolo.zip
+      bytes: 60116511
+      size_gb: 0.060
+      md5: f43530fe038e4276791cefe37633051e
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/bladder_format_YOLO-20241112T075555Z-001.zip/content
+      filename: bladder_format_YOLO-20241112T075555Z-001.zip
+      bytes: 34697960
+      size_gb: 0.035
+      md5: c2ebf4de111e1079349b667188a8410d
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/bladder_segmentare.zip/content
+      filename: bladder_segmentare.zip
+      bytes: 28507583
+      size_gb: 0.029
+      md5: f64a8a3d1797782b33fd9957d1b160b0
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/echogenic_format_YOLO-20241112T075749Z-001.zip/content
+      filename: echogenic_format_YOLO-20241112T075749Z-001.zip
+      bytes: 42284771
+      size_gb: 0.042
+      md5: 3e1d04032c6b5df98c358c42ab488a37
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/ecogenic_segmentare.zip/content
+      filename: ecogenic_segmentare.zip
+      bytes: 36212654
+      size_gb: 0.036
+      md5: 46cc941aea8de752b3824dfabb873695
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/gallbladder_format_YOLO-20241112T075929Z-001.zip/content
+      filename: gallbladder_format_YOLO-20241112T075929Z-001.zip
+      bytes: 54478758
+      size_gb: 0.054
+      md5: e004bd3f684a9186014524d7a1d52617
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/gallbladder_segmentare.zip/content
+      filename: gallbladder_segmentare.zip
+      bytes: 38824815
+      size_gb: 0.039
+      md5: 262c039b87b68414eab92e9af6a89365
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/longkidney_format_YOLO.zip/content
+      filename: longkidney_format_YOLO.zip
+      bytes: 103487450
+      size_gb: 0.103
+      md5: 4ca912b77d279058de7edba47ad81093
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/longkidney_segmentare.zip/content
+      filename: longkidney_segmentare.zip
+      bytes: 78418516
+      size_gb: 0.078
+      md5: 1751207b8ecb314da49b99ab294c88ab
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/sagitalabdomcordinsr_format_YOLO-2.zip/content
+      filename: sagitalabdomcordinsr_format_YOLO-2.zip
+      bytes: 35103374
+      size_gb: 0.035
+      md5: 66f72c8f54381740edc44fa20cd5e273
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/transabdomcordinsr_segmentare.zip/content
+      filename: transabdomcordinsr_segmentare.zip
+      bytes: 38608709
+      size_gb: 0.039
+      md5: 7b2403577e48e13586674e5da8c7fc44
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/transabdominocordinsr_format_YOLO-3.zip/content
+      filename: transabdominocordinsr_format_YOLO-3.zip
+      bytes: 44403221
+      size_gb: 0.044
+      md5: 8733c4cbe2eb78c65edb4a2a9f65fd03
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/transcerebelos.zip/content
+      filename: transcerebelos.zip
+      bytes: 17348042
+      size_gb: 0.017
+      md5: 143f80b012a71167b04961d11cfdc7fb
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/translamic.zip/content
+      filename: translamic.zip
+      bytes: 45313675
+      size_gb: 0.045
+      md5: d97a2f599dc15b220b161869ac20f6d6
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+    - method: http
+      ref: https://zenodo.org/api/records/14093338/files/transventricular.zip/content
+      filename: transventricular.zip
+      bytes: 48042595
+      size_gb: 0.048
+      md5: 090398f3ca4ea80b4949571ee8faff5d
+      note: "Manual drop as for the first file of this list (bytes and md5 checked by --local)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record; attribution required"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON for https://zenodo.org/records/14093338 (cached 2026-11-27 before the 403 block) -
+    metadata.license {'id': 'cc-by-4.0'}, access_right 'open', title 'Fetal planes and organs', creator 'Belciug, Smaranda',
+    description 'The dataset presents 2D US scans of fetal morphology. They are divided in different view planes, and the
+    organs are segmented.' https://api.datacite.org/dois/10.5281/zenodo.14093338 (read live 2026-11-30) - rightsList 'Creative
+    Commons Attribution 4.0 International', rightsIdentifier 'cc-by-4.0'; state findable; concept doi 10.5281/zenodo.14093337
+    has this one version. No additional terms restrict training use: the record states none, and the related article's 'The
+    data will be made available upon request' concerns the authors' growing study data, of which this record is the public
+    release."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Belciug S. Fetal planes and organs. Zenodo (2024), doi:10.5281/zenodo.14093338, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); related article: Belciug S. Autonomous fetal morphology scan: deep learning
+    + clustering merger - the second pair of eyes behind the doctor. BMC Med Inform Decis Mak 24, 102 (2024),
+    doi:10.1186/s12911-024-02505-3; images resized and re-encoded by us"
+  generator: null                    # organ labels drawn by the study's OB-GYN doctors in LabelStudio (BMC article, dataset section); plane folders assigned by the sonographers
+  needs_human: "Advisory, not a block (tier A). (1) CC BY 4.0 on the Zenodo record and in DataCite: no non-commercial,
+    ShareAlike or academic-only clause; attribution required. Written consent and ethics approval (University of Craiova
+    Ethics Committee; ClinicalTrials.gov NCT05738954) per the articles. (2) The batch-5 condition (expert-made organ masks) is
+    met by the articles' text (header); the files are checked for model-output traces at build."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient_id
+  notes: "No official split: the record defines none (the BMC article held out the images of one patient for testing in its
+    own experiments). Patient identifiers, if the files carry any, decide the groups at build; without them the set is
+    overlap-prone (frames of one examination in several planes) and gets holdout_frac 0 (holdout policy of 2026-11-29)."
+tasks:
+  - {type: grounded_mask, label_source: "the released organ annotations (segmentation exports, or YOLO-format polygons), drawn by the study's doctors in LabelStudio (BMC article); format verified at build"}
+  - {type: grounded_box, label_source: "derived, not native: the box around one connected component of one organ's own region"}
+  - {type: detection, label_source: "derived, not native: one box per connected component of one organ"}
+labels:
+  - {native: "bladder", target: "urinary bladder", renderings: ["urinary bladder", "fetal bladder"], synonyms: ["bladder"], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (3 vessels and bladder view plane; bladder plane: 'bladder'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "vessels", target: "umbilical arteries", renderings: ["umbilical arteries", "perivesical umbilical arteries"], synonyms: ["vessels"], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (3 vessels and bladder view plane: 'vessels'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "aorta", target: "abdominal aorta", renderings: ["abdominal aorta", "aorta"], synonyms: [], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (abdominal circumference plane: 'aorta'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "confluence", target: "umbilical-portal confluence", renderings: ["umbilical-portal confluence", "portal sinus"], synonyms: ["confluence"], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (abdominal circumference plane: 'confluence'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "rib", target: "rib", renderings: ["rib", "ribs"], synonyms: [], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (abdominal circumference plane: 'rib'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "spine", target: "spine", renderings: ["spine", "vertebra"], synonyms: [], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (abdominal circumference plane: 'spine'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "stomach", target: "stomach", renderings: ["stomach", "fetal stomach"], synonyms: [], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (abdominal circumference plane: 'stomach'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "basin", target: "renal pelvis", renderings: ["renal pelvis", "kidney pelvis"], synonyms: ["basin"], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (anteroposterior kidney plane: 'basin'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "kidney", target: "kidney", renderings: ["kidney", "fetal kidney"], synonyms: [], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (anteroposterior kidney plane; longitudinal kidney plane: 'kidney'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "intestines", target: "bowel", renderings: ["bowel", "intestines"], synonyms: ["intestine"], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (echogenic plane; cord insertion sagittal plane: 'intestines'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "gallbladder", target: "gallbladder", renderings: ["gallbladder", "fetal gallbladder"], synonyms: [], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (gallbladder plane: 'gallbladder'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+  - {native: "wall_and_cord", target: "abdominal wall and umbilical cord insertion", renderings: ["abdominal wall and umbilical cord insertion", "cord insertion"], synonyms: ["wall and cord"], provenance: "Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3 (PMC11027391), dataset section, organs labelled per plane (cord insertion sagittal plane; transabdominal cord insertion plane: 'wall_and_cord'). Native string and target verified on the placed archive at build (adapter_args.status)"}
+question:
+  options_name: "fetal anatomical structure"
+  context: "A two-dimensional grayscale ultrasound image of the fetal abdomen from a second-trimester fetal morphology scan"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: fetal abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "BMC Med Inform Decis Mak 24:102 (2024), PMC11027391, dataset section: 'a prospective cohort study implemented in
+    a maternity hospital in Romania, University Emergency County Hospital of Craiova', second trimester morphology scan,
+    'Logic e (GE Healthcare, China US machines with 2-5-MHz, 4-8-MHz, and 5-9 MHz curvilinear transducers) and Voluson 730 Pro
+    (GE Medical Systems, Zipf, Austria)', 'All data was processed and artefacts and text were removed ... using CV2 and
+    Keras-OCR' (inpainted); PARADISE protocol (BMJ Open 2024, PMC10875539): weeks 18-22. 2D grayscale ultrasound = b-mode;
+    vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom
+adapter_args:
+  status: "PENDING: registered 2026-11-30 before placement; layout, annotation format, label strings and groups are read from
+    the placed archives and filled in here before the adapter runs"
+size_gb: 1.103
+notes: "About 3,279 images of nine abdominal view planes from 215 patients in the BMC article's version (3 vessels plus bladder
+  591, abdominal circumference 421, anteroposterior kidney 373, bladder 217, echogenic 258, gallbladder 332, longitudinal
+  kidney 622, cord insertion sagittal 215, transabdominal cord insertion 250), organs labelled per plane: bladder, vessels;
+  aorta, confluence, rib, spine, stomach; basin, kidney; bladder; intestines; gallbladder; kidney; intestines, wall_and_cord;
+  wall_and_cord. The released version is counted at build. Adds fetal abdominal organ masks beyond fassd_fetal_abdomen (one
+  plane). MMBU evidence: none in the MMBU paper; public since 2024-11-12, before the MMBU cutoff, hence possible_source.
+  Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."

@@ -2651,3 +2651,48 @@ ut_endomri:
     # disagree on which of them are test subjects), nor test / validation-named members or OS metadata.
     exclude: ["*D2-00[0-9]*", "*D2-01[0-9]*", "*D2-02[0-9]*", "*D2-03[0-7]*", "*test*", "*Test*", "*TEST*", "*/val*", "val*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+# ---- Registry batch 5b, fetal ultrasound (batch-5 checklist items 5 and 6, 'defaults', 2026-11-27; registered 2026-11-30) ---
+# Manual drops (docs/manual_downloads_round3_2026-11-28.md): zenodo.org refuses this server, so the team's hand downloads
+# arrive through the user's Hugging Face dataset repo jvv7/mmbu-user and are placed, pinned to revision
+# ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171, into raw/<group>/_downloads/ with the md5 of the cached Zenodo record JSON
+# checked per file. LIST-FIRST: --local writes <archive>.members.txt and extracts nothing until that list has been compared
+# with these rules and manual_reviewed is set to true. The globs below were written on 2026-11-30 from the registry notes and
+# the papers before any member name was seen: a test- or validation-named member is never written, nor macOS or Windows
+# metadata (validation globs match a path component that STARTS with val / Val / VAL, so 'transventricular' and
+# 'intervalle' pass; fnmatch is case-sensitive, hence the case variants). The member review checks every name for other
+# split words (train, eval, hold, fold, dev) and narrows or widens these rules to the real list.
+# The four entries' ledger rows are PENDING (2026-11-30): the guards refuse placement and --local until a human stamps them.
+african_fetal_planes:
+  extract:
+    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    # African maternal-fetal planes (registry african_fetal_planes; batch 5b rank 79): Zenodo_dataset.tar.xz (42,845,356 bytes,
+    # md5 8777c343...). The record says its CSV marks 'the partitioning in training and testing splits'; if the test images
+    # are not in test-named folders, exclude globs cannot keep them out, so an include_from list of the CSV's training
+    # members (built from the CSV member alone, read from the archive before any image) restricts the extraction.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
+focus_fetal_heart:
+  extract:
+    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    # FOCUS (registry focus_fetal_heart; batch 5b rank 66): FOCUS-dataset.zip (61,152,682 bytes, md5 6dbe819b...). The paper's
+    # split is 200 training / 50 validation / 50 test images at the patient level: only the training partition is written.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
+fetal_planes_organs:
+  extract:
+    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    # Fetal planes and organs (registry fetal_planes_organs_structures / fetal_planes_organs_plane; batch 5b rank 53): the
+    # record's 20 zips (1,103,404,958 bytes; md5 of each in the registry refs). No split is defined, so no member should be
+    # test material; YOLO exports often carry train/ valid/ test/ folders of a random split, which the member review checks
+    # (such folders are random partitions of the same release, not an official split: the review decides from the list).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
+fetal_head_biometry:
+  extract:
+    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    # Large-scale fetal head biometry (registry fetal_head_biometry; batch 5b rank 43): Trans-thalamic.zip,
+    # Trans-cerebellum.zip, Trans-ventricular.zip, 'Diverse Fetal Head Images.zip' and Readme.txt (1,415,556,725 bytes; the
+    # four '-orginal-size' zips are not refs). No split is defined (data article); each main zip holds the resized images, a
+    # pixel-size CSV and 11 annotation-format sub-zips, which stay packed (the adapter reads only the format it uses).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
