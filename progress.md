@@ -1775,3 +1775,14 @@
     clears hpa_public_subcellular (composite dedup, then hold lift), rxrx1_cell_type (rendering audit for the
     saturated HepG2 batches; decision hold in usable_v9.py) and builds empiar_11464, for v9.1. Re-check the final v9
     0.8B and KD aggregates when they land.
+- 2026-11-30 07:10 USER: HeiChole Videos/Full is about 169 GB -> skipped (not a known benchmark source; its phase /
+  instrument / action labels overlap Cholec80 and CholecT50; EndoVis 2017/2018, already on disk from the organizers, is
+  the better surgery addition). Lizard arrived on the HF mirror (006638fd): the official CoNIC patch-level training
+  release as two Google Drive zip parts (images.npy 979,304,576 B, labels.npy 1,305,739,392 B, counts.csv,
+  patch_info.csv, README.txt, by-nc-sa.md).
+  - Workflow w7bw654w1 (mmbu-lizard-endovis): Lizard route + guarded placement + adapter, with two compliance checks
+    (PanNuke Fold 3 patches; GlaS/CRAG/CoNSeP official test images, CTPelvic1K precedent, conservative default);
+    EndoVis 2017 RIS x3 + KBD adapters (sequence-1 overlay verdict, RIS/KBD shared-frame grouping); EndoVis 2018 RSS
+    from the 4 files on disk (the 5th organizer file has failed for 12+ h on MEGA HTTP 509; its name and size come
+    from link metadata so the user can fetch it by hand). Two verifiers per build (compliance lens, labels lens).
+  - m2caiseg stays out (ledger row rejected 2026-10-03).
