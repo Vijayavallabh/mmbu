@@ -1712,3 +1712,10 @@
   - If it verifies before the final 9B starts (expected ~07:30): stop chain_v9, run extension 3 (~30 min), rewrite
     V9_READY / V9_TRAIN_GO, restart.
   - Otherwise GynSurg waits for a post-v9 refresh and the final run is not delayed.
+- 2026-11-30 05:55 FINAL v9 TRAINING STARTED: sft_t2_9b_v9 on GPUs 0,2,7 at 05:53 (chain_v9.sh), right after the v9pre
+  9B export, before GynSurg could be verified. GynSurg (wphse59yj) waits for a post-v9 refresh, as the rule says.
+  - v9pre stage C (KD) was stopped before it started, so GPU 1 goes to the final 0.8B SFT once the v9pre 9B eval
+    ends (the final KD depends on it).
+  - The v9pre 9B eval continues on GPU 1. Fallbacks: v9pre 0.8B SFT (dev 0.301) and polish_t3_08b_kd98 (0.2939).
+  - Expected: final 9B ~16:00, final 0.8B SFT ~08:00-14:30, final KD after both exports (~16:30 to Dec 1 ~01:30),
+    then evals.
