@@ -133,32 +133,32 @@ tasks:
     label_source: "box of the requested vertebral level on the rendered plane (one instance per level and image), derived from the
       masks; K <= 10"
 labels:
-  - {native: "1", target: "C1 vertebra", renderings: ["C1 vertebra", "C1"], synonyms: ["atlas", "first cervical vertebra"], field: "mask value 1", provenance: "https://github.com/anjany/verse/blob/02b292b86021a8873043124982f5f58da9ba1cb8/README.md (Data: \"'label' corresponds to the vertebral label: 1-7: cervical spine: C1-C7\"); info_and_license.zip readme.txt (same list)"}
-  - {native: "2", target: "C2 vertebra", renderings: ["C2 vertebra", "C2"], synonyms: ["axis", "second cervical vertebra"], field: "mask value 2", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
-  - {native: "3", target: "C3 vertebra", renderings: ["C3 vertebra", "C3"], synonyms: ["third cervical vertebra"], field: "mask value 3", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
-  - {native: "4", target: "C4 vertebra", renderings: ["C4 vertebra", "C4"], synonyms: ["fourth cervical vertebra"], field: "mask value 4", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
-  - {native: "5", target: "C5 vertebra", renderings: ["C5 vertebra", "C5"], synonyms: ["fifth cervical vertebra"], field: "mask value 5", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
-  - {native: "6", target: "C6 vertebra", renderings: ["C6 vertebra", "C6"], synonyms: ["sixth cervical vertebra"], field: "mask value 6", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
-  - {native: "7", target: "C7 vertebra", renderings: ["C7 vertebra", "C7"], synonyms: ["seventh cervical vertebra", "vertebra prominens"], field: "mask value 7", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
-  - {native: "8", target: "T1 vertebra", renderings: ["T1 vertebra", "T1"], synonyms: ["first thoracic vertebra"], field: "mask value 8", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "9", target: "T2 vertebra", renderings: ["T2 vertebra", "T2"], synonyms: ["second thoracic vertebra"], field: "mask value 9", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "10", target: "T3 vertebra", renderings: ["T3 vertebra", "T3"], synonyms: ["third thoracic vertebra"], field: "mask value 10", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "11", target: "T4 vertebra", renderings: ["T4 vertebra", "T4"], synonyms: ["fourth thoracic vertebra"], field: "mask value 11", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "12", target: "T5 vertebra", renderings: ["T5 vertebra", "T5"], synonyms: ["fifth thoracic vertebra"], field: "mask value 12", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "13", target: "T6 vertebra", renderings: ["T6 vertebra", "T6"], synonyms: ["sixth thoracic vertebra"], field: "mask value 13", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "14", target: "T7 vertebra", renderings: ["T7 vertebra", "T7"], synonyms: ["seventh thoracic vertebra"], field: "mask value 14", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "15", target: "T8 vertebra", renderings: ["T8 vertebra", "T8"], synonyms: ["eighth thoracic vertebra"], field: "mask value 15", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "16", target: "T9 vertebra", renderings: ["T9 vertebra", "T9"], synonyms: ["ninth thoracic vertebra"], field: "mask value 16", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "17", target: "T10 vertebra", renderings: ["T10 vertebra", "T10"], synonyms: ["tenth thoracic vertebra"], field: "mask value 17", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "18", target: "T11 vertebra", renderings: ["T11 vertebra", "T11"], synonyms: ["eleventh thoracic vertebra"], field: "mask value 18", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "19", target: "T12 vertebra", renderings: ["T12 vertebra", "T12"], synonyms: ["twelfth thoracic vertebra"], field: "mask value 19", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
-  - {native: "20", target: "L1 vertebra", renderings: ["L1 vertebra", "L1"], synonyms: ["first lumbar vertebra"], field: "mask value 20", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
-  - {native: "21", target: "L2 vertebra", renderings: ["L2 vertebra", "L2"], synonyms: ["second lumbar vertebra"], field: "mask value 21", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
-  - {native: "22", target: "L3 vertebra", renderings: ["L3 vertebra", "L3"], synonyms: ["third lumbar vertebra"], field: "mask value 22", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
-  - {native: "23", target: "L4 vertebra", renderings: ["L4 vertebra", "L4"], synonyms: ["fourth lumbar vertebra"], field: "mask value 23", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
-  - {native: "24", target: "L5 vertebra", renderings: ["L5 vertebra", "L5"], synonyms: ["fifth lumbar vertebra"], field: "mask value 24", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
-  - {native: "25", target: "L6 vertebra", renderings: ["L6 vertebra", "L6"], synonyms: ["sixth lumbar vertebra", "supernumerary lumbar vertebra"], field: "mask value 25 (enumeration variant: 85 of the 319 VerSe 2020 series have 6 lumbar vertebrae, 28 of them in the public training subset, Liebl 2021 Table 2)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); doi:10.1038/s41597-021-01060-0 Table 2 ('6 lumbar vertebrae (n) 29 / 38 / 28 / 85')"}
-  - {native: "28", target: "T13 vertebra", renderings: ["T13 vertebra", "T13"], synonyms: ["thirteenth thoracic vertebra", "supernumerary thoracic vertebra"], field: "mask value 28 (VerSe 2019 readme: 'not present in this dataset'; 6 VerSe 2020 series have 13 thoracic vertebrae, 2 in the public training subset, Liebl 2021 Table 2)", provenance: "anjany/verse README @ 02b292b8 (Data: '28: additional 13th thoracic vertebra, T13'); doi:10.1038/s41597-021-01060-0 Table 2 ('13 thoracic vertebrae (n) 2 / 2 / 2 / 6')"}
+  - {native: "1", target: "C1 vertebra", renderings: ["C1 vertebra", "C1"], synonyms: ["atlas", "first cervical vertebra"], field: "mask value 1; 45 records, 37 boxes (verified 2026-11-27)", provenance: "https://github.com/anjany/verse/blob/02b292b86021a8873043124982f5f58da9ba1cb8/README.md (Data: \"'label' corresponds to the vertebral label: 1-7: cervical spine: C1-C7\"); info_and_license.zip readme.txt (same list)"}
+  - {native: "2", target: "C2 vertebra", renderings: ["C2 vertebra", "C2"], synonyms: ["axis", "second cervical vertebra"], field: "mask value 2; 45 records, 43 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "3", target: "C3 vertebra", renderings: ["C3 vertebra", "C3"], synonyms: ["third cervical vertebra"], field: "mask value 3; 48 records, 47 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "4", target: "C4 vertebra", renderings: ["C4 vertebra", "C4"], synonyms: ["fourth cervical vertebra"], field: "mask value 4; 46 records, 45 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "5", target: "C5 vertebra", renderings: ["C5 vertebra", "C5"], synonyms: ["fifth cervical vertebra"], field: "mask value 5; 53 records, 50 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "6", target: "C6 vertebra", renderings: ["C6 vertebra", "C6"], synonyms: ["sixth cervical vertebra"], field: "mask value 6; 59 records, 58 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "7", target: "C7 vertebra", renderings: ["C7 vertebra", "C7"], synonyms: ["seventh cervical vertebra", "vertebra prominens"], field: "mask value 7; 88 records, 78 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '1-7: cervical spine: C1-C7'); info_and_license.zip readme.txt"}
+  - {native: "8", target: "T1 vertebra", renderings: ["T1 vertebra", "T1"], synonyms: ["first thoracic vertebra"], field: "mask value 8; 129 records, 108 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "9", target: "T2 vertebra", renderings: ["T2 vertebra", "T2"], synonyms: ["second thoracic vertebra"], field: "mask value 9; 138 records, 109 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "10", target: "T3 vertebra", renderings: ["T3 vertebra", "T3"], synonyms: ["third thoracic vertebra"], field: "mask value 10; 127 records, 100 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "11", target: "T4 vertebra", renderings: ["T4 vertebra", "T4"], synonyms: ["fourth thoracic vertebra"], field: "mask value 11; 133 records, 105 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "12", target: "T5 vertebra", renderings: ["T5 vertebra", "T5"], synonyms: ["fifth thoracic vertebra"], field: "mask value 12; 137 records, 114 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "13", target: "T6 vertebra", renderings: ["T6 vertebra", "T6"], synonyms: ["sixth thoracic vertebra"], field: "mask value 13; 237 records, 190 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "14", target: "T7 vertebra", renderings: ["T7 vertebra", "T7"], synonyms: ["seventh thoracic vertebra"], field: "mask value 14; 275 records, 227 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "15", target: "T8 vertebra", renderings: ["T8 vertebra", "T8"], synonyms: ["eighth thoracic vertebra"], field: "mask value 15; 278 records, 242 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "16", target: "T9 vertebra", renderings: ["T9 vertebra", "T9"], synonyms: ["ninth thoracic vertebra"], field: "mask value 16; 310 records, 274 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "17", target: "T10 vertebra", renderings: ["T10 vertebra", "T10"], synonyms: ["tenth thoracic vertebra"], field: "mask value 17; 350 records, 314 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "18", target: "T11 vertebra", renderings: ["T11 vertebra", "T11"], synonyms: ["eleventh thoracic vertebra"], field: "mask value 18; 383 records, 353 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "19", target: "T12 vertebra", renderings: ["T12 vertebra", "T12"], synonyms: ["twelfth thoracic vertebra"], field: "mask value 19; 415 records, 390 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '8-19: thoracic spine: T1-T12'); info_and_license.zip readme.txt"}
+  - {native: "20", target: "L1 vertebra", renderings: ["L1 vertebra", "L1"], synonyms: ["first lumbar vertebra"], field: "mask value 20; 469 records, 455 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "21", target: "L2 vertebra", renderings: ["L2 vertebra", "L2"], synonyms: ["second lumbar vertebra"], field: "mask value 21; 494 records, 474 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "22", target: "L3 vertebra", renderings: ["L3 vertebra", "L3"], synonyms: ["third lumbar vertebra"], field: "mask value 22; 494 records, 462 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "23", target: "L4 vertebra", renderings: ["L4 vertebra", "L4"], synonyms: ["fourth lumbar vertebra"], field: "mask value 23; 494 records, 451 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "24", target: "L5 vertebra", renderings: ["L5 vertebra", "L5"], synonyms: ["fifth lumbar vertebra"], field: "mask value 24; 494 records, 458 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); info_and_license.zip readme.txt"}
+  - {native: "25", target: "L6 vertebra", renderings: ["L6 vertebra", "L6"], synonyms: ["sixth lumbar vertebra", "supernumerary lumbar vertebra"], field: "mask value 25 (enumeration variant: 85 of the 319 VerSe 2020 series have 6 lumbar vertebrae, 28 of them in the public training subset, Liebl 2021 Table 2; measured 2026-11-27: L6 in 16 of the 131 training series used here, 3 VerSe 2019 + 13 VerSe 2020); 72 records, 67 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '20-25: lumbar spine: L1-L6'); doi:10.1038/s41597-021-01060-0 Table 2 ('6 lumbar vertebrae (n) 29 / 38 / 28 / 85')"}
+  - {native: "28", target: "T13 vertebra", renderings: ["T13 vertebra", "T13"], synonyms: ["thirteenth thoracic vertebra", "supernumerary thoracic vertebra"], field: "mask value 28 (VerSe 2019 readme: 'not present in this dataset'; 6 VerSe 2020 series have 13 thoracic vertebrae, 2 in the public training subset, Liebl 2021 Table 2; measured 2026-11-27: T13 in 2 training series, verse588 and verse631; countable only from C1, so only C1-anchored images can show it, see adapter_args.level_rule_applied); 3 records, 2 boxes (verified 2026-11-27)", provenance: "anjany/verse README @ 02b292b8 (Data: '28: additional 13th thoracic vertebra, T13'); doi:10.1038/s41597-021-01060-0 Table 2 ('13 thoracic vertebrae (n) 2 / 2 / 2 / 6')"}
 question:
   options_name: "vertebral level"
   context: "A sagittal or coronal reformatted computed tomography image of the adult human spine"
@@ -178,14 +178,28 @@ metadata:
     was carried out with additional administration of oral and/or intravenous contrast medium'. 'spiral ct' = taxonomy synonym
     'helical ct'; domain orthopedics (screener domain 'Orthopedics / Rheumatology') and radiology. Field values from the arXiv
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); body_part free text"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/verse.py (module = download_group), mode vertebrae, shared with verse_fracture_grade; model on data_engine/adapters/custom/spine_mets_ct_seg.py (sagittal/coronal planes with anchored level runs)
+adapter: custom                      # data_engine/adapters/custom/verse.py (module = download_group), mode vertebrae, shared with verse_fracture_grade; rendering helpers from data_engine/adapters/custom/spine_mets_ct_seg.py (sagittal/coronal planes with anchored level runs)
 adapter_args:
-  status: "PROPOSED: verify on download. Nothing below is measured yet: member names, the dir-orient file naming, centroid JSON
-    layout, label values present and per-level counts are checked on the extracted training folders before the adapter is written"
+  status: "WRITTEN 2026-11-27 (536 records from the 131 training series of 118 subjects: 447 sagittal + 89 coronal images; 498
+    train / 38 holdout by core's subject-group hash; every registry level occurs, L6 and T13 included (records per level in the
+    labels' field); anchors: sacrum 97 series, C1 14, both 2, none 18 (no record); 1,528 level masks, 563 level instances shown
+    without a box (mask only); no near-duplicate series across subjects; data_engine/adapters/custom/verse.py,
+    tests/test_verse_adapter.py)"
   mode: vertebrae
-  root: "<raw>/verse/ after extraction (expected per the release readme: <split>/rawdata/sub-<id>/sub-<id>_dir-orient_ct.nii.gz,
-    sub-<id>_dir-orient_ct.json; <split>/derivatives/sub-<id>/sub-<id>_dir-orient_seg-vert_msk.nii.gz,
-    *_seg-subreg_ctd.json, *_seg-vert_snp.png; multi-series subjects add a 'split-verseNNN' entity)"
+  root: "<raw>/verse/ (verified 2026-11-27 on the central directories and the range-fetched members): <zip stem>/<zip top
+    folder>/{rawdata,derivatives}/sub-<id>/, the 2020 zip's top folder being 'dataset-01training'; files
+    sub-<id>[_split-verseNNN][_dir-<ax|iso|sag>]_ct.nii.gz and _ct.json (rawdata), _seg-vert_msk.nii.gz and _seg-subreg_ctd.json
+    (derivatives); the snapshot PNGs were not fetched (fetch_lists/verse_members.py)"
+  roots: {verse19: dataset-verse19training/dataset-verse19training, verse20: dataset-verse20training/dataset-01training}
+  layout_facts: "Verified 2026-11-27 on the fetched members: 131 training series = VerSe 2019 67 subjects / 80 series (12
+    subjects with 2-3 series) + VerSe 2020 51 subjects / 51 series; every subject folder on the registry lists, no subject in
+    both editions, no Glocker, validation or test file on disk. CT and mask share shape and affine in every series; masks
+    uint8, CT int16 or float32; orientations PIR, LAS, PSR, LPS (2019; 1 x 1 mm in-plane, 1-3 mm slices) and ax / iso / sag
+    resamplings (2020); several 2019 series are sagittal acquisitions only 38-66 slices (76-132 mm) wide, whose lateral faces
+    clip transverse-process tips. Mask values present: 1-25 and 28 only (no 26/27). L6 (25) in 16 series (2019: verse113,
+    verse403 split 255, verse406 split 261; 2020: 13), T13 (28) in 2 series (verse588, verse631), T12 absent between T11 and
+    L1 (11 thoracic vertebrae) in 3 series (verse544, verse581, verse642). Partially visible end vertebrae are labelled: 27
+    series (18 + 9) have a level on the scan's first or last axial slice"
   train_subjects:
     verse19: [verse004, verse005, verse006, verse007, verse008, verse009, verse014, verse015, verse031, verse033, verse034, verse036,
       verse043, verse046, verse048, verse051, verse056, verse060, verse061, verse063, verse064, verse065, verse068, verse072,
@@ -203,7 +217,7 @@ adapter_args:
     4skx2/01_training/rawdata (61 = 51 + 10 sub-gl*); multi-series training subjects sub-verse401-403, 405-411, 413, 415 hold the
     series verse201, 202, 208, 212, 214, 215, 223, 226, 227, 232, 239, 243, 251, 253, 255, 258, 259, 261, 262, 265, 266, 267, 270,
     272, 275 (file entity 'split-verseNNN')"
-  never_open: ["*validation*", "*test*", "*sub-gl*"]   # never downloaded or extracted; the adapter raises if a path like these is below its root
+  never_open: ["*validation*", "*Validation*", "*test*", "*Test*", "*sub-gl*"]   # never downloaded or extracted; the adapter raises if a file or folder name like these is below the raw dir (names only, before any volume is opened)
   level_names: {1: C1, 2: C2, 3: C3, 4: C4, 5: C5, 6: C6, 7: C7, 8: T1, 9: T2, 10: T3, 11: T4, 12: T5, 13: T6, 14: T7, 15: T8, 16: T9, 17: T10, 18: T11, 19: T12, 20: L1, 21: L2, 22: L3, 23: L4, 24: L5, 25: L6, 28: T13}   # README label list; any other mask value raises (26/27 sacrum/coccyx are documented as unlabelled)
   level_rule: "Levels follow the authors' rib-based rule (VerSe 2019 readme 'Labeling rules'; Liebl 2021: a vertebra with at least
     one rib > 38 mm is thoracic, free vertebrae below are lumbar, Castellvi III/IV transitional vertebrae fused with the sacrum are
@@ -211,10 +225,25 @@ adapter_args:
     only answerable from the image when the rendered run includes an anchor: C1/C2 at the skull base, or the sacrum under the last
     lumbar vertebra (spine_mets_ct_seg anchor_view_mm logic). Runs that contain T13 or L6 must show the whole thoracolumbar
     junction and the sacrum; runs without an anchor are skipped"
+  level_rule_applied: "As implemented (verse.py): top anchor = C1 labelled with >= anchor_view_mm of scan above it; bottom
+    anchor = the caudal-most labelled level is the last lumbar vertebra (L5, or L6 when the series has L6) with >=
+    anchor_view_mm of scan below it (a series ending at L4 or L3 has none). A missing level splits a run (e.g. T12 absent in
+    the 11-thoracic series), T13 and L6 never count as missing. In a T13 series the run is split between T13 and L1, so T13
+    and the levels above it are shown only from C1 and L1-L5 only from the sacrum; any window or plane part holding L6 must
+    also hold T12, else it is skipped. Levels cut by the field of view are erased first (verse.fov_cuts)"
   ct_windows: [[400, 1800], [500, 2000], [300, 1500]]   # bone windows [center, width] HU, as spine_mets_ct_seg
+  anchor_view_mm: 25                # scan beyond C1 (skull base) or below the last lumbar vertebra (sacrum) for an anchor
+  window_max: 12                     # levels per anchored window (C1-T5 from the skull base, T6/T7-L5 from the sacrum)
+  max_aspect: 2.5                    # whole run in one image when its crop is at most this much taller than deep ...
+  max_column_aspect: 6.0             # ... and also when anchored windows leave levels uncovered and the run is at most this tall
+  min_part_levels: 3
+  sagittal_offsets_mm: [-5, 0, 5]
+  volume_margin_mm: 40
+  workers: 6                         # series processes (verse.MAX_WORKERS caps it; the node is shared)
   holdout_namespace: verse
-  near_dup_check: "long hash of the rendered mid-sagittal plane per series across the 118 training subjects; a pair below the
-    calibrated near-copy cutoff merges the two subjects' groups (split.notes)"
+  near_dup_check: "long hash of the bone-window mid-sagittal plane per series across the 118 training subjects; a pair of
+    different subjects within near_dup_max_dist merges their groups (split.notes)"
+  near_dup_max_dist: 0.2             # calibrated 2026-11-27 on all 131 training series (verse.mid_sagittal_thumb hashes): nearest-neighbour distances 0.383-0.469 (median 0.438), the closest pairs inspected are different patients, no pair below 0.38 (also within multi-series subjects); a re-released copy of a series hashes near 0. Result: 0 links
 size_gb: 18.506
 notes: "Multi-detector spine CT of 355 patients from TUM (Klinikum rechts der Isar) and imported external studies, 374 series in all
   (README: 'a large scale, multi-detector, multi-site, CT spine dataset consisting of 374 scans from 355 patients'); this entry uses
@@ -225,4 +254,7 @@ notes: "Multi-detector spine CT of 355 patients from TUM (Klinikum rechts der Is
   zips (the Glocker members are skipped at extraction; kept share measured on download). Source evidence: GMAI-MMBench lists VerSe
   2019 and VerSe 2020 among its sources (screener, batch 5 doc), SA-Med2D-20M and SAT-DS reuse it; MMBU does not name it ->
   possible_source. Hash-dedup every rendered plane against the reference sets before use (docs/compliance.md section 4); a hit drops
-  the whole subject."
+  the whole subject. Holdout, read MSV-ID with care (counted 2026-11-28 on the compact cache; no re-split): core's group hash under
+  holdout_namespace verse holds out 4 of 97 subject groups (verse104, verse403, verse408, verse581; 6 of 109 series), 38 of 536
+  records; levels C1-L6 have 6-25 holdout records each and T13 none. MSV-ID on this entry rests on 4 patients, so report it with
+  the group count or a confidence interval, not as a precise estimate."

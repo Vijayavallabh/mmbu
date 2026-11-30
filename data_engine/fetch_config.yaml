@@ -2002,12 +2002,30 @@ verse:
     # server from https://s3.bonescreen.de/public/VerSe-complete/. Only the two official TRAINING zips are refs
     # (dataset-verse19training.zip 6,991,481,921 bytes, dataset-verse20training.zip 11,514,076,813 bytes), plus
     # info_and_license.zip and the OSF grading CSV (a plain file). The validation and test zips of both editions are separate
-    # objects that are never fetched, so the first globs are a guard against any validation or test member. Licence exclusion:
+    # objects that are never fetched, so the first globs are a guard against any validation or test member (on the whole-file
+    # route; see below for the range route this group uses). Licence exclusion:
     # the 10 VerSe 2020 training scans taken from Glocker's spine dataset (sub-gl003, gl016, gl047, gl090, gl124, gl240, gl247,
     # gl295, gl364, gl453; upstream CC BY-NC-ND 4.0) are never written, whatever the spelling (sub-glNNN in the subject-based
     # release, GLNNN in the MICCAI format). Member names were not read at registration (whole-file fetch; the zips serve byte
     # ranges if a member-wise route is wanted later): check the extracted subject folders against the registry lists
     # (verse_vertebrae adapter_args.train_subjects). Each archive goes to its own folder (into_stem).
+    # Member review 2026-11-27 (central directories read by range requests, no member data; fetch_lists/verse_members.py):
+    # dataset-verse19training.zip = 400 files below dataset-verse19training/ (67 training subjects, 80 series, all on the
+    # registry list) + 400 macOS forks; dataset-verse20training.zip = 359 files below 'dataset-01training/' (51 TUM training
+    # subjects on the registry list, the 10 sub-gl* subjects = 40 files, 64 .DS_Store) + 262 macOS forks; no validation- or
+    # test-named member in either zip. The whole-file route ran at ~0.4 MB/s from this server while 64 MB range requests
+    # ran at ~9 MB/s, so the group switched to range_members: only the 527 listed members (per training series the CT,
+    # its JSON sidecar, the vertebra mask and the centroid JSON, plus the three licence files) are requested, so no byte of
+    # a Glocker scan is transferred and the zips are never stored. On this route data_engine.download hands
+    # fetchers.remote_zip_members the member list only, so the exclude globs below are NOT applied to the range fetch (they
+    # act only where whole archives are extracted: the whole-file and local routes). The second guards are:
+    # verse_members.build() refuses to write a list with a member that matches these globs,
+    # tests/test_verse_adapter.py test_committed_member_list_and_fetch_config checks the committed list against them, and
+    # the adapter raises when a name below the raw dir matches verse_vertebrae adapter_args.never_open (validation, test,
+    # sub-gl*).
+    include_from: "fetch_lists/verse_members.json"
+    range_members: true
+    range_workers: 4
     into_stem: true
     exclude: ["*validation*", "*Validation*", "*test*", "*Test*", "*sub-gl*", "*/gl[0-9][0-9][0-9]*", "gl[0-9][0-9][0-9]*",
               "*GL[0-9][0-9][0-9]*", "__MACOSX", "*/.DS_Store", ".DS_Store"]

@@ -70,20 +70,23 @@ split:
   use: [train]
   group_key: image
   notes: "The record and the article publish no split (the article reports accuracies without a reusable partition). No patient id
-    exists, so group = image, joined into near-duplicate clusters (1023-bit long hash, union-find at a cutoff calibrated on the
-    download: left and right knees of one radiograph, or repeated exposures, must not straddle core's holdout). Holdout by group
-    hash under the download_group key, default fraction. The two archives hold the same images (one copy per expert), so pairing
-    happens before grouping and each image is one record."
+    exists, so group = image, joined into near-duplicate clusters (phase correlation that tolerates shifts, re-crops, re-sizing,
+    mirroring and single-knee crops of two-knee frames, plus a 1023-bit long hash for re-windowed copies; union-find at cutoffs
+    calibrated on the download, adapter_args.poc / near_dup_max_dist: copies of one radiograph, or one knee of a two-knee
+    frame, must not straddle core's holdout). A cluster under two grades is dropped, a one-grade cluster keeps one record.
+    Holdout by group hash under the download_group key, default fraction. The two archives hold the same images (one copy per
+    expert), so pairing happens before grouping and each image is one record."
 tasks:
   - type: ungrounded_classification
-    label_source: "KL grade of the image in MedicalExpert-I.rar and in MedicalExpert-II.rar (expected: grade folders per archive;
-      verified on download), kept when both agree (adapter_args.label_rule)"
+    label_source: "KL grade folder of the image in MedicalExpert-I.rar and in MedicalExpert-II.rar (verified 2026-11-27: one folder
+      per grade in each archive, 0Normal ... 4Severe), kept when every copy in both archives carries one grade
+      (adapter_args.label_rule)"
 labels:
-  - {native: "0", target: "Kellgren-Lawrence grade 0", renderings: ["Kellgren-Lawrence grade 0", "KL grade 0", "normal"], synonyms: ["KL 0", "KLG 0", "no osteoarthritis"], field: "agreed grade 0; expert I 514, expert II 503 images", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade0 (Normal OA)') and Table 2 ('Normal(G-0) 514 503'); Mendeley t9ndx37v5h description ('labelled as per Kellgren and Lawrence grades by 2 medical experts'); native string to be verified against the archive folder names"}
-  - {native: "1", target: "Kellgren-Lawrence grade 1", renderings: ["Kellgren-Lawrence grade 1", "KL grade 1", "doubtful"], synonyms: ["KL 1", "KLG 1"], field: "agreed grade 1; expert I 477, expert II 488 images", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade1 (Doubtful OA)') and Table 2 ('Doubtful(G-1) 477 488')"}
-  - {native: "2", target: "Kellgren-Lawrence grade 2", renderings: ["Kellgren-Lawrence grade 2", "KL grade 2", "mild"], synonyms: ["KL 2", "KLG 2"], field: "agreed grade 2; 232 images for both experts", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade2 (Mild OA)') and Table 2 ('Mild(G-2) 232 232')"}
-  - {native: "3", target: "Kellgren-Lawrence grade 3", renderings: ["Kellgren-Lawrence grade 3", "KL grade 3", "moderate"], synonyms: ["KL 3", "KLG 3"], field: "agreed grade 3; 221 images for both experts", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade3 (Moderate OA)') and Table 2 ('Moderate(G-3) 221 221')"}
-  - {native: "4", target: "Kellgren-Lawrence grade 4", renderings: ["Kellgren-Lawrence grade 4", "KL grade 4", "severe"], synonyms: ["KL 4", "KLG 4"], field: "agreed grade 4; 206 images for both experts", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade4 (Severe OA)') and Table 2 ('Severe(G-4) 206 206')"}
+  - {native: "0", target: "Kellgren-Lawrence grade 0", renderings: ["Kellgren-Lawrence grade 0", "KL grade 0", "normal"], synonyms: ["KL 0", "KLG 0", "no osteoarthritis"], field: "agreed grade 0 (folder '0Normal'); expert I 514, expert II 503 files; 469 agreed images, 242 records (one per near-duplicate cluster, 2026-11-29)", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade0 (Normal OA)') and Table 2 ('Normal(G-0) 514 503'); Mendeley t9ndx37v5h description ('labelled as per Kellgren and Lawrence grades by 2 medical experts'); folder name '0Normal' in both archives (verified 2026-11-27)"}
+  - {native: "1", target: "Kellgren-Lawrence grade 1", renderings: ["Kellgren-Lawrence grade 1", "KL grade 1", "doubtful"], synonyms: ["KL 1", "KLG 1"], field: "agreed grade 1 (folder '1Doubtful'); expert I 477, expert II 488 files; 469 agreed images, 249 records (one per near-duplicate cluster, 2026-11-29)", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade1 (Doubtful OA)') and Table 2 ('Doubtful(G-1) 477 488'); folder name '1Doubtful' (verified 2026-11-27)"}
+  - {native: "2", target: "Kellgren-Lawrence grade 2", renderings: ["Kellgren-Lawrence grade 2", "KL grade 2", "mild"], synonyms: ["KL 2", "KLG 2"], field: "agreed grade 2 (folder '2Mild'); 232 files for both experts; 219 agreed images, 41 records (one per near-duplicate cluster, 2026-11-29)", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade2 (Mild OA)') and Table 2 ('Mild(G-2) 232 232'); folder name '2Mild' (verified 2026-11-27)"}
+  - {native: "3", target: "Kellgren-Lawrence grade 3", renderings: ["Kellgren-Lawrence grade 3", "KL grade 3", "moderate"], synonyms: ["KL 3", "KLG 3"], field: "agreed grade 3 (folder '3Moderate'); 221 files for both experts; 203 agreed images, 18 records (one per near-duplicate cluster, 2026-11-29)", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade3 (Moderate OA)') and Table 2 ('Moderate(G-3) 221 221'); folder name '3Moderate' (verified 2026-11-27)"}
+  - {native: "4", target: "Kellgren-Lawrence grade 4", renderings: ["Kellgren-Lawrence grade 4", "KL grade 4", "severe"], synonyms: ["KL 4", "KLG 4"], field: "agreed grade 4 (folder '4Severe'); 206 files for both experts; 206 agreed images, 118 records (one per near-duplicate cluster, 2026-11-29)", provenance: "doi:10.35940/ijitee.L3011.1081219 Table 1 ('Grade4 (Severe OA)') and Table 2 ('Severe(G-4) 206 206'); folder name '4Severe' (verified 2026-11-27)"}
 question:
   options_name: "Kellgren-Lawrence grade"
   context: "A plain radiograph of the human knee joint"
@@ -103,17 +106,68 @@ metadata:
     collected from different hospitals', 'annotated by two different orthopedic surgeons'); domain orthopedics / rheumatology
     (screener 'Orthopedics / Rheumatology') and radiology; body part 'knee' is in Fig. 3d of arXiv 2606.06696. Field values from the
     taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/digital_knee_xray.py (module = download_group): pairs the two experts' copies and keeps agreed grades
+adapter: custom                      # data_engine/adapters/custom/digital_knee_xray.py (module = download_group): pairs the two experts' copies and keeps agreed grades
 adapter_args:
-  status: "PROPOSED: verify on download (archive layout, grade folder names, image format and size, pairing between the two
-    archives, agreement table)"
+  status: "WRITTEN 2026-11-27, regrouped 2026-11-29 after the audit, 11 reviewed drops 2026-11-30 (657 records: 608 train / 49
+    holdout; before the reviewed drops 668 records, one per near-duplicate cluster: KL 0 242, 1 249, 2 41, 3 18, 4 118;
+    619 train / 49 holdout by core's group hash; 3,300 files = 1,579 images (71 extra copies per archive);
+    agreement 1,566 of 1,579 images (99.2%): 10 dropped where expert I says 0 and expert II 1, 3 dropped whose copies inside one
+    archive carry grades 0 and 1; clusters from phase-correlation links (adapter_args.poc, 3,721 links at >= 0.35 over all
+    1,225,395 pairs: shifted, re-cropped, stretched, mirrored and half-of-bilateral copies) and long-hash links (268, all also
+    phase-correlation links): 236 clusters of several images (largest 48); 66 clusters with two agreed grades dropped whole
+    (372 records; 16 of these clusters hold a two-knee frame); 170 one-grade clusters reduced to their first image by file name
+    (526 extra copies dropped). Of the 2026-11-27 build's 103 one-grade groups of re-windowed copies, 78 sit inside one kept
+    cluster, 21 inside conflict clusters and 4 split, because their long-hash links at 0.28-0.32 join different knees. That
+    build kept 1,536 records in 1,369 groups and missed the shifted, cropped, stretched and mirrored copies.
+    data_engine/adapters/custom/digital_knee_xray.py, poc_groups.py, tests/test_digital_knee_xray_adapter.py,
+    tests/test_poc_groups.py)"
+  reviewed_drops:                    # 2026-11-30 coordinator, from the independent check of d54ff58 (pairs viewed; SIFT inliers, band-passed
+                                     # ZNCC 0.955-0.999): SevereG4 (65) is a crop of the KL3 two-knee frame ModerateG3 (181); DoubtfulG1 (189) and
+                                     # ModerateG3 (132) are one radiograph (mirrored, stretched ~2.2x); NormalG0 (457) / (227) have copies expert II
+                                     # graded 1; six same-grade pairs keep their lower file number: (107)/(130), (294)/(309), (55)/(183),
+                                     # (299)/(470), (281)/(410), (206)/(253)
+    "MedicalExpert-I/MedicalExpert-I/4Severe/SevereG4 (65).png": two_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (189).png": two_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/3Moderate/ModerateG3 (132).png": two_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (457).png": expert_ii_grades_copy_differently
+    "MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (227).png": expert_ii_grades_copy_differently
+    "MedicalExpert-I/MedicalExpert-I/4Severe/SevereG4 (130).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (309).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/2Mild/MildG2 (183).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (470).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (410).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (253).png": same_grade_copy
   archives: {expert_1: MedicalExpert-I.rar, expert_2: MedicalExpert-II.rar}   # each extracted into its own folder (fetch_config digital_knee_xray.extract.into_stem): identical member names would otherwise overwrite each other
-  label_rule: agreement              # record only when expert_1 grade == expert_2 grade; disagreements dropped and counted
-  pair_by: "file name, else sha256 of the image bytes"
+  label_rule: agreement              # record only when every copy of the image in both archives carries one grade; disagreements dropped and counted
+  pair_by: "decoded pixels (sha1 of mode, size and pixel bytes). Verified 2026-11-27: file names cannot pair the archives (each
+    name carries its folder's grade, and 473 images that both experts graded alike sit under other numbers in the two archives);
+    the archives hold the same multiset of files byte for byte, and 71 images per archive occur more than once (byte-identical
+    or re-encoded copies), so one decoded pixel array is one image (1,579 images)"
   expected_counts:                   # IJITEE 2019 Table 2, images per grade per expert; a different total (1,650 each) raises
     expert_1: {"0": 514, "1": 477, "2": 232, "3": 221, "4": 206}
     expert_2: {"0": 503, "1": 488, "2": 232, "3": 221, "4": 206}
-  grade_values: {"0": "0", "1": "1", "2": "2", "3": "3", "4": "4"}   # archive folder name -> native; fill in the verified folder names
+  grade_values: {"0Normal": "0", "1Doubtful": "1", "2Mild": "2", "3Moderate": "3", "4Severe": "4"}   # archive folder name -> native (verified 2026-11-27 in both archives; file names <Normal|Doubtful|Mild|Moderate|Severe>G<k> (<n>).png repeat the grade)
+  near_dup_max_dist: 0.25            # long-hash link (re-windowed copies, same geometry). Was 0.32; re-checked 2026-11-29 against the phase-correlation score: all 271 long-hash pairs at <= 0.28 score >= 0.545; of the 37 at 0.28-0.32, 20 score >= 0.50 and 17 (0.281-0.317) score below 0.25 and show different knees of the same projection on pair sheets, so 0.25 keeps only confirmed copies (it adds no link beyond poc today)
+  poc:                               # phase-correlation link (data_engine/adapters/custom/poc_groups.py): shifted, re-cropped, re-sized, mirrored and half-of-bilateral copies, which the long hash misses (audit 2026-11-28)
+    min_score: 0.35                  # link cutoff, set 2026-11-29 on pair sheets of the DECISIVE pairs under this grid (pairs whose images lie in different clusters of the next stricter cutoff), one row per distinct cluster merge: all 26 merges at 0.45-0.50 and all 14 at 0.40-0.45 show one radiograph; at 0.35-0.40, 5 of 6 do and the lowest (0.355, two grade-0 clusters, same side of the holdout) is unsure; 11 of the 13 at 0.30-0.35 show different knees of similar shape (2 copies found by the 2026-11-30 check, handled by reviewed_drops); 0.25-0.30 is the noise tail (pairs per 0.01 bin: 754 at 0.25, 9-24 in the 0.30-0.37 valley, rising again from 0.38). Records per cutoff: 652 at 0.30, 668 at 0.35, 674 at 0.40, 691 at 0.45
+    width: 128                       # stage-2 thumbnail (autocontrasted, 1st-99th percentile), aspect not kept
+    height: 64
+    max_shift: 16                    # +- thumbnail px
+    split_ratio: 2.4                 # an image wider than 2.4 x its height (the 640 x 161 bilateral frames) also gives its two halves as views
+    mirror: true                     # queries also mirrored left-right: the release holds mirrored copies
+    coarse_width: 64                 # stage 1 (every pair, both directions): small thumbnails
+    coarse_height: 32
+    coarse_max_shift: 8
+    coarse_zoom_x: [0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5]
+    coarse_zoom_y: [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2]
+    candidate_min: 0.3               # coarse score (better direction) that sends a pair to stage 2
+    top_k: 3                         # stage 2 refines around each direction's 3 best coarse zooms
+    refine_radius: 0.1
+    refine_step: 0.05
+    floor: 0.25                      # stage-2 scores kept in the cache (<raw>/_derived/poc_pairs.json)
+  drop_conflicting_near_dups: true   # a near-duplicate cluster whose records carry different agreed grades shows one radiograph (or one knee) under two grades: all its records are dropped
+  one_record_per_cluster: true       # a one-grade cluster keeps its first member by file name (sorted relpath; all members sit in one grade folder), so one radiograph is not over-weighted
+  workers: 6                         # hashing processes and scoring threads (longhash_groups / poc_groups MAX_WORKERS cap it)
   holdout_namespace: null            # no other registry entry holds these images (checked 2026-11-27: no Mendeley t9ndx37v5h or Rani Channamma entry)
 size_gb: 0.122
 notes: "1,650 knee radiographs from Indian hospitals and diagnostic centres (PROTEC PRS 500E), graded KL 0-4 by two orthopaedic
@@ -122,4 +176,13 @@ notes: "1,650 knee radiographs from Indian hospitals and diagnostic centres (PRO
   OAI-derived Chen knee X-ray set (GMAI-MMBench, OmniMedVQA, Med-MAT) is excluded because OAI forbids third-party
   redistribution. This set uses the same KL vocabulary. Source evidence: Med-MAT lists it (#49) and a Kaggle mirror exists (not
   used); MMBU does not name it -> possible_source. Hash-dedup against all reference sets before use (docs/compliance.md section 4),
-  in particular against the knee images of GMAI-MMBench."
+  in particular against the knee images of GMAI-MMBench. Holdout, read MSV-ID with care (counted 2026-11-30 on the compact cache
+  of the 2026-11-29 regrouping; no re-split beyond it): core's group hash holds out 49 of 668 cluster groups, one record each
+  (KL 0 19, 1 12, 2 4, 3 3, 4 11; train 619: KL 0 223, 1 237, 2 37, 3 15, 4 107). No holdout record is a copy of a train record
+  within the matcher's reach: an exhaustive phase-correlation scan of all 30,331 holdout x train record pairs (no candidate gate;
+  zoom_x 0.55-1.60 x zoom_y 0.45-1.30 in steps of 0.05, +-16 px, both directions, mirrored queries, halves of two-knee frames)
+  scores at most 0.27, below the 0.35 link cutoff, and its eight best pairs show different knees; with the reference also rotated
+  by +-2 to +-8 degrees (step 2; zoom step 0.1) it scores at most 0.29, and its four best pairs show different knees. Repeat
+  exposures of one knee and the two knees of one patient cannot be told apart from different patients (no patient id is
+  released), and KL 2 and 3 have only 4 and 3 holdout items, so report MSV-ID on this entry with the group count or a confidence
+  interval."
