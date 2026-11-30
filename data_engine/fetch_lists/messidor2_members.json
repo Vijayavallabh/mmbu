@@ -1,0 +1,10 @@
+{
+"group": "messidor2",
+"source": "raw/messidor2/_downloads/Messidor2.zip (the ADCIS Messidor-2 release as uploaded to jvv7/mmbu-user @ 79003c32; 2,455,224,292 bytes, sha256 3f33907a0d42a399c5e734b6ededb5df7bb334c5d8b401bdea294718305c7638)",
+"archive_bytes": 2455224292,
+"archive_members": 5,
+"rule": "write only the image pairing CSV; Messidor2/IMAGES.zip.001-.004 (one zip in four byte parts) are not skipped material: they stay in the archive and data_engine.adapters.custom.messidor2 reads the 1,748 images in place, so the shared raw staging budget never holds them twice",
+"counts": {"members": 1, "kept_in_archive_read_in_place": 4},
+"n_members": 1,
+"members": ["Messidor2/messidor-2.csv"]
+}

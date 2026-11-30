@@ -148,6 +148,20 @@ corn_pro:
     # CORN_Pro(<subset>)_0001..0448 train, _0449..0560 test). '*test*' skips exactly the 560 test-folder members (5 x 112;
     # no training name contains 'test'), so only the 2,240 training members (5 x 448) are written.
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+messidor2:
+  extract:
+    manual_reviewed: true
+    # ADCIS Messidor-2 release (form + e-mailed link; research and educational use only, no copy or redistribution).
+    # Messidor2.zip (2,455,224,292 bytes, sha256 3f33907a...7638) placed from the user's HF mirror jvv7/mmbu-user @ 79003c32
+    # on 2026-11-30 (workflow build:eye4). Reviewed 2026-11-30 against Messidor2.zip.members.txt: 5 STORED members,
+    # Messidor2/IMAGES.zip.001-.003 (734,003,200 bytes each) and .004 (253,175,547 bytes), one zip cut into four byte parts,
+    # and Messidor2/messidor-2.csv (38,423 bytes, the image pairing). Messidor-2 has no official split, so no member is test
+    # material. include_from writes ONLY the pairing CSV: the four parts are not skipped material, they stay in the archive
+    # and data_engine.adapters.custom.messidor2 reads the images in place (a seekable view of the parts' bytes inside
+    # Messidor2.zip), so the 2.5 GB are never staged twice under the shared raw budget. The grades come from the entry's
+    # kaggle ref. The entry's ledger row is pending (human approval stamp), so --local refuses this group until then.
+    include_from: "fetch_lists/messidor2_members.json"
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
 lld_mmri:
   # HF wanglab/LLD-MMRI-MedSAM2 @ b7e8da56 holds all 498 patients (images/<case>_<k>_<phase>_0000.nii.gz and
   # labels/<case>_<k>_<phase>.nii.gz; <case> = MR<digits> or MR-<digits>) with no split marker. Only the 316 patients on

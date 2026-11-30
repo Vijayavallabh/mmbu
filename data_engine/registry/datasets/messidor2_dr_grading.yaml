@@ -1,0 +1,224 @@
+# Messidor-2 (LaTIM, INSERM UMR1101 Brest; distributed by ADCIS): 874 diabetic retinopathy screening examinations, each two
+# macula-centred colour fundus photographs (one per eye) = 1,748 images. Messidor-Original part: the 529 image pairs of the
+# Messidor database (3 French ophthalmology departments); Messidor-Extension part: 345 examinations from Brest University
+# Hospital. The release ships no labels ('It does not contain annotations such as a diabetic retinopathy "ground truth"'), so
+# the DR grade comes from Google's adjudicated reference standard (Krause et al., Ophthalmology 2018), which the authors
+# released as the Kaggle dataset google-brain/messidor2-dr-grades under CC0-1.0. One label space (ICDR 5-point DR grade).
+# Registered 2026-11-30 (workflow build:eye4, round-4 intake) from primary sources read that day: the ADCIS Messidor-2 and
+# Messidor pages, the Kaggle API metadata of google-brain/messidor2-dr-grades and Krause et al. (arXiv 1710.01711 v3).
+# Approval: the user approved Messidor-2 with its research-and-education-only terms on 2026-11-30 ('approve all' for the 06:20
+# ophthalmology candidate list; docs/manual_downloads_round4_2026-11-30.md section B), and the re-read of that day matched
+# those terms. The ledger row is generated PENDING: since 2026-11-30 approvals of new rows are stamped by the human approver
+# (tools/stamp_ledger_rows.py on registry-v1, commit 8f12658), not by an agent. Until then nothing is fetched or built.
+id: messidor2_dr_grading
+name: "Messidor-2 - diabetic retinopathy severity grade of macula-centred fundus photographs (Google adjudicated grades)"
+version: "Messidor-2 as distributed by ADCIS (https://www.adcis.net/en/third-party/messidor2/): Messidor2.zip (2,455,224,292
+  bytes, sha256 3f33907a...7638) received 2026-11-30; grades: Kaggle google-brain/messidor2-dr-grades version 1 (2018-07-02,
+  'Initial release'; messidor_data.csv 48,083 bytes, messidor_readme.txt 1,881 bytes)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.adcis.net/en/third-party/messidor2/
+  paper: https://doi.org/10.5566/ias.1155            # Decencière et al. 2014, the database paper the ADCIS page asks to cite (with Abràmoff et al. 2013); grades: Krause et al. 2018, doi:10.1016/j.ophtha.2018.01.034
+  download_group: messidor2
+  download:
+    - method: manual
+      ref: https://www.adcis.net/en/third-party/messidor2/
+      filename: Messidor2.zip
+      bytes: 2455224292
+      sha256: 3f33907a0d42a399c5e734b6ededb5df7bb334c5d8b401bdea294718305c7638
+      size_gb: 2.455
+      note: "HUMAN STEP (done 2026-11-30): the ADCIS page's form ('Fill in this form to receive a personal access link by e-mail. The
+        link gives access to the download page for 7 days'; name, e-mail, organisation, country, intended use, and 'I have read
+        and agree to the terms of the license agreement'). A teammate downloaded the release and uploaded it, re-zipped as
+        Messidor2.zip, to the user's HF dataset repo jvv7/mmbu-user (public at placement: redistribution is prohibited, see
+        license.needs_human). The build:eye4 builder placed it from revision 79003c32 into raw/messidor2/_downloads/ on 2026-11-30
+        11:24 (guards: assert_allowed_hf_repo, assert_dataset_not_excluded, assert_dataset_approved, assert_not_quarantined; bytes
+        and sha256 = the repo listing's LFS sha256); ADCIS publishes no checksum, so the sha256 here is the one computed at
+        placement. That placement ran while the ledger row carried this workflow's own approval stamp; the stamp was withdrawn
+        the same day (the row is pending for the human approver) and the file waits in _downloads, listed but never extracted.
+        Holds Messidor2/IMAGES.zip.001-.004 (one zip cut into four byte parts, read in place by the adapter) and
+        Messidor2/messidor-2.csv (image pairing, the only member --local writes). Never use a re-host or mirror
+        (configs/denylist.yaml lists sngsfydy/Messidor2)."
+    - method: kaggle
+      ref: google-brain/messidor2-dr-grades/1
+      size_gb: 0.00005
+      note: "Google's adjudicated grades (Krause et al. 2018, footnote 1: 'We have released our adjudicated grades on the
+        Messidor-2 dataset at https://www.kaggle.com/google-brain/messidor2-dr-grades'), owner Google Brain, creator Dale Webster,
+        version 1 = the only version (2018-07-02), licence CC0-1.0. Files: messidor_data.csv (48,083 bytes) and
+        messidor_readme.txt (1,881 bytes), 49,964 bytes in all. Fetched by data_engine.fetchers.kaggle_fetch with the team token
+        (a Kaggle dataset, no rules acceptance) into raw/messidor2/_fetch/kaggle/. Not fetched yet (row pending)."
+    - method: http
+      ref: https://www.kaggle.com/datasets/google-brain/messidor2-dr-grades
+      optional: true
+      note: "documentation only, never fetched (optional): the grades' dataset page. It puts www.kaggle.com on this entry's host
+        allowlist, which the kaggle ref above needs (data_engine.download checks https://www.kaggle.com/datasets/<ref> with
+        ledger.assert_download_allowed)."
+license:
+  terms: "Images: 'Messidor-2 can be used, free of charge, for research and educational purposes. Copy, redistribution, and any
+    unauthorized commercial use are prohibited. Any publication relying on this dataset must acknowledge the LaTIM laboratory and
+    the Messidor program partners.' (ADCIS Messidor-2 page, 'Using the database'; the same terms are the download form's licence
+    agreement). Grades: CC0-1.0 (Kaggle google-brain/messidor2-dr-grades)"
+  url: https://www.adcis.net/en/third-party/messidor2/
+  evidence: "https://www.adcis.net/en/third-party/messidor2/ (read 2026-11-30, HTTP 200) - 'Using the database: Messidor-2 can be
+    used, free of charge, for research and educational purposes. Copy, redistribution, and any unauthorized commercial use are
+    prohibited. Any publication relying on this dataset must acknowledge the LaTIM laboratory and the Messidor program partners.';
+    form section 'Read the license agreement: The data included in this database can be used, free of charge, for research and
+    educational purposes. Copy, redistribution, and any unauthorized commercial use are prohibited.' with the checkbox 'I have read
+    and agree to the terms of the license agreement.'; acknowledgement text 'Kindly provided by the Messidor program partners (see
+    https://www.adcis.net/en/third-party/messidor/).' plus the papers of Decencière et al. 2014 and Abràmoff et al. 2013; dataset
+    description - 'The Messidor-2 dataset is a collection of Diabetic Retinopathy (DR) examinations, each consisting of two
+    macula-centered eye fundus images (one per eye).', 'Messidor-Original consists of all image pairs from the original Messidor
+    dataset, that is 529 examinations (1058 images, saved in PNG format).', 'Messidor-Extension contains 345 examinations (690
+    images, in JPG format).', 'Overall, Messidor-2 contains 874 examinations (1748 images). The dataset comes with a spreadsheet
+    containing image pairing. It does not contain annotations such as a diabetic retinopathy \"ground truth\". However, some
+    third-parties proposed such annotations, but these are independent from the official Messidor-2 database'. The introduction
+    adds 'If you are a researcher working in an academic institution, you are more than welcomed to download the database, use it,
+    and spread the name of Messidor among your community.': a welcome, not a condition (the licence text names research and
+    educational purposes, not institutions). The page of the original Messidor database (https://www.adcis.net/en/third-party/
+    messidor/, read 2026-11-30) adds for that database: 'the use of this database is restricted to individuals or organizations
+    that obtained the database directly from this website' (the team obtained Messidor-2 directly from the ADCIS form).
+    https://www.kaggle.com/api/v1/datasets/view/google-brain/messidor2-dr-grades and .../metadata/... (read 2026-11-30 with the
+    team token) - title 'MESSIDOR-2 DR Grades', subtitle 'Adjudicated DR Severity, DME, and Gradability for the MESSIDOR-2 fundus
+    dataset', ownerName 'Google Brain', creatorName 'Dale Webster', licenseName 'CC0: Public Domain' (licenses [CC0-1.0]),
+    currentVersionNumber 1 (2018-07-02, 'Initial release'), description 'The grades were adjudicated by a panel of three Retina
+    Specialists.'; Krause J et al., arXiv 1710.01711 v3 (3 Jul 2018) = Ophthalmology 125(8):1264-1272 (2018), footnote 1 - 'We
+    have released our adjudicated grades on the Messidor-2 dataset at https://www.kaggle.com/google-brain/messidor2-dr-grades.'"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Kindly provided by the Messidor program partners (see https://www.adcis.net/en/third-party/messidor/); LaTIM laboratory
+    (INSERM UMR1101, Brest). Decencière E et al. Feedback on a publicly distributed image database: the Messidor database. Image
+    Analysis & Stereology 33(3):231-234 (2014), doi:10.5566/ias.1155; Abràmoff MD, Folk JC, Han DP, Walker JD, Williams DF, Russell
+    SR, Massin P, Cochener B, Gain P, Tang L, Lamard M, Moga DC, Quellec G, Niemeijer M. Automated analysis of retinal images for
+    detection of referable diabetic retinopathy. JAMA Ophthalmol 131(3):351-357 (2013), doi:10.1001/jamaophthalmol.2013.1743.
+    Grades: Krause J, Gulshan V, Rahimy E, Karth P, Widner K, Corrado GS, Peng L, Webster DR. Grader variability and the importance
+    of reference standards for evaluating machine learning models for diabetic retinopathy. Ophthalmology 125(8):1264-1272 (2018),
+    doi:10.1016/j.ophtha.2018.01.034 (Kaggle google-brain/messidor2-dr-grades, CC0-1.0)"
+  generator: null                    # grades adjudicated by a panel of three retina specialists (Kaggle description; Krause et al. section 2.1)
+  needs_human: "(1) APPROVAL STAMP PENDING: the user approved Messidor-2 on 2026-11-30 ('approve all' for the 06:20 candidate list,
+    which named it as research-and-education-only; docs/manual_downloads_round4_2026-11-30.md section B) and the primary-source
+    re-read of 2026-11-30 matched those terms (evidence). New ledger rows are stamped by the human approver: uv run python
+    tools/stamp_ledger_rows.py --ids messidor2_dr_grading --by Vijayavallabh --note '<basis>' --write (registry-v1). Reading
+    recorded for that decision: tier B (research and educational purposes, no commercial use; the registry's reading for the same
+    wording in cvc_clinicdb, kvasir_seg and kvasir_v2); the no-copy/no-redistribution clause binds the data, so raw files, caches
+    and renders stay under /home/prachh/work/mmbu/ and are never shared, and released weights are not a copy of the data (the
+    batch-4 item 6a reading for LLD-MMRI). Disclose in the data inventory with the acknowledgement text above. (2) ROUTE: the
+    release passed through the user's HF dataset repo jvv7/mmbu-user, which was public at placement (2026-11-30); the licence
+    prohibits redistribution, so the repo should be made private or the file removed from it. (3) After the stamp, the build is
+    mechanical (adapter_args.status lists the steps)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: examination
+  notes: "No official split: the ADCIS page describes none, and Krause et al. used Messidor-2 in their development data (section
+    2.1: the adjudicated images formed the 'tune' set), not as a split benchmark. Group = examination (one pairing row: the two
+    eyes of one visit), merged with every examination that shares a pixel-identical copy or a confirmed repeat visit of the same
+    retina (adapter_args.pixel_copies, same_retina). The release names no patients, and the 2026-11-30 check found repeat visits
+    of one retina across examinations (also across Messidor-Original and Messidor-Extension) that a copy check cannot find
+    completely, so the entry is overlap-prone: holdout_frac 0, every record trains, and the groups serve the whole-group
+    reference dedup."
+tasks:
+  - type: ungrounded_classification
+    label_source: "Google's adjudicated DR grade (ICDR 5-point scale) per image, messidor_data.csv of Kaggle
+      google-brain/messidor2-dr-grades v1; images the panel judged ungradable carry no grade and yield no record"
+labels:
+  - native: "No DR"
+    target: "no diabetic retinopathy"
+    renderings: ["no diabetic retinopathy", "no apparent retinopathy"]
+    synonyms: ["no DR", "no apparent diabetic retinopathy"]
+    provenance: "Krause et al. 2018 (arXiv 1710.01711 v3) section 1 - the ICDR scale 'consists of a 5-point grade for DR: no, mild,
+      moderate, severe, and proliferative'; grade 0 in messidor_data.csv"
+  - native: "Mild"
+    target: "mild non-proliferative diabetic retinopathy"
+    renderings: ["mild NPDR", "mild nonproliferative diabetic retinopathy"]
+    synonyms: ["mild diabetic retinopathy"]
+    provenance: "Krause et al. 2018 section 1 (ICDR 'mild'); grade 1 in messidor_data.csv"
+  - native: "Moderate"
+    target: "moderate non-proliferative diabetic retinopathy"
+    renderings: ["moderate NPDR", "moderate nonproliferative diabetic retinopathy"]
+    synonyms: ["moderate diabetic retinopathy"]
+    provenance: "Krause et al. 2018 section 1 (ICDR 'moderate'); grade 2 in messidor_data.csv"
+  - native: "Severe"
+    target: "severe non-proliferative diabetic retinopathy"
+    renderings: ["severe NPDR", "severe nonproliferative diabetic retinopathy"]
+    synonyms: ["severe diabetic retinopathy"]
+    provenance: "Krause et al. 2018 section 1 (ICDR 'severe'); grade 3 in messidor_data.csv"
+  - native: "Proliferative"
+    target: "proliferative diabetic retinopathy"
+    renderings: ["PDR", "proliferative DR"]
+    synonyms: []
+    provenance: "Krause et al. 2018 section 1 (ICDR 'proliferative'); grade 4 in messidor_data.csv"
+question:
+  options_name: "diabetic retinopathy severity grade"
+  context: "A macula-centred colour fundus photograph of the human retina taken with a 45-degree field-of-view non-mydriatic fundus
+    camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://www.adcis.net/en/third-party/messidor2/ ('two macula-centered eye fundus images (one per eye)';
+    Messidor-Extension 'imaged, without pharmacological dilation, using a Topcon TRC NW6 non-mydriatic fundus camera with a 45
+    degree field of view') + https://www.adcis.net/en/third-party/messidor/ (Messidor-Original: 'a color video 3CCD camera mounted on
+    a Topcon TRC NW6 non-mydriatic retinograph with a 45 degree field of view'; '800 images were acquired with pupil dilation ...
+    and 400 without dilation', so the context names no dilation state) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/messidor2.py (module = download_group)
+adapter_args:
+  status: "REGISTERED 2026-11-30, NOT BUILT: ledger row pending the human approval stamp (license.needs_human). Done: member
+    review of Messidor2.zip, layout and image check in place (counts below), pixel-copy and repeat-visit check, cross-entry copy
+    check, adapter data_engine/adapters/custom/messidor2.py with tests/test_messidor2_adapter.py on a synthetic release. After the
+    stamp: (1) uv run python -m data_engine.download messidor2_dr_grading (kaggle grades into _fetch/kaggle/; the manual ref is
+    logged as a human action, as for every manual-drop group); (2) uv run python -m data_engine.download --local
+    messidor2_dr_grading (re-hashes Messidor2.zip, writes only Messidor2/messidor-2.csv, .done); (3) check that
+    messidor_data.csv has the grade_columns below and one row per image (the adapter raises otherwise); (4) uv run python -m
+    data_engine.compact messidor2_dr_grading --workers 6, then --verify; (5) uv run python -m data_engine.adapters.check
+    messidor2_dr_grading --sheet (look at the sheet); (6) uv run python -m data_engine.compact --release-raw messidor2"
+  archive: _downloads/Messidor2.zip
+  archive_bytes: 2455224292
+  image_parts: [Messidor2/IMAGES.zip.001, Messidor2/IMAGES.zip.002, Messidor2/IMAGES.zip.003, Messidor2/IMAGES.zip.004]   # not "parts": core reserves that key for adapter passes
+  inner_root: IMAGES/
+  pairing: Messidor2/messidor-2.csv       # extracted by data_engine.download --local (fetch_config messidor2.extract.include_from)
+  grades: _fetch/kaggle/messidor_data.csv
+  grade_columns: {image: image_id, grade: adjudicated_dr_grade, gradable: adjudicated_gradable}
+  label_codes: {0: "No DR", 1: "Mild", 2: "Moderate", 3: "Severe", 4: "Proliferative"}
+  expected_counts: {images: 1748, exams: 874, png: 1058, jpg: 690}
+  layout: "measured 2026-11-30 in place: the four parts are STORED members of Messidor2.zip and concatenate to one zip (first
+    bytes a local header; end record disk 0, 1,749 entries): IMAGES/ plus 1,748 images, 1,058 PNG (stored; 528 at 1440 x 960,
+    372 at 2240 x 1488, 158 at 2304 x 1536; departments 0100 / 0200 / 0400 = 372 / 398 / 288 images) and 690 JPEG (deflated;
+    244 at 2240 x 1488, 446 at 2304 x 1536), all 8-bit RGB. messidor-2.csv: 'left;right ' + 874 CRLF rows, every image once,
+    no row mixes a PNG and a JPEG"
+  pixel_copies:                       # pixel-identical (files differ outside the pixels); all four pairs are in the Messidor errata of 16 August 2017 ('13 duplicate image pairs' in Base33)
+    - ["20051202_54547_0400_PP.png", "20051202_55498_0400_PP.png"]   # examinations 20051202_54555 and 20051202_55484 hold the same two images
+    - ["20051202_54555_0400_PP.png", "20051202_55484_0400_PP.png"]
+    - ["20051202_54611_0400_PP.png", "20051202_55562_0400_PP.png"]   # examinations 20051202_54744 and 20051202_55582 hold the same two images
+    - ["20051202_54744_0400_PP.png", "20051202_55582_0400_PP.png"]
+  same_retina:                        # one retina at two visits: fundus detail NCC 0.40-0.62, each pair confirmed by eye (lower-scoring repeat visits may exist: not hunted, holdout_frac 0)
+    - ["20051110_38313_0400_PP.png", "IM000850.JPG"]   # 0.62
+    - ["20051212_38076_0400_PP.png", "IM000827.JPG"]   # 0.58
+    - ["IM000473.JPG", "IM003687.JPG"]                 # 0.53 (the left eyes of the same two examinations match too, 0.51)
+    - ["20051130_53586_0400_PP.png", "IM000249.JPG"]   # 0.53 (right eyes of the same two examinations 0.52)
+    - ["20051201_37337_0400_PP.png", "IM001560.JPG"]   # 0.50
+    - ["IM002983.JPG", "IM002991.JPG"]                 # 0.46
+    - ["IM001138.JPG", "IM001758.JPG"]                 # 0.40
+  copy_check: "2026-11-30 (scratchpad build:eye4 detail_ncc.py; nothing image-derived kept): the repo's long DCT hash does not
+    separate fundus photographs (shared dark disc mask and illumination fall-off: Messidor-2's median nearest-neighbour distance
+    is 0.12, so the 0.24 copy cutoff matches nearly every image). A fundus detail correlation was used instead: green channel,
+    robust disc box, 256 px, masked high-pass (sigma 2), clipped, normalized cross-correlation. Simulated re-hosts score 0.65-1.0
+    (resize, JPEG 85-95, square pad, side crops, gamma); mirrored and different images about 0. Within Messidor-2: the 4 pixel
+    copies at 1.0, then nine image pairs of the seven repeat visits linked above (0.40-0.62, confirmed by eye), then every other
+    pair below 0.40. Cross-entry
+    (compact caches of idrid_dr_grading, idrid_dme_grading, idrid_segmentation, deepdrid_dr_grading, deepdrid_overall_quality,
+    paraguay_dr_fundus, rfmid_v2, ddr_grading, ddr_lesions and fives_diagnosis; aptos2019 is not registered): highest score 0.15,
+    no copy, so no Messidor-2 image straddles another entry's train and holdout"
+  holdout_frac: 0                    # overlap-prone (repeat visits of one retina across examinations, no patient ids): every record trains, no MSV-ID items
+size_gb: 2.455
+notes: "1,748 fundus images in 874 examinations. The DR grade is the only label space registered; the same Kaggle CSV also carries
+  Google's adjudicated referable-DME and gradability calls (not registered). Expected records after the build: one per gradable
+  image, minus the collapsed or conflicting pixel copies (the pixel_copies pairs). Hash-dedup against the reference sets before
+  use (compliance section 4)."
