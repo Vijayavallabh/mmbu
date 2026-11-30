@@ -186,7 +186,9 @@ training_hold:                       # build_shards refuses an entry with a trai
     JPEG-encoded (about 60 KB each) while the CNsLCs test members average 176 KB (another encoding), and the CNsLCs test folder
     itself holds 12 byte-duplicate groups, so re-encoded copies of test images in the training folders cannot be ruled out without
     reading the test images. Lift after a user decision: hash the 224 official test images (images only) as a reference-only set
-    corn_pro_test, as for idrid_test and fpdb_test (build_shards then drops matching training records), or accept the residual risk."
+    corn_pro_test, as for idrid_test and fpdb_test (build_shards then drops matching training records), or accept the residual risk.
+    Until that decision CORN-Pro.zip stays in raw/corn_pro/_downloads/ (0.11 GB; the cache is verified): its test folders, never
+    extracted, are the only copy of the images corn_pro_test would hash. Release the archive once the hold is decided."
 notes: "1,120 in vivo CCM images (HRT-III RCM) with expert masks; the record states no other public dataset covers Langerhans or
   stromal cell segmentation. Fills the confocal submodality with immune-cell labels (MMBU Fig. 3b Confocal Microscopy has no named
   source; docs/mmbu_source_coverage.csv lists CORN as the candidate for the ophthalmology part). Listed in candidates.csv as
