@@ -2576,3 +2576,43 @@ rus_chn:
     # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+# Registry batch 5b, family pelvic / urology / gynecology (2026-11-30; checklist items 5 and 6, user answer "defaults" on
+# 2026-11-27; docs/manual_downloads_round3_2026-11-28.md): Zenodo records placed from the user's Hugging Face repo
+# jvv7/mmbu-user @ ec892f9f (zenodo.org answers this server with HTTP 403). LIST-FIRST: --local checks bytes and md5 against
+# the registry refs, writes <archive>.members.txt and extracts nothing until that list has been compared with these rules and
+# manual_reviewed set to true. The globs below were written before any member name was seen (2026-11-30).
+microsegnet:
+  extract:
+    manual_reviewed: false
+    # Micro-Ultrasound Prostate Segmentation Dataset (registry microsegnet_prostate; Zenodo 10475293):
+    # Micro_Ultrasound_Prostate_Segmentation_Dataset.zip (3,570,972,743 bytes, md5 263379f4...). Record description: train/
+    # {micro_ultrasound_scans, expert_annotations, non_expert_annotations} (55 patients) and test/ {micro_ultrasound_scans,
+    # expert_annotations, master_student_annotations, medical_student_annotations, clinician_annotations} (20 patients).
+    # Never written: every test member (official test split) and the beginner's non-expert annotations (not a label source).
+    exclude: ["*test*", "*Test*", "*TEST*", "*non_expert_annotations*", "*master_student*", "*medical_student*",
+              "*clinician_annotations*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+pfus1:
+  extract:
+    manual_reviewed: false
+    # PFUS1 pelvic floor ultrasound (registry pfus1_pelvic_floor; Zenodo 10800787): pfus1.zip (5,807,333,230 bytes, md5
+    # 99163be2...). Record description: data/P<nnn>/frame_<nnn>.png + frame_<nnn>.json per patient; no split, so the test /
+    # validation globs are guards (a test- or validation-named member is never written), as is macOS / Windows metadata.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+cystoscopy_videos:
+  extract:
+    manual_reviewed: false
+    # Cystoscopy videos with bladder cancer (registry cystoscopy_videos_lesions; Zenodo 19002839 v1.0.1): videos.zip
+    # (4,258,824,771 bytes, md5 bfb4ee76...) is the only archive; annotations.xml (md5 4b4ed6d7...) and clinical_info.xlsx (md5
+    # 4cf6191b...) are read in place from _downloads. The record describes no split, so the test / validation globs are guards.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+ut_endomri:
+  extract:
+    manual_reviewed: false
+    # UT-EndoMRI (registry ut_endomri_pelvic_organs; Zenodo 15750762). PARKED 2026-11-30: ledger row pending (custom
+    # non-commercial user agreement on top of CC BY 4.0, registry license.needs_human), so nothing is placed. Proposed guards
+    # for when it is approved: never write the RAovSeg development subjects D2-000 to D2-037 (the record and the data article
+    # disagree on which of them are test subjects), nor test / validation-named members or OS metadata.
+    exclude: ["*D2-00[0-9]*", "*D2-01[0-9]*", "*D2-02[0-9]*", "*D2-03[0-7]*", "*test*", "*Test*", "*TEST*", "*/val*", "val*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
