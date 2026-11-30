@@ -2332,8 +2332,9 @@ hanseg:
     # members list checked 2026-11-28 (HaN-Seg.zip placed from the user's Hugging Face mirror jvv7/mmbu-user @ 79b9c277,
     # download_log 'hf_mirror_placement'; --local: 4,938,848,306 bytes = the registry figure, sha256 20226dd7... = the
     # mirror's LFS sha256, md5 c3d3070de3034933a63031b73b9cf0fc = the checksum of HaN-Seg.zip in the Zenodo record API
-    # (zenodo.org/api/records/7442914, read 2026-11-28 through a web fetch, since zenodo.org refuses this server; md5sum
-    # here)). 1,347 file members, 5,146,597,764 bytes, no directory entry, link or '..' path:
+    # (zenodo.org/api/records/7442914, read 2026-11-28 through a web fetch, since zenodo.org refuses this server)). The md5
+    # was first only typed into a deletion script; it was computed on this server on 2026-11-30 from the same pinned mirror
+    # file (re-fetched read-only into /home/prachh/work/mmbu/tmp, hashed, deleted): c3d3070d... = Zenodo's. 1,347 file members, 5,146,597,764 bytes, no directory entry, link or '..' path:
     #   HaN-Seg/README.md, HaN-Seg/LICENSE.txt                                                       2 KEEP (documentation)
     #   HaN-Seg/set_1/OAR_data.csv (per-case OAR availability 1 / 0.5 / 0), set_1/patient_data.csv     2 KEEP (tables)
     #   HaN-Seg/set_1/case_NN/case_NN_IMG_CT.nrrd, case_NN_IMG_MR_T1.nrrd and case_NN_OAR_<name>.seg.nrrd for the 30
@@ -2344,7 +2345,7 @@ hanseg:
     # text (as the Zenodo record and the ledger); the README's License line says CC BY-ND 4.0. The MR volumes are kept
     # on disk but never read (registry adapter_args.images).
     # Re-checked 2026-11-29 when the build resumed: the member list against a strict name pattern (1,347 keep), the 1,347
-    # extracted files against the list (names and bytes), the md5 (md5sum) and the Zenodo record API (bytes, md5) again.
+    # extracted files against the list (names and bytes) and the Zenodo record API (bytes, md5) again.
     # HaN-Seg.zip was deleted after compact --verify (download_log 'archive_deleted', 2026-11-29); .done, .members.txt,
     # .manual_index.json and the log stay. Re-checked 2026-11-30 (second resume): the member list against a strict name
     # pattern, the extracted tree against the list (1,347 files, names and bytes, no link, nothing extra), and the Zenodo
