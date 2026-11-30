@@ -1664,3 +1664,28 @@
   - Compliance section 5 wording made exact: the user approved recording the confirmation.
   - RSS: MEGA anonymous quota (HTTP 509) since 19:21; the queue retries every 30 min, up to 48 tries.
   - Next: v9 extension 1 with KEEP_OLD_IMAGES=1, because v9pre training reads base images in v9/processed.
+- 2026-11-30 03:10 v9 EXTENSION 1 done (coordinator, v9/EXTENSION_PROCEDURE.txt; KEEP_OLD_IMAGES=1 because v9pre reads
+  v9/processed): 745,754 rows from 349 datasets, verify 0 problems, V9_READY written. 0 rows remain from CTPelvic1K
+  val/test cases (msd/kits/btcv shards checked).
+  - New (27): CellCognition x4, Herlev, Kvasir-Capsule, M&Ms x2, RAM x5, Chile (scale 0.5), SegSperm, CTPelvic1K,
+    RUS-CHN x10, BTCV.
+  - Re-rendered: msd_task10_colon and kits23 x2 (CTPelvic1K exclusion); hushem_head_shape and otitismediakpj_diagnosis
+    at scale 0.5.
+  - mnms_structures was recompacted (stale code hash after the mnms.py edit; records identical).
+  - MSV new_v9_ext1: 324 items + 156 metadata items. The MSV builder (v9/msv_v9.py; backup .bak_20261130) now applies
+    each entry's apply_exclusions before dedup, so RAM-H1200 holdout groups crop-matched to ram_test (28/476/448
+    records) and BTCV's 2 CTPelvic1K holdout subjects are no longer MSV candidates.
+- 2026-11-30 03:10 Merged and pushed (init 2741 passed):
+  - MHSMA: candidate-side dedup variants, holds lifted, 902 records each; verified pass.
+  - Ortho: knee regrouped by phase correlation. The verifier failed it on residual copies, and instead of another
+    round the coordinator added reviewed_drops for the 11 copies it named (3 two-grade, 2 expert-II conflicts, 6
+    same-grade duplicates): 657 records. VerSe x2, RSNA Bone Age 12,611 verified.
+  - HaN-Seg: 1,260 records, verified pass. redistribution_ok corrected to false with a ledger re-stamp; md5 computed
+    from the pinned mirror file = Zenodo's; organizers' label wording added.
+  - LC25000: holdout_frac 0 after the verifier found shifted-field overlaps; 14,195 + 9,525 records.
+  - Housekeeping:
+    - stale verifier worktrees removed;
+    - RAM val/test listing scratch files deleted;
+    - MHSMA calibration copied to /home/prachh/work/mmbu/calibration/.
+  - Slip: a watcher's `pgrep -f` matched its own command line and never ended; stopped by hand. Lesson: never pgrep
+    for a pattern that the watcher itself contains.
