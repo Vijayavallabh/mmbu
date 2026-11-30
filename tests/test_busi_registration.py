@@ -1,8 +1,8 @@
 """BUSI (busi): the 2026-11-28 route change (download_group busi, the official zip as a manual drop because the host
 answers this server with a browser check), the member-review guards written before any member name was seen (the expected
-image and mask names pass, test / validation names and macOS metadata do not, nothing is extracted before review), the
-manual-drop behaviour of the downloader, and the re-stamped ledger row. Not built yet: no adapter until the real archive
-has been seen."""
+image and mask names pass, test / validation names and macOS metadata do not; manual_reviewed was set only after the member
+review of 2026-11-30), the manual-drop behaviour of the downloader, and the re-stamped ledger row. The build itself (custom
+adapter, 2026-11-30) is tested in tests/test_busi_adapter.py."""
 import yaml
 
 from data_engine.download import _excluded, _extract_cfg, download_dataset, raw_dir
@@ -18,12 +18,12 @@ def test_route_is_a_manual_drop_from_the_official_host():
     assert ref["ref"] == "https://scholar.cu.edu.eg/Dataset_BUSI.zip" and "HUMAN STEP" in ref["needs_human"]
     assert "challenge" in ref["needs_human"] and "No user-agent" in ref["needs_human"]
     assert ENTRY["license"]["tier"] == "C" and ENTRY["license"]["permission"]
-    assert ENTRY["mmbu_source_risk"] == "possible_source" and "NOT BUILT" in ENTRY["notes"]
+    assert ENTRY["mmbu_source_risk"] == "possible_source" and "BUILT 2026-11-30" in ENTRY["notes"]
 
 
-def test_member_guards_before_review():
+def test_member_guards_kept_after_review():
     cfg = _extract_cfg("busi")
-    assert cfg["manual_reviewed"] is False                       # nothing is extracted before the member list is reviewed
+    assert cfg["manual_reviewed"] is True                        # set 2026-11-30 after the member list was reviewed
     expected = ["Dataset_BUSI_with_GT/benign/benign (1).png", "Dataset_BUSI_with_GT/benign/benign (1)_mask.png",
                 "Dataset_BUSI_with_GT/malignant/malignant (12)_mask_1.png", "Dataset_BUSI_with_GT/normal/normal (133).png"]
     assert not [n for n in expected if _excluded(n, cfg["exclude"])]

@@ -2342,7 +2342,21 @@ kvasir_capsule:
               "*VIDEO*", "*.mp4", "*.MP4", "*.avi", "*.AVI", "*.mov", "*.mkv", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 busi:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-30 (Dataset_BUSI.zip placed by the build:ent_busi builder from the user's HF repo
+    # jvv7/mmbu-user @ ec892f9f, the user's browser download of the official zip; that repo was PUBLIC when the user uploaded
+    # the zip and still at placement, although the registry asks for a private route only (raw/busi/download_log.jsonl
+    # route_statement). 205,873,341 bytes, sha256 b2ce09f6... = the repo's LFS sha256, md5 507832c1...; no checksum is
+    # published, so neither is checked against the official host). 1,578 file members, 266,185,470 bytes, no directory
+    # entry, link or '..' path, no readme, macOS metadata or other file; one top folder and the three class folders:
+    #   Dataset_BUSI_with_GT/benign/benign (<n>).png, n = 1..437 without gaps              437 KEEP (images)
+    #   Dataset_BUSI_with_GT/benign/benign (<n>)_mask.png, + _mask_1 (16) and _mask_2 (1)   454 KEEP (one per image + 17)
+    #   Dataset_BUSI_with_GT/malignant/malignant (<n>).png, n = 1..210                     210 KEEP
+    #   Dataset_BUSI_with_GT/malignant/malignant (<n>)_mask.png, + _mask_1 (malignant 53)   211 KEEP
+    #   Dataset_BUSI_with_GT/normal/normal (<n>).png and normal (<n>)_mask.png, n = 1..133  266 KEEP
+    # Every image has its '_mask' file and every mask its image; the class word of each file equals its folder. No member
+    # names a split (the dataset has none: no test, val, valid, train, fold or holdout word), so no exclude glob matches
+    # (1,578 keep / 0 skip) and none needed narrowing. Extracted by --local 2026-11-30.
     # BUSI (registry busi; tier C with the authors' written permission, 2026-11-28). MANUAL DROP: scholar.cu.edu.eg answers this
     # server with a browser-check redirect (HTTP 302 to /challenge?next=%2FDataset_BUSI.zip, 2026-11-28; the downloader's fetch
     # received the HTML page, deleted, not retried; no user-agent or other workaround). A teammate downloads Dataset_BUSI.zip in
