@@ -2474,7 +2474,26 @@ sun_colonoscopy:
               ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 lc25000:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-28 (LC25000.zip placed by the coordinator from the user's HF repo jvv7/mmbu-user @
+    # 79b9c277, the team's hand download of the registry's torrent): --local hashed 1,890,299,770 bytes, sha256 42affdb2...
+    # (= the HF LFS sha256 of the placement log). The ref declares no file name or bytes, so the bytes were checked against
+    # the official torrent instead: its metadata (academictorrents.com .torrent of info hash 7a638ed1..., the registry ref;
+    # fetched 2026-11-28, created 2020-01-06) names one file LC25000.zip of 1,890,299,770 bytes, and all 29 SHA-1 pieces
+    # (64 MiB) of the placed zip match it, so the drop is byte-identical to the official release. 25,000 file members
+    # (1,889,443,507 bytes), no directory entry and nothing else (no readme, list, non-JPEG file or macOS metadata), exactly
+    # the README tree:
+    #   lung_colon_image_set/colon_image_sets/colon_aca/colonca<n>.jpeg     n = 1..5000 without gaps   5,000 KEEP
+    #   lung_colon_image_set/colon_image_sets/colon_n/colonn<n>.jpeg        n = 1..5000 without gaps   5,000 KEEP
+    #   lung_colon_image_set/lung_image_sets/lung_aca/lungaca<n>.jpeg       n = 1..5000 without gaps   5,000 KEEP
+    #   lung_colon_image_set/lung_image_sets/lung_n/lungn<n>.jpeg           n = 1..5000 without gaps   5,000 KEEP
+    #   lung_colon_image_set/lung_image_sets/lung_scc/lungscc<n>.jpeg       n = 1..5000 without gaps   5,000 KEEP
+    # The release has no split, and no member name holds a split word (test, val, valid, dev, train, holdout); 25,000 keep /
+    # 0 skip, no glob needed narrowing. Extracted by --local 2026-11-28 23:26 (25,000 written; 2026-11-29 every file's CRC-32
+    # equals its member's). LC25000.zip was deleted from _downloads after compact --verify passed for lc25000_lung and
+    # lc25000_colon (2026-11-29; .done, .members.txt, .manual_index.json and the log kept; caches rebuilt and re-verified on
+    # the new raw fingerprint): re-place it from the registered torrent ref (bytes and pieces as above) before any --local
+    # rerun. Groups: <raw>/_derived/augment_clusters.json (data_engine/adapters/custom/lc25000.py).
     # LC25000 (registry lc25000_lung, lc25000_colon; ledger approved 2026-11-28 with A. A. Borkowski's written permission,
     # commit 58b91b7). Drop: LC25000.zip ('a 1.85 GB zip file', README of github.com/tampapath/lung_colon_image_set @ 004ad01c;
     # 1.89 GB on Academic Torrents) from the registry's torrent ref (data_engine.download has no torrent client), unopened,
