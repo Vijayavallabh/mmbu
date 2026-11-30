@@ -5,8 +5,9 @@ mmbu_source_risk: nc_hidden_only
 source:
   url: http://ftp.itec.aau.at/datasets/GynSurge/
   paper: https://arxiv.org/abs/2506.11356
-  download:
-    - {method: http, ref: "http://ftp.itec.aau.at/datasets/GynSurge/Semantic_Segmentation_Dataset/GynSurg_Anatomy_Dataset.zip", size_gb: 0.34}
+  download_group: gynsurg
+  download:                          # route change 2026-11-30 (licence and permission unchanged, ledger re-stamped): download_group gynsurg (shared with gynsurg_instruments: the five anatomy videos GANSEG_01-05 are the instrument videos INSSEG_01-05, byte-identical frames), declared file name, bytes (HEAD) and md5 of the received file. Placed by the downloader's own gate and fetch (ledger.assert_download_allowed + download.fetch_http) into raw/gynsurg/_downloads/ and listed by `data_engine.download --local gynsurg_anatomy` before any extraction (fetch_config gynsurg.extract)
+    - {method: http, ref: "http://ftp.itec.aau.at/datasets/GynSurge/Semantic_Segmentation_Dataset/GynSurg_Anatomy_Dataset.zip", filename: GynSurg_Anatomy_Dataset.zip, bytes: 344889958, md5: 36e5ba394ca193ee54d4225ef3c72b89, size_gb: 0.34, note: "344,889,958 bytes (HEAD 2026-11-30: Content-Length 344889958, Last-Modified 2025-06-05 15:06:03 GMT); md5 and sha256 6b875703... are those of the file received 2026-11-30 (the dataset page publishes no checksum). 725 frames with their anatomy masks (members list 2026-11-30)"}
 license:
   terms: "CC BY-NC-ND 4.0 per the dataset paper (Usage Notes); conflicts with the dataset page, which shows a CC BY-NC 4.0 block naming 'ENID' (copied template text) plus a research-only disclaimer"
   url: https://creativecommons.org/licenses/by-nc-nd/4.0/
@@ -22,16 +23,25 @@ license:
 split:
   official: none
   use: [train, val]
-  group_key: patient_id
-  notes: "The paper uses 4-fold cross-validation over patient folders; TrainIDs_generator_anatomy.py builds the folds with an unseeded random.shuffle, so no fixed official test set exists. 5 videos (Medical University of Toronto), one patient per folder (ganseg/GANSEG_*/<patient>/): split by patient folder only."
+  group_key: video_id
+  notes: "No official split: the paper evaluates by four-fold cross-validation, and the repository's TrainIDs_generator_anatomy.py
+    builds the folds with an unseeded random.shuffle over the GANSEG_*/<k>.mp4_ folders (the recording files of one operation),
+    so no fixed test set exists and every frame is training material. Group = the operation ('video_NN', from the folder
+    GANSEG_NN; data_engine/adapters/custom/gynsurg.py), not the recording file: the five anatomy videos are the instrument
+    videos INSSEG_01-05 of gynsurg_instruments (2026-11-30: 609 of the 725 anatomy frames are byte-identical to instrument
+    frames and 97 to auxiliary-tool frames, always video NN = NN, same part and name; no frame is shared by two videos), so
+    both entries use the same group strings and core's holdout hash (download group gynsurg) puts a shared frame on the same
+    side in both. Different videos are different operations (no frame of one video within long-hash 0.25 of another
+    video's frame; nearest 0.395), so the video holdout is leak-free and the default holdout_frac stays: at 0.08 the hash
+    holds out video_08 only, which has no anatomy frames, so this entry has 0 holdout records (all 725 train). LapGyn4
+    cross-check 2026-11-30 (same Klagenfurt group): no GynSurg frame re-uses a LapGyn4 frame (registry notes)."
 tasks:
-  - {type: grounded_mask, label_source: "COCO-style polygon annotations (anatomy.json) rasterised by json_to_mask_anatomy.py"}
-  - {type: grounded_box, label_source: "per-instance boxes from the COCO polygons"}
+  - {type: grounded_mask, label_source: "released anatomy label maps (ganseg_mask; json_to_mask_anatomy.py: 85 uterus, 170 tube, 255 ovary)"}
+  - {type: grounded_box, label_source: "one box per 8-connected component of a class (>= adapter_args.min_area px)"}
 labels:
-  - {native: "uterus", target: "uterus", renderings: ["uterus"], synonyms: ["womb"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation: 'uterus', 'ovary', 'fallopian tube', and a general 'organ' category); mask class 'uterus' in https://github.com/Sahar-Nasiri/GynSurg/blob/main/Semantic_Segmentation_Dataset/json_to_mask_anatomy.py"}
-  - {native: "ovary", target: "ovary", renderings: ["ovary"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list); mask class 'ovary' in json_to_mask_anatomy.py"}
-  - {native: "fallopian tube", target: "fallopian tube", renderings: ["fallopian tube", "tube"], synonyms: ["uterine tube", "oviduct"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list); mask class 'tube' in json_to_mask_anatomy.py"}
-  - {native: "organ", target: "other organ", renderings: ["organ"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list: general 'organ' category, excluded from the paper's evaluation)"}
+  - {native: "uterus", target: "uterus", renderings: ["uterus"], synonyms: ["womb"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation: 'uterus', 'ovary', 'fallopian tube', and a general 'organ' category); mask class 'uterus' (value 85) in https://github.com/Sahar-Nasiri/GynSurg/blob/4226b2c74b93c9f26daa889155f634ba01006cbb/Semantic_Segmentation_Dataset/json_to_mask_anatomy.py; value 85 in the released masks (2026-11-30)"}
+  - {native: "ovary", target: "ovary", renderings: ["ovary"], synonyms: [], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list); mask class 'ovary' (value 255) in json_to_mask_anatomy.py @ 4226b2c7; value 255 in the released masks"}
+  - {native: "fallopian tube", target: "fallopian tube", renderings: ["fallopian tube", "tube"], synonyms: ["uterine tube", "oviduct"], provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ (Anatomy segmentation list); mask class 'tube' (value 170) in json_to_mask_anatomy.py @ 4226b2c7; value 170 in the released masks"}
 question:
   options_name: "anatomical structure"
   context: "A color laparoscopic video frame of the human pelvic cavity recorded during a hysterectomy procedure"
@@ -44,15 +54,19 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "http://ftp.itec.aau.at/datasets/GynSurge/ ('five laparoscopic hysterectomy videos, yielding 1,010 labeled frames') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: coco
+adapter: custom                      # data_engine/adapters/custom/gynsurg.py (module name = download_group), shared with gynsurg_instruments
 adapter_args:
-  root: "Lap_anatomy_dataset (per TrainIDs_generator_anatomy.py; verify on download)"
-  images: "ganseg/GANSEG_*/<patient>/<frame>.<ext>"
-  masks: "ganseg_mask/GANSEG_*/<patient>/<frame>_mask.<ext>"
-  annotations: "anatomy.json (COCO-style polygons)"
-  mask_values: {uterus: 85, tube: 170, ovary: 255}
-  raw_category_ids: {19: organ, 20: uterus, 22: tube, 23: ovary}
-  ignore_labels: ["organ"]
-  layout_evidence: "https://github.com/Sahar-Nasiri/GynSurg/tree/main/Semantic_Segmentation_Dataset (json_to_mask_anatomy.py, TrainIDs_generator_anatomy.py)"
+  sets:                              # released trees (members review 2026-11-30, fetch_config gynsurg.extract); mask_values: grey value -> native
+    - {name: anatomy, images: GynSurg_Anatomy_Dataset/ganseg, masks: GynSurg_Anatomy_Dataset/ganseg_mask, mask_values: {85: uterus, 170: fallopian tube, 255: ovary}}
+  expected: {anatomy: 725, frames: 725}  # frames per set and after merging, checked on every run
+  min_area: 64                       # px of a component for a box (smaller pieces stay mask-grounded)
+  max_box_frac: 0.9                  # a component box covering more of the frame grounds nothing: no box
+  verified_counts:                   # adapter run and compact --verify 2026-11-30 (records per split; records holding each label)
+    records: {train: 725}
+    groups: {train: 5}
+    labels: {uterus: {train: 475}, ovary: {train: 389}, fallopian tube: {train: 146}}
+    box_records: {train: 725}
+    boxes: 1186
+  layout_evidence: "GynSurg_Anatomy_Dataset.zip (2026-11-30): ganseg/GANSEG_01-05/<k>.mp4_/<k>_<frame>_<hh-mm-ss>.png, 725 RGB 720 x 480 frames, each with ganseg_mask/.../<name>_mask.png (8-bit grey, values 0/85/170/255 only, none empty); no annotation JSON, readme or split file. Repository scripts at github.com/Sahar-Nasiri/GynSurg @ 4226b2c7 (json_to_mask_anatomy.py, TrainIDs_generator_anatomy.py)"
 size_gb: 0.34
-notes: "1,010 frames at 750x480 from 5 videos. The paper evaluates only uterus/ovary/tube; the released masks drop 'organ' (commented out in json_to_mask_anatomy.py), so do not use 'organ' as an option. Archive contents not inspected: verify category names on ingest."
+notes: "Verified 2026-11-30 on the archive: 725 annotated frames (the page's 1,010 includes frames whose only annotation is the general 'organ' category, which the release's masks omit: json_to_mask_anatomy.py maps only uterus, tube and ovary), all 720 x 480 (the page says 750 x 480), from 5 operations. Frames per class: uterus 475, ovary 389, fallopian tube 146. 'organ' is not a label of this entry (no mask carries it). LapGyn4 cross-check (2026-11-30): the 5,538 distinct GynSurg frames (anatomy, instrument and auxiliary-tool archives) against the 38,192 frames of the three LapGyn4 caches with the repo's near-duplicate features (1023-bit long DCT hash + 64 x 64 grey thumbnail MAD), whole frames and centre squares in all four combinations: no pair within long-hash 0.35 (nearest 0.383, thumbnail MAD >= 19.9; the standard reference cutoff is 0.28, the endoscopy near-dup tier [0.25, 4.0]); the 12 closest pairs viewed are different scenes. So nothing is shared with LapGyn4 and no cross-entry grouping or drop is needed (the two come from different hospitals: Toronto for these videos, Keckstein's videos for LapGyn4)."

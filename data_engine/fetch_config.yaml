@@ -2576,3 +2576,38 @@ rus_chn:
     # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+gynsurg:
+  extract:
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (the three archives placed from the registered refs through the downloader's own
+    # assert_download_allowed + fetch_http; --local checked bytes and md5 against the refs: Anatomy 344,889,958 / md5
+    # 36e5ba39..., Instrument 2,375,578,777 / be7d4d01..., Auxiliary_Tool 764,548,828 / f2053a95...). Every member name was
+    # matched against a strict pattern '<root>/<img>|<img>_mask/<VIDEO>_NN/<k>.mp4_/<k>_<6-digit frame>_<hh-mm-ss>[_mask].png'
+    # (the file name's part number equals its folder's): no readme, list, annotation JSON, non-PNG file, macOS metadata, link
+    # or '..' path; every image has its mask and every mask its image; no split word (test, val, valid, train, eval, hold,
+    # fold, split, dev) anywhere; the directory entries are only the folders of that tree:
+    #   GynSurg_Anatomy_Dataset/{ganseg,ganseg_mask}/GANSEG_01-05/<k>.mp4_/       725 + 725 PNG   1,450 KEEP
+    #   GynSurg_Instrument_Dataset/{insseg,insseg_mask}/INSSEG_01-10/<k>.mp4_/    4,992 + 4,992   9,984 KEEP
+    #   GynSurg_Auxiliary_Tool_Dataset/{tool,tool_mask}/INSSEG_01-10/<k>.mp4_/    1,579 + 1,579   3,158 KEEP
+    # 14,592 keep / 0 skip; no glob needed narrowing. The release has no test or validation material to hold back (no
+    # official split; the paper's folds are regenerated at random). By CRC-32 and size (central directories), 609 anatomy
+    # frames are byte-identical to instrument frames and 97 to auxiliary-tool frames, always of video NN = NN under the same
+    # part and name (GANSEG_NN is INSSEG_NN, NN = 01-05), and 1,115 auxiliary-tool frames are byte-identical to instrument
+    # frames of the same video; no image repeats inside an archive and no frame is shared by two videos. Extracted by
+    # --local 2026-11-30 06:05 (1,450 / 9,984 / 3,158 written; archives kept in _downloads with .done and .members.txt).
+    # GynSurg segmentation (registry gynsurg_anatomy, gynsurg_instruments; tier C with the data owner's written permission,
+    # ledger approved 2026-11-28: no redistribution, so nothing of it leaves /home/prachh/work/mmbu/). Route change
+    # 2026-11-30: ftp.itec.aau.at answers this server (HEAD 200), so the three segmentation archives are placed in
+    # raw/gynsurg/_downloads/ through the downloader's own ledger gate (assert_download_allowed + fetch_http), then
+    # `uv run python -m data_engine.download --local gynsurg_anatomy` checks the declared bytes and writes
+    # <archive>.members.txt; nothing is extracted before those lists have been compared with these rules and
+    # manual_reviewed set to true. Never fetched or written: Instrument_Anatomy_Original_Dataset.zip (10.31 GB of original
+    # frames, registry ref optional) and the action-recognition archives (gynsurg_actions); a loose copy of either in
+    # _downloads stops the group unread. The release has no official split (the paper's four folds come from an unseeded
+    # random.shuffle in the repository's TrainIDs_generator_*.py), so the test / validation globs are guards written before
+    # any member name was seen (2026-11-30); the validation globs match only a path component that STARTS with val / Val /
+    # VAL. The member review checks every name for other split words (train, eval, hold, fold) and for files outside the
+    # image / mask / annotation tree of the registry layout.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "*Instrument_Anatomy_Original_Dataset*", "*GynSurg_Action*", "__MACOSX", "*/__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*Thumbs.db"]
