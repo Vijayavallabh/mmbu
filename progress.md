@@ -1719,3 +1719,23 @@
   - The v9pre 9B eval continues on GPU 1. Fallbacks: v9pre 0.8B SFT (dev 0.301) and polish_t3_08b_kd98 (0.2939).
   - Expected: final 9B ~16:00, final 0.8B SFT ~08:00-14:30, final KD after both exports (~16:30 to Dec 1 ~01:30),
     then evals.
+- 2026-11-30 06:05 GPU clash fixed (stage B): the chain's B started the final 0.8B SFT on GPU 1 at 06:00:39 in a gap
+  between the v9pre 9B eval's passes; the eval's vLLM then reserved ~71 GB there, so the SFT (still preprocessing) would
+  have hit OOM at step 1. B and its SFT were stopped before any training step; scratchpad v9final/b_resume_v9.sh (B2)
+  reran the same B steps once the eval ended. sft_t3_08b_v9 runs on GPU 1 since 06:10 (B2 logs to chain_v9.log).
+- 2026-11-30 06:09 v9pre 9B SFT dev (section 2 (e)): base 0.3486, T 0.2542, Pass-1 parse 1.000. Best 9B so far (v8 9B
+  0.3371, T 0.2405). MSV strict: v1cu_f 0.7279, hard_f 0.7114, ood_v1 0.0854, ood_meta 0.5645.
+- 2026-11-30 06:14 Stage C relaunched before it started (relayed side-agent note): the chain's C would take the first
+  GPU among 0/1/2/7 that looked empty once both exports existed, i.e. GPU 0 around 16:00, just as stage A's 9B eval
+  starts there. scratchpad v9final/c_resume_v9.sh (C2) uses GPU 7 or 2, GPU 1 only after B2's eval, GPU 0 only after
+  A's eval, and only a GPU that looked empty on 3 checks a minute apart; same KD arguments.
+- 2026-11-30 06:20 HF mirror check (jvv7/mmbu-user head ec892f9f, uploaded 05:58): 49 new files, 40.5 GB = BUSI plus
+  all of round-3 tiers 1 and 2. Sizes match Zenodo's file lists exactly (the round-3 doc's cystoscopy total was a typo,
+  fixed). The repo is still PUBLIC and now holds files of 7 datasets whose ledger rows forbid redistribution (BUSI,
+  HaN-Seg and LC25000 by written permission; BTCV-Cervix, Chaoyang, EDD2020, LLD-MMRI): the user must make it private.
+  - Workflow wytwc9gka (mmbu-round3-intake): four family builders (ENT + BUSI, fetal US, pelvic/urology, misc) register
+    the 16 round-3 entries from primary sources (batch-5 defaults approval), place files from the mirror at ec892f9f
+    with md5 checks, build, then one light verifier per family. Target: v9.1 extension round.
+  - Still needed from the user: SUN colonoscopy, 5K+ CT, Lizard, CORN-Pro, the RIS sequence-1 "FIXED" question.
+  - Next asks (public-dev domain aggregates, section 2 (e)): ophthalmology is the largest pool of misses (532 items,
+    0.8B 15.6%), then surgery (507, 12%); infectious disease 0% (63). Candidates are listed in the session reply.
