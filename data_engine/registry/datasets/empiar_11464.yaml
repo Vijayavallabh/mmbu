@@ -5,8 +5,22 @@ mmbu_source_risk: confirmed_source
 source:
   url: https://www.ebi.ac.uk/empiar/EMPIAR-11464/
   paper: https://doi.org/10.7554/eLife.84552
-  download:                          # official EMPIAR HTTPS mirror of the FTP area; one 34 GB MRC stack (partial range reads of selected z-slices are possible)
-    - {method: http, ref: "https://ftp.ebi.ac.uk/empiar/world_availability/11464/data/SBFSEM_Haptomonad-likeCellsOnPlastic.mrc", size_gb: 33.6}
+  download:                          # official EMPIAR HTTPS mirror of the FTP area; one 34 GB MRC stack, read by HTTP range requests of the selected z-sections only
+    - method: http
+      ref: "https://ftp.ebi.ac.uk/empiar/world_availability/11464/data/SBFSEM_Haptomonad-likeCellsOnPlastic.mrc"
+      filename: SBFSEM_Haptomonad-likeCellsOnPlastic.mrc
+      bytes: 36114826624
+      size_gb: 33.6
+      needs_human: "per-section range reads only, never the whole file: data_engine/fetch_lists/empiar_11464_slices.py
+        reads the 1024-byte MRC header and exactly the byte ranges of the z-sections listed in adapter_args.slices, each
+        request behind the ledger gate (registry adapter_args.read plan). download.py has no MRC-section method, so do not
+        resolve this note"
+      note: "HEAD 2026-11-30: Content-Length 36,114,826,624, ETag 8689c8580-5f7155e7a4ac0, Last-Modified 2023-03-17 (one
+        range request for the header the same day): MRC2014 'MAP ', little-endian, mode 1 (signed 16-bit), nx 9980, ny 7180,
+        nz 252, no extended header (nsymbt 0), cell 499000 x 358999.97 x 252000 Angstrom (5 nm pixels, 100 nm sections); 1024
+        + 9980 x 7180 x 252 x 2 = the file size, so section z (0-based) is bytes 1024 + z x 143,312,800 to 1024 + (z + 1) x
+        143,312,800 - 1. Header labels: raw2mrc conversion, NEWSTACK density scaling, clip flipx, ROTATEVOL 90 degrees about
+        z, NEWSTACK transform (IMOD processing by the depositors)."
 license:
   terms: "CC0 1.0 (all EMPIAR data)"
   url: https://creativecommons.org/publicdomain/zero/1.0/
@@ -42,8 +56,32 @@ metadata:
   provenance: "EMPIAR-11464 entry/API (experiment_type 'SBF-SEM', scale 'cell', 5 nm pixels, 100 nm sections) + Yanase et al. 2023 eLife methods (L. mexicana WHO strain MNYC/BZ/1962/M379 promastigotes grown 72 h on scratched Thermanox plastic coverslips; fixed in glutaraldehyde/paraformaldehyde and then embedded with the staining protocol described for the gut samples, which were imaged on a Zeiss Merlin VP Compact with Gatan 3View2XP and an OnPoint backscattered electron detector) + arXiv 2606.06696 taxonomy"
 adapter: custom
 adapter_args:
+  status: "built 2026-11-30: the MRC header and the 21 sections of `slices` were read by
+    data_engine/fetch_lists/empiar_11464_slices.py (1,024 + 21 x 143,312,800 bytes by HTTP range requests, every request behind
+    the ledger gate; HEAD before and after the run identical, ETag 8689c8580-5f7155e7a4ac0; the header equals volume_shape and
+    mode). Adapter data_engine/adapters/custom/empiar_11464.py (tests/test_empiar_11464.py): 138 views, all train, one group
+    (the stack): 3 overviews, 11 of the 12 4096-px tiles, 28 of the 54 2048-px tiles and 96 of the 234 1024-px tiles (the
+    others hold less than min_cell_frac of cell blocks); data_engine.adapters.check: 138 records, the one class, no unknown
+    label, no official test material; contact sheet and per-scale montages reviewed (cell profiles with membranes, nuclei and
+    dense organelles; the overviews show the band of cells on the plastic)."
   volume: "data/SBFSEM_Haptomonad-likeCellsOnPlastic.mrc (MRC, signed 16-bit, 252 slices of 9980x7180 px)"
   read: "parse the MRC header, then read only the selected z-slices (memory-map or HTTP range requests); intensity-normalise int16 to 8-bit; tile into crops that contain cells"
+  volume_stem: SBFSEM_Haptomonad-likeCellsOnPlastic   # <raw>/slices/<stem>_z<zzz>.i16 (data_engine/fetch_lists/empiar_11464_slices.py)
+  volume_shape: [9980, 7180, 252]    # nx, ny, nz of the MRC header (checked on every read)
+  mode: 1                            # MRC mode 1 = signed 16-bit
+  slices: {start: 6, step: 12}       # 0-based sections z = 6, 18, ..., 246 (21 sections 1.2 um apart; neighbours 100 nm apart are near-duplicates)
+  window_percentiles: [0.5, 99.5]    # per-section linear window, int16 -> 8 bit (percentiles of a 4x subsample; measured 7,633-8,300 to 13,195-13,664)
+  content: {pool: 8, block: 16, k_mad: 6.0}   # cell blocks: 640 nm blocks of the 40 nm average-pooled section that are darker AND more textured than the median block by > 6 MADs (adapter docstring); 2.6-7.5 % of a section's blocks
+  views:                             # each grid position is cut from ONE section (round-robin from `offset`), so no xy position repeats through z
+    - {kind: overview, slices: [42, 126, 210], min_cell_frac: 0.02}         # whole section (~50 x 36 um), downscaled to 1280 px (~39 nm/px)
+    - {kind: tile, size: 4096, step: 2048, min_cell_frac: 0.02, offset: 0}  # 4 x 3 grid (~20 um field), downscaled to 1280 px (~16 nm/px)
+    - {kind: tile, size: 2048, step: 1024, min_cell_frac: 0.02, offset: 7}  # 9 x 6 grid (~10 um field), downscaled to 1280 px (~8 nm/px)
+    - {kind: tile, size: 1024, step: 512, min_cell_frac: 0.02, offset: 3}   # 18 x 13 grid (~5 um field), native 5 nm px
+  max_side: 1280                     # = data_engine.compact.MAX_SIDE: larger views are downscaled once (LANCZOS) by the adapter
+  group_from: "re:(?P<g>SBFSEM_Haptomonad-likeCellsOnPlastic)"   # case = the single stack (split.group_key case_id)
+  holdout_frac: 0                    # split.use is [train] and the entry is one stack: a case-level holdout would remove everything
   layout_evidence: "https://ftp.ebi.ac.uk/empiar/world_availability/11464/data/ (single file listing) + https://www.ebi.ac.uk/empiar/api/entry/11464/ (voxel type, dimensions, pixel size)"
-size_gb: 33.6
-notes: "The eLife paper (PMC10195081) deposited two SBFSEM sets: EMPIAR-11463 (infected sand fly stomodeal valve) and EMPIAR-11464 (in vitro cells on plastic, this entry). Only 11464 is linked from the Micro-Bench 'EMPIAR SBF-SEM' row (arXiv 2407.01791 dataset table links EMPIAR-10127, -10994, -11464, -11831, -11759; 10127 is a cryo-EM ion-channel entry and is excluded). The EMPIAR citation block still points to the bioRxiv preprint (doi:10.1101/2022.10.28.514187); source.paper uses the published eLife version. Context deliberately does not name the organism, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata (modality, submodality, specimen)."
+# size_gb (raw, GB): the 21 fetched sections (21 x 143,312,800 bytes) + the derived PNG views; the deposited stack is 33.6 GB
+size_gb: 3.2
+notes: "The eLife paper (PMC10195081) deposited two SBFSEM sets: EMPIAR-11463 (infected sand fly stomodeal valve) and EMPIAR-11464 (in vitro cells on plastic, this entry). Only 11464 is linked from the Micro-Bench 'EMPIAR SBF-SEM' row (arXiv 2407.01791 dataset table links EMPIAR-10127, -10994, -11464, -11831, -11759; 10127 is a cryo-EM ion-channel entry and is excluded). The EMPIAR citation block still points to the bioRxiv preprint (doi:10.1101/2022.10.28.514187); source.paper uses the published eLife version. Context deliberately does not name the organism, because 'specimen' is this entry's label. Single-class entry: it is only useful for specimen identification with options pooled from the other EMPIAR SBF-SEM YAMLs, and for Pass-2 metadata (modality, submodality, specimen).
+  Built 2026-11-30 (adapter_args.status): only 21 of the 252 sections (every 12th, 1.2 um apart) were read from the 36 GB stack, by HTTP range requests (data_engine/fetch_lists/empiar_11464_slices.py; the ledger row was re-stamped as a route-only change on 2026-11-30 because the ref now declares filename, bytes and the range-read note; data_engine.download reports the ref as a human action and never fetches it whole). The first fetch run (07:12-07:17) was interrupted and wrote no log line; header.bin and sections 6, 18, 30, 42 and 66 come from it (complete files: exact size, renamed from their .part file only after the full range arrived), so <raw>/download_log.jsonl also holds a sha256 inventory of all 21 sections (event slices_inventory, 2026-11-30), which reproduces every sha256 the 11:16 run logged. Views: each section is windowed int16 -> 8 bit at its own 0.5 / 99.5 percentiles; tiles of three sizes on fixed grids, each grid position cut from one section only (round-robin), kept when they hold cells (adapter_args.content); PNG views in <raw>/_derived/views_w0.5-99.5/. One stack = one group and holdout_frac 0 (split.use [train]), so MSV-ID has no item from this entry. Compact cache /home/prachh/work/mmbu/compact/empiar_11464: 138 records (train 138), 0 errors, 0.14 GB, --verify ok (2026-11-30). Every data build dedups the views against all reference sets before use; as a confirmed Micro-Bench source, a hit drops the whole case, i.e. this entry (split.notes)."
