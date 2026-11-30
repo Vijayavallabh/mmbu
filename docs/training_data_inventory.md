@@ -32,7 +32,7 @@ Do not edit by hand.
   image is matched as stored and, when it has a padded border, also through its de-padded crop.
 - **Matching rule:** every training image is checked before first use. On any hit the whole group is dropped
   (patient, case, slide or video), not just the image. MSV validation items and RL prompts go through the same check.
-  Long-hash cutoffs (normalized Hamming distance; calibrated on training images only): 0.275 for the reference sets, except `msd01_test` 0.12 without the near-exact rule; the de-padded crops of training images 0.12 without the near-exact rule.
+  Long-hash cutoffs (normalized Hamming distance; calibrated on training images only): 0.275 for the reference sets, except `msd01_test` 0.12 without the near-exact rule; the de-padded crops of training images 0.12 without the near-exact rule. For `mhsma_acrosome`, `mhsma_head`, `mhsma_tail`, `mhsma_vacuole`, each training image is also matched through its re-crops 1-3 px away, its centre 64 px crop and that crop re-cut the same way (registry `dedup.candidate_variants`) at 0.2 without the near-exact rule.
 - **What this cannot catch:**
   - heavy crops, rescales or re-renders beyond hash tolerance (for example tiles cut from a benchmark whole-slide image);
   - other images of the same patient where the dataset exposes no patient key;
@@ -44,7 +44,7 @@ Do not edit by hand.
   exposes no patient identifiers, so this exclusion cannot reach it.
 
 ## Summary
-345 datasets, 745,754 training samples; 340 datasets are known or possible MMBU sources; 32,129 groups dropped by deduplication; 382,521 official-validation records excluded from training.
+356 datasets, 761,471 training samples; 351 datasets are known or possible MMBU sources; 32,468 groups dropped by deduplication; 382,521 official-validation records excluded from training.
 
 ## Datasets
 | dataset | version | licence (tier) | MMBU source risk | split used | samples | train records (after dedup) | dedup groups dropped |
@@ -149,6 +149,7 @@ Do not edit by hand.
 | dentex_diagnosis | Zenodo record 7812323 (2023-04-09; only version) + organizer | CC BY-NC-SA 4.0, applied as the strictes (B) | nc_hidden_only | official train | 2760 | 618 (618) | 0 |
 | dentex_enumeration | Zenodo record 7812323 (2023-04-09; only version) + organizer | CC BY-NC-SA 4.0, applied as the strictes (B) | nc_hidden_only | official train | 2157 | 959 (959) | 0 |
 | dentex_quadrant | Zenodo record 7812323 (2023-04-09; only version) + organizer | CC BY-NC-SA 4.0, applied as the strictes (B) | nc_hidden_only | official train | 1170 | 1586 (1586) | 0 |
+| digital_knee_xray_kl | Mendeley Data t9ndx37v5h version 1 (doi:10.17632/t9ndx37v5h. | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1208 | 608 (607) | 1 |
 | dmid_abnormality | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split | 1665 | 280 (280) | 0 |
 | dmid_density | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split | 611 | 464 (464) | 0 |
 | dmid_pathology | figshare v2 (2023-11-08), DOI 10.6084/m9.figshare.24522883.v | CC BY 4.0 in the figshare license field, (B) | nc_hidden_only | no official split | 1948 | 434 (434) | 0 |
@@ -185,6 +186,7 @@ Do not edit by hand.
 | gchtid | figshare article 25954813 v1 (doi:10.6084/m9.figshare.259548 | CC BY 4.0 (A) | possible_source | official train | 2760 | 26864 (26664) | 2 |
 | glenda_endometriosis | v1.5 (ITEC page title 'GLENDA: The ITEC Gynecologic Laparosc | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 2853 | 792 (792) | 0 |
 | grazpedwri_dx | figshare v2 (2022-05-06), DOI 10.6084/m9.figshare.14825193.v | CC BY 4.0 (A) | possible_source | no official split | 4763 | 12692 (12692) | 0 |
+| hanseg_ct | 1.0 (Zenodo 7442914, published 2023-01-05; record metadata u | CC BY-NC-ND 4.0 (Attribution-NonCommerci (C) | nc_hidden_only | official train | 1552 | 1080 (150) | 31 |
 | hc18_fetal_head | Zenodo record 1327317 (doi:10.5281/zenodo.1327317; concept d | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 690 | 933 (930) | 1 |
 | hcc_tace_seg | TCIA Version 1 (collection updated 2022/08/17; Data Access r | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 2070 | 936 (936) | 0 |
 | herlev_pap_smear | smear2005.zip from the MDE-Lab downloads page (89,310,390 by | No licence or terms of use stated at the (C) | possible_source | no official split | 1490 | 850 (461) | 103 |
@@ -226,6 +228,8 @@ Do not edit by hand.
 | lapgyn4_anatomical_structures | v1.2 (LapGyn4_v1.2.zip, 11,377,957,151 bytes; ITEC server La | CC BY-NC 4.0, plus the dataset page's re (B) | nc_hidden_only | no official split | 1725 | 2304 (2304) | 0 |
 | lapgyn4_surgical_actions | v1.2 (LapGyn4_v1.2.zip, 11,377,957,151 bytes; ITEC server La | CC BY-NC 4.0, plus the dataset page's re (B) | nc_hidden_only | no official split | 2760 | 28962 (28962) | 0 |
 | lbc_pap_smear_hussain2019 | 4 | CC BY 4.0 (A) | confirmed_source | no official split | 59 | 853 (17) | 52 |
+| lc25000_colon | v1 (2019) | unclear - no license stated (C) | possible_source | no official split | 690 | 9525 (8190) | 63 |
+| lc25000_lung | v1 (2019) | unclear - no license stated (C) | possible_source | no official split | 1035 | 14195 (11954) | 102 |
 | lidc_idri_diagnosis | TCIA collection (images updated 2020-09-21; annotation/suppo | CC BY 3.0 (A) | possible_source | no official split | 359 | 104 (104) | 0 |
 | lidc_idri_malignancy | TCIA collection (images updated 2020-09-21; annotation/suppo | CC BY 3.0 (A) | possible_source | no official split | 1150 | 4185 (4079) | 12 |
 | lidc_idri_nodule | TCIA collection (images updated 2020-09-21; annotation/suppo | CC BY 3.0 (A) | possible_source | no official split | 473 | 6317 (6161) | 14 |
@@ -236,6 +240,10 @@ Do not edit by hand.
 | lld_mmri_phase | LLD-MMRI-Dataset README @ 8ca3e50c8795a2a2cf1932cb29080d14fc | CC BY-NC 4.0 per the README 'License' se (B) | nc_hidden_only | official train | 2760 | 6416 (6331) | 4 |
 | lung_pet_ct_dx_histology | TCIA Version 5 (2020/12/22); DOI 10.7937/TCIA.2020.NNC2-0461 | CC BY 4.0 (every Data Access row: Images (A) | possible_source | no official split | 2829 | 3765 (3765) | 0 |
 | lysto_lymphocyte_count | Zenodo record 3513571 (doi:10.5281/zenodo.3513571, concept 3 | Conflicting official statements: the Zen (B) | nc_hidden_only | official train | 1792 | 17915 (17510) | 1 |
+| mhsma_acrosome | GitHub soroushj/mhsma-dataset at commit 7b1a965aa438fd166197 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 690 | 939 (902) | 34 |
+| mhsma_head | GitHub soroushj/mhsma-dataset at commit 7b1a965aa438fd166197 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 690 | 939 (902) | 34 |
+| mhsma_tail | GitHub soroushj/mhsma-dataset at commit 7b1a965aa438fd166197 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 172 | 939 (902) | 34 |
+| mhsma_vacuole | GitHub soroushj/mhsma-dataset at commit 7b1a965aa438fd166197 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 690 | 939 (902) | 34 |
 | migs_goniotomy_anatomy | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official train | 894 | 261 (261) | 0 |
 | migs_goniotomy_instrument | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official train | 2709 | 1541 (1541) | 0 |
 | migs_goniotomy_phase | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official train | 3105 | 5191 (5191) | 0 |
@@ -348,6 +356,7 @@ Do not edit by hand.
 | ribfrac_fracture | Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 ' | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 710 | 10291 (10125) | 4 |
 | ribfrac_fracture_type | Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 ' | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 3795 | 9445 (9241) | 4 |
 | riva_pap_smear_cells | 1.0: Zenodo record 17288879 (concept doi:10.5281/zenodo.1728 | CC BY-NC 4.0, applied as the stricter of (B) | nc_hidden_only | official train | 4074 | 3875 (3875) | 0 |
+| rsna_bone_age_2017 | RSNA Pediatric Bone Age Challenge (2017) public release: 'Bo | RSNA Pediatric Bone Age Challenge Terms  (B) | nc_hidden_only | official train | 3050 | 11591 (11585) | 6 |
 | rus_chn_grade_dip | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 2774 | 1226 (1201) | 23 |
 | rus_chn_grade_dipfirst | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 1722 | 606 (560) | 44 |
 | rus_chn_grade_mcp | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 2801 | 1238 (1210) | 22 |
@@ -392,6 +401,8 @@ Do not edit by hand.
 | upenn_gbm_mgmt | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split | 172 | 1944 (1912) | 4 |
 | upenn_gbm_tumor_subregion | TCIA Version 2 (updated 2022/10/24); clinical CSV v2.1 | CC BY 4.0 (A) | possible_source | no official split | 2070 | 6216 (5064) | 24 |
 | uti_urine_microscopy | Rodare record 2563 (doi:10.14278/rodare.2563; metadata versi | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 2842 | 325 (317) | 3 |
+| verse_fracture_grade | VerSe-complete subject-based release (see verse_vertebrae.ve | CC BY-SA 4.0 (Creative Commons Attributi (A) | possible_source | official train | 1040 | 1220 (1220) | 0 |
+| verse_vertebrae | VerSe-complete subject-based release at https://s3.bonescree | CC BY-SA 4.0 (Creative Commons Attributi (A) | possible_source | official train | 4900 | 498 (498) | 0 |
 | vestibular_schwannoma_seg | TCIA collection Vestibular-Schwannoma-SEG, Version 2 (update | CC BY 4.0 (Creative Commons Attribution  (A) | none | official train | 1150 | 1730 (1716) | 1 |
 | visem_tracking | Zenodo record 7293726, version 2.0 (doi:10.5281/zenodo.72937 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 1354 | 415 (385) | 1 |
 | word_organs | WORD-V0.1.0: WORD-V0.1.0.zip in the authors' Google Drive fo | Conflicting statements by the data owner (B) | nc_hidden_only | official train | 6778 | 1472 (1312) | 10 |

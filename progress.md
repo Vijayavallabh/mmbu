@@ -1689,3 +1689,20 @@
     - MHSMA calibration copied to /home/prachh/work/mmbu/calibration/.
   - Slip: a watcher's `pgrep -f` matched its own command line and never ended; stopped by hand. Lesson: never pgrep
     for a pattern that the watcher itself contains.
+- 2026-11-30 04:05 v9 EXTENSION 2 done: sft/v9/full.jsonl 761,471 rows from 360 datasets, verify 0 problems, render code
+  992a7bf7 (the accepted MHSMA-hook pair).
+  - New (11): digital_knee_xray_kl, hanseg_ct, lc25000 x2, mhsma x4 (candidate-side variant dedup ran for all four;
+    mhsma_tail at scale 0.25 per its note), rsna_bone_age_2017, verse x2.
+  - MSV new_v9_ext2: 336 items + 199 metadata items kept after the f2 filter. build_msv now passes MHSMA's
+    candidate variants, and the patched msv_v9.py applies each entry's exclusions.
+  - ./init.sh passed. V9_READY = V9_TRAIN_GO = 761,471.
+  - Final chain started: scratchpad v9final/chain_v9.sh, logs/chain_v9.log.
+    - A: 9B v9 SFT on the first 3 free GPUs of 0/1/2/7.
+    - B: 0.8B v9 SFT once A has started.
+    - C: KD after both exports. Each run gets eval_official.
+  - Left for later: EndoVis RIS/KBD adapters (data on disk), RSS (MEGA quota), and the user downloads (BUSI,
+    round-3 Zenodo, SUN, 5K+ CT, Lizard, CORN-Pro).
+- 2026-11-30 03:08 v9pre 0.8B SFT dev (section 2 (e), one run, checkpoint selection): base 0.301, T 0.1986, Pass-1 parse
+  0.9997, Pass-2 parse 1.000, C 0.7106. New best 0.8B, above polish_t3_08b_kd98 (0.2939, T 0.1900).
+  - The generator fix alone gives Pass-2 parse 1.000 without a polish stage (v8 SFT: 0.847).
+  - T is +2.1 points over v8 SFT and above every KD model so far.
