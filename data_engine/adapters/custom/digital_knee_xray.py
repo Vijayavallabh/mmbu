@@ -38,7 +38,8 @@ holdout/train copy pairs lie at long-hash distances 0.36-0.53, above the old 0.3
       on pair sheets of the decisive pairs (two images in different clusters at the next stricter cutoff), one sheet row
       per distinct cluster merge: all 26 merges at 0.45-0.50 and all 14 at 0.40-0.45 show one radiograph (shifted,
       stretched, mirrored or half of a two-knee frame); at 0.35-0.40, 5 of 6 do and the lowest (0.355, two grade-0
-      clusters) is unsure; the 13 merges at 0.30-0.35 show different knees of similar shape, and 0.25-0.30 is the noise
+      clusters) is unsure; 11 of the 13 merges at 0.30-0.35 show different knees of similar shape (an independent check,
+      2026-11-30, found 2 copies among them: DoubtfulG1 (294)/(309) at 0.331 and NormalG0 (253)/(421) at 0.325), and 0.25-0.30 is the noise
       tail (pairs per 0.01 bin fall from 754 at 0.25 to 9-24 in the 0.30-0.37 valley). 3,721 links (full run 43 min with
       6 threads; scores cached in <raw>/_derived/poc_pairs.json).
   (2) long hash <= near_dup_max_dist 0.25 (re-windowed copies): 268 links, each also a phase-correlation link (>= 0.545).
@@ -241,5 +242,16 @@ def select_records(reps: dict[str, str], groups: dict[str, str], a: dict, stats:
             keep = rels
         for r in keep:
             out[r] = (g, len(rels))
+    # reviewed_drops {relpath: reason}: copies the phase correlation missed, found by an independent check (2026-11-30;
+    # SIFT inliers and band-passed ZNCC on viewed pairs): a radiograph under two grades, a kept image whose copy expert II
+    # graded differently, or a second same-grade copy. Every listed image must be an agreed image (stale lists raise).
+    drops = a.get("reviewed_drops") or {}
+    unknown = sorted(set(drops) - set(groups))
+    if unknown:
+        raise AdapterError(f"digital_knee_xray: reviewed_drops names images that are not agreed images: {unknown[:3]}")
+    for rel, why in sorted(drops.items()):
+        if rel in out:
+            del out[rel]
+            stats[f"drop:reviewed:{why}"] += 1
     stats["groups"] += len({g for g, _ in out.values()})
     return out

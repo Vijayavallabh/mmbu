@@ -86,7 +86,7 @@ def make_raw(tmp: Path) -> tuple[Path, dict]:
 
 def _entry(counts: dict, **args) -> dict:
     e = copy.deepcopy(ENTRY)
-    e["adapter_args"].update({"expected_counts": counts, "workers": 1, **args})
+    e["adapter_args"].update({"expected_counts": counts, "workers": 1, "reviewed_drops": {}, **args})   # the real list names real files
     return e
 
 
@@ -118,6 +118,16 @@ def test_agreement_rule_pairing_and_clusters(tmp_path):
     assert {r["official_split"] for r in by.values()} == {"train"} and not st.get("invalid_records")
     assert all(r["group"] == r["relpath"] for r in by.values())        # each kept record heads its own cluster
     assert st["near_dup_pairs_poc_only"] >= 4                          # shift / crop / mirror / stretch: no long-hash link
+
+
+def test_reviewed_drops(tmp_path):
+    raw, info = make_raw(tmp_path)
+    a, b = _first(info, "a"), _first(info, "b")
+    by, st = _run(raw, _entry(info["counts"], reviewed_drops={a: "two_grade_copy", b: "same_grade_copy"}))
+    assert a not in by and b not in by and len(by) == 5
+    assert st["drop:reviewed:two_grade_copy"] == 1 and st["drop:reviewed:same_grade_copy"] == 1
+    with pytest.raises(AdapterError):                                   # a stale list (no such agreed image) raises
+        _run(raw, _entry(info["counts"], reviewed_drops={"MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (999).png": "x"}))
 
 
 def test_conflicting_near_dups_kept_when_disabled(tmp_path):
@@ -205,3 +215,5 @@ def test_registry_entry():
     assert a["label_rule"] == "agreement" and a["drop_conflicting_near_dups"] and a["one_record_per_cluster"]
     assert 0.3 <= a["poc"]["min_score"] <= 0.5 and a["poc"]["mirror"] and 0 < a["near_dup_max_dist"] <= 0.25
     assert not a["status"].startswith(("PROPOSED", "PENDING"))
+    assert len(a["reviewed_drops"]) == 11 and set(a["reviewed_drops"].values()) == {
+        "two_grade_copy", "expert_ii_grades_copy_differently", "same_grade_copy"}

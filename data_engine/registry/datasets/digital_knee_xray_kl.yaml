@@ -108,8 +108,9 @@ metadata:
     taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/digital_knee_xray.py (module = download_group): pairs the two experts' copies and keeps agreed grades
 adapter_args:
-  status: "WRITTEN 2026-11-27, regrouped 2026-11-29 after the audit (668 records, one per near-duplicate cluster: KL 0 242, 1 249,
-    2 41, 3 18, 4 118; 619 train / 49 holdout by core's group hash; 3,300 files = 1,579 images (71 extra copies per archive);
+  status: "WRITTEN 2026-11-27, regrouped 2026-11-29 after the audit, 11 reviewed drops 2026-11-30 (657 records: 608 train / 49
+    holdout; before the reviewed drops 668 records, one per near-duplicate cluster: KL 0 242, 1 249, 2 41, 3 18, 4 118;
+    619 train / 49 holdout by core's group hash; 3,300 files = 1,579 images (71 extra copies per archive);
     agreement 1,566 of 1,579 images (99.2%): 10 dropped where expert I says 0 and expert II 1, 3 dropped whose copies inside one
     archive carry grades 0 and 1; clusters from phase-correlation links (adapter_args.poc, 3,721 links at >= 0.35 over all
     1,225,395 pairs: shifted, re-cropped, stretched, mirrored and half-of-bilateral copies) and long-hash links (268, all also
@@ -120,6 +121,22 @@ adapter_args:
     build kept 1,536 records in 1,369 groups and missed the shifted, cropped, stretched and mirrored copies.
     data_engine/adapters/custom/digital_knee_xray.py, poc_groups.py, tests/test_digital_knee_xray_adapter.py,
     tests/test_poc_groups.py)"
+  reviewed_drops:                    # 2026-11-30 coordinator, from the independent check of d54ff58 (pairs viewed; SIFT inliers, band-passed
+                                     # ZNCC 0.955-0.999): SevereG4 (65) is a crop of the KL3 two-knee frame ModerateG3 (181); DoubtfulG1 (189) and
+                                     # ModerateG3 (132) are one radiograph (mirrored, stretched ~2.2x); NormalG0 (457) / (227) have copies expert II
+                                     # graded 1; six same-grade pairs keep their lower file number: (107)/(130), (294)/(309), (55)/(183),
+                                     # (299)/(470), (281)/(410), (206)/(253)
+    "MedicalExpert-I/MedicalExpert-I/4Severe/SevereG4 (65).png": two_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (189).png": two_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/3Moderate/ModerateG3 (132).png": two_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (457).png": expert_ii_grades_copy_differently
+    "MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (227).png": expert_ii_grades_copy_differently
+    "MedicalExpert-I/MedicalExpert-I/4Severe/SevereG4 (130).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (309).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/2Mild/MildG2 (183).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (470).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/1Doubtful/DoubtfulG1 (410).png": same_grade_copy
+    "MedicalExpert-I/MedicalExpert-I/0Normal/NormalG0 (253).png": same_grade_copy
   archives: {expert_1: MedicalExpert-I.rar, expert_2: MedicalExpert-II.rar}   # each extracted into its own folder (fetch_config digital_knee_xray.extract.into_stem): identical member names would otherwise overwrite each other
   label_rule: agreement              # record only when every copy of the image in both archives carries one grade; disagreements dropped and counted
   pair_by: "decoded pixels (sha1 of mode, size and pixel bytes). Verified 2026-11-27: file names cannot pair the archives (each
@@ -132,7 +149,7 @@ adapter_args:
   grade_values: {"0Normal": "0", "1Doubtful": "1", "2Mild": "2", "3Moderate": "3", "4Severe": "4"}   # archive folder name -> native (verified 2026-11-27 in both archives; file names <Normal|Doubtful|Mild|Moderate|Severe>G<k> (<n>).png repeat the grade)
   near_dup_max_dist: 0.25            # long-hash link (re-windowed copies, same geometry). Was 0.32; re-checked 2026-11-29 against the phase-correlation score: all 271 long-hash pairs at <= 0.28 score >= 0.545; of the 37 at 0.28-0.32, 20 score >= 0.50 and 17 (0.281-0.317) score below 0.25 and show different knees of the same projection on pair sheets, so 0.25 keeps only confirmed copies (it adds no link beyond poc today)
   poc:                               # phase-correlation link (data_engine/adapters/custom/poc_groups.py): shifted, re-cropped, re-sized, mirrored and half-of-bilateral copies, which the long hash misses (audit 2026-11-28)
-    min_score: 0.35                  # link cutoff, set 2026-11-29 on pair sheets of the DECISIVE pairs under this grid (pairs whose images lie in different clusters of the next stricter cutoff), one row per distinct cluster merge: all 26 merges at 0.45-0.50 and all 14 at 0.40-0.45 show one radiograph; at 0.35-0.40, 5 of 6 do and the lowest (0.355, two grade-0 clusters, same side of the holdout) is unsure; all 13 at 0.30-0.35 show different knees of similar shape; 0.25-0.30 is the noise tail (pairs per 0.01 bin: 754 at 0.25, 9-24 in the 0.30-0.37 valley, rising again from 0.38). Records per cutoff: 652 at 0.30, 668 at 0.35, 674 at 0.40, 691 at 0.45
+    min_score: 0.35                  # link cutoff, set 2026-11-29 on pair sheets of the DECISIVE pairs under this grid (pairs whose images lie in different clusters of the next stricter cutoff), one row per distinct cluster merge: all 26 merges at 0.45-0.50 and all 14 at 0.40-0.45 show one radiograph; at 0.35-0.40, 5 of 6 do and the lowest (0.355, two grade-0 clusters, same side of the holdout) is unsure; 11 of the 13 at 0.30-0.35 show different knees of similar shape (2 copies found by the 2026-11-30 check, handled by reviewed_drops); 0.25-0.30 is the noise tail (pairs per 0.01 bin: 754 at 0.25, 9-24 in the 0.30-0.37 valley, rising again from 0.38). Records per cutoff: 652 at 0.30, 668 at 0.35, 674 at 0.40, 691 at 0.45
     width: 128                       # stage-2 thumbnail (autocontrasted, 1st-99th percentile), aspect not kept
     height: 64
     max_shift: 16                    # +- thumbnail px
