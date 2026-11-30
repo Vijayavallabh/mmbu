@@ -491,7 +491,8 @@ def _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, k
             from data_engine.fetchers import run_fetcher
             size_gb = float(ref.get("size_gb") or entry.get("size_gb") or 1.0)
             budget = lambda gb: check_budget(gb, raw_root)                       # noqa: E731
-            if method not in ("tcia", "tcia_manifest"):  # TCIA checks the bytes still missing, so resumes fit
+            # TCIA and Kaggle competition files check only the bytes still missing (after listing), so resumes fit
+            if method not in ("tcia", "tcia_manifest") and not (method == "kaggle" and target.startswith("competitions/")):
                 budget(size_gb)
             log["files"].append(run_fetcher(method, target, dest.name, dest / "_fetch" / method, size_gb, budget))
             return

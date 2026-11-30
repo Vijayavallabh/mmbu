@@ -1410,14 +1410,19 @@ class KagglePacer:
     """Spaces the Kaggle API requests of all worker threads at least `interval` seconds apart. The API rate-limits per
     account (HTTP 429 with Retry-After, e.g. 145 s after about 550 requests in 3 minutes, measured 2026-11-30): on a 429
     every thread waits until Retry-After has passed (capped at 900 s; 60 s when absent) and the spacing doubles (up to
-    max_interval), so the request rate settles below the limit."""
+    max_interval), so the request rate settles below the limit. The spacing doubles once per rate-limit EVENT: the other
+    429s of requests that were already in flight when the pause began (up to one per worker) only extend the pause, so
+    six workers do not slow the rate 2**6-fold for one event (2026-11-30, APTOS 2019 with 6 workers: after one event the
+    old per-429 doubling had taken 0.6 s to the 8 s cap, 11 files in 90 s). `events` records each event (seconds since
+    the pacer started, the wait, the new spacing) for the fetch record."""
 
     def __init__(self, interval: float = 0.5, max_interval: float = 8.0, pause=None, clock=None):
         import threading
         import time
         self.interval, self.max_interval = float(interval), float(max_interval)
         self.pause, self.clock = pause or time.sleep, clock or time.monotonic
-        self.lock, self.next_at, self.limited = threading.Lock(), 0.0, 0
+        self.lock, self.next_at, self.limited, self.paused_until = threading.Lock(), 0.0, 0, None
+        self.start, self.events = self.clock(), []
 
     def wait(self) -> None:
         with self.lock:
@@ -1434,8 +1439,12 @@ class KagglePacer:
             wait = 60.0
         with self.lock:
             self.limited += 1
-            self.next_at = max(self.next_at, self.clock() + wait)
-            self.interval = min(self.max_interval, max(self.interval * 2, 0.25))
+            now = self.clock()
+            if self.paused_until is None or now >= self.paused_until:      # a new event, not an in-flight straggler
+                self.interval = min(self.max_interval, max(self.interval * 2, 0.25))
+                self.events.append({"t": round(now - self.start, 1), "wait": wait, "interval": self.interval})
+            self.paused_until = max(self.paused_until or now, now + wait)
+            self.next_at = max(self.next_at, self.paused_until)
 
 
 def _retry_after(e: BaseException) -> str | None:
@@ -1653,7 +1662,7 @@ def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes:
         with lock:
             state[f["name"]] = {**rec, "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
             done[0] += 1
-            if done[0] % 200 == 0:
+            if done[0] % 25 == 0:                  # an interrupted run loses at most 24 records (its files stay valid)
                 _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
     workers = max(1, min(6, int(cfg.get("workers") or 4)))
     with ThreadPoolExecutor(workers) as ex:
@@ -1662,13 +1671,14 @@ def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes:
         _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
     if failed:
         raise FetchError(f"{competition}: {len(failed)} file(s) failed, e.g. {failed[:2]}; {skipped[0]} not attempted; "
-                         f"{pacer.limited} rate-limit wait(s) (rerun to resume)")
+                         f"{pacer.limited} rate-limit wait(s), events {pacer.events[:5]} (rerun to resume)")
     import hashlib
     names = sorted(f["name"] for f in sel)
     _write_atomic(root / "_complete.json", json.dumps({
         "competition": competition, "files": len(sel), "bytes": total,
         "names_sha256": hashlib.sha256("\n".join(names).encode()).hexdigest(), "listed_files": len(listing),
         "requested_this_run": len(todo), "rate_limit_waits_this_run": pacer.limited,
+        "rate_limit_events_this_run": pacer.events, "min_interval": float(cfg.get("min_interval", 0.5)),
         "include": cfg.get("include"), "exclude": cfg.get("exclude"), "expect": cfg.get("expect"),
         "time": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1).encode())
     return [paths[f["name"]] for f in sel]

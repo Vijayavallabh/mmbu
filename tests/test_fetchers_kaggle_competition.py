@@ -165,12 +165,21 @@ def test_rate_limit_waits_as_told_and_slows_down(tmp_path):
     assert any(w >= 144 for w in waits)                                  # Retry-After honoured (fake clock: no sleep)
     done = json.loads((tmp_path / COMP / "_complete.json").read_text())
     assert done["rate_limit_waits_this_run"] == 4 and done["requested_this_run"] == 3   # 1 listing + 3 file 429s
+    assert done["rate_limit_events_this_run"][0]["wait"] == 145.0 and done["min_interval"] == 0.1
     p = F.KagglePacer(0.5, max_interval=2.0, pause=lambda s: None, clock=lambda: 0.0)
-    for _ in range(5):
+    for _ in range(5):                       # one event: the other in-flight 429s extend the pause, no extra slowdown
         p.rate_limited("10")
-    assert p.interval == 2.0 and p.next_at >= 10.0 and p.limited == 5
+    assert p.interval == 1.0 and p.next_at >= 10.0 and p.limited == 5
     p.rate_limited("not-a-number")
-    assert p.next_at >= 60.0                                             # no usable Retry-After: 60 s
+    assert p.next_at >= 60.0 and p.interval == 1.0                       # no usable Retry-After: 60 s
+    t = [0.0]
+    q = F.KagglePacer(0.5, max_interval=2.0, pause=lambda s: None, clock=lambda: t[0])
+    seen = []
+    for t[0] in (0.0, 1.0, 20.0, 21.0, 40.0):                           # events at 0, 20 and 40 s; stragglers at 1 and 21
+        q.rate_limited("10")
+        seen.append(q.interval)
+    assert seen == [1.0, 1.0, 2.0, 2.0, 2.0] and q.next_at >= 50.0      # doubles once per event, capped at max_interval
+    assert [e["t"] for e in q.events] == [0.0, 20.0, 40.0] and q.limited == 5
 
 
 def test_failures_stop_the_run_early(tmp_path):
@@ -202,15 +211,18 @@ def test_download_routes_competition_refs_only_with_a_selection(tmp_path, monkey
     e["source"].update(url=f"https://www.kaggle.com/competitions/{COMP}", download_group="eyecomp",
                        download=[{"method": "kaggle", "ref": f"competitions/{COMP}", "size_gb": 0.001}])
     monkeypatch.setattr(F, "kaggle_token", lambda: "KGAT_test")
-    calls, real_run_fetcher = [], F.run_fetcher
+    calls, real_run_fetcher, charged = [], F.run_fetcher, []
     monkeypatch.setattr(F, "run_fetcher", lambda *a, **kw: calls.append(a) or {"items": 3})
-    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: charged.append(gb))
     monkeypatch.setattr(F, "load_config", lambda: {})
     log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
     assert log["human_actions"] and not calls                       # no competition_files block: a human action
     monkeypatch.setattr(F, "load_config", lambda: {"eyecomp": {"kaggle": {"competition_files": CFG}}})
     log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
     assert not log["human_actions"] and calls and calls[0][:3] == ("kaggle", f"competitions/{COMP}", "eyecomp")
+    assert not charged                     # no up-front charge: the fetcher charges the missing bytes after listing
+    calls[0][5](0.5)
+    assert charged == [0.5]
     e2 = copy.deepcopy(e)
     e2["source"]["url"] = "https://example.org/data"                # www.kaggle.com not on the entry's host list
     from data_engine.guard import ComplianceError

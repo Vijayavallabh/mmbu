@@ -2591,5 +2591,8 @@ aptos2019:
       expect: {"train.csv": 1, "train_images/*.png": 3662}
       workers: 6                      # files in flight (the brief's cap of 6 parallel processes)
       # API requests of all workers at least this many seconds apart (fetchers.KagglePacer): the first run (2026-11-30
-      # 07:06) sent about 3 per second and got HTTP 429 'TooManyRequests' with Retry-After 145 after 516 files
-      min_interval: 0.6
+      # 07:06) sent about 3 per second and got HTTP 429 'TooManyRequests' with Retry-After 145 after 516 files; the second
+      # (10:56, 0.6 s) got its first 429 after about 570 requests in 6 minutes and could resume about 6 minutes later, so
+      # the account's limit is about 550-600 requests per window of up to ~10 minutes. 1.2 s stays below it (~500 per 10
+      # minutes); the pacer doubles the spacing once per further 429 event
+      min_interval: 1.2
