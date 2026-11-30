@@ -2576,3 +2576,20 @@ rus_chn:
     # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+aptos2019:
+  # APTOS 2019 Blindness Detection (registry aptos2019; user "approve all" 2026-11-30, rules accepted with the team Kaggle
+  # account the same day). Kaggle competition 'aptos2019-blindness-detection' (id 14774): the API lists 5,593 files
+  # (2026-11-30): train.csv, test.csv, sample_submission.csv, train_images/<12-hex id>.png (3,662, 8,603,064,803 bytes) and
+  # test_images/<id>.png (1,928). fetchers.kaggle_competition_fetch lists them, keeps ONLY the names below and checks the
+  # expect counts before any file is requested; each kept file is then requested on its own (API download -> signed
+  # storage.googleapis.com URL, fetched without the token; PNGs arrive wrapped in a one-member zip and are unwrapped).
+  # test.csv, test_images/ and sample_submission.csv are never requested, nor the whole-competition archive (download-all).
+  kaggle:
+    competition_files:
+      include: ["train.csv", "train_images/*.png"]
+      exclude: ["test*", "*/test*", "sample_submission.csv"]
+      expect: {"train.csv": 1, "train_images/*.png": 3662}
+      workers: 6                      # files in flight (the brief's cap of 6 parallel processes)
+      # API requests of all workers at least this many seconds apart (fetchers.KagglePacer): the first run (2026-11-30
+      # 07:06) sent about 3 per second and got HTTP 429 'TooManyRequests' with Retry-After 145 after 516 files
+      min_interval: 0.6

@@ -1,0 +1,144 @@
+# RIM-ONE DL (Fumero Batista et al., 'RIM-ONE DL: A Unified Retinal Image Database for Assessing Glaucoma Using Deep
+# Learning', Image Analysis & Stereology 39(3):161-167, 2020; University of La Laguna with Hospital Universitario de Canarias
+# (HUC), Hospital Universitario Miguel Servet (HUMS) and Hospital Clinico Universitario San Carlos (HCSC)): 485 colour
+# retinographies cropped square around the optic nerve head, 313 normal and 172 glaucoma, re-labelled by two experts (a third
+# decided disagreements), with expert optic disc and cup segmentations. This entry is the glaucoma/normal label space.
+# Registered 2026-11-30 after the user's "approve all" (2026-11-30) for the candidate list of 06:20, which named RIM-ONE DL as
+# 'research and educational purposes only' and asked for the user's decision on that limit. From primary sources only: the
+# GitHub repository miag-ull/rim-one-dl at commit 5f56b8c9957656282c2d00d40fc420a850bd1fe4 (2020-11-29, the latest; README.md
+# and LICENSE.txt read raw at that commit; repository API: licence 'Other', no release), the article page and PDF
+# (https://www.ias-iss.org/ojs/IAS/article/view/2346 and .../download/2346/1128, doi:10.5566/ias.2346), header-only requests
+# to the README's bit.ly links (301 to Google Drive files) and the Drive file pages (file names). No image, mask or archive
+# byte was downloaded.
+#
+# PARKED 2026-11-30 (not stamped, not downloaded): the README's 'Using the database' section adds a condition the user was
+# not shown (license.needs_human, open question there).
+id: rimone_dl
+name: "RIM-ONE DL (University of La Laguna; HUC, HUMS, HCSC hospitals) - glaucoma or normal, optic-nerve-head crops of colour retinographies, images in the training sets of both official partitions"
+version: "GitHub miag-ull/rim-one-dl master at 5f56b8c9957656282c2d00d40fc420a850bd1fe4 (2020-11-29, 'Update RIM-ONE DL
+  reference'); images: RIM-ONE_DL_images.zip (Google Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4, the README's
+  https://bit.ly/rim-one-dl-images; size not readable without starting the download: the Drive host answers a header request
+  with its scan-warning page); reference segmentations: RIM-ONE_DL_reference_segmentations.zip (Drive file
+  1eb1V9V65TuwFNYmYsIzgdAgdWyD6o7bG, 1,608,386 bytes, last-modified 2020-11-29; not used by this entry)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://github.com/miag-ull/rim-one-dl
+  paper: https://doi.org/10.5566/ias.2346
+  download_group: rimone_dl
+  download:
+    - method: gdrive
+      ref: https://drive.google.com/file/d/1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4/view
+      filename: RIM-ONE_DL_images.zip
+      size_gb: 0.3
+      note: "The README's image link (https://bit.ly/rim-one-dl-images, 301 to this Drive file; Drive page title
+        'RIM-ONE_DL_images.zip - Google Drive'). README: 'This ZIP file contains the two variants of the dataset (partitioned
+        randomly and by hospital).' Only the training members of BOTH partitions are to be requested, member by member by
+        HTTP range requests (fetch_config rimone_dl.gdrive.range_members with an include_from list built from the zip's
+        central directory, names only, after approval); no test-set member byte is transferred. size_gb is an estimate
+        (485 PNG crops of 274-793 px, paper Table 1, stored twice)"
+license:
+  terms: "RIM-ONE DL licence (LICENSE.txt and README 'Using the database'): data and software only for research and
+    educational purposes, free of charge and without requesting permission from the authors; copy, redistribution and any
+    unauthorized commercial use prohibited; cite Fumero Batista et al. 2020. The README adds: use the original partitions for
+    training and testing, and 'use only the data included in RIM-ONE DL, do not add more images from different databases to
+    train your model or tune your algorithm'"
+  url: https://github.com/miag-ull/rim-one-dl/blob/5f56b8c9957656282c2d00d40fc420a850bd1fe4/LICENSE.txt
+  evidence: "https://raw.githubusercontent.com/miag-ull/rim-one-dl/5f56b8c9957656282c2d00d40fc420a850bd1fe4/LICENSE.txt (read
+    2026-11-30): 'Copyright (c) 2020, Dpt. of Computers and Systems Engineering, University of La Laguna / All rights
+    reserved.' and 'Data and software included in this database can only be used for research and educational purposes, free
+    of charge and without requesting permission to the authors. Copy, redistribution, and any unauthorized commercial use are
+    prohibited.' https://raw.githubusercontent.com/miag-ull/rim-one-dl/5f56b8c9957656282c2d00d40fc420a850bd1fe4/README.md
+    (read 2026-11-30), section 'Using the database': 'Data included in this database can only be used for research and
+    educational purposes, free of charge and without requesting permission to the authors. Copy, redistribution, and any
+    unauthorized commercial use are prohibited.' followed by 'In order to use this database and have comparable results among
+    different publications, please use the original partitions described below for training and testing purposes. Moreover,
+    **use only the data included in RIM-ONE DL**, do not add more images from different databases to train your model or tune
+    your algorithm.'; section 'Submit your own results to this page': 'Please note that to keep comparable results among
+    different methods, you should't use images from other databases to train your models or tune your algorithms.'
+    LICENSE.txt does not repeat the 'use only the data included in RIM-ONE DL' sentence. GitHub API (2026-11-30): licence
+    key 'other' (NOASSERTION). The article (CC BY-NC 4.0, which covers the paper, not the data) states the images 'were taken
+    in various Spanish hospitals' (HUC, HUMS, HCSC) by the authors' group: no third-party or web image source"
+  tier: B
+  redistribution_ok: false
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Fumero Batista FJ, Diaz-Aleman T, Sigut J, Alayon S, Arnay R, Angel-Pereira D. RIM-ONE DL: A Unified Retinal
+    Image Database for Assessing Glaucoma Using Deep Learning. Image Analysis & Stereology 39(3):161-167 (2020).
+    doi:10.5566/ias.2346; data https://github.com/miag-ull/rim-one-dl (Dpt. of Computers and Systems Engineering, University
+    of La Laguna)"
+  generator: null                    # expert diagnoses (two experts, a third for disagreements; paper Materials and Methods)
+  needs_human: "PARKED, open question for the user (2026-11-30). The user approved RIM-ONE DL as 'research and educational
+    purposes only'. Re-reading the repository found one more condition in the README's 'Using the database' section, right
+    after the licence sentence: 'In order to use this database and have comparable results among different publications,
+    please use the original partitions described below for training and testing purposes. Moreover, use only the data
+    included in RIM-ONE DL, do not add more images from different databases to train your model or tune your algorithm.'
+    (repeated in 'Submit your own results': 'to keep comparable results among different methods, you should't use images from
+    other databases'). LICENSE.txt does not contain it. Our use trains one model on RIM-ONE DL together with about 360 other
+    datasets. QUESTION: do you read this sentence as a request for comparable benchmark results (it is framed by 'to have
+    comparable results', and we publish no RIM-ONE DL benchmark result), so that RIM-ONE DL may be trained on with the other
+    datasets (stamp the ledger row and build), or as a condition of use (drop RIM-ONE DL, or ask the authors at
+    ffumerob@ull.edu.es / jfsigut@ull.edu.es)? Nothing was downloaded. The other limits are as approved: research use, no
+    copy or redistribution of the images (redistribution_ok false), non-commercial."
+  permission: null
+split:
+  official:
+    train: "Two official partitions, each with a training and a test set (README; paper Evaluation Framework): 'Partitioned
+      randomly' (70:30 at random: 339 training / 146 test images, the test count implied by the paper's Table 2 accuracies
+      and sensitivities: 52 glaucoma, 94 normal) and 'Partitioned by hospital' (training = the HUC images, '195 normal and 116
+      glaucoma'; test = HUMS and HCSC, '118 normal and 56 glaucoma'). This entry uses ONLY the images that are in the training
+      set of BOTH partitions (matched by file name), so no image of either official test set is used; counts to be read from
+      the archive's names"
+    test: "the random partition's test set and the by-hospital partition's test set (HUMS + HCSC): never requested, listed
+      only by name to build the intersection, never read"
+  use: [train]
+  group_key: image
+  notes: "The paper: 'The result is a single image per patient and eye.' The two eyes of one patient are not linked in the
+    release (no patient field), so the group is the image (near-duplicate clusters to be checked on the files); the holdout
+    policy of 2026-11-29 applies (holdout_frac 0 for this small set). Organizer scope (2026-10-19): official training split
+    only; here the stricter intersection of both partitions' training sets."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder ('glaucoma' / 'normal' in each partition's training set, as the README and paper name the
+      classes; folder names to be verified on the archive) of each image; diagnoses re-assessed by two experts, a third
+      deciding disagreements (paper)"
+labels:
+  - native: "Glaucoma"
+    target: glaucoma
+    renderings: [glaucoma, glaucomatous optic nerve head]
+    synonyms: [glaucomatous eye]
+    provenance: "https://doi.org/10.5566/ias.2346 (paper: '313 retinographies from normal subjects and 172 retinographies from
+      patients with glaucoma'; the benchmark CNNs 'distinguish between the Normal and Glaucoma classes'); README
+      https://github.com/miag-ull/rim-one-dl ('Normal and Glaucoma classes')"
+  - native: "Normal"
+    target: normal
+    renderings: [normal, healthy optic nerve head]
+    synonyms: []
+    provenance: "https://doi.org/10.5566/ias.2346 (paper: '313 retinographies from normal subjects'; 'Normal and Glaucoma
+      classes'); README https://github.com/miag-ull/rim-one-dl"
+question:
+  options_name: "finding"
+  context: "A color fundus photograph of the human retina cropped square around the optic nerve head"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.5566/ias.2346 (paper: 'all the images were cropped squarely around the head of the optic
+    nerve using the same proportionality criterion'; Nidek AFC-210 non-mydriatic fundus camera with a Canon EOS 5D Mark II
+    body (v1, v2) and a Kowa WX 3D stereo fundus camera (v3); PNG); field values from data_engine/registry/taxonomy.yaml
+    (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/rimone_dl.py (not written: parked before download)
+adapter_args:
+  status: "PARKED 2026-11-30 before download (license.needs_human); no adapter, member list or fetch_config block yet"
+  holdout_frac: 0                    # small set, no patient id (split.notes); holdout policy 2026-11-29
+size_gb: 0.3
+notes: "485 optic-nerve-head crops from three Spanish hospitals: the RIM-ONE v1 (2011), v2 (2014) and v3 (2015) images
+  without duplicates, test-retest pairs and same-patient repeats, re-labelled. File names start with r1_, r2_ or r3_ for the
+  source version (paper). The disc and cup segmentations (second Drive file, PNG and DCSeg TXT) would be a separate
+  grounded_mask entry and are not registered here. MMBU-source evidence: RIM-ONE DL is a GMAI-MMBench source (candidates.csv
+  in_public_lists; the GMAI-VL audit counted 339 RIM-ONE DL images, the size of the random partition's training set), whose images MMBU reuses,
+  so the reference-set dedup runs on every training image before use (docs/compliance.md section 4); research-only licence
+  (tier B), hence nc_hidden_only by the registry convention."
