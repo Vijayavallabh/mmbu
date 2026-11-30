@@ -1797,3 +1797,10 @@
     five open decisions (wgr8ojvtg: PENGWIN, crossMoDA, intrapartum, tier B, OCTA-500 + Cataract-1K).
   - jvv7/mmbu-user is STILL PUBLIC and now also holds EndoVis 2018 (written permission, no redistribution), Messidor-2
     (redistribution prohibited) and CORN-Pro (restricted-access grant): user asked again to make it private.
+- 2026-11-30 11:40 Round-4 vet (wgr8ojvtg, 5 skeptics, all returned): GO BAGLS-RT, HtHB (data.zip; extract only the 351
+  training images; the 157 HPA kidney/colon images that were the HtK paper's test set excluded by default), Cataract-1K
+  (two Synapse folders via the Python client, ~7 GB, CC BY 4.0), OCTA-500 (4 archives ~7 GB; password by e-mail to the
+  authors; train IDs 10001-10180 and 10301-10440 only); optional ACOUSLIC-AI (38 GB); NO intrapartum video (JNU-IFM
+  re-cut) and the JHU Cataract-1K step labels (post-cutoff); HOLD/skip PENGWIN (CTPelvic1K CLINIC twins and an
+  unidentifiable reverse leak) and crossMoDA 2022 (London half = our VS-SEG data incl. test patients; NC-SA licence).
+  Round-4 doc section E holds the table.
