@@ -2618,7 +2618,16 @@ hcat:
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 evisan:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-30 (the zip placed from the user's HF mirror jvv7/mmbu-user @ ec892f9f, download_log
+    # 'hf_mirror_placement'; --local: 1,049,395,685 bytes and md5 3be567ec... = the Zenodo record's, sha256 1c6d9655... = the
+    # mirror's LFS sha256). 12,003 file members, 1,090,058,673 bytes, no directory entry, link or '..' path:
+    #   images/<n>.jpg     n = 1..6000 without gaps (1200 x 936 frames)                          6,000 KEEP
+    #   xml_file/<n>.xml   the same 6,000 numbers (Pascal VOC boxes, names 'black' / 'white')     6,000 KEEP
+    #   readme.txt         (authors, folder description; read in memory before the extraction)      1 KEEP
+    #   video/test_200x.wmv, video/test_600x.wmv  (readme: 'two test videos', 'completely uncoupled' from the pictures,
+    #                      'used to verify the generalization of the algorithm': official test material)  2 SKIP (*test*)
+    # No other member holds a split word; 12,001 keep / 2 skip, as intended; no glob needed narrowing.
     # EVISAN (registry evisan_sperm; batch 5b, rank 26, approval item 6 with the condition: XML class names checked, only
     # fully annotated frames used). 'EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip'
     # (Zenodo 4303768, 1,049,395,685 bytes, md5 3be567ec...), the user's hand download placed from the team's HF mirror

@@ -67,7 +67,7 @@ tasks:
   - {type: detection, label_source: "XML boxes of fully annotated frames (approval condition), one class at a time; K<=10"}
   - {type: grounded_box, label_source: "one XML box with its class name"}
 labels:
-  - {native: "sperm", target: "sperm", renderings: ["sperm", "spermatozoon"], synonyms: ["sperm cell"], provenance: "PROVISIONAL until the XML class names are read (approval condition): Zenodo 4303768 description ('multi-sperm detection and tracking'; 'partially annotated sperm images')"}
+  - {native: "sperm", target: "sperm", renderings: ["sperm", "spermatozoon"], synonyms: ["sperm cell"], field: "XML object names 'black' (82,349 boxes) and 'white' (5,113) merged; the readme calls every boxed object a sperm ('the classification information of each sperm, and the location information of the objects sperm') but defines neither name. Undecided while PARKED (training_hold)", provenance: "readme.txt in the release ('Each xml file contains the size information of the corresponding picture, the classification information of each sperm, and the location information of the objects sperm in the picture'); Zenodo 4303768 description ('multi-sperm detection and tracking'; 'partially annotated sperm images')"}
 question:
   options_name: "sperm object type"
   context: "A frame from a light-microscopy recording of motile human sperm"
@@ -75,7 +75,8 @@ metadata:
   medical_domain: [andrology]
   modality: light microscopy
   submodality: null
-  submodality_note: "Not stated by the record; set from the images (phase contrast or bright field) only after looking at them"
+  submodality_note: "Not stated by the record or the readme (Olympus CX31, 200x and 600x); left null while PARKED (the frames
+    show grey backgrounds with dark or light-ringed heads; not asserted)"
   specimen: homo sapiens
   body_part: semen
   stain: null                        # motile sperm, so unstained wet preparations (record description: 'The sequences of motile sperm data were acquired using a microscope')
@@ -83,12 +84,37 @@ metadata:
   provenance: "Zenodo 4303768 description ('Semen samples were used to obtain image datasets. The sequences of motile sperm data
     were acquired using a microscope. We recorded motile sperm from different donors under different magnification');
     domain andrology (MMBU paper Fig. 3c); vocabulary from the taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # data_engine/adapters/custom/evisan.py (module name = download_group)
+adapter: custom                      # data_engine/adapters/custom/evisan.py (module name = download_group): PARKED, raises
 adapter_args:
-  status: "PENDING: layout and XML class names to be verified on the extracted release (member review in fetch_config
-    evisan.extract)"
+  status: "PARKED 2026-11-30 (open question in training_hold.reason): the approval condition cannot be met from the release.
+    Layout verified on the extracted release (the zip from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 =
+    the Zenodo record's; member review in fetch_config evisan.extract). No adapter, records or cache; the extracted files
+    and the zip stay on disk for the decision"
+  layout: "images/<n>.jpg and xml_file/<n>.xml for n = 1..6000 (1200 x 936 frames, 6,000 Pascal VOC files with 2-45 boxes
+    each: 'black' 82,349, 'white' 5,113; boxes on sperm heads, about 36-40 px at 200x); readme.txt: authors Yimo Yan, Jian
+    Xiao, Boxuan Zhang, Yu Zhou, Zhuoran Wang, Ran Liu; 'The first 3,000 pictures were obtained under 200X magnification
+    using an Olympus CX31 microscope, and the last 3,000 pictures were obtained under 600X magnification'; 'A continuous
+    video can be generated for every 1000 pictures' (six 1,000-frame sequences: the natural groups). video/test_200x.wmv and
+    test_600x.wmv ('two test videos', 'completely uncoupled' from the pictures, for generalization tests) were never
+    extracted"
+  visual_check: "2026-11-30, frames 1, 500, 1001, 2001, 2500 and 2999 with their boxes drawn (full resolution): 'black' boxes
+    sit on dark-headed sperm, 'white' boxes on light-headed sperm (perhaps a different focal plane; undocumented). Round
+    cells and debris are not boxed (correct). On frame 2001 a dark-headed sperm with a visible tail at about (93, 567) has
+    no box, consistent with the record's 'partially annotated': boxes can be missing inside a frame, and nothing marks a
+    frame as complete"
+training_hold:                       # build_shards refuses an entry with a training_hold; the adapter raises (parked)
+  since: "2026-11-30"
+  reason: "OPEN QUESTION (batch-5 approval item 6 condition 'Check the XML class names and use only fully annotated frames,
+    since labels are partial'): (1) the XML names are 'black' (82,349 boxes) and 'white' (5,113) on all 6,000 frames, and the
+    readme defines neither; (2) no frame is marked as fully annotated, and a viewed frame (2001) has an unboxed sperm, so
+    detection items (which need every instance) cannot be built on a checkable subset. Decide: (a) drop EVISAN; (b) use one
+    merged class 'sperm' for box-grounded items only (no detection), on subsampled frames of the six 1,000-frame sequences,
+    holdout_frac 0; or (c) authorize a manual completeness audit of sampled frames and use the frames found complete for
+    detection."
 size_gb: 1.049
-notes: "Registered 2026-11-30 (batch 5b, rank 26). About 6,000 images ('With 6,000 images, our collection is an unparalleled
-  heterogeneous dataset'), partially annotated, 'manually annotated and checked by several biologists using semi-automatic
-  software'. Pre-cutoff public record (2020-12-03), hence possible_source; hash-dedup against the reference sets before use
-  (docs/compliance.md section 4)."
+notes: "PARKED 2026-11-30 (training_hold). Registered 2026-11-30 (batch 5b, rank 26). The zip (Zenodo 4303768,
+  byte-identical: md5 = the record's) came through the user's Hugging Face mirror (download_log hf_mirror_placement); the
+  member review kept 12,001 of 12,003 members (the two test videos skipped), extracted 2026-11-30. About 6,000 images ('With
+  6,000 images, our collection is an unparalleled heterogeneous dataset'), partially annotated, 'manually annotated and
+  checked by several biologists using semi-automatic software'. Pre-cutoff public record (2020-12-03), hence
+  possible_source; hash-dedup against the reference sets before use (docs/compliance.md section 4)."
