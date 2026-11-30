@@ -12,7 +12,9 @@ approval; docs/research/volumetric_slicing_2026-11-26.md: MMBU shows 90-degree-r
 any rotation / flip: the 7 non-identity dihedral transforms (DIHEDRAL) of each distinct de-overlaid base image
 (dihedral_bases: raw, depad when it crops something, depad_nooverlay when overlays were found), so a copy that was
 rotated / flipped / transposed before or after padding and overlay drawing still meets its source. Candidates
-(training / MSV / calibration / RL images) are hashed as they are. Only hashes are stored, never pixels.
+(training / MSV / calibration / RL images) are hashed as they are, plus their de-padded crop (candidate_hashes) and,
+only for registry entries that opt in (`dedup.candidate_variants`), their re-crop and centre-crop variants
+(candidate_variant_images). Only hashes are stored, never pixels.
 """
 from __future__ import annotations
 
@@ -144,6 +146,65 @@ def candidate_hashes(img: Image.Image) -> list[tuple[str, int, int, np.ndarray]]
     if dp.size != img.size and min(dp.size) >= CANDIDATE_DEPAD_MIN:
         out.append(("depad", dp))
     return [(name, phash(v), dhash(v), np.packbits(long_hash(v))) for name, v in out]
+
+
+# Candidate-side re-crop variants (opt-in per registry entry: `dedup.candidate_variants`; coordinator decision
+# 2026-11-28, option a, for the mhsma_* entries). The long hash compares images position by position, so a benchmark
+# copy cut from the same source image a few pixels away from the training crop (a re-crop), or its centre crop (MHSMA's
+# x_64 files are centre 64 px crops of the 128 px crops), is missed: measured on the MHSMA training crops, a 2 px
+# diagonal or any 3 px re-crop and every centre 64 px crop fall outside the standard rule (mhsma_acrosome notes). These
+# variants move the candidate instead: the crop re-cut 1-3 px away (every offset of the grid), its centre crop, and the
+# centre crop re-cut the same way. They are matched under the entry's calibrated cap (index.CandidateVariants), and
+# only for entries that opt in.
+def shift_offsets(shifts_px) -> list[tuple[int, int]]:
+    """(dx, dy) of the re-crop variants: for each s in shifts_px every integer offset on the square ring
+    max(|dx|, |dy|) == s (8 s offsets: axes, diagonals and the mixed offsets between them), row by row; [1, 2, 3] gives
+    the 48 offsets of the 7 x 7 grid around (0, 0). The mixed offsets are needed: on the MHSMA crops a re-crop 1 px
+    away from the nearest axis / diagonal variant still costs about 0.05-0.1 of long-hash distance (calibration
+    2026-11-28)."""
+    return [(dx, dy) for s in shifts_px for dy in range(-s, s + 1) for dx in range(-s, s + 1)
+            if max(abs(dx), abs(dy)) == s]
+
+
+def recrop(img: Image.Image, dx: int, dy: int) -> Image.Image:
+    """The crop re-cut (dx, dy) px away, same size: out[y, x] = img[y + dy, x + dx], the uncovered 1-3 px border
+    edge-replicated (MHSMA's backgrounds are plain grey, so the replicated border is close to the real one)."""
+    a = np.asarray(img)
+    h, w = a.shape[:2]
+    rows, cols = np.clip(np.arange(h) + dy, 0, h - 1), np.clip(np.arange(w) + dx, 0, w - 1)
+    return Image.fromarray(np.ascontiguousarray(a[rows][:, cols]))
+
+
+def centre_crop(img: Image.Image, size: int, dx: int = 0, dy: int = 0) -> Image.Image | None:
+    """The size x size window at the centre of img moved by (dx, dy) (MHSMA x_64 = x_128[32:96, 32:96]); None when the
+    image is not larger than size along both sides or the window leaves the image."""
+    w, h = img.size
+    x0, y0 = (w - size) // 2 + dx, (h - size) // 2 + dy
+    if w <= size or h <= size or x0 < 0 or y0 < 0 or x0 + size > w or y0 + size > h:
+        return None
+    return img.crop((x0, y0, x0 + size, y0 + size))
+
+
+def candidate_variant_images(img: Image.Image, shifts_px, centre_crop_px: int | None) -> list[tuple[str, Image.Image]]:
+    """[(name, image)] of the candidate-side variants, the image itself excluded: the re-crops at
+    shift_offsets(shifts_px) ('recrop<dx><dy>'), then, when centre_crop_px is set, the centre crop ('centre<size>') and
+    the centre crop re-cut at the same offsets ('centre<size><dx><dy>', real pixels: no border is replicated)."""
+    img = img.convert("RGB")
+    offsets = shift_offsets(shifts_px)
+    out = [(f"recrop{dx:+d}{dy:+d}", recrop(img, dx, dy)) for dx, dy in offsets]
+    if centre_crop_px:
+        for dx, dy in [(0, 0)] + offsets:
+            c = centre_crop(img, int(centre_crop_px), dx, dy)
+            if c is not None:
+                out.append((f"centre{int(centre_crop_px)}" + (f"{dx:+d}{dy:+d}" if (dx, dy) != (0, 0) else ""), c))
+    return out
+
+
+def candidate_variant_hashes(img: Image.Image, shifts_px, centre_crop_px: int | None
+                             ) -> list[tuple[str, int, int, np.ndarray]]:
+    """[(variant, phash, dhash, packed long hash uint8[128])] of candidate_variant_images."""
+    return [(name, phash(v), dhash(v), np.packbits(long_hash(v)))
+            for name, v in candidate_variant_images(img, shifts_px, centre_crop_px)]
 
 
 def hamming(a: np.ndarray, b: int | np.ndarray) -> np.ndarray:

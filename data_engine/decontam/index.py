@@ -12,6 +12,13 @@
   An optional embedding stage (DINOv2, Env A) adds hits for intensity-remapped copies.
 - Deduper.filter(records): on any hit, drop the whole group (case / volume / video / slide) the record belongs
   to. Only counts are reported; hit statistics never feed data weighting (docs/compliance.md section 4).
+- Candidate-side variants (2026-11-28, coordinator decision option a; opt-in per registry entry,
+  `dedup.candidate_variants`, read by candidate_variants()): Deduper.filter(records, candidate_variants=spec) also hashes
+  every image's re-crops 1-3 px away, its centre crop and the centre crop re-cut the same way
+  (hashing.candidate_variant_images) and matches them against every reference row under the entry's calibrated cap
+  (RefIndex.match long_cap, near-exact as the entry says). build_shards and build_msv pass the entry's spec; every entry
+  without the key runs exactly the standard check (tests/test_dedup_candidate_variants.py proves it byte for byte
+  against the pre-variant code).
 """
 from __future__ import annotations
 
@@ -27,7 +34,7 @@ from typing import Callable, Iterable
 import numpy as np
 from PIL import Image
 
-from data_engine.decontam.hashing import LONG_BITS, candidate_hashes
+from data_engine.decontam.hashing import LONG_BITS, candidate_hashes, candidate_variant_hashes
 
 LONG_T = 0.28
 P_EXACT, D_EXACT = 3, 3
@@ -117,6 +124,51 @@ def candidate_depad_rule() -> dict:
     """match() keywords for the candidate-side de-padded hashes (build_reference_hashes.CANDIDATE_DEPAD_RULE)."""
     from data_engine.decontam.build_reference_hashes import CANDIDATE_DEPAD_RULE
     return {"long_cap": CANDIDATE_DEPAD_RULE["long_t"], "near_exact": CANDIDATE_DEPAD_RULE["near_exact"]}
+
+
+@dataclass(frozen=True)
+class CandidateVariants:
+    """A registry entry's opt-in candidate-side variants (`dedup.candidate_variants`; hashing.candidate_variant_images)
+    and the cap they are matched under: index.RefIndex.match(long_cap=long_t, near_exact=near_exact), i.e. long-hash
+    distance <= min(long_t, the row's own cutoff), both polarities."""
+    shifts_px: tuple[int, ...]
+    centre_crop_px: int | None
+    long_t: float
+    near_exact: bool
+
+
+CANDIDATE_VARIANT_KEYS = {"shifts_px", "centre_crop_px", "long_t", "near_exact", "provenance"}
+MAX_VARIANT_SHIFT = 16
+
+
+def candidate_variants(entry: dict) -> CandidateVariants | None:
+    """The entry's `dedup.candidate_variants`, or None when it has none (every entry without the key is deduplicated
+    exactly as before). Shape: {shifts_px: [distinct ints 1..MAX_VARIANT_SHIFT], centre_crop_px: int >= 8 or null,
+    long_t: (0, LONG_T], near_exact: bool, provenance: text of the calibration}. Raises ValueError on anything else."""
+    d = entry.get("dedup")
+    if d is None:
+        return None
+    eid = entry.get("id", "<entry>")
+    if not isinstance(d, dict) or set(d) != {"candidate_variants"}:
+        raise ValueError(f"{eid}: dedup must be a mapping with exactly the key 'candidate_variants'")
+    cv = d["candidate_variants"]
+    if not isinstance(cv, dict) or set(cv) != CANDIDATE_VARIANT_KEYS:
+        raise ValueError(f"{eid}: dedup.candidate_variants needs exactly the keys {sorted(CANDIDATE_VARIANT_KEYS)}")
+    shifts, centre, t, near = cv["shifts_px"], cv["centre_crop_px"], cv["long_t"], cv["near_exact"]
+    if not (isinstance(shifts, list) and shifts and len(set(shifts)) == len(shifts)
+            and all(type(s) is int and 1 <= s <= MAX_VARIANT_SHIFT for s in shifts)):
+        raise ValueError(f"{eid}: dedup.candidate_variants.shifts_px must list distinct integers in "
+                         f"1..{MAX_VARIANT_SHIFT}")
+    if centre is not None and not (type(centre) is int and centre >= 8):
+        raise ValueError(f"{eid}: dedup.candidate_variants.centre_crop_px must be an integer >= 8 or null")
+    if type(t) not in (int, float) or not 0.0 < float(t) <= LONG_T:
+        raise ValueError(f"{eid}: dedup.candidate_variants.long_t must lie in (0, {LONG_T}] (a cap: never looser than "
+                         "the standard long-hash cutoff)")
+    if type(near) is not bool:
+        raise ValueError(f"{eid}: dedup.candidate_variants.near_exact must be true or false")
+    if not isinstance(cv["provenance"], str) or not cv["provenance"].strip():
+        raise ValueError(f"{eid}: dedup.candidate_variants.provenance must name the calibration")
+    return CandidateVariants(tuple(shifts), centre, float(t), near)
 
 
 def _runs(mask: np.ndarray) -> list[tuple[int, int]]:
@@ -252,6 +304,16 @@ def _hash_one(args) -> tuple | None:
     return (*hs[0], hs[1:])
 
 
+def _variant_hash_one(args) -> list[tuple] | None:
+    """[(variant, phash, dhash, long hash)] of one candidate's opt-in variants (hashing.candidate_variant_hashes), or
+    None when the file cannot be read (the record is then dropped as unreadable by Deduper.filter)."""
+    load, path, shifts_px, centre_crop_px = args
+    try:
+        return candidate_variant_hashes(load(path), shifts_px, centre_crop_px)
+    except Exception:
+        return None
+
+
 @dataclass
 class Deduper:
     index: RefIndex
@@ -285,10 +347,39 @@ class Deduper:
             found |= self.embed_hits(records)
         return found
 
-    def filter(self, records: list[dict]) -> list[dict]:
-        """Drop every record of a group with a reference hit, and every record whose image cannot be read."""
+    def _variant_hashes(self, records: list[dict], spec: CandidateVariants) -> list[list[tuple] | None]:
+        jobs = [(self.load, r["image"], spec.shifts_px, spec.centre_crop_px) for r in records]
+        if self.workers > 1 and len(jobs) > 256:
+            with ProcessPoolExecutor(self.workers) as ex:
+                return list(ex.map(_variant_hash_one, jobs, chunksize=16))
+        return [_variant_hash_one(j) for j in jobs]
+
+    def variant_hits(self, records: list[dict], spec: CandidateVariants,
+                     hashes: list[list[tuple] | None] | None = None) -> set[int]:
+        """Indices of records one of whose candidate-side variants (spec: the entry's `dedup.candidate_variants`)
+        matches any reference row, under the cap: long-hash distance <= min(spec.long_t, the row's cutoff), near-exact
+        rule only when spec.near_exact."""
+        if not records or len(self.index) == 0:
+            return set()
+        hs = self._variant_hashes(records, spec) if hashes is None else hashes
+        rows = [(i, v[1], v[2], v[3]) for i, h in enumerate(hs) if h for v in h]
+        if not rows:
+            return set()
+        ph = np.array([r[1] for r in rows], dtype=np.uint64)
+        dh = np.array([r[2] for r in rows], dtype=np.uint64)
+        m = self.index.match(ph, dh, np.stack([r[3] for r in rows]), long_cap=spec.long_t, near_exact=spec.near_exact)
+        return {rows[j][0] for j, mm in enumerate(m) if mm}
+
+    def filter(self, records: list[dict], candidate_variants: CandidateVariants | None = None) -> list[dict]:
+        """Drop every record of a group with a reference hit, and every record whose image cannot be read.
+        candidate_variants (the entry's opt-in `dedup.candidate_variants`, index.candidate_variants): the re-crop and
+        centre-crop variants of every image are matched too; None (every other entry) runs exactly the standard check."""
         hs = self._hashes(records) if records else []
         hit = self.hits(records, hs)
+        if candidate_variants is not None:
+            extra = self.variant_hits(records, candidate_variants) - hit
+            self.stats["candidate_variant_image_hits"] += len(extra)       # images hit only through a variant
+            hit |= extra
         unreadable = {i for i, h in enumerate(hs) if h is None}
         bad_groups = {(records[i]["dataset_id"], records[i]["group"]) for i in hit}
         kept = [r for i, r in enumerate(records)

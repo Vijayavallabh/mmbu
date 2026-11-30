@@ -98,16 +98,17 @@ split:
     sagittal plane through it."
 tasks:
   - type: grounded_box
-    label_source: "Genant grade of one thoracolumbar vertebra from Genant_Fractures_thoracolumbar_reference.csv (to be verified),
+    label_source: "Genant grade of one thoracolumbar vertebra from Genant_Fractures_thoracolumbar_reference.csv (verified: cell of
+      the subject's or series' row and the level's column, values 0-3),
       shown as the box around that vertebra's cross-section on a sagittal reformatted plane (from its *_seg-vert_msk.nii.gz
       mask, as in verse_vertebrae)"
   - type: grounded_mask
     label_source: "the same vertebra's mask outline on the plane, with its Genant grade"
 labels:
-  - {native: "0", target: "no fracture", renderings: ["no fracture", "Genant grade 0"], synonyms: ["normal vertebra", "no vertebral fracture"], field: "Genant grade 0 (height loss below 20 percent), coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138 (PMC8082364) Assessment of Vertebral Fractures and BMD: 'Prevalent vertebral fractures were classified using the semiquantitative method by Genant et al'; Genant HK et al., J Bone Miner Res 8:1137-1148 (1993), grade 0 = normal"}
-  - {native: "1", target: "mild fracture", renderings: ["mild fracture", "Genant grade 1"], synonyms: ["mild vertebral fracture"], field: "Genant grade 1, coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138: 'vertebral fractures were graded as mild for a height loss >= 20% and < 25%'; 'Wedge type and grade 1 fractures predominated (Fig E3 [supplement])'"}
-  - {native: "2", target: "moderate fracture", renderings: ["moderate fracture", "Genant grade 2"], synonyms: ["moderate vertebral fracture"], field: "Genant grade 2, coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138: 'as moderate for a height loss of >= 25% and < 40%'"}
-  - {native: "3", target: "severe fracture", renderings: ["severe fracture", "Genant grade 3"], synonyms: ["severe vertebral fracture"], field: "Genant grade 3, coding to be verified in the CSV", provenance: "doi:10.1148/ryai.2020190138: 'and as severe for a height loss >= 40%'"}
+  - {native: "0", target: "no fracture", renderings: ["no fracture", "Genant grade 0"], synonyms: ["normal vertebra", "no vertebral fracture"], field: "Genant grade 0 (height loss below 20 percent); grading-table cell value '0' (verified 2026-11-27: 1,217 cells in training rows)", provenance: "doi:10.1148/ryai.2020190138 (PMC8082364) Assessment of Vertebral Fractures and BMD: 'Prevalent vertebral fractures were classified using the semiquantitative method by Genant et al'; Genant HK et al., J Bone Miner Res 8:1137-1148 (1993), grade 0 = normal"}
+  - {native: "1", target: "mild fracture", renderings: ["mild fracture", "Genant grade 1"], synonyms: ["mild vertebral fracture"], field: "Genant grade 1; grading-table cell value '1' (verified 2026-11-27: 14 cells in training rows)", provenance: "doi:10.1148/ryai.2020190138: 'vertebral fractures were graded as mild for a height loss >= 20% and < 25%'; 'Wedge type and grade 1 fractures predominated (Fig E3 [supplement])'"}
+  - {native: "2", target: "moderate fracture", renderings: ["moderate fracture", "Genant grade 2"], synonyms: ["moderate vertebral fracture"], field: "Genant grade 2; grading-table cell value '2' (verified 2026-11-27: 46 cells in training rows)", provenance: "doi:10.1148/ryai.2020190138: 'as moderate for a height loss of >= 25% and < 40%'"}
+  - {native: "3", target: "severe fracture", renderings: ["severe fracture", "Genant grade 3"], synonyms: ["severe vertebral fracture"], field: "Genant grade 3; grading-table cell value '3' (verified 2026-11-27: 30 cells in training rows)", provenance: "doi:10.1148/ryai.2020190138: 'and as severe for a height loss >= 40%'"}
 question:
   options_name: "vertebral fracture grade"
   context: "A sagittal reformatted computed tomography image of the adult human thoracolumbar spine"
@@ -123,13 +124,25 @@ metadata:
   provenance: "As verse_vertebrae.metadata.provenance (doi:10.1148/ryai.2020190138: helical MDCT at 120 kVp, bone kernel;
     doi:10.1038/s41597-021-01060-0: multi-vendor MDCT); thoracolumbar per the grading scope. Field values from the arXiv 2606.06696
     taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # PROPOSED data_engine/adapters/custom/verse.py, mode fracture (shares loading, planes and windows with mode vertebrae)
+adapter: custom                      # data_engine/adapters/custom/verse.py, mode fracture (shares loading, planes and windows with mode vertebrae)
 adapter_args:
-  status: "PROPOSED: verify on download. The grading CSV's columns, level naming and grade coding are unknown (needs_human 1);
-    the natives and grade_values below follow the paper until the file is read"
+  status: "WRITTEN 2026-11-27 (1,306 records, one per graded thoracolumbar vertebra of a training series: grade 0 1,216, 1 14,
+    2 46, 3 30; 1,220 train / 86 holdout, on the same subject groups and sides as verse_vertebrae; 124 training rows of the
+    grading table used, 211 other rows skipped, 15 cells with the undocumented code 5 skipped, 1 graded vertebra cut by the
+    scan end skipped, 7 series without a row (verse006, verse063, verse146, split-verse202, 215, 258, 261);
+    data_engine/adapters/custom/verse.py mode fracture, tests/test_verse_adapter.py)"
   mode: fracture
-  grades_file: Genant_Fractures_thoracolumbar_reference.csv
-  grade_values: {"0": "0", "1": "1", "2": "2", "3": "3"}   # CSV value -> native; replace with the verified coding
+  grades_file: _downloads/Genant_Fractures_thoracolumbar_reference.csv   # the plain-file ref lands in _downloads/ (sha256 9859a382... as registered)
+  grades_format: wide                # verified 2026-11-27: ';'-separated, header 'ID;T1;...;T12;L1;...;L6;T13', one row per id
+  grades_delimiter: ";"
+  grades_id_column: ID               # zero-padded VerSe id ('004' = verse004); multi-series VerSe 2019 subjects appear under their series ids ('201' = split-verse201 of sub-verse401)
+  grades_id_prefix: verse
+  grade_values: {"0": "0", "1": "1", "2": "2", "3": "3", "5": null, "8": null}   # CSV value -> native (verified: cells hold 0-3, empty = not graded, and undocumented codes 5 (23 cells, 15 in training rows) and 8 (1 cell, not training), which are never used)
+  grades_coverage: "Verified 2026-11-27: 335 rows; all 51 VerSe 2020 training subjects, 52 of the 55 single-series VerSe 2019
+    training subjects (no row: verse006, verse063, verse146) and 21 of the 25 series of the 12 multi-series subjects (no row:
+    split-verse202, 215, 258, 261); 124 training rows with 1,322 graded cells: grade 0 1,217, 1 14, 2 46, 3 30, code 5 15.
+    The other 211 rows (ids that are no training subject or series: validation and test material) are counted and never used.
+    The table covers training subjects, so the entry is kept (registry needs_human 1)"
   levels: [T1, T2, T3, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, L1, L2, L3, L4, L5, L6]   # thoracolumbar only; level names via verse_vertebrae.adapter_args.level_names
   train_subjects: "verse_vertebrae.adapter_args.train_subjects (identical lists; the adapter reads them from that entry)"
   excluded_subjects: "verse_vertebrae.adapter_args.excluded_subjects (the 10 Glocker scans)"
@@ -144,4 +157,14 @@ notes: "VerSe 2019 (Loeffler 2020): 141 patients, 1,725 vertebrae, 'Ninety-one p
   Usage Notes announcement. Classes are imbalanced (grade 0 dominates; grade 1 wedge fractures predominate among fractures). Adds
   osteoporotic vertebral fracture grading on CT, absent from the registry (ribfrac covers rib fractures, garden_femoral_neck_ct
   femoral neck fractures). Same download as verse_vertebrae (size counted once). Hash-dedup against the reference sets before use;
-  a hit drops the whole subject."
+  a hit drops the whole subject. Holdout, read MSV-ID with care (counted 2026-11-28 on the compact cache; no re-split): core's
+  group hash under holdout_namespace verse (a subject takes one side in both entries; checked: the 96 subjects of both entries
+  sit on the same side) holds out 6 of 115 subject groups (verse100, verse104, verse403, verse408, verse581, verse584; 8 of 124
+  series; verse100 and verse584 give no verse_vertebrae record), 86 of 1,306 records: grade 0 80, grade 1 0,
+  grade 2 5, grade 3 1. MSV-ID cannot measure grade 1 on this entry and rests on 6 fractured vertebrae, so report it with the
+  group count or a confidence interval. '2xx' rows (checked 2026-11-28 and 2026-11-30 on names and ids only: the table's ID column,
+  the training series on disk, the member state files, the committed member list and the saved OSF names-only listings of both
+  editions): none of the 239 validation or test ids (subject folders and MICCAI-format series, 24 of them 2xx) equals a training
+  subject or series id. Of the 24 mapped '2xx' rows, 21 are split-verse2xx series of sub-verse401-415, all VerSe 2019
+  MICCAI-format training series, and 3 are the training subjects verse207, verse254 and verse257, so no mapped row can belong to
+  validation or test material; all 211 skipped rows are validation or test ids."
