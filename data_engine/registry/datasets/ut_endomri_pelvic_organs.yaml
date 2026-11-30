@@ -1,0 +1,165 @@
+# UTHealth Endometriosis MRI Dataset (UT-EndoMRI; Liang et al., Scientific Data 12:1292, 2025; UTHealth Houston, Memorial Hermann
+# Hospital System and Texas Children's Hospital Pavilion for Women): multi-sequence pelvic MRI of 51 + 81 patients with suspected
+# or diagnosed endometriosis and manual masks of the uterus, ovaries, endometriomas, cysts and the cul-de-sac. One label space
+# (pelvic structure).
+# Registered 2026-11-30 (registry batch 5b: docs/registry_batch5_2026-11-27.md rank 50, checklist item 5 answered "defaults" on
+# 2026-11-27) from primary sources only: the Zenodo record JSON of record 15750762 cached on 2026-11-27 before zenodo.org started
+# answering this server with HTTP 403 (screener/meta/zen_15750762.json), the DataCite records of the DOI, its concept DOI
+# 10.5281/zenodo.13749612 and the earlier version 10.5281/zenodo.13749613, read live on 2026-11-30 (api.datacite.org), and the data
+# article doi:10.1038/s41597-025-05623-3 (PMC12290000, Europe PMC full text read 2026-11-30). No archive byte was read.
+# PARKED 2026-11-30: the record's licence field is CC BY 4.0, but its 'User Agreement' adds a custom condition ('available for free
+# use exclusively in non-commercial scientific research'). The build rule for this batch stamps only plain CC0 / CC BY / CC BY-SA /
+# CC BY-NC / CC BY-NC-SA rows with nothing restricting training use, so the ledger row stays pending and nothing is placed until
+# the user rules (license.needs_human).
+id: ut_endomri_pelvic_organs
+name: "UTHealth Endometriosis MRI Dataset (UT-EndoMRI) - uterus, ovary, endometrioma, cyst and cul-de-sac masks on pelvic MRI"
+version: "Zenodo record 15750762 (doi:10.5281/zenodo.15750762, published 2025-06-26, record metadata modified 2025-07-25; concept
+  record 13749612, whose earlier version 13749613 was issued 2024-09-11 without a licence in its DataCite rights): UT-EndoMRI.zip
+  7,975,894,471 bytes (md5 7ace6e1b08efa10d0a1967073b0ba41c) and SiteScannerInfo.csv 2,217 bytes (md5
+  f1792bede9b583aa6a12c1faeb95bfec)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/15750762
+  paper: https://doi.org/10.1038/s41597-025-05623-3
+  download_group: ut_endomri
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/15750762/files/UT-EndoMRI.zip?download=1"
+      filename: UT-EndoMRI.zip
+      size_gb: 7.976
+      bytes: 7975894471
+      md5: 7ace6e1b08efa10d0a1967073b0ba41c
+      note: "HUMAN STEP, manual drop (docs/manual_downloads_round3_2026-11-28.md Tier 2). zenodo.org answers this server with HTTP
+        403 (checked 2026-11-30); a teammate uploaded the record's two files unchanged to the user's Hugging Face dataset repo
+        jvv7/mmbu-user (revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171, 2026-11-30). NOT PLACED while the ledger row is
+        unapproved (license.needs_human). Once approved, the placement copies them read-only into
+        /home/prachh/work/mmbu/raw/ut_endomri/_downloads/, and `uv run python -m data_engine.download --local
+        ut_endomri_pelvic_organs` checks the bytes and md5 above (the record's own checksums, Zenodo record JSON cached
+        2026-11-27), writes the member list and extracts nothing until it has been reviewed (fetch_config ut_endomri.extract)."
+    - method: manual
+      ref: "https://zenodo.org/records/15750762/files/SiteScannerInfo.csv?download=1"
+      filename: SiteScannerInfo.csv
+      size_gb: 0.000002
+      bytes: 2217
+      md5: f1792bede9b583aa6a12c1faeb95bfec
+      note: "Same manual drop as UT-EndoMRI.zip (record file 'SiteScannerInfo.csv': 'The MR Scanner information for Dataset 1');
+        not placed while the ledger row is unapproved."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) in the Zenodo licence field and the DataCite rights, plus the
+    record's own 'User Agreement': 'The UT-EndoMRI dataset is available for free use exclusively in non-commercial scientific
+    research. Any publications resulting from its use must cite the following paper.' The stricter reading applies: CC BY 4.0
+    attribution terms plus a non-commercial scientific research condition (custom terms, tier B if approved)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON https://zenodo.org/api/records/15750762 (cached 2026-11-27, before the HTTP 403 block) -
+    metadata.license.id 'cc-by-4.0', access_right 'open', publication_date '2025-06-26', title 'UTHealth - Endometriosis MRI Dataset
+    (UT-EndoMRI)'; description section 'User Agreement': 'The UT-EndoMRI dataset is available for free use exclusively in
+    non-commercial scientific research. Any publications resulting from its use must cite the following paper. Liang, X., Alpuing
+    Radilla, L.A., Khalaj, K. et al. A Multi-Modal Pelvic MRI Dataset for Deep Learning-Based Pelvic Organ Segmentation in
+    Endometriosis. Sci Data 12, 1292 (2025).' (the same sentence also closes the Introduction); files 'SiteScannerInfo.csv' (2217,
+    md5:f1792bede9b583aa6a12c1faeb95bfec) and 'UT-EndoMRI.zip' (7975894471, md5:7ace6e1b08efa10d0a1967073b0ba41c). DataCite
+    https://api.datacite.org/dois/10.5281/zenodo.15750762 (read live 2026-11-30) - rightsList [{'rights': 'Creative Commons
+    Attribution 4.0 International', 'rightsIdentifier': 'cc-by-4.0'}] and the same User Agreement in its description; concept DOI
+    10.5281/zenodo.13749612 (cc-by-4.0); earlier version 10.5281/zenodo.13749613 (issued 2024-09-11): empty rightsList and the same
+    User Agreement. Data article doi:10.1038/s41597-025-05623-3 (PMC12290000, read 2026-11-30), Methods: 'The study and data
+    sharing policy allowing sharing for research purposes was approved by the Committee for the Protection of Human Subjects at
+    UTHealth (protocol no HSC-SBMI-22-0184)'; the article itself is CC BY 4.0 (article text only)."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Liang X, Alpuing Radilla LA, Khalaj K, Dawoodally H, Mokashi C, Guan X, Roberts KE, Sheth SA, Tammisetti VS,
+    Giancardo L. A Multi-Modal Pelvic MRI Dataset for Deep Learning-Based Pelvic Organ Segmentation in Endometriosis. Scientific Data
+    12:1292 (2025), doi:10.1038/s41597-025-05623-3; data: UTHealth - Endometriosis MRI Dataset (UT-EndoMRI), Zenodo (2025),
+    doi:10.5281/zenodo.15750762 (CC BY 4.0 with the record's non-commercial scientific research user agreement)"
+  generator: null                    # masks contoured manually in 3D Slicer (data article Methods); no generated text
+  needs_human: "PARKED, decision needed before anything is placed (2026-11-30). (1) LICENCE: two statements for one record - the
+    Zenodo licence field and DataCite rights say CC BY 4.0, while the record's 'User Agreement' limits use to 'free use exclusively
+    in non-commercial scientific research' (custom terms). Batch 5 (rank 50) classed it tier B and checklist item 5 ('defaults')
+    approved processing it, but this build's stamping rule allows only plain CC0 / CC BY / CC BY-SA / CC BY-NC / CC BY-NC-SA terms
+    with nothing restricting training use, so the row is left pending: approve it as tier B (non-commercial research use, as for
+    svia_sperm_impurity, nc_hidden_only) or reject it. Training a research model whose weights are released CC BY-NC-SA 4.0 is
+    non-commercial scientific research. (2) SPLIT: the record's 'Train/Validation/Test Replication' section lists 'Training/validation
+    subjects IDs: D2-000 – D2-007' and 'Testing subjects IDs: D2-008 – D2-037', while the data article says '30 cases used for
+    training and validation, and 8 cases reserved for testing'; the two statements cannot both hold. Conservative proposal: never
+    extract or use D2-000 to D2-037 (every subject of the RAovSeg development set under either reading) and train on Dataset 1
+    and the other Dataset 2 subjects, which 'are not used in RAovSeg development' (no official split)."
+  permission: null
+split:
+  official:
+    train: "none for Dataset 1 (D1_MHS) and the Dataset 2 subjects outside D2-000 to D2-037 ('All data in dataset 1, as well as
+      other data in dataset 2, are not used in RAovSeg development', record description)"
+    test: "the RAovSeg development subjects D2-000 to D2-037 (record: train/validation D2-000 - D2-007, test D2-008 - D2-037; the
+      data article swaps the sizes, 30 train/validation and 8 test). Proposed: never extracted or used, whichever reading is right"
+  use: [train]
+  group_key: patient_id
+  notes: "Not built (parked; license.needs_human). Proposed when unparked: group = the subject folder (D1-<nnn> / D2-<nnn>; the
+    multi-rater masks of one Dataset 1 subject stay together), standard group-hash holdout keyed by download_group ut_endomri, and
+    one rater's masks per structure for Dataset 1 subjects (rater choice to be fixed from the files: the data article says an
+    experienced abdominal radiologist reviewed the final labels of every rater)."
+tasks:
+  - type: grounded_mask
+    label_source: "D<d>-<nnn>_<structure>[_r<rater>].nii.gz binary masks per structure (record description, naming conventions;
+      structure codes ov, ut, em, cy, cds); not built while parked"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one structure's mask on a rendered slice"
+labels:
+  - native: "uterus"
+    target: "uterus"
+    renderings: ["uterus"]
+    synonyms: ["uterine corpus"]
+    field: "file-name code 'ut' (record: 'ut: uterus')"
+    provenance: "Zenodo record 15750762 description ('The abbreviations used for naming: ... ov: ovary ut: uterus em: endometrioma cy:
+      cyst cds: cul de sac'); doi:10.1038/s41597-025-05623-3 Table 1 ('Uterus (49)', 'Uterus (62)')"
+  - native: "ovary"
+    target: "ovary"
+    renderings: ["ovary"]
+    synonyms: ["ovaries"]
+    field: "file-name code 'ov' (record: 'ov: ovary')"
+    provenance: "Zenodo record 15750762 description (abbreviations, as above); doi:10.1038/s41597-025-05623-3 Table 1 ('Ovary (43)',
+      'Ovary (58)')"
+  - native: "endometrioma"
+    target: "endometrioma"
+    renderings: ["endometrioma"]
+    synonyms: ["ovarian endometrioma", "endometriotic cyst"]
+    field: "file-name code 'em' (record: 'em: endometrioma')"
+    provenance: "Zenodo record 15750762 description (abbreviations, as above); doi:10.1038/s41597-025-05623-3 Table 1 ('Endometrioma
+      (40)', 'Endometrioma (11)')"
+  - native: "cyst"
+    target: "cyst"
+    renderings: ["cyst", "ovarian cyst"]
+    synonyms: ["cystic lesion"]
+    field: "file-name code 'cy' (record: 'cy: cyst'; Dataset 2 only per the data article Table 1, 'Cyst (17)')"
+    provenance: "Zenodo record 15750762 description (abbreviations, as above); doi:10.1038/s41597-025-05623-3 Table 1 ('Cyst (17)')"
+  - native: "cul de sac"
+    target: "cul-de-sac"
+    renderings: ["cul-de-sac", "pouch of Douglas"]
+    synonyms: ["rectouterine pouch"]
+    field: "file-name code 'cds' (record: 'cds: cul de sac'; named for Dataset 1 in the record's Introduction)"
+    provenance: "Zenodo record 15750762 description ('The uterus, ovaries, endometriomas, cysts, and cul-de-sac structures were
+      manually segmented by three raters'; abbreviations 'cds: cul de sac')"
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice of a T1-weighted or T2-weighted magnetic resonance image of the adult human female pelvis, with or without fat
+    suppression"
+metadata:
+  medical_domain: [obstetrics & gynecology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvis
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-025-05623-3 (PMC12290000): 'Our dataset comprises multi-sequence MRI scans collected from two
+    clinical institutions in Texas'; Table 1 (T1w, T1w FS, T2w, T2w FS; 1.5 T and 3 T, GE, Philips and Siemens scanners). Field
+    values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'"
+adapter: custom                      # data_engine/adapters/custom/ut_endomri.py, not written while parked
+adapter_args:
+  status: "PARKED 2026-11-30 (license.needs_human): registered, ledger row pending, nothing placed or built"
+  never_use_subjects: "D2-000 to D2-037 (proposal, license.needs_human (2))"
+size_gb: 7.976
+notes: "Pelvic MRI of 132 patients from two Texas institutions (Dataset 1: 51 patients, 15 sites, multi-rater masks of uterus,
+  ovary, endometrioma and cul-de-sac; Dataset 2: 81 patients, one Philips 1.5 T scanner, single-rater masks of uterus, ovary,
+  endometrioma and cyst). Would add the first endometriosis MRI label space to obstetrics and gynecology. MMBU evidence:
+  nc_hidden_only (non-commercial user agreement; open Zenodo record since 2024-09-11 / 2025-06-26, before the 2026-06-04 MMBU
+  cutoff). Hash-dedup every slice against the reference sets before use (docs/compliance.md section 4)."

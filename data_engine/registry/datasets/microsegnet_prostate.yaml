@@ -1,0 +1,140 @@
+# Micro-Ultrasound Prostate Segmentation Dataset (MicroSegNet; Jiang et al., Computerized Medical Imaging and Graphics 112:102326,
+# 2024; University of Florida): transrectal micro-ultrasound (29 MHz) rotational sweeps of 75 men before micro-ultrasound guided
+# prostate biopsy, with expert prostate masks (official train 55 patients, test 20 patients). One label space: the prostate.
+# Registered 2026-11-30 (registry batch 5b: docs/registry_batch5_2026-11-27.md rank 44, checklist item 5 answered "defaults" on
+# 2026-11-27) from primary sources only: the Zenodo record JSON of record 10475293 cached on 2026-11-27 before zenodo.org started
+# answering this server with HTTP 403 (screener/meta/zen_10475293.json), the DataCite records of the DOI and its concept DOI
+# 10.5281/zenodo.10475292 read live on 2026-11-30 (api.datacite.org), the paper (arXiv 2305.19956 v3 = doi:10.1016/j.compmedimag.2024.102326,
+# read 2026-11-30: abstract, sections 3.1, 3.2, 3.4) and the authors' code repository github.com/mirthAI/MicroSegNet @ bcb13d02
+# (README.md, data/preprocessing.py; read 2026-11-30). No archive byte was read at registration.
+id: microsegnet_prostate
+name: "Micro-Ultrasound Prostate Segmentation Dataset (MicroSegNet, University of Florida) - expert prostate masks on transrectal micro-ultrasound"
+version: "Zenodo record 10475293 (doi:10.5281/zenodo.10475293, published 2024-01-09; concept record 10475292 has this one version;
+  record metadata unchanged since 2024-01-09): one file Micro_Ultrasound_Prostate_Segmentation_Dataset.zip, 3,570,972,743 bytes,
+  md5 263379f4ba5a9e4d8496c763b801f82e"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/10475293
+  paper: https://doi.org/10.1016/j.compmedimag.2024.102326
+  download_group: microsegnet
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/10475293/files/Micro_Ultrasound_Prostate_Segmentation_Dataset.zip?download=1"
+      filename: Micro_Ultrasound_Prostate_Segmentation_Dataset.zip
+      size_gb: 3.571
+      bytes: 3570972743
+      md5: 263379f4ba5a9e4d8496c763b801f82e
+      note: "HUMAN STEP, manual drop (registry batch 5 checklist items 5 and 11, defaults; docs/manual_downloads_round3_2026-11-28.md
+        Tier 1). zenodo.org answers this server with HTTP 403 (checked 2026-11-30), so a teammate downloaded this one file from the
+        record page from another network and uploaded it unchanged to the user's Hugging Face dataset repo jvv7/mmbu-user
+        (revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171, 2026-11-30); the coordinator's placement script copies it read-only
+        from that revision into /home/prachh/work/mmbu/raw/microsegnet/_downloads/ and logs it (download_log.jsonl).
+        `uv run python -m data_engine.download --local microsegnet_prostate` then checks the bytes and md5 above (the record's own
+        checksum, Zenodo record JSON cached 2026-11-27), writes the member list and extracts nothing until the coordinator has
+        reviewed it (fetch_config microsegnet.extract: train/ only; every member under test/ is never written). The record's only
+        file: it holds the official train/ (55 patients) and test/ (20 patients) folders."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record and of its DataCite rights;
+    attribution required (the record asks users to cite the MicroSegNet paper), no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON https://zenodo.org/api/records/10475293 (cached 2026-11-27, before the HTTP 403 block) -
+    metadata.license.id 'cc-by-4.0', access_right 'open', resource_type 'dataset', publication_date '2024-01-09', creators 'Shao,
+    Wei' and 'Brisbane, Wayne', title 'Micro-Ultrasound Prostate Segmentation Dataset'; description 'This dataset comprises
+    micro-ultrasound scans and human prostate annotations of 75 patients who underwent micro-ultrasound guided prostate biopsy at
+    the University of Florida. All images and segmentations have been fully de-identified in the NIFTI format.' and 'If you use
+    this dataset, please cite our paper: Jiang, Hongxu, et al. \"MicroSegNet: A deep learning approach for prostate segmentation on
+    micro-ultrasound images.\" Computerized Medical Imaging and Graphics (2024): 102326.'; files: one entry
+    'Micro_Ultrasound_Prostate_Segmentation_Dataset.zip', size 3570972743, checksum 'md5:263379f4ba5a9e4d8496c763b801f82e'.
+    DataCite https://api.datacite.org/dois/10.5281/zenodo.10475293 (read live 2026-11-30) - rightsList [{'rights': 'Creative
+    Commons Attribution 4.0 International', 'rightsIdentifier': 'cc-by-4.0', 'rightsUri':
+    'https://creativecommons.org/licenses/by/4.0/legalcode'}], issued 2024-01-09, relatedIdentifiers IsVersionOf
+    10.5281/zenodo.10475292; the concept DOI 10.5281/zenodo.10475292 (read live 2026-11-30) carries the same cc-by-4.0 rights and
+    HasVersion only 10.5281/zenodo.10475293. No other term, user agreement or access condition in the record. The authors' code
+    repository (github.com/mirthAI/MicroSegNet, MIT licence for the code; README 'The code is only for research purposes') is not
+    used and does not govern the data. Image provenance: arXiv 2305.19956 section 3.1 - 'This study, approved by the institutional
+    review board at the University of Florida, included 75 men who underwent micro-US-guided prostate biopsy at the University of
+    Florida between September 2021 and December 2022'; no third-party image source."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jiang H, Imran M, Muralidharan P, Patel A, Pensa J, Liang M, Benidir T, Grajo JR, Joseph JP, Terry R, DiBianco JM,
+    Su LM, Zhou Y, Brisbane WG, Shao W. MicroSegNet: A deep learning approach for prostate segmentation on micro-ultrasound images.
+    Computerized Medical Imaging and Graphics 112:102326 (2024), doi:10.1016/j.compmedimag.2024.102326; data: Shao W, Brisbane W.
+    Micro-Ultrasound Prostate Segmentation Dataset, Zenodo (2024), doi:10.5281/zenodo.10475293, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); frames resampled and re-encoded by us"
+  generator: null                    # masks drawn in 3D Slicer by two non-expert annotators and reviewed/edited by an expert urologist (arXiv 2305.19956 section 3.2); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-11-30): the user approved this entry with registry batch 5 checklist item 5
+    (defaults, 2026-11-27) and the licence re-read below is plain CC BY 4.0, but the agent's stamp of the ledger row was refused by
+    the permission system, so the row stays pending and nothing is placed until a human fills approved_by / approved_date.
+    Otherwise advisory (tier A). (1) CC BY 4.0 on the publisher's record and its DataCite rights, re-read
+    2026-11-30: no non-commercial, ShareAlike or research-only clause; attribution required. (2) Access: zenodo.org refuses this
+    server (HTTP 403), so the file arrives as a manual drop through the user's Hugging Face repo (source.download note); the md5 of
+    the record is checked by --local. (3) Labels: only the expert annotations (train/expert_annotations) are a label source; the
+    beginner's non-expert annotations (train/non_expert_annotations) are never extracted or read."
+  permission: null
+split:
+  official:
+    train: "train/ (Zenodo description: '\"micro_ultrasound_scans\" contains micro-ultrasound images from 55 patients for training'
+      and '\"expert_annotations\" contains ground truth prostate segmentations annotated by our expert urologist'); the only
+      material used"
+    test: "test/ (20 patients: micro_ultrasound_scans, expert_annotations and three further annotators' masks; the paper's
+      'independent dataset for evaluation'). Never written, read or used (fetch_config microsegnet.extract)"
+  use: [train]
+  group_key: patient_id
+  notes: "Official split = the two top folders of the archive (Zenodo description; arXiv 2305.19956 section 3.4: 'We used a
+    dataset of 2060 micro-US images from 55 patients for training and 758 images from 20 patients as an independent dataset for
+    evaluation'). One NIfTI volume per patient and folder: a rotational sweep of about 200-300 pseudo-sagittal B-mode frames
+    (section 3.1), the slice axis being the sweep. Group = the patient (one volume each). Holdout (MSV-ID) = core's group hash
+    over the 55 training patients, keyed by download_group microsegnet; sweeps of different men share no frame, and a long-hash
+    near-duplicate check across the split is run at build time (adapter_args)."
+tasks:
+  - type: grounded_mask
+    label_source: "train/expert_annotations/<patient>.nii.gz: binary prostate masks (value 1 = prostate). The beginner annotator
+      contoured the prostate capsule on every fourth frame in 3D Slicer, the intermediate annotator refined them and the expert
+      urologist reviewed and edited every frame until consensus (arXiv 2305.19956 section 3.2: 'The final annotations were
+      considered as the expert-level prostate segmentations for this study')"
+  - type: grounded_box
+    label_source: "derived, not native: the box around the prostate mask on the rendered frame"
+  - type: detection
+    label_source: "derived, not native: one box per frame (one prostate)"
+labels:
+  - native: "prostate"
+    target: "prostate"
+    renderings: ["prostate", "prostate gland"]
+    synonyms: ["prostate capsule", "whole prostate"]
+    field: "expert mask value 1 (layout verified at build time)"
+    provenance: "Zenodo record 10475293 description ('\"expert_annotations\" contains ground truth prostate segmentations annotated
+      by our expert urologist'); arXiv 2305.19956 section 3.2 ('Manual prostate capsule segmentations were performed on micro-US
+      images of 75 patients by two non-expert annotators and one expert annotator')"
+question:
+  options_name: "organ"
+  context: "A grayscale transrectal micro-ultrasound image of the adult human male pelvis centred on the prostate, one pseudo-sagittal
+    frame of a rotational sweep acquired at 29 MHz before a guided biopsy"
+metadata:
+  medical_domain: [urology, radiology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: prostate
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv 2305.19956 (= doi:10.1016/j.compmedimag.2024.102326) abstract ('Micro-ultrasound (micro-US) is a novel 29-MHz
+    ultrasound technique that provides 3-4 times higher resolution than traditional ultrasound'), section 3.1 ('patients underwent
+    a transrectal rotational scan of the prostate from left to right capturing approximately 200 to 300 micro-US images'; 'The
+    captured images contained pixels in the pseudo-sagittal plane separated by the rotation angle'; 'convert the b-mode image set
+    into a DICOM series'). The label is whole-gland anatomy, not a lesion, so no oncology domain is assigned (as for promise12
+    and msd_task05_prostate). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/microsegnet.py (module = download_group)
+adapter_args:
+  status: "REGISTERED 2026-11-30; ledger row pending (license.needs_human (0)), nothing placed; layout to be verified on the
+    archive (member list first)"
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these patients
+size_gb: 3.571
+notes: "Transrectal micro-ultrasound (29 MHz) rotational sweeps of 75 men before biopsy at the University of Florida
+  (September 2021 - December 2022), with expert-consensus prostate masks. Adds the first micro-ultrasound label space and the first
+  prostate ultrasound segmentation to urology, a near-zero public-dev domain (docs/registry_batch5_2026-11-27.md section 1). MMBU
+  evidence: possible_source (open Zenodo record since 2024-01-09, before the 2026-06-04 MMBU cutoff; not named in the MMBU paper or
+  docs/mmbu_source_coverage.csv). Hash-dedup every frame against the reference sets before use (docs/compliance.md section 4)."

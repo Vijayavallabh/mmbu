@@ -1,0 +1,180 @@
+# PFUS1: Premier Pelvic Floor Ultrasound Segmentation Dataset (Solís-Martín et al., Data in Brief 64:112346, 2026; Universidad de
+# Sevilla / Virgen de Valme University Hospital, Seville): transperineal ultrasound videos of the female pelvic floor in the
+# midsagittal plane, one per patient, with polygon outlines of eight pelvic structures per frame. One label space (pelvic
+# structure).
+# Registered 2026-11-30 (registry batch 5b: docs/registry_batch5_2026-11-27.md rank 54, checklist item 5 answered "defaults" on
+# 2026-11-27) from primary sources only: the Zenodo record JSON of record 10800787 cached on 2026-11-27 before zenodo.org started
+# answering this server with HTTP 403 (screener/meta/zen_10800787.json), the DataCite records of the DOI and its concept DOI
+# 10.5281/zenodo.10800786 read live on 2026-11-30 (api.datacite.org), the data article doi:10.1016/j.dib.2025.112346 (PMC12765247,
+# Europe PMC full text read 2026-11-30) and the authors' repository github.com/dasolma/pfus1 @ b4140313 (README.md, src/utils.py,
+# src/train.py; read 2026-11-30). No archive byte was read at registration.
+id: pfus1_pelvic_floor
+name: "PFUS1: Premier Pelvic Floor Ultrasound Segmentation Dataset (Universidad de Sevilla) - eight pelvic floor structures on midsagittal transperineal ultrasound"
+version: "Zenodo record 10800787 (doi:10.5281/zenodo.10800787, published 2024-06-10, publisher University of Seville; concept record
+  10800786 has this one version; record metadata modified 2025-12-01): one file pfus1.zip, 5,807,333,230 bytes, md5
+  99163be25298f061d31e91ea345aeaf8"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/10800787
+  paper: https://doi.org/10.1016/j.dib.2025.112346
+  download_group: pfus1
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/10800787/files/pfus1.zip?download=1"
+      filename: pfus1.zip
+      size_gb: 5.807
+      bytes: 5807333230
+      md5: 99163be25298f061d31e91ea345aeaf8
+      note: "HUMAN STEP, manual drop (registry batch 5 checklist items 5 and 11, defaults; docs/manual_downloads_round3_2026-11-28.md
+        Tier 2). zenodo.org answers this server with HTTP 403 (checked 2026-11-30), so a teammate downloaded this one file from the
+        record page from another network and uploaded it unchanged to the user's Hugging Face dataset repo jvv7/mmbu-user
+        (revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171, 2026-11-30); the coordinator's placement script copies it read-only
+        from that revision into /home/prachh/work/mmbu/raw/pfus1/_downloads/ and logs it (download_log.jsonl).
+        `uv run python -m data_engine.download --local pfus1_pelvic_floor` then checks the bytes and md5 above (the record's own
+        checksum, Zenodo record JSON cached 2026-11-27), writes the member list and extracts nothing until the coordinator has
+        reviewed it (fetch_config pfus1.extract). The record's only file: data/P<nnn>/frame_<nnn>.png and .json per patient
+        (Zenodo description); the release has no split."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record, of its DataCite rights and
+    of the authors' repository README; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record JSON https://zenodo.org/api/records/10800787 (cached 2026-11-27, before the HTTP 403 block) -
+    metadata.license.id 'cc-by-4.0', access_right 'open', resource_type 'dataset', publication_date '2024-06-10', title 'PFUS1:
+    Premier Pelvic Floor Ultrasound Segmentation Dataset', creators 'David, Solís-Martín', 'García-Mejido, Jose Antonio',
+    'Sainz-Bueno, José Antonio', 'Galán-Páez, Juan'; description 'This dataset comprises pelvic floor ultrasound images in the
+    midsagittal plane, involving segmentation of eight structures, from 110 patients.'; files: one entry 'pfus1.zip', size
+    5807333230, checksum 'md5:99163be25298f061d31e91ea345aeaf8'. DataCite https://api.datacite.org/dois/10.5281/zenodo.10800787
+    (read live 2026-11-30) - rightsList [{'rights': 'Creative Commons Attribution 4.0 International', 'rightsIdentifier':
+    'cc-by-4.0'}], publisher 'University of Seville', issued 2024-06-10; the concept DOI 10.5281/zenodo.10800786 carries the same
+    rights and HasVersion only 10.5281/zenodo.10800787. Authors' repository https://github.com/dasolma/pfus1 README.md (commit
+    b4140313, 2025-12-01) - 'It was released under a Creative Commons Attribution (CC BY) license.' and 'Released under the
+    Creative Commons Attribution 4.0 International'. The data article doi:10.1016/j.dib.2025.112346 is itself CC BY-NC 4.0 (the
+    article text, not the data; the data licence governs the data). Image provenance: data article - 'All images were acquired
+    from patients at Valme University Hospital, Seville, Spain'; 'This study was approved by Andalucia's Board of Biomedicine
+    Ethics Committee, with code 0625-N-23.'; no third-party image source."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Solís-Martín D, Sainz JA, Galán-Páez J, Borrego-Díaz J, García-Mejido JA. PFUS1: Premier pelvic floor ultrasound
+    segmentation dataset. A resource for advancing research. Data in Brief 64:112346 (2026), doi:10.1016/j.dib.2025.112346; data:
+    Solís-Martín D, García-Mejido JA, Sainz-Bueno JA, Galán-Páez J. PFUS1: Premier Pelvic Floor Ultrasound Segmentation Dataset,
+    Zenodo (2024), doi:10.5281/zenodo.10800787, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); frames
+    re-encoded and polygons rasterised by us"
+  generator: null                    # polygons drawn in CVAT by one sonographer; frames between two drawn frames carry linearly interpolated polygons (data article Methods); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-11-30): the user approved this entry with registry batch 5 checklist item 5
+    (defaults, 2026-11-27) and the licence re-read below is plain CC BY 4.0, but the agent's stamp of the ledger row was refused by
+    the permission system, so the row stays pending and nothing is placed until a human fills approved_by / approved_date.
+    Otherwise advisory (tier A). (1) CC BY 4.0 on the record, its DataCite rights and the authors' README, re-read
+    2026-11-30; no non-commercial, ShareAlike or research-only clause. (2) Access: zenodo.org refuses this server (HTTP 403), so the
+    file arrives as a manual drop through the user's Hugging Face repo (source.download note); the md5 of the record is checked by
+    --local. (3) Interpolated labels: the data article says 'For each video, a set of frames was labeled. The sonographer selected
+    these labeled frames as significant ... For the remaining frames, labels were computed using linear interpolation between two
+    labeled frames.' Which frames were drawn by hand is checked on the release (adapter_args); interpolated polygons are not
+    expert-drawn labels. (4) Counts disagree between the sources (Zenodo and README: 110 patients P000-P109; data article: 101
+    patients in 102 folders P000-P101, and 111 in two places): the archive decides."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: patient_id
+  notes: "No official split: the release is one folder per patient (Zenodo description; data article 'Data Description'); the
+    authors' code trains with a 5-fold cross-validation over patients (github.com/dasolma/pfus1 src/train.py), which is not a
+    released split. Every frame is official 'train'. Group = the patient folder P<nnn> (one video per patient; data article Table
+    1 'Total video sequences 101'), so all frames of a video stay together. Holdout (MSV-ID) = core's group hash, keyed by
+    download_group pfus1, with a near-duplicate check across the split at build time (adapter_args)."
+tasks:
+  - type: grounded_mask
+    label_source: "data/P<nnn>/frame_<nnn>.json: a list of eight {'label': <structure>, 'pol': [[x, y], ...]} polygons in the
+      pixel frame of the same-named PNG (Zenodo description; data article), rasterised to one mask per structure (the authors'
+      read_image_and_masks in src/utils.py fills each polygon with cv2.fillPoly)"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one structure's rasterised polygon"
+labels:
+  - native: "Pubis"
+    target: "pubis"
+    renderings: ["pubis", "pubic bone"]
+    synonyms: ["os pubis", "pubic symphysis"]
+    field: "polygon 'label' string; the exact JSON spelling is verified at build time"
+    provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('A: Pubis, B: Urethra, C: Vagina, D: Anus, E: Levator ani muscle, F:
+      Rectum, G: Uterus, H: Urinary bladder') and Table 1 ('Annotated organs 8 (bladder, urethra, vagina, rectum, anal canal,
+      levator ani, pubic bone, rectal ampulla)')"
+  - native: "Urethra"
+    target: "urethra"
+    renderings: ["urethra"]
+    synonyms: ["female urethra"]
+    field: "polygon 'label' string; verified at build time"
+    provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('B: Urethra') and Background ('the pubis, urethra, bladder, vagina,
+      uterus, anus, rectum, and levator ani muscle')"
+  - native: "Vagina"
+    target: "vagina"
+    renderings: ["vagina"]
+    synonyms: ["vaginal canal"]
+    field: "polygon 'label' string; verified at build time"
+    provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('C: Vagina') and Background"
+  - native: "Anus"
+    target: "anus"
+    renderings: ["anus", "anal canal"]
+    synonyms: ["anorectum"]
+    field: "polygon 'label' string; verified at build time"
+    provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('D: Anus') and Table 1 ('anal canal')"
+  - native: "Levator ani muscle"
+    target: "levator ani muscle"
+    renderings: ["levator ani muscle", "levator ani"]
+    synonyms: ["puborectalis muscle"]
+    field: "polygon 'label' string (the Zenodo description's example shows 'Levator ani muscle')"
+    provenance: "Zenodo record 10800787 description (JSON example '\"label\": \"Levator ani muscle\"'); doi:10.1016/j.dib.2025.112346
+      Fig. 1 legend ('E: Levator ani muscle')"
+  - native: "Rectum"
+    target: "rectum"
+    renderings: ["rectum", "rectal ampulla"]
+    synonyms: ["rectal wall"]
+    field: "polygon 'label' string (the Zenodo description's example shows 'Rectum')"
+    provenance: "Zenodo record 10800787 description (JSON example '\"label\": \"Rectum\"'); doi:10.1016/j.dib.2025.112346 Fig. 1
+      legend ('F: Rectum') and Table 1 ('rectal ampulla')"
+  - native: "Uterus"
+    target: "uterus"
+    renderings: ["uterus"]
+    synonyms: ["uterine body"]
+    field: "polygon 'label' string; verified at build time"
+    provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('G: Uterus') and Background"
+  - native: "Urinary bladder"
+    target: "urinary bladder"
+    renderings: ["urinary bladder", "bladder"]
+    synonyms: ["vesica urinaria"]
+    field: "polygon 'label' string; verified at build time"
+    provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('H: Urinary bladder') and Table 1 ('bladder')"
+question:
+  options_name: "anatomical structure"
+  context: "A grayscale two-dimensional transperineal ultrasound frame of the female pelvic floor in the midsagittal plane, cropped to
+    the ultrasound cone, from a video recorded while the woman performs a Valsalva manoeuvre"
+metadata:
+  medical_domain: [obstetrics & gynecology]
+  modality: ultrasound
+  submodality: b-mode
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: pelvic floor
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1016/j.dib.2025.112346 (PMC12765247): 'The PFUS1 dataset comprises transperineal pelvic floor ultrasound
+    images in the midsagittal plane'; 'The transperineal ultrasound scans used was a Canon i700 Aplio® with PVT-675 MV 3D probe.
+    Patients were in dorsal lithotomy with flexed hips. The probe, <1 cm from the pubic symphysis, captured the midsagittal plane';
+    'Patients were recruited consecutively from general gynecology consultations between April 1 and July 31, 2023'; Table 1
+    'Video types Valsalva maneuver', 'Frame resolution 700×500'; Methods: 'Images undergo a processing step to eliminate
+    unnecessary information, isolating the ultrasound image cone'. Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/pfus1.py (module = download_group)
+adapter_args:
+  status: "REGISTERED 2026-11-30; ledger row pending (license.needs_human (0)), nothing placed; layout to be verified on the
+    archive (member list first)"
+  holdout_frac: 0.08
+  holdout_namespace: null            # no other registry entry holds these patients
+size_gb: 5.807
+notes: "Midsagittal transperineal pelvic floor ultrasound videos of about 100 women without pelvic floor dysfunction (Virgen de Valme
+  University Hospital, Seville, April-July 2023; one Canon Aplio i700 scanner), every frame with polygons of eight structures
+  drawn in CVAT by one sonographer (with linearly interpolated polygons between drawn frames, license.needs_human (3)). Adds the
+  first pelvic floor (urogynaecology) label space to obstetrics and gynecology, a near-zero public-dev domain
+  (docs/registry_batch5_2026-11-27.md section 1). MMBU evidence: possible_source (open Zenodo record since 2024-06-10, before the
+  2026-06-04 MMBU cutoff; not named in the MMBU paper or docs/mmbu_source_coverage.csv). Hash-dedup every frame against the
+  reference sets before use (docs/compliance.md section 4)."
