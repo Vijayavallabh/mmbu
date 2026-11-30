@@ -285,7 +285,7 @@ def test_registry_entries():
         assert a["augment_match"] == {"max_angle": 25, "grid": 24, "supersample": 3, "disk": 0.39, "min_ncc": 0.98,
                                       "lsh_tables": 8, "lsh_bits": 32, "seed": 0}
         assert a["field_match"] == {"cell": 4, "supersample": 4, "band": [1.5, 24.0], "tiers": [[0.2, 0.7], [0.1, 0.9]]}
-        assert a["status"].startswith("WRITTEN") and a["holdout_frac"] == 0.08
+        assert a["status"].startswith("WRITTEN") and a["holdout_frac"] == 0                    # 2026-11-30: no holdout (shifted fields cannot be fully linked)
     shared = ("release_root", "release_folders", "release_count", "originals_per_folder", "augment_match", "field_match")
     assert {k: LUNG["adapter_args"][k] for k in shared} == {k: COLON["adapter_args"][k] for k in shared}
 
