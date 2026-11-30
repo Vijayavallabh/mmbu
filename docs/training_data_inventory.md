@@ -44,7 +44,7 @@ Do not edit by hand.
   exposes no patient identifiers, so this exclusion cannot reach it.
 
 ## Summary
-318 datasets, 690,428 training samples; 313 datasets are known or possible MMBU sources; 31,365 groups dropped by deduplication; 382,521 official-validation records excluded from training.
+345 datasets, 745,754 training samples; 340 datasets are known or possible MMBU sources; 32,129 groups dropped by deduplication; 382,521 official-validation records excluded from training.
 
 ## Datasets
 | dataset | version | licence (tier) | MMBU source risk | split used | samples | train records (after dedup) | dedup groups dropped |
@@ -82,6 +82,7 @@ Do not edit by hand.
 | breakhis | 1.0 (BreaKHis_v1.tar.gz, last-modified 2016-11-17) | CC BY 4.0 per the page's license line, b (B) | nc_hidden_only | official train | 1808 | 4613 (1947) | 25 |
 | brecahad_nuclei | figshare v3 (doi:10.6084/m9.figshare.7379186.v3, published 2 | CC BY 4.0 (figshare record licence). The (A) | possible_source | no official split | 1314 | 2314 (2314) | 0 |
 | brecahad_tubule | figshare v3 (doi:10.6084/m9.figshare.7379186.v3, published 2 | CC BY 4.0 (figshare record licence). The (A) | possible_source | no official split | 690 | 704 (651) | 1 |
+| btcv_cervix_organs | Synapse file syn3546986 'CervixRawData.zip', version 2 (modi | No licence is stated anywhere. The chall (C) | possible_source | official train | 1624 | 256 (256) | 0 |
 | bus_bra_birads | 1.0 (Zenodo record 8231412, 2023-03-13) | CC BY 4.0 (Zenodo record); the bundled B (A) | possible_source | official train | 3220 | 1724 (1724) | 0 |
 | bus_bra_histology | 1.0 (Zenodo record 8231412, 2023-03-13) | CC BY 4.0 (Zenodo record); the bundled B (A) | possible_source | official train | 5828 | 1724 (1724) | 0 |
 | bus_bra_pathology | 1.0 (Zenodo record 8231412, 2023-03-13) | CC BY 4.0 (Zenodo record); the bundled B (A) | possible_source | official train | 2070 | 1724 (1724) | 0 |
@@ -107,6 +108,10 @@ Do not edit by hand.
 | cbis_ddsm_mass_shape | TCIA version 1 (updated 2017/09/14), DOI 10.7937/K9/TCIA.201 | CC BY 3.0 (Creative Commons Attribution  (A) | possible_source | official train | 1303 | 975 (975) | 0 |
 | cbis_ddsm_pathology | TCIA version 1 (updated 2017/09/14), DOI 10.7937/K9/TCIA.201 | CC BY 3.0 (Creative Commons Attribution  (A) | possible_source | official train | 2415 | 2117 (2117) | 0 |
 | ccm_seg_nerve_plexus | Zenodo record 18779434 v1 (doi:10.5281/zenodo.18779434), pub | CC BY 4.0 (Zenodo licence field of the r (A) | possible_source | no official split | 230 | 398 (398) | 0 |
+| cellcognition_golgi | classifier zip GalT_10x_MD_exp835.zip (Last-Modified 2014-07 | No licence or terms of use stated at any (C) | confirmed_source | no official split | 1518 | 665 (665) | 0 |
+| cellcognition_h2b | classifier zips H2b_20x_MD_exp911.zip and H2b_10x_MD_exp835. | No licence or terms of use stated at any (C) | confirmed_source | no official split | 2698 | 1429 (1429) | 0 |
+| cellcognition_pcna | classifier zip PCNA_10x_MD1_MO_exp090_shift.zip (Last-Modifi | No licence or terms of use stated at any (C) | possible_source | no official split | 2070 | 1266 (1266) | 0 |
+| cellcognition_tubulin | classifier zip Tub_20x_MD_exp911.zip (Last-Modified 2014-07- | No licence or terms of use stated at any (C) | confirmed_source | no official split | 1580 | 513 (513) | 0 |
 | cenbi_histopathology | Zenodo record 6674034, 'Version 1' (doi:10.5281/zenodo.66740 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 4768 | 10034 (9606) | 6 |
 | cenbi_lesion_type | Zenodo record 6674034, 'Version 1' (doi:10.5281/zenodo.66740 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 690 | 10119 (9691) | 6 |
 | chaos_ct | v1.03 | CC BY-NC-SA 4.0 (B) | nc_hidden_only | official train | 690 | 2340 (2340) | 0 |
@@ -114,6 +119,7 @@ Do not edit by hand.
 | chaoyang_colon | release of 2021-11-20 (README 'News': 'Chaoyang dataset was  | Custom Chaoyang licence (GitHub README ' (B) | nc_hidden_only | official train | 1380 | 3553 (3553) | 0 |
 | chestx_det | 2021 release (GitHub repo commit d82eb07e66aae1423ba2502522b | Apache-2.0 (annotations; GitHub reposito (A) | possible_source | official train | 10019 | 2288 (1390) | 898 |
 | chexmask_chestxray8 | PhysioNet v1.0.0 (published 2025-01-22; DOI 10.13026/3705-zg | CC BY 4.0 (CheXmask masks; PhysioNet ope (A) | possible_source | official train | 172 | 78839 (73034) | 644 |
+| chile_ear_imagery | figshare article 11886630, version 1 (doi:10.6084/m9.figshar | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 569 | 677 (229) | 46 |
 | cholec80_cvs_cystic_plate | annotations v1: figshare doi:10.6084/m9.figshare.22183885.v1 | Annotations: CC0 1.0 (figshare record).  (B) | nc_hidden_only | official train | 1035 | 6214 (5954) | 1 |
 | cholec80_cvs_hepatocystic_triangle | annotations v1: figshare doi:10.6084/m9.figshare.22183885.v1 | Annotations: CC0 1.0 (figshare record).  (B) | nc_hidden_only | official train | 938 | 6237 (5977) | 1 |
 | cholec80_cvs_two_structures | annotations v1: figshare doi:10.6084/m9.figshare.22183885.v1 | Annotations: CC0 1.0 (figshare record).  (B) | nc_hidden_only | official train | 1035 | 6216 (5956) | 1 |
@@ -124,6 +130,7 @@ Do not edit by hand.
 | cholect50_verb | CholecT50 official release of 2023-02-20 (README: 'CholecT50 | CC BY-NC-SA 4.0 (README License section  (B) | nc_hidden_only | official train | 2008 | 2959 (2959) | 0 |
 | cric_cervix_cells | figshare collection 4960286 version 2 (doi:10.6084/m9.figsha | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 2675 | 2009 (2009) | 0 |
 | ct_kidney_islam2022 | Kaggle dataset 1686903 'nazmul0087/ct-kidney-dataset-normal- | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1380 | 12446 (12446) | 0 |
+| ctpelvic1k_pelvic_bones | Zenodo record 4588403 (doi:10.5281/zenodo.4588403, concept d | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official train | 2142 | 990 (954) | 2 |
 | cvc_clinicdb | 2015 release (CVC-ClinicDB.rar; training database of the MIC | CVC-ClinicDB terms on the official chall (B) | nc_hidden_only | official train | 690 | 567 (237) | 15 |
 | cystods_class | OSF project xvdhy (doi:10.17605/OSF.IO/XVDHY), osfstorage li | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1070 | 3673 (891) | 37 |
 | cystods_morphology | OSF project xvdhy (doi:10.17605/OSF.IO/XVDHY), osfstorage li | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 469 | 344 (262) | 13 |
@@ -180,6 +187,7 @@ Do not edit by hand.
 | grazpedwri_dx | figshare v2 (2022-05-06), DOI 10.6084/m9.figshare.14825193.v | CC BY 4.0 (A) | possible_source | no official split | 4763 | 12692 (12692) | 0 |
 | hc18_fetal_head | Zenodo record 1327317 (doi:10.5281/zenodo.1327317; concept d | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 690 | 933 (930) | 1 |
 | hcc_tace_seg | TCIA Version 1 (collection updated 2022/08/17; Data Access r | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 2070 | 936 (936) | 0 |
+| herlev_pap_smear | smear2005.zip from the MDE-Lab downloads page (89,310,390 by | No licence or terms of use stated at the (C) | possible_source | no official split | 1490 | 850 (461) | 103 |
 | hntsmrg2024_gtv | Zenodo record 11199559, the only version (concept DOI 10.528 | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 1380 | 2094 (1927) | 10 |
 | hubmap_htk_glomeruli | Zenodo record 7729610 (doi:10.5281/zenodo.7729610; concept r | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 690 | 1402 (1402) | 0 |
 | huncrc_patch | figshare collection doi:10.6084/m9.figshare.c.5927795.v1 (pu | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 3105 | 95125 (95125) | 0 |
@@ -206,10 +214,11 @@ Do not edit by hand.
 | jnu_ifm_structures | figshare doi:10.6084/m9.figshare.14371652.v2 (published 2022 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1380 | 4810 (4810) | 0 |
 | kermany2018_cxr | 3 | CC BY 4.0 (Mendeley licence field), plus (B) | nc_hidden_only | official train | 690 | 4787 (4635) | 54 |
 | kermany2018_oct | 3 | CC BY 4.0 (Mendeley licence field), plus (B) | nc_hidden_only | official train | 1380 | 99229 (92319) | 56 |
-| kits23_histology | kits23 dataset 0.1.4 (GitHub neheller/kits23 @ c1088353084c1 | CC BY-NC-SA 4.0 (KiTS organizers, images (B) | nc_hidden_only | official train | 3159 | 1600 (1580) | 4 |
-| kits23_segmentation | kits23 dataset 0.1.4 (GitHub neheller/kits23 @ c1088353084c1 | CC BY-NC-SA 4.0 (KiTS organizers, images (B) | nc_hidden_only | official train | 2070 | 4556 (4482) | 6 |
+| kits23_histology | kits23 dataset 0.1.4 (GitHub neheller/kits23 @ c1088353084c1 | CC BY-NC-SA 4.0 (KiTS organizers, images (B) | nc_hidden_only | official train | 3125 | 1543 (1523) | 4 |
+| kits23_segmentation | kits23 dataset 0.1.4 (GitHub neheller/kits23 @ c1088353084c1 | CC BY-NC-SA 4.0 (KiTS organizers, images (B) | nc_hidden_only | official train | 2070 | 4402 (4328) | 6 |
 | kpis2024_glomeruli | KPIs 2024 data v1.1 (training and validation data re-release | CC BY-NC-SA (Creative Commons Attributio (B) | nc_hidden_only | official train | 707 | 3605 (3605) | 0 |
 | kpis2024_mouse_model | KPIs 2024 data v1.1 (training and validation data re-release | CC BY-NC-SA (Creative Commons Attributio (B) | nc_hidden_only | official train | 690 | 1140 (1140) | 0 |
+| kvasir_capsule | 2021 (OSF node dv2ag, created 2020-03-13; Sci Data 8, 142 (2 | Conflicting statements; registered under (C) | nc_hidden_only | official train | 6859 | 9299 (6009) | 11 |
 | kvasir_instrument | 2020 (OSF node kp6my, created 2020-08-14, files dated 2020-0 | Conflicting statements; registered under (B) | nc_hidden_only | official train | 706 | 440 (429) | 11 |
 | kvasir_seg | 2020 (kvasir-seg.zip as served by datasets.simula.no; MMM 20 | Simula Kvasir-SEG Terms of use: research (B) | nc_hidden_only | no official split | 706 | 912 (900) | 12 |
 | kvasir_v2 | v2 release (kvasir-dataset-v2.zip, 8,000 images, Last-Modifi | Kvasir Terms of use (official dataset pa (B) | nc_hidden_only | official train | 2760 | 3615 (2868) | 667 |
@@ -230,6 +239,8 @@ Do not edit by hand.
 | migs_goniotomy_anatomy | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official train | 894 | 261 (261) | 0 |
 | migs_goniotomy_instrument | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official train | 2709 | 1541 (1541) | 0 |
 | migs_goniotomy_phase | Zenodo record 19438128 = version v2 of concept 10.5281/zenod | CC BY 4.0 (the Zenodo record licence of  (A) | possible_source | official train | 3105 | 5191 (5191) | 0 |
+| mnms_pathology | STACOM-MICCAI 2020 challenge release (open dataset; 345 stud | M&Ms Dataset Research Use Agreement (cus (C) | nc_hidden_only | official train | 1021 | 330 (330) | 0 |
+| mnms_structures | STACOM-MICCAI 2020 challenge release (open dataset; 345 stud | M&Ms Dataset Research Use Agreement (cus (C) | nc_hidden_only | official train | 1504 | 2017 (2002) | 1 |
 | monusac2020_breast | Post-challenge public release: MoNuSAC_images_and_annotation | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 1873 | 383 (383) | 0 |
 | monusac2020_kidney | Post-challenge public release: MoNuSAC_images_and_annotation | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 1252 | 219 (219) | 0 |
 | monusac2020_lung | Post-challenge public release: MoNuSAC_images_and_annotation | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 1088 | 180 (180) | 0 |
@@ -245,7 +256,7 @@ Do not edit by hand.
 | msd_task07_pancreas | MSD 2018; dataset.json release '1.0 04/05/2018'; AWS tar Las | CC BY-SA 4.0 (A) | possible_source | official train | 1380 | 2988 (2916) | 6 |
 | msd_task08_hepaticvessel | MSD 2018; dataset.json release '1.1 14/08/2018'; AWS tar Las | CC BY-SA 4.0 (A) | possible_source | official train | 920 | 3264 (3144) | 10 |
 | msd_task09_spleen | MSD 2018; dataset.json release '1.0 06/08/2018'; AWS tar Las | CC BY-SA 4.0 (A) | possible_source | official train | 690 | 401 (401) | 0 |
-| msd_task10_colon | MSD 2018; dataset.json release '1.0 06/08/2018'; AWS tar Las | CC BY-SA 4.0 (A) | possible_source | official train | 690 | 1088 (1004) | 8 |
+| msd_task10_colon | MSD 2018; dataset.json release '1.0 06/08/2018'; AWS tar Las | CC BY-SA 4.0 (A) | possible_source | official train | 690 | 767 (715) | 5 |
 | multibypass140_adverse_event | IAE labels: multibypass06_corrected.zip on the CAMMA S3 (28, | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 1380 | 3909 (3909) | 0 |
 | multibypass140_phase | GitHub CAMMA-public/MultiBypass140 at commit d394824b1326eb2 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 4140 | 12194 (11925) | 2 |
 | multibypass140_step | GitHub CAMMA-public/MultiBypass140 at commit d394824b1326eb2 | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | nc_hidden_only | official train | 14835 | 22276 (21805) | 2 |
@@ -286,7 +297,7 @@ Do not edit by hand.
 | open_kidney_us_anatomy | Release of 14 June 2022 (dataset page: 'Current Release: 14  | CC BY-NC-SA (Creative Commons Attributio (B) | nc_hidden_only | no official split | 1617 | 849 (849) | 0 |
 | open_kidney_us_view | Release of 14 June 2022 (dataset page: 'Current Release: 14  | CC BY-NC-SA (Creative Commons Attributio (B) | nc_hidden_only | no official split | 728 | 456 (456) | 0 |
 | opencell | final AWS release (registry: 'This is the final version of t | CC BY-SA 4.0 (A) | confirmed_source | no official split | 2225 | 2233 (896) | 270 |
-| otitismediakpj_diagnosis | figshare article 33127385, version 1 (doi:10.6084/m9.figshar | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | possible_source | official train | 1032 | 720 (306) | 346 |
+| otitismediakpj_diagnosis | figshare article 33127385, version 1 (doi:10.6084/m9.figshar | CC BY-NC-SA 4.0 (Creative Commons Attrib (B) | possible_source | official train | 856 | 720 (306) | 346 |
 | otomatch_eardrum | Zenodo record 4558155, 'Version v4' (doi:10.5281/zenodo.4558 | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | official train | 518 | 430 (427) | 2 |
 | pad_ufes_20 | 1 | CC BY 4.0 (A) | possible_source | no official split | 1856 | 2115 (1951) | 73 |
 | pannuke_adrenal_gland | 2020 release (3 folds; arXiv 2003.10778) | CC BY-NC-SA 4.0 (research purposes only; (B) | nc_hidden_only | official train | 1301 | 124 (123) | 1 |
@@ -325,6 +336,11 @@ Do not edit by hand.
 | puma_nuclei | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 4863 | 3038 (3038) | 0 |
 | puma_specimen_type | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 656 | 190 (190) | 0 |
 | puma_tissue | Zenodo record 15050523, the authors' 'Version 5' (published  | CC0 1.0 Universal (public domain dedicat (A) | possible_source | official train | 489 | 159 (159) | 0 |
+| ram_h1200_erosion_score | Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revi | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official train | 2512 | 8976 (6919) | 21 |
+| ram_h1200_hand_bones | Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revi | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official train | 711 | 528 (407) | 21 |
+| ram_h1200_jsn_score | Hugging Face dataset TokyoTechMagicYang/RAM-H1200-v1 at revi | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official train | 2722 | 8448 (6512) | 21 |
+| ram_w600_erosion_score | Hugging Face dataset TokyoTechMagicYang/RAM-W600 at revision | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official train | 1788 | 1680 (1512) | 3 |
+| ram_w600_wrist_bones | Hugging Face dataset TokyoTechMagicYang/RAM-W600 at revision | CC BY-NC-SA 4.0 (Attribution-NonCommerci (B) | nc_hidden_only | official train | 690 | 124 (124) | 0 |
 | red_lesion_endoscopy | INESC TEC research data record nis-2018-003 (doi:10.25747/H1 | CC BY-SA 4.0 (Creative Commons Attributi (A) | possible_source | official train | 1380 | 3188 (1250) | 20 |
 | rfmid_v2 | 2.0 (Zenodo doi:10.5281/zenodo.7505822, published 2023-01-05 | CC BY 4.0 (A) | possible_source | official train | 1101 | 476 (472) | 4 |
 | rhuh_gbm_timepoint | TCIA Version 1 (updated 2023/06/09); DOI 10.7937/4545-c905;  | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1035 | 5375 (4223) | 8 |
@@ -332,10 +348,21 @@ Do not edit by hand.
 | ribfrac_fracture | Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 ' | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 710 | 10291 (10125) | 4 |
 | ribfrac_fracture_type | Zenodo v1.0 records 3893508 'Training Set Part 1', 3893498 ' | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 3795 | 9445 (9241) | 4 |
 | riva_pap_smear_cells | 1.0: Zenodo record 17288879 (concept doi:10.5281/zenodo.1728 | CC BY-NC 4.0, applied as the stricter of (B) | nc_hidden_only | official train | 4074 | 3875 (3875) | 0 |
+| rus_chn_grade_dip | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 2774 | 1226 (1201) | 23 |
+| rus_chn_grade_dipfirst | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 1722 | 606 (560) | 44 |
+| rus_chn_grade_mcp | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 2801 | 1238 (1210) | 22 |
+| rus_chn_grade_mcpfirst | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 1956 | 612 (577) | 33 |
+| rus_chn_grade_mip | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 2860 | 1224 (1192) | 30 |
+| rus_chn_grade_pip | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 2864 | 1232 (1208) | 22 |
+| rus_chn_grade_pipfirst | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 1984 | 619 (582) | 35 |
+| rus_chn_grade_radius | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 1808 | 602 (570) | 31 |
+| rus_chn_grade_ulna | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 1704 | 608 (575) | 29 |
+| rus_chn_joint | AI Studio dataset 69582 (created 2021-01-29 21:54:08, record | CC0 (Creative Commons Zero, public domai (A) | possible_source | official train | 3105 | 8183 (7460) | 265 |
 | sar_rarp50_actions | train set v1: UCL Research Data Repository doi:10.5522/04/24 | CC BY-NC-SA 4.0 (B) | nc_hidden_only | official train | 2760 | 4262 (4262) | 0 |
 | sar_rarp50_instrumentation | train set v1: UCL Research Data Repository doi:10.5522/04/24 | CC BY-NC-SA 4.0 (B) | nc_hidden_only | official train | 3386 | 4877 (4877) | 0 |
 | saras_mesad_real | MICCAI 2021 SARAS-MESAD release (dataset updated 2021-05-10; | CC BY-NC-SA 4.0 (Dataset and Download pa (B) | nc_hidden_only | official train | 9087 | 19939 (19939) | 0 |
 | segpc2021_plasma_cells | IEEE DataPort doi:10.21227/7np1-2q42 (TCIA_SegPC_dataset.zip | CC BY 4.0 (IEEE DataPort licence field ' (A) | possible_source | official train | 230 | 265 (265) | 0 |
+| segsperm_parts | MOST Wiedzy Open Research Data record (doi:10.34808/6wm7-115 | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 460 | 411 (243) | 4 |
 | sicapv2 | 2 (Mendeley Data v2, published 2020-10-22) | CC BY 4.0 (A) | possible_source | official train | 2070 | 7095 (7095) | 0 |
 | sics155_phase | Zenodo record 19482928 = version v5 of concept 10.5281/zenod | CC BY-NC 4.0 (Creative Commons Attributi (B) | nc_hidden_only | official train | 6210 | 14756 (14756) | 0 |
 | smids_sperm_class | Mendeley Data version 1 (doi:10.17632/6xvdhc9fyb.1, publishe | CC BY 4.0 (Creative Commons Attribution  (A) | possible_source | no official split | 1035 | 2730 (2704) | 21 |
