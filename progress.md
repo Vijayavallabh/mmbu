@@ -1739,3 +1739,23 @@
   - Still needed from the user: SUN colonoscopy, 5K+ CT, Lizard, CORN-Pro, the RIS sequence-1 "FIXED" question.
   - Next asks (public-dev domain aggregates, section 2 (e)): ophthalmology is the largest pool of misses (532 items,
     0.8B 15.6%), then surgery (507, 12%); infectious disease 0% (63). Candidates are listed in the session reply.
+- 2026-11-30 06:50 USER "approve all" for the candidate list of 06:20 (including the research-only RIM-ONE DL and
+  Messidor-2); team Kaggle account accepted the APTOS 2019 and EyePACS 2015 rules (token lists both, 06:40).
+  - DROPPED after primary-source checks: EyePACS (rules, Wayback 2015/2017/2019/2021: "use the Data solely for the
+    purpose and duration of the Competition", competition-only like Intel-MobileODT); REFUGE and iChallenge-AMD (ADAM)
+    are IEEE DataPort "Standard Dataset" items behind a paid subscription.
+  - APTOS 2019 rules (Wayback 2020-08-04): "non-commercial purposes only, including ... academic research and
+    education"; data security clause, so no redistribution.
+  - CholecInstanceSeg arrived on the HF mirror (fa66cf03): annotations only (41,933 JSON; train 26,941 / val 4,321 /
+    test 10,864), frames from Cholec80/CholecT50 videos that other entries train on: analysis and exclusion proposal
+    first (CTPelvic1K precedent), no build yet.
+  - Workflow wwwp38d29 (mmbu-batchb-intake): fundus_cls (APTOS with a new Kaggle competition fetch, RIM-ONE DL on the
+    intersection of both partitions' training sets), retina_small (FIVES, PALM, OCT5k, OCTID), infectious (SARS-CoV-2
+    CT; MSLD v2 and COVID-QU-Ex only if provenance and cross-entry checks pass), surgery (SAGES CVS 2024;
+    CholecInstanceSeg registration + analysis). One light verifier per family.
+  - Waiting on the user: Lizard patch-level CoNIC files (raw/lizard/_downloads), Messidor-2 images (ADCIS form;
+    raw/messidor2/_downloads), HeiChole Annotations + Videos/Full if under ~60 GB (raw/heichole/_downloads), and making
+    jvv7/mmbu-user private (still public at 06:30).
+  - RIS sequence 1: the organizers' "instrument_1_training_FIXED.zip" link delivered instrument_dataset_1.zip, identical
+    (sizes and CRC-32) to sequence 1 in instrument_1_4_training.zip. The masks get an overlay check at the RIS build;
+    the organizers are asked only if they look wrong.
