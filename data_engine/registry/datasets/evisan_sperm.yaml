@@ -1,0 +1,94 @@
+# EVISAN, Expert Visual Sperm Annotation (Yimo Yan, Zenodo 4303768, 2020): about 6,000 partially annotated microscopy images
+# of motile human sperm from several donors at varying magnification, with XML box files, for multi-sperm detection and
+# tracking. One label space (sperm object classes, read from the XML). Registry batch 5b (rank 26; user approval 2026-11-27:
+# the batch-5 checklist answered "defaults", item 6 'approve if' with the condition 'Check the XML class names and use only
+# fully annotated frames, since labels are partial'; docs/registry_batch5_2026-11-27.md).
+# Written 2026-11-30 from primary sources only: the Zenodo record API JSON of 4303768 (cached 2026-11-27, before zenodo.org
+# began answering this server with HTTP 403: licence, files, size, md5, description) and the DataCite records of
+# doi:10.5281/zenodo.4303768 and of its concept doi:10.5281/zenodo.4303767 (api.datacite.org, read live 2026-11-30). No data
+# descriptor was found (Crossref and Europe PMC searches 2026-11-30). No image or archive byte was read before the ledger row
+# was stamped.
+id: evisan_sperm
+name: "EVISAN: multi-sperm detection and tracking dataset - sperm boxes in microscopy images of motile human sperm"
+version: "Zenodo record 4303768 (doi:10.5281/zenodo.4303768, published 2020-12-03; concept doi:10.5281/zenodo.4303767, the
+  only version): one file 'EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip',
+  1,049,395,685 bytes, md5 3be567ec9d67f7a5ee97aee78b414a1e"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/4303768
+  paper: null
+  download_group: evisan
+  download:
+    - method: manual
+      ref: "https://zenodo.org/api/records/4303768/files/EVISAN%20%E2%80%93%20a%20dataset%20for%20multi-sperm%20detection%20and%20tracking%20algorithm%20development.zip/content"
+      filename: "EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip"
+      bytes: 1049395685
+      md5: 3be567ec9d67f7a5ee97aee78b414a1e
+      size_gb: 1.049
+      note: "Team manual drop (zenodo.org answers this server with HTTP 403): the user downloaded the zip from Zenodo record
+        4303768 and uploaded it unopened, under its record name (with the en dash), to the team's Hugging Face dataset repo
+        jvv7/mmbu-user; it is placed from revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171 into raw/evisan/_downloads/.
+        `data_engine.download --local evisan_sperm` checks bytes and md5 (record API JSON cached 2026-11-27) and writes the
+        member list; nothing is extracted before the member review sets fetch_config evisan.extract.manual_reviewed.
+        Expected contents (record description): 'All images are stored in XML and JPEG formats', plus 'a standard evaluation
+        framework'"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the Zenodo record and its DataCite rights;
+    attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/4303768 (JSON cached 2026-11-27) - metadata.license.id
+    'cc-by-4.0', access_right 'open', creators 'yimo yan', publication_date '2020-12-03'. DataCite
+    https://api.datacite.org/dois/10.5281/zenodo.4303768 (read live 2026-11-30) - rightsList 'Creative Commons Attribution
+    4.0 International' (rightsIdentifier 'cc-by-4.0') and 'Open Access'; the concept DOI 10.5281/zenodo.4303767 the same.
+    Record description: 'We present a new dataset, EVISAN - Expert Visual Sperm Annotation, comprising partially annotated
+    sperm images from different donors at a varying magnification that is readily usable as training data for computer
+    vision applications.' Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Yan Y. EVISAN - a dataset for multi-sperm detection and tracking algorithm development. Zenodo (2020),
+    doi:10.5281/zenodo.4303768 (CC BY 4.0)"
+  generator: null                    # 'Sperm images were manually annotated and checked by several biologists using semi-automatic software' (record description); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0; batch-5 approval item 6, rank 26). The ledger row was stamped on
+    2026-11-30 after today's licence re-read (DataCite live, record JSON cached before the 403). The approval condition
+    (XML class names checked; only fully annotated frames used, since 'partially annotated') is applied at the build."
+  permission: null
+split:
+  official:
+    train: "the record defines no split ('We also provide a standard evaluation framework for the proposed dataset'; to be
+      checked against the member list)"
+    test: none
+  use: [train, val]
+  group_key: video_id
+  notes: "Frames of one recording are near-duplicates, so the group is the recording (sequence) or the donor where the layout
+    shows it; set from the layout."
+tasks:
+  - {type: detection, label_source: "XML boxes of fully annotated frames (approval condition), one class at a time; K<=10"}
+  - {type: grounded_box, label_source: "one XML box with its class name"}
+labels:
+  - {native: "sperm", target: "sperm", renderings: ["sperm", "spermatozoon"], synonyms: ["sperm cell"], provenance: "PROVISIONAL until the XML class names are read (approval condition): Zenodo 4303768 description ('multi-sperm detection and tracking'; 'partially annotated sperm images')"}
+question:
+  options_name: "sperm object type"
+  context: "A frame from a light-microscopy recording of motile human sperm"
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Not stated by the record; set from the images (phase contrast or bright field) only after looking at them"
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # motile sperm, so unstained wet preparations (record description: 'The sequences of motile sperm data were acquired using a microscope')
+  per_class_overrides: {}
+  provenance: "Zenodo 4303768 description ('Semen samples were used to obtain image datasets. The sequences of motile sperm data
+    were acquired using a microscope. We recorded motile sperm from different donors under different magnification');
+    domain andrology (MMBU paper Fig. 3c); vocabulary from the taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/evisan.py (module name = download_group)
+adapter_args:
+  status: "PENDING: layout and XML class names to be verified on the extracted release (member review in fetch_config
+    evisan.extract)"
+size_gb: 1.049
+notes: "Registered 2026-11-30 (batch 5b, rank 26). About 6,000 images ('With 6,000 images, our collection is an unparalleled
+  heterogeneous dataset'), partially annotated, 'manually annotated and checked by several biologists using semi-automatic
+  software'. Pre-cutoff public record (2020-12-03), hence possible_source; hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

@@ -1,0 +1,106 @@
+# NasalSeg (Zhang, Wang et al., Sci Data 11:1329, 2024; Huashan Hospital, Fudan University): 130 head CT scans, one per
+# patient, with pixel-wise masks of five sinonasal structures. One label space (the five structures). Registry batch 5b
+# (rank 48; user approval 2026-11-27: the batch-5 checklist answered "defaults", item 5; docs/registry_batch5_2026-11-27.md).
+# Written 2026-11-30 from primary sources only: the Zenodo record API JSON of 13893419 (cached 2026-11-27, before zenodo.org
+# began answering this server with HTTP 403: licence, files, sizes, md5, description), the DataCite records of
+# doi:10.5281/zenodo.13893419 and of its concept doi:10.5281/zenodo.12177180 (api.datacite.org, read live 2026-11-30), the
+# data descriptor doi:10.1038/s41597-024-04176-1 (Europe PMC full text PMC11621807, read 2026-11-30) and the authors' GitHub
+# README (YichiZhang98/NasalSeg @ fca140b2, 2024-12-10). No image or archive byte was read before the ledger row was stamped.
+id: nasalseg_ct
+name: "NasalSeg: nasal cavity and paranasal sinus segmentation from 3D CT - five sinonasal structures"
+version: "Zenodo record 13893419 (doi:10.5281/zenodo.13893419, published 2024-10-05; concept doi:10.5281/zenodo.12177180,
+  the later of its two versions, DataCite versionCount 2): one file NasalSeg.zip, 224,005,800 bytes, md5
+  ba83df47974d907798542101fa43ac7d"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/13893419
+  paper: https://doi.org/10.1038/s41597-024-04176-1
+  download_group: nasalseg
+  download:
+    - method: manual
+      ref: "https://zenodo.org/api/records/13893419/files/NasalSeg.zip/content"
+      filename: NasalSeg.zip
+      bytes: 224005800
+      md5: ba83df47974d907798542101fa43ac7d
+      size_gb: 0.224
+      note: "Team manual drop (zenodo.org answers this server with HTTP 403): the user downloaded NasalSeg.zip from Zenodo
+        record 13893419 and uploaded it unopened to the team's Hugging Face dataset repo jvv7/mmbu-user; it is placed from
+        revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171 into raw/nasalseg/_downloads/. `data_engine.download --local
+        nasalseg_ct` checks bytes and md5 (record API JSON cached 2026-11-27) and writes the member list; nothing is
+        extracted before the member review sets fetch_config nasalseg.extract.manual_reviewed. Expected contents (descriptor,
+        Data Records): folders 'images' and 'labels' of NRRD files, 130 cases"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the Zenodo record and its DataCite rights;
+    attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/13893419 (JSON cached 2026-11-27) - metadata.license.id
+    'cc-by-4.0', access_right 'open', publication_date '2024-10-05'. DataCite https://api.datacite.org/dois/10.5281/zenodo.13893419
+    (read live 2026-11-30) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'),
+    'IsVersionOf 10.5281/zenodo.12177180'; the concept DOI's rightsList is the same. Data descriptor (PMC11621807), Data
+    Records: 'All data records are available on the official Zenodo repository at https://zenodo.org/records/13893419';
+    Usage Notes: 'Users should cite this paper in their research output and acknowledge the contribution of this dataset in
+    their study.' The descriptor article itself is CC BY-NC-ND 4.0 ('This article is licensed under a Creative Commons
+    Attribution-NonCommercial-NoDerivatives 4.0 International License'); that licence covers the article text and figures,
+    not the Zenodo data, whose record and DataCite rights say CC BY 4.0. The GitHub repository (no licence file) only links
+    the Zenodo record ('Please download the whole dataset from here'). Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Zhang Y, Wang J, Pan T, Jiang Q, Ge J, Guo X, Jiang C, Lu J, Zhang J, Liu X, Tian M, Qi Y, Cheng Y, Zuo C.
+    NasalSeg: A Dataset for Automatic Segmentation of Nasal Cavity and Paranasal Sinuses from 3D CT Images. Scientific Data
+    11, 1329 (2024), doi:10.1038/s41597-024-04176-1; data: NasalSeg Dataset for Nasal Cavity and Paranasal Sinuses
+    Segmentation from CT Images, Zenodo (2024), doi:10.5281/zenodo.13893419 (CC BY 4.0)"
+  generator: null                    # masks drawn in 3D Slicer by trained annotators with an nnU-Net human-in-the-loop step, checked by senior annotators and four experts (descriptor, Image annotation); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0; batch-5 approval, rank 48). The ledger row was stamped on
+    2026-11-30 after today's licence re-read (DataCite live, record JSON cached before the 403)."
+  permission: null
+split:
+  official:
+    train: "all 130 cases: the descriptor defines no train / test split, only five pre-defined cross-validation folds over the
+      whole set ('we split into five pre-defined folds for cross-validation'; 'each set consists of 104 cases for training
+      and 26 cases for validation')"
+    test: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "One scan per patient ('130 head CT scans collected from 130 independent patients'), so the case is the group.
+    No official test material exists; core's group-hash holdout keeps whole cases out for MSV-ID."
+tasks:
+  - {type: grounded_mask, label_source: "labels/ NRRD label map of the case (descriptor Data Records: 'pixels labeled 0 to 5'), resliced to axial 2D"}
+  - {type: grounded_box, label_source: "box around one connected piece of a single structure on the rendered axial slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected pieces of one structure on the rendered axial slice, derived from the label map; K<=10"}
+labels:
+  - {native: "Maxillary Sinus (R)", target: "right maxillary sinus", renderings: ["right maxillary sinus", "maxillary sinus (right)"], synonyms: ["right maxillary antrum"], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('Label ID 1, Structure Maxillary Sinus (R)') and Data Records ('1 represents the right maxillary sinus')"}
+  - {native: "Maxillary Sinus (L)", target: "left maxillary sinus", renderings: ["left maxillary sinus", "maxillary sinus (left)"], synonyms: ["left maxillary antrum"], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('2 Maxillary Sinus (L)') and Data Records ('2 represents the left maxillary sinus')"}
+  - {native: "Nasal Cavity (R)", target: "right nasal cavity", renderings: ["right nasal cavity", "nasal cavity (right)"], synonyms: [], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('3 Nasal Cavity (R)') and Data Records ('3 represents the right nasal cavity')"}
+  - {native: "Nasal Cavity (L)", target: "left nasal cavity", renderings: ["left nasal cavity", "nasal cavity (left)"], synonyms: [], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('4 Nasal Cavity (L)') and Data Records ('4 represents the left nasal cavity')"}
+  - {native: "Nasal Pharynx", target: "nasopharynx", renderings: ["nasopharynx", "nasal pharynx"], synonyms: ["epipharynx"], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('5 Nasal Pharynx'), Data Records ('5 represents the nasal pharynx') and Abstract ('the left nasal cavity, right nasal cavity, nasopharynx, left maxillary sinus, and right maxillary sinus')"}
+question:
+  options_name: "anatomical structure"
+  context: "An axial slice from a computed tomography scan of the human head"
+metadata:
+  medical_domain: [otolaryngology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: head and neck
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-024-04176-1 Methods ('The NasalSeg dataset consists of 130 head CT scans collected from 130
+    independent patients'; 'All of the images are scanned using a Biograph 64 scanner (Siemens, Erlangen, Germany) at the
+    Department of Nuclear Medicine/PET center, Huashan Hospital'; 'median shape of 148 x 512 x 512, with an in-plane
+    resolution of 0.586 mm x 0.586 mm and slice spacing of 1.5 mm'); contrast use and helical acquisition are not stated, so
+    stain is null and the generic 'conventional ct' is used (as hanseg_ct); domain otolaryngology (screener 'Otorhinolaryngology
+    (ENT)') and radiology; vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/nasalseg.py (module name = download_group)
+adapter_args:
+  status: "PENDING: layout to be verified on the extracted release (member review in fetch_config nasalseg.extract)"
+size_gb: 0.224
+notes: "Registered 2026-11-30 (batch 5b, rank 48). 130 head CT scans (Siemens Biograph 64, Huashan Hospital PET center; 74
+  men, 56 women, age 24-82) with masks of the right and left maxillary sinus, right and left nasal cavity and the nasopharynx,
+  drawn in 3D Slicer (air threshold -400 to 1000 HU, edge sharpening, Segment Editor) by three junior annotators with an
+  nnU-Net human-in-the-loop step, checked by two senior annotators and verified by four radiology / otolaryngology experts.
+  Laterality: (R) / (L) are the patient's right / left; checked per case on the RAS grid. No registry overlap expected (no
+  other Huashan head CT entry). Pre-cutoff public record (2024-10-05), hence possible_source; hash-dedup against the reference
+  sets before use (docs/compliance.md section 4)."

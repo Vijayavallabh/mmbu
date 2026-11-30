@@ -2576,3 +2576,42 @@ rus_chn:
     # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+nasalseg:
+  extract:
+    manual_reviewed: false
+    # NasalSeg (registry nasalseg_ct; batch 5b, rank 48). NasalSeg.zip (Zenodo 13893419, 224,005,800 bytes, md5 ba83df47...),
+    # the user's hand download placed from the team's HF mirror jvv7/mmbu-user @ ec892f9f. LIST-FIRST: --local writes
+    # NasalSeg.zip.members.txt and extracts nothing until that list has been compared with these rules and manual_reviewed is
+    # set to true. The descriptor defines no train / test split (five cross-validation folds over all 130 cases), so these
+    # globs are guards written before any member name was seen (2026-11-30): a test- or validation-named member is never
+    # written, nor macOS or Windows metadata.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+platif:
+  extract:
+    manual_reviewed: false
+    # PlaTiF (registry platif_schatzker, platif_tibia; batch 5b, rank 63). Patient Data_Part 1.zip ... Part 5.zip and Tibial
+    # Plateau Fracture Metadata.xlsx (Zenodo 18007397; bytes and md5 per registry ref), the user's hand download placed from
+    # the team's HF mirror jvv7/mmbu-user @ ec892f9f. LIST-FIRST (as nasalseg). No split is defined by the record or the
+    # descriptor; these globs are guards written before any member name was seen (2026-11-30).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+hcat:
+  extract:
+    manual_reviewed: false
+    # HCAT hair cells (registry hcat_hair_cells; batch 5b, rank 84). hcat_data_v0.3.2.zip (Zenodo 10476880, 4,625,698,744
+    # bytes, md5 ee9d7475...), the user's hand download placed from the team's HF mirror jvv7/mmbu-user @ ec892f9f.
+    # LIST-FIRST (as nasalseg). The record defines no split; these globs are guards written before any member name was seen
+    # (2026-11-30).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+evisan:
+  extract:
+    manual_reviewed: false
+    # EVISAN (registry evisan_sperm; batch 5b, rank 26, approval item 6 with the condition: XML class names checked, only
+    # fully annotated frames used). 'EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip'
+    # (Zenodo 4303768, 1,049,395,685 bytes, md5 3be567ec...), the user's hand download placed from the team's HF mirror
+    # jvv7/mmbu-user @ ec892f9f. LIST-FIRST (as nasalseg). The record mentions 'a standard evaluation framework' but no
+    # split; these globs are guards written before any member name was seen (2026-11-30).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]

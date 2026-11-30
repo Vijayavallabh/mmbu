@@ -1,0 +1,149 @@
+# PlaTiF (Kazemi et al., Sci Data 13:240, 2026; Shariati Hospital, Tehran University of Medical Sciences): 421
+# anteroposterior knee radiographs of 186 patients with suspected tibial plateau fractures, each labelled with a Schatzker type
+# (I-VI) or 'no tibial plateau fracture', and a binary tibia mask per radiograph. Two label spaces: this entry (Schatzker type,
+# ungrounded) and platif_tibia (tibia mask). Registry batch 5b (rank 63; user approval 2026-11-27: the batch-5 checklist
+# answered "defaults", item 5; docs/registry_batch5_2026-11-27.md).
+# Written 2026-11-30 from primary sources only: the Zenodo record API JSON of 18007397 (cached 2026-11-27, before zenodo.org
+# began answering this server with HTTP 403: licence, files, sizes, md5, the description with the .mat structure), the
+# DataCite records of doi:10.5281/zenodo.18007397 and of its concept doi:10.5281/zenodo.18007396 (api.datacite.org, read live
+# 2026-11-30) and the data descriptor doi:10.1038/s41597-026-06560-5 (Europe PMC full text PMC12905147, read 2026-11-30). No
+# image or archive byte was read before the ledger row was stamped.
+id: platif_schatzker
+name: "PlaTiF: tibial plateau fracture dataset - Schatzker type of anteroposterior knee radiographs"
+version: "Zenodo record 18007397 (doi:10.5281/zenodo.18007397, published 2025-12-21, record created 2025-12-23, metadata
+  updated 2026-01-08; concept doi:10.5281/zenodo.18007396, the only version): Patient Data_Part 1.zip ... Part 5.zip
+  (1,194,173,297 + 1,322,197,649 + 1,034,453,989 + 1,053,358,900 + 1,441,388,532 bytes) and Tibial Plateau Fracture
+  Metadata.xlsx (22,457 bytes); 6,045,594,824 bytes in total"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/18007397
+  paper: https://doi.org/10.1038/s41597-026-06560-5
+  download_group: platif
+  download:
+    - method: manual
+      ref: "https://zenodo.org/api/records/18007397/files/Patient%20Data_Part%201.zip/content"
+      filename: "Patient Data_Part 1.zip"
+      bytes: 1194173297
+      md5: e56e8b59cae71151bf3be7d757aefc6c
+      size_gb: 1.194
+      note: "Patient .mat files, part 1 of 5. Shared by platif_schatzker and platif_tibia (one download group)"
+    - method: manual
+      ref: "https://zenodo.org/api/records/18007397/files/Patient%20Data_Part%202.zip/content"
+      filename: "Patient Data_Part 2.zip"
+      bytes: 1322197649
+      md5: b0be1b5c2c7d32b115471b7af36043d7
+      size_gb: 1.322
+      note: "Patient .mat files, part 2 of 5"
+    - method: manual
+      ref: "https://zenodo.org/api/records/18007397/files/Patient%20Data_Part%203.zip/content"
+      filename: "Patient Data_Part 3.zip"
+      bytes: 1034453989
+      md5: cb6deb7ef679a1304372a57dbc704c8d
+      size_gb: 1.034
+      note: "Patient .mat files, part 3 of 5"
+    - method: manual
+      ref: "https://zenodo.org/api/records/18007397/files/Patient%20Data_Part%204.zip/content"
+      filename: "Patient Data_Part 4.zip"
+      bytes: 1053358900
+      md5: 5ced4e66caebff82ce886a274d5e7e77
+      size_gb: 1.053
+      note: "Patient .mat files, part 4 of 5"
+    - method: manual
+      ref: "https://zenodo.org/api/records/18007397/files/Patient%20Data_Part%205.zip/content"
+      filename: "Patient Data_Part 5.zip"
+      bytes: 1441388532
+      md5: 7fce72126e416fdd84eb668e30702279
+      size_gb: 1.441
+      note: "Patient .mat files, part 5 of 5 (the record description lists only Parts 1-4 under 'Dataset Path'; the file list
+        holds five)"
+    - method: manual
+      ref: "https://zenodo.org/api/records/18007397/files/Tibial%20Plateau%20Fracture%20Metadata.xlsx/content"
+      filename: "Tibial Plateau Fracture Metadata.xlsx"
+      bytes: 22457
+      md5: ab9e94b3f46fcca6f32921608dc32f5a
+      size_gb: 0.00002
+      note: "Team manual drop for all six files (zenodo.org answers this server with HTTP 403): the user downloaded them from
+        Zenodo record 18007397 and uploaded them unopened to the team's Hugging Face dataset repo jvv7/mmbu-user; they are
+        placed from revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171 into raw/platif/_downloads/. `data_engine.download
+        --local platif_schatzker` checks bytes and md5 (record API JSON cached 2026-11-27) and writes the member lists;
+        nothing is extracted before the member review sets fetch_config platif.extract.manual_reviewed. The spreadsheet holds
+        the patient table (descriptor, Data Records: patient ID, age, gender, nationality, admission and release dates,
+        diagnosis, Schatzker type, side R / L)"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the Zenodo record, its DataCite rights and in the
+    data descriptor; attribution only (the descriptor also encourages, without requiring, academic and non-commercial
+    research use)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/18007397 (JSON cached 2026-11-27) - metadata.license.id
+    'cc-by-4.0', access_right 'open', related identifier 'isPublishedIn 10.1038/s41597-026-06560-5'. DataCite
+    https://api.datacite.org/dois/10.5281/zenodo.18007397 (read live 2026-11-30) - rightsList 'Creative Commons Attribution
+    4.0 International' (rightsIdentifier 'cc-by-4.0'); the concept DOI 10.5281/zenodo.18007396 the same. Data descriptor
+    (PMC12905147; the article is CC BY 4.0): Data Records 'The dataset utilized in this study is publicly available on the
+    Zenodo repository under the Creative Commons Attribution 4.0 International (CC BY 4.0) license'; Data availability 'can
+    be accessed on Zenodo (10.5281/zenodo.18007397) under the Creative Commons Attribution 4.0 International (CC BY 4.0)
+    license. All data were anonymized and prepared following ethical standards. Researchers are encouraged to use the dataset
+    for academic and non-commercial research purposes.' The encouragement is not a licence condition; this use is academic
+    and non-commercial in any case. Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kazemi A, Same K, Zamanirad A, Esfandiary S, Najafzadeh E, Ahmadian A, Farnia P, Nabian MH. PlaTiF: A
+    pioneering dataset for orthopedic insights in AI-powered diagnosis of tibial plateau fractures. Scientific Data 13, 240
+    (2026), doi:10.1038/s41597-026-06560-5; data: PlaTiF: Tibial Plateau Fracture Dataset, Zenodo (2025),
+    doi:10.5281/zenodo.18007397 (CC BY 4.0)"
+  generator: null                    # Schatzker types assigned by an orthopedic resident, reviewed by an attending surgeon, discrepancies settled by a knee surgeon; masks drawn in MATLAB Image Segmenter (descriptor, Methods); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0; batch-5 approval, rank 63). The ledger row was stamped on
+    2026-11-30 after today's licence re-read (DataCite live, record JSON cached before the 403, descriptor full text)."
+  permission: null
+split:
+  official:
+    train: "all 186 patients: neither the record nor the descriptor defines a split"
+    test: none
+  use: [train, val]
+  group_key: patient_id
+  notes: "One .mat file per patient ('Each .mat file corresponds to a unique patient'), holding one or more radiographs
+    (im0, im1, ...); bilateral radiographs of one patient may carry different Schatzker types. Group = patient, so core's
+    group-hash holdout keeps all images of a patient together."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the 'label' field of each radiograph struct imX in Patient_ID_XXX.mat (record description: 'label -> Class
+      label (1-7) for Schatzker fracture type'; 'Label Classes: 1 to 6 (Schatzker types)+7 (No fractures)'); per radiograph,
+      since 'the left and right legs may exhibit different fracture patterns and thus be assigned distinct Schatzker
+      classification labels' (descriptor, Usage Notes)"
+labels:
+  - {native: "1", target: "Schatzker type I", renderings: ["Schatzker type I", "Schatzker I", "Schatzker type I tibial plateau fracture"], synonyms: ["lateral split fracture"], provenance: "Zenodo 18007397 description ('label -> Class label (1-7) for Schatzker fracture type'); doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type I: Lateral plateau, split fracture') and Table 1 (27 patients, 14.51%)"}
+  - {native: "2", target: "Schatzker type II", renderings: ["Schatzker type II", "Schatzker II", "Schatzker type II tibial plateau fracture"], synonyms: ["lateral split-depression fracture"], provenance: "doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type II: Lateral plateau, split depression fracture or fracture with articular depression') and Table 1 (34 patients, 18.27%)"}
+  - {native: "3", target: "Schatzker type III", renderings: ["Schatzker type III", "Schatzker III", "Schatzker type III tibial plateau fracture"], synonyms: ["lateral pure depression fracture"], provenance: "doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type III: lateral plateau, depression fracture (pure depression pattern)') and Table 1 (12 patients, 6.45%)"}
+  - {native: "4", target: "Schatzker type IV", renderings: ["Schatzker type IV", "Schatzker IV", "Schatzker type IV tibial plateau fracture"], synonyms: ["medial plateau fracture"], provenance: "doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type IV: Internal plateau fracture (internal condyle fracture)') and Table 1 (11 patients, 5.91%)"}
+  - {native: "5", target: "Schatzker type V", renderings: ["Schatzker type V", "Schatzker V", "Schatzker type V tibial plateau fracture"], synonyms: ["bicondylar tibial plateau fracture"], provenance: "doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type V: Fracture of the bicondylar plateau (fracture of the bicondylar tibial plateau)') and Table 1 (12 patients, 6.45%)"}
+  - {native: "6", target: "Schatzker type VI", renderings: ["Schatzker type VI", "Schatzker VI", "Schatzker type VI tibial plateau fracture"], synonyms: ["plateau fracture with metaphyseal-diaphyseal dissociation"], provenance: "doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type VI: Plateau fracture with separation of the metaphysis from the diaphysis') and Table 1 (32 patients, 17.20%)"}
+  - {native: "7", target: "no tibial plateau fracture", renderings: ["no tibial plateau fracture", "normal tibial plateau"], synonyms: ["no fracture of the tibial plateau"], provenance: "Zenodo 18007397 description ('1 to 6 (Schatzker types)+7 (No fractures)'); doi:10.1038/s41597-026-06560-5 Table 1 ('No Tibial Plateau Fracture', 58 patients, 31.18%) and Methods ('31.18% of patients exhibited a normal tibial plateau, with or without the presence of additional fractures') - so the class means no plateau fracture, not a normal knee"}
+question:
+  options_name: "Schatzker classification"
+  context: "An anteroposterior plain radiograph of the human knee"
+metadata:
+  medical_domain: [orthopedics, radiology]
+  modality: x-ray
+  submodality: null
+  submodality_note: "Plain knee radiography has no submodality in the MMBU paper taxonomy (Fig. 3b/10 lists only chest x-ray,
+    fluoroscopy and mammography under x-ray); left null (as digital_knee_xray_kl, fracatlas)"
+  specimen: homo sapiens
+  body_part: knee
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-026-06560-5 Abstract ('421 heterogeneous anterior-posterior radiographs from 186 patients');
+    Methods ('all anteroposterior (AP) X-ray radiographs were obtained using a single Fujifilm FDR Smart Digital X-ray
+    system'; patients admitted to Shariati Hospital, June 2016 - June 2024); domain orthopedics (screener 'Orthopedics /
+    Rheumatology') and radiology; body part 'knee' (Fig. 3d of arXiv 2606.06696); vocabulary from the taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/platif.py (module name = download_group)
+adapter_args:
+  status: "PENDING: layout to be verified on the extracted release (member review in fetch_config platif.extract)"
+size_gb: 6.046
+notes: "Registered 2026-11-30 (batch 5b, rank 63). Schatzker types by a senior orthopedic resident, reviewed by an attending
+  surgeon, discrepancies settled by a knee surgeon, validated with CT (descriptor, Methods); every radiograph and label
+  reviewed by at least two blinded experts with consensus meetings (Technical Validation). Patient-level shares (Table 1): I
+  14.5%, II 18.3%, III 6.5%, IV 5.9%, V 6.5%, VI 17.2%, no plateau fracture 31.2%. Each patient file may also hold one coronal
+  CT section ('Coronal_CT (optional)'); not registered as a label space here. Pre-cutoff public record (2025-12-21), hence
+  possible_source; hash-dedup against the reference sets before use (docs/compliance.md section 4)."
