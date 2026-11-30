@@ -21,16 +21,39 @@ when every copy in both archives carries one grade. Measured 2026-11-27: 1,566 i
 copies inside each archive sit in the 0Normal and the 1Doubtful folder (drop:grades_differ_between_copies_in_one_archive).
 No image is missing from either archive. The record's image is the first copy in MedicalExpert-I in path order.
 
-Groups (split.group_key image; no patient id is released): near-duplicate clusters of the records' images. The release
-contains the same radiograph several times with other brightness and contrast (re-exported or re-windowed copies): pairs of
-such copies lie at long-hash distances 0.02-0.30, while the bulk of unrelated knees lies at 0.35-0.45 (calibrated
-2026-11-27 on the 1,650 files of expert I, pairs inspected in bands: every pair below 0.30 showed one knee radiograph,
-0.30-0.35 mixes the same knee with different knees of the same projection). near_dup_max_dist 0.32 links them (union-find,
-group = smallest relpath; largest cluster 12 images, no chaining). Records of one cluster whose agreed grades differ show one
-radiograph graded differently (e.g. one image in the 1Doubtful, 2Mild and 3Moderate folders of both experts at distances
-0.02-0.06): with drop_conflicting_near_dups (default true) the whole cluster is dropped (drop:near_dup_grade_conflict;
-measured: 30 records of 7 clusters, 4 of them at distances <= 0.11 and 3 at 0.25-0.31). Result: 1,536 records (KL 0 459,
-1 457, 2 213, 3 201, 4 206) in 1,369 groups. Holdout: core's group hash keyed by the download group.
+Groups (split.group_key image; no patient id is released): near-duplicate clusters of the agreed images. The release holds
+one radiograph many times: re-windowed (other brightness and contrast), shifted or re-cropped and re-sized to the frame
+(stretched along one axis when the crop had another aspect ratio), mirrored left-right, and cut out of a 640 x 161 frame of
+both knees (a single-knee frame equals one half). A whole-image long hash links only the re-windowed copies (audit
+2026-11-28: shifted copies and single-knee crops sat on both sides of the holdout, some under another grade; its 14 named
+holdout/train copy pairs lie at long-hash distances 0.36-0.53, above the old 0.32 cutoff, and (1) below scores them
+0.59-0.83). Two link sources, joined by union-find (cluster = group, named by its smallest relpath):
+  (1) phase correlation (poc_groups, adapter_args.poc) on autocontrasted thumbnails of the whole frame and, for a frame
+      wider than 2.4 x its height, of each half; queries also mirrored; each image once the query, once the reference.
+      Stage 1 scores all 1,225,395 pairs on 64 x 32 thumbnails (+-8 px) over the zoom grid 0.6-1.5 (x) by 0.5-1.2 (y),
+      step 0.1: the copies linked on the cutoff study's pair sheets need zooms of 0.65-1.45 in x and 0.5-1.3 in y
+      (re-sized to the frame from crops of another aspect ratio, so stretched by up to 2 along one axis), which a plain
+      0.9-1.1 scale sweep misses. Stage 2 re-scores the 132,427 pairs whose coarse score is >= 0.3 on 128 x 64 thumbnails
+      (+-16 px), within +-0.1 (step 0.05) of each direction's 3 best coarse zooms. Link at min_score 0.35, set 2026-11-29
+      on pair sheets of the decisive pairs (two images in different clusters at the next stricter cutoff), one sheet row
+      per distinct cluster merge: all 26 merges at 0.45-0.50 and all 14 at 0.40-0.45 show one radiograph (shifted,
+      stretched, mirrored or half of a two-knee frame); at 0.35-0.40, 5 of 6 do and the lowest (0.355, two grade-0
+      clusters) is unsure; the 13 merges at 0.30-0.35 show different knees of similar shape, and 0.25-0.30 is the noise
+      tail (pairs per 0.01 bin fall from 754 at 0.25 to 9-24 in the 0.30-0.37 valley). 3,721 links (full run 43 min with
+      6 threads; scores cached in <raw>/_derived/poc_pairs.json).
+  (2) long hash <= near_dup_max_dist 0.25 (re-windowed copies): 268 links, each also a phase-correlation link (>= 0.545).
+      The cutoff was 0.32; the 17 long-hash pairs at 0.281-0.317 that phase correlation scores below 0.25 show different
+      knees of the same projection.
+A cluster whose agreed grades differ shows one radiograph, or the two knees of one two-knee frame, under two grades: with
+drop_conflicting_near_dups (default true) it is dropped whole (drop:near_dup_grade_conflict). A one-grade cluster keeps one
+record, its first member by file name (one_record_per_cluster, default true: sorted relpath, and all members sit in one
+grade folder), so one radiograph is not over-weighted (drop:near_dup_extra_copy); records carry cluster_size. Measured
+2026-11-29: 236 clusters of several images (largest 48: 20 two-knee frames and their single-knee crops, graded 2 and 3);
+66 conflict clusters, 372 records dropped (16 of these clusters hold a two-knee frame; grades 1/2 in 24, 0/1 in 15, 3/4
+in 12); 170 one-grade clusters reduced, 526 extra copies dropped. Result: 668 records, one per group (KL 0 242, 1 249, 2 41,
+3 18, 4 118): KL 2 and 3 shrink most, their folders hold few radiographs many times (one KL 3 cluster has 35 images, 13 of
+them two-knee frames). Holdout: core's group hash keyed by the download group (619 train / 49 holdout; no holdout x train
+record pair scores above 0.27 on an exhaustive scan, registry notes).
 """
 from __future__ import annotations
 
@@ -47,6 +70,7 @@ from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
 from data_engine.adapters.custom.longhash_groups import link_pairs, long_hashes, union_groups
+from data_engine.adapters.custom.poc_groups import pairs as poc_pairs    # module path spelled out: core's code hash follows it
 from data_engine.guard import assert_not_quarantined
 
 EXPERTS = ("expert_1", "expert_2")
@@ -161,31 +185,61 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     agreed = agreed_images(copies, ctx.stats)
     reps = {rel: native for native, rel in agreed.values()}
     n_copies = {agreed[k][1]: sum(1 for e, _, _ in copies[k] if e == EXPERTS[0]) for k in agreed}
-    hashes = long_hashes({rel: files[rel] for rel in reps}, ctx.raw / "_derived" / "long_hashes.json",
-                         int(a.get("workers", 6)))
-    pairs = link_pairs(hashes, float(a["near_dup_max_dist"]))
-    groups = union_groups(reps, pairs)
-    members = defaultdict(list)
-    for rel, g in groups.items():
-        members[g].append(rel)
-    drop_groups = set()
-    if a.get("drop_conflicting_near_dups", True):
-        for g, rels in members.items():
-            if len({reps[r] for r in rels}) > 1:
-                drop_groups.add(g)
-                ctx.stats["drop:near_dup_grade_conflict"] += len(rels)
-                ctx.stats["near_dup_conflict_clusters"] += 1
-    ctx.stats["near_dup_pairs"] += len(pairs)
-    ctx.stats["groups"] += len(members) - len(drop_groups)
-    ctx.stats["groups_with_several_images"] += sum(1 for g, r in members.items() if len(r) > 1 and g not in drop_groups)
-    for rel in sorted(reps):
-        g = groups[rel]
-        if g in drop_groups:
-            continue
+    groups = near_dup_clusters({rel: files[rel] for rel in reps}, a, ctx.raw / "_derived", ctx.stats)
+    for rel, (g, size_c) in sorted(select_records(reps, groups, a, ctx.stats).items()):
         native = reps[rel]
         with Image.open(files[rel]) as im:
             size, mode = list(im.size), im.mode
         ctx.stats[f"records:{native}"] += 1
         ctx.stats[f"mode:{mode}"] += 1
         yield ctx.record(files[rel], rel, "train", labels=[native], size=size, group_override=g,
-                         copies_per_archive=n_copies[rel])
+                         copies_per_archive=n_copies[rel], cluster_size=size_c)
+
+
+def near_dup_clusters(paths: dict[str, Path], a: dict, derived: Path, stats: Counter) -> dict[str, str]:
+    """{relpath: cluster} over the agreed images: union-find of the phase-correlation links (adapter_args.poc; shifted,
+    re-cropped, re-sized, mirrored and half-of-bilateral copies) and the long-hash links within near_dup_max_dist
+    (re-windowed copies). A cluster is named by its smallest relpath."""
+    workers = int(a.get("workers", 6))
+    hashes = long_hashes(paths, derived / "long_hashes.json", workers)
+    lh = link_pairs(hashes, float(a["near_dup_max_dist"]))
+    poc = poc_pairs(paths, a["poc"], derived / "poc_pairs.json", workers, stats)
+    lh_keys = {(x, y) for x, y, _ in lh}
+    poc_keys = {(x, y) for x, y, _ in poc}
+    stats["near_dup_pairs_longhash"] += len(lh)
+    stats["near_dup_pairs_poc"] += len(poc)
+    stats["near_dup_pairs_poc_only"] += len(poc_keys - lh_keys)
+    stats["near_dup_pairs_longhash_only"] += len(lh_keys - poc_keys)
+    return union_groups(paths, lh + poc)
+
+
+def select_records(reps: dict[str, str], groups: dict[str, str], a: dict, stats: Counter) -> dict[str, tuple[str, int]]:
+    """{kept relpath: (group, cluster size)}. A cluster whose agreed grades differ is dropped whole
+    (drop_conflicting_near_dups, default true; kept whole when false); a one-grade cluster keeps its first member by
+    relpath (one_record_per_cluster, default true: all its members sit in one grade folder, so this is the first by file
+    name), else every member."""
+    members = defaultdict(list)
+    for rel, g in groups.items():
+        members[g].append(rel)
+    out = {}
+    for g, rels in sorted(members.items()):
+        rels.sort()
+        if len(rels) > 1:
+            stats["near_dup_clusters"] += 1
+        if len({reps[r] for r in rels}) > 1:
+            stats["near_dup_conflict_clusters"] += 1
+            if a.get("drop_conflicting_near_dups", True):
+                stats["drop:near_dup_grade_conflict"] += len(rels)
+                continue
+            keep = rels
+        elif a.get("one_record_per_cluster", True):
+            keep = rels[:1]
+            if len(rels) > 1:
+                stats["near_dup_clusters_reduced"] += 1
+                stats["drop:near_dup_extra_copy"] += len(rels) - 1
+        else:
+            keep = rels
+        for r in keep:
+            out[r] = (g, len(rels))
+    stats["groups"] += len({g for g, _ in out.values()})
+    return out
