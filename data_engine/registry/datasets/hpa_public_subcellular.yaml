@@ -20,6 +20,12 @@
 # composite and the two channel JPEGs of 20 sampled fields and on the composite of 30741/800_A6_1; the licence and methods pages
 # and the single-gene XML API entry (ENSG00000134057) were re-read. Plan: notes ('Composite dedup plan'); training_hold until
 # that pass has run.
+# Composite dedup run 2026-11-30 (notes 'Composite dedup'): the composite mode of data_engine/fetch_lists/hpa_public_images.py
+# fetched the composites of all 9,055 training fields under the 2026-11-27 approval; data_engine/decontam/
+# hpa_composite_dedup.py hashed them as build_shards' Deduper hashes a training image, matched them against all 14 reference
+# sets and deleted them; the drop list (training ids only, outside git) is pinned in adapter_args.composite_dedup and applied
+# by the adapter; training_hold lifted. The images ref's text now names the composite mode (a route-only change), so the
+# ledger row was re-stamped on 2026-11-30 with its approval kept.
 id: hpa_public_subcellular
 name: "Human Protein Atlas subcellular resource (v26.0) - single-location confocal immunofluorescence images of U2OS, A-431 and U-251MG cells"
 version: "Human Protein Atlas version 26.0 (released 2026-11-11, Ensembl 109; subcellular resource: 13,658 genes, 16,063
@@ -72,16 +78,18 @@ source:
         the image table lacks a field the selection needs."
     - method: http
       ref: "https://images.proteinatlas.org/"
-      size_gb: 5.2
+      size_gb: 5.1
       needs_human: "per-image list fetch of exactly two kinds of file, never anything else on this host (<prefix> = <antibody
         number>/<plate>_<well>_<field>, the image table's file_prefix): (a) the two channel JPEGs <prefix>_green.jpg and
         <prefix>_blue.jpg of the rows selected by adapter_args.selection (the images the adapter renders); (b) since the user
         decision of 2026-11-27, HPA's red-green-blue composite <prefix>_blue_red_green.jpg of the selected rows whose gene is on
         the train side of the gene holdout (the training records only, never a holdout field), requested only to be hashed for
-        the decontamination (notes: composite dedup plan) and never trained on, rendered, cached or shown. download.py has no
-        URL-list method, so do not resolve this note: data_engine/fetch_lists/hpa_public_images.py serves (a) and refuses (b);
-        (b) needs a separate composite mode of that list fetcher (exact composite pattern, list of the training fields, the
-        same per-URL ledger gate) before any composite is requested"
+        the decontamination (notes: composite dedup) and never trained on, rendered, cached or shown. download.py has no
+        URL-list method, so do not resolve this note: data_engine/fetch_lists/hpa_public_images.py serves (a) in its channel
+        mode (list / fetch: the exact channel-JPEG pattern only) and (b) in its composite mode (composites-list /
+        composites-fetch: exactly <prefix>_blue_red_green.jpg of a field on the committed training-field list
+        data_engine/fetch_lists/hpa_public_composites.json, the same per-URL ledger gate, files deleted after hashing); each
+        mode refuses the other's files before any request"
       note: "HPA public image server (the server root answers 403; no directory listing). Images are per-channel 8-bit JPEGs
         named <antibody number>/<plate>_<well>_<field>_<channel>.jpg, e.g. https://images.proteinatlas.org/30741/800_A6_1_green.jpg
         (276,582 bytes) and ..._blue.jpg (55,463 bytes), and HPA's display composite ..._blue_red_green.jpg (HTTP 200,
@@ -98,8 +106,11 @@ source:
         data_engine/fetch_lists/hpa_public_images.json): mean 293,058 bytes (median 300,194.5, range 143,015-424,093), 1.22 times
         the mean green+blue pair of the same 20 fields (whose 40 channel sizes equal the fetch log), so about 2.7 GB for the
         9,055 training fields (2.65 GB from the sample mean, 2.75 GB from the 1.22 ratio applied to the fetch log's mean pair).
-        size_gb = 2.43 measured + 2.75 estimated. The separate red (microtubules) and yellow (ER) channel files and the TIFFs
-        are never requested."
+        Fetched 2026-11-30 by the composite mode: all 9,055, 2,680,320,991 bytes (mean 296,005, range 49,877-807,876), 0 HTTP
+        404, 0 failures, in batches that fit the raw staging budget, each batch hashed and deleted before the next (per-file
+        size and sha256 in /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/composites_fetch_log.jsonl). size_gb =
+        2.43 + 2.68 measured (requested from this ref; the composites are not kept). The separate red (microtubules) and
+        yellow (ER) channel files and the TIFFs are never requested."
 license:
   terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) for all copyrightable parts of the Human Protein Atlas,
     explicitly for research and commercial use, with HPA's citation guidelines (image credit 'Human Protein Atlas' and the URL
@@ -314,7 +325,11 @@ adapter_args:
     data_engine/fetch_lists/hpa_public_images.py with 0 failures and 0 HTTP 404. Adapter data_engine/adapters/custom/hpa_public.py
     (tests/test_hpa_public_adapter.py, tests/test_hpa_public_images.py); data_engine.adapters.check: 9,779 records (train 9,055,
     holdout 724), all 16 classes present, no unknown label, no official test material; contact sheets reviewed (the labels
-    match the visible staining patterns)."
+    match the visible staining patterns). Composite dedup applied 2026-11-30 (notes; tests/test_hpa_composites.py): the
+    adapter drops every training gene group whose HPA composite matched a reference set and every training field whose
+    composite was missing or unreadable (adapter_args.composite_dedup), so the train records are the 9,055 training fields
+    minus that drop list (counts only in /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/composite_dedup.json); the
+    724 holdout fields are untouched."
   release: "26.0"
   tables:
     images: subcell_image_umap_features.tsv  # columns file_prefix, 'cell line', antibody, genes, locations, 5 UMAP, 1,024 image features (never parsed)
@@ -372,13 +387,21 @@ adapter_args:
     (record field group = gene); antibodies are single-gene, so no antibody spans train and holdout"
   holdout_namespace: null            # no other trained entry holds these images; hpa_scc2021 (same image pool, blocked) would need a shared gene-keyed namespace if ever unblocked
   record_fields: [image_url, channel_urls, gene, gene_name, gene_url, antibody, cell_line, hpa_version]   # per-image HPA citation (license.attribution)
-  image_fetch: "data_engine/fetch_lists/hpa_public_images.py (the list fetcher the images ref's needs_human asks for): `list` writes
-    the 9,779 selected fields to data_engine/fetch_lists/hpa_public_images.json and 19,558 URLs (<prefix>_green.jpg and
-    <prefix>_blue.jpg only) to <raw>/_fetch/images/urls.txt; `fetch` passes every URL through the ledger download gate and the
-    exact channel-JPEG pattern, with at most 4 requests in flight and request starts 0.2 s apart, resumable, logged per file
-    (size, sha256) in <raw>/_fetch/images/fetch_log.jsonl and per run in download_log.jsonl. The composites approved on
-    2026-11-27 (images ref, kind (b)) are not requested by it: its pattern refuses them, and they need the separate composite
-    mode of the composite dedup plan (notes), not written yet"
+  image_fetch: "data_engine/fetch_lists/hpa_public_images.py (the list fetcher the images ref's needs_human asks for). Channel mode:
+    `list` writes the 9,779 selected fields to data_engine/fetch_lists/hpa_public_images.json and 19,558 URLs (<prefix>_green.jpg
+    and <prefix>_blue.jpg only) to <raw>/_fetch/images/urls.txt; `fetch` passes every URL through the ledger download gate and
+    the exact channel-JPEG pattern, with at most 4 requests in flight and request starts 0.2 s apart, resumable, logged per file
+    (size, sha256) in <raw>/_fetch/images/fetch_log.jsonl and per run in download_log.jsonl; it refuses composites. Composite
+    mode (dedup only; images ref kind (b), approved 2026-11-27): `composites-list` writes the 9,055 training fields with their
+    Ensembl gene ids to data_engine/fetch_lists/hpa_public_composites.json (core's gene holdout decides; the 724 holdout fields
+    are never listed; checked against the channel list and the compact cache's train records); `composites-fetch` re-checks
+    that every listed gene is on the train side, then requests exactly <prefix>_blue_red_green.jpg of a listed field after the
+    same gate, with the same pacing, into <raw>/_dedup_only/composites/ (read by no adapter, compact or shard-build path),
+    skipping fields the signature store already covers (so batches fit the raw staging budget); per file in
+    /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/composites_fetch_log.jsonl, per run in download_log.jsonl"
+  composite_dedup:                   # data_engine/decontam/hpa_composite_dedup.py (notes: composite dedup); applied by the adapter, which refuses to run without this exact file
+    drop_list: composite_drop.json   # in /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/ (outside git; training ids only); counts only in composite_dedup.json beside it
+    sha256: c3dabb02f679d9d07a802acc4651cc834ddb05225b7d62333017422c64578bf8
   layout_evidence: "Tables read 2026-11-26 after download (sizes equal the refs' bytes): subcell_image_umap_features.tsv 81,139 rows,
     1,034 columns (file_prefix, 'cell line', antibody, genes, locations, umap2d x/y, umap3d x/y/z, image feature 1-1024);
     'file_prefix' = 'https:/images/<antibody number>/<plate>_<well>_<field>' -> https://images.proteinatlas.org/<antibody
@@ -387,15 +410,9 @@ adapter_args:
     Extracellular location, Enhanced, Supported, Approved, Uncertain, Single-cell variation intensity, Single-cell variation spatial,
     Cell cycle dependency, GO id. Registration evidence: https://www.proteinatlas.org/humanproteome/subcellular/data;
     https://www.proteinatlas.org/ENSG00000134057.xml (HPA030741, imageUrl https://images.proteinatlas.org/30741/800_A6_1_blue_red_green.jpg)"
-# size_gb (raw, GB): tables 2.135 + 19,558 channel JPEGs 2.426 (measured) + HPA composites of the 9,055 training fields ~2.7
-# (HEAD estimate 2026-11-27, not fetched); the derived rgb_v1 renders add 5.2 GB (regenerable)
-size_gb: 7.3
-training_hold:                       # build_shards and the v8 data scripts refuse an entry with a hold; the cache stays as it is
-  since: "2026-11-27"
-  reason: "User decision 2026-11-27: HPA enters training only after the composite dedup (notes: composite dedup plan). HPA's
-    red-green-blue composites <prefix>_blue_red_green.jpg of the 9,055 training fields are fetched after the ledger
-    re-approval, hashed and matched against every reference set with build_shards' rule, and every gene with a hit is dropped
-    whole. Lift this hold (delete the block, record the counts in notes) only after that pass has covered every training field."
+# size_gb (raw, GB): tables 2.135 + 19,558 channel JPEGs 2.426 (measured); the HPA composites of the 9,055 training fields
+# (2.68 GB, fetched 2026-11-30) were deleted after hashing; the derived rgb_v1 renders add 5.2 GB (regenerable)
+size_gb: 4.6
 notes: "Fills confocal fluorescence of cultured cells, the weakest modality (registry batch 4 section 4.1, hpa_scc2021 row). Scope
   (measured 2026-11-26/27 on the 26.0 tables): cell lines U2OS, A-431 and U-251MG, standard fields whose own annotation and whose
   gene's annotation are the same single location at Enhanced or Supported reliability, locations with at least 5 genes: 16
@@ -413,7 +430,7 @@ notes: "Fills confocal fluorescence of cultured cells, the weakest modality (reg
   JPEGs, --verify ok (2026-11-27). Dedup caveat: GMAI-MMBench's HPA single-cell items may show other channel combinations (e.g.
   with the red microtubule channel) than these green + blue renders, so a perceptual hash of the render may miss the same field
   rendered differently; hence the user decision of 2026-11-27 to hash HPA's own red-green-blue composites too (composite dedup
-  plan below). Context: 5,258 of the 13,658 genes are single-location. MMBU-source evidence (papers only): the MMBU
+  below). Context: 5,258 of the 13,658 genes are single-location. MMBU-source evidence (papers only): the MMBU
   paper (arXiv 2606.06696v2) names no HPA source but has Confocal Microscopy items in Biology (Fig. 9) and shares authors with
   GMAI-MMBench; GMAI-MMBench (arXiv 2408.03361v7, Table 4 p.32) uses 'Human Protein Atlas - Single Cell Classification' (2,927
   items), whose training images were sampled from HPA's public images (Le et al. 2022); MicroVQA (arXiv 2503.13399v1, Appendix E.1 p.19) names 'established image
@@ -423,42 +440,59 @@ notes: "Fills confocal fluorescence of cultured cells, the weakest modality (reg
   Tables 8-9) contain no HPA set. Hence possible_source. Hash-dedup every field against all reference sets before use (compliance
   section 4): GMAI-MMBench and MicroVQA overlaps are likely, uBench dedup applies as for every image; a hit drops the whole gene
   group.
-  Composite dedup plan (user decision 2026-11-27; not run and nothing fetched yet; training_hold until it has run). (0) Gates:
-  the coordinator regenerates the ledger (the images ref changed, so terms_hash changed and the approval is cleared) and
-  re-stamps the row; every set of build_shards.required_reference_sets() has its .npz in /home/prachh/work/mmbu/reference_hashes/
-  (11 of 11 on 2026-11-27). (1) List, from the tables alone: the training records are the adapter's split 'train' records after
-  core's gene-keyed group-hash holdout (9,055 fields of 1,693 genes; the compact cache's records.jsonl holds the same 9,055,
-  relpath images/<antibody>/<plate>_<well>_<field>, checked 2026-11-27); the 724 holdout fields of 128 genes are never listed.
-  One URL per field, https://images.proteinatlas.org/<antibody>/<plate>_<well>_<field>_blue_red_green.jpg, listed with its
-  Ensembl gene id in a committed list beside hpa_public_images.json. (2) Fetch with a composite mode of
-  data_engine/fetch_lists/hpa_public_images.py under the same safeguards: assert_download_allowed before every request; the URL
-  must match URL_RE with the channel group replaced by blue_red_green and name a field of the training list (any other URL
-  raises before the first request); at most 4 requests in flight, request starts at least 0.2 s apart, resumable, size and
-  sha256 per file in <raw>/_fetch/composites/fetch_log.jsonl, one summary line per run in <raw>/download_log.jsonl, raw budget
-  checked. Files go to <raw>/_dedup_only/composites/<antibody>/<plate>_<well>_<field>_blue_red_green.jpg, a folder that no
-  adapter, compact or shard-build path reads (about 2.7 GB). (3) Hash each composite exactly as Deduper hashes a training image
-  (decontam.index._hash_one with open_image, i.e. hashing.candidate_hashes): pHash, dHash and the 1023-bit long hash of the
-  file as read (no resize or channel change of our own; the hash functions do their own grayscale downscaling), plus those of
-  its de-padded crop when depad crops something and leaves at least 16 px. Rotations and flips need no candidate variant: the
-  reference side holds the 8 dihedral rows of every reference image. (4) Match against all reference sets with build_shards'
-  rule: Deduper(RefIndex.load(every reference .npz)); each reference row, dihedral rows included, under its set's rule
+  Composite dedup (user decision 2026-11-27; run 2026-11-30 with data_engine/fetch_lists/hpa_public_images.py and
+  data_engine/decontam/hpa_composite_dedup.py; tests/test_hpa_composites.py). (0) Gates: the ledger row was re-approved for
+  the composite scope on 2026-11-27 and re-stamped on 2026-11-30 for a route-only text change of the images ref (approval
+  kept); all 14 sets of build_shards.required_reference_sets() had their .npz in /home/prachh/work/mmbu/reference_hashes/ (14
+  of 14 on 2026-11-30). (1) List, from the tables alone: the training records are the adapter's split 'train' records after
+  core's gene-keyed group-hash holdout (9,055 fields of 1,693 genes and 2,315 antibodies; the compact cache's records.jsonl
+  held the same 9,055, relpath images/<antibody>/<plate>_<well>_<field>); the 724 holdout fields of 128 genes are never
+  listed. One URL per field, https://images.proteinatlas.org/<antibody>/<plate>_<well>_<field>_blue_red_green.jpg, listed with
+  its Ensembl gene id in data_engine/fetch_lists/hpa_public_composites.json (`hpa_public_images composites-list`, 2026-11-30).
+  (2) Fetch (`hpa_public_images composites-fetch`) under the channel mode's safeguards: assert_download_allowed before every
+  request; the URL must match URL_RE with the channel group replaced by blue_red_green and name a listed field (any other URL
+  raises before the first request); at most 4 requests in flight, request starts at least 0.2 s apart, resumable, raw budget
+  checked; size and sha256 per file in /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/composites_fetch_log.jsonl
+  (outside the raw dir, not the plan's <raw>/_fetch/composites/, so the log outlives the files and the group's raw
+  fingerprint stays the compact cache's), one summary line per run in <raw>/download_log.jsonl. Files went to
+  <raw>/_dedup_only/composites/<antibody>/<plate>_<well>_<field>_blue_red_green.jpg, a folder that no adapter, compact or
+  shard-build path reads. All 9,055 fetched on 2026-11-30 (2,680,320,991 bytes; 0 HTTP 404, 0 failures) in five runs: a pilot
+  of 8 (07:05), 3,485 (07:05-07:17; that run was interrupted and left no summary line in download_log.jsonl, its files are in
+  the per-file log), 3,213 (11:03-11:14, stopped by the raw staging budget), then 1,400 and 949 (16:01-16:11) in batches that
+  fit the budget, each batch hashed and deleted before the next. (3) Hash each composite exactly as Deduper hashes a training
+  image (decontam.index._hash_one with open_image, i.e. hashing.candidate_hashes): pHash, dHash and the 1023-bit long hash of
+  the file as read (no resize or channel change of our own; the hash functions do their own grayscale downscaling), plus
+  those of its de-padded crop when depad crops something and leaves at least 16 px; each file's sha256 is checked against its
+  fetch-log record first. Rotations and flips need no candidate variant: the reference side holds the 8 dihedral rows of
+  every reference image. 9,055 hashed, 0 unreadable. (4) Match against all reference sets with build_shards' rule:
+  Deduper(RefIndex.load(every reference .npz, sorted)); each reference row, dihedral rows included, under its set's rule
   (build_reference_hashes.SET_MATCH_RULES: '*' long-hash distance <= 0.275 or >= 0.725 (an inverted copy), or pHash <= 3 and
   dHash <= 3; msd01_test long hash <= 0.12 or >= 0.88, no near-exact rule); de-padded crops under CANDIDATE_DEPAD_RULE (long
-  hash <= 0.12, no near-exact rule). Implementation: Deduper.filter on one pseudo-record per training field {dataset_id
-  hpa_public_subcellular, group = Ensembl gene id, image = composite path, relpath of the field's training record}, keeping a
-  training record only if its pseudo-record survives; or, equivalently, the data build's dedup pipeline (v8:
-  /home/prachh/work/mmbu/v8/dedup_v8.py, its sigs and match steps run on the composite files with the same hashes and rule),
-  with each composite's flags keyed by the relpath of the training record of the same field and unioned with that record's
-  render flags before the whole-group drop. (5) Drop: a hit on any composite drops its whole gene group, i.e. every training
-  record of that gene (all antibodies, cell lines and fields); a composite that is missing (HTTP 404) or unreadable drops its
-  own record (Deduper's unreadable rule). The usual shard-build dedup of the green + blue renders still runs, so a record must
-  pass both. The drop list (our own gene ids only; no reference ids, set names or distances) stays outside git with the data
-  build's other drop lists. (6) Keep counts only (compliance section 4; never used for weighting): composites listed,
-  fetched, missing and unreadable; image hits, and how many of them only against dihedral rows; genes and records dropped.
-  Record them in progress.md and in these notes, then lift training_hold. The composite signatures are kept with the data
-  build's candidate signatures, so a later reference set is checked without a new fetch; the files stay in _dedup_only/ until
-  the group's raw is released and are never trained on, rendered, cached or used as MSV items. Not covered by this plan: the
-  724 holdout fields (their MSV-ID items are deduped on the green + blue render only; hashing their composites too would need
-  a further scope decision); HPA's per-antibody 'selected' display images (e.g. 30741/if_selected.jpg, outside the approved
-  scope); and benchmark copies that crop single cells or show other channel sets, which a whole-field perceptual hash cannot
-  match (that needs the copy-detection embedding stage of compliance section 4)."
+  hash <= 0.12, no near-exact rule). Implementation: Deduper.hits on one pseudo-record per training field {dataset_id
+  hpa_public_subcellular, group = Ensembl gene id, image = composite path, relpath of the field's training record} with the
+  stored signatures. (5) Drop: a hit on any composite drops its whole gene group, i.e. every training record of that gene
+  (all antibodies, cell lines and fields); a composite that is missing (HTTP 404) or unreadable drops its own record
+  (Deduper's unreadable rule; none was). The drop list (our own gene ids and field prefixes only; no reference ids, set names
+  or distances) stays outside git in /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/composite_drop.json;
+  adapter_args.composite_dedup pins its sha256 (no count), and the adapter applies it before any image is opened (whole gene
+  groups, as build_shards.apply_exclusions drops groups) and refuses to run when the file is missing or changed, so the
+  compact cache holds no dropped record. The usual dedup of the green + blue renders against every reference set still runs
+  in every data build, so a record must pass both. (6) Counts only (compliance section 4; never used for weighting or
+  selection), in /home/prachh/work/mmbu/dedup_only/hpa_public_subcellular/composite_dedup.json: composites listed, hashed,
+  missing and unreadable; image hits, and how many of them only against dihedral rows; genes and records dropped. The
+  composite signatures stay in composite_sigs.npz beside it, so a later reference set is checked without a new fetch
+  (`hpa_composite_dedup match` again, then a new pin); the composite files were deleted after hashing (download_log.jsonl
+  events dedup_only_deleted and dedup_only_confirmed_deleted, 2026-11-30) and were never trained on, rendered, cached, shown
+  or used as MSV items. Not covered: the 724 holdout fields (their MSV-ID items are deduped on the green + blue render only;
+  hashing their composites too would need a further scope decision); HPA's per-antibody 'selected' display images (e.g.
+  30741/if_selected.jpg, outside the approved scope); and benchmark copies that crop single cells or show other channel sets,
+  which a whole-field perceptual hash cannot match (that needs the copy-detection embedding stage of compliance section 4).
+  Training hold of 2026-11-27 lifted 2026-11-30 (user decision 2026-11-27: HPA enters training only after the composite dedup;
+  docs/compliance.md section 4): the pass covered every training field (9,055 of 9,055 composites hashed and matched against
+  all 14 reference sets; none missing or unreadable), and the adapter applies its drop list (adapter_args.composite_dedup).
+  Compact cache rebuilt with it on 2026-11-30: 0 errors, the 724 holdout records unchanged, --verify ok;
+  `hpa_composite_dedup check`: the registry pin equals the drop list on disk and the cache's train records are exactly the
+  listed training fields minus the drop list; contact sheet and a one-record-per-class montage reviewed. Every data build
+  still dedups each green + blue render against every reference set before use. license.needs_human item (5) still says 'HPA
+  stays out of training (training_hold) until the composite dedup has run' (licence block, not edited); this note replaces
+  that pointer."
