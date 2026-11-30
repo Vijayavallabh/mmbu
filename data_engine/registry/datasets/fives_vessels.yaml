@@ -1,0 +1,134 @@
+# FIVES (Fundus Image dataset for AI-based Vessel Segmentation; Second Affiliated Hospital of Zhejiang University), label
+# space: the pixel-wise retinal vessel annotation of each colour fundus photograph (one class). The image-level diagnosis of
+# the same images is fives_diagnosis (download_group fives, size counted once). Registered 2026-11-30 as family
+# retina_small on the user's 'approve all' of 2026-11-30 (candidates chosen from public-dev domain aggregates,
+# docs/compliance.md section 2 (e)). Primary sources: the figshare record API https://api.figshare.com/v2/articles/19688169,
+# the DataCite record of doi:10.6084/m9.figshare.19688169.v1 and the data descriptor (Jin et al., Sci Data 9, 475 (2022);
+# full text PMC9352679 through PubMed).
+id: fives_vessels
+name: "FIVES (Fundus Image Dataset for AI-based Vessel Segmentation) - pixel-wise retinal vessel masks on colour fundus photographs"
+version: "figshare article 19688169, version 1 (doi:10.6084/m9.figshare.19688169.v1, published 2022-05-01, record modified
+  2023-05-30): one file 'FIVES A Fundus Image Dataset for AI-based Vessel Segmentation.rar', 1,764,974,308 bytes, md5
+  789c80dd5376a82063e27fa49192bac9 (supplied and computed md5 agree)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.19688169
+  paper: https://doi.org/10.1038/s41597-022-01564-3
+  download_group: fives
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/34969398
+      filename: "FIVES A Fundus Image Dataset for AI-based Vessel Segmentation.rar"
+      bytes: 1764974308
+      md5: 789c80dd5376a82063e27fa49192bac9
+      size_gb: 1.765
+      note: "The record's only file (figshare file 34969398; size and md5 from the record API, read 2026-11-30). Open
+        download, no login (302 to figshare's own storage, which this server reaches). LIST-FIRST group (fetch_config
+        fives.extract): the RAR packs the official train and test folders and a RAR has no central directory to read
+        first, so the file is placed in raw/fives/_downloads/ through the downloader's own ledger gate
+        (assert_download_allowed and fetch_http on this ref), `uv run python -m data_engine.download --local
+        fives_diagnosis` checks bytes and md5 and writes the member list, and only the reviewed training members are
+        extracted."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare record; attribution
+    required (the record asks users to cite the data descriptor)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/19688169 (record of
+    https://figshare.com/articles/figure/FIVES_A_Fundus_Image_Dataset_for_AI-based_Vessel_Segmentation/19688169, read
+    2026-11-30) - license {'value': 1, 'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'};
+    description 'FIVES dataset consists of 800 high-resolution multi-disease color fundus photographs with pixel-wise manual
+    annotation' and 'please cite it if utilizing any part of the dataset'. DataCite doi:10.6084/m9.figshare.19688169.v1
+    (read 2026-11-30) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier cc-by-4.0). Data
+    descriptor PMC9352679 (doi:10.1038/s41597-022-01564-3), Methods - 'Eight hundred color fundus photographs were collected
+    from 2016 to 2021 in the Ophthalmology Centre at the Second Affiliated Hospital of Zhejiang University (SHAZU)' and
+    'Written informed consent complying with the requirement of the Medical Ethics Committee of SHAZU was signed by every
+    participant'; Usage Notes - 'Users should cite this paper in their research output and acknowledge the contribution of
+    this dataset in their study.' No term beyond the licence (no no-derivatives, non-commercial or no-redistribution
+    clause); the images are the authors' own clinical photographs, not collected from third parties."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jin K, Huang X, Zhou J, Li Y, Yan Y, Sun Y, Zhang Q, Wang Y, Ye J. FIVES: A Fundus Image Dataset for
+    Artificial Intelligence based Vessel Segmentation. Sci Data 9, 475 (2022). doi:10.1038/s41597-022-01564-3; data:
+    figshare doi:10.6084/m9.figshare.19688169.v1 (CC BY 4.0)"
+  generator: null                    # masks drawn by hand: two junior annotators per image (common pixels kept), corrected by a senior annotator
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "the release's train/ folder: 600 photographs (Original/) with their vessel masks (Ground Truth/), the authors'
+      recommended training set (descriptor, Data Records)"
+    test: "the release's test/ folder (200 photographs and masks): never extracted, read or used (fetch_config
+      fives.extract.exclude)"
+  use: [train]
+  group_key: image
+  notes: "Same split and grouping as fives_diagnosis (see there): train/ only, group = image (573 patients, both eyes
+    examined, no patient id released), holdout_frac 0 under the holdout policy of 2026-11-29, so every training record is
+    train and MSV-ID takes nothing from FIVES."
+tasks:
+  - type: grounded_mask
+    label_source: "train/Ground Truth/<n>_<A|D|G|N>.png, the manual vessel annotation of the photograph of the same name in
+      train/Original/ (descriptor, Methods: 'The final vessel segmentation ground truth is a two-color image, with white
+      pixels meaning vessel and black for non-vessel pixels. The resolution of the ground truth is 2048 × 2048 pixels,
+      coordinated with the original fundus image'); one class per image. Vessels form one branching network, so no box task
+      is registered"
+labels:
+  - native: "vessel"
+    target: retinal vessels
+    renderings: [retinal vessels, retinal blood vessels, retinal vasculature]
+    synonyms: [vessels, blood vessels, retinal vessel]
+    field: "white pixels of the Ground Truth PNG (binarized by the adapter: adapter_args.mask_threshold)"
+    provenance: "PMC9352679 (doi:10.1038/s41597-022-01564-3) Methods, Vessel annotation ('Annotators were asked to use the
+      pencil tool to color the pixel white if they thought it was a vessel pixel'; 'white pixels meaning vessel and black for
+      non-vessel pixels'); Data Records ('“Original” and “Ground Truth” that contain original fundus images and
+      corresponding ground truth images')"
+question:
+  options_name: "retinal structure"
+  context: "A macula-centred color fundus photograph of the human retina, taken with a 50-degree tabletop fundus camera
+    after pupil dilation"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC9352679 Methods ('The images were captured by tabletop TRC-NW8 fundus cameras at a 50° field of view
+    (Topcon Medical Systems, Tokyo, Japan) and centered at the macula'; '2 to 3 drops of 1.0% tropicamide phenylephrine were
+    used for pupil dilation') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/fives.py (module name = download_group), shared with fives_diagnosis
+adapter_args:
+  mode: vessels
+  status: "VERIFIED 2026-11-30 (data_engine/adapters/custom/fives.py, tests/test_fives_adapter.py): 598 records, all train
+    (holdout_frac 0): the vessel masks of 447_G and 448_G are empty (very dark photographs), so those two stay in
+    fives_diagnosis only; masks binary (0 / 255, three equal channels), the photographs' size; corner black-out as
+    fives_diagnosis; contact sheet reviewed (vessel overlays follow the vessels); no cross-entry duplicate
+    (fives_diagnosis cross_entry_check); compact cache verified (compact --verify ok, 598 of 598 records)"
+  verified_counts: {records: {train: 598}, vessel: 598, skipped: {empty_mask: 2}, corner_blackout_images: 600, corner_blackout_text_images: 399}   # adapters.check 2026-11-30
+  root: "FIVES A Fundus Image Dataset for AI-based Vessel Segmentation/train"   # <raw>/fives/<root>/, written by data_engine.download --local after the member review (top folder of the RAR)
+  images_dir: "Original"
+  masks_dir: "Ground truth"          # lower-case t in the release (the descriptor writes Ground Truth)
+  expected_counts: {"AMD": 150, "DR": 150, "Glaucoma": 150, "Normal": 150}   # train/Original per class (member list 2026-11-30); any other count raises
+  label_values: {"A": "AMD", "D": "DR", "G": "Glaucoma", "N": "Normal"}   # file-name letters the adapter accepts (names are checked as in fives_diagnosis)
+  mask_threshold: 128                # Ground Truth pixel (grey level) >= this = vessel
+  mask_values: {"1": "vessel"}       # what the adapter emits
+  corner_blackout:                   # same as fives_diagnosis (geometry and evidence: fives_diagnosis adapter_args.overlays); the masks are not touched
+    frames:
+      "2048x2048": [1021.5, 1030.8, 1047]
+    margin_px: 8
+    guard_band_px: 64
+    guard_max_px: 20
+    jpeg_quality: 95
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 1.765
+notes: "Pixel-wise vessel masks for the 800 FIVES photographs (2048 x 2048), annotated by 24 trained junior annotators
+  (two per image, the pixels both marked were kept) and checked by 3 senior ophthalmic annotators; intra-annotator Dice
+  0.968, junior-junior Dice 0.924 (descriptor, Technical Validation). Vessels cover about 7% of the pixels (Table 2), so the
+  masks stay visible after resizing. Thin capillaries that look broken were left unconnected on purpose ('no modification
+  should be made just to maintain the continuity of the vasculature'). The diagnosis of each image (fives_diagnosis) is not
+  part of this label space. MMBU-source evidence: public since 2022-05-01, before the MMBU cutoff, listed by Med-MAT
+  (candidates.csv); not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."

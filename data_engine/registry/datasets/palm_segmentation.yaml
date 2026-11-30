@@ -1,0 +1,161 @@
+# PALM (PAthoLogic Myopia; Zhongshan Ophthalmic Center, Sun Yat-sen University; ISBI 2019 challenge), label space: the manual
+# optic disc segmentation and the two lesion delineations (patchy retinal atrophy, retinal detachment) of each colour fundus
+# photograph. The pathologic-myopia label of the same images is palm_pathologic_myopia (download_group palm, size counted
+# once). Registered 2026-11-30 as family retina_small on the user's 'approve all' of 2026-11-30 (candidates chosen from
+# public-dev domain aggregates, docs/compliance.md section 2 (e)). Primary sources: the figshare record API
+# https://api.figshare.com/v2/articles/21299148, the DataCite record of doi:10.6084/m9.figshare.21299148.v1, the data
+# descriptor (Fang et al., Sci Data 11, 99 (2024); full text PMC10799845 through PubMed) and the central directory of
+# PALM.zip (read 2026-11-30 by range requests; no member data).
+id: palm_segmentation
+name: "PALM (PAthoLogic Myopia, Zhongshan Ophthalmic Center) - optic disc, patchy retinal atrophy and retinal detachment masks on colour fundus photographs"
+version: "Springer Nature figshare article 21299148, version 1 (doi:10.6084/m9.figshare.21299148.v1, published 2024-01-16):
+  one file PALM.zip, 1,659,253,782 bytes, md5 28636601413706884ea89ec1be835e94 (supplied and computed md5 agree); central
+  directory: 3,345 entries, PALM/{Training,Validation,Testing}/ plus __MACOSX/"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.21299148
+  paper: https://doi.org/10.1038/s41597-024-02911-2
+  download_group: palm
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/37786152
+      filename: PALM.zip
+      bytes: 1659253782
+      md5: 28636601413706884ea89ec1be835e94
+      size_gb: 1.659
+      note: "The record's only file (figshare file 37786152; size and md5 from the record API, read 2026-11-30). Open
+        download, no login (302 to Springer Nature's figshare storage bucket pstorage-npg-968563215 on S3). The zip packs
+        the official Training, Validation and Testing folders: only the Training members listed in
+        fetch_lists/palm_members.json are requested, by HTTP range requests (fetch_config palm.extract.range_members), so no
+        Validation or Testing byte is transferred and the zip is never stored."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero v1.0 Universal, public domain dedication), the licence of the figshare record of the
+    Sci Data release; no conditions (the data descriptor asks for citation)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://api.figshare.com/v2/articles/21299148 (record of
+    https://springernature.figshare.com/articles/dataset/Open_Fundus_Photograph_Dataset_with_Pathologic_Myopia_Recognition_and_Anatomical_Structure_Annotation/21299148,
+    read 2026-11-30) - license {'value': 2, 'name': 'CC0', 'url': 'https://creativecommons.org/publicdomain/zero/1.0/'};
+    description 'This dataset contains 1200 color fundus images ... our pathologic myopia (PALM) dataset also provides manual
+    annotations of the optic disc and two lesion regions (atrophy and detachment), fovea localization'. DataCite
+    doi:10.6084/m9.figshare.21299148.v1 (read 2026-11-30) - rightsList 'Creative Commons Zero v1.0 Universal'
+    (rightsIdentifier cc0-1.0). Data descriptor PMC10799845 (doi:10.1038/s41597-024-02911-2), Methods - 'PALM contains
+    retinal images retrospectively collected from a myopic examination cohort at the Zhongshan Ophthalmic Center (ZOC), Sun
+    Yat-sen University, China' and 'The protocol for retrieving the images was approved by the ethics board of ZOC'; Data
+    Records - 'PALM is available on Figshare'. No term beyond the licence; the images are the authors' own hospital's
+    photographs, not collected from third parties. The earlier ISBI 2019 challenge distribution (palm.grand-challenge.org)
+    is not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Fang H, Li F, Wu J, Fu H, Sun X, Orlando JI, Bogunović H, Zhang X, Xu Y. Open Fundus Photograph Dataset with
+    Pathologic Myopia Recognition and Anatomical Structure Annotation. Sci Data 11, 99 (2024).
+    doi:10.1038/s41597-024-02911-2; data: figshare doi:10.6084/m9.figshare.21299148.v1 (CC0)"
+  generator: null                    # masks drawn by seven ZOC ophthalmologists, merged by majority vote and checked by a senior ophthalmologist
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "PALM/Training/ in PALM.zip: 400 photographs; optic disc visible in 381, atrophy in 311, detachment in 12
+      (descriptor Table 1; mask files per folder in the central directory: Disc Masks 381, Lesion Masks/Atrophy 311, Lesion
+      Masks/Detachment 12)"
+    val: "PALM/Validation/ (400 photographs, V*.jpg): never fetched (not in fetch_lists/palm_members.json)"
+    test: "PALM/Testing/ (400 photographs, T*.jpg): never fetched (not in fetch_lists/palm_members.json)"
+  use: [train]
+  group_key: image
+  notes: "Same split and grouping as palm_pathologic_myopia (see there): official split by patient, Training part only,
+    group = image (1-3 photographs of one left eye per subject, no subject id released), holdout_frac 0 under the holdout
+    policy of 2026-11-29, so every training record is train and MSV-ID takes nothing from PALM."
+tasks:
+  - type: grounded_mask
+    label_source: "PALM/Training/Disc Masks/<name>.bmp (optic disc), Lesion Masks/Atrophy/<name>.bmp and Lesion
+      Masks/Detachment/<name>.bmp, binary masks of the photograph <name>.jpg ('The ‘Images’ folder within each subset
+      contains 400 color fundus images ... the ‘Disc Masks’ has all binary optic disc masks associated to each fundus
+      picture, as BMP files'; 'the ‘Lesion Masks’ folder contains two subfolders ... ‘Atrophy’ and ‘Detachment’, with binary
+      annotations for patchy retinal atrophy and retinal detachment', descriptor Data Records). A missing mask file means the
+      structure was not annotated as present (Table 1: 'With/o OD', 'With/o Atrophy', 'With/o Detachment'); the three masks
+      are painted into one label map (adapter_args.mask_priority)"
+  - type: grounded_box
+    label_source: "derived, not native: the box around one connected component of one class's mask (adapter_args.box_rule)"
+  - type: detection
+    label_source: "derived, not native: one box per connected component of one class's mask, largest first (K <= 10,
+      docs/compliance.md section 7)"
+labels:
+  - native: "Disc"
+    target: optic disc
+    renderings: [optic disc, optic disk, optic nerve head]
+    synonyms: [OD]
+    field: "folder 'PALM/Training/Disc Masks/' (381 files, central directory 2026-11-30); the folder name minus 'Masks'"
+    provenance: "PMC10799845 (doi:10.1038/s41597-024-02911-2) Data Records ('the ‘Disc Masks’ has all binary optic disc masks
+      associated to each fundus picture'); Methods, Optic disc annotation ('Experts used a free annotation tool ... to manually
+      draw elliptical structures approximately covering the optic disc ... merged into a single one by majority voting')"
+  - native: "Atrophy"
+    target: patchy retinal atrophy
+    renderings: [patchy retinal atrophy, retinal atrophy, chorioretinal atrophy]
+    synonyms: [peripapillary atrophy, atrophy]
+    field: "folder 'PALM/Training/Lesion Masks/Atrophy/' (311 files, central directory 2026-11-30)"
+    provenance: "PMC10799845 (doi:10.1038/s41597-024-02911-2) Data Records ('‘Atrophy’ and ‘Detachment’, with binary annotations for patchy retinal atrophy and
+      retinal detachment'); Methods, Lesion annotation ('Two types of lesions related to PM were annotated on each image:
+      patchy retinal atrophy (including peripapillary atrophy) and retinal detachment ... a free-form closed curve was
+      used')"
+  - native: "Detachment"
+    target: retinal detachment
+    renderings: [retinal detachment]
+    synonyms: [detachment]
+    field: "folder 'PALM/Training/Lesion Masks/Detachment/' (12 files, central directory 2026-11-30)"
+    provenance: "PMC10799845 (doi:10.1038/s41597-024-02911-2) Data Records ('binary annotations for patchy retinal atrophy and retinal detachment'); Methods,
+      Lesion annotation; Fig. 1e ('Retinal detachment, an emergency situation in which the retina is pulled away from its
+      normal position')"
+question:
+  options_name: "retinal lesion or structure"
+  context: "A color fundus photograph of the posterior pole of a human left eye, taken with a digital fundus camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC10799845 Methods ('The CFPs in the final dataset were captured from the left eyes of 720 subjects'; 1,047
+    Zeiss Visucam 500 and 153 Canon CR-2 images) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/palm.py (module name = download_group), shared with palm_pathologic_myopia
+adapter_args:
+  mode: segmentation
+  status: "VERIFIED 2026-11-30 (data_engine/adapters/custom/palm.py, tests/test_palm_adapter.py): 399 records, all train
+    (holdout_frac 0; one image has no mask at all); masks 8-bit grey, values 0 / 255, structure = 0, the photograph's
+    size; classes per record: Disc 381, Atrophy 311, Detachment 12; boxes: Disc 381, Atrophy 475, Detachment 12; contact
+    sheet reviewed (masks and boxes sit on the disc and lesions); no cross-entry duplicate (fives_diagnosis
+    cross_entry_check); compact cache verified (compact --verify ok, 399 of 399 records) after the labels were put in
+    sorted class order (the first verify flagged the 296 multi-class records, cached in mask_priority order)"
+  verified_counts: {records: {train: 399}, Disc: 381, Atrophy: 311, Detachment: 12, boxes: {Disc: 381, Atrophy: 475, Detachment: 12}, skipped: {no_kept_class: 1}}   # adapters.check 2026-11-30
+  label_values: {"1": "PM", "0": "non-PM"}   # Classification Labels.xlsx values the adapter accepts (the workbook is checked against the images; its labels are not part of this label space)
+  expected_images: 400
+  mask_folders: {"Disc": "Disc Masks", "Atrophy": "Lesion Masks/Atrophy", "Detachment": "Lesion Masks/Detachment"}   # label-map value = position + 1 (Disc 1, Atrophy 2, Detachment 3); structure = mask value 0
+  expected_mask_files: {"Disc": 381, "Atrophy": 311, "Detachment": 12}   # files per folder (central directory and disk, 2026-11-30); any difference raises
+  mask_priority: [Disc, Atrophy, Detachment]   # an overlapping pixel keeps the first class (overlaps, measured 2026-11-30)
+  overlaps: "measured 2026-11-30 on the 400 training images: the optic disc lies inside an atrophy outline in 137 of the
+    295 images with both masks (peripapillary atrophy is drawn as one closed curve around the disc; in some images the whole
+    disc is inside it), atrophy and detachment overlap in 7 of 9 images, disc and detachment in 1. Painting lesions first
+    (the idrid_segmentation order) would erase the disc completely in 2 images and atrophy in 2 (covered by detachment)
+    and take 369,342 disc pixels; with [Disc, Atrophy, Detachment] no class vanishes from any image: atrophy loses its
+    293,935 pixels inside the disc ellipses (the disc is not atrophic tissue) and detachment 1,450,017 pixels under
+    atrophy patches or the disc. Boxes are taken from each class's own mask, so an atrophy box still spans its whole
+    outline."
+  min_mask_area_frac: 0.00006        # a class needs >= 6e-5 x (longer side)^2 structure pixels (271 px at 2124; the idrid / ddr rule); every PALM mask passes (smallest: atrophy 0.1% of the image)
+  min_box_side_frac: 0.01            # box floor: shorter side >= 0.01 x the longer image side (21 px at 2124, 14 px at 1444; about 5 px at 512)
+  box_min_area: 256                  # px of an 8-connected component before it can become a box
+  box_rule: "measured 2026-11-30: disc masks are one component each (381, the smallest 23,136 px, 139 x 286 px), detachment
+    masks one each (12, all > 776,000 px); atrophy masks hold 530 components in 311 masks, of which 44 are specks below 16 px
+    (mostly single pixels) and 55 fall below box_min_area 256 / min_box_side_frac 0.01; the same 55 fall below 1,024 px and
+    0.02, so the floor sits in a gap: 475 atrophy boxes remain. The specks stay in the masks."
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 3.41
+notes: "Manual annotations by seven ZOC ophthalmologists (5-10 years of experience), merged by majority vote and checked by
+  one senior ophthalmologist; the optic disc was drawn as a fitted ellipse, lesions as free-form closed curves (descriptor,
+  Manual annotations). The optic disc is a normal structure, not a lesion: it is in the label set but is never presented as
+  a disease. Atrophy appears in PM and non-PM images (much larger in PM, descriptor Table 5); detachment only in PM images
+  centred on the fovea or the disc-fovea midpoint (Table 4). Fovea coordinates are not registered (no task type takes a
+  point). MMBU-source evidence as palm_pathologic_myopia: possible_source. Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4)."
