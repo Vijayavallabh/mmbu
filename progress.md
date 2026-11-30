@@ -1759,3 +1759,19 @@
   - RIS sequence 1: the organizers' "instrument_1_training_FIXED.zip" link delivered instrument_dataset_1.zip, identical
     (sizes and CRC-32) to sequence 1 in instrument_1_4_training.zip. The masks get an overlay check at the RIS build;
     the organizers are asked only if they look wrong.
+- 2026-11-30 07:10 Biology/microscopy regression of the v9pre 0.8B (relayed side-agent note), analysed without any
+  per-item dev data (scratchpad bio_regress/):
+  - Training data for the slice is unchanged: the same 23 biology/fluorescence/EM datasets with identical row counts in
+    v8 and v9pre (v9pre only adds the KPIs light-microscopy entries); fluorescence share 1.19% -> 1.14%.
+  - Our own MSV (official_v1cu_f, strict, per dataset): 0.8B v8 -> v9pre biology-other 100 -> 102 / 152, fluorescence
+    146 -> 151 / 224; 9B 101 -> 111 and 142 -> 151. MSV holds no EM items.
+  - Dev aggregates (section 2 (e)): the 9B did not drop (biology 32 -> 33 / 226, EM 5 -> 9 / 43). The 0.8B v9pre's
+    7 / 226 biology is below every earlier 0.8B checkpoint (11-18). The stock 9B beats every fine-tuned model on
+    fluorescence (32 / 171 vs 19-20 for our 9Bs, 5-11 for our 0.8Bs).
+  - Reading: MMBU's biology items mostly fall outside our microscopy label spaces; fine-tuning erodes base knowledge,
+    more so in the 0.8B; v9pre's count is that drift plus noise (about 10 items, 0.3 points overall).
+  - Remedy, dataset additions only (no reweighting on dev): final v9 already adds CellCognition x4 (+7.9k fluorescence
+    rows, biology share 3.5% -> 4.2%); the Track 3 candidate is KD from the 9B; workflow wozlq7n9u (mmbu-bio-holds)
+    clears hpa_public_subcellular (composite dedup, then hold lift), rxrx1_cell_type (rendering audit for the
+    saturated HepG2 batches; decision hold in usable_v9.py) and builds empiar_11464, for v9.1. Re-check the final v9
+    0.8B and KD aggregates when they land.
