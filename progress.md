@@ -1922,3 +1922,15 @@
   14:45 (rev b5e5e930e48d, 8,950 files, 254.6 GB); new uploads since 79003c32: data_hthb.zip (12.18 GB), cataract1k/
   (5,169 files, 7.05 GB), BAGLS-RT.rar (1.81 GB). Workflow mmbu-intake-r5 (wf_074153e0-f8a) registers BAGLS-RT, HtHB and
   Cataract-1K (placement with primary checksums, rows pending, adapters + tests; builds after the user's stamp).
+- 2026-12-01 16:00 MERGED (bd0ad39, init 3,329 passed / 94 skipped): fix round 2 (mmbu-fix-1201b): misc (PlaTiF 090 im1
+  other knee; EVISAN all kept frames viewed, tier A), EndoVis 2018 r3 (seq_14 frames 000-033 / 111-148 held under the
+  conservative ruling: 1,368 records; COST: ultrasound-probe mask records 88 -> 25, probe boxes 43 -> 2), sars_cov2_ct_test
+  receiver/stager, EndoVis 2017 r2 (merged although its re-verifier failed it on sequence-edge handling and frame 4/016:
+  its rebuilt shared caches already matched it; cleanup running), Lizard hash-only crop matcher with the hold kept.
+  USER APPROVAL 2026-12-01: the Lizard crop-check section 4 line, verbatim, added to docs/compliance.md. The Lizard
+  fixer had rightly stopped: a coordinator brief is not user authority for a compliance change.
+  Merge-tool bug caught: ledger_merge3 resolved a both-changed row by preferring the branch on a terms_hash tie, which
+  would have dropped the user's sars_cov2_ct stamp; fixed (a human decision beats pending; generated columns from the
+  YAML) before anything was committed. Drop-folder test accepts raw-released groups.
+  Running: mmbu-runs-1201c (Lizard check on GMAI-MMBench VAL+TEST; sars_cov2_ct_test build + rebuild; EndoVis 2017
+  cleanup), mmbu-intake-r5, mmbu-pkg-tools-rc1b, fundus_cls (APTOS), KD replicate X5.
