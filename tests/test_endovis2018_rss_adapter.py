@@ -1,8 +1,14 @@
 """EndoVis 2018 Robotic Scene Segmentation adapter (registry endovis2018_rss) on a synthetic release: class map from the
-labels.json union, repairs, guards that never open test-range or excluded frames, min-area and box-purity rules,
-procedure groups, holdout_frac 0, and the worker pool."""
+labels.json union, repairs, guards that never open test-range, excluded or held material, min-area and box-purity rules,
+recording-session groups keyed by the camera calibration (the EndoVis 2017 key; the release 3 and 4 file format without
+Camera-0-Alpha), holdout_frac 0, and the worker pool. The registry entry is checked against the adapter (sessions cover
+every training sequence, the 199 presumed KBD test frames, holdout 0). Real-data tests (skipped when the release or the
+cache is not on disk) check every sequence's calibration file against its session, the sessions shared with the EndoVis
+2017 releases, and the compact cache against verified_counts (no excluded or held frame in it)."""
+import hashlib
 import json
 import threading
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -10,8 +16,10 @@ import pytest
 import yaml
 from PIL import Image
 
-from data_engine.adapters.core import AdapterError, Context
+from data_engine.adapters.core import AdapterError, Context, compact_config_hash, compact_root
 from data_engine.adapters.custom import endovis2018_rss as m
+from data_engine.download import raw_dir
+from data_engine.registry.ledger import DATASETS
 
 W, H = 64, 48
 BG, SHAFT, KIDNEY, THREAD, PROBE = (0, 0, 0), (0, 255, 0), (255, 55, 0), (187, 155, 25), (12, 255, 141)
@@ -21,6 +29,8 @@ CLASSES_A = [{"name": "background-tissue", "color": list(BG), "classid": 0},    
              {"name": "thread", "color": list(THREAD), "classid": 6}]
 CLASSES_B = CLASSES_A + [{"name": "ultrasound-probe", "color": list(PROBE), "classid": 11}]
 NAMES = {1: "instrument-shaft", 4: "kidney-parenchyma", 6: "thread", 11: "ultrasound-probe"}
+ENTRY = yaml.safe_load((DATASETS / "endovis2018_rss.yaml").read_text())
+KEY_C = "c" * 32                    # the session of seq_5 (not on disk) and seq_6 (held): never checked against a file
 
 
 def _box(y0, y1, x0, x1, w=W, h=H):
@@ -58,6 +68,33 @@ def _seq(folder: Path, frames: dict) -> None:
         _frame(folder / "left_frames" / f"frame{f:03d}.png", seed=1000 * s + f)
 
 
+def _cal_text(fx: float, alpha: bool = True, crlf: bool = False, trailer: bool = False) -> str:
+    """A camera_calibration.txt as the releases write it: 12 'Key: values  // comment' lines (releases 1 and 2; seq_14's
+    file has CRLF line ends), or the same without the Camera-0-Alpha line (releases 3 and 4; release 4 adds a blank line
+    and a sensor record)."""
+    lines = ["Width: 1280                // width of the images in pixels",
+             "Height: 1024               // height of the images in pixels",
+             f"Camera-0-F: {fx:.2f} {fx - 0.16:.2f}     // left camera x,y focal dist in pixels",
+             "Camera-0-C: 580.02 506.79       // left camera x,y center in pixels",
+             "Camera-0-Alpha: 0.00000         // left camera skew",
+             "Camera-0-K: -0.00069 0.00195 0.00018 0.00000 0.00000      // left camera radial distortion",
+             f"Camera-1-F: {fx - 0.78:.2f} {fx - 0.99:.2f}", "Camera-1-C: 680.91 505.81", "Camera-1-Alpha: 0.00000",
+             "Camera-1-K: -0.00085 0.00245 0.00004 0.00000 0.00000",
+             "Extrinsic-Omega: -0.0002 -0.0011 -0.0000     // left to right camera rotation",
+             "Extrinsic-T: -4.3499 0.0333 -0.0369          // left to right camera position"]
+    if not alpha:
+        lines = [ln for ln in lines if not ln.startswith("Camera-0-Alpha")]
+    if trailer:
+        lines += ["", "{'Header': {'timestamp': 1531274945043147, 'entry_size': 166}, 'Entry': {'focus': 1}}", ""]
+    return ("\r\n" if crlf else "\n").join(lines)
+
+
+def _cal(folder: Path, text: str) -> Path:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "camera_calibration.txt").write_bytes(text.encode())
+    return folder / "camera_calibration.txt"
+
+
 KIDNEY_LOW = _box(24, 48, 0, 64)                                       # 1,536 px
 L_THREAD = _box(0, 48, 60, 62) | _box(46, 48, 0, 62)                   # 216 px, its box is the whole left of the frame
 
@@ -90,16 +127,29 @@ def fake_raw(tmp_path):
     for f in (0, 1, 200):          # a held sequence (and a test-range frame number in it): never opened
         _garbage(c / "seq_6" / "labels" / f"frame{f:03d}.png")
         _garbage(c / "seq_6" / "left_frames" / f"frame{f:03d}.png")
+    _garbage(c / "seq_6" / "camera_calibration.txt")                     # held: not even its calibration is read
+    _cal(a / "seq_1", _cal_text(1084.21))                                # session A: seq_1 and seq_2 (CRLF copy)
+    _cal(a / "seq_2", _cal_text(1084.21, crlf=True))
+    _cal(b / "seq_3", _cal_text(1051.67, alpha=False))                   # session B: release 3 / 4 format
+    _cal(c / "seq_4", _cal_text(1051.67, alpha=False, trailer=True))
     _garbage(raw / "test_release" / "seq_1" / "labels" / "frame000.png")  # not a listed release: never read
     _label(raw / "repairs" / "seq_1_frame001.png", [(KIDNEY, KIDNEY_LOW), (SHAFT, _box(0, 10, 0, 20))])
     _label(raw / "repairs" / "seq_7_frame000.png", [(KIDNEY, KIDNEY_LOW)])  # sequence not listed: ignored
     return raw
 
 
-def _entry(**over):
+def _sessions(raw: Path) -> dict:
+    ka = m.calibration_key(raw / "rel_a" / "seq_1" / "camera_calibration.txt")
+    kb = m.calibration_key(raw / "rel_b" / "seq_3" / "camera_calibration.txt")
+    return {f"session_{ka[:8]}": {"calibration": ka, "sequences": [1, 2]},
+            f"session_{kb[:8]}": {"calibration": kb, "sequences": [3, 4]},
+            f"session_{KEY_C[:8]}": {"calibration": KEY_C, "sequences": [5, 6]}}
+
+
+def _entry(raw: Path, **over):
     args = {"releases": ["rel_a", "rel_b", "rel_c"], "sequences": [1, 2, 3, 4, 5, 6], "max_frame": 148,
             "label_files": ["rel_a/labels.json", "rel_b/labels.json"], "class_names": dict(NAMES),
-            "repairs_dir": "repairs", "groups": {"seq_3": [3, 4]}, "exclude_frames": {1: [4, 5]},
+            "repairs_dir": "repairs", "sessions": _sessions(raw), "exclude_frames": {1: [4, 5]},
             "hold_sequences": [6], "min_area": 100, "box_min_area": 100, "box_min_purity": 0.5, "holdout_frac": 0,
             "workers": 1}
     args.update(over)
@@ -167,27 +217,61 @@ def test_largest_component_and_box_purity():
     assert m.box_purity(lm, 3, (0, 0, 2, 2)) == 0.0
 
 
-def test_frame_ranges_and_group_map_validate_their_specs():
-    assert m.frame_ranges({1: [100, 148], "14": ["60", 110]}) == {1: (100, 148), 14: (60, 110)}
+def test_calibration_key_is_the_2017_key_and_reads_every_release_format(tmp_path):
+    full = _cal(tmp_path / "a", _cal_text(1084.21))
+    canon = ["Width: 1280", "Height: 1024", "Camera-0-F: 1084.21 1084.05", "Camera-0-C: 580.02 506.79",
+             "Camera-0-Alpha: 0.00000", "Camera-0-K: -0.00069 0.00195 0.00018 0.00000 0.00000",
+             "Camera-1-F: 1083.43 1083.22", "Camera-1-C: 680.91 505.81", "Camera-1-Alpha: 0.00000",
+             "Camera-1-K: -0.00085 0.00245 0.00004 0.00000 0.00000", "Extrinsic-Omega: -0.0002 -0.0011 -0.0000",
+             "Extrinsic-T: -4.3499 0.0333 -0.0369"]
+    # all 12 lines: md5 of the 'Key: values' lines in CAL_KEYS order, i.e. endovis2017_common.calibration_key
+    assert m.calibration_key(full) == hashlib.md5("\n".join(canon).encode()).hexdigest()
+    assert m.calibration_key(_cal(tmp_path / "b", _cal_text(1084.21, crlf=True))) == m.calibration_key(full)
+    spaced = _cal_text(1084.21).replace("Camera-0-C: 580.02 506.79", "Camera-0-C:   580.02     506.79")
+    assert m.calibration_key(_cal(tmp_path / "c", spaced)) == m.calibration_key(full)
+    # releases 3 and 4: no Camera-0-Alpha line -> keyed on the other 11 lines; the sensor record is ignored
+    short = m.calibration_key(_cal(tmp_path / "d", _cal_text(1084.21, alpha=False)))
+    assert short == hashlib.md5("\n".join(c for c in canon if not c.startswith("Camera-0-Alpha")).encode()).hexdigest()
+    assert short != m.calibration_key(full)
+    assert m.calibration_key(_cal(tmp_path / "e", _cal_text(1084.21, alpha=False, trailer=True))) == short
+    assert m.calibration_key(_cal(tmp_path / "f", _cal_text(1051.67))) != m.calibration_key(full)
+    with pytest.raises(AdapterError, match="missing"):
+        m.calibration_key(_cal(tmp_path / "g", _cal_text(1084.21).replace("Camera-1-K:", "Camera-1-Q:")))
+    with pytest.raises(AdapterError, match="missing"):
+        m.calibration_key(_cal(tmp_path / "h", _cal_text(1084.21).replace("Width: 1280", "Width:")))
+    with pytest.raises(AdapterError, match="twice"):
+        m.calibration_key(_cal(tmp_path / "i", _cal_text(1084.21) + "\nWidth: 1920"))
+
+
+def test_frame_ranges_and_check_sessions_validate_their_specs():
+    assert m.frame_ranges({1: [100, 148], "14": ["59", 110]}) == {1: (100, 148), 14: (59, 110)}
     with pytest.raises(AdapterError, match="first > last"):
         m.frame_ranges({1: [5, 4]})
-    assert m.group_map({"seq_9": [9, 10]}, [1, 9, 10]) == {1: "seq_1", 9: "seq_9", 10: "seq_9"}
-    with pytest.raises(AdapterError, match="named after"):
-        m.group_map({"seq_10": [9, 10]}, [9, 10])
-    with pytest.raises(AdapterError, match="listed twice"):
-        m.group_map({"seq_9": [9, 10], "seq_10": [10, 11]}, [9, 10, 11])
-    with pytest.raises(AdapterError, match="not a training sequence"):
-        m.group_map({"seq_9": [9, 17]}, [9, 10])
+    ka, kb = "ab" * 16, "0123456789abcdef" * 2
+    ok = {f"session_{ka[:8]}": {"calibration": ka, "sequences": [1, 2]},
+          f"session_{kb[:8]}": {"calibration": kb, "sequences": [3]}}
+    assert m.check_sessions(ok, [1, 2, 3]) == {1: "session_abababab", 2: "session_abababab", 3: "session_01234567"}
+    for bad, msg in (({"session_00000000": {"calibration": ka, "sequences": [1, 2, 3]}}, "first 8 hex"),
+                     ({"session_abababab": {"calibration": "ab" * 15, "sequences": [1, 2, 3]}}, "first 8 hex"),
+                     ({"seq_1": {"calibration": ka, "sequences": [1, 2, 3]}}, "first 8 hex"),
+                     ({f"session_{ka[:8]}": {"calibration": ka, "sequences": [1, 2, 3], "kbd": [3]}}, "keys must be"),
+                     ({**ok, f"session_{kb[:8]}": {"calibration": kb, "sequences": [3, 2]}}, "listed twice"),
+                     ({**ok, f"session_{kb[:8]}": {"calibration": kb, "sequences": [3, 7]}}, "not a training sequence"),
+                     ({f"session_{ka[:8]}": {"calibration": ka, "sequences": [1, 2]}}, "in no session"),
+                     ({}, "missing or empty"), (None, "missing or empty")):
+        with pytest.raises(AdapterError, match=msg):
+            m.check_sessions(bad, [1, 2, 3])
 
 
 def test_iter_records_end_to_end(fake_raw):
-    entry, args = _entry()
+    entry, args = _entry(fake_raw)
+    sa, sb, _ = list(args["sessions"])
     ctx = Context(entry, fake_raw, fake_raw / "work", args)
     recs = list(m.iter_records(ctx))
     assert [r["relpath"] for r in recs] == ["rel_a/seq_1/left_frames/frame000.png", "rel_a/seq_1/left_frames/frame001.png",
                                            "rel_a/seq_1/left_frames/frame002.png", "rel_a/seq_2/left_frames/frame000.png",
                                            "rel_b/seq_3/left_frames/frame000.png", "rel_c/seq_4/left_frames/frame000.png"]
-    assert [r["group"] for r in recs] == ["seq_1", "seq_1", "seq_1", "seq_2", "seq_3", "seq_3"]
+    assert [r["group"] for r in recs] == [sa, sa, sa, sa, sb, sb]           # one session per calibration
     assert {r["split"] for r in recs} == {"train"} and {r["official_split"] for r in recs} == {"train"}
     r0, r1, r2, r3, r4, r5 = recs
     # frame 0: the 25 px thread speck is below min_area -> not a label and set to background in the stored map
@@ -223,31 +307,46 @@ def test_iter_records_end_to_end(fake_raw):
     assert st["sequences"] == 4 and st["masks_written"] == 6
 
 
-def test_holdout_keeps_procedure_groups_together(fake_raw):
-    entry, args = _entry(holdout_frac=0.5)
+def test_holdout_keeps_sessions_together(fake_raw):
+    entry, args = _entry(fake_raw, holdout_frac=0.5)
+    sb = list(args["sessions"])[1]
     recs = list(m.iter_records(Context(entry, fake_raw, fake_raw / "work", args)))
     by_group = {}
     for r in recs:
         by_group.setdefault(r["group"], set()).add(r["split"])
     assert all(len(s) == 1 for s in by_group.values())
-    assert by_group["seq_3"] == {Context(entry, fake_raw, fake_raw, args).assign("seq_3")}
+    assert by_group[sb] == {Context(entry, fake_raw, fake_raw, args).assign(sb)}
 
 
-def test_iter_records_rejects_a_class_map_that_differs_from_labels_json(fake_raw):
-    entry, args = _entry(class_names={k: v for k, v in NAMES.items() if k != 6})
+def test_iter_records_rejects_bad_class_maps_sessions_and_lists(fake_raw):
+    entry, args = _entry(fake_raw, class_names={k: v for k, v in NAMES.items() if k != 6})
     with pytest.raises(AdapterError, match="differ"):
         list(m.iter_records(Context(entry, fake_raw, fake_raw, args)))
-    entry, args = _entry(groups={"seq_3": [3, 7]})
-    with pytest.raises(AdapterError, match="not a training sequence"):
+    entry, args = _entry(fake_raw, groups={"seq_3": [3, 4]})                  # the replaced spec is refused
+    with pytest.raises(AdapterError, match="replaced by adapter_args.sessions"):
         list(m.iter_records(Context(entry, fake_raw, fake_raw, args)))
+    s = _sessions(fake_raw)
+    sa, sb, sc = list(s)
+    for bad, msg in (({**s, sb: {**s[sb], "sequences": [3, 4, 7]}}, "not a training sequence"),
+                     ({**s, sa: {**s[sa], "sequences": [1]}}, "in no session"),
+                     ({sa: {**s[sa], "sequences": [3, 4]}, sb: {**s[sb], "sequences": [1, 2]}, sc: s[sc]},
+                      "calibration key")):                                     # sessions swapped: files disagree
+        entry, args = _entry(fake_raw, sessions=bad)
+        with pytest.raises(AdapterError, match=msg):
+            list(m.iter_records(Context(entry, fake_raw, fake_raw, args)))
     for over in ({"hold_sequences": [6, 7]}, {"exclude_frames": {9: [0, 1]}}):
-        entry, args = _entry(**over)
+        entry, args = _entry(fake_raw, **over)
         with pytest.raises(AdapterError, match="outside adapter_args.sequences"):
             list(m.iter_records(Context(entry, fake_raw, fake_raw, args)))
+    entry, args = _entry(fake_raw)
+    (fake_raw / "rel_c" / "seq_4" / "camera_calibration.txt").unlink()        # a sequence that is read needs its file
+    with pytest.raises(AdapterError, match="is missing"):
+        list(m.iter_records(Context(entry, fake_raw, fake_raw, args)))
 
 
 def test_held_sequences_are_counted_by_name_only(fake_raw):
-    entry, args = _entry(hold_sequences=[2, 6])
+    _garbage(fake_raw / "rel_a" / "seq_2" / "camera_calibration.txt")         # held below: its calibration is never read
+    entry, args = _entry(fake_raw, hold_sequences=[2, 6])
     ctx = Context(entry, fake_raw, fake_raw, args)
     assert [r["sequence"] for r in m.iter_records(ctx)] == ["seq_1", "seq_1", "seq_1", "seq_3", "seq_4"]
     assert ctx.stats["skip:held_possible_2017_test_clip"] == 6 and ctx.stats["sequences"] == 3   # seq_2 0-3, seq_6 0-1
@@ -255,7 +354,7 @@ def test_held_sequences_are_counted_by_name_only(fake_raw):
 
 
 def test_a_frame_above_max_frame_is_test_and_never_read(fake_raw):
-    entry, args = _entry(max_frame=1, exclude_frames={})
+    entry, args = _entry(fake_raw, max_frame=1, exclude_frames={})
     ctx = Context(entry, fake_raw, fake_raw, args)
     recs = list(m.iter_records(ctx))
     assert [(r["sequence"], r["frame"]) for r in recs] == [("seq_1", 0), ("seq_1", 1), ("seq_2", 0), ("seq_3", 0),
@@ -267,11 +366,11 @@ def test_a_frame_above_max_frame_is_test_and_never_read(fake_raw):
 # when it warns about fork(); mp_context() switches to forkserver only for Python-level threads.
 @pytest.mark.filterwarnings("ignore:This process .* is multi-threaded:DeprecationWarning")
 def test_pool_matches_serial_and_refreshes_stale_masks(fake_raw):
-    entry, args = _entry()
+    entry, args = _entry(fake_raw)
     serial = list(m.iter_records(Context(entry, fake_raw, fake_raw / "work", args)))
     stale = Path(serial[0]["mask"])
     Image.fromarray(np.full((H, W), 9, np.uint8)).save(stale)                 # a cached map that no longer matches
-    entry2, args2 = _entry(workers=2)
+    entry2, args2 = _entry(fake_raw, workers=2)
     assert m.mp_context().get_start_method() == "fork"
     ctx = Context(entry2, fake_raw, fake_raw / "work", args2)
     assert list(m.iter_records(ctx)) == serial and ctx.stats["masks_written"] == 1
@@ -288,20 +387,92 @@ def test_pool_matches_serial_and_refreshes_stale_masks(fake_raw):
 
 
 def test_registry_entry_matches_the_adapter():
-    from data_engine.registry.ledger import DATASETS
-    e = yaml.safe_load((DATASETS / "endovis2018_rss.yaml").read_text())
-    a = e["adapter_args"]
+    e, a = ENTRY, ENTRY["adapter_args"]
     natives = {lab["native"] for lab in e["labels"]}
     assert e["adapter"] == "custom" and e["source"]["download_group"] == "endovis2018_rss"
     assert set(a["class_names"].values()) == natives and len(a["class_names"]) == len(natives) == 11
     assert sorted(int(k) for k in a["class_names"]) == list(range(1, 12))
     assert a["sequences"] == [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16] and a["max_frame"] == 148
     assert all(p.split("/")[0] in a["releases"] for p in a["label_files"]) and len(a["releases"]) == 4
-    groups = m.group_map(a["groups"], a["sequences"])
-    assert len(set(groups.values())) == 10
+    # recording sessions (split.notes item 3): one per calibration, every training sequence in exactly one
+    assert "groups" not in a
+    where = m.check_sessions(a["sessions"], a["sequences"])
+    by = {}
+    for s, name in where.items():
+        by.setdefault(name, []).append(s)
+    assert sorted(sorted(v) for v in by.values()) == [[1, 2, 3, 4, 6, 7], [5], [9, 10, 11, 12], [13, 15, 16], [14]]
+    # presumed KBD test frames: the frames after each KBD clip's last training frame 099 (split.notes item 1)
     excluded = m.frame_ranges(a["exclude_frames"])
-    assert set(excluded) <= set(a["sequences"]) and all(hi <= a["max_frame"] for _, hi in excluded.values())
-    assert sum(hi - lo + 1 for lo, hi in excluded.values()) == 198
+    assert excluded == {1: (100, 148), 2: (100, 148), 7: (100, 148), 14: (59, 110)}
+    assert all(hi <= a["max_frame"] for _, hi in excluded.values())
+    vc = a["verified_counts"]
+    assert sum(hi - lo + 1 for lo, hi in excluded.values()) == 199 == vc["skipped_frames"]["presumed_kbd2017_test_frame"]
     assert a["hold_sequences"] == [3, 4, 5, 6] and not set(a["hold_sequences"]) & set(excluded)
     assert a["holdout_frac"] == 0 and 1 <= a["workers"] <= m.MAX_WORKERS
+    ctx = Context(entry=e, raw=Path("."), work=Path("."), args=a)
+    assert {ctx.assign(g) for g in set(where.values())} == {"train"}
+    assert set(vc["groups"]) <= set(a["sessions"]) and sum(vc["groups"].values()) == vc["records"]["train"]
     assert e["split"]["use"] == ["train", "val"] and e["license"]["redistribution_ok"] is False
+
+
+# ---- real data (skipped when not on disk) ------------------------------------------------------------------------------
+RAW = raw_dir(ENTRY)
+KBD17, RIS17 = RAW.parent / "endovis2017_kbd", RAW.parent / "endovis2017_ris"
+
+
+@pytest.mark.skipif(not (RAW / "miccai_challenge_release_4" / "seq_16").is_dir(), reason="EndoVis 2018 release not on disk")
+def test_real_calibration_files_match_their_sessions():
+    """Every training sequence's camera_calibration.txt (text only; the held sequences too, which the adapter itself never
+    opens) carries its session's key."""
+    a = ENTRY["adapter_args"]
+    where = m.check_sessions(a["sessions"], a["sequences"])
+    seen = []
+    for rel in a["releases"]:
+        for d in sorted((RAW / rel).glob("seq_*")):
+            seen.append(int(d.name[4:]))
+            assert m.session_of(a["sessions"], where, seen[-1], d) == where[seen[-1]]
+    assert sorted(seen) == a["sequences"]
+
+
+@pytest.mark.skipif(not (KBD17 / "kidney_dataset_15").is_dir() or not (RIS17 / "instrument_dataset_8").is_dir(),
+                    reason="EndoVis 2017 releases not on disk")
+def test_real_sessions_shared_with_endovis2017():
+    """split.notes item 3: the 2017 training sequences recorded under each 2018 session's calibration."""
+    by = {}
+    for n in range(1, 16):
+        by.setdefault(m.calibration_key(KBD17 / f"kidney_dataset_{n}" / "camera_calibration.txt"), set()).add(f"kbd{n}")
+    for n in range(1, 9):
+        by.setdefault(m.calibration_key(RIS17 / f"instrument_dataset_{n}" / "camera_calibration.txt"), set()).add(f"ris{n}")
+    shared = {name: by.get(s["calibration"], set()) for name, s in ENTRY["adapter_args"]["sessions"].items()}
+    assert shared == {"session_ba680929": {"kbd3", "kbd4", "kbd10", "kbd11", "kbd13"},
+                      "session_e9671019": {"kbd5", "kbd14", "kbd15", "ris4"},
+                      "session_6eb48740": {"kbd1", "kbd2", "ris1", "ris2"},
+                      "session_c71a9752": set(), "session_8a152c06": set()}
+
+
+def _cache():
+    mf = compact_root() / "endovis2018_rss" / "manifest.json"
+    if not mf.is_file():
+        return None
+    man = json.loads(mf.read_text())
+    return man if man.get("config_hash") == compact_config_hash(ENTRY) else None
+
+
+@pytest.mark.skipif(_cache() is None, reason="compact cache of this configuration not built")
+def test_real_cache_matches_verified_counts():
+    man, a = _cache(), ENTRY["adapter_args"]
+    vc = a["verified_counts"]
+    recs = [json.loads(ln) for ln in (compact_root() / "endovis2018_rss" / "records.jsonl").read_text().splitlines()]
+    assert man["records"] == len(recs) == vc["records"]["train"] and {r["split"] for r in recs} == {"train"}
+    assert Counter(r["group"] for r in recs) == Counter(vc["groups"])
+    assert Counter(lab for r in recs for lab in r["mask_labels"]) == Counter(vc["mask_records"])
+    assert Counter(lab for r in recs for lab in r["box_labels"]) == Counter(vc["boxes"])
+    assert all(r["box_labels"] for r in recs) and len({r["relpath"] for r in recs}) == len(recs)
+    excluded = m.frame_ranges(a["exclude_frames"])
+    for r in recs:                                     # no excluded, held or test-range frame is in the cache
+        s, f = int(r["sequence"][4:]), int(r["frame"])
+        lo, hi = excluded.get(s, (1, 0))
+        assert s not in a["hold_sequences"] and not lo <= f <= hi and f <= a["max_frame"], r["relpath"]
+    st = man["adapter_stats"]
+    assert st["skip:presumed_kbd2017_test_frame"] == vc["skipped_frames"]["presumed_kbd2017_test_frame"]
+    assert st["skip:held_possible_2017_test_clip"] == vc["skipped_frames"]["held_possible_2017_test_clip"]

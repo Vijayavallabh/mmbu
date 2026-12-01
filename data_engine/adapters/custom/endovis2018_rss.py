@@ -11,7 +11,8 @@ review in fetch_config endovis2018_rss; right-eye frames, __MACOSX and .DS_Store
   repairs/                           seq_1_frame042/043/044/073.png and seq_4_frame135/137/138.png (corrected label images)
 Every seq_N holds left_frames/frame000..frame148.png (1280 x 1024 RGB), labels/frame000..frame148.png (1280 x 1024 RGBA,
 alpha 255 everywhere, every pixel exactly one labels.json colour: checked on all 2,235 maps and the 7 repairs) and
-camera_calibration.txt. There is no seq_8: 15 training sequences, as the challenge report counts.
+camera_calibration.txt (the stereo calibration of the endoscope; see Groups). There is no seq_8: 15 training sequences,
+as the challenge report counts.
 
 Classes: the union of the labels.json files (class id, name, colour; a colour or id that two files map differently stops
 the run). Natives are the labels.json names; adapter_args.class_names (class id -> native) must equal that union without
@@ -27,10 +28,12 @@ Guards (before any file of an item is opened): only the release folders of adapt
 adapter_args.sequences are read; a frame numbered above max_frame (148) could only belong to a 250-frame TEST sequence
 (the test release reuses the names seq_1..seq_4) and is 'test' for ctx.usable(); right_frames/ is never listed.
 exclude_frames {sequence: [first, last]}: frames presumed to be official TEST frames of another training entry (EndoVis
-2017 Kidney Boundary Detection, see the registry split.notes) are skipped as skip:presumed_kbd2017_test_frame.
+2017 Kidney Boundary Detection: the frames after a KBD clip's last training frame 099, see the registry split.notes) are
+skipped as skip:presumed_kbd2017_test_frame.
 hold_sequences [sequence, ...]: whole sequences held out of training until the user rules on them (registry split.notes
 item 4: clips in the 2017 framing that may be 2017 TEST-only clips, which are not on disk to hash); their frames are
-counted by name as skip:held_possible_2017_test_clip and never opened. Both lists only name training sequences.
+counted by name as skip:held_possible_2017_test_clip and nothing in their folders is opened (not even the calibration).
+Both lists only name training sequences.
 
 Records: a class is present when it has >= min_area pixels; pixels of classes below min_area are set to 0 in the record's
 label map, written once to <raw>/_derived/masks_a<min_area>/seq_<S>/frame<NNN>.png (8-bit, class ids; a cached map that
@@ -40,15 +43,23 @@ component has >= box_min_area pixels and the class holds >= box_min_purity of th
 box would be about the tissue under a thin instrument or thread). count is None and detection_ok is False: connected
 components of a semantic map are not instances.
 
-Groups and holdout: group = adapter_args.groups (sequences shown to come from one procedure share a group named by its
-first sequence) or 'seq_<S>'. holdout_frac is 0 (registry split.notes: 15 sequences in 10 procedures, and four sequences
-repeat EndoVis 2017 KBD frames), so every record trains.
+Groups and holdout: the group is the recording session, keyed by the endoscope's stereo calibration in the sequence's
+camera_calibration.txt, as in the EndoVis 2017 entries (endovis2017_ris_*, endovis2017_kbd: one session per calibration).
+calibration_key() is the 2017 adapters' key (md5 of the 12 parameter values), so a sequence recorded under a 2017
+calibration gets the session name the 2017 entries use; the files of releases 3 and 4 have no Camera-0-Alpha line and are
+keyed on the 11 lines they have. adapter_args.sessions {'session_<first 8 hex of the key>': {calibration: <32 hex>,
+sequences: [...]}} puts every training sequence in exactly one session, and each sequence that is read is checked against
+the key of its own file (a changed or missing calibration stops the run). holdout_frac is 0 (registry split.notes: 15
+sequences from 5 sessions, three of them shared with EndoVis 2017 sequences, and four sequences repeat EndoVis 2017 KBD
+frames), so every record trains.
 
-Sequences are processed by a process pool (adapter_args.workers, capped at 6: the node is shared; forked, or started from
-a forkserver when the caller runs other threads) and records are yielded in sequence and frame order.
+Sequences are processed by a process pool (adapter_args.workers, capped at 5 so that the pool and its parent stay within
+6 processes: the node is shared; forked, or started from a forkserver when the caller runs other threads) and records are
+yielded in sequence and frame order.
 """
 from __future__ import annotations
 
+import hashlib
 import itertools
 import json
 import multiprocessing
@@ -67,12 +78,16 @@ from scipy import ndimage
 from data_engine.adapters.core import AdapterError, Context, image_size
 from data_engine.guard import assert_not_quarantined
 
-MAX_WORKERS = 6
+MAX_WORKERS = 5                         # pool + parent <= 6 processes (the node is shared)
 SEQ_DIR = re.compile(r"^seq_(?P<s>\d+)$")
 FRAME = re.compile(r"^frame(?P<f>\d{3})\.png$")
 REPAIR = re.compile(r"^seq_(?P<s>\d+)_frame(?P<f>\d{3})\.png$")
+SESSION = re.compile(r"^session_(?P<h>[0-9a-f]{8})$")
 EIGHT = np.ones((3, 3), dtype=bool)
 BACKGROUND_ID = 0
+CAL_KEYS = ("Width", "Height", "Camera-0-F", "Camera-0-C", "Camera-0-Alpha", "Camera-0-K", "Camera-1-F", "Camera-1-C",
+            "Camera-1-Alpha", "Camera-1-K", "Extrinsic-Omega", "Extrinsic-T")   # the stereo calibration (2017 key order)
+OPTIONAL_CAL_KEYS = frozenset({"Camera-0-Alpha"})                               # absent from the release 3 and 4 files
 
 
 # ---- classes ----------------------------------------------------------------------------------------------------------
@@ -170,7 +185,7 @@ def _atomic_save(img: Image.Image, path: Path) -> None:
     os.replace(tmp, path)
 
 
-# ---- frame ranges and groups --------------------------------------------------------------------------------------------
+# ---- frame ranges and recording sessions -------------------------------------------------------------------------------
 def frame_ranges(spec) -> dict[int, tuple[int, int]]:
     """exclude_frames {sequence: [first, last]} -> {sequence: (first, last)} (inclusive)."""
     out = {}
@@ -182,21 +197,63 @@ def frame_ranges(spec) -> dict[int, tuple[int, int]]:
     return out
 
 
-def group_map(spec, sequences: list[int]) -> dict[int, str]:
-    """{sequence: group}: adapter_args.groups {name: [sequences]} (each sequence at most once, the name being
-    'seq_<first sequence>'), every other sequence its own 'seq_<S>'."""
-    out = {s: f"seq_{s}" for s in sequences}
-    seen = set()
-    for name, seqs in (spec or {}).items():
-        seqs = [int(s) for s in seqs]
-        if name != f"seq_{min(seqs)}":
-            raise AdapterError(f"groups: {name!r} must be named after its first sequence (seq_{min(seqs)})")
-        for s in seqs:
-            if s in seen or s not in out:
-                raise AdapterError(f"groups: sequence {s} is listed twice or is not a training sequence")
-            seen.add(s)
-            out[s] = name
-    return out
+def calibration_key(path: Path) -> str:
+    """md5 of the stereo calibration in a camera_calibration.txt: the values of the CAL_KEYS lines ('Key: values  //
+    comment'), whitespace normalized, joined as 'Key: values' lines in CAL_KEYS order. For a file with all 12 lines this is
+    the EndoVis 2017 adapters' key (endovis2017_common.calibration_key); a file without the optional Camera-0-Alpha line
+    (releases 3 and 4) is keyed on the lines it has, never on a guessed value. Other lines (the release 4 files end with a
+    sensor record) are ignored; a missing required line or a repeated line raises."""
+    vals: dict[str, str] = {}
+    for line in path.read_text(encoding="latin-1").splitlines():
+        body = line.split("//", 1)[0]
+        if ":" not in body:
+            continue
+        k, v = (t.strip() for t in body.split(":", 1))
+        if k in CAL_KEYS:
+            if k in vals:
+                raise AdapterError(f"{path}: calibration line {k!r} appears twice")
+            vals[k] = " ".join(v.split())
+    missing = [k for k in CAL_KEYS if not vals.get(k) and k not in OPTIONAL_CAL_KEYS]
+    if missing:
+        raise AdapterError(f"{path}: calibration lines {missing} missing or empty")
+    return hashlib.md5("\n".join(f"{k}: {vals[k]}" for k in CAL_KEYS if vals.get(k)).encode()).hexdigest()
+
+
+def check_sessions(spec, sequences: list[int]) -> dict[int, str]:
+    """{sequence: session name} from adapter_args.sessions {name: {calibration: <32 hex>, sequences: [...]}}. Every
+    training sequence is in exactly one session and each name is 'session_' + the first 8 hex of its calibration key;
+    anything else raises."""
+    if not isinstance(spec, dict) or not spec:
+        raise AdapterError("adapter_args.sessions is missing or empty")
+    where: dict[int, str] = {}
+    for name, s in spec.items():
+        m = SESSION.match(str(name))
+        key = str((s or {}).get("calibration", ""))
+        if not m or not re.fullmatch(r"[0-9a-f]{32}", key) or key[:8] != m.group("h"):
+            raise AdapterError(f"session {name!r}: the name must be 'session_' + the first 8 hex of its calibration key "
+                               f"({key!r})")
+        if set(s) != {"calibration", "sequences"}:
+            raise AdapterError(f"session {name!r}: keys must be calibration and sequences, not {sorted(s)}")
+        for q in s["sequences"] or []:
+            if int(q) in where or int(q) not in sequences:
+                raise AdapterError(f"session {name!r}: sequence {q} is listed twice or is not a training sequence")
+            where[int(q)] = str(name)
+    if set(where) != set(sequences):
+        raise AdapterError(f"training sequences in no session: {sorted(set(sequences) - set(where))}")
+    return where
+
+
+def session_of(spec: dict, where: dict[int, str], seq: int, seq_dir: Path) -> str:
+    """The session of one sequence folder, checked against the calibration key of its camera_calibration.txt."""
+    name = where[seq]
+    cal = seq_dir / "camera_calibration.txt"
+    if not cal.is_file():
+        raise AdapterError(f"{cal} is missing: the session of seq_{seq} cannot be checked")
+    got = calibration_key(cal)
+    if got != spec[name]["calibration"]:
+        raise AdapterError(f"seq_{seq}: calibration key {got} is not {name}'s {spec[name]['calibration']} "
+                           f"(release changed?)")
+    return name
 
 
 # ---- per-sequence worker --------------------------------------------------------------------------------------------------
@@ -311,7 +368,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     max_frame = int(a.get("max_frame", 148))
     pal = read_palette([ctx.raw / p for p in a["label_files"]])
     names = check_classes(pal, a.get("class_names"), natives)
-    groups = group_map(a.get("groups"), sequences)
+    if "groups" in a:
+        raise AdapterError("adapter_args.groups is replaced by adapter_args.sessions (calibration-keyed sessions)")
+    sessions = a.get("sessions")
+    where = check_sessions(sessions, sequences)
+    groups: dict[int, str] = {}
     excluded = frame_ranges(a.get("exclude_frames"))
     held = {int(s) for s in a.get("hold_sequences") or []}
     if not (set(excluded) | held) <= set(sequences):
@@ -362,6 +423,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                 frames.append((f, str(lp)))
             if s in held:
                 continue
+            groups[s] = session_of(sessions, where, s, d)        # the sequence's own calibration must match its session
             jobs.append({**base, "folder": str(d), "sequence": s, "release": rel_name, "frames": frames,
                          "repairs": {str(f): p for f, p in repairs.get(s, {}).items()}})
     for s in sorted(set(sequences) - seen):
