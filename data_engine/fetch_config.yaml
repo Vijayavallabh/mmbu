@@ -2664,7 +2664,12 @@ ut_endomri:
 # The four entries' ledger rows are PENDING (2026-11-30): the guards refuse placement and --local until a human stamps them.
 african_fetal_planes:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
+    # members list checked 2026-12-01 (Zenodo_dataset.tar.xz placed from jvv7/mmbu-user@ec892f9f, md5 as registered): 451
+    # file members, Zenodo_dataset/African_planes_database.csv and 450 PNGs in five centre folders; the test partition is
+    # NOT in test-named folders (all 451 passed the globs), so include_from restricts the extraction to the CSV and the
+    # 217 images of its Train == '1' rows (fetch_lists/african_fetal_planes_members.py, built from the CSV member alone).
+    include_from: "fetch_lists/african_fetal_planes_members.json"
     # African maternal-fetal planes (registry african_fetal_planes; batch 5b rank 79): Zenodo_dataset.tar.xz (42,845,356 bytes,
     # md5 8777c343...). The record says its CSV marks 'the partitioning in training and testing splits'; if the test images
     # are not in test-named folders, exclude globs cannot keep them out, so an include_from list of the CSV's training
