@@ -10,6 +10,9 @@ Dry run (default; prints what would change):
 Write:
   uv run python tools/stamp_ledger_rows.py --ids a,b,c --by Vijayavallabh --note "basis of the approval" --write
 Options: --date YYYY-MM-DD (default today), --allow-tier-c (tier C rows need it explicitly).
+--ratify: for rows that are ALREADY approved (for example stamped by an agent on the user's chat approval before
+the stamps became a human-only step), append a human ratification note instead; the row must be approved and its
+terms_hash must still match its YAML; only the notes column changes.
 """
 from __future__ import annotations
 
@@ -34,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--date", default=dt.date.today().isoformat())
     ap.add_argument("--allow-tier-c", action="store_true")
     ap.add_argument("--write", action="store_true", help="write the ledger (default: dry run)")
+    ap.add_argument("--ratify", action="store_true", help="ratify rows that are already approved (notes only)")
     a = ap.parse_args(argv)
     ids = [i.strip() for i in a.ids.split(",") if i.strip()]
     if not ids or len(set(ids)) != len(ids):
@@ -49,8 +53,9 @@ def main(argv: list[str] | None = None) -> int:
             problems.append(f"{i}: no ledger row or no registry entry")
             continue
         tiers = ("A", "B", "C") if a.allow_tier_c else ("A", "B")
-        if r["status"] != "pending":
-            problems.append(f"{i}: status is {r['status']!r}, not 'pending'")
+        want = "approved" if a.ratify else "pending"
+        if r["status"] != want:
+            problems.append(f"{i}: status is {r['status']!r}, not {want!r}")
         if r["terms_hash"] != L.terms_hash(e):
             problems.append(f"{i}: terms_hash {r['terms_hash']} does not match its YAML ({L.terms_hash(e)}); regenerate first")
         if r["tier"] not in tiers:
@@ -60,6 +65,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     for i in ids:
         r = by_id[i]
+        if a.ratify:
+            note = f"Ratified by {a.by} on {a.date} (human ratification, tools/stamp_ledger_rows.py --ratify): {a.note}"
+            r.update(notes=(r["notes"] + " | " + note) if r["notes"] else note)
+            continue
         note = f"Approved by {a.by} on {a.date} (human stamp, tools/stamp_ledger_rows.py): {a.note}"
         r.update(status="approved", approved_by=a.by, approved_date=a.date,
                  notes=(r["notes"] + " | " + note) if r["notes"] else note)
@@ -75,10 +84,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"refusing: the rows that would change are {changed}")
     for k in ids:
         diff = {c for c in L.COLUMNS if before[k][c] != after[k][c]}
-        if not diff <= EDITABLE:
+        if not diff <= ({"notes"} if a.ratify else EDITABLE):
             raise SystemExit(f"refusing: {k} would change {sorted(diff)}")
     for k in ids:
-        print(f"{'STAMP' if a.write else 'would stamp'} {k}: tier {after[k]['tier']}, {after[k]['license_terms'][:70]}")
+        print(f"{('RATIFY' if a.ratify else 'STAMP') if a.write else ('would ratify' if a.ratify else 'would stamp')} {k}: tier {after[k]['tier']}, {after[k]['license_terms'][:70]}")
     if not a.write:
         print("dry run: nothing written (add --write to stamp)")
         return 0
