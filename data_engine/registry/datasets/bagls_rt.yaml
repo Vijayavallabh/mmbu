@@ -10,10 +10,11 @@
 # zenodo.org answers again; equal to the copy cached on 2026-11-27 apart from the download counters), the DataCite record of
 # doi:10.5281/zenodo.7113473 (read 2026-12-01), the record's _readme.md (1,030 bytes, md5 equal to the record's; read
 # 2026-12-01) and the paper (PMC10427138 full text through PubMed; its ethics statement and appendix tables A1-A6 from the
-# publisher's page, https://www.mdpi.com/2076-3417/12/19/9791). No image, mask or metadata byte was read: the user's upload
-# BAGLS-RT.rar (jvv7/mmbu-user @ b5e5e930) was listed by its RAR block headers and the training.zip it stores by its central
-# directory, by HTTP range reads only, and the central directory of the Zenodo training.zip was read the same way (identical;
-# source.download note).
+# publisher's page, https://www.mdpi.com/2076-3417/12/19/9791). Before the stamp the user's upload BAGLS-RT.rar
+# (jvv7/mmbu-user @ b5e5e930) was read only by HTTP range requests: its RAR block headers, the central directory and end
+# record of the training.zip it stores, and that member's first 4 KiB (which hold training/0.meta and the start of
+# training/0.png), each compared with the same ranges of the Zenodo training.zip (identical). About 1 MiB was buffered in
+# memory; nothing was written to disk and no image was viewed (corrected 2026-12-01; source.download note).
 # LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed, extracted or compacted,
 # and build_shards refuses the entry. The steps after the stamp are listed in notes.
 id: bagls_rt
@@ -92,10 +93,13 @@ license:
     nothing is placed, extracted or compacted and build_shards refuses the entry. (1) Licence: CC BY 4.0, tier A. BAGLS itself
     is CC BY-NC-SA 4.0: if the post-stamp hash check finds a BAGLS recording among the BAGLS-RT training videos, those frames
     are BAGLS material (its licence and its test split), and the adapter stops until the user decides
-    (adapter_args.cross_entry_check). (2) Route: the user's upload BAGLS-RT.rar stores training.zip byte for byte (plus the
-    readme); after the stamp the placement unwraps it and keeps it only on a size and md5 match with the Zenodo record
+    (adapter_args.cross_entry_check). (2) Route: the user's upload BAGLS-RT.rar stores training.zip uncompressed (method STORED; its size, end
+    record, central directory and first 4 KiB equal the Zenodo file's; the full md5 is checked at placement) plus the
+    readme; after the stamp the placement unwraps it and keeps it only on a size and md5 match with the Zenodo record
     (source.download). (3) The official test set (test.zip, 2,800 frames of 56 videos) is never fetched: the readme says it
-    'should be used in combination with the original BAGLS test dataset to benchmark the glottis segmentation methods'."
+    'should be used in combination with the original BAGLS test dataset to benchmark the glottis segmentation methods' (4) User decision 2026-12-01: the cross-entry check against BAGLS and
+    Fehling TRAINING frames is accepted as the overlap control; the residual risk that a BAGLS-RT recording repeats a
+    BAGLS test recording (not covered without test reference sets) is disclosed; the paper describes 211 new videos."
   permission: null
 split:
   official:

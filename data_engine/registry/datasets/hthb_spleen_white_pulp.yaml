@@ -116,9 +116,9 @@ tasks:
   - type: grounded_box
     label_source: "derived, not native: the integer extent of one ring"
   - type: detection
-    label_source: "derived, not native: one box per ring, at most 10 (the largest), as the task generator caps them. Every
-      white pulp a pathologist could outline with confidence was outlined, partial ones at the core edge included (paper
-      Methods); to be confirmed on the tier-A contact sheets after the stamp: drop this task if white pulp is visibly left out"
+    label_source: "derived, not native: one box per ring, at most 10 (the largest), as the task generator caps them. The paper's
+      Methods say only that 'Partial FTUs were accepted, provided a human expert can segment it with confidence'; that every
+      white pulp was outlined is not stated; to be confirmed on the tier-A contact sheets after the stamp: drop this task if white pulp is visibly left out"
   # no counting: partial white pulp at the core edge was accepted, so a count is ill-defined
 labels:
   - native: "white pulp"
@@ -163,7 +163,7 @@ adapter_args:
   expected_instances: 167            # paper Table 1 spleen FTUs = rings of area >= 10 px (the organisers' counting notebook); the adapter refuses another total
   min_area: 10                       # px, area of the integer-truncated ring (the organisers' rule for masks and FTU counts)
   bound_tol: 2                       # px a ring may reach beyond the image before the adapter raises
-  detection: true                    # every white pulp outlined (paper Methods); confirm on the tier-A sheets after the stamp
+  detection: true                    # completeness of outlining is not stated by the paper: confirm on the tier-A sheets after the stamp
   holdout_frac: 0                    # small set (194 images of 24 donors): every record trains, no MSV-ID item (holdout policy 2026-11-29)
 size_gb: 12.181
 notes: "AWAITING THE LEDGER STAMP (2026-12-01): the row is pending; a person approves it with tools/stamp_ledger_rows.py, and

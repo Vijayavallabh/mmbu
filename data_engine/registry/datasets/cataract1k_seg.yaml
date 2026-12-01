@@ -91,7 +91,7 @@ license:
     polygon traces the limbus and contains the pupil; the authors' own mask code paints 'Cornea', then 'Pupil', 'Lens' and the
     instruments over it, so their class is the visible iris ring, which the descriptor names 'Iris' (Tables 4-5: 2,256
     instances = the files' 2,256 'Cornea' objects). The adapter paints in that order (adapter_args.paint_order), so the region
-    trained as 'iris' is that ring; alternative: drop the class. (3) 'cornea1' (29 objects) and 'pupil1' (12) are dropped:
+    trained as 'iris' is that ring (user decision 2026-12-01: train it as 'iris'). (3) 'cornea1' (29 objects) and 'pupil1' (12) are dropped (user decision 2026-12-01):
     second outlines of the frame's Cornea / Pupil (median IoU 0.96 / 0.97, 99% inside them) that the authors' code never draws.
     (4) Holdout: 2 of the 30 cases (152 frames) under the namespace shared with cataract1k_phase (split.notes). (5) Route: the
     user's Synapse-client download through the HF mirror, each file md5-verified against Synapse (source.download)."
@@ -267,7 +267,8 @@ adapter_args:
     (2,256), Spatula 728 (716), Phacoemulsification Tip 547 (545), Lens 537 (535), Irrigation-Aspiration 456 (451), Gauge 426
     (426), Capsulorhexis Forceps 134 (108), Capsulorhexis Cystotome 85 (85), Lens Injector 66 (66), Katena Forceps 34 (28),
     cornea1 29 (29), Slit Knife 28 (28), Incision Knife 22 (22), pupil1 12 (12). Descriptor Table 4 gives the same numbers
-    (Iris = Cornea, Intraocular Lens = Lens, Slit/Incision Knife 50 = 28 + 22; frames for the two forceps). cornea1 / pupil1
+    (Iris = Cornea, Intraocular Lens = Lens, Slit/Incision Knife 50 = 28 + 22; frames for Capsulorhexis Forceps), except
+    Katena Forceps: Table 4 says 29, the files have 34 objects in 28 frames. cornea1 / pupil1
     always sit on a Cornea / Pupil of the same frame (median IoU 0.962 / 0.968, 98.6% / 99.2% inside): duplicate outlines.
     Painted in paint_order no object falls below min_area; mean painted px per frame: Cornea (iris) 49,445, Pupil 48,862,
     Lens 9,654, Phacoemulsification Tip 5,561, Irrigation-Aspiration 5,423, Spatula 2,637, Lens Injector 1,310, Gauge 1,154,

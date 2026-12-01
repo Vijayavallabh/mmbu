@@ -3264,7 +3264,7 @@ bagls_rt:
     # and, with manual_reviewed true, extracts.
     # Member review 2026-12-01, BEFORE placement, on the central directory of training.zip read by HTTP range requests from
     # BOTH copies (Zenodo's file and the one stored in the upload: their last 5,533,033 bytes, the central directory and end
-    # record, are byte-identical, sha256 0f288e5f...; no member data read). An md5-equal file has exactly these members, so
+    # record, are byte-identical, sha256 0f288e5f...; member data read only in the first 4 KiB, compared in memory). An md5-equal file has exactly these members, so
     # --local's own list (training.zip.members.txt) must match this review; if it does not, stop and re-review. 54,751
     # entries, no link, '..' path, readme or macOS / Windows metadata, all deflate:
     #   training/                                       the directory entry                               (directory)

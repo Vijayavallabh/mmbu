@@ -99,9 +99,10 @@ split:
     55,750 frames found one pair, videos 86 and 399 (the same recording; their metadata disagree on age range and sex), so 569
     groups. No subject id is released and a subject may have several recordings, so MSV-ID is optimistic. raw.zip (raw/) holds the full
     videos of all 640 recordings, the 70 test videos included, with segmentation maps made by the authors' baseline network, and
-    videos.zip holds 559 network-segmented 30-frame snippets: neither is ever fetched or written. Related releases that re-use
-    these frames (BAGLS-RT, Zenodo 7113473; BAGLS-VF, Zenodo 19593658, which re-annotates all 59,250 frames, test frames
-    included) must keep this split (test frames excluded) if they are registered. Organizer scope (2026-10-19): official
+    videos.zip holds 559 network-segmented 30-frame snippets: neither is ever fetched or written. Related releases: BAGLS-VF
+    (Zenodo 19593658, registered as bagls_vf) re-annotates all 59,250 frames, test frames included, and keeps this split
+    (test frames excluded); BAGLS-RT (Zenodo 7113473, registered as bagls_rt) adds 18,250 frames of 211 new videos and is
+    hash-checked against these frames before use. Organizer scope (2026-10-19): official
     training split only."
 tasks:
   - type: grounded_mask
@@ -164,7 +165,7 @@ adapter_args:
   near_dup_thumb: 64
   never_open: ["test/", "raw/", "videos/", "test.zip", "raw.zip", "videos.zip"]   # never written (fetch_config bagls.extract.exclude); the adapter raises if any is below <raw> or <raw>/_downloads
   holdout_frac: 0.08
-  holdout_namespace: null            # BAGLS-RT / BAGLS-VF are not registered; if they are, they share these videos' groups
+  holdout_namespace: null            # holdout key = download group 'bagls' (core.assign), the namespace bagls_vf and bagls_rt use
 size_gb: 3.534
 notes: "59,250 frames of 640 high-speed videoendoscopy recordings (healthy and disordered voices, ages 14-91, 432 female / 177 male
   recordings) from Boston University, Louisiana State University, New York University, Sint-Augustinus Hospital Wilrijk, UCLA,
