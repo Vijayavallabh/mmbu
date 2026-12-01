@@ -22,10 +22,17 @@ organisers' 2025 Kaggle copy of the same data.
 Checks (select(); any failure raises): every member is a folder, one of the two CSVs, or an image / annotation of the five
 organ folders, and every image has its annotation and vice versa; the metadata has the eight columns, data_type in
 {public, private, hubmap}, tissue_name one of the five organs, each row names an image + annotation pair of its organ folder
-and no pair twice; every 'public' row is an HPA-named image of its organ, and the public images per organ equal the paper's
-Table 1 (kidney 99, large intestine 58, lung 48, prostate 93, spleen 53 = 351). Recorded, not enforced: donors, sexes and
-ages per organ against Table 1, the private / hubmap counts, and members without a metadata row (the archive holds one
-HPA-named lung image more than the paper's 62).
+and no pair twice; every 'public' row is an HPA-named image of its organ; every PUBLIC_WITHOUT_OUTLINE image is a 'public'
+row of its organ whose annotation member has the pinned central-directory size and CRC-32; and the public images per organ,
+those set aside, equal the paper's Table 1 (kidney 99, large intestine 58, lung 48, prostate 93, spleen 53 = 351).
+Recorded, not enforced: donors, sexes and ages per organ against Table 1, the private / hubmap counts, and members without a
+metadata row (none in the real archive).
+The real metadata (read 2026-12-01, after the stamp): 881 rows, one per image + annotation pair; public kidney 99, large
+intestine 58, lung 49, prostate 93, spleen 53; private 19 / 18 / 14 / 18 / 12 and hubmap 79 / 43 / 115 / 98 / 113 (both as
+Table 1). The 49th public lung image is the archive's 63rd HPA-named lung image: 38829_81799_A_2_4_lung (patient 2268), whose
+annotation (76 bytes, CRC-32 6f24e7d8) is a UTF-8 BOM and one Feature with an empty Polygon, i.e. no outline at all. The
+paper's Table 1 (48 public lung images, 188 FTUs) leaves it out; so does this list (PUBLIC_WITHOUT_OUTLINE, recorded as
+excluded_without_outline): it would be a training image with no alveolus marked, never a usable record.
 Selected (user decision 2026-12-01, docs/manual_downloads_round4_2026-11-30.md section F): the public images of lung, prostate
 and spleen, each with its annotation (2 x 194 members). The 157 public kidney and large-intestine images were the external
 test set of the HtK paper (doi:10.1038/s42003-023-04848-5) and are excluded (CTPelvic1K precedent); their names are recorded.
@@ -57,6 +64,9 @@ PAPER_PUBLIC_DONORS_MF = {"kidney": (5, 3), "largeintestine": (3, 4), "lung": (4
 PAPER_PUBLIC_AGES = {"kidney": (28, 73), "largeintestine": (47, 84), "lung": (21, 78), "prostate": (37, 76),
                      "spleen": (21, 82)}
 PAPER_PRIVATE = {"kidney": 19, "largeintestine": 18, "lung": 14, "prostate": 18, "spleen": 12}
+# 'public' rows the paper's Table 1 does not count because their annotation holds no outline: organ -> {stem: (annotation
+# bytes, CRC-32)} as the central directory gives them (no member is read; the archive md5 is checked first). Never listed.
+PUBLIC_WITHOUT_OUTLINE = {"lung": {"38829_81799_A_2_4_lung": (76, "6f24e7d8")}}   # BOM + one Feature, empty Polygon
 PAPER_HUBMAP = {"kidney": 79, "largeintestine": 43, "lung": 115, "prostate": 98, "spleen": 113}
 HPA_NAME = re.compile(r"^(?P<antibody>\d+)_(?P<slide>\d+)_[A-Z]_\d+_\d+_(?P<organ>[a-z]+)$")
 MEMBER = re.compile(r"^data/(?P<kind>images|annotations)/(?P<organ>[a-z]+)/(?P<stem>[^/]+)\.(?P<ext>tif|json)$")
@@ -116,8 +126,9 @@ def _stem(filename: str) -> str:
     return re.sub(r"\.(tif|tiff|json)$", "", filename.strip(), flags=re.I)
 
 
-def select(names: list[str], rows: list[dict]) -> dict:
-    """The kept training members and table from the central directory names and the minimal metadata rows."""
+def select(names: list[str], rows: list[dict], cd: dict[str, tuple[int, str]]) -> dict:
+    """The kept training members and table from the central directory (names; cd: file member -> (bytes, CRC-32 hex)) and
+    the minimal metadata rows."""
     pairs = pairs_of(names)
     seen: dict[tuple[str, str], str] = {}
     by_type: dict[str, Counter] = defaultdict(Counter)
@@ -141,9 +152,22 @@ def select(names: list[str], rows: list[dict]) -> dict:
             public[organ].append({"organ": organ, "stem": stem, "patient_id": _num(row["patient_id"]),
                                   "antibody_id": _num(row["antibody_id"]), "tmaslide_id": _num(row["tmaslide_id"]),
                                   "age": _num(row["age"]), "sex": (row["sex"][:1] or "?").upper()})
+    aside: dict[str, list[str]] = {}
+    for organ, pinned in sorted(PUBLIC_WITHOUT_OUTLINE.items()):
+        for stem, (size, crc) in sorted(pinned.items()):
+            if seen.get((organ, stem)) != "public":
+                raise ValueError(f"PUBLIC_WITHOUT_OUTLINE: {stem!r} is not a public {organ} image "
+                                 f"({seen.get((organ, stem))!r})")
+            member = annotation_member(organ, stem)
+            if tuple(cd.get(member, ())) != (size, crc):
+                raise ValueError(f"PUBLIC_WITHOUT_OUTLINE: {member} is {cd.get(member)} in the central directory, pinned "
+                                 f"({size}, {crc!r}): another annotation than the one checked")
+            aside.setdefault(organ, []).append(stem)
+        public[organ] = [r for r in public[organ] if r["stem"] not in pinned]
     got_public = {o: len(public[o]) for o in ORGANS}
     if got_public != PAPER_PUBLIC:
-        raise ValueError(f"public (training) images per organ {got_public} != paper Table 1 {PAPER_PUBLIC}")
+        raise ValueError(f"public (training) images per organ {got_public} (PUBLIC_WITHOUT_OUTLINE set aside) != paper "
+                         f"Table 1 {PAPER_PUBLIC}")
     paper_check = {}
     for organ in ORGANS:
         donors = {}
@@ -168,14 +192,17 @@ def select(names: list[str], rows: list[dict]) -> dict:
         m = MEMBER.match(n)
         if not m or m["organ"] not in KEEP or seen.get((m["organ"], m["stem"])) != "public":
             raise AssertionError(f"non-training member selected: {n!r}")
+    donors = {o: {r["patient_id"] or f"image:{r['stem']}" for r in kept if r["organ"] == o} for o in KEEP}
     return {
         "members": members,
         "images": {f"{r['organ']}/{r['stem']}": {k: r[k] for k in ("organ", "patient_id", "antibody_id", "tmaslide_id")}
                    for r in kept},
         "excluded_training": {o: sorted(r["stem"] for r in public[o]) for o in ORGANS if o not in KEEP},
+        "excluded_without_outline": {o: sorted(s) for o, s in aside.items()},
         "counts": {"pairs_in_archive": dict(sorted(Counter(o for o, _ in pairs).items())),
                    "metadata_rows": {t: dict(sorted(c.items())) for t, c in sorted(by_type.items())},
                    "kept_images": dict(sorted(Counter(r["organ"] for r in kept).items())),
+                   "kept_donors": {**{o: len(donors[o]) for o in KEEP}, "distinct": len(set().union(*donors.values()))},
                    "kept_members": len(members),
                    "pairs_without_metadata": sorted(f"{o}/{s}" for o, s in pairs - set(seen))},
         "paper_check": paper_check,
@@ -214,9 +241,10 @@ def build() -> dict:
         raise SystemExit(f"{ARCHIVE}: {size} bytes md5 {h.hexdigest()}, declared {ref['bytes']} / {ref['md5']}")
     with zipfile.ZipFile(path) as z:
         names = z.namelist()
+        cd = {i.filename: (i.file_size, f"{i.CRC:08x}") for i in z.infolist() if not i.is_dir()}
         info = z.getinfo(MINIMAL)
         raw = z.read(MINIMAL)                     # the only member read; the extended CSV and all images stay unread
-    data = select(names, read_minimal(raw))
+    data = select(names, read_minimal(raw), cd)
     return {"entries": ENTRIES, "group": GROUP,
             "source": {"archive": ARCHIVE, "bytes": size, "md5": h.hexdigest(), "members": len(names),
                        "metadata": {"member": MINIMAL, "bytes": info.file_size, "crc32": f"{info.CRC:08x}",
