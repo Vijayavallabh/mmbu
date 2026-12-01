@@ -135,8 +135,10 @@ split:
     variants, plus a 32 x 32 grey thumbnail) against all 55,750 BAGLS training frames and all 10,000 Fehling training frames
     (feature arrays kept from the 2026-12-01 passes over the released raw files, copied the same day to the stable folder
     /home/prachh/work/mmbu/dedup_only/glottis_features with its MANIFEST.json); a cross-entry pair in the same-recording
-    range (long-hash distance at most 0.24: frames of one BAGLS recording lie within 0.239 and of one Fehling recording within
-    0.160, while different recordings start at 0.301 to 0.327, the 2026-12-01 Fehling check; thumbnail MAD reported beside it)
+    range (long-hash distance at most 0.24: frames of one recording lie within 0.239 for the 73 Wolf 256 x 256 BAGLS videos and
+    within 0.160 for Fehling, while different recordings start at 0.301 to 0.327, the 2026-12-01 Fehling check; across
+    all 570 BAGLS training videos the same-video nearest-neighbour distance reaches 0.473 (p99 0.211), so a pair above
+    0.24 does not rule out a shared recording; thumbnail MAD reported beside it)
     means a shared recording, and the pairs in (0.24, 0.30] are listed for review. The BAGLS and Fehling frames are tier B, so
     this check is numeric only (the closest pairs were compared through the .meta acquisition fields of both releases). None:
     status 'clear', and the build goes on. Result 2026-12-01: none (nearest BAGLS frame 0.2796, nearest Fehling frame 0.3109;
