@@ -1820,3 +1820,17 @@
     kd_t3_08b_v9 (v9 student, v9 teacher; GPU 7, 15:52), kd_t3_08b_v9pre (v9pre student and teacher, stage C restored;
     GPU 1, 15:59), kd_t3_08b_pre_v9t (v9pre student, v9 teacher, v9 data; GPU 2) and sft_t3_08b_v9_s2 (second seed of
     the v9 0.8B SFT, noise check; GPU 0) via scratchpad v9final/extra_v9.sh (train/sft.sh gained a SEED override, f0ae922).
+- 2026-12-01 04:40 RESUME after two more usage-limit stops and a re-login. Overnight results (dev, section 2 (e)):
+  sft_t3_08b_v9_s2 0.2884 (the two v9 seeds agree: v9 data costs the 0.8B ~1.4 dev points), kd_t3_08b_v9pre 0.3006
+  (MSV v1cu_f 0.6872), kd_t3_08b_v9 0.2847 (best MSV 0.6940), kd_t3_08b_pre_v9t 0.2960; sft_t2_9b_v9 0.3437. Current
+  candidates: Track 3 kd_t3_08b_v9pre, Track 2 sft_t2_9b_v9pre. v9pre seed-2 SFT started on GPU 0 (decides the v9.1
+  base mixture).
+  - The usage-limited workflows had built more than their notices showed (committed in their worktrees): HPA composite
+    dedup + hold lift and EMPIAR-11464, CORN-Pro, BUSI, NasalSeg / PlaTiF x2 / HCAT, SARS-CoV-2 CT, SAGES CVS x3,
+    EndoVis 2018 RSS; registrations for APTOS, RIM-ONE (pending), FIVES, PALM, the 4 ENT sets, Messidor-2 (pending).
+    Several new rows were stamped by agents before the permission system started refusing: they stay usable and the
+    user ratifies them (tools/stamp_ledger_rows.py --ratify, 2c0c953); no agent stamps from now on (memory note).
+  - The old session scratchpad must not be used: reference data copied to scratch/refcache, agents' scratch moved to
+    scratch/agents (also keeps dataset-derived QA files inside /home/prachh/work/mmbu).
+  - Workflow mmbu-resume-1201 (wdnjymv08 / wf_2995cd11-ffd): 11 builders (9 resumed in their worktrees, 2 new for the
+    user-stamped round-3 entries) and 15 verifiers.

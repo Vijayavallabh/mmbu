@@ -5,7 +5,36 @@
 - Goal: win MMBU Track 3 (primary, <=4B active) and Track 2 (MMBU_PLAN.md). Deadline 2026-12-31, freeze ~Dec 15.
 - Immediate goal (2026-10-18): coverage to shards v3, GRPO pilot, Track 2 SFT-MVP (9B instruct), 4B teacher SFT,
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
-- Branch / commit: `registry-v1`, last commit `5f79836` (commit only when the user asks; never on main).
+- Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
+
+## State on 2026-12-01 05:00 (read this first)
+
+- Candidates (dev = public-dev aggregate, compliance 2 (e); MSV = our own validation):
+  - Track 3: kd_t3_08b_v9pre (dev 0.3006, MSV v1cu_f 0.6872) ~ sft_t3_08b_v9pre (0.3010, 0.6750); v9-data 0.8B runs
+    are ~1.4 points lower on dev (sft v9 0.2862, seed 2 0.2884, kd v9 0.2847) though better on MSV. A v9pre seed-2 SFT
+    (sft_t3_08b_v9pre_s2, GPU 0, scratch/coordinator/jobs/seed2_v9pre.sh) checks whether 0.301 was a high draw.
+  - Track 2: sft_t2_9b_v9pre (dev 0.3486) ~ sft_t2_9b_v9 (0.3437; much better orthopedics and pathology).
+- LEDGER STAMPS ARE HUMAN-ONLY (permission system, 2026-11-30): agents never write approvals; the user runs
+  tools/stamp_ledger_rows.py (dry run by default; --write; --ratify for rows agents stamped earlier on the user's chat
+  approvals). Plan every intake as: register (rows pending) -> merge on registry-v1 -> user stamps -> build.
+  User-stamped so far: microsegnet_prostate, pfus1_pelvic_floor, cystoscopy_videos_lesions, african_fetal_planes,
+  focus_fetal_heart, fetal_head_biometry (2259915).
+- Scratch moved (the old session scratchpad must not be used): reference copies in /home/prachh/work/mmbu/scratch/refcache
+  (cached Zenodo JSON, Kaggle rules, HF listings, chain scripts, v6jobs/common.sh), agents' scratch in
+  /home/prachh/work/mmbu/scratch/agents, coordinator jobs in /home/prachh/work/mmbu/scratch/coordinator/jobs.
+- Running: workflow mmbu-resume-1201 (wf_2995cd11-ffd): resumes the intake builders the usage limits stopped (APTOS /
+  RIM-ONE, FIVES / PALM / OCTID / OCT5k, CORN-Pro / Messidor-2, EndoVis 2017, Lizard, HPA / EMPIAR, RxRx1, BiCervi / NPC /
+  bony labyrinth, BUSI + 4 ENT) in their existing worktrees, builds the six user-stamped round-3 entries, and verifies
+  every built branch (misc, SARS-CoV-2 CT, SAGES CVS, EndoVis 2018 included).
+- Next: merge verified branches through integration worktrees (init.sh each), collect pending and agent-stamped rows,
+  give the user ONE stamp/ratify command, build what the stamps unblock, then v9.1 = extension 3 (KEEP_OLD_IMAGES=1
+  rules, MSV round, V9_READY / V9_TRAIN_GO) and retrain; decide the v9.1 base mixture (v9pre vs v9) from the seed check.
+- Open user decisions: UT-EndoMRI (custom NC user agreement; D2-000..037 guard), fetal_planes_organs x2 (expert-mask
+  condition unverified), GynSurg redistribution_ok -> false, EVISAN (drop / merged class / audit), CholecInstanceSeg
+  scope and exclusion, EndoVis KBD test reference set or keep conservative holds, PENGWIN / crossMoDA (recommend skip).
+  User downloads pending: SUN colonoscopy, 5K+ CT password, BAGLS-RT, HtHB data.zip, Cataract-1K (Synapse client),
+  OCTA-500 (password e-mail), optional ACOUSLIC-AI (docs/manual_downloads_round4_2026-11-30.md section E).
+  jvv7/mmbu-user is still PUBLIC and holds no-redistribution data: the user must make it private.
 
 ## State on 2026-10-18 (afternoon)
 
