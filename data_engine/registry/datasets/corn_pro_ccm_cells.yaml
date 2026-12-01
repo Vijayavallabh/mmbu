@@ -160,6 +160,9 @@ adapter_args:
     tests/test_corn_pro_adapter.py, contact sheet reviewed, compact cache built and verified; training_hold (official test copies)"
   natives: {labels_CNs: "corneal nerves", labels_LCs: "Langerhans cells", labels_SCs: "stromal cells"}
   mask_priority: [labels_CNs, labels_LCs]   # later wins: LC pixels over nerve pixels where both masks are set
+  # overlap below counts all 448 training images; in the 446 records built (the conflicting copy pair 0110/0167, 168 px, dropped)
+  # it is 421 images and 44,829 px, the adapter's stat lc_over_nerve_px (re-measured 2026-12-01; kept out of adapter_args,
+  # whose every change invalidates the verified compact cache through compact_config_hash)
   overlap: "measured 2026-11-30: the nerve and LC masks overlap in 423 of 448 CNsLCs training images, 44,997 px in all (5.2% of the
     LC pixels); LC wins those pixels in the derived label map"
   duplicates: "measured 2026-11-30 (sha256 of the image files): CNsLCs 1 byte-identical pair (0110 = 0167; masks differ: nerve IoU
@@ -189,6 +192,14 @@ training_hold:                       # build_shards refuses an entry with a trai
     corn_pro_test, as for idrid_test and fpdb_test (build_shards then drops matching training records), or accept the residual risk.
     Until that decision CORN-Pro.zip stays in raw/corn_pro/_downloads/ (0.11 GB; the cache is verified): its test folders, never
     extracted, are the only copy of the images corn_pro_test would hash. Release the archive once the hold is decided."
+  rechecked: "2026-12-01 (workflow build:eye4, resumed): hold KEPT. Facts re-derived from the zip's central directory (names,
+    sizes, CRC-32; no test member read) and from the extracted training files: all 448 CNsLCs training images are JPEG bitstreams
+    under .png names (mean 60,325 B), the 112 CNsLCs test members average 175,738 B, the CNsLCs test folder has 12 byte-copy groups
+    and no byte copy crosses the CNsLCs split, and the SC subset has exactly the 4 excluded train/test byte copies. No user decision
+    on a corn_pro_test reference set or on accepting the risk is recorded on registry-v1 (2c0c953: docs/compliance.md,
+    docs/office_hours_log.md, progress.md), and adding a reference set is the user's call (each test-split reference set in
+    docs/compliance.md section 4 was added with the user's approval), so the reason stands. Gates re-run that day: adapters.check
+    718 records, contact sheets of both subsets reviewed, compact --verify ok (718 = 718, 0 errors)."
 notes: "1,120 in vivo CCM images (HRT-III RCM) with expert masks; the record states no other public dataset covers Langerhans or
   stromal cell segmentation. Fills the confocal submodality with immune-cell labels (MMBU Fig. 3b Confocal Microscopy has no named
   source; docs/mmbu_source_coverage.csv lists CORN as the candidate for the ophthalmology part). Listed in candidates.csv as

@@ -16,6 +16,10 @@ uploaded it to the team's HF mirror, placed into _downloads/ from revision 79003
   _fetch/kaggle/messidor_data.csv   Google's adjudicated grades (Kaggle google-brain/messidor2-dr-grades v1, CC0-1.0):
                                columns image_id, adjudicated_dr_grade (ICDR 0-4), adjudicated_dme, adjudicated_gradable
                                (adapter_args.grade_columns); a row whose image was judged ungradable has no DR grade.
+                               Fetched only after the ledger stamp, by `data_engine.download` (the entry's kaggle ref,
+                               pinned to version 1): fetchers.kaggle_fetch downloads the dataset zip into _fetch/kaggle/
+                               and extracts both files (messidor_data.csv, messidor_readme.txt) there, without the
+                               group's member list (test_kaggle_ref_lands_where_the_adapter_reads).
 
 In place: the inner zip is read through a seekable view of the four stored parts' bytes inside Messidor2.zip; neither the
 parts nor the inner zip are ever written to disk (the raw staging budget is shared). Each usable image is copied
@@ -23,9 +27,12 @@ byte-identical (CRC-checked by zipfile) to <work>/messidor2/IMAGES/<name>, where
 passes (data_engine.compact builds in compact/<entry>.building/work and verifies in a temporary folder under compact/). A
 work folder below the raw staging root raises: the 2.5 GB of images must not land in raw/.
 
-Labels: adapter_args.label_codes maps each integer DR grade to a native label. A row whose gradable flag is not 1, or
-whose grade is empty, yields no record (stat skip:ungradable). Every image must have exactly one grade row and every
-grade row one image; any difference raises.
+Labels: adapter_args.label_codes maps each integer DR grade to a native label. The grade table is joined to the images
+by exact name, else by the lower-cased name stem (join_grades: the table may spell an extension differently, e.g. .jpg
+for .JPG); the join must be one-to-one, every image exactly one row and every row one image, or the adapter raises
+(stat grade_rows_joined_by_stem counts the rows joined by stem). A row yields a record only when its gradable flag is 1
+and it has a grade: flag 0 -> stat skip:ungradable, no flag -> skip:no_gradable_flag, flag 1 without a grade ->
+skip:gradable_without_grade. Grades outside label_codes, flags other than 0/1 and unreadable cells raise.
 
 Copies (adapter_args.pixel_copies): pairs of images with identical pixels (measured 2026-11-30: 4 pairs, the two images
 of examination 20051202_54555 equal those of 20051202_55484 and the two of 20051202_54744 those of 20051202_55582; the
@@ -169,14 +176,28 @@ def _int_or_none(text: str, what: str) -> int | None:
     t = (text or "").strip()
     if t == "" or t.lower() == "nan":
         return None
-    v = float(t)
+    try:
+        v = float(t)
+    except ValueError:
+        raise AdapterError(f"messidor2: unreadable {what} {text!r}") from None
     if v != int(v):
         raise AdapterError(f"messidor2: non-integer {what} {text!r}")
     return int(v)
 
 
+def _flag(text: str) -> int | None:
+    """The gradable column: 1 or 0 (also written 1.0 / 0.0 or True / False); empty -> None; anything else raises."""
+    t = (text or "").strip().lower()
+    if t in ("true", "false"):
+        return int(t == "true")
+    v = _int_or_none(t, "gradable flag")
+    if v not in (None, 0, 1):
+        raise AdapterError(f"messidor2: gradable flag {text!r} is not 0 or 1")
+    return v
+
+
 def read_grades(path: Path, cols: dict) -> dict[str, tuple[int | None, int | None]]:
-    """image name -> (DR grade or None, gradable flag or None)."""
+    """grade-table name -> (DR grade or None, gradable flag or None)."""
     with open(path, newline="", encoding="utf-8-sig") as f:
         rd = csv.DictReader(f)
         missing = [c for c in cols.values() if c not in (rd.fieldnames or [])]
@@ -187,8 +208,32 @@ def read_grades(path: Path, cols: dict) -> dict[str, tuple[int | None, int | Non
             name = (row[cols["image"]] or "").strip()
             if name in out:
                 raise AdapterError(f"messidor2: {path.name} grades {name!r} twice")
-            out[name] = (_int_or_none(row[cols["grade"]], "grade"), _int_or_none(row[cols["gradable"]], "gradable flag"))
+            out[name] = (_int_or_none(row[cols["grade"]], "grade"), _flag(row[cols["gradable"]]))
     return out
+
+
+def _stem(name: str) -> str:
+    return PurePosixPath(name).stem.lower()
+
+
+def join_grades(names: list[str], grades: dict[str, tuple]) -> tuple[dict[str, tuple], int]:
+    """Grade rows onto the release's image names: by exact name, else by the lower-cased name stem (the image ids are
+    unique without their extension: <yyyymmdd>_<nnnnn>_<dept>_PP and IM<nnnnnn>). One-to-one or AdapterError.
+    Returns ({image name: (grade, gradable)}, number of rows joined by stem rather than by exact name)."""
+    if set(grades) == set(names):
+        return {n: grades[n] for n in names}, 0
+    by_image, by_row = {}, {}
+    for n in names:
+        by_image.setdefault(_stem(n), []).append(n)
+    for r in grades:
+        by_row.setdefault(_stem(r), []).append(r)
+    clash = sorted(k for d in (by_image, by_row) for k, v in d.items() if len(v) > 1)
+    if clash:
+        raise AdapterError(f"messidor2: name stems {clash[:3]} are not unique, so grade rows cannot be joined")
+    if set(by_image) != set(by_row):
+        raise AdapterError(f"messidor2: grade rows and images differ: {sorted(set(by_image) ^ set(by_row))[:3]}")
+    joined = {by_image[k][0]: grades[by_row[k][0]] for k in by_image}
+    return joined, sum(by_image[k][0] != by_row[k][0] for k in by_image)
 
 
 class _Union:
@@ -293,9 +338,9 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         if len(set(paired)) != len(paired) or set(paired) != set(names):
             raise AdapterError(f"messidor2: the pairing and the images differ: {sorted(set(paired) ^ set(names))[:3]}, "
                                f"{len(paired) - len(set(paired))} repeated pairing names")
-        grades = read_grades(grades_path, cols)
-        if set(grades) != set(names):
-            raise AdapterError(f"messidor2: grade rows and images differ: {sorted(set(grades) ^ set(names))[:3]}")
+        grades, by_stem = join_grades(names, read_grades(grades_path, cols))
+        if by_stem:
+            ctx.stats["grade_rows_joined_by_stem"] += by_stem
         counts = {"images": len(names), "exams": len(pairing), "png": sum(n.endswith(".png") for n in names),
                   "jpg": sum(n.endswith(".JPG") for n in names)}
         for k, v in expected.items():
@@ -323,8 +368,11 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             if not ctx.usable(split):
                 continue
             grade, gradable = grades[name]
-            if gradable != 1 or grade is None:
-                ctx.stats["skip:ungradable"] += 1
+            if gradable != 1:
+                ctx.stats["skip:ungradable" if gradable == 0 else "skip:no_gradable_flag"] += 1
+                continue
+            if grade is None:
+                ctx.stats["skip:gradable_without_grade"] += 1
                 continue
             if grade not in codes:
                 raise AdapterError(f"messidor2: {name} has grade {grade}, outside label_codes")
