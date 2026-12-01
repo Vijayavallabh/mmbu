@@ -3,8 +3,10 @@ member names (training frames and labels kept; right-eye frames, test-portion fr
 names skipped), the label cleaning helpers, the adapters on synthetic releases (camera-window crop, binary union with
 'Other' as background, slivers voiding count and detection, part and type conflicts, the 'Other' stride, duplicate frames,
 test sequences and frames never opened, recording-session groups checked against the calibration files, the
-annotation-gap and partial-label rules and skip_frames, KBD boundary dilation and occlusion values), the registry entries
-(one session map in all four, holdout 0, natives = the release's mapping files, the annotation-gap lists), their ledger
+annotation-gap and partial-label rules and skip_frames, KBD boundary dilation and occlusion values), the colour check that
+derives skip_frames (endovis2017_colour: colour bins, the P model, the run-proof baseline, the frames it lists on a
+synthetic release), the registry entries (one session map in all four, holdout 0, natives = the release's mapping files,
+the annotation-gap lists, process pools within the 6-process cap), their ledger
 rows (decision state and licence fields, never a stamp's date or author) and their holdout (none: EndoVis 2018 RSS repeats
 KBD frames). Real-data tests (skipped when the release or its cache is not on disk) check the layout, the sessions, the
 'FIXED' sequence-1 archive against the 1-4 training archive, the sequence 8 retractor label gaps (numerically), and the
@@ -21,6 +23,7 @@ import yaml
 from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context, compact_root, iter_dataset
+from data_engine.adapters.custom import endovis2017_colour as col
 from data_engine.adapters.custom import endovis2017_common as common
 from data_engine.adapters.custom import endovis2017_kbd as kbd
 from data_engine.adapters.custom import endovis2017_ris as ris
@@ -386,6 +389,99 @@ def test_ris_annotation_gaps_skip_the_frame_in_every_mode(tmp_path, eid):
         _run(eid, raw, **{**args, "skip_frames": {3: [9]}})
 
 
+# ---- colour check (endovis2017_colour: derives skip_frames) ------------------------------------------------------------------
+def test_colour_bins_and_block_any():
+    img = np.zeros((8, 12, 3), np.uint8)
+    img[:4, :4] = (255, 0, 0)
+    img[:4, 4:8] = [[(0, 32, 0)] * 2 + [(0, 0, 0)] * 2] * 4               # half of the block 32: mean 16 -> level 1
+    img[4:, 8:] = (17, 40, 255)
+    b = col.colour_bins(img)
+    assert b.shape == (2, 3) and b.tolist() == [[15 * 256, 1 * 16, 0], [0, 0, 1 * 256 + 2 * 16 + 15]]
+    m = np.zeros((8, 12), bool)
+    m[5, 1] = True
+    assert col.block_any(m).tolist() == [[False, False, False], [True, False, False]]
+
+
+def test_colour_model_counts_robotic_against_unlabelled_blocks():
+    bins = np.array([[[1, 1, 2, 3]], [[1, 2, 2, 3]]], np.int32)           # 2 frames of 1 x 4 blocks
+    robotic = np.array([[[True, True, False, False]], [[True, False, False, False]]])
+    other = np.array([[[False, False, False, True]], [[False, False, False, True]]])
+    fit = np.array([True, True])
+    P = col.colour_model(bins, robotic, other, fit)
+    prior = 3 / 6                                                          # 3 robotic of the 6 counted blocks
+    assert P[1] == pytest.approx((3 + 5 * prior) / (3 + 5)) and P[2] == pytest.approx(5 * prior / (3 + 5))
+    assert P[3] == pytest.approx(prior)                                    # 'Other' blocks counted in neither
+    P1 = col.colour_model(bins, robotic, other, np.array([True, False]))  # frame 1 left out of the fit
+    assert P1[1] == pytest.approx((2 + 5 * 2 / 3) / (2 + 5)) and P1[2] == pytest.approx(5 * 2 / 3 / (1 + 5))
+
+
+def test_colour_excess_scores_a_run_against_the_frames_outside_it():
+    """The finding behind the second rule: sequence 4 frames 009-015 carry the same unlabelled object, and the first rule's
+    median of +-6 neighbours rose with the run, so only its peak was listed. The median of the 40 frames around f does not
+    move for a run of up to 20 frames."""
+    U = np.full(80, 100.0)
+    U[20:33] = 175.0                                                       # a 13-frame run of 1.5 T (T = 50)
+    E, E6 = col.excess(U, 50.0), col.excess(U, 50.0, window=6)
+    assert [f for f in range(80) if E[f] >= col.THRESHOLD] == list(range(20, 33)) and E[26] == pytest.approx(1.5)
+    assert max(E6[20:33]) < col.THRESHOLD and E6[26] == 0.0               # +-6: the run is scored against itself
+    U2 = np.full(80, 100.0)
+    U2[30:50] = 175.0                                                      # a run of 20 frames is still listed in full
+    assert [f for f in range(80) if col.excess(U2, 50.0)[f] >= col.THRESHOLD] == list(range(30, 50))
+    assert col.excess(np.array([5.0]), 1.0).tolist() == [0.0]
+
+
+def _colour_release(tmp: Path) -> tuple[Path, dict]:
+    """One sequence of 30 frames with two grey instruments of equal area, A and B, labelled on every frame except: frame
+    5, where A is unlabelled (named as a gap), and frame 20, where neither is (no robotic label: no_instrument). An
+    unlabelled object of their colour, 1.5 times their area, is in view on frames 10-16; frame 25 is a byte copy of frame
+    12 (labels too) and frames 26-29 are byte copies of frames 1-4."""
+    raw = tmp / "ris_colour"
+    d = raw / "instrument_dataset_1"
+    folders = {"A": "Right_Prograsp_Forceps_labels", "B": "Left_Prograsp_Forceps_labels"}
+    (d / "left_frames").mkdir(parents=True)
+    for folder in folders.values():
+        (d / "ground_truth" / folder).mkdir(parents=True)
+    boxes = {"A": (100, 100, 500, 300), "B": (100, 500, 500, 700)}           # camera-window boxes, multiples of 4
+    obj = (600, 400, 1200, 600)
+    for f in range(25):
+        a = np.zeros((1080, 1920, 3), np.uint8)
+        a[Y0:Y0 + 1024, X0:X0 + 1280] = (170, 60, 60)
+        a[Y0 + 1020, X0 + f] = (171, 60, 60)                               # one pixel per frame: no two frames equal
+        for x0, y0, x1, y1 in list(boxes.values()) + ([obj] if 10 <= f <= 16 else []):
+            a[Y0 + y0:Y0 + y1, X0 + x0:X0 + x1] = (128, 128, 128)
+        Image.fromarray(a).save(d / "left_frames" / f"frame{f:03d}.png")
+        for k, folder in folders.items():
+            unlabelled = f == 20 or (f == 5 and k == "A")
+            _label([] if unlabelled else [(*boxes[k], 10)]).save(d / "ground_truth" / folder / f"frame{f:03d}.png")
+    for f in range(25, 30):
+        src = 12 if f == 25 else f - 25
+        for sub in ["left_frames"] + [f"ground_truth/{folder}" for folder in folders.values()]:
+            (d / sub / f"frame{f:03d}.png").write_bytes((d / sub / f"frame{src:03d}.png").read_bytes())
+    args = {"expected_folders": {1: sorted(folders.values())},
+            "folder_types": {folder: "Prograsp Forceps" for folder in folders.values()}, "max_sequence": 8,
+            "max_frame": 224, "value_tolerance": 1, "speck_px": 64, "min_area": 1000,
+            "annotation_gaps": {1: {folders["A"]: [5]}}, "annotation_partial": {}}
+    return raw, args
+
+
+def test_colour_check_on_a_synthetic_release(tmp_path):
+    raw, args = _colour_release(tmp_path)
+    res = col.scores(raw, args, workers=1)
+    r = res[0]
+    assert r["seq"] == 1 and r["frames"] == list(range(30)) and r["T"] > 0
+    E = dict(zip(r["frames"], r["E"]))
+    assert all(E[f] == pytest.approx(1.5, abs=0.05) for f in range(10, 17))     # 1.5 instruments of unlabelled mass
+    assert E[5] == pytest.approx(1.0, abs=0.05) and E[20] == pytest.approx(2.0, abs=0.05) and E[25] > 1.4
+    assert max(E[f] for f in range(30) if f not in (5, 20, 25) and not 10 <= f <= 16) < 0.05
+    # listed: the run. Frame 5 (named by the gap rule), 20 (no robotic label: no_instrument) and 25 (a byte copy of
+    # frame 12) score as high, but the adapter skips them before skip_frames, so they are not listed; frames 26-29
+    # (copies of 1-4) are byte copies too
+    assert col.listed_frames(res, args) == {1: list(range(10, 17))}
+    assert col.listed_frames(res, args, threshold=1.6) == {}
+    assert col.listed_frames(res, {**args, "annotation_gaps": {}}) == {1: [5] + list(range(10, 17))}
+    assert col.scores(raw, {**args, "exclude_sequences": [1]}, workers=1) == []      # as the adapter: never opened
+
+
 def test_ris_exclude_sequences_and_type_mapping_check(tmp_path):
     raw, args = make_ris(tmp_path)
     by, st = _run("endovis2017_ris_binary", raw, **{**args, "exclude_sequences": [1]})
@@ -467,7 +563,8 @@ def test_registry_entries():
     for e in RIS_IDS:
         files = ENTRIES[e]["adapter_args"]["expected_folders"]
         assert sorted(files) == list(range(1, 9)) and sum(len(v) for v in files.values()) == 25     # 4+3+2+3+3+4+2+4
-        assert ENTRIES[e]["adapter_args"]["workers"] <= common.MAX_WORKERS - 1      # pool + parent within 6 processes
+    for e in ENTRIES:            # the pool plus the parent, under the uv launcher, within the 6-process cap of the node
+        assert ENTRIES[e]["adapter_args"]["workers"] == 4, e
 
 
 # the source annotation gaps the 2026-12-01 verification found: sequence 8's static retractor label is empty on these
@@ -486,8 +583,13 @@ def test_registry_lists_the_annotation_gaps():
             assert set(d) <= set(a["expected_folders"][seq]) and "Other_labels" not in d       # robotic instances only
             assert all(fs == sorted(set(fs)) and all(0 <= f <= a["max_frame"] for f in fs) for fs in d.values())
     flagged = {(s, f) for m in (gaps, partial) for s, d in m.items() for fs in d.values() for f in fs}
-    assert all(fs == sorted(set(fs)) for fs in listed.values()) and sum(len(fs) for fs in listed.values()) == 24
+    assert all(fs == sorted(set(fs)) for fs in listed.values()) and sum(len(fs) for fs in listed.values()) == 49
     assert not flagged & {(s, f) for s, fs in listed.items() for f in fs}       # the colour list adds frames only
+    # the second colour rule lists the whole sequence 4 run (009-015) that the first rule's +-6 baseline hid but for 015,
+    # and keeps every frame of the first list
+    first = {1: [139], 2: [85, 196], 3: [40, 43, 174], 4: [15], 5: [34, 100, 104, 105, 106, 138], 6: [33, 34, 101, 102],
+             7: [42, 106, 107, 122, 168, 169, 182]}
+    assert listed[4] == list(range(9, 16)) and all(set(fs) <= set(listed[s]) for s, fs in first.items())
 
 
 @pytest.mark.parametrize("eid", list(ENTRIES))

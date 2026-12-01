@@ -53,13 +53,14 @@ adapter_args:
   status: "VERIFIED 2026-11-30 on the organizers' training archives (data_engine/adapters/custom/endovis2017_ris.py, mode parts;
     member lists in fetch_config endovis2017_ris.extract): sequence 1 used; part values 10/20/30 checked against
     mappings.json; five recording sessions (calibration keys), holdout 0. REBUILT 2026-12-01 with the annotation-gap skips of
-    endovis2017_ris_binary (the same 1,677 frames: a frame whose label set misses an instrument the neighbouring frames
-    label is skipped, adapter docstring 'Annotation gaps'); compact cache rebuilt and verified; adapters.check numeric
-    output read (tier C: no contact sheet or other image viewed); counts in verified_counts"
-  verified_counts: {records: {train: 1677}, groups: {session_6eb48740: 435, session_a111dda5: 192, session_cb9c4576: 207,
-    session_e9671019: 223, session_efa86076: 620}, per_label_records: {shaft: 1597, wrist: 1622, claspers: 1665},
-    box_label_boxes: {shaft: 2789, wrist: 2689, claspers: 3987}, mask_records: 1677, box_records: 1677, boxes: 9465,
-    per_sequence: {1: 214, 2: 221, 3: 216, 4: 223, 5: 204, 6: 207, 7: 192, 8: 200}}   # adapters.check / compact 2026-12-01 (skips as endovis2017_ris_binary); per_label_records = records whose part map holds the part; at most 6 boxes of one part per record (jaws and crossed shafts are separate components); adapter stats: conflict_px 31045, part_box_impure 283, part_component_below_min_area 467, part_class_below_min_area 14
+    endovis2017_ris_binary (a frame whose label set misses an instrument the neighbouring frames label is skipped, adapter
+    docstring 'Annotation gaps'), and again the same day for the colour check's second rule (49 listed frames, 24 before;
+    see endovis2017_ris_binary): the same 1,652 frames; compact cache rebuilt and verified; adapters.check numeric output
+    read (tier C: no contact sheet or other image viewed); counts in verified_counts"
+  verified_counts: {records: {train: 1652}, groups: {session_6eb48740: 432, session_a111dda5: 184, session_cb9c4576: 205,
+    session_e9671019: 217, session_efa86076: 614}, per_label_records: {shaft: 1574, wrist: 1597, claspers: 1640},
+    box_label_boxes: {shaft: 2754, wrist: 2655, claspers: 3934}, mask_records: 1652, box_records: 1652, boxes: 9343,
+    per_sequence: {1: 214, 2: 218, 3: 214, 4: 217, 5: 201, 6: 205, 7: 184, 8: 199}}   # adapters.check / compact 2026-12-01 (skips as endovis2017_ris_binary, second colour rule); per_label_records = records whose part map holds the part; at most 6 boxes of one part per record (jaws and crossed shafts are separate components); adapter stats: conflict_px 31045, part_box_impure 283, part_component_below_min_area 467, part_class_below_min_area 14
   mode: parts
   part_values: {10: "shaft", 20: "wrist", 30: "claspers"}   # label-image values (mappings.json Shaft 10, Wrist 20, Claspers 30); the Submission page's 30/100/255 are submission codes
   box_min_purity: 0.5                  # a part component's box is kept when the part holds >= half of the labelled pixels inside it
@@ -89,14 +90,15 @@ adapter_args:
     6: {Monopolar_Curved_Scissors_labels: [104], Prograsp_Forceps: [202, 213], Right_Large_Needle_Driver_labels: [160]}
     7: {Left_Bipolar_Forceps: [126]}
     8: {Bipolar_Forceps_labels: [66, 185], Monopolar_Curved_Scissors_labels: [145]}
-  skip_frames:                         # numeric colour check 2026-12-01 (adapter docstring): frames left by the two rules whose unlabelled instrument-like pixels exceed their neighbours' by >= one typical instrument of the sequence; skipped (a listed frame not on disk raises)
+  skip_frames:                         # colour check, second rule (2026-12-01): data_engine/adapters/custom/endovis2017_colour.py lists the frames the two rules leave whose unlabelled instrument-coloured mass exceeds the median of the 40 frames around them by >= 0.9 typical instruments of the sequence (--check recomputes this list from the release); skipped (a listed frame not on disk raises)
     1: [139]
-    2: [85, 196]
-    3: [40, 43, 174]
-    4: [15]
-    5: [34, 100, 104, 105, 106, 138]
-    6: [33, 34, 101, 102]
-    7: [42, 106, 107, 122, 168, 169, 182]
+    2: [85, 178, 179, 180, 196]
+    3: [39, 40, 42, 43, 174]
+    4: [9, 10, 11, 12, 13, 14, 15]
+    5: [34, 100, 104, 105, 106, 132, 133, 137, 138]
+    6: [25, 33, 34, 100, 101, 102]
+    7: [4, 8, 9, 11, 42, 106, 107, 122, 167, 168, 169, 171, 179, 180, 182]
+    8: [178]
   type_mapping: "_downloads/instrument_type_mapping.json"   # the Data page's type_mapping.json (a plain file of the manual drop, never extracted)
   type_values: {1: "Bipolar Forceps", 2: "Prograsp Forceps", 3: "Large Needle Driver", 4: "Vessel Sealer", 5: "Grasping Retractor",
     6: "Monopolar Curved Scissors", 7: "Other"}   # = instrument_type_mapping.json (checked on every run)
@@ -133,4 +135,4 @@ adapter_args:
   group_from: "recording session (sessions above): RIS 1-2 + KBD 1-2, RIS 3 + RIS 5 + RIS 8, RIS 4 + KBD 5 + KBD 14-15, RIS 6, RIS 7 (one stereo calibration each; frames of the linked RIS and KBD sequences show the same anatomy and instruments, and no frame is shared between them)"
   layout_evidence: "Release on disk (2026-11-30): member lists of instrument_1_4_training.zip / instrument_5_8_training.zip / instrument_dataset_1.zip and the extracted tree; https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ (crop, mapping files, test = the 75 frames after each training sequence + 2 sequences) and .../Submission/ ('Other' = background); https://arxiv.org/abs/1902.06426 (first 225 of 300 frames of 8 sequences = training; instance-level label images, left eye only)."
 size_gb: 6.291                        # the two training archives (same download as endovis2017_ris_binary)
-notes: "BUILT 2026-11-30 (mode parts of data_engine/adapters/custom/endovis2017_ris.py, organizers' permission): the same 1,677 frames as endovis2017_ris_binary (sequence 1 used and the annotation-gap frames skipped since 2026-12-01: see that entry), part maps 10/20/30 from the label images (mappings.json; the Submission page's 30/100/255 are submission codes, not label values), pixels where two crossing instruments give different parts set to 0, part boxes from connected components that dominate their box (adapter docstring). Same images as endovis2017_ris_binary (download_group endovis2017_ris). Parts are labelled only for robotic (da Vinci) instruments. The miscellaneous category 'Other' (drop-in ultrasound probe, laparoscopic and other non-robotic instruments) is not an instrument part, and the official parts task scores it as background (Submission page; report section IV-C: 'the drop-in US probe and other man-made devices as well as all anatomical objects were to be labelled as background'). It is therefore not a class here, even though some participants trained a fifth 'probe' class (report Fig. 9, SIAT text); it is registered in endovis2017_ris_types. Masks were drawn as hole-free polygons (report), so clasper masks can include the gap between open jaws."
+notes: "BUILT 2026-11-30 (mode parts of data_engine/adapters/custom/endovis2017_ris.py, organizers' permission): the same 1,652 frames as endovis2017_ris_binary (sequence 1 used and the annotation-gap frames skipped since 2026-12-01, with the colour check's second rule: see that entry), part maps 10/20/30 from the label images (mappings.json; the Submission page's 30/100/255 are submission codes, not label values), pixels where two crossing instruments give different parts set to 0, part boxes from connected components that dominate their box (adapter docstring). Same images as endovis2017_ris_binary (download_group endovis2017_ris). Parts are labelled only for robotic (da Vinci) instruments. The miscellaneous category 'Other' (drop-in ultrasound probe, laparoscopic and other non-robotic instruments) is not an instrument part, and the official parts task scores it as background (Submission page; report section IV-C: 'the drop-in US probe and other man-made devices as well as all anatomical objects were to be labelled as background'). It is therefore not a class here, even though some participants trained a fifth 'probe' class (report Fig. 9, SIAT text); it is registered in endovis2017_ris_types. Masks were drawn as hole-free polygons (report), so clasper masks can include the gap between open jaws."
