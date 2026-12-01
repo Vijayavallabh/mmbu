@@ -4,10 +4,11 @@
   #    then the repo files (config, generation config, tokenizer, processor, template, index)
   uv run python -m package.identity_check files --export <export_dir> --repo <submission_dir> --out files.json
   # 2. one request at a time, greedy, for each folder, with the submission's mmbu_eval.yaml engine settings, in a
-  #    correctly built vLLM env (the caller pins the GPU)
+  #    correctly built vLLM env (the caller pins the GPU), both staged under ONE path (--stage-dir, see below)
   CUDA_VISIBLE_DEVICES=1 uv run --project envs/compat-vllm030 --no-sync python -m package.identity_check run \\
-      --model <export_dir> --yaml <submission_dir>/mmbu_eval.yaml --p1 p1.jsonl --p2 p2.jsonl --out export.jsonl
-  ...                                                                       run --model <submission_dir> ... --out repo.jsonl
+      --model <submission_dir> --yaml <submission_dir>/mmbu_eval.yaml --p1 p1.jsonl --p2 p2.jsonl --out repo.jsonl \\
+      --stage-dir <scratch>/stage
+  ...                                                 run --model <export_dir> ... --out export.jsonl --stage-dir <same>
   # 3. compare (any env)
   uv run python -m package.identity_check compare --a export.jsonl --b repo.jsonl --out compare.json
 
@@ -16,6 +17,12 @@ prompt, original image) and the dry run's engine (package.dry_run.engine_args), 
 batch composition cannot change the numerics. It records each reply, its token ids and the top-k logprobs of every
 step. `compare` reports, per pass, how many replies have identical token ids and identical text, and for each
 divergence the step, both tokens and each run's top-1/top-2 logprob margin (near-ties flip under numerical noise).
+
+--stage-dir: vLLM keys its torch.compile cache (and FlashInfer's autotune cache) by the model path, so two
+byte-identical folders at different paths are compiled separately, and Inductor's benchmarked kernel choices can then
+differ by a BF16 step at exact logit ties (rc1_t2_9b, 2026-12-01: 447/600 identical replies from separate paths,
+600/600 from one path). With --stage-dir the folder's files are symlinked into <stage-dir>/model, which is emptied
+first, and vLLM loads from there; give both runs the same stage dir.
 Never pass dev items (data_engine.guard refuses quarantined image paths). Nothing is downloaded or uploaded.
 """
 from __future__ import annotations
@@ -116,9 +123,27 @@ def _json_or_none(p: Path):
 
 
 # ------------------------------------------------------------------------------------------------------ generation
+def stage(model: Path, stage_dir: Path) -> Path:
+    """Symlink every file of `model` into <stage_dir>/model (emptied first; only symlinks are ever removed there) and
+    return that path, so runs of different folders load from one path (see --stage-dir)."""
+    dst = Path(stage_dir) / "model"
+    dst.mkdir(parents=True, exist_ok=True)
+    for p in dst.iterdir():
+        if not p.is_symlink():
+            raise SystemExit(f"{dst} holds a non-symlink entry {p.name}; use an empty stage dir")
+        p.unlink()
+    for p in sorted(Path(model).iterdir()):
+        if p.is_file():
+            (dst / p.name).symlink_to(p.resolve())
+    return dst
+
+
 def run(model: Path, yaml_path: Path, p1: Path | None, p2: Path | None, out: Path, gpu_mem: float | None,
-        logprobs: int = 5, pad: bool = False) -> dict:
+        logprobs: int = 5, pad: bool = False, stage_dir: Path | None = None) -> dict:
     """One request at a time, greedy, official-protocol conversations, the yaml's engine settings; fully offline."""
+    source = Path(model)
+    if stage_dir is not None:
+        model = stage(source, stage_dir)
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     import yaml
@@ -153,8 +178,9 @@ def run(model: Path, yaml_path: Path, p1: Path | None, p2: Path | None, out: Pat
                 f.write(json.dumps({"id": r["id"], "pass": pass_, "raw": c.text, "ids": list(c.token_ids), "top": top,
                                     "finish_reason": c.finish_reason}) + "\n")
                 n += 1
-    res = {"model": str(model), "yaml": str(yaml_path), "engine_args": engine, "deviations": deviations,
-           "n": n, "load_s": round(load_s, 1), "gen_s": round(time.time() - t0, 1), "out": str(out)}
+    res = {"model": str(source), "loaded_from": str(model), "yaml": str(yaml_path), "engine_args": engine,
+           "deviations": deviations, "n": n, "load_s": round(load_s, 1), "gen_s": round(time.time() - t0, 1),
+           "out": str(out)}
     (out.parent / (out.stem + ".run.json")).write_text(json.dumps(res, indent=2, default=str) + "\n")
     try:  # shut the engine-core subprocess down explicitly so its GPU memory is released at once
         llm.llm_engine.engine_core.shutdown()
@@ -214,6 +240,8 @@ def main(argv=None) -> int:
     r.add_argument("--gpu-mem", type=float, default=None, help="gpu_memory_utilization (default: vLLM's)")
     r.add_argument("--logprobs", type=int, default=5)
     r.add_argument("--pad", action="store_true", help="pad images to 512 (pre-Guide replica; not the official protocol)")
+    r.add_argument("--stage-dir", type=Path, default=None,
+                   help="load the folder through symlinks in <stage-dir>/model (same dir for both runs; see above)")
     c = sub.add_parser("compare")
     c.add_argument("--a", required=True, type=Path)
     c.add_argument("--b", required=True, type=Path)
@@ -222,7 +250,7 @@ def main(argv=None) -> int:
     if a.cmd == "files":
         res = compare_files(a.export, a.repo, a.tensors)
     elif a.cmd == "run":
-        res = run(a.model, a.yaml, a.p1, a.p2, a.out, a.gpu_mem, a.logprobs, a.pad)
+        res = run(a.model, a.yaml, a.p1, a.p2, a.out, a.gpu_mem, a.logprobs, a.pad, a.stage_dir)
         res["ok"] = True
     else:
         res = compare_runs([json.loads(l) for l in open(a.a)], [json.loads(l) for l in open(a.b)])

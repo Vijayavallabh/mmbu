@@ -124,3 +124,21 @@ def test_compare_runs_prefix_divergence_is_reported_at_the_shorter_length():
     r = I.compare_runs([_row("x", 1, [1, 2])], [_row("x", 1, [1, 2, 3])])
     d = r["divergences"][0]
     assert d["step"] == 2 and d["a_token"] is None and d["b_token"] == 3
+
+
+def test_stage_links_each_folder_under_one_path_and_refuses_real_files(tmp_path):
+    a, b = _folder(tmp_path / "a"), _folder(tmp_path / "b")
+    (b / "mmbu_eval.yaml").write_text("track: 2\n")
+    st = tmp_path / "stage"
+    p = I.stage(a, st)
+    assert p == st / "model" and all(x.is_symlink() for x in p.iterdir())
+    assert {x.name for x in p.iterdir()} == {x.name for x in a.iterdir()}
+    assert (p / "config.json").resolve() == (a / "config.json").resolve()
+    p2 = I.stage(b, st)
+    assert p2 == p and (p / "mmbu_eval.yaml").resolve() == (b / "mmbu_eval.yaml").resolve()
+    assert (p / "config.json").resolve() == (b / "config.json").resolve()
+    (p / "stray.txt").write_text("x")
+    import pytest
+    with pytest.raises(SystemExit):
+        I.stage(a, st)
+    assert (p / "stray.txt").exists()
