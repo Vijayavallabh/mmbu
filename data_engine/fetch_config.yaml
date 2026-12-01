@@ -2412,7 +2412,24 @@ endovis2018_rss:
               "*right_frames*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 endovis2017_kbd:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (build:endovis2017; `data_engine.download --local endovis2017_kbd` at 07:07, sha256
+    # per file in download_log.jsonl; md5 recomputed on this server = the placement log of 2026-11-29). No README, no
+    # directory entry, link, encrypted member or '..' path; every member stored (method 0):
+    #   kidney_1_4_training.zip (1,319,406,076 bytes, md5 7f62d1ca82685993d8bf5b9dc72f27e1, sha256 7d55960c...):
+    #     1,205 file members, 1,319,214,136 bytes
+    #       mappings.json (81 bytes: Instrument_Occlusion 10, Other_Occlusion 20, Kidney 255)            1 KEEP
+    #       kidney_dataset_<1-4>/camera_calibration.txt (1,101 bytes each)                                4 KEEP
+    #       kidney_dataset_<1-4>/left_frames/frame000-frame099.png                                     400 KEEP
+    #       kidney_dataset_<1-4>/ground_truth/frame000-frame099.png (one label image per left frame)   400 KEEP
+    #       kidney_dataset_<1-4>/right_frames/frame000-frame099.png (right eye, never read)            400 SKIP
+    #   kidney_5_15_training.zip (3,917,130,476 bytes, md5 3689336b77c6726e33ccd33b3ca5236f, sha256 906fd910...):
+    #     3,312 file members, 3,916,581,086 bytes: mappings.json (identical) 1 KEEP; kidney_dataset_<5-15>/
+    #     camera_calibration.txt 11 KEEP (3,535 bytes for 5, 1,101 for the others), left_frames/frame000-frame099.png
+    #     1,100 KEEP, ground_truth/frame000-frame099.png 1,100 KEEP, right_frames/ 1,100 SKIP.
+    # Exactly the training release of the Data page (15 sequences x 100 frames, frame000-frame099 in every folder): no
+    # frame numbered 100 or higher, no sequence above 15, no split word in any name; 805 + 2,212 keep / 400 + 1,100 skip
+    # (all skips are right-eye frames), so no glob needed narrowing.
     # EndoVis 2017 Kidney Boundary Detection (registry endovis2017_kbd; same permission, draft 5). Drop: the TRAINING
     # archive(s) from the sub-challenge Downloads page (15 sequences x 100 frames WITH their boundary labels), unopened, into
     # raw/endovis2017_kbd/_downloads/. Never the test material: the 50-frame continuation of each training sequence
@@ -2478,7 +2495,38 @@ hanseg:
               ".DS_Store"]
 endovis2017_ris:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (build:endovis2017; `data_engine.download --local endovis2017_ris_binary` at 07:07,
+    # sha256 per file in download_log.jsonl; md5 recomputed on this server = the placement log of 2026-11-28/29). No README,
+    # no link, encrypted member or '..' path. Per sequence N the archives hold instrument_dataset_<N>/camera_calibration.txt,
+    # left_frames/frame000-frame224.png, right_frames/frame000-frame224.png and one folder per labelled object under
+    # ground_truth/ with frame000-frame224.png (folder names below), plus mappings.json at the root (85 bytes: Background 0,
+    # Shaft 10, Wrist 20, Claspers 30, Probe 40):
+    #   instrument_1_4_training.zip (3,158,684,784 bytes, md5 da3354d8120937102adacd1cf7740c50, sha256 52343c79...; all
+    #     4,505 members stored, no directory entry): mappings.json 1, calibration 4, left 900, ground truth 2,700 KEEP
+    #     (3,605); right 900 SKIP. Ground-truth folders: 1 Left_Prograsp_Forceps_labels, Maryland_Bipolar_Forceps_labels,
+    #     Other_labels, Right_Prograsp_Forceps_labels; 2 Left_Prograsp_Forceps_labels, Other_labels,
+    #     Right_Prograsp_Forceps_labels; 3 Left_Large_Needle_Driver_labels, Right_Large_Needle_Driver_labels;
+    #     4 Large_Needle_Driver_Left_labels, Large_Needle_Driver_Right_labels, Prograsp_Forceps_labels.
+    #   instrument_5_8_training.zip (3,132,019,985 bytes, md5 090edb6fa3133dcf8a4f56d9693bf1b7, sha256 bba72083...; all
+    #     4,730 members stored, no directory entry): mappings.json 1 (identical), calibration 4, left 900, ground truth
+    #     2,925 KEEP (3,830); right 900 SKIP. Ground-truth folders: 5 Bipolar_Forceps_labels, Grasping_Retractor_labels,
+    #     Vessel_Sealer_labels; 6 Left_Large_Needle_Driver_labels, Monopolar_Curved_Scissors_labels, Prograsp_Forceps,
+    #     Right_Large_Needle_Driver_labels; 7 Left_Bipolar_Forceps, Right_Vessel_Sealer; 8 Bipolar_Forceps_labels,
+    #     Left_Grasping_Retractor_labels, Monopolar_Curved_Scissors_labels, Right_Grasping_Retractor_labels.
+    #   instrument_dataset_1.zip (742,819,662 bytes, md5 bf597a7316be318bfc7ee099b5396617, sha256 0bf8abd7...; the link the
+    #     organizers labelled instrument_1_training_FIXED.zip): sequence 1 only, 1,351 file members (deflated) + 8 directory
+    #     entries; calibration 1, left 225, ground truth 900 KEEP (1,126); right 225 SKIP. Every file member has the same
+    #     name, size, CRC-32 and timestamp as in instrument_1_4_training.zip (central directories compared 2026-11-30),
+    #     including the 96 Left_Prograsp_Forceps_labels (frames 000-095) and 129 Maryland_Bipolar_Forceps_labels (frames
+    #     096-224) images dated 2017-08-23 (all-zero images: the wrong-type half of each left-instrument folder blanked; no
+    #     frame keeps both), so the 1-4 archive already carries that correction; extracting this zip after it rewrites the
+    #     same files with identical bytes.
+    #   instrument_type_mapping.json (181 bytes, md5 b471d351c7487f97d6719a9169f843f0): not an archive; Bipolar Forceps 1,
+    #     Prograsp Forceps 2, Large Needle Driver 3, Vessel Sealer 4, Grasping Retractor 5, Monopolar Curved Scissors 6,
+    #     Other 7.
+    # Exactly the training release of the report (sequences 1-8, frames 000-224 in every folder): no frame numbered 225 or
+    # higher, no sequence 9 or 10, no split word in any name; every skip is a right-eye frame, so no glob needed narrowing.
     # EndoVis 2017 Robotic Instrument Segmentation (registry endovis2017_ris_binary, _parts, _types; ledger approved 2026-11-28
     # with the organizers' written permission, commit 58b91b7). Drop: the TRAINING archive(s) from the sub-challenge Downloads
     # page (8 sequences x 225 labelled frames), unopened, into raw/endovis2017_ris/_downloads/. Never the test material: the

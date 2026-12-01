@@ -27,7 +27,7 @@ split:
     test: "last 75 frames of sequences 1-8 (8 x 75) + 2 full 300-frame sequences; labels hidden - never use"
   use: [train, val]
   group_key: video_id
-  notes: "Report: 'We provided the first 225 frames of 8 sequences as training data and kept the last 75 frames of those 8 sequences as test data. 2 of the full 300 frame sequences were kept as test sequences. Test labels were kept hidden from the participants.' Each sequence comes from one porcine procedure ('10 sequences of abdominal porcine procedures'), so carve val by whole sequence (leave-one-sequence-out among 1-8). The test frames of sequences 1-8 directly follow their training frames (Data page: 'footage sampled immediately after each training sequence'), so never mix in any test-portion frames, and hash-dedup against them if a test archive is ever seen. Frame rate: the Data page says frames were sampled 'from 30 Hz video at 2 Hz'; the report says '300 frames at a rate of 1 Hz'. Either way, consecutive frames are near duplicates. Only left-eye frames are labelled ('We labelled only the left eye in the stereo pair'): never use right-eye frames as extra samples."
+  notes: "Report: 'We provided the first 225 frames of 8 sequences as training data and kept the last 75 frames of those 8 sequences as test data. 2 of the full 300 frame sequences were kept as test sequences. Test labels were kept hidden from the participants.' The report speaks of '10 separate procedures', but the 8 training sequences hold five stereo calibrations: the camera_calibration.txt files (a short and a long file format, compared by their 12 parameter values, endovis2017_common.calibration_key) tie RIS 1 to RIS 2, RIS 3 to RIS 5 and RIS 8, and RIS 1-2 / RIS 4 to KBD 1-2 / KBD 5, 14 and 15 (endovis2017_kbd; same anatomy and instruments, no shared frame). Groups are therefore these recording sessions (adapter_args.sessions, the same map in all four EndoVis 2017 entries). Built 2026-11-30 with holdout_frac 0 (holdout policy for small and overlap-prone sets: five sessions, consecutive frames near duplicates, sessions shared across entries), so there is no MSV-ID holdout and every record is train; no val sequence is carved. The release on disk holds exactly the training frames 000-224 of sequences 1-8 (member lists; no README in any archive). The test frames of sequences 1-8 directly follow their training frames (Data page: 'footage sampled immediately after each training sequence'), so never mix in any test-portion frames, and hash-dedup against them if a test archive is ever seen. Frame rate: the Data page says frames were sampled 'from 30 Hz video at 2 Hz'; the report says '300 frames at a rate of 1 Hz'. Either way, consecutive frames are near duplicates. Only left-eye frames are labelled ('We labelled only the left eye in the stereo pair'): never use right-eye frames as extra samples."
 tasks:
   - {type: grounded_mask, label_source: "binary instrument mask = union of the da Vinci instrument instances' per-instance label images (Data page binary task: 'each instrument pixel should be labelled 255 and each background pixel should be labelled 0'). Objects labelled 'Other' are background (Submission page: 'other surgical objects that may be present (such as drop in probes which are labelled 'Other' in the training set) should be given the value 0'; report: the background class 'contained an ultrasound probe, surgical clips and porcine tissues')."}
   - {type: grounded_box, label_source: "box of one da Vinci instrument instance, from its per-instance label image (report: 'Labels were provided on an instance level with separate annotated images per object')"}
@@ -48,13 +48,93 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "Data page ('stereo camera images acquired from a da Vinci Xi robot during several different porcine procedures') + arXiv 1902.06426 ('porcine robot assisted nephrectomy procedures' -> surgery, urology; '10 sequences of abdominal porcine procedures' -> abdomen) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml); specimen is the pig species name in the registry's Latin-binomial style"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/endovis2017_ris.py (module name = download_group; mode binary)
 adapter_args:
-  layout: "per training sequence: left-eye frames, right-eye frames (unlabelled), per-instance ground-truth label images (one image per instrument instance per frame), parts_mapping.json (part value -> name) and type_mapping.json (type value -> name), as described on the Data page. Code from a participating team (secondary evidence, see layout_evidence) reads instrument_dataset_<1..8>/left_frames/<frame>.png and, for each instance folder under instrument_dataset_<n>/ground_truth/ (folder names contain the instrument type, e.g. 'Prograsp_Forceps', or 'Other'), a label image with the same file name. Confirm on access."
-  crop: "Data page: 'To extract the 1280x1024 camera images from the video frames, crop the image from the pixel (320, 28)'; the participant code crops 1920x1080 frames to rows 28-1051 and columns 320-1599. Apply the same crop to frames and label images."
-  binary_from: "union (value > 0) of the per-instance label images of the da Vinci instruments; skip the 'Other' images, which are background in the binary task (Submission page)"
-  boxes: "tight box of each da Vinci instrument instance's mask -> [x, y, w, h] in the cropped frame"
-  group_from: "sequence id (1-8)"
-  layout_evidence: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ (crop, mapping JSONs) and .../Submission/ (binary values 255/0; 'Other' = background) + https://arxiv.org/abs/1902.06426 (instance-level label images, left eye only). Secondary: https://github.com/ternaus/robot-surgery-segmentation/blob/master/prepare_data.py (MIT-licensed code of a participating team, cited in the report's footnote 5; folder names and crop only, never label names). Data not inspected (gated)."
-size_gb: null
-notes: "Recorded in pigs (porcine nephrectomy), not humans: specimen is sus scrofa. Labelled by Intuitive Surgical's segmentation team with VIAME polygons. The report notes the polygon tool 'did not allow holes', so masks can fill gaps between the jaws. Instrument parts and instrument types are registered separately (endovis2017_ris_parts, endovis2017_ris_types; same download_group). EndoVis 2018 Robotic Scene Segmentation is a different challenge (different procedures, scene labels) and is not registered here. No registry entry shares these images. Dedup against the reference sets before use (compliance section 4)."
+  status: "VERIFIED 2026-11-30 on the organizers' training archives (data_engine/adapters/custom/endovis2017_ris.py, mode binary;
+    member lists in fetch_config endovis2017_ris.extract, md5 of all four files recomputed): sequences 1-8 x frames 000-224
+    only, 1,800 left frames read; sequence 1 used (labels line up, adapter docstring); five recording sessions (calibration
+    keys), holdout 0. REBUILT 2026-12-01 after the verification found source annotation gaps (sequence 8: the static
+    retractor's label is empty on 18 frames between identical labels, so those frames carried count 2 and two boxes for
+    three instruments; sequence 5 frame 213: the vessel sealer unlabelled): a frame whose label set misses an instrument the
+    neighbouring frames label is now skipped in all three RIS entries (adapter docstring 'Annotation gaps': 60 frames by the
+    gap rule, 16 by the partial-label rule, 24 by the numeric colour check in skip_frames), besides sequence 6 frame 001 (a
+    byte copy of frame 000) and 22 frames with under min_area pixels of robotic instrument: 1,677 records. Compact cache
+    rebuilt and verified; adapters.check numeric output read (tier C: no contact sheet or other image viewed); counts in
+    verified_counts"
+  verified_counts: {records: {train: 1677}, groups: {session_6eb48740: 435, session_a111dda5: 192, session_cb9c4576: 207,
+    session_e9671019: 223, session_efa86076: 620}, per_label_records: {instrument: 1677}, mask_records: 1677, box_records: 1677,
+    boxes: 3673, detection_records: 1667, counting: {1: 110, 2: 1125, 3: 432}, counting_records: 1667,
+    per_sequence: {1: 214, 2: 221, 3: 216, 4: 223, 5: 204, 6: 207, 7: 192, 8: 200}}   # adapters.check / compact 2026-12-01; adapter stats: frames 1800, skip:duplicate_frame 1, skip:no_instrument 22, skip:annotation_gap 60, skip:annotation_partial 16, skip:listed_frame 24, sliver_instances 11 (instances under min_area: no box, count None, detection off for their frame), speck_px_removed 259, non_grey_px 855, odd_value_px 11
+  mode: binary
+  binary_label: "instrument"           # map value 1 = union of the robotic instances; 'Other' folders are background (Submission page) and never read
+  max_sequence: 8                      # training = sequences 1-8, frames 000-224 (report); anything above is test material, rejected from its name before it is opened
+  max_frame: 224
+  exclude_sequences: []                # sequence 1 is used: its labels line up (adapter docstring, 'Sequence 1'); list a sequence here to drop it
+  crop_box: [320, 28, 1600, 1052]      # camera window (Data page: 1280x1024 from pixel (320, 28)) for frames and label images
+  value_tolerance: 1                   # label pixels within 1 of a labelled value take it (sequence 7 RGB images); all others 0
+  speck_px: 64                         # 8-connected label fragments below this are removed (sequence 7 stray pixels)
+  min_area: 1000                       # px in the camera window: smaller instances get no box (and void count / detection), smaller classes leave the map
+  gap_max_run: 3                       # annotation gaps (adapter docstring, 2026-12-01): a frame is skipped when a robotic instance has no label pixel on it, on a run of <= 3 frames labelled on both sides
+  partial_max_ratio: 0.5               # ... or when the instance's area on it is below 0.5 x the smaller of its areas on the two neighbouring frames
+  partial_min_box_iou: 0.5             #     while its boxes on those two frames overlap (IoU >= 0.5: the object stays in place)
+  annotation_gaps:                     # the frames the gap rule finds, {sequence: {instance folder: [frames]}}; found again on every run (a difference raises); the same lists in endovis2017_ris_binary/_parts/_types
+    1: {Left_Prograsp_Forceps_labels: [123, 124, 127], Maryland_Bipolar_Forceps_labels: [56], Right_Prograsp_Forceps_labels: [53, 54, 59, 60, 64, 65]}
+    2: {Right_Prograsp_Forceps_labels: [53]}
+    3: {Right_Large_Needle_Driver_labels: [57, 159]}
+    5: {Bipolar_Forceps_labels: [60, 72, 73], Grasping_Retractor_labels: [91, 92, 93, 130, 134], Vessel_Sealer_labels: [91, 92, 93, 195, 201, 213, 217, 218]}
+    6: {Left_Large_Needle_Driver_labels: [65, 67, 68], Monopolar_Curved_Scissors_labels: [24], Prograsp_Forceps: [20, 61, 168, 215, 217]}
+    7: {Left_Bipolar_Forceps: [77, 78, 79, 81, 86, 144, 157, 158, 159, 181, 188], Right_Vessel_Sealer: [77, 78, 79, 81, 86, 116, 118, 119, 157, 158, 159, 223]}
+    8: {Bipolar_Forceps_labels: [8, 10, 21], Left_Grasping_Retractor_labels: [171], Right_Grasping_Retractor_labels: [35, 69, 72, 77, 80, 83, 86, 89, 91, 94, 97, 107, 112, 116, 119, 124, 127, 131]}
+  annotation_partial:                  # the frames the partial-label rule finds, same form (sequence 8 frame 145: Monopolar_Curved_Scissors_labels 4,824 px between 139,040 and 127,669; frame 185: Bipolar_Forceps_labels 21,133 px between two identical 84,956-px labels)
+    2: {Left_Prograsp_Forceps_labels: [176]}
+    3: {Left_Large_Needle_Driver_labels: [133, 140], Right_Large_Needle_Driver_labels: [170, 215]}
+    4: {Large_Needle_Driver_Right_labels: [108]}
+    5: {Vessel_Sealer_labels: [39, 62]}
+    6: {Monopolar_Curved_Scissors_labels: [104], Prograsp_Forceps: [202, 213], Right_Large_Needle_Driver_labels: [160]}
+    7: {Left_Bipolar_Forceps: [126]}
+    8: {Bipolar_Forceps_labels: [66, 185], Monopolar_Curved_Scissors_labels: [145]}
+  skip_frames:                         # numeric colour check 2026-12-01 (adapter docstring): frames left by the two rules whose unlabelled instrument-like pixels exceed their neighbours' by >= one typical instrument of the sequence; skipped (a listed frame not on disk raises)
+    1: [139]
+    2: [85, 196]
+    3: [40, 43, 174]
+    4: [15]
+    5: [34, 100, 104, 105, 106, 138]
+    6: [33, 34, 101, 102]
+    7: [42, 106, 107, 122, 168, 169, 182]
+  type_mapping: "_downloads/instrument_type_mapping.json"   # the Data page's type_mapping.json (a plain file of the manual drop, never extracted)
+  type_values: {1: "Bipolar Forceps", 2: "Prograsp Forceps", 3: "Large Needle Driver", 4: "Vessel Sealer", 5: "Grasping Retractor",
+    6: "Monopolar Curved Scissors", 7: "Other"}   # = instrument_type_mapping.json (checked on every run)
+  expected_folders:                    # ground_truth/ instance folders per sequence (verified 2026-11-30; a missing or extra folder raises)
+    1: [Left_Prograsp_Forceps_labels, Maryland_Bipolar_Forceps_labels, Other_labels, Right_Prograsp_Forceps_labels]
+    2: [Left_Prograsp_Forceps_labels, Other_labels, Right_Prograsp_Forceps_labels]
+    3: [Left_Large_Needle_Driver_labels, Right_Large_Needle_Driver_labels]
+    4: [Large_Needle_Driver_Left_labels, Large_Needle_Driver_Right_labels, Prograsp_Forceps_labels]
+    5: [Bipolar_Forceps_labels, Grasping_Retractor_labels, Vessel_Sealer_labels]
+    6: [Left_Large_Needle_Driver_labels, Monopolar_Curved_Scissors_labels, Prograsp_Forceps, Right_Large_Needle_Driver_labels]
+    7: [Left_Bipolar_Forceps, Right_Vessel_Sealer]
+    8: [Bipolar_Forceps_labels, Left_Grasping_Retractor_labels, Monopolar_Curved_Scissors_labels, Right_Grasping_Retractor_labels]
+  folder_types: {Bipolar_Forceps_labels: "Bipolar Forceps", Left_Bipolar_Forceps: "Bipolar Forceps", Maryland_Bipolar_Forceps_labels: "Bipolar Forceps",
+    Left_Prograsp_Forceps_labels: "Prograsp Forceps", Right_Prograsp_Forceps_labels: "Prograsp Forceps", Prograsp_Forceps_labels: "Prograsp Forceps",
+    Prograsp_Forceps: "Prograsp Forceps", Left_Large_Needle_Driver_labels: "Large Needle Driver", Right_Large_Needle_Driver_labels: "Large Needle Driver",
+    Large_Needle_Driver_Left_labels: "Large Needle Driver", Large_Needle_Driver_Right_labels: "Large Needle Driver", Vessel_Sealer_labels: "Vessel Sealer",
+    Right_Vessel_Sealer: "Vessel Sealer", Grasping_Retractor_labels: "Grasping Retractor", Left_Grasping_Retractor_labels: "Grasping Retractor",
+    Right_Grasping_Retractor_labels: "Grasping Retractor", Monopolar_Curved_Scissors_labels: "Monopolar Curved Scissors", Other_labels: "Other"}   # folder name -> type native (both bipolar models -> Bipolar Forceps, as the organizers merged them)
+  sessions:                            # recording sessions = one stereo calibration (endovis2017_common.calibration_key: md5 of the 12 parameter values of camera_calibration.txt, which the releases write in a short and a long format, so a file md5 would split RIS 5 from RIS 3/8 and KBD 5 from RIS 4/KBD 14-15); the same map in endovis2017_ris_binary/_parts/_types and endovis2017_kbd (verified 2026-11-30: 9 distinct files, 7 calibrations; endovis2017_common.session_group)
+    session_6eb48740: {calibration: "6eb4874089e073fda1a6826c89b284af", ris: [1, 2], kbd: [1, 2]}
+    session_efa86076: {calibration: "efa86076619f588d680785da9ed69bf0", ris: [3, 5, 8]}
+    session_e9671019: {calibration: "e9671019fb6afafb2649f490d602b8a6", ris: [4], kbd: [5, 14, 15]}
+    session_cb9c4576: {calibration: "cb9c4576fe10e4aebb6ecd25778fe7b8", ris: [6]}
+    session_a111dda5: {calibration: "a111dda50629a91116e2f07ba3e94753", ris: [7]}
+    session_ba680929: {calibration: "ba680929145790690ac955524a9e11fa", kbd: [3, 4, 10, 11, 13]}
+    session_e4afdd17: {calibration: "e4afdd17d456b7fb2cac36fbfffd4561", kbd: [6, 7, 8, 9, 12]}
+  holdout_frac: 0                      # holdout policy: five recording sessions (small, overlap-prone: consecutive 2 Hz frames, sessions shared with endovis2017_kbd), so no MSV-ID holdout
+  jpeg_quality: 95                     # derived camera-window frames: JPEG q95 4:4:4 under _derived/frames_q95/ (shared by the three entries)
+  workers: 4                           # process pool: 4 workers + the parent (+ a forkserver under compact) within the 6-process cap of the shared node
+  layout: "instrument_dataset_<1-8>/left_frames/frame000-frame224.png (1920x1080 RGB) with ground_truth/<instance folder>/frame000-frame224.png
+    (one 1920x1080 label image per labelled object and frame: part values 10/20/30 for robotic instruments, 40 for 'Other'), camera_calibration.txt;
+    mappings.json at the root (Background 0, Shaft 10, Wrist 20, Claspers 30, Probe 40); right_frames/ never extracted. Verified 2026-11-30 on the
+    organizers' training archives (fetch_config endovis2017_ris.extract; adapter docstring)."
+  group_from: "recording session (sessions above): RIS 1-2 + KBD 1-2, RIS 3 + RIS 5 + RIS 8, RIS 4 + KBD 5 + KBD 14-15, RIS 6, RIS 7 (one stereo calibration each; frames of the linked RIS and KBD sequences show the same anatomy and instruments, and no frame is shared between them)"
+  layout_evidence: "Release on disk (2026-11-30): member lists of instrument_1_4_training.zip / instrument_5_8_training.zip / instrument_dataset_1.zip and the extracted tree; https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ (crop, mapping files, test = the 75 frames after each training sequence + 2 sequences) and .../Submission/ ('Other' = background); https://arxiv.org/abs/1902.06426 (first 225 of 300 frames of 8 sequences = training; instance-level label images, left eye only)."
+size_gb: 6.291                        # the two training archives (3,158,684,784 + 3,132,019,985 bytes); the FIXED zip (0.743 GB) repeats sequence 1
+notes: "BUILT 2026-11-30 from the organizers' training archives (instrument_1_4_training.zip, instrument_5_8_training.zip; the 'FIXED' instrument_dataset_1.zip is byte-identical to sequence 1 of the 1-4 archive, which already carries the organizers' correction of 2017-08-23) with their written permission (license.permission): 1,677 of 1,800 left frames (sequence 6 frame 001 is a byte copy of frame 000; 22 frames of sequences 5 and 7 hold under 1,000 px (min_area) of robotic instrument; since 2026-12-01, 100 more frames are skipped in all three RIS entries because their label set misses, or may miss, an instrument the neighbouring frames label: 60 by the gap rule, 16 by the partial-label rule and 24 by the numeric colour check, adapter docstring 'Annotation gaps', adapter_args annotation_gaps / annotation_partial / skip_frames), camera window 1280x1024, binary masks = union of the robotic instances, one box per instance, instance counts (adapter docstring). Sequence 1 is used: its labels line up with the instruments as well as those of sequences 2-8 (overlays over all 225 frames; temporal peak test; left instrument Maryland bipolar in frames 000-075 and Prograsp in 096-224, as labelled, matching the report's description of test frame 278 of dataset 1, which 'contained 2 Prograsp Forceps instruments and a drop in ultrasound probe'; adapter docstring). Re-checked 2026-12-01 by a second, independent method (adapter docstring): label contours sit on the image edges at zero shift (mean contour-gradient map over the 225 frames peaks at (0, 0) of a +-12 px search, as in sequences 2-8), 192 of the 210 frames with instrument motion peak at the labelled frame against its neighbours f-3 ... f+3 (66-93% in sequences 2-8), and zoomed crops show amber-insulated curved Maryland jaws in 000-075 and bare-metal fenestrated ProGrasp jaws in 096-224. Download record: source.download's manual ref is kept verbatim from the approved registration of 2026-11-28 so that the ledger approval stays valid (it feeds terms_hash). Its files text still lists instrument_5_8_training.zip and instrument_type_mapping.json as pending behind the MEGA quota; both were placed on 2026-11-29 00:57 through the same route (3,132,019,985 bytes, md5 090edb6fa3133dcf8a4f56d9693bf1b7; 181 bytes, md5 b471d351c7487f97d6719a9169f843f0; download_log.jsonl), and the md5 of all four files was recomputed on 2026-11-30 (fetch_config endovis2017_ris.extract). Bringing that text up to date changes terms_hash and needs a human re-approval of the three RIS rows. Recorded in pigs (porcine nephrectomy), not humans: specimen is sus scrofa. Labelled by Intuitive Surgical's segmentation team with VIAME polygons. The report notes the polygon tool 'did not allow holes', so masks can fill gaps between the jaws. Instrument parts and instrument types are registered separately (endovis2017_ris_parts, endovis2017_ris_types; same download_group). EndoVis 2018 Robotic Scene Segmentation is a different challenge (scene labels; registered separately as endovis2018_rss, holdout_frac 0): its sequences 5 and 14 were recorded under the calibrations of RIS 4 and RIS 1-2 (camera_calibration.txt values, 2026-11-30), see the cross-release check in endovis2017_kbd notes. endovis2017_kbd shares recording sessions with this release (RIS 1-2 with KBD 1-2, RIS 4 with KBD 5, 14 and 15) but no frame: no RIS frame is a copy or near-copy of a KBD frame or of a frame of another RIS sequence (1023-bit long DCT hash of data_engine.decontam.hashing on the camera window of all 1,800 + 1,500 left frames, 2026-11-30: no cross-sequence pair within 0.25, the closest cross-release pair at 0.40, while copies score <= 0.24 and consecutive frames of one sequence are 0.35 apart at the median); all four entries are grouped by session and hold no holdout, so no copy can straddle train and holdout (re-checked 2026-12-01 on 48 x 40 grey thumbnails of all 3,300 camera windows: the only exact decoded copy is sequence 6 frames 000/001, and the closest cross-release pairs are different scenes on inspection). Open question (2026-12-01): the EndoVis 2018 RSS official test sequences (not on disk) cannot be hashed against these frames; see endovis2017_kbd notes. Dedup against the reference sets before use (compliance section 4)."
