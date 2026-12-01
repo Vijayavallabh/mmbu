@@ -18,7 +18,10 @@ in frame order to at least adapter_args.min_gap frames apart (consecutive frames
 then per case to at most adapter_args.max_per_patient, evenly spaced over the case's videos in order. Each chosen frame
 is decoded once (sequential decode from frame 0, counting frames), resized to adapter_args.frame_size (LANCZOS) and
 written as JPEG q`jpeg_quality` 4:4:4 to <raw>/_derived/frames_<W>x<H>/<video>/<video>_f<frame:05d>.jpg (atomic
-rename). Videos are decoded by a process pool of at most 6 workers (the node is shared).
+rename). Videos are decoded in this process (adapter_args.workers 1) or by a process pool of at most 6 workers (the node
+is shared), forked while this process runs one Python thread and started from a forkserver otherwise (a child forked
+from a multi-threaded process can deadlock on a lock held at fork time; seen under pytest). Frames already on disk are
+never decoded again, so only the first run decodes.
 
 Boxes: CVAT pixel corners scaled to the written frame and clipped to it (core.clip_box; boxes may reach past the frame
 edge); one box per visible track. A box narrower or lower than adapter_args.min_side pixels after scaling would make the
@@ -31,8 +34,10 @@ trains, no MSV-ID items from this entry).
 """
 from __future__ import annotations
 
+import multiprocessing
 import os
 import re
+import threading
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter, defaultdict
@@ -164,6 +169,12 @@ def extract(job: tuple[str, dict[int, str], tuple[int, int], int]) -> dict:
     return res
 
 
+def mp_context():
+    """'fork' while this process runs one Python thread; 'forkserver' when other threads run (compact feeds records to
+    its own pool), because a child forked from a multi-threaded process can deadlock on a lock held at fork time."""
+    return multiprocessing.get_context("fork" if threading.active_count() == 1 else "forkserver")
+
+
 def iter_records(ctx: Context) -> Iterator[dict]:
     a = ctx.args
     natives = [lab["native"] for lab in ctx.entry["labels"]]
@@ -231,13 +242,17 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             for v, fs in sorted(picks.items())]
     todo = [j for j in jobs if any(not Path(p).exists() for p in j[1].values())]
     if todo:
-        with ProcessPoolExecutor(min(workers, len(todo))) as ex:
-            for res in ex.map(extract, todo):
-                ctx.stats["frames_written"] += res["written"]
-                ctx.stats["frames_not_decoded"] += res["not_decoded"]
-                if res["native_size"] and res["native_size"] != [native_w, native_h]:
-                    raise AdapterError(f"cystoscopy_videos: a video decodes at {res['native_size']}, "
-                                       f"not adapter_args.native_size {[native_w, native_h]}")
+        if workers > 1 and len(todo) > 1:
+            with ProcessPoolExecutor(min(workers, len(todo)), mp_context=mp_context()) as ex:
+                results = list(ex.map(extract, todo))
+        else:
+            results = [extract(job) for job in todo]
+        for res in results:
+            ctx.stats["frames_written"] += res["written"]
+            ctx.stats["frames_not_decoded"] += res["not_decoded"]
+            if res["native_size"] and res["native_size"] != [native_w, native_h]:
+                raise AdapterError(f"cystoscopy_videos: a video decodes at {res['native_size']}, "
+                                   f"not adapter_args.native_size {[native_w, native_h]}")
     for v, fs in sorted(picks.items()):
         case = VIDEO_RE.match(v).group(1)
         for f in sorted(fs):

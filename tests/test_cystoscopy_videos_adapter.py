@@ -124,13 +124,20 @@ def make_raw(tmp: Path, label: str = "tumor", clin_frames=(60, 30), beyond: bool
 def _entry(**args) -> dict:
     e = copy.deepcopy(ENTRY)
     e["adapter_args"].update({"expected_videos": 3, "native_size": [W, H], "frame_size": [W // 2, H // 2], "min_gap": 15,
-                              "max_per_patient": 120, "min_side": 1, "workers": 2, **args})
+                              "max_per_patient": 120, "min_side": 1, "workers": 1, **args})   # in-process decode under pytest
     return e
 
 
 def _run(raw: Path, **args):
     st = Counter()
     return list(iter_dataset(_entry(**args), raw, raw.parent / "work", st, source="raw")), st
+
+
+def test_pool_context_is_fork_only_while_single_threaded(monkeypatch):
+    monkeypatch.setattr(m.threading, "active_count", lambda: 1)
+    assert m.mp_context().get_start_method() == "fork"
+    monkeypatch.setattr(m.threading, "active_count", lambda: 3)
+    assert m.mp_context().get_start_method() == "forkserver"
 
 
 def test_readers(tmp_path):
