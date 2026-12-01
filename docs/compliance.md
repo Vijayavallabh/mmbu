@@ -86,6 +86,12 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   rule, its CERVIX sub-dataset's validation and test cases are excluded from `btcv_cervix_organs` wherever they are
   BTCV-Cervix training subjects. These cases are excluded from those entries by case id (`training_exclude`, ids derived
   from the split file); CTPelvic1K itself trains only on its official training split.
+  Added 2026-12-01 (user approval): the SARS-CoV-2 CT-scan dataset's official test images (`sars_cov2_ct_test`: the 496
+  images of the authors' test list imdsTest_SARS.mat, 250 COVID and 246 non-COVID slices, images only, copied from the
+  approved Kaggle release into a reference-only folder, hashed, then deleted). The authors split slices, not patients, so
+  the training list holds other slices of the test patients (173 of the 1,975 expected training images share a
+  near-duplicate cluster with a test image); matching training clusters are dropped, and `sars_cov2_ct` enters training
+  only after that dedup.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.

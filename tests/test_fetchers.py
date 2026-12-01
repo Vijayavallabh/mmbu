@@ -165,6 +165,50 @@ def test_kaggle_archive_sha256_reaches_the_download_log(tmp_path, monkeypatch):
     assert F.kaggle_archive_log("owner/slug/2", fetch) == {"bytes": 5, "sha256": None}
 
 
+def test_kaggle_marker_is_written_before_the_archive_is_deleted(tmp_path, monkeypatch):
+    """The .done marker, with the sha256 taken from the stream, is written before the extracted archive is deleted, so
+    a crash between the two steps keeps the hash; the next call finds the marker, removes the leftover archive and
+    fetches nothing."""
+    import hashlib
+    import pathlib
+    import pytest
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("COVID/Covid (1).png", b"png-1")
+    data, calls = buf.getvalue(), []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def opener(req, timeout=0):
+        calls.append(req.full_url)
+        return Resp(data)
+    marker, archive = tmp_path / "owner__slug.done", tmp_path / "owner__slug.zip"
+    at_unlink, orig = [], pathlib.Path.unlink
+
+    def crash(self, *a, **k):
+        if self == archive:
+            at_unlink.append(json.loads(marker.read_text()) if marker.exists() else None)
+            raise OSError("simulated crash before the archive is deleted")
+        return orig(self, *a, **k)
+    monkeypatch.setattr(pathlib.Path, "unlink", crash)
+    with pytest.raises(OSError, match="simulated crash"):
+        F.kaggle_fetch("owner/slug/2", tmp_path, token="KGAT_test", opener=opener)
+    sha = hashlib.sha256(data).hexdigest()
+    assert at_unlink and at_unlink[0] is not None                       # the marker existed when the deletion began
+    assert at_unlink[0]["sha256"] == sha and at_unlink[0]["bytes"] == len(data) and at_unlink[0]["members"] == 1
+    assert archive.exists() and (tmp_path / "COVID" / "Covid (1).png").exists()
+    assert not list(tmp_path.glob("*.part"))                            # the marker was written whole (no temp file)
+    monkeypatch.setattr(pathlib.Path, "unlink", orig)
+    assert F.kaggle_fetch("owner/slug/2", tmp_path, token="KGAT_test", opener=opener) == [tmp_path]
+    assert len(calls) == 1 and not archive.exists()                     # no second request; leftover archive removed
+    assert F.kaggle_archive_log("owner/slug/2", tmp_path)["sha256"] == sha
+
+
 def test_kaggle_without_token_is_a_human_action(tmp_path, monkeypatch):
     import copy
     from tests.test_download import GOOD, _approved

@@ -106,29 +106,36 @@ license:
   needs_human: "Re-approval needed (2026-12-01): the row is pending because two download refs were added, the authors'
     split lists on raw.githubusercontent.com (a new host); the licence terms are unchanged (tier B, CC BY-NC-SA 4.0,
     nc_hidden_only). The 2026-11-30 stamp had been written by the builder's own script, not by a person with
-    tools/stamp_ledger_rows.py. Until a person stamps the row nothing is downloaded or compacted; the cache of
-    2026-11-30 (2,479 records, 495 of them official test images) no longer matches the adapter configuration and is never
-    read (rebuild: adapter_args.status). (1) ShareAlike: as for the other NC-SA entries, the trained weights are released
-    under CC BY-NC-SA 4.0 (docs/compliance.md section 5); nothing from this record is redistributed. (2) Official split:
-    the authors' code repository publishes the preprint's 80/20 split (split.official). Only the 1,986-file training list
-    trains; the 496 test-list images are never read, and training images with the byte size of a test image are dropped
-    unread (Covid 134 is the byte copy of test image Covid 135). No patient id is published (120 patients, 60 infected),
-    so holdout_frac stays 0 (no MSV-ID items; holdout policy 2026-11-29) and images are grouped by near-duplicate
-    clusters (split.notes). (3) Decision for the user: the authors split slices, not patients (split.notes), so other
-    slices of the test patients stay on the training list. 173 of the 1,975 expected training images share a near-duplicate
-    cluster (long hash <= 0.28) with a test image, 131 of them by a direct link (nearest test image: 1 at <= 0.10, 19 at
+    tools/stamp_ledger_rows.py. Until a person stamps the row nothing is downloaded or compacted (run order: notes). The
+    cache of 2026-11-30 (2,479 records, 495 of them official test images), which no longer matched the adapter
+    configuration and was never read after the split was found, was deleted on 2026-12-01
+    (/home/prachh/work/mmbu/logs/sars_cov2_ct_stale_cache_deleted_2026-12-01.json). (1) ShareAlike: as for the other
+    NC-SA entries, the trained weights are released under CC BY-NC-SA 4.0 (docs/compliance.md section 5); nothing from
+    this record is redistributed. (2) Official split: the authors' code repository publishes the preprint's 80/20 split
+    (split.official). Only the 1,986-file training list trains; the 496 test-list images are never trained on (read only
+    for the reference set of (3)), and training images with the byte size of a test image are dropped unread (Covid 134
+    is the byte copy of test image Covid 135). No patient id is published (120 patients, 60 infected), so holdout_frac
+    stays 0 (no MSV-ID items; holdout policy 2026-11-29) and images are grouped by near-duplicate clusters (split.notes).
+    (3) Decided by the user on 2026-12-01: the authors split slices, not patients (split.notes), so other slices of the
+    test patients stay on the training list. 173 of the 1,975 expected training images share a near-duplicate cluster
+    (long hash <= 0.28) with a test image, 131 of them by a direct link (nearest test image: 1 at <= 0.10, 19 at
     0.10-0.20, 111 at 0.20-0.28), counted from the near-duplicate pairs of all 2,479 cached images (2026-11-30 build,
-    recomputed in the 2026-12-01 verification). They are official training material and train as listed; dropping their
-    clusters would need the test images hashed as a reference-only set, as for chile_ear_test (docs/compliance.md
-    section 4). (4) The authors' later Harvard Dataverse release (CC0 1.0, 4,173 scans of 210 patients from two Sao Paulo
-    hospitals, three classes) is a different record and is not covered by this approval (notes)."
+    recomputed in the 2026-12-01 verification). The user approved the reference-only set sars_cov2_ct_test: the 496
+    test-list images are copied from the release, hashed, then deleted, as for chile_ear_test, fpdb_test and
+    corn_pro_test (docs/compliance.md section 4), so that build_shards drops the training clusters that match them; the
+    entry keeps a training_hold until the set is installed. (4) The authors' later Harvard Dataverse release (CC0 1.0,
+    4,173 scans of 210 patients from two Sao Paulo hospitals, three classes) is a different record and is not covered by
+    this approval (notes)."
   permission: null
 split:
   official:
     train: "the authors' training datastore imdsTrain_SARS.mat: 1,986 files (1,002 COVID, 984 non-COVID; Non-Covid 151
       among them, absent from the Kaggle record)"
     test: "the authors' datastore imdsTest_SARS.mat: 496 files (250 COVID, 246 non-COVID), the preprint's 20% evaluation
-      split (its Table 1); never used"
+      split (its Table 1); never trained on. Reference set only (docs/compliance.md section 4, user approval 2026-12-01):
+      after the ledger stamp the 496 images are copied once into raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test/
+      (data_engine/fetch_lists/sars_cov2_ct_test_reference.py), hashed as the reference set sars_cov2_ct_test, then
+      deleted (run order: notes)"
   use: [train]
   group_key: patient_proxy
   notes: "The record holds only the two class folders, but the authors' code repository, which the Kaggle description and
@@ -184,13 +191,13 @@ adapter_args:
   status: "split lists added 2026-12-01; awaiting a person's stamp of the ledger row (pending since the new download refs).
     The 2026-11-30 build (Kaggle v2 through data_engine.download -> fetchers.kaggle_fetch, fetched twice that day with the
     same 2,481 files and bytes; cache of 2,479 records verified, raw files released) took the whole release as training
-    material, the 496 official test images included; that cache no longer matches this configuration
-    (compact_config_hash) and is never read. Rebuild after the stamp: move raw/sars_cov2_ct/RAW_RELEASED aside; run
-    data_engine.download sars_cov2_ct --force-released (the two split lists with their sha256, then Kaggle v2 again, whose
-    archive sha256 is now logged); adapters.check (numbers only: tier B) against expected_counts; write verified_counts
-    and this status (adapter_args enter the cache's config hash, so before compacting); compact sars_cov2_ct --force;
-    compact --verify sars_cov2_ct; release the raw files. Tests: tests/test_sars_cov2_ct_adapter.py and
-    tests/test_matlab_imds.py (synthetic releases and datastores)"
+    material, the 496 official test images included; that cache no longer matched this configuration
+    (compact_config_hash), was never read after 2026-12-01 and was deleted that day (record:
+    /home/prachh/work/mmbu/logs/sars_cov2_ct_stale_cache_deleted_2026-12-01.json). Rebuild after the stamp: the run order
+    in notes (download, adapters.check, the reference set sars_cov2_ct_test, compact). adapters.check is numbers only
+    (tier B) against expected_counts; write verified_counts and this status before compacting (adapter_args enter the
+    cache's config hash). Tests: tests/test_sars_cov2_ct_adapter.py, tests/test_matlab_imds.py and
+    tests/test_sars_cov2_ct_test_reference.py (synthetic releases and datastores)"
   root: "_fetch/kaggle"              # <raw>/sars_cov2_ct/_fetch/kaggle/{COVID,non-COVID}/ + the fetcher's .done marker
   folder_labels: {"COVID": "COVID", "non-COVID": "non-COVID"}   # class folder -> native; any other folder or file raises
   expected_numbers: {"COVID": [1, 1252, []], "non-COVID": [1, 1230, [151]]}   # [first, last, missing] per folder, from the Kaggle listing = files on disk
@@ -233,6 +240,14 @@ adapter_args:
     dominated by the liver, or dense consolidation), and the non-COVID slices are mostly mid-thoracic, so 'little aerated
     lung' is partly a COVID cue of the authors' selection, not an export artefact; no clean-up applied"
 size_gb: 0.242
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-12-01"
+  reason: "Official test patients (user decision 2026-12-01, license.needs_human (3)): the authors split slices, not
+    patients, so the training list holds other slices of the test-list images' patients. The user approved hashing the
+    496 test-list images as the reference-only set sars_cov2_ct_test (docs/compliance.md section 4), so that build_shards
+    drops the training near-duplicate groups that match them; sars_cov2_ct enters training only after that dedup. Lift
+    once sars_cov2_ct_test is installed (its npz in reference_hashes/ and its TEST_SPLIT_SETS entry) and the rebuilt
+    cache is verified (run order: notes)."
 notes: "2,482 chest CT slices (PNG) published by the authors from 120 patients of the Public Hospital of the Government
   Employees of Sao Paulo (HSPM), Brazil (preprint: 'hospitals of Sao Paulo'): 1,252 slices of 60 SARS-CoV-2 infected
   patients (32 male, 28 female) and 1,230 slices of 60 non-infected patients with other pulmonary diseases (30 male, 30
@@ -255,4 +270,17 @@ notes: "2,482 chest CT slices (PNG) published by the authors from 120 patients o
   OmniMedVQA name this dataset (candidates.csv), and GMAI-VL-5.5M holds 1,856 of its images (docs/gmai_vl_audit_2026-11-26.md):
   a widely reused set. The MMBU paper names no source datasets but says its discovery agent searched Kaggle; tier B, hence
   nc_hidden_only. Hash-dedup every image against the reference sets before use and drop the whole group on a hit
-  (docs/compliance.md section 4)."
+  (docs/compliance.md section 4). Run order once a person has stamped the ledger row (reference set sars_cov2_ct_test,
+  user approval 2026-12-01): (1) move raw/sars_cov2_ct/RAW_RELEASED aside; data_engine.download sars_cov2_ct
+  --force-released (the two split lists, then the Kaggle archive, whose sha256 is logged); (2) adapters.check
+  sars_cov2_ct against expected_counts (numbers only), then write verified_counts and adapter_args.status; (3) receive the
+  496 test-list images, reference-only: data_engine.fetch_lists.sars_cov2_ct_test_reference --list, then without flags;
+  (4) data_engine.decontam.stage_sars_cov2_ct_test build, check, overlap and sample (counts only); (5) delete the
+  copies by hand (literal paths), then sars_cov2_ct_test_reference --confirm-deleted and stage_sars_cov2_ct_test check;
+  (6) install reference_hashes_staging/sars_cov2_ct_test.npz into reference_hashes/, then the TEST_SPLIT_SETS entry
+  (stage_sars_cov2_ct_test entry, with the measured counts and the npz sha256 added to its comment); (7) data_engine.compact
+  sars_cov2_ct --force, then compact --verify sars_cov2_ct; (8) stage_sars_cov2_ct_test left (counts), lift training_hold,
+  release the raw files (data_engine.compact --release-raw sars_cov2_ct). Timing, as for corn_pro_test: build_shards
+  deduplicates against every npz in reference_hashes/, and the TEST_SPLIT_SETS entry makes the set required, after which
+  train.prepare_data refuses every shard folder whose manifest lacks it; so install the npz before the next full shard
+  build, or match the existing shard records against this set alone before adding the entry."

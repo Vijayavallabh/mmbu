@@ -1363,16 +1363,19 @@ def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | Non
     url = f"{KAGGLE_API}/datasets/download/{owner}/{slug}" + (f"?datasetVersionNumber={parts[2]}" if len(parts) == 3 else "")
     dest.mkdir(parents=True, exist_ok=True)
     marker = dest / f"{owner}__{slug}.done"
-    if marker.exists():
-        return [dest]
     out, tmp = dest / f"{owner}__{slug}.zip", dest / f"{owner}__{slug}.zip.part"
+    if marker.exists():
+        if out.exists():         # extracted and recorded, but a crash came before its deletion: finish that step
+            out.unlink()
+        return [dest]
     req = urllib.request.Request(url, headers={"User-Agent": "mmbu-data-engine"})
     req.add_unredirected_header("Authorization", f"Bearer {token}")
     import hashlib
     import time
     # The archive is hashed while it streams (sha256, as the http route logs its files; added 2026-12-01, earlier Kaggle
-    # fetches deleted it unhashed). It is deleted after extraction, so the hash, size and member count kept in the
-    # .done marker, which run_fetcher copies into download_log.jsonl (kaggle_archive_log), are its only record.
+    # fetches deleted it unhashed). After extraction the hash, size and member count are written to the .done marker
+    # (whole, through a temporary file) and only then is the archive deleted, so the marker, which run_fetcher copies
+    # into download_log.jsonl (kaggle_archive_log), keeps them even when a crash falls between the two steps.
     total, digest = 0, hashlib.sha256()
     with (opener or urllib.request.urlopen)(req, timeout=120) as r, open(tmp, "wb") as f:
         while True:
@@ -1388,10 +1391,12 @@ def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | Non
     counts: dict = {}
     if not extract(out, dest, counts=counts):
         raise FetchError(f"Kaggle download for {ref} is not an archive")
+    part = marker.with_name(marker.name + ".part")
+    part.write_text(json.dumps({"ref": ref, "file": out.name, "bytes": total, "sha256": digest.hexdigest(),
+                                "members": counts.get("members"), "archive_deleted": True,
+                                "time": time.strftime("%Y-%m-%dT%H:%M:%S")}))
+    part.replace(marker)         # the record first, then the deletion it reports
     out.unlink()
-    marker.write_text(json.dumps({"ref": ref, "file": out.name, "bytes": total, "sha256": digest.hexdigest(),
-                                  "members": counts.get("members"), "archive_deleted": True,
-                                  "time": time.strftime("%Y-%m-%dT%H:%M:%S")}))
     return [dest]
 
 
