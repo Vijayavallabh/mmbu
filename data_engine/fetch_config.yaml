@@ -2555,6 +2555,9 @@ aptos2019:
       # stays below that, and 2 workers send few requests into a block; the pacer still doubles the spacing (cap 8 s) once
       # per 429 event. Before 2026-12-01: 6 workers, 1.2 s
       min_interval: 7.0
+      # after a 429 event, stay quiet at least this long whatever Retry-After says (fetchers.KagglePacer.block_pause):
+      # retrying every 40 s kept the account blocked on 2026-12-01, 11 quiet minutes released it
+      block_pause: 900
 rimone_dl:
   # RIM-ONE DL (registry rimone_dl; ledger row PENDING the user's stamp, registration final 2026-12-01: data_engine.download
   # refuses until the row is approved). RIM-ONE_DL_images.zip (Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4) packs both

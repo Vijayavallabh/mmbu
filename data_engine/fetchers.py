@@ -1414,12 +1414,18 @@ class KagglePacer:
     429s of requests that were already in flight when the pause began (up to one per worker) only extend the pause, so
     six workers do not slow the rate 2**6-fold for one event (2026-11-30, APTOS 2019 with 6 workers: after one event the
     old per-429 doubling had taken 0.6 s to the 8 s cap, 11 files in 90 s). `events` records each event (seconds since
-    the pacer started, the wait, the new spacing) for the fetch record."""
+    the pacer started, the wait, the new spacing) for the fetch record.
+    `block_pause` (fetch_config competition_files.block_pause, seconds) is the least pause after a rate-limit EVENT,
+    whatever Retry-After says: on 2026-12-01 the team account stayed blocked for more than 20 minutes while requests
+    kept coming every Retry-After (40 s), and was released after 11 quiet minutes, so retrying at Retry-After can
+    prolong a block."""
 
-    def __init__(self, interval: float = 0.5, max_interval: float = 8.0, pause=None, clock=None):
+    def __init__(self, interval: float = 0.5, max_interval: float = 8.0, pause=None, clock=None,
+                 block_pause: float = 0.0):
         import threading
         import time
         self.interval, self.max_interval = float(interval), float(max_interval)
+        self.block_pause = float(block_pause or 0.0)
         self.pause, self.clock = pause or time.sleep, clock or time.monotonic
         self.lock, self.next_at, self.limited, self.paused_until = threading.Lock(), 0.0, 0, None
         self.start, self.events = self.clock(), []
@@ -1441,6 +1447,7 @@ class KagglePacer:
             self.limited += 1
             now = self.clock()
             if self.paused_until is None or now >= self.paused_until:      # a new event, not an in-flight straggler
+                wait = max(wait, self.block_pause)
                 self.interval = min(self.max_interval, max(self.interval * 2, 0.25))
                 self.events.append({"t": round(now - self.start, 1), "wait": wait, "interval": self.interval})
             self.paused_until = max(self.paused_until or now, now + wait)
@@ -1597,7 +1604,7 @@ def kaggle_competition_file(competition: str, name: str, size: int, out: Path, t
 def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes: float = 20e9, token: str | None = None,
                              opener=None, storage_opener=None, budget=None, attempts: int = 4, pause=None,
                              max_rate_limited: int = 40, max_failures: int = 20) -> list[Path]:
-    """fetch_config <group>.kaggle.competition_files {include, exclude, expect, workers, min_interval}: list the
+    """fetch_config <group>.kaggle.competition_files {include, exclude, expect, workers, min_interval, block_pause}: list the
     competition's files (kaggle_competition_files), select the allowed ones (kaggle_competition_select; nothing is
     requested when the selection differs from `expect`), then download each selected file on its own
     (kaggle_competition_file) into dest/<slug>/<name>, `workers` at a time (at most 6), the API requests of all workers
@@ -1612,7 +1619,8 @@ def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes:
     token = token or kaggle_token()
     if not token:
         raise FetchError(f"no Kaggle API token in {KAGGLE_TOKEN_FILE}")
-    pacer = KagglePacer(float(cfg.get("min_interval", 0.5)), pause=pause)
+    pacer = KagglePacer(float(cfg.get("min_interval", 0.5)), pause=pause,
+                        block_pause=float(cfg.get("block_pause") or 0.0))
     listing = kaggle_competition_files(competition, token, opener, pacer=pacer)
     sel = kaggle_competition_select(listing, cfg)
     total = sum(f["bytes"] for f in sel)
@@ -1679,6 +1687,7 @@ def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes:
         "names_sha256": hashlib.sha256("\n".join(names).encode()).hexdigest(), "listed_files": len(listing),
         "requested_this_run": len(todo), "rate_limit_waits_this_run": pacer.limited,
         "rate_limit_events_this_run": pacer.events, "min_interval": float(cfg.get("min_interval", 0.5)),
+        "block_pause": pacer.block_pause,
         "include": cfg.get("include"), "exclude": cfg.get("exclude"), "expect": cfg.get("expect"),
         "time": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1).encode())
     return [paths[f["name"]] for f in sel]

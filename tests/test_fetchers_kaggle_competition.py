@@ -182,6 +182,30 @@ def test_rate_limit_waits_as_told_and_slows_down(tmp_path):
     assert [e["t"] for e in q.events] == [0.0, 20.0, 40.0] and q.limited == 5
 
 
+def test_block_pause_keeps_quiet_after_a_rate_limit_event(tmp_path):
+    t = [0.0]
+    p = F.KagglePacer(7.0, pause=lambda s: None, clock=lambda: t[0], block_pause=900)
+    p.rate_limited("40")                                                # Retry-After 40, but 900 s of quiet
+    assert p.next_at >= 900.0 and p.events == [{"t": 0.0, "wait": 900.0, "interval": 8.0}]
+    for t[0] in (1.0, 2.0):                                             # in-flight stragglers: no new event, no reset
+        p.rate_limited("40")
+    assert len(p.events) == 1 and p.next_at >= 900.0 and p.limited == 3
+    t[0] = 901.0
+    p.rate_limited("40")                                                # a 429 after the quiet period: a new event
+    assert len(p.events) == 2 and p.next_at >= 1801.0
+    q = F.KagglePacer(7.0, pause=lambda s: None, clock=lambda: 0.0)     # default: Retry-After as before
+    q.rate_limited("40")
+    assert q.events[0]["wait"] == 40.0 and q.block_pause == 0.0
+    waits = []
+    k = RateLimited(n_download=1)
+    got = F.kaggle_competition_fetch(COMP, tmp_path, {**CFG, "min_interval": 0.1, "workers": 1, "block_pause": 600},
+                                     token="KGAT_test", opener=k.opener, storage_opener=k.storage_opener,
+                                     pause=waits.append)
+    assert len(got) == 3 and any(w >= 599 for w in waits)
+    done = json.loads((tmp_path / COMP / "_complete.json").read_text())
+    assert done["block_pause"] == 600.0 and done["rate_limit_events_this_run"][0]["wait"] == 600.0
+
+
 def test_failures_stop_the_run_early(tmp_path):
     files = {"train.csv": FILES["train.csv"], **{f"train_images/i{n:02d}.png": b"\x89PNG" + bytes([n]) * 50
                                                 for n in range(30)}}
