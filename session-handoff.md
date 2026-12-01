@@ -7,6 +7,19 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## GATE before any v9.1 shard or SFT build (2026-12-01 21:00)
+
+- OFFICIAL-SPLIT QUESTION OPEN: some datasets with a published official split also train images the split does not cover
+  (FracAtlas about 3,300 non-fractured images, about 85% of its training records; GastroVision 70; the audit workflow
+  mmbu-official-split-audit, wf_e3ff3008-a8f, finds all such entries). The 2026-10-19 rule (docs/compliance.md) says
+  'official TRAINING split only'. Do NOT build v9.1 until the user decides (strict exclusion, keep with disclosure and ask
+  the organizers, or exclude pending the answer) and the decision is applied to the registry.
+- Also before v9.1: rebuild the whole-image reference sets gmai_val / gmai_test with the raised Pillow limit (each lacks
+  one image today; lizard-run verifier), then the passX coverage round for corn_pro_test, sars_cov2_ct_test and the
+  rebuilt GMAI sets.
+- KD replicate done (19:40): kd_t3_08b_v9pre_s2 dev 0.2926, MSV 0.6966. Rule T3-data bars for a v9.1 0.8B: KD dev > 0.3066
+  and MSV >= 0.6819; SFT dev > 0.3057 and MSV >= 0.6709.
+
 ## State on 2026-12-01 16:30 (read this first; older sections below)
 
 - registry-v1 at c5bc1a7 (init 3,329 passed). Ledger: 426 approved, 2 pending (lizard: crop check running;
