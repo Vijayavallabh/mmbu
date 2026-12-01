@@ -1861,3 +1861,12 @@
 - 2026-12-01 09:50 TRACK 3 SIZE CHECK (rule T3-size, pre-registered 05:05): sft_t3_2b_v9 (Qwen3.5-2B, v9 data) dev base
   0.3138 (logs/dev_scores/sft_t3_2b_v9.json, 3,147 items); 0.3138 x 1.077 = 0.338 < best 0.8B 0.3010 x 1.185 = 0.357
   (bar 0.3311 not met). Track 3 stays on Qwen3.5-0.8B; docs/step1_form_draft.md notes the confirmation. GPUs 1,2,7 free.
+- 2026-12-01 11:20 SEED CHECK (X3): sft_t3_08b_v9pre_s2 dev base 0.2904 (seed 1: 0.3010) -> v9pre SFT mean 0.2957,
+  seed spread 1.06 points; v9 SFT mean 0.2873 (0.2862, 0.2884). The v9pre-over-v9 gap on dev is 0.84 points, inside the
+  v9pre seed spread; 0.3010 was a high draw. Rule T3-data bars for a v9.1 0.8B: SFT > 0.3057, KD > 0.3106 (single KD
+  seed, as registered), MSV official_v1cu_f not more than 1.0 point below the compared run. Track 3 candidate stays
+  kd_t3_08b_v9pre. GPUs 0, 1, 2, 7 free.
+- 2026-12-01 11:20 SECTION 6 FOLLOW-UP (user decisions): transcript images purged (5,319 payloads in 453 finished files,
+  verified; live sessions later), guard committed as a project hook (c558973), team note drafted, 106,483 rendered images
+  deleted from the old session scratchpad (its 9,132 array/volume/video files remain open). docs/compliance_incidents.md.
+
