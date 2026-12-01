@@ -1845,3 +1845,10 @@
     (alpha = 0.1 multipliers, MMBU_PLAN.md), i.e. the 2B must score more than 10.0% higher, and its MSV is not lower.
   - Test now on the idle GPUs: sft_t3_2b_v9 (Qwen3.5-2B, v9 data, 2 epochs, 2e-5, ZeRO-2, GPUs 1,2,7), the large-data
     regime v9.1 will be in. Bar: dev base > 1.100 x 0.3010 = 0.3311.
+- 2026-12-01 05:30 USER DECISIONS: skip PENGWIN and crossMoDA; UT-EndoMRI approved as tier B (D2-000..037 never used);
+  CholecInstanceSeg skipped; EVISAN completeness audit (complete frames only); EndoVis 2018 conservative holds kept;
+  SAGES CVS accepted; GynSurg redistribution_ok corrected to false (3 rows regenerated pending, tests updated);
+  fetal planes and organs: plane entry only (organ-mask entry training_hold); HtHB excludes the 157 HtK-test images;
+  OCTA-500 IDs 10001-10180 and 10301-10440 only. Round-4 doc section F. Combined stamp command offered for
+  ut_endomri_pelvic_organs, fetal_planes_organs_plane and the three GynSurg rows. Step-1 form (Dec 10, user's POC
+  account): Track 3 base waits for the 2B size check.

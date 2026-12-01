@@ -247,3 +247,6 @@ notes: "About 3,279 images of nine abdominal view planes from 215 patients in th
   wall_and_cord. The released version is counted at build. Adds fetal abdominal organ masks beyond fassd_fetal_abdomen (one
   plane). MMBU evidence: none in the MMBU paper; public since 2024-11-12, before the MMBU cutoff, hence possible_source.
   Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."
+training_hold:                       # build_shards and the data scripts refuse an entry with a hold
+  since: "2026-12-01"
+  reason: "User decision 2026-12-01: dropped. The batch-5 approval required expert-made organ masks; the paper's expert labels belong to an earlier, withdrawn version, the authors also applied a YOLO model, and the Zenodo record does not say how the released masks were made. Only the plane entry (fetal_planes_organs_plane) is used. Its ledger row stays pending and is never stamped."

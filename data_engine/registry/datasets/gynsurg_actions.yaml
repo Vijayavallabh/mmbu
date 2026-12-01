@@ -13,7 +13,7 @@ license:
   url: https://creativecommons.org/licenses/by-nc-nd/4.0/
   evidence: "https://arxiv.org/html/2506.11356v1 - Usage Notes: 'The datasets are licensed under CC BY-NC-ND.' (accessed 2026-10-03); http://ftp.itec.aau.at/datasets/GynSurge/ - 'The dataset is exclusively provided for scientific research purposes and as such cannot be used commercially or for any other purpose.' and 'ENID is licensed under Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0' (accessed 2026-10-03)"
   tier: C
-  redistribution_ok: true
+  redistribution_ok: false             # corrected 2026-12-01 (user decision): the data owner's written permission forbids redistribution
   derivatives_ok: false
   commercial_ok: false
   attribution: "Nasirihaghighi, Ghamsarian, Peschek, Munari, Husslein, Sznitman, Schoeffmann. GynSurg: A Comprehensive Gynecology Laparoscopic Surgery Dataset. arXiv:2506.11356 (2025)"

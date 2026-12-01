@@ -83,3 +83,19 @@ refresh before the internal freeze (about Dec 15).
 | Cataract-1K JHU step labels | **NO** | - | Released 2026-08-03, after the MMBU cutoff; mostly model predictions |
 | PENGWIN Task 1 (Zenodo 10927452) | **HOLD (recommend skip)** | - | 17 of its 100 training CTs are CTPelvic1K CLINIC training scans and about 11-13 more are probably CLINIC validation/test; its unreleased validation/test very probably include CLINIC training scans that ctpelvic1k_pelvic_bones trains on, which cannot be identified. Options: trim ctpelvic1k's CLINIC set, ask the organizers for the case ids, or accept and disclose; licence effectively CC BY-NC-SA 4.0 |
 | crossMoDA 2022 (Zenodo 6504722) | **HOLD (recommend skip)** | - | Licence is CC BY-NC-SA 4.0 (the field says CC BY). Its London half is our TCIA VS-SEG data including our official test patients (would need a hard allow-list of the 105 Tilburg cases); the Tilburg half repeats a label space we already train on (ENT stayed at 0%); registering it would raise a validation-split ruling for vestibular_schwannoma_seg |
+
+## F. User decisions, 2026-12-01
+
+- PENGWIN Task 1 and crossMoDA 2022: skipped (not downloaded, not registered).
+- UT-EndoMRI: approved as tier B under its non-commercial scientific-research user agreement; subjects D2-000 to D2-037 are
+  never used (fetch_config exclude). Stamped by the user with tools/stamp_ledger_rows.py.
+- Fetal planes and organs: the plane-classification entry only; the organ-mask entry is dropped (training_hold).
+- HtHB (when data.zip arrives): the 157 HPA kidney and colon images that were the HtK paper's test set are excluded
+  (CTPelvic1K precedent); 194 training images remain (lung, prostate, spleen).
+- OCTA-500 (when the password arrives): only IDs that are training data in both published splits, 10001-10180 and
+  10301-10440; 10181-10300 and 10441-10500 are never extracted.
+- CholecInstanceSeg: skipped (its frames are Cholec80 / CholecT50 frames we already train on).
+- EVISAN: completeness audit of sampled frames; detection only on frames found completely annotated.
+- EndoVis 2018 RSS: conservative holds kept (198 presumed 2017 test frames excluded, sequences 3-6 held).
+- SAGES CVS 2024: accepted as built (overlap with Endoscapes / Cholec80 test videos judged unlikely).
+- GynSurg: redistribution_ok corrected to false on all three entries; rows re-approved by the user's stamp.

@@ -284,12 +284,16 @@ def test_registry_entries_agree_with_the_module():
     assert sum(ANAT["adapter_args"]["verified_counts"]["records"].values()) == 725
 
 
-def test_ledger_rows_are_re_stamped():
+def test_ledger_rows_match_the_permission():
+    # 2026-12-01 (user decision): redistribution_ok corrected to false, as the written permission forbids redistribution;
+    # the rows then wait for the user's own stamp (tools/stamp_ledger_rows.py), so both states are valid here.
     for ds in ("gynsurg_anatomy", "gynsurg_instruments"):
         row = load_ledger()[ds]
-        assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-30"
-        assert "route change 2026-11-30" in row["notes"] and "licence and permission unchanged" in row["notes"]
-        assert_dataset_approved(ds)
+        assert row["redistribution_ok"] == "False"
+        assert "route change 2026-11-30" in row["notes"]
+        assert row["status"] in ("approved", "pending")
+        if row["status"] == "approved":
+            assert_dataset_approved(ds)
 
 
 # ---- real data (skipped when the release or its caches are not on disk) ------------------------------------------------------------
