@@ -420,3 +420,67 @@ def test_compare_tokens_reports_divergence_step_margin_and_removed_argmax(tmp_pa
     d = res["diverged"][0]
     assert d["step"] == 1 and d["a_token"] == 6 and d["b_token"] == 8 and d["a_token_removed"] is False
     assert d["a_margin"] == pytest.approx(1e-5) and res["removed_argmax_steps"] == 1        # token 9 is not kept
+
+
+# ------------------------------------------------------------------------------------- proof 6 request construction
+def _greedy_rows(tmp_path):
+    from PIL import Image
+    p = tmp_path / "img.png"
+    Image.new("L", (300, 200), 128).save(p)
+    gt = {"body_part": "chest", "medical_domain": "pulmonology", "modality": "x-ray", "specimen": "human"}
+    p1 = [{"id": "a", "question": "Which finding is shown?", "task": "classification | pneumonia", "image": str(p)}]
+    p2 = [{"id": "m", "question": "q", "metadata_gt": gt, "image": str(p)}]
+    return p1, p2, gt
+
+
+def _parts(conv):
+    content = conv[-1]["content"]
+    img = next(c["image_pil"] for c in content if c["type"] == "image_pil")
+    txt = next(c["text"] for c in content if c["type"] == "text")
+    return img, txt
+
+
+def test_greedy_requests_legacy_protocol_is_unchanged(tmp_path):
+    """--protocol legacy (the default) reproduces the rc0 identity runs: tags prompt + system, pad_to_512, 2,048 / 512
+    new tokens, max_model_len 16,384 / 8,192, Pass-2 fields in the item's own order."""
+    from eval import metadata_eval as me
+    from eval.harness_replica.prompts import build_messages
+    p1, p2, gt = _greedy_rows(tmp_path)
+    convs, spec = T.greedy_requests(p1, 1, "legacy")
+    img, txt = _parts(convs[0])
+    want = build_messages(p1[0]["question"], p1[0]["task"], container="tags", system=True)
+    assert convs[0][0] == want[0] and txt == want[-1]["content"] and img.size == (512, 512)
+    assert spec == {"max_model_len": 16384, "max_tokens": 2048, "chat_template_kwargs": None}
+    convs, spec = T.greedy_requests(p2, 2, "legacy")
+    img, txt = _parts(convs[0])
+    assert txt == me.OFFICIAL_PASS2.format(fields=me.official_fields(gt)) and img.size == (512, 512)
+    assert spec == {"max_model_len": 8192, "max_tokens": 512, "chat_template_kwargs": None}
+
+
+def test_greedy_requests_official_protocol_matches_run_official(tmp_path):
+    """--protocol official: what eval.harness_replica.run_official / package.dry_run send (original image, Pass-1
+    stand-in, Pass-2 fields in the brief's order), 4,096 new tokens, max_model_len 16,384, enable_thinking false."""
+    from eval.harness_replica.prompts import pass1_messages, pass2_messages
+    from eval.harness_replica.run_official import ordered_fields
+    p1, p2, gt = _greedy_rows(tmp_path)
+    convs, spec = T.greedy_requests(p1, 1, "official")
+    img, txt = _parts(convs[0])
+    want = pass1_messages(p1[0]["question"], p1[0]["task"])
+    assert convs[0][0] == want[0] and txt == want[-1]["content"] and img.size == (300, 200) and img.mode == "RGB"
+    assert spec == {"max_model_len": 16384, "max_tokens": 4096, "chat_template_kwargs": {"enable_thinking": False}}
+    convs, spec = T.greedy_requests(p2, 2, "official")
+    img, txt = _parts(convs[0])
+    assert len(convs[0]) == 1 and txt == pass2_messages(ordered_fields(gt))[-1]["content"] and img.size == (300, 200)
+    assert "for this example: modality, specimen, body part, medical domain" in txt
+    assert spec["max_tokens"] == 4096 and spec["max_model_len"] == 16384
+    with pytest.raises(ValueError):
+        T.greedy_requests(p1, 1, "other")
+
+
+def test_greedy_engine_args_follow_the_protocol():
+    """legacy keeps the envs/train workaround (triton GDN prefill); official uses vLLM's default kernel, as the
+    mmbu_eval.yaml settings do, unless a backend is named."""
+    assert T.greedy_engine_extra("legacy", None) == {"gdn_prefill_backend": "triton"}
+    assert T.greedy_engine_extra("official", None) == {}
+    assert T.greedy_engine_extra("official", "triton") == {"gdn_prefill_backend": "triton"}
+    assert T.greedy_engine_extra("legacy", "default") == {}
