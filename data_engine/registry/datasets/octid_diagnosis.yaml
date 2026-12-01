@@ -1,0 +1,206 @@
+# OCTID (Optical Coherence Tomography Image Database; TEEL, School of Optometry and Vision Science, University of
+# Waterloo; images from Sankara Nethralaya Eye Hospital, Chennai), label space: the diagnosis of each fovea-centred OCT
+# B-scan (normal, macular hole, AMD, central serous retinopathy, diabetic retinopathy). The manually delineated layer
+# boundaries of 25 further normal B-scans are octid_layers (download_group octid). Registered 2026-11-30 as family
+# retina_small on the user's 'approve all' of 2026-11-30 (candidates chosen from public-dev domain aggregates,
+# docs/compliance.md section 2 (e): ophthalmology is among the weakest domains). Primary sources only: the Borealis
+# Dataverse API (collection https://borealisdata.ca/api/dataverses/OCTID, its contents, and the native JSON of each
+# dataset: licence, version, files with sizes and md5), the Readme.txt of each dataset (read through the Dataverse access
+# API) and the database paper (Gholami et al., arXiv:1812.07056).
+id: octid_diagnosis
+name: "OCTID (Optical Coherence Tomography Image Database, University of Waterloo) - fovea-centred OCT B-scans: normal, macular hole, AMD, central serous retinopathy or diabetic retinopathy"
+version: "Borealis Dataverse collection OCTID, five datasets, each version 1.0 released 2018-12-19 (the only version):
+  Normal Retinal OCT images doi:10.5683/SP/WLW4ZT (206 JPEGs), Macular Hole Retinal OCT images doi:10.5683/SP/MBMQGD (102),
+  Age-related Macular Degeneration Retinal OCT images doi:10.5683/SP/YEM3RA (55), Central serous retinopathy retinal OCT
+  images doi:10.5683/SP/FVLZIL (102), Diabetic Retinopathy Retinal OCT Images doi:10.5683/SP/FLGZZE (107); each dataset also
+  holds Readme.txt and OCTID.pdf"
+mmbu_source_risk: possible_source
+source:
+  url: https://borealisdata.ca/dataverse/OCTID
+  paper: https://arxiv.org/abs/1812.07056
+  download_group: octid
+  download:
+    - method: http
+      ref: "https://borealisdata.ca/api/access/dataset/:persistentId/versions/1.0?persistentId=doi:10.5683/SP/WLW4ZT"
+      filename: NORMAL.zip
+      size_gb: 0.018
+      note: "Dataverse access API, all files of version 1.0 of 'Normal Retinal OCT images' as one zip built by the server
+        (Content-Disposition doi-10.5683-sp-wlw4zt_1.0.zip): 206 JPEGs NORMAL1-206.jpeg, Readme.txt, OCTID.pdf (208 files,
+        17,550,298 bytes; per-file sizes and md5 in the dataset's native JSON, read 2026-11-30). Open access, no login,
+        guestbook or terms dialog (fileAccessRequest false). Extracted into <raw>/octid/NORMAL/ (fetch_config
+        octid.extract.into_stem)."
+    - method: http
+      ref: "https://borealisdata.ca/api/access/dataset/:persistentId/versions/1.0?persistentId=doi:10.5683/SP/MBMQGD"
+      filename: MH.zip
+      size_gb: 0.008
+      note: "As NORMAL.zip, for 'Macular Hole Retinal OCT images': 102 JPEGs MH1-102.jpeg, Readme.txt, OCTID.pdf (104
+        files, 7,582,795 bytes)."
+    - method: http
+      ref: "https://borealisdata.ca/api/access/dataset/:persistentId/versions/1.0?persistentId=doi:10.5683/SP/YEM3RA"
+      filename: AMRD.zip
+      size_gb: 0.006
+      note: "As NORMAL.zip, for 'Age-related Macular Degeneration Retinal OCT images': 55 JPEGs AMRD1-55.jpeg, Readme.txt,
+        OCTID.pdf (57 files, 6,063,245 bytes)."
+    - method: http
+      ref: "https://borealisdata.ca/api/access/dataset/:persistentId/versions/1.0?persistentId=doi:10.5683/SP/FVLZIL"
+      filename: CSR.zip
+      size_gb: 0.009
+      note: "As NORMAL.zip, for 'Central serous retinopathy retinal OCT images': 102 JPEGs CSR1-102.jpeg, Readme.txt,
+        OCTID.pdf (104 files, 8,628,729 bytes)."
+    - method: http
+      ref: "https://borealisdata.ca/api/access/dataset/:persistentId/versions/1.0?persistentId=doi:10.5683/SP/FLGZZE"
+      filename: DR.zip
+      size_gb: 0.008
+      note: "As NORMAL.zip, for 'Diabetic Retinopathy Retinal OCT Images': 107 JPEGs DR1-107.jpeg, Readme.txt, OCTID.pdf
+        (109 files, 8,125,304 bytes)."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero, public domain dedication), the licence of each Borealis Dataverse dataset of the
+    OCTID collection; no conditions (the collection asks users to cite the database paper)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "Borealis Dataverse native API, read 2026-11-30, for each of doi:10.5683/SP/WLW4ZT, SP/MBMQGD, SP/YEM3RA,
+    SP/FVLZIL and SP/FLGZZE (https://borealisdata.ca/api/datasets/:persistentId/?persistentId=doi:...) - latestVersion
+    versionNumber 1, versionMinorNumber 0, versionState RELEASED, releaseTime 2018-12-19; license {'name': 'CC0 1.0', 'uri':
+    'http://creativecommons.org/publicdomain/zero/1.0', 'rightsIdentifier': 'CC0-1.0'}; no termsOfUse or termsOfAccess,
+    fileAccessRequest false, no restricted file. Collection https://borealisdata.ca/api/dataverses/OCTID - name 'Optical
+    Coherence Tomography Image Retinal Database', affiliation 'University of Waterloo', description 'An open source Optical
+    Coherence Tomography Image Database containing different retinal OCT images with different pathological conditions.
+    Please use the following citation if you use the database: Peyman Gholami, Priyanka Roy, Mohana Kuppuswamy
+    Parthasarathy, Vasudevan Lakshminarayanan, \"OCTID: Optical Coherence Tomography Image Database\", arXiv preprint
+    arXiv:1812.07056, (2018).' Each dataset's Readme.txt opens with 'Copyright(c) 2018 TTheoretical & Experimental
+    Epistemology Lab (TEEL), School of Optometry and Vision Science, University of Waterloo, 200 University Ave. West
+    Waterloo, ON, Canada N2L 3G1. All rights reserved.' and asks 'Please use the following citation if you use the
+    dataset' (see needs_human). Paper arXiv:1812.07056 - 'we describe a comprehensive open-access database'; 'The database is
+    available to the public at: http://doi.org/10.3886/E108503V1 and at https://dataverse.scholarsportal.info/dataverse/OCTID'
+    (the Scholars Portal Dataverse is now Borealis); 'The ultimate goal for creating this database was to facilitate public
+    access to OCT images in order to help researchers worldwide who want to develop computer-aided algorithms ... This is
+    also important for researchers in deep learning developing neural networks for automated classification of diseases'.
+    The images are the authors' own clinical scans ('captured using a Cirrus HD-OCT machine ... at Sankara Nethralaya (SN)
+    Eye Hospital, Chennai, India'), not collected from third parties. The openICPSR copy (doi:10.3886/E108503V1) is not
+    used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Gholami P, Roy P, Kuppuswamy Parthasarathy M, Lakshminarayanan V. OCTID: Optical Coherence Tomography Image
+    Database. arXiv:1812.07056 (2018); data: Borealis Dataverse collection OCTID (University of Waterloo),
+    doi:10.5683/SP/WLW4ZT, 10.5683/SP/MBMQGD, 10.5683/SP/YEM3RA, 10.5683/SP/FVLZIL, 10.5683/SP/FLGZZE (CC0 1.0)"
+  generator: null                    # labels = clinical diagnoses by retinal clinical experts at SN hospital (paper)
+  needs_human: "Advisory, not a block (CC0 1.0, tier A). Each dataset's Readme.txt carries a boilerplate notice
+    'Copyright(c) 2018 TTheoretical & Experimental Epistemology Lab (TEEL) ... All rights reserved.' next to a citation
+    request, while the same Dataverse datasets are published under CC0 1.0 (licence field, no custom terms of use) and the
+    paper calls the database open access. The explicit licence governs over the copyright line (the cbs_colocalization
+    precedent: a site 'All rights reserved' footer beside an explicit licence statement); the citation request is honoured
+    by the attribution. Confirm, or downgrade to tier C and ask the authors (contact: Vasudevan Lakshminarayanan,
+    University of Waterloo)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "No official split: the database is published as one Dataverse dataset per class, with no train/test partition
+    (paper, Database structure). One fovea-centred B-scan was selected from each volumetric scan (paper); no patient or eye
+    id is released (file names are <class><n>.jpeg), so the group is the image. holdout_frac is 0 (holdout policy of
+    2026-11-29: a small set without patient ids, where a hash holdout could hold out one eye of a patient whose other eye
+    trains): every record is train and MSV-ID takes nothing from OCTID."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the Dataverse dataset each JPEG belongs to (one dataset per diagnosis, e.g. 'Macular Hole Retinal OCT
+      images'), which is also the file-name prefix (NORMAL, MH, AMRD, CSR, DR); one label per image, the clinicians'
+      diagnosis (paper: 'image class labeling was done based on the diagnosis of retinal clinical experts at SN hospital')"
+labels:
+  - native: "NORMAL"
+    target: normal
+    renderings: [normal, normal retina]
+    synonyms: [healthy retina, NO]
+    field: "dataset doi:10.5683/SP/WLW4ZT, files NORMAL<n>.jpeg (adapter_args.classes)"
+    provenance: "Borealis doi:10.5683/SP/WLW4ZT title 'Normal Retinal OCT images', description 'Fovea-centered OCT images of
+      adult healthy retina'; Readme.txt 'This Data-set contains 206 fovea-centered OCT images of adult healthy retina.';
+      arXiv:1812.07056 ('The image classes include Normal (NO), ...')"
+  - native: "MH"
+    target: macular hole
+    renderings: [macular hole, MH]
+    synonyms: [full-thickness macular hole]
+    field: "dataset doi:10.5683/SP/MBMQGD, files MH<n>.jpeg (adapter_args.classes)"
+    provenance: "Borealis doi:10.5683/SP/MBMQGD title 'Macular Hole Retinal OCT images', description 'Fovea-centered OCT
+      images of adult retina diagnosed with Macular Hole'; Readme.txt 'This Data-set contains 102 fovea-centered OCT images
+      of adult retina diagnosed with Macular Hole.'; arXiv:1812.07056 ('Macular Hole (MH)')"
+  - native: "AMRD"
+    target: age-related macular degeneration
+    renderings: [age-related macular degeneration, AMD]
+    synonyms: [age related macular degeneration, AMRD]
+    field: "dataset doi:10.5683/SP/YEM3RA, files AMRD<n>.jpeg (adapter_args.classes)"
+    provenance: "Borealis doi:10.5683/SP/YEM3RA title 'Age-related Macular Degeneration Retinal OCT images', description
+      'Fovea-centered OCT images of adult retina diagnosed with Age-related Macular Degeneration'; Readme.txt 'This Data-set
+      contains 55 fovea-centered OCT images of adult retina diagnosed with Age-related Macular Degeneration.';
+      arXiv:1812.07056 ('Age-related Macular Degeneration (AMD)')"
+  - native: "CSR"
+    target: central serous retinopathy
+    renderings: [central serous retinopathy, CSR]
+    synonyms: [central serous chorioretinopathy, CSCR]
+    field: "dataset doi:10.5683/SP/FVLZIL, files CSR<n>.jpeg (adapter_args.classes)"
+    provenance: "Borealis doi:10.5683/SP/FVLZIL title 'Central serous retinopathy retinal OCT images', description
+      'Fovea-centered OCT images of adult retina diagnosed with central serous retinopathy'; Readme.txt 'This Data-set
+      contains 102 fovea-centered OCT images of adult retina diagnosed with central serous retinopathy.'; arXiv:1812.07056
+      ('Central Serous Retinopathy (CSR)')"
+  - native: "DR"
+    target: diabetic retinopathy
+    renderings: [diabetic retinopathy, DR]
+    synonyms: []
+    field: "dataset doi:10.5683/SP/FLGZZE, files DR<n>.jpeg (adapter_args.classes)"
+    provenance: "Borealis doi:10.5683/SP/FLGZZE title 'Diabetic Retinopathy Retinal OCT Images', description 'Fovea-centered
+      OCT images of adult retina diagnosed with diabetic retinopathy'; Readme.txt 'This Data-set contains 107 fovea-centered
+      OCT images of adult retina diagnosed with diabetic retinopathy.'; arXiv:1812.07056 ('Diabetic Retinopathy (DR)')"
+question:
+  options_name: "retinal condition"
+  context: "A cross-sectional optical coherence tomography B-scan of the human macula, centred on the fovea"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:1812.07056, Structure of the Database ('The images were from a raster scan protocol with a 2mm scan
+    length, containing 512x1024 pixels, captured using a Cirrus HD-OCT machine (Carl Zeiss Meditec, Inc., Dublin, CA) at
+    Sankara Nethralaya (SN) Eye Hospital, Chennai, India. In each volumetric scan, a fovea-centered image was selected by an
+    experienced clinical optometrist'; 'The images were then resized to a 500x750 pixel size') +
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/octid.py (module name = download_group), shared with octid_layers
+adapter_args:
+  mode: diagnosis
+  status: "VERIFIED 2026-11-30 (data_engine/adapters/custom/octid.py, tests/test_octid_adapter.py): the five class zips
+    downloaded through the ledger gate, every extracted file equal to its Dataverse size and md5 (plus the server's
+    MANIFEST.TXT); 572 records, all train (holdout_frac 0): NORMAL 206, MH 102, AMRD 55, CSR 102, DR 107; contact sheet
+    reviewed; no cross-entry duplicate (notes); compact cache verified (compact --verify ok, 572 of 572 records)"
+  verified_counts: {records: {train: 572}, NORMAL: 206, MH: 102, AMRD: 55, CSR: 102, DR: 107}   # adapters.check 2026-11-30
+  overlays: "Measured 2026-11-30 on all 572 JPEGs: every scan carries the Cirrus scan-orientation glyph burned in at the
+    lower left (a box with S / I / N / T and the scan-direction arrow, plus a digit), in every class, so it is no label
+    cue and stays. Frame size is a cue: 750 x 500 for NORMAL 202 / MH 102 / CSR 68 / DR 102 / AMRD 2, 879 x 586 for
+    NORMAL 4 / CSR 34 / DR 5 / AMRD 53 (same 3:2 aspect, the 879-wide frames are larger renderings of the same layout);
+    documented like DeepDRiD's frame-size cue, the raw files are used unchanged."
+  classes:                           # native -> folder under <raw>/octid/ (= the ref's file stem, fetch_config octid.extract.into_stem), file-name prefix and expected JPEG count (Dataverse file lists 2026-11-30); any other file name or count raises
+    NORMAL: {folder: NORMAL, prefix: NORMAL, expected: 206}
+    MH: {folder: MH, prefix: MH, expected: 102}
+    AMRD: {folder: AMRD, prefix: AMRD, expected: 55}
+    CSR: {folder: CSR, prefix: CSR, expected: 102}
+    DR: {folder: DR, prefix: DR, expected: 107}
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 0.048
+notes: "572 fovea-centred B-scans (JPEG, resized by the authors from 512 x 1024 to about 500 x 750) from Cirrus HD-OCT
+  raster scans at Sankara Nethralaya Eye Hospital, Chennai: NORMAL 206, MH 102, AMRD 55, CSR 102, DR 107 (Dataverse file
+  lists; the paper's Database structure counts 102 MH, 55 AMD, 107 DR and 206 NO and lists CSR among the classes). Each
+  disease set mixes less, medium and more severe stages in random order (paper). Cross-entry check (2026-11-30, scratch
+  analysis): every OCTID JPEG long-hashed against the 122,127 compact images of kermany2018_oct, octdl,
+  olives_oct_diagnosis, olives_irf and amd_sd (train and holdout): closest pair at normalized distance 0.301, medians
+  0.37-0.39, no pair within 0.25, so no copy of another entry's image. Within OCTID, 19 of the 25 scans of octid_layers
+  are exact copies (distance 0) of NORMAL scans here (e.g. NORMAL5 = '06 OS - Copy.jpeg', NORMAL177 / NORMAL178 = '69
+  OD' / '69 OS', the two eyes of one subject); both entries have holdout_frac 0, so no copy can sit in train for one and
+  holdout for the other (a future holdout must group each copy with its NORMAL original). MMBU-source evidence: public
+  since 2018-12-19, before the MMBU cutoff of 2026-06-04; listed in candidates.csv without a public-list hit; not named
+  in the MMBU paper; hence possible_source. Hash-dedup against the reference sets before use (docs/compliance.md
+  section 4). LEDGER (2026-12-01): the row is pending the user's stamp. Approvals became a human-only step on
+  2026-12-01, and an earlier agent's stamp of 2026-11-30, which was never committed, is withdrawn (see the ledger
+  notes). The raw files and the compact cache described in adapter_args.status were made under that stamp; build_shards
+  refuses the entry until the stamp. After the stamp, run compact --verify (or rebuild) before use."

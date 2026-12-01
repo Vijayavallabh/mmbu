@@ -2620,3 +2620,15 @@ palm:
     range_members: true
     range_workers: 2
     exclude: ["PALM/Validation", "PALM/Testing", "*/Validation/*", "*/Testing/*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+octid:
+  extract:
+    # OCTID (registry octid_diagnosis / octid_layers): six Borealis Dataverse datasets (CC0 1.0), each fetched as the zip
+    # the Dataverse access API builds of its version 1.0 (/api/access/dataset/:persistentId/versions/1.0). No official
+    # split exists (one dataset per class, plus the 25 delineated normal scans), so nothing is test material and no member
+    # is excluded. Each zip keeps its files at the root (images, Readme.txt, OCTID.pdf and the server's MANIFEST.TXT), so
+    # every archive goes to its own folder named after the ref's file name: NORMAL/, MH/, AMRD/, CSR/, DR/ and
+    # manual_segmentation/ (the folders the adapter's classes / folder args name). Downloaded 2026-11-30 through
+    # data_engine.download (zips of 17,422,182 / 7,516,220 / 6,009,584 / 8,557,865 / 8,056,129 / 3,713,888 bytes, sha256
+    # in download_log.jsonl, deleted after extraction); every extracted file equals its Dataverse size and md5 (634
+    # files, plus one MANIFEST.TXT per folder).
+    into_stem: true
