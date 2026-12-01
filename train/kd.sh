@@ -64,7 +64,7 @@ uv run --project envs/train --no-sync swift rlhf --rlhf_type gkd \
   --per_device_train_batch_size "$BATCH" --gradient_accumulation_steps 1 --num_train_epochs "$EPOCHS" --max_steps "$MAX_STEPS" \
   --norm_bbox none --add_non_thinking_prefix true \
   --logging_steps "${LOGGING_STEPS:-10}" --save_strategy steps --save_steps "$SAVE_STEPS" --save_total_limit 1 \
-  --report_to none --dataset_num_proc 16 --dataloader_num_workers 8 --seed 42 \
+  --report_to none --dataset_num_proc 16 --dataloader_num_workers 8 --seed "${SEED:-42}" \
   --output_dir "$OUT" "${@:9}" 2>&1 | tee "$LOG"
 # DeepSpeed bf16 saves linear_attn.A_log / norm.weight in BF16; recover their FP32 masters for package.export.
 LAST=$(ls -d "$OUT"/v*/checkpoint-* 2>/dev/null | sort -V | tail -1)
