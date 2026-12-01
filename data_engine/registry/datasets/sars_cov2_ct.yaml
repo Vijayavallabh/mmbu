@@ -1,0 +1,258 @@
+# SARS-CoV-2 CT-scan dataset (Soares, Angelov, Biaso, Higa Froes, Kanda Abe; medRxiv 2020.04.24.20078584), the authors' own
+# Kaggle record plameneduardo/sarscov2-ctscan-dataset. Label space: SARS-CoV-2 infection on a chest CT slice (COVID /
+# non-COVID). Written from primary sources only, accessed 2026-11-30:
+# - the Kaggle metadata API (anonymous metadata endpoints): datasets/view and datasets/metadata JSON, and the paginated
+#   datasets/list file listing (13 pages: names, byte counts and creation dates of all 2,481 files; no file content);
+# - the preprint medRxiv doi:10.1101/2020.04.24.20078584, version 3 (2020-05-14), read as its JATS XML
+#   (https://www.medrxiv.org/content/early/2020/05/14/2020.04.24.20078584.source.xml) and the bioRxiv/medRxiv details API
+#   (versions 1-3);
+# - the authors' later Harvard Dataverse record doi:10.7910/DVN/SZDUQX (Dataverse API; related release, not this entry's
+#   source; notes);
+# - data_engine/registry/candidates.csv (row sarscov2ctscandataset) and docs/gmai_vl_audit_2026-11-26.md.
+# Added 2026-12-01 (the independent verification found the authors' published split): the authors' code repository
+# github.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan, which the Kaggle description ('xDNN code is available at:
+# https://github.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan.') and the preprint ('xDNN code is available at ...') name,
+# read through the GitHub API (repository, commits, recursive tree of head commit 54548dec, 2020-05-12), and its two
+# MATLAB datastores imdsTrain_SARS.mat and imdsTest_SARS.mat, decoded for their file names and byte sizes
+# (data_engine/adapters/custom/matlab_imds.py; split.official).
+# Not registered before: the registry YAMLs and docs/license_ledger.csv were grepped for SARS-CoV-2, sarscov2, Soares and the
+# Kaggle slug (no match). Listed for the user on 2026-11-30 ('approve all' on the infectious-disease candidate list); the
+# 2026-11-30 ledger stamp was written by the builder's own script, and since 2026-12-01 the row is pending again (new
+# download refs: license.needs_human).
+id: sars_cov2_ct
+name: "SARS-CoV-2 CT-scan dataset (Soares et al. 2020, Sao Paulo): COVID-19 vs non-COVID chest CT slices"
+version: "Kaggle dataset 615374 'plameneduardo/sarscov2-ctscan-dataset', version 2 (versionNotes 'v1.1', created
+  2020-05-30T12:48:27Z; currentVersionNumber 2; version 1 'Initial release' 2020-04-22): 2,481 PNG files, 242,234,624 bytes
+  (datasets/view and datasets/list API, read 2026-11-30)"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://www.kaggle.com/datasets/plameneduardo/sarscov2-ctscan-dataset
+  paper: https://doi.org/10.1101/2020.04.24.20078584
+  download_group: sars_cov2_ct
+  download:
+    - method: kaggle
+      ref: plameneduardo/sarscov2-ctscan-dataset/2
+      size_gb: 0.242
+      note: "The authors' own record: the preprint names it as the dataset's home ('The proposed dataset is available
+        www.kaggle.com/plameneduardo/sarscov2-ctscan-dataset'); owner and creator 'PlamenEduardo' (Plamen Angelov and
+        Eduardo Soares, Lancaster University). Pinned to version 2 ('v1.1'), the current version. Kaggle API with the team
+        token (data_engine.fetchers.kaggle_fetch: one archive of the version, extracted to raw/sars_cov2_ct/_fetch/kaggle/;
+        a dataset needs no rules acceptance). Listing (2,481 files, 242,234,624 bytes, all created 2020-05-30): COVID/'Covid
+        (<n>).png' n = 1..1252 without gaps (1,252) and non-COVID/'Non-Covid (<n>).png' n = 1..1230 except 151 (1,229;
+        the description says 1,230), 28,710-214,711 bytes per file. The record holds no split folder or list; the
+        preprint's 80/20 split is published in the authors' code repository (the two refs below). Use only this
+        record: re-uploads and derived compilations (COVIDx CT and other aggregates) are not the publisher's host.
+        Download hashes: the two fetches of 2026-11-30 logged only {ref, method, items} (kaggle_fetch deleted the archive
+        unhashed; it records the archive's sha256 since 2026-12-01) and their raw files were released, so no archive hash
+        exists. What is known of the bytes that were built: raw_fingerprint [2482, 242234694] in the cache manifest = the
+        2,481 PNGs (242,234,624 bytes, the listing total) + the fetcher's 70-byte .done marker; every file's name and byte
+        size equalled the Kaggle listing (checked on disk 2026-11-30), and the listing's sizes equal the FileSizes of the
+        authors' two datastores (all 2,481 files, 2026-12-01). The rebuild's log will carry the archive's sha256."
+    - method: http
+      ref: https://raw.githubusercontent.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan/54548dec42274a633867cd2984307f6a4bd2dbe5/imdsTest_SARS.mat
+      size_gb: 0.00001
+      bytes: 6840
+      sha256: f0c3b25c11dbec1ee984ca9a0ee46cf92472a10b6e57ef0e1dffc2eb78d9170e
+      note: "The authors' test datastore: MATLAB R2019b ImageDatastore 'imdsTest' of the preprint's 20% split (496 files: 250
+        in their folder '1' = COVID, 246 in '0' = non-COVID), added 2020-04-22 (commit edc7b1eb) to the authors' code
+        repository github.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan and unchanged at the pinned head commit 54548dec
+        (2020-05-12); git blob a9a2d79c, 6,840 bytes. Read only for its file names and byte sizes
+        (adapter_args.split_datastores): every listed image is official test and is never read. The repository has no
+        licence file; nothing from it is trained on or redistributed. Its label vectors (YTrain_SARS.mat, YTest_SARS.mat)
+        and VGG16 feature files are not fetched."
+    - method: http
+      ref: https://raw.githubusercontent.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan/54548dec42274a633867cd2984307f6a4bd2dbe5/imdsTrain_SARS.mat
+      size_gb: 0.00002
+      bytes: 15764
+      sha256: b155af8acf9eafb74790c8dd070d07fea7e0bc1f53520933914f334abb692dd7
+      note: "The authors' training datastore 'imdsTrain' of the same split (1,986 files: 1,002 COVID, 984 non-COVID, among them
+        Non-Covid 151, absent from Kaggle version 2), added 2020-04-22 (commit 5d65beb4), unchanged at 54548dec; git blob
+        1e3bde48, 15,764 bytes. Read for its file names and byte sizes: the official training material, and with the test
+        list a check that the two lists partition all 2,482 published numbers."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), the licence the
+    authors set on their Kaggle record: sharing and adaptation for non-commercial purposes, with attribution, adapted
+    material under the same licence. The preprint carries its own Creative Commons notice, which covers the preprint
+    text, not the data (license.evidence)."
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "https://www.kaggle.com/api/v1/datasets/view/plameneduardo/sarscov2-ctscan-dataset (read 2026-11-30) -
+    licenseName 'CC BY-NC-SA 4.0', ownerName and creatorName 'PlamenEduardo', isPrivate false, title 'SARS-COV-2 Ct-Scan
+    Dataset', subtitle 'A large dataset of CT scans for SARS-CoV-2 (COVID-19) identification'; description: 'We build a
+    public available SARS-CoV-2 CT scan dataset, containing 1252 CT scans that are positive for SARS-CoV-2 infection
+    (COVID-19) and 1230 CT scans for patients non-infected by SARS-CoV-2, 2482 CT scans in total. These data have been
+    collected from real patients in hospitals from Sao Paulo, Brazil.' and 'Please cite: Soares, Eduardo, Angelov, Plamen,
+    Biaso, Sarah, Higa Froes, Michele, and Kanda Abe, Daniel. \"SARS-CoV-2 CT-scan dataset: A large dataset of real patients
+    CT scans for SARS-CoV-2 identification.\" medRxiv (2020).'; https://www.kaggle.com/api/v1/datasets/metadata/plameneduardo/sarscov2-ctscan-dataset
+    - licenses [{name: 'CC-BY-NC-SA-4.0'}], userSpecifiedSources 'Public Hospital of the Government Employees of Sao Paulo,
+    Brazil'. Preprint doi:10.1101/2020.04.24.20078584 v3 (JATS XML, read 2026-11-30): authors Eduardo Soares and Plamen
+    Angelov (Lancaster University, School of Computing and Communications) and Sarah Biaso, Michele Higa Froes and Daniel
+    Kanda Abe ('Public Hospital of the Government Employees of Sao Paulo (HSPM)'); 'E. S., S. B., M. H. F., and D. K. A.
+    collected the data.'; 'Ethical statement: All the data and experiments available in this research paper have been
+    approved by the Ethical Committee of the Public Hospital of the Government Employees of Sao Paulo (HSPM), Sao
+    Paulo/Brazil.'; author declaration 'All necessary patient/participant consent has been obtained and the appropriate
+    institutional forms have been archived.'; preprint notice 'This pre-print is available under a Creative Commons
+    License (Attribution-NonCommercial-NoDerivs 4.0 International), CC BY-NC-ND 4.0'. Chain of title: images collected at
+    the hospital by the authors (three of them hospital staff) under the hospital's ethics approval, released by the
+    authors themselves; no web-collected or third-party image is described."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Soares E, Angelov P, Biaso S, Higa Froes M, Kanda Abe D. SARS-CoV-2 CT-scan dataset: A large dataset of real
+    patients CT scans for SARS-CoV-2 identification. medRxiv 2020.04.24.20078584 (2020), doi:10.1101/2020.04.24.20078584;
+    dataset: SARS-COV-2 Ct-Scan Dataset, Kaggle (2020), https://www.kaggle.com/datasets/plameneduardo/sarscov2-ctscan-dataset
+    (CC BY-NC-SA 4.0)"
+  generator: null                    # human labels: each patient's SARS-CoV-2 status as recorded by the hospital (no model-generated text)
+  needs_human: "Re-approval needed (2026-12-01): the row is pending because two download refs were added, the authors'
+    split lists on raw.githubusercontent.com (a new host); the licence terms are unchanged (tier B, CC BY-NC-SA 4.0,
+    nc_hidden_only). The 2026-11-30 stamp had been written by the builder's own script, not by a person with
+    tools/stamp_ledger_rows.py. Until a person stamps the row nothing is downloaded or compacted; the cache of
+    2026-11-30 (2,479 records, 495 of them official test images) no longer matches the adapter configuration and is never
+    read (rebuild: adapter_args.status). (1) ShareAlike: as for the other NC-SA entries, the trained weights are released
+    under CC BY-NC-SA 4.0 (docs/compliance.md section 5); nothing from this record is redistributed. (2) Official split:
+    the authors' code repository publishes the preprint's 80/20 split (split.official). Only the 1,986-file training list
+    trains; the 496 test-list images are never read, and training images with the byte size of a test image are dropped
+    unread (Covid 134 is the byte copy of test image Covid 135). No patient id is published (120 patients, 60 infected),
+    so holdout_frac stays 0 (no MSV-ID items; holdout policy 2026-11-29) and images are grouped by near-duplicate
+    clusters (split.notes). (3) Decision for the user: the authors split slices, not patients (split.notes), so other
+    slices of the test patients stay on the training list. 173 of the 1,975 expected training images share a near-duplicate
+    cluster (long hash <= 0.28) with a test image, 131 of them by a direct link (nearest test image: 1 at <= 0.10, 19 at
+    0.10-0.20, 111 at 0.20-0.28), counted from the near-duplicate pairs of all 2,479 cached images (2026-11-30 build,
+    recomputed in the 2026-12-01 verification). They are official training material and train as listed; dropping their
+    clusters would need the test images hashed as a reference-only set, as for chile_ear_test (docs/compliance.md
+    section 4). (4) The authors' later Harvard Dataverse release (CC0 1.0, 4,173 scans of 210 patients from two Sao Paulo
+    hospitals, three classes) is a different record and is not covered by this approval (notes)."
+  permission: null
+split:
+  official:
+    train: "the authors' training datastore imdsTrain_SARS.mat: 1,986 files (1,002 COVID, 984 non-COVID; Non-Covid 151
+      among them, absent from the Kaggle record)"
+    test: "the authors' datastore imdsTest_SARS.mat: 496 files (250 COVID, 246 non-COVID), the preprint's 20% evaluation
+      split (its Table 1); never used"
+  use: [train]
+  group_key: patient_proxy
+  notes: "The record holds only the two class folders, but the authors' code repository, which the Kaggle description and
+    the preprint name, publishes the preprint's split ('We divided the dataset into 80% for training purposes and 20% for
+    validation purposes') as two MATLAB ImageDatastores (source.download) of their local folders '0' (non-COVID) and '1'
+    (COVID). The two lists partition all 2,482 published numbers (1,986 + 496, no file on both), and the byte size each
+    gives equals the Kaggle listing for all 2,481 files of version 2 (Non-Covid 151, on the training list, is 44,970 bytes
+    there). The 20% part is the authors' evaluation set (their variable imdsTest; the preprint's results), so it is
+    official test and never read (organizer clarification 2026-10-19: train only on the official training split). Until
+    2026-12-01 the entry wrongly assumed no split and built all 2,479 images as training material (no training mix lists
+    the entry; it was never merged). The split takes 20.0% of each class over slices, not patients (the preprint does not
+    say how it was drawn): the test numbers spread over the whole numbering (19-31 COVID and 15-32 non-COVID test slices
+    per tenth of it), and 242 of the 250 COVID and 236 of the 246 non-COVID test slices have a numbering neighbour (n - 1
+    or n + 1) on the training list, so the training list holds other slices of the test patients (license.needs_human
+    (3)). Covid 134 (training list) is a byte copy of test image Covid 135, so every training image with the byte size
+    of a test-list image is dropped unread (9 images; adapter docstring). No patient, study or series identifier is
+    released ('The detailed characteristic of each patient has been omitted by the hospitals due to ethical concerns'),
+    and file names are only 'Covid (<n>).png' / 'Non-Covid (<n>).png'. The numbering follows the patients' slice series:
+    in the Kaggle listing, consecutive numbers differ in byte size by a median 4.1% (COVID) and 6.0% (non-COVID), against
+    30.5% and 25.0% for random pairs of the same folder, but one patient can also recur at distant numbers (pixel check,
+    adapter docstring), so the numbering is not a reliable patient key. Group = near-duplicate cluster among the training
+    images (patient proxy, adapter_args.group_rule): byte copies and pairs at long-hash distance <= 0.28 joined by
+    union-find (expected: 1,711 clusters of 1 to 11 images). holdout_frac 0 (holdout policy 2026-11-29: small set, no
+    patient ids), so no image is held out and no holdout-overlap hunt is needed; the group is the unit the reference-set
+    dedup drops on a hit."
+tasks:
+  - {type: ungrounded_classification, label_source: "class folder of each image (COVID/, non-COVID/), which is also the file-name prefix ('Covid (1).png', 'Non-Covid (1).png'); one label per image, the patient's SARS-CoV-2 status as given by the hospital"}
+labels:
+  - {native: "COVID", target: "covid-19", renderings: ["COVID-19", "SARS-CoV-2 infection"], synonyms: ["COVID", "coronavirus disease 2019"], provenance: "Kaggle file listing https://www.kaggle.com/api/v1/datasets/list/plameneduardo/sarscov2-ctscan-dataset (read 2026-11-30): folder COVID/, files 'Covid (1).png' to 'Covid (1252).png' (1,252); Kaggle description '1252 CT scans that are positive for SARS-CoV-2 infection (COVID-19)'; https://doi.org/10.1101/2020.04.24.20078584 v3 (section 3 'Dataset Description': '1252 for patients infected by SARS-CoV-2'; Fig. 3: '60 patients infected by SARS-CoV-2, which 32 are male and 28 are female')"}
+  - {native: "non-COVID", target: "non-covid", renderings: ["non-COVID", "no SARS-CoV-2 infection"], synonyms: ["COVID-19 negative"], provenance: "Kaggle file listing (as above): folder non-COVID/, files 'Non-Covid (1).png' to 'Non-Covid (1230).png' without number 151 (1,229); Kaggle description '1230 CT scans for patients non-infected by SARS-CoV-2'; https://doi.org/10.1101/2020.04.24.20078584 v3 (section 1: '1230 CT scans of non-infected by SARS-CoV-2 patients, but that have other pulmonary diseases'; Fig. 3: '60 patients not infected by SARS-CoV-2, which 30 are male and 30 are female'). The other pulmonary diseases are not named, so the label states only the absence of SARS-CoV-2 infection"}
+question:
+  options_name: "diagnosis"
+  context: "An axial slice from a computed tomography scan of the human chest, showing the lungs"
+metadata:
+  medical_domain: [infectious disease, pulmonology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: lung
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://doi.org/10.1101/2020.04.24.20078584 v3 (abstract: 'Recent findings have observed imaging patterns on
+    computed tomography (CT) for patients infected by SARS-CoV-2. In this paper, we build a public available SARS-CoV-2 CT
+    scan dataset'; section 3: 'The proposed dataset is composed of 2482 CT scans images'; Fig. 4 'examples of CT scans for
+    patients infected and non infected by SARS-CoV-2'; 'Data was collected from hospitals of Sao Paulo, Brazil'). No
+    scanner, slice thickness, contrast or age range is reported, so 'conventional ct' (as ct_kidney_islam2022 and
+    lung_pet_ct_dx_histology) and specimen 'homo sapiens' without an age qualifier. Plane and lung field checked on the
+    images (adapter_args.content_checks). Domains: SARS-CoV-2 infection (infectious disease), lung findings (pulmonology),
+    CT reading (radiology). Vocabulary from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/sars_cov2_ct.py (+ matlab_imds.py): the authors' split lists, folder labels, numbering checks, near-duplicate groups
+adapter_args:
+  status: "split lists added 2026-12-01; awaiting a person's stamp of the ledger row (pending since the new download refs).
+    The 2026-11-30 build (Kaggle v2 through data_engine.download -> fetchers.kaggle_fetch, fetched twice that day with the
+    same 2,481 files and bytes; cache of 2,479 records verified, raw files released) took the whole release as training
+    material, the 496 official test images included; that cache no longer matches this configuration
+    (compact_config_hash) and is never read. Rebuild after the stamp: move raw/sars_cov2_ct/RAW_RELEASED aside; run
+    data_engine.download sars_cov2_ct --force-released (the two split lists with their sha256, then Kaggle v2 again, whose
+    archive sha256 is now logged); adapters.check (numbers only: tier B) against expected_counts; write verified_counts
+    and this status (adapter_args enter the cache's config hash, so before compacting); compact sars_cov2_ct --force;
+    compact --verify sars_cov2_ct; release the raw files. Tests: tests/test_sars_cov2_ct_adapter.py and
+    tests/test_matlab_imds.py (synthetic releases and datastores)"
+  root: "_fetch/kaggle"              # <raw>/sars_cov2_ct/_fetch/kaggle/{COVID,non-COVID}/ + the fetcher's .done marker
+  folder_labels: {"COVID": "COVID", "non-COVID": "non-COVID"}   # class folder -> native; any other folder or file raises
+  expected_numbers: {"COVID": [1, 1252, []], "non-COVID": [1, 1230, [151]]}   # [first, last, missing] per folder, from the Kaggle listing = files on disk
+  split_datastores: {train: "_downloads/imdsTrain_SARS.mat", test: "_downloads/imdsTest_SARS.mat"}   # the two http refs, as data_engine.download saves them
+  list_folders: {"0": "non-COVID", "1": "COVID"}   # the authors' class folders -> release folders; every file-name prefix agrees
+  expected_list_counts: {train: {"COVID": 1002, "non-COVID": 984}, test: {"COVID": 250, "non-COVID": 246}}   # decoded 2026-12-01
+  split: "official split from the authors' two datastores, decided before any image is read: test-list images are official
+    test and never read; training images with the byte size of a test-list image are dropped unread
+    (skip:size_twin_of_test); every other file on the training list is official train"
+  group_rule: "patient proxy: union-find over the byte copies and the pairs at 1023-bit long-hash distance <= near_dup_tiers
+    among the training images (data_engine.adapters.custom.near_dup_tiers.tiered_pairs, cached in
+    <raw>/_derived/near_dup_pairs.json); group = the smallest relpath of the cluster; a link across the two classes raises"
+  near_dup_tiers: [[0.28, null]]     # calibrated 2026-11-30 on all pairs (adapter docstring): pairs up to 0.28 are one patient's slices; no cross-class pair below 0.307
+  near_dup_thumb: 64
+  duplicates: "byte-identical files of the release (2026-11-30 check of all files): 'Covid (128)' = 'Covid (129)', both on
+    the training list, keeps the lower number (skip:duplicate_image); 'Covid (134)' = 'Covid (135)': 135 is a test image,
+    so 134 goes as its size twin; no copy crosses the classes"
+  holdout_frac: 0                    # holdout policy 2026-11-29 (memory rule): no patient ids, small set; the whole training list trains
+  holdout_namespace: null            # no other registry entry holds these patients (HSPM Sao Paulo; no other COVID CT entry is registered)
+  expected_counts: {records: 1975, "COVID": 995, "non-COVID": 980, skipped_split_test: 496, skip_size_twin_of_test: 9, skip_duplicate_image: 1, list_absent_on_disk: 1, groups: 1711, largest_group: 11, near_dup_pairs: 293}   # predicted 2026-12-01 from the decoded lists and the release's near-duplicate pairs; adapters.check confirms
+  verified_counts: null              # adapters.check after the rebuild (the 2026-11-30 counts, 2,479 records, covered the test images too)
+  content_checks: "done 2026-11-30 on the whole release, test-list images included (figures (d)-(g) cover all 2,479
+    records; scratchpad qa grids): 96 random images (48 per class), the 40 closest pairs and 36 samples of the 0.19-0.28
+    distance bands viewed, 40 cached images at 380 px (20 per class) and the adapters.check
+    contact sheet. (a) Every image is an axial chest CT slice in a lung window, cropped to the body; basal slices show the
+    upper abdomen with the lung bases. (b) No burned-in text, name, record number, date, arrow or measurement on any
+    viewed image. (c) Alpha is 255 on every RGBA
+    file, so flattening is lossless; the 5 COVID files whose channels differ do so by 1 grey level. (d) Image sizes are
+    alike in the two classes (median 346 x 257 COVID, 361 x 268 non-COVID), so size is no class cue; RGB files occur only
+    in COVID (411 kept), but the content is grey in both classes and rendering converts every image to RGB. (e)
+    Cross-class near-duplicates: none (closest cross-class pair at long-hash distance 0.307). (f) Shortcut probe
+    (kidney_us_stone precedent; 2 x 5-fold CV over the groups, balanced accuracy, on the rendered grey image): crop
+    geometry (width, height, aspect, area) 0.57-0.62 and background/border statistics 0.50-0.56, both together at most
+    0.68 (15-NN, which also matches same-patient fragments across folds), so the export leaves no strong class cue. The
+    whole-slice grey histogram reaches 0.81-0.93, but air (1st percentile 68 vs 66) and saturation (5.3% vs 5.6% of
+    pixels >= 250, medians) are alike in the two classes, so both were mostly exported with the same window; the
+    difference is lung density (median grey 199 vs 149). A few slices of both classes were exported with a narrower window
+    that turns all soft tissue white (over 25% of pixels saturated: 2.6% of COVID, 7.6% of non-COVID slices). (g) Slice
+    selection differs: 15.7% of COVID slices but 0.3% of non-COVID slices show less than 15% aerated lung (basal slices
+    dominated by the liver, or dense consolidation), and the non-COVID slices are mostly mid-thoracic, so 'little aerated
+    lung' is partly a COVID cue of the authors' selection, not an export artefact; no clean-up applied"
+size_gb: 0.242
+notes: "2,482 chest CT slices (PNG) published by the authors from 120 patients of the Public Hospital of the Government
+  Employees of Sao Paulo (HSPM), Brazil (preprint: 'hospitals of Sao Paulo'): 1,252 slices of 60 SARS-CoV-2 infected
+  patients (32 male, 28 female) and 1,230 slices of 60 non-infected patients with other pulmonary diseases (30 male, 30
+  female); version 2 of the Kaggle record holds 1,229 of them ('Non-Covid (151).png' is absent). The authors' code
+  repository publishes their 80/20 split of the 2,482 slices (1,986 training, 496 test; split.official); only the
+  training list trains. Labels are patient-level (every slice of a patient carries the patient's status), so a
+  non-COVID slice may show other lung disease and a COVID
+  slice may show little or no opacity. How infection was confirmed is not stated in the preprint (the later Dataverse
+  description says RT-PCR for its 80 infected patients). New images: not derived from another public dataset, and no
+  registry entry shares them. Cross-entry check (2026-11-30, on the rebuilt cache; the repo's long-hash links): every
+  record, in all 8 rotation/flip variants, against the 14,237 holdout records of the 42 other cached CT entries that hold
+  out records (44 cached CT entries in all); the closest pair is at distance 0.395 (0.401 without the variants), far above
+  this entry's same-patient links (<= 0.28), so no image of this entry sits in another entry's holdout. Related release
+  (not this entry): the authors' Harvard Dataverse record doi:10.7910/DVN/SZDUQX,
+  'A large dataset of real patients CT scans for COVID-19 identification' (version 1, 2020-06-19, licence CC0 1.0 on the
+  record; one file covid_ctscan.zip, 425,113,141 bytes, md5 a0e34cc70093445710d9ce3b470813e2): 4,173 scans of 210 patients
+  (80 infected) from HSPM and the Metropolitan Hospital of Lapa, in three classes (healthy, SARS-CoV-2, other pulmonary
+  diseases); the record cites this entry's medRxiv preprint as its publication. It probably contains these images and would
+  add patient grouping and a third class, but it needs its own registry entry and approval. Public lists: Med-MAT and
+  OmniMedVQA name this dataset (candidates.csv), and GMAI-VL-5.5M holds 1,856 of its images (docs/gmai_vl_audit_2026-11-26.md):
+  a widely reused set. The MMBU paper names no source datasets but says its discovery agent searched Kaggle; tier B, hence
+  nc_hidden_only. Hash-dedup every image against the reference sets before use and drop the whole group on a hit
+  (docs/compliance.md section 4)."

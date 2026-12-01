@@ -115,6 +115,56 @@ def test_kaggle_dataset_fetch_token_handling_and_resume(tmp_path):
         F.kaggle_fetch("competitions/rsna-2024-lumbar", tmp_path, token="KGAT_test", opener=opener)
 
 
+def test_kaggle_archive_sha256_reaches_the_download_log(tmp_path, monkeypatch):
+    """The archive is hashed while it streams (2026-12-01): sha256, bytes and member count go into the .done marker
+    before the archive is deleted, and the ledger-gated download writes them into download_log.jsonl."""
+    import copy
+    import hashlib
+    import urllib.request
+    import data_engine.download as DL
+    from tests.test_download import GOOD, _approved
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("COVID/Covid (1).png", b"png-1")
+        z.writestr("non-COVID/Non-Covid (1).png", b"png-2")
+    data, calls = buf.getvalue(), []
+
+    class Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    def urlopen(req, timeout=0):
+        calls.append(req.full_url)
+        return Resp(data)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(F, "kaggle_token", lambda: "KGAT_test")
+    monkeypatch.setattr(F, "load_config", lambda: {})
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    e = copy.deepcopy(GOOD)
+    e["source"]["url"] = "https://www.kaggle.com/datasets/owner/slug"          # the host the Kaggle route is gated on
+    e["source"]["download"] = [{"method": "kaggle", "ref": "owner/slug/2", "size_gb": 0.001}]
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    want = {"file": "owner__slug.zip", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "members": 2,
+            "archive_deleted": True}
+    assert calls == ["https://www.kaggle.com/api/v1/datasets/download/owner/slug?datasetVersionNumber=2"]
+    rec = log["files"][0]
+    assert {k: rec.get(k) for k in want} == want and rec["method"] == "kaggle" and rec["time"]
+    fetch = tmp_path / e["id"] / "_fetch" / "kaggle"
+    assert (fetch / "COVID" / "Covid (1).png").read_bytes() == b"png-1" and not list(fetch.glob("*.zip"))
+    logged = json.loads((tmp_path / e["id"] / "download_log.jsonl").read_text().splitlines()[-1])
+    assert logged["files"][0]["sha256"] == want["sha256"]
+    # a refetch run finds the marker: no request, and the log repeats the hash recorded when the archive was fetched
+    (tmp_path / e["id"] / "download_log.jsonl").unlink()
+    log2 = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    assert len(calls) == 1 and log2["files"][0]["sha256"] == want["sha256"]
+    # a marker from before 2026-12-01 holds no hash: logged as None, never guessed
+    (fetch / "owner__slug.done").write_text(json.dumps({"ref": "owner/slug/2", "bytes": 5}))
+    assert F.kaggle_archive_log("owner/slug/2", fetch) == {"bytes": 5, "sha256": None}
+
+
 def test_kaggle_without_token_is_a_human_action(tmp_path, monkeypatch):
     import copy
     from tests.test_download import GOOD, _approved

@@ -1371,7 +1371,12 @@ def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | Non
     out, tmp = dest / f"{owner}__{slug}.zip", dest / f"{owner}__{slug}.zip.part"
     req = urllib.request.Request(url, headers={"User-Agent": "mmbu-data-engine"})
     req.add_unredirected_header("Authorization", f"Bearer {token}")
-    total = 0
+    import hashlib
+    import time
+    # The archive is hashed while it streams (sha256, as the http route logs its files; added 2026-12-01, earlier Kaggle
+    # fetches deleted it unhashed). It is deleted after extraction, so the hash, size and member count kept in the
+    # .done marker, which run_fetcher copies into download_log.jsonl (kaggle_archive_log), are its only record.
+    total, digest = 0, hashlib.sha256()
     with (opener or urllib.request.urlopen)(req, timeout=120) as r, open(tmp, "wb") as f:
         while True:
             chunk = r.read(1 << 22)
@@ -1380,12 +1385,16 @@ def kaggle_fetch(ref: str, dest: Path, max_bytes: float = 20e9, token: str | Non
             total += len(chunk)
             if total > max_bytes:
                 raise FetchError(f"Kaggle dataset {ref} exceeds its byte cap ({max_bytes / 1e9:.1f} GB)")
+            digest.update(chunk)
             f.write(chunk)
     tmp.rename(out)
-    if not extract(out, dest):
+    counts: dict = {}
+    if not extract(out, dest, counts=counts):
         raise FetchError(f"Kaggle download for {ref} is not an archive")
     out.unlink()
-    marker.write_text(json.dumps({"ref": ref, "bytes": total}))
+    marker.write_text(json.dumps({"ref": ref, "file": out.name, "bytes": total, "sha256": digest.hexdigest(),
+                                  "members": counts.get("members"), "archive_deleted": True,
+                                  "time": time.strftime("%Y-%m-%dT%H:%M:%S")}))
     return [dest]
 
 
@@ -1799,10 +1808,25 @@ def idc_fetch(group_dir: Path, dest: Path, cfg: dict, budget=None, get=_get, cur
     return got
 
 
+def kaggle_archive_log(ref: str, dest: Path) -> dict:
+    """What kaggle_fetch recorded about a dataset's archive (file, bytes, sha256, members, archive_deleted, time), read
+    from its <owner>__<slug>.done marker for download_log.jsonl. A marker written before 2026-12-01 holds no hash:
+    sha256 is then None, never guessed."""
+    owner, slug = ref.strip("/").split("/")[:2]
+    try:
+        m = json.loads((dest / f"{owner}__{slug}.done").read_text())
+    except (OSError, ValueError):
+        return {}
+    rec = {k: m[k] for k in ("file", "bytes", "sha256", "members", "archive_deleted", "time") if k in m}
+    rec.setdefault("sha256", None)
+    return rec
+
+
 def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, budget=None) -> dict:
     """`budget(gb)` raises when gb more would not fit; TCIA charges only the series not yet on disk."""
     cfg = (load_config().get(group) or {}).get(method) or {}
     cap = max(2.0, size_gb * 1.5) * 1e9
+    extra: dict = {}
     if method == "osf":
         files = osf_fetch(ref, dest, include=cfg.get("include"), max_bytes=cap)
     elif method == "s3":
@@ -1824,6 +1848,7 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
                              exclude=cfg.get("exclude"))
     elif method == "kaggle":
         files = kaggle_fetch(ref, dest, max_bytes=cap)
+        extra = kaggle_archive_log(ref, dest)            # the archive's sha256 and bytes, hashed before its deletion
     elif method == "aspera":
         files = aspera_fetch(ref, dest, cfg.get("include"), cfg.get("exclude"), max_bytes=cap, roots=cfg.get("roots"),
                              receive_dirs=cfg.get("receive_dirs"))
@@ -1841,4 +1866,4 @@ def run_fetcher(method: str, ref: str, group: str, dest: Path, size_gb: float, b
         files = idc_fetch(dest.parent.parent, dest, cfg, budget)
     else:
         raise FetchError(f"no fetcher for method {method!r}")
-    return {"ref": ref, "method": method, "items": len(files)}
+    return {"ref": ref, "method": method, "items": len(files), **extra}
