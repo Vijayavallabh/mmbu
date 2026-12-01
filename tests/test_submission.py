@@ -553,3 +553,13 @@ def test_markdown_other_files_line_stays_short_for_a_trimmed_vocabulary(tmp_path
     assert "`vocab.json` rebuilt for the reduced vocabulary" in line and "`merges.txt` rebuilt" in line
     assert "`tokenizer_config.json` differs in 20 top-level keys" in line and len(line) < 400
     assert max(len(x) for x in md.splitlines()) < 4000
+
+
+def test_runner_line_names_a_memory_fraction_set_by_the_dry_run(tmp_path):
+    run = _dry(engine_args={"gpu_memory_utilization": 0.5}, engine_memory={"gpu_memory_utilization": 0.5})
+    S.build(_export(tmp_path / "e"), tmp_path / "s", base="b", runtime=run)
+    runner = _section((tmp_path / "s" / "MMBU_EVAL.md").read_text(), "Runner and versions tested")
+    assert "vLLM's default engine arguments otherwise except `gpu_memory_utilization=0.5`" in runner
+    S.build(_export(tmp_path / "e2"), tmp_path / "s2", base="b", runtime=_dry())
+    runner = _section((tmp_path / "s2" / "MMBU_EVAL.md").read_text(), "Runner and versions tested")
+    assert "default engine arguments otherwise;" in runner and "except" not in runner

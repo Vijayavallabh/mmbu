@@ -226,3 +226,12 @@ def test_build_needs_the_base_licence_and_prefers_the_base_snapshot(tmp_path):
     assert (tmp_path / "s2" / "LICENSE.base-model").read_text() == "Apache License from the base snapshot"
     md = (tmp_path / "s2" / "MMBU_EVAL.md").read_text()
     assert "byte-identical to the base repository's `LICENSE`" in md and "`LICENSE` (this model's licence" in md
+
+
+def test_card_states_the_non_commercial_reason_only_with_tier_b_data(tmp_path):
+    rows = [("ds_by", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "A")]
+    inv, led = _tables(tmp_path / "t", rows)
+    meta = _meta(tmp_path / "m.meta.jsonl", {"ds_by": 2})
+    S.build(_export(tmp_path / "e"), tmp_path / "s", base="b", card={"meta": [meta], "inventory": inv, "ledger": led})
+    card = (tmp_path / "s" / "README.md").read_text()
+    assert "Why non-commercial" not in card and "ShareAlike:" not in card and "tier A (" in card

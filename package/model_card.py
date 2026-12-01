@@ -186,8 +186,9 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
         return "\n".join(lines) + "\n"
     tiers = "; ".join(f"tier {t} ({TIERS[t]}): {n} datasets" for t, n in disc["by_tier"].items())
     fams = ", ".join(f"{f} {n}" for f, n in disc["by_family"].items())
-    lines.append("- Why non-commercial: part of the training data is licensed for non-commercial use only (tier B "
-                 "below), so the model is too.")
+    if disc["by_tier"].get("B"):
+        lines.append("- Why non-commercial: part of the training data is licensed for non-commercial use only (tier B "
+                     "below), so the model is too.")
     if disc["sharealike_only"]:
         lines.append("- ShareAlike: datasets licensed CC BY-SA (" + ", ".join(f"`{d}`" for d in disc["sharealike_only"])
                      + ") were used for training. If model weights were considered adapted material of those "

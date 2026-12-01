@@ -507,10 +507,12 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
             f"`{k}={x}`" + (f" ({ENV_NOTES[k]})" if k in ENV_NOTES else "") for k, x in env.items())) if env else ""
         dev_text = ("; deviations from the yaml settings: " + "; ".join(runtime["deviations"])
                     if runtime.get("deviations") else "")
+        mem = (runtime.get("engine_args") or {}).get("gpu_memory_utilization")
+        mem_text = f" except `gpu_memory_utilization={mem}`" if mem is not None else ""
         lines.append(f"- Runner: vLLM {v.get('vllm', '?')} (transformers {v.get('transformers', '?')}, torch "
                      f"{v.get('torch', '?')}) on 1x {runtime.get('gpu', '?')}, fully offline (`HF_HUB_OFFLINE=1`, "
                      "`TRANSFORMERS_OFFLINE=1`), with exactly the settings in `mmbu_eval.yaml` and vLLM's default engine "
-                     f"arguments otherwise{dev_text}{env_text}.")
+                     f"arguments otherwise{mem_text}{dev_text}{env_text}.")
     else:
         lines.append(f"- Runner: `{yaml_cfg['runner']}` with the settings in `mmbu_eval.yaml`. TODO: versions tested.")
     lines += [f"- {x}" for x in (runtime or {}).get("runner_notes", [])]
