@@ -8,6 +8,7 @@ prompt, and the published Pass-2 prompt naming the fields in the brief's order. 
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from PIL import Image
@@ -183,3 +184,35 @@ def test_engine_memory_settings_reads_the_resolved_fraction():
     llm030 = NS(llm_engine=NS(vllm_config=NS(cache_config=NS(gpu_memory_utilization=0.92))))
     assert D.engine_memory_settings(llm030) == {"gpu_memory_utilization": 0.92, "extensible_kv_cache": None}
     assert D.engine_memory_settings(NS()) == {}
+
+
+TIMING = {"pass1_s_per_request_batched": 0.0051, "pass2_s_per_request_batched": 0.0069,
+          "pass1_s_per_request_sequential": 0.095, "pass2_s_per_request_sequential": 0.181}
+MEM = {"before": 0, "peak": 76667, "peak_minus_before": 76667, "own_processes_peak": 76650, "other_processes_peak": 0}
+
+
+def test_resources_record_the_fraction_the_engine_resolved_and_count_requests():
+    r = D.resources_summary(1459540288, MEM, {"gpu_memory_utilization": 0.92}, None, 1000, 600, TIMING)
+    assert (r["gpu_memory_utilization"], r["gpu_memory_utilization_set_by"]) == (0.92, "vLLM default")
+    assert r["n_requests"] == 1600 and (r["n_pass1_requests"], r["n_pass2_requests"]) == (1000, 600)
+    assert "n_questions" not in r
+    assert (r["s_per_q_batched"], r["s_per_q_sequential"]) == (0.012, 0.276)       # one Pass-1 + one Pass-2 request
+    assert (r["weights_gib"], r["peak_gib"], r["own_processes_peak_gib"]) == (1.36, 74.9, 74.9)
+    r = D.resources_summary(1, MEM, {"gpu_memory_utilization": 0.2}, 0.2, 50, 50, TIMING)
+    assert (r["gpu_memory_utilization"], r["gpu_memory_utilization_set_by"]) == (0.2, "--gpu-mem")
+    r = D.resources_summary(1, MEM, {}, None, 1, 1, TIMING)                         # engine settings not readable
+    assert r["gpu_memory_utilization"] is None and r["gpu_memory_utilization_set_by"] == "vLLM default"
+
+
+def test_no_hard_coded_default_memory_fraction():
+    src = Path(D.__file__).read_text()
+    assert "(0.9)" not in src and "n_questions" not in src
+
+
+def test_recorded_env_keeps_behaviour_variables_and_no_paths(monkeypatch):
+    monkeypatch.setenv("VLLM_USE_FLASHINFER_SAMPLER", "0")
+    monkeypatch.setenv("VLLM_CACHE_ROOT", "/some/private/cache")
+    monkeypatch.delenv("VLLM_ATTENTION_BACKEND", raising=False)
+    env = D.recorded_env()
+    assert env["VLLM_USE_FLASHINFER_SAMPLER"] == "0"
+    assert "VLLM_CACHE_ROOT" not in env and "VLLM_ATTENTION_BACKEND" not in env

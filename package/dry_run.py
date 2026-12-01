@@ -14,7 +14,13 @@ and Pass 2 on MSV items (greedy, one generation, no shared context), and measure
   (pad_to_512), recorded as a deviation (diagnostic only).
 - Parsing: the strict official parser (eval.harness_replica.official_parse), with the status of every reply and, for
   Pass 2, of every requested field (ok / unknown / missing / flat_metadata_object ...): a flat Pass-2 object scores 0.
-- Memory: peak device memory used (nvidia-smi, polled every 0.25 s) minus the memory in use before the run.
+- Memory: peak device memory used (nvidia-smi, polled every 0.25 s) minus the memory in use before the run, and the
+  peak of this process tree alone. resources.gpu_memory_utilization is the fraction the engine resolved (read from its
+  cache config: vLLM 0.30 defaults to 0.92, 0.34 resolves an unset value to 1.0), never a guess.
+- Counting: n_requests = Pass-1 + Pass-2 requests (two per question). Seconds per question = Pass-1 plus Pass-2 seconds
+  per request, batched (each pass sent as one batch) and one request at a time (the first --sequential of each pass).
+- Environment: the behaviour-relevant VLLM_* variables that were set (env), e.g. VLLM_USE_FLASHINFER_SAMPLER=0 from
+  the compat env.sh; never path-like ones.
 - Outputs in --out: dry_run.json; preds_p1/p2.jsonl (batched); preds_seq_p1/p2.jsonl (the first --sequential requests
   of each pass again, one at a time), with the batched = one-at-a-time agreement on those requests.
 
@@ -154,8 +160,8 @@ def engine_args(repo: Path, y: dict, gpu_mem: float | None = None, gdn_prefill_b
                   trust_remote_code=y["trust_remote_code"], model_impl=y["model_impl"],
                   limit_mm_per_prompt=y["limit_mm_per_prompt"], tensor_parallel_size=y["tensor_parallel_size"],
                   seed=0)
-    if gpu_mem is not None:          # default: vLLM's own (0.9), as an unconfigured harness would run it
-        engine["gpu_memory_utilization"] = gpu_mem
+    if gpu_mem is not None:          # else vLLM's own default, as an unconfigured harness runs it (0.92 in vLLM 0.30,
+        engine["gpu_memory_utilization"] = gpu_mem      # resolved at start-up in 0.34); run() records the resolved value
     if y["mm_processor_kwargs"]:
         engine["mm_processor_kwargs"] = y["mm_processor_kwargs"]
     deviations = []
@@ -201,6 +207,31 @@ def engine_memory_settings(llm) -> dict:
     util = getattr(cc, "resolved_gpu_memory_utilization", None)
     return {"gpu_memory_utilization": util if util is not None else getattr(cc, "gpu_memory_utilization", None),
             "extensible_kv_cache": getattr(cc, "enable_extensible_kv_cache", None)}
+
+
+RECORDED_ENV = ("VLLM_USE_FLASHINFER_SAMPLER", "VLLM_ATTENTION_BACKEND", "VLLM_USE_V1", "VLLM_ENABLE_V1_MULTIPROCESSING",
+                "VLLM_USE_TRITON_FLASH_ATTN", "VLLM_NO_USAGE_STATS", "DO_NOT_TRACK", "VLLM_DO_NOT_TRACK")
+
+
+def recorded_env() -> dict:
+    """The behaviour-relevant environment variables that are set (no paths: nothing here may leak a local path)."""
+    return {k: os.environ[k] for k in RECORDED_ENV if k in os.environ}
+
+
+def resources_summary(weights_bytes: int, memory_mib: dict, engine_memory: dict, gpu_mem: float | None, n1: int,
+                      n2: int, timing: dict) -> dict:
+    """The dry run's headline numbers for MMBU_EVAL.md. gpu_memory_utilization: the fraction the engine resolved
+    (engine_memory_settings), set by --gpu-mem or vLLM's default; None if the engine's cache config was unreadable.
+    A question is one Pass-1 plus one Pass-2 request, so its seconds add the two passes' seconds per request."""
+    util = engine_memory.get("gpu_memory_utilization")
+    return {"weights_gib": round(weights_bytes / 2**30, 2), "peak_gib": round(memory_mib["peak_minus_before"] / 1024, 1),
+            "own_processes_peak_gib": round(memory_mib["own_processes_peak"] / 1024, 1),
+            "gpu_memory_utilization": util if util is not None else gpu_mem,
+            "gpu_memory_utilization_set_by": "--gpu-mem" if gpu_mem is not None else "vLLM default",
+            "n_pass1_requests": n1, "n_pass2_requests": n2, "n_requests": n1 + n2,
+            "s_per_q_batched": round(timing["pass1_s_per_request_batched"] + timing["pass2_s_per_request_batched"], 3),
+            "s_per_q_sequential": round(timing["pass1_s_per_request_sequential"]
+                                        + timing["pass2_s_per_request_sequential"], 3)}
 
 
 def agreement(a: list[str], b: list[str]) -> str:
@@ -278,6 +309,7 @@ def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: floa
         "images": "pad_to_512" if pad else "original",
         "prompts": {"pass1": "prompts.pass1_messages", "pass2": "prompts.pass2_messages(run_official.ordered_fields)"},
         "offline": {k: os.environ.get(k) for k in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HOME")},
+        "env": recorded_env(),
         "versions": _versions(), "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "n_pass1": len(c1), "n_pass2": len(c2), "truncated": n_trunc,
         "timing": {"load_s": round(t_load, 1), "pass1_batch_s": round(t1, 2), "pass2_batch_s": round(t2, 2),
@@ -295,15 +327,8 @@ def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: floa
         "engine_memory": mem_settings,
         "parse": parse_rates(p1_rows, raw1, p2_rows, raw2, opened_think=bool(y["enable_thinking"])),
     }
-    util = mem_settings.get("gpu_memory_utilization")
-    res["resources"] = {
-        "weights_gib": round(weights_bytes / 2**30, 2), "peak_gib": round((mem.peak - mem.baseline) / 1024, 1),
-        "own_processes_peak_gib": round(mem.own_peak / 1024, 1),
-        "gpu_memory_utilization": gpu_mem if gpu_mem is not None else f"vLLM default ({util})",
-        "n_questions": len(c1) + len(c2),
-        "s_per_q_batched": round(s1 + s2, 3),
-        "s_per_q_sequential": round(res["timing"]["pass1_s_per_request_sequential"]
-                                    + res["timing"]["pass2_s_per_request_sequential"], 3)}
+    res["resources"] = resources_summary(weights_bytes, res["memory_mib"], mem_settings, gpu_mem, len(c1), len(c2),
+                                         res["timing"])
     (out / "dry_run.json").write_text(json.dumps(res, indent=2, default=str) + "\n")
     try:  # shut the engine-core subprocess down explicitly so its GPU memory is released at once
         llm.llm_engine.engine_core.shutdown()
