@@ -1,0 +1,184 @@
+# HuBMAP + HPA 'Hacking the Human Body' (HtHB; Kaggle competition 2022, organised by the HuBMAP team at Indiana University and
+# the Human Protein Atlas; deposited by the organisers on Zenodo, record 7545745, with the paper Jain et al., 'Segmenting
+# functional tissue units across human organs using community-driven development of generalizable machine learning
+# algorithms', Nature Communications 14:4656 (2023), doi:10.1038/s41467-023-40291-0): functional tissue units (FTUs) outlined in
+# Human Protein Atlas tissue microarray cores (immunohistochemistry) of five organs, one FTU per organ. Three label spaces are
+# registered, one per kept organ: lung alveolus (this entry), prostate glandular acinus (hthb_prostate_acinus) and spleen white
+# pulp (hthb_spleen_white_pulp). They share download_group hthb and train only on the competition's public training images of
+# their organ.
+# Registered 2026-12-01 (registry batch 5, rank 45, user approval 2026-11-27 'approve if: Use the 351 training images only';
+# round-4 vet GO 2026-11-30, docs/manual_downloads_round4_2026-11-30.md section E; user decision 2026-12-01, section F: the 157
+# kidney and large-intestine training images, the HtK paper's external test set, are excluded and 194 remain) from primary
+# sources only: the Zenodo record API of 7545745 and its versions list (read live 2026-12-01; one version) and the DataCite
+# record of doi:10.5281/zenodo.7545745; the paper's full text (PMC10400613, through PubMed); the Human Protein Atlas licence and
+# tissue-method pages (read 2026-12-01); the organisers' code repository github.com/cns-iu/ccf-research-kaggle-2022 (read
+# 2026-12-01: README, models/baseline_model/Generating_masks_1.ipynb, Datasplitting_3.ipynb and RLE_from_mask_and_csvs_gen_2.ipynb,
+# utils/Count_number_of_ftu_in_mask.ipynb and Mask_conversion.ipynb); and the Croissant metadata of the organisers' 2025 Kaggle
+# copy of the same data (column names only). The user's copy of data.zip (jvv7/mmbu-user @ b5e5e930, uploaded as data_hthb.zip;
+# byte-identical: md5 = Zenodo's) was placed in raw/hthb/_downloads/data.zip on 2026-12-01; only the zip's central directory
+# was read. No image, annotation or metadata member has been read.
+id: hthb_lung_alveolus
+name: "HuBMAP + HPA 'Hacking the Human Body' (Kaggle 2022, organisers' Zenodo deposit) - alveoli in immunohistochemistry tissue microarray cores of human lung (public training images)"
+version: "Zenodo record 7545745 (doi:10.5281/zenodo.7545745; concept doi:10.5281/zenodo.7545744, of which it is the only version;
+  created 2023-01-17, revision 3): data.zip 12,181,450,411 bytes md5 e7f8a1131f7e5e37934fc3fb0c65fb33 (1,776 members; the only
+  file used), Team_1.zip 19,553,499,461 bytes and Team_2.zip 3,631,926,068 bytes (the first and second winning teams' external
+  data; never used)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7545745
+  paper: https://doi.org/10.1038/s41467-023-40291-0
+  download_group: hthb
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/7545745/files/data.zip?download=1"
+      filename: data.zip
+      bytes: 12181450411
+      md5: e7f8a1131f7e5e37934fc3fb0c65fb33
+      size_gb: 12.181
+      needs_human: "HUMAN STEP (manual drop; docs/manual_downloads_round4_2026-11-30.md section C): zenodo.org refused this
+        server with HTTP 403 from 2026-11-27, so a person downloads data.zip ONLY (never Team_1.zip or Team_2.zip) and hands it
+        over unopened as /home/prachh/work/mmbu/raw/hthb/_downloads/data.zip; after the ledger stamp `uv run python -m
+        data_engine.download --local <entry>` checks the bytes and md5 above and writes only the fetch_config hthb include_from
+        members."
+      note: "data.zip holds all 880 competition images with their ground truth (Zenodo description: 'The training and test data,
+        including metadata, used in the Kaggle competition'), so also the hidden public and private test sets: only the public
+        training images of the kept organs and their annotation files are ever written (fetch_config hthb). Size and md5: the
+        Zenodo record API (files: data.zip 12181450411, md5:e7f8a1131f7e5e37934fc3fb0c65fb33), read live 2026-12-01, equal to
+        the record JSON cached 2026-11-27."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the organisers' Zenodo record; the images
+    come from the Human Protein Atlas, itself licensed CC BY 4.0 for all copyrightable parts of its database; attribution"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/7545745 (read live 2026-12-01; equal to the JSON cached 2026-11-27) - metadata.license.id
+    'cc-by-4.0', access_right 'open', title 'Data for \"Segmenting functional tissue units across human organs using
+    community-driven development of generalizable machine learning algorithms\"', creators Jain Y, Godwin LL, Joshi S,
+    Mandarapu S, Le T, Lindskog C, Lundberg E, Börner K (the paper's authors, among them the HPA's Lindskog and Lundberg),
+    description 'This repository contains the data and external data used by teams in the Kaggle competition \"HuBMAP+HPA -
+    Hacking the Human Body\"' and 'data.zip: The training and test data, including metadata, used in the Kaggle competition',
+    related identifier isSupplementTo 10.1101/2023.01.05.522764 (the preprint); https://zenodo.org/api/records/7545745/versions
+    lists 1 version. https://api.datacite.org/dois/10.5281/zenodo.7545745 (read 2026-12-01) - rightsList 'Creative Commons
+    Attribution 4.0 International' (cc-by-4.0) and 'Open Access', issued 2023-01-17. https://www.proteinatlas.org/about/licence
+    (read 2026-12-01) - 'The Human Protein Atlas is licensed under the Creative Commons Attribution 4.0 International License
+    for all copyrightable parts of our database.' The round-4 vet (2026-11-30) found the HPA licence was CC BY-SA 3.0 in 2022,
+    when the images were curated, and CC BY-SA 4.0 from November 2024; both are tier A under the ShareAlike policy
+    (docs/compliance.md section 5), and the HPA's own investigators deposited the data under CC BY 4.0. Paper (PMC10400613):
+    'All data and code are shared openly as a benchmark for use in future algorithm performance exercises and comparisons.'
+    Not used: the Kaggle competition copy (competition rules) and the organisers' 2025 Kaggle dataset copy (labelled MIT,
+    includes the hidden test sets)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jain Y, Godwin LL, Joshi S, Mandarapu S, Le T, Lindskog C, Lundberg E, Börner K. Segmenting functional tissue units
+    across human organs using community-driven development of generalizable machine learning algorithms. Nature Communications
+    14, 4656 (2023), doi:10.1038/s41467-023-40291-0; data: Zenodo, doi:10.5281/zenodo.7545745, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); images: the Human Protein Atlas, www.proteinatlas.org (Uhlén M et al.,
+    Tissue-based map of the human proteome, Science 347, 1260419 (2015)); cores resized and outlines rasterized by us"
+  generator: null                    # outlines drawn manually by 1-3 trained pathologists or anatomists per organ and verified by the organ's lead pathologist (paper Methods; only the kidney, not used here, started from a model); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0, commercial use allowed). (1) Stamp or reject the ledger row (user
+    approval 2026-11-27, registry batch 5 rank 45: 'Use the 351 training images only'; user decision 2026-12-01: lung, prostate
+    and spleen only, 194 images). (2) data.zip also holds the hidden test sets WITH ground truth (public test: 81 HPA images
+    and 209 HuBMAP tiles; private test: 239 HuBMAP tiles) in the same folders as the training images, so the archive is never
+    extracted whole: only the members of data_engine/fetch_lists/hthb_members.json are written, a list built after the stamp
+    from the archive's minimal_metadata.csv (data_type 'public'); extended_metadata_with_rle_gt_masks.csv (ground truth of all
+    880 images) is never extracted or read. (3) The user's copy was placed before the stamp as the hand-over step (only the
+    zip's central directory read); delete raw/hthb/_downloads/data.zip if the row is rejected."
+  permission: null
+split:
+  official:
+    train: "the competition's public training set: all 351 public HPA images (paper: 'a public training dataset containing all
+      public HPA data (351 images)'; minimal_metadata.csv data_type 'public', the organisers' notebook Datasplitting_3.ipynb:
+      train = data_type 'public', test = 'private' or 'hubmap'). This entry: its 48 lung images (paper Table 1: 8 donors, 4 male
+      and 4 female, ages 21-78, 188 FTUs)"
+    test: "public test (81 previously unpublished HPA images and 209 HuBMAP tiles) and private test (239 HuBMAP tiles), with
+      their ground truth in the deposit: never written (not in the include list) and never opened; the adapter raises if any
+      file outside the list is on disk"
+  use: [train]
+  group_key: patient
+  notes: "Official training split only (organizer scope 2026-10-19, docs/compliance.md section 4). The 157 public kidney and
+    large-intestine images are competition training images but were the external test set of the HtK paper
+    (doi:10.1038/s42003-023-04848-5; the HtK deposit, from which hubmap_htk_glomeruli trains, packs them too), so no hthb entry
+    uses them (user decision 2026-12-01, CTPelvic1K precedent); fetch_lists/hthb_members.json records their names
+    (excluded_training). Group = the HPA patient (patient_id of the metadata; the HPA represents each tissue by cores of
+    different individuals); the paper adds 'All donors in the private HPA dataset are present in the public HPA dataset' (test
+    cores of the same donors: never written). holdout_frac 0 (small set: 194 images of 24 donors; holdout policy 2026-11-29):
+    every record trains and there is no MSV-ID item. Cross-entry: no other registry entry holds HPA tissue microarray images
+    (hpa_public_subcellular and hpa_scc2021 are HPA Cell Atlas immunofluorescence images of cultured cells;
+    lysto_lymphocyte_count is CD3 or CD8 immunohistochemistry of cancer slides). Source overlap, recorded: the HuBMAP kidney TEST
+    tiles of this deposit come from other sections of some tissue blocks whose section-2 WSIs hubmap_htk_glomeruli trains on
+    (e.g. test tiles 'VAN0005-RK-8-11-PAS_FFPE_patch_*' in this archive's central directory and the HtK training WSI
+    'VAN0005-RK-8-2-PAS_FFPE_pyr', data_engine/adapters/custom/hubmap_htk.py): different sections and scans, not the same
+    images, and no hthb entry trains on kidney."
+tasks:
+  - type: grounded_mask
+    label_source: "the image's annotation file (data/annotations/lung/<filename>.json): every polygon ring of at least 10 px
+      (the organisers' rule) is one alveolus instance; compact rasterizes the rings into an instance map"
+  - type: grounded_box
+    label_source: "derived, not native: the integer extent of one ring"
+  # no detection and no counting: the alveoli of a core are not all outlined (188 alveoli in 48 cores; paper: 'there are cases
+  # where alveolar structures are missing in the ground truth but are correctly predicted by the models')
+labels:
+  - native: "alveolus"
+    target: alveolus
+    renderings: [alveolus, pulmonary alveolus, alveoli]
+    synonyms: [pulmonary alveolus, lung alveolus]
+    field: "every polygon ring of the lung annotation files; the files hold outlines only and the paper defines one functional
+      tissue unit per organ, so every lung outline is an alveolus (any class name the features carry is counted by the adapter,
+      stats feature_class:*)"
+    provenance: "doi:10.1038/s41467-023-40291-0 (PMC10400613) Results ('The HPA and HuBMAP datasets cover five FTUs in five organs,
+      namely ... alveoli in the lung (pulmonary alveolus, UBERON:0002299)'; Fig. 2 'c Alveolus in the lung'; 'variations in
+      alveoli segmentations as they contained both collapsed and uncollapsed alveoli')"
+question:
+  options_name: "anatomical structure"
+  context: "A one-millimetre tissue microarray core of pathologically unremarkable human lung, a 4 micrometre section stained by
+    immunohistochemistry with a brown chromogen and hematoxylin counterstain, digitized on a brightfield slide scanner"
+metadata:
+  medical_domain: [pathology, pulmonology]
+  modality: light microscopy
+  submodality: whole slide imaging
+  submodality_note: "a 1 mm tissue microarray core cut from a slide scan (the HPA scans every stained tissue microarray section);
+    the taxonomy has no tissue microarray entry"
+  specimen: homo sapiens
+  body_part: lung
+  stain: "immunohistochemistry (3,3'-diaminobenzidine, brown; the antibody differs per image) with hematoxylin counterstain"
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41467-023-40291-0 Methods 'HPA data' ('The HPA data consist of immunohistochemistry images of
+    1-mm-diameter tissue microarray cores and 4 um thickness, stained with antibodies visualized with 3,3'-diaminobenzidine (DAB)
+    and counterstained hematoxylin'; 'the pixel size of the images in this dataset is roughly 0.4 um') and 'Dataset collection
+    and assembly' ('donors examined and identified by pathologists as pathologically unremarkable tissue');
+    https://www.proteinatlas.org/humanproteome/tissue/method (read 2026-12-01: 'conventional brightfield IHC', 'All IHC-stained
+    sections from tissue microarrays were scanned'). Field values from the arXiv 2606.06696 taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/hthb.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-01, NOT BUILT: the ledger row awaits a person's stamp. data.zip is placed (raw/hthb/_downloads, md5 =
+    Zenodo's); nothing is extracted. The run order after the stamp is in notes"
+  organ: lung
+  label: "alveolus"
+  members_list: "fetch_lists/hthb_members.json"   # include list + training table, built after the stamp (fetch_lists/hthb_members.py)
+  expected_images: 48                # paper Table 1, public HPA lung; the builder and the adapter refuse other counts
+  expected_instances: 188            # paper Table 1 lung FTUs = rings of area >= 10 px (the organisers' counting notebook); the adapter refuses another total
+  min_area: 10                       # px, area of the integer-truncated ring (the organisers' rule for masks and FTU counts)
+  bound_tol: 2                       # px a ring may reach beyond the image before the adapter raises
+  detection: false                   # alveoli are not exhaustively outlined (tasks)
+  holdout_frac: 0                    # small set (194 images of 24 donors): every record trains, no MSV-ID item (holdout policy 2026-11-29)
+size_gb: 12.181
+notes: "AWAITING THE LEDGER STAMP (2026-12-01): the row is pending; a person approves it with tools/stamp_ledger_rows.py, and
+  until then nothing is extracted, compacted or trained. data.zip (Zenodo 7545745; the user's copy from jvv7/mmbu-user @
+  b5e5e930, uploaded as data_hthb.zip, byte-identical: md5 = Zenodo's) was placed in raw/hthb/_downloads/data.zip on 2026-12-01
+  (raw/hthb/download_log.jsonl, hf_mirror_placement); only its central directory was read. After the stamp, from the repo root:
+  (1) uv run python -m data_engine.fetch_lists.hthb_members (ledger gate and md5, then reads only minimal_metadata.csv in
+  memory; writes the include list of 388 members, i.e. 194 TIFFs and their 194 JSONs; commit it); (2) uv run python -m
+  data_engine.download --local hthb_lung_alveolus (once for the whole group: bytes and md5 again, members list, the 388 members
+  written, about 5.2 GB); (3) uv run python -m data_engine.adapters.check <id> for each of the three ids (counts and stats; the
+  adapter refuses other image or FTU counts than the paper's) and, tier A only, contact sheets rendered into
+  scratch/qa_tier_a/<id>/ to check the outline orientation and, for prostate and spleen, that every unit is outlined; (4) uv run
+  python -m data_engine.compact hthb_lung_alveolus hthb_prostate_acinus hthb_spleen_white_pulp, then the same with --verify; (5)
+  the cross-entry hash check of the three caches against hubmap_htk_glomeruli, lysto_lymphocyte_count and the nuinsseg caches
+  (scratch/agents/intake_hthb/cross_entry_check_hthb.py; expected: no pair at or below 0.24); (6) delete data.zip after --verify
+  (raw budget; .done, .members.txt and the log are kept). The 48 lung cores (8 donors) of the HPA Tissue Atlas, stained for one
+  of many proteins (brown) with hematoxylin, about 3000 x 3000 px at 0.4 um/px; alveoli outlined manually and verified by the
+  organ's lead pathologist; 'the ground truth labels for the lung have the noisiest labels' (paper). New label space: no
+  registry entry segments lung alveoli. MMBU-source evidence (round-4 vet, 2026-11-30): no candidates.csv row, no match in
+  GMAI-MMBench Table 4, SA-Med2D-20M, IMed-361M or Med-MAT; a large public Kaggle competition (1,175 teams) with an organiser
+  deposit, hence possible_source. Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."
