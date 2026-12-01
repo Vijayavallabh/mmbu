@@ -110,14 +110,53 @@ def test_crop_match_mode_matches_hash_to_hash_and_keeps_only_training_side_resul
     monkeypatch.setattr("huggingface_hub.snapshot_download", fake_snapshot)
     res = BR.crop_match_hf("gmai_test", query, APPROVAL, scratch_root=tmp_path / "scratch", workers=workers)
     assert res["matched"] == ["dpath_1"] and res["images"] == 2 and res["unreadable"] == 1 and res["files"] == 1
-    assert res["unprocessable"] == 0
+    assert res["unreadable_reasons"] == {"UnidentifiedImageError": 1}                         # why, as a count only
+    assert res["unprocessable"] == 0 and res["over_pillow_limit"] == 0
     assert res["best_score"]["dpath_1"] >= cm.MIN_INLIERS > res["best_score"]["dpath_2"]
     assert res["images_matched"] == {"dpath_1": 1} and res["cutoff"] == cm.MIN_INLIERS
     assert not (tmp_path / "scratch" / "refcrop_gmai_test").exists()                          # raw files deleted
     assert set(res) == {"set", "repo", "date", "entry", "query_sha256", "cutoff", "constants", "files", "images",
-                        "unreadable", "unprocessable", "best_score", "images_matched", "matched"}   # nothing benchmark-side
+                        "unreadable", "unreadable_reasons", "over_pillow_limit", "unprocessable", "best_score",
+                        "images_matched", "matched"}                                         # nothing benchmark-side
     assert res["entry"] == "lizard"
     assert "reference_access" in {p.stem for p in (tmp_path / "logs").iterdir()}             # the guard logged it
+
+
+@pytest.mark.parametrize("workers", [1, 2])
+def test_crop_match_mode_reads_images_above_pillows_decompression_bomb_limit(tmp_path, monkeypatch, workers):
+    """Pillow refuses to open an image of more than 2 x Image.MAX_IMAGE_PIXELS pixels (its decompression-bomb guard), so
+    such an image would stay unchecked. The crop-match run reads the files of an allowlisted reference repository with
+    the limit raised to CROP_MATCH_MAX_PIXELS, counts those images (over_pillow_limit) and restores the limit after."""
+    from data_engine.decontam import build_reference_hashes as BR
+    monkeypatch.setenv("MMBU_LOG_DIR", str(tmp_path / "logs"))
+    comp = tmp_path / "compliance.md"
+    comp.write_text("## 4. Splits\n- " + APPROVAL + "\n## 5. Licenses\n")
+    monkeypatch.setattr(BR, "COMPLIANCE", comp)
+    query = _query(tmp_path)
+    shown = jpeg(BIG.resize((round(BIG.width * 0.2), round(BIG.height * 0.2)), Image.LANCZOS))
+    small = jpeg(texture(60, 50, 3))
+    limit = shown.width * shown.height // 4                     # `shown` is above 2 x the limit, `small` far below it
+    assert small.width * small.height < limit < 2 * limit < shown.width * shown.height
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", limit)
+    with pytest.raises(Image.DecompressionBombError):           # what the run would otherwise meet
+        Image.open(io.BytesIO(base64.b64decode(_b64(shown))))
+
+    def fake_snapshot(repo, repo_type, allow_patterns, local_dir, cache_dir):
+        d = Path(local_dir)
+        d.mkdir(parents=True)
+        (d / "bench_VAL.tsv").write_text("index\tquestion\timage\n" + f"0\tq\t{_b64(shown)}\n1\tq\t{_b64(small)}\n")
+        return str(d)
+
+    monkeypatch.setattr("huggingface_hub.snapshot_download", fake_snapshot)
+    res = BR.crop_match_hf("gmai_val", query, APPROVAL, scratch_root=tmp_path / "scratch", workers=workers)
+    assert res["images"] == 2 and res["unreadable"] == 0 and res["unreadable_reasons"] == {}
+    assert res["over_pillow_limit"] == 1 and res["unprocessable"] == 0 and res["matched"] == ["dpath_1"]
+    assert Image.MAX_IMAGE_PIXELS == limit                      # restored
+    monkeypatch.setattr(BR, "CROP_MATCH_MAX_PIXELS", 2 * limit)  # above the run's own cap: unreadable, with the reason
+    res = BR.crop_match_hf("gmai_val", query, APPROVAL, scratch_root=tmp_path / "scratch", workers=workers)
+    assert res["images"] == 1 and res["unreadable"] == 1 and res["unreadable_reasons"] == {"DecompressionBombError": 1}
+    assert res["over_pillow_limit"] == 0 and Image.MAX_IMAGE_PIXELS == limit
+    assert not (tmp_path / "scratch" / "refcrop_gmai_val").exists()
 
 
 def test_crop_match_mode_refuses_query_features_of_other_constants(tmp_path, monkeypatch):
@@ -133,23 +172,35 @@ def test_crop_match_mode_refuses_query_features_of_other_constants(tmp_path, mon
 
 
 # ---- drop list --------------------------------------------------------------------------------------------------------
+def _result(query: Path, set_name: str, **kw) -> dict:
+    """A builder result (crop_match_hf) of the query file `query` for one reference set."""
+    return {"set": set_name, "repo": "OpenGVLab/GMAI-MMBench", "entry": "lizard", "query_sha256": C.hashlib_file(query),
+            "cutoff": cm.MIN_INLIERS, "files": 1, "images": 10, "unreadable": 0, "unprocessable": 0,
+            "best_score": {"dpath_1": 0, "dpath_2": 0}, "images_matched": {}, "matched": [], **kw}
+
+
+def _write(tmp_path: Path, *docs: dict) -> list[Path]:
+    paths = []
+    for k, d in enumerate(docs):
+        paths.append(tmp_path / f"result_{k}.json")
+        paths[-1].write_text(json.dumps(d))
+    return paths
+
+
 def test_apply_merges_the_results_into_a_training_exclude_list(tmp_path, monkeypatch):
     from data_engine import build_shards as BS
     query = _query(tmp_path)
     monkeypatch.setattr(C, "QUERY_NPZ", query)
-    sha = C.hashlib_file(query)
-    base = {"entry": "lizard", "query_sha256": sha, "cutoff": cm.MIN_INLIERS, "files": 1, "unreadable": 0}
-    r1 = {**base, "set": "gmai_val", "images": 10, "best_score": {"dpath_1": 40, "dpath_2": 0}, "matched": ["dpath_1"]}
-    r2 = {**base, "set": "gmai_test", "images": 30, "best_score": {"dpath_1": 2, "dpath_2": 3}, "matched": []}
-    paths = []
-    for k, r in enumerate((r1, r2)):
-        paths.append(tmp_path / f"r{k}.json")
-        paths[-1].write_text(json.dumps(r))
+    r1 = _result(query, "gmai_val", best_score={"dpath_1": 40, "dpath_2": 0}, images_matched={"dpath_1": 1},
+                 matched=["dpath_1"])
+    r2 = _result(query, "gmai_test", images=30, best_score={"dpath_1": 2, "dpath_2": 3})
     out = tmp_path / "lizard_crop_drop.json"
-    doc = C.apply(paths, drop_list=out)
+    doc = C.apply(_write(tmp_path, r1, r2), drop_list=out)
     assert doc["ids"] == ["dpath_1"] and doc["regions_checked"] == 2 and doc["cutoff"] == cm.MIN_INLIERS
     assert doc["per_set"] == {"gmai_val": {"images": 10, "unreadable": 0, "regions_matched": 1},
                               "gmai_test": {"images": 30, "unreadable": 0, "regions_matched": 0}}
+    assert doc["best_score"] == {"dpath_1": 40, "dpath_2": 3}                # per region, the higher of the two sets
+    assert json.loads(out.read_text()) == doc
     assert re.findall(doc["pattern"], "dpath_1 dpath_12-0003 xdpath_3 dpath_123") == ["dpath_1", "dpath_12", "dpath_123"]
     assert re.findall(doc["pattern"], "a/dpath_1-0007_16_32_96_96.jpg") == ["dpath_1"]
     monkeypatch.setattr(BS, "FETCH_LISTS", tmp_path)                    # build_shards' exclusion with this list
@@ -157,16 +208,47 @@ def test_apply_merges_the_results_into_a_training_exclude_list(tmp_path, monkeyp
                                                   "reason": "crop-tolerant check"}}
     recs = [{"group": g, "relpath": f"{g}-0000", "image_source": ""} for g in ("dpath_1", "dpath_1", "dpath_12")]
     assert [r["group"] for r in BS.apply_exclusions(entry, recs)] == ["dpath_12"]
-    bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({**r1, "query_sha256": "0" * 64}))
-    with pytest.raises(SystemExit, match="another query file"):
-        C.apply([bad], drop_list=out)
-    bad.write_text(json.dumps({**r1, "unprocessable": 2}))
-    with pytest.raises(SystemExit, match="incomplete"):
-        C.apply([bad], drop_list=out)
-    bad.write_text(json.dumps({**r1, "entry": "another_entry"}))
-    with pytest.raises(SystemExit, match="not lizard"):
-        C.apply([bad], drop_list=out)
+    assert C.apply(_write(tmp_path, r2, r1), drop_list=out) == doc        # the order of the results does not matter
+
+
+def test_apply_needs_both_gmai_sets_from_this_entry_and_query_file_with_every_image_read(tmp_path, monkeypatch):
+    """The drop list is written only from one complete result per required set (GMAI-MMBench VAL and TEST), each
+    computed for lizard from the current query file, with every image of the set decoded and processed."""
+    query = _query(tmp_path)
+    monkeypatch.setattr(C, "QUERY_NPZ", query)
+    assert C.REQUIRED_SETS == ("gmai_val", "gmai_test")
+    val, test = _result(query, "gmai_val"), _result(query, "gmai_test")
+    out = tmp_path / "lizard_crop_drop.json"
+    other = tmp_path / "other_query.npz"
+    C.save_query(C.load_query(query), other, entry="another_entry")
+    cases = [
+        ([], "no result for gmai_val, gmai_test"),
+        ([val], "no result for gmai_test"),                                 # a set missing
+        ([test], "no result for gmai_val"),
+        ([val, val, test], "gmai_val.*twice"),                              # a set given twice
+        ([val, test, _result(query, "ubench")], "ubench"),                  # a set the check does not use
+        ([val, {**test, "unreadable": 1}], "gmai_test: 1 image.*could not be read"),
+        ([val, {k: v for k, v in test.items() if k != "unreadable"}], "gmai_test: 'unreadable'"),
+        ([{**val, "unprocessable": 2}, test], "incomplete"),
+        ([val, {k: v for k, v in test.items() if k != "unprocessable"}], "gmai_test: 'unprocessable'"),
+        ([{**val, "images": 0}, test], "gmai_val: no image"),
+        ([val, {**test, "query_sha256": "0" * 64}], "another query file"),
+        ([val, {**test, "entry": "another_entry"}], "not lizard"),
+        ([val, {**test, "cutoff": cm.MIN_INLIERS + 1}], "cutoff"),
+        ([val, {**test, "best_score": {"dpath_1": 0}}], "regions differ"),
+        ([val, {**test, "matched": ["dpath_9"]}], "regions differ"),
+        ([val, {**test, "best_score": {"dpath_1": cm.MIN_INLIERS, "dpath_2": 0}}], "inconsistent"),
+    ]
+    for docs, msg in cases:
+        with pytest.raises(SystemExit, match=msg):
+            C.apply(_write(tmp_path, *docs), drop_list=out)
+        assert not out.exists()
+    monkeypatch.setattr(C, "QUERY_NPZ", other)                              # a query file of another entry
+    sha = C.hashlib_file(other)
+    with pytest.raises(SystemExit, match="query file.*another_entry"):
+        C.apply(_write(tmp_path, {**val, "query_sha256": sha, "entry": "another_entry"},
+                       {**test, "query_sha256": sha, "entry": "another_entry"}), drop_list=out)
+    assert not out.exists()
 
 
 # ---- registry state -----------------------------------------------------------------------------------------------------
