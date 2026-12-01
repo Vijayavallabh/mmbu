@@ -137,7 +137,7 @@ def vocab_line(trim: dict) -> str:
     actually used (trim_report.json `margin_ranges`, entries like "U+0020-U+007E printable ASCII"): text made only of
     characters in those ranges tokenizes as with the base tokenizer, and so does every corpus string (proof 1). A report
     without margin information promises only the corpus."""
-    names = [r.split(" ", 1)[1] if " " in r else r for r in (trim.get("margin_ranges") or [])]
+    names = [f"{r.split(' ', 1)[1]} ({r.split(' ', 1)[0]})" if " " in r else r for r in (trim.get("margin_ranges") or [])]
     line = (f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} embedding rows by removing tokens "
             "the model does not use; the tokenizer (vocab, merges, added tokens), `config.json` and "
             "`generation_config.json` were rebuilt with contiguous ids in the base order, and the chat template is "

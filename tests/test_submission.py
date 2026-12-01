@@ -243,7 +243,8 @@ _FULL_RANGES = _ASCII_RANGES + ["U+00A0-U+00FF Latin-1 Supplement", "U+0370-U+03
 
 
 @pytest.mark.parametrize("margin,ranges,present,absent", [
-    ("ascii", _ASCII_RANGES, ["printable ASCII", "ASCII whitespace", "different (smaller) tokens"],
+    ("ascii", _ASCII_RANGES, ["printable ASCII (U+0020-U+007E)", "ASCII whitespace (U+0009-U+000D)",
+                              "different (smaller) tokens"],
      ["Latin-1", "Greek", "math"]),
     ("full", _FULL_RANGES, ["printable ASCII", "Latin-1 Supplement", "Greek and Coptic", "Mathematical Operators"], []),
     ("none", [], ["training and evaluation text tokenizes exactly", "different (smaller) tokens"],
