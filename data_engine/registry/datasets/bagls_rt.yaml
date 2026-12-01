@@ -1,0 +1,233 @@
+# BAGLS-RT, Re-Training Extension of the Benchmark for Automatic Glottis Segmentation (Döllinger, Schraut, Henrich, Chhetri,
+# Echternach, Johnson, Kunduk, Maryn, Patel, Samlan, Semmler, Schützenberger; Applied Sciences 12(19):9791, 2022,
+# doi:10.3390/app12199791 = PMC10427138): 21,050 frames of 267 laryngeal high-speed videoendoscopy recordings from eight
+# institutions with glottis segmentation maps; the recordings add cameras, light sources, a flexible nasal endoscope, a frame
+# rate and spatial resolutions that BAGLS does not have. Training set only (18,250 frames of 211 videos). One label space (the
+# glottis mask), the label space of bagls_glottis.
+# Registered 2026-12-01 (registry batch 5b rank 51, 'approve' with the batch-5 checklist defaults of 2026-11-27; round-4 check
+# of 2026-11-30: GO for training.zip and _readme.md, never test.zip; docs/manual_downloads_round4_2026-11-30.md sections C and
+# E) from primary sources only: the Zenodo record API of 7113473 and its versions list (read 2026-12-01 from this server, which
+# zenodo.org answers again; equal to the copy cached on 2026-11-27 apart from the download counters), the DataCite record of
+# doi:10.5281/zenodo.7113473 (read 2026-12-01), the record's _readme.md (1,030 bytes, md5 equal to the record's; read
+# 2026-12-01) and the paper (PMC10427138 full text through PubMed; its ethics statement and appendix tables A1-A6 from the
+# publisher's page, https://www.mdpi.com/2076-3417/12/19/9791). No image, mask or metadata byte was read: the user's upload
+# BAGLS-RT.rar (jvv7/mmbu-user @ b5e5e930) was listed by its RAR block headers and the training.zip it stores by its central
+# directory, by HTTP range reads only, and the central directory of the Zenodo training.zip was read the same way (identical;
+# source.download note).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is placed, extracted or compacted,
+# and build_shards refuses the entry. The steps after the stamp are listed in notes.
+id: bagls_rt
+name: "BAGLS-RT: Re-Training Extension of the Benchmark for Automatic Glottis Segmentation - laryngeal high-speed videoendoscopy frames with glottis masks (training set)"
+version: "Zenodo record 7113473, version 1.0 (doi:10.5281/zenodo.7113473; concept doi:10.5281/zenodo.7113472, whose only
+  version it is; published 2022-09-26, metadata last modified 2022-09-27): training.zip 1,807,990,421 bytes md5
+  d47d04c1fc909d31f7756403b09599fd (the only file used), _readme.md 1,030 bytes md5 2e63aab2c79f9a26a79960ea36b32837
+  (documentation, read at registration), test.zip 425,994,918 bytes md5 88201e92a337d5387118165c2bb985ad (the official test
+  set; never fetched)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/7113473
+  paper: https://doi.org/10.3390/app12199791
+  download_group: bagls_rt
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/7113473/files/training.zip?download=1"
+      filename: training.zip
+      bytes: 1807990421
+      md5: d47d04c1fc909d31f7756403b09599fd
+      size_gb: 1.808
+      needs_human: "AFTER THE LEDGER STAMP ONLY (nothing is placed before it). Route 1, the user's upload: the Hugging Face
+        dataset repo jvv7/mmbu-user at revision b5e5e930e48d1b94dd42ac6ccf1e4041d3542f45 (commit of 2026-12-01 12:55 UTC; the
+        repo was public then and is being made private, so the server's read token will be needed) holds BAGLS-RT.rar
+        (1,807,991,180 bytes, LFS sha256 3ddadee861383451123e1d9bb80c360a66cd673d509de0b74d0656f928f8cbd1): a RAR 5.0 archive
+        (not solid, no volumes, no encryption, header CRCs all valid) of exactly two files, training.zip STORED (method 0, no
+        compression: its 1,807,990,421 bytes sit verbatim at offsets 84 to 1,807,990,504 of the RAR; RAR CRC-32 e7d8611a) and
+        _readme.md (1,030 bytes compressed to 538; CRC-32 4c899d1b = the Zenodo readme's), plus the archive's quick-open
+        record. The placement script /home/prachh/work/mmbu/scratch/agents/intake-bagls-rt/hf_place_bagls_rt.py (guards: repo
+        not denylisted, entry not excluded, ledger row approved, drop folder not quarantined) copies that byte range into
+        raw/bagls_rt/_downloads/training.zip, hashing it on the way, keeps it only when its size and md5 equal this ref (else
+        it deletes it and the upload is not used) and logs the placement (download_log 'hf_mirror_placement', with revision
+        and repo visibility). The RAR itself is never placed (a .rar in _downloads stops the group: fetch_config
+        bagls_rt.extract.exclude). Route 2: zenodo.org answers this server again (2026-12-01), so training.zip may instead be
+        downloaded from the record itself into raw/bagls_rt/_downloads/. Either way, `uv run python -m data_engine.download
+        --local bagls_rt` then checks bytes and md5 again and extracts the reviewed members (fetch_config bagls_rt). test.zip
+        is never fetched by either route; the user's upload does not hold it and the HF repo has no copy (listing at
+        b5e5e930, 2026-12-01)."
+      note: "Size and md5 from the Zenodo record API (read live 2026-12-01; equal to the JSON cached 2026-11-27). The upload's
+        training.zip is that file as far as can be checked without reading member data (2026-12-01, HTTP range reads of both
+        copies): equal size; its last 5,533,033 bytes (the central directory of 54,751 entries with names, sizes and CRC-32s,
+        and the end record; sha256 0f288e5fa007e9afcee79cf9b68794c4ca2d672a7f7983e4a0cad7bd2f0bdcb7) and its first 4 KiB are
+        byte-identical to the Zenodo file's. The md5 of the whole file is checked at placement and again by --local. Members
+        (that central directory): the directory entry training/ and training/<n>.png, <n>_seg.png, <n>.meta for n =
+        0..18,249 (fetch_config bagls_rt)."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record and its DataCite rights;
+    attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/7113473 (read 2026-12-01 from this server; equal to the JSON cached 2026-11-27 apart
+    from the download counters) - metadata.license.id 'cc-by-4.0', access_right 'open', version '1.0', publication_date
+    '2022-09-26', relations.version is_last true (the versions list of concept record 7113472 holds this one version),
+    creators Döllinger M, Schraut T, Henrich L, Semmler M, Schützenberger A (University Hospital Erlangen), Chhetri D (UCLA),
+    Echternach M (LMU Munich), Johnson AM (NYU), Kunduk M (LSU), Maryn Y (University of Ghent), Patel RR (Indiana University),
+    Samlan R (University of Arizona); description 'BAGLS-RT is an extension of the BAGLS dataset (DOI 10.5281/zenodo.3762320)
+    intended for (re-)training glottis segmentation models.' https://api.datacite.org/dois/10.5281/zenodo.7113473 (read
+    2026-12-01) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0') and 'Open
+    Access'. The record's _readme.md (1,030 bytes, md5 2e63aab2... = the record's; read 2026-12-01) - 'The BAGLS-RT dataset is
+    an extension of the existing BAGLS dataset and can be used in combination with it.' Paper (doi:10.3390/app12199791,
+    PMC10427138; Institutional Review Board Statement on the publisher's page): approved by the ethics committees of Erlangen
+    (290_13B), LMU Munich (18-769), Boston University (2625), Indiana University (9782), NYU Grossman School of Medicine
+    (i18-00368), University of Arizona (CR00000174), University of Ghent (190311RETRO), Louisiana State University (2668) and
+    UCLA; 'Informed consent was obtained from all subjects involved in the study.' Nothing in the record, the readme or the
+    paper restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Döllinger M, Schraut T, Henrich LA, Chhetri D, Echternach M, Johnson AM, Kunduk M, Maryn Y, Patel RR, Samlan R,
+    Semmler M, Schützenberger A. Re-Training of Convolutional Neural Networks for Glottis Segmentation in Endoscopic High-Speed
+    Videos. Applied Sciences 12(19), 9791 (2022), doi:10.3390/app12199791; data: Re-Training Extension of the Benchmark for
+    Automatic Glottis Segmentation (BAGLS-RT) v1.0, Zenodo, doi:10.5281/zenodo.7113473 (CC BY 4.0)"
+  generator: null                    # annotated glottis segmentation maps ('21,050 annotated images', paper); the release names no tool or annotator; no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-01): batch 5b rank 51, approved with the batch-5 checklist defaults of
+    2026-11-27 and checked GO on 2026-11-30 (round 4); a person stamps the row with tools/stamp_ledger_rows.py. Until then
+    nothing is placed, extracted or compacted and build_shards refuses the entry. (1) Licence: CC BY 4.0, tier A. BAGLS itself
+    is CC BY-NC-SA 4.0: if the post-stamp hash check finds a BAGLS recording among the BAGLS-RT training videos, those frames
+    are BAGLS material (its licence and its test split), and the adapter stops until the user decides
+    (adapter_args.cross_entry_check). (2) Route: the user's upload BAGLS-RT.rar stores training.zip byte for byte (plus the
+    readme); after the stamp the placement unwraps it and keeps it only on a size and md5 match with the Zenodo record
+    (source.download). (3) The official test set (test.zip, 2,800 frames of 56 videos) is never fetched: the readme says it
+    'should be used in combination with the original BAGLS test dataset to benchmark the glottis segmentation methods'."
+  permission: null
+split:
+  official:
+    train: "training.zip / training/: 18,250 frames of 211 videos (readme: 'training.zip and test.zip contain 18,250 and 2,800
+      endoscopic image / segmentation map / metadata pairs, respectively'; paper Table A2, BAGLS-RT training videos: Boston
+      University 17, Louisiana State University 5, New York University 4, Sint-Augustinus Hospital Wilrijk 21, University
+      Hospital Erlangen 69, LMU Munich 12, Indiana University 56, University of Arizona 27; 18,250 images)"
+    test: "test.zip / test/: 2,800 frames of 56 videos (paper Table A2: LSU 7, Erlangen 15, LMU 10, Indiana 10, Arizona 14;
+      2,800 images). Readme: 'The test dataset contained in test.zip should be used in combination with the original BAGLS
+      test dataset to benchmark the glottis segmentation methods.' Never fetched (not a ref; the user's upload does not hold it
+      and the HF repo has no copy); a dropped test.zip or test/ stops the group unread (fetch_config bagls_rt.extract.exclude)
+      and the adapter raises if one is below <raw> or <raw>/_downloads (adapter_args.never_open)"
+  use: [train]
+  group_key: video_id
+  notes: "Official split by video: the paper's Table A2 counts training and test videos per institution (211 / 56, 18,250 /
+    2,800 images). No official validation split (the paper's 5% validation subsets of each training set are not released).
+    Group = 'rt_video<Video Id>' from each frame's .meta (the readme: 'metadata is provided as JSON files (e.g. 0.meta)'; the
+    BAGLS layout, whose .meta carries 'Video Id'; checked at the build: a frame without it raises). Videos that share a
+    near-duplicate frame are merged (group_links.cross_group_pairs over all 18,250 frames with bagls_glottis's tiers, reviewed
+    on this release at the build). The 'rt_' prefix keeps these groups apart from BAGLS's 'video<id>' groups in the shared
+    holdout namespace 'bagls' (bagls_glottis, bagls_vf): the side is core's group hash under that namespace with holdout_frac
+    0.08. CROSS-ENTRY CHECK, before the adapter may run (adapter_args.cross_entry_check, status pending): the paper presents
+    the recordings as new ('additional 21,050 images from previously unused HSV systems, light sources, and different spatial
+    resolutions'; its appendix tables count BAGLS and BAGLS-RT movies separately, e.g. 542 + 214 = 756 at 4,000 Hz), but six
+    of its eight institutions also gave BAGLS videos, LMU Munich also gave Fehling's, and no subject id is released. After
+    the stamp all 18,250 training frames are hashed (1023-bit long DCT hash of the frame as stored and its 8 rotation / flip
+    variants, plus a 32 x 32 grey thumbnail) against all 55,750 BAGLS training frames and all 10,000 Fehling training frames
+    (feature arrays kept from the 2026-12-01 passes over the released raw files); a cross-entry pair in the same-recording
+    range (long-hash distance at most 0.24: frames of one BAGLS recording lie within 0.239 and of one Fehling recording within
+    0.160, while different recordings start at 0.301 to 0.327, the 2026-12-01 Fehling check; thumbnail MAD reported beside it)
+    means a shared recording. The BAGLS and Fehling frames are tier B, so this check is numeric only. None: status 'clear',
+    and the build goes on.
+    Any: status 'linked', and the build waits for the user: such frames are BAGLS (or Fehling) material, and BAGLS-RT test
+    videos could then be BAGLS training videos, which needs hash-only reference sets of the BAGLS and BAGLS-RT test sets (a
+    docs/compliance.md section 4 addition, user approval). Organizer scope (2026-10-19): official training split only."
+tasks:
+  - type: grounded_mask
+    label_source: "training/<n>_seg.png, the segmentation map of training/<n>.png (readme: 'Endoscopic images and segmentation
+      maps are in PNG file format (e.g. 0.png and 0_seg.png)'). The maps hold grey levels, not only 0 / 255 (round-4 check;
+      many frames are stored below their source resolution), so a pixel is glottis when its value is at least
+      adapter_args.mask_threshold (128); the adapter writes the binary map of each kept frame. Frames whose thresholded map is
+      empty or holds only components under min_area carry no item; at most max_per_video frames per video (adapter_args)"
+  - type: grounded_box
+    label_source: "derived, not native: the box around each connected glottis component of the thresholded map (>= min_area)"
+  - type: detection
+    label_source: "derived, not native: one box per connected glottis component, largest first (usually one or two per frame,
+      so the K=10 cap never binds)"
+labels:
+  - native: "glottis"
+    target: glottis
+    renderings: [glottis, glottal area, glottal opening]
+    synonyms: [rima glottidis, glottal gap]
+    field: "pixels of training/<n>_seg.png at or above adapter_args.mask_threshold (written as 255 in the adapter's binary map);
+      the release names no class in its files, so the native is the name the readme and the paper give the segmented
+      structure, as in bagls_glottis"
+    provenance: "_readme.md of Zenodo 7113473 ('The BAGLS-RT dataset contains 21,050 endoscopic images of the glottis and their
+      respective segmentation map'); PMC10427138 (doi:10.3390/app12199791) Introduction ('image-processing techniques have
+      been suggested to segment the glottal area') and Figure 1 ('The segmented glottis is indicated in red'); bagls_glottis
+      provenance (PMC7305104: 'foreground (1, glottis) and background (0, not glottis)')"
+question:
+  options_name: "anatomical structure"
+  context: "A frame from a high-speed videoendoscopy recording of the human larynx, viewed from above through an oral or a nasal
+    endoscope"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Laryngeal high-speed videoendoscopy at 1,000-20,000 frames per second (paper Table A1) through oral 70 degree
+    endoscopes (228 videos), nasal 2.4 or 3.5 mm endoscopes (17) and a flexible nasal endoscope (22; Table A5), with xenon and
+    LED light sources (Table A3); recorded at 256 x 120 to 1024 x 1024 px (Table A4; many frames are stored at a reduced
+    size, round-4 check). The paper taxonomy has no laryngoscopy or high-speed entry; white-light endoscopy is the closest, as
+    for bagls_glottis (MMBU Fig. 9 lists it as the submodality of the otolaryngology domain)"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC10427138 (doi:10.3390/app12199791) Data Set ('The new BAGLS-RT data set contains 267 HSV videos from eight
+    different cameras and institutions, yielding 21,050 annotated images'; 'All recordings were performed during sustained
+    phonation') and appendix Tables A1, A3-A5 (publisher's page); bagls_glottis metadata provenance (PMC7305104); arXiv
+    2606.06696v2 Fig. 9 and Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: custom                      # data_engine/adapters/custom/bagls_rt.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-01 (data_engine/adapters/custom/bagls_rt.py, tests/test_bagls_rt_adapter.py on a synthetic release);
+    NOT run on the release: the ledger row is pending, nothing is placed. Layout from the central directory of training.zip
+    (Zenodo and the user's upload, identical): 54,750 files training/<n>.png, <n>_seg.png, <n>.meta for n = 0..18,249 and the
+    directory entry training/; video count, frames per video, map values and the .meta fields are checked at the build"
+  root: training                     # <raw>/bagls_rt/training/, written by data_engine.download --local after the stamp
+  expected_frames: 18250             # training/<n>.png, <n>_seg.png, <n>.meta for n = 0..18,249 (any other file raises)
+  expected_videos: 211               # paper Table A2 (training); counted from the .meta 'Video Id' at the build
+  frames_per_video: [50, 100]        # BAGLS's counts (18,250 = 154 x 100 + 57 x 50 if BAGLS-RT follows them; the paper does not say); any other count raises, and the list is then set from the release
+  mask_threshold: 128                # grey-level maps: value >= 128 is glottis; maps whose maximum is 1 (a 0 / 1 encoding) raise
+  mask_values: {"255": "glottis"}    # what the adapter emits: its binary maps (<work>/masks/<n>_seg.png) hold 0 / 255
+  min_area: 16                       # px per 8-connected glottis component for boxes; a frame needs one such component
+  max_per_video: 20                  # usable frames kept per video at evenly spaced ranks of (glottal area, frame number), as bagls_glottis: about 211 x 20 = 4,220 records instead of 18,250 near-repeats
+  group_prefix: rt_video             # group 'rt_video<Video Id>': apart from BAGLS's 'video<id>' groups in the shared namespace
+  near_dup_tiers: [[0.25, 4.0]]      # bagls_glottis's tiers [max long-hash distance, max 64 x 64 grey thumbnail MAD]; reviewed on this release at the build
+  near_dup_thumb: 64
+  never_open: ["test/", "test.zip"]  # the official test set: never fetched or written; the adapter raises if either is below <raw> or <raw>/_downloads
+  holdout_frac: 0.08                 # = bagls_glottis and bagls_vf, under holdout_namespace bagls
+  holdout_namespace: bagls
+  cross_entry_check:                 # the adapter refuses to run while status is pending (registry split.notes)
+    status: pending                  # pending | clear (no shared recording) | linked (shared recordings: needs user_decision)
+    against: [bagls_glottis, fehling_glottis]
+    result: null                     # the hash check's summary (date, frames compared, closest pairs, verdict)
+    user_decision: null              # status linked only: the user's ruling, applied through group_merge / drop_videos
+  group_merge: {}                    # status linked only: 'rt_video<id>' -> 'video<BAGLS id>' (the RT video takes that BAGLS group and its side)
+  drop_videos: []                    # status linked only: RT Video Ids whose frames are never used (only their .meta is read)
+size_gb: 1.808
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-01; nothing placed, extracted or compacted). After the stamp, in order:
+  (1) place training.zip: `cd /home/prachh/v/mmbu && uv run python -I
+  /home/prachh/work/mmbu/scratch/agents/intake-bagls-rt/hf_place_bagls_rt.py` (source.download: route 1, or route 2 from
+  Zenodo); (2) `uv run python -m data_engine.download --local bagls_rt` (bytes and md5 checked, the reviewed members extracted
+  into raw/bagls_rt/training/; fetch_config bagls_rt); (3) the cross-entry hash check: `uv run python -I
+  /home/prachh/work/mmbu/scratch/agents/intake-bagls-rt/bagls_rt_crosscheck.py --repo-root /home/prachh/v/mmbu --out
+  <dir>` (all RT frames in 8 rotation / flip variants against the BAGLS features in scratch/agents/build_ent_busi_r/bagls_full
+  and the Fehling features in scratch/agents/build_ent_busi_r/fehling; numbers only; tested on a synthetic release), then set
+  adapter_args.cross_entry_check (clear, or linked and ask the user); (4) member review on the extracted files: the .meta
+  fields ('Video Id' in every file, 211 ids), frames per video, the map value histogram behind mask_threshold, frame and map
+  sizes; then `uv run python -m data_engine.adapters.check bagls_rt --sheet` (tier A, so its sheet in
+  /home/prachh/work/mmbu/scratch/qa/bagls_rt/ and other QA renders, kept under /home/prachh/work/mmbu/scratch/qa_tier_a/bagls_rt/,
+  may be viewed; the section 6 guard checks the tier; never a BAGLS or Fehling frame, which are tier B), and record
+  verified_counts; (5) `uv run python -m data_engine.compact bagls_rt` and `compact --verify bagls_rt`; (6) raw release
+  (standing OK). Registration notes: 21,050 frames of 267 recordings (mean age 42 years, 18-93; 177 female, 90 male;
+  154 healthy voices and 123 with pathologies as the paper gives them, which sum to 277; sustained phonation) from Boston
+  University, Louisiana State University, New York University, Sint-Augustinus Hospital Wilrijk, University Hospital Erlangen,
+  LMU Munich, Indiana University and the University of Arizona (paper). Same label space as bagls_glottis, more acquisition
+  variety: eight cameras, five of them new to BAGLS, four new light sources (Table A3), the flexible nasal endoscope with its
+  fibre honeycomb pattern (22 videos; the paper's largest gain), 20 kHz recordings and 14 resolutions new to BAGLS up to
+  1024 x 1024 (Tables A1, A4); two new institutions (Indiana, Arizona). The paper's own BAGLS split
+  (54,750 / 4,000 images, 20 Erlangen test videos) differs from the BAGLS release; bagls_glottis keeps the release split, and
+  BAGLS-RT keeps its own. size_gb is training.zip, the only file used (2.15 GB unpacked: frames 2,125,611,858 bytes, maps
+  19,051,465, .meta 7,330,950; central directory). MMBU-source evidence: public since 2022-09-26 (before the MMBU cutoff,
+  2026-06-04) under CC BY 4.0; not named in the MMBU paper and in none of the public lists the round-4 check searched
+  (GMAI-MMBench, SA-Med2D-20M, IMed-361M, Med-MAT); possible_source, as the other tier-A ENT entries. Hash-dedup against the
+  reference sets before use (docs/compliance.md section 4)."
