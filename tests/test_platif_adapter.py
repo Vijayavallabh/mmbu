@@ -325,7 +325,9 @@ def test_real_patient_table_is_table_1_and_matches_the_lists():
     for k in a["other_knee"]:
         typ, side = sheet[k[:3]]
         assert typ != "7" and side in ("R", "L")
-    assert len(a["sheet_relabel"]) == 8 and len(a["other_knee"]) == 16 and not set(a["sheet_relabel"]) & set(a["other_knee"])
+    assert len(a["sheet_relabel"]) == 8 and len(a["other_knee"]) == 17 and not set(a["sheet_relabel"]) & set(a["other_knee"])
+    assert sheet["090"] == ("5", "L") and a["other_knee"]["090/im1"].startswith("side not established")   # 16 other knees + 090 im1
+    assert "090/im0" not in a["other_knee"] and "090/im2" not in a["other_knee"]       # the left knee keeps its type V films
 
 
 def test_registry_entries_and_ledger_rows():

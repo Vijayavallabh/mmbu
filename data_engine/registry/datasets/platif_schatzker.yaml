@@ -113,8 +113,8 @@ tasks:
       classification labels' (descriptor, Usage Notes). Where it disagrees with the release's patient table (Tibial Plateau
       Fracture Metadata.xlsx: column I Schatzker type, column J fractured side; its type counts are the descriptor's Table
       1), the table is the label source: 8 radiographs of 4 patients take the table's type (adapter_args.sheet_relabel) and
-      16 radiographs of the other knee than the table's side, which carry the fracture type, are dropped
-      (adapter_args.other_knee; rule of 2026-12-01)"
+      17 radiographs that carry the fracture type are dropped (adapter_args.other_knee; rule of 2026-12-01): 16 of the other
+      knee than the table's side and 090 im1, whose side cannot be established"
 labels:
   - {native: "1", target: "Schatzker type I", renderings: ["Schatzker type I", "Schatzker I", "Schatzker type I tibial plateau fracture"], synonyms: ["lateral split fracture"], provenance: "Zenodo 18007397 description ('label -> Class label (1-7) for Schatzker fracture type'); doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type I: Lateral plateau, split fracture') and Table 1 (27 patients, 14.51%)"}
   - {native: "2", target: "Schatzker type II", renderings: ["Schatzker type II", "Schatzker II", "Schatzker type II tibial plateau fracture"], synonyms: ["lateral split-depression fracture"], provenance: "doi:10.1038/s41597-026-06560-5 Fig. 2 caption ('Type II: Lateral plateau, split depression fracture or fracture with articular depression') and Table 1 (34 patients, 18.27%)"}
@@ -144,12 +144,12 @@ metadata:
 adapter: custom                      # data_engine/adapters/custom/platif.py (module name = download_group)
 adapter_args:
   status: "WRITTEN 2026-11-30, labels corrected 2026-12-01 (data_engine/adapters/custom/platif.py,
-    tests/test_platif_adapter.py); layout verified on the extracted release (the five zips from the user's Hugging Face
-    mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo record's; member review in fetch_config platif.extract); per split
-    in verified_counts"
-  verified_counts: {records: {train: 356, holdout: 47}, groups: {train: 162, holdout: 24},
+    tests/test_platif_adapter.py; 090 im1 added to other_knee in the second round of that day); layout verified on the
+    extracted release (the five zips from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo
+    record's; member review in fetch_config platif.extract); per split in verified_counts"
+  verified_counts: {records: {train: 355, holdout: 47}, groups: {train: 162, holdout: 24},
     per_class: {"1": {train: 53, holdout: 8}, "2": {train: 57, holdout: 9}, "3": {train: 16, holdout: 7}, "4": {train: 17, holdout: 1},
-      "5": {train: 18, holdout: 2}, "6": {train: 65, holdout: 6}, "7": {train: 130, holdout: 14}}}   # adapters.check / compact / compact --verify 2026-12-01: 403 of the 421 radiographs (2 skipped: mask of another shape; 16 dropped: the other knee, adapter_args.other_knee) and 8 relabelled to the table's type (adapter_args.sheet_relabel); was 419 (370 / 49) on 2026-11-30. Holdout patients unchanged: 015, 045, 048, 081, 091, 097, 111, 139, 143, 164, 178, 202, 215, 224, 235, 246, 254, 258, 270, 279, 280, 282, 287, 288. Cross-split near-duplicate check (2026-11-30, 1023-bit long hash of every cached crop): holdout-to-train minimum 0.256, no pair <= 0.24; the ten closest pairs (0.256-0.299) viewed side by side: different knees and fracture patterns (similar anatomy under one crop rule); train cross-patient minimum 0.264 (the crops are unchanged; 2026-12-01 only drops 16 and relabels 8)
+      "5": {train: 17, holdout: 2}, "6": {train: 65, holdout: 6}, "7": {train: 130, holdout: 14}}}   # adapters.check / compact / compact --verify 2026-12-01 (second round): 402 of the 421 radiographs (2 skipped: mask of another shape; 17 dropped by adapter_args.other_knee: 16 of the other knee and 090 im1, whose side cannot be established) and 8 relabelled to the table's type (adapter_args.sheet_relabel); 403 (356 / 47) in the first round of 2026-12-01, 419 (370 / 49) on 2026-11-30. Holdout patients unchanged: 015, 045, 048, 081, 091, 097, 111, 139, 143, 164, 178, 202, 215, 224, 235, 246, 254, 258, 270, 279, 280, 282, 287, 288. Cross-split near-duplicate check (2026-11-30, 1023-bit long hash of every cached crop): holdout-to-train minimum 0.256, no pair <= 0.24; the ten closest pairs (0.256-0.299) viewed side by side: different knees and fracture patterns (similar anatomy under one crop rule); train cross-patient minimum 0.264 (the crops are unchanged; 2026-12-01 only drops 17 and relabels 8)
   mode: schatzker
   schatzker_values: ["1", "2", "3", "4", "5", "6", "7"]   # the label field of each imX (any other value raises)
   label_sheet: "_downloads/Tibial Plateau Fracture Metadata.xlsx"   # the release's patient table (download ref 6; md5 ab9e94b3...): one row per patient, B 'Patient ID', I 'Fracture Type of Schatzker Classification' (Type 1-6 / Normal), J 'Fracture of the Right (R) or Left (L) Tibia' (R / L / 'R and L'); its patient counts per type (27/34/12/11/12/32/58) are the descriptor's Table 1. The adapter checks every radiograph against it (module docstring) and raises on any disagreement not listed below
@@ -162,11 +162,12 @@ adapter_args:
     "238/im0": ["4", "1"]
     "238/im1": ["4", "1"]
     "246/im0": ["5", "4"]
-  other_knee:                         # dropped from this entry: the radiograph shows the knee on the other side than the table's (fractured) side but carries the fracture type (the release copied the patient's type). Found 2026-12-01 by viewing all 272 radiographs of the 127 patients with a fracture on one side (R / L markers printed on the film; for bilateral films the position next to the film's marker). platif_tibia keeps them (the tibia masks are right)
+  other_knee:                         # dropped from this entry: the radiograph shows the knee on the other side than the table's (fractured) side but carries the fracture type (the release copied the patient's type). Found 2026-12-01 by viewing all 272 radiographs of the 127 patients with a fracture on one side (R / L markers printed on the film; for bilateral films the position next to the film's marker). One entry, 090 im1 (second round of 2026-12-01), is a film whose side cannot be established, dropped for the same reason: it may show the other knee. platif_tibia keeps them (the tibia masks are right)
     "031/im2": "bilateral standing film, copy of im0: this copy masks the image-left knee, next to the film's R marker (right knee); table Type 3 L (im0 masks the left knee)"
     "061/im2": "R marker on the film; table Type 1 L"
     "074/im0": "R marker (right knee under a femoral implant); table Type 2 L"
     "074/im1": "R marker (right leg); table Type 2 L"
+    "090/im1": "side not established: no printed side marker, only the boxed 'RG' and 'R' codes that 090 im0 carries at the same places; its fibula lies at the image left, while 090 im0 and im2 (im2 printed L) show it at the image right (fibula-side measure, the brighter band beside the tibia mask below the plateau: im1 R +0.30, im0 L -0.29, im2 L -0.02); table Type 5 L. A plateau fracture with the fibula at the image left is the right knee or a mirrored display of the left knee; its knee crop matches 090 im0 better mirrored (NCC 0.95) than direct (0.90), as either would"
     "108/im2": "R marker; table Type 1 L"
     "115/im2": "L marker; table Type 1 R"
     "159/im1": "'R EXTENTION' printed on the film; table Type 6 L"
@@ -199,14 +200,17 @@ notes: "BUILT 2026-11-30. The five zips (Zenodo 18007397, byte-identical: md5 = 
   the verifier found the .mat labels contradicted by the release's patient table): the table (Tibial Plateau Fracture
   Metadata.xlsx, columns I type and J side; = descriptor Table 1) is the label source where they disagree. 8 radiographs
   of 4 patients take the table's type (230 im0-im2 I -> IV, 235 im0-im1 VI -> I, 238 im0-im1 IV -> I, 246 im0 V -> IV;
-  adapter_args.sheet_relabel), and 16 radiographs of the knee on the other side than the table's fractured side, which
-  carried the fracture type, are dropped (adapter_args.other_knee: the two bilateral-film copies 031 im2 and 168 im3
+  adapter_args.sheet_relabel), and 17 radiographs that carried the fracture type are dropped (adapter_args.other_knee):
+  16 of the knee on the other side than the table's fractured side (the two bilateral-film copies 031 im2 and 168 im3
   that the verifier found, and 14 single films with the other side's R / L marker found by viewing all 272 radiographs of
-  the 127 one-sided fracture patients). The adapter checks every radiograph against the table and raises on any
-  disagreement the lists do not cover. Boxed burned-in codes ('R', 'RG', 'R26' in a white box) were not read as side
-  markers: 037 im1 and 242 im3 carry a boxed 'R' on the left knee (the same fracture or hardware as the films marked L),
-  090 im0-im1 a boxed 'R' and 'RG' with the table's side L. 403 records (train 356 / holdout 47) in 186 patient groups
-  (162 / 24); platif_tibia keeps all 419. Registration notes: Schatzker types by a senior orthopedic resident, reviewed by
+  the 127 one-sided fracture patients) and 090 im1 (second round of 2026-12-01), whose side cannot be established. The
+  adapter checks every radiograph against the table and raises on any disagreement the lists do not cover. Boxed
+  burned-in codes ('R', 'RG', 'R26' in a white box) were not read as side markers: 037 im1 and 242 im3 carry a boxed 'R'
+  on the left knee (the same fracture or hardware as the films marked L), 090 im0-im1 a boxed
+  'R' and 'RG' with the table's side L. 090 im0 (fibula at the image right, like im2 with its printed L) is the left
+  knee; 090 im1 has its fibula at the image left and no printed marker, so it is the right knee or a mirrored display
+  of the left one and is dropped (other_knee). 402 records (train 355 / holdout 47) in 186 patient groups (162 / 24);
+  platif_tibia keeps all 419. Registration notes: Schatzker types by a senior orthopedic resident, reviewed by
   an attending surgeon, discrepancies settled by a knee surgeon, validated with CT (descriptor, Methods); every radiograph and
   label reviewed by at least two blinded experts with consensus meetings (Technical Validation). Patient-level shares (Table
   1): I 14.5%, II 18.3%, III 6.5%, IV 5.9%, V 6.5%, VI 17.2%, no plateau fracture 31.2%; image-level labels in the release: 7
