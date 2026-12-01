@@ -247,3 +247,110 @@ def test_markdown_states_identity_with_a_base_snapshot(tmp_path):
     md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
     assert "`chat_template.jinja` (also in `tokenizer_config.json`) is byte-identical to the base model's" in md
     assert "`preprocessor_config.json` is different from the base model's" in md
+
+
+# ------------------------------------------------------------------------------------- Track 2 (untied, instruct base)
+THINKING_DEFAULT_BLOCK = ("{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n' }}"
+                          "{%- if enable_thinking is defined and enable_thinking is false %}\n"
+                          "        {{- '<think>\\n\\n</think>\\n\\n' }}\n    {%- else %}\n        {{- '<think>\\n' }}\n"
+                          "    {%- endif %}{%- endif %}")
+NON_THINKING_DEFAULT_BLOCK = ("{%- if add_generation_prompt %}{{- '<|im_start|>assistant\\n' }}"
+                              "{%- if enable_thinking is defined and enable_thinking is true %}\n"
+                              "        {{- '<think>\\n' }}\n    {%- else %}\n        {{- '<think>\\n\\n</think>\\n\\n' }}\n"
+                              "    {%- endif %}{%- endif %}")
+BODY = "{%- for m in messages %}{{- '<|im_start|>' + m.role + '\\n' + m.content + '<|im_end|>\\n' }}{%- endfor %}"
+
+
+def _untied_export(d: Path, lm_head: bool = True) -> Path:
+    extra = {"lm_head.weight": np.ones((12, 4), np.float16)} if lm_head else {}
+    _export(d, extra_tensors=extra)
+    cfg = json.loads((d / "config.json").read_text())
+    cfg["tie_word_embeddings"] = False
+    cfg["text_config"]["tie_word_embeddings"] = False
+    (d / "config.json").write_text(json.dumps(cfg))
+    return d
+
+
+def test_track2_untied_build_states_lm_head_and_counts_it(tmp_path):
+    exp = _untied_export(tmp_path / "e")
+    rep = S.build(exp, tmp_path / "s", base="Qwen/Qwen3.5-9B", overrides={"track": 2})
+    assert rep["ok"], rep["errors"]
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    total = 12 * 4 + 3 + 4 + 16 + 4 + 12 * 4
+    assert rep["params"]["total"] == total and rep["params"]["by_component"]["lm_head"] == 48
+    assert "separate matrices (`tie_word_embeddings: false`)" in md and "are tied" not in md
+    assert f"- Parameters: {total:,} total, {total:,} active (dense; untied: input embedding and output projection " \
+           "each counted): language 23, embedding 48, output projection (`lm_head`) 48, vision 4." in md
+    assert "track3_multiplier" not in rep["params"] and rep["params"]["over_27b_active"] is False
+    assert yaml.safe_load((tmp_path / "s" / "mmbu_eval.yaml").read_text())["track"] == 2
+
+
+def test_track3_build_keeps_the_multiplier_and_tied_wording(built):
+    out, rep = built
+    md = (out / "MMBU_EVAL.md").read_text()
+    assert "track3_multiplier" in rep["params"] and "Input and output embeddings are tied" in md
+    assert "(dense; tied embedding counted once): language 23, embedding 48, vision 4." in md
+    assert "lm_head" not in md
+
+
+def test_untied_model_without_lm_head_fails_validation(tmp_path):
+    exp = _untied_export(tmp_path / "e", lm_head=False)
+    rep = S.build(exp, tmp_path / "s", base="b", overrides={"track": 2})
+    assert not rep["ok"] and any("without lm_head" in e for e in rep["errors"])
+
+
+def test_over_27b_active_is_a_warning(built):
+    out, _ = built
+    header = {"model.language_model.layers.0.mlp.weight": {"dtype": "BF16", "shape": [27_000_000_001],
+                                                           "data_offsets": [0, 54_000_000_002]}}
+    raw = json.dumps(header).encode()
+    (out / "model.safetensors").write_bytes(struct.pack("<Q", len(raw)) + raw)      # header only: census reads headers
+    cfg = yaml.safe_load((out / "mmbu_eval.yaml").read_text())
+    (out / "mmbu_eval.yaml").write_text(S.render_yaml(dict(cfg, track=2)))
+    r = validate(out)
+    assert r["params"]["over_27b_active"] is True and any("over 27B active" in w for w in r["warnings"])
+
+
+def test_template_relation_and_thinking_default():
+    base, ours = BODY + THINKING_DEFAULT_BLOCK, BODY + NON_THINKING_DEFAULT_BLOCK
+    assert S.template_relation(ours, ours) == "identical"
+    assert S.template_relation(ours, base) == "thinking_default_only"
+    assert S.thinking_default(base) == "thinking" and S.thinking_default(ours) == "non-thinking"
+    assert S.thinking_default(BODY) is None
+    assert S.template_relation(ours.replace("<|im_end|>", "<|end|>"), base) == "different"          # body changed
+    assert S.template_relation(ours.replace("<think>\\n'", "<think>\\n\\n'"), base) == "different"    # true branch changed
+    assert S.template_relation(BODY, base) == "different"
+
+
+def test_base_comparison_states_the_thinking_default_and_other_files(tmp_path):
+    exp = _untied_export(tmp_path / "e")
+    (exp / "chat_template.jinja").write_text(BODY + NON_THINKING_DEFAULT_BLOCK)
+    (exp / "tokenizer_config.json").write_text(json.dumps({"chat_template": BODY + NON_THINKING_DEFAULT_BLOCK,
+                                                           "eos_token": "<|im_end|>", "padding_side": "left"}))
+    base = tmp_path / "base"
+    base.mkdir()
+    (base / "chat_template.jinja").write_text(BODY + THINKING_DEFAULT_BLOCK)
+    (base / "tokenizer_config.json").write_text(json.dumps({"chat_template": BODY + THINKING_DEFAULT_BLOCK,
+                                                            "eos_token": "<|im_end|>"}))
+    for n in ("preprocessor_config.json", "tokenizer.json"):
+        (base / n).write_bytes((exp / n).read_bytes())
+    same = S.compare_with_base(exp, base)
+    assert same["chat_template.jinja"] == {"status": "thinking_default_only", "default": "non-thinking",
+                                           "base_default": "thinking"}
+    assert same["tokenizer_config.json"] == {"status": "different", "keys": ["chat_template", "padding_side"]}
+    assert same["tokenizer.json"]["status"] == "identical" and same["vocab.json"]["status"] == "absent"
+    S.build(exp, tmp_path / "s", base="Qwen/Qwen3.5-9B", overrides={"track": 2}, base_dir=base)
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    assert ("is the base model's Qwen3.5 template with one change, the default used when `enable_thinking` is not "
+            "passed (non-thinking here, thinking in the base)") in md
+    assert "`preprocessor_config.json` is byte-identical to the base model's" in md
+    assert ("- Other tokenizer and processor files: byte-identical to the base model's: `tokenizer.json`; "
+            "`tokenizer_config.json` differs in `chat_template`, `padding_side`.") in md
+
+
+def test_runner_notes_are_listed(tmp_path):
+    exp = _export(tmp_path / "e")
+    S.build(exp, tmp_path / "s", base="b", runner_notes=["Also loaded with vLLM 0.34.0."])
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    runner = md.split("## Runner and versions tested")[1].split("## ")[0]
+    assert "- Also loaded with vLLM 0.34.0." in runner

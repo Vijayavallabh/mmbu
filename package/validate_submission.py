@@ -10,7 +10,8 @@ Checks (errors fail validation; warnings are printed for a human decision):
 - tokenizer/processor/template present for offline use; token ids in config and generation_config inside the vocab;
   generation_config holds only bos/eos/pad;
 - MMBU_EVAL.md has the Guide's sections; placeholders are warnings, errors with --final;
-- parameter counts (total/active) and the Track 3 multiplier.
+- parameter counts (total/active), an untied model's lm_head, the Track 3 limit and multiplier (track 3 only), and the
+  Guide's 27B-active line above which a model is evaluated through an API (warning).
 
   uv run python -m package.validate_submission <submission_dir> [--final] [--strict-precision]
 """
@@ -37,6 +38,7 @@ MD_SECTIONS = {
 }
 TRACK3_LIMIT = 4_000_000_000
 TRACK3_P_REF = 4.66e9
+API_ACTIVE_LIMIT = 27_000_000_000      # Guide: models over 27B active parameters are evaluated through an API
 
 
 def _is_int(v) -> bool:
@@ -286,15 +288,24 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     # parameters
     if weights:
         c = census(repo)
+        track = cfg.get("track") if isinstance(cfg, dict) else None
         info["params"] = {"total": c["total"], "active": c["total"], "by_component": c["by_component"],
                           "tie_word_embeddings": c["tie_word_embeddings"], "has_mtp": c["has_mtp"],
-                          "track3_multiplier": round((TRACK3_P_REF / c["total"]) ** 0.1, 5)}
+                          "over_27b_active": c["total"] > API_ACTIVE_LIMIT}
+        if track == 3:
+            info["params"]["track3_multiplier"] = round((TRACK3_P_REF / c["total"]) ** 0.1, 5)
         if c["has_mtp"]:
             warnings.append("MTP weights present (counted in P, never used by the harness)")
         if c["tie_word_embeddings"] and c["has_lm_head"]:
             errors.append("tied model stores lm_head (double-counted parameters)")
-        if isinstance(cfg, dict) and cfg.get("track") == 3 and c["total"] >= TRACK3_LIMIT:
+        if c["tie_word_embeddings"] is False and not c["has_lm_head"]:
+            errors.append("untied model (tie_word_embeddings: false) without lm_head weights")
+        if track == 3 and c["total"] >= TRACK3_LIMIT:
             errors.append(f"Track 3 limit: {c['total']:,} >= {TRACK3_LIMIT:,} parameters")
+        if c["total"] > API_ACTIVE_LIMIT:
+            warnings.append(f"over 27B active parameters ({c['total']:,}): the Guide evaluates such models through an "
+                            "API (endpoint, zero-retention confirmation and keys in the final form; HF weights still "
+                            "required)")
     info["size_bytes"] = sum(p.stat().st_size for p in all_files)
 
     if final:
