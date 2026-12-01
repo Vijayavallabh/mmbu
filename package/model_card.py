@@ -308,9 +308,9 @@ def render_dataset_list(disc: dict, title: str) -> str:
              "- Split used: " + "; ".join(f"'{SPLIT_TEXT[k]}': {split_help[k]}" for k in splits) + ".",
              f"- 'holdout by <unit>': whole units (patients, cases, videos, ...) selected by a fixed rule were kept out "
              f"of training for our internal validation. The rule is a hash of the unit's id that selects about "
-             f"{_default_share()} of the units by default (some datasets use another share or a fixed list), so a "
-             f"dataset with few units may have no unit held out. '{NO_HOLDOUT}': the dataset's holdout share is 0, "
-             "so no unit was kept out."]
+             f"{_default_share()} of the units by default; some datasets use another share, a fixed list, or the "
+             "units held out from a related dataset. A dataset with few units may therefore have no unit held out. "
+             f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out."]
     if disc.get("n_excluded"):
         lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}.")
     lines += [f"- For every dataset, {DEDUP_TEXT}.", "",
@@ -413,7 +413,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
         reasons.append("the permissions for the tier C datasets were given for a release under a non-commercial "
                        "licence")
     if reasons:
-        lines.append("- Why non-commercial: " + ", and ".join(reasons) + "; so the model is non-commercial too.")
+        lines.append("- Why non-commercial: " + ", and ".join(reasons) + ", so the model is non-commercial too.")
     if disc["sharealike_only"]:
         lines.append("- ShareAlike: datasets licensed CC BY-SA (" + ", ".join(f"`{d}`" for d in disc["sharealike_only"])
                      + ") were used for training. If model weights were considered adapted material of those "
