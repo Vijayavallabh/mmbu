@@ -63,22 +63,34 @@ license:
   permission: null
 split:
   official:
-    train: "the release's training partition (paper section 3.1: '300 images ... divided into 200 training sets, 50 validation
-      sets and 50 test sets based on the patient-level'; the archive's own partition is verified at build)"
-    val: "the 50-image validation partition: official validation, not extracted (only training material is written)"
-    test: "the 50-image test partition: never extracted or used"
+    train: "the release's training partition, folder training/ of FOCUS-dataset.zip (200 images 001-200; paper section 3.1:
+      '300 images ... divided into 200 training sets, 50 validation sets and 50 test sets based on the patient-level')"
+    val: "the 50-image validation/ folder: official validation, never extracted (fetch_config focus_fetal_heart)"
+    test: "the 50-image testing/ folder: never extracted or used"
   use: [train]
   group_key: patient_id
-  notes: "Official patient-level split (217 subjects, paper section 3.1). Groups and holdout are set at build from the archive
-    (adapter_args.status): images that are FETAL_PLANES_DB training images take that entry's patient group and side (holdout
-    namespace fetal_planes_db); everything else trains (small, re-annotated set: holdout policy of 2026-11-29)."
+  notes: "Official patient-level split (217 subjects, paper section 3.1); only the 200 images of the release's training/
+    folder are extracted and used. The release names no patient, and every image is a FETAL_PLANES_DB image (README), so
+    each image is matched to the FETAL_PLANES_DB TRAINING images (compact caches of fetal_planes_db_plane and
+    fetal_planes_db_brain_plane; 1023-bit long-hash distance <= 0.10; adapters/custom/source_match.py). A matched image
+    takes the FETAL_PLANES_DB patient group ('fetal_planes_db:<patient>'; patients filed twice under two numbers are one
+    group) and that patient's train/holdout side (core's hash under holdout_namespace fetal_planes_db, holdout_frac 0.08),
+    so it is held out here exactly when its source is held out in fetal_planes_db_*. Measured 2026-12-01: 122 of the 200
+    are byte-identical to a FETAL_PLANES_DB training image (all 'Fetal thorax', 86 patients; 113 train, 9 holdout); the
+    other 78 are farther than 0.35 from every FETAL_PLANES_DB training image. Those are FETAL_PLANES_DB test images, which
+    the fpdb_test reference set removes at shard build (docs/compliance.md section 4), or images outside the cached
+    training planes; they train (small, re-annotated set: holdout_frac 0, holdout policy of 2026-11-29), each in its own
+    group 'focus_fetal_heart:<NNN>' unless a near-copy links it to another FOCUS image (then one group and side). Hash
+    check 2026-12-01 (standard cutoff 0.28, compact caches): every pair of a FOCUS image with an image of fetal_planes_db_*
+    or of this entry sits on one side of the holdout (0 pairs on different sides); no FOCUS image is near any image of
+    hc18_fetal_head, fassd_fetal_abdomen, jnu_ifm_*, fetal_head_biometry or african_fetal_planes."
 tasks:
-  - {type: grounded_mask, label_source: "the released per-case segmentation masks or, if absent, the inside of the released ellipse annotations (center, semi-axes, angle; paper section 2.1), verified at build"}
-  - {type: grounded_box, label_source: "derived, not native: the box around one structure's own region"}
+  - {type: grounded_mask, label_source: "the released per-structure masks (training/annfiles_mask/<NNN>-cardiac.png and <NNN>-thorax.png, each the filled released ellipse of annfiles_ellipse/<NNN>.txt: IoU 0.974-0.999, measured 2026-12-01), combined into one label map with the thorax painted first and the heart on top, so the map's thorax region excludes the heart (adapters/custom/focus_fetal_heart.py)"}
+  - {type: grounded_box, label_source: "derived, not native: the box around one structure's own full mask"}
   - {type: detection, label_source: "derived, not native: one box per structure (one heart and one thorax per image)"}
 labels:
-  - {native: "cardiac", target: "heart", renderings: ["heart", "fetal heart", "cardiac region"], synonyms: ["cardiac", "fetal cardiac region"], provenance: "Zenodo record description ('manually annotated with cardiac and thoracic regions'); paper section 3.1 ('ellipse annotations for both cardiac and thoracic across all cases') and Fig. 1 ('Fetal Cardiac'); GitHub README ('ellipse annotations for both cardiac and thoracic regions'). Native string verified in the release annotations at build (adapter_args.status)"}
-  - {native: "thoracic", target: "thorax", renderings: ["thorax", "fetal thorax", "thoracic region"], synonyms: ["thoracic", "fetal chest", "chest"], provenance: "Zenodo record description ('cardiac and thoracic regions'); paper section 3.1 and Fig. 1 ('Fetal Thoracic'). Native string verified in the release annotations at build"}
+  - {native: "cardiac", target: "heart", renderings: ["heart", "fetal heart", "cardiac region"], synonyms: ["cardiac", "fetal cardiac region"], provenance: "Zenodo record description ('manually annotated with cardiac and thoracic regions'); paper section 3.1 ('ellipse annotations for both cardiac and thoracic across all cases') and Fig. 1 ('Fetal Cardiac'); GitHub README ('ellipse annotations for both cardiac and thoracic regions'). Native string verified in the release on 2026-12-01: the label column of every training/annfiles_ellipse/<NNN>.txt line and the mask file names <NNN>-cardiac.png"}
+  - {native: "thorax", target: "thorax", renderings: ["thorax", "fetal thorax", "thoracic region"], synonyms: ["thoracic", "fetal chest", "chest"], provenance: "Zenodo record description ('cardiac and thoracic regions'); paper section 3.1 and Fig. 1 ('Fetal Thoracic'). Native string verified in the release on 2026-12-01: the label column of every training/annfiles_ellipse/<NNN>.txt line ('thorax', not 'thoracic' as registered before placement) and the mask file names <NNN>-thorax.png"}
 question:
   options_name: "fetal anatomical structure"
   context: "A two-dimensional grayscale ultrasound image of the fetal four-chamber view plane from a routine second- or
@@ -99,9 +111,20 @@ metadata:
     fetal_planes_db_plane metadata). 2D grayscale ultrasound = b-mode; vocabulary from data_engine/registry/taxonomy.yaml (arXiv
     2606.06696)"
 adapter: custom
-adapter_args:
-  status: "PENDING: registered 2026-11-30 before placement; layout, annotation format, split and the FETAL_PLANES_DB matches
-    are read from the placed archive and filled in here before the adapter runs"
+adapter_args:                       # data_engine/adapters/custom/focus_fetal_heart.py (module name = download_group)
+  root: training                    # the official training partition (validation/ and testing/ are never extracted)
+  paint_order: [thorax, cardiac]    # label map values 1 and 2: the heart is painted over the thorax
+  min_ellipse_iou: 0.95             # measured 0.974-0.999 (median 0.994) between each mask and its released ellipse
+  max_outside_frac: 0.01            # measured 0: every cardiac mask lies inside its thorax mask
+  source_entries: [fetal_planes_db_plane, fetal_planes_db_brain_plane]   # FETAL_PLANES_DB TRAINING images (compact caches)
+  holdout_namespace: fetal_planes_db  # a matched image's side: core's hash of 'fetal_planes_db::<patient>'
+  source_holdout_frac: 0.08         # the FETAL_PLANES_DB entries' fraction (core default)
+  max_match_dist: 0.10              # long-hash distance; measured: matched images at 0.000, all others above 0.35
+  holdout_frac: 0                   # unmatched images train (holdout policy of 2026-11-29)
+  workers: 6
+  expected_counts: {images: 200, matched: 122}
+  status: "built 2026-12-01 from FOCUS-dataset.zip placed from jvv7/mmbu-user@ec892f9f (md5 as registered): layout, label
+    strings, masks and the FETAL_PLANES_DB matches verified on the extracted training/ folder (adapter docstring)"
 size_gb: 0.061
 notes: "300 fetal four-chamber-view images of 217 subjects re-selected from FETAL_PLANES_DB, each with one cardiac and one
   thoracic ellipse drawn by two experts (paper), the basis of the cardiothoracic diameter ratio. The only open fetal cardiac

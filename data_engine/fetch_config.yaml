@@ -2673,7 +2673,11 @@ african_fetal_planes:
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
 focus_fetal_heart:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
+    # members list checked 2026-12-01 (FOCUS-dataset.zip placed from jvv7/mmbu-user@ec892f9f, md5 as registered): 1,500 file
+    # members in training/, validation/ and testing/, each with images/ (200 / 50 / 50 PNGs, 001.png ...), annfiles_ellipse/
+    # and annfiles_rectangle/ (one .txt per image) and annfiles_mask/ (<NNN>-cardiac.png and <NNN>-thorax.png per image).
+    # Only the 1,000 training/ members pass; every validation/ and testing/ member (500) is skipped by the globs below.
     # FOCUS (registry focus_fetal_heart; batch 5b rank 66): FOCUS-dataset.zip (61,152,682 bytes, md5 6dbe819b...). The paper's
     # split is 200 training / 50 validation / 50 test images at the patient level: only the training partition is written.
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
