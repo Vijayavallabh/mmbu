@@ -7,6 +7,26 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## State on 2026-12-01 16:30 (read this first; older sections below)
+
+- registry-v1 at c5bc1a7 (init 3,329 passed). Ledger: 426 approved, 2 pending (lizard: crop check running;
+  duke_breast_mri_breast_fgt_vessels_3d: held), 22 blocked, 13 rejected; every approved row carries a human stamp or
+  ratification. Raw staging 123 GiB after releasing 60 verified groups.
+- Running workflows (merge each by its VERIFIED commit, through an integration worktree + ./init.sh):
+  - mmbu-runs-1201c (wf_6255bc09-210): Lizard crop check (user-approved section 4 line), sars_cov2_ct_test build +
+    rebuild (stamped), EndoVis 2017 edge cleanup. Worktrees lizard-run, sars-run, evis17-cleanup.
+  - mmbu-intake-r5 (wf_074153e0-f8a): BAGLS-RT, HtHB, Cataract-1K registrations (rows pending -> next user batch).
+  - mmbu-pkg-tools-fix2 (wf_4041cc4a-941): packaging tools (model card, licence files, telemetry, disclosure from
+    holdout_frac, tier-C exceptions). It edits eval/*.sh: do NOT merge it while the KD replicate's eval runs
+    (~19:35-20:05), because bash reads running scripts incrementally.
+  - mmbu-fix-1201 (wf_0f3d2153-02e): fundus_cls (APTOS download under the Kaggle limit, then build).
+  - KD replicate X5 (GPU 0; chain_extra.log; dev score ~20:00) for the amended rule T3-data.
+- After the merges: give the user one batch (stamps for BAGLS-RT / HtHB / Cataract-1K / lizard; reject nothing new),
+  then the v9.1 extension round with passX coverage for corn_pro_test and sars_cov2_ct_test (progress.md 13:30 entry).
+- User: make jvv7/mmbu-user private (still public at 14:45) and rotate the server's HF token; send the team note
+  (scratch/coordinator/incident_s6/team_note_2026-12-01.md); decide ~/.config/vllm/do_not_track (the user's own
+  Qwen3-235B server, running since Nov 25, still sends vLLM usage heartbeats); set the team name for packaging.
+
 ## State on 2026-12-01 10:30 (read this first; the 05:00 section below is older)
 
 - Track 3 stays on Qwen3.5-0.8B: the pre-registered size check failed (sft_t3_2b_v9 dev base 0.3138; x1.077 = 0.338 <
