@@ -2545,13 +2545,16 @@ aptos2019:
       include: ["train.csv", "train_images/*.png"]
       exclude: ["test*", "*/test*", "sample_submission.csv"]
       expect: {"train.csv": 1, "train_images/*.png": 3662}
-      workers: 6                      # files in flight (the brief's cap of 6 parallel processes)
-      # API requests of all workers at least this many seconds apart (fetchers.KagglePacer): the first run (2026-11-30
-      # 07:06) sent about 3 per second and got HTTP 429 'TooManyRequests' with Retry-After 145 after 516 files; the second
-      # (10:56, 0.6 s) got its first 429 after about 570 requests in 6 minutes and could resume about 6 minutes later, so
-      # the account's limit is about 550-600 requests per window of up to ~10 minutes. 1.2 s stays below it (~500 per 10
-      # minutes); the pacer doubles the spacing once per further 429 event
-      min_interval: 1.2
+      workers: 2                      # files in flight; the API spacing below, not the workers, sets the rate
+      # API requests of all workers at least this many seconds apart (fetchers.KagglePacer). Measured with the team
+      # account: 2026-11-30 07:06, about 3 per second: HTTP 429 'TooManyRequests' (Retry-After 145) after 516 files;
+      # 10:56, 0.6 s: first 429 after about 570 requests in 6 minutes; 16:14 and 2026-12-01 04:52, 1.2 s: about 600
+      # requests each (575 files plus the 28-page listing) in 12 minutes, and on 2026-12-01 every download request was then
+      # answered 429 for more than 20 minutes although Retry-After said 40 s (the run was stopped at 05:26). So the account
+      # gets about 600 requests per window much longer than 10 minutes, probably an hour. 7 s (about 510 requests per hour)
+      # stays below that, and 2 workers send few requests into a block; the pacer still doubles the spacing (cap 8 s) once
+      # per 429 event. Before 2026-12-01: 6 workers, 1.2 s
+      min_interval: 7.0
 rimone_dl:
   # RIM-ONE DL (registry rimone_dl; ledger row PENDING the user's stamp, registration final 2026-12-01: data_engine.download
   # refuses until the row is approved). RIM-ONE_DL_images.zip (Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4) packs both
