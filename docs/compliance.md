@@ -86,6 +86,11 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   rule, its CERVIX sub-dataset's validation and test cases are excluded from `btcv_cervix_organs` wherever they are
   BTCV-Cervix training subjects. These cases are excluded from those entries by case id (`training_exclude`, ids derived
   from the split file); CTPelvic1K itself trains only on its official training split.
+  Added 2026-12-01 (user approval): the CORN-Pro (CORN-4) official test images (`corn_pro_test`: the 224 images of the
+  release's two test folders, 112 per subset, images only, never masks, read from the approved archive CORN-Pro.zip into
+  a reference-only folder, hashed, then deleted). The release's training folders hold copies of test images (4 byte
+  copies, already excluded by the adapter, and 18 re-encoded copies); matching training images are dropped, and CORN-Pro
+  enters training only after that dedup.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.
