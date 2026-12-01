@@ -1915,3 +1915,10 @@
   - Follow-up mmbu-pkg-tools-rc1b (worktree pkg-tools): merge the two rc1 tool branches, fix the text, model card and
     licence files, telemetry off in our vLLM entry points, rebuild rc1b for both tracks, verify. Open organizer item:
     36/48 FP32 tensors vs 'BF16 or FP16' (--cast-fp32 ready; its cost measured on the 0.8B only).
+- 2026-12-01 14:40 USER BATCH 2026-12-01b written by the user (5482ff5): SAGES CVS x3 and sars_cov2_ct stamped, five misc
+  rows ratified, cholecinstanceseg rejected; ledger 426 approved / 22 blocked / 13 rejected / 2 pending (lizard: crop
+  check; duke_breast_mri_breast_fgt_vessels_3d: held). RAW RELEASE (standing OK): 60 cached+verified groups, 246.1 GB
+  (logs/release_raw_1201.log; active groups excluded); raw staging now 123 GiB. HF repo jvv7/mmbu-user still PUBLIC at
+  14:45 (rev b5e5e930e48d, 8,950 files, 254.6 GB); new uploads since 79003c32: data_hthb.zip (12.18 GB), cataract1k/
+  (5,169 files, 7.05 GB), BAGLS-RT.rar (1.81 GB). Workflow mmbu-intake-r5 (wf_074153e0-f8a) registers BAGLS-RT, HtHB and
+  Cataract-1K (placement with primary checksums, rows pending, adapters + tests; builds after the user's stamp).
