@@ -36,7 +36,9 @@ KNOWN = {"data_engine/tasks/paraphrase.py", "eval/harness_replica/run_official.p
 
 
 def _clean_env() -> dict:
-    return {k: v for k, v in os.environ.items() if k not in VARS}
+    """The environment without the two variables. GPUs are hidden: importing a module (in envs/train some import vLLM
+    or swift, hence torch) never needs one, and the GPUs are shared."""
+    return dict({k: v for k, v in os.environ.items() if k not in VARS}, CUDA_VISIBLE_DEVICES="")
 
 
 def _is_vllm(name: str | None) -> bool:
