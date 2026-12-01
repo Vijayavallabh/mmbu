@@ -72,7 +72,11 @@ adapter_args:
     1,500 left frames read; 54 frames with fewer than 200 visible boundary pixels skipped (46 with none); occlusion values
     10/20 dropped; boundary dilated 3 px per side; four recording sessions (calibration keys), holdout 0; contact sheet
     reviewed; compact cache built and verified; counts in verified_counts. Re-verified
-    2026-12-01: compact cache rebuilt and verified, contact sheet reviewed, the same counts"
+    2026-12-01: compact cache rebuilt and verified, contact sheet reviewed, the same counts. REBUILT 2026-12-01 (second
+    round) with adapter_args.workers 4 instead of 6, as in endovis2017_ris_*, so a rebuild or compact --verify runs 4
+    workers plus the parent within the 6-process cap of the shared node (the workers value is part of the compact config
+    hash); compact cache rebuilt and verified, the same 1,446 records; adapters.check numeric output read (no contact sheet
+    or other image viewed: tier C images are checked numerically only since 2026-12-01)"
   verified_counts: {records: {train: 1446}, groups: {session_6eb48740: 199, session_ba680929: 496, session_e4afdd17: 482,
     session_e9671019: 269}, per_label_records: {"kidney boundary": 1446}, mask_records: 1446, box_records: 1446, boxes: 1446,
     per_sequence: {1: 99, 2: 100, 3: 99, 4: 100, 5: 89, 6: 96, 7: 100, 8: 95, 9: 100, 10: 100, 11: 100, 12: 91, 13: 97, 14: 97,
@@ -98,7 +102,7 @@ adapter_args:
     session_e4afdd17: {calibration: "e4afdd17d456b7fb2cac36fbfffd4561", kbd: [6, 7, 8, 9, 12]}
   holdout_frac: 0                      # holdout policy: four recording sessions (small, overlap-prone: consecutive 2 Hz frames, sessions shared with endovis2017_ris_*), so no MSV-ID holdout
   jpeg_quality: 95                     # derived camera-window frames: JPEG q95 4:4:4 under _derived/frames_q95/
-  workers: 6                           # process pool (the node is shared)
+  workers: 4                           # process pool: 4 workers + the parent within the 6-process cap of the shared node (as endovis2017_ris_*)
   layout: "kidney_dataset_<1-15>/left_frames/frame000-frame099.png (1920x1080 RGB), ground_truth/frame000-frame099.png (one 1920x1080 label image per
     left frame; 8-bit L, sequence 15 RGB with R = G = B; values 0/10/20/255), camera_calibration.txt; mappings.json at the root; right_frames/ never
     extracted. Verified 2026-11-30 on the organizers' training archives (fetch_config endovis2017_kbd.extract; adapter docstring)."

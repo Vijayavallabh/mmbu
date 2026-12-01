@@ -73,18 +73,26 @@ three modes:
   partial  (skip:annotation_partial) its area on frame f is below partial_max_ratio (0.5) x the smaller of its areas on
            f - 1 and f + 1, while its boxes on f - 1 and f + 1 overlap (IoU >= partial_min_box_iou, 0.5).
 The frames found are listed in adapter_args annotation_gaps / annotation_partial and compared on every run (a difference
-raises). Independent colour check (scratch build_endovis2017_r/scripts/colour_final.py): per sequence, P(robotic instrument
-| RGB colour bin) from the sequence's own labelled pixels; a frame's unlabelled instrument-like mass (sum of P over the
-pixels no label covers) above the median of its kept neighbours (+-6 frames), divided by the mass the missing instance
-carries on its labelled neighbours, is 0.93-1.07 on all 18 sequence 8 frames and 0.96 on sequence 5 frame 213 (the object
-is there, unlabelled) and 1.13 / 0.87 on the partial labels of sequence 8 frames 145 (Monopolar_Curved_Scissors_labels 4,824
-px between 139,040 and 127,669) and 185 (Bipolar_Forceps_labels 21,133 px between two identical 84,956-px labels); 31 of
-the 76 frames the two rules remove score >= 0.5, the others look like instruments that really left the view (skipping
-them costs little: consecutive frames are near duplicates). On the frames left, that excess divided by the sequence's
-typical instrument mass has median 0.0, p95 0.38 and p99 1.15; the 24 frames scoring >= 1.0 (about one unlabelled
-instrument, the level of the confirmed gaps) are listed in adapter_args.skip_frames and skipped too (skip:listed_frame;
-a listed frame that is not on disk raises). They may hold non-robotic objects or glare rather than an unlabelled robotic
-instrument, but nothing in the labels tells them apart.
+raises). Independent colour check (first run: scratch build_endovis2017_r/scripts/colour_final.py): per sequence,
+P(robotic instrument | RGB colour bin) from the sequence's own labelled pixels; a frame's unlabelled instrument-like mass
+(sum of P over the pixels no label covers) above the median of its kept neighbours (+-6 frames), divided by the mass the
+missing instance carries on its labelled neighbours, is 0.93-1.07 on all 18 sequence 8 frames and 0.96 on sequence 5
+frame 213 (the object is there, unlabelled) and 1.13 / 0.87 on the partial labels of sequence 8 frames 145
+(Monopolar_Curved_Scissors_labels 4,824 px between 139,040 and 127,669) and 185 (Bipolar_Forceps_labels 21,133 px between
+two identical 84,956-px labels); 31 of the 76 frames the two rules remove score >= 0.5, the others look like instruments
+that really left the view (skipping them costs little: consecutive frames are near duplicates).
+adapter_args.skip_frames (skip:listed_frame; a listed frame that is not on disk raises) is the list of
+data_engine/adapters/custom/endovis2017_colour.py (second rule, 2026-12-01; '--check' recomputes it from the release and
+compares): on the 1,701 frames the rules above leave, the unlabelled instrument-like mass minus the median of the 40
+frames around the frame, divided by the sequence's typical instrument mass, has median 0.0, p95 0.58 and p99 1.42, and
+the 49 frames at >= 0.9 are listed. The first list (24 frames, all kept in the second) compared each frame with its +-6
+kept neighbours, so a run of frames carrying the same unlabelled object raised its own baseline: sequence 4 frames
+009-014 stayed while frame 015 was listed. The 19 frames where the labels show an unlabelled instrument (sequence 8's
+retractor gaps, sequence 5 frame 213) score 0.96-2.14 under the second rule, so 0.9 lists every one of them. Listed
+frames may hold non-robotic objects or glare rather than an unlabelled robotic instrument (sequence 4 frames 009-015:
+the region is more saturated than any labelled instrument of the sequence; registry notes of endovis2017_ris_binary);
+the rule does not try to tell them apart, the same rule holds for every sequence, and skipping a near-duplicate frame
+costs little.
 
 Sequence 1 (the 'FIXED' question, checked 2026-11-30; the overlays and crops named here were viewed by earlier
 sessions, before the 2026-12-01 rule that tier-C images are checked numerically only): overlays of its binary, part and
