@@ -106,7 +106,8 @@ def test_ledger_rows_match_the_yaml_and_gate_downloads(ds_id):
 def test_groups_are_list_first_and_accept_their_own_drop_files(ds_id):
     group = ENTRIES[ds_id]
     xcfg = _state()[2][group]["extract"]
-    assert xcfg["manual_reviewed"] is False   # set true only after the coordinator reviewed the --local member list
+    reviewed = {"ut_endomri"}                 # member lists reviewed (ut_endomri 2026-12-01: tests/test_ut_endomri_adapter.py)
+    assert xcfg["manual_reviewed"] is (group in reviewed)   # set true only after the --local member list was reviewed
     for n in OS_METADATA:
         assert _excluded(n, xcfg["exclude"]), (group, n)
     for name in ZENODO[RECORD[ds_id]]:        # a dropped file matching an exclude glob would stop the group unread

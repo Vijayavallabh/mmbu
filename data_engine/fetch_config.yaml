@@ -2644,11 +2644,21 @@ cystoscopy_videos:
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 ut_endomri:
   extract:
-    manual_reviewed: false
-    # UT-EndoMRI (registry ut_endomri_pelvic_organs; Zenodo 15750762). PARKED 2026-11-30: ledger row pending (custom
-    # non-commercial user agreement on top of CC BY 4.0, registry license.needs_human), so nothing is placed. Proposed guards
-    # for when it is approved: never write the RAovSeg development subjects D2-000 to D2-037 (the record and the data article
-    # disagree on which of them are test subjects), nor test / validation-named members or OS metadata.
+    manual_reviewed: true              # member list reviewed 2026-12-01 (below); read in place, not extracted (below)
+    # UT-EndoMRI (registry ut_endomri_pelvic_organs; Zenodo 15750762). Approved by the user's own ledger stamp on 2026-12-01
+    # (tier B, the record's non-commercial scientific-research user agreement) on the condition that the RAovSeg development
+    # subjects D2-000 to D2-037 are NEVER used (the record and the data article disagree on which of them are test
+    # subjects): the first four globs never write them; test / validation-named members and OS metadata are never written.
+    # Placed 2026-12-01 from jvv7/mmbu-user @ ec892f9f (bytes and md5 = the Zenodo record JSON cached 2026-11-27).
+    # MEMBER REVIEW (UT-EndoMRI.zip.members.txt, 2026-12-01): 714 file members; 537 keep (7,381,700,048 bytes), 177 skip =
+    # the 170 members of D2-000..D2-029 (every RAovSeg development subject the archive holds: it has no D2-030..D2-037
+    # folder) and 7 .DS_Store / __MACOSX files. Every kept name matches UT-EndoMRI/README.md,
+    # D1_MHS/D1-<000..050>/D1-<id>_{T2,T1FS,ut_r<1-3>,ov_r<1-3>,em_r<1-3>}.nii.gz (51 subjects; D1-026 names rater 3's
+    # uterus 'ut_re3') or D2_TCPW/D2-<038..080>/D2-<id>_{T1,T1FS,T2,T2FS,ut,ov,em,cy,pat}.nii.gz (43 subjects; 'pat' only in
+    # D2-068 and D2-069, which have no other image); no kept name carries a split word (test, val, eval, hold, fold, dev).
+    # NOT EXTRACTED: --local deferred the extraction (raw staging budget 400 GB exceeded: 425.7 GB in use on 2026-12-01), so
+    # the adapter (adapters/custom/ut_endomri.py) reads the members these rules keep IN PLACE from the archive, with the same
+    # matcher, and needs no extraction; a later extraction would only duplicate the 537 members on disk.
     exclude: ["*D2-00[0-9]*", "*D2-01[0-9]*", "*D2-02[0-9]*", "*D2-03[0-7]*", "*test*", "*Test*", "*TEST*", "*/val*", "val*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 # ---- Registry batch 5b, fetal ultrasound (batch-5 checklist items 5 and 6, 'defaults', 2026-11-27; registered 2026-11-30) ---

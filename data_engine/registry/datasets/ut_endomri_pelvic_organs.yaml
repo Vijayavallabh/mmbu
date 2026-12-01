@@ -11,6 +11,13 @@
 # use exclusively in non-commercial scientific research'). The build rule for this batch stamps only plain CC0 / CC BY / CC BY-SA /
 # CC BY-NC / CC BY-NC-SA rows with nothing restricting training use, so the ledger row stays pending and nothing is placed until
 # the user rules (license.needs_human).
+# UNPARKED 2026-12-01 by the user (docs/manual_downloads_round4_2026-11-30.md section F): approved as tier B under the record's
+# non-commercial scientific-research user agreement, on the condition that subjects D2-000 to D2-037 are NEVER used; the user's
+# own ledger stamp (tools/stamp_ledger_rows.py, commit 3207cb3). The licence and download blocks below are unchanged since that
+# stamp (terms_hash cf4833b767ba), so license.needs_human still carries the question the user answered.
+# BUILT 2026-12-01: placed from jvv7/mmbu-user @ ec892f9f (bytes and md5 = the Zenodo record JSON), member list reviewed
+# (fetch_config ut_endomri), members read in place from the archive (adapter_args.status), axial slices with uterus, ovary,
+# endometrioma and cyst masks (notes).
 id: ut_endomri_pelvic_organs
 name: "UTHealth Endometriosis MRI Dataset (UT-EndoMRI) - uterus, ovary, endometrioma, cyst and cul-de-sac masks on pelvic MRI"
 version: "Zenodo record 15750762 (doi:10.5281/zenodo.15750762, published 2025-06-26, record metadata modified 2025-07-25; concept
@@ -89,19 +96,26 @@ split:
     train: "none for Dataset 1 (D1_MHS) and the Dataset 2 subjects outside D2-000 to D2-037 ('All data in dataset 1, as well as
       other data in dataset 2, are not used in RAovSeg development', record description)"
     test: "the RAovSeg development subjects D2-000 to D2-037 (record: train/validation D2-000 - D2-007, test D2-008 - D2-037; the
-      data article swaps the sizes, 30 train/validation and 8 test). Proposed: never extracted or used, whichever reading is right"
+      data article swaps the sizes, 30 train/validation and 8 test). Never extracted, read or used, whichever reading is right
+      (user condition, 2026-12-01). The archive holds folders D2-000 to D2-029 and D2-038 to D2-080 but none for D2-030 to D2-037,
+      which fits the article's reading (30 released development subjects, 8 test subjects withheld); the rule is unchanged"
   use: [train]
   group_key: patient_id
-  notes: "Not built (parked; license.needs_human). Proposed when unparked: group = the subject folder (D1-<nnn> / D2-<nnn>; the
-    multi-rater masks of one Dataset 1 subject stay together), standard group-hash holdout keyed by download_group ut_endomri, and
-    one rater's masks per structure for Dataset 1 subjects (rater choice to be fixed from the files: the data article says an
-    experienced abdominal radiologist reviewed the final labels of every rater)."
+  notes: "No official split for the subjects used (Dataset 1 and D2-038 to D2-080), so every record is official 'train'. Group = the
+    subject folder (D1-<nnn> / D2-<nnn>; the masks of every rater of a Dataset 1 subject stay in one group); core's group-hash
+    holdout keyed by download_group ut_endomri at holdout_frac 0.08 (whole subjects; counts in notes). Dataset 1 and Dataset 2 come
+    from different institutions and years (data article), no member is byte-identical across subjects, and the near-duplicate
+    check of the rendered slices across subjects found no pair (notes), so the subject is the patient key."
 tasks:
   - type: grounded_mask
     label_source: "D<d>-<nnn>_<structure>[_r<rater>].nii.gz binary masks per structure (record description, naming conventions;
-      structure codes ov, ut, em, cy, cds); not built while parked"
+      structure codes ut, ov, em, cy), one mask per structure and subject (Dataset 1: rater_priority) on the grid of the image it
+      was contoured on, merged into one label map per rendered axial slice (adapter_args.paint_order)"
   - type: grounded_box
-    label_source: "derived, not native: the box around one structure's mask on a rendered slice"
+    label_source: "derived, not native: the box around one structure on a rendered slice (adapter_args.box_rules)"
+  - type: detection
+    label_source: "derived, not native: per structure on a rendered slice, the uterus as one box, up to two ovaries (the two largest
+      pieces, other pieces joined to the nearest) and one box per endometrioma or cyst piece; K <= 10 (detection_ok)"
 labels:
   - native: "uterus"
     target: "uterus"
@@ -130,13 +144,8 @@ labels:
     synonyms: ["cystic lesion"]
     field: "file-name code 'cy' (record: 'cy: cyst'; Dataset 2 only per the data article Table 1, 'Cyst (17)')"
     provenance: "Zenodo record 15750762 description (abbreviations, as above); doi:10.1038/s41597-025-05623-3 Table 1 ('Cyst (17)')"
-  - native: "cul de sac"
-    target: "cul-de-sac"
-    renderings: ["cul-de-sac", "pouch of Douglas"]
-    synonyms: ["rectouterine pouch"]
-    field: "file-name code 'cds' (record: 'cds: cul de sac'; named for Dataset 1 in the record's Introduction)"
-    provenance: "Zenodo record 15750762 description ('The uterus, ovaries, endometriomas, cysts, and cul-de-sac structures were
-      manually segmented by three raters'; abbreviations 'cds: cul de sac')"
+  # 'cul de sac' (file-name code 'cds', named in the record) is not a label: the release holds no cds mask (member review
+  # 2026-12-01), and a never-annotated structure that is visible on these slices would be a wrong distractor.
 question:
   options_name: "anatomical structure"
   context: "An axial slice of a T1-weighted or T2-weighted magnetic resonance image of the adult human female pelvis, with or without fat
@@ -153,13 +162,78 @@ metadata:
   provenance: "doi:10.1038/s41597-025-05623-3 (PMC12290000): 'Our dataset comprises multi-sequence MRI scans collected from two
     clinical institutions in Texas'; Table 1 (T1w, T1w FS, T2w, T2w FS; 1.5 T and 3 T, GE, Philips and Siemens scanners). Field
     values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml), whose only MRI submodality is 'structural mri'"
-adapter: custom                      # data_engine/adapters/custom/ut_endomri.py, not written while parked
+adapter: custom                      # data_engine/adapters/custom/ut_endomri.py (reads the reviewed members in place from the archive)
 adapter_args:
-  status: "PARKED 2026-11-30 (license.needs_human): registered, ledger row pending, nothing placed or built"
-  never_use_subjects: "D2-000 to D2-037 (proposal, license.needs_human (2))"
+  status: "BUILT 2026-12-01 after the user's approval (tier B; D2-000 to D2-037 never used). UT-EndoMRI.zip and SiteScannerInfo.csv
+    placed from jvv7/mmbu-user @ ec892f9f into _downloads/ (raw/ut_endomri/download_log.jsonl; bytes and md5 = the Zenodo record
+    JSON); --local checked them and wrote the member list, reviewed (fetch_config ut_endomri.extract, manual_reviewed true). The
+    extraction was deferred by the raw staging budget (400 GB; 425.7 GB in use with this archive), so the adapter reads the
+    reviewed members IN PLACE from the archive under the same rules (an extraction would write the same 537 members) and nothing
+    but the rendered slices is written; the 170 members of D2-000 to D2-029 are never opened"
+  archive: _downloads/UT-EndoMRI.zip
+  site_scanner_csv: _downloads/SiteScannerInfo.csv    # Dataset 1 scanner per subject (records' 'scanner'; null if unknown or unlisted)
+  never_use_d2: [0, 37]              # second guard: a D2-000..D2-037 member that passes the extract rules stops the run
+  layout: "UT-EndoMRI.zip (Zenodo 15750762; central directory and NIfTI headers read 2026-12-01): UT-EndoMRI/README.md (= the
+    record description); D1_MHS/D1-000..D1-050 (51 subjects): <id>_T2.nii.gz (45), <id>_T1FS.nii.gz (42) and binary masks
+    <id>_{ut,ov,em}_r<rater>.nii.gz (ut r1 9 / r2 26 / r3 47 + 'ut_re3' in D1-026 = rater 3; ov 10 / 19 / 38; em 9 / 21 / 40; values
+    0/1 as float32, 2 also used in D1-000 em_r2, D1-004 ov_r1 and D1-009 ov_r2, read as the structure); no cds or cy mask.
+    D2_TCPW/D2-038..D2-080 (43 subjects used; D2-000..D2-029 never read, D2-030..D2-037 absent): <id>_{T1 (40), T1FS (34), T2 (30),
+    T2FS (40)}.nii.gz and single-rater masks <id>_{ut (32), ov (31), em (9), cy (11)}.nii.gz (int16 0/1); 'pat' is the only image of
+    D2-068 and D2-069, not a documented sequence (never rendered). Every image is an axial acquisition (thick slice axis along
+    superior-inferior), 0.41-1.25 mm pixels and 1.5-7.2 mm slices; images float32 / float64 / uint16. Byte-identical sequence
+    copies (central-directory CRC and size): D2-042 T2 = T2FS; D2-063, D2-065, D2-066 and D2-067 T1 = T1FS (no copy across
+    subjects). A mask lies on the grid (shape and affine) of the series it was contoured on: on a T1 / T1FS / T2 / T2FS grid of its
+    subject for 76 of the 83 D2 masks (3 on no image grid, 4 on the 'pat' images) and for 140 of the 220 D1 masks; the others are
+    on series that are not in the release (other resolutions, or sagittal / coronal planes) and are never resampled
+    (adapter_stats skip:mask_off_image_grids)"
+  structures: {ut: uterus, ov: ovary, em: endometrioma, cy: cyst}   # file-name code -> native label (record abbreviations)
+  mask_values: {1: uterus, 2: ovary, 3: endometrioma, 4: cyst}      # values of the merged per-slice label map
+  paint_order: [ut, ov, cy, em]      # later structures overwrite earlier ones where masks overlap (a lesion inside an ovary)
+  rater_priority: [3, 2, 1]          # Dataset 1: the first rater whose mask of the structure lies on an image grid
+  sequence_priority: {D2: [T2FS, T2, T1FS, T1], D1: [T2, T1FS], D1_lesion_only: [T1FS, T2]}   # one image per mask grid
+  grid_atol: 0.001                   # affine tolerance (mm) for 'same grid'
+  axes: [axial]                      # the acquired plane (canonical RAS axis 2), anterior up, patient right on the viewer's left
+  select: per_class                  # per class: its largest axial section + per_class_slices more, rarest classes first
+  per_class_slices: 2
+  max_slices: 10                     # per rendered volume
+  min_area: 30                       # labelled px for a candidate slice
+  mask_min_px: 16                    # pieces of a class under 16 px are erased on the rendered slice
+  box_min_area: 16
+  max_boxes: 10
+  box_rules: {uterus: union, ovary: "instances:2", endometrioma: components, cyst: components}
+  mri_percentiles: [[0.0, 1.0], [99.0, 99.9]]   # one window per rendered volume, over voxels above the volume minimum
+  holdout_frac: 0.08
+  workers: 4
 size_gb: 7.976
 notes: "Pelvic MRI of 132 patients from two Texas institutions (Dataset 1: 51 patients, 15 sites, multi-rater masks of uterus,
   ovary, endometrioma and cul-de-sac; Dataset 2: 81 patients, one Philips 1.5 T scanner, single-rater masks of uterus, ovary,
   endometrioma and cyst). Would add the first endometriosis MRI label space to obstetrics and gynecology. MMBU evidence:
   nc_hidden_only (non-commercial user agreement; open Zenodo record since 2024-09-11 / 2025-06-26, before the 2026-06-04 MMBU
-  cutoff). Hash-dedup every slice against the reference sets before use (docs/compliance.md section 4)."
+  cutoff). Hash-dedup every slice against the reference sets before use (docs/compliance.md section 4).
+  BUILT 2026-12-01 (adapter run, compact cache 43.4 MB, compact --verify ok): 430 axial records from 89 rendered volumes of 78
+  subjects (38 Dataset 1 subjects: 30 T2 + 19 T1FS volumes; 40 Dataset 2 subjects: 40 T2FS volumes); 408 train / 22 holdout
+  (holdout subjects D1-029, D1-042, D2-041, D2-056). Records with each class (train / holdout): uterus 269 / 16, ovary 185 / 5,
+  endometrioma 132 / 8, cyst 25 / 10; boxes: uterus 285, ovary 214, endometrioma 173, cyst 35; all 430 records are eligible for
+  grounded_mask, grounded_box and detection (1-9 boxes), 154 are msv_ok. Dataset 1 raters on the rendered structure-slices: r3
+  321, r2 18, r1 9 (rater-3 masks off the image grids: 2 ovaries and 1 uterus fall back to rater 2). Not rendered: 44 Dataset 1
+  structure masks (ut 17, ov 15, em 12) and 3 Dataset 2 masks lie only on series outside the release; no record comes from
+  D1-007, D1-010, D1-011, D1-013, D1-016, D1-022, D1-027, D1-033, D1-034, D1-040, D1-044 and D1-047 (every mask off the image
+  grids), D1-031 (no image in the release), D2-063 (masks off the image grids), D2-068 and D2-069 (only the undocumented 'pat'
+  series). Overlaps painted (voxels): endometrioma over ovary 73,175, cyst over ovary 31,680, endometrioma over uterus 9,090,
+  ovary over uterus 2,839, endometrioma over cyst 104, cyst over uterus 67. Alignment and orientation checked on QA overlays of
+  one slice per rendered volume (89; anterior wall up, sacrum and gluteal cleft down; T1-bright endometriomas and T2FS-bright
+  cysts inside their outlines) and on the adapters.check contact sheet.
+  SITE / SCANNER (SiteScannerInfo.csv, Dataset 1 only; read by the adapter into the records' 'scanner'): 50 rows (D1-035 is not
+  listed), 18 'unknown' (D1-000 to D1-017), 32 rows with 15 site strings and 9 scanner models: Philips Ingenia 3 T 13, Philips
+  Ingenia 1.5 T 6, Siemens Espree 1.5 T 4, Philips Achieva 3 T 2, Siemens Verio 3 T 2, GE SIGNA EXCITE 1.5 T 2, GE SIGNA Voyager
+  1.5 T 1, Philips Ingenia Ambition S 1.5 T 1, GE SIGNA HDe 1.5 T 1. Of the 38 Dataset 1 subjects used: unknown 13, not listed 1,
+  Philips Ingenia 3 T 11, Philips Ingenia 1.5 T 5, Siemens Espree 1.5 T 3, Philips Achieva 3 T 2, GE SIGNA EXCITE 1.5 T 2,
+  Philips Ingenia Ambition S 1.5 T 1. Dataset 2: one Philips Ingenia 1.5 T (data article; not in the CSV).
+  NEAR-DUPLICATES (1023-bit long DCT hash, the dedup's hash, as rendered and de-padded; normalized Hamming distance;
+  2026-12-01): within the entry, a slice's nearest slice of the same subject lies at 0.06-0.47 (median 0.33) and of another
+  subject at >= 0.367 (median 0.42); no cross-subject pair under 0.30 and the train-holdout minimum is 0.377, so no subject
+  repeats another. Against the compact caches of the other pelvic and abdominal MRI entries (umd_uterine_myoma 2,205 images,
+  totalsegmentator_mri 12,888, amos22_mri 1,200, chaos_mri 1,486, prostatex_* 5,678, picai_* 31,258, msd_task05_prostate 694,
+  prostate_aec_anatomy 1,092, lld_mmri_phase 6,972, duke_breast_mri_tumor 4,276) the nearest distance is >= 0.346
+  (totalsegmentator_mri; umd_uterine_myoma >= 0.403), and the closest pairs by hash and by 64 px thumbnail correlation (max
+  0.887) were viewed: different patients and anatomy. No cross-entry duplicate, so no shared holdout namespace is needed."
