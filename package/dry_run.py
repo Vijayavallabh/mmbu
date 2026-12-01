@@ -7,12 +7,21 @@ and Pass 2 on MSV items (greedy, one generation, no shared context), and measure
   is the organizers' choice; --gpu-mem sets ours. --gdn-prefill-backend is a diagnostic override, recorded as a
   deviation from the yaml settings.
 - Decoding: temperature 0, n=1, seed 0, max_tokens = max_new_tokens, chat_template_kwargs enable_thinking from the yaml.
-- Prompts: the harness replica's Pass-1 stand-in (eval.harness_replica.prompts.pass1_messages) and the published
-  Pass-2 prompt (eval.metadata_eval.OFFICIAL_PASS2); images padded as in the replica (pad_to_512) unless --no-pad.
+- Requests: exactly what the official-protocol replica sends (eval.harness_replica.run_official): the Pass-1 stand-in
+  (prompts.pass1_messages) and the published Pass-2 prompt naming the item's fields in the brief's order
+  (prompts.pass2_messages(run_official.ordered_fields(...))), each with the ORIGINAL image (RGB conversion only;
+  Submission Guide: "The original image is passed to your processor"). --pad restores the paper-era pad_to_512 inputs
+  (diagnostic only).
+- Parsing: the strict official parser (eval.harness_replica.official_parse), with the status of every reply and, for
+  Pass 2, of every requested field (ok / unknown / missing / flat_metadata_object ...): a flat Pass-2 object scores 0.
 - Memory: peak device memory used (nvidia-smi, polled every 0.25 s) minus the memory in use before the run.
 
-  source envs/train/env.sh && CUDA_VISIBLE_DEVICES=7 uv run --project envs/train --no-sync python -m package.dry_run \\
-      --repo /home/prachh/work/mmbu/release/rc0_t3_08b --p1 p1.jsonl --p2 p2.jsonl --out <dir> --gpu-index 7
+Run it in a correctly built vLLM env (envs/compat-vllm030 or -034, venvs in the main checkout). envs/train's vLLM 0.19.1
+crashes in the FlashInfer GDN prefill kernel on this node with the yaml settings (progress.md 2026-11-26).
+
+  source envs/compat-vllm030/env.sh && CUDA_VISIBLE_DEVICES=7 uv run --project envs/compat-vllm030 --no-sync \\
+      python -m package.dry_run --repo /home/prachh/work/mmbu/release/rc1_t3_08b --p1 p1.jsonl --p2 p2.jsonl \\
+      --out <dir> --gpu-index 7
 """
 from __future__ import annotations
 
@@ -70,43 +79,56 @@ def _versions() -> dict:
 
 
 def _load_image(path: str, pad: bool):
+    """The original image as run_official loads it (quarantine guard, RGB conversion only); pad=True: the paper-era
+    pad_to_512 variant (diagnostic)."""
+    from eval.harness_replica.run_official import load_image
+    if not pad:
+        return load_image(path)
     from PIL import Image
 
     from data_engine.guard import assert_not_quarantined
     from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
     assert_not_quarantined(path)
-    img = Image.open(path)
-    return to_rgb_like_qwen_vl_utils(pad_to_512(img) if pad else img)
+    with Image.open(path) as img:
+        img.load()
+        return to_rgb_like_qwen_vl_utils(pad_to_512(img))
 
 
-def build_conversations(p1_rows: list[dict], p2_rows: list[dict], pad: bool) -> tuple[list, list]:
-    from eval import metadata_eval as me
+def _with_image(msgs: list[dict], img) -> list[dict]:
+    msgs[-1]["content"] = [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": msgs[-1]["content"]}]
+    return msgs
+
+
+def build_conversations(p1_rows: list[dict], p2_rows: list[dict], pad: bool = False) -> tuple[list, list]:
+    """Pass-1 and Pass-2 chat requests as the official-protocol replica (run_official) builds them."""
     from eval.harness_replica import prompts as P
-    pass1 = getattr(P, "pass1_messages", None) or (lambda q, t: P.build_messages(q, t, container="final_answer_rationale"))
-    c1, c2 = [], []
-    for r in p1_rows:
-        msgs = pass1(r["question"], r["task"])
-        msgs[-1]["content"] = [{"type": "image_pil", "image_pil": _load_image(r["image"], pad)},
-                               {"type": "text", "text": msgs[-1]["content"]}]
-        c1.append(msgs)
-    for r in p2_rows:
-        text = me.OFFICIAL_PASS2.format(fields=me.official_fields(r["metadata_gt"]))
-        c2.append([{"role": "user", "content": [{"type": "image_pil", "image_pil": _load_image(r["image"], pad)},
-                                                {"type": "text", "text": text}]}])
+    from eval.harness_replica.run_official import ordered_fields
+    c1 = [_with_image(P.pass1_messages(r["question"], r["task"]), _load_image(r["image"], pad)) for r in p1_rows]
+    c2 = [_with_image(P.pass2_messages(ordered_fields(r["metadata_gt"])), _load_image(r["image"], pad))
+          for r in p2_rows]
     return c1, c2
 
 
 def parse_rates(p1_rows, p1_out, p2_rows, p2_out, opened_think: bool) -> dict:
-    try:
-        from eval.harness_replica import official_parse as op
-        from eval.harness_replica import prompts as P
-    except ImportError:
-        return {}
-    key = getattr(P, "PASS1_ANSWER_KEY", "final_answer")
-    ok1 = sum(op.parse_pass1(o, key, opened_think).ok for o in p1_out)
-    ok2 = sum(op.parse_pass2(o, [k.replace("_", " ") for k in r["metadata_gt"]], opened_think).ok
-              for r, o in zip(p2_rows, p2_out))
-    return {"pass1_parse_ok": ok1, "pass1_n": len(p1_out), "pass2_parse_ok": ok2, "pass2_n": len(p2_out)}
+    """Strict official parse of every reply: counts per status, and for Pass 2 per requested field (a flat object
+    without predicted_metadata, a missing field or an 'unknown' value all score 0)."""
+    from collections import Counter
+
+    from eval.harness_replica import official_parse as op
+    from eval.harness_replica import prompts as P
+    key = P.PASS1_ANSWER_KEY
+    s1 = Counter(op.parse_pass1(o, key, opened_think).status for o in p1_out)
+    s2, fields = Counter(), Counter()
+    for r, o in zip(p2_rows, p2_out):
+        res = op.parse_pass2(o, [k.replace("_", " ") for k in r["metadata_gt"]], opened_think)
+        s2[res.status] += 1
+        fields.update(res.field_status.values())
+    n_fields = sum(fields.values())
+    return {"pass1_parse_ok": s1["ok"], "pass1_n": len(p1_out), "pass2_parse_ok": s2["ok"], "pass2_n": len(p2_out),
+            "pass1_status": dict(s1), "pass2_status": dict(s2),
+            "pass2_fields": {"requested": n_fields, "ok": fields["ok"], "unknown": fields["unknown"],
+                             "missing": fields["missing"], "ok_fraction": fields["ok"] / n_fields if n_fields else None,
+                             "by_status": dict(fields)}}
 
 
 def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: float | None, sequential: int, pad: bool,
@@ -139,7 +161,7 @@ def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: floa
         engine["gpu_memory_utilization"] = gpu_mem
     if y["mm_processor_kwargs"]:
         engine["mm_processor_kwargs"] = y["mm_processor_kwargs"]
-    deviations = []
+    deviations = ["images padded to 512 (paper-era harness; the Guide passes the original image)"] if pad else []
     if gdn_prefill_backend:
         engine["gdn_prefill_backend"] = gdn_prefill_backend
         deviations.append(f"gdn_prefill_backend={gdn_prefill_backend} (not settable in mmbu_eval.yaml)")
@@ -184,7 +206,8 @@ def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: floa
         "repo": str(repo), "yaml": y, "engine_args": {k: v for k, v in engine.items()}, "deviations": deviations,
         "offline": {k: os.environ.get(k) for k in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_HOME")},
         "versions": _versions(), "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-        "n_pass1": len(c1), "n_pass2": len(c2), "truncated": n_trunc,
+        "n_pass1": len(c1), "n_pass2": len(c2), "truncated": n_trunc, "images": "pad_to_512" if pad else "original",
+        "prompts": {"pass1": "prompts.pass1_messages", "pass2": "prompts.pass2_messages(run_official.ordered_fields)"},
         "timing": {"load_s": round(t_load, 1), "pass1_batch_s": round(t1, 2), "pass2_batch_s": round(t2, 2),
                    "pass1_s_per_request_batched": round(s1, 4), "pass2_s_per_request_batched": round(s2, 4),
                    "pass1_s_per_request_sequential": round(sum(seq1) / max(1, len(seq1)), 3),
@@ -212,10 +235,13 @@ def main(argv=None) -> int:
     ap.add_argument("--gpu-index", type=int, required=True, help="physical GPU index (for nvidia-smi)")
     ap.add_argument("--gpu-mem", type=float, default=None, help="gpu_memory_utilization (default: vLLM's)")
     ap.add_argument("--sequential", type=int, default=10, help="requests per pass timed one at a time")
-    ap.add_argument("--no-pad", action="store_true")
-    ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "auto"], default=None)
+    ap.add_argument("--pad", action="store_true", help="pad images to 512 as the paper-era harness did (diagnostic)")
+    ap.add_argument("--no-pad", action="store_true", help=argparse.SUPPRESS)    # the default now; kept for old scripts
+    ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "cutedsl"], default=None)
     a = ap.parse_args(argv)
-    r = run(a.repo, a.p1, a.p2, a.out, a.gpu_index, a.gpu_mem, a.sequential, not a.no_pad, a.gdn_prefill_backend)
+    if a.pad and a.no_pad:
+        ap.error("--pad and --no-pad contradict each other")
+    r = run(a.repo, a.p1, a.p2, a.out, a.gpu_index, a.gpu_mem, a.sequential, a.pad, a.gdn_prefill_backend)
     print(json.dumps({k: r[k] for k in ("timing", "memory_mib", "resources", "parse", "truncated", "deviations")},
                      indent=2))
     return 0
