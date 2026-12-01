@@ -58,9 +58,39 @@ Frames without a listed class and without a box are skipped (skip:no_instrument)
 earlier frame of the release is skipped (skip:duplicate_frame): sequence 6 frame 001 is a byte copy of frame 000 (labels
 identical too).
 
-Sequence 1 (the 'FIXED' question, checked 2026-11-30): overlays of its binary, part and type labels on frames spread over
-all 225 frames line up with the instruments as well as those of sequences 2-8; the labels peak at the frame they belong
-to (greyness contrast inside versus around each mask, measured on frames f-3 ... f+3: peak at f for 74-87% of its
+Annotation gaps (2026-12-01; numeric checks only, tier C images are never viewed): some instance label images are empty,
+or hold a small part of the object, on frames between frames that label it. Sequence 8's static retractor
+(Right_Grasping_Retractor_labels) is empty on 18 frames (035, 069, 072, 077, 080, 083, 086, 089, 091, 094, 097, 107, 112,
+116, 119, 124, 127, 131) while both neighbours hold a 90,631- or 91,532-px label of the same area (identical masks on
+both sides for 17 of the 18), and sequence 5's Vessel_Sealer_labels is empty on frame 213 between 202,312- and
+118,985-px labels. Such a frame gets a count one too low, a detection box set without the object (detection_ok True)
+and maps without it, so gap_flags() / annotation_gaps() check every robotic instance of every sequence ('Other' is
+background in binary and parts, and its absence removes no robotic label in types) and the frame is skipped in all
+three modes:
+  gap      (skip:annotation_gap) the instance has no label pixel on a run of <= gap_max_run (3) frames and label pixels
+           on the frames on both sides of the run (bracketed absences of robotic instances over the release: 49 runs of 1
+           frame, 8 of 2, 6 of 3, 1 of 4, 6 of 5, 10 of 7-110);
+  partial  (skip:annotation_partial) its area on frame f is below partial_max_ratio (0.5) x the smaller of its areas on
+           f - 1 and f + 1, while its boxes on f - 1 and f + 1 overlap (IoU >= partial_min_box_iou, 0.5).
+The frames found are listed in adapter_args annotation_gaps / annotation_partial and compared on every run (a difference
+raises). Independent colour check (scratch build_endovis2017_r/scripts/colour_final.py): per sequence, P(robotic instrument
+| RGB colour bin) from the sequence's own labelled pixels; a frame's unlabelled instrument-like mass (sum of P over the
+pixels no label covers) above the median of its kept neighbours (+-6 frames), divided by the mass the missing instance
+carries on its labelled neighbours, is 0.93-1.07 on all 18 sequence 8 frames and 0.96 on sequence 5 frame 213 (the object
+is there, unlabelled) and 1.13 / 0.87 on the partial labels of sequence 8 frames 145 (Monopolar_Curved_Scissors_labels 4,824
+px between 139,040 and 127,669) and 185 (Bipolar_Forceps_labels 21,133 px between two identical 84,956-px labels); 31 of
+the 76 frames the two rules remove score >= 0.5, the others look like instruments that really left the view (skipping
+them costs little: consecutive frames are near duplicates). On the frames left, that excess divided by the sequence's
+typical instrument mass has median 0.0, p95 0.38 and p99 1.15; the 24 frames scoring >= 1.0 (about one unlabelled
+instrument, the level of the confirmed gaps) are listed in adapter_args.skip_frames and skipped too (skip:listed_frame;
+a listed frame that is not on disk raises). They may hold non-robotic objects or glare rather than an unlabelled robotic
+instrument, but nothing in the labels tells them apart.
+
+Sequence 1 (the 'FIXED' question, checked 2026-11-30; the overlays and crops named here were viewed by earlier
+sessions, before the 2026-12-01 rule that tier-C images are checked numerically only): overlays of its binary, part and
+type labels on frames spread over all 225 frames line up with the instruments as well as those of sequences 2-8; the
+labels peak at the frame they belong to (greyness contrast inside versus around each mask, measured on frames
+f-3 ... f+3: peak at f for 74-87% of its
 instances, 26-96% for the instances of sequences 2-8, lower for instruments that hardly move); the left instrument is a
 Maryland bipolar forceps (amber insulation ring, thin curved jaws) in frames 000-075 and a Prograsp forceps (long
 fenestrated jaws) in 096-224, as labelled, with no left instrument in view in 076-095 (the report likewise describes test
@@ -207,6 +237,60 @@ def settings_hash(mode: str, s: dict) -> str:
     return hashlib.sha1(json.dumps({"mode": mode, "code": CODE_VERSION, **s}, sort_keys=True).encode()).hexdigest()[:8]
 
 
+def box_iou(a: list[float], b: list[float]) -> float:
+    """IoU of two [x, y, w, h] boxes."""
+    ix = max(0.0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = a[2] * a[3] + b[2] * b[3] - inter
+    return inter / union if union > 0 else 0.0
+
+
+def annotation_gaps(inst: dict[str, dict[int, tuple[int, list[float] | None]]], max_run: int, partial_ratio: float,
+                    partial_iou: float) -> dict[str, dict[str, list[int]]]:
+    """Frames of one sequence whose label set misses an object the neighbouring frames label (source annotation gaps).
+    inst: {folder: {frame: (area, box)}} of the robotic instances, area and tight box after the label cleaning (box None
+    when the area is 0). Two rules, per instance:
+      gap      the instance has no label pixel on frames s..e (e - s + 1 <= max_run) and has label pixels on s - 1 and
+               e + 1 (an object labelled on both sides of a short run is taken to be in view, unlabelled, on the run);
+      partial  the instance is labelled on f - 1, f and f + 1, its area on f is below partial_ratio x the smaller
+               neighbour area, and the neighbour boxes overlap (IoU >= partial_iou: the object stays in place).
+    A frame number missing from inst (not on disk) ends a run and brackets nothing. max_run 0 / partial_ratio 0 switch a
+    rule off. Returns {"gap": {folder: [frames]}, "partial": {folder: [frames]}} (folders without a flag left out)."""
+    out: dict[str, dict[str, list[int]]] = {"gap": {}, "partial": {}}
+    for folder in sorted(inst):
+        fr = inst[folder]
+        if not fr:
+            continue
+        lo, hi = min(fr), max(fr)
+        on = {f: fr[f][0] > 0 for f in fr}
+        f = lo
+        while f <= hi:
+            if f not in fr or on[f]:
+                f += 1
+                continue
+            s = f
+            while f <= hi and f in fr and not on[f]:
+                f += 1
+            e = f - 1
+            if e - s + 1 <= max_run and on.get(s - 1) and on.get(e + 1):
+                out["gap"].setdefault(folder, []).extend(range(s, e + 1))
+        if partial_ratio > 0:
+            for f in sorted(fr):
+                if not (on[f] and on.get(f - 1) and on.get(f + 1)):
+                    continue
+                a0, a1, a2 = fr[f - 1][0], fr[f][0], fr[f + 1][0]
+                if a1 < partial_ratio * min(a0, a2) and box_iou(fr[f - 1][1], fr[f + 1][1]) >= partial_iou:
+                    out["partial"].setdefault(folder, []).append(f)
+    return out
+
+
+def _gap_map(m) -> dict[int, dict[str, list[int]]]:
+    """adapter_args.annotation_gaps / annotation_partial ({seq: {folder: [frames]}}) in a comparable form."""
+    return {int(s): {str(k): sorted(int(f) for f in v) for k, v in (d or {}).items() if v}
+            for s, d in (m or {}).items() if d and any(d.values())}
+
+
 # ---- per-frame worker --------------------------------------------------------------------------------------------------
 def process_frame(job: dict) -> dict:
     """Read one frame and its instance label images, write the derived frame and the mode's label map, and return the
@@ -290,7 +374,8 @@ def process_frame(job: dict) -> dict:
         detection_ok = not slivers
         st["sliver_instances"] += len(slivers)
     out.update(classes=classes, boxes=boxes, box_labels=box_labels, count=count, detection_ok=detection_ok,
-               instances=[(i["folder"], i["area"]) for i in present], stats=dict(st))
+               instances=[(i["folder"], i["area"]) for i in present], stats=dict(st),
+               robotic=[(i["folder"], i["area"], tight_box(i["map"] > 0)) for i in insts if not i["other"]])
     if classes or boxes:
         write_map(lm, Path(job["map_dst"]))
         out["map"] = job["map_dst"]
@@ -330,6 +415,45 @@ def sequence_instances(seq_dir: Path, seq: int, a: dict, types: dict[int, str]) 
             raise AdapterError(f"{seq_dir.name}/ground_truth/{f}: no folder_types entry naming a type_values native")
         out.append((f, ftypes[f], tid[ftypes[f]]))
     return out
+
+
+GAP_KEYS = (("gap", "annotation_gaps"), ("partial", "annotation_partial"))
+
+
+def gap_flags(results: list[dict], a: dict, seqs: set[int]) -> dict[tuple[int, int], str]:
+    """{(sequence, frame): 'gap' | 'partial'} by annotation_gaps() over the robotic instances of every processed frame
+    (adapter_args gap_max_run, partial_max_ratio, partial_min_box_iou). When adapter_args lists the expected frames
+    (annotation_gaps, annotation_partial: {seq: {folder: [frames]}}), the frames found must equal them for the processed
+    sequences: a difference raises (release or rule changed). A frame flagged by both rules counts as 'gap'."""
+    max_run = int(a.get("gap_max_run", 3))
+    ratio, iou = float(a.get("partial_max_ratio", 0.5)), float(a.get("partial_min_box_iou", 0.5))
+    if max_run < 0 or not 0 <= ratio < 1 or not 0 < iou <= 1:
+        raise AdapterError(f"gap_max_run {max_run} / partial_max_ratio {ratio} / partial_min_box_iou {iou} out of range")
+    per: dict[int, dict[str, dict[int, tuple]]] = {}
+    for r in results:
+        for folder, area, box in r["robotic"]:
+            per.setdefault(r["seq"], {}).setdefault(folder, {})[r["frame"]] = (area, box)
+    found: dict[str, dict[int, dict[str, list[int]]]] = {"gap": {}, "partial": {}}
+    for seq in sorted(per):
+        g = annotation_gaps(per[seq], max_run, ratio, iou)
+        for kind in found:
+            if g[kind]:
+                found[kind][seq] = g[kind]
+    for kind, key in GAP_KEYS:
+        if a.get(key) is None:
+            continue
+        want = {s: v for s, v in _gap_map(a[key]).items() if s in seqs}
+        got = _gap_map(found[kind])
+        if got != want:
+            diff = {s: (got.get(s), want.get(s)) for s in sorted(set(got) | set(want)) if got.get(s) != want.get(s)}
+            raise AdapterError(f"{key}: frames found differ from adapter_args (seq: (found, listed)) {diff}")
+    flags: dict[tuple[int, int], str] = {}
+    for kind in ("partial", "gap"):
+        for seq, d in found[kind].items():
+            for frames in d.values():
+                for f in frames:
+                    flags[(seq, f)] = kind
+    return flags
 
 
 # ---- adapter --------------------------------------------------------------------------------------------------------------
@@ -401,8 +525,15 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                          "frame_dst": str(frames_dir / d.name / f"frame{f:03d}.jpg"),
                          "map_dst": str(maps_dir / d.name / f"frame{f:03d}.png"), "jpeg_quality": quality,
                          "label_binary": a.get("binary_label"), "part_labels": parts})
+    results = list(run_pool(process_frame, jobs, int(a.get("workers", MAX_WORKERS))))
+    flags = gap_flags(results, a, set(groups))
+    listed = {(int(s), int(f)) for s, fs in (a.get("skip_frames") or {}).items() for f in fs or []}
+    done = {(r["seq"], r["frame"]) for r in results}
+    missing = sorted(k for k in listed if k[0] in groups and k not in done)
+    if missing:
+        raise AdapterError(f"skip_frames {missing} are not frames of the release on disk (layout drift)")
     seen: dict[str, str] = {}
-    for r in run_pool(process_frame, jobs, int(a.get("workers", MAX_WORKERS))):
+    for r in results:
         ctx.stats.update(r["stats"])
         ctx.stats["frames"] += 1
         rel = f"instrument_dataset_{r['seq']}/left_frames/frame{r['frame']:03d}.png"
@@ -412,6 +543,13 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         seen[r["md5"]] = rel
         if not r["classes"] and not r["boxes"]:
             ctx.stats["skip:no_instrument"] += 1
+            continue
+        kind = flags.get((r["seq"], r["frame"]))
+        if kind:                                  # an instrument the neighbouring frames label is missing here
+            ctx.stats[f"skip:annotation_{kind}"] += 1
+            continue
+        if (r["seq"], r["frame"]) in listed:      # adapter_args.skip_frames (colour check of 2026-12-01)
+            ctx.stats["skip:listed_frame"] += 1
             continue
         labels_present = sorted(mask_values[str(k)] for k in r["classes"])     # sorted names (compact --verify compares so)
         rec = ctx.record(Path(r["frame_dst"]), rel, "train", group_override=groups[r["seq"]],

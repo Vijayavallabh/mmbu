@@ -2,12 +2,14 @@
 member names (training frames and labels kept; right-eye frames, test-portion frame numbers, test sequences and the KiBo-Net
 names skipped), the label cleaning helpers, the adapters on synthetic releases (camera-window crop, binary union with
 'Other' as background, slivers voiding count and detection, part and type conflicts, the 'Other' stride, duplicate frames,
-test sequences and frames never opened, recording-session groups checked against the calibration files, KBD boundary
-dilation and occlusion values), the registry entries (one session map in all four, holdout 0, natives = the release's
-mapping files), their ledger rows and their holdout (none: EndoVis 2018 RSS repeats KBD frames). Real-data tests (skipped
-when the release or its cache is not on disk) check the layout, the sessions, the 'FIXED' sequence-1 archive against the
-1-4 training archive, and the caches against the registry's verified counts (per sequence; one record per frame; the
-sequence-6 byte-copy frame left out)."""
+test sequences and frames never opened, recording-session groups checked against the calibration files, the
+annotation-gap and partial-label rules and skip_frames, KBD boundary dilation and occlusion values), the registry entries
+(one session map in all four, holdout 0, natives = the release's mapping files, the annotation-gap lists), their ledger
+rows (decision state and licence fields, never a stamp's date or author) and their holdout (none: EndoVis 2018 RSS repeats
+KBD frames). Real-data tests (skipped when the release or its cache is not on disk) check the layout, the sessions, the
+'FIXED' sequence-1 archive against the 1-4 training archive, the sequence 8 retractor label gaps (numerically), and the
+caches against the registry's verified counts (per sequence; one record per frame; the sequence-6 byte-copy frame and
+every annotation-gap frame left out)."""
 import copy
 import json
 from collections import Counter
@@ -23,7 +25,7 @@ from data_engine.adapters.custom import endovis2017_common as common
 from data_engine.adapters.custom import endovis2017_kbd as kbd
 from data_engine.adapters.custom import endovis2017_ris as ris
 from data_engine.download import _excluded, _extract_cfg, raw_dir
-from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger
+from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger, terms_hash
 
 RIS_IDS = ("endovis2017_ris_binary", "endovis2017_ris_parts", "endovis2017_ris_types")
 ENTRIES = {e: yaml.safe_load((DATASETS / f"{e}.yaml").read_text()) for e in RIS_IDS + ("endovis2017_kbd",)}
@@ -212,7 +214,12 @@ def make_ris(tmp: Path) -> tuple[Path, dict]:
             "folder_types": {"Left_Prograsp_Forceps_labels": "Prograsp Forceps",
                              "Maryland_Bipolar_Forceps_labels": "Bipolar Forceps", "Other_labels": "Other",
                              "Large_Needle_Driver_Left_labels": "Large Needle Driver"},
-            "sessions": sessions, "min_area": 500, "speck_px": 16, "workers": 1, "other_stride": 2}
+            "sessions": sessions, "min_area": 500, "speck_px": 16, "workers": 1, "other_stride": 2,
+            # frame 2 of sequence 1 (no robotic label between labelled frames 1 and 3) is a bracketed gap, so the
+            # annotation-gap rules are off here and tested on their own release (make_ris_gaps); the registry's lists
+            # name the real release's frames
+            "gap_max_run": 0, "partial_max_ratio": 0, "annotation_gaps": None, "annotation_partial": None,
+            "skip_frames": None}
     return raw, args
 
 
@@ -301,6 +308,84 @@ def test_ris_layout_drift_and_session_mismatch_raise(tmp_path):
         _run("endovis2017_ris_binary", raw, **args)
 
 
+def _inst(areas: list[int], boxes: list | None = None) -> dict[int, tuple]:
+    """{frame: (area, box)} for annotation_gaps(); a present frame gets a 10 x 10 box at the origin unless given."""
+    return {f: (a, (boxes[f] if boxes else [0.0, 0.0, 10.0, 10.0]) if a else None) for f, a in enumerate(areas)}
+
+
+def test_annotation_gap_rules():
+    run = {"X": _inst([5, 5, 0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 5, 0])}       # runs: 2 (1), 4-6 (3), 8-11 (4), 13 (end)
+    assert ris.annotation_gaps(run, 3, 0, 0.5) == {"gap": {"X": [2, 4, 5, 6]}, "partial": {}}
+    assert ris.annotation_gaps(run, 1, 0, 0.5)["gap"] == {"X": [2]}
+    assert ris.annotation_gaps(run, 0, 0, 0.5)["gap"] == {}                            # max_run 0: rule off
+    assert ris.annotation_gaps({"X": _inst([0, 0, 5, 0, 5])}, 3, 0, 0.5)["gap"] == {"X": [3]}   # start run unbracketed
+    hole = {"X": {0: (5, [0.0, 0.0, 1.0, 1.0]), 1: (0, None), 3: (5, [0.0, 0.0, 1.0, 1.0])}}    # frame 2 not on disk
+    assert ris.annotation_gaps(hole, 3, 0, 0.5)["gap"] == {}
+    same = [[0.0, 0.0, 100.0, 50.0]] * 3
+    assert ris.annotation_gaps({"X": _inst([1000, 499, 1000], same)}, 3, 0.5, 0.5) == {"gap": {}, "partial": {"X": [1]}}
+    assert ris.annotation_gaps({"X": _inst([1000, 500, 1000], same)}, 3, 0.5, 0.5)["partial"] == {}   # not below half
+    assert ris.annotation_gaps({"X": _inst([1000, 100, 1000], same)}, 3, 0, 0.5)["partial"] == {}     # ratio 0: off
+    moved = [[0.0, 0.0, 100.0, 50.0], [0.0, 0.0, 10.0, 10.0], [300.0, 0.0, 100.0, 50.0]]           # neighbours apart
+    assert ris.annotation_gaps({"X": _inst([1000, 100, 1000], moved)}, 3, 0.5, 0.5)["partial"] == {}
+    assert ris.box_iou([0, 0, 10, 10], [5, 0, 10, 10]) == pytest.approx(1 / 3) and ris.box_iou([0, 0, 1, 1], [5, 5, 1, 1]) == 0
+
+
+# sequence 3 of the gap release: D (Bipolar) in view on every frame; E (Grasping Retractor) static, its label empty on
+# frame 2 (a gap between frames 1 and 3) and a small part of itself on frame 4 (a partial label between frames 3 and 5;
+# 12,000 px, above min_area, so not a sliver)
+D = [(100, 600, 500, 640, 10), (500, 600, 560, 640, 30)]
+E_FULL = [(700, 100, 1100, 300, 10)]
+E_PART = [(700, 100, 760, 300, 10)]                       # 12,000 of 80,000 px, inside E's box on frames 3 and 5
+GAP_SEQ = {0: E_FULL, 1: E_FULL, 2: [], 3: E_FULL, 4: E_PART, 5: E_FULL}
+
+
+def make_ris_gaps(tmp: Path) -> tuple[Path, dict]:
+    raw, args = make_ris(tmp)
+    s3 = raw / "instrument_dataset_3"
+    for sub in ("left_frames", "ground_truth/Bipolar_Forceps_labels", "ground_truth/Right_Grasping_Retractor_labels"):
+        (s3 / sub).mkdir(parents=True)
+    (s3 / "camera_calibration.txt").write_text(_cal_text(1080.36))       # RIS 2's session
+    for f, e_rects in GAP_SEQ.items():
+        _frame((160, 80, 70), seed=10 + f).save(s3 / "left_frames" / f"frame{f:03d}.png")
+        _label(D).save(s3 / "ground_truth" / "Bipolar_Forceps_labels" / f"frame{f:03d}.png")
+        _label(e_rects).save(s3 / "ground_truth" / "Right_Grasping_Retractor_labels" / f"frame{f:03d}.png")
+    key = next(k for k, v in args["sessions"].items() if v["ris"] == [2])
+    args["sessions"][key]["ris"] = [2, 3]
+    args["expected_folders"][3] = ["Bipolar_Forceps_labels", "Right_Grasping_Retractor_labels"]
+    args["folder_types"].update({"Bipolar_Forceps_labels": "Bipolar Forceps",
+                                 "Right_Grasping_Retractor_labels": "Grasping Retractor"})
+    args.update(gap_max_run=3, partial_max_ratio=0.5, partial_min_box_iou=0.5)
+    return raw, args
+
+
+@pytest.mark.parametrize("eid", RIS_IDS)
+def test_ris_annotation_gaps_skip_the_frame_in_every_mode(tmp_path, eid):
+    raw, args = make_ris_gaps(tmp_path)
+    by, st = _run(eid, raw, **args)
+    seq3 = {r["frame"] for r in by.values() if r["sequence"] == 3}
+    assert seq3 == {0, 1, 3, 5}                                  # frame 2 (gap) and frame 4 (partial label) skipped
+    # sequence 1 frame 2 (no robotic label at all, between labelled frames) is flagged too: binary and parts skip it as
+    # no_instrument first; in types its 'Other' would make it a record, which the gap rule removes
+    assert st["skip:annotation_gap"] == (2 if eid == "endovis2017_ris_types" else 1)
+    assert st["skip:annotation_partial"] == 1 and "instrument_dataset_1/left_frames/frame002.png" not in by
+    if eid == "endovis2017_ris_binary":
+        assert {by[f"instrument_dataset_3/left_frames/frame{f:03d}.png"]["count"] for f in (0, 1, 3, 5)} == {2}
+    # the listed frames must be the frames found: listing them passes, any other list raises
+    ok = {"annotation_gaps": {1: {"Left_Prograsp_Forceps_labels": [2], "Maryland_Bipolar_Forceps_labels": [2]},
+                              3: {"Right_Grasping_Retractor_labels": [2]}},
+          "annotation_partial": {3: {"Right_Grasping_Retractor_labels": [4]}}}
+    _run(eid, raw, **{**args, **ok})
+    with pytest.raises(AdapterError, match="annotation_gaps"):
+        _run(eid, raw, **{**args, **ok, "annotation_gaps": {3: {"Right_Grasping_Retractor_labels": [2]}}})
+    with pytest.raises(AdapterError, match="annotation_partial"):
+        _run(eid, raw, **{**args, **ok, "annotation_partial": {}})
+    # skip_frames: a listed frame is skipped; a listed frame that is not on disk raises
+    by2, st2 = _run(eid, raw, **{**args, "skip_frames": {3: [5]}})
+    assert {r["frame"] for r in by2.values() if r["sequence"] == 3} == {0, 1, 3} and st2["skip:listed_frame"] == 1
+    with pytest.raises(AdapterError, match="skip_frames"):
+        _run(eid, raw, **{**args, "skip_frames": {3: [9]}})
+
+
 def test_ris_exclude_sequences_and_type_mapping_check(tmp_path):
     raw, args = make_ris(tmp_path)
     by, st = _run("endovis2017_ris_binary", raw, **{**args, "exclude_sequences": [1]})
@@ -358,7 +443,8 @@ def test_registry_entries():
     assert where[("ris", 3)] == where[("ris", 5)] == where[("ris", 8)]                           # RIS 5: long file format
     assert len({where[("ris", n)] for n in range(1, 9)}) == 5 and len({where[("kbd", n)] for n in range(1, 16)}) == 4
     shared = ("expected_folders", "folder_types", "type_values", "max_sequence", "max_frame", "crop_box", "value_tolerance",
-              "speck_px", "min_area", "jpeg_quality", "exclude_sequences")
+              "speck_px", "min_area", "jpeg_quality", "exclude_sequences", "gap_max_run", "partial_max_ratio",
+              "partial_min_box_iou", "annotation_gaps", "annotation_partial", "skip_frames", "workers")
     for k in shared:
         assert ENTRIES["endovis2017_ris_parts"]["adapter_args"][k] == ENTRIES["endovis2017_ris_binary"]["adapter_args"][k], k
         assert ENTRIES["endovis2017_ris_types"]["adapter_args"][k] == ENTRIES["endovis2017_ris_binary"]["adapter_args"][k], k
@@ -381,13 +467,42 @@ def test_registry_entries():
     for e in RIS_IDS:
         files = ENTRIES[e]["adapter_args"]["expected_folders"]
         assert sorted(files) == list(range(1, 9)) and sum(len(v) for v in files.values()) == 25     # 4+3+2+3+3+4+2+4
+        assert ENTRIES[e]["adapter_args"]["workers"] <= common.MAX_WORKERS - 1      # pool + parent within 6 processes
+
+
+# the source annotation gaps the 2026-12-01 verification found: sequence 8's static retractor label is empty on these
+# frames between identical labels, and sequence 5's vessel sealer label is empty on frame 213
+SEQ8_RETRACTOR_GAPS = [35, 69, 72, 77, 80, 83, 86, 89, 91, 94, 97, 107, 112, 116, 119, 124, 127, 131]
+
+
+def test_registry_lists_the_annotation_gaps():
+    a = ENTRIES["endovis2017_ris_binary"]["adapter_args"]
+    assert (a["gap_max_run"], a["partial_max_ratio"], a["partial_min_box_iou"]) == (3, 0.5, 0.5)
+    gaps, partial, listed = a["annotation_gaps"], a["annotation_partial"], a["skip_frames"]
+    assert gaps[8]["Right_Grasping_Retractor_labels"] == SEQ8_RETRACTOR_GAPS and 213 in gaps[5]["Vessel_Sealer_labels"]
+    assert partial[8] == {"Bipolar_Forceps_labels": [66, 185], "Monopolar_Curved_Scissors_labels": [145]}
+    for m in (gaps, partial):
+        for seq, d in m.items():
+            assert set(d) <= set(a["expected_folders"][seq]) and "Other_labels" not in d       # robotic instances only
+            assert all(fs == sorted(set(fs)) and all(0 <= f <= a["max_frame"] for f in fs) for fs in d.values())
+    flagged = {(s, f) for m in (gaps, partial) for s, d in m.items() for fs in d.values() for f in fs}
+    assert all(fs == sorted(set(fs)) for fs in listed.values()) and sum(len(fs) for fs in listed.values()) == 24
+    assert not flagged & {(s, f) for s, fs in listed.items() for f in fs}       # the colour list adds frames only
 
 
 @pytest.mark.parametrize("eid", list(ENTRIES))
-def test_ledger_rows_are_approved(eid):
-    row = load_ledger()[eid]
-    assert row["status"] == "approved" and row["approved_by"] and row["approved_date"] == "2026-11-28"
-    assert_dataset_approved(eid)
+def test_ledger_rows_match_the_permission(eid):
+    """The decision state, not the stamp: the row carries the entry's licence fields (tier C with the organizers' written
+    permission, terms_hash of the YAML), and while it is approved it passes the download gate. A re-stamp by the user
+    (another date or author) or a row set back to pending leaves this test valid."""
+    row, entry = load_ledger()[eid], ENTRIES[eid]
+    lic = entry["license"]
+    assert row["tier"] == lic["tier"] == "C" and row["permission"] == lic["permission"] and lic["permission"]
+    assert (row["redistribution_ok"], row["derivatives_ok"], row["commercial_ok"]) == ("False", "False", "False")
+    assert row["terms_hash"] == terms_hash(entry)
+    assert row["status"] in ("approved", "pending")
+    if row["status"] == "approved":
+        assert_dataset_approved(eid)
 
 
 # ---- real data (skipped when the release or its cache is not on disk) ----------------------------------------------------
@@ -476,3 +591,40 @@ def test_real_cache_matches_verified_counts(eid):
         assert "instrument_dataset_6/left_frames/frame000.png" in rel
         assert "instrument_dataset_6/left_frames/frame001.png" not in rel
     assert all(r["official_split"] == "train" and r["split"] == "train" for r in recs)
+
+
+@pytest.mark.parametrize("eid", RIS_IDS)
+def test_real_cache_leaves_out_the_annotation_gaps(eid):
+    """No frame the gap rules or skip_frames name is in the cache, in particular the verifier's sequence 8 frames and
+    sequence 5 frame 213; the frames around the sequence 8 gaps stay (binary: the retractor counted, count 3)."""
+    cache = compact_root() / eid / "records.jsonl"
+    if not cache.is_file():
+        pytest.skip("compact cache not built")
+    a = ENTRIES[eid]["adapter_args"]
+    out = {(s, f) for m in (a["annotation_gaps"], a["annotation_partial"]) for s, d in m.items()
+           for fs in d.values() for f in fs} | {(s, f) for s, fs in a["skip_frames"].items() for f in fs}
+    recs = {(int(r["sequence"]), int(r["frame"])): r for r in map(json.loads, cache.read_text().splitlines())}
+    assert not set(recs) & out
+    assert not set(recs) & {(8, f) for f in SEQ8_RETRACTOR_GAPS} and (5, 213) not in recs
+    around = [(8, f) for f in (34, 36, 68, 70, 71, 73, 130, 132)]
+    assert all(k in recs for k in around)
+    if eid == "endovis2017_ris_binary":
+        assert {recs[k]["count"] for k in around} == {3} and all(recs[k]["detection_ok"] for k in around)
+
+
+@pytest.mark.skipif(not (RIS_RAW / "instrument_dataset_8" / "ground_truth" / "Right_Grasping_Retractor_labels").is_dir(),
+                    reason="EndoVis 2017 RIS release not on disk")
+def test_real_sequence8_retractor_label_gaps():
+    """The source defect, read numerically (tier C: no image is viewed): after the adapter's label cleaning, sequence 8's
+    Right_Grasping_Retractor_labels is empty on each listed frame and holds a label of the same area (90,631 or 91,532
+    px) on the frames on both sides."""
+    a = ENTRIES["endovis2017_ris_binary"]["adapter_args"]
+    d = RIS_RAW / "instrument_dataset_8" / "ground_truth" / "Right_Grasping_Retractor_labels"
+
+    def area(f: int) -> int:
+        g, _ = common.read_gray_window(d / f"frame{f:03d}.png")
+        m, _ = ris.remove_specks(ris.snap(g, ris.PART_VALUES, a["value_tolerance"]), a["speck_px"])
+        return int((m > 0).sum())
+    for f in SEQ8_RETRACTOR_GAPS:
+        before, here, after = area(f - 1), area(f), area(f + 1)
+        assert here == 0 and before == after and before in (90631, 91532), (f, before, here, after)
