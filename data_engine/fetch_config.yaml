@@ -243,6 +243,37 @@ migs_goniotomy:
 puma:
   extract:
     exclude: ["*test*", "*Test*", "*TEST*"]   # guard only: the Zenodo 15050523 zips hold training_set_* files only (registry split.official.test; PUMA test sets stay hidden on grand-challenge)
+lizard:
+  extract:
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (both zips placed from the user's HF mirror jvv7/mmbu-user @ 006638fd, download_log
+    # 'hf_mirror_placement'; --local: bytes and sha256 = the registry refs = the mirror's LFS sha256; md5 c83562a1...
+    # (part 1) and 379b1b6f... (part 2) logged). 6 file members, no directory entry, link or '..' path, one top folder:
+    #   part 1  CoNIC Challenge Train/labels.npy      1,305,739,392 bytes  CRC-32 669362cd  KEEP
+    #           CoNIC Challenge Train/README.txt              1,748 bytes  CRC-32 2ea5fe85  KEEP (documentation)
+    #           CoNIC Challenge Train/by-nc-sa.md            19,089 bytes  CRC-32 45776983  KEEP (licence text)
+    #   part 2  CoNIC Challenge Train/images.npy        979,304,576 bytes  CRC-32 4c3bd799  KEEP
+    #           CoNIC Challenge Train/counts.csv             70,997 bytes  CRC-32 77717d10  KEEP
+    #           CoNIC Challenge Train/patch_info.csv         66,335 bytes  CRC-32 5bc2259d  KEEP
+    # Exactly the files README.txt lists ('Available data'); no split word in any name: 6 keep / 0 skip, no glob needed
+    # narrowing. The array sizes equal the documented shapes plus the 128-byte .npy header. README.txt ('for research
+    # purposes only. Commercial use is not allowed ... Attribution-NonCommercial-ShareAlike 4.0 International') and
+    # by-nc-sa.md (the unmodified CC BY-NC-SA 4.0 legal code, sections 1-8) match the ledger licence. Extracted by --local
+    # into raw/lizard/CoNIC Challenge Train/ (the zips stay in _downloads as manual archives).
+    # Lizard, CoNIC patch-level training release (registry lizard; tier B, CC BY-NC-SA 4.0; ledger approved 2026-10-04 for the
+    # grand-challenge route; the two manual refs below changed terms_hash, so the row is pending the user's stamp since
+    # 2026-12-01 and --local refuses this group until then). MANUAL DROP: Google Drive's two download zips of the folder 'CoNIC Challenge Train' (the
+    # 'Patch-level Lizard Dataset' link of the CoNIC Data page), mirrored by the user to the HF dataset repo jvv7/mmbu-user and
+    # placed unopened into raw/lizard/_downloads/ by a guarded script (download_log hf_mirror_placement). LIST-FIRST:
+    # `uv run python -m data_engine.download --local lizard` checks the refs' bytes and sha256 and writes
+    # <zip>.members.txt; nothing is extracted before that list has been compared with these rules and manual_reviewed set
+    # to true. Members stated at upload (unverified until listed): part 1 labels.npy, README.txt, by-nc-sa.md; part 2
+    # images.npy, counts.csv, patch_info.csv. The release is training material only (the CoNIC test sets were never
+    # distributed: code submissions), so these globs are guards written before any member name was seen: a test- or
+    # validation-named member (validation globs match only a path component that STARTS with val / Val / VAL) and macOS or
+    # Windows metadata are never written.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*Thumbs.db"]
 spine_mets_ct_seg:
   tcia:
     collection: "Spine-Mets-CT-SEG"    # metadata only (PatientID per series); all 110 manifest series (55 CT + 55 SEG, one each per patient) are fetched, no modality filter. No official test material exists
