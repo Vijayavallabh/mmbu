@@ -2,9 +2,12 @@
 only the files that fetch_config <group>.kaggle.competition_files selects are requested, one by one, and a selection that
 differs from `expect` or holds a test-named file stops everything before any file request. The token goes only to
 www.kaggle.com (unredirected header); the signed storage URL is fetched without it. Files served wrapped in a one-member
-zip (as Kaggle serves each APTOS 2019 PNG) are unwrapped and size-checked; a rerun requests nothing but the listing."""
+zip (as Kaggle serves many APTOS 2019 PNGs; others come as is) are unwrapped and size-checked; a rerun requests nothing
+but the listing. Each file's record (size, sha256) is on disk before the next file is requested, and a file whose record
+a killed run never wrote is recorded from disk by the next run."""
 import copy
 import email.message
+import hashlib
 import io
 import json
 import urllib.error
@@ -204,6 +207,59 @@ def test_block_pause_keeps_quiet_after_a_rate_limit_event(tmp_path):
     assert len(got) == 3 and any(w >= 599 for w in waits)
     done = json.loads((tmp_path / COMP / "_complete.json").read_text())
     assert done["block_pause"] == 600.0 and done["rate_limit_events_this_run"][0]["wait"] == 600.0
+
+
+def test_each_record_is_written_with_its_file_and_lost_records_are_recovered(tmp_path):
+    k = FakeKaggle()
+    root = tmp_path / COMP
+    on_disk = []
+
+    def storage(req, timeout=0):                   # the records on disk when the next file is requested
+        p = root / "_files.json"
+        on_disk.append(sorted(json.loads(p.read_text())) if p.exists() else [])
+        return k.storage_opener(req, timeout)
+    F.kaggle_competition_fetch(COMP, tmp_path, {**CFG, "workers": 1}, token="KGAT_test", opener=k.opener,
+                               storage_opener=storage, pause=lambda s: None)
+    assert on_disk == [[], ["train.csv"], ["train.csv", "train_images/a1.png"]]    # no record waits for a batch
+    state = json.loads((root / "_files.json").read_text())
+    assert state["train_images/a1.png"]["sha256"] == hashlib.sha256(FILES["train_images/a1.png"]).hexdigest()
+    # a run killed after a file's rename but before its record: the next run records the file from disk and does not
+    # request it again; a file killed mid-transfer (.part only) is fetched again
+    lost = state.pop("train_images/b2.png")
+    (root / "train_images" / "a1.png").rename(root / "train_images" / "a1.png.part")
+    del state["train_images/a1.png"]
+    (root / "_files.json").write_text(json.dumps(state))
+    k2 = FakeKaggle()
+    F.kaggle_competition_fetch(COMP, tmp_path, {**CFG, "workers": 1}, token="KGAT_test", opener=k2.opener,
+                               storage_opener=k2.storage_opener, pause=lambda s: None)
+    assert [urllib.parse.urlparse(r.full_url).path.rsplit("/", 1)[1] for r in k2.storage] == ["a1.png.zip"]
+    new = json.loads((root / "_files.json").read_text())
+    b2 = new["train_images/b2.png"]
+    assert b2["sha256"] == lost["sha256"] and b2["bytes"] == lost["bytes"] and "wrapped" not in b2
+    assert "fetched by an earlier run" in b2["backfilled"]
+    assert not new["train_images/a1.png"].get("backfilled") and new["train_images/a1.png"]["wrapped"]
+    assert not list(root.rglob("*.part")) and new["train.csv"] == state["train.csv"]      # other records unchanged
+    done = json.loads((root / "_complete.json").read_text())
+    assert done["requested_this_run"] == 1 and done["records_recovered_this_run"] == 1
+
+
+def test_max_interval_never_lowers_the_configured_spacing(tmp_path):
+    p = F.KagglePacer(30.0, pause=lambda s: None, clock=lambda: 0.0)   # the default cap (8 s) is below min_interval
+    p.rate_limited("10")
+    assert p.interval == 30.0
+    t = [0.0]
+    q = F.KagglePacer(7.0, max_interval=40.0, pause=lambda s: None, clock=lambda: t[0])
+    seen = []
+    for t[0] in (0.0, 100.0, 200.0, 300.0):                            # four rate-limit events
+        q.rate_limited("10")
+        seen.append(q.interval)
+    assert seen == [14.0, 28.0, 40.0, 40.0]
+    k = RateLimited(n_download=1)
+    F.kaggle_competition_fetch(COMP, tmp_path, {**CFG, "min_interval": 7, "max_interval": 40, "workers": 1},
+                               token="KGAT_test", opener=k.opener, storage_opener=k.storage_opener,
+                               pause=lambda s: None)
+    done = json.loads((tmp_path / COMP / "_complete.json").read_text())
+    assert done["max_interval"] == 40.0 and done["rate_limit_events_this_run"][0]["interval"] == 14.0
 
 
 def test_failures_stop_the_run_early(tmp_path):

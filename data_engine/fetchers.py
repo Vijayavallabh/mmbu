@@ -1418,13 +1418,16 @@ class KagglePacer:
     `block_pause` (fetch_config competition_files.block_pause, seconds) is the least pause after a rate-limit EVENT,
     whatever Retry-After says: on 2026-12-01 the team account stayed blocked for more than 20 minutes while requests
     kept coming every Retry-After (40 s), and was released after 11 quiet minutes, so retrying at Retry-After can
-    prolong a block."""
+    prolong a block. `max_interval` (fetch_config competition_files.max_interval) caps the doubling; it is never below
+    the starting spacing, so a rate-limit event can only slow the requests down (before 2026-12-01 a min_interval above
+    the fixed 8 s cap dropped to 8 s at the first event)."""
 
     def __init__(self, interval: float = 0.5, max_interval: float = 8.0, pause=None, clock=None,
                  block_pause: float = 0.0):
         import threading
         import time
-        self.interval, self.max_interval = float(interval), float(max_interval)
+        self.interval = float(interval)
+        self.max_interval = max(float(max_interval), self.interval)
         self.block_pause = float(block_pause or 0.0)
         self.pause, self.clock = pause or time.sleep, clock or time.monotonic
         self.lock, self.next_at, self.limited, self.paused_until = threading.Lock(), 0.0, 0, None
@@ -1554,10 +1557,12 @@ def _kaggle_storage_url(competition: str, name: str, token: str, opener=None) ->
 def kaggle_competition_file(competition: str, name: str, size: int, out: Path, token: str, opener=None,
                             storage_opener=None) -> dict:
     """Download ONE competition file to out. The signed storage URL is fetched without the token and without following
-    any redirect. Kaggle serves some files as-is (train.csv) and others wrapped in a one-member zip ('<file>.zip', e.g.
-    each PNG of APTOS 2019): a zip download of a file whose name does not end in .zip must hold exactly one unencrypted
-    member with the file's base name, which is unwrapped (CRC-checked by zipfile). The written file must have the listed
-    size; it appears under its name only once complete (atomic rename)."""
+    any redirect. Kaggle serves some files as is and others wrapped in a one-member zip ('<file>.zip'), and the same
+    competition mixes both: of the APTOS 2019 PNGs fetched by 2026-12-01 with a record, about two thirds arrived
+    wrapped and one third as is (train.csv as is), so the response decides, not the name. A zip download of a file whose
+    name does not end in .zip must hold exactly one unencrypted member with the file's base name, which is unwrapped
+    (CRC-checked by zipfile). The written file must have the listed size; it appears under its name only once complete
+    (atomic rename). The record says whether the file came wrapped."""
     import hashlib
     import shutil
     import zipfile
@@ -1604,23 +1609,27 @@ def kaggle_competition_file(competition: str, name: str, size: int, out: Path, t
 def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes: float = 20e9, token: str | None = None,
                              opener=None, storage_opener=None, budget=None, attempts: int = 4, pause=None,
                              max_rate_limited: int = 40, max_failures: int = 20) -> list[Path]:
-    """fetch_config <group>.kaggle.competition_files {include, exclude, expect, workers, min_interval, block_pause}: list the
-    competition's files (kaggle_competition_files), select the allowed ones (kaggle_competition_select; nothing is
-    requested when the selection differs from `expect`), then download each selected file on its own
-    (kaggle_competition_file) into dest/<slug>/<name>, `workers` at a time (at most 6), the API requests of all workers
-    spaced by a KagglePacer (min_interval seconds, adapted on HTTP 429 with Retry-After). The whole-competition archive and
-    every unselected file (e.g. the test images) are never requested. A file already on disk with its listed size is
-    complete (files appear only by atomic rename) and is not requested again; dest/<slug>/_files.json records name,
-    size, sha256 and wrapping, and dest/<slug>/_complete.json is written once every selected file is on disk. After
-    max_failures failed files the remaining ones are not attempted (rerun to resume)."""
+    """fetch_config <group>.kaggle.competition_files {include, exclude, expect, workers, min_interval, max_interval,
+    block_pause}: list the competition's files (kaggle_competition_files), select the allowed ones
+    (kaggle_competition_select; nothing is requested when the selection differs from `expect`), then download each
+    selected file on its own (kaggle_competition_file) into dest/<slug>/<name>, `workers` at a time (at most 6), the API
+    requests of all workers spaced by a KagglePacer (min_interval seconds, doubled per HTTP 429 event up to
+    max_interval, quiet for Retry-After or block_pause). The whole-competition archive and every unselected file (e.g.
+    the test images) are never requested. A file already on disk with its listed size is complete (files appear only by
+    atomic rename) and is not requested again. dest/<slug>/_files.json records each file's size, sha256, wrapping and
+    time; it is rewritten (atomically) after every file, so a killed run loses at most the record of a file whose
+    rename had just happened, and the next run records such a file from disk (sha256 of the file, marked
+    'backfilled'). After max_failures failed files the remaining ones are not attempted (rerun to resume).
+    dest/<slug>/_complete.json is written once every selected file is on disk."""
+    import hashlib
     import threading
     import time
     from concurrent.futures import ThreadPoolExecutor
     token = token or kaggle_token()
     if not token:
         raise FetchError(f"no Kaggle API token in {KAGGLE_TOKEN_FILE}")
-    pacer = KagglePacer(float(cfg.get("min_interval", 0.5)), pause=pause,
-                        block_pause=float(cfg.get("block_pause") or 0.0))
+    pacer = KagglePacer(float(cfg.get("min_interval", 0.5)), max_interval=float(cfg.get("max_interval") or 8.0),
+                        pause=pause, block_pause=float(cfg.get("block_pause") or 0.0))
     listing = kaggle_competition_files(competition, token, opener, pacer=pacer)
     sel = kaggle_competition_select(listing, cfg)
     total = sum(f["bytes"] for f in sel)
@@ -1636,6 +1645,19 @@ def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes:
             raise FetchError(f"{f['name']}: resolves outside {root}")
         paths[f["name"]] = p
     todo = [f for f in sel if not (paths[f["name"]].exists() and paths[f["name"]].stat().st_size == f["bytes"])]
+    pending = {f["name"] for f in todo}
+    recovered = [f for f in sel if f["name"] not in pending and f["name"] not in state]
+    if recovered:                                  # complete on disk, record lost by a run killed after the rename
+        for f in recovered:
+            h = hashlib.sha256()
+            with open(paths[f["name"]], "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 22), b""):
+                    h.update(chunk)
+            state[f["name"]] = {"bytes": f["bytes"], "sha256": h.hexdigest(),
+                                "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                "backfilled": "fetched by an earlier run that ended before writing this record; sha256 "
+                                              "of the file on disk when the next run started"}
+        _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
     if budget is not None and todo:
         budget(sum(f["bytes"] for f in todo) / 1e9)
     lock, done, failed, skipped = threading.Lock(), [0], [], [0]
@@ -1667,27 +1689,25 @@ def kaggle_competition_fetch(competition: str, dest: Path, cfg: dict, max_bytes:
                         failed.append(f"{f['name']}: {type(e).__name__}: {str(e)[:120]}")
                     return
                 (pause or time.sleep)(15 * tries)
-        with lock:
+        with lock:                                 # every record reaches the disk with its file
             state[f["name"]] = {**rec, "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
             done[0] += 1
-            if done[0] % 25 == 0:                  # an interrupted run loses at most 24 records (its files stay valid)
-                _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
+            _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
     workers = max(1, min(6, int(cfg.get("workers") or 4)))
     with ThreadPoolExecutor(workers) as ex:
         list(ex.map(one, todo))
-    if todo:
-        _write_atomic(state_path, json.dumps(state, indent=0, sort_keys=True).encode())
     if failed:
         raise FetchError(f"{competition}: {len(failed)} file(s) failed, e.g. {failed[:2]}; {skipped[0]} not attempted; "
-                         f"{pacer.limited} rate-limit wait(s), events {pacer.events[:5]} (rerun to resume)")
-    import hashlib
+                         f"{done[0]} fetched and {len(recovered)} record(s) recovered this run; {pacer.limited} "
+                         f"rate-limit wait(s), events {pacer.events[:5]} (rerun to resume)")
     names = sorted(f["name"] for f in sel)
     _write_atomic(root / "_complete.json", json.dumps({
         "competition": competition, "files": len(sel), "bytes": total,
         "names_sha256": hashlib.sha256("\n".join(names).encode()).hexdigest(), "listed_files": len(listing),
-        "requested_this_run": len(todo), "rate_limit_waits_this_run": pacer.limited,
+        "requested_this_run": len(todo), "records_recovered_this_run": len(recovered),
+        "rate_limit_waits_this_run": pacer.limited,
         "rate_limit_events_this_run": pacer.events, "min_interval": float(cfg.get("min_interval", 0.5)),
-        "block_pause": pacer.block_pause,
+        "max_interval": pacer.max_interval, "block_pause": pacer.block_pause,
         "include": cfg.get("include"), "exclude": cfg.get("exclude"), "expect": cfg.get("expect"),
         "time": time.strftime("%Y-%m-%dT%H:%M:%S")}, indent=1).encode())
     return [paths[f["name"]] for f in sel]

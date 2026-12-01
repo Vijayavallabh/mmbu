@@ -198,6 +198,12 @@ def test_release_refuses_deferred_downloads(tmp_path, croot, monkeypatch):
     verify(e, raw_root / "toy")
     info = release_raw("toy", {"toy": e}, {"toy": {"status": "approved"}}, raw_root)
     assert any("deferred" in r for r in info["refused"]) and (raw_root / "toy" / "a" / "x.jpg").exists()
+    # a download run that is still going or was killed: its start line is the last line (data_engine.download)
+    (raw_root / "toy" / "download_log.jsonl").write_text(
+        json.dumps({"deferred": [], "human_actions": [], "event": "end"}) + "\n"
+        + json.dumps({"dataset_id": "toy", "group": "toy", "event": "start", "pid": 1, "refs": []}) + "\n")
+    info = release_raw("toy", {"toy": e}, {"toy": {"status": "approved"}}, raw_root)
+    assert any("no end line" in r for r in info["refused"]) and (raw_root / "toy" / "a" / "x.jpg").exists()
 
 
 def test_code_hash_tracks_only_the_adapter_code_used(tmp_path, monkeypatch):

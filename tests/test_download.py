@@ -240,8 +240,41 @@ def test_include_from_defers_archives_until_built_and_stops_on_no_match(tmp_path
     assert (a["members"], a["written"], a["include_from"]) == (2, 1, str(lst))
     assert any("b.zip" in f and "kept for review" in f for f in log["flags"])
     assert len(log["deferred"]) == 1 and "c.zip" in log["deferred"][0]
-    lines = (raw / e["id"] / "download_log.jsonl").read_text().splitlines()
-    assert len(lines) == 2 and json.loads(lines[-1])["deferred"] == log["deferred"]   # the stop is logged too
+    lines = [json.loads(x) for x in (raw / e["id"] / "download_log.jsonl").read_text().splitlines()]
+    assert [x["event"] for x in lines] == ["start", "end", "start", "end"]           # a start and an end line per run
+    assert lines[-1]["deferred"] == log["deferred"]                                    # the stop is logged too
+
+
+def test_every_run_is_logged_a_failed_one_too(tmp_path, monkeypatch):
+    import json
+    import data_engine.fetchers as F
+    e = copy.deepcopy(GOOD)
+    e["source"]["download"] = [{"method": "osf", "ref": "abcde", "size_gb": 0.001}]
+
+    def failing(method, ref, group, dest, size_gb, budget=None):
+        raise F.FetchError("abcde: 3 file(s) failed (rerun to resume)")
+    monkeypatch.setattr(F, "run_fetcher", failing)
+    monkeypatch.setattr(DL, "check_budget", lambda gb, root: None)
+    with pytest.raises(F.FetchError):
+        DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    start, end = [json.loads(x) for x in (tmp_path / e["id"] / "download_log.jsonl").read_text().splitlines()]
+    # the start line is written before the first ref is fetched, so a run that is killed leaves it as the last line
+    # (compact.release_raw refuses after it); the end line records the error
+    assert start["event"] == "start" and start["refs"] == ["osf:abcde"] and start["dataset_id"] == e["id"]
+    assert isinstance(start["pid"], int) and start["time"]
+    assert end["event"] == "end" and end["error"].startswith("FetchError: abcde: 3 file(s) failed") and end["time"]
+    monkeypatch.setattr(F, "run_fetcher", lambda *a, **k: {"ref": "abcde", "method": "osf", "items": 2})
+    log = DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e})
+    last = json.loads((tmp_path / e["id"] / "download_log.jsonl").read_text().splitlines()[-1])
+    assert last == {**log, "event": "end", "time": last["time"]} and "error" not in last
+    assert len((tmp_path / e["id"] / "download_log.jsonl").read_text().splitlines()) == 4
+    DL.download_dataset(e["id"], tmp_path, _approved(e), {e["id"]: e}, dry_run=True)       # a dry run logs nothing
+    assert len((tmp_path / e["id"] / "download_log.jsonl").read_text().splitlines()) == 4
+    pending = copy.deepcopy(e)                         # a row that is not approved: refused, nothing written
+    pending["source"]["download_group"] = "pending_group"
+    with pytest.raises(ComplianceError, match="human must approve"):
+        DL.download_dataset(pending["id"], tmp_path, {pending["id"]: row_for(pending)}, {pending["id"]: pending})
+    assert not (tmp_path / "pending_group").exists()
 
 
 def test_tcia_labelled_faspex_links_use_the_aspera_fetcher(tmp_path, monkeypatch):

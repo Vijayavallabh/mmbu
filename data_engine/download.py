@@ -301,8 +301,19 @@ def _skip_reason(ref: dict) -> str | None:
     return None
 
 
+def _append_log_line(dest: Path, line: dict) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    with open(dest / "download_log.jsonl", "a") as f:
+        f.write(json.dumps(line) + "\n")
+
+
 def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None, dry_run: bool = False,
                      keep_archives: bool = False, force_released: bool = False) -> dict:
+    """Fetch every download ref of an entry into raw/<group>/ and log the run in raw/<group>/download_log.jsonl. For an
+    approved entry a 'start' line (time, pid, refs) is appended before the first ref is fetched and an 'end' line (the
+    returned log, with 'error' when an exception ends the run) when the run ends, so a run that fails or is killed is
+    logged too: a killed run leaves its start line as the last line (compact.release_raw refuses after it). A refused
+    run of an entry that is not approved writes nothing (no raw folder is created)."""
     from data_engine.adapters.core import RAW_RELEASED
     ledger = load_ledger() if ledger is None else ledger
     entries = load_entries() if entries is None else entries
@@ -314,18 +325,32 @@ def download_dataset(ds_id: str, raw_root: Path = RAW, ledger=None, entries=None
         log["skipped"].append("raw released after compaction (data_engine/compact.py); use --force-released to refetch")
         return log
     refs = sorted(entry["source"].get("download", []), key=lambda r: float(r.get("size_gb") or 0))   # metadata first
-    for i, ref in enumerate(refs):
-        try:
-            _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log)
-        except BudgetError as e:                         # does not fit now: keep going with the other refs
-            log["deferred"].append(f"{ref.get('ref')}: {e}")
-        except ExtractStop as e:                         # a member list that matches nothing: stop, keep the archive
-            log["deferred"] += [f"{r.get('ref')}: not attempted ({e})" for r in refs[i + 1:]]
-            break
+    started = False
     if not dry_run:
-        dest.mkdir(parents=True, exist_ok=True)
-        with open(dest / "download_log.jsonl", "a") as f:
-            f.write(json.dumps(log) + "\n")
+        try:
+            assert_dataset_approved(ds_id, ledger, entries)
+        except ComplianceError:
+            pass                                         # every fetching ref refuses below; nothing is logged up front
+        else:
+            _append_log_line(dest, {"dataset_id": ds_id, "group": dest.name, "event": "start",
+                                    "time": time.strftime("%Y-%m-%dT%H:%M:%S"), "pid": os.getpid(),
+                                    "refs": [f"{r.get('method')}:{r.get('ref')}" for r in refs]})
+            started = True
+    try:
+        for i, ref in enumerate(refs):
+            try:
+                _download_ref(ds_id, entry, ref, dest, raw_root, ledger, entries, dry_run, keep_archives, log)
+            except BudgetError as e:                     # does not fit now: keep going with the other refs
+                log["deferred"].append(f"{ref.get('ref')}: {e}")
+            except ExtractStop as e:                     # a member list that matches nothing: stop, keep the archive
+                log["deferred"] += [f"{r.get('ref')}: not attempted ({e})" for r in refs[i + 1:]]
+                break
+    except BaseException as e:                           # FetchError, ComplianceError, KeyboardInterrupt, ...
+        log["error"] = f"{type(e).__name__}: {str(e)[:1000]}"
+        raise
+    finally:
+        if not dry_run and (started or "error" not in log):
+            _append_log_line(dest, {**log, "event": "end", "time": time.strftime("%Y-%m-%dT%H:%M:%S")})
     return log
 
 
