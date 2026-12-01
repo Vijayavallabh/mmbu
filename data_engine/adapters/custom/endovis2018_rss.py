@@ -30,10 +30,13 @@ adapter_args.sequences are read; a frame numbered above max_frame (148) could on
 exclude_frames {sequence: [first, last]}: frames presumed to be official TEST frames of another training entry (EndoVis
 2017 Kidney Boundary Detection: the frames after a KBD clip's last training frame 099, see the registry split.notes) are
 skipped as skip:presumed_kbd2017_test_frame.
-hold_sequences [sequence, ...]: whole sequences held out of training until the user rules on them (registry split.notes
-item 4: clips in the 2017 framing that may be 2017 TEST-only clips, which are not on disk to hash); their frames are
-counted by name as skip:held_possible_2017_test_clip and nothing in their folders is opened (not even the calibration).
-Both lists only name training sequences.
+hold_sequences [sequence, ...] and hold_frames {sequence: [[first, last], ...]}: whole sequences and frame ranges held out
+of training (registry split.notes items 1 and 4: material with the profile of the 2017 releases - a 2017 calibration
+session and the 2017 crop border - that matches no 2017 training frame and may be 2017 TEST material, which is not on
+disk to hash; the user ruled on 2026-12-01 that these conservative holds stay). Held frames are counted by name as
+skip:held_possible_2017_test_clip and never opened; nothing in a held sequence's folder is opened (not even the
+calibration), while a sequence with held frame ranges is read otherwise (its calibration included). The three lists only
+name training sequences and give a frame at most one reason (check_skip_lists).
 
 Records: a class is present when it has >= min_area pixels; pixels of classes below min_area are set to 0 in the record's
 label map, written once to <raw>/_derived/masks_a<min_area>/seq_<S>/frame<NNN>.png (8-bit, class ids; a cached map that
@@ -46,16 +49,18 @@ components of a semantic map are not instances.
 Groups and holdout: the group is the recording session, keyed by the endoscope's stereo calibration in the sequence's
 camera_calibration.txt, as in the EndoVis 2017 entries (endovis2017_ris_*, endovis2017_kbd: one session per calibration).
 calibration_key() is the 2017 adapters' key (md5 of the 12 parameter values), so a sequence recorded under a 2017
-calibration gets the session name the 2017 entries use; the files of releases 3 and 4 have no Camera-0-Alpha line and are
-keyed on the 11 lines they have. adapter_args.sessions {'session_<first 8 hex of the key>': {calibration: <32 hex>,
-sequences: [...]}} puts every training sequence in exactly one session, and each sequence that is read is checked against
-the key of its own file (a changed or missing calibration stops the run). holdout_frac is 0 (registry split.notes: 15
-sequences from 5 sessions, three of them shared with EndoVis 2017 sequences, and four sequences repeat EndoVis 2017 KBD
-frames), so every record trains.
+calibration gets the session name the 2017 entries use. The files of seq_9-12 (release 3) and seq_13, 15 and 16 (release
+4) have no Camera-0-Alpha line and are keyed on the 11 lines they have; seq_14's file, although in release 4, has all 12
+lines like the files of seq_1-7 (the eight 12-line files have CRLF line ends, the seven 11-line files LF).
+adapter_args.sessions {'session_<first 8 hex of the key>': {calibration: <32 hex>, sequences: [...]}} puts every training
+sequence in exactly one session, and each sequence that is read is checked against the key of its own file (a changed or
+missing calibration stops the run). holdout_frac is 0 (registry split.notes: 15 sequences from 5 sessions, three of them
+shared with EndoVis 2017 sequences, and four sequences repeat EndoVis 2017 KBD frames), so every record trains.
 
-Sequences are processed by a process pool (adapter_args.workers, capped at 5 so that the pool and its parent stay within
-6 processes: the node is shared; forked, or started from a forkserver when the caller runs other threads) and records are
-yielded in sequence and frame order.
+Sequences are processed by a process pool (adapter_args.workers, capped at 4 so that the pool, its Python parent and the
+uv launcher stay within 6 processes: the node is shared; forked, or started from a forkserver when the caller runs other
+threads) and records are yielded in sequence and frame order. A compact build of this entry therefore runs with
+--workers 1: compact's own pool would add processes (compact --verify and adapters.check add none).
 """
 from __future__ import annotations
 
@@ -78,7 +83,7 @@ from scipy import ndimage
 from data_engine.adapters.core import AdapterError, Context, image_size
 from data_engine.guard import assert_not_quarantined
 
-MAX_WORKERS = 5                         # pool + parent <= 6 processes (the node is shared)
+MAX_WORKERS = 4                         # pool + Python parent + uv launcher <= 6 processes (the node is shared)
 SEQ_DIR = re.compile(r"^seq_(?P<s>\d+)$")
 FRAME = re.compile(r"^frame(?P<f>\d{3})\.png$")
 REPAIR = re.compile(r"^seq_(?P<s>\d+)_frame(?P<f>\d{3})\.png$")
@@ -87,7 +92,7 @@ EIGHT = np.ones((3, 3), dtype=bool)
 BACKGROUND_ID = 0
 CAL_KEYS = ("Width", "Height", "Camera-0-F", "Camera-0-C", "Camera-0-Alpha", "Camera-0-K", "Camera-1-F", "Camera-1-C",
             "Camera-1-Alpha", "Camera-1-K", "Extrinsic-Omega", "Extrinsic-T")   # the stereo calibration (2017 key order)
-OPTIONAL_CAL_KEYS = frozenset({"Camera-0-Alpha"})                               # absent from the release 3 and 4 files
+OPTIONAL_CAL_KEYS = frozenset({"Camera-0-Alpha"})   # absent from the seq_9-13, 15, 16 files (seq_14's release 4 file has it)
 
 
 # ---- classes ----------------------------------------------------------------------------------------------------------
@@ -197,12 +202,46 @@ def frame_ranges(spec) -> dict[int, tuple[int, int]]:
     return out
 
 
+def hold_ranges(spec) -> dict[int, list[tuple[int, int]]]:
+    """hold_frames {sequence: [[first, last], ...]} -> {sequence: [(first, last), ...]} (inclusive, sorted). A value that is
+    not a non-empty list of [first, last] pairs, a range with first > last, or two overlapping ranges raise."""
+    out = {}
+    for k, v in (spec or {}).items():
+        if not isinstance(v, list) or not v or not all(isinstance(r, list) and len(r) == 2 for r in v):
+            raise AdapterError(f"hold_frames[{k}] = {v}: expected a list of [first, last] ranges")
+        rs = sorted((int(r[0]), int(r[1])) for r in v)
+        if any(lo > hi for lo, hi in rs):
+            raise AdapterError(f"hold_frames[{k}] = {v}: first > last")
+        if any(b0 <= a1 for (_, a1), (b0, _) in zip(rs, rs[1:])):
+            raise AdapterError(f"hold_frames[{k}] = {v}: ranges overlap")
+        out[int(k)] = rs
+    return out
+
+
+def check_skip_lists(sequences, excluded: dict[int, tuple[int, int]], held: set[int],
+                     held_frames: dict[int, list[tuple[int, int]]]) -> None:
+    """exclude_frames, hold_sequences and hold_frames name training sequences only and give a frame at most one reason:
+    a sequence held whole has no exclude_frames or hold_frames entry, and a held frame range does not overlap the
+    sequence's excluded range."""
+    named = set(excluded) | set(held) | set(held_frames)
+    if not named <= set(sequences):
+        raise AdapterError("exclude_frames / hold_sequences / hold_frames name sequences outside adapter_args.sequences: "
+                           f"{sorted(named - set(sequences))}")
+    twice = set(held) & (set(excluded) | set(held_frames))
+    if twice:
+        raise AdapterError(f"sequences {sorted(twice)} are already held whole (hold_sequences): drop their "
+                           "exclude_frames / hold_frames entries")
+    for s, rs in held_frames.items():
+        if s in excluded and any(lo <= excluded[s][1] and excluded[s][0] <= hi for lo, hi in rs):
+            raise AdapterError(f"hold_frames[{s}] {rs} overlaps exclude_frames[{s}] {excluded[s]}")
+
+
 def calibration_key(path: Path) -> str:
     """md5 of the stereo calibration in a camera_calibration.txt: the values of the CAL_KEYS lines ('Key: values  //
-    comment'), whitespace normalized, joined as 'Key: values' lines in CAL_KEYS order. For a file with all 12 lines this is
-    the EndoVis 2017 adapters' key (endovis2017_common.calibration_key); a file without the optional Camera-0-Alpha line
-    (releases 3 and 4) is keyed on the lines it has, never on a guessed value. Other lines (the release 4 files end with a
-    sensor record) are ignored; a missing required line or a repeated line raises."""
+    comment'), whitespace normalized, joined as 'Key: values' lines in CAL_KEYS order. For a file with all 12 lines (seq_1-7
+    and seq_14) this is the EndoVis 2017 adapters' key (endovis2017_common.calibration_key); a file without the optional
+    Camera-0-Alpha line (seq_9-13, 15 and 16) is keyed on the lines it has, never on a guessed value. Other lines (the
+    files of seq_13, 15 and 16 end with a sensor record) are ignored; a missing required line or a repeated line raises."""
     vals: dict[str, str] = {}
     for line in path.read_text(encoding="latin-1").splitlines():
         body = line.split("//", 1)[0]
@@ -375,9 +414,8 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     groups: dict[int, str] = {}
     excluded = frame_ranges(a.get("exclude_frames"))
     held = {int(s) for s in a.get("hold_sequences") or []}
-    if not (set(excluded) | held) <= set(sequences):
-        raise AdapterError("exclude_frames / hold_sequences name sequences outside adapter_args.sequences: "
-                           f"{sorted((set(excluded) | held) - set(sequences))}")
+    held_frames = hold_ranges(a.get("hold_frames"))
+    check_skip_lists(sequences, excluded, held, held_frames)
     repairs = _repairs(ctx, set(sequences))
     min_area = int(a.get("min_area", 1500))
     base = {"palette": {str(k): list(v) for k, v in pal.items()}, "class_names": {str(k): v for k, v in names.items()},
@@ -413,7 +451,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
                 f = int(fm.group("f"))
                 if not ctx.usable("test" if f > max_frame else "train"):   # a test-sequence frame number: never read
                     continue
-                if s in held:                                               # counted by name, never opened
+                if s in held or any(h0 <= f <= h1 for h0, h1 in held_frames.get(s, ())):   # by name, never opened
                     ctx.stats["skip:held_possible_2017_test_clip"] += 1
                     continue
                 lo, hi = excluded.get(s, (1, 0))

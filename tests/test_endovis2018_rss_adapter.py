@@ -1,10 +1,11 @@
 """EndoVis 2018 Robotic Scene Segmentation adapter (registry endovis2018_rss) on a synthetic release: class map from the
-labels.json union, repairs, guards that never open test-range, excluded or held material, min-area and box-purity rules,
-recording-session groups keyed by the camera calibration (the EndoVis 2017 key; the release 3 and 4 file format without
-Camera-0-Alpha), holdout_frac 0, and the worker pool. The registry entry is checked against the adapter (sessions cover
-every training sequence, the 199 presumed KBD test frames, holdout 0). Real-data tests (skipped when the release or the
-cache is not on disk) check every sequence's calibration file against its session, the sessions shared with the EndoVis
-2017 releases, and the compact cache against verified_counts (no excluded or held frame in it)."""
+labels.json union, repairs, guards that never open test-range, excluded or held material (whole held sequences and held
+frame ranges of a sequence that is read), min-area and box-purity rules, recording-session groups keyed by the camera
+calibration (the EndoVis 2017 key; the 11-line format without Camera-0-Alpha of seq_9-13, 15 and 16), holdout_frac 0,
+and the worker pool. The registry entry is checked against the adapter (sessions cover every training sequence, the 199
+presumed KBD test frames, the 668 held frames, holdout 0). Real-data tests (skipped when the release or the cache is not
+on disk) check every sequence's calibration file against its session and its format, the sessions shared with the
+EndoVis 2017 releases, and the compact cache against verified_counts (no excluded or held frame in it)."""
 import hashlib
 import json
 import threading
@@ -69,9 +70,10 @@ def _seq(folder: Path, frames: dict) -> None:
 
 
 def _cal_text(fx: float, alpha: bool = True, crlf: bool = False, trailer: bool = False) -> str:
-    """A camera_calibration.txt as the releases write it: 12 'Key: values  // comment' lines (releases 1 and 2; seq_14's
-    file has CRLF line ends), or the same without the Camera-0-Alpha line (releases 3 and 4; release 4 adds a blank line
-    and a sensor record)."""
+    """A camera_calibration.txt as the releases write it: 12 'Key: values  // comment' lines (seq_1-7 of releases 1 and 2
+    and seq_14 of release 4: all eight 12-line files have CRLF line ends), or 11 lines without the Camera-0-Alpha line
+    and with LF line ends (seq_9-12 of release 3; seq_13, 15 and 16 of release 4 add a sensor record between blank
+    lines)."""
     lines = ["Width: 1280                // width of the images in pixels",
              "Height: 1024               // height of the images in pixels",
              f"Camera-0-F: {fx:.2f} {fx - 0.16:.2f}     // left camera x,y focal dist in pixels",
@@ -130,7 +132,7 @@ def fake_raw(tmp_path):
     _garbage(c / "seq_6" / "camera_calibration.txt")                     # held: not even its calibration is read
     _cal(a / "seq_1", _cal_text(1084.21))                                # session A: seq_1 and seq_2 (CRLF copy)
     _cal(a / "seq_2", _cal_text(1084.21, crlf=True))
-    _cal(b / "seq_3", _cal_text(1051.67, alpha=False))                   # session B: release 3 / 4 format
+    _cal(b / "seq_3", _cal_text(1051.67, alpha=False))                   # session B: the 11-line format (seq_9-13, 15, 16)
     _cal(c / "seq_4", _cal_text(1051.67, alpha=False, trailer=True))
     _garbage(raw / "test_release" / "seq_1" / "labels" / "frame000.png")  # not a listed release: never read
     _label(raw / "repairs" / "seq_1_frame001.png", [(KIDNEY, KIDNEY_LOW), (SHAFT, _box(0, 10, 0, 20))])
@@ -229,7 +231,7 @@ def test_calibration_key_is_the_2017_key_and_reads_every_release_format(tmp_path
     assert m.calibration_key(_cal(tmp_path / "b", _cal_text(1084.21, crlf=True))) == m.calibration_key(full)
     spaced = _cal_text(1084.21).replace("Camera-0-C: 580.02 506.79", "Camera-0-C:   580.02     506.79")
     assert m.calibration_key(_cal(tmp_path / "c", spaced)) == m.calibration_key(full)
-    # releases 3 and 4: no Camera-0-Alpha line -> keyed on the other 11 lines; the sensor record is ignored
+    # seq_9-13, 15 and 16 (not seq_14): no Camera-0-Alpha line -> keyed on the other 11 lines; the sensor record is ignored
     short = m.calibration_key(_cal(tmp_path / "d", _cal_text(1084.21, alpha=False)))
     assert short == hashlib.md5("\n".join(c for c in canon if not c.startswith("Camera-0-Alpha")).encode()).hexdigest()
     assert short != m.calibration_key(full)
@@ -353,6 +355,43 @@ def test_held_sequences_are_counted_by_name_only(fake_raw):
     assert ctx.stats["skip:missing_left_frame"] == 0 and ctx.stats["unknown_label:colour_1_2_3"] == 0
 
 
+def test_held_frame_ranges_are_counted_by_name_only(fake_raw):
+    """hold_frames (registry: seq_14 frames 000-033 and 111-148, split.notes items 1 and 4): frames of a sequence that is
+    read are held by name, never opened, and counted with the held sequences; the rest of the sequence and its
+    calibration are still read."""
+    for f in (6, 7):                                                          # held frames: never opened
+        _garbage(fake_raw / "rel_a" / "seq_1" / "labels" / f"frame{f:03d}.png")
+        _garbage(fake_raw / "rel_a" / "seq_1" / "left_frames" / f"frame{f:03d}.png")
+    entry, args = _entry(fake_raw, hold_frames={1: [[6, 7], [0, 0]], 2: [[3, 3]]})
+    ctx = Context(entry, fake_raw, fake_raw / "work", args)
+    recs = list(m.iter_records(ctx))
+    assert [(r["sequence"], r["frame"]) for r in recs] == [("seq_1", 1), ("seq_1", 2), ("seq_2", 0), ("seq_3", 0),
+                                                           ("seq_4", 0)]
+    st = ctx.stats
+    assert st["skip:held_possible_2017_test_clip"] == 2 + 3 + 1    # seq_6 frames 0-1; seq_1 frames 0, 6, 7; seq_2 frame 3
+    assert st["skip:presumed_kbd2017_test_frame"] == 2 and st["skipped_split:test"] == 2
+    assert st["skip:missing_left_frame"] == 0 and st["sequences"] == 4   # seq_2 frame 3 (no left frame) is never examined
+    _garbage(fake_raw / "rel_a" / "seq_1" / "camera_calibration.txt")        # a partly held sequence is read, so its
+    with pytest.raises(AdapterError, match="missing"):                        # calibration is still checked
+        list(m.iter_records(Context(entry, fake_raw, fake_raw / "work", args)))
+
+
+def test_hold_ranges_and_skip_lists_are_validated(fake_raw):
+    assert m.hold_ranges({14: [[111, 148], [0, 33]], "3": [["5", 5]]}) == {14: [(0, 33), (111, 148)], 3: [(5, 5)]}
+    assert m.hold_ranges(None) == {} == m.hold_ranges({})
+    for bad, msg in (({1: [6, 7]}, "list of"), ({1: []}, "list of"), ({1: [[6, 7, 8]]}, "list of"),
+                     ({1: [[7, 6]]}, "first > last"), ({1: [[6, 8], [8, 9]]}, "overlap")):
+        with pytest.raises(AdapterError, match=msg):
+            m.hold_ranges(bad)
+    for over, msg in (({"hold_frames": {9: [[0, 1]]}}, "outside adapter_args.sequences"),
+                      ({"hold_frames": {6: [[0, 1]]}}, "already held whole"),           # seq_6 is in hold_sequences
+                      ({"exclude_frames": {1: [4, 5], 6: [0, 1]}}, "already held whole"),
+                      ({"hold_frames": {1: [[5, 6]]}}, "overlaps exclude_frames")):     # seq_1 excludes 4-5
+        entry, args = _entry(fake_raw, **over)
+        with pytest.raises(AdapterError, match=msg):
+            list(m.iter_records(Context(entry, fake_raw, fake_raw, args)))
+
+
 def test_a_frame_above_max_frame_is_test_and_never_read(fake_raw):
     entry, args = _entry(fake_raw, max_frame=1, exclude_frames={})
     ctx = Context(entry, fake_raw, fake_raw, args)
@@ -407,7 +446,17 @@ def test_registry_entry_matches_the_adapter():
     assert all(hi <= a["max_frame"] for _, hi in excluded.values())
     vc = a["verified_counts"]
     assert sum(hi - lo + 1 for lo, hi in excluded.values()) == 199 == vc["skipped_frames"]["presumed_kbd2017_test_frame"]
-    assert a["hold_sequences"] == [3, 4, 5, 6] and not set(a["hold_sequences"]) & set(excluded)
+    # held (split.notes items 1 and 4; kept by the user's ruling of 2026-12-01 05:30): sequences 3-6 whole and seq_14
+    # frames 000-033 and 111-148, so seq_14 keeps only frames 034-058 (its copies of KBD kidney_dataset_2 training frames)
+    held = m.hold_ranges(a["hold_frames"])
+    assert a["hold_sequences"] == [3, 4, 5, 6] and held == {14: [(0, 33), (111, 148)]}
+    m.check_skip_lists(a["sequences"], excluded, set(a["hold_sequences"]), held)
+    assert all(hi <= a["max_frame"] for rs in held.values() for _, hi in rs)
+    lo14, hi14 = excluded[14]
+    assert [f for f in range(a["max_frame"] + 1)
+            if not lo14 <= f <= hi14 and not any(lo <= f <= hi for lo, hi in held[14])] == list(range(34, 59))
+    n_held = (a["max_frame"] + 1) * len(a["hold_sequences"]) + sum(hi - lo + 1 for rs in held.values() for lo, hi in rs)
+    assert n_held == 596 + 72 == vc["skipped_frames"]["held_possible_2017_test_clip"]
     assert a["holdout_frac"] == 0 and 1 <= a["workers"] <= m.MAX_WORKERS
     ctx = Context(entry=e, raw=Path("."), work=Path("."), args=a)
     assert {ctx.assign(g) for g in set(where.values())} == {"train"}
@@ -423,15 +472,23 @@ KBD17, RIS17 = RAW.parent / "endovis2017_kbd", RAW.parent / "endovis2017_ris"
 @pytest.mark.skipif(not (RAW / "miccai_challenge_release_4" / "seq_16").is_dir(), reason="EndoVis 2018 release not on disk")
 def test_real_calibration_files_match_their_sessions():
     """Every training sequence's camera_calibration.txt (text only; the held sequences too, which the adapter itself never
-    opens) carries its session's key."""
+    opens) carries its session's key and has the format split.notes item 3 gives: the eight 12-line files (seq_1-7 and
+    seq_14, which is in release 4) have CRLF line ends and 1,101 bytes; the files of seq_9-12 (1,013 bytes) and of
+    seq_13, 15 and 16 (1,391 bytes: a sensor record follows the calibration) have no Camera-0-Alpha line and LF ends."""
     a = ENTRY["adapter_args"]
     where = m.check_sessions(a["sessions"], a["sequences"])
-    seen = []
+    seen, fmt = [], {}
     for rel in a["releases"]:
         for d in sorted((RAW / rel).glob("seq_*")):
             seen.append(int(d.name[4:]))
             assert m.session_of(a["sessions"], where, seen[-1], d) == where[seen[-1]]
+            b = (d / "camera_calibration.txt").read_bytes()
+            keys = {ln.split("//")[0].split(":")[0].strip() for ln in b.decode("latin-1").splitlines()}
+            fmt[seen[-1]] = ("Camera-0-Alpha" in keys, b"\r\n" in b, b.count(b"\r") == b.count(b"\r\n"), len(b))
     assert sorted(seen) == a["sequences"]
+    assert fmt == {**{s: (True, True, True, 1101) for s in (1, 2, 3, 4, 5, 6, 7, 14)},
+                   **{s: (False, False, True, 1013) for s in (9, 10, 11, 12)},
+                   **{s: (False, False, True, 1391) for s in (13, 15, 16)}}
 
 
 @pytest.mark.skipif(not (KBD17 / "kidney_dataset_15").is_dir() or not (RIS17 / "instrument_dataset_8").is_dir(),
@@ -468,11 +525,12 @@ def test_real_cache_matches_verified_counts():
     assert Counter(lab for r in recs for lab in r["mask_labels"]) == Counter(vc["mask_records"])
     assert Counter(lab for r in recs for lab in r["box_labels"]) == Counter(vc["boxes"])
     assert all(r["box_labels"] for r in recs) and len({r["relpath"] for r in recs}) == len(recs)
-    excluded = m.frame_ranges(a["exclude_frames"])
+    excluded, held = m.frame_ranges(a["exclude_frames"]), m.hold_ranges(a["hold_frames"])
     for r in recs:                                     # no excluded, held or test-range frame is in the cache
         s, f = int(r["sequence"][4:]), int(r["frame"])
         lo, hi = excluded.get(s, (1, 0))
         assert s not in a["hold_sequences"] and not lo <= f <= hi and f <= a["max_frame"], r["relpath"]
+        assert not any(h0 <= f <= h1 for h0, h1 in held.get(s, ())), r["relpath"]
     st = man["adapter_stats"]
     assert st["skip:presumed_kbd2017_test_frame"] == vc["skipped_frames"]["presumed_kbd2017_test_frame"]
     assert st["skip:held_possible_2017_test_clip"] == vc["skipped_frames"]["held_possible_2017_test_clip"]
