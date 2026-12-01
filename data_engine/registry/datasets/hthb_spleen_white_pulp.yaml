@@ -119,14 +119,11 @@ tasks:
       (the organisers' rule) is one white pulp instance; compact rasterizes the rings into an instance map"
   - type: grounded_box
     label_source: "derived, not native: the integer extent of one ring"
-  - type: detection
-    label_source: "derived, not native: one box per ring (1 to 8 per core, so never more than the generator's cap of 10). The
-      paper's Methods say only that 'Partial FTUs were accepted, provided a human expert can segment it with confidence';
-      completeness was checked on the tier-A contact sheets of 2026-12-01 (scratch/qa_tier_a/hthb_spleen_white_pulp: all 53
-      cores at 512 px with every ring drawn, 12 of them again at 768 px): every distinct white pulp nodule is outlined, also
-      partial ones at the core edge. In six cores the 768 px view shows an unoutlined area that may be white pulp (a darker
-      lymphoid-looking band or patch next to the outlined nodules); these cores give no detection item
-      (adapter_args.detection_exclude), 47 cores do"
+  # No detection (dropped 2026-12-01 by the coordinator under the user's rule 'detection only where the annotation is
+  # complete', as for EVISAN): the first tier-A screen at 768 px covered 12 of the 53 cores and excluded six; the
+  # verifier's own 768 px renders of 8 further cores and native-resolution crops found unoutlined areas that may be
+  # white pulp in more cores (e.g. 44602_100523_B_7_4, 62802_145107_B_7_4, 63599_162457_B_8_4), so completeness cannot
+  # be established per core. Grounded mask and box tasks stay: each outlined nodule is correct.
   # no counting: partial white pulp at the core edge was accepted, so a count is ill-defined
 labels:
   - native: "white pulp"
@@ -172,16 +169,9 @@ adapter_args:
   expected_instances: 167            # paper Table 1 spleen FTUs = rings of area >= 10 px (the organisers' counting notebook); the adapter refuses another total
   min_area: 10                       # px, area of the integer-truncated ring (the organisers' rule for masks and FTU counts)
   bound_tol: 16                      # px a ring may reach beyond the image before the adapter raises (measured 2026-12-01 on the 194 images: at most 10 px, prostate 41777_91000_A_2_5 of 2,416 px; spleen 5, lung 0; the part outside is clipped. A scale or orientation error would reach hundreds of px)
-  detection: true                    # tier-A sheets 2026-12-01: every distinct white pulp nodule is outlined in all 53 cores (tasks)
-  detection_exclude:                 # cores whose 768 px view shows an unoutlined area that may be white pulp: grounded tasks only, no detection item
-    - 38851_82757_B_8_4_spleen
-    - 42949_99343_B_7_4_spleen
-    - 45904_155044_B_8_4_spleen
-    - 48321_140334_B_9_4_spleen
-    - 52663_125022_B_7_4_spleen
-    - 56045_142492_B_7_4_spleen
+  detection: false                   # dropped 2026-12-01: outlining not verifiably complete per core (tasks comment)
   holdout_frac: 0                    # small set (194 images of 24 distinct donors): every record trains, no MSV-ID item (holdout policy 2026-11-29)
-  verified_counts: {records: {train: 53}, instances: 167, groups: 8, detection_ok: 47}   # adapters.check, compact and compact --verify 2026-12-01; groups = HPA patients
+  verified_counts: {records: {train: 53}, instances: 167, groups: 8, detection_ok: 0}   # adapters.check, compact and compact --verify 2026-12-01; groups = HPA patients
 size_gb: 12.181
 notes: "BUILT 2026-12-01 after the user's ledger stamp (commit 08a9571). data.zip (Zenodo 7545745; the user's copy from
   jvv7/mmbu-user @ b5e5e930, uploaded as data_hthb.zip, byte-identical: md5 = Zenodo's) had been placed in

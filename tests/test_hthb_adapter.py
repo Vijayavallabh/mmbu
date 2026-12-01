@@ -267,16 +267,18 @@ def test_compact_turns_the_rings_into_an_instance_map(tmp_path):
 
 def test_detection_flag_follows_the_entry(tmp_path):
     raw, lst = make_raw(tmp_path, organ="spleen")
-    recs, _ = run(raw, tmp_path, entry("spleen", lst))
+    recs, _ = run(raw, tmp_path, entry("spleen", lst, detection=True))       # the mechanism, with detection on
     assert recs and all(r["detection_ok"] is True and r["box_labels"][0] == "white pulp" for r in recs)
-    recs, st = run(raw, tmp_path, entry("spleen", lst, detection_exclude=[hpa("spleen", 1)]))
+    recs, st = run(raw, tmp_path, entry("spleen", lst, detection=True, detection_exclude=[hpa("spleen", 1)]))
     assert [r["detection_ok"] for r in recs] == [True, False] and st["detection_excluded"] == 1
     assert all(r["boxes"] and r["segments"] for r in recs)                  # the grounded tasks keep every core
     praw, plst = make_raw(tmp_path / "p", organ="prostate")
     precs, _ = run(praw, tmp_path / "p", entry("prostate", plst))
     assert precs and not any(r["detection_ok"] for r in precs)          # prostate: detection dropped (tier-A sheets)
+    srecs, _ = run(raw, tmp_path / "s", entry("spleen", lst))
+    assert srecs and not any(r["detection_ok"] for r in srecs)          # spleen: detection dropped 2026-12-01
     with pytest.raises(AdapterError, match="detection_exclude names"):
-        run(raw, tmp_path, entry("spleen", lst, detection_exclude=["99_99_A_1_4_spleen"]))
+        run(raw, tmp_path, entry("spleen", lst, detection=True, detection_exclude=["99_99_A_1_4_spleen"]))
     with pytest.raises(AdapterError, match="detection_exclude needs detection"):
         run(raw, tmp_path, entry("spleen", lst, detection=False, detection_exclude=[hpa("spleen", 1)]))
 
@@ -370,17 +372,13 @@ def test_fetch_config_guards():
         assert _excluded(n, cfg["exclude"]), n
 
 
-SPLEEN_DETECTION_EXCLUDE = ["38851_82757_B_8_4_spleen", "42949_99343_B_7_4_spleen", "45904_155044_B_8_4_spleen",
-                            "48321_140334_B_9_4_spleen", "52663_125022_B_7_4_spleen", "56045_142492_B_7_4_spleen"]
-
-
 def test_registry_entries_agree_with_the_module():
-    """Detection after the tier-A sheets (2026-12-01): lung off (alveoli are not all outlined), prostate off (glands with
-    lumen and epithelium visibly left out), spleen on except six cores with an unoutlined candidate area."""
+    """Detection after the tier-A sheets (2026-12-01): off for all three organs. Lung: alveoli are not all outlined;
+    prostate: glands with lumen and epithelium visibly left out; spleen: unoutlined candidate white pulp in more cores than
+    the first screen excluded, so completeness cannot be established per core."""
     want = {"lung": ("alveolus", 48, 188, False), "prostate": ("glandular acinus", 93, 1097, False),
-            "spleen": ("white pulp", 53, 167, True)}
-    assert ENTRIES["spleen"]["adapter_args"]["detection_exclude"] == SPLEEN_DETECTION_EXCLUDE
-    assert all("detection_exclude" not in ENTRIES[o]["adapter_args"] for o in ("lung", "prostate"))
+            "spleen": ("white pulp", 53, 167, False)}
+    assert all("detection_exclude" not in ENTRIES[o]["adapter_args"] for o in ("lung", "prostate", "spleen"))
     refs = []
     for organ, e in ENTRIES.items():
         a, (label, n_img, n_inst, det) = e["adapter_args"], want[organ]
