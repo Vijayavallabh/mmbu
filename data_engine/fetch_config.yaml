@@ -1999,6 +1999,35 @@ hubmap_htk:
               "*Tom*", "*Gleb*", "*Whats*", "*whats*", "*DeepLive*", "*Deeplive*", "*deeplive*", "*Deepflash*", "*deepflash*",
               "*Figure*", "*figure*", "*Fig*", "*source_data*", "*Source_Data*", "*Source Data*", "*source data*",
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
+hthb:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-12-01 (data.zip placed from jvv7/mmbu-user @ b5e5e930, uploaded as data_hthb.zip; 12,181,450,411
+    # bytes, md5 e7f8a113... = the Zenodo md5; central directory read by HTTP range requests and again from the placed copy,
+    # both equal): 1,776 members, 12 of them folders, no link or '..' path: data/images/<organ>/<filename>.tif and
+    # data/annotations/<organ>/<filename>.json for 881 images (kidney 197, largeintestine 119, lung 178, prostate 209, spleen
+    # 178), data/minimal_metadata.csv (64,923 bytes) and data/extended_metadata_with_rle_gt_masks.csv (40,729,371 bytes: the
+    # ground truth of all 880 competition images, so also of the hidden test sets). Training and test images share the organ
+    # folders: the HPA names (<antibody>_<tmaslide>_<A-Z>_<row>_<col>_<organ>; lung 63, prostate 111, spleen 65) cover both the
+    # 351 public training images and the 81 public-test HPA images, and only the metadata tells them apart; the 448 HuBMAP test
+    # tiles have other names (e.g. 'D071-RLL-17B5-2_0_1323_25_lung', 'D063-Sag2-LUT-4_0_0_81_prostate',
+    # '163783_patch_0_0_spleen'). So include_from writes ONLY the members of fetch_lists/hthb_members.json, which
+    # fetch_lists/hthb_members.py builds AFTER the ledger stamp from minimal_metadata.csv (data_type 'public' = the public
+    # training set, per-organ counts checked against the paper's Table 1), limited to lung, prostate and spleen (user decision
+    # 2026-12-01): 194 images and their 194 annotations. Until that list exists, --local lists the archive and writes nothing.
+    # The globs are guards that hold whatever the list says: the kidney and large-intestine folders (user decision
+    # 2026-12-01), both metadata CSVs, and the HuBMAP test tiles by their name shapes (a first character other than a digit,
+    # '_patch_', or the '_0_0_' tile offsets; no HPA name has any of them). Checked against the central directory: exactly the
+    # 478 HPA-named lung, prostate and spleen members pass the globs (239 images: the 194 public ones, the paper's 44 public-test
+    # HPA images and the one lung image beyond the paper's count), so a test member could only be written if it were in the
+    # list, and the builder lists 'public' images only.
+    # HuBMAP + HPA 'Hacking the Human Body' (registry hthb_lung_alveolus, hthb_prostate_acinus, hthb_spleen_white_pulp; registry
+    # batch 5 rank 45): data.zip of Zenodo record 7545745 ONLY, never Team_1.zip or Team_2.zip (the winning teams' external data).
+    include_from: "fetch_lists/hthb_members.json"
+    exclude: ["data/images/kidney", "data/annotations/kidney", "data/images/largeintestine", "data/annotations/largeintestine",
+              "data/minimal_metadata.csv", "data/extended_metadata_with_rle_gt_masks.csv",
+              "data/images/*/[!0-9]*", "data/annotations/*/[!0-9]*", "*_patch_*", "*_0_0_*",
+              "*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 kpis2024:
   extract:
     manual_reviewed: true
