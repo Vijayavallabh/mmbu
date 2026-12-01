@@ -1,9 +1,9 @@
-"""BAGLS-RT (bagls_rt): registry entry, ledger row and member-review rules (no data file of the release is read: the ledger
-row is pending, nothing is placed), and the adapter on a synthetic release: the cross-entry check gate (pending refuses before
-anything is read; clear runs; linked needs the user's decision and applies group_merge / drop_videos), grey-level maps
-thresholded and written as binary maps, frame selection, 'rt_video' groups merged over a shared frame, sides under the shared
-holdout namespace 'bagls', and the layout / never-open / encoding guards. Real-data tests are skipped until the release is
-extracted and cached after the stamp."""
+"""BAGLS-RT (bagls_rt): registry entry, ledger row and member-review rules, and the adapter on a synthetic release: the
+cross-entry check gate (pending refuses before anything is read; clear runs; linked needs the user's decision and applies
+group_merge / drop_videos), grey-level maps thresholded and written as binary maps, frame selection, 'rt_video' groups merged
+over a shared frame, sides under the shared holdout namespace 'bagls', and the layout / never-open / encoding guards. The
+real-data tests run on the release extracted after the stamp (2026-12-01; skipped once its raw files are released) and on
+its compact cache."""
 import copy
 import json
 import re
@@ -52,6 +52,13 @@ def test_registry_entry():
     if chk["status"] == "pending":                      # registered state: no result, no merge, nothing built
         assert chk["result"] is None and not a["group_merge"] and not a["drop_videos"]
         assert "verified_counts" not in a and "training_hold" not in ENTRY
+    else:                                               # built: the check's summary and the counts are recorded
+        assert chk["result"] and "verified_counts" in a and "training_hold" not in ENTRY
+        vc = a["verified_counts"]
+        assert sum(vc["records"].values()) == sum(vc["glottis"].values()) <= a["expected_videos"] * a["max_per_video"]
+    if chk["status"] == "clear":                        # no shared recording: nothing joins a BAGLS group, nothing dropped
+        assert not a["group_merge"] and not a["drop_videos"] and chk["user_decision"] is None
+        assert "Verdict clear" in chk["result"] and "/home/prachh/work/mmbu/dedup_only/glottis_features" in chk["result"]
 
 
 def test_ledger_row_pending_or_human_stamped():
@@ -271,8 +278,9 @@ def test_no_usable_split_reads_nothing(tmp_path):
     assert st["skipped_split:train"] == 1
 
 
-# ---- real data (skipped until the release is extracted / cached after the ledger stamp) --------------------------------------
+# ---- real data (the release extracted after the ledger stamp, its cache, the cross-entry check's output) ---------------------
 SPLIT_WORD = re.compile(r"test|valid|(^|[/_ -])val([/_ .-]|$)|\.rar$", re.I)
+CROSSCHECK = Path("/home/prachh/work/mmbu/logs/bagls_rt_crosscheck/bagls_rt_crosscheck.json")
 
 
 @pytest.mark.skipif(not (REAL / "training" / "0.meta").is_file(), reason="BAGLS-RT training set not extracted on disk")
@@ -284,6 +292,24 @@ def test_real_training_layout_and_videos():
     assert not [p.name for p in (REAL / "_downloads").iterdir() if SPLIT_WORD.search(p.name)]
     frames = Counter(m.read_video(base, n) for n in range(a["expected_frames"]))
     assert len(frames) == a["expected_videos"] and set(frames.values()) <= set(a["frames_per_video"])
+    assert Counter(frames.values()) == {100: 154, 50: 57}                    # member review 2026-12-01
+    members = (REAL / "_downloads" / "training.zip.members.txt").read_text().splitlines()
+    rows = [x.split("\t") for x in members if not x.startswith("#")]
+    assert len(rows) == 3 * a["expected_frames"] and {r[0] for r in rows} == {"keep"}    # 54,750 keep / 0 skip
+
+
+@pytest.mark.skipif(not CROSSCHECK.is_file(), reason="BAGLS-RT cross-entry check output not on disk")
+def test_real_cross_entry_check_matches_the_registry():
+    r = json.loads(CROSSCHECK.read_text())
+    chk = ENTRY["adapter_args"]["cross_entry_check"]
+    assert (r["rt_frames"], r["rt_videos"], r["bagls_frames"], r["fehling_frames"]) == (18250, 211, 55750, 10000)
+    assert r["same_recording_bound"] == 0.24 and r["verdict"] == chk["status"] == "clear" and r["flagged_rt_videos"] == []
+    assert r["bagls_nn"]["min"] > 0.24 and r["fehling_nn"]["min"] > 0.24
+    for value in (r["bagls_nn"]["min"], r["fehling_nn"]["min"]):             # the summary quotes the stored result
+        assert f"{value:.4f}" in chk["result"]
+    assert r["band"]["bound"] == [0.24, 0.3] and r["band"]["rt_videos"] == [16, 160]
+    assert r["band"]["frames_bagls"] + r["band"]["frames_fehling"] == 23
+    assert all(p["against"] == "bagls_glottis" for p in r["band"]["pairs"])
 
 
 @pytest.mark.skipif(not (compact_root() / "bagls_rt" / "records.jsonl").is_file(), reason="BAGLS-RT cache not built")

@@ -3255,13 +3255,14 @@ evisan:
 bagls_rt:
   extract:
     manual_reviewed: true
-    # BAGLS-RT (registry bagls_rt; batch 5b rank 51; round-4 check GO 2026-11-30: training.zip only, never test.zip). LEDGER ROW
-    # PENDING (registered 2026-12-01): nothing is placed or extracted before a person stamps it. Route after the stamp
-    # (registry source.download): training.zip (Zenodo 7113473, 1,807,990,421 bytes, md5 d47d04c1...) unwrapped from the user's
-    # upload BAGLS-RT.rar (jvv7/mmbu-user @ b5e5e930; a RAR 5.0 archive that STORES training.zip uncompressed, plus
-    # _readme.md) by scratch/agents/intake-bagls-rt/hf_place_bagls_rt.py, which keeps it only on a size and md5 match; or
-    # downloaded from the record itself (zenodo.org answers this server again, 2026-12-01). Then --local checks bytes and md5
-    # and, with manual_reviewed true, extracts.
+    # BAGLS-RT (registry bagls_rt; batch 5b rank 51; round-4 check GO 2026-11-30: training.zip only, never test.zip). Registered
+    # 2026-12-01 with nothing placed before the stamp; LEDGER ROW STAMPED by the user on 2026-12-01 (08a9571). Route (registry
+    # source.download): training.zip (Zenodo 7113473, 1,807,990,421 bytes, md5 d47d04c1...) unwrapped from the user's upload
+    # BAGLS-RT.rar (jvv7/mmbu-user @ b5e5e930; a RAR 5.0 archive that STORES training.zip uncompressed, plus _readme.md) by
+    # scratch/agents/intake-bagls-rt/hf_place_bagls_rt.py, which keeps it only on a size and md5 match; or downloaded from the
+    # record itself when zenodo.org answers this server. Then --local checks bytes and md5 and, with manual_reviewed true,
+    # extracts. DONE 2026-12-01: zenodo.org refused this server (HTTP 403, 18:36 CET); the placement matched size, CRC-32 and
+    # md5 (18:38 CET); --local's training.zip.members.txt (54,750 keep / 0 skip) equals the review below, names and sizes.
     # Member review 2026-12-01, BEFORE placement, on the central directory of training.zip read by HTTP range requests from
     # BOTH copies (Zenodo's file and the one stored in the upload: their last 5,533,033 bytes, the central directory and end
     # record, are byte-identical, sha256 0f288e5f...; member data read only in the first 4 KiB, compared in memory). An md5-equal file has exactly these members, so
