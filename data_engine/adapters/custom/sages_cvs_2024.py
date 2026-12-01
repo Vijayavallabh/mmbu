@@ -28,17 +28,23 @@ decodes, the others find the files). A process pool (adapter_args.workers, at mo
 forkserver when the caller runs other threads) decodes clips in parallel; records are yielded in clip and frame order.
 blank_filter (optional {max_mean, max_std}): a frame whose grey mean and standard deviation (at 1/4 resolution) are both at
 or below the bounds is skipped as skip:blank_frame (de-identification redactions; none expected inside the 90-second window).
+A clip is read when its frame.csv exists and either its video is on disk or EVERY annotated frame of its frame.csv is already
+in _derived/frames (written by an earlier run of this adapter from that video; stats clips_from_extracted_frames). The raw
+videos can so be fetched and extracted in parts that fit the raw staging budget and deleted after extraction; a clip with
+neither its video nor all of its frames is skipped (skip:clip_missing_video_or_labels).
 
 Reviewed drops (registry adapter_args, each reason '<kind>: <evidence>'): drop_clips {clip id: reason} skips whole clips
 before any decoding (skip:drop_clip:<kind>; used for the second and third copies of a procedure released under several clip
 ids), and drop_frames {'<clip id>#f<frame_id>': reason} skips single annotated frames (skip:drop_frame:<kind>; title cards
-of edited videos, solid-colour and black frames). Every listed clip, and every listed frame in its clip's frame.csv, must
-exist, or the adapter raises before reading any video.
+of edited videos, solid-colour and black frames). Every listed clip (a label folder with frame.csv), and every listed frame
+in its clip's frame.csv, must exist, or the adapter raises before reading any video.
 
-Groups and holdout: group = clip id (group_from regex on the relpath 'train/videos/<clip>.mp4#fNNNNNN'; one clip = one
-procedure of one patient once the duplicate copies are dropped); core's group hash under download_group sages_cvs_2024, so
-all three entries hold out the same clips. Record fields icg, ioc, robotic (0/1, None when metadata.csv has no value) carry
-the clip metadata.
+Groups and holdout: group = clip id (group_from regex on the relpath 'train/videos/<clip>.mp4#fNNNNNN'), except that clips of
+one procedure released under several ids with time-shifted windows share one group: same_procedure {group clip id: {clips:
+[clip id, ...], reason: '<kind>: <evidence>'}} names the group after the procedure's lowest clip id (record field group;
+stats group_merged:<kind> per merged clip). A clip in same_procedure must exist and must not be a dropped clip. Core's group
+hash under download_group sages_cvs_2024, so all three entries hold out the same groups. Record fields icg, ioc, robotic (0/1,
+None when metadata.csv has no value) carry the clip metadata.
 """
 from __future__ import annotations
 
@@ -83,6 +89,28 @@ def parse_drops(a: dict) -> tuple[dict[str, str], dict[tuple[str, int], str]]:
                                "reason)")
         frames[(km["clip"], int(km["frame"]))] = m["kind"]
     return clips, frames
+
+
+def parse_same_procedure(a: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """adapter_args same_procedure {group clip id: {clips: [clip id, ...], reason: '<kind>: <evidence>'}} ->
+    ({clip: group clip id} for every listed clip and its group clip, {merged clip: kind}); raises on a malformed id or reason,
+    a group not named after the lowest clip id of its procedure, or a clip listed twice."""
+    group, kinds = {}, {}
+    for g, v in (a.get("same_procedure") or {}).items():
+        g, v = str(g), v if isinstance(v, dict) else {}
+        members = [str(c) for c in v.get("clips") or []]
+        m = REASON.match(str(v.get("reason") or ""))
+        if not CLIP.fullmatch(g) or not members or not all(CLIP.fullmatch(c) for c in members) or not m:
+            raise AdapterError(f"same_procedure entry {g!r}: {v!r} (want a clip id with clips: [clip ids] and a "
+                               "'<kind>: <evidence>' reason)")
+        if min(members) < g:
+            raise AdapterError(f"same_procedure group {g} must be the lowest clip id of its procedure (lower: {min(members)})")
+        for c in [g] + members:
+            if c in group:
+                raise AdapterError(f"same_procedure lists clip {c} twice")
+            group[c] = g
+        kinds.update({c: m["kind"] for c in members})
+    return group, kinds
 
 
 def read_frame_csv(path: Path) -> list[tuple[int, dict[int, tuple[int, int, int]]]]:
@@ -240,6 +268,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if blank and set(blank) != {"max_mean", "max_std"}:
         raise AdapterError(f"blank_filter needs max_mean and max_std; got {sorted(blank)}")
     drop_clips, drop_frames = parse_drops(a)
+    same, merged_kind = parse_same_procedure(a)
     root = ctx.raw / a.get("root", "_hf/CAMMA-public__SAGES_CVS_Challenge_2024")
     assert_not_quarantined(root)
     if (root / "test").exists():
@@ -247,31 +276,45 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     if not ctx.usable("train"):
         return
     labels_dir, videos_dir = root / "train" / "labels", root / "train" / "videos"
+    frames_dir = ctx.raw / "_derived" / "frames"
     meta = read_metadata(labels_dir / "metadata.csv")
-    jobs = []
+    clips = {}                                          # clip id -> frame.csv, for every clip label folder of the release
     for d in sorted(p for p in labels_dir.iterdir() if p.is_dir()):
         if not CLIP.fullmatch(d.name):
             ctx.stats[f"skip:unexpected_folder:{d.name}"] += 1
             continue
-        video, frame_csv = videos_dir / f"{d.name}.mp4", d / "frame.csv"
-        if not (video.exists() and frame_csv.exists()):
+        if not (d / "frame.csv").exists():
             ctx.stats["skip:clip_missing_video_or_labels"] += 1
             continue
-        jobs.append({"clip": d.name, "video": str(video), "frame_csv": str(frame_csv), "criterion": int(criterion),
-                     "fps": int(a.get("fps", 30)), "quality": int(a.get("jpeg_quality", 95)),
-                     "threads": int(a.get("decode_threads", 1)), "blank_filter": blank,
-                     "frames_dir": str(ctx.raw / "_derived" / "frames")})
-    have = {j["clip"]: j for j in jobs}
-    missing = sorted(set(drop_clips) - set(have))
-    missing += sorted(f"{c}#f{f:06d}" for c, f in drop_frames if c not in have or c in drop_clips)
-    for c in sorted({c for c, _ in drop_frames} & set(have) - set(drop_clips)):
-        ids = {fid for fid, _ in read_frame_csv(Path(have[c]["frame_csv"]))}
+        clips[d.name] = d / "frame.csv"
+    missing = sorted(set(drop_clips) - set(clips))
+    missing += sorted(f"{c}#f{f:06d}" for c, f in drop_frames if c not in clips or c in drop_clips)
+    for c in sorted({c for c, _ in drop_frames} & set(clips) - set(drop_clips)):
+        ids = {fid for fid, _ in read_frame_csv(clips[c])}
         missing += sorted(f"{c}#f{f:06d}" for cc, f in drop_frames if cc == c and f not in ids)
+    missing += sorted(f"same_procedure:{c}" for c in same if c not in clips)
     if missing:
         raise AdapterError(f"reviewed drops name clips or frames that do not exist (or frames of a dropped clip): {missing}")
+    if set(same) & set(drop_clips):
+        raise AdapterError(f"same_procedure names dropped clips: {sorted(set(same) & set(drop_clips))}")
     for kind in drop_clips.values():
         ctx.stats[f"skip:drop_clip:{kind}"] += 1
-    jobs = [j for j in jobs if j["clip"] not in drop_clips]
+    jobs = []
+    for clip, frame_csv in clips.items():
+        if clip in drop_clips:
+            continue
+        video = videos_dir / f"{clip}.mp4"
+        if not video.exists():                        # usable only when every annotated frame was extracted before
+            fids = [fid for fid, _ in read_frame_csv(frame_csv)]
+            if not fids or not all((frames_dir / clip / f"{clip}_f{f:06d}.jpg").exists() for f in fids):
+                ctx.stats["skip:clip_missing_video_or_labels"] += 1
+                continue
+            ctx.stats["clips_from_extracted_frames"] += 1
+        if clip in merged_kind:
+            ctx.stats[f"group_merged:{merged_kind[clip]}"] += 1
+        jobs.append({"clip": clip, "video": str(video), "frame_csv": str(frame_csv), "criterion": int(criterion),
+                     "fps": int(a.get("fps", 30)), "quality": int(a.get("jpeg_quality", 95)),
+                     "threads": int(a.get("decode_threads", 1)), "blank_filter": blank, "frames_dir": str(frames_dir)})
     workers = max(1, min(MAX_WORKERS, int(a.get("workers", MAX_WORKERS))))
     unanimous = bool(a.get("unanimous_only"))
     for job, (results, st) in _run(jobs, workers):
@@ -293,7 +336,9 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             label = values[key]
             path = Path(r["image"])
             rel = f"train/videos/{job['clip']}.mp4#f{r['frame']:06d}"
-            rec = ctx.record(path, rel, "train", labels=[label], size=list(image_size(path)), cvs_votes=n, **flags)
-            if rec["group"] != job["clip"]:
-                raise AdapterError(f"group_from gave {rec['group']!r} for {rel!r}, expected {job['clip']!r}")
+            group = same.get(job["clip"], job["clip"])
+            rec = ctx.record(path, rel, "train", labels=[label], size=list(image_size(path)), cvs_votes=n,
+                             group_override=same.get(job["clip"]), **flags)
+            if rec["group"] != group:
+                raise AdapterError(f"group {rec['group']!r} for {rel!r}, expected {group!r}")
             yield rec

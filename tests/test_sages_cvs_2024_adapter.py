@@ -126,7 +126,7 @@ def _fake_release(root: Path) -> Path:
 
 def _ctx(raw: Path, entry: int, **over) -> Context:
     e = copy.deepcopy(E[IDS[entry - 1]])
-    for k in ("drop_clips", "drop_frames"):                       # the registry's reviewed drops name real clips
+    for k in ("drop_clips", "drop_frames", "same_procedure"):     # the registry's reviewed lists name real clips
         e["adapter_args"].pop(k, None)
     e["adapter_args"].update(workers=1, **over)
     return Context(e, raw, raw / "work", e["adapter_args"])
@@ -183,6 +183,55 @@ def test_reviewed_drops(fake_raw):
             list(m.iter_records(_ctx(fake_raw, 1, **bad)))
 
 
+def test_parse_same_procedure():
+    other = "0b000000-0000-4000-8000-000000000000"
+    group, kinds = m.parse_same_procedure({"same_procedure": {CLIP_A: {"clips": [CLIP_B, other],
+                                                                         "reason": "offset_copy: shifted window"}}})
+    assert group == {CLIP_A: CLIP_A, CLIP_B: CLIP_A, other: CLIP_A} and kinds == {CLIP_B: "offset_copy", other: "offset_copy"}
+    assert m.parse_same_procedure({}) == ({}, {})
+    for bad, msg in (({CLIP_B: {"clips": [CLIP_A], "reason": "offset_copy: x"}}, "lowest clip id"),
+                     ({CLIP_A: {"clips": [CLIP_B], "reason": "no kind"}}, "want"),
+                     ({CLIP_A: {"clips": [], "reason": "offset_copy: x"}}, "want"),
+                     ({CLIP_A: {"clips": ["not-a-clip"], "reason": "offset_copy: x"}}, "want"),
+                     ({CLIP_A: {"clips": [CLIP_A], "reason": "offset_copy: x"}}, "twice"),
+                     ({CLIP_A: {"clips": [CLIP_B], "reason": "offset_copy: x"},
+                       other: {"clips": [CLIP_B], "reason": "offset_copy: y"}}, "twice")):
+        with pytest.raises(AdapterError, match=msg):
+            m.parse_same_procedure({"same_procedure": bad})
+
+
+def test_same_procedure_merges_the_clips_into_one_group(fake_raw):
+    same = {CLIP_A: {"clips": [CLIP_B], "reason": "offset_copy: one procedure, shifted window"}}
+    ctx = _ctx(fake_raw, 1, same_procedure=same)
+    recs = list(m.iter_records(ctx))
+    assert len(recs) == 5 and {r["group"] for r in recs} == {CLIP_A}           # CLIP_B's frames join CLIP_A's group
+    assert {r["split"] for r in recs} == {ctx.assign(CLIP_A)}                     # one side for the whole procedure
+    assert {r["relpath"].split("/")[2][:8] for r in recs} == {CLIP_A[:8], CLIP_B[:8]}
+    assert ctx.stats["group_merged:offset_copy"] == 1 and ctx.stats["clips"] == 2
+    unknown = "0a2bffca-0000-4000-8000-000000000000"
+    with pytest.raises(AdapterError, match="do not exist"):
+        list(m.iter_records(_ctx(fake_raw, 1, same_procedure={unknown: {"clips": [CLIP_A], "reason": "offset_copy: x"}})))
+    with pytest.raises(AdapterError, match="dropped clips"):
+        list(m.iter_records(_ctx(fake_raw, 1, same_procedure=same, drop_clips={CLIP_B: "duplicate: y"})))
+
+
+def test_clip_read_from_extracted_frames_when_its_video_is_gone(tmp_path):
+    """Videos may be fetched in parts and deleted after extraction: a clip whose every annotated frame is in _derived/frames
+    is still read (same records); one frame missing and no video -> the clip is skipped."""
+    raw = tmp_path / "raw"
+    snap = _fake_release(raw)
+    first = {r["relpath"]: r for r in m.iter_records(_ctx(raw, 1))}
+    (snap / "train" / "videos" / f"{CLIP_B}.mp4").unlink()
+    ctx = _ctx(raw, 1)
+    again = {r["relpath"]: r for r in m.iter_records(ctx)}
+    assert again.keys() == first.keys() and ctx.stats["clips_from_extracted_frames"] == 1
+    assert all(again[k]["labels"] == first[k]["labels"] and again[k]["image"] == first[k]["image"] for k in first)
+    (raw / "_derived" / "frames" / CLIP_B / f"{CLIP_B}_f000150.jpg").unlink()
+    ctx = _ctx(raw, 1)
+    left = list(m.iter_records(ctx))
+    assert {r["group"] for r in left} == {CLIP_A} and ctx.stats["skip:clip_missing_video_or_labels"] == 1
+
+
 def test_test_folder_and_bad_arguments_raise(tmp_path):
     raw = tmp_path / "raw"
     snap = _fake_release(raw)
@@ -210,24 +259,55 @@ def _listing(train=(CLIP_A, CLIP_B), test=("1d7d4b5e-0000-4000-8000-000000000001
 def test_allow_list_rule(monkeypatch):
     monkeypatch.setattr(A, "EXPECTED_TRAIN", 2)
     files = _listing()
-    data = A.select(files, {"1d7d4b5e-0000-4000-8000-000000000001"})
+    data = A.select(files)
     assert data["ids"] == sorted([CLIP_A, CLIP_B])
     cfg = yaml.safe_load((Path(A.__file__).resolve().parents[1] / "fetch_config.yaml").read_text())[A.GROUP]["hf"]
     chosen = A.expand(data["ids"], files, cfg["allow_templates"], cfg["allow_patterns"])
     assert sorted(chosen) == sorted([f for f in files if f.startswith(("train/videos/", "train/labels/0", "train/labels/f"))
                                      and not f.endswith("#")] + ["README.md", "LICENSE_CC_BY_NC_4.0.txt",
                                                                  "train/labels/metadata.csv"])
-    assert not [f for f in chosen if f.startswith(("test/", "splits/", "tools/"))]
+    assert not [f for f in chosen if f.startswith(A.NEVER)]
     with pytest.raises(ValueError, match="also occur under test/"):
-        A.select(_listing(test=(CLIP_A,)))
+        A.select(_listing(test=(CLIP_A,)))                           # an id named anywhere below test/ is refused
     with pytest.raises(ValueError, match="also occur under test/"):
-        A.select(files, {CLIP_B})
+        A.select(_listing(test=(CLIP_B,)) + [f"test/labels/{CLIP_A}/frame.csv"])
     monkeypatch.setattr(A, "EXPECTED_TRAIN", 700)
     with pytest.raises(ValueError, match="expected 700"):
         A.select(files)
     incomplete = [f for f in files if f != f"train/labels/{CLIP_B}/video.csv"]
     monkeypatch.setattr(A, "EXPECTED_TRAIN", 1)
     assert A.select(incomplete)["ids"] == [CLIP_A]                    # a clip without both label files is not listed
+
+
+def test_allow_list_build_requests_no_repository_file(tmp_path, monkeypatch):
+    """build() works from the file listing alone (since 2026-12-01 it no longer fetches splits/subchallenge_c_splits.json):
+    no hf_hub_download or snapshot_download call, and the written list follows the rule."""
+    import huggingface_hub
+
+    files = _listing()
+
+    class Sibling:
+        def __init__(self, name):
+            self.rfilename, self.size = name, 10
+
+    class Api:
+        def dataset_info(self, repo, revision=None, files_metadata=False):
+            assert repo == A.REPO and revision == "rev0"
+            return type("Info", (), {"sha": "rev0", "siblings": [Sibling(f) for f in files]})()
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("the allow-list build must not request a repository file")
+    monkeypatch.setattr(A, "EXPECTED_TRAIN", 2)
+    monkeypatch.setattr(A, "gate", lambda entries: "rev0")
+    monkeypatch.setattr(huggingface_hub, "HfApi", Api)
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", refuse)
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", refuse)
+    A.build(raw_root=tmp_path)
+    hf = tmp_path / A.GROUP / "_fetch" / "hf"
+    out = json.loads((hf / "allow_ids.json").read_text())
+    assert out["ids"] == sorted([CLIP_A, CLIP_B]) and out["files_requested_by_build"] == 0
+    assert out["files_selected"] == 9 and out["bytes_selected"] == 90      # 2 clips x 3 files + the 3 allow_patterns files
+    assert sorted(p.name for p in hf.iterdir()) == ["allow_ids.json"]
 
 
 # ---- registry ---------------------------------------------------------------------------------------------------------
@@ -250,12 +330,17 @@ def test_registry_entries():
     assert set(A.ENTRIES) == {f"sages_cvs_2024_{k}" for k in IDS}
 
 
+TWIN_TRAIN = "23198b07-a2cb-42f3-85fa-d2891af1602f"         # offset_copy_check: one procedure, windows shifted by 2.0 s
+TWIN_SHIFTED = "66f83c08-67a7-4708-98a9-5eea5eaf25ef"
+
+
 def test_registry_reviewed_drops_are_shared_and_well_formed():
-    """The three entries drop the same clips and frames (one holdout, one clip set); every duplicate reason names a kept
-    clip that is itself not dropped."""
+    """The three entries drop the same clips and frames and merge the same clips (one holdout, one clip set); every duplicate
+    reason names a kept clip that is itself not dropped, and no merged clip is dropped."""
     import re
     args = [E[k]["adapter_args"] for k in IDS]
     assert all(a["drop_clips"] == args[0]["drop_clips"] and a["drop_frames"] == args[0]["drop_frames"] for a in args)
+    assert all(a["same_procedure"] == args[0]["same_procedure"] for a in args)
     assert all(a["holdout_frac"] == args[0]["holdout_frac"] for a in args)
     clips, frames = m.parse_drops(args[0])
     assert len(clips) == 39 and set(clips.values()) == {"duplicate"}
@@ -264,22 +349,57 @@ def test_registry_reviewed_drops_are_shared_and_well_formed():
         kept = re.search(rf"kept clip ({m.CLIP.pattern})", reason).group(1)
         assert kept != clip and kept not in clips
     assert not {c for c, _ in frames} & set(clips)
+    group, kinds = m.parse_same_procedure(args[0])
+    assert group == {TWIN_TRAIN: TWIN_TRAIN, TWIN_SHIFTED: TWIN_TRAIN} and kinds == {TWIN_SHIFTED: "offset_copy"}
+    assert not set(group) & set(clips)
+
+
+def test_registry_same_procedure_group_lies_on_one_side():
+    """The merged procedure is trained or held out as a whole (core's group hash of its group id): the shifted copy, held
+    out on its own on 2026-11-30 while its twin trained, now trains with it."""
+    a = E["two_structures"]["adapter_args"]
+    ctx = Context(E["two_structures"], Path("/nonexistent"), Path("/nonexistent"), a)
+    group, _ = m.parse_same_procedure(a)
+    assert ctx.assign(TWIN_SHIFTED) == "holdout" and ctx.assign(TWIN_TRAIN) == "train"
+    assert {ctx.assign(g) for g in group.values()} == {"train"}
 
 
 def test_registry_build_records_agree():
-    """The three entries record one build (same clips, records, holdout and checks), and each entry's label and vote
-    counts add up: achieved = 2 or 3 votes, 18 frames per kept clip minus the dropped frames."""
+    """The three entries record one build (same clips, groups, records, holdout and checks), and each entry's label and vote
+    counts add up: achieved = 2 or 3 votes, 18 frames per kept clip minus the dropped frames, one group fewer per merged
+    clip."""
     args = [E[k]["adapter_args"] for k in IDS]
     first = args[0]["verified_counts"]
     for a in args:
         vc = a["verified_counts"]
-        assert vc["records"] == first["records"] and vc["groups"] == first["groups"]
+        assert vc["records"] == first["records"] and vc["groups"] == first["groups"] and vc["clips"] == first["clips"]
         for s in ("train", "holdout"):
             assert vc["achieved"][s] + vc["not achieved"][s] == vc["records"][s]
         assert sum(vc["cvs_votes"].values()) == sum(vc["records"].values())
         assert vc["cvs_votes"]["2"] + vc["cvs_votes"]["3"] == sum(vc["achieved"].values())
-        for k in ("status", "verify_on_download", "near_duplicate_check", "cross_entry_check"):
+        for k in ("status", "verify_on_download", "near_duplicate_check", "offset_copy_check", "cross_entry_check"):
             assert a[k] == args[0][k]
     clips, frames = m.parse_drops(args[0])
-    assert sum(first["groups"].values()) == A.EXPECTED_TRAIN - len(clips)
-    assert sum(first["records"].values()) == 18 * sum(first["groups"].values()) - len(frames)
+    _, merged = m.parse_same_procedure(args[0])
+    assert sum(first["clips"].values()) == A.EXPECTED_TRAIN - len(clips)
+    assert sum(first["groups"].values()) == sum(first["clips"].values()) - len(merged)
+    assert sum(first["records"].values()) == 18 * sum(first["clips"].values()) - len(frames)
+
+
+def test_ledger_rows_current():
+    """One download, one terms hash: each row equals its YAML's hash and is approved or pending a re-stamp (never pinned to a
+    stamp's date or author); the licence fields are CC BY-NC 4.0, tier B."""
+    from data_engine.registry.ledger import load_ledger, terms_hash
+    led = load_ledger()
+    for k in IDS:
+        row = led[f"sages_cvs_2024_{k}"]
+        assert row["status"] in ("approved", "pending") and row["terms_hash"] == terms_hash(E[k])
+        assert row["tier"] == "B" and row["commercial_ok"] == "False"
+        assert row["license_url"] == "https://creativecommons.org/licenses/by-nc/4.0/"
+
+
+def test_download_note_states_what_was_fetched():
+    """The download note no longer says splits/ was never requested: it names the split file and what it was used for."""
+    note = " ".join(E["two_structures"]["source"]["download"][0]["note"].split())
+    assert "splits/ (the subchallenge C variant sets, all of them test clips) and tools/ are never requested" not in note
+    assert "splits/subchallenge_c_splits.json" in note and "was fetched" in note

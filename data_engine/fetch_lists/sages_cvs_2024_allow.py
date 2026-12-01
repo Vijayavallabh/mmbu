@@ -4,23 +4,27 @@ listing.
   uv run python -m data_engine.fetch_lists.sages_cvs_2024_allow     # writes raw/sages_cvs_2024/_fetch/hf/allow_ids.json
 
 CAMMA-public/SAGES_CVS_Challenge_2024 (registry sages_cvs_2024_two_structures / _hepatocystic_triangle / _cystic_plate,
-download_group sages_cvs_2024). File NAMES are read with HfApi.dataset_info at the pinned revision; no file is fetched here.
-Checked 2026-11-30 at revision 60c3362d7d4ed32a7cd1189652cbf0573f06e374: 3,225 files; train/videos/<clip id>.mp4 for 700
-clips (41,556,256,268 bytes), each with train/labels/<clip id>/frame.csv and video.csv; test/videos holds 300 clips (280 named
-by a UUID, 20 otherwise) and test/labels their labels; splits/subchallenge_c_splits.json lists 10 robustness variant sets
-(300 distinct ids, all test clips). No clip id occurs in both train/ and test/.
+download_group sages_cvs_2024). File NAMES are read with HfApi.dataset_info at the pinned revision; no file of the repository
+is requested here (since 2026-12-01; see History). Checked 2026-11-30 at revision 60c3362d7d4ed32a7cd1189652cbf0573f06e374:
+3,225 files; train/videos/<clip id>.mp4 for 700 clips (41,556,256,268 bytes), each with train/labels/<clip id>/frame.csv and
+video.csv; test/videos holds 300 clips (280 named by a UUID, 20 otherwise) and test/labels their labels;
+splits/subchallenge_c_splits.json lists 10 robustness variant sets of 300 distinct ids, all of them test/videos clip names.
+No clip id occurs in both train/ and test/.
 
 Rule: ids = the clip ids of train/videos that also have both label files in train/labels, minus any id that occurs anywhere
-under test/ or in the subchallenge C split file (none at this revision). Expanded with fetch_config
-sages_cvs_2024.hf.allow_templates the list selects 2,100 files (plus the three allow_patterns files), none below test/,
-splits/ or tools/. Nothing is written if a check fails.
+under test/ (none at this revision). Expanded with fetch_config sages_cvs_2024.hf.allow_templates the list selects 2,100 files
+(plus the three allow_patterns files), none below test/, splits/ or tools/. Nothing is written if a check fails.
+
+History: the first build (2026-11-30) also requested splits/subchallenge_c_splits.json with hf_hub_download (staged under
+_fetch/hf/_split_check, read, then deleted) and excluded its variant ids too. The file holds test-clip ids only, and all 300
+of them are test/videos clip names of the listing (set check of 2026-12-01 against the copy read before registration), so
+the test/ names give the same exclusion. Since 2026-12-01 the build requests no file.
 """
 from __future__ import annotations
 
 import fnmatch
 import json
 import re
-import shutil
 import sys
 import time
 from pathlib import Path
@@ -30,7 +34,7 @@ ENTRIES = ("sages_cvs_2024_two_structures", "sages_cvs_2024_hepatocystic_triangl
 GROUP = "sages_cvs_2024"
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 EXPECTED_TRAIN = 700
-SPLIT_FILE = "splits/subchallenge_c_splits.json"
+NEVER = ("test/", "splits/", "tools/")                   # repository folders no selected path may lie below
 
 
 def train_ids(files: list[str]) -> list[str]:
@@ -50,14 +54,14 @@ def test_tokens(files: list[str]) -> set[str]:
     return out
 
 
-def select(files: list[str], variant_ids: set[str] | None = None) -> dict:
+def select(files: list[str]) -> dict:
     """The allow list and its counts; raises ValueError when the listing disagrees with the rule."""
     ids = train_ids(files)
     if len(ids) != EXPECTED_TRAIN:
         raise ValueError(f"{len(ids)} complete training clips, expected {EXPECTED_TRAIN}")
-    clash = sorted((set(ids) & test_tokens(files)) | (set(ids) & (variant_ids or set())))
+    clash = sorted(set(ids) & test_tokens(files))
     if clash:
-        raise ValueError(f"{len(clash)} training clip ids also occur under test/ or in {SPLIT_FILE}, e.g. {clash[:3]}")
+        raise ValueError(f"{len(clash)} training clip ids also occur under test/, e.g. {clash[:3]}")
     return {"ids": ids, "counts": {"train_clips": len(ids)}}
 
 
@@ -84,7 +88,8 @@ def gate(entries: dict) -> str:
 
 
 def build(raw_root: Path | None = None) -> dict:
-    from huggingface_hub import HfApi, hf_hub_download
+    """Write the allow list from the file listing alone (names and sizes; no repository file is requested)."""
+    from huggingface_hub import HfApi
 
     from data_engine.download import RAW
     from data_engine.fetchers import load_config
@@ -99,20 +104,15 @@ def build(raw_root: Path | None = None) -> dict:
         raise SystemExit(f"listing answered revision {info.sha}, pinned {rev}")
     files = sorted(s.rfilename for s in info.siblings)
     sizes = {s.rfilename: s.size or 0 for s in info.siblings}
-    stage = raw / "_fetch" / "hf" / "_split_check"          # the split file names test clips only; read, then deleted
-    stage.mkdir(parents=True, exist_ok=True)
-    split_path = Path(hf_hub_download(REPO, SPLIT_FILE, repo_type="dataset", revision=rev, local_dir=stage))
-    variant_ids = {i for v in json.loads(split_path.read_text()).values() for i in v}
-    shutil.rmtree(stage)
-    data = select(files, variant_ids)
+    data = select(files)
     cfg = load_config()[GROUP]["hf"]
     chosen = expand(data["ids"], files, cfg["allow_templates"], cfg.get("allow_patterns") or [])
-    bad = [f for f in chosen if f.startswith(("test/", "splits/", "tools/"))]
+    bad = [f for f in chosen if f.startswith(NEVER)]
     if bad:
         raise SystemExit(f"{len(bad)} selected files lie below test/, splits/ or tools/, e.g. {bad[:3]}")
     data.update(repo=REPO, revision=rev, files_listed=len(files), files_selected=len(chosen),
-                bytes_selected=sum(sizes[f] for f in chosen), variant_ids_checked=len(variant_ids),
-                rule="train/videos clip ids with both train/labels files, none under test/ or in the subchallenge C sets",
+                bytes_selected=sum(sizes[f] for f in chosen), files_requested_by_build=0,
+                rule="train/videos clip ids with both train/labels files, none under test/",
                 built=time.strftime("%Y-%m-%dT%H:%M:%S"))
     out = raw / cfg["allow_from"]
     out.parent.mkdir(parents=True, exist_ok=True)

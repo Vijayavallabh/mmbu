@@ -6,7 +6,9 @@
 # ('approve all', 2026-11-30). Written 2026-11-30 from primary sources only: the Hugging Face API for
 # CAMMA-public/SAGES_CVS_Challenge_2024 (file list with sizes and LFS hashes, commit history, gating) at revision
 # 60c3362d7d4ed32a7cd1189652cbf0573f06e374, its README.md, LICENSE_CC_BY_NC_4.0.txt and splits/subchallenge_c_splits.json
-# (documentation files, read before registration), the challenge paper (arXiv:2509.17100v3, sections 3.2, 4.1-4.3, Table 2,
+# (documentation files, read before registration; fetched on 2026-11-30 by a scratch hf_hub_download outside
+# data_engine/guard.py, their git blob ids 950d0c1d..., c657cab4... and ce77e557... equal the pinned listing's, checked
+# 2026-12-01), the challenge paper (arXiv:2509.17100v3, sections 3.2, 4.1-4.3, Table 2,
 # Data and code availability), the challenge website (https://www.cvschallenge.org/) and its data donation agreement
 # (DataDonation_TC.pdf linked from https://www.cvschallenge.org/data-donation-1).
 id: sages_cvs_2024_two_structures
@@ -30,8 +32,13 @@ source:
         API 2026-11-30: gated false, private false). Fetched ONLY through fetch_config sages_cvs_2024.hf.allow_from: the 700
         official training clip ids (data_engine/fetch_lists/sages_cvs_2024_allow.py, from the API listing at this revision)
         expanded to train/videos/<id>.mp4 and train/labels/<id>/{frame,video}.csv, plus README.md, LICENSE_CC_BY_NC_4.0.txt and
-        train/labels/metadata.csv (2,103 files, about 41.6 GB). test/ (300 clips and their labels), splits/ (the subchallenge C
-        variant sets, all of them test clips) and tools/ are never requested; until the allow list exists the ref is deferred."
+        train/labels/metadata.csv (2,103 files, about 41.6 GB); until the allow list exists the ref is deferred. test/ (300
+        clips and their labels) and tools/ were never requested. CORRECTION 2026-12-01 (the 2026-11-30 note said splits/ was
+        never requested): splits/subchallenge_c_splits.json (21,471 bytes; 10 lists of test-clip ids, no image or label) was
+        fetched twice on 2026-11-30, by the documentation read before registration and by the first run of the allow-list
+        build (staged, read, deleted). It was used only to confirm that none of the 700 training clip ids is in those lists
+        (none is; all 300 ids are test/videos clip names). Since 2026-12-01 the allow-list build requests no file: the same
+        exclusion comes from the test/ names of the listing."
 license:
   terms: "CC BY-NC 4.0 (Attribution-NonCommercial 4.0 International): non-commercial use with attribution; sharing and
     adaptation allowed; no additional restrictions may be applied"
@@ -76,13 +83,17 @@ split:
     train: "700 clips: train/videos/<clip id>.mp4 with train/labels/<clip id>/frame.csv and video.csv (paper 4.2: 'The dataset
       is split into a training set of 700 videos and a test set of 300 videos (Table 2). The split was performed randomly')"
     test: "300 clips (test/videos, test/labels): never fetched or read. splits/subchallenge_c_splits.json lists the 10
-      robustness variant sets (300 distinct ids, all test clips; no training id; checked on the API listing 2026-11-30)"
+      robustness variant sets (300 distinct ids, all of them test/videos clip names; no training id). That file was fetched on
+      2026-11-30 for this check only (source.download note); no video or label file of test/ was"
   use: [train]
   group_key: video_id
-  notes: "Official random clip-level split; no validation split. One clip is one procedure of one patient (one 90-second
-    window before clipping per donated video, paper 3.2), so the clip id is the group. The API listing at the pinned revision
-    has 700 training clips, each with an mp4, frame.csv and video.csv, and no clip id in both train/ and test/. MSV-ID items
-    come only from the group-hash holdout of training clips (adapter_args.holdout_frac)."
+  notes: "Official random clip-level split; no validation split. The paper takes one 90-second window before clipping per
+    donated video (3.2), but some procedures were released under several clip ids: 35 as copies of one window (39 extra
+    copies, dropped: adapter_args.drop_clips) and one as a copy whose window is shifted by 2.0 s (one group:
+    adapter_args.same_procedure, offset_copy_check). The group is the clip id, or for such a copy the procedure's lowest clip
+    id. The API listing at the pinned revision has 700 training clips, each with an mp4, frame.csv and video.csv, and no clip
+    id in both train/ and test/. MSV-ID items come only from the group-hash holdout of training groups
+    (adapter_args.holdout_frac)."
 tasks:
   - {type: ungrounded_classification, label_source: "train/labels/<clip id>/frame.csv columns c1_rater1, c1_rater2, c1_rater3
       (0 or 1) on the clip's annotated frames (frame_id, 0-based at the clip's 30 fps, one frame every 5 s, 18 per clip: README
@@ -111,12 +122,14 @@ metadata:
     2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/sages_cvs_2024.py (module name = download_group): mode of the 3 votes on criterion C1 per annotated frame
 adapter_args:
-  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/sages_cvs_2024.py, tests/test_sages_cvs_2024_adapter.py).
-    Downloaded 2026-11-30 through the allow list only (2,103 files, 41,556,795,252 bytes; download_log). All 700 training
-    clips decoded (12,600 annotated frames, none missing); 39 duplicate copies (near_duplicate_check) and 5 non-surgical
-    frames (drop_frames) dropped: 661 clips, 11,893 records. No overlap with any laparoscopy entry (cross_entry_check). Per
-    split in verified_counts"
-  verified_counts: {records: {train: 11011, holdout: 882}, groups: {train: 612, holdout: 49}, "achieved": {train: 1366, holdout: 116}, "not achieved": {train: 9645, holdout: 766}, cvs_votes: {"0": 8779, "1": 1632, "2": 750, "3": 732}}   # adapters.check 2026-11-30: 661 clips x 18 frames - 5 dropped frames
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/sages_cvs_2024.py, tests/test_sages_cvs_2024_adapter.py),
+    REBUILT 2026-12-01. Downloaded 2026-11-30 through the allow list only (2,103 files, 41,556,795,252 bytes; download_log)
+    and re-fetched on 2026-12-01 in parts that fit the raw staging budget (verify_on_download (e)). All 700 training clips
+    decoded (12,600 annotated frames, none missing); 39 duplicate copies (near_duplicate_check) and 5 non-surgical frames
+    (drop_frames) dropped, and the copy 66f83c08, whose window is shifted by 2.0 s, grouped with its twin 23198b07
+    (same_procedure, offset_copy_check): 661 clips in 660 groups, 11,893 records. No overlap with any laparoscopy entry
+    (cross_entry_check). Per split in verified_counts"
+  verified_counts: {records: {train: 11029, holdout: 864}, clips: {train: 613, holdout: 48}, groups: {train: 612, holdout: 48}, "achieved": {train: 1373, holdout: 109}, "not achieved": {train: 9656, holdout: 755}, cvs_votes: {"0": 8779, "1": 1632, "2": 750, "3": 732}}   # adapter run on raw 2026-12-01: 661 clips x 18 frames - 5 dropped frames; 661 clips in 660 groups
   criterion: 1                       # frame.csv columns c1_rater1..c1_rater3
   label_values: {"1": "achieved", "0": "not achieved"}   # majority of the 3 votes: votes >= 2 -> "1"; the count is record field cvs_votes
   unanimous_only: false              # true keeps only frames with 0 or 3 votes
@@ -126,7 +139,7 @@ adapter_args:
   jpeg_quality: 95
   workers: 5                         # frame-extraction processes; with the calling process at most 6 on the shared node
   decode_threads: 1
-  holdout_frac: 0.08                 # core's standard group-hash holdout of whole clips, stated; drawn after the duplicate copies are dropped
+  holdout_frac: 0.08                 # core's standard group-hash holdout of whole groups (time-shifted copies share one: same_procedure), stated; drawn after the duplicate copies are dropped
   drop_clips:                        # near_duplicate_check: 2nd / 3rd copies of 35 procedures released under several clip ids (skip:drop_clip:duplicate)
     "1e2b4e17-2016-4779-aa2f-5c528c06e6a9": "duplicate: same procedure as kept clip 024e5eee-3a7b-484d-ab29-d2944d781795 (1280x720 vs 1280x720; thumbnail correlation 14 frame matches >= 0.95, best 0.979; seen by eye)"
     "a6fdf011-8217-45f3-a82c-47d364e6c9d9": "duplicate: same procedure as kept clip 0292df36-cf87-4144-a649-0d901c0c3f4e (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
@@ -173,6 +186,10 @@ adapter_args:
     "42c6fdfa-e032-4b85-adb5-cedfd633de68#f001350": "blank: solid blue frame (recorder signal loss; grey std 0.01)"
     "cbda1476-d7d2-43ce-a333-51be7d181fe1#f001500": "blank: near-black frame with no visible anatomy (lit fraction 0.004, grey mean 14)"
     "3b9750a1-98c5-4879-a62a-595311c7ab95#f002250": "blank: black frame with only on-screen display marks (lit fraction 0.02)"
+  same_procedure:                    # offset_copy_check (2026-12-01): clips of one procedure with shifted windows share one group, named after the lowest clip id
+    "23198b07-a2cb-42f3-85fa-d2891af1602f":
+      clips: ["66f83c08-67a7-4708-98a9-5eea5eaf25ef"]
+      reason: "offset_copy: one procedure released under two clip ids with windows shifted by 2.0 s (60 frames); at that offset 501 of 528 textured frame pairs aligned at 6 fps correlate >= 0.93 (median 0.993), while no pair of different procedures has more than 21; both 1280 x 720, metadata country 1, device unknown. Found by the 2026-12-01 verification: before this grouping 66f83c08 was a holdout clip and 23198b07 a training clip"
   verify_on_download: "Done 2026-11-30. (a) The snapshot holds exactly the 2,103 allow-listed files: 700 clips x (mp4,
     frame.csv, video.csv), README.md, LICENSE_CC_BY_NC_4.0.txt and train/labels/metadata.csv; no test/, splits/ or tools/
     path (the adapter raises if test/ appears). (b) Headers of all 700 mp4s (PyAV): 30 fps, time base 1/15360, start 0, 2,700
@@ -183,7 +200,14 @@ adapter_args:
     and a sheet of unanimous frames (all three criteria 3 of 3 votes vs 0 of 3) checked by eye: the 3-of-3 frames show the
     dissected hepatocystic triangle with two structures and the lower gallbladder off the liver bed, the 0-of-3 frames
     undissected fields, fundus views or blur. Clips with at least one achieved frame: C1 245, C2 389, C3 261 of 661 (37, 59
-    and 39 %), in line with paper section 4.2 (413, 600 and 395 of all 1,000 clips)"
+    and 39 %), in line with paper section 4.2 (413, 600 and 395 of all 1,000 clips). (e) Re-fetch of 2026-12-01 (raw had
+    been released, and the 400 GB raw staging budget left room for about 5 GB at a time): the same 2,103 allow-listed files
+    in 9 parts of at most 5 GB, each behind the repository's guards (sages_cvs_2024_allow.gate: the ledger download gate of
+    the three entries and the logged HF repo guard; download.check_budget per part), and every file equal to the pinned
+    listing (LFS sha256 of the 700 videos, git blob sha1 of the 1,403 small files; 0 mismatches;
+    raw/sages_cvs_2024/_fetch/chunk_fetch_1201.jsonl). Each part was decoded twice (6 fps descriptors for offset_copy_check;
+    the annotated frames with the adapter's own process_clip into _derived/frames) and its videos were then deleted; the
+    adapter reads a clip whose video is gone from those frames (module docstring). No frame was viewed (tier B)"
   near_duplicate_check: "Done 2026-11-30 within the training split (method as lapgyn4 / glenda_endometriosis: zero-mean
     unit-norm 32 x 32 grey thumbnails of all 12,600 frames, as the full frame and cropped to its non-black content; best match
     of each frame in every other clip). Byte-identical mp4s (LFS sha256 of the API listing): one training pair (4bf377a4 =
@@ -191,9 +215,30 @@ adapter_args:
     one procedure released under 2 or 3 clip ids (35 procedures, 39 extra copies, mostly at the same frame size). No pair has
     exactly one such frame, and the next pair (best 0.942, none >= 0.95) shows two procedures of one site. Per procedure the
     clip with the largest frame (then the lowest id) is kept and the other copies are dropped whole (drop_clips) before the
-    holdout is drawn; this also removes the only two clusters that straddled the holdout (the copies ee028894 and bdc1223d
-    hashed to holdout). Among the kept clips, the 8 best holdout-train pairs (best 0.910-0.931; 290 pairs reach 0.85) were
-    checked by eye: different patients, some from one site (same scope and instruments)"
+    holdout is drawn; this removed the two copy clusters that straddled the holdout (the copies ee028894 and bdc1223d hashed
+    to holdout). Among the kept clips, the 8 best holdout-train pairs (best 0.910-0.931; 290 pairs reach 0.85) were checked
+    by eye: different patients, some from one site (same scope and instruments). CORRECTION 2026-12-01: the 2026-11-30 text
+    said the drop removed the only clusters straddling the holdout. It did not: a copy whose window is shifted between the
+    5 s annotation steps has no annotated frame pair at >= 0.95 (holdout clip 66f83c08 is training clip 23198b07 shifted by
+    2.0 s; best annotated-frame correlation 0.895). See offset_copy_check and same_procedure"
+  offset_copy_check: "Done 2026-12-01, numerically only (tier B: no frame was viewed). All 700 training clips decoded at
+    6 fps (every 5th frame, 540 per clip); per frame zero-mean unit-norm 32 x 32 grey thumbnails of the full frame and of the
+    clip's content box (correlation = the better of the two). Stage 1: each clip's 18 annotated frames against every frame of
+    every other clip. Stage 2: 808 clip pairs with at least 2 annotated frames matching >= 0.85 at one time offset (within
+    0.5 s) or one match >= 0.90 (every known copy pair has at least 14). Stage 3: every time offset of each such pair's
+    540 x 540 correlation matrix, counting the textured aligned frame pairs (thumbnail std >= 4) that reach 0.93.
+    Time-shift calibration: within a clip, frames 1/6 s apart (twice the largest misalignment a shifted copy keeps on this
+    grid) reach 0.93 in 61 % of 24,496 pairs (1/3 s apart: 43 %), so a copy sharing 10 s of footage (60 aligned pairs)
+    should show about 36 aligned pairs >= 0.93. Result: the 44 pairs inside known procedures (the 39 reviewed copies with
+    their kept clips, 4 pairs of co-copies and 23198b07 / 66f83c08) have 336-540 aligned pairs >= 0.93 (median aligned
+    correlation 0.970-1.000, offsets up to 10.5 s); the other 764 candidate pairs have at most 21 (none >= 0.97; median at
+    most 0.897). Rule: same procedure = at least 30 aligned pairs >= 0.93 (5 s of footage). The only pair it adds is
+    23198b07 (train) / 66f83c08 (holdout on 2026-11-30): shifted by 2.0 s, 501 of 528 aligned pairs >= 0.93, median 0.993,
+    patch NCC (8 x 8 patches of the 64 x 64 content thumbnail) 0.999 on its best pairs. It is grouped with its training twin
+    (same_procedure), so its 18 records move to train and the holdout keeps 48 groups. Some reviewed copies also have
+    shifted windows (up to 10.5 s for 84d4ec35 and 4.3 s for e43e6812 against their kept clips); they stay dropped. Scripts and numbers:
+    /home/prachh/work/mmbu/scratch/agents/build_surgery_r/ (scripts/dense_feats.py, offset_match.py, summary.py;
+    match/pairs.json)"
   cross_entry_check: "Done 2026-11-30 (method as surgicalactions160 / glenda_endometriosis: zero-mean unit-norm 32 x 32 grey
     thumbnails, dot product = correlation, best of the full-frame and content-crop variants on both sides) for all 12,600
     extracted frames (700 clips) against the 160,307 compact images of every laparoscopy entry with a cache (28 entries, 13
@@ -214,15 +259,22 @@ adapter_args:
     (raw released, test never read); with no match among the 183 cholecystectomies we hold, an overlap with them is unlikely.
     Re-check when a new laparoscopic cholecystectomy entry (e.g. HeiChole) is cached"
 size_gb: 41.56
-notes: "BUILT 2026-11-30: 11,893 records (train 11,011 / holdout 882) from 661 of the 700 official training clips
-  (612 / 49 clip groups); C1 achieved 1,482 / not achieved 10,411 (mode of the 3 votes; record field cvs_votes keeps the count).
-  39 duplicate copies of 35 procedures and 5 non-surgical frames were dropped after review (adapter_args.near_duplicate_check,
-  drop_frames); no overlap with any laparoscopy entry, including the Cholec80, CholecT50, CholecSeg8k and Endoscapes caches
+notes: "BUILT 2026-11-30, REBUILT 2026-12-01: 11,893 records (train 11,029 / holdout 864) from 661 of the 700 official
+  training clips in 660 groups (612 / 48); C1 achieved 1,482 / not achieved 10,411 (mode of the 3 votes; record field cvs_votes
+  keeps the count). 39 duplicate copies of 35 procedures and 5 non-surgical frames were dropped after review
+  (adapter_args.near_duplicate_check, drop_frames), and the copy 66f83c08, whose window is shifted by 2.0 s, shares one
+  group with its twin 23198b07 (adapter_args.offset_copy_check, same_procedure). The 2026-11-30 build held 66f83c08 out
+  while 23198b07 trained (18 holdout records per entry from a training procedure, found by the 2026-12-01 verification);
+  the rebuild moves those 18 records to train and changes nothing else: each of the 11,893 records per entry has the same
+  image bytes (sha256), labels, votes, size and metadata as in the caches built and verified from the full snapshot on
+  2026-11-30. No overlap with any laparoscopy entry, including the Cholec80, CholecT50, CholecSeg8k and Endoscapes caches
   (adapter_args.cross_entry_check; its median of 0.77 is the per-group median for cholec80_cvs and endoscapes, while over the
   four cholecystectomy groups combined the best match per frame has median 0.79, 99.9th percentile 0.935 and maximum
-  0.952). compact --verify ok for all three entries (0 problems); raw released 2026-11-30 after
-  verification (download_log.jsonl and RAW_RELEASED kept; the pinned snapshot can be re-fetched through the allow list in
-  about 10 minutes). mmbu_source_risk stays nc_hidden_only; hash-dedup against the reference sets before use
+  0.952). compact --verify ok for all three entries on 2026-12-01 (0 problems, 64 records sampled per entry). Raw: released
+  on 2026-11-30, re-fetched on 2026-12-01 (adapter_args.verify_on_download (e)); on disk are the labels and the 11,898
+  extracted annotated frames (1.9 GB in raw/sages_cvs_2024/_derived/frames), the videos were deleted after extraction.
+  compact --release-raw sages_cvs_2024 can release it once the three rows are approved again. mmbu_source_risk stays
+  nc_hidden_only; hash-dedup against the reference sets before use
   (docs/compliance.md section 4). C1 (paper 4.1): 'Two and only two tubular structures are visible entering the gallbladder'. Paper Fig. 5 / section
   4.2 report clip-level counts over all 1,000 clips (C1 achieved in 413, C2 in 600, C3 in 395 clips) and say 'Not Achieved'
   states dominate and carry higher agreement, while 'Achieved' states show more 2-1 votes, especially for C1 and C3. The
