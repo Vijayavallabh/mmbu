@@ -410,3 +410,146 @@ def test_runner_notes_are_listed(tmp_path):
     md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
     runner = md.split("## Runner and versions tested")[1].split("## ")[0]
     assert "- Also loaded with vLLM 0.34.0." in runner
+
+
+# ------------------------------------------------------------------- MMBU_EVAL.md: measured numbers and known issues
+def _dry(**kw) -> dict:
+    """A dry_run.json as package.dry_run writes it (vLLM 0.30.0 defaults, 1,000 + 600 requests)."""
+    run = {"versions": {"vllm": "0.30.0", "transformers": "5.18.0", "torch": "2.13.0"}, "gpu": "NVIDIA H100 80GB HBM3",
+           "engine_args": {"model": "/x", "dtype": "bfloat16"}, "engine_memory": {"gpu_memory_utilization": 0.92,
+                                                                                "extensible_kv_cache": None},
+           "n_pass1": 1000, "n_pass2": 600, "env": {"VLLM_USE_FLASHINFER_SAMPLER": "0", "VLLM_NO_USAGE_STATS": "1"},
+           "timing": {"pass1_s_per_request_sequential_max": 0.21, "pass2_s_per_request_sequential_max": 0.3},
+           "sequential": {"n_pass1": 50, "n_pass2": 50, "batched_equals_one_at_a_time_pass1": "48/50",
+                          "batched_equals_one_at_a_time_pass2": "47/50"},
+           "memory_mib": {"peak": 76667, "own_processes_peak": 76650, "other_processes_peak": 0},
+           "resources": {"weights_gib": 1.36, "peak_gib": 74.9, "own_processes_peak_gib": 74.9,
+                         "gpu_memory_utilization": 0.92, "gpu_memory_utilization_set_by": "vLLM default",
+                         "n_requests": 1600, "s_per_q_batched": 0.012, "s_per_q_sequential": 0.276}}
+    for k, v in kw.items():
+        run[k] = v
+    return run
+
+
+def _section(md: str, title: str) -> str:
+    return md.split(f"## {title}", 1)[1].split("\n## ", 1)[0]
+
+
+def test_markdown_resources_state_the_resolved_fraction_and_count_requests(tmp_path):
+    S.build(_export(tmp_path / "e"), tmp_path / "s", base="b", runtime=_dry())
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    res = _section(md, "Expected GPU memory and seconds per question")
+    assert "vLLM's default `gpu_memory_utilization`, which resolved to 0.92" in res
+    assert "1,000 Pass-1 + 600 Pass-2 requests" in res and "questions)" not in res and "(0.9)" not in md
+    assert "74.9 GiB on the device (74.9 GiB in our vLLM processes; no other process on that GPU)" in res
+    assert "Seconds per question (one Pass-1 plus one Pass-2 request) on 1x NVIDIA H100 80GB HBM3: 0.012 s batched" in res
+    assert ("0.276 s one request at a time (mean over the first 50 Pass-1 and 50 Pass-2 requests; slowest Pass-1 "
+            "request 0.21 s, slowest Pass-2 request 0.3 s)") in res
+    runner = _section(md, "Runner and versions tested")
+    assert "`VLLM_USE_FLASHINFER_SAMPLER=0` (greedy decoding does not use that sampler)" in runner
+    assert "`VLLM_NO_USAGE_STATS=1` (no usage statistics)" in runner
+
+
+def test_markdown_never_repeats_an_unrecorded_memory_fraction(tmp_path):
+    old = _dry(engine_memory=None, resources={"weights_gib": 1.36, "peak_gib": 74.9,
+                                              "gpu_memory_utilization": "vLLM default (0.9)", "n_questions": 1600,
+                                              "s_per_q_batched": 0.012, "s_per_q_sequential": 0.276})
+    S.build(_export(tmp_path / "e"), tmp_path / "s", base="b", runtime=old)
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    assert "did not record the value it resolved to" in md and "0.9)" not in md and "1600 questions" not in md
+
+
+def test_markdown_lower_memory_runs_state_their_own_latency(tmp_path):
+    low = _dry(engine_args={"gpu_memory_utilization": 0.2}, engine_memory={"gpu_memory_utilization": 0.2},
+               n_pass1=50, n_pass2=50, resources={"weights_gib": 1.36, "peak_gib": 16.8, "own_processes_peak_gib": 16.8,
+                                                  "s_per_q_batched": 0.029, "s_per_q_sequential": 0.33})
+    S.build(_export(tmp_path / "e"), tmp_path / "s", base="b", runtime=_dry(), extra_runs=[low])
+    res = _section((tmp_path / "s" / "MMBU_EVAL.md").read_text(), "Expected GPU memory and seconds per question")
+    line = next(x for x in res.splitlines() if "`gpu_memory_utilization=0.2` (set by us)" in x)
+    assert "50 Pass-1 + 50 Pass-2 requests" in line and "peak 16.8 GiB on the device" in line
+    assert "0.029 s per question batched" in line and "0.33 s one request at a time" in line
+    assert "0.276 s one request at a time in the run above" in line and "same speed" not in res
+
+
+def test_markdown_standard_known_issues(tmp_path):
+    exp = _export(tmp_path / "e")
+    (exp / "preprocessor_config.json").write_text(json.dumps({"size": {"longest_edge": 16777216, "shortest_edge": 65536},
+                                                              "patch_size": 16, "merge_size": 2}))
+    S.build(exp, tmp_path / "s", base="b", runtime=_dry())
+    issues = _section((tmp_path / "s" / "MMBU_EVAL.md").read_text(), "Known issues and workarounds")
+    assert "two batched runs with identical settings can return different replies" in issues
+    assert "compare the parsed answers and metadata values, not the raw text" in issues
+    assert "identical for 48 of 50 Pass-1 and 47 of 50 Pass-2 requests" in issues
+    assert "vLLM 0.19.1" in issues and "`gdn_prefill_backend='triton'`" in issues and "vLLM 0.30.0" in issues
+    assert "16,777,216 pixels" in issues and "16,384 visual tokens" in issues and "about 16 megapixels" in issues
+    assert "`max_model_len` is 16,384" in issues
+    (exp / "preprocessor_config.json").write_text(json.dumps({"size": {"longest_edge": 1048576}, "patch_size": 16,
+                                                              "merge_size": 2}))
+    S.build(exp, tmp_path / "s2", base="b", runtime=_dry())
+    assert "megapixels" not in (tmp_path / "s2" / "MMBU_EVAL.md").read_text()
+
+
+def test_markdown_lists_every_config_and_generation_config_deviation(tmp_path):
+    exp = _export(tmp_path / "e")
+    base = tmp_path / "base"
+    base.mkdir()
+    cfg = json.loads((exp / "config.json").read_text())
+    stock = json.loads(json.dumps(cfg))
+    del stock["dtype"]
+    stock["text_config"]["use_cache"] = True
+    stock["text_config"]["vocab_size"] = 248320
+    stock["transformers_version"] = "4.57.0.dev0"
+    (base / "config.json").write_text(json.dumps(stock))
+    S.build(exp, tmp_path / "s", base="b", base_dir=base)
+    arch = _section((tmp_path / "s" / "MMBU_EVAL.md").read_text(), "Architecture summary and relation to the base model")
+    line = next(x for x in arch.splitlines() if x.startswith("- `config.json` differs"))
+    assert "in 4 keys" in line and '`dtype` added (`"bfloat16"`)' in line
+    assert "`text_config.use_cache` removed (base `true`)" in line and "`text_config.vocab_size` `248320` -> `12`" in line
+    assert '`transformers_version` removed (base `"4.57.0.dev0"`)' in line
+    gen = next(x for x in arch.splitlines() if x.startswith("- `generation_config.json`"))
+    assert "is added (the base repository has none)" in gen and '"eos_token_id": [10, 9]' in gen
+    assert "9 = `<|endoftext|>`" in gen and "10 = `<|im_end|>`" in gen
+    (base / "config.json").write_text((exp / "config.json").read_text())
+    (base / "generation_config.json").write_text(json.dumps({"bos_token_id": 9, "eos_token_id": 10}))
+    S.build(exp, tmp_path / "s2", base="b", base_dir=base)
+    arch = _section((tmp_path / "s2" / "MMBU_EVAL.md").read_text(), "Architecture summary and relation to the base model")
+    assert "- `config.json` is identical to the base model's, key by key." in arch
+    assert "`eos_token_id` `10` -> `[10, 9]`" in arch and "`pad_token_id` added (`9`)" in arch
+
+
+def test_markdown_without_base_snapshot_leaves_a_todo_for_the_config_comparison(built):
+    out, _ = built
+    md = (out / "MMBU_EVAL.md").read_text()
+    assert "TODO: compare them with the base model's" in md
+
+
+def test_cli_extra_dry_run_json(tmp_path):
+    exp = _export(tmp_path / "e")
+    main_run, low = tmp_path / "main.json", tmp_path / "low.json"
+    main_run.write_text(json.dumps(_dry()))
+    low.write_text(json.dumps(_dry(engine_args={"gpu_memory_utilization": 0.55}, engine_memory={"gpu_memory_utilization": 0.55})))
+    assert S.main(["--export", str(exp), "--out", str(tmp_path / "s"), "--base", "b", "--dry-run-json", str(main_run),
+                   "--extra-dry-run-json", str(low)]) == 0
+    assert "`gpu_memory_utilization=0.55` (set by us)" in (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+
+
+def test_markdown_other_files_line_stays_short_for_a_trimmed_vocabulary(tmp_path):
+    """A trimmed vocabulary differs from the base in every vocab.json key: the bullet must not list them (an rc1b
+    preview listed 120k tokens in one 2.8 MB line)."""
+    exp = _export(tmp_path / "e")
+    (exp / "trim_report.json").write_text(json.dumps({"source_rows": 5000, "kept": 12, "margin": "ascii",
+                                                      "margin_ranges": ["U+0020-U+007E printable ASCII"]}))
+    (exp / "vocab.json").write_text(json.dumps({chr(97 + i): i for i in range(9)}))
+    (exp / "merges.txt").write_text("#version: 0.2\n")
+    base = tmp_path / "base"
+    base.mkdir()
+    (base / "vocab.json").write_text(json.dumps({f"tok{i}": i for i in range(5000)}))
+    (base / "merges.txt").write_text("#version: 0.2\na b\n")
+    tc = json.loads((exp / "tokenizer_config.json").read_text())
+    (base / "tokenizer_config.json").write_text(json.dumps(dict(tc, **{f"k{i}": i for i in range(20)})))
+    S.build(exp, tmp_path / "s", base="b", base_dir=base)
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    line = next(x for x in md.splitlines() if x.startswith("- Other tokenizer and processor files"))
+    assert "`vocab.json` rebuilt for the reduced vocabulary" in line and "`merges.txt` rebuilt" in line
+    assert "`tokenizer_config.json` differs in 20 top-level keys" in line and len(line) < 400
+    assert max(len(x) for x in md.splitlines()) < 4000
