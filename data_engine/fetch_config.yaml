@@ -138,12 +138,30 @@ cholect50:
               "*VID110*", "*VID111*", "*/.fuse_hidden*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
 corn_pro:
   extract:
-    manual_reviewed: false
-    # Zenodo 14263883 (restricted; files unseen until the access request is granted; conditional approval, checklist item
-    # 3b: download only if the grant accepts for-profit-affiliated non-commercial research use). No official split is
-    # described, so any test-named member would be official test material and is never written. Record the terms that
-    # come with the grant before the review.
+    manual_reviewed: true
+    # Zenodo 14263883 (restricted; conditional approval, checklist item 3b: download only if the grant accepts
+    # for-profit-affiliated non-commercial research use). Access granted; CORN-Pro.zip (111,926,325 bytes, sha256
+    # 38171be5...0499) placed from the user's HF mirror jvv7/mmbu-user @ 79003c32 on 2026-11-30 (workflow build:eye4).
+    # Reviewed 2026-11-30 against CORN-Pro.zip.members.txt: 2,800 PNG file members (+16 folder entries). The zip carries
+    # the official 80/20 split: subsets_for_CNs_and_LCs_seg/{train,test}/{images_CNsLCs,labels_CNs,labels_LCs} and
+    # subsets_for_SCs_seg/{train,test}/{images_SCs,labels_SCs}, 448 training and 112 test images per subset (names
+    # CORN_Pro(<subset>)_0001..0448 train, _0449..0560 test). '*test*' skips exactly the 560 test-folder members (5 x 112;
+    # no training name contains 'test'), so only the 2,240 training members (5 x 448) are written.
     exclude: ["*test*", "*Test*", "*TEST*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+messidor2:
+  extract:
+    manual_reviewed: true
+    # ADCIS Messidor-2 release (form + e-mailed link; research and educational use only, no copy or redistribution).
+    # Messidor2.zip (2,455,224,292 bytes, sha256 3f33907a...7638) placed from the user's HF mirror jvv7/mmbu-user @ 79003c32
+    # on 2026-11-30 (workflow build:eye4). Reviewed 2026-11-30 against Messidor2.zip.members.txt: 5 STORED members,
+    # Messidor2/IMAGES.zip.001-.003 (734,003,200 bytes each) and .004 (253,175,547 bytes), one zip cut into four byte parts,
+    # and Messidor2/messidor-2.csv (38,423 bytes, the image pairing). Messidor-2 has no official split, so no member is test
+    # material. include_from writes ONLY the pairing CSV: the four parts are not skipped material, they stay in the archive
+    # and data_engine.adapters.custom.messidor2 reads the images in place (a seekable view of the parts' bytes inside
+    # Messidor2.zip), so the 2.5 GB are never staged twice under the shared raw budget. The grades come from the entry's
+    # kaggle ref. The entry's ledger row is pending (human approval stamp), so --local refuses this group until then.
+    include_from: "fetch_lists/messidor2_members.json"
+    exclude: ["__MACOSX", "*/.DS_Store", ".DS_Store"]
 lld_mmri:
   # HF wanglab/LLD-MMRI-MedSAM2 @ b7e8da56 holds all 498 patients (images/<case>_<k>_<phase>_0000.nii.gz and
   # labels/<case>_<k>_<phase>.nii.gz; <case> = MR<digits> or MR-<digits>) with no split marker. Only the 316 patients on

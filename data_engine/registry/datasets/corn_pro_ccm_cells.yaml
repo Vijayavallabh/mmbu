@@ -8,11 +8,12 @@
 id: corn_pro_ccm_cells
 name: "CORN-Pro (CORN-4) - Langerhans cells, stromal cells and nerve fibres in in vivo corneal confocal microscopy"
 version: "Zenodo record 14263883 (doi:10.5281/zenodo.14263883), published 2024-12-03, access 'restricted' (files hidden until a
-  request is granted)"
+  request is granted); the record's file CORN-Pro.zip (111,926,325 bytes, sha256 38171be5...0499) received 2026-11-30 after the
+  user's access request was granted"
 mmbu_source_risk: nc_hidden_only
 source:
   url: https://zenodo.org/records/14263883
-  paper: null                        # no DOI found; the CORN page cites Li et al., IEEE TMI 2025 ('Progressive distillation for incremental learning in corneal confocal microscopy segmentation') for CORN-Pro
+  paper: https://doi.org/10.1109/tmi.2025.3593472   # Li H et al., 'Progressive distillation for incremental learning in corneal confocal microscopy segmentation', IEEE TMI (2025/2026), the paper the CORN page cites for CORN-Pro
   download_group: corn_pro
   download:
     - method: registration
@@ -23,6 +24,23 @@ source:
         Dataset', otherwise the request is ignored). This is an outward-facing action for the user; state the for-profit affiliation
         and the non-commercial research use. After a grant, read any terms shown with the access link and record them; the file
         list, sizes and layout are unknown until then (1,120 images of 384 x 384 px, expected well under 1 GB)"
+    - method: manual
+      ref: https://zenodo.org/records/14263883
+      filename: CORN-Pro.zip
+      bytes: 111926325
+      sha256: 38171be5dfe4755cc0f2694df9b1efb07cd9d5ce65461a94c57f3993277f0499
+      size_gb: 0.112
+      note: "Route of 2026-11-30 (route-only change, licence unchanged; ledger re-stamped): the user's access request was granted
+        and the user downloaded the record's file CORN-Pro.zip by hand and uploaded it to the user's HF dataset repo jvv7/mmbu-user;
+        the build:eye4 builder placed it from revision 79003c32 into raw/corn_pro/_downloads/ (guards: assert_allowed_hf_repo,
+        assert_dataset_not_excluded, assert_dataset_approved, assert_not_quarantined; bytes and sha256 = the repo listing's LFS
+        sha256). No md5 is published to us: the restricted record hides its file list without access, so the sha256 here is the one
+        computed at placement. The zip holds the official 80/20 split (2,800 PNG file members): subsets_for_CNs_and_LCs_seg/{train,
+        test}/{images_CNsLCs, labels_CNs, labels_LCs} and subsets_for_SCs_seg/{train,test}/{images_SCs, labels_SCs}, 448 training
+        and 112 test images per subset. `data_engine.download --local corn_pro_ccm_cells` lists the members first; fetch_config
+        corn_pro.extract.exclude ('*test*') skips exactly the 560 test-folder members, which are never written, opened or used. No
+        terms beyond the record's came with the grant as far as the server can see (the grant e-mail was not forwarded; see
+        license.needs_human)."
 license:
   terms: "Research-only terms applied (stricter reading of conflicting statements): the data owner's official CORN page says
     'These datasets are released for academic research use only.', while the Zenodo licence field of the record is CC BY 4.0;
@@ -44,7 +62,15 @@ license:
     download.'; CORN-Pro citation on that page: Li H, Ma B, Mou L, Liu Y, Zheng Q, Qi H, Zhao Y. Progressive distillation for
     incremental learning in corneal confocal microscopy segmentation. IEEE Transactions on Medical Imaging (2025). The research-only
     statement conflicts with the CC BY 4.0 field, so the stricter terms apply (registry convention, as dmid_* and leon_ncct_stroke:
-    CC BY field plus a research-only statement = tier B)."
+    CC BY field plus a research-only statement = tier B). Re-read 2026-11-30 (workflow build:eye4, after the access grant):
+    https://zenodo.org/api/records/14263883 (through WebFetch) - metadata.license.id still 'cc-by-4.0', access_right 'restricted',
+    no access_conditions field and no access-request conditions text, files list hidden; https://imed.nimte.ac.cn/CORN.html - still
+    'These datasets are released for academic research use only.'; https://github.com/iMED-Lab/CCM-Pro (the code repository the
+    paper names, created 2024-12-03; README sha 969c9d14) - no licence file ('license': null) and no data terms; its README says
+    'The CORN-Pro dataset can be download from [Zenodo CORN-Pro](https://doi.org/10.5281/zenodo.14263883)'. Paper:
+    doi:10.1109/tmi.2025.3593472 (abstract: 'this work seeks to provide a benchmark tool comprising a comprehensive dataset and
+    their fine manual annotation'; 'All the dataset, source code and evaluation tool are publicly available at
+    https://github.com/iMED-Lab/CCM-Pro.'). No terms in the zip (2,800 PNG members, no README or licence file)."
   tier: B
   redistribution_ok: false
   derivatives_ok: true
@@ -54,50 +80,64 @@ license:
     incremental learning in corneal confocal microscopy segmentation. IEEE Transactions on Medical Imaging (2025) (citation given
     for CORN-Pro on http://imed.nimte.ac.cn/CORN.html)"
   generator: null                    # expert annotation in ITK-SNAP, reviewed by a senior ophthalmologist (record description)
-  needs_human: "(1) Access: request access on Zenodo (user action; the message must state name, organisation, main works and
-    intended use; state the for-profit affiliation, non-commercial research use, model training and the release of NC-licensed
-    weights). (2) Licence: tier B, nc_hidden_only. The record's licence field is CC BY 4.0, but the owner's CORN page restricts use
-    to 'academic research use only'; registered under that stricter reading. Decide whether 'academic research use' covers the
-    team's non-commercial research with a for-profit affiliation: if the approver reads it as academic-institution-only, the entry
-    is tier C until the access grant (or a reply to the request) explicitly accepts the stated use. If the grant adds further terms
-    (no redistribution of derivatives, no model release), re-tier before download. (3) Labels are registered from the record description only; the mask encoding and class names must be verified on
-    download, and the DOI of the CORN-Pro paper (Li et al., IEEE TMI 2025, named on the CORN page) recorded. (4) Overlap: CORN-1 shares the source hospital (Peking
-    University Third Hospital) and the umbrella release; only the CORN-Pro record is a ref here, never the CORN-1/2/3 files (CORN-1
-    holds the dropped Padova 'Corneal Nerve' images). Priority medium: it adds immune-cell labels to the confocal submodality, but
-    access is uncertain."
+  needs_human: "Status 2026-11-30 (workflow build:eye4, round-4 intake). (1) Access: the coordinator reports the user's Zenodo
+    access request granted, and the user downloaded the record's file CORN-Pro.zip (placed from the HF mirror; source.download).
+    The grant e-mail and the request text were not forwarded to the server, so the condition of the 2026-11-26 approval
+    (checklist item 3b: download only if the grant accepts for-profit-affiliated non-commercial research use) rests on that
+    report and on the request wording the user was given (docs/manual_downloads_2026-11-26.md row F3: name, company affiliation,
+    non-commercial research, training a vision-language model for the Stanford MMBU challenge, weights under a non-commercial
+    licence). OPEN: forward the grant e-mail and any terms shown with it for the archive; if it adds terms, re-tier. (2) Licence:
+    tier B under the research-only reading (checklist default B, 2026-11-26); re-read 2026-11-30 unchanged (evidence). (3)
+    Labels: resolved; the three mask folders and their 0/255 encoding are verified on the release (adapter_args), and the paper
+    DOI is in source.paper. (4) Overlap: only the CORN-Pro record's file was placed, never CORN-1/2/3; long-hash check of
+    2026-11-30 against CCM-Seg (410 images): nearest normalized distance 0.41 (copies <= 0.24), no near-duplicate. (5) NEW
+    2026-11-30, official test copies in the training folders: see training_hold."
   permission: null
 split:
-  official: none
+  official:
+    train: "the release's train folders: subsets_for_CNs_and_LCs_seg/train (448 images CORN_Pro(CNs+LCs)_0001..0448, each with a
+      corneal-nerve and a Langerhans-cell mask) and subsets_for_SCs_seg/train (448 images CORN_Pro(SCs)_0001..0448, each with a
+      stromal-cell mask)"
+    test: "the release's test folders subsets_*/test/ (112 images per subset, names _0449.._0560, with their masks): never
+      extracted, opened or used (fetch_config corn_pro.extract.exclude)"
   use: [train]
   group_key: image
-  notes: "No official split is described on the record (verify in the release). Subject ids are not documented ('Number of
-    Participants: Not reported', Qiao et al. Table 1), so group = image until a subject field is found (several images per eye are
-    typical in CCM, so MSV-ID would be optimistic)."
+  notes: "Official 80/20 split, read from the release's folder names (verified 2026-11-30 on the zip listing; the record describes
+    no split and the code README names train/val/test folders). No validation split. Subject ids are not published ('Number of
+    Participants: Not reported', Qiao et al. Table 1), so group = image (one record per distinct image: byte-identical training
+    copies collapse into one record, adapter_args.duplicates) and holdout_frac 0. Measured 2026-11-30 with the 1023-bit long
+    hash: apart from the byte-identical copies, no two training images are near-duplicates (nearest normalized distance 0.41 within
+    CNsLCs; every SC pair within 0.30 is an exact copy), and CNsLCs and SCs images never match each other (nearest 0.42)."
 tasks:
   - type: grounded_mask
-    label_source: "release masks of Langerhans cells, stromal cells and nerve fibres (ITK-SNAP label maps per the record); encoding
-      unknown until download"
+    label_source: "release masks, one 0/255 PNG per class and image: labels_CNs (corneal nerves) and labels_LCs (Langerhans cells)
+      for the CNsLCs images, labels_SCs (stromal cells) for the SCs images; the two CNsLCs masks are combined per image into one
+      label map (adapter_args.mask_priority)"
 labels:
   - native: "Langerhans cells"
     target: "Langerhans cell"
     renderings: ["Langerhans cell", "Langerhans cells", "dendritic cell"]
     synonyms: ["corneal dendritic cells"]
-    field: "Langerhans-cell label of the CORN-4 masks (value to verify)"
+    field: "value 255 of labels_LCs/<name> (folder 'LCs' = Langerhans cells, record description), value 2 of the derived CNsLCs
+      label map (verified 2026-11-30)"
     provenance: "https://zenodo.org/api/records/14263883 (description: CORN-4 'for segmenting Langerhans cells (LCs) and stromal cells
-      (SCs)'; 560 images with corneal nerves and LCs)"
+      (SCs)'; 560 images with corneal nerves and LCs); release folder labels_LCs"
   - native: "stromal cells"
     target: "stromal cell"
     renderings: ["stromal cell", "stromal cells", "keratocyte"]
     synonyms: []
-    field: "stromal-cell label of the CORN-4 masks (value to verify)"
-    provenance: "https://zenodo.org/api/records/14263883 (description: 560 images showing corneal nerves and/or stromal cells (SCs))"
+    field: "value 255 of labels_SCs/<name> (folder 'SCs' = stromal cells, record description; verified 2026-11-30)"
+    provenance: "https://zenodo.org/api/records/14263883 (description: 560 images showing corneal nerves and/or stromal cells (SCs));
+      release folder labels_SCs"
   - native: "corneal nerves"
     target: "corneal nerve fibre"
     renderings: ["corneal nerve fibre", "corneal nerves", "nerve fibers"]
     synonyms: []
-    field: "nerve label of the CORN-4 masks, if released as a class (verify)"
+    field: "value 255 of labels_CNs/<name> (folder 'CNs' = corneal nerves, the paper's task name), value 1 of the derived CNsLCs
+      label map (verified 2026-11-30)"
     provenance: "https://zenodo.org/api/records/14263883 (description: 'corneal nerves' in both halves of the 1,120 images); Qiao et
-      al. 2026 Table 1 ('Dilated mask after centerline annotation', 'Multi-class')"
+      al. 2026 Table 1 ('Dilated mask after centerline annotation', 'Multi-class'); https://github.com/iMED-Lab/CCM-Pro README ('Begin
+      by training the CNs task'); release folder labels_CNs"
 question:
   options_name: "corneal structure"
   context: "An in vivo laser scanning confocal microscopy image of the human central cornea, 400 x 400 micrometres, taken 40 to 60
@@ -114,13 +154,54 @@ metadata:
   provenance: "https://zenodo.org/api/records/14263883 description (HRT-III with Rostock Cornea Module; images 40-60 um from the
     anterior surface of the central cornea; 384 x 384 px covering 400 x 400 um); Qiao et al. 2026 Table 1 (Peking University Third
     Hospital, China). Field values from the arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom                      # proposed data_engine/adapters/custom/corn_pro.py once the release format is known
+adapter: custom                      # data_engine/adapters/custom/corn_pro.py (module = download_group)
 adapter_args:
-  status: "PROPOSED: blocked until access is granted. Nothing was downloaded; layout, label values and groups unknown."
+  status: "VERIFIED 2026-11-30 (workflow build:eye4) on the 2,240 extracted training members of CORN-Pro.zip: adapter written, tests
+    tests/test_corn_pro_adapter.py, contact sheet reviewed, compact cache built and verified; training_hold (official test copies)"
+  natives: {labels_CNs: "corneal nerves", labels_LCs: "Langerhans cells", labels_SCs: "stromal cells"}
+  mask_priority: [labels_CNs, labels_LCs]   # later wins: LC pixels over nerve pixels where both masks are set
+  # overlap below counts all 448 training images; in the 446 records built (the conflicting copy pair 0110/0167, 168 px, dropped)
+  # it is 421 images and 44,829 px, the adapter's stat lc_over_nerve_px (re-measured 2026-12-01; kept out of adapter_args,
+  # whose every change invalidates the verified compact cache through compact_config_hash)
+  overlap: "measured 2026-11-30: the nerve and LC masks overlap in 423 of 448 CNsLCs training images, 44,997 px in all (5.2% of the
+    LC pixels); LC wins those pixels in the derived label map"
+  duplicates: "measured 2026-11-30 (sha256 of the image files): CNsLCs 1 byte-identical pair (0110 = 0167; masks differ: nerve IoU
+    0.72, LC IoU 0.99), dropped; SCs 98 pairs and 32 triples (448 files, 286 distinct images): 120 groups with identical masks
+    collapse to their lowest-numbered file, and the 10 pairs with differing masks (IoU 0.89-0.99: 0041/0404, 0042/0405, 0147/0272,
+    0148/0259, 0150/0260, 0155/0261, 0181/0314, 0183/0336, 0184/0337, 0185/0273) are dropped"
+  training_exclude:                  # SC training files that are byte copies of official TEST images (zip central directory: equal CRC-32 and size; no test member opened)
+    - "CORN_Pro(SCs)_0088.png"       # = test CORN_Pro(SCs)_0535.png, 103,152 B
+    - "CORN_Pro(SCs)_0109.png"       # = test CORN_Pro(SCs)_0543.png, 102,852 B
+    - "CORN_Pro(SCs)_0110.png"       # = test CORN_Pro(SCs)_0544.png, 106,033 B
+    - "CORN_Pro(SCs)_0112.png"       # = test CORN_Pro(SCs)_0554.png, 102,410 B
+  expected_counts:
+    CNsLCs: {images: 448, distinct: 447, test_copy_groups: 0, conflict_groups: 1, records: 446}
+    SCs: {images: 448, distinct: 286, test_copy_groups: 4, conflict_groups: 10, records: 272}
+  holdout_frac: 0                    # overlap-prone (no subject ids, heavy duplication): every record trains, no MSV-ID items
   group_from: image
-  holdout_namespace: null            # no other registry entry holds CORN images (checked 2026-11-26)
-size_gb: null
+  holdout_namespace: null            # no other registry entry holds CORN images (CCM-Seg checked by long hash 2026-11-30)
+size_gb: 0.112
+training_hold:                       # build_shards refuses an entry with a training_hold; member review, adapter and cache are done
+  since: "2026-11-30"
+  reason: "Official test copies (found 2026-11-30, workflow build:eye4): the release's training folders hold byte copies of
+    official test images. From the zip's central directory alone (CRC-32 and size; no test member was extracted or opened), 4 SC
+    training images equal 4 SC test images; they are excluded (adapter_args.training_exclude). The CNsLCs training images are
+    JPEG-encoded (about 60 KB each) while the CNsLCs test members average 176 KB (another encoding), and the CNsLCs test folder
+    itself holds 12 byte-duplicate groups, so re-encoded copies of test images in the training folders cannot be ruled out without
+    reading the test images. Lift after a user decision: hash the 224 official test images (images only) as a reference-only set
+    corn_pro_test, as for idrid_test and fpdb_test (build_shards then drops matching training records), or accept the residual risk.
+    Until that decision CORN-Pro.zip stays in raw/corn_pro/_downloads/ (0.11 GB; the cache is verified): its test folders, never
+    extracted, are the only copy of the images corn_pro_test would hash. Release the archive once the hold is decided."
+  rechecked: "2026-12-01 (workflow build:eye4, resumed): hold KEPT. Facts re-derived from the zip's central directory (names,
+    sizes, CRC-32; no test member read) and from the extracted training files: all 448 CNsLCs training images are JPEG bitstreams
+    under .png names (mean 60,325 B), the 112 CNsLCs test members average 175,738 B, the CNsLCs test folder has 12 byte-copy groups
+    and no byte copy crosses the CNsLCs split, and the SC subset has exactly the 4 excluded train/test byte copies. No user decision
+    on a corn_pro_test reference set or on accepting the risk is recorded on registry-v1 (2c0c953: docs/compliance.md,
+    docs/office_hours_log.md, progress.md), and adding a reference set is the user's call (each test-split reference set in
+    docs/compliance.md section 4 was added with the user's approval), so the reason stands. Gates re-run that day: adapters.check
+    718 records, contact sheets of both subsets reviewed, compact --verify ok (718 = 718, 0 errors)."
 notes: "1,120 in vivo CCM images (HRT-III RCM) with expert masks; the record states no other public dataset covers Langerhans or
   stromal cell segmentation. Fills the confocal submodality with immune-cell labels (MMBU Fig. 3b Confocal Microscopy has no named
   source; docs/mmbu_source_coverage.csv lists CORN as the candidate for the ophthalmology part). Listed in candidates.csv as
-  corncornealconfocalmicroscopydatasets. Hash-dedup against the reference sets before use (compliance section 4)."
+  corncornealconfocalmicroscopydatasets. Built 2026-11-30: 718 records (CNsLCs 446 with nerve and LC masks, SCs 272 with
+  stromal-cell masks), all train (holdout_frac 0). Hash-dedup against the reference sets before use (compliance section 4)."
