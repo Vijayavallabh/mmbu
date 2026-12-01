@@ -164,6 +164,7 @@ def test_licence_family(url, family):
      "official training split; holdout by patient"),
     (_entry("n", group="image (smear group where known)"), "official training split; holdout by image (smear group "
                                                            "where known)"),
+    (_entry("p", parts=[{"holdout_frac": 1.0}, {"holdout_frac": 0}]), "official training split; holdout by patient"),
     (_entry("o", exclude={"ids_file": "x.json", "reason": "probable official test images of another dataset"}),
      "official training split; holdout by patient; evaluation-overlap exclusion list applied"),
 ])
@@ -174,6 +175,8 @@ def test_split_phrase_follows_the_registry_entry(entry, phrase):
 def test_split_phrase_refuses_entries_it_cannot_state():
     with pytest.raises(ValueError, match="holds every unit out"):
         M.split_phrase(_entry("x", frac=1.0))
+    with pytest.raises(ValueError, match="holds every unit out"):
+        M.split_phrase(_entry("x", parts=[{"holdout_frac": 1}, {"holdout_frac": 1.0}]))
     with pytest.raises(ValueError, match="test-overlap reason"):
         M.split_phrase(_entry("y", exclude={"ids_file": "x.json", "reason": "noisy labels"}))
 

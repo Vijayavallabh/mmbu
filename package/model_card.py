@@ -199,7 +199,7 @@ def split_phrase(entry: dict) -> str:
     """'<split>; <holdout>[; evaluation-overlap exclusion list applied]' for TRAINING_DATA.md, e.g. 'official training
     split; holdout by patient' or 'no official split; no holdout'."""
     fracs = holdout_fracs(entry)
-    if any(f >= 1 for f in fracs):
+    if all(f >= 1 for f in fracs):
         raise ValueError(f"{entry.get('id')}: holdout_frac {fracs} holds every unit out, yet the entry has training rows")
     parts = [SPLIT_TEXT[source_split(entry)],
              NO_HOLDOUT if all(f == 0 for f in fracs) else f"holdout by {holdout_unit(entry)}"]
