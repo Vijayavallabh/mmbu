@@ -88,8 +88,8 @@ def test_new_ledger_rows_are_stamped(ds_id):
     row = _state()[0][ds_id]
     assert (row["status"], row["approved_by"], row["approved_date"]) == ("approved", "Vijayavallabh", "2026-11-28")
     # the coordinator's route-change re-stamp (2026-11-28: organizers' private MEGA links registered as a manual ref)
-    # appends its own note to the original stamp
-    assert row["notes"] == STAMP_NOTE or row["notes"].startswith(STAMP_NOTE + " | re-approved in Claude Code session")
+    # appends its own note to the original stamp, and later decisions (e.g. the user's 2026-12-01 ratification) append theirs
+    assert row["notes"] == STAMP_NOTE or row["notes"].startswith(STAMP_NOTE + " | ")
     assert row["terms_hash"] == terms_hash(_entry(ds_id))
     _approved(ds_id)
 
