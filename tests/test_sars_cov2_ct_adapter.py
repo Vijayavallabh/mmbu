@@ -203,6 +203,8 @@ def test_registry_entry_split_refs_and_ledger_row():
     assert a["expected_list_counts"] == {"train": {"COVID": 1002, "non-COVID": 984},
                                          "test": {"COVID": 250, "non-COVID": 246}}
     assert a["near_dup_tiers"] == [[0.28, None]] and a["holdout_frac"] == 0
+    # adapters.check on the release fetched after the user's stamp (2026-12-01) gave exactly the predicted counts
+    assert a["verified_counts"] == a["expected_counts"] and a["verified_counts"]["records"] == 1975
     refs = ENTRY["source"]["download"]
     assert {r["method"] for r in refs} == {"kaggle", "http"}
     kaggle = next(r for r in refs if r["method"] == "kaggle")
