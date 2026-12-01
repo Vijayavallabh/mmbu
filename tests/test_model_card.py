@@ -442,6 +442,23 @@ def test_validator_checks_card_licence_and_base_licence(tmp_path, card_inputs):
     assert any("missing README.md" in e for e in validate(out)["errors"])
 
 
+def test_validator_catches_private_hf_repos_and_local_paths_in_every_text_file(tmp_path, card_inputs):
+    _, out, rep = _build(tmp_path, card_inputs)
+    assert rep["ok"], rep["errors"]
+    originals = {n: (out / n).read_text() for n in ("README.md", "TRAINING_DATA.md", "MMBU_EVAL.md", "config.json")}
+    cases = [("README.md", originals["README.md"] + "\nData mirror: https://huggingface.co/datasets/jvv7/mmbu-user\n"),
+             ("TRAINING_DATA.md", originals["TRAINING_DATA.md"] + "\nPlaced from jvv7/mmbu-user.\n"),
+             ("MMBU_EVAL.md", originals["MMBU_EVAL.md"] + "\n- Measured in /home/prachh/work/mmbu/release.\n"),
+             ("config.json", json.dumps(dict(json.loads(originals["config.json"]), _name_or_path="/mnt/x/ckpt")))]
+    for name, text in cases:
+        (out / name).write_text(text)
+        errs = [e for e in validate(out)["errors"] if "private reference" in e]
+        assert errs and errs[0].startswith(f"{name}: "), (name, errs)
+        (out / name).write_text(originals[name])
+    (out / "tokenizer.json").write_text((out / "tokenizer.json").read_text().replace('"a"', '"/home/"'))
+    assert not [e for e in validate(out)["errors"] if "private reference" in e]     # vocabulary, not prose
+
+
 def test_cli_builds_the_card_from_training_meta(tmp_path, card_inputs):
     exp = _export(tmp_path / "e")
     reg = tmp_path / "registry"

@@ -14,8 +14,11 @@ Checks (errors fail validation; warnings are printed for a human decision):
   Guide's 27B-active line above which a model is evaluated through an API (warning);
 - our release rules (MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10): README.md model card with front
   matter (license, base_model, pipeline_tag, language), LICENSE = the CC BY-NC-SA 4.0 legal code when the card declares
-  that licence (another licence is a warning), the base model's licence text as LICENSE.base-model, no private
-  references in README.md / TRAINING_DATA.md; card placeholders (team name) are warnings, errors with --final.
+  that licence (another licence is a warning), the base model's licence text as LICENSE.base-model; card placeholders
+  (team name) are warnings, errors with --final;
+- no private references in any text file of the folder a reader sees (README.md, TRAINING_DATA.md, MMBU_EVAL.md,
+  mmbu_eval.yaml, configuration and template files): tokens, local paths, links to private Hugging Face repos
+  (package.model_card.private_references, an offline check against the known private repos and our own namespaces).
 
   uv run python -m package.validate_submission <submission_dir> [--final] [--strict-precision]
 """
@@ -93,16 +96,33 @@ def check_card(repo: Path) -> tuple[list[str], list[str], dict]:
         errors.append(f"missing {M.BASE_LICENSE_NAME} (the base model's licence text goes with a derivative model)")
     if f"]({M.DATA_LIST_NAME})" in text and not (repo / M.DATA_LIST_NAME).is_file():
         errors.append(f"{M.CARD_NAME} links {M.DATA_LIST_NAME}, which is missing")
-    for name in (M.CARD_NAME, M.DATA_LIST_NAME):
-        if (repo / name).is_file():
-            try:
-                M.assert_public((repo / name).read_text(), name)
-            except ValueError as e:
-                errors.append(str(e))
     ph = sorted({m.group(0).upper() for m in PLACEHOLDER.finditer(text)})
     if ph:
         warnings.append(f"PLACEHOLDER: {M.CARD_NAME} still has placeholders ({', '.join(ph)})")
     return errors, warnings, info
+
+
+PUBLIC_TEXT_SUFFIXES = (".md", ".yaml", ".yml", ".json", ".jinja", ".txt")
+NOT_PROSE = ("tokenizer.json", "vocab.json", "merges.txt", "model.safetensors.index.json")   # tokens, tensor names
+
+
+def public_text_files(repo: Path) -> list[Path]:
+    """The folder's text files a reader sees: model card, data list, MMBU_EVAL.md, yaml, configuration and template
+    files. The vocabulary files and the weight index hold token strings and tensor names, not prose."""
+    return sorted(p for p in Path(repo).iterdir()
+                  if p.is_file() and p.suffix in PUBLIC_TEXT_SUFFIXES and p.name not in NOT_PROSE)
+
+
+def check_private(repo: Path) -> list[str]:
+    """One error per text file that holds a private reference (package.model_card.private_references)."""
+    from package import model_card as M
+    errors = []
+    for p in public_text_files(repo):
+        hits = M.private_references(p.read_text(errors="replace"))
+        if hits:
+            errors.append(f"{p.name}: private reference {hits[0]!r} must not be published"
+                          + (f" (and {len(hits) - 1} more)" if len(hits) > 1 else ""))
+    return errors
 
 
 def check_yaml(cfg, repo: Path) -> tuple[list[str], list[str]]:
@@ -335,9 +355,9 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     if isinstance(cfg, dict) and _is_int(cfg.get("max_model_len")) and native and cfg["max_model_len"] > native:
         errors.append(f"max_model_len {cfg['max_model_len']} > max_position_embeddings {native}")
 
-    # model card and licence files
+    # model card and licence files; private references in every text file
     e, w, info["model_card"] = check_card(repo)
-    errors += e
+    errors += e + check_private(repo)
     warnings += w
 
     # MMBU_EVAL.md
