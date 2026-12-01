@@ -309,7 +309,8 @@ def render_dataset_list(disc: dict, title: str) -> str:
              f"- 'holdout by <unit>': whole units (patients, cases, videos, ...) selected by a fixed rule were kept out "
              f"of training for our internal validation. The rule is a hash of the unit's id that selects about "
              f"{_default_share()} of the units by default; some datasets use another share, a fixed list, or the "
-             "units held out from a related dataset. A dataset with few units may therefore have no unit held out. "
+             "units held out from a related dataset. The rule may select no unit of a dataset (for example of a small "
+             "one): 'holdout by <unit>' states the rule, not that units were held out. "
              f"'{NO_HOLDOUT}': the dataset's holdout share is 0, so no unit was kept out."]
     if disc.get("n_excluded"):
         lines.append(f"- '{EXCLUSION}': {EXCLUSION_TEXT}.")
@@ -421,8 +422,8 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                      "terms of other training datasets do not permit.")
     n_no = len(disc["no_holdout"])
     holdout = (f"- Holdout: for {disc['n_holdout']} datasets, whole patients, cases, videos or other units selected by "
-               "our holdout rule were kept out of training for internal validation (in a dataset with few units the "
-               "rule may select none)" + (f"; {n_no} datasets have no holdout." if n_no else "."))
+               "our holdout rule were kept out of training for internal validation (the rule may select no unit of a "
+               "dataset, for example of a small one)" + (f"; {n_no} datasets have no holdout." if n_no else "."))
     lines += ["", "## Training data", "",
               f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels of {disc['n_datasets']} public "
               "biomedical image datasets.",

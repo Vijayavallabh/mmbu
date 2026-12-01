@@ -372,6 +372,7 @@ def test_build_ships_licence_files_and_the_model_card(tmp_path, card_inputs):
     assert ("- Splits: for 3 datasets the source defines an official training split, and only that split (or part of "
             "it) was trained on; for 2 datasets the source defines no official split.") in card
     assert "- Holdout: for 4 datasets," in card and "; 1 datasets have no holdout." in card
+    assert "(the rule may select no unit of a dataset, for example of a small one)" in card   # e.g. chaos_ct, 20 patients
     assert "minus a held-out group split" not in card
     assert "Distillation teacher: a Qwen3.5-9B fine-tuned on the same data." in card
     assert "Synthetic text: question paraphrases by model X." in card
@@ -382,6 +383,7 @@ def test_build_ships_licence_files_and_the_model_card(tmp_path, card_inputs):
     assert ("| Dataset ds_ncsa (`ds_ncsa`) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | B "
             "| official training split; holdout by video | https://example.org/ds_ncsa |") in data
     assert "| no official split; no holdout |" in data
+    assert "'holdout by <unit>' states the rule, not that units were held out" in data
     assert "| [dataset-specific terms](https://example.org/terms) |" in data
     assert "ds_unused" not in data and "- `ds_by`: Authors of ds_by \\| 2024, full citation" in data
     assert "Used with permission" not in data and "C = " not in data          # tier C appears only when present
