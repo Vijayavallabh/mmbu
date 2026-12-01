@@ -23,7 +23,7 @@ version: "Zenodo record 7395763, version 1.1 (doi:10.5281/zenodo.7395763; concep
   2020-01-10, version 1.1 registered 2022-12-04: 'updated image data due to some corrupted files'): the dataset-and-code zip
   version_1-1.zip as handed over by the team. Not version 1.0 (record 3603185, version_1-0.zip, 804,080,622 bytes, md5
   0b74466be73283cacce9f03cd6b5b09d), whose images are corrupted"
-mmbu_source_risk: possible_source
+mmbu_source_risk: nc_hidden_only   # corrected 2026-12-01: NC licence, and MMBU's NC sources are hidden-only (MMBU_PLAN.md; data_engine/registry/qa.py)
 source:
   url: https://zenodo.org/records/7395763
   paper: https://doi.org/10.1371/journal.pone.0227791

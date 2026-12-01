@@ -14,7 +14,7 @@ name: "OtitisMediaKPJ (KPJ Healthcare, Malaysia) - digital video otoscopy: five 
 version: "figshare article 33127385, version 1 (doi:10.6084/m9.figshare.33127385.v1, published 2026-07-31): one file Dataset.zip,
   65,452,097 bytes, md5 9aacbbf68bff154ba75d0fed83e46c91 (supplied and computed md5 agree). The same images are on Kaggle as
   zakaurrehmanmmu/otitismediakpj-otoscopic-dataset-for-otitis-media version 1 (created 2026-01-09; not a ref)"
-mmbu_source_risk: possible_source
+mmbu_source_risk: nc_hidden_only   # corrected 2026-12-01: NC licence, and MMBU's NC sources are hidden-only (MMBU_PLAN.md; data_engine/registry/qa.py)
 source:
   url: https://figshare.com/articles/dataset/OtitisMediaKPJ_Otoscopic_Dataset_for_Otitis_Media/33127385
   paper: null                        # no article linked from the figshare or Kaggle record; none found by a web search (2026-11-28)

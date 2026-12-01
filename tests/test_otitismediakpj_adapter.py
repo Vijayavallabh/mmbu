@@ -201,7 +201,7 @@ def test_registry_entry():
     vc = a["verified_counts"]
     assert sum(vc["records"].values()) == 793 - 17 == sum(sum(vc[c].values()) for c in CLASSES)
     assert "training_hold" not in ENTRY and ENTRY.get("role", "train") == "train"
-    assert ENTRY["mmbu_source_risk"] == "possible_source"
+    assert ENTRY["mmbu_source_risk"] == "nc_hidden_only"    # NC licence: MMBU's NC sources are hidden-only
     lic = ENTRY["license"]
     assert lic["tier"] == "B" and lic["commercial_ok"] is False and "CC BY-NC-SA 4.0" in lic["terms"]
     ref = ENTRY["source"]["download"][0]

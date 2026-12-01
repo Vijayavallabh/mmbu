@@ -10,7 +10,7 @@ id: leon_ncct_stroke
 name: "Multi-class, image-level labeled baseline non-contrast head CT for stroke triage (Complejo Asistencial Universitario de León)"
 version: "Zenodo record 21162781, version v1 (concept 10.5281/zenodo.21162780, single version; created 2026-07-06, publication_date 2026-07-03); 'NCCT Images.zip' 640,834,744 bytes, md5 22b608af3a2467c1dec438490b3083bf"
 role: msv_ood
-mmbu_source_risk: none
+mmbu_source_risk: nc_hidden_only   # corrected 2026-12-01: NC licence, and MMBU's NC sources are hidden-only (MMBU_PLAN.md; data_engine/registry/qa.py)
 source:
   url: https://zenodo.org/records/21162781
   paper: https://doi.org/10.3390/bioengineering13070827

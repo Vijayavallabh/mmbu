@@ -53,7 +53,7 @@ def test_entries_validate_with_primary_licence_and_manual_route(ds_id):
     refs = e["source"]["download"]
     assert [(r["filename"], r.get("bytes"), r.get("md5")) for r in refs] == FILES[ds_id]
     assert all(r["method"] == "manual" and r["ref"].startswith("https://zenodo.org/records/") for r in refs)
-    assert e["mmbu_source_risk"] == ("possible_source" if ds_id == "fehling_glottis" else "nc_hidden_only")
+    assert e["mmbu_source_risk"] == "nc_hidden_only"     # all four are NC (Fehling's own README: CC BY-NC-SA 4.0)
 
 
 def test_version_and_split_choices():
