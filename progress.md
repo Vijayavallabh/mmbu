@@ -1869,4 +1869,11 @@
 - 2026-12-01 11:20 SECTION 6 FOLLOW-UP (user decisions): transcript images purged (5,319 payloads in 453 finished files,
   verified; live sessions later), guard committed as a project hook (c558973), team note drafted, 106,483 rendered images
   deleted from the old session scratchpad (its 9,132 array/volume/video files remain open). docs/compliance_incidents.md.
-
+- 2026-12-01 11:38 AMENDMENT TO RULE T3-data (recorded before any v9.1 result exists: the v9.1 data is not built yet; prompted by a
+  relayed side-agent note: the SFT bar already averages two seeds while the KD bar rested on one run, and the SFT seeds
+  differ by 1.06 points). The KD comparison now uses the mean of kd_t3_08b_v9pre (0.3006) and one full-pipeline
+  replicate kd_t3_08b_v9pre_s2: KD with SEED=2 from the seed-2 SFT student sft_t3_08b_v9pre_s2, same teacher
+  (sft_t2_9b_v9pre), data (sft/v9pre/full.jsonl), 1 epoch, 1e-5, ZeRO-2. A v9.1 KD 0.8B must beat that mean by at least
+  1.0 point on dev base; its MSV official_v1cu_f must not be more than 1.0 point below the two runs' mean MSV. If the
+  replicate has no dev score before the first v9.1 KD result, the original single-run bar (0.3106) applies. The SFT
+  side is unchanged (mean 0.2957, bar 0.3057). train/kd.sh now honours SEED (default 42), like train/sft.sh.
