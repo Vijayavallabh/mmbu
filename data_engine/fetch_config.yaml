@@ -2755,3 +2755,59 @@ fetal_head_biometry:
     # pixel-size CSV and 11 annotation-format sub-zips, which stay packed (the adapter reads only the format it uses).
     exclude: ["*test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
+# Family retina_small (registry fives_* and palm_*; the user's 'approve all' of 2026-11-30, ledger rows stamped that day).
+fives:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-30 (the RAR placed from the registered ref through the downloader's own
+    # assert_download_allowed + fetch_http; --local checked bytes 1,764,974,308 and md5 789c80dd...; RAR read by libarchive):
+    # 1,602 file members (1,767,604,553 bytes), one top folder 'FIVES A Fundus Image Dataset for AI-based Vessel
+    # Segmentation/' (written <top> here), exactly the descriptor's layout:
+    #   <top>/train/Original/<n>_<A|D|G|N>.png and <top>/train/Ground truth/<same name> for n = 1..600 (A 1-150, D 151-300,
+    #     G 301-450, N 451-600; 150 per class, every name in both folders)                                    1,200 KEEP
+    #   <top>/test/Original/ and <top>/test/Ground truth/ (n = 1..200, the official test set)                    400 SKIP
+    #   <top>/Quality Assessment.xlsx (sheets Train and Test)                                                     1 SKIP
+    #   <top>/train/Original/Thumbs.db (Windows thumbnail cache)                                                  1 SKIP
+    # The masks folder is 'Ground truth' (lower-case t; the descriptor writes 'Ground Truth'). No other split word (val,
+    # eval, hold, fold, dev) in any name, so no glob needed changing: 1,200 keep / 402 skip. Archive deleted 2026-11-30
+    # after both caches verified (.done, member list, .manual_index.json and log kept); the two caches were rebuilt on the
+    # new raw fingerprint and verified again.
+    # FIVES (registry fives_diagnosis / fives_vessels): figshare 19688169 'FIVES A Fundus Image Dataset for AI-based Vessel
+    # Segmentation.rar' (1,764,974,308 bytes, md5 789c80dd...). LIST-FIRST: the data descriptor (PMC9352679, Data Records)
+    # says the release holds two folders 'train' and 'test' (each with 'Original' and 'Ground Truth') and 'Quality
+    # Assessment.xlsx' (sheets 'Train' and 'Test'), and a RAR has no central directory to read before the download. The file
+    # is placed in raw/fives/_downloads/ through the downloader's own ledger gate (assert_download_allowed and fetch_http on
+    # the registry ref); `uv run python -m data_engine.download --local fives_diagnosis` checks bytes and md5 and writes
+    # <rar>.members.txt; nothing is extracted until that list has been compared with these rules and manual_reviewed set to
+    # true. Never written: the official test folder (every test-named member) and the quality workbook (it also holds the
+    # test images' rows, and no registered label space uses it), nor macOS or Windows metadata. The globs were written from
+    # the descriptor before any member name was seen.
+    exclude: ["*test*", "*Test*", "*TEST*", "*Quality Assessment*", "*.xlsx", "__MACOSX", "*/.DS_Store", ".DS_Store",
+              "*Thumbs.db"]
+palm:
+  extract:
+    # PALM (registry palm_pathologic_myopia / palm_segmentation): Springer Nature figshare 21299148 PALM.zip (1,659,253,782
+    # bytes, md5 28636601...). Its central directory was read 2026-11-30 (range requests through the signed storage
+    # redirect, no member data): 3,345 entries, PALM/{Training,Validation,Testing}/ with Images/, Disc Masks/, Lesion
+    # Masks/{Atrophy,Detachment}/ and three workbooks per part, .DS_Store files and __MACOSX/ forks. range_members: only the
+    # include_from members (fetch_lists/palm_members.py: the 400 training photographs, their 704 masks, Classification
+    # Labels.xlsx and Supplementary Information.xlsx; 1,106 members, 518 MB compressed) are requested by HTTP range requests
+    # through figshare's signed storage redirect (fetchers.figshare_file_source, which accepts Springer Nature's bucket), so no
+    # byte of PALM/Validation or PALM/Testing is transferred and the zip is never stored. exclude repeats both parts as a
+    # second guard (it applies on the whole-file route).
+    include_from: "fetch_lists/palm_members.json"
+    range_members: true
+    range_workers: 2
+    exclude: ["PALM/Validation", "PALM/Testing", "*/Validation/*", "*/Testing/*", "__MACOSX", "*/.DS_Store", ".DS_Store"]
+octid:
+  extract:
+    # OCTID (registry octid_diagnosis / octid_layers): six Borealis Dataverse datasets (CC0 1.0), each fetched as the zip
+    # the Dataverse access API builds of its version 1.0 (/api/access/dataset/:persistentId/versions/1.0). No official
+    # split exists (one dataset per class, plus the 25 delineated normal scans), so nothing is test material and no member
+    # is excluded. Each zip keeps its files at the root (images, Readme.txt, OCTID.pdf and the server's MANIFEST.TXT), so
+    # every archive goes to its own folder named after the ref's file name: NORMAL/, MH/, AMRD/, CSR/, DR/ and
+    # manual_segmentation/ (the folders the adapter's classes / folder args name). Downloaded 2026-11-30 through
+    # data_engine.download (zips of 17,422,182 / 7,516,220 / 6,009,584 / 8,557,865 / 8,056,129 / 3,713,888 bytes, sha256
+    # in download_log.jsonl, deleted after extraction); every extracted file equals its Dataverse size and md5 (634
+    # files, plus one MANIFEST.TXT per folder).
+    into_stem: true

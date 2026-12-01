@@ -24,6 +24,20 @@ def test_figshare_storage_ok_accepts_only_the_same_file_in_figshare_storage():
     assert not F.figshare_storage_ok(DL.replace("https:", "http:"), STORE)
 
 
+def test_figshare_storage_ok_accepts_springer_nature_figshare_storage():
+    """Files of springernature.figshare.com (Sci Data records) redirect to Springer Nature's S3 bucket (PALM.zip,
+    2026-11-30); only that bucket, the same file id and https pass."""
+    dl = "https://ndownloader.figshare.com/files/37786152"
+    npg = "https://s3-eu-west-1.amazonaws.com/pstorage-npg-968563215/37786152/PALM.zip"
+    assert F.figshare_storage_ok(dl, npg + "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=10")
+    assert not F.figshare_storage_ok(dl, npg.replace("37786152/", "37786153/"))             # another file
+    assert not F.figshare_storage_ok(dl, npg.replace("https:", "http:"))                    # not TLS
+    assert not F.figshare_storage_ok(dl, npg.replace("pstorage-npg-968563215", "pstorage-npg-1"))   # another bucket
+    assert not F.figshare_storage_ok(dl, npg.replace("pstorage-npg-968563215", "pstorage-ucl-2748466690"))
+    assert not F.figshare_storage_ok(dl, npg.replace("s3-eu-west-1.amazonaws.com", "s3.evil.example.com"))
+    assert not F.figshare_storage_ok("https://zenodo.org/files/37786152", npg)              # not a figshare ref
+
+
 def _zip(members: dict[str, bytes]) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

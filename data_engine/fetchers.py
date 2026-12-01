@@ -496,14 +496,17 @@ def http_head(url: str) -> dict:
 
 # ---- figshare files: range requests through the download host's signed storage redirect ------------------------
 FIGSHARE_DOWNLOAD_HOST = "ndownloader.figshare.com"
-FIGSHARE_STORAGE = re.compile(r"^https://[0-9a-z]+\.r2\.cloudflarestorage\.com/figshare-com-storage/(?P<id>\d+)/[^/?#]+(?:\?|$)")
+FIGSHARE_STORAGE = re.compile(r"^https://(?:[0-9a-z]+\.r2\.cloudflarestorage\.com/figshare-com-storage"
+                              r"|s3-eu-west-1\.amazonaws\.com/pstorage-npg-968563215)/(?P<id>\d+)/[^/?#]+(?:\?|$)")
 
 
 def figshare_storage_ok(url: str, final: str) -> bool:
     """Whether `final`, the URL a request for the figshare download URL `url` (https://ndownloader.figshare.com/files/<id>)
     ended at, is that same file in figshare's own object storage. The download host answers every request with a
     redirect to a signed URL valid for 10 s, <account>.r2.cloudflarestorage.com/figshare-com-storage/<id>/<file name>
-    (seen 2026-11-26); signed URLs serve GET and range requests but not HEAD (403)."""
+    (seen 2026-11-26), or, for files of Springer Nature's figshare (springernature.figshare.com, the Sci Data records),
+    to s3-eu-west-1.amazonaws.com/pstorage-npg-968563215/<id>/<file name> (seen 2026-11-30 for PALM.zip, file 37786152;
+    the dsad registry ref names the same bucket); signed URLs serve GET and range requests but not HEAD (403)."""
     src = urllib.parse.urlparse(url)
     m = FIGSHARE_STORAGE.match(final)
     return bool(m) and src.scheme == "https" and src.netloc.lower() == FIGSHARE_DOWNLOAD_HOST and \

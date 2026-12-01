@@ -1,0 +1,139 @@
+# PALM (PAthoLogic Myopia; Zhongshan Ophthalmic Center, Sun Yat-sen University; ISBI 2019 challenge), label space: pathologic
+# myopia or not, per colour fundus photograph. The optic disc and lesion masks of the same images are palm_segmentation
+# (download_group palm, size counted once). Registered 2026-11-30 as family retina_small on the user's 'approve all' of
+# 2026-11-30 (candidates chosen from public-dev domain aggregates, docs/compliance.md section 2 (e)). Primary sources only:
+# the figshare record API https://api.figshare.com/v2/articles/21299148 (licence, file, size, md5), the DataCite record of
+# doi:10.6084/m9.figshare.21299148.v1 (rights), the data descriptor (Fang et al., Sci Data 11, 99 (2024); full text
+# PMC10799845 through PubMed) and the central directory of PALM.zip (names, sizes and CRC-32s, read 2026-11-30 by range
+# requests; no member data).
+id: palm_pathologic_myopia
+name: "PALM (PAthoLogic Myopia, Zhongshan Ophthalmic Center) - colour fundus photographs: pathologic myopia or not"
+version: "Springer Nature figshare article 21299148, version 1 (doi:10.6084/m9.figshare.21299148.v1, published 2024-01-16):
+  one file PALM.zip, 1,659,253,782 bytes, md5 28636601413706884ea89ec1be835e94 (supplied and computed md5 agree); central
+  directory: 3,345 entries, PALM/{Training,Validation,Testing}/ plus __MACOSX/"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.21299148
+  paper: https://doi.org/10.1038/s41597-024-02911-2
+  download_group: palm
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/37786152
+      filename: PALM.zip
+      bytes: 1659253782
+      md5: 28636601413706884ea89ec1be835e94
+      size_gb: 1.659
+      note: "The record's only file (figshare file 37786152; size and md5 from the record API, read 2026-11-30). Open
+        download, no login (302 to Springer Nature's figshare storage bucket pstorage-npg-968563215 on S3). The zip packs
+        the official Training, Validation and Testing folders: only the Training members listed in
+        fetch_lists/palm_members.json are requested, by HTTP range requests (fetch_config palm.extract.range_members), so no
+        Validation or Testing byte is transferred and the zip is never stored."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero v1.0 Universal, public domain dedication), the licence of the figshare record of the
+    Sci Data release; no conditions (the data descriptor asks for citation)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "https://api.figshare.com/v2/articles/21299148 (record of
+    https://springernature.figshare.com/articles/dataset/Open_Fundus_Photograph_Dataset_with_Pathologic_Myopia_Recognition_and_Anatomical_Structure_Annotation/21299148,
+    read 2026-11-30) - license {'value': 2, 'name': 'CC0', 'url': 'https://creativecommons.org/publicdomain/zero/1.0/'};
+    description 'This dataset contains 1200 color fundus images ... our pathologic myopia (PALM) dataset also provides manual
+    annotations of the optic disc and two lesion regions (atrophy and detachment), fovea localization'. DataCite
+    doi:10.6084/m9.figshare.21299148.v1 (read 2026-11-30) - rightsList 'Creative Commons Zero v1.0 Universal'
+    (rightsIdentifier cc0-1.0). Data descriptor PMC10799845 (doi:10.1038/s41597-024-02911-2), Methods - 'PALM contains
+    retinal images retrospectively collected from a myopic examination cohort at the Zhongshan Ophthalmic Center (ZOC), Sun
+    Yat-sen University, China' and 'The protocol for retrieving the images was approved by the ethics board of ZOC'; Data
+    Records - 'PALM is available on Figshare'. No term beyond the licence; the images are the authors' own hospital's
+    photographs, not collected from third parties. The earlier ISBI 2019 challenge distribution (palm.grand-challenge.org)
+    is not used."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Fang H, Li F, Wu J, Fu H, Sun X, Orlando JI, Bogunović H, Zhang X, Xu Y. Open Fundus Photograph Dataset with
+    Pathologic Myopia Recognition and Anatomical Structure Annotation. Sci Data 11, 99 (2024).
+    doi:10.1038/s41597-024-02911-2; data: figshare doi:10.6084/m9.figshare.21299148.v1 (CC0)"
+  generator: null                    # labels = clinical diagnoses at the time of examination (descriptor, Disease diagnosis)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "PALM/Training/ in PALM.zip: 400 photographs (213 PM / 187 non-PM, descriptor Table 1) with Disc Masks/, Lesion
+      Masks/{Atrophy,Detachment}/ and the three label workbooks"
+    val: "PALM/Validation/ (400 photographs, V*.jpg): never fetched (not in fetch_lists/palm_members.json)"
+    test: "PALM/Testing/ (400 photographs, T*.jpg): never fetched (not in fetch_lists/palm_members.json)"
+  use: [train]
+  group_key: image
+  notes: "Official split by patient: 'The database is provided already split into a training, a validation, and a test set
+    (Table 1), with images belonging to the same patient assigned to the same set' (descriptor, Methods). Only the training
+    part is used (organizer clarification 2026-10-19; the validation part is not needed). Each subject contributes 1-3
+    photographs of the left eye taken at one examination, centred on the optic disc, the fovea or their midpoint; no subject
+    id is released, so the group is the image. holdout_frac is 0 (holdout policy of 2026-11-29: a small set without subject
+    ids, where a hash holdout could hold out one photograph of an eye whose other photographs train): every training record
+    is train and MSV-ID takes nothing from PALM."
+tasks:
+  - type: ungrounded_classification
+    label_source: "PALM/Training/Classification Labels.xlsx, one row per training image ('The ‘Classification Labels.xlsx’
+      file contains the labels for PM classification, with 1 representing PM and 0 no-PM', descriptor Data Records); one
+      label per image, the clinicians' diagnosis"
+labels:
+  - native: "PM"
+    target: pathologic myopia
+    renderings: [pathologic myopia, pathological myopia, PM]
+    synonyms: [pm, myopic maculopathy]
+    field: "Classification Labels.xlsx value 1 (label_values)"
+    provenance: "PMC10799845 (doi:10.1038/s41597-024-02911-2) Data Records ('with 1 representing PM and 0 no-PM'); Methods,
+      Disease diagnosis ('a subject was considered as PM if structural changes in the posterior segment of the eye caused by
+      an excessive axial elongation associated with myopia were observed, including posterior staphyloma, myopic
+      maculopathy, and high myopia-associated glaucoma-like optic neuropathy')"
+  - native: "non-PM"
+    target: no pathologic myopia
+    renderings: [no pathologic myopia, non-pathologic myopia, not pathologic myopia]
+    synonyms: [no-PM, non-PM]
+    field: "Classification Labels.xlsx value 0 (label_values)"
+    provenance: "PMC10799845 (doi:10.1038/s41597-024-02911-2) Data Records ('0 no-PM'); Table 1 ('PM/Non-PM'); Methods, Disease diagnosis ('Notice that non-PM
+      images might not necessarily correspond to healthy subjects', Fig. 3: healthy subjects, high myopia, epiretinal
+      membrane and diabetic retinopathy)"
+question:
+  options_name: "diagnosis"
+  context: "A color fundus photograph of the posterior pole of a human left eye, taken with a digital fundus camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC10799845 Methods ('The CFPs in the final dataset were captured from the left eyes of 720 subjects'; 'Among
+    the 1,200 images, 1047 were captured with a Zeiss Visucam 500 camera (resolution of 2124 × 2056 pixels), and 153 were
+    captured with a Canon CR-2 camera (resolution of 1444 × 1444 pixels)'; Fig. 2: centred at the midpoint between optic disc
+    and fovea, the optic disc or the fovea) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/palm.py (module name = download_group), shared with palm_segmentation
+adapter_args:
+  mode: classification
+  status: "VERIFIED 2026-11-30 (data_engine/adapters/custom/palm.py, tests/test_palm_adapter.py): layout verified on the
+    1,106 fetched training members (range requests; no Validation or Testing byte transferred); 400 records, all train
+    (holdout_frac 0): PM 213 (every P* image), non-PM 187 (N* 161, H* 26); no burned-in text in any corner (near-white
+    pixels outside the field of view: none); contact sheet reviewed; no cross-entry duplicate (fives_diagnosis
+    cross_entry_check: closest PALM pair 0.096, a look-alike with the same illumination gradient); compact cache
+    verified (compact --verify ok, 400 of 400 records)"
+  verified_counts: {records: {train: 400}, PM: 213, non-PM: 187}   # adapters.check 2026-11-30
+  label_values: {"1": "PM", "0": "non-PM"}   # Classification Labels.xlsx value -> native; any other value raises
+  expected_images: 400               # <raw>/palm/PALM/Training/Images (descriptor Table 1); any other count raises
+  expected_counts: {"PM": 213, "non-PM": 187}   # workbook rows per native (descriptor Table 1: 213 PM / 187 non-PM); any difference raises
+  holdout_frac: 0
+  holdout_namespace: null            # iChallenge-AMD (ADAM) and REFUGE, also from ZOC, are not registered; check overlaps if they are
+size_gb: 3.41
+notes: "1,200 colour fundus photographs of the left eyes of 720 Chinese subjects (mean age 37.5) from a myopic examination
+  cohort at ZOC; 1,047 Zeiss Visucam 500 (2124 x 2056) and 153 Canon CR-2 (1444 x 1444); training part 400 images, 350 Zeiss
+  / 50 Canon, 42 optic-disc-centred / 258 fovea-centred / 100 midpoint-centred (descriptor Table 1). PM images are often
+  graded 'reject' by an automatic quality model (74.9% versus 6.2% of non-PM, descriptor Table 2) because lesions hide the
+  disc, macula or vessels: image quality is a label cue the authors kept on purpose. The camera is a cue as well: 37 of
+  the 50 Canon CR-2 training frames (1444 x 1444) are PM against 176 of the 350 Zeiss frames (Supplementary
+  Information.xlsx, 2026-11-30). The training image names start with P
+  (213 files), N (161) or H (26) (central directory): P matches the 213 PM images of Table 1; the N / H letters are not
+  documented in the descriptor and are not used as labels. Not registered: the fovea coordinates (Fovea Localization.xlsx),
+  since no task type takes a point (the idrid_segmentation precedent), and the device / centring codes of Supplementary
+  Information.xlsx (acquisition metadata, not image labels). MMBU-source evidence: public since the ISBI 2019 challenge and
+  on figshare since 2024-01-16, before the MMBU cutoff of 2026-06-04; listed by OmniMedVQA as PALM2019 (candidates.csv) and
+  present in GMAI-VL-5.5M as palm19 (docs/gmai_vl_audit_2026-11-26.md); not named in the MMBU paper; hence possible_source.
+  Hash-dedup against the reference sets before use (docs/compliance.md section 4)."

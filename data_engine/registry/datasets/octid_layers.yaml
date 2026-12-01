@@ -1,0 +1,174 @@
+# OCTID (Optical Coherence Tomography Image Database; TEEL, University of Waterloo; images from Sankara Nethralaya Eye
+# Hospital, Chennai), label space: the retinal layers between the boundaries an expert delineated on 25 normal
+# fovea-centred OCT B-scans (Dataverse dataset 'Manual Segmenation'). The diagnosis classes of the database are
+# octid_diagnosis (download_group octid). Registered 2026-11-30 as family retina_small on the user's 'approve all' of
+# 2026-11-30 (docs/compliance.md section 2 (e)). Primary sources only: the Borealis Dataverse API (dataset native JSON:
+# licence, version, files with sizes and md5), the dataset's Readme.txt and the database paper (Gholami et al.,
+# arXiv:1812.07056).
+id: octid_layers
+name: "OCTID (Optical Coherence Tomography Image Database, University of Waterloo) - manually delineated retinal layer boundaries on 25 normal fovea-centred OCT B-scans"
+version: "Borealis Dataverse dataset 'Manual Segmenation' doi:10.5683/SP/UIOXXK, version 1.0 released 2018-12-19 (the only
+  version): 25 JPEGs, 25 <image>_octSegmentation.mat files, Readme.txt and OCTID.pdf (52 files, 3,743,886 bytes)"
+mmbu_source_risk: possible_source
+source:
+  url: https://borealisdata.ca/dataverse/OCTID
+  paper: https://arxiv.org/abs/1812.07056
+  download_group: octid
+  download:
+    - method: http
+      ref: "https://borealisdata.ca/api/access/dataset/:persistentId/versions/1.0?persistentId=doi:10.5683/SP/UIOXXK"
+      filename: manual_segmentation.zip
+      size_gb: 0.004
+      note: "Dataverse access API, all files of version 1.0 of 'Manual Segmenation' as one zip built by the server: 25
+        JPEGs ('<n> OD - Copy.jpeg', '<n> OS - Copy.jpeg', '<n> macula - Copy.jpeg', ...), the 25 matching
+        '<image>_octSegmentation.mat' files, Readme.txt and OCTID.pdf (52 files, 3,743,886 bytes; per-file sizes and md5 in
+        the dataset's native JSON, read 2026-11-30). Open access, no login, guestbook or terms dialog. Extracted into
+        <raw>/octid/manual_segmentation/ (fetch_config octid.extract.into_stem)."
+license:
+  terms: "CC0 1.0 (Creative Commons Zero, public domain dedication), the licence of the Borealis Dataverse dataset; no
+    conditions (the collection asks users to cite the database paper)"
+  url: https://creativecommons.org/publicdomain/zero/1.0/
+  evidence: "Borealis Dataverse native API, read 2026-11-30, doi:10.5683/SP/UIOXXK
+    (https://borealisdata.ca/api/datasets/:persistentId/?persistentId=doi:10.5683/SP/UIOXXK) - title 'Manual Segmenation',
+    description 'Ground truth delineations for 25 healthy retinal optical coherence tomography images'; latestVersion 1.0
+    RELEASED 2018-12-19; license {'name': 'CC0 1.0', 'uri': 'http://creativecommons.org/publicdomain/zero/1.0',
+    'rightsIdentifier': 'CC0-1.0'}; no termsOfUse or termsOfAccess, fileAccessRequest false, no restricted file. Collection
+    https://borealisdata.ca/api/dataverses/OCTID - 'An open source Optical Coherence Tomography Image Database ... Please use
+    the following citation if you use the database: Peyman Gholami, Priyanka Roy, Mohana Kuppuswamy Parthasarathy,
+    Vasudevan Lakshminarayanan, \"OCTID: Optical Coherence Tomography Image Database\", arXiv preprint arXiv:1812.07056,
+    (2018).' Readme.txt - 'Copyright(c) 2018 TTheoretical & Experimental Epistemology Lab (TEEL), School of Optometry and
+    Vision Science, University of Waterloo, 200 University Ave. West Waterloo, ON, Canada N2L 3G1. All rights reserved.
+    This Data-set contains the ground truth delineations for 25 healthy retinal optical coherence tomography images. Please
+    use the following citation if you use the dataset' (see needs_human). Paper arXiv:1812.07056, Manual segmentation - 'We
+    also included 25 normal images along with the corresponding ground truth delineations, which have been determined by an
+    expert. The ground truth locations are added as MAT files in the database. The manual segmentation was done by an
+    experienced clinician (MKP).'; 'we describe a comprehensive open-access database'. The images are the authors' own
+    clinical scans (Sankara Nethralaya Eye Hospital), not collected from third parties."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Gholami P, Roy P, Kuppuswamy Parthasarathy M, Lakshminarayanan V. OCTID: Optical Coherence Tomography Image
+    Database. arXiv:1812.07056 (2018); data: Borealis Dataverse collection OCTID (University of Waterloo), 'Manual
+    Segmenation', doi:10.5683/SP/UIOXXK (CC0 1.0)"
+  generator: null                    # boundaries delineated by an experienced clinician (MKP) in the authors' segmentation GUI (paper)
+  needs_human: "Advisory, not a block (CC0 1.0, tier A): the Readme.txt carries a boilerplate 'Copyright(c) 2018 ... All
+    rights reserved.' line beside a citation request, while the dataset is published under CC0 1.0 with no custom terms
+    of use; the explicit licence governs (as octid_diagnosis, the cbs_colocalization precedent)."
+  permission: null
+split:
+  official: none
+  use: [train]
+  group_key: image
+  notes: "No official split (one Dataverse dataset of 25 delineated images). holdout_frac is 0 (holdout policy of
+    2026-11-29: 25 images, some of them both eyes of one subject by their names), so every record is train and MSV-ID
+    takes nothing from OCTID."
+tasks:
+  - type: grounded_mask
+    label_source: "derived, not native: the band between two consecutive boundaries of the expert's delineation in
+      <image>_octSegmentation.mat (paper: 'The ground truth locations are added as MAT files'; the MAT is the struct array
+      of the Caserel octSegmentationGUI with seven boundary paths named ilm, nflgcl, iplinl, inlopl, oplonl, isos and rpe,
+      read 2026-11-30); the six bands are painted into one label map over the region the grader worked on
+      (adapter_args); no box task (bands run across the whole scan)"
+labels:
+  - native: "ilm-nflgcl"
+    target: retinal nerve fiber layer
+    renderings: [retinal nerve fiber layer, nerve fiber layer, RNFL]
+    synonyms: [NFL, retinal nerve fibre layer]
+    field: "band between the MAT boundaries 'ilm' and 'nflgcl' (label-map value 1)"
+    provenance: "MAT retinalLayers names 'ilm' and 'nflgcl' (read 2026-11-30); Caserel project page
+      https://pangyuteng.github.io/caserel/ ('by automatically delineating 7 boundaries (ILM, NFL/GCL, IPL/INL, INL/OPL,
+      OPL/ONL, IS/OS,RPE)'); Chiu et al., Opt Express 18:19413 (2010), the method the tool implements (PMC3408910, Table 1:
+      layer 'NFL' between the vitreous-NFL and NFL-GCL boundaries)"
+  - native: "nflgcl-iplinl"
+    target: ganglion cell layer and inner plexiform layer
+    renderings: [ganglion cell layer and inner plexiform layer, ganglion cell-inner plexiform layer, GCL-IPL]
+    synonyms: [GCIPL, GCL-IPL complex]
+    field: "band between the MAT boundaries 'nflgcl' and 'iplinl' (label-map value 2)"
+    provenance: "MAT retinalLayers names 'nflgcl' and 'iplinl'; Caserel project page (boundaries 'NFL/GCL' and 'IPL/INL');
+      Chiu et al. 2010 (PMC3408910, Table 1: layer 'GCLIPL' between the NFL-GCL and IPL-INL boundaries)"
+  - native: "iplinl-inlopl"
+    target: inner nuclear layer
+    renderings: [inner nuclear layer, INL]
+    synonyms: []
+    field: "band between the MAT boundaries 'iplinl' and 'inlopl' (label-map value 3)"
+    provenance: "MAT retinalLayers names 'iplinl' and 'inlopl'; Caserel project page (boundaries 'IPL/INL' and 'INL/OPL');
+      Chiu et al. 2010 (PMC3408910, Table 1: layer 'INL')"
+  - native: "inlopl-oplonl"
+    target: outer plexiform layer
+    renderings: [outer plexiform layer, OPL]
+    synonyms: []
+    field: "band between the MAT boundaries 'inlopl' and 'oplonl' (label-map value 4)"
+    provenance: "MAT retinalLayers names 'inlopl' and 'oplonl'; Caserel project page (boundaries 'INL/OPL' and 'OPL/ONL');
+      Chiu et al. 2010 (PMC3408910, Table 1: layer 'OPL')"
+  - native: "oplonl-isos"
+    target: outer nuclear layer and photoreceptor inner segments
+    renderings: [outer nuclear layer and photoreceptor inner segments, ONL-IS]
+    synonyms: [outer nuclear layer and inner segments]
+    field: "band between the MAT boundaries 'oplonl' and 'isos' (label-map value 5)"
+    provenance: "MAT retinalLayers names 'oplonl' and 'isos'; Caserel project page (boundaries 'OPL/ONL' and 'IS/OS');
+      Chiu et al. 2010 (PMC3408910, Table 1: layer 'ONL-IS' between the OPL-ONL and IS-OS boundaries)"
+  - native: "isos-rpe"
+    target: photoreceptor outer segments and retinal pigment epithelium
+    renderings: [photoreceptor outer segments and retinal pigment epithelium, OS-RPE]
+    synonyms: [outer segments and RPE]
+    field: "band between the MAT boundaries 'isos' and 'rpe' (label-map value 6)"
+    provenance: "MAT retinalLayers names 'isos' and 'rpe'; Caserel project page (boundaries 'IS/OS' and 'RPE'); Chiu et al.
+      2010 (PMC3408910: Caserel's seven boundaries are Chiu's eight without OS-RPE, so this band spans Chiu's layers 'OS'
+      and 'RPE'); on the boundary overlays (2026-11-30) the 'rpe' line runs along the outer (lower) edge of the
+      hyperreflective RPE band, i.e. the RPE-choroid boundary"
+question:
+  options_name: "retinal layer"
+  context: "A cross-sectional optical coherence tomography B-scan of a healthy human macula, centred on the fovea"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: oct
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "arXiv:1812.07056, Structure of the Database ('captured using a Cirrus HD-OCT machine (Carl Zeiss Meditec,
+    Inc., Dublin, CA) at Sankara Nethralaya (SN) Eye Hospital, Chennai, India. In each volumetric scan, a fovea-centered
+    image was selected'); Manual segmentation ('25 normal images') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/octid.py (module name = download_group), shared with octid_diagnosis
+adapter_args:
+  mode: layers
+  status: "VERIFIED 2026-11-30 (data_engine/adapters/custom/octid.py, tests/test_octid_adapter.py): MAT layout read on the
+    25 downloaded pairs (every file equal to the Dataverse size and md5); 25 records, all train (holdout_frac 0), all six
+    bands in every record; boundary overlays, band overlays and the contact sheet reviewed (bands follow the layers,
+    greyscale and pseudo-colour scans alike); no cross-entry duplicate (octid_diagnosis notes); compact cache verified
+    (compact --verify ok, 25 of 25 records)"
+  verified_counts: {records: {train: 25}, ilm-nflgcl: 25, nflgcl-iplinl: 25, iplinl-inlopl: 25, inlopl-oplonl: 25, oplonl-isos: 25, isos-rpe: 25, reordered_columns: {nflgcl: 119}}   # adapters.check 2026-11-30
+  folder: manual_segmentation        # <raw>/octid/<folder>/ (= the ref's file stem, fetch_config octid.extract.into_stem)
+  expected_images: 25
+  boundaries: [ilm, nflgcl, iplinl, inlopl, oplonl, isos, rpe]   # MAT retinalLayers names, top to bottom (mean depths in this order on all 25 scans)
+  bands: [ilm-nflgcl, nflgcl-iplinl, iplinl-inlopl, inlopl-oplonl, oplonl-isos, isos-rpe]   # natives; label-map value = position + 1
+  min_band_px: 16                    # a band with fewer pixels is left out of the record's labels
+  delineation: "MAT layout, read 2026-11-30 on all 25 files: variable imageLayer = the Caserel octSegmentationGUI struct
+    array, two structs per file, one named like the released '- Copy' JPEG and one with the original name (e.g. '06
+    OS.jpeg'); in 23 files both carry identical paths, in 2 the original-name struct differs (198 OS: its NFL/GCL line runs
+    deeper in the right half, away from the NFL edge that the '- Copy' line follows; 3 macula: five boundaries 1-5 display
+    rows apart on average). The struct named like the released JPEG is used. Each holds retinalLayers (7 boundaries: name, pathX = row, pathY = column,
+    path, pathXmean) and params with isResize [1, 0.5] and the crop ranges yrange / xrange (1-based, consecutive): the GUI
+    showed image(yrange, xrange) at half size with one padded column on each side, and the stored paths are in that frame
+    (pathY 1 and the last column are the padding). Crops cover 280-473 rows and 463-723 columns of the 750 x 500 (19
+    greyscale scans) or 924 x 616 (6 pseudo-colour 'macula' scans) frames. Mapped back with the adapter's formula the
+    seven lines follow the layer edges on the overlays (ILM on the vitreoretinal surface, IS/OS on the top of the outer
+    hyperreflective band, RPE on its lower edge). Boundaries touch in the foveal pit (iplinl = inlopl or inlopl = oplonl
+    in up to 48 display columns of a scan) and ilm lies below nflgcl in 12-15 display columns of 4 scans; the running
+    maximum gives those bands zero thickness there."
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 0.004
+notes: "25 normal fovea-centred B-scans with the boundary delineations of one experienced clinician (MKP), made in the
+  authors' GUI with manual and semi-automated re-segmentation of each boundary (paper, Manual segmentation): 19 greyscale
+  750 x 500 scans named '<n> OD|OS|OSS - Copy.jpeg' and 6 pseudo-colour 924 x 616 scans named '<n> macula - Copy.jpeg'.
+  Each record shows only the region the grader segmented (crop_box), so no unlabelled retina is left beside the bands.
+  The 19 greyscale scans are exact copies of NORMAL scans of octid_diagnosis (long-hash distance 0; listed there), and
+  '69 OD' / '69 OS' are both eyes of one subject; both entries keep holdout_frac 0. Cross-entry check against the OCT
+  entries: no duplicate (octid_diagnosis notes). MMBU-source evidence: public since 2018-12-19, before the MMBU cutoff of
+  2026-06-04; not named in the MMBU paper; hence possible_source. Hash-dedup against the reference sets before use
+  (docs/compliance.md section 4). LEDGER (2026-12-01): the row is pending the user's stamp, as octid_diagnosis (an
+  earlier agent's uncommitted stamp of 2026-11-30 is withdrawn; the raw files and the compact cache were made under it;
+  build_shards refuses the entry until the stamp; run compact --verify or rebuild after it)."

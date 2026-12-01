@@ -1,0 +1,185 @@
+# FIVES (Fundus Image dataset for AI-based Vessel Segmentation; Second Affiliated Hospital of Zhejiang University), label
+# space: the image-level diagnosis of each colour fundus photograph (AMD, DR, glaucoma, normal; 200 of each in the release).
+# The vessel masks of the same images are fives_vessels (download_group fives, size counted once). Registered 2026-11-30 as
+# family retina_small on the user's 'approve all' of 2026-11-30 (candidates chosen from public-dev domain aggregates,
+# docs/compliance.md section 2 (e): ophthalmology is among the weakest domains). Primary sources only: the figshare record
+# API https://api.figshare.com/v2/articles/19688169 (licence, file, size, md5), the DataCite record of
+# doi:10.6084/m9.figshare.19688169.v1 (rights) and the data descriptor (Jin et al., Sci Data 9, 475 (2022); full text
+# PMC9352679 through PubMed: Methods, Data Records, Usage Notes).
+id: fives_diagnosis
+name: "FIVES (Fundus Image Dataset for AI-based Vessel Segmentation) - image-level diagnosis: AMD, diabetic retinopathy, glaucoma or normal"
+version: "figshare article 19688169, version 1 (doi:10.6084/m9.figshare.19688169.v1, published 2022-05-01, record modified
+  2023-05-30): one file 'FIVES A Fundus Image Dataset for AI-based Vessel Segmentation.rar', 1,764,974,308 bytes, md5
+  789c80dd5376a82063e27fa49192bac9 (supplied and computed md5 agree)"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.19688169
+  paper: https://doi.org/10.1038/s41597-022-01564-3
+  download_group: fives
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/34969398
+      filename: "FIVES A Fundus Image Dataset for AI-based Vessel Segmentation.rar"
+      bytes: 1764974308
+      md5: 789c80dd5376a82063e27fa49192bac9
+      size_gb: 1.765
+      note: "The record's only file (figshare file 34969398; size and md5 from the record API, read 2026-11-30). Open
+        download, no login (302 to figshare's own storage, which this server reaches). LIST-FIRST group (fetch_config
+        fives.extract): the RAR packs the official train and test folders and a RAR has no central directory to read
+        first, so the file is placed in raw/fives/_downloads/ through the downloader's own ledger gate
+        (assert_download_allowed and fetch_http on this ref), `uv run python -m data_engine.download --local
+        fives_diagnosis` checks bytes and md5 and writes the member list, and only the reviewed training members are
+        extracted."
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the figshare record; attribution
+    required (the record asks users to cite the data descriptor)"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://api.figshare.com/v2/articles/19688169 (record of
+    https://figshare.com/articles/figure/FIVES_A_Fundus_Image_Dataset_for_AI-based_Vessel_Segmentation/19688169, read
+    2026-11-30) - license {'value': 1, 'name': 'CC BY 4.0', 'url': 'https://creativecommons.org/licenses/by/4.0/'};
+    description 'FIVES dataset consists of 800 high-resolution multi-disease color fundus photographs with pixel-wise manual
+    annotation' and 'please cite it if utilizing any part of the dataset'. DataCite doi:10.6084/m9.figshare.19688169.v1
+    (read 2026-11-30) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier cc-by-4.0). Data
+    descriptor PMC9352679 (doi:10.1038/s41597-022-01564-3), Methods - 'Eight hundred color fundus photographs were collected
+    from 2016 to 2021 in the Ophthalmology Centre at the Second Affiliated Hospital of Zhejiang University (SHAZU)' and
+    'Written informed consent complying with the requirement of the Medical Ethics Committee of SHAZU was signed by every
+    participant'; Usage Notes - 'Users should cite this paper in their research output and acknowledge the contribution of
+    this dataset in their study.' No term beyond the licence (no no-derivatives, non-commercial or no-redistribution
+    clause); the images are the authors' own clinical photographs, not collected from third parties."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Jin K, Huang X, Zhou J, Li Y, Yan Y, Sun Y, Zhang Q, Wang Y, Ye J. FIVES: A Fundus Image Dataset for
+    Artificial Intelligence based Vessel Segmentation. Sci Data 9, 475 (2022). doi:10.1038/s41597-022-01564-3; data:
+    figshare doi:10.6084/m9.figshare.19688169.v1 (CC BY 4.0)"
+  generator: null                    # labels = the clinical diagnosis of each patient (descriptor, Disease diagnosis)
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "the release's train/ folder: 600 photographs (Original/) with their vessel masks (Ground Truth/), the authors'
+      recommended training set (descriptor, Data Records: 'The folders contain the images that are recommended for training
+      and testing'; ''n'' is 600 in the training set and 200 in the test set)"
+    test: "the release's test/ folder (200 photographs and masks): never extracted, read or used (fetch_config
+      fives.extract.exclude)"
+  use: [train]
+  group_key: image
+  notes: "The split was made by the authors by manual selection balanced on the image quality scores ('we recommend the
+    data split strategy based on the aforementioned image quality score. This process was realized by manual selection';
+    Usage Notes: 'We recommend that users follow this strategy'); the release ships it as train/ and test/ folders, so it is
+    treated as the official split and only train/ is used (organizer clarification 2026-10-19). The 800 photographs come
+    from 573 patients, one photograph per examined eye and both eyes examined (descriptor, Methods), so up to 227 patients
+    contribute two eyes; no patient or eye id is released and the two eyes of a patient are different photographs, so the
+    group is the image. holdout_frac is 0 (holdout policy of 2026-11-29: a small set without patient ids, where a hash
+    holdout could hold out one eye of a patient whose other eye trains): every training record is train and MSV-ID takes
+    nothing from FIVES."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the diagnosis letter in each file name, train/Original/<n>_<A|D|G|N>.png (descriptor, Data Records:
+      'Images are named “n_A/D/G/N.png”, where “n” means the number of images and “A”, “D”, “G”, and “N” stand for “AMD”,
+      “DR”, “Glaucoma” and “Normal”, respectively'); one label per image, the patient's clinical diagnosis"
+labels:
+  - native: "AMD"
+    target: age-related macular degeneration
+    renderings: [AMD, age-related macular degeneration]
+    synonyms: [amd, age related macular degeneration]
+    field: "file-name letter 'A' (label_values)"
+    provenance: "PMC9352679 (doi:10.1038/s41597-022-01564-3) Data Records ('“A” ... stand[s] for “AMD”'); Methods, Disease
+      diagnosis ('Patients with age-related macular degeneration (AMD) underwent thorough ocular examinations ... according
+      to the AAO's Preferred Practice Pattern for AMD')"
+  - native: "DR"
+    target: diabetic retinopathy
+    renderings: [DR, diabetic retinopathy]
+    synonyms: [dr]
+    field: "file-name letter 'D' (label_values)"
+    provenance: "PMC9352679 (doi:10.1038/s41597-022-01564-3) Data Records ('“D” ... stand[s] for ... “DR”'); Methods, Disease diagnosis ('For DR, both type 1
+      and type 2 diabetes mellitus (DM) patients were considered'; 'Images with laser scars were also included')"
+  - native: "Glaucoma"
+    target: glaucoma
+    renderings: [glaucoma]
+    synonyms: []
+    field: "file-name letter 'G' (label_values)"
+    provenance: "PMC9352679 (doi:10.1038/s41597-022-01564-3) Data Records ('“G” ... stand[s] for ... “Glaucoma”'); Methods, Disease diagnosis ('For glaucoma,
+      both open-angle glaucoma and angle-closure glaucoma were included in this study')"
+  - native: "Normal"
+    target: normal
+    renderings: [normal, normal fundus]
+    synonyms: [healthy]
+    field: "file-name letter 'N' (label_values)"
+    provenance: "PMC9352679 (doi:10.1038/s41597-022-01564-3) Data Records ('“N” stand[s] for ... “Normal”'); Methods, Fig. 3 caption ('200 from normal
+      controls')"
+question:
+  options_name: "diagnosis"
+  context: "A macula-centred color fundus photograph of the human retina, taken with a 50-degree tabletop fundus camera
+    after pupil dilation"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC9352679 Methods ('The images were captured by tabletop TRC-NW8 fundus cameras at a 50° field of view
+    (Topcon Medical Systems, Tokyo, Japan) and centered at the macula'; '2 to 3 drops of 1.0% tropicamide phenylephrine were
+    used for pupil dilation'; 'Pictures were saved in PNG format with a resolution of 2048 × 2048 pixels') +
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/fives.py (module name = download_group), shared with fives_vessels
+adapter_args:
+  mode: diagnosis
+  status: "VERIFIED 2026-11-30 (data_engine/adapters/custom/fives.py, tests/test_fives_adapter.py): layout verified on the
+    1,200 extracted training members (600 photographs, 600 masks; the official test folder and Quality Assessment.xlsx
+    were never extracted); 600 records, all train (holdout_frac 0), 150 per class; corner black-out on all 600 (399 with
+    burned-in text, adapter_args.overlays); contact sheet reviewed; no cross-entry duplicate (cross_entry_check); compact
+    cache verified (compact --verify ok, 600 of 600 records; RAR deleted afterwards, fetch_config fives)"
+  verified_counts: {records: {train: 600}, AMD: 150, DR: 150, Glaucoma: 150, Normal: 150, corner_blackout_images: 600, corner_blackout_text_images: 399}   # adapters.check 2026-11-30
+  cross_entry_check: "done 2026-11-30 (scratch analysis): every FIVES photograph (as yielded, black corner) and every
+    PALM training photograph, cropped to the bounding box of its lit pixels and long-hashed, against the 12,799 compact
+    images of ddr_grading, ddr_lesions, deepdrid_overall_quality (all regular DeepDRiD images), deepdrid_uwf_dr_grading,
+    idrid_dr_grading, idrid_segmentation, paraguay_dr_fundus and rfmid_v2 (train and holdout). Closest FIVES pairs:
+    normalized distance 0.131-0.158 (DDR images taken with the same camera model: notch at the upper right), all checked
+    by eye: different retinas (vessel trees and discs differ); one DDR holdout image (007-3928-200) is the nearest
+    neighbour of seven different FIVES photographs, a look-alike attractor. FIVES and PALM have no holdout (holdout_frac
+    0), so a copy could only matter against another entry's holdout; none was found."
+  root: "FIVES A Fundus Image Dataset for AI-based Vessel Segmentation/train"   # <raw>/fives/<root>/, written by data_engine.download --local after the member review (top folder of the RAR)
+  images_dir: "Original"
+  masks_dir: "Ground truth"          # lower-case t in the release (the descriptor writes Ground Truth)
+  expected_counts: {"AMD": 150, "DR": 150, "Glaucoma": 150, "Normal": 150}   # train/Original per class (member list 2026-11-30); any other count raises
+  label_values: {"A": "AMD", "D": "DR", "G": "Glaucoma", "N": "Normal"}   # file-name letter -> native; any other name raises
+  corner_blackout:                   # the top-left region outside the circular field of view is set to 0 on EVERY yielded photograph, text or not (overlays; the DeepDRiD coordinator decision of 2026-10-24 applied to the same defect); required by the adapter
+    frames:                          # '<width>x<height>': [cx, cy, r] in pixels (x = column, y = row, pixel centres at integer coordinates); one circle that contains every training image's field of view (overlays)
+      "2048x2048": [1021.5, 1030.8, 1047]
+    margin_px: 8                     # region = pixels with x < cx, y < cy and distance from (cx, cy) > r + margin_px
+    guard_band_px: 64                # more than guard_max_px lit pixels (max channel > 10) in the first guard_band_px of the region raises (field of view not where the table says)
+    guard_max_px: 20
+    jpeg_quality: 95                 # derived copy: <raw>/_derived/corner_blackout/<key>/<relpath with suffix .jpg>, JPEG 4:4:4, written once and reused while its JPEG comment matches
+  overlays: "Burned-in text, measured 2026-11-30 on all 600 training photographs (deepdrid blackout_corner counts with the
+    geometry above): 399 show a white Chinese character in the top-left corner, cut off at the left frame edge (probably
+    the end of a patient's name: a quasi-identifier), inside x 0-50 / y 16-96 and at least 300 px outside the circle. Its
+    presence follows the label: AMD 147 of 150, DR 120 of 150, glaucoma 127 of 150, normal 5 of 150, so it is a label
+    shortcut as well. No other corner holds text: after the black-out no near-white pixel (min RGB > 170) remains outside
+    the field of view anywhere in the frame (the camera's notch at the upper right of the disc stays). GEOMETRY: least-
+    squares circle fits of the field-of-view rim (well-exposed images) give centre (1021, 1034) and radius 1004-1010 px for
+    AMD, DR and glaucoma, but centre (1036, 1030) and radius 1018-1021 px for the normal images: the normal photographs have
+    a slightly larger, shifted field of view (another acquisition setting), a residual cue that the black-out does not
+    remove (as DeepDRiD's frame-size cue). The circle [1021.5, 1030.8, 1047] grown by 8 px contains every field of view:
+    no lit pixel in the 64-px guard band of any of the 600 images, and the only lit pixels in the region are the text
+    (lit-pixel images = text images = 399). COORDINATOR DECISION NEEDED (open question to the user): the DeepDRiD treatment
+    was applied as the established precedent; the raw files stay untouched."
+  holdout_frac: 0
+  holdout_namespace: null
+size_gb: 1.765
+notes: "800 macula-centred 2048 x 2048 colour fundus photographs (Topcon TRC-NW8, 50 degrees, pupils dilated) of 573
+  Chinese patients aged 4-83, 200 per diagnosis (AMD, DR, glaucoma, normal), collected 2016-2021 at SHAZU; about 5% of the
+  images were kept on purpose with poor readability (descriptor, Methods). Exclusion criteria removed patients with several
+  diseases, uncertain diagnoses or media opacity. The diagnosis is the patient's clinical diagnosis, not a reading of the
+  photograph alone: glaucoma images are diagnosed from IOP, visual fields and OCT as well. Not registered: the three binary
+  image-quality scores of Quality Assessment.xlsx (illumination and colour distortion, blur, low contrast), which came from
+  an automatic algorithm corrected by retinal specialists, and whose workbook also holds the test images' rows: the
+  workbook is never extracted (fetch_config fives.extract.exclude). Burned-in corner text (a Chinese character cut off at
+  the frame edge, probably a name fragment) on 399 of the 600 training photographs, almost only in the disease classes,
+  is blacked out on every photograph (adapter_args.overlays, corner_blackout); the normal photographs keep a slightly
+  larger, shifted field of view (another acquisition setting), a residual class cue. MMBU-source evidence: public since 2022-05-01, before
+  the MMBU cutoff of 2026-06-04, and listed by Med-MAT (candidates.csv); not named in the MMBU paper; hence possible_source.
+  Hash-dedup against the reference sets before use (docs/compliance.md section 4)."
