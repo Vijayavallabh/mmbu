@@ -105,10 +105,11 @@ license:
     dataset: SARS-COV-2 Ct-Scan Dataset, Kaggle (2020), https://www.kaggle.com/datasets/plameneduardo/sarscov2-ctscan-dataset
     (CC BY-NC-SA 4.0)"
   generator: null                    # human labels: each patient's SARS-CoV-2 status as recorded by the hospital (no model-generated text)
-  needs_human: "Re-approval needed (2026-12-01): the row is pending because two download refs were added, the authors'
-    split lists on raw.githubusercontent.com (a new host); the licence terms are unchanged (tier B, CC BY-NC-SA 4.0,
-    nc_hidden_only). The 2026-11-30 stamp had been written by the builder's own script, not by a person with
-    tools/stamp_ledger_rows.py. Until a person stamps the row nothing is downloaded or compacted (run order: notes). The
+  needs_human: "Approval (2026-12-01): the user stamped the row with tools/stamp_ledger_rows.py (batch 2026-12-01b) after
+    the authors' split lists were added as download refs (raw.githubusercontent.com); the licence terms are unchanged
+    (tier B, CC BY-NC-SA 4.0, nc_hidden_only). Run that day: download, the reference set sars_cov2_ct_test (496 test-list
+    images hashed, then deleted), compact and verify; the training_hold is lifted (171 training records in 108 groups near
+    test images dropped). The
     cache of 2026-11-30 (2,479 records, 495 of them official test images), which no longer matched the adapter
     configuration and was never read after the split was found, was deleted on 2026-12-01
     (/home/prachh/work/mmbu/logs/sars_cov2_ct_stale_cache_deleted_2026-12-01.json). (1) ShareAlike: as for the other
