@@ -1,6 +1,7 @@
 """Lizard (CoNIC patch-level release) adapter: the split recipe re-implementation, window and count rules, the name-only
 patch decisions (cohort switches, official test images, PanNuke provenance), records end to end on a synthetic release,
-the guards, and the registry entry / fetch_config / provenance list as committed."""
+the guards, the reference dedup and source-risk tag through build_shards, and the registry entry / ledger row /
+fetch_config / provenance list as committed."""
 import copy
 import hashlib
 import json
@@ -164,9 +165,10 @@ def _entry(lists: Path, names: list[str], **over) -> dict:
          "pannuke_provenance_sha256": hashlib.sha256(blob).hexdigest(), "pannuke_keep_verdicts": ["fold1_train_only"],
          "group_links": [link],
          "min_area": 10, "count_max": 10, "count_min_frac": 0.5, "holdout_frac": 0,
-         "source_risk_overrides": {"glas_*": "confirmed_source"}}
+         "source_risk_overrides": {"glas_*": "confirmed_source", "dpath_*": "confirmed_source"}}
     a.update(over)
     return {"id": "lizard", "adapter": "custom", "adapter_args": a, "source": {"download_group": "lizard"},
+            "mmbu_source_risk": "confirmed_source",
             "split": {"official": {"train": "x", "val": "y"}, "use": ["train", "val"]},
             "labels": [{"native": n} for n in NATIVES]}
 
@@ -194,8 +196,8 @@ def test_records_end_to_end(tmp_path, lists):
     assert all(r["official_split"] == split[r["source_image"]] for r in recs)
     link = e["adapter_args"]["group_links"][0]
     assert len(link) == 2 and {r["group"] for r in recs if r["source_image"] in link} == {min(link)}
-    assert all(r.get("mmbu_source_risk") == "confirmed_source" for r in recs if r["cohort"] == "glas")
-    assert not any("mmbu_source_risk" in r for r in recs if r["cohort"] != "glas")
+    assert all(r.get("mmbu_source_risk") == "confirmed_source" for r in recs if r["cohort"] in ("glas", "dpath"))
+    assert not any("mmbu_source_risk" in r for r in recs if r["cohort"] not in ("glas", "dpath"))   # pannuke_1: no glob
     kinds = Counter(r["record_kind"] for r in recs)
     assert kinds["mask"] == len(want) and kinds["count"] > 0 and kinds["boxes"] > 0
     for r in recs:
@@ -231,7 +233,7 @@ def test_official_test_cohort_is_skipped_unread(tmp_path, lists):
 
 
 @pytest.mark.parametrize("breakage", ["sha", "holdout", "verdict", "cohorts", "class_map", "split_pin", "release_check",
-                                      "exclude_source", "max_count", "provenance_cover"])
+                                      "exclude_source", "max_count", "provenance_cover", "risk_override"])
 def test_guards(tmp_path, lists, breakage):
     raw, names, _ = _release(tmp_path)
     e = _entry(lists, names)
@@ -256,6 +258,8 @@ def test_guards(tmp_path, lists, breakage):
         a["box_windows"] = {"max_count": 12}
     elif breakage == "provenance_cover":
         a["pannuke_cohorts"] = ["pannuke"]
+    elif breakage == "risk_override":            # a record-level tag the shard samples would never carry
+        a["source_risk_overrides"] = {"dpath_*": "nc_hidden_only"}
     with pytest.raises(AdapterError):
         list(iter_dataset(e, raw, tmp_path / "w", Counter(), source="raw"))
 
@@ -281,6 +285,40 @@ def test_mixed_class_instance_raises():
         m.instances(inst, cls)
 
 
+def test_reference_dedup_drops_whole_regions_and_samples_carry_the_risk_tag(tmp_path, lists, monkeypatch):
+    """Nothing bypasses the reference dedup (docs/compliance.md section 4): the committed entry runs the standard check
+    (no dedup / candidate_variants key, role train), build_shards hashes every record image, and a hit on ONE box window
+    drops every record of its source region (mask patch, count crop, windows). Every shard sample and the manifest carry
+    the entry's mmbu_source_risk, confirmed_source (benchmark source: registry notes, finding 4)."""
+    from data_engine.build_shards import MixConfig, build_dataset
+    from data_engine.decontam.hashing import hash_image
+    from data_engine.decontam.index import Deduper, RefIndex, candidate_variants
+    from data_engine.harness_view import ViewConfig
+    monkeypatch.setenv("MMBU_COMPACT_ROOT", str(tmp_path / "compact"))          # never the real cache
+    real = yaml.safe_load((REPO / "data_engine/registry/datasets/lizard.yaml").read_text())
+    assert candidate_variants(real) is None and real.get("role", "train") == "train"
+    raw, names, _ = _release(tmp_path)
+    e = copy.deepcopy(real)
+    e["adapter_args"] = {**_entry(lists, names)["adapter_args"],
+                         "source_risk_overrides": dict(real["adapter_args"]["source_risk_overrides"])}
+    recs = [r for r in iter_dataset(e, raw, tmp_path / "w0", Counter(), source="raw") if r["official_split"] == "train"]
+    assert recs and all(r["mmbu_source_risk"] == real["mmbu_source_risk"] == "confirmed_source" for r in recs)
+    hit = next(r for r in recs if r["record_kind"] == "boxes" and r["cohort"] == "dpath")
+    region = [r for r in recs if r["group"] == hit["group"]]
+    assert {r["record_kind"] for r in region} >= {"mask", "boxes"} and len({r["image"] for r in region}) > 1
+    with Image.open(hit["image"]) as im:
+        index = RefIndex.from_rows([("bench", "r0", v, p, d, lh) for v, p, d, lh in hash_image(im, reference=True)])
+    cfg = MixConfig(per_class={"grounded_mask": 20, "detection": 20, "grounded_box": 20, "counting": 20}, workers=1)
+    man = build_dataset(e, raw, tmp_path / "out", cfg, Deduper(index), ViewConfig(), reference_sets=["bench"])
+    rows = [json.loads(line) for p in sorted((tmp_path / "out" / "shards" / "lizard").glob("part-*.jsonl"))
+            for line in p.read_text().splitlines()]
+    assert man["records_adapted_train"] == len(recs) and man["records_after_dedup"] == len(recs) - len(region)
+    assert man["dedup"]["groups_dropped"] == 1 and man["mmbu_source_risk"] == "confirmed_source"
+    groups = {r["source"]["group"] for r in rows}
+    assert rows and hit["group"] not in groups and len(groups) > 1
+    assert all(r["mmbu_source_risk"] == "confirmed_source" for r in rows)
+
+
 # ---- the committed registry entry, provenance list and fetch config ---------------------------------------------
 def test_registry_entry_agrees_with_the_module():
     e = yaml.safe_load((REPO / "data_engine/registry/datasets/lizard.yaml").read_text())
@@ -292,7 +330,11 @@ def test_registry_entry_agrees_with_the_module():
     assert "glas_39" in a["exclude_sources"] and a["holdout_frac"] == 0 and a["pannuke_keep_verdicts"] == ["fold1_train_only"]
     assert a["box_windows"]["max_count"] <= 10 and a["count_max"] <= 10 and a["min_area"] >= 1
     assert a["release_check"]["sources"] == REAL_SOURCES and sum(a["release_check"]["patches_per_cohort"].values()) == 4981
-    assert a["source_risk_overrides"] == {"glas_*": "confirmed_source"} and e["mmbu_source_risk"] == "nc_hidden_only"
+    # every cohort is a never-train benchmark source (notes, finding 4): the entry and every record are confirmed_source
+    assert e["mmbu_source_risk"] == "confirmed_source"
+    assert a["source_risk_overrides"] == {f"{c}_*": "confirmed_source" for c in m.KNOWN_COHORTS}
+    nh = e["license"]["needs_human"]
+    assert all(s in nh for s in ("GMAI-MMBench", "OmniMedVQA", "CHOOSE BEFORE STAMPING", "training_hold"))
     assert a["group_links"] == [["glas_10", "glas_53"]]
     assert not str(a["status"]).startswith(("PENDING", "PROPOSED"))
     manual = [d for d in e["source"]["download"] if d["method"] == "manual"]
@@ -304,18 +346,21 @@ def test_registry_entry_agrees_with_the_module():
 
 
 def test_ledger_row_tracks_the_registry_entry():
-    """The two manual refs (route change of 2026-11-30) changed terms_hash, so the row was regenerated as pending on
-    2026-12-01 (approval stamps are a human step); it must match the YAML whether or not the user has stamped it since,
-    and an approval can only be a new one (never the 2026-10-04 stamp carried over to the new terms)."""
-    from data_engine.registry.ledger import load_ledger, terms_hash
+    """The row is generated from the YAML and decided only by a human (pending until the user stamps it with
+    tools/stamp_ledger_rows.py): every generated column (licence fields, terms_hash, mmbu_source_risk, needs_human, ...)
+    must equal the YAML's whatever the decision columns say; no stamp date or author is pinned here."""
+    from data_engine.registry.ledger import load_ledger, row_for
     e = yaml.safe_load((REPO / "data_engine/registry/datasets/lizard.yaml").read_text())
-    row = load_ledger()["lizard"]
-    assert row["terms_hash"] == terms_hash(e) and row["tier"] == "B" and row["license_terms"].startswith("CC BY-NC-SA 4.0")
-    assert "2026-12-01 (workflow build:lizard, resumed): regenerated as PENDING" in row["notes"]
+    row, want = load_ledger()["lizard"], row_for(e)
+    generated = [c for c in want if c not in ("status", "approved_by", "approved_date", "notes")]
+    assert {c: row[c] for c in generated} == {c: str(want[c]) for c in generated}
+    assert row["tier"] == "B" and row["license_terms"].startswith("CC BY-NC-SA 4.0") and row["commercial_ok"] == "False"
+    assert row["mmbu_source_risk"] == "confirmed_source"
+    assert row["status"] in ("pending", "approved")
     if row["status"] == "pending":
         assert row["approved_by"] == "" and row["approved_date"] == ""
     else:
-        assert row["status"] == "approved" and row["approved_by"] and row["approved_date"] >= "2026-12-01"
+        assert row["approved_by"] and row["approved_date"]
 
 
 def test_pannuke_provenance_list_is_consistent():

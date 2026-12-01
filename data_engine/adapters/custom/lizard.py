@@ -53,8 +53,11 @@ Group = the source region ('dpath_12'), or the smallest name among regions joine
 that share pixels: an exact 32 x 32 block search over all 238 regions found one pair, glas_10 / glas_53). holdout_frac 0
 (overlap-prone set: edge patches overlap, cohorts share slides and PanNuke visual fields; holdout policy), so split is
 'train' everywhere and Lizard yields no MSV-ID items.
-mmbu_source_risk: records of sources matching adapter_args.source_risk_overrides globs carry the field (glas_*:
-confirmed_source, a Micro-Bench source); the standard reference dedup applies at shard build.
+mmbu_source_risk: records of sources matching adapter_args.source_risk_overrides globs carry the field (every cohort:
+confirmed_source, each one a source of a never-train benchmark, registry notes finding 4). Shard samples carry the
+ENTRY-level mmbu_source_risk (data_engine/tasks/build.py), so an override that differs from it is refused: it would
+never reach the samples. The standard reference dedup applies at shard build to every record image (no dedup key, no
+exemption); records of one region share its group, so a hit drops the whole region.
 """
 from __future__ import annotations
 
@@ -408,7 +411,13 @@ def _check_args(ctx: Context) -> dict:
         raise AdapterError("box_windows.max_count must be 1..10 (K = 10, docs/compliance.md section 7)")
     if not 1 <= int(a.get("count_max", 10)) <= 10:
         raise AdapterError("count_max must be 1..10")
-    return {"class_map": class_map, "cohorts": cohorts, "keep_verdicts": keep_verdicts, "box": box}
+    risk = dict(a.get("source_risk_overrides") or {})
+    differ = {pat: v for pat, v in risk.items() if v != ctx.entry.get("mmbu_source_risk")}
+    if differ:
+        raise AdapterError(f"source_risk_overrides {differ} differ from the entry's mmbu_source_risk "
+                           f"{ctx.entry.get('mmbu_source_risk')!r}: shard samples carry the entry-level value "
+                           "(data_engine/tasks/build.py), so a different record-level value would never reach them")
+    return {"class_map": class_map, "cohorts": cohorts, "keep_verdicts": keep_verdicts, "box": box, "risk": risk}
 
 
 def link_groups(sources: set[str], links: list[list[str]]) -> dict[str, str]:
@@ -476,7 +485,7 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     for s, g in group_of.items():
         if split_of[s] != split_of[g]:
             raise AdapterError(f"linked regions {s} and {g} fall in different official splits")
-    risk = dict(a.get("source_risk_overrides") or {})
+    risk = cfg["risk"]
     images = labels = None
     for i, name in enumerate(names):
         cohort = cohort_of(name)
