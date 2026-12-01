@@ -137,15 +137,16 @@ metadata:
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/aptos2019.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-11-30; DOWNLOAD PAUSED by the Kaggle request limit (2026-12-01 07:04): 2,447 of 3,662 training
+  status: "REGISTERED 2026-11-30; DOWNLOAD PAUSED by the Kaggle request limit (2026-12-01 07:22): 2,462 of 3,662 training
     PNGs and train.csv on disk, every file with its sha256 in _files.json; data_engine.download aptos2019 resumes with the
-    1,215 missing files only. Download requests made with the team account (one per file, file times on disk): 2026-11-30
-    07:06-07:09 516, 10:57-11:11 568, 16:14-16:26 599; 2026-12-01 04:52-05:04 599 (then HTTP 429 for 30 minutes while
-    requests kept coming), 06:26-06:43 ~150 (then 429 again after about 2,430 requests in 24 hours), 06:58-07:00 16. So
-    the endpoint limits bursts (~600) and, apparently, the rolling 24-hour total; requests of 2026-11-30 age out from
-    07:06, 10:57 and 16:14 on 2026-12-01. Resume after 2026-12-01 ~16:30 in a long-lived session (repeat the command when
-    the raw staging budget or the request limit defers it); fetch_config paces it (7 s, block_pause 900 s). Adapter,
-    counts and groups follow the complete download"
+    1,200 missing files only. Download requests of the team account (one per file; file times on disk): 2026-11-30
+    07:06-07:09 516, 10:57-11:11 568, 16:14-16:26 599 (each after hours without requests); 2026-12-01 04:52-05:04 599, then
+    HTTP 429; after 56 quiet minutes 06:26-06:43 ~150, then 429; after 15 quiet minutes 06:58-07:00 16; after 12 quiet
+    minutes 07:16-07:18 15. So the competition download endpoint allows a burst of about 550-600 after some hours without
+    requests and then only about 1-3 per minute (the 28 listing calls of each run seem to count too). Resume with one run
+    after 4-5 hours without requests (about 550-600 files per run, so two or three runs), or one long run at about 25 s
+    per request (min_interval; about 9 hours), repeating the command when the raw staging budget or the limit defers it.
+    Adapter, counts and groups follow the complete download"
   root: "_fetch/kaggle/aptos2019-blindness-detection"   # written by fetchers.kaggle_competition_fetch: train.csv + train_images/
   label_codes: {"0": "No DR", "1": "Mild", "2": "Moderate", "3": "Severe", "4": "Proliferative DR"}
   expected_counts: {"0": 1805, "1": 370, "2": 999, "3": 193, "4": 295}   # train.csv rows per code (3,662; read 2026-11-30)
