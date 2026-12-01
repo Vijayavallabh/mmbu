@@ -2596,3 +2596,15 @@ aptos2019:
       # the account's limit is about 550-600 requests per window of up to ~10 minutes. 1.2 s stays below it (~500 per 10
       # minutes); the pacer doubles the spacing once per further 429 event
       min_interval: 1.2
+rimone_dl:
+  # RIM-ONE DL (registry rimone_dl; ledger row PENDING the user's stamp, registration final 2026-12-01: data_engine.download
+  # refuses until the row is approved). RIM-ONE_DL_images.zip (Drive file 1teYi_smpLiNZNJcTWdxXgKKLW2fkUQr4) packs both
+  # official partitions (random and by hospital), each with a training and a test set. range_members: only the include_from
+  # members are requested by HTTP range requests on drive.usercontent.google.com (fetchers.gdrive_zip_members ->
+  # remote_zip_members); the list (fetch_lists/rimone_dl_members.py, built from the zip's central directory after the stamp)
+  # holds one copy of each image that is in the TRAINING sets of BOTH partitions, so no byte of a test-set member is
+  # transferred and the zip is never stored. Build the list before the download (the download needs it).
+  gdrive:
+    range_members: true
+    include_from: "fetch_lists/rimone_dl_members.json"
+    range_workers: 2
