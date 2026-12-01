@@ -89,7 +89,7 @@ license:
     doi:10.1038/s41597-024-03193-4; data: Cataract-1K, Synapse (2024), doi:10.7303/syn52540135, licensed under CC BY 4.0
     (https://creativecommons.org/licenses/by/4.0/); masks redrawn from the authors' polygons and frames resized by us"
   generator: null                    # polygons drawn by annotators in Supervisely (descriptor); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
+  needs_human: "(0) STAMPED by the user on 2026-12-01 (docs/ledger_decisions/2026-12-01c.json, 08a9571); built and verified the same day; the note before the stamp: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
     hashed by --local, cached or sharded. Decisions recorded for that stamp: (1) Licence: CC BY 4.0, tier A (evidence; the
     wiki link's by-nc remnant is quoted there). (2) Label: the files' class 'Cornea' is registered with target 'iris'. Its
     polygon traces the limbus and contains the pupil; the authors' own mask code paints 'Cornea', then 'Pupil', 'Lens' and the

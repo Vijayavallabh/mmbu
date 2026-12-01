@@ -73,7 +73,7 @@ license:
     doi:10.1038/s41597-024-03193-4; data: Cataract-1K, Synapse (2024), doi:10.7303/syn52540135, licensed under CC BY 4.0
     (https://creativecommons.org/licenses/by/4.0/); frames extracted from the videos by us"
   generator: null                    # phase boundaries annotated per frame by the authors (descriptor); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
+  needs_human: "(0) STAMPED by the user on 2026-12-01 (docs/ledger_decisions/2026-12-01c.json, 08a9571); built and verified the same day; the note before the stamp: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
     decoded, cached or sharded. Decisions recorded for that stamp: (1) Licence: CC BY 4.0, tier A (as cataract1k_seg). (2)
     Labels: the twelve action phases as named in the tables (typo and underscores cleaned: 'Capsule Pulishing', 'Viscoelastic_Suction',
     'Anterior_Chamber Flushing'); the idle time between phases is not a class and is never sampled. The descriptor merged
