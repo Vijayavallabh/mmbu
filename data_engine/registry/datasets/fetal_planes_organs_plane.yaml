@@ -12,6 +12,11 @@
 # Primary sources: the Zenodo record JSON cached on 2026-11-27 before zenodo.org started refusing this server (files, bytes,
 # md5, licence, description), DataCite https://api.datacite.org/dois/10.5281/zenodo.14093338 (rights, read live 2026-11-30) and
 # the two articles above (Europe PMC full texts). Layout and label strings are verified on the placed archives.
+# Built 2026-12-01 (builder fpo_plane) under the user decisions of 2026-12-01 (docs/manual_downloads_round4_2026-11-30.md
+# section F): plane labels only. fetal_planes_organs_structures is on a training_hold and is never built, and its organ
+# annotations are never labels of this entry: they are not even extracted (fetch_config fetal_planes_organs). The 20 zips were
+# placed from the user's HF dataset repo jvv7/mmbu-user at revision ec892f9f (bytes and md5 equal to the cached record JSON);
+# adapter data_engine/adapters/custom/fetal_planes_organs.py (layout, duplicates, groups and Doppler frames in its docstring).
 id: fetal_planes_organs_plane
 name: "Fetal planes and organs (Belciug 2024, Craiova) - fetal morphology view plane"
 version: "Zenodo record 14093338 (doi:10.5281/zenodo.14093338, concept doi:10.5281/zenodo.14093337, published 2024-11-12; the
@@ -196,50 +201,122 @@ license:
 split:
   official: none
   use: [train]
-  group_key: patient_id
+  group_key: near_duplicate_cluster
   notes: "No official split: the record defines none (the BMC article held out the images of one patient for testing in its
-    own experiments). Patient identifiers, if the files carry any, decide the groups at build; without them the set is
-    overlap-prone (frames of one examination in several planes) and gets holdout_frac 0 (holdout policy of 2026-11-29)."
+    own experiments). The files carry no patient, examination or video id (checked 2026-12-01: names are '<plane>_<n>.jpg',
+    some with a Label Studio upload prefix or a '(1)' suffix, numbered per plane), so groups are near-duplicate clusters
+    (adapter_args.group_rule). The set is overlap-prone (frames of one examination in several planes), so holdout_frac is 0
+    (holdout policy of 2026-11-29): every record trains and the entry gives no MSV-ID items."
 tasks:
-  - {type: ungrounded_classification, label_source: "the view plane of the zip / folder that holds the image (the sonographers sorted the frames by view plane, PARADISE protocol: 'The sonographer will select the best frames and place them into the dedicated folder'), verified at build"}
+  - {type: ungrounded_classification, label_source: "the archive (zip) that holds the image: each of the record's 20 zips holds the frames of one view plane, named in the zip name and repeated in every file name (adapter_args.archives; the sonographers sorted the frames by view plane, PARADISE protocol: 'The sonographer will select the best frames and place them into the dedicated folder'). Verified 2026-12-01 on the placed archives; a frame stored in the zips of two planes has conflicting labels and is dropped"}
 labels:
-  - {native: "3vesselsbladder", target: "three vessels and bladder plane", renderings: ["three vessels and bladder plane"], synonyms: ["3 vessels and bladder view plane"], provenance: "zip name 3vesselsbladder_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('3 vessels plus bladder plane (591 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "abdomcirc", target: "abdominal circumference plane", renderings: ["abdominal circumference plane"], synonyms: ["fetal abdominal circumference plane"], provenance: "zip name abdomcirc_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('abdominal circumference plane (421 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "antepostkidney", target: "anteroposterior kidney plane", renderings: ["anteroposterior kidney plane"], synonyms: ["transverse kidney plane"], provenance: "zip name antepostkidney_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('anteroposterior kidney plane (373 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "bladder", target: "bladder plane", renderings: ["bladder plane"], synonyms: ["fetal bladder plane"], provenance: "zip name bladder_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('bladder plane (217 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "ecogenic", target: "echogenic bowel plane", renderings: ["echogenic bowel plane"], synonyms: ["echogenic plane"], provenance: "zip name ecogenic_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('echogenic plane (258 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "gallbladder", target: "gallbladder plane", renderings: ["gallbladder plane"], synonyms: ["fetal gallbladder plane"], provenance: "zip name gallbladder_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('gallbladder plane (332 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "longkidney", target: "longitudinal kidney plane", renderings: ["longitudinal kidney plane"], synonyms: ["sagittal kidney plane"], provenance: "zip name longkidney_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('longitudinal kidney plane (622 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "sagitalabdomcordinsr", target: "sagittal cord insertion plane", renderings: ["sagittal cord insertion plane"], synonyms: ["cord insertion sagittal plane"], provenance: "zip name sagitalabdomcordinsr_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('cord insertion sagittal plane (215 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "transabdomcordinsr", target: "transverse abdominal cord insertion plane", renderings: ["transverse abdominal cord insertion plane"], synonyms: ["transabdominal cord insertion plane"], provenance: "zip name transabdomcordinsr_* of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('transabdominal cord insertion plane (250 images)'). Native string verified on the placed archive at build (adapter_args.status)"}
-  - {native: "transcerebelos", target: "transcerebellar plane", renderings: ["transcerebellar plane"], synonyms: ["trans-cerebellar plane", "transcerebellum plane"], provenance: "zip name transcerebelos.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; Romanian file name of the fetal head plane: transcerebellar plane); not described in the BMC article. Native string verified on the placed archive at build"}
-  - {native: "transventricular", target: "transventricular plane", renderings: ["transventricular plane"], synonyms: ["trans-ventricular plane"], provenance: "zip name transventricular.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; Romanian file name of the fetal head plane: transventricular plane); not described in the BMC article. Native string verified on the placed archive at build"}
-  - {native: "translamic", target: "transthalamic plane", renderings: ["transthalamic plane"], synonyms: ["trans-thalamic plane"], provenance: "zip name translamic.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; Romanian file name of the fetal head plane: transthalamic plane); not described in the BMC article. Native string verified on the placed archive at build"}
+  - {native: "3vesselsbladder", target: "three vessels and bladder plane", renderings: ["three vessels and bladder plane"], synonyms: ["3 vessels and bladder view plane"], provenance: "zip names 3vesselsbladder_format_YOLO-20241112T072905Z-001.zip and 3vesselsbladder_segmentare.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('3 vessels plus bladder plane (591 images)'; organs 'bladder, vessels'). Verified 2026-12-01 on the placed archives: file names 3vesselsbladder_<n>.jpg, export class list bladder, vessels; every kept frame carries a colour Doppler overlay (adapter count)"}
+  - {native: "abdomcirc", target: "abdominal circumference plane", renderings: ["abdominal circumference plane"], synonyms: ["fetal abdominal circumference plane"], provenance: "zip names abdomcirc_segmentare.zip and abdomen_format_YOLO-20241112T074439Z-001.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('abdominal circumference plane (421 images)'; organs 'aorta, confluence, rib, spine, stomach'). Verified 2026-12-01 on the placed archives: both zips name their files abdomcirc_<n>.jpg and list the classes aorta, confluence, rib, spine, stomach (the 'abdomen' YOLO export is this plane)"}
+  - {native: "antepostkidney", target: "anteroposterior kidney plane", renderings: ["anteroposterior kidney plane"], synonyms: ["transverse kidney plane"], provenance: "zip names antepostkidney_Yolo.zip and antepostkidney_segmentare.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('anteroposterior kidney plane (373 images)'; organs 'basin, kidney'). Verified 2026-12-01 on the placed archives: file names antepostkidney_<n>.jpg, export class list basin, kidney"}
+  - {native: "bladder", target: "bladder plane", renderings: ["bladder plane"], synonyms: ["fetal bladder plane"], provenance: "zip names bladder_format_YOLO-20241112T075555Z-001.zip and bladder_segmentare.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('bladder plane (217 images)'; organ 'bladder'). Verified 2026-12-01 on the placed archives: file names bladder_<n>.jpg, export class list bladder"}
+  - {native: "ecogenic", target: "echogenic bowel plane", renderings: ["echogenic bowel plane"], synonyms: ["echogenic plane"], provenance: "zip names ecogenic_segmentare.zip and echogenic_format_YOLO-20241112T075749Z-001.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('echogenic plane (258 images)'; organ 'intestines'). Verified 2026-12-01 on the placed archives: file names echogenic_<n>.jpg in both zips, export class list intestine; the native keeps the segmentation zip's spelling"}
+  - {native: "gallbladder", target: "gallbladder plane", renderings: ["gallbladder plane"], synonyms: ["fetal gallbladder plane"], provenance: "zip names gallbladder_format_YOLO-20241112T075929Z-001.zip and gallbladder_segmentare.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('gallbladder plane (332 images)'; organ 'gallbladder'). Verified 2026-12-01 on the placed archives: file names gallbladder_<n>.jpg, export class list gallbladder"}
+  - {native: "longkidney", target: "longitudinal kidney plane", renderings: ["longitudinal kidney plane"], synonyms: ["sagittal kidney plane"], provenance: "zip names longkidney_format_YOLO.zip and longkidney_segmentare.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('longitudinal kidney plane (622 images)'; organ 'kidney'). Verified 2026-12-01 on the placed archives: file names longkidney_<n>.jpg, export class list kidney"}
+  - {native: "sagitalabdomcordinsr", target: "sagittal cord insertion plane", renderings: ["sagittal cord insertion plane"], synonyms: ["cord insertion sagittal plane"], provenance: "zip name sagitalabdomcordinsr_format_YOLO-2.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; the record has no segmentation zip of this plane); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('cord insertion sagittal plane (215 images)'; organs 'intestines, wall_and_cord'). Verified 2026-12-01 on the placed archive: file names sagitalabdomcordinsr_<n>.jpg, export class list intestine, wallandcord"}
+  - {native: "transabdomcordinsr", target: "transverse abdominal cord insertion plane", renderings: ["transverse abdominal cord insertion plane"], synonyms: ["transabdominal cord insertion plane"], provenance: "zip names transabdomcordinsr_segmentare.zip and transabdominocordinsr_format_YOLO-3.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338); Belciug, BMC Med Inform Decis Mak 24:102 (2024), doi:10.1186/s12911-024-02505-3, dataset section ('transabdominal cord insertion plane (250 images)'; organ 'wall_and_cord'). Verified 2026-12-01 on the placed archives: file names transabdomcordinsr_<n>.jpg and transabdominocordinsr_<n>.jpg in both zips, export class list wallandcord"}
+  - {native: "transcerebelos", target: "transcerebellar plane", renderings: ["transcerebellar plane"], synonyms: ["trans-cerebellar plane", "transcerebellum plane"], provenance: "zip name transcerebelos.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; Romanian file name of the fetal head plane: transcerebellar plane); not described in the BMC article. Verified 2026-12-01 on the placed archive: file names transcereb_<n>.jpg, class list CB, CM, CSP, Fornix, Sept, Th (cerebellum and cisterna magna: the transcerebellar plane's structures)"}
+  - {native: "transventricular", target: "transventricular plane", renderings: ["transventricular plane"], synonyms: ["trans-ventricular plane"], provenance: "zip name transventricular.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; Romanian file name of the fetal head plane: transventricular plane); not described in the BMC article. Verified 2026-12-01 on the placed archive: file names trasventricular_<n>.jpg, class list Anteriorhorn, CSP, Posteriorhorn, Sept (the lateral ventricle horns: the transventricular plane's structures)"}
+  - {native: "translamic", target: "transthalamic plane", renderings: ["transthalamic plane"], synonyms: ["trans-thalamic plane"], provenance: "zip name translamic.zip of Zenodo 14093338 (doi:10.5281/zenodo.14093338; Romanian file name of the fetal head plane: transthalamic plane); not described in the BMC article. Verified 2026-12-01 on the placed archive: file names transtalamic_<n>.jpg, class list Calvaria, CSP, Fornix, Sylvian, Th (thalami: the transthalamic plane's structures)"}
 question:
   options_name: "fetal morphology scan view plane"
-  context: "A two-dimensional grayscale ultrasound image from a second-trimester fetal morphology scan"
+  context: "A two-dimensional ultrasound image from a second-trimester fetal morphology scan"   # no 'grayscale': 1,051 records carry colour Doppler (submodality_note)
 metadata:
   medical_domain: [obstetrics & gynecology]
   modality: ultrasound
-  submodality: b-mode
-  submodality_note: null
+  submodality: null                  # mixed b-mode / colour Doppler entry: set per plane below (submodality_note)
+  submodality_note: "Mixed within the entry, so no entry-wide value (question templates then name the modality,
+    'ultrasound'). 1,051 of the 3,578 records show a colour Doppler overlay (counted 2026-12-01 by the adapter,
+    adapter_args.doppler_min_pixels): every kept three vessels and bladder plane frame (665), 212 of 249 gallbladder, 75 of 265
+    transverse abdominal cord insertion, 60 of 315 abdominal circumference, 29 of 191 sagittal cord insertion and 10 of 217
+    echogenic bowel plane frames; no frame of the two kidney planes, the bladder plane or the three head planes.
+    per_class_overrides: 'color doppler' for the three vessels and bladder plane, 'b-mode' for the six planes without a
+    Doppler frame, and no value for the five mixed planes (no supervision rather than a wrong value for part of a class;
+    vocabulary from data_engine/registry/taxonomy.yaml). Every record also carries its own metadata_overrides submodality
+    ('color doppler' or 'b-mode'), and the Doppler ones context_override adapter_args.doppler_context, for consumers that
+    honour per-record overrides."
   specimen: homo sapiens
   body_part: fetus
   stain: null
-  per_class_overrides: {}
+  per_class_overrides:               # submodality per plane (submodality_note); the five mixed planes have none
+    "3vesselsbladder": {submodality: "color doppler"}
+    antepostkidney: {submodality: b-mode}
+    bladder: {submodality: b-mode}
+    longkidney: {submodality: b-mode}
+    transcerebelos: {submodality: b-mode}
+    translamic: {submodality: b-mode}
+    transventricular: {submodality: b-mode}
   provenance: "BMC Med Inform Decis Mak 24:102 (2024), PMC11027391, dataset section: 'a prospective cohort study implemented in
     a maternity hospital in Romania, University Emergency County Hospital of Craiova', second trimester morphology scan,
     'Logic e (GE Healthcare, China US machines with 2-5-MHz, 4-8-MHz, and 5-9 MHz curvilinear transducers) and Voluson 730 Pro
     (GE Medical Systems, Zipf, Austria)', 'All data was processed and artefacts and text were removed ... using CV2 and
-    Keras-OCR' (inpainted); PARADISE protocol (BMJ Open 2024, PMC10875539): weeks 18-22. 2D grayscale ultrasound = b-mode;
-    vocabulary from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+    Keras-OCR' (inpainted); PARADISE protocol (BMJ Open 2024, PMC10875539): weeks 18-22. 2D ultrasound, b-mode with a colour
+    Doppler overlay on some planes' frames (counted on the placed images 2026-12-01; submodality_note); vocabulary from
+    data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
 adapter_args:
-  status: "PENDING: registered 2026-11-30 before placement; layout, plane strings and groups are read from the placed archives
-    and filled in here before the adapter runs"
+  status: "WRITTEN 2026-12-01 (data_engine/adapters/custom/fetal_planes_organs.py; layout verified on the 6,739 extracted
+    images of the 20 zips). 3,578 records of 12 planes in 3,412 near-duplicate groups, all train (holdout_frac 0), after
+    dropping 2,750 byte copies, 388 near-exact copies and 23 images stored in the zips of two planes"
+  verified_counts: {records: {train: 3578, holdout: 0}, groups: 3412, largest_group: 6, images: 6739, distinct_md5: 3989, skipped: {byte_copy: 2750, near_exact_copy: 388, conflicting_plane_copy: 23}, per_plane: {"3vesselsbladder": 665, abdomcirc: 315, antepostkidney: 327, bladder: 208, ecogenic: 217, gallbladder: 249, longkidney: 567, sagitalabdomcordinsr: 191, transabdomcordinsr: 265, transcerebelos: 97, translamic: 229, transventricular: 248}, color_doppler: 1051}   # adapters.check / compact 2026-12-01
+  archives:                          # archive stem (fetch_config into_stem) -> plane (native), export kind, image count, file-name prefixes; any other folder, name or count raises
+    "3vesselsbladder_format_YOLO-20241112T072905Z-001": {plane: "3vesselsbladder", kind: yolo, images: 759, prefixes: ["3vesselsbladder"]}
+    "3vesselsbladder_segmentare": {plane: "3vesselsbladder", kind: segmentare, images: 635, prefixes: ["3vesselsbladder"]}
+    "abdomcirc_segmentare": {plane: abdomcirc, kind: segmentare, images: 307, prefixes: [abdomcirc]}
+    "abdomen_format_YOLO-20241112T074439Z-001": {plane: abdomcirc, kind: yolo, images: 379, prefixes: [abdomcirc]}
+    "antepostkidney_segmentare": {plane: antepostkidney, kind: segmentare, images: 342, prefixes: [antepostkidney]}
+    "antepostkidney_Yolo": {plane: antepostkidney, kind: yolo, images: 374, prefixes: [antepostkidney]}
+    "bladder_format_YOLO-20241112T075555Z-001": {plane: bladder, kind: yolo, images: 218, prefixes: [bladder]}
+    "bladder_segmentare": {plane: bladder, kind: segmentare, images: 186, prefixes: [bladder]}
+    "echogenic_format_YOLO-20241112T075749Z-001": {plane: ecogenic, kind: yolo, images: 258, prefixes: [echogenic]}
+    "ecogenic_segmentare": {plane: ecogenic, kind: segmentare, images: 224, prefixes: [echogenic]}
+    "gallbladder_format_YOLO-20241112T075929Z-001": {plane: gallbladder, kind: yolo, images: 325, prefixes: [gallbladder]}
+    "gallbladder_segmentare": {plane: gallbladder, kind: segmentare, images: 241, prefixes: [gallbladder]}
+    "longkidney_format_YOLO": {plane: longkidney, kind: yolo, images: 623, prefixes: [longkidney]}
+    "longkidney_segmentare": {plane: longkidney, kind: segmentare, images: 480, prefixes: [longkidney]}
+    "sagitalabdomcordinsr_format_YOLO-2": {plane: sagitalabdomcordinsr, kind: yolo, images: 216, prefixes: [sagitalabdomcordinsr]}
+    "transabdomcordinsr_segmentare": {plane: transabdomcordinsr, kind: segmentare, images: 251, prefixes: [transabdomcordinsr, transabdominocordinsr]}
+    "transabdominocordinsr_format_YOLO-3": {plane: transabdomcordinsr, kind: yolo, images: 287, prefixes: [transabdomcordinsr, transabdominocordinsr]}
+    "transcerebelos": {plane: transcerebelos, kind: brain, images: 100, prefixes: [transcereb]}
+    "translamic": {plane: translamic, kind: brain, images: 255, prefixes: [transtalamic]}
+    "transventricular": {plane: transventricular, kind: brain, images: 279, prefixes: [trasventricular]}
+  copy_max_dist: 0.05                # long-hash distance of near-exact copies (one frame stored twice); calibrated 2026-12-01 (adapter docstring)
+  group_max_dist: 0.30               # long-hash distance of same-examination frames (groups); calibrated 2026-12-01 (adapter docstring)
+  group_rule: "near-duplicate clusters: union-find over long-hash pairs <= group_max_dist among the distinct images (across
+    planes too: frames of one examination), named by the smallest kept relpath; the release names no patient, examination
+    or video"
+  doppler_min_pixels: 100            # strongly saturated pixels marking a colour Doppler frame (B-mode 0-13, Doppler >= 396)
+  doppler_context: "A two-dimensional color Doppler ultrasound image from a second-trimester fetal morphology scan"
+  holdout_frac: 0                    # holdout policy of 2026-11-29: no patient ids, overlap-prone; every record trains, no MSV-ID items
+  holdout_namespace: null            # no other registry entry holds these images (cross-entry check 2026-12-01, cross_entry_check)
+  content_checks: "done 2026-12-01 on the extracted images. (1) Plane labels: every file name repeats its zip's plane; the
+    export class lists (classes.txt / notes.json) match the BMC article's organs per plane, so each zip is the plane its name
+    says ('abdomen' = abdominal circumference). The PARADISE protocol has the sonographers place the selected frames in the
+    plane folders, and the BMC article uses the planes as its reference classes (its deep learning + clustering step is
+    scored against them); neither describes plane folders filled by a model. (2) Within the record: 6,739
+    images, 3,989 distinct by md5; the eight segmentation zips add no frame (all byte copies of the YOLO exports); 388
+    near-exact copies; 23 images in 9 copy clusters sit in two planes' zips (6 echogenic / sagittal cord insertion, 1
+    gallbladder / transverse cord insertion, 2 transthalamic / transventricular) and are dropped. (3) Text and patient
+    data: none seen on contact sheets (the authors inpainted the scanner text, BMC article); grey inpainted patches and a
+    picture-in-picture thumbnail at the bottom left remain on some frames. (4) Colour Doppler on 1,051 records
+    (metadata.submodality_note)."
+  cross_entry_check: "2026-12-01: the 3,989 distinct images (long DCT hash of the raw, sector-bbox and central-70% crops,
+    ours also in the 7 dihedral transforms) against the compact caches (train and holdout records) of fetal_planes_db_plane,
+    fetal_planes_db_brain_plane, hc18_fetal_head, fassd_fetal_abdomen, jnu_ifm_frame_category, jnu_ifm_structures,
+    african_fetal_planes, focus_fetal_heart and fetal_head_biometry (the last three cached that day): the nearest image of
+    another entry lies at 0.31 or more for every image (copies within this record: <= 0.05; same-exam frames <= 0.30), and
+    the closest pairs viewed were different heads on other scanners. No cross-entry duplicate, so nothing can straddle train
+    and holdout across entries. FETAL_PLANES_DB test images are removed at shard build by the standard reference-set dedup
+    (fpdb_test)."
 size_gb: 1.103
 notes: "Twelve view planes: the nine abdominal planes of the BMC article and three fetal head planes (zip names transcerebelos,
-  transventricular, translamic). Same images as fetal_planes_organs_structures (download group fetal_planes_organs); the
-  segmentation and YOLO exports of one plane are expected to hold the same frames (checked at build), and each image is used once. MMBU evidence: none in the MMBU
-  paper; public since 2024-11-12, hence possible_source. Hash-dedup every image against the reference sets before use
-  (docs/compliance.md section 4)."
+  transventricular, translamic). Same images as fetal_planes_organs_structures (download group fetal_planes_organs), which is
+  on a training_hold (user decision 2026-12-01: plane labels only; its organ annotations are not extracted and never label
+  this entry). The segmentation zips hold byte copies of the YOLO exports' frames, so each frame is used once (3,578
+  records; adapter_args.verified_counts). The plane counts differ from the BMC article's (an earlier version of the growing
+  study data, no longer available). MMBU evidence: none in the MMBU paper; public since 2024-11-12, hence possible_source.
+  Hash-dedup every image against the reference sets before use (docs/compliance.md section 4)."
