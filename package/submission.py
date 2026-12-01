@@ -10,11 +10,15 @@ Face repo needs the user's approval (docs/compliance.md section 10; package/hub_
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
       --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32]
+  # Track 2 (instruct base, untied lm_head, no vocabulary trimming)
+  uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc1_t2_9b \\
+      --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B>
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import struct
 from pathlib import Path
@@ -121,14 +125,82 @@ def _arch_summary(cfg: dict) -> dict:
             "merge": vc.get("spatial_merge_size")}
 
 
+BASE_COMPARE_FILES = ("chat_template.jinja", "preprocessor_config.json", "video_preprocessor_config.json",
+                      "tokenizer.json", "vocab.json", "merges.txt", "tokenizer_config.json")
+_THINK_IF = re.compile(r"\{%-?\s*if\s+enable_thinking\s+is\s+defined\s+and\s+enable_thinking\s+is\s+(true|false)\s*-?%\}"
+                       r"(.*?)\{%-?\s*else\s*-?%\}(.*?)\{%-?\s*endif\s*-?%\}", re.DOTALL)
+
+
+def _thinking_blocks(template: str) -> tuple[str, list[dict]]:
+    """The template with every `if enable_thinking is defined and enable_thinking is true|false ... else ... endif`
+    block replaced by a marker, and per block what it emits for enable_thinking true, false and not passed ("unset")."""
+    blocks = []
+
+    def repl(m):
+        a, b = m.group(2).strip(), m.group(3).strip()
+        blocks.append({"true": a, "false": b, "unset": b} if m.group(1) == "true" else
+                      {"true": b, "false": a, "unset": b})
+        return "\x00enable_thinking\x00"
+    return _THINK_IF.sub(repl, template), blocks
+
+
+def thinking_default(template: str) -> str | None:
+    """'thinking' or 'non-thinking': what the template renders when enable_thinking is not passed (None: no toggle)."""
+    _, blocks = _thinking_blocks(template)
+    if not blocks:
+        return None
+    return "thinking" if blocks[-1]["unset"] == blocks[-1]["true"] else "non-thinking"
+
+
+def template_relation(ours: str, base: str) -> str:
+    """'identical' (byte-identical); 'thinking_default_only': the same template except what its enable_thinking
+    block(s) emit when enable_thinking is not passed (with enable_thinking true or false both render the same text);
+    otherwise 'different'."""
+    if ours == base:
+        return "identical"
+    rest_o, bo = _thinking_blocks(ours)
+    rest_b, bb = _thinking_blocks(base)
+    if rest_o != rest_b or not bo or len(bo) != len(bb):
+        return "different"
+    if any(o["true"] != b["true"] or o["false"] != b["false"] for o, b in zip(bo, bb)):
+        return "different"
+    return "thinking_default_only" if any(o["unset"] != b["unset"] for o, b in zip(bo, bb)) else "different"
+
+
+def _json_key_diff(a: Path, b: Path) -> list[str] | None:
+    try:
+        x, y = json.loads(a.read_text()), json.loads(b.read_text())
+    except (ValueError, OSError):
+        return None
+    if not (isinstance(x, dict) and isinstance(y, dict)):
+        return None
+    missing = object()
+    return sorted(k for k in set(x) | set(y) if x.get(k, missing) != y.get(k, missing))
+
+
 def compare_with_base(repo: Path, base_dir: Path | None) -> dict | None:
-    """Which processor/template files are byte-identical to a local snapshot of the base model."""
+    """Tokenizer, processor and template files against a local snapshot of the base model: per file a dict with
+    "status" 'identical' (byte-identical), 'thinking_default_only' (chat template, see template_relation), 'different'
+    or 'absent' (missing on either side); differing JSON files also list the top-level "keys" that differ, and the
+    template entry records both thinking defaults."""
     if base_dir is None:
         return None
     out = {}
-    for name in ("chat_template.jinja", "preprocessor_config.json", "video_preprocessor_config.json"):
-        a, b = repo / name, Path(base_dir) / name
-        out[name] = a.exists() and b.exists() and a.read_bytes() == b.read_bytes()
+    for name in BASE_COMPARE_FILES:
+        a, b = Path(repo) / name, Path(base_dir) / name
+        if not (a.exists() and b.exists()):
+            out[name] = {"status": "absent"}
+        elif name == "chat_template.jinja":
+            ours, base = a.read_text(), b.read_text()
+            out[name] = {"status": template_relation(ours, base), "default": thinking_default(ours),
+                         "base_default": thinking_default(base)}
+        elif a.read_bytes() == b.read_bytes():
+            out[name] = {"status": "identical"}
+        else:
+            out[name] = {"status": "different"}
+            keys = _json_key_diff(a, b) if name.endswith(".json") else None
+            if keys is not None:
+                out[name]["keys"] = keys
     return out
 
 
@@ -156,6 +228,13 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     a = _arch_summary(cfg)
     total = params["total"]
     comp = params["by_component"]
+    tied = bool(a["tied"])
+    embeddings = ("Input and output embeddings are tied (`tie_word_embeddings: true`)." if tied else
+                  "The input embedding and the output projection (`lm_head`) are separate matrices "
+                  "(`tie_word_embeddings: false`).")
+    mtp = ("The multi-token-prediction (MTP) head of the base checkpoint is not included (the harness never uses it)."
+           if not comp.get("mtp") else
+           f"The multi-token-prediction (MTP) head ({comp['mtp']:,} parameters) is included but never used.")
     lines = ["# MMBU_EVAL", "",
              "Evaluation notes for the MMBU organizers (read when debugging). Settings live in `mmbu_eval.yaml`.", "",
              "## Architecture summary and relation to the base model", "",
@@ -164,15 +243,19 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
              f"- Language model: {a['layers']} layers ({a['linear_attention_layers']} Gated DeltaNet linear-attention, "
              f"{a['full_attention_layers']} gated full-attention), hidden size {a['hidden_size']}, MLP "
              f"{a['intermediate_size']}; vision encoder: {a['vision_depth']}-layer ViT (hidden {a['vision_hidden']}, "
-             f"patch {a['patch']}, spatial merge {a['merge']}). Input and output embeddings are tied "
-             f"(`tie_word_embeddings: {str(a['tied']).lower()}`).",
-             "- Weights: fine-tuned from the base. The multi-token-prediction (MTP) head of the base checkpoint is not "
-             "included (the harness never uses it)."]
+             f"patch {a['patch']}, spatial merge {a['merge']}). {embeddings}",
+             f"- Weights: fine-tuned from the base. {mtp}"]
     if trim:
         lines.append(vocab_line(trim))
-    lines += [f"- Parameters: {total:,} total, {total:,} active (dense; tied embedding counted once): "
-              f"language {comp.get('language', 0):,}, embedding {comp.get('embedding', 0):,}, vision "
-              f"{comp.get('vision', 0):,}.", "",
+    parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
+    if comp.get("lm_head"):
+        parts.append(f"output projection (`lm_head`) {comp['lm_head']:,}")
+    parts.append(f"vision {comp.get('vision', 0):,}")
+    if comp.get("mtp"):
+        parts.append(f"MTP {comp['mtp']:,}")
+    counted = ("tied embedding counted once" if tied else
+               "untied: input embedding and output projection each counted")
+    lines += [f"- Parameters: {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.", "",
               "## Runner and versions tested", ""]
     if runtime and runtime.get("versions"):
         v = runtime["versions"]
@@ -183,21 +266,44 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
         lines.append(f"- Runner: `{yaml_cfg['runner']}` with the settings in `mmbu_eval.yaml`. TODO: versions tested.")
     lines += [f"- {x}" for x in (runtime or {}).get("runner_notes", [])]
 
+    def status(name: str) -> str | None:
+        return None if same is None or name not in same else same[name]["status"]
+
     def ident(name: str) -> str:
-        if same is None or name not in same:
-            return "TODO: confirm against the base files"
-        return "byte-identical to the base model's" if same[name] else "different from the base model's"
+        return {"identical": "byte-identical to the base model's", "different": "different from the base model's",
+                "thinking_default_only": "identical to the base model's"}.get(status(name),
+                                                                              "TODO: confirm against the base files")
 
     think = ("`enable_thinking: false` renders the generation prompt with the template's empty "
              "`<think>\\n\\n</think>\\n\\n` block (non-thinking)" if not yaml_cfg["enable_thinking"] else
              "`enable_thinking: true` opens a `<think>` block in the generation prompt")
+    if status("chat_template.jinja") == "thinking_default_only":
+        t = same["chat_template.jinja"]
+        template = ("- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is the base model's Qwen3.5 "
+                    "template with one change, the default used when `enable_thinking` is not passed "
+                    f"({t['default']} here, {t['base_default']} in the base); with `enable_thinking` set to true or "
+                    f"false it renders exactly what the base template renders. {think}. No system prompt is injected.")
+    else:
+        template = (f"- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is "
+                    f"{ident('chat_template.jinja')} Qwen3.5 template; {think}. No system prompt is injected.")
     lines += ["- Official evaluation image: TODO (record the image tag once it has been tested).", "",
               "## Custom processor and chat template", "",
               "- Processor: stock `Qwen3VLProcessor`, no custom code; `preprocessor_config.json` is "
               f"{ident('preprocessor_config.json')}. The original image size is not added to the prompt.",
-              f"- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is {ident('chat_template.jinja')}"
-              f" Qwen3.5 template; {think}. No system prompt is injected.", "",
-              "## Known issues and workarounds", ""]
+              template]
+    if same:
+        others = [n for n in BASE_COMPARE_FILES if n not in ("chat_template.jinja", "preprocessor_config.json")]
+        bits = []
+        identical = [f"`{n}`" for n in others if status(n) == "identical"]
+        if identical:
+            bits.append("byte-identical to the base model's: " + ", ".join(identical))
+        for n in others:
+            if status(n) == "different":
+                keys = same[n].get("keys")
+                bits.append(f"`{n}` differs" + (" in " + ", ".join(f"`{k}`" for k in keys) if keys else ""))
+        if bits:
+            lines.append("- Other tokenizer and processor files: " + "; ".join(bits) + ".")
+    lines += ["", "## Known issues and workarounds", ""]
     issues = list((runtime or {}).get("known_issues", []))
     if n_fp32 and not fp32_cast:
         issues.append(f"{n_fp32} small tensors (`linear_attn.A_log`, `linear_attn.norm.weight`) are stored in FP32, "
@@ -295,7 +401,7 @@ def main(argv=None) -> int:
     ap.add_argument("--known-issue", action="append", default=[], help="extra MMBU_EVAL.md known issue (repeatable)")
     ap.add_argument("--resource-note", action="append", default=[], help="extra measured resource fact (repeatable)")
     ap.add_argument("--runner-note", action="append", default=[],
-                    help="extra tested runner/version fact for 'Runner and versions tested' (repeatable)")
+                    help="extra line under 'Runner and versions tested', e.g. a second vLLM version (repeatable)")
     ap.add_argument("--base-dir", type=Path, default=None,
                     help="local snapshot of the base model, to state which processor/template files are identical")
     a = ap.parse_args(argv)
