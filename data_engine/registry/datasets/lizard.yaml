@@ -154,8 +154,8 @@ adapter_args:
   layout_evidence: "https://github.com/TissueImageAnalytics/CoNIC/blob/main/notebooks/data.ipynb (file names, shapes 'Images Shape: (4981, 256, 256, 3)' and 'Labels Shape: (4981, 256, 256, 2)', class mapping, patch_info head 'consep_1-0000'); https://github.com/TissueImageAnalytics/CoNIC/blob/main/extract_patches.py (how the arrays were built from the Lizard .png/.mat files); https://github.com/vqdang/hover_net/blob/conic/generate_split.py and run.py (FOLD_IDX = 0); verified on the release 2026-11-30: one folder 'CoNIC Challenge Train' with images.npy, labels.npy, counts.csv, patch_info.csv, README.txt, by-nc-sa.md"
 training_hold:                       # build_shards refuses an entry with a training_hold; adapter and cache steps are unaffected
   since: "2026-12-01"
-  reason: "Crop-tolerant check against GMAI-MMBench's DigestPath items (license.needs_human item 3, option (b), given as the
-    user's decision of 2026-12-01 in the coordinator's brief). Whole-image hashes cannot match a 256 px patch of a 738-2,145
+  reason: "Crop-tolerant check against GMAI-MMBench's DigestPath items (license.needs_human item 3, option (b), chosen by the
+    user on 2026-12-01; the method's docs/compliance.md section 4 line approved verbatim by the user the same day). Whole-image hashes cannot match a 256 px patch of a 738-2,145
     px dpath region to a benchmark item that shows the whole DigestPath tissue image, so the 69 dpath regions are matched
     scale- and crop-tolerantly against those item images under docs/compliance.md section 1's reference-hash builder
     exception, and every matching region is dropped through a training_exclude list (counts only). Lift this hold (delete

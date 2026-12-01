@@ -276,4 +276,6 @@ def test_lc25000_class_folders_pass():
 @pytest.mark.skipif(not RAW.is_dir(), reason="raw staging area of the shared server not present")
 @pytest.mark.parametrize("group", GROUPS)
 def test_drop_folders_exist(group):
-    assert (RAW / group / "_downloads").is_dir()
+    # a group whose raw was released after its caches were verified (data_engine.compact --release-raw) keeps only its
+    # logs and the RAW_RELEASED marker
+    assert (RAW / group / "_downloads").is_dir() or (RAW / group / "RAW_RELEASED").is_file()

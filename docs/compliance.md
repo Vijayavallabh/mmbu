@@ -97,6 +97,13 @@ The only exception: these benchmark images may be downloaded by `data_engine/dec
   the training list holds other slices of the test patients (173 of the 1,975 expected training images share a
   near-duplicate cluster with a test image); matching training clusters are dropped, and `sars_cov2_ct` enters training
   only after that dedup.
+  Added 2026-12-01 (user approval): a crop-tolerant check of Lizard's kept source regions (the 69 dpath regions, cut
+  at 20x from DigestPath training images, a GMAI-MMBench source) against GMAI-MMBench VAL and TEST. The reference-hash
+  builder fetches each set as for its hashes and, in the same run, reduces every image to local perceptual hashes (DCT
+  sign hashes of keypoint windows with their positions and sizes; data_engine/decontam/crop_match.py, calibrated on
+  training images only), matches them hash to hash against the regions' hashes and deletes the raw files. No item
+  metadata is read, no benchmark hash or id is kept and no reference set is added. Matching regions are dropped through
+  lizard's training_exclude, and lizard enters training only after that.
 - **Training splits (organizer clarification, 2026-10-19):** training uses only the official TRAINING split of each source
   dataset, with disclosure (`docs/training_data_inventory.md`). Official validation splits are used only for evaluation;
   official test splits are never used. Source overlap is allowed; example overlap with benchmark items is removed by dedup.
