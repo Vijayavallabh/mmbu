@@ -299,6 +299,7 @@ def test_reference_dedup_drops_whole_regions_and_samples_carry_the_risk_tag(tmp_
     assert candidate_variants(real) is None and real.get("role", "train") == "train"
     raw, names, _ = _release(tmp_path)
     e = copy.deepcopy(real)
+    e.pop("training_hold", None)        # the shard build as it runs once the hold is lifted (refused while it is in place)
     e["adapter_args"] = {**_entry(lists, names)["adapter_args"],
                          "source_risk_overrides": dict(real["adapter_args"]["source_risk_overrides"])}
     recs = [r for r in iter_dataset(e, raw, tmp_path / "w0", Counter(), source="raw") if r["official_split"] == "train"]
@@ -309,6 +310,10 @@ def test_reference_dedup_drops_whole_regions_and_samples_carry_the_risk_tag(tmp_
     with Image.open(hit["image"]) as im:
         index = RefIndex.from_rows([("bench", "r0", v, p, d, lh) for v, p, d, lh in hash_image(im, reference=True)])
     cfg = MixConfig(per_class={"grounded_mask": 20, "detection": 20, "grounded_box": 20, "counting": 20}, workers=1)
+    if real.get("training_hold"):       # the committed hold keeps the entry out of every shard build
+        with pytest.raises(SystemExit, match="training_hold"):
+            build_dataset({**e, "training_hold": real["training_hold"]}, raw, tmp_path / "held", cfg, Deduper(index),
+                          ViewConfig(), reference_sets=["bench"])
     man = build_dataset(e, raw, tmp_path / "out", cfg, Deduper(index), ViewConfig(), reference_sets=["bench"])
     rows = [json.loads(line) for p in sorted((tmp_path / "out" / "shards" / "lizard").glob("part-*.jsonl"))
             for line in p.read_text().splitlines()]
@@ -335,6 +340,11 @@ def test_registry_entry_agrees_with_the_module():
     assert a["source_risk_overrides"] == {f"{c}_*": "confirmed_source" for c in m.KNOWN_COHORTS}
     nh = e["license"]["needs_human"]
     assert all(s in nh for s in ("GMAI-MMBench", "OmniMedVQA", "CHOOSE BEFORE STAMPING", "training_hold"))
+    # needs_human (3) option (b): until the crop-tolerant check against the benchmark's DigestPath items has run and its
+    # drops are in place, the entry is held out of training (build_shards refuses an entry with a training_hold)
+    hold = e.get("training_hold")
+    assert hold and hold["since"] == "2026-12-01" and "crop-tolerant" in hold["reason"] and "training_exclude" in hold["reason"]
+    assert "training_exclude" not in e
     assert a["group_links"] == [["glas_10", "glas_53"]]
     assert not str(a["status"]).startswith(("PENDING", "PROPOSED"))
     manual = [d for d in e["source"]["download"] if d["method"] == "manual"]
