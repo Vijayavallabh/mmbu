@@ -358,7 +358,7 @@ def test_real_v9pre_disclosure_has_no_blanket_sentence(real_rows):
     card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True, trim=None,
                          disc=disc, teacher=None, generators=[], base_license="")
     assert "minus a held-out group split" not in card and "a held-out group split excluded" not in card
-    assert f"; {len(disc['no_holdout'])} datasets have no holdout." in card
+    assert f"; {len(disc['no_holdout'])} datasets have no holdout." in card and len(disc["no_holdout"]) > 1
 
 
 # ------------------------------------------------------------------------------------------- folder and the card
@@ -389,7 +389,7 @@ def test_build_ships_licence_files_and_the_model_card(tmp_path, card_inputs):
     assert "[`TRAINING_DATA.md`](TRAINING_DATA.md)" in card and "8 examples" in card and "5 public" in card
     assert ("- Splits: for 3 datasets the source defines an official training split, and only that split (or part of "
             "it) was trained on; for 2 datasets the source defines no official split.") in card
-    assert "- Holdout: for 4 datasets," in card and "; 1 datasets have no holdout." in card
+    assert "- Holdout: for 4 datasets," in card and "; 1 dataset has no holdout." in card
     assert "(the rule may select no unit of a dataset, for example of a small one)" in card   # e.g. chaos_ct, 20 patients
     assert "minus a held-out group split" not in card
     assert "Distillation teacher: a Qwen3.5-9B fine-tuned on the same data." in card

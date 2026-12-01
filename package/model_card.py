@@ -350,17 +350,21 @@ def vocabulary_change(trim: dict, tokenizer_ids: int | None = None) -> str:
            "tokenizer was rebuilt)"
 
 
+def _n(n: int, noun: str = "dataset") -> str:
+    return f"{n:,} {noun}" + ("" if n == 1 else "s")
+
+
 def _splits_line(disc: dict) -> str:
     s = disc["by_split"]
     n_off, n_none, n_cv = s.get("official", 0), s.get("none", 0) + s.get("cv_unused", 0), s.get("cv_ours", 0)
     clauses = []
     if n_off:
-        clauses.append(f"for {n_off} datasets the source defines an official training split, and only that split (or "
+        clauses.append(f"for {_n(n_off)} the source defines an official training split, and only that split (or "
                        "part of it) was trained on")
     if n_none:
-        clauses.append(f"for {n_none} datasets the source defines no official split")
+        clauses.append(f"for {_n(n_none)} the source defines no official split")
     if n_cv:
-        clauses.append(f"for {n_cv} datasets the source defines only cross-validation folds, of which we trained on "
+        clauses.append(f"for {_n(n_cv)} the source defines only cross-validation folds, of which we trained on "
                        "some")
     return "- Splits: " + "; ".join(clauses) + ". Official validation and test splits were never trained on."
 
@@ -405,7 +409,7 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
     if disc is None:
         lines += ["", "## Training data", "", "- TODO: training data disclosure (package.submission --training-meta)."]
         return "\n".join(lines) + "\n"
-    tiers = "; ".join(f"tier {t} ({TIERS[t]}): {n} datasets" for t, n in disc["by_tier"].items())
+    tiers = "; ".join(f"tier {t} ({TIERS[t]}): {_n(n)}" for t, n in disc["by_tier"].items())
     fams = ", ".join(f"{f} {n}" for f, n in disc["by_family"].items())
     reasons = []
     if disc["by_tier"].get("B"):
@@ -421,19 +425,22 @@ def render_card(*, base: str, track: int, team_name: str, params: dict, tied: bo
                      "datasets, their ShareAlike terms would call for a CC BY-SA licence, which the non-commercial "
                      "terms of other training datasets do not permit.")
     n_no = len(disc["no_holdout"])
-    holdout = (f"- Holdout: for {disc['n_holdout']} datasets, whole patients, cases, videos or other units selected by "
+    holdout = (f"- Holdout: for {_n(disc['n_holdout'])}, whole patients, cases, videos or other units selected by "
                "our holdout rule were kept out of training for internal validation (the rule may select no unit of a "
-               "dataset, for example of a small one)" + (f"; {n_no} datasets have no holdout." if n_no else "."))
+               "dataset, for example of a small one)" +
+               (f"; {_n(n_no)} {'has' if n_no == 1 else 'have'} no holdout." if n_no else "."))
     lines += ["", "## Training data", "",
               f"- Fine-tuned on {disc['n_rows']:,} examples rendered from the labels of {disc['n_datasets']} public "
               "biomedical image datasets.",
               _splits_line(disc), holdout]
-    excl = (f"- Exclusions: for {disc['n_excluded']} datasets, {EXCLUSION_TEXT}; for every dataset, "
+    excl = (f"- Exclusions: for {_n(disc['n_excluded'])}, {EXCLUSION_TEXT}; for every dataset, "
             if disc["n_excluded"] else "- Exclusions: for every dataset, ")
     lines += [excl + f"{DEDUP_TEXT}.",
               f"- Licence summary by tier: {tiers}. By licence: {fams}."]
     if disc["tier_c"]:
-        lines.append(f"- The {len(disc['tier_c'])} tier C datasets are used with the permission listed for each in "
+        n_c = len(disc["tier_c"])
+        lines.append(f"- {'The tier C dataset is' if n_c == 1 else f'The {n_c:,} tier C datasets are'} used with the "
+                     "permission listed for each in "
                      f"[`{DATA_LIST_NAME}`]({DATA_LIST_NAME}).")
     lines.append(f"- Every dataset with its licence, tier, split, holdout, source and attribution: "
                  f"[`{DATA_LIST_NAME}`]({DATA_LIST_NAME}).")
