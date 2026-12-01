@@ -1,0 +1,284 @@
+# SAGES Critical View of Safety (CVS) Challenge 2024 (MICCAI 2024; SAGES with IHU / CAMMA Strasbourg, MGH and partners):
+# 90-second clips of minimally invasive cholecystectomies from 54 institutions in 24 countries, each annotated every 5 s by
+# three surgeons for the three Strasberg criteria. This entry is criterion C3 (cystic plate); C1 and C2 are
+# sages_cvs_2024_two_structures and sages_cvs_2024_hepatocystic_triangle (same download, download_group sages_cvs_2024).
+# Candidate list of 2026-11-30 for the weakest public-dev domains (compliance section 2 (e): surgery), approved by the user
+# ('approve all', 2026-11-30). Written 2026-11-30 from primary sources only: the Hugging Face API for
+# CAMMA-public/SAGES_CVS_Challenge_2024 (file list with sizes and LFS hashes, commit history, gating) at revision
+# 60c3362d7d4ed32a7cd1189652cbf0573f06e374, its README.md, LICENSE_CC_BY_NC_4.0.txt and splits/subchallenge_c_splits.json
+# (documentation files, read before registration; fetched on 2026-11-30 by a scratch hf_hub_download outside
+# data_engine/guard.py, their git blob ids 950d0c1d..., c657cab4... and ce77e557... equal the pinned listing's, checked
+# 2026-12-01), the challenge paper (arXiv:2509.17100v3, sections 3.2, 4.1-4.3, Table 2,
+# Data and code availability), the challenge website (https://www.cvschallenge.org/) and its data donation agreement
+# (DataDonation_TC.pdf linked from https://www.cvschallenge.org/data-donation-1).
+id: sages_cvs_2024_cystic_plate
+name: "SAGES CVS Challenge 2024 (critical view of safety criterion C3: cystic plate), official training clips"
+version: "Hugging Face dataset CAMMA-public/SAGES_CVS_Challenge_2024 at revision 60c3362d7d4ed32a7cd1189652cbf0573f06e374
+  (lastModified 2026-11-11; repository created 2026-01-26, data uploaded 2026-01-27 in commit 35421e6284f7): 3,225 files,
+  63,879,744,006 bytes; the inaugural MICCAI 2024 edition only (README: 'Data and annotations from subsequent editions of the
+  challenge are not included')"
+mmbu_source_risk: nc_hidden_only    # CC BY-NC 4.0; public on Hugging Face since 2026-01-27, before the 2026-06-04 MMBU cutoff
+source:
+  url: https://huggingface.co/datasets/CAMMA-public/SAGES_CVS_Challenge_2024
+  paper: https://arxiv.org/abs/2509.17100
+  download_group: sages_cvs_2024
+  download:
+    - method: hf
+      ref: CAMMA-public/SAGES_CVS_Challenge_2024
+      revision: 60c3362d7d4ed32a7cd1189652cbf0573f06e374
+      size_gb: 41.56
+      note: "Official release named by the challenge paper (Data and code availability) and linked from
+        https://www.cvschallenge.org/ ('The SAGES CVS Challenge Dataset is Now Publicly Available!'); public and not gated (HF
+        API 2026-11-30: gated false, private false). Fetched ONLY through fetch_config sages_cvs_2024.hf.allow_from: the 700
+        official training clip ids (data_engine/fetch_lists/sages_cvs_2024_allow.py, from the API listing at this revision)
+        expanded to train/videos/<id>.mp4 and train/labels/<id>/{frame,video}.csv, plus README.md, LICENSE_CC_BY_NC_4.0.txt and
+        train/labels/metadata.csv (2,103 files, about 41.6 GB); until the allow list exists the ref is deferred. test/ (300
+        clips and their labels) and tools/ were never requested. CORRECTION 2026-12-01 (the 2026-11-30 note said splits/ was
+        never requested): splits/subchallenge_c_splits.json (21,471 bytes; 10 lists of test-clip ids, no image or label) was
+        fetched twice on 2026-11-30, by the documentation read before registration and by the first run of the allow-list
+        build (staged, read, deleted). It was used only to confirm that none of the 700 training clip ids is in those lists
+        (none is; all 300 ids are test/videos clip names). Since 2026-12-01 the allow-list build requests no file: the same
+        exclusion comes from the test/ names of the listing."
+license:
+  terms: "CC BY-NC 4.0 (Attribution-NonCommercial 4.0 International): non-commercial use with attribution; sharing and
+    adaptation allowed; no additional restrictions may be applied"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "https://huggingface.co/datasets/CAMMA-public/SAGES_CVS_Challenge_2024 README.md, section License (revision
+    60c3362d, read 2026-11-30) - 'This dataset is released under the Creative Commons Attribution-NonCommercial 4.0
+    International License (CC BY-NC 4.0). You are free to share and adapt the material for non-commercial purposes, provided
+    that appropriate attribution is given and no additional restrictions are applied. A full copy of the license is included in
+    this dataset as: LICENSE_CC_BY_NC_4.0.txt'; LICENSE_CC_BY_NC_4.0.txt - full legal code 'Attribution-NonCommercial 4.0
+    International' (19,346 bytes, sha256 3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19, byte-identical in
+    the first data upload, commit 35421e6284f7 of 2026-01-27); HF API (2026-11-30): gated false, private false, cardData none,
+    createdAt 2026-01-26, 20 commits. arXiv:2509.17100v3 (11 Nov 2026), Data and code availability - 'The dataset and
+    benchmark evaluation code for metric calculation is publicly accessible within the challenge repository' (footnote: the
+    Hugging Face URL); the 'License: CC BY-NC-SA 4.0' line of the arXiv page is the paper's own licence, not the data's.
+    Provenance of the videos: paper section 3.2 - 'we launched a broad video sourcing campaign over a three-year period ...
+    Data donors were instructed not to submit data from publicly available cholecystectomy datasets to the challenge. This
+    effort yielded a total of 1,419 donated surgical videos. We supported contributors with practical tools and resources,
+    including institutional review board (IRB) templates and a custom-built de-identification platform'; data donation
+    agreement (https://static1.squarespace.com/static/623170e59d613c595e138336/t/63f28182276b3e6d7842f8dc/1676837252362/DataDonation_TC.pdf,
+    linked from https://www.cvschallenge.org/data-donation-1, read 2026-11-30) - 'Those videos must have been collected and/or
+    developed within the framework of clinical quality improvement, and scientific and/or educational research approved by
+    operative surgical consent from the patient or other means of institutional approval', 'You are donating a copy of the
+    original video, which will be completely deidentified', 'You assert that you have the full legal rights to donate the
+    data, and you are making this donation free of charge.' No competition-only clause, no gate, no fee; donated clinical
+    videos, not images collected from the web."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Alapatt D, Eckhoff J, Lyu Z, Ban Y, Mazellier J-P, Choksi S, Yang K, Chiang P-H, Zorzetti N, Cannas S, Neimark
+    D, Bar O, Yamlahi A, Hennighausen J, Wang X, Li R, Liang L, Wang Y, Koju S, Bhattarai B, Jaspers T, Mao Z, Wijekoon A, Ma J,
+    Xu Y, Weng Z, Okran AM, Rashwan HA, Shen B, Yang K, Zhang Y, Wang H, 2024 CVS Challenge Consortium, Li Q, Filicori F, Li X,
+    Mascagni P, Hashimoto DA, Rosman G, Meireles O, Padoy N. The SAGES Critical View of Safety Challenge: A Global Benchmark for
+    AI-Assisted Surgical Quality Assessment. Medical Image Analysis (accepted 2026), arXiv:2509.17100; data:
+    https://huggingface.co/datasets/CAMMA-public/SAGES_CVS_Challenge_2024, CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/);
+    frames extracted and re-encoded by us"
+  generator: null                    # labels by 20 qualified surgeons (paper 3.1), three per clip
+  needs_human: null
+  permission: null
+split:
+  official:
+    train: "700 clips: train/videos/<clip id>.mp4 with train/labels/<clip id>/frame.csv and video.csv (paper 4.2: 'The dataset
+      is split into a training set of 700 videos and a test set of 300 videos (Table 2). The split was performed randomly')"
+    test: "300 clips (test/videos, test/labels): never fetched or read. splits/subchallenge_c_splits.json lists the 10
+      robustness variant sets (300 distinct ids, all of them test/videos clip names; no training id). That file was fetched on
+      2026-11-30 for this check only (source.download note); no video or label file of test/ was"
+  use: [train]
+  group_key: video_id
+  notes: "Official random clip-level split; no validation split. The paper takes one 90-second window before clipping per
+    donated video (3.2), but some procedures were released under several clip ids: 35 as copies of one window (39 extra
+    copies, dropped: adapter_args.drop_clips) and one as a copy whose window is shifted by 2.0 s (one group:
+    adapter_args.same_procedure, offset_copy_check). The group is the clip id, or for such a copy the procedure's lowest clip
+    id. The API listing at the pinned revision has 700 training clips, each with an mp4, frame.csv and video.csv, and no clip
+    id in both train/ and test/. MSV-ID items come only from the group-hash holdout of training groups
+    (adapter_args.holdout_frac)."
+tasks:
+  - {type: ungrounded_classification, label_source: "train/labels/<clip id>/frame.csv columns c3_rater1, c3_rater2, c3_rater3
+      (0 or 1) on the clip's annotated frames (frame_id, 0-based at the clip's 30 fps, one frame every 5 s, 18 per clip: README
+      'Frame Labels', paper 4.2). Consensus = mode of the three votes (paper, Subchallenge A, eq. 1: y = mode({l_i})):
+      'achieved' when at least 2 of the 3 raters marked C3 achieved, else 'not achieved'. The vote count is kept as record field
+      cvs_votes (0-3). video.csv (clip-level ratings and confidences) is not a label source."}
+labels:
+  - {native: "achieved", target: "achieved", renderings: ["criterion achieved", "cystic plate criterion achieved"], synonyms: ["criterion met"], provenance: "https://arxiv.org/abs/2509.17100 (section 4.1: 'CVS is composed of three binary criteria'; 'Criterion 3 (C3): The lower third of the gallbladder is detached from the liver bed'; Subchallenge A eq. 1: frame ground truth = mode of the three annotators' binary labels); README.md 'Frame Labels' (c{x}_rater{y}: 'Whether rater y assessed Criterion x to be achieved'); file value: at least 2 of c3_rater1..3 equal 1"}
+  - {native: "not achieved", target: "not achieved", renderings: ["criterion not achieved", "cystic plate criterion not achieved"], synonyms: ["criterion not met"], provenance: "https://arxiv.org/abs/2509.17100 (section 4.1: three binary criteria; Subchallenge A eq. 1: mode of the three votes); README.md 'Frame Labels' (c{x}_rater{y}, integer 0 or 1); file value: at most 1 of c3_rater1..3 equal 1"}
+question:
+  options_name: "assessment of the cystic plate criterion of the critical view of safety"
+  context: "A color video frame of the human abdominal cavity from a laparoscopic or robot-assisted cholecystectomy, recorded in the 90 seconds before the cystic duct or artery is first clipped"
+metadata:
+  medical_domain: [surgery]
+  modality: endoscopy
+  submodality: laparoscopy
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: abdomen
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://arxiv.org/abs/2509.17100 (section 3.2: minimally invasive cholecystectomies, 'either laparoscopic or
+    robotic', clipped to 'the 90-second window immediately prior to clipping of the cystic duct or artery'; section 4.2: 653 of
+    the 700 training clips laparoscopic, the others robotic, some with ICG fluorescence or cholangiography; 23 countries and 8
+    device vendors in the training split) + README.md ('Videos vary in resolution and acquisition characteristics') + arXiv
+    2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/sages_cvs_2024.py (module name = download_group): mode of the 3 votes on criterion C3 per annotated frame
+adapter_args:
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/sages_cvs_2024.py, tests/test_sages_cvs_2024_adapter.py),
+    REBUILT 2026-12-01. Downloaded 2026-11-30 through the allow list only (2,103 files, 41,556,795,252 bytes; download_log)
+    and re-fetched on 2026-12-01 in parts that fit the raw staging budget (verify_on_download (e)). All 700 training clips
+    decoded (12,600 annotated frames, none missing); 39 duplicate copies (near_duplicate_check) and 5 non-surgical frames
+    (drop_frames) dropped, and the copy 66f83c08, whose window is shifted by 2.0 s, grouped with its twin 23198b07
+    (same_procedure, offset_copy_check): 661 clips in 660 groups, 11,893 records. No overlap with any laparoscopy entry
+    (cross_entry_check). Per split in verified_counts"
+  verified_counts: {records: {train: 11029, holdout: 864}, clips: {train: 613, holdout: 48}, groups: {train: 612, holdout: 48}, "achieved": {train: 1631, holdout: 135}, "not achieved": {train: 9398, holdout: 729}, cvs_votes: {"0": 8518, "1": 1609, "2": 971, "3": 795}}   # adapter run on raw 2026-12-01: 661 clips x 18 frames - 5 dropped frames; 661 clips in 660 groups
+  criterion: 3                       # frame.csv columns c3_rater1..c3_rater3
+  label_values: {"1": "achieved", "0": "not achieved"}   # majority of the 3 votes: votes >= 2 -> "1"; the count is record field cvs_votes
+  unanimous_only: false              # true keeps only frames with 0 or 3 votes
+  root: "_hf/CAMMA-public__SAGES_CVS_Challenge_2024"   # snapshot dir under raw/sages_cvs_2024 (download.py: _hf/<repo with __>)
+  group_from: "re:^train/videos/(?P<g>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\.mp4#"
+  fps: 30                            # README: 'Frame numbering is 0-indexed and based on the clip FPS (30)'
+  jpeg_quality: 95
+  workers: 5                         # frame-extraction processes; with the calling process at most 6 on the shared node
+  decode_threads: 1
+  holdout_frac: 0.08                 # core's standard group-hash holdout of whole groups (time-shifted copies share one: same_procedure), stated; drawn after the duplicate copies are dropped
+  drop_clips:                        # near_duplicate_check: 2nd / 3rd copies of 35 procedures released under several clip ids (skip:drop_clip:duplicate)
+    "1e2b4e17-2016-4779-aa2f-5c528c06e6a9": "duplicate: same procedure as kept clip 024e5eee-3a7b-484d-ab29-d2944d781795 (1280x720 vs 1280x720; thumbnail correlation 14 frame matches >= 0.95, best 0.979; seen by eye)"
+    "a6fdf011-8217-45f3-a82c-47d364e6c9d9": "duplicate: same procedure as kept clip 0292df36-cf87-4144-a649-0d901c0c3f4e (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "b9bcf032-f2ac-4733-adb7-56d2c302d622": "duplicate: same procedure as kept clip 0458c082-d317-4712-afc2-b87cac85a76c (854x480 vs 854x480; thumbnail correlation 15 frame matches >= 0.95, best 0.997; seen by eye)"
+    "60d20abe-d7c2-4edd-9bd2-90f47d86aba9": "duplicate: same procedure as kept clip 0f2464cc-896f-4f67-bab8-ce30dd959e54 (1280x720 vs 1280x720; thumbnail correlation 12 frame matches >= 0.95, best 0.997; seen by eye)"
+    "efd9654f-282f-49f6-a907-ad4fb584d759": "duplicate: same procedure as kept clip 15c0e57a-97d2-4add-8404-063e3747cd47 (854x480 vs 854x480; thumbnail correlation 34 frame matches >= 0.95, best 1.000; seen by eye)"
+    "20759dd1-ba78-4edf-ae7b-91208f3cc9b5": "duplicate: same procedure as kept clip 1740583a-282b-4dfe-956c-8e0f9f55a2d7 (854x480 vs 854x480; thumbnail correlation 30 frame matches >= 0.95, best 0.999; seen by eye)"
+    "216ca2c0-f08c-4fe8-a7df-92f6873ae3ab": "duplicate: same procedure as kept clip 18931fed-2f4a-4736-b6ab-3e6579d1070f (720x576 vs 720x576; thumbnail correlation 36 frame matches >= 0.95, best 0.996; seen by eye)"
+    "99f27b94-5d30-4f9b-94f9-fdcacd27d25f": "duplicate: same procedure as kept clip 25f7ebfe-9bcb-4a6a-9a4b-18d48f202e2a (720x576 vs 720x576; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "84d4ec35-0305-4ec8-a627-1e2353d06c48": "duplicate: same procedure as kept clip 2626baa4-afda-48a2-a5be-5185ea5f042e (1280x720 vs 1280x720; thumbnail correlation 6 frame matches >= 0.95, best 0.972; seen by eye)"
+    "4ca2827d-2cae-4d6e-bf91-24f7f43e2ac6": "duplicate: same procedure as kept clip 2e3f0fc9-9cbc-4b1e-8542-af593c4e7c58 (1280x720 vs 1280x720; thumbnail correlation 14 frame matches >= 0.95, best 0.996; seen by eye)"
+    "f09ac878-c22a-491b-a162-d35a13ade289": "duplicate: same procedure as kept clip 32ce2f2e-9aaf-45fa-aea3-b84fdfc242ac (1280x720 vs 1280x720; thumbnail correlation 26 frame matches >= 0.95, best 0.997; seen by eye)"
+    "99efe709-956f-438d-a70e-7403325670a9": "duplicate: same procedure as kept clip 3bc9d7fa-a9d3-4d67-b898-90c43cb20ce4 (1280x720 vs 1280x720; thumbnail correlation 22 frame matches >= 0.95, best 0.999; seen by eye)"
+    "8c8b8b8a-eb0a-4c33-9975-6f43df4d582c": "duplicate: same procedure as kept clip 3ca31378-bd5d-4c76-93af-dd032d038363 (1280x720 vs 1280x720; thumbnail correlation 20 frame matches >= 0.95, best 0.990; seen by eye)"
+    "9eb24edf-30ca-4cf0-a1bb-96442c067aa7": "duplicate: same procedure as kept clip 3ca31378-bd5d-4c76-93af-dd032d038363 (1280x720 vs 1280x720; thumbnail correlation 21 frame matches >= 0.95, best 1.000; seen by eye)"
+    "9f9fa6fc-a344-4aa7-886a-b715819744d4": "duplicate: same procedure as kept clip 400157be-6378-4ce5-bcf5-cb7c71c1b377 (1280x720 vs 1280x720; thumbnail correlation 24 frame matches >= 0.95, best 0.999; seen by eye)"
+    "ee028894-e134-4387-a03b-c850616fb298": "duplicate: same procedure as kept clip 4425679a-bd41-4199-9913-de30572ce6d4 (854x480 vs 854x480; thumbnail correlation 24 frame matches >= 0.95, best 0.994; seen by eye)"
+    "6a7b1d7b-56e0-4500-8b8a-2c8295aa6556": "duplicate: same procedure as kept clip 45f2052c-5547-4136-b085-61ee1283153d (720x480 vs 720x480; thumbnail correlation 2 frame matches >= 0.95, best 0.954; seen by eye)"
+    "701a8013-862c-4f04-992b-e8b703c6e542": "duplicate: same procedure as kept clip 4bf377a4-5b38-440b-9dcc-e28873555409 (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "c5144dc1-086e-4d62-8965-cd67091e0986": "duplicate: same procedure as kept clip 5d82c782-7862-450e-8e60-906b9a4290b0 (720x576 vs 720x576; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "da2d6116-2aaa-4f92-b376-feb283a6dfc8": "duplicate: same procedure as kept clip 5d82c782-7862-450e-8e60-906b9a4290b0 (720x576 vs 720x576; thumbnail correlation 10 frame matches >= 0.95, best 0.988; seen by eye)"
+    "e110c58c-6236-4989-aa38-e8a364144ca5": "duplicate: same procedure as kept clip 66ce9e47-3034-4f98-a064-e3c466b73a20 (1280x720 vs 1280x720; thumbnail correlation 16 frame matches >= 0.95, best 0.999; seen by eye)"
+    "cab291ca-b966-4393-a75c-a968af97e575": "duplicate: same procedure as kept clip 6c86c2b8-f63f-4c43-8d53-6150f8815505 (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "7ef40c98-63be-4b2d-8ccf-a48070a61159": "duplicate: same procedure as kept clip 6e9df5e0-ff85-4494-a56e-2ab21b3b283d (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "bafa5371-cb47-465b-b3fa-bc58c49501bf": "duplicate: same procedure as kept clip 746cbc7e-6f97-41ba-b9eb-a8e2de237c41 (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "dc686863-0476-4e61-8df2-5648a912653b": "duplicate: same procedure as kept clip 746cbc7e-6f97-41ba-b9eb-a8e2de237c41 (1280x720 vs 1280x720; thumbnail correlation 34 frame matches >= 0.95, best 0.996; seen by eye)"
+    "c40e050c-9dbb-4e83-82e6-0a53d79a7591": "duplicate: same procedure as kept clip 7902bbad-1b6b-461d-baab-b1f3b6b8e76f (1280x720 vs 1280x720; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "b0fb35f6-83e2-47e9-8f26-372298df0620": "duplicate: same procedure as kept clip 90401976-f486-4f3c-ae5b-f9d77e14e861 (1280x720 vs 1280x720; thumbnail correlation 8 frame matches >= 0.95, best 0.982; seen by eye)"
+    "c7d920fe-d139-4a64-bc64-e3f96f66d769": "duplicate: same procedure as kept clip 9284beec-4540-41bb-b93d-893d4f7c4e12 (1280x720 vs 1280x720; thumbnail correlation 30 frame matches >= 0.95, best 0.999; seen by eye)"
+    "b8830a75-94fb-475b-a3a6-24e7691bcf22": "duplicate: same procedure as kept clip 95198112-4969-4d21-9b98-9b890b821e67 (1280x720 vs 1280x720; thumbnail correlation 20 frame matches >= 0.95, best 0.998; seen by eye)"
+    "f32ec0ed-0c36-4a1b-9757-4b98715649f9": "duplicate: same procedure as kept clip 95198112-4969-4d21-9b98-9b890b821e67 (1280x720 vs 1280x720; thumbnail correlation 22 frame matches >= 0.95, best 0.998; seen by eye)"
+    "f598ad83-a349-4e32-9026-74c67907730f": "duplicate: same procedure as kept clip 9656e7ab-d6b2-421e-8eaa-1807586e9bd8 (1280x720 vs 1280x720; thumbnail correlation 8 frame matches >= 0.95, best 0.984; seen by eye)"
+    "a60c1922-71e9-49c4-8dcd-5ec66835cd71": "duplicate: same procedure as kept clip 99eb0e6e-fb4d-470b-854f-f60488825353 (1280x720 vs 1280x720; thumbnail correlation 10 frame matches >= 0.95, best 0.997; seen by eye)"
+    "fcde9c55-6448-4ed9-91a3-ee93f8e9003f": "duplicate: same procedure as kept clip 9ab6c7a4-ceb1-48b1-a866-f8cb6827490f (1280x720 vs 1280x720; thumbnail correlation 34 frame matches >= 0.95, best 1.000; seen by eye)"
+    "bdc1223d-7fd5-49f6-965d-65f05d1d84dd": "duplicate: same procedure as kept clip a0414d6f-fc4a-4a1f-ae39-106b75a9c001 (720x480 vs 720x480; thumbnail correlation 2 frame matches >= 0.95, best 0.985; seen by eye)"
+    "b8249b41-69f1-4bf7-bf71-f9361b1a09be": "duplicate: same procedure as kept clip a28a0b7b-0b89-4a3d-b61e-fe9be46e345a (854x480 vs 854x480; thumbnail correlation 32 frame matches >= 0.95, best 1.000; seen by eye)"
+    "e1d38185-a128-4218-a48f-c5e4993a09d8": "duplicate: same procedure as kept clip a6fab6ba-1211-40be-b7b8-23f7ed7a9e9f (854x480 vs 854x480; thumbnail correlation 36 frame matches >= 0.95, best 1.000; seen by eye)"
+    "ba4ad6ea-797a-451a-84f4-9aa69fac7835": "duplicate: same procedure as kept clip ad633603-42a1-4dea-a6a5-9b173c1cdc5d (1280x720 vs 1280x720; thumbnail correlation 28 frame matches >= 0.95, best 0.999; seen by eye)"
+    "e43e6812-ec5c-4a82-b00a-38fd6140b028": "duplicate: same procedure as kept clip bc366e15-0b71-40cf-a944-a32c59d9d295 (1280x720 vs 1280x720; thumbnail correlation 4 frame matches >= 0.95, best 0.976; seen by eye)"
+    "cd293186-665a-45f5-94ac-a8a47f2f5f37": "duplicate: same procedure as kept clip c0ddb3f3-581a-4334-a15b-248ae1db73ff (720x480 vs 720x480; thumbnail correlation 20 frame matches >= 0.95, best 0.997; seen by eye)"
+  drop_frames:                       # reviewed 2026-11-30 (darkness and tissue-colour screen of all 12,600 frames, then by eye): non-surgical frames
+    "4ced82cd-b3d4-4d84-b45a-6a1c02467acd#f001650": "title_card: black slide with the text '7. Critical View of Safety' (an edited teaching video; the clip's other frames show surgery)"
+    "4ced82cd-b3d4-4d84-b45a-6a1c02467acd#f002400": "title_card: black slide with a Greek caption ('8. ... take a break') and a countdown leader (same edited video)"
+    "42c6fdfa-e032-4b85-adb5-cedfd633de68#f001350": "blank: solid blue frame (recorder signal loss; grey std 0.01)"
+    "cbda1476-d7d2-43ce-a333-51be7d181fe1#f001500": "blank: near-black frame with no visible anatomy (lit fraction 0.004, grey mean 14)"
+    "3b9750a1-98c5-4879-a62a-595311c7ab95#f002250": "blank: black frame with only on-screen display marks (lit fraction 0.02)"
+  same_procedure:                    # offset_copy_check (2026-12-01): clips of one procedure with shifted windows share one group, named after the lowest clip id
+    "23198b07-a2cb-42f3-85fa-d2891af1602f":
+      clips: ["66f83c08-67a7-4708-98a9-5eea5eaf25ef"]
+      reason: "offset_copy: one procedure released under two clip ids with windows shifted by 2.0 s (60 frames); at that offset 501 of 528 textured frame pairs aligned at 6 fps correlate >= 0.93 (median 0.993), while no pair of different procedures has more than 21; both 1280 x 720, metadata country 1, device unknown. Found by the 2026-12-01 verification: before this grouping 66f83c08 was a holdout clip and 23198b07 a training clip"
+  verify_on_download: "Done 2026-11-30. (a) The snapshot holds exactly the 2,103 allow-listed files: 700 clips x (mp4,
+    frame.csv, video.csv), README.md, LICENSE_CC_BY_NC_4.0.txt and train/labels/metadata.csv; no test/, splits/ or tools/
+    path (the adapter raises if test/ appears). (b) Headers of all 700 mp4s (PyAV): 30 fps, time base 1/15360, start 0, 2,700
+    frames each; mpeg4 610, h264 90; 1280 x 720 (531), 720 x 480 (68), 854 x 480 (33), 640 x 360 (32), 720 x 576 (23) and 13
+    at six other sizes down to 320 x 240; frames are taken by pts index (tests cover the index rule). (c) Every frame.csv has
+    the 10-column header and 18 rows (frames 0, 150, ..., 2550) with votes 0 or 1 only; every clip has a metadata.csv row
+    (icg 1,098, robotic 809, ioc 1,134 of the 11,893 records). (d) Contact sheets (adapters.check --sheet, all three entries)
+    and a sheet of unanimous frames (all three criteria 3 of 3 votes vs 0 of 3) checked by eye: the 3-of-3 frames show the
+    dissected hepatocystic triangle with two structures and the lower gallbladder off the liver bed, the 0-of-3 frames
+    undissected fields, fundus views or blur. Clips with at least one achieved frame: C1 245, C2 389, C3 261 of 661 (37, 59
+    and 39 %), in line with paper section 4.2 (413, 600 and 395 of all 1,000 clips). (e) Re-fetch of 2026-12-01 (raw had
+    been released, and the 400 GB raw staging budget left room for about 5 GB at a time): the same 2,103 allow-listed files
+    in 9 parts of at most 5 GB, each behind the repository's guards (sages_cvs_2024_allow.gate: the ledger download gate of
+    the three entries and the logged HF repo guard; download.check_budget per part), and every file equal to the pinned
+    listing (LFS sha256 of the 700 videos, git blob sha1 of the 1,403 small files; 0 mismatches;
+    raw/sages_cvs_2024/_fetch/chunk_fetch_1201.jsonl). Each part was decoded twice (6 fps descriptors for offset_copy_check;
+    the annotated frames with the adapter's own process_clip into _derived/frames) and its videos were then deleted; the
+    adapter reads a clip whose video is gone from those frames (module docstring). No frame was viewed (tier B)"
+  near_duplicate_check: "Done 2026-11-30 within the training split (method as lapgyn4 / glenda_endometriosis: zero-mean
+    unit-norm 32 x 32 grey thumbnails of all 12,600 frames, as the full frame and cropped to its non-black content; best match
+    of each frame in every other clip). Byte-identical mp4s (LFS sha256 of the API listing): one training pair (4bf377a4 =
+    701a8013). 43 clip pairs have at least 2 frames matching at >= 0.95 (best 0.954-1.000); each was checked by eye and shows
+    one procedure released under 2 or 3 clip ids (35 procedures, 39 extra copies, mostly at the same frame size). No pair has
+    exactly one such frame, and the next pair (best 0.942, none >= 0.95) shows two procedures of one site. Per procedure the
+    clip with the largest frame (then the lowest id) is kept and the other copies are dropped whole (drop_clips) before the
+    holdout is drawn; this removed the two copy clusters that straddled the holdout (the copies ee028894 and bdc1223d hashed
+    to holdout). Among the kept clips, the 8 best holdout-train pairs (best 0.910-0.931; 290 pairs reach 0.85) were checked
+    by eye: different patients, some from one site (same scope and instruments). CORRECTION 2026-12-01: the 2026-11-30 text
+    said the drop removed the only clusters straddling the holdout. It did not: a copy whose window is shifted between the
+    5 s annotation steps has no annotated frame pair at >= 0.95 (holdout clip 66f83c08 is training clip 23198b07 shifted by
+    2.0 s; best annotated-frame correlation 0.895). See offset_copy_check and same_procedure"
+  offset_copy_check: "Done 2026-12-01, numerically only (tier B: no frame was viewed). All 700 training clips decoded at
+    6 fps (every 5th frame, 540 per clip); per frame zero-mean unit-norm 32 x 32 grey thumbnails of the full frame and of the
+    clip's content box (correlation = the better of the two). Stage 1: each clip's 18 annotated frames against every frame of
+    every other clip. Stage 2: 808 clip pairs with at least 2 annotated frames matching >= 0.85 at one time offset (within
+    0.5 s) or one match >= 0.90 (every known copy pair has at least 14). Stage 3: every time offset of each such pair's
+    540 x 540 correlation matrix, counting the textured aligned frame pairs (thumbnail std >= 4) that reach 0.93.
+    Time-shift calibration: within a clip, frames 1/6 s apart (twice the largest misalignment a shifted copy keeps on this
+    grid) reach 0.93 in 61 % of 24,496 pairs (1/3 s apart: 43 %), so a copy sharing 10 s of footage (60 aligned pairs)
+    should show about 36 aligned pairs >= 0.93. Result: the 44 pairs inside known procedures (the 39 reviewed copies with
+    their kept clips, 4 pairs of co-copies and 23198b07 / 66f83c08) have 336-540 aligned pairs >= 0.93 (median aligned
+    correlation 0.970-1.000, offsets up to 10.5 s); the other 764 candidate pairs have at most 21 (none >= 0.97; median at
+    most 0.897). Rule: same procedure = at least 30 aligned pairs >= 0.93 (5 s of footage). The only pair it adds is
+    23198b07 (train) / 66f83c08 (holdout on 2026-11-30): shifted by 2.0 s, 501 of 528 aligned pairs >= 0.93, median 0.993,
+    patch NCC (8 x 8 patches of the 64 x 64 content thumbnail) 0.999 on its best pairs. It is grouped with its training twin
+    (same_procedure), so its 18 records move to train and the holdout keeps 48 groups. Some reviewed copies also have
+    shifted windows (up to 10.5 s for 84d4ec35 and 4.3 s for e43e6812 against their kept clips); they stay dropped. Scripts and numbers:
+    /home/prachh/work/mmbu/scratch/agents/build_surgery_r/ (scripts/dense_feats.py, offset_match.py, summary.py;
+    match/pairs.json)"
+  cross_entry_check: "Done 2026-11-30 (method as surgicalactions160 / glenda_endometriosis: zero-mean unit-norm 32 x 32 grey
+    thumbnails, dot product = correlation, best of the full-frame and content-crop variants on both sides) for all 12,600
+    extracted frames (700 clips) against the 160,307 compact images of every laparoscopy entry with a cache (28 entries, 13
+    download groups), among them cholec80_cvs (18,854 images of cholec80_cvs_*, cholec80_phase and cholec80_tool), cholect50
+    (7,971), endoscapes (9,008) and cholecseg8k (528): 183 distinct cholecystectomies (Cholec80 videos 1-4, 8, 11-13, 15-21,
+    23, 25, 27, 28, 30, 31, 34, 36-38, 40, 43, 48 and 155 Endoscapes videos). Best match per SAGES frame against those four
+    groups: median 0.77, 99.9th percentile 0.93, maximum 0.952; overall maximum 0.958 (a featureless close-up of the
+    abdominal wall against MultiBypass140 SBP40). The 39 dropped copies matched their kept clip at 0.954-1.000 with 2-36 frames
+    >= 0.95; across entries only 3 clip-group pairs have a frame >= 0.95 (two of them with a gastric-bypass video). Checked by
+    eye on side-by-side sheets of the two best frame pairs: the 16 strongest pairs with the cholecystectomy groups, all 23
+    pairs >= 0.90 of a SAGES training clip with another entry's held-out group (cholect50 VID01, VID02, VID36; endoscapes 39,
+    124; cholec80 video30), all 14 pairs >= 0.90 of a SAGES held-out clip with another entry's training group, and the 4
+    strongest pairs with other groups: every pair shows two different scenes (circular scope field, featureless close-ups, one
+    site's instruments); the closest Cholec80 candidates (clips 5dda9404 and f32d0fc8 against video 23) also differ at full
+    size. So no clip is a frame source of our Cholec80, CholecT50, CholecSeg8k or Endoscapes entries (paper 3.2: donors 'were
+    instructed not to submit data from publicly available cholecystectomy datasets'), and no link or drop is needed. Not
+    checkable: Endoscapes test videos 162-201, Cholec80 videos 49-80 and the CholecT50 test videos are in none of our caches
+    (raw released, test never read); with no match among the 183 cholecystectomies we hold, an overlap with them is unlikely.
+    Re-check when a new laparoscopic cholecystectomy entry (e.g. HeiChole) is cached"
+size_gb: 41.56
+notes: "BUILT 2026-11-30, REBUILT 2026-12-01: 11,893 records (train 11,029 / holdout 864) from 661 of the 700 official
+  training clips in 660 groups (612 / 48); C3 achieved 1,766 / not achieved 10,127 (mode of the 3 votes; record field cvs_votes
+  keeps the count). 39 duplicate copies of 35 procedures and 5 non-surgical frames were dropped after review
+  (adapter_args.near_duplicate_check, drop_frames), and the copy 66f83c08, whose window is shifted by 2.0 s, shares one
+  group with its twin 23198b07 (adapter_args.offset_copy_check, same_procedure). The 2026-11-30 build held 66f83c08 out
+  while 23198b07 trained (18 holdout records per entry from a training procedure, found by the 2026-12-01 verification);
+  the rebuild moves those 18 records to train and changes nothing else: each of the 11,893 records per entry has the same
+  image bytes (sha256), labels, votes, size and metadata as in the caches built and verified from the full snapshot on
+  2026-11-30. No overlap with any laparoscopy entry, including the Cholec80, CholecT50, CholecSeg8k and Endoscapes caches
+  (adapter_args.cross_entry_check; its median of 0.77 is the per-group median for cholec80_cvs and endoscapes, while over the
+  four cholecystectomy groups combined the best match per frame has median 0.79, 99.9th percentile 0.935 and maximum
+  0.952). compact --verify ok for all three entries on 2026-12-01 (0 problems, 64 records sampled per entry). Raw: released
+  on 2026-11-30, re-fetched on 2026-12-01 (adapter_args.verify_on_download (e)); on disk are the labels and the 11,898
+  extracted annotated frames (1.9 GB in raw/sages_cvs_2024/_derived/frames), the videos were deleted after extraction.
+  compact --release-raw sages_cvs_2024 can release it once the three rows are approved again. mmbu_source_risk stays
+  nc_hidden_only; hash-dedup against the reference sets before use
+  (docs/compliance.md section 4). C3 (paper 4.1): 'The lower third of the gallbladder is detached from the liver bed' (the cystic plate criterion). Paper Fig. 5 / section
+  4.2 report clip-level counts over all 1,000 clips (C1 achieved in 413, C2 in 600, C3 in 395 clips) and say 'Not Achieved'
+  states dominate and carry higher agreement, while 'Achieved' states show more 2-1 votes, especially for C1 and C3. The
+  annotation protocol and binary criteria match Endoscapes2023 (endoscapes_cvs_cystic_plate, same options_name and
+  natives); Cholec80-CVS grades criteria on a 0-2 scale and stays a separate label space. Overall CVS (all three criteria) is
+  derived and not registered. Same download as sages_cvs_2024_two_structures and sages_cvs_2024_hepatocystic_triangle
+  (download_group sages_cvs_2024; size counted once)."
