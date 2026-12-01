@@ -1,0 +1,135 @@
+# HCAT hair-cell dataset (Buswinka et al., Sci Data 11:416, 2024; Indzhykulian laboratory, Mass Eye and Ear / Harvard, with
+# about 20 contributing laboratories): 645 fluorescence maximum-intensity projections of cochlear sensory epithelium (mouse,
+# rat, guinea pig, pig, primate, human) with 107,519 boxes, each an inner or an outer hair cell. One label space (hair-cell
+# type). Registry batch 5b (rank 84; user approval 2026-11-27: the batch-5 checklist answered "defaults", item 5;
+# docs/registry_batch5_2026-11-27.md).
+# Written 2026-11-30 from primary sources only: the Zenodo record API JSON of 10476880 (cached 2026-11-27, before zenodo.org
+# began answering this server with HTTP 403: licence, version, files, sizes, md5, description), the DataCite records of
+# doi:10.5281/zenodo.10476880 and of its concept doi:10.5281/zenodo.7937969 (api.datacite.org, read live 2026-11-30), the
+# data descriptor doi:10.1038/s41597-024-03218-y (Europe PMC full text PMC11039649, read 2026-11-30) and the authors' loader
+# GitHub indzhykulianlab/hcat-data @ b90692e7 (hcat_data/dataloader.py: labelImg XML, classes 'OHC' / 'IHC'). No image or
+# archive byte was read before the ledger row was stamped.
+id: hcat_hair_cells
+name: "HCAT: large-scale annotated dataset for cochlear hair cell detection and classification - inner and outer hair cells"
+version: "Zenodo record 10476880, version v0.3.2 (doi:10.5281/zenodo.10476880, published 2024-01-08; concept
+  doi:10.5281/zenodo.7937969, whose latest version it is, DataCite versionCount 6): one file hcat_data_v0.3.2.zip,
+  4,625,698,744 bytes, md5 ee9d7475d4bda5ee9fd38260fc4963df"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/10476880
+  paper: https://doi.org/10.1038/s41597-024-03218-y
+  download_group: hcat
+  download:
+    - method: manual
+      ref: "https://zenodo.org/api/records/10476880/files/hcat_data_v0.3.2.zip/content"
+      filename: hcat_data_v0.3.2.zip
+      bytes: 4625698744
+      md5: ee9d7475d4bda5ee9fd38260fc4963df
+      size_gb: 4.626
+      note: "Team manual drop (zenodo.org answers this server with HTTP 403): the user downloaded hcat_data_v0.3.2.zip from
+        Zenodo record 10476880 and uploaded it unopened to the team's Hugging Face dataset repo jvv7/mmbu-user; it is placed
+        from revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171 into raw/hcat/_downloads/. `data_engine.download --local
+        hcat_hair_cells` checks bytes and md5 (record API JSON cached 2026-11-27) and writes the member list; nothing is
+        extracted before the member review sets fetch_config hcat.extract.manual_reviewed. Expected contents (descriptor,
+        Usage Notes): TIFF maximum-intensity projections with labelImg XML box files of the same name, subdivided by
+        microscopy, treatment, species and laboratory"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the Zenodo record and its DataCite rights;
+    attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/10476880 (JSON cached 2026-11-27) - metadata.license.id
+    'cc-by-4.0', access_right 'open', version 'v0.3.2'. DataCite https://api.datacite.org/dois/10.5281/zenodo.10476880 (read
+    live 2026-11-30) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'); the
+    concept DOI 10.5281/zenodo.7937969 the same, latest version v0.3.2. Data descriptor (PMC11039649; the article is CC BY
+    4.0), Usage Notes: 'All imaging data along with the annotations can be found at: https://zenodo.org/records/10476880';
+    Background: 'we have compiled and annotated an open-source, deep-learning-ready cochlear hair cell detection dataset'.
+    The authors' loader repository is MIT-licensed code. Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Buswinka CJ, Rosenberg DB, Simikyan RG, Osgood RT, Fernandez K, Nitta H, Hayashi Y, Liberman LW, Nguyen E,
+    Yildiz E, Kim J, Jarysta A, Renauld J, Wesson E, Wang H, Thapa P, Bordiga P, McMurtry N, Llamas J, Kitcher SR,
+    López-Porras AI, Cui R, Behnammanesh G, Bird JE, Ballesteros A, Vélez-Ortega AC, Edge ASB, Deans MR, Gnedeva K, Shrestha BR,
+    Manor U, Zhao B, Ricci AJ, Tarchini B, Basch ML, Stepanyan R, Landegger LD, Rutherford MA, Liberman MC, Walters BJ, Kros
+    CJ, Richardson GP, Cunningham LL, Indzhykulian AA. Large-scale annotated dataset for cochlear hair cell detection and
+    classification. Scientific Data 11, 416 (2024), doi:10.1038/s41597-024-03218-y; data: Zenodo (2024),
+    doi:10.5281/zenodo.10476880 (CC BY 4.0)"
+  generator: null                    # boxes proposed by a detection network, corrected by at least two trained annotators and approved by a lead annotator (descriptor, Technical Validation); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0; batch-5 approval, rank 84). The ledger row was stamped on
+    2026-11-30 after today's licence re-read (DataCite live, record JSON cached before the 403)."
+  permission: null
+split:
+  official:
+    train: "all images: the descriptor recommends 'strategies for proper train-test splitting' but the record defines no
+      split"
+    test: none
+  use: [train, val]
+  group_key: image
+  notes: "Images come from whole cochleae or from regions of one cochlea (apical, middle and basal turns, or locations along
+    the spiral), so the group should be the specimen (cochlea or animal). The release does not allow it (checked
+    2026-11-30): file names are '<NNN>_<laboratory>_<species>[_...]_<microscopy>' and the txt files name no animal or
+    cochlea, so the group is the image and adapter_args.holdout_frac is 0 (no holdout to leak into)."
+tasks:
+  - {type: detection, label_source: "labelImg XML boxes of one hair-cell type ('OHC' or 'IHC') inside a crop of the projection; K<=10"}
+  - {type: grounded_box, label_source: "one labelImg XML box with its class name ('OHC' or 'IHC')"}
+labels:
+  - {native: "OHC", target: "outer hair cell", renderings: ["outer hair cell", "OHC"], synonyms: ["outer hair cells"], provenance: "doi:10.1038/s41597-024-03218-y Annotation procedure ('each hair cell annotation box bounds the cuticular plate enclosing the stereocilia bundle and is assigned a class label of cell type (IHC or OHC)') and Background ('three rows of outer hair cells (OHCs)'); class name 'OHC' in indzhykulianlab/hcat-data dataloader.py (data_from_xml: label in ['OHC', 'IHC'])"}
+  - {native: "IHC", target: "inner hair cell", renderings: ["inner hair cell", "IHC"], synonyms: ["inner hair cells"], provenance: "doi:10.1038/s41597-024-03218-y Annotation procedure (as above) and Background ('one row of inner hair cells (IHCs)'); class name 'IHC' in indzhykulianlab/hcat-data dataloader.py"}
+question:
+  options_name: "hair cell type"
+  context: "A fluorescence micrograph (maximum-intensity projection) of the cochlear sensory epithelium"
+metadata:
+  medical_domain: [otolaryngology, biology]
+  modality: fluorescence microscopy
+  submodality: null
+  submodality_note: "Mostly laser-scanning confocal (also spinning-disk, structured illumination, deconvolution and one
+    epifluorescence set; descriptor Table 1). The paper taxonomy lists 'confocal' only under light microscopy and has no
+    confocal entry under fluorescence microscopy, so no submodality is asserted (as hpa_scc2021)"
+  specimen: null                     # varies by image: mouse (most), rat, guinea pig, pig, primate, human (descriptor Table 1)
+  body_part: cochlea
+  stain: null                        # immunolabels vary (MYO7A, phalloidin / actin, ESPN, parvalbumin, spectrin, DAPI; descriptor Table 1 and Methods)
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-024-03218-y Abstract ('labeled with commonly used hair-cell markers and imaged using various
+    fluorescence microscopy techniques'; 'samples from mouse, rat, guinea pig, pig, primate, and human cochlear tissue') and
+    Table 1 (per laboratory: images, OHC and IHC counts, animal, type of microscopy, treatment, age, labelled proteins);
+    domain otolaryngology (screener 'Otorhinolaryngology (ENT)') and biology; vocabulary from the taxonomy
+    (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/hcat.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/hcat.py, tests/test_hcat_adapter.py); layout verified on the
+    extracted release (hcat_data_v0.3.2.zip from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 = the
+    Zenodo record's; member review in fetch_config hcat.extract); per split in verified_counts"
+  verified_counts: {records: {train: 946}, groups: {train: 635}, boxes: {OHC: 50326, IHC: 15772}}   # adapters.check / compact / compact --verify 2026-11-30: 635 of the 636 images (Stepanyan 031 malformed); 600 whole-image records and 346 crops of 35 images (Ballesteros 6 x 12, Indzhykulian whole cochleae 17 x 12, Manor spinning disk 1 x 12, Stepanyan 10 -> 53, Walters 1 -> 5); 1-230 boxes per record (median 69); no holdout (holdout_frac 0)
+  min_stored_box: 20                 # an image is one record when its median box side stays >= 20 px at the stored size ...
+  max_stored_side: 1280               # ... (longest side 1280, compact's max_side); else box-centred square crops:
+  crop_cells: 20                      # crop side = 20 x the image's median box side (whole cochleae: about 440-620 px)
+  min_crop_px: 256
+  max_crops_per_image: 12             # hash-ordered boxes; a box outside every earlier crop starts the next one
+  min_box_inside: 0.5                 # a box enters a record with >= half its area inside, clipped to the record
+  holdout_frac: 0                     # no specimen id in the file names (holdout policy for overlap-prone sets, 2026-11-29)
+  workers: 8
+  split_rule: "no official split (record and descriptor): every image is official train (split_default)"
+  group_rule: "the image: all crops of one projection together; cochlea or animal ids are not recoverable from the layout"
+size_gb: 4.626
+notes: "BUILT 2026-11-30. The zip (Zenodo 10476880, byte-identical: md5 = the record's) came through the user's Hugging
+  Face mirror (download_log hf_mirror_placement); the member review kept 1,926 of 1,927 members (a vim swap file skipped;
+  fetch_config hcat.extract), and the zip was deleted after compact --verify (.done, .members.txt and the log kept). Release
+  findings (2026-11-30): 636 annotated images in 21 laboratory folders, plus 9 annotation files without an image (skipped);
+  Stepanyan 031 is malformed (its 1216 x 1920 x 2 array saved as 1216 TIFF pages of 2 x 1920 px; 84 boxes) and skipped. The
+  TIFFs differ by laboratory (1-5 channel pages of 8 or 16 bit, 8- and 16-bit RGB chunky or planar, 4-sample 16-bit, LZW
+  and deflate RGB, palette pages; both byte orders), so the adapter decodes them itself and renders one RGB composite per
+  image from the ImageJ LUTs and display ranges stored in the files where present (module docstring); the unused third
+  sample of the 16-bit RGB files stays black. Boxes were checked by eye on two or three images of every laboratory folder
+  and on crops of every cropped folder (all aligned). Some images show tissue with hair-cell loss and few boxes (e.g.
+  Richardson-and-Kros 037: one cell). Box cleaning: 10 degenerate boxes and 1 exact repeat dropped; the txt 'Number of
+  OHC / IHC' differs from the XML in 8 / 4 images (the XML is used). Detection answers keep the K = 10 largest boxes of the
+  target class (boxes per record: median 69, 10th-90th percentile 25-112). 946 records (600 whole images, 346 crops), 635
+  image groups, 66,098 boxes (OHC 50,326, IHC 15,772); 42,396 boxes of the 35 cropped images lie outside their 12 (or
+  fewer) crops. Registration notes: per laboratory (Table 1): 645 images, 82,687 OHC and 24,832 IHC boxes; normal
+  tissue and ototoxic treatments (platinum compounds, gentamicin, aminoglycosides, cisplatin). Boxes bound the cuticular
+  plate and stereocilia bundle, not the cell body. Many images show whole cochleae, far larger than a model input, so
+  items are crops (descriptor Usage Notes: 'we recommend sampling equal sized regions of each image'; 'we recommend
+  centering the sampled region by an existing cell annotation'). No registry overlap expected (no other cochlear
+  hair-cell entry). Pre-cutoff public record (2024-01-08), hence possible_source; hash-dedup against the reference sets
+  before use (docs/compliance.md section 4)."

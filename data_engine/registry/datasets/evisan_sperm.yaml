@@ -1,0 +1,167 @@
+# EVISAN, Expert Visual Sperm Annotation (Yimo Yan, Zenodo 4303768, 2020): about 6,000 partially annotated microscopy images
+# of motile human sperm from several donors at varying magnification, with XML box files, for multi-sperm detection and
+# tracking. One label space: sperm boxes (both XML names merged into 'sperm'; since 2026-12-01 only the frames a
+# completeness audit found fully annotated, per the user's decision of that day; adapter_args.audit). Registry batch 5b
+# (rank 26; user approval 2026-11-27: the batch-5 checklist answered "defaults", item 6 'approve if' with the condition
+# 'Check the XML class names and use only fully annotated frames, since labels are partial';
+# docs/registry_batch5_2026-11-27.md).
+# Written 2026-11-30 from primary sources only: the Zenodo record API JSON of 4303768 (cached 2026-11-27, before zenodo.org
+# began answering this server with HTTP 403: licence, files, size, md5, description) and the DataCite records of
+# doi:10.5281/zenodo.4303768 and of its concept doi:10.5281/zenodo.4303767 (api.datacite.org, read live 2026-11-30). No data
+# descriptor was found (Crossref and Europe PMC searches 2026-11-30). No image or archive byte was read before the ledger row
+# was stamped.
+id: evisan_sperm
+name: "EVISAN: multi-sperm detection and tracking dataset - sperm boxes in microscopy images of motile human sperm"
+version: "Zenodo record 4303768 (doi:10.5281/zenodo.4303768, published 2020-12-03; concept doi:10.5281/zenodo.4303767, the
+  only version): one file 'EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip',
+  1,049,395,685 bytes, md5 3be567ec9d67f7a5ee97aee78b414a1e"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/4303768
+  paper: null
+  download_group: evisan
+  download:
+    - method: manual
+      ref: "https://zenodo.org/api/records/4303768/files/EVISAN%20%E2%80%93%20a%20dataset%20for%20multi-sperm%20detection%20and%20tracking%20algorithm%20development.zip/content"
+      filename: "EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip"
+      bytes: 1049395685
+      md5: 3be567ec9d67f7a5ee97aee78b414a1e
+      size_gb: 1.049
+      note: "Team manual drop (zenodo.org answers this server with HTTP 403): the user downloaded the zip from Zenodo record
+        4303768 and uploaded it unopened, under its record name (with the en dash), to the team's Hugging Face dataset repo
+        jvv7/mmbu-user; it is placed from revision ec892f9ff6cbf4b34ab860a7ec6ae34cc0a8e171 into raw/evisan/_downloads/.
+        `data_engine.download --local evisan_sperm` checks bytes and md5 (record API JSON cached 2026-11-27) and writes the
+        member list; nothing is extracted before the member review sets fetch_config evisan.extract.manual_reviewed.
+        Expected contents (record description): 'All images are stored in XML and JPEG formats', plus 'a standard evaluation
+        framework'"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International) on the Zenodo record and its DataCite rights;
+    attribution only"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/4303768 (JSON cached 2026-11-27) - metadata.license.id
+    'cc-by-4.0', access_right 'open', creators 'yimo yan', publication_date '2020-12-03'. DataCite
+    https://api.datacite.org/dois/10.5281/zenodo.4303768 (read live 2026-11-30) - rightsList 'Creative Commons Attribution
+    4.0 International' (rightsIdentifier 'cc-by-4.0') and 'Open Access'; the concept DOI 10.5281/zenodo.4303767 the same.
+    Record description: 'We present a new dataset, EVISAN - Expert Visual Sperm Annotation, comprising partially annotated
+    sperm images from different donors at a varying magnification that is readily usable as training data for computer
+    vision applications.' Nothing restricts training use."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Yan Y. EVISAN - a dataset for multi-sperm detection and tracking algorithm development. Zenodo (2020),
+    doi:10.5281/zenodo.4303768 (CC BY 4.0)"
+  generator: null                    # 'Sperm images were manually annotated and checked by several biologists using semi-automatic software' (record description); no generated text
+  needs_human: "Advisory, not a block (tier A, CC BY 4.0; batch-5 approval item 6, rank 26). The ledger row was stamped on
+    2026-11-30 after that day's licence re-read (DataCite live, record JSON cached before the 403). The approval condition
+    (check the XML class names; use only fully annotated frames, since 'partially annotated') could not be met from the
+    release alone; it is applied through the completeness audit the user chose on 2026-12-01 (adapter_args.audit): both
+    XML names box sperm heads and are merged, and only the audited frames are used."
+  permission: null
+split:
+  official:
+    train: "the record and the readme define no split ('We also provide a standard evaluation framework for the proposed
+      dataset'); the member list holds the 6,000 frames with their XML files and the two test videos, which are official
+      test material and were never extracted (fetch_config evisan.extract)"
+    test: none
+  use: [train, val]
+  group_key: video_id
+  notes: "Frames of one recording are near-duplicates, so the group is the recording: one 1,000-frame sequence ('sequence
+    <s>'; the readme gives no donor ids). Only sequences 1 and 2 pass the completeness audit (adapter_args.audit), so two
+    groups remain and holdout_frac is 0 (holdout policy for small, overlap-prone sets): all used frames are train."
+tasks:
+  - {type: detection, label_source: "XML boxes (both names, merged to 'sperm') of the frames the completeness audit found fully annotated (adapter_args.audit; user decision 2026-12-01), inside the 40-px border crop; K<=10"}
+  - {type: grounded_box, label_source: "one XML box of an audited frame (inside the border crop), with the merged class name"}
+labels:
+  - {native: "sperm", target: "sperm", renderings: ["sperm", "spermatozoon"], synonyms: ["sperm cell"], field: "XML object names 'black' (82,349 boxes in the release) and 'white' (5,113) both map to 'sperm' (adapter_args.name_map): the readme calls every boxed object a sperm ('the classification information of each sperm, and the location information of the objects sperm') and defines neither name; on the viewed frames 'black' boxes sit on dark-headed and 'white' boxes on light-headed sperm", provenance: "readme.txt in the release ('Each xml file contains the size information of the corresponding picture, the classification information of each sperm, and the location information of the objects sperm in the picture'); Zenodo 4303768 description ('multi-sperm detection and tracking'; 'partially annotated sperm images')"}
+question:
+  options_name: "sperm object type"
+  context: "A frame from a 200x light-microscopy video of motile human sperm"   # both kept sequences are among the first 3,000 frames, taken at 200x (readme)
+metadata:
+  medical_domain: [andrology]
+  modality: light microscopy
+  submodality: null
+  submodality_note: "Not stated by the record or the readme (Olympus CX31, 200x for the kept frames); the frames show a grey
+    background with dark heads in light halos and thin tails, but the optics are not named, so no submodality is asserted"
+  specimen: homo sapiens
+  body_part: semen
+  stain: null                        # motile sperm, so unstained wet preparations (record description: 'The sequences of motile sperm data were acquired using a microscope')
+  per_class_overrides: {}
+  provenance: "Zenodo 4303768 description ('Semen samples were used to obtain image datasets. The sequences of motile sperm data
+    were acquired using a microscope. We recorded motile sperm from different donors under different magnification');
+    domain andrology (MMBU paper Fig. 3c); vocabulary from the taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/evisan.py (module name = download_group): the audited frames only
+adapter_args:
+  status: "BUILT 2026-12-01 (data_engine/adapters/custom/evisan.py, tests/test_evisan_adapter.py) after the completeness audit
+    the user decided on 2026-12-01 (docs/manual_downloads_round4_2026-11-30.md section F: 'EVISAN: completeness audit of
+    sampled frames; detection only on frames found completely annotated'), which replaced the 2026-11-30 training_hold.
+    Layout verified on the extracted release (the zip from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 =
+    the Zenodo record's; member review in fetch_config evisan.extract); per split in verified_counts"
+  verified_counts: {records: {train: 176}, groups: {train: 2}, per_class: {sperm: {train: 176}}, boxes: 1249,
+    frames: {"sequence 1": 81, "sequence 2": 95}}   # adapters.check / compact / compact --verify 2026-12-01: 1,249 boxes inside the
+    # crop (3-16 per frame, median 7; 21 frames hold more than 10, where detection items keep the 10 largest), 358 boxes
+    # dropped in the border band; the kept frames' XML holds black 1,605 and white 2 boxes (both white ones outside the crop)
+  layout: "images/<n>.jpg and xml_file/<n>.xml for n = 1..6000 (1200 x 936 frames, 6,000 Pascal VOC files with 2-45 boxes
+    each: 'black' 82,349, 'white' 5,113; boxes on sperm heads, about 36-40 px at 200x); readme.txt: authors Yimo Yan, Jian
+    Xiao, Boxuan Zhang, Yu Zhou, Zhuoran Wang, Ran Liu; 'The first 3,000 pictures were obtained under 200X magnification
+    using an Olympus CX31 microscope, and the last 3,000 pictures were obtained under 600X magnification'; 'A continuous
+    video can be generated for every 1000 pictures' (six 1,000-frame sequences: the natural groups). video/test_200x.wmv and
+    test_600x.wmv ('two test videos', 'completely uncoupled' from the pictures, for generalization tests) were never
+    extracted"
+  audit: "Completeness audit 2026-12-01 (tier A, CC BY 4.0, so frames were viewed with their boxes drawn; numbers from the
+    XML files). (1) Sampled frames of every sequence, at full resolution: sequence 1 (1-1000: frames 1, 100, ..., 1000; 11
+    frames): every sperm whose head lies inside the frame is boxed; sperm cut by the frame edge are boxed in some frames
+    and not in others. Sequence 2 (1001-2000: 1001, 1100, ..., 2000; 11): the same, plus one head cut by the left edge at
+    about (0-8, 360) that is unboxed in all 11 (boxed as 'white' in a few other frames, e.g. 1241, 1571). Sequence 3
+    (2001-3000: 2001, 2250, 2500, 2750, 3000; 5, 16-45 boxes per frame): whole sperm without a box in all 5 (frame 2001 a
+    dark-headed sperm with a tail at about (93, 567); a dark oval head near (170, 560) unboxed from 2001 to 3000).
+    Sequence 4 (3001-4000, 600x: 3001, 3100, 3200, 3300, 3400, 3500, 3600, 3800, 4000; 9): heads cut by the right edge
+    unboxed (3200 at about (1197, 287), 3500 at (1189, 198)), a static dark head-like object near (107, 920) unboxed in all
+    9, and a background full of small dark particles and tail-less objects that cannot be told from immotile heads.
+    Sequence 5 (4001-5000, 600x: 4001, 4100, 4300, 4500, 4700, 4900, 5000; 7): unboxed dark oval objects (e.g. (625, 205)
+    in all 7) and clusters of dark blobs; completeness cannot be established. Sequence 6 (5001-6000, 600x: 5001, 5250,
+    5500, 5750, 5900, 6000; 6): unboxed head-like objects (5001 at about (625, 645) and (835, 720); 5750 at (478, 255)).
+    Sequences 3-6 are therefore not used. (2) Track continuity (boxes linked frame to frame, <= 70 px): boxes appearing or
+    vanishing at least 60 px inside the frame, per sequence 1-6: 38 / 12 / 910 / 599 / 1,332 / 1,403 starts and 39 / 10
+    / 908 / 572 / 1,327 / 1,372 ends. (3) Within sequences 1-2, a tracked sperm whose box is missing for 1-19 frames and
+    then returns (gap matching within 70 px + 8 px per missing frame, last centre at least 40 px inside the frame): 23
+    events in sequence 1 and 5 in sequence 2, confirmed by eye on frame 664 (the sperm at about (593, 645), boxed in 663
+    and 665), frame 5 ((833, 265)) and frame 22 (two touching sperm under one box); in sequence 2 e.g. the sperm at (146,
+    162) unboxed in 1261-1269 and 1271-1277. Those frames, one neighbour on each side and the frames of the single-frame
+    boxes inside the crop are excluded; exclude_frames lists the ones on the frame_step grid. (4) Border band: because
+    sperm cut by the frame edge are boxed inconsistently (sequence 1: single-frame boxes at the left edge, e.g. frames 7,
+    10, 11; sequence 2: the left-edge head above), every frame is cropped by `border` px on each side and only the boxes
+    whose centre lies inside the crop are kept, clipped (the repo's convention for cut boxes, as hcat_hair_cells
+    min_box_inside 0.5); a box whose centre falls outside is dropped although up to half of it may lie inside the crop
+    (143 such boxes in the kept frames, median 34% of the box inside, at most 49%). (5) Result: every 10th frame of sequences 1-2 (100 + 100) minus
+    19 + 5 excluded = 81 + 95 frames. A seeded random sample of 40 of them (20 per sequence: 81, 191, 211, 231, 281, 301,
+    311, 341, 351, 371, 451, 471, 511, 541, 571, 581, 741, 841, 941, 961, 1031, 1051, 1141, 1241, 1351, 1371, 1421, 1491,
+    1531, 1541, 1571, 1591, 1621, 1681, 1731, 1791, 1801, 1831, 1971, 1981), viewed at full resolution with the crop line:
+    no unboxed sperm inside the crop in any of the 40. Residual risk: a sperm never boxed for more than 20 frames inside
+    the crop would pass the numeric screen; none was seen in the 62 viewed frames of sequences 1-2"
+  sequences: {1: [1, 1000], 2: [1001, 2000]}   # kept sequences (frame ranges); 3-6 fail the audit
+  frame_step: 10                     # frames first, first + 10, ...: consecutive frames are near-duplicates (a sperm moves about 30-50 px per frame)
+  exclude_frames: [21, 31, 41, 51, 91, 101, 111, 121, 131, 161, 171, 291, 331, 401, 411, 421, 781, 791, 831,
+    1041, 1261, 1271, 1741, 1751]    # grid frames at or next to a missing box (audit 3); 19 in sequence 1, 5 in sequence 2
+  border: 40                         # px cropped from every side (1200 x 936 -> 1120 x 856); boxes kept only when their centre is inside (audit 4)
+  name_map: {black: sperm, white: sperm}   # any other XML name raises
+  holdout_frac: 0                    # two groups (sequences 1-2) of near-duplicate frames: no holdout (holdout policy)
+  split_rule: "no official split (the record and the readme define none; the two test videos were never extracted): every
+    kept frame is official train (split_default)"
+  group_rule: "sequence: frames 1000(s-1)+1 .. 1000s are one continuous video ('sequence <s>')"
+size_gb: 1.049
+notes: "BUILT 2026-12-01 from the audited frames (adapter_args.audit). History: registered 2026-11-30 (batch 5b, rank 26);
+  parked the same day with a training_hold because the batch-5 approval condition ('Check the XML class names and use only
+  fully annotated frames, since labels are partial') could not be met from the release (the names 'black' / 'white' are
+  undefined; no frame is marked complete; frame 2001 has an unboxed sperm); on 2026-12-01 the user chose the completeness
+  audit ('detection only on frames found completely annotated'), so the hold was lifted for the frames that pass it and
+  the rest of the release (sequences 3-6, the excluded frames, the border band) is not used. The zip (Zenodo 4303768,
+  byte-identical: md5 = the record's) came through the user's Hugging Face mirror (download_log hf_mirror_placement); the
+  member review kept 12,001 of 12,003 members (the two test videos skipped), extracted 2026-11-30. About 6,000 images ('With
+  6,000 images, our collection is an unparalleled heterogeneous dataset'), partially annotated, 'manually annotated and
+  checked by several biologists using semi-automatic software'. Cross-entry copy screen (2026-12-01; grey 64 x 48
+  thumbnails and dihedral square centre crops of the cached images, NCC): against visem_tracking (475 frames) at most
+  0.32, svia_sperm_impurity (763) 0.64 and segsperm_parts (411) 0.64, while frames of one EVISAN field score >= 0.987 and
+  the two EVISAN sequences at most 0.742: no copy of an EVISAN field in another entry, so nothing straddles their
+  holdouts. Pre-cutoff public record (2020-12-03), hence
+  possible_source; hash-dedup against the reference sets before use (docs/compliance.md section 4)."

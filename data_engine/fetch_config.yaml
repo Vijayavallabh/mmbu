@@ -3094,3 +3094,92 @@ cholecinstanceseg:
     # test folders out of any later extraction.
     exclude: ["cholecinstanceseg/val/*", "cholecinstanceseg/test/*", "*/val/*", "*/test/*", "val/*", "test/*",
               "__MACOSX", "*/.DS_Store", ".DS_Store"]
+nasalseg:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-30 (NasalSeg.zip placed from the user's HF mirror jvv7/mmbu-user @ ec892f9f, download_log
+    # 'hf_mirror_placement'; --local: 224,005,800 bytes and md5 ba83df47... = the Zenodo record's, sha256 60c6facf... = the
+    # mirror's LFS sha256). 260 file members, 224,251,648 bytes, no directory entry, link or '..' path, exactly the
+    # descriptor's two folders:
+    #   images/P<NNN>_img.nrrd   NNN = 001-130 without gaps (CT volumes)        130 KEEP
+    #   labels/P<NNN>_seg.nrrd   the same 130 case numbers (label maps 0-5)     130 KEEP
+    # Every name was matched against that pattern (each case has exactly one image and one label file) and none holds a
+    # split word (test, val, valid, eval, fold): 260 keep / 0 skip, no glob needed narrowing. Extracted by --local
+    # 2026-11-30 06:43 (260 written). NasalSeg.zip was deleted from _downloads after compact --verify passed for nasalseg_ct
+    # (2026-11-30; .done, .members.txt and the log kept; cache rebuilt and re-verified on the new raw fingerprint): re-place
+    # it from jvv7/mmbu-user @ ec892f9f before any --local rerun, which would otherwise log the ref as deferred.
+    # NasalSeg (registry nasalseg_ct; batch 5b, rank 48). NasalSeg.zip (Zenodo 13893419, 224,005,800 bytes, md5 ba83df47...),
+    # the user's hand download placed from the team's HF mirror jvv7/mmbu-user @ ec892f9f. LIST-FIRST: --local writes
+    # NasalSeg.zip.members.txt and extracts nothing until that list has been compared with these rules and manual_reviewed is
+    # set to true. The descriptor defines no train / test split (five cross-validation folds over all 130 cases), so these
+    # globs are guards written before any member name was seen (2026-11-30): a test- or validation-named member is never
+    # written, nor macOS or Windows metadata.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+platif:
+  extract:
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (the five zips and the spreadsheet placed from the user's HF mirror jvv7/mmbu-user @
+    # ec892f9f, download_log 'hf_mirror_placement'; --local: bytes and md5 of all six files = the Zenodo record's, sha256 =
+    # the mirror's LFS sha256 for the five zips; the xlsx is a plain git file on the mirror). 186 file members in all, no
+    # directory entry, link or '..' path, each 'Patient Data_Part <i>/Patient_ID_<NNN>.mat' inside 'Patient Data_Part
+    # <i>.zip' (7.3-157.6 MB each):
+    #   Part 1: 50 files, ids 001-095   Part 2: 50, ids 097-189   Part 3: 25, ids 190-218   Part 4: 25, ids 221-249
+    #   Part 5: 36, ids 250-291          186 distinct ids (the descriptor's 186 patients; gaps in 1-291), no id twice
+    # Every name was matched against that pattern and none holds a split word (test, val, valid, eval): 186 keep / 0 skip,
+    # no glob needed narrowing. Extracted by --local 2026-11-30 07:00-07:02 (186 written). The five zips were deleted from
+    # _downloads after compact --verify passed for both entries (2026-11-30; .done, .members.txt, the spreadsheet and the log
+    # kept; caches rebuilt and re-verified on the new raw fingerprint): re-place them from jvv7/mmbu-user @ ec892f9f before
+    # any --local rerun, which would otherwise log the refs as deferred.
+    # PlaTiF (registry platif_schatzker, platif_tibia; batch 5b, rank 63). Patient Data_Part 1.zip ... Part 5.zip and Tibial
+    # Plateau Fracture Metadata.xlsx (Zenodo 18007397; bytes and md5 per registry ref), the user's hand download placed from
+    # the team's HF mirror jvv7/mmbu-user @ ec892f9f. LIST-FIRST (as nasalseg). No split is defined by the record or the
+    # descriptor; these globs are guards written before any member name was seen (2026-11-30).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+hcat:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-30 (hcat_data_v0.3.2.zip placed from the user's HF mirror jvv7/mmbu-user @ ec892f9f,
+    # download_log 'hf_mirror_placement'; --local: 4,625,698,744 bytes and md5 ee9d7475... = the Zenodo record's, sha256
+    # c88ef24e... = the mirror's LFS sha256). 1,927 file members, 7,644,537,284 bytes, no directory entry, link or '..' path,
+    # all below to_zip/hcat-data/<microscopy>/<laboratory>[/<subfolder>]/ (Confocal: Ballesteros, Bird, Cunningham, Edge,
+    # Genedeva, Indzhykulian/whole_cochlea, Landegger, Liberman/Human, Liberman/Primate, Liberman/Rat, Manor/Airyscan,
+    # Manor/Spinning Disk, Ricci, Rutherford, Shrestha, Stepanyan, Tarchini/base, Velez, Walters, Zhao; Epifluorescence:
+    # Richardson-and-Kros), file stem <NNN>_<lab>_<species>[_...]_<microscopy>:
+    #   <stem>.tif (571) or <stem>.png (65; Liberman Primate and Rat)   maximum-intensity projections   636 KEEP
+    #   <stem>.xml (645)   labelImg boxes, names OHC / IHC (the descriptor's annotations)                645 KEEP
+    #   <stem>.txt (645)   per-image metadata (pixel size, channels, species, counts; read in memory)   645 KEEP
+    #   9 xml / txt pairs have no image (Landegger 004; Stepanyan 014, 016, 022, 025, 026, 037, 038, 039): kept, and
+    #     the adapter skips an annotation without an image
+    #   to_zip/hcat-data/.todo.txt.swp   a vim swap file of the authors' todo list (only a vim header; junk)   1 SKIP (*.swp)
+    # No member holds a split word (test, val, valid, eval, train): 1,926 keep / 1 skip after adding the *.swp glob.
+    # Extracted by --local 2026-11-30 06:57 (1,926 written). hcat_data_v0.3.2.zip was deleted from _downloads after compact
+    # --verify passed for hcat_hair_cells (2026-11-30; .done, .members.txt and the log kept; cache rebuilt and re-verified on
+    # the new raw fingerprint): re-place it from jvv7/mmbu-user @ ec892f9f before any --local rerun, which would otherwise
+    # log the ref as deferred.
+    # HCAT hair cells (registry hcat_hair_cells; batch 5b, rank 84). hcat_data_v0.3.2.zip (Zenodo 10476880, 4,625,698,744
+    # bytes, md5 ee9d7475...), the user's hand download placed from the team's HF mirror jvv7/mmbu-user @ ec892f9f.
+    # LIST-FIRST (as nasalseg). The record defines no split; these globs are guards written before any member name was seen
+    # (2026-11-30); '*.swp' added at the member review.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db", "*.swp"]
+evisan:
+  extract:
+    manual_reviewed: true
+    # members list checked 2026-11-30 (the zip placed from the user's HF mirror jvv7/mmbu-user @ ec892f9f, download_log
+    # 'hf_mirror_placement'; --local: 1,049,395,685 bytes and md5 3be567ec... = the Zenodo record's, sha256 1c6d9655... = the
+    # mirror's LFS sha256). 12,003 file members, 1,090,058,673 bytes, no directory entry, link or '..' path:
+    #   images/<n>.jpg     n = 1..6000 without gaps (1200 x 936 frames)                          6,000 KEEP
+    #   xml_file/<n>.xml   the same 6,000 numbers (Pascal VOC boxes, names 'black' / 'white')     6,000 KEEP
+    #   readme.txt         (authors, folder description; read in memory before the extraction)      1 KEEP
+    #   video/test_200x.wmv, video/test_600x.wmv  (readme: 'two test videos', 'completely uncoupled' from the pictures,
+    #                      'used to verify the generalization of the algorithm': official test material)  2 SKIP (*test*)
+    # No other member holds a split word; 12,001 keep / 2 skip, as intended; no glob needed narrowing.
+    # EVISAN (registry evisan_sperm; batch 5b, rank 26, approval item 6 with the condition: XML class names checked, only
+    # fully annotated frames used). 'EVISAN – a dataset for multi-sperm detection and tracking algorithm development.zip'
+    # (Zenodo 4303768, 1,049,395,685 bytes, md5 3be567ec...), the user's hand download placed from the team's HF mirror
+    # jvv7/mmbu-user @ ec892f9f. LIST-FIRST (as nasalseg). The record mentions 'a standard evaluation framework' but no
+    # split; these globs are guards written before any member name was seen (2026-11-30).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
