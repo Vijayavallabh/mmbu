@@ -237,6 +237,43 @@ def test_cast_fp32_build_makes_every_tensor_half_precision(tmp_path):
         assert np.frombuffer(f.read(6), np.uint16).tolist() == [0x3F00, 0xBFA0, 0x4040]    # 0.5, -1.25, 3.0
 
 
+_ASCII_RANGES = ["U+0009-U+000D ASCII whitespace", "U+0020-U+007E printable ASCII"]
+_FULL_RANGES = _ASCII_RANGES + ["U+00A0-U+00FF Latin-1 Supplement", "U+0370-U+03FF Greek and Coptic",
+                                "U+2000-U+206F General Punctuation", "U+2200-U+22FF Mathematical Operators"]
+
+
+@pytest.mark.parametrize("margin,ranges,present,absent", [
+    ("ascii", _ASCII_RANGES, ["printable ASCII", "ASCII whitespace", "different (smaller) tokens"],
+     ["Latin-1", "Greek", "math"]),
+    ("full", _FULL_RANGES, ["printable ASCII", "Latin-1 Supplement", "Greek and Coptic", "Mathematical Operators"], []),
+    ("none", [], ["training and evaluation text tokenizes exactly", "different (smaller) tokens"],
+     ["Latin-1", "printable ASCII"]),
+])
+def test_markdown_vocabulary_claim_follows_the_trim_margin(tmp_path, margin, ranges, present, absent):
+    """The exact-tokenization promise in MMBU_EVAL.md must match the safety margin trim_vocab used (an ASCII-only
+    trim must not claim Latin-1 / Greek / math text tokenizes as with the base tokenizer)."""
+    exp = _export(tmp_path / "e")
+    (exp / "trim_report.json").write_text(json.dumps({"source_rows": 248320, "kept": 127960, "margin": margin,
+                                                      "margin_ranges": ranges}))
+    S.build(exp, tmp_path / "s", base="b")
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    vocab = next(line for line in md.splitlines() if line.startswith("- Vocabulary:"))
+    assert "248,320 to 127,960 embedding rows" in vocab
+    for s in present:
+        assert s in vocab, (s, vocab)
+    for s in absent:
+        assert s not in vocab, (s, vocab)
+
+
+def test_markdown_vocabulary_claim_without_margin_info_promises_only_the_corpus(tmp_path):
+    exp = _export(tmp_path / "e")
+    (exp / "trim_report.json").write_text(json.dumps({"source_rows": 10, "kept": 8}))
+    S.build(exp, tmp_path / "s", base="b")
+    vocab = next(line for line in (tmp_path / "s" / "MMBU_EVAL.md").read_text().splitlines()
+                 if line.startswith("- Vocabulary:"))
+    assert "Latin-1" not in vocab and "ASCII" not in vocab and "training and evaluation text" in vocab
+
+
 def test_markdown_states_identity_with_a_base_snapshot(tmp_path):
     exp = _export(tmp_path / "e")
     base = tmp_path / "base"
@@ -247,3 +284,21 @@ def test_markdown_states_identity_with_a_base_snapshot(tmp_path):
     md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
     assert "`chat_template.jinja` (also in `tokenizer_config.json`) is byte-identical to the base model's" in md
     assert "`preprocessor_config.json` is different from the base model's" in md
+
+
+def test_markdown_runner_section_lists_every_tested_version(tmp_path):
+    """MMBU_EVAL.md must name every runner version tested: the dry-run JSON's, plus --runner-note lines (e.g. a second
+    vLLM version), in the 'Runner and versions tested' section, not under known issues."""
+    exp = _export(tmp_path / "e")
+    runtime = {"versions": {"vllm": "0.30.0", "transformers": "5.18.0", "torch": "2.13.0"}, "gpu": "H100",
+               "resources": {"weights_gib": 1.3, "peak_gib": 70.0, "gpu_memory_utilization": 0.9, "n_questions": 100,
+                             "s_per_q_batched": 0.05, "s_per_q_sequential": 0.2}}
+    note = "Also loads and runs in vLLM 0.34.0 with the same settings."
+    rep = S.build(exp, tmp_path / "s", base="b", runtime=runtime, runner_notes=[note])
+    assert rep["ok"], rep["errors"]
+    md = (tmp_path / "s" / "MMBU_EVAL.md").read_text()
+    runner = md.split("## Runner and versions tested", 1)[1].split("\n## ", 1)[0]
+    assert "vLLM 0.30.0 (transformers 5.18.0, torch 2.13.0)" in runner and f"- {note}" in runner
+    assert note not in md.split("## Known issues", 1)[1]
+    assert S.main(["--export", str(exp), "--out", str(tmp_path / "s2"), "--base", "b", "--runner-note", note]) == 0
+    assert f"- {note}" in (tmp_path / "s2" / "MMBU_EVAL.md").read_text()
