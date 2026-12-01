@@ -12,7 +12,12 @@
 - Track 3 stays on Qwen3.5-0.8B: the pre-registered size check failed (sft_t3_2b_v9 dev base 0.3138; x1.077 = 0.338 <
   0.3010 x 1.185 = 0.357). Candidate kd_t3_08b_v9pre (0.3006, MSV 0.6872); the v9pre seed-2 SFT runs on GPU 0 (log
   chain_extra.log X3) finished at 0.2904: v9pre SFT mean 0.2957 (seed 1 was a high draw); T3-data bars for a v9.1 0.8B:
-  SFT > 0.3057, KD > 0.3106.
+  SFT > 0.3057; KD: rule amended 11:38 (before any v9.1 result) to the mean of kd_t3_08b_v9pre and the replicate
+  kd_t3_08b_v9pre_s2 (SFT-s2 student, KD SEED=2; job scratch/coordinator/jobs/kd_seed2_v9pre.sh, chain_extra.log X5,
+  GPU 0 or 2, ~8 h incl. eval) + 1.0 point; if it has no dev score before the first v9.1 KD result, 0.3106 applies.
+- Post-stamp builds (user batch 30ffc2e): 9 caches verified and their raw released (12.6 GB); Messidor-2 built and
+  verified (1,740 records); its raw release is refused by the guard (last download line lists the manual ref as a human
+  action), left for the broad release round after the workflows.
 - Merged on registry-v1 today: 8 verified intake branches (integ-1201b, init 3,100 passed), BiCervi hold lifted (user),
   NC source-risk tags (eb1e11f), the incident record docs/compliance_incidents.md (992d9fd).
 - USER ACTION: run the decision batch (10 stamps, 397 ratifications, 1 rejection; dry run validated after eb1e11f):
