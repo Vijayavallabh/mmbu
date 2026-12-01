@@ -11,7 +11,8 @@
 
 - Track 3 stays on Qwen3.5-0.8B: the pre-registered size check failed (sft_t3_2b_v9 dev base 0.3138; x1.077 = 0.338 <
   0.3010 x 1.185 = 0.357). Candidate kd_t3_08b_v9pre (0.3006, MSV 0.6872); the v9pre seed-2 SFT runs on GPU 0 (log
-  chain_extra.log X3, ETA ~12:15) and decides the v9pre SFT mean for rule T3-data. GPUs 1, 2, 7 are free.
+  chain_extra.log X3) finished at 0.2904: v9pre SFT mean 0.2957 (seed 1 was a high draw); T3-data bars for a v9.1 0.8B:
+  SFT > 0.3057, KD > 0.3106.
 - Merged on registry-v1 today: 8 verified intake branches (integ-1201b, init 3,100 passed), BiCervi hold lifted (user),
   NC source-risk tags (eb1e11f), the incident record docs/compliance_incidents.md (992d9fd).
 - USER ACTION: run the decision batch (10 stamps, 397 ratifications, 1 rejection; dry run validated after eb1e11f):
@@ -25,6 +26,12 @@
     leak + CIS reject, EndoVis 2017 seq-8 label gaps, Lizard DigestPath source tag, APTOS download/build).
   - mmbu-corn-pro-test-ref (wf_950a8844-a09): reference set corn_pro_test (224 official test images hashed, then
     deleted), CORN-Pro hold lifted, raw released; worktree .claude/worktrees/corn_pro_test_ref (branch corn-pro-test-ref).
+  - mmbu-release-rc1 (wf_749513b1-71a): release candidate rc1 of both candidates (release/rc1_t3_08b on GPU 7,
+    release/rc1_t2_9b on GPU 1; worktrees rc1-t3 / rc1-t2 for any tooling fix), offline vLLM dry runs, verification.
+- Section 6 follow-up done (user decisions): transcript images purged (finished sessions; purge this session and the
+  running workflows when they end with scratch/coordinator/incident_s6/purge_transcript_images.py --min-age-min 0 and
+  a skip list for live sessions), guard committed as a project hook (c558973), team note drafted
+  (scratch/coordinator/incident_s6/team_note_2026-12-01.md), old scratchpad images deleted.
 - Next: merge passing branches through an integration worktree (init.sh), one more user batch for rows those merges add
   (lizard, rimone_dl when downloaded, cholecinstanceseg reject), raw release of verified groups, then v9.1 (extension 3,
   MSV round, V9_READY / V9_TRAIN_GO) and retrain under rule T3-data.
