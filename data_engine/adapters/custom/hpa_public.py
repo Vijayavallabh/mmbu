@@ -40,12 +40,25 @@ reference channels are never requested or rendered (registry adapter_args.render
 missing or unreadable is skipped and counted. Attribution (CC BY 4.0, HPA citation guidelines): every record keeps
 image_url (protein channel), channel_urls, gene (Ensembl id), gene_name, gene_url, antibody, cell_line and hpa_version.
 
+Composite dedup (registry notes 'Composite dedup plan'; data_engine/decontam/hpa_composite_dedup.py): HPA's own
+red-green-blue display composites of the TRAINING fields were hashed and matched against every reference set, because
+a benchmark copy of a field may be such a composite, which the standard dedup of our green + blue renders cannot link
+to the field. When adapter_args.composite_dedup is set, its drop list is applied here, before any image is opened: a
+gene with a hit loses every field (whole group, as build_shards.apply_exclusions drops groups) and a field whose
+composite was missing or unreadable is dropped alone (Deduper's unreadable rule); both are counted. The drop list holds
+training-side ids only and stays outside git (COMPOSITE_DEDUP_DIR; docs/compliance.md section 4: hits are logged only
+as counts, so the registry pins only the file name and sha256, no count); every listed id must be a selected field or
+gene on the train side of the holdout, and a missing or changed file stops the adapter (no record is yielded without
+the dedup).
+
 Pre-render with at most 4 processes (otherwise the first adapter run composes the fields one by one):
   uv run python -m data_engine.adapters.custom.hpa_public --render [--workers 4]
 """
 from __future__ import annotations
 
 import csv
+import hashlib
+import json
 import os
 import re
 from collections import Counter, defaultdict
@@ -75,6 +88,10 @@ RENDER_VERSION = "rgb_v1"
 MAX_SIDE = 1280                              # = data_engine.compact.MAX_SIDE (harness_view native_max_side)
 JPEG_QUALITY = 95
 MAX_WORKERS = 4
+# composite dedup state (signatures, drop list, counts, fetch log): outside git and outside the raw dir
+COMPOSITE_DEDUP_DIR = Path("/home/prachh/work/mmbu/dedup_only/hpa_public_subcellular")
+COMPOSITE_DEDUP_KEYS = {"drop_list", "sha256"}         # the pin: no count (hit statistics stay in the log)
+GENE_ID = re.compile(r"^ENSG\d{11}$")
 
 
 @dataclass(frozen=True)
@@ -234,6 +251,66 @@ def check_expected(fields: list[Field], expected: dict | None) -> None:
         raise AdapterError(f"hpa_public: selection differs from adapter_args.expected_selection (got, expected): {diff}")
 
 
+@dataclass(frozen=True)
+class CompositeDrop:
+    """The composite dedup's drop list (module docstring): whole training gene groups and single training fields."""
+    genes: frozenset
+    fields: frozenset
+
+
+def composite_drop_path(spec: dict) -> Path:
+    """The drop list named by adapter_args.composite_dedup (COMPOSITE_DEDUP_DIR, or the spec's 'dir' in tests)."""
+    name = str(spec["drop_list"])
+    if not name or Path(name).name != name or name.startswith("."):
+        raise AdapterError(f"hpa_public: composite_dedup.drop_list must be a plain file name, got {name!r}")
+    return Path(spec.get("dir") or COMPOSITE_DEDUP_DIR) / name
+
+
+def load_composite_drop(args: dict) -> CompositeDrop | None:
+    """adapter_args.composite_dedup {drop_list, sha256} -> the pinned drop list, or None when the entry has none. Raises
+    when the file is missing, its sha256 differs from the pin, its id lists are not sorted and unique, or an id is
+    malformed."""
+    spec = args.get("composite_dedup")
+    if spec is None:
+        return None
+    if not isinstance(spec, dict) or not COMPOSITE_DEDUP_KEYS <= set(spec) <= COMPOSITE_DEDUP_KEYS | {"dir"}:
+        raise AdapterError(f"hpa_public: composite_dedup needs exactly the keys {sorted(COMPOSITE_DEDUP_KEYS)}")
+    path = composite_drop_path(spec)
+    assert_not_quarantined(path)
+    if not path.is_file():
+        raise AdapterError(f"hpa_public: composite dedup drop list {path} is missing: no record is yielded without "
+                           "the composite dedup (registry adapter_args.composite_dedup)")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != spec["sha256"]:
+        raise AdapterError(f"hpa_public: {path.name} differs from the sha256 pinned in adapter_args.composite_dedup")
+    d = json.loads(data)
+    genes, fields = d.get("genes"), d.get("fields")
+    if d.get("entry") != "hpa_public_subcellular" or not isinstance(genes, list) or not isinstance(fields, list):
+        raise AdapterError(f"hpa_public: {path.name} is not an hpa_public_subcellular composite drop list")
+    if genes != sorted(set(genes)) or fields != sorted(set(fields)):
+        raise AdapterError(f"hpa_public: {path.name}: the gene and field lists must be sorted and unique")
+    bad = [g for g in genes if not GENE_ID.match(str(g))]
+    if bad:
+        raise AdapterError(f"hpa_public: {path.name}: {len(bad)} gene id(s) are not Ensembl gene ids")
+    for p in fields:
+        field_key(p)                                           # raises for anything but a standard field prefix
+    return CompositeDrop(frozenset(genes), frozenset(fields))
+
+
+def check_composite_drop(drop: CompositeDrop, fields: list[Field], assign) -> None:
+    """Every dropped id is a selected gene / field on the train side (assign: core's Context.assign); raises otherwise
+    (a stale list, or a holdout id, which the composite dedup never covers)."""
+    gene_of = {f.prefix: f.gene for f in fields}
+    unknown = sorted(drop.genes - set(gene_of.values())) + sorted(drop.fields - set(gene_of))
+    if unknown:
+        raise AdapterError(f"hpa_public: {len(unknown)} composite-dedup id(s) are not in the selection, e.g. "
+                           f"{unknown[:3]}: the drop list is stale")
+    held = sorted(g for g in drop.genes if assign(g) != "train") + \
+        sorted(p for p in drop.fields if assign(gene_of[p]) != "train")
+    if held:
+        raise AdapterError(f"hpa_public: {len(held)} composite-dedup id(s) are on the holdout side, e.g. {held[:3]}")
+
+
 def read_channel(path: Path, channel: str) -> np.ndarray:
     """The 8-bit plane of one channel JPEG: grey files as they are, RGB files by the channel's own colour plane."""
     with Image.open(path) as im:
@@ -277,9 +354,18 @@ def iter_records(ctx: Context) -> Iterator[dict]:
     natives = {lab["native"] for lab in ctx.entry["labels"]}
     fields = load_selection(ctx.raw, a, natives, ctx.stats)
     check_expected(fields, a.get("expected_selection"))
+    drop = load_composite_drop(a)
+    if drop is not None:
+        check_composite_drop(drop, fields, ctx.assign)
     for f in fields:
         split = ctx.official_split(f.relpath)              # no official split -> split_default 'train'
         if not ctx.usable(split):
+            continue
+        if drop is not None and f.gene in drop.genes:      # a reference hit on a composite of this gene
+            ctx.stats["skip:composite_dedup_gene_group"] += 1
+            continue
+        if drop is not None and f.prefix in drop.fields:   # this field's composite was missing or unreadable
+            ctx.stats["skip:composite_dedup_field"] += 1
             continue
         green, blue = (ctx.raw / f.channel_relpath(c) for c in CHANNELS)
         if not (green.is_file() and blue.is_file()):
