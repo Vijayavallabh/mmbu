@@ -2674,7 +2674,12 @@ ut_endomri:
 # The four entries' ledger rows are PENDING (2026-11-30): the guards refuse placement and --local until a human stamps them.
 african_fetal_planes:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
+    # members list checked 2026-12-01 (Zenodo_dataset.tar.xz placed from jvv7/mmbu-user@ec892f9f, md5 as registered): 451
+    # file members, Zenodo_dataset/African_planes_database.csv and 450 PNGs in five centre folders; the test partition is
+    # NOT in test-named folders (all 451 passed the globs), so include_from restricts the extraction to the CSV and the
+    # 217 images of its Train == '1' rows (fetch_lists/african_fetal_planes_members.py, built from the CSV member alone).
+    include_from: "fetch_lists/african_fetal_planes_members.json"
     # African maternal-fetal planes (registry african_fetal_planes; batch 5b rank 79): Zenodo_dataset.tar.xz (42,845,356 bytes,
     # md5 8777c343...). The record says its CSV marks 'the partitioning in training and testing splits'; if the test images
     # are not in test-named folders, exclude globs cannot keep them out, so an include_from list of the CSV's training
@@ -2683,7 +2688,11 @@ african_fetal_planes:
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
 focus_fetal_heart:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
+    # members list checked 2026-12-01 (FOCUS-dataset.zip placed from jvv7/mmbu-user@ec892f9f, md5 as registered): 1,500 file
+    # members in training/, validation/ and testing/, each with images/ (200 / 50 / 50 PNGs, 001.png ...), annfiles_ellipse/
+    # and annfiles_rectangle/ (one .txt per image) and annfiles_mask/ (<NNN>-cardiac.png and <NNN>-thorax.png per image).
+    # Only the 1,000 training/ members pass; every validation/ and testing/ member (500) is skipped by the globs below.
     # FOCUS (registry focus_fetal_heart; batch 5b rank 66): FOCUS-dataset.zip (61,152,682 bytes, md5 6dbe819b...). The paper's
     # split is 200 training / 50 validation / 50 test images at the patient level: only the training partition is written.
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
@@ -2713,10 +2722,20 @@ fetal_planes_organs:
               ".DS_Store", "*/._*", "._*", "*Thumbs.db", "*/labels/*", "*/masks/*", "*/polig/*"]
 fetal_head_biometry:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
+    # members lists checked 2026-12-01 (the five files placed from jvv7/mmbu-user@ec892f9f, md5 as registered): each plane
+    # zip holds <G>/<G>/<FETAL_PLANES_DB file name>.png (1,565 / 684 / 584), 11 annotation-format sub-zips and a pixel-size
+    # CSV; 'Diverse Fetal Head Images.zip' holds Orginal_train_images_to_959_661/<HC18 file name>.png (999) and 11 sub-zips
+    # named 'Test-Dataset-<format>.zip'. That name is the annotation tool's task name, not a split: the release has none
+    # (Readme.txt 'No predefined training and testing splits'), and the CVAT XML of that sub-zip names exactly the 999
+    # images of the HC18 TRAINING folder (checked by fetch_lists/fetal_head_biometry_members.py). The generic '*Test*'
+    # glob, which matched those sub-zips, is therefore dropped for this group only; include_from writes just the 3,832
+    # images and the four CVAT sub-zips the adapter reads (never the other ten formats or the pixel-size CSVs), and the
+    # remaining globs stay as guards. The adapter keeps only images matched to FETAL_PLANES_DB / HC18 TRAINING images.
+    include_from: "fetch_lists/fetal_head_biometry_members.json"
     # Large-scale fetal head biometry (registry fetal_head_biometry; batch 5b rank 43): Trans-thalamic.zip,
     # Trans-cerebellum.zip, Trans-ventricular.zip, 'Diverse Fetal Head Images.zip' and Readme.txt (1,415,556,725 bytes; the
     # four '-orginal-size' zips are not refs). No split is defined (data article); each main zip holds the resized images, a
     # pixel-size CSV and 11 annotation-format sub-zips, which stay packed (the adapter reads only the format it uses).
-    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+    exclude: ["*test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
