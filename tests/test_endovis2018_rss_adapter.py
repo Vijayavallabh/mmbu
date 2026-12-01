@@ -1,7 +1,7 @@
 """EndoVis 2018 Robotic Scene Segmentation adapter (registry endovis2018_rss) on a synthetic release: class map from the
 labels.json union, repairs, guards that never open test-range, excluded or held material (whole held sequences and held
 frame ranges of a sequence that is read), min-area and box-purity rules, recording-session groups keyed by the camera
-calibration (the EndoVis 2017 key; the 11-line format without Camera-0-Alpha of seq_9-13, 15 and 16), holdout_frac 0,
+calibration (the EndoVis 2017 key; the format without Camera-0-Alpha of seq_9-13, 15 and 16), holdout_frac 0,
 and the worker pool. The registry entry is checked against the adapter (sessions cover every training sequence, the 199
 presumed KBD test frames, the 668 held frames, holdout 0). Real-data tests (skipped when the release or the cache is not
 on disk) check every sequence's calibration file against its session and its format, the sessions shared with the
@@ -132,7 +132,7 @@ def fake_raw(tmp_path):
     _garbage(c / "seq_6" / "camera_calibration.txt")                     # held: not even its calibration is read
     _cal(a / "seq_1", _cal_text(1084.21))                                # session A: seq_1 and seq_2 (CRLF copy)
     _cal(a / "seq_2", _cal_text(1084.21, crlf=True))
-    _cal(b / "seq_3", _cal_text(1051.67, alpha=False))                   # session B: the 11-line format (seq_9-13, 15, 16)
+    _cal(b / "seq_3", _cal_text(1051.67, alpha=False))                   # session B: no Camera-0-Alpha line (seq_9-13, 15, 16)
     _cal(c / "seq_4", _cal_text(1051.67, alpha=False, trailer=True))
     _garbage(raw / "test_release" / "seq_1" / "labels" / "frame000.png")  # not a listed release: never read
     _label(raw / "repairs" / "seq_1_frame001.png", [(KIDNEY, KIDNEY_LOW), (SHAFT, _box(0, 10, 0, 20))])
@@ -473,8 +473,9 @@ KBD17, RIS17 = RAW.parent / "endovis2017_kbd", RAW.parent / "endovis2017_ris"
 def test_real_calibration_files_match_their_sessions():
     """Every training sequence's camera_calibration.txt (text only; the held sequences too, which the adapter itself never
     opens) carries its session's key and has the format split.notes item 3 gives: the eight 12-line files (seq_1-7 and
-    seq_14, which is in release 4) have CRLF line ends and 1,101 bytes; the files of seq_9-12 (1,013 bytes) and of
-    seq_13, 15 and 16 (1,391 bytes: a sensor record follows the calibration) have no Camera-0-Alpha line and LF ends."""
+    seq_14, which is in release 4) have CRLF line ends and 1,101 bytes; the files of seq_9-12 (11 lines, 1,013 bytes) and
+    of seq_13, 15 and 16 (14 lines, 1,391 bytes: the 11 calibration lines, then a sensor record between two blank lines)
+    have no Camera-0-Alpha line and LF ends."""
     a = ENTRY["adapter_args"]
     where = m.check_sessions(a["sessions"], a["sequences"])
     seen, fmt = [], {}
@@ -484,11 +485,12 @@ def test_real_calibration_files_match_their_sessions():
             assert m.session_of(a["sessions"], where, seen[-1], d) == where[seen[-1]]
             b = (d / "camera_calibration.txt").read_bytes()
             keys = {ln.split("//")[0].split(":")[0].strip() for ln in b.decode("latin-1").splitlines()}
-            fmt[seen[-1]] = ("Camera-0-Alpha" in keys, b"\r\n" in b, b.count(b"\r") == b.count(b"\r\n"), len(b))
+            fmt[seen[-1]] = ("Camera-0-Alpha" in keys, b"\r\n" in b, b.count(b"\r") == b.count(b"\r\n"), len(b),
+                             len(b.splitlines()), sum(1 for ln in b.splitlines() if not ln.strip()))
     assert sorted(seen) == a["sequences"]
-    assert fmt == {**{s: (True, True, True, 1101) for s in (1, 2, 3, 4, 5, 6, 7, 14)},
-                   **{s: (False, False, True, 1013) for s in (9, 10, 11, 12)},
-                   **{s: (False, False, True, 1391) for s in (13, 15, 16)}}
+    assert fmt == {**{s: (True, True, True, 1101, 12, 0) for s in (1, 2, 3, 4, 5, 6, 7, 14)},
+                   **{s: (False, False, True, 1013, 11, 0) for s in (9, 10, 11, 12)},
+                   **{s: (False, False, True, 1391, 14, 2) for s in (13, 15, 16)}}
 
 
 @pytest.mark.skipif(not (KBD17 / "kidney_dataset_15").is_dir() or not (RIS17 / "instrument_dataset_8").is_dir(),

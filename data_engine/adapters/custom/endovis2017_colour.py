@@ -16,23 +16,41 @@ Model, per sequence, on the camera window at 1/4 scale (means of 4 x 4 pixel blo
   U(f)      the sum of P over the blocks of frame f that no label covers: instrument-coloured mass without a label
   T         the median, over the robotic instances and the frames that label them, of the sum of P over the instance's
             blocks: the mass of a typical instrument of the sequence
-  E(f)      (U(f) - the median of U over the frames f - WINDOW ... f + WINDOW other than f) / T
+  E(f)      (U(f) - the median of U over the other 2 x WINDOW frames of f's baseline window) / T; the window
+            (baseline_window) is f - WINDOW ... f + WINDOW, shifted, not cut, at the sequence edges: frames 0 ... 40 for
+            the first 20 frames and the last 41 frames for the last 20
 A frame is listed when E(f) >= THRESHOLD and the adapter keeps it otherwise: not a byte copy of an earlier frame
 (skip:duplicate_frame), a robotic union of at least min_area pixels (skip:no_instrument), not named by the gap or
 partial rule (skip:annotation_gap / _partial).
 
-Baseline (2026-12-01, second rule): the median of the 40 frames around f. A run of up to WINDOW (20) frames that carry
-the same unlabelled object cannot raise it, so every frame of such a run is scored against the frames outside the run.
+Baseline (2026-12-01, second rule, edges fixed the same day): the median of the 40 frames nearest f. A run of up to
+WINDOW (20) frames that carry the same unlabelled object fills at most 19 of the 40 places, wherever it lies, so every
+frame of such a run is scored against frames outside the run (tests: runs of 13 and 20 frames at the start, in the middle
+and at the end are listed in full). A run of more than 20 frames can fill half of its middle frames' windows and raise
+their baseline; the release has one stretch of more than 20 frames whose U stays >= 0.9 T above the sequence median,
+sequence 7 frames 000-025 (1.06-2.64 T), and it holds no object: its largest unlabelled instrument-coloured component
+(P >= 0.5, 8-connected) has at most 82 blocks (0.04 T), while the sequence's vessel sealer, labelled from frame 024 on
+(entering at the right edge), shows a P >= 0.5 component of 968 blocks or more on 90% of its labelled frames (median
+1,776). As merged, the second rule cut the window at the edges (frames 0 ... f + 20 near the start), so a run of 11
+or more frames within 20 frames of an edge raised its own baseline: a 13-frame run at frames 0-12 was listed on 8 of its
+frames, a 20-frame run at 0-19 on 1, and the same at the end (the re-verification of 2026-12-01). Shifting the window
+changes E only on the first and last 20 frames of a sequence; on the release it lists sequence 7 frames 000-003 and 006
+besides the 49 of the cut window (their cut windows lay in frames 000-026, all but 026 inside the stretch above; the
+median of frames 000-040 lies on the stretch's lower level, 013-025 at 1.06-1.33 T, against which 000-012 at 1.78-2.64 T
+are scored) and drops none.
 The first rule (2026-12-01, scratch build_endovis2017_r) compared each frame with the median of its +-6 kept neighbours;
 there a run of elevated frames raised its own baseline and only its peak was listed (sequence 4 frames 009-015: frame 015
 listed at 1.16, frames 009-014 kept at -0.01 to 0.82). Over the 1,701 frames the adapter keeps without skip_frames, the
-median of the 40 frames around f gives 39 frames at E >= 1.0 (49 at 0.9, 55 at 0.8); the 20th percentile of U over
-f - 20 ... f + 20 gives 104 at 1.0 (it sits below the median by 0.07-0.31 T, so noisy sequences are listed in long runs:
-52 frames of sequence 7), and one baseline per sequence (its 20th percentile) 255 (scene changes dominate it).
+median of the 40 frames nearest f gives 45 frames at E >= 1.0 (54 at 0.9, 62 at 0.8; median -0.01, p95 0.58, p99 1.43);
+the 20th percentile of the same 40 frames (f excluded) gives 114 at 1.0 (109 with the window as merged, cut at the edges;
+the 104 quoted before counted f in the window): it sits below the median by 0.06-0.34 T (per-sequence medians), so noisy
+sequences are listed in long runs (57 frames of sequence 7; 53 with the cut window). One baseline per sequence (its 20th
+percentile) gives 255 (scene changes dominate it).
 Threshold: the 19 frames where the labels themselves show an unlabelled instrument (sequence 8's static retractor,
 empty on 18 frames between identical labels, and sequence 5 frame 213; endovis2017_ris docstring 'Annotation gaps')
-score E = 0.96-2.14 under this baseline. THRESHOLD = 0.9 lists every one of them (1.0 would miss sequence 8 frame 069 at
-0.96), so the check finds an unlabelled instrument at the level of the confirmed ones.
+score E = 0.96-2.27 under this baseline (5/213, near the end of its sequence, 2.14 with the cut window). THRESHOLD = 0.9
+lists every one of them (1.0 would miss sequence 8 frame 069 at 0.96), so the check finds an unlabelled instrument at the
+level of the confirmed ones.
 """
 from __future__ import annotations
 
@@ -84,11 +102,24 @@ def colour_model(bins: np.ndarray, robotic: np.ndarray, other: np.ndarray, fit: 
     return (nr + SMOOTH * prior) / (nr + nu + SMOOTH)
 
 
+def baseline_window(f: int, n: int, window: int = WINDOW) -> tuple[int, int]:
+    """[lo, hi) of the 2 * window + 1 frames whose others are frame f's baseline in a sequence of n frames:
+    f - window ... f + window, shifted (not cut) at the sequence edges, i.e. frames 0 ... 2 * window for the first
+    `window` frames and the last 2 * window + 1 frames for the last `window`; all n frames when n <= 2 * window + 1."""
+    span = 2 * window + 1
+    lo = min(max(0, f - window), max(0, n - span))
+    return lo, min(n, lo + span)
+
+
 def excess(U: np.ndarray, T: float, window: int = WINDOW) -> np.ndarray:
-    """E(f) = (U(f) - median of U over f - window ... f + window, f excluded) / T (0 for a frame without neighbours)."""
+    """E(f) = (U(f) - median of U over the other frames of baseline_window(f)) / T (0 for a frame without neighbours).
+    Every frame has 2 * window others (fewer only in a sequence of at most 2 * window frames), so a run of up to `window`
+    frames fills at most window - 1 of them and each of its frames is scored against frames outside the run, at the
+    sequence edges as in the middle. A longer run can fill half of its middle frames' windows and raise their baseline."""
     out = np.zeros(len(U))
     for f in range(len(U)):
-        nb = np.concatenate([U[max(0, f - window): f], U[f + 1: f + window + 1]])
+        lo, hi = baseline_window(f, len(U), window)
+        nb = np.concatenate([U[lo:f], U[f + 1:hi]])
         out[f] = (U[f] - float(np.median(nb))) / T if len(nb) and T > 0 else 0.0
     return out
 
