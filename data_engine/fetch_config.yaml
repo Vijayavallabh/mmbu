@@ -2618,7 +2618,14 @@ gynsurg:
 # manual_reviewed set to true. The globs below were written before any member name was seen (2026-11-30).
 microsegnet:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-12-01 (file placed from jvv7/mmbu-user @ ec892f9f by the build:pelvic_uro placement script;
+    # bytes and md5 263379f4ba5a9e4d8496c763b801f82e equal the cached Zenodo record JSON and the registry ref; --local checked
+    # them again). 265 file members, each matched against a strict pattern: KEEP only the 110 members
+    # train/micro_ultrasound_scans/microUS_train_NN.nii.gz and train/expert_annotations/expert_annotation_train_NN.nii.gz
+    # (NN = 01-55, every scan with its expert mask; 2,571,704,963 bytes); SKIP the 100 test/ members (micro_ultrasound_scans,
+    # expert, master_student, medical_student and clinician annotations of microUS_test_NN, 20 each) and the 55
+    # train/non_expert_annotations/nonexpert_annotation_train_NN.nii.gz (not a label source). No readme, link or other file.
     # Micro-Ultrasound Prostate Segmentation Dataset (registry microsegnet_prostate; Zenodo 10475293):
     # Micro_Ultrasound_Prostate_Segmentation_Dataset.zip (3,570,972,743 bytes, md5 263379f4...). Record description: train/
     # {micro_ultrasound_scans, expert_annotations, non_expert_annotations} (55 patients) and test/ {micro_ultrasound_scans,
@@ -2628,7 +2635,12 @@ microsegnet:
               "*clinician_annotations*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 pfus1:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-12-01 (file placed from jvv7/mmbu-user @ ec892f9f by the build:pelvic_uro placement script;
+    # bytes and md5 99163be25298f061d31e91ea345aeaf8 equal the cached Zenodo record JSON and the registry ref). 29,705 file
+    # members, all KEEP: data/readme.txt and data/P<nnn>/frame_<nnn>.{png,json} for 110 folders P000-P109 (the Zenodo count;
+    # the data article's 101 patients / 102 folders do not match the release), 14,852 frames, every PNG with its JSON,
+    # 46-229 frames per folder numbered from frame_000 without gaps. No split word, macOS metadata, link or other file.
     # PFUS1 pelvic floor ultrasound (registry pfus1_pelvic_floor; Zenodo 10800787): pfus1.zip (5,807,333,230 bytes, md5
     # 99163be2...). Record description: data/P<nnn>/frame_<nnn>.png + frame_<nnn>.json per patient; no split, so the test /
     # validation globs are guards (a test- or validation-named member is never written), as is macOS / Windows metadata.
@@ -2636,7 +2648,11 @@ pfus1:
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 cystoscopy_videos:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-12-01 (the record's three files placed from jvv7/mmbu-user @ ec892f9f by the build:pelvic_uro
+    # placement script; bytes and md5 of each equal the cached Zenodo record JSON and the registry refs). videos.zip: 173
+    # file members, all KEEP: videos/P<nnn>_cystoscopy_track_<nnn>.mp4 for the 30 cases P000-P029 (1-18 tracks per case,
+    # tracks numbered 000-172 without gaps). No split word, macOS metadata, link or other file.
     # Cystoscopy videos with bladder cancer (registry cystoscopy_videos_lesions; Zenodo 19002839 v1.0.1): videos.zip
     # (4,258,824,771 bytes, md5 bfb4ee76...) is the only archive; annotations.xml (md5 4b4ed6d7...) and clinical_info.xlsx (md5
     # 4cf6191b...) are read in place from _downloads. The record describes no split, so the test / validation globs are guards.

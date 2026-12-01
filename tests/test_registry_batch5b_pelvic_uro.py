@@ -6,7 +6,9 @@ Registry, ledger and fetch_config only; no data file is read. The download refs 
 md5 of the Zenodo record JSON cached on 2026-11-27 (docs/manual_downloads_round3_2026-11-28.md); the ledger rows must match
 the YAML terms hash, and while a row is not approved every download and --local ingestion is refused. The exclude globs are
 checked with data_engine.download._excluded (the matcher of extraction and of the --local drop check) on member names that
-follow the record descriptions but are unverified until the --local member lists exist."""
+follow the record descriptions. Built 2026-12-01 (build:pelvic_uro): the three approved groups' member lists were reviewed
+(manual_reviewed true; the adapters' tests check the real member names). UT-EndoMRI is not built here: its review flag is
+left to the branch that builds it (the user approved its row on registry-v1 on 2026-12-01)."""
 from functools import lru_cache
 
 import pytest
@@ -106,8 +108,9 @@ def test_ledger_rows_match_the_yaml_and_gate_downloads(ds_id):
 def test_groups_are_list_first_and_accept_their_own_drop_files(ds_id):
     group = ENTRIES[ds_id]
     xcfg = _state()[2][group]["extract"]
-    reviewed = {"ut_endomri"}                 # member lists reviewed (ut_endomri 2026-12-01: tests/test_ut_endomri_adapter.py)
-    assert xcfg["manual_reviewed"] is (group in reviewed)   # set true only after the --local member list was reviewed
+    # true only after the --local member list was reviewed: 2026-12-01 for all four groups (ut_endomri in
+    # tests/test_ut_endomri_adapter.py)
+    assert xcfg["manual_reviewed"] is True
     for n in OS_METADATA:
         assert _excluded(n, xcfg["exclude"]), (group, n)
     for name in ZENODO[RECORD[ds_id]]:        # a dropped file matching an exclude glob would stop the group unread

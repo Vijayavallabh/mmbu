@@ -8,6 +8,10 @@
 # 10.5281/zenodo.10800786 read live on 2026-11-30 (api.datacite.org), the data article doi:10.1016/j.dib.2025.112346 (PMC12765247,
 # Europe PMC full text read 2026-11-30) and the authors' repository github.com/dasolma/pfus1 @ b4140313 (README.md, src/utils.py,
 # src/train.py; read 2026-11-30). No archive byte was read at registration.
+# Built 2026-12-01 (workflow build:pelvic_uro): ledger row approved by the user's own stamp of 2026-11-30 (commit 2259915);
+# pfus1.zip placed from the user's HF repo jvv7/mmbu-user @ ec892f9f (bytes and md5 = the cached Zenodo record JSON), member
+# list reviewed, adapter data_engine/adapters/custom/pfus1.py (hand-drawn polygons only; duplicate folders and patient groups
+# from the release itself, adapter_args).
 id: pfus1_pelvic_floor
 name: "PFUS1: Premier Pelvic Floor Ultrasound Segmentation Dataset (Universidad de Sevilla) - eight pelvic floor structures on midsagittal transperineal ultrasound"
 version: "Zenodo record 10800787 (doi:10.5281/zenodo.10800787, published 2024-06-10, publisher University of Seville; concept record
@@ -62,17 +66,19 @@ license:
     Zenodo (2024), doi:10.5281/zenodo.10800787, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); frames
     re-encoded and polygons rasterised by us"
   generator: null                    # polygons drawn in CVAT by one sonographer; frames between two drawn frames carry linearly interpolated polygons (data article Methods); no generated text
-  needs_human: "(0) LEDGER STAMP PENDING (2026-11-30): the user approved this entry with registry batch 5 checklist item 5
-    (defaults, 2026-11-27) and the licence re-read below is plain CC BY 4.0, but the agent's stamp of the ledger row was refused by
-    the permission system, so the row stays pending and nothing is placed until a human fills approved_by / approved_date.
+  needs_human: "(0) Ledger row approved by the user's own stamp on 2026-11-30 (tools/stamp_ledger_rows.py, commit 2259915;
+    basis: registry batch 5 checklist item 5, defaults, 2026-11-27); the file was placed and the entry built on 2026-12-01.
     Otherwise advisory (tier A). (1) CC BY 4.0 on the record, its DataCite rights and the authors' README, re-read
     2026-11-30; no non-commercial, ShareAlike or research-only clause. (2) Access: zenodo.org refuses this server (HTTP 403), so the
     file arrives as a manual drop through the user's Hugging Face repo (source.download note); the md5 of the record is checked by
     --local. (3) Interpolated labels: the data article says 'For each video, a set of frames was labeled. The sonographer selected
     these labeled frames as significant ... For the remaining frames, labels were computed using linear interpolation between two
     labeled frames.' Which frames were drawn by hand is checked on the release (adapter_args); interpolated polygons are not
-    expert-drawn labels. (4) Counts disagree between the sources (Zenodo and README: 110 patients P000-P109; data article: 101
-    patients in 102 folders P000-P101, and 111 in two places): the archive decides."
+    expert-drawn labels. Resolved 2026-12-01: the hand-drawn polygons are found from the polygons themselves (the adapter's
+    docstring) and only they are used. (4) Counts disagree between the sources (Zenodo and README: 110 patients P000-P109; data
+    article: 101 patients in 102 folders P000-P101, and 111 in two places): the archive decides. Resolved 2026-12-01: 110 folders,
+    of which 6 repeat another folder's video byte for byte (dropped), and 14 folder sets show one patient (grouped), so 104 videos
+    in 91 patient groups (split.notes)."
   permission: null
 split:
   official: none
@@ -80,22 +86,33 @@ split:
   group_key: patient_id
   notes: "No official split: the release is one folder per patient (Zenodo description; data article 'Data Description'); the
     authors' code trains with a 5-fold cross-validation over patients (github.com/dasolma/pfus1 src/train.py), which is not a
-    released split. Every frame is official 'train'. Group = the patient folder P<nnn> (one video per patient; data article Table
-    1 'Total video sequences 101'), so all frames of a video stay together. Holdout (MSV-ID) = core's group hash, keyed by
-    download_group pfus1, with a near-duplicate check across the split at build time (adapter_args)."
+    released split. Every frame is official 'train'. The release has no patient id: 110 folders P000-P109 for the article's 101
+    patients. Checked 2026-12-01 on every frame: (a) six folders repeat another folder's video byte for byte, P011 = P003, P022 =
+    P013, P024 = P023, P061 = P057, P090 = P087 and P104 = P010 (same PNGs at the same frame numbers; P024's polygons equal
+    P023's, the other five carry a second, independent annotation): the copy is dropped (adapter_args.duplicate_folders); (b) the
+    closest frame pair of every pair of folders (1023-bit long DCT hash, normalized Hamming distance) links 14 folder sets at
+    0.000-0.219, with a clear gap to the next folder pair at 0.305 (frames of one video are 0.002-0.078 from their nearest
+    neighbour, 1st-99th percentile); the linked frames show the same anatomy (checked by eye), so each set is one patient
+    (adapter_args.patient_groups): {P003, P006, P011, P017}, {P007, P012}, {P009, P101}, {P010, P013, P014, P022, P104},
+    {P023, P024}, {P026, P103}, {P027, P109}, {P041, P100}, {P049, P108}, {P057, P061}, {P087, P090}, {P089, P107},
+    {P092, P105}, {P096, P102}. Group = 'patient_<first folder of its set>' (else the folder): 91 groups over the 104
+    folders left after the six copies are dropped. Holdout (MSV-ID) = core's group hash over these groups, keyed by
+    download_group pfus1."
 tasks:
   - type: grounded_mask
     label_source: "data/P<nnn>/frame_<nnn>.json: a list of eight {'label': <structure>, 'pol': [[x, y], ...]} polygons in the
-      pixel frame of the same-named PNG (Zenodo description; data article), rasterised to one mask per structure (the authors'
-      read_image_and_masks in src/utils.py fills each polygon with cv2.fillPoly)"
+      pixel frame of the same-named PNG (Zenodo description; data article), rasterised to one label map per frame (the authors'
+      read_image_and_masks in src/utils.py fills each polygon with cv2.fillPoly). Only the polygons the sonographer drew on that
+      frame are used; the linearly interpolated ones of the other frames are never a label (adapter docstring)"
   - type: grounded_box
-    label_source: "derived, not native: the box around one structure's rasterised polygon"
+    label_source: "derived, not native: the box around one hand-drawn structure's rasterised polygon"
 labels:
   - native: "Pubis"
     target: "pubis"
     renderings: ["pubis", "pubic bone"]
     synonyms: ["os pubis", "pubic symphysis"]
-    field: "polygon 'label' string; the exact JSON spelling is verified at build time"
+    field: "polygon 'label' string 'Pubis' (verified 2026-12-01 on every JSON file; on the QA sheets the outline is the pubic
+      bone at the symphysis, the midsagittal section, hence the 'pubic symphysis' synonym)"
     provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('A: Pubis, B: Urethra, C: Vagina, D: Anus, E: Levator ani muscle, F:
       Rectum, G: Uterus, H: Urinary bladder') and Table 1 ('Annotated organs 8 (bladder, urethra, vagina, rectum, anal canal,
       levator ani, pubic bone, rectal ampulla)')"
@@ -103,46 +120,50 @@ labels:
     target: "urethra"
     renderings: ["urethra"]
     synonyms: ["female urethra"]
-    field: "polygon 'label' string; verified at build time"
+    field: "polygon 'label' string 'Urethra' (verified 2026-12-01 on every JSON file)"
     provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('B: Urethra') and Background ('the pubis, urethra, bladder, vagina,
       uterus, anus, rectum, and levator ani muscle')"
   - native: "Vagina"
     target: "vagina"
     renderings: ["vagina"]
     synonyms: ["vaginal canal"]
-    field: "polygon 'label' string; verified at build time"
+    field: "polygon 'label' string 'Vagina' (verified 2026-12-01 on every JSON file)"
     provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('C: Vagina') and Background"
   - native: "Anus"
     target: "anus"
     renderings: ["anus", "anal canal"]
-    synonyms: ["anorectum"]
-    field: "polygon 'label' string; verified at build time"
+    synonyms: []                     # 'anorectum' (registration) dropped 2026-12-01: the outline is the anal canal, and the rectum above it is its own label
+    field: "polygon 'label' string 'Anus' (verified 2026-12-01 on every JSON file; on the QA sheets the outline is the anal
+      canal with its sphincters, from the perineum up to the anorectal junction, with the 'Rectum' outline above it)"
     provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('D: Anus') and Table 1 ('anal canal')"
   - native: "Levator ani muscle"
     target: "levator ani muscle"
     renderings: ["levator ani muscle", "levator ani"]
     synonyms: ["puborectalis muscle"]
-    field: "polygon 'label' string (the Zenodo description's example shows 'Levator ani muscle')"
+    field: "polygon 'label' string 'Levator ani muscle' (verified 2026-12-01 on every JSON file; on the QA sheets the
+      outline is the puborectalis sling behind the anorectal junction)"
     provenance: "Zenodo record 10800787 description (JSON example '\"label\": \"Levator ani muscle\"'); doi:10.1016/j.dib.2025.112346
       Fig. 1 legend ('E: Levator ani muscle')"
   - native: "Rectum"
     target: "rectum"
     renderings: ["rectum", "rectal ampulla"]
     synonyms: ["rectal wall"]
-    field: "polygon 'label' string (the Zenodo description's example shows 'Rectum')"
+    field: "polygon 'label' string 'Rectum' (verified 2026-12-01 on every JSON file; on the QA sheets the outline is the
+      distal rectum above the anal canal, i.e. the rectal ampulla of the data article's Table 1)"
     provenance: "Zenodo record 10800787 description (JSON example '\"label\": \"Rectum\"'); doi:10.1016/j.dib.2025.112346 Fig. 1
       legend ('F: Rectum') and Table 1 ('rectal ampulla')"
   - native: "Uterus"
     target: "uterus"
     renderings: ["uterus"]
     synonyms: ["uterine body"]
-    field: "polygon 'label' string; verified at build time"
+    field: "polygon 'label' string 'Uterus' (verified 2026-12-01 on every JSON file)"
     provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('G: Uterus') and Background"
-  - native: "Urinary bladder"
+  - native: "Bladder"
     target: "urinary bladder"
     renderings: ["urinary bladder", "bladder"]
     synonyms: ["vesica urinaria"]
-    field: "polygon 'label' string; verified at build time"
+    field: "polygon 'label' string 'Bladder' (the release's spelling, verified 2026-12-01 on every JSON file; the article's
+      figure legend says 'Urinary bladder')"
     provenance: "doi:10.1016/j.dib.2025.112346 Fig. 1 legend ('H: Urinary bladder') and Table 1 ('bladder')"
 question:
   options_name: "anatomical structure"
@@ -166,8 +187,34 @@ metadata:
     (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/pfus1.py (module = download_group)
 adapter_args:
-  status: "REGISTERED 2026-11-30; ledger row pending (license.needs_human (0)), nothing placed; layout to be verified on the
-    archive (member list first)"
+  status: "BUILT 2026-12-01 (build:pelvic_uro): placed from jvv7/mmbu-user @ ec892f9f, md5 = Zenodo; members reviewed
+    (fetch_config pfus1.extract); counts and checks in the notes below"
+  data_dir: data
+  expected_folders: 110
+  key_tol: 0.001                     # px; interpolated second differences are integer to 1e-9, hand-drawn ones deviate by >= 0.05
+  min_area: 64                       # rasterised pixels for a hand-drawn structure to stay in its record
+  duplicate_folders:                 # copy -> kept folder: byte-identical videos (every PNG compared); the copy is dropped
+    P011: P003
+    P022: P013
+    P024: P023
+    P061: P057
+    P090: P087
+    P104: P010
+  patient_groups:                    # one patient each (near-duplicate check 2026-12-01, split.notes); group = first folder
+    - [P003, P006, P011, P017]
+    - [P007, P012]
+    - [P009, P101]
+    - [P010, P013, P014, P022, P104]
+    - [P023, P024]
+    - [P026, P103]
+    - [P027, P109]
+    - [P041, P100]
+    - [P049, P108]
+    - [P057, P061]
+    - [P087, P090]
+    - [P089, P107]
+    - [P092, P105]
+    - [P096, P102]
   holdout_frac: 0.08
   holdout_namespace: null            # no other registry entry holds these patients
 size_gb: 5.807
@@ -177,4 +224,8 @@ notes: "Midsagittal transperineal pelvic floor ultrasound videos of about 100 wo
   first pelvic floor (urogynaecology) label space to obstetrics and gynecology, a near-zero public-dev domain
   (docs/registry_batch5_2026-11-27.md section 1). MMBU evidence: possible_source (open Zenodo record since 2024-06-10, before the
   2026-06-04 MMBU cutoff; not named in the MMBU paper or docs/mmbu_source_coverage.csv). Hash-dedup every frame against the
-  reference sets before use (docs/compliance.md section 4)."
+  reference sets before use (docs/compliance.md section 4). Built 2026-12-01: 104 folders after the six copies (13,906 frames);
+  1,056 frames hold hand-drawn polygons (2,771 polygons: urethra 441, vagina 446, bladder 428, uterus 340, anus 330, rectum 315,
+  levator ani 263, pubis 208), 113 of them all eight structures (the 104 first frames and 9 others), 540 a single one; 995 train
+  and 61 holdout records (8 patient groups). Own near-duplicate check of the records (long DCT hash): holdout vs train at least
+  0.323 apart, every record at least 0.317 from any record of another patient group."
