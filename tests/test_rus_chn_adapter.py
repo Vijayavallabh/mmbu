@@ -335,7 +335,8 @@ def test_ledger_rows_are_approved_on_the_user_instruction():
     for eid in IDS:
         row = ledger[eid]
         assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-28"
-        assert row["tier"] == "A" and row["notes"] == NOTES and "git.aistudio.baidu.com" in row["host"]
+        # later decisions (e.g. the user's 2026-12-01 ratification) are appended after NOTES
+        assert row["tier"] == "A" and row["notes"].startswith(NOTES) and "git.aistudio.baidu.com" in row["host"]
         assert row["terms_hash"] == terms_hash(E[eid])
         assert_dataset_approved(eid)
 

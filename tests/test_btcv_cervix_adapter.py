@@ -181,7 +181,8 @@ def test_ledger_row_is_approved_on_the_user_instruction():
     row = load_ledger()["btcv_cervix_organs"]
     assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-28"
     assert row["tier"] == "C" and row["permission"] == ENTRY["license"]["permission"]
-    assert row["notes"] == ("approved in Claude Code session on user instruction (2026-11-28: 'proceed to use BTCV-Cervix'; "
+    # later decisions (e.g. the user's 2026-12-01 ratification) are appended after this text
+    assert row["notes"].startswith("approved in Claude Code session on user instruction (2026-11-28: 'proceed to use BTCV-Cervix'; "
                             "user-approved exception to the tier-C unclear-terms rule, docs/compliance.md section 5) | "
                             "re-stamped in Claude Code session on the user's instruction of 2026-11-29 to record the "
                             "organizers' confirmation (docs/compliance.md section 5; licence unchanged; license.permission "
