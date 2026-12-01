@@ -534,12 +534,176 @@ def build_dev(out_dir: Path = OUT_DIR, dev_dir: Path = DEV_DIR) -> dict:
     return {"set": "mmbu_dev", "rows": len(rows), **stats}
 
 
+# ---- crop-match mode (local perceptual hashes) ---------------------------------------------------------------------
+# A training entry whose records are crops of images that a benchmark may show whole and at another scale cannot be
+# decontaminated with whole-image hashes (registry lizard: 256 px patches of 738-2,145 px regions cut at 20x from
+# DigestPath tissue images of about 5000 x 5000 px; GMAI-MMBench lists DigestPath items). crop_match_hf fetches a
+# REFERENCE_SETS set exactly as build_hf does (guarded, reference purpose, into a scratch folder deleted in a finally),
+# reduces every image to local perceptual hashes (data_engine/decontam/crop_match.py features: the pHash construction on
+# keypoint windows, with the keypoints' position and size), matches them hash to hash, in this run, against a query file
+# of TRAINING-side features (e.g. data_engine/decontam/lizard_crop_check.py query), and returns only the training-side
+# result: per query region its best score and the number of images at or above the cutoff, the regions matched, and
+# image counts. No benchmark hash, opaque id, name, metadata or pixel is kept, and nothing is added to OUT_DIR (no new
+# reference set: build_shards' set list is unchanged, so no existing shard needs a rebuild). Every image of the set is
+# checked: the item metadata that would say which items come from which source is never read.
+# The mode runs only when docs/compliance.md section 4 records the user's approval of this very check: the caller quotes
+# that line (--approval), and the run refuses before any download unless the quote (>= 40 characters) is in section 4,
+# says 'user approval' and names both 'crop-tolerant' and the training entry the query file was built for (its 'entry'),
+# so an approval line of another check never unlocks it.
+COMPLIANCE = Path(__file__).resolve().parents[2] / "docs" / "compliance.md"
+CROP_MATCH_WORKERS = 4                   # worker processes (shared node: at most 6 processes in all)
+CROP_MATCH_BATCH = 16                    # images in flight per batch (a benchmark image can be ~75 MB decoded)
+_CQ: dict = {}
+
+
+def require_section4_approval(quote: str | None, must_mention: tuple[str, ...] = ("crop-tolerant",),
+                              path: Path | None = None) -> None:
+    """Raise ComplianceError unless `quote` (whitespace-normalised) is in section 4 of docs/compliance.md, records a
+    user approval and mentions every word of must_mention (case-insensitive)."""
+    import re
+
+    from data_engine.guard import ComplianceError
+    text = Path(path or COMPLIANCE).read_text()
+    m = re.search(r"^## 4\..*?(?=^## 5\.|\Z)", text, flags=re.M | re.S)
+    sec4 = m.group(0) if m else ""
+    norm = " ".join(str(quote or "").split())
+    if (len(norm) < 40 or "user approval" not in norm or norm not in " ".join(sec4.split())
+            or not all(w and w.lower() in norm.lower() for w in must_mention)):
+        raise ComplianceError("crop-match mode: quote the docs/compliance.md section 4 line that records the user's "
+                              f"approval of this check, naming {list(must_mention)} (--approval); nothing was downloaded")
+
+
+def _crop_init(query_npz: str) -> None:
+    import numpy as np
+    from data_engine.decontam.crop_match import Features
+    z = np.load(query_npz, allow_pickle=False)
+    names, owner = [str(n) for n in z["names"]], z["owner"]
+    if not (np.diff(owner) >= 0).all():
+        raise ValueError("query owner ids must be sorted")
+    starts = np.searchsorted(owner, np.arange(len(names) + 1))
+    _CQ.update(names=names, owner=owner, hash=z["hash"], starts=starts,
+               feats=[Features(z["xy"][starts[k]:starts[k + 1]], z["sigma"][starts[k]:starts[k + 1]],
+                               z["hash"][starts[k]:starts[k + 1]], tuple(int(v) for v in z["sizes"][k]))
+                      for k in range(len(names))])
+
+
+def _crop_one(im: Image.Image):
+    """Best match score of every query region against one reference image (local hashes, crop_match.match); None
+    when the image cannot be processed (counted as unprocessable and reported, never taken as a clean image)."""
+    import numpy as np
+    from data_engine.decontam import crop_match
+    try:
+        rf = crop_match.features(im)
+    except Exception:                                    # e.g. an unusual mode or a degenerate size
+        return None
+    scores = np.zeros(len(_CQ["names"]), np.int32)
+    i, j = crop_match.candidate_pairs(_CQ["hash"], rf.hash)
+    if len(i):
+        own = _CQ["owner"][i]
+        for k in np.unique(own):
+            m = own == k
+            scores[k] = crop_match.match(_CQ["feats"][k], rf, (i[m] - _CQ["starts"][k], j[m])).score
+    return scores
+
+
+def crop_match_hf(set_name: str, query_npz: Path, approval: str | None, scratch_root: Path = SCRATCH,
+                  workers: int = CROP_MATCH_WORKERS) -> dict:
+    """Crop-tolerant match of a query file of training-side features against every image of a REFERENCE_SETS set
+    (section comment above); returns the training-side result only."""
+    import datetime as dt
+    import json
+
+    import numpy as np
+    from data_engine.decontam import crop_match
+    require_section4_approval(approval)                  # before anything is read or fetched
+    if workers > CROP_MATCH_WORKERS:
+        raise ValueError(f"workers {workers} > {CROP_MATCH_WORKERS}")
+    z = np.load(query_npz, allow_pickle=False)
+    entry = str(z["entry"]) if "entry" in z.files else ""
+    if not entry:
+        raise ValueError("the query file names no training entry ('entry')")
+    require_section4_approval(approval, ("crop-tolerant", entry))     # the approval names this entry's check
+    names = [str(n) for n in z["names"]]
+    used = json.loads(str(z["constants"]))
+    now = {k: getattr(crop_match, k) for k in used}
+    if used != now:
+        raise ValueError(f"query features were computed with other crop_match constants: {used} != {now}")
+    query_sha = hashlib.sha256(Path(query_npz).read_bytes()).hexdigest()
+    from huggingface_hub import snapshot_download
+    repo, patterns = REFERENCE_SETS[set_name]
+    assert_allowed_hf_repo(repo, purpose="reference")
+    scratch = scratch_root / f"refcrop_{set_name}"
+    best = np.zeros(len(names), np.int32)
+    matched_images = np.zeros(len(names), np.int64)
+    stats = {"files": 0, "images": 0, "unreadable": 0, "unprocessable": 0}
+    try:
+        local = Path(snapshot_download(repo, repo_type="dataset", allow_patterns=patterns, local_dir=scratch / "data",
+                                       cache_dir=scratch / "cache"))
+        files = sorted(p for p in local.rglob("*") if p.is_file() and p.suffix.lower() in DATA_EXT)
+        stats["files"] = len(files)
+
+        def images():
+            for f in files:
+                for _key, im in iter_images(f):
+                    if im is None:
+                        stats["unreadable"] += 1
+                        continue
+                    stats["images"] += 1
+                    yield im
+
+        def take(scores) -> None:
+            nonlocal best, matched_images
+            for s in scores:
+                if s is None:
+                    stats["unprocessable"] += 1
+                    continue
+                best = np.maximum(best, s)
+                matched_images += s >= crop_match.MIN_INLIERS
+
+        if workers <= 1:
+            _crop_init(str(query_npz))
+            take(_crop_one(im) for im in images())
+        else:
+            from data_engine.adapters.custom.brats2021 import mp_context
+            with ProcessPoolExecutor(workers, mp_context=mp_context(), initializer=_crop_init,
+                                     initargs=(str(query_npz),)) as ex:
+                batch = []
+                for im in images():
+                    batch.append(im)
+                    if len(batch) >= CROP_MATCH_BATCH:
+                        take(ex.map(_crop_one, batch, chunksize=2))
+                        batch = []
+                if batch:
+                    take(ex.map(_crop_one, batch, chunksize=2))
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)       # raw benchmark files never persist
+    return {"set": set_name, "repo": repo, "date": dt.date.today().isoformat(), "entry": entry, "query_sha256": query_sha,
+            "cutoff": crop_match.MIN_INLIERS, "constants": now, **stats,
+            "best_score": {n: int(s) for n, s in zip(names, best)},
+            "images_matched": {n: int(c) for n, c in zip(names, matched_images) if c},
+            "matched": [n for n, c in zip(names, matched_images) if c]}
+
+
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", required=True, choices=sorted(REFERENCE_SETS) + sorted(TEST_SPLIT_SETS) + ["mmbu_dev"])
     ap.add_argument("--out-dir", default=str(OUT_DIR), help="where <set>.npz is written (default: the live reference dir)")
+    ap.add_argument("--crop-match", metavar="QUERY_NPZ", help="crop-match mode (section comment): training-side query "
+                    "features; writes only the training-side result to --result, never a reference set")
+    ap.add_argument("--approval", help="crop-match mode: the docs/compliance.md section 4 line recording the user's "
+                    "approval of the check, quoted")
+    ap.add_argument("--result", help="crop-match mode: result JSON path")
+    ap.add_argument("--workers", type=int, default=CROP_MATCH_WORKERS)
     a = ap.parse_args(argv)
     out = Path(a.out_dir)
+    if a.crop_match:
+        if a.set not in REFERENCE_SETS or not a.result:
+            raise SystemExit("--crop-match needs a REFERENCE_SETS --set and --result")
+        import json
+        res = crop_match_hf(a.set, Path(a.crop_match), a.approval, workers=a.workers)
+        Path(a.result).write_text(json.dumps(res, indent=1) + "\n")
+        print({k: res[k] for k in ("set", "files", "images", "unreadable", "unprocessable", "cutoff", "matched")})
+        return 0 if res["images"] else 1
     if a.set == "mmbu_dev":
         res = build_dev(out_dir=out)
     elif a.set in TEST_SPLIT_SETS:
