@@ -1,0 +1,30 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-01",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "sages_cvs_2024_cystic_plate",
+   "sages_cvs_2024_hepatocystic_triangle",
+   "sages_cvs_2024_two_structures",
+   "sars_cov2_ct"
+  ],
+  "note": "SAGES CVS: re-stamp after a corrected download-ref note changed terms_hash (licence, repo, revision and allow list unchanged; offset-copy leak fixed and re-verified). SARS-CoV-2 CT: re-stamp after the authors' split lists were added as download refs (licence unchanged, CC BY-NC-SA 4.0); the test-list images train never, and the test reference set sars_cov2_ct_test is approved (user decision 2026-12-01)"
+ },
+ "ratify": {
+  "ids": [
+   "evisan_sperm",
+   "hcat_hair_cells",
+   "nasalseg_ct",
+   "platif_schatzker",
+   "platif_tibia"
+  ],
+  "note": "user ratification 2026-12-01 of approvals written in a Claude Code session on 2026-11-30 on the user's own instructions (CC BY 4.0 entries)"
+ },
+ "reject": {
+  "ids": [
+   "cholecinstanceseg"
+  ],
+  "note": "user decision 2026-12-01: CholecInstanceSeg skipped"
+ }
+}

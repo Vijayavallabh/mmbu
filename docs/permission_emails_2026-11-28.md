@@ -153,6 +153,8 @@ Subject: Permission to use EndoVis 2018 RSS and 2017 KBD training data for a res
 > [name]
 > [affiliation, e-mail]
 
+**Reply status (2026-12-01):** the user confirmed that the organizers' reply of 2026-11-28 covers EndoVis 2017 Robotic Instrument Segmentation (RIS) as well as 2018 RSS and 2017 KBD (it was requested here as an optional addition). The reply text is archived here when the user forwards it. The registry's license.permission text of the RIS entries is left unchanged, because it is inside terms_hash.
+
 ## 6. 5K+ CT Images on Fractured Limbs: access and permission
 
 Why: a GMAI-MMBench orthopedics source (60 cases), and orthopedics is a near-zero domain on public dev. The complete

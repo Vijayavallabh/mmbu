@@ -1877,3 +1877,27 @@
   1.0 point on dev base; its MSV official_v1cu_f must not be more than 1.0 point below the two runs' mean MSV. If the
   replicate has no dev score before the first v9.1 KD result, the original single-run bar (0.3106) applies. The SFT
   side is unchanged (mean 0.2957, bar 0.3057). train/kd.sh now honours SEED (default 42), like train/sft.sh.
+- 2026-12-01 13:30 MERGED on registry-v1 (pushed): corn_pro_test reference set + CORN-Pro hold lifted (1e99f1c; 224
+  official test images hashed then deleted; 18 re-encoded training copies of test images are dropped by build_shards,
+  700 of 718 records train; raw released; init 3,127 passed) and five re-verified fix branches (638f7bd; init 3,318
+  passed): SAGES CVS offset-copy leak, EndoVis 2017 label gaps, PlaTiF/NasalSeg/HCAT/EVISAN, SARS-CoV-2 CT (authors'
+  test split excluded), Lizard (benchmark-source disclosure). Merges by verified commit (scratch/coordinator/
+  verified_tips_1201b.txt); ledger conflicts by a row-level three-way merge checked against regenerate()
+  (scratch/coordinator/ledger_merge3.py). 3fdfee7: three tests pinned full notes text and broke on the ratification.
+- 2026-12-01 USER DECISIONS (later): Lizard: crop-tolerant check of GMAI-MMBench's DigestPath items against Lizard's
+  regions (reference-hash exception; Lizard held until done); SARS-CoV-2 CT: test reference set sars_cov2_ct_test
+  approved; EndoVis 2017 RIS: the organizers' reply covers it (docs/permission_emails_2026-11-28.md); HF repo
+  jvv7/mmbu-user still public at 12:20 (8,948 files): the user makes it private and rotates the token.
+- 2026-12-01 V9.1 REFERENCE-SET COVERAGE (side-agent concern: corn_pro_test makes every shard fail check_decontaminated):
+  no full rebuild needed. As on 2026-11-28 for chile_ear_test / fpdb_test / ram_test, run dedup_v9.py match v9
+  passX_<set> (1-7 min per set then) and build_v9.py, whose keep path rewrites a kept shard's reference_sets from the
+  drop coverage without re-rendering (build key = kept records). Neither CORN-Pro nor SARS-CoV-2 CT is in any v9 list,
+  so no v9 shard should change: estimate 15-30 CPU-minutes. Install sars_cov2_ct_test first, then run both passes once
+  in the v9.1 extension round.
+- 2026-12-01 KD REPLICATE X5 running (GPU 0 since 11:47; reviewer pass; ETA eval ~20:00). Finding: ms-swift SFT
+  shuffles with data_seed (42 in every run), so sft_t3_08b_v9pre and _s2 saw identical batches; their 1.06-point dev gap
+  is GPU nondeterminism alone. KD reorders batches by seed (GKD RepeatSampler).
+- 2026-12-01 RUNNING: mmbu-fix-1201b (EndoVis 2018 round 3, PlaTiF 090 im1 + full EVISAN audit, Lizard crop check,
+  sars_cov2_ct_test preparation, EndoVis 2017 nits), fundus_cls (APTOS) in mmbu-fix-1201, release rc1.
+  USER ACTION: decision batch docs/ledger_decisions/2026-12-01b.json (4 stamps, 5 ratifications, 1 rejection;
+  dry run validated).
