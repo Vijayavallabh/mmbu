@@ -2576,3 +2576,71 @@ rus_chn:
     # macOS or Windows metadata. The member review checks every name for other split words (train, eval, hold, fold).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+bicervi:
+  extract:
+    manual_reviewed: true
+    # BiCervi (registry bicervi_bethesda; batch 5b rank 82; LEDGER ROW PENDING since 2026-12-01: an agent's stamp of
+    # 2026-11-30, never committed, was withdrawn because approvals are a human gate, so the steps below are not repeated
+    # until a person stamps the row): README.pdf and eight class zips of Zenodo 18427609, placed 2026-11-30 from the user's
+    # HF repo jvv7/mmbu-user @ 79003c32 (download_log 'hf_mirror_placement'); --local checked bytes and md5 of all nine
+    # files against the registry refs (= the Zenodo record API, read 2026-11-30): all equal. Members lists checked
+    # 2026-11-30: 3,000 file members in 8 archives, 3,217,848,368 bytes, no directory entry, link or '..' path:
+    #   A.zip A/A_<n>.jpg 9, AGC.zip AGC/AGC_<n>.jpg 116, SC.zip SC/SC_<n>.jpg 11                                    136 KEEP
+    #   ASC-H.zip ASC-H/NEW/ASC-H_<n>.jpg 183, ASC-US.zip ASC-US/NEW/ASC-US_<n>.jpg 518, HSIL.zip HSIL/NEW/HSIL_<n>.jpg 397,
+    #   LSIL.zip LSIL/NEW/LSIL_<n>.jpg 319, NILM.zip NILM/NEW/NILM_<n>.jpg 1,447 (an intermediate folder 'NEW')     2,864 KEEP
+    # Every name matches <class>/[NEW/]<class>_<n>.jpg with the class of its archive; the counts equal the record description
+    # and the paper's Table 1 (3,000 images); no split word in any name (the release has no official split: README, record,
+    # paper). README.pdf is not an archive. No member matched the guards below: 3,000 keep / 0 skip.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*Thumbs.db"]
+npc_mri:
+  extract:
+    manual_reviewed: true
+    # Primary NPC MRI (registry npc_mri_gtv; batch 5b rank 78; LEDGER ROW PENDING since 2026-12-01: an agent's stamp of
+    # 2026-11-30, never committed, was withdrawn because approvals are a human gate, so the steps below are not repeated until
+    # a person stamps the row): the three files of Zenodo 13131827, placed 2026-11-30 from the user's HF repo
+    # jvv7/mmbu-user @ 79003c32 (download_log 'hf_mirror_placement'); --local checked bytes and md5 of all three against
+    # the registry refs (= the Zenodo record API, read 2026-11-30): all equal. Members lists checked 2026-11-30 (no
+    # directory entry, link or '..' path in any):
+    #   primary_data.zip (48,272 members, 24,795,540,161 bytes): data/README.md, data/info_diagnoses.csv,
+    #     data/morphological_parameters.csv; data/MRI-Segments/<001-277>/{T1WI 7,921, T2WI 7,958, CE-T1WI 6,866}/IMG-<series>-
+    #     <instance>.dcm (22,745 DICOM slices, 12.5 GB) and data/MRI-Segments/<id>/ROI-{T1,T2,CE-T1}.nii (831 masks, one per
+    #     sequence and patient, uncompressed NIfTI, 12.3 GB)                                                    23,579 used
+    #     __MACOSX/ resource forks (24,690) and .DS_Store files (3)                                             24,693 never read
+    #   images.zip (45,471 members, 7,644,320,892 bytes): imgs/<id>/{T1WI,T2WI,CE-T1WI}_<nnn>.tif and _mask.tif, one 256 x 256
+    #     TIFF pair per DICOM slice (15,879 + 6,866 images; 22,724 masks): the authors' derived copies of the primary data
+    #     (paper, Data Records). Never used, so never written: the adapter reads the original DICOM and NIfTI    45,471 SKIP
+    #   inner_reliability.zip (213 members, 1,131,440,080 bytes): inner_reliability/<id>/ROI-{T1,T2,CE-T1}.nii (90 masks) of the
+    #     30 patients of the inter-rater study (008-013, 016, 018, 019, 021-023, 025-028, 030, 033, 039, 045, 103, 111, 122,
+    #     133, 162, 207, 216, 242, 257, 274; paper, Technical Validation) plus macOS metadata. The second rater's masks are not
+    #     used as labels                                                                                           213 SKIP
+    # No split word in any name and no official split (record, paper): every patient is training material.
+    # READ IN PLACE (2026-11-30): primary_data.zip is never extracted. Unpacked it is 24.8 GB, half of it uncompressed uint16
+    # masks, which the 400 GB raw staging budget could not take (it deferred the archive on 2026-11-30); the adapter
+    # (adapters/custom/npc_mri.py, registry adapter_args.archive) reads one patient's DICOM slices and masks at a time into
+    # memory, after check_listing() has verified every member NAME (any member outside the layout above, or a split word,
+    # raises before anything is read). 'data' below only stops --local from writing those members; it does not mark them
+    # as test material (there is none). --local therefore flags all three archives with 'none of its file members passes
+    # the npc_mri.extract rules; nothing extracted': expected.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*Thumbs.db", "imgs", "inner_reliability", "data"]
+bony_labyrinth:
+  extract:
+    manual_reviewed: true
+    # Human bony labyrinth (registry bony_labyrinth_ct; batch 5b rank 83; LEDGER ROW PENDING since 2026-12-01: an agent's stamp
+    # of 2026-11-30, never committed, was withdrawn because approvals are a human gate, so the steps below are not repeated
+    # until a person stamps the row): the 23 specimen zips F01-F15, T01-T08 of Zenodo 3355272, placed 2026-11-30 from the
+    # user's HF repo jvv7/mmbu-user @ 79003c32 (repo folder bony_labyrinth/; download_log 'hf_mirror_placement'); --local
+    # checked bytes and md5 of all 23 against the registry refs (= the Zenodo record API, read 2026-11-30): all equal.
+    # Members lists checked 2026-11-30: 155 file members, 1,656,064,954 bytes, no directory entry, link or '..' path; per
+    # specimen XXX: XXX/XXX_DESC.json, XXX/CT/XXX_CT_{RAW,LABELS}.nii,
+    # XXX/uCT/XXX_uCT_{RAW,LABELS}.nii and the surface models XXX/CT/XXX_CT_SURF.ply, XXX/uCT/XXX_uCT_SURF.ply (paper Table
+    # 1). Deviations: F08/CT/F08_CT_LABLES.nii [sic], T01/uCT/T1_uCT_SURF.ply [sic]; F12, T03 and T08 hold no .ply files (5
+    # members each). No split word in any name and no official split (record, paper).
+    # Written: only what the adapter reads, the clinical CT and its label map plus the descriptor (46 .nii + 23 .json, about
+    # 81 MB): 69 keep / 86 skip. Never written: the micro-CT folders (46 .nii of 1.40 GB; micro-CT is not a modality of the
+    # paper taxonomy) and the 40 surface models (.ply, marching-cubes meshes of the same label maps). Rules narrowed on
+    # 2026-11-30 after a first pass had written F01-F11 whole (the raw staging budget deferred F12-T08); those eleven
+    # folders and their .done markers were deleted and every archive re-extracted under these rules.
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+              ".DS_Store", "*Thumbs.db", "*/uCT", "*.ply"]

@@ -1,0 +1,207 @@
+# Primary nasopharyngeal carcinoma MRI with multi-modality segmentation (Li, Chen, Li, Si, Guo, Xiong, Wang, Qin, Xu, van der
+# Smagt, Wang, Tang, Chen; Scientific Data 12:1450, 2025; The First People's Hospital of Foshan, China): axial T1-weighted,
+# T2-weighted and contrast-enhanced T1-weighted MRI of 277 untreated primary NPC patients with radiologists' manual tumour
+# segmentations on each sequence. One label space (the primary tumour outline).
+# Registered 2026-11-30 (registry batch 5b, rank 78, 'approve'; user answer "defaults" on the batch 5 checklist of 2026-11-27,
+# item 5) from primary sources only, all re-read 2026-11-30: the Zenodo record API of 13131827 and its versions list
+# (zenodo.org answered this server with HTTP 200 that day), the record API of the earlier version 10900202, the DataCite record
+# of doi:10.5281/zenodo.13131827 and the data paper (PMC12368061, full text through PubMed). No archive byte was read before the
+# ledger row was stamped on 2026-11-30.
+# LEDGER ROW PENDING SINCE 2026-12-01: that stamp was written by an agent and never committed. Ledger approvals are a human
+# gate (2026-12-01), so the row was regenerated as pending and waits for a person's stamp (tools/stamp_ledger_rows.py;
+# license.needs_human (0)). The files placed and cached on 2026-11-30 under the withdrawn stamp stay on disk unchanged;
+# nothing more is placed, extracted or compacted, and build_shards refuses the entry while the row is pending.
+id: npc_mri_gtv
+name: "Primary nasopharyngeal carcinoma MRI with multi-modality segmentation (First People's Hospital of Foshan) - primary tumour masks on axial T1-weighted, T2-weighted and contrast-enhanced T1-weighted MRI"
+version: "Zenodo record 13131827 (doi:10.5281/zenodo.13131827; concept doi:10.5281/zenodo.10900201; record created 2024-08-25,
+  revision 4; the latest and only open version - the earlier version 10900202 of 2024-03-31, which the data paper links, is
+  access 'restricted' and lists no files): primary_data.zip 4,899,785,110 bytes, images.zip 753,084,647 bytes,
+  inner_reliability.zip 1,262,533 bytes (record API, read 2026-11-30)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/13131827
+  paper: https://doi.org/10.1038/s41597-025-05815-x
+  download_group: npc_mri
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/13131827/files/primary_data.zip?download=1"
+      filename: primary_data.zip
+      bytes: 4899785110
+      md5: e149ceb587925ee66320bb6b03de32c7
+      size_gb: 4.900
+      note: "MANUAL DROP (docs/manual_downloads_round4_2026-11-30.md section C): the user downloaded the record's three files by
+        hand from zenodo.org (which refused this server with HTTP 403 from 2026-11-27) and uploaded them unchanged to the user's
+        Hugging Face dataset repo jvv7/mmbu-user; the coordinator places them from revision 79003c32 into raw/npc_mri/_downloads/
+        (download_log 'hf_mirror_placement'), and `uv run python -m data_engine.download --local npc_mri_gtv` checks each file's
+        bytes and md5 against these refs before any member list or extraction (fetch_config npc_mri). Bytes and md5 of all three
+        refs: Zenodo record API, read 2026-11-30. This file: the primary data (paper, Data Records: 'The folder MRI-Segments
+        contains subfolders for each patient with MRI scans and segmentation data. The imaging data is stored in DICOM format
+        ... The segmentations are stored in NIfTI format'; info_diagnoses.csv, morphological_parameters.csv, meta_data.csv)"
+    - {method: manual, ref: "https://zenodo.org/records/13131827/files/images.zip?download=1", filename: images.zip, bytes: 753084647, md5: e9461cba21be1d088d4b82a15ecd4f3b, size_gb: 0.753, note: "Derived images and masks (paper, Data Records: '256 x 256 resolution images and masks'; the toolkit converts the data to such images); manual drop as for primary_data.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/13131827/files/inner_reliability.zip?download=1", filename: inner_reliability.zip, bytes: 1262533, md5: 8c50459a565df4ce1f6550998f25f2cc, size_gb: 0.001, note: "The labels of the inter-rater reliability study (paper, Data Records: 'inner_reliability.zip contains the labels used to compute inner reliability'; Technical Validation: two radiologists on 30 randomly selected patients); manual drop as for primary_data.zip"}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record, its DataCite rights
+    and the data paper's Data Records section; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/13131827 (read 2026-11-30) - metadata.license.id 'cc-by-4.0', access_right 'open',
+    resource_type 'dataset', creators Li Y (Department of Otorhinolaryngology, The First People's Hospital of Foshan), Chen Q,
+    Chen N; description 'This dataset presents a collection of MRI scans from 277 patients diagnosed with primary Nasopharyngeal
+    Carcinoma (NPC), accompanied by radiologists' annotated segmentations.' and 'Collected with ethical approval, all data is
+    anonymized to ensure privacy and confidentiality.' https://api.datacite.org/dois/10.5281/zenodo.13131827 (read 2026-11-30) -
+    rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0'). Data paper PMC12368061
+    (doi:10.1038/s41597-025-05815-x, read 2026-11-30 through PubMed), Data Records - 'It is distributed under the Creative
+    Commons Attribution 4.0 International License (CC BY 4.0)'. Image provenance (one hospital, no third-party images):
+    Methods - 'Our cohort included a total of 277 patients diagnosed with primary nasopharyngeal carcinoma in The First People's
+    Hospital of Foshan, China.'; Ethical statement - 'All methods of the present research were approved by the Board Committee on
+    Ethics of the First People's Hospital of Foshan, Foshan, China (Number:2023-96)' and 'The waiver of consent was granted by
+    the ethnic committee of the First People's hospital of Foshan, because this retrospective study used de-identified clinical
+    and imaging data only'; Methods - 'Personal identifiers such as names, ages, birth data, sex, weight, content date were
+    removed. Furthermore, unique patient IDs were replaced with the patients' index within the dataset.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Li Y, Chen Q, Li M, Si L, Guo Y, Xiong Y, Wang Q, Qin Y, Xu L, van der Smagt P, Wang K, Tang J, Chen N. A dataset
+    of primary nasopharyngeal carcinoma MRI with multi-modalities segmentation. Scientific Data 12:1450 (2025),
+    doi:10.1038/s41597-025-05815-x (arXiv:2404.03253); data: Zenodo, doi:10.5281/zenodo.13131827 (CC BY 4.0)"
+  generator: null                    # manual segmentations by two radiologists (paper, Segmentation procedure); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-01): the user approved this entry with registry batch 5 checklist item 5
+    (defaults, 2026-11-27; batch 5b rank 78 'approve') and the licence re-read on 2026-11-30 is plain CC BY 4.0. An agent
+    stamped this row on 2026-11-30 (never committed) and placed and cached the release under that stamp; agent stamps are not
+    allowed (human gate, 2026-12-01), so the row stays pending until a person fills approved_by / approved_date. Until then
+    nothing more is placed, extracted or compacted and build_shards refuses the entry. Otherwise advisory (tier A)."
+  permission: null
+split:
+  official:
+    train: "No official split: the record and the data paper define none (277 patients in one release), so every patient is
+      training material"
+    test: none
+  use: [train]
+  group_key: patient_id
+  notes: "Group = patient (the paper: 'unique patient IDs were replaced with the patients' index within the dataset'); the three
+    sequences of a patient always share one side of the holdout. 277 patients with one examination each: the standard
+    group-hash holdout of whole patients (adapter_args.holdout_frac 0.08); no two patient folders hold the same scan and no
+    holdout slice has a near copy in train (adapter_args.duplicate_check)."
+tasks:
+  - {type: grounded_mask, label_source: "the radiologists' binary tumour masks (NIfTI, one per sequence and patient; paper:
+      'The segmented tumor regions were then converted into binary masks'), rendered on axial slices of the matching sequence"}
+  - {type: grounded_box, label_source: "box around the tumour on the rendered axial slice, derived from its mask"}
+  - {type: detection, label_source: "the tumour box(es) of the rendered axial slice, derived from its mask; K<=10"}
+labels:
+  - native: "tumor"
+    target: nasopharyngeal carcinoma
+    renderings: [nasopharyngeal carcinoma, primary nasopharyngeal carcinoma, primary gross tumor volume, nasopharyngeal tumor]
+    synonyms: [NPC, GTVp, gross tumor volume]
+    field: "voxel value 1 of data/MRI-Segments/<NNN>/ROI-{T1,T2,CE-T1}.nii in primary_data.zip (every one of the 831 masks
+      holds exactly the values 0 and 1; read 2026-11-30)"
+    provenance: "https://zenodo.org/records/13131827 (description 'radiologists' annotated segmentations' that 'precisely
+      delineate gross tumor volume and boundaries'); doi:10.1038/s41597-025-05815-x (Segmentation procedure: 'The segmented
+      tumor regions were then converted into binary masks, representing the presence or absence of tumor tissue in each pixel';
+      'For extensive tumors, care was taken to exclude adjacent structures (e.g., blood vessels, lymph nodes) while including
+      direct invasion areas'; Background: 'the contouring of primary gross tumor volume (GTVp)'); the masks on disk: one binary
+      ROI per sequence and patient (Data Records: 'The segmentations are stored in NIfTI format')"
+question:
+  options_name: "finding"
+  context: "An axial T1-weighted, T2-weighted or contrast-enhanced T1-weighted magnetic resonance image of the human head at the
+    level of the nasopharynx"
+metadata:
+  medical_domain: [oncology, otolaryngology, radiology]
+  modality: mri
+  submodality: structural mri
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: head and neck
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1038/s41597-025-05815-x (PMC12368061): Background & Summary ('MR imaging axial slices including three
+    sequences: T1-weighted, T2-weighted, and contrast-enhanced T1-weighted'), Methods ('six MR scanners from manufacturers
+    including GE Discovery MR750w 3.0T and Philips Achieva 1.5T systems with Gadoteric Acid Meglumine Salt as the contrast agent';
+    Table 1: slice thickness 5.0 mm (4.0-6.2), pixel spacing 0.43 mm (0.38-0.98), field of view 220 x 220 mm (220-250));
+    Segmentation procedure ('DICOM format neck MR images exported from the Picture Archiving and Communication System').
+    Field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696); stain null as in the other MRI entries (the
+    context names the sequence and the contrast)."
+adapter: custom                      # data_engine/adapters/custom/npc_mri.py (module name = download_group), written on the placed archives
+adapter_args:
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/npc_mri.py, tests/test_npc_mri_adapter.py); primary_data.zip (from
+    the user's Hugging Face mirror jvv7/mmbu-user @ 79003c32, md5 = the Zenodo record's) is read in place, nothing of it is
+    extracted (fetch_config npc_mri.extract); layout and geometry verified on all 831 series; counts in verified_counts"
+  verified_counts: {records: {train: 2915, holdout: 218}, groups: {train: 257, holdout: 20},
+    sequences: {T1WI: {train: 965, holdout: 74}, T2WI: {train: 970, holdout: 70}, CE-T1WI: {train: 980, holdout: 74}},
+    boxes: 3116, mask_only: 26, msv_ok: {train: 549, holdout: 46}}   # adapters.check / compact / compact --verify 2026-11-30 (cache rebuilt and re-verified after images.zip and inner_reliability.zip were deleted); 824 of 831 series used (skipped: the three series named in 'inspected' and four whose tumour never reaches class_min_mm2 on a slice: 1 T1WI, 1 T2WI, 2 CE-T1WI); 3,107 slices boxed, 26 mask-only (25 split instances, 1 small); holdout patients 018, 028, 080, 095, 096, 099, 101, 102, 107, 128, 129, 161, 163, 175, 194, 219, 228, 248, 259, 266
+  duplicate_check: "2026-11-30: (1) exact: md5 of every DICOM slice's pixel data, read in place: no slice and no series is shared
+    by two patient folders; (2) near: 1023-bit long hash of every cached slice: holdout-to-train minimum 0.266 (no pair <= 0.24);
+    four train-train pairs of different patients at 0.217-0.237 (224/240, 051/065, 044/240) are different heads at a similar
+    level (viewed); (3) against hntsmrg2024_gtv (the registry's other head-and-neck MRI entry; MD Anderson): minimum 0.313, no
+    pair <= 0.24"
+  archive: _downloads/primary_data.zip   # read in place: 24.8 GB unpacked (half of it uncompressed uint16 masks) does not fit the raw staging budget
+  patients: ["001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012", "013", "014", "015", "016",
+             "017", "018", "019", "020", "021", "022", "023", "024", "025", "026", "027", "028", "029", "030", "031", "032",
+             "033", "034", "035", "036", "037", "038", "039", "040", "041", "042", "043", "044", "045", "046", "047", "048",
+             "049", "050", "051", "052", "053", "054", "055", "056", "057", "058", "059", "060", "061", "062", "063", "064",
+             "065", "066", "067", "068", "069", "070", "071", "072", "073", "074", "075", "076", "077", "078", "079", "080",
+             "081", "082", "083", "084", "085", "086", "087", "088", "089", "090", "091", "092", "093", "094", "095", "096",
+             "097", "098", "099", "100", "101", "102", "103", "104", "105", "106", "107", "108", "109", "110", "111", "112",
+             "113", "114", "115", "116", "117", "118", "119", "120", "121", "122", "123", "124", "125", "126", "127", "128",
+             "129", "130", "131", "132", "133", "134", "135", "136", "137", "138", "139", "140", "141", "142", "143", "144",
+             "145", "146", "147", "148", "149", "150", "151", "152", "153", "154", "155", "156", "157", "158", "159", "160",
+             "161", "162", "163", "164", "165", "166", "167", "168", "169", "170", "171", "172", "173", "174", "175", "176",
+             "177", "178", "179", "180", "181", "182", "183", "184", "185", "186", "187", "188", "189", "190", "191", "192",
+             "193", "194", "195", "196", "197", "198", "199", "200", "201", "202", "203", "204", "205", "206", "207", "208",
+             "209", "210", "211", "212", "213", "214", "215", "216", "217", "218", "219", "220", "221", "222", "223", "224",
+             "225", "226", "227", "228", "229", "230", "231", "232", "233", "234", "235", "236", "237", "238", "239", "240",
+             "241", "242", "243", "244", "245", "246", "247", "248", "249", "250", "251", "252", "253", "254", "255", "256",
+             "257", "258", "259", "260", "261", "262", "263", "264", "265", "266", "267", "268", "269", "270", "271", "272",
+             "273", "274", "275", "276", "277"]   # the 277 folders of data/MRI-Segments (= the paper's cohort); any other folder is 'unknown', never read
+  expected_patients: 277
+  holdout_frac: 0.08                 # 277 patients, one scan session each: core's group-hash holdout of whole patients (download_group npc_mri)
+  slices_per_series: 4               # per series, at the centres of equal parts of the slices with >= class_min_mm2 of tumour
+  class_min_mm2: 50                  # a slice qualifies with >= 50 mm2 of tumour (5.5-6.8 mm slices; median 5 slices with tumour per series)
+  instance_min_mm3: 20               # 3D tumour components under 20 mm3, except the largest, are absorbed into their surroundings
+  speck_mm2: 4                       # 2D label pieces and enclosed holes under 4 mm2 are absorbed
+  box_min_mm2: 16
+  max_outside_frac: 0.1
+  mri_percentiles: {lo: [0.0, 1.0], hi: [99.0, 99.9]}   # one window per series over the voxels above its minimum, seeded by download group, patient and sequence
+  window_stride: 4
+  display_min_side: 512              # integer enlargement: series under 512 px are doubled (256 -> 512, 432-480 -> 864-960); 512-640 px series stay as acquired
+  display_max_side: 1024
+  affine_atol: 0.05                  # mm; mask affine vs. the ITK-style series affine rebuilt from the DICOM headers
+  max_step_spread_mm: 0.5            # a series whose slice steps differ by more (a missing slice) is skipped
+  workers: 6
+  sequence_contexts:                 # per-sequence context sentences (the entry-level question.context covers all three)
+    T1WI: "An axial T1-weighted magnetic resonance image of the human head at the level of the nasopharynx"
+    T2WI: "An axial T2-weighted magnetic resonance image of the human head at the level of the nasopharynx"
+    CE-T1WI: "An axial contrast-enhanced T1-weighted magnetic resonance image of the human head at the level of the nasopharynx"
+  layout: "primary_data.zip (48,272 members): data/README.md, data/info_diagnoses.csv, data/morphological_parameters.csv;
+    data/MRI-Segments/<001-277>/{T1WI,T2WI,CE-T1WI}/IMG-<series>-<instance>.dcm (22,745 slices: T1WI 7,921, T2WI 7,958,
+    CE-T1WI 6,866) and data/MRI-Segments/<id>/ROI-{T1,T2,CE-T1}.nii (831 masks, uncompressed NIfTI-1, uint16 {0, 1}); macOS
+    metadata (24,693 members). No split word in any name"
+  inspected: "2026-11-30, all 277 patients and 831 series (read in place): every series is one axial SeriesInstanceUID of MR
+    MONOCHROME2 16-bit slices in implicit VR little endian (no compressed transfer syntax), 14-42 slices at 5.0-6.82 mm steps,
+    256-640 px matrices (pixel 0.375-0.977 mm); scanner models per patient Achieva 146, MAGNETOM IMPACT 93, Signa HDxt 20,
+    DISCOVERY MR750w 12, OPTIMA MR360 5, SIGNA EXCITE 1 (= the paper's Table 3); every series has its mask, uint16
+    with values {0, 1} and 2-15 slices with tumour (median 5). 828 masks sit exactly on their series' grid (shape (columns,
+    rows, slices); affine = the ITK series affine to <= 0.0003 mm). Skipped: 159 T1WI (one slice missing: steps 5.5 and 11
+    mm, mask affine 0.16 mm off), 188 T1WI (mask of 31 slices on a 38-slice series, 42 mm off along the normal), 259 T2WI
+    (mask of 18 slices on a 32-slice series, 84 mm off)"
+  not_used: "images.zip (the authors' 256 x 256 TIFF copies of the slices and masks: derived, lower resolution) and
+    inner_reliability.zip (the second radiologist's masks of the 30 inter-rater patients: the primary masks are the labels) are
+    never opened; the clinical tables (TNM stage, histology, EBV, survival) are not labels of this entry"
+size_gb: 5.654
+notes: "LEDGER ROW PENDING since 2026-12-01 (license.needs_human (0)): built on 2026-11-30 under an agent stamp that was never
+  committed; the cache stays on disk unchanged (current and verified for this YAML and adapter on 2026-12-01) and build_shards
+  refuses the entry until a person stamps the row. The three files (Zenodo 13131827, byte-identical: md5 = the record's) came through the user's Hugging
+  Face mirror (download_log hf_mirror_placement); member review recorded in fetch_config npc_mri.extract. primary_data.zip is read
+  in place by the adapter and stays in _downloads as this entry's raw source (release it with compact --release-raw npc_mri once
+  the cache is no longer re-verified); images.zip and inner_reliability.zip (never used) were deleted after compact --verify and
+  the cache rebuilt and re-verified. 3,133 records (train 2,915 / holdout 218) in 277 patient groups (257 / 20) from 824 of the
+  831 series. Registration notes: 277 histopathologically confirmed primary NPC patients without prior radiotherapy,
+  chemotherapy or other malignancy (First People's Hospital of Foshan; restaged per AJCC 8th edition), each with axial T1WI, T2WI and CE-T1WI (831 scans; six
+  scanners: Philips Achieva 146, Siemens MAGNETOM IMPACT 93, GE Signa HDxt 20, DISCOVERY MR750w 12, OPTIMA MR360 5, SIGNA EXCITE
+  1, paper Table 3). Two radiologists with over ten years of experience segmented the lesion layer by layer in ITK-SNAP 3.6.1 on
+  all three sequences in the axial plane; inter-rater reliability on 30 patients (Figs. 2 and 3). The clinical tables (TNM stage,
+  pathology, EBV status, survival) are not used as labels. MMBU evidence: none in the MMBU paper, docs/mmbu_source_coverage.csv
+  or the benchmark source lists (candidates.csv key primarynasopharyngealcarcinomamriwithmultimodalitysegmentation, Zenodo
+  only); possible_source because the record has been public since 2024, before MMBU's curation. No other registry entry holds
+  these patients (hntsmrg2024_gtv is MD Anderson oropharynx T2 MRI; hanseg_ct is Ljubljana CT). SegRap2023 (nasopharyngeal
+  carcinoma CT, not registered) is a different modality and centre. Hash-dedup every slice against the reference sets before
+  use (docs/compliance.md section 4)."

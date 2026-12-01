@@ -1,0 +1,190 @@
+# Human bony labyrinth dataset (Wimmer, Anschuetz, Weder, Wagner, Delingette, Caversaccio; Data in Brief 27:104782, 2019;
+# Inselspital / University of Bern and Inria Sophia Antipolis): 23 cadaveric temporal bones, each with a clinical CT and a
+# co-registered micro-CT, an expert label map of the bony labyrinth on both, surface models and five otologic landmarks. One
+# label space (the bony labyrinth outline on the clinical CT).
+# Registered 2026-11-30 (registry batch 5b, rank 83, 'approve' for the human bony labyrinth record; the companion inner-ear CT
+# record 8277159 was dropped on 2026-11-30 for low value per GB, docs/manual_downloads_round4_2026-11-30.md; user answer
+# "defaults" on the batch 5 checklist of 2026-11-27, item 5) from primary sources only, all re-read 2026-11-30: the
+# Zenodo record API of 3355272 and its versions list (zenodo.org answered this server with HTTP 200 that day), the DataCite
+# record of doi:10.5281/zenodo.3355272 and the data paper (PMC6864122, full text through PubMed). No archive byte was read
+# before the ledger row was stamped on 2026-11-30.
+# LEDGER ROW PENDING SINCE 2026-12-01: that stamp was written by an agent and never committed. Ledger approvals are a human
+# gate (2026-12-01), so the row was regenerated as pending and waits for a person's stamp (tools/stamp_ledger_rows.py;
+# license.needs_human (0)). The files placed, extracted and cached on 2026-11-30 under the withdrawn stamp stay on disk
+# unchanged; nothing more is placed, extracted or compacted, and build_shards refuses the entry while the row is pending.
+id: bony_labyrinth_ct
+name: "Human bony labyrinth: co-registered CT and micro-CT images, surface models and anatomical landmarks (Bern) - bony labyrinth label on clinical CT of cadaveric temporal bones"
+version: "Zenodo record 3355272, 'v1.0' (doi:10.5281/zenodo.3355272; concept record 3355271 has this one version; published
+  2019-08-01, metadata modified 2020-01-24, revision 8): 23 specimen zips F01-F15 and T01-T08, 694,732,439 bytes in total
+  (record API, read 2026-11-30)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/3355272
+  paper: https://doi.org/10.1016/j.dib.2019.104782
+  download_group: bony_labyrinth
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/3355272/files/F01.zip?download=1"
+      filename: F01.zip
+      bytes: 29822416
+      md5: 52f9f4f5bc8ea6a76015f0936d74afb3
+      size_gb: 0.030
+      note: "MANUAL DROP (docs/manual_downloads_round4_2026-11-30.md section C): the user downloaded the record's 23 specimen zips
+        by hand from zenodo.org (which refused this server with HTTP 403 from 2026-11-27) and uploaded them unchanged to the
+        user's Hugging Face dataset repo jvv7/mmbu-user (folder bony_labyrinth/); the coordinator places them from revision
+        79003c32 into raw/bony_labyrinth/_downloads/ (download_log 'hf_mirror_placement'), and `uv run python -m
+        data_engine.download --local bony_labyrinth_ct` checks each file's bytes and md5 against these refs before any member list
+        or extraction (fetch_config bony_labyrinth). Bytes and md5 of all 23 refs: Zenodo record API, read 2026-11-30. Each zip
+        holds one specimen (paper section 1: 'two folders (CT and uCT) and one description file'; Table 1: XXX_DESC .json,
+        XXX_CT_RAW, XXX_CT_LABELS (.nii), XXX_CT_SURF (.ply) and the same three for uCT). This file: specimen F01"
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F02.zip?download=1", filename: F02.zip, bytes: 21944668, md5: f6bac853ef9acd4b4e5e9ada1e871a3a, size_gb: 0.022, note: "Specimen F02; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F03.zip?download=1", filename: F03.zip, bytes: 37989637, md5: c16699fd678f548906f4bbdb8f89b8ca, size_gb: 0.038, note: "Specimen F03; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F04.zip?download=1", filename: F04.zip, bytes: 26046610, md5: 7d6ff2135a943d83ca1ff4fe2c5e29fe, size_gb: 0.026, note: "Specimen F04; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F05.zip?download=1", filename: F05.zip, bytes: 26396345, md5: 5041b4cdb98dfe0506a0388ad9667e85, size_gb: 0.026, note: "Specimen F05; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F06.zip?download=1", filename: F06.zip, bytes: 27822415, md5: 88d27ccf89d1368ef34067307637d2ac, size_gb: 0.028, note: "Specimen F06; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F07.zip?download=1", filename: F07.zip, bytes: 20901424, md5: 5c71fee6ff1d4f5b2e0d13f1c55532b7, size_gb: 0.021, note: "Specimen F07; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F08.zip?download=1", filename: F08.zip, bytes: 27362748, md5: 2ce2e84213312846e796e5928e36a8f5, size_gb: 0.027, note: "Specimen F08; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F09.zip?download=1", filename: F09.zip, bytes: 29957714, md5: 467e79345593d8176e93845681ea8f22, size_gb: 0.030, note: "Specimen F09; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F10.zip?download=1", filename: F10.zip, bytes: 28707868, md5: d63ae0beb8a232f685069f89439c982a, size_gb: 0.029, note: "Specimen F10; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F11.zip?download=1", filename: F11.zip, bytes: 31852600, md5: db2b480b41f9882b1758be0b9bbec928, size_gb: 0.032, note: "Specimen F11; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F12.zip?download=1", filename: F12.zip, bytes: 48923818, md5: 29aa6c9e9d731f03a83983bf4153d88c, size_gb: 0.049, note: "Specimen F12; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F13.zip?download=1", filename: F13.zip, bytes: 37496121, md5: 8be729377dec3e0c47ea0435041421ee, size_gb: 0.037, note: "Specimen F13; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F14.zip?download=1", filename: F14.zip, bytes: 26241868, md5: 3072f6b8adf060f13edcf9735d97cf9f, size_gb: 0.026, note: "Specimen F14; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/F15.zip?download=1", filename: F15.zip, bytes: 29762143, md5: 5b99e980d348426d9c7d06a158fec605, size_gb: 0.030, note: "Specimen F15; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T01.zip?download=1", filename: T01.zip, bytes: 33768672, md5: d200436a8dd84946817a660c1db6b299, size_gb: 0.034, note: "Specimen T01; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T02.zip?download=1", filename: T02.zip, bytes: 29319537, md5: 5df4203ec28ecd07cc5c6183c6c8c127, size_gb: 0.029, note: "Specimen T02; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T03.zip?download=1", filename: T03.zip, bytes: 36634532, md5: 1ee9e25a2fdadb3cadeed0bc8a2e0703, size_gb: 0.037, note: "Specimen T03; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T04.zip?download=1", filename: T04.zip, bytes: 31463680, md5: b6d27787bafe0ebb2d518b60afcb24f5, size_gb: 0.031, note: "Specimen T04; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T05.zip?download=1", filename: T05.zip, bytes: 35008256, md5: e21291a65aca907ae09793df00e79ea5, size_gb: 0.035, note: "Specimen T05; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T06.zip?download=1", filename: T06.zip, bytes: 23565647, md5: 4e9ceef1b3d30201e2c926a4df0a4fd9, size_gb: 0.024, note: "Specimen T06; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T07.zip?download=1", filename: T07.zip, bytes: 24002744, md5: 5002cece2ab7ced286e3aa89204eeb0e, size_gb: 0.024, note: "Specimen T07; manual drop as for F01.zip"}
+    - {method: manual, ref: "https://zenodo.org/records/3355272/files/T08.zip?download=1", filename: T08.zip, bytes: 29740976, md5: 833b01da440305cc17e9375072036cfc, size_gb: 0.030, note: "Specimen T08; manual drop as for F01.zip"}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record and its DataCite
+    rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/3355272 (read 2026-11-30) - metadata.license.id 'cc-by-4.0', access_right 'open',
+    version 'v1.0', creators Wimmer W, Anschuetz L, Weder S, Wagner F, Delingette H, Caversaccio M (Inselspital, Bern University
+    Hospital; ARTORG Center, University of Bern; Inria Epione); related identifier isSupplementTo arXiv:1907.01870; description
+    'This data set consists of 23 specimens of the human bony labyrinth. For each specimen clinical CT (0.15x0.15x0.2 mm3, voxel
+    size) and co-registered microCT (0.06 mm isotropic voxel size) images are available. Image labels for the bony labyrinth are
+    provided for the same image coordinates.' https://api.datacite.org/dois/10.5281/zenodo.3355272 (read 2026-11-30) -
+    rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0') and 'Open Access'. Data paper
+    PMC6864122 (doi:10.1016/j.dib.2019.104782, read 2026-11-30 through PubMed), section 1 - 'can be downloaded free of charge from
+    the Zenodo open access data repository'. Specimen provenance (donated bodies, no third-party images): section 2.2 - 'The
+    specimens were received from the Institute of Anatomy, University of Bern, Switzerland. Each donor signed a written informed
+    consent to justify the post-mortem donation and to guarantee that the act of donation meets the legal requirements involved
+    in research with human body parts. Retrieval of the specimens as well as image acquisition and data usage were approved by
+    the local institutional review board (reference number KEK-BE 2016-00887).'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Wimmer W, Anschuetz L, Weder S, Wagner F, Delingette H, Caversaccio M. Human bony labyrinth dataset: Co-registered
+    CT and micro-CT images, surface models and anatomical landmarks. Data in Brief 27:104782 (2019), doi:10.1016/j.dib.2019.104782;
+    data: Zenodo, doi:10.5281/zenodo.3355272 (CC BY 4.0)"
+  generator: null                    # expert manual labels (paper section 2.4); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-01): the user approved this entry with registry batch 5 checklist item 5
+    (defaults, 2026-11-27; batch 5b rank 83 'approve', for the human bony labyrinth record) and the licence re-read on
+    2026-11-30 is plain CC BY 4.0. An agent stamped this row on 2026-11-30 (never committed) and placed, extracted and cached
+    the release under that stamp; agent stamps are not allowed (human gate, 2026-12-01), so the row stays pending until a
+    person fills approved_by / approved_date. Until then nothing more is placed, extracted or compacted and build_shards
+    refuses the entry. Otherwise advisory (tier A)."
+  permission: null
+split:
+  official:
+    train: "No official split: the record and the data paper define none (23 specimens, one zip each), so every specimen is
+      training material"
+    test: none
+  use: [train]
+  group_key: specimen_id
+  notes: "Group = specimen (paper section 2.1: 'Each specimen originates from individual donors'). 23 specimens is a small
+    dataset: adapter_args.holdout_frac 0 (holdout policy, user 2026-11-29), so every record trains and no MSV item comes from it."
+tasks:
+  - {type: grounded_mask, label_source: "XXX_CT_LABELS.nii, the expert's label map of the bony labyrinth on the specimen's clinical
+      CT (paper section 2.4: 'The bony labyrinth was manually labelled by an expert in the CT and uCT images. For segmentation a
+      combination of region growing, thresholding and manual correction was used.'), rendered on slices of XXX_CT_RAW.nii"}
+  - {type: grounded_box, label_source: "box around the bony labyrinth on the rendered slice, derived from the label map"}
+labels:
+  - native: "bony labyrinth"
+    target: bony labyrinth
+    renderings: [bony labyrinth, inner ear, osseous labyrinth]
+    synonyms: [labyrinth]              # not 'otic capsule': that is the dense bone around the lumen this label marks
+    field: "voxel value 1 of <ID>/CT/<ID>_CT_LABELS.nii (the only non-zero value in the 22 label maps used; F12's label file is
+      a byte copy of its CT image and is not used; verified 2026-11-30)"
+    provenance: "https://zenodo.org/records/3355272 (title 'Human Bony Labyrinth: Co-Registered CT and micro-CT Images, Surface
+      Models and Anatomical Landmarks'; description 'Image labels for the bony labyrinth are provided for the same image
+      coordinates'); doi:10.1016/j.dib.2019.104782 Table 1 ('XXX_CT_LABELS CT label data .nii') and section 2.4 ('The bony
+      labyrinth was manually labelled by an expert in the CT and uCT images')"
+question:
+  options_name: "anatomical structure"
+  context: "A clinical computed tomography image of a human cadaveric temporal bone specimen, cropped around the inner ear"
+metadata:
+  medical_domain: [otolaryngology, radiology]
+  modality: ct
+  submodality: conventional ct
+  submodality_note: null
+  specimen: homo sapiens
+  body_part: temporal bone
+  stain: null
+  per_class_overrides: {}
+  provenance: "doi:10.1016/j.dib.2019.104782 (PMC6864122) section 2.3 ('First, clinical CT scans (0.15 x 0.15 x 0.2 mm3 voxel
+    size, 94 mA, 120 kV, Somatom Definition Edge, Siemens, Germany) were performed.'; 'the images were cropped around the bony
+    labyrinth'), section 2.2 (23 temporal bone specimens, 14 right and 9 left ears, formalin- (N = 15) or Thiel-embalmed (N =
+    8)). Field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)."
+adapter: custom                      # data_engine/adapters/custom/bony_labyrinth.py (module name = download_group), written on the placed archives
+adapter_args:
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/bony_labyrinth.py, tests/test_bony_labyrinth_adapter.py); layout
+    verified on the extracted release (the 23 zips from the user's Hugging Face mirror jvv7/mmbu-user @ 79003c32, md5 = the
+    Zenodo record's; member review in fetch_config bony_labyrinth.extract, CT-only rules). 22 specimens sliced (F12 skipped:
+    no CT label); counts in verified_counts"
+  verified_counts: {records: {train: 264}, groups: {train: 22}, axes: {"0": 88, "1": 88, "2": 88}, boxes: 264}   # adapters.check / compact / compact --verify 2026-11-30 (cache rebuilt and re-verified after the 23 archives were deleted); one union box per slice (detection_ok on all); holdout_frac 0, so no MSV item. Enlargement x4-x6, stored 292-636 px a side (longer side >= 512); windows [400, 1800] 95, [500, 2000] 84, [700, 4000] 85
+  duplicate_check: "2026-11-30, 1023-bit long hash of every cached slice: nearest slice of another specimen at >= 0.420; against
+    the registry's other head CT caches hanseg_ct (1,260) and nasalseg_ct (1,714): nearest at 0.422 and 0.426, no pair <= 0.24"
+  specimens: [F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, T01, T02, T03, T04, T05, T06, T07, T08]
+  expected_specimens: 23             # the adapter refuses a specimens list of another length; any other folder is 'unknown', never opened
+  label_files: {F08: F08_CT_LABLES.nii}   # [sic] in the release (member review, fetch_config bony_labyrinth); every other specimen: <ID>_CT_LABELS.nii
+  skip_specimens:
+    F12: "F12/CT/F12_CT_LABELS.nii is byte-identical to F12/CT/F12_CT_RAW.nii (md5 0acf692bb11aae95b1394762c446f67c, int16
+      intensities -1024 to 3,071; checked 2026-11-30): the release holds no CT label map for this specimen. Its micro-CT label
+      is not resampled onto the CT (a different labelling at another resolution), so the specimen is not used"
+  holdout_frac: 0                    # 23 specimens (holdout policy, user 2026-11-29): every record trains, no MSV item
+  axes: [0, 1, 2]                    # slices along all three volume axes: the specimens lie in arbitrary orientations in the scanner frame, so no axis is anatomical
+  slices_per_axis: 4                 # per specimen and axis, at the centres of equal parts of the candidate slices (bony_labyrinth.centre_picks; the thin end sections are not taken)
+  min_mm2: 2.0                       # a candidate slice shows >= 2 mm2 of labyrinth lumen (82 px at 0.156 mm)
+  speck_vox: 10                      # 3D label components under 10 voxels are cleared (one stray voxel in F01, two in T05)
+  speck_px: 4                        # 8-connected label pieces under 4 px on a rendered slice (before enlargement) are erased
+  ct_windows: [[400, 1800], [500, 2000], [700, 4000]]   # [center, width] HU bone windows (totalsegmentator_ct 'bone' plus the wide temporal-bone window), one drawn per slice
+  display_min_side: 512              # integer enlargement (image bicubic, labels by pixel repetition) until the longer side reaches 512 px
+  display_max_side: 1024
+  affine_atol: 0.001                 # image and label affines agree to < 1e-6 on disk
+  workers: 4
+  label_evidence: "On disk 2026-11-30 (all 23 specimens): 22 CT label maps are uint8 with values {0, 1} on the CT grid (affines
+    equal to < 1e-6 mm); F12's is a copy of its image (skip_specimens). The label is the lumen of the bony labyrinth (cochlea,
+    vestibule, semicircular canals in one 3D component; stray voxels: one in F01, two in T05): median HU inside -648 to -815
+    in the 13 air-filled specimens F01-F10 and F13-F15, +66 in F11 and +182 to +241 in the fluid-filled T01-T08, +1,385 to
+    +1,649 in the 2-voxel shell of otic capsule bone around it; 144-267 mm3 per specimen"
+  not_used: "The micro-CT volumes and their label maps (uCT/) and the surface models (.ply) are never written (fetch_config
+    bony_labyrinth.extract); the landmarks and the cochlear coordinate system of the descriptor files are not read (only
+    SIDE is copied into the records): micro-CT is not a modality of the paper taxonomy, the surface models are meshes of the
+    same label maps, and the five landmarks per specimen (round window, basal turn centre, helicotrema, oval window,
+    vestibule centre) are points in world coordinates that a 2D slice rarely contains"
+size_gb: 0.695
+notes: "LEDGER ROW PENDING since 2026-12-01 (license.needs_human (0)): built on 2026-11-30 under an agent stamp that was never
+  committed; the cache stays on disk unchanged (current and verified for this YAML and adapter on 2026-12-01) and build_shards
+  refuses the entry until a person stamps the row. The 23 specimen zips (Zenodo 3355272, byte-identical: md5 = the record's) came through the user's
+  Hugging Face mirror (download_log hf_mirror_placement); member review recorded in fetch_config bony_labyrinth.extract (CT
+  image, CT label and descriptor written; micro-CT and surface models never written), and the zips were deleted after compact
+  --verify (.done, .members.txt and the log kept; cache rebuilt and re-verified). Release findings (2026-11-30): (1)
+  F12/CT/F12_CT_LABELS.nii is a byte copy of F12/CT/F12_CT_RAW.nii, so F12 has no CT label and is not used
+  (adapter_args.skip_specimens); (2) F08's label file is named F08_CT_LABLES.nii [sic]; (3) stray label voxels in F01 (1) and
+  T05 (2) are cleared. Usable labels: the expert's bony labyrinth label map on the clinical CT supports a segmentation
+  (grounded mask) and box task; the five landmarks per specimen are not used (adapter_args.not_used). 264 records (22
+  specimens x 3 volume axes x 4 slices), all train (holdout_frac 0). Registration notes: 23 human temporal bone specimens
+  (Institute of Anatomy, University of Bern; donors' written informed consent; IRB KEK-BE 2016-00887), imaged by clinical CT (Siemens Somatom Definition Edge, 0.15 x 0.15 x 0.2 mm) and micro-CT (Scanco XtremeCT II,
+  0.06 mm isotropic), co-registered and cropped around the bony labyrinth; the bony labyrinth was labelled by an expert and
+  reviewed by an otologist (paper sections 2.3, 2.4 and 2.7). Landmarks (round window, basal turn centre, helicotrema, oval
+  window, vestibule centre) and the cochlear coordinate system are not used as labels. MMBU evidence: none in the MMBU paper,
+  docs/mmbu_source_coverage.csv, candidates.csv or the benchmark source lists; possible_source because the record has been
+  public since 2019. Different specimens from the registry's head CT entries (hanseg_ct cochlea masks are of patients in
+  Ljubljana). Hash-dedup every slice against the reference sets before use (docs/compliance.md section 4)."
