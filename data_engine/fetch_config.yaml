@@ -2680,13 +2680,27 @@ focus_fetal_heart:
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
 fetal_planes_organs:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
     # Fetal planes and organs (registry fetal_planes_organs_structures / fetal_planes_organs_plane; batch 5b rank 53): the
     # record's 20 zips (1,103,404,958 bytes; md5 of each in the registry refs). No split is defined, so no member should be
     # test material; YOLO exports often carry train/ valid/ test/ folders of a random split, which the member review checks
     # (such folders are random partitions of the same release, not an official split: the review decides from the list).
+    # Members lists checked 2026-12-01 (builder fpo_plane; the 20 zips placed from the user's HF repo jvv7/mmbu-user at
+    # ec892f9f, bytes and md5 equal to the Zenodo record JSON cached 2026-11-27; --local listed them): 6,739 JPEG image members
+    # and their annotations, no train/ valid/ test/ folder, no member matched the test/val globs.
+    #   nine YOLO exports (8 '<plane>_format_YOLO*.zip' + antepostkidney_Yolo.zip): format_YOLO[-2|-3]/{images/*.jpg,
+    #     labels/*.txt, classes.txt, notes.json}; notes.json names Label Studio as the exporter
+    #   eight '<plane>_segmentare.zip': <plane>/{images/*.jpg, labels/*.txt}, abdomcirc also masks/*.png, polig/*.txt and
+    #     classes.txt; every image is a byte copy of an image of the same plane's YOLO export (adapter docstring)
+    #   transcerebelos.zip, translamic.zip: Segmentare/{images, labels, classes.txt}; transventricular.zip: 'Segmentare 2'/...
+    #   __MACOSX/ resource forks (13 zips): SKIP
+    # Only fetal_planes_organs_plane uses this group (user decision 2026-12-01: the organ entry is on a training_hold), so the
+    # organ annotations (labels/, masks/, polig/) are never written: images and the per-zip class lists only. into_stem: the
+    # YOLO exports share the top folder format_YOLO/ and two brain zips share Segmentare/, so each archive is extracted to
+    # <group>/<archive stem>/, and the adapter reads the view plane from that stem.
+    into_stem: true
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
-              ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
+              ".DS_Store", "*/._*", "._*", "*Thumbs.db", "*/labels/*", "*/masks/*", "*/polig/*"]
 fetal_head_biometry:
   extract:
     manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
