@@ -57,13 +57,25 @@ Reading a sheet felt like local QA, but it is a transfer to an external API.
 the transcripts on this machine: 440 transcript files (2.8 GiB) under the account's `projects/` folder hold the images
 that were read, base64-encoded. They stay on team storage but sit outside `/home/prachh/work/mmbu/`.
 
-**Open decisions (the user's).**
+**User decisions and follow-up (2026-12-01).**
 
-- Whether a licensor, the organisers or anyone else should be told.
-- Whether to purge the image blocks from those transcripts (replace them with a placeholder) or delete the old
-  transcripts.
-- Whether to commit the same guard as a project hook (`.claude/settings.json` in this repository), so that every team
-  member's Claude sessions in the repository are covered and not only this account's.
+- **Transcripts:** purge the images and keep the text. The base64 image payloads in every finished transcript were
+  replaced by a placeholder: 5,319 payloads in 453 files, 3.02 GB down to 1.04 GB.
+  - Lines without an image were left byte-identical. Each file was swapped in atomically after a check that it had not
+    changed meanwhile.
+  - A full re-scan found no payload left.
+  - Transcripts still being written (this coordinating session, its two running workflows, and one other open
+    session) are purged when they end, with the same script:
+    `scratch/coordinator/incident_s6/purge_transcript_images.py`.
+  - PDF document blocks (papers, rules, READMEs) were kept.
+- **Repo guard:** the guard is committed as a project hook (`.claude/settings.json` and `.claude/hooks/`, c558973;
+  `tests/test_image_read_guard.py`). It covers every Claude session opened in the repository or its worktrees. Its
+  command falls back to the main checkout's script in worktrees made before the commit.
+- **Disclosure:** a short note for the team, drafted for the user to send
+  (`scratch/coordinator/incident_s6/team_note_2026-12-01.md`). No external disclosure.
+- **Still open:** the old session scratchpad
+  (`/home/prachh/work/tmp/claude-1004/.../9ed99de2-.../scratchpad`) holds 106,483 rendered image files (5.47 GB) of
+  MMBU datasets outside `/home/prachh/work/mmbu/`. Deleting them waits for the user's decision.
 
 ### Appendix: tier-B and tier-C datasets whose images were sent (reads mapped by path)
 
