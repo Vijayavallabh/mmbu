@@ -73,9 +73,13 @@ that were read, base64-encoded. They stay on team storage but sit outside `/home
   command falls back to the main checkout's script in worktrees made before the commit.
 - **Disclosure:** a short note for the team, drafted for the user to send
   (`scratch/coordinator/incident_s6/team_note_2026-12-01.md`). No external disclosure.
-- **Still open:** the old session scratchpad
-  (`/home/prachh/work/tmp/claude-1004/.../9ed99de2-.../scratchpad`) holds 106,483 rendered image files (5.47 GB) of
-  MMBU datasets outside `/home/prachh/work/mmbu/`. Deleting them waits for the user's decision.
+- **Old scratchpad renders** (user decision: delete the image files). The 106,483 regular image files (5.47 GB) under
+  the old session scratchpad (`/home/prachh/work/tmp/claude-1004/.../9ed99de2-.../scratchpad`) were deleted. They were
+  contact sheets, crops and overlays of MMBU datasets outside `/home/prachh/work/mmbu/`.
+  - The list of deleted paths is in `scratch/coordinator/incident_s6/old_scratchpad_images_deleted_2026-12-01.txt`.
+  - Symlinks, scripts, JSON, logs and papers were kept.
+  - Still open: the folder still holds 24 GB, including 9,132 array, volume and video files (.npy/.npz/.nii/.dcm/.mha/
+    .mp4/.avi; 13.9 GB), probably dataset-derived. Deleting the whole folder would end the data-locality breach.
 
 ### Appendix: tier-B and tier-C datasets whose images were sent (reads mapped by path)
 
