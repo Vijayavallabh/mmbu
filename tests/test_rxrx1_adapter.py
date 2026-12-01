@@ -1,9 +1,13 @@
 """RxRx1 adapter: the rxrx1-utils composite (bit-identical to a verbatim transcription of convert_tensor_to_rgb), the
 metadata checks, the per-experiment split and label rules, the label-stratified experiment holdout, the pre-download
-split check (data_engine/fetch_lists/rxrx1_split.py) and a small synthetic end-to-end run: the official test rows are
-in metadata.csv but their files are absent and must never be touched, and a test experiment folder on disk raises."""
+split check and the training-only re-fetch (data_engine/fetch_lists/rxrx1_split.py) and a small synthetic end-to-end
+run: the official test rows are in metadata.csv but their files are absent and must never be touched, and a test
+experiment folder on disk raises."""
 import csv
 import hashlib
+import io
+import json
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -194,6 +198,143 @@ def test_split_check_counts_and_globs():
         s.check_members(_members(sites) + ["rxrx1/images/HUVEC-01/Plate1/notes.txt"], rows, globs, s.ALLOWED_OTHER)
     with pytest.raises(s.SplitCheckError, match="experiment_not_in_metadata"):
         s.check_members(_members(sites + [("RPE-01", 1, "B02", 1)]), rows, globs, s.ALLOWED_OTHER)
+
+
+def _zip_blob(names: list[str], data_of, compression=zipfile.ZIP_STORED) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression) as z:
+        for n in names:
+            z.writestr(n, b"" if n.endswith("/") else data_of(n))
+    return buf.getvalue()
+
+
+def _member_data(name: str) -> bytes:
+    return hashlib.sha256(name.encode()).digest() * 40
+
+
+def _refetch_setup(tmp_path, pin=None):
+    """Toy rxrx1 archives (two training experiments around a test one, as the real archive interleaves them), a registry
+    entry + approved ledger row for the real gate, recording range readers."""
+    from data_engine.registry.ledger import terms_hash
+    rows = [_row("HEPG2-01", 1, "B02", 1, "train"), _row("HUVEC-01", 1, "B02", 1, "train"),
+            _row("HUVEC-01", 1, "B02", 2, "train"), _row("HUVEC-17", 1, "B02", 1, "test"),
+            _row("HUVEC-17", 2, "C03", 1, "test")]
+    csv_path = tmp_path / "meta_src" / "metadata.csv"
+    _write_meta(csv_path, rows)
+    table = csv_path.read_bytes()
+    meta_blob = _zip_blob(["rxrx1/", "rxrx1/LICENSE", "rxrx1/README.md", "rxrx1/metadata.csv"],
+                          lambda n: table if n.endswith(".csv") else b"doc " + n.encode(), zipfile.ZIP_DEFLATED)
+    sites = [("HEPG2-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 2), ("HUVEC-17", 1, "B02", 1),
+             ("HUVEC-17", 2, "C03", 1)]
+    img_blob = _zip_blob(_members(sites), _member_data)
+    entry = {"id": s.ENTRY, "name": "RxRx1 toy", "license": {"terms": "CC BY-NC-SA 4.0", "tier": "B"},
+             "source": {"url": "https://www.rxrx.ai/rxrx1", "download": [{"method": "http", "ref": s.META_URL},
+                                                                          {"method": "http", "ref": s.IMAGES_URL}]},
+             "adapter_args": {"metadata_sha256": pin or hashlib.sha256(table).hexdigest()}}
+    ledger = {s.ENTRY: {"status": "approved", "approved_by": "t", "approved_date": "2026-11-30",
+                        "terms_hash": terms_hash(entry)}}
+    reads = {"meta": [], "images": []}
+
+    def reader(blob, key):
+        def f(a, b):
+            reads[key].append((a, b))
+            return blob[a:b + 1]
+        return f
+    kw = dict(entries={s.ENTRY: entry}, ledger=ledger,
+              config={"rxrx1": {"extract": {"exclude": s.exclude_globs(s.experiment_splits(rows))}}},
+              meta_fetch=reader(meta_blob, "meta"), images_fetch=reader(img_blob, "images"),
+              meta_size=len(meta_blob), images_size=len(img_blob), budget=lambda gb: None,
+              member_budget=lambda gb: None)
+    return kw, reads, img_blob, rows
+
+
+def test_fetch_train_reads_training_members_only_and_unreleases(tmp_path):
+    from data_engine.adapters.core import RAW_RELEASED, raw_available
+    from data_engine.fetchers import member_spans
+    kw, reads, img_blob, rows = _refetch_setup(tmp_path)
+    raw = tmp_path / "rxrx1"
+    raw.mkdir()
+    (raw / "download_log.jsonl").write_text('{"old": 1}\n')
+    (raw / RAW_RELEASED).write_text('{"time": "2026-11-27T05:53:41", "entries": ["rxrx1_cell_type"]}')
+    assert not raw_available(raw)
+    log = s.fetch_train(raw=raw, **kw)
+    train = sorted(n for n in _members([("HEPG2-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 1),
+                                        ("HUVEC-01", 1, "B02", 2)]) if n.endswith(".png"))
+    assert log["complete"] and log["images"]["members_planned"] == 18 and log["images"]["fetched"] == 18
+    assert log["images"]["experiments"] == ["HEPG2-01", "HUVEC-01"] and log["images"]["plates"] == 2
+    assert log["on_disk"]["unexpected"] == 0 and log["images"]["plates_incomplete"] == []
+    assert sorted(p.name for p in (raw / s.FETCH_STATE).iterdir()) == [
+        "rxrx1-images.HEPG2-01.Plate1.members.json", "rxrx1-images.HUVEC-01.Plate1.members.json",
+        "rxrx1-metadata.members.json"]
+    assert log["raw_released_marker_removed"]["entries"] == ["rxrx1_cell_type"] and not (raw / RAW_RELEASED).exists()
+    assert raw_available(raw)
+    for n in train:
+        assert (raw / n).read_bytes() == _member_data(n)
+    assert (raw / "rxrx1" / "metadata.csv").is_file() and (raw / "rxrx1" / "LICENSE").is_file()
+    assert not list((raw / "rxrx1" / "images").glob("HUVEC-17*"))
+    assert sorted(p.relative_to(raw).as_posix() for p in (raw / "rxrx1" / "images").rglob("*") if p.is_file()) == train
+    with zipfile.ZipFile(io.BytesIO(img_blob)) as z:
+        spans = member_spans(z.infolist(), z.start_dir)
+        start = z.start_dir
+    allowed = [spans[n] for n in train]
+    member_reads = [r for r in reads["images"] if r[0] < start]
+    assert member_reads and all(any(lo <= a and b <= hi for lo, hi in _merge(allowed)) for a, b in member_reads)
+    forbidden = [sp for n, sp in spans.items() if n not in train]      # test members, folders, LICENSE, README
+    assert not any(a <= hi and b >= lo for a, b in member_reads for lo, hi in forbidden)
+    lines = (raw / "download_log.jsonl").read_text().splitlines()
+    assert len(lines) == 2 and json.loads(lines[1])["method"] == "http-range training members"
+    assert "HUVEC-01/Plate1" not in lines[1]                                # counts only, no member names
+    # a rerun requests no member byte and reports everything as already there
+    reads["images"].clear()
+    again = s.fetch_train(raw=raw, **kw)
+    assert again["complete"] and again["images"]["fetched"] == 0 and again["images"]["already"] == 18
+    assert not [r for r in reads["images"] if r[0] < start]
+
+
+def _merge(spans):
+    out = []
+    for lo, hi in sorted(spans):
+        if out and lo == out[-1][1] + 1:
+            out[-1] = (out[-1][0], hi)
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def test_fetch_train_refuses_a_changed_table_or_config_and_flags_strays(tmp_path):
+    from data_engine.adapters.core import RAW_RELEASED
+    kw, reads, _, rows = _refetch_setup(tmp_path, pin="0" * 64)
+    with pytest.raises(s.SplitCheckError, match="registry pin"):
+        s.fetch_train(raw=tmp_path / "a", **kw)
+    assert reads["images"] == []                                            # nothing of the image archive was read
+    kw, reads, _, rows = _refetch_setup(tmp_path)
+    kw["config"] = {"rxrx1": {"extract": {"exclude": []}}}
+    with pytest.raises(s.SplitCheckError, match="fetch_config"):
+        s.fetch_train(raw=tmp_path / "b", **kw)
+    assert reads["images"] == []
+    kw, reads, _, rows = _refetch_setup(tmp_path)
+    raw = tmp_path / "c"
+    (raw / "rxrx1" / "images" / "HUVEC-01").mkdir(parents=True)
+    (raw / "rxrx1" / "images" / "HUVEC-01" / "notes.txt").write_text("x")
+    (raw / RAW_RELEASED).write_text("{}")
+    log = s.fetch_train(raw=raw, **kw)
+    assert not log["complete"] and log["on_disk"]["unexpected"] == 1 and (raw / RAW_RELEASED).exists()
+    entries = dict(kw["entries"])
+    entries[s.ENTRY] = {**entries[s.ENTRY], "source": {**entries[s.ENTRY]["source"], "download": []}}
+    from data_engine.guard import ComplianceError
+    with pytest.raises(ComplianceError):                                    # the ledger gate is the real one
+        s.fetch_train(raw=tmp_path / "d", **{**kw, "entries": entries})
+
+
+def test_train_members_are_the_six_channels_of_training_sites():
+    rows = [_row("HUVEC-01", 1, "B02", 1, "train"), _row("HUVEC-17", 1, "B02", 1, "test")]
+    names = _members([("HUVEC-01", 1, "B02", 1), ("HUVEC-17", 1, "B02", 1)])
+    plan = s.train_members(names, rows, s.exclude_globs(s.experiment_splits(rows)))
+    assert list(plan) == ["HUVEC-01/Plate1"] and plan["HUVEC-01/Plate1"] == [
+        f"rxrx1/images/HUVEC-01/Plate1/B02_s1_w{c}.png" for c in m.CHANNELS]
+    assert s.state_path(Path("/r"), "HUVEC-01/Plate1") == Path("/r/_fetch/rxrx1-images.HUVEC-01.Plate1.members.json")
+    f = s.serve_tail(lambda a, b: b"N" * (b - a + 1), 10, b"0123456789")
+    assert f(0, 3) == b"NNNN" and f(12, 14) == b"234"
 
 
 def test_exclude_globs_cover_test_folders_only():

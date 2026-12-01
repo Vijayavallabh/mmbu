@@ -15,7 +15,11 @@ extraction; on disk 2026-10-25) under <raw> = /home/prachh/work/mmbu/raw/rxrx1:
       site'). Only the 33 training experiments are on disk (487,344 PNGs, 32.1 GB). The 18 test experiment folders
       were never written: fetch_config.yaml rxrx1.extract.exclude, checked against the zip's central directory and
       metadata.csv by data_engine/fetch_lists/rxrx1_split.py (265,716 test PNGs and 90 test folder entries excluded,
-      487,344 training PNGs written; the archive was deleted after extraction).
+      487,344 training PNGs written; the archive was deleted after extraction). The raw files were released on
+      2026-11-27 (verified RENDER_VERSION 1 cache) and the same 487,344 training members re-fetched on 2026-11-30 by
+      HTTP range requests on the approved archive (rxrx1_split.py --fetch-train: CRC-checked against its central
+      directory, no byte of a test experiment requested; per-plate fetch states in <raw>/_fetch/); rendered with
+      RENDER_VERSION 1 they give back every composite of that cache pixel for pixel.
   rxrx1/README.md and rxrx1/LICENSE: documentation, not read here.
 
 Splits: the split of a row is its metadata.csv column dataset ('train' | 'test'), decided before any file of the site is
