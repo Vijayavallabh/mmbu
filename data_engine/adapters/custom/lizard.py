@@ -163,6 +163,98 @@ def check_release(root: Path, check: dict) -> tuple[list[str], np.ndarray]:
     return names, counts
 
 
+# ---- source regions (numeric use only: the crop-tolerant benchmark check, data_engine/decontam/lizard_crop_check.py) ----
+def patch_layout(h: int, w: int) -> list[tuple[int, int]]:
+    """(row, col) of every patch of an h x w region in release order: CoNIC misc/patch_extractor.PatchExtractor 'valid'
+    with win = step = 256: the valid grid row-major, then the bottom-edge row, the right-edge column and the corner, each
+    shifted to the region border (so edge patches overlap their neighbours)."""
+    def info(length: int) -> tuple[bool, int]:
+        return (length - SIDE) % SIDE != 0, ((length - SIDE) // SIDE + 1) * SIDE
+    hf, hl = info(h)
+    wf, wl = info(w)
+    out = [(r, c) for r in range(0, hl, SIDE) for c in range(0, wl, SIDE)]
+    if hf:
+        out += [(h - SIDE, c) for c in range(0, wl, SIDE)]
+    if wf:
+        out += [(r, w - SIDE) for r in range(0, hl, SIDE)]
+    if hf and wf:
+        out.append((h - SIDE, w - SIDE))
+    return out
+
+
+def _place(patches: np.ndarray, h: int, w: int) -> tuple[np.ndarray, int] | None:
+    """(region, overlap pixels verified) when every overlap of the h x w layout is pixel-identical, else None."""
+    lay = patch_layout(h, w)
+    if len(lay) != len(patches):
+        return None
+    canvas = np.zeros((h, w, 3), np.uint8)
+    seen = np.zeros((h, w), bool)
+    verified = 0
+    for (r, c), p in zip(lay, patches):
+        sl = (slice(r, r + SIDE), slice(c, c + SIDE))
+        s = seen[sl]
+        if s.any():
+            if not np.array_equal(canvas[sl][s], p[s]):
+                return None
+            verified += int(s.sum())
+        canvas[sl] = p
+        seen[sl] = True
+    return canvas, verified
+
+
+def reconstruct_region(patches: np.ndarray) -> tuple[np.ndarray, int]:
+    """(region RGB array, verified overlap pixels) of one source region from its patches in release order. Every layout
+    (grid rows and columns, with or without the edge row / column) with the right patch count is tried, the edge
+    offsets taken from pixel-identical overlaps; the layout used must be the only one with the most verified overlap
+    pixels, and that number must be > 0 (a region whose sides are multiples of 256 has no overlap to pin it: raises)."""
+    n = len(patches)
+    sols = []
+    for nr in range(1, 33):
+        for nc in range(1, 33):
+            for hf in (0, 1):
+                for wf in (0, 1):
+                    if (nr + hf) * (nc + wf) != n:
+                        continue
+                    hs, ws = [nr * SIDE], [nc * SIDE]
+                    if hf:
+                        last, edge = patches[(nr - 1) * nc], patches[nr * nc]
+                        hs = [h for h in range(nr * SIDE + 1, (nr + 1) * SIDE)
+                              if np.array_equal(last[SIDE - ((nr + 1) * SIDE - h):], edge[:(nr + 1) * SIDE - h])]
+                    if wf:
+                        last, edge = patches[nc - 1], patches[nr * nc + (nc if hf else 0)]
+                        ws = [w for w in range(nc * SIDE + 1, (nc + 1) * SIDE)
+                              if np.array_equal(last[:, SIDE - ((nc + 1) * SIDE - w):], edge[:, :(nc + 1) * SIDE - w])]
+                    for h in hs:
+                        for w in ws:
+                            got = _place(patches, h, w)
+                            if got is not None:
+                                sols.append((got[1], h, w, got[0]))
+    if not sols:
+        raise AdapterError("no patch layout reproduces the region")
+    sols.sort(key=lambda s: -s[0])
+    if sols[0][0] == 0 or (len(sols) > 1 and sols[1][0] == sols[0][0]):
+        raise AdapterError(f"region layout not pinned by overlaps: {[(s[1], s[2], s[0]) for s in sols[:3]]}")
+    return sols[0][3], sols[0][0]
+
+
+def iter_regions(root: Path, check: dict, cohorts: set[str], exclude_sources: set[str] = frozenset()
+                 ) -> Iterator[tuple[str, np.ndarray, int]]:
+    """(source region, RGB array, verified overlap pixels) of every region of `cohorts` (minus exclude_sources) in
+    natural order, rebuilt from images.npy. The patches of a region must be stored in name order (-0000, -0001, ...)."""
+    names, _ = check_release(root, check)
+    by: dict[str, list[int]] = {}
+    for i, n in enumerate(names):
+        if cohort_of(n) in cohorts and source_of(n) not in exclude_sources:
+            by.setdefault(source_of(n), []).append(i)
+    images = np.load(root / "images.npy", mmap_mode="r")
+    for src in sorted(by, key=lambda s: (cohort_of(s), int(s.split("_")[1]))):
+        idx = by[src]
+        if [int(names[i].split("-")[1]) for i in idx] != list(range(len(idx))):
+            raise AdapterError(f"{src}: patches not stored in name order")
+        region, verified = reconstruct_region(np.asarray(images[idx]))
+        yield src, region, verified
+
+
 # ---- official split (HoVer-Net conic generate_split.py, fold 0) ---------------------------------------------------
 def approximate_mode(class_counts: np.ndarray, n_draws: int, rng: np.random.RandomState) -> np.ndarray:
     """scikit-learn 0.23.1 utils._approximate_mode (same operand order, same tie-breaking draws)."""
