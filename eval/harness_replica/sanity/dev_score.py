@@ -44,6 +44,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from data_engine.guard import assert_not_quarantined
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.official_parse import (PASS2_FIELDS, field_value, last_object, norm_key, parse_pass1,
                                                  parse_pass2)
 from eval.harness_replica.official_score import (exact_match, expand_variants, field_judge_prompt, judge_prompt,

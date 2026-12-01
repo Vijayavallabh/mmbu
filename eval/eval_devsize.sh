@@ -19,6 +19,7 @@
 # report[_vs_<run>].{json,txt}); log /home/prachh/work/mmbu/logs/eval_devsize_<run>.log.
 set -o pipefail
 cd "$(dirname "$0")/.." || exit 1
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
 R=$1; G=$2; GM=${3:-0.85}
 [ -n "$R" ] && [ -n "$G" ] || { echo "usage: eval/eval_devsize.sh <run> <gpu> [gpu_mem]"; exit 2; }
 MODEL=${DEVSIZE_MODEL:-/home/prachh/work/mmbu/ckpt/$R/export}

@@ -8,3 +8,6 @@ export HF_HOME="${HF_HOME:-/home/prachh/work/cache/huggingface}"
 export TRITON_CACHE_DIR=/home/prachh/work/cache/triton
 export VLLM_CACHE_ROOT=/home/prachh/work/cache/vllm
 unset VIRTUAL_ENV
+# No vLLM usage statistics: otherwise every engine start is recorded in ~/.config/vllm/usage_stats.json and sent to
+# stats.vllm.ai. Environment variables only; ~/.config/vllm/do_not_track would change every job on this shared account.
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1

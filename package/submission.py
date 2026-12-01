@@ -2,19 +2,36 @@
 
 The folder holds exactly what the MMBU Submission Guide asks for and nothing else:
 - weights as .safetensors only (+ index when sharded), byte-copied (optionally FP32 -> BF16 cast, see --cast-fp32);
-- config.json, generation_config.json (bos/eos/pad only), tokenizer files, processor configs, chat template, LICENSE;
-- mmbu_eval.yaml with only the Guide's keys, and MMBU_EVAL.md with the Guide's sections.
+- config.json, generation_config.json (bos/eos/pad only), tokenizer files, processor configs, chat template;
+- the licence and model card (package/model_card.py; MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10):
+  LICENSE = the CC BY-NC-SA 4.0 legal code, LICENSE.base-model = the base model's Apache-2.0 LICENSE (the base
+  snapshot's with --base-dir, else the export's), README.md = model card (front matter, base, parameter counts,
+  licence, data disclosure) and, with --training-meta, TRAINING_DATA.md = every training dataset with its licence;
+- mmbu_eval.yaml with only the Guide's keys, and MMBU_EVAL.md with the Guide's sections. Its numbers come only from
+  package.dry_run results (--dry-run-json, plus --extra-dry-run-json for e.g. a lower gpu_memory_utilization, each with
+  its own one-at-a-time latency and the memory fraction the engine resolved); with --base-dir it lists every key of
+  config.json and generation_config.json that differs from the base snapshot (docs/compliance.md section 8); it always
+  carries the standard known issues (greedy decoding is not bit-reproducible, so compare parsed answers and metadata
+  values; the vLLM 0.19.1 GDN prefill crash and its triton workaround; very large images against max_model_len).
 Export-side reports (export_report.json, trim_report.json, vocab_remap.json) stay in the export directory.
 The folder is validated (package.validate_submission) at the end. Nothing is uploaded: creating or pushing a Hugging
 Face repo needs the user's approval (docs/compliance.md section 10; package/hub_upload.py keeps repos private).
+--text-only rewrites only the generated texts (README.md, TRAINING_DATA.md, MMBU_EVAL.md) of an existing folder, e.g.
+after a fix of the card tooling or for the final team name: weights and every other file stay untouched, and the
+folder's yaml and licence files must be exactly what a full build with the same arguments writes.
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
-      --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32]
+      --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32] \\
+      [--training-meta <sft jsonl>.meta.jsonl --kd-teacher "<teacher>" --text-generator "<generator and use>"]
+  # Track 2 (instruct base, untied lm_head, no vocabulary trimming)
+  uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc1_t2_9b \\
+      --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B> --training-meta ...
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import struct
 from pathlib import Path
@@ -39,7 +56,7 @@ YAML_DEFAULTS = {
 }
 REPO_FILES = ("config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "vocab.json",
               "merges.txt", "special_tokens_map.json", "added_tokens.json", "chat_template.jinja", "chat_template.json",
-              "preprocessor_config.json", "video_preprocessor_config.json", "processor_config.json", "LICENSE")
+              "preprocessor_config.json", "video_preprocessor_config.json", "processor_config.json")
 STOCK_FP32_SUFFIXES = ("linear_attn.A_log", "linear_attn.norm.weight")
 
 
@@ -121,22 +138,346 @@ def _arch_summary(cfg: dict) -> dict:
             "merge": vc.get("spatial_merge_size")}
 
 
+BASE_COMPARE_FILES = ("chat_template.jinja", "preprocessor_config.json", "video_preprocessor_config.json",
+                      "tokenizer.json", "vocab.json", "merges.txt", "tokenizer_config.json")
+_THINK_IF = re.compile(r"\{%-?\s*if\s+enable_thinking\s+is\s+defined\s+and\s+enable_thinking\s+is\s+(true|false)\s*-?%\}"
+                       r"(.*?)\{%-?\s*else\s*-?%\}(.*?)\{%-?\s*endif\s*-?%\}", re.DOTALL)
+
+
+def _thinking_blocks(template: str) -> tuple[str, list[dict]]:
+    """The template with every `if enable_thinking is defined and enable_thinking is true|false ... else ... endif`
+    block replaced by a marker, and per block what it emits for enable_thinking true, false and not passed ("unset")."""
+    blocks = []
+
+    def repl(m):
+        a, b = m.group(2).strip(), m.group(3).strip()
+        blocks.append({"true": a, "false": b, "unset": b} if m.group(1) == "true" else
+                      {"true": b, "false": a, "unset": b})
+        return "\x00enable_thinking\x00"
+    return _THINK_IF.sub(repl, template), blocks
+
+
+def thinking_default(template: str) -> str | None:
+    """'thinking' or 'non-thinking': what the template renders when enable_thinking is not passed (None: no toggle)."""
+    _, blocks = _thinking_blocks(template)
+    if not blocks:
+        return None
+    return "thinking" if blocks[-1]["unset"] == blocks[-1]["true"] else "non-thinking"
+
+
+def template_relation(ours: str, base: str) -> str:
+    """'identical' (byte-identical); 'thinking_default_only': the same template except what its enable_thinking
+    block(s) emit when enable_thinking is not passed (with enable_thinking true or false both render the same text);
+    otherwise 'different'."""
+    if ours == base:
+        return "identical"
+    rest_o, bo = _thinking_blocks(ours)
+    rest_b, bb = _thinking_blocks(base)
+    if rest_o != rest_b or not bo or len(bo) != len(bb):
+        return "different"
+    if any(o["true"] != b["true"] or o["false"] != b["false"] for o, b in zip(bo, bb)):
+        return "different"
+    return "thinking_default_only" if any(o["unset"] != b["unset"] for o, b in zip(bo, bb)) else "different"
+
+
+def _json_key_diff(a: Path, b: Path) -> list[str] | None:
+    try:
+        x, y = json.loads(a.read_text()), json.loads(b.read_text())
+    except (ValueError, OSError):
+        return None
+    if not (isinstance(x, dict) and isinstance(y, dict)):
+        return None
+    missing = object()
+    return sorted(k for k in set(x) | set(y) if x.get(k, missing) != y.get(k, missing))
+
+
 def compare_with_base(repo: Path, base_dir: Path | None) -> dict | None:
-    """Which processor/template files are byte-identical to a local snapshot of the base model."""
+    """Tokenizer, processor and template files against a local snapshot of the base model: per file a dict with
+    "status" 'identical' (byte-identical), 'thinking_default_only' (chat template, see template_relation), 'different'
+    or 'absent' (missing on either side); differing JSON files also list the top-level "keys" that differ, and the
+    template entry records both thinking defaults."""
     if base_dir is None:
         return None
     out = {}
-    for name in ("chat_template.jinja", "preprocessor_config.json", "video_preprocessor_config.json"):
-        a, b = repo / name, Path(base_dir) / name
-        out[name] = a.exists() and b.exists() and a.read_bytes() == b.read_bytes()
+    for name in BASE_COMPARE_FILES:
+        a, b = Path(repo) / name, Path(base_dir) / name
+        if not (a.exists() and b.exists()):
+            out[name] = {"status": "absent"}
+        elif name == "chat_template.jinja":
+            ours, base = a.read_text(), b.read_text()
+            out[name] = {"status": template_relation(ours, base), "default": thinking_default(ours),
+                         "base_default": thinking_default(base)}
+        elif a.read_bytes() == b.read_bytes():
+            out[name] = {"status": "identical"}
+        else:
+            out[name] = {"status": "different"}
+            # vocab.json's top-level keys are the tokens themselves: no key list for it
+            keys = _json_key_diff(a, b) if name.endswith(".json") and name != "vocab.json" else None
+            if keys is not None:
+                out[name]["keys"] = keys
     return out
 
 
+VOCAB_FILES = ("tokenizer.json", "vocab.json", "merges.txt")
+MAX_LISTED_KEYS = 12
+
+
+def _differs(name: str, entry: dict, trimmed: bool) -> str:
+    """'`file` differs ...' for the other-files bullet: the differing top-level keys when there are few, their count
+    otherwise; the vocabulary files of a trimmed model are rebuilt by design."""
+    if trimmed and name in VOCAB_FILES:
+        return f"`{name}` rebuilt for the reduced vocabulary"
+    keys = entry.get("keys")
+    if not keys:
+        return f"`{name}` differs"
+    if len(keys) > MAX_LISTED_KEYS:
+        return f"`{name}` differs in {len(keys)} top-level keys"
+    return f"`{name}` differs in " + ", ".join(f"`{k}`" for k in keys)
+
+
+def vocab_line(trim: dict) -> str:
+    """The MMBU_EVAL.md vocabulary bullet. Its exact-tokenization promise follows the safety margin train.trim_vocab
+    actually used (trim_report.json `margin_ranges`, entries like "U+0020-U+007E printable ASCII"): text made only of
+    characters in those ranges tokenizes as with the base tokenizer, and so does every corpus string (proof 1). A report
+    without margin information promises only the corpus."""
+    names = [f"{r.split(' ', 1)[1]} ({r.split(' ', 1)[0]})" if " " in r else r for r in (trim.get("margin_ranges") or [])]
+    line = (f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} embedding rows by removing tokens "
+            "the model does not use; the tokenizer (vocab, merges, added tokens), `config.json` and "
+            "`generation_config.json` were rebuilt with contiguous ids in the base order, and the chat template is "
+            "byte-identical. All special tokens and the 256 byte-level tokens are kept, so any text still tokenizes. ")
+    if names:
+        line += (f"Text made only of characters from these Unicode ranges tokenizes exactly as with the base tokenizer: "
+                 f"{', '.join(names)}; so does every string of our training and evaluation text. ")
+    else:
+        line += "Every string of our training and evaluation text tokenizes exactly as with the base tokenizer. "
+    return line + ("Other text may be split into different (smaller) tokens than the base tokenizer would use, "
+                   "down to byte-level tokens.")
+
+
+# Configuration files against the base model (docs/compliance.md section 8: every packaging deviation from the declared
+# base goes to the organizers, so MMBU_EVAL.md lists every differing key of config.json and generation_config.json).
+ABSENT = "<absent>"
+
+
+def _flatten(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        key = f"{prefix}.{k}" if prefix else str(k)
+        if isinstance(v, dict) and v:
+            out.update(_flatten(v, key))
+        else:
+            out[key] = v
+    return out
+
+
+def json_deviations(ours: Path, base: Path) -> dict:
+    """Key-by-key comparison of one of our JSON files with the base model's (nested keys dotted): {"status":
+    'identical' | 'different' | 'added' (the base has no such file) | 'missing' (we have none) | 'absent' (neither),
+    "changes": [{"key", "base", "ours"}] (ABSENT for a key that one side lacks), "content" for an added file}."""
+    if not ours.exists():
+        return {"status": "missing" if base.exists() else "absent"}
+    if not base.exists():
+        return {"status": "added", "content": json.loads(ours.read_text())}
+    a, b = _flatten(json.loads(base.read_text())), _flatten(json.loads(ours.read_text()))
+    changes = [{"key": k, "base": a.get(k, ABSENT), "ours": b.get(k, ABSENT)} for k in sorted(set(a) | set(b))
+               if a.get(k, ABSENT) != b.get(k, ABSENT)]
+    return {"status": "different" if changes else "identical", "changes": changes}
+
+
+def config_deviations(repo: Path, base_dir: Path | None) -> dict | None:
+    """config.json and generation_config.json against a local snapshot of the base model (None without one)."""
+    if base_dir is None:
+        return None
+    return {n: json_deviations(Path(repo) / n, Path(base_dir) / n) for n in ("config.json", "generation_config.json")}
+
+
+def _val(v) -> str:
+    s = json.dumps(v)
+    return f"`{s}`" if len(s) <= 48 else f"`{s[:45]}...`"
+
+
+def _change(c: dict) -> str:
+    if c["base"] == ABSENT:
+        return f"`{c['key']}` added ({_val(c['ours'])})"
+    if c["ours"] == ABSENT:
+        return f"`{c['key']}` removed (base {_val(c['base'])})"
+    return f"`{c['key']}` {_val(c['base'])} -> {_val(c['ours'])}"
+
+
+def _token_names(repo: Path) -> dict:
+    try:
+        tj = json.loads((Path(repo) / "tokenizer.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return {t["id"]: t["content"] for t in tj.get("added_tokens", []) if "id" in t and "content" in t}
+
+
+def config_lines(dev: dict | None, repo: Path, trimmed: bool) -> list[str]:
+    """MMBU_EVAL.md bullets for config.json and generation_config.json against the base model."""
+    if dev is None:
+        return ["- `config.json` and `generation_config.json`: TODO: compare them with the base model's (--base-dir)."]
+    out = []
+    c = dev["config.json"]
+    if c["status"] == "different":
+        out.append(f"- `config.json` differs from the base model's in {len(c['changes'])} keys (all listed; nested keys "
+                   "dotted): " + "; ".join(_change(x) for x in c["changes"]) + "." +
+                   (" The token ids and `vocab_size` follow the reduced vocabulary." if trimmed else ""))
+    elif c["status"] == "identical":
+        out.append("- `config.json` is identical to the base model's, key by key.")
+    else:
+        out.append(f"- `config.json`: {c['status']} in the comparison with the base model's files.")
+    g = dev["generation_config.json"]
+    names = _token_names(repo)
+    if g["status"] == "added":
+        content = g["content"]
+        ids = sorted({i for k in ("bos_token_id", "eos_token_id", "pad_token_id")
+                      for i in (content.get(k) if isinstance(content.get(k), list) else [content.get(k)])
+                      if isinstance(i, int) and i in names})
+        named = ", ".join(f"{i} = `{names[i]}`" for i in ids)
+        out.append("- `generation_config.json` is added (the base repository has none). It holds only "
+                   f"`{json.dumps(content)}`" + (f" ({named})" if named else "") +
+                   "; vLLM and transformers stop generation at its `eos_token_id` tokens.")
+    elif g["status"] == "different":
+        out.append(f"- `generation_config.json` differs from the base model's in {len(g['changes'])} keys: "
+                   + "; ".join(_change(x) for x in g["changes"]) + ".")
+    elif g["status"] == "identical":
+        out.append("- `generation_config.json` is identical to the base model's, key by key.")
+    elif g["status"] == "missing":
+        out.append("- The base model's `generation_config.json` is not included.")
+    return out
+
+
+# Known issues every vLLM package of ours carries (MMBU_EVAL.md "Known issues and workarounds").
+REPRO_ISSUE = ("Greedy decoding in vLLM is not bit-reproducible: two batched runs with identical settings can return "
+               "different replies, and so can batched vs one-request-at-a-time decoding, a different model path (vLLM "
+               "keys its torch.compile cache by the path) or another vLLM version, because near-tied logits flip under "
+               "small numerical differences. When checking the dev-set examples below, compare the parsed answers and "
+               "metadata values, not the raw text.")
+GDN_PREFILL_ISSUE = ("With vLLM 0.19.1 (FlashInfer 0.6.6) in one of our environments, the default Gated DeltaNet prefill "
+                     "backend (FlashInfer's JIT-compiled kernel on Hopper) failed at the first prefill with "
+                     "'RuntimeError: run failed' from FlashInfer's gdn_prefill; its JIT build had linked an older system "
+                     "CUDA runtime.{ok} Workaround if the engine dies there: `gdn_prefill_backend='triton'` (verified on "
+                     "vLLM 0.19.1).")
+ENV_NOTES = {"VLLM_USE_FLASHINFER_SAMPLER": "greedy decoding does not use that sampler",
+             "VLLM_NO_USAGE_STATS": "no usage statistics", "DO_NOT_TRACK": "no usage statistics"}
+
+
+def image_limit(repo: Path, yaml_cfg: dict) -> dict | None:
+    """The processor's largest image in visual tokens (max_pixels / (patch x merge)^2) next to max_model_len."""
+    try:
+        pp = json.loads((Path(repo) / "preprocessor_config.json").read_text())
+    except (OSError, ValueError):
+        return None
+    kw = yaml_cfg.get("mm_processor_kwargs") or {}
+    max_px = kw.get("max_pixels") or (pp.get("size") or {}).get("longest_edge") or pp.get("max_pixels")
+    patch, merge = pp.get("patch_size"), pp.get("merge_size")
+    if not (isinstance(max_px, int) and isinstance(patch, int) and isinstance(merge, int)):
+        return None
+    return {"max_pixels": max_px, "side": patch * merge, "max_tokens": max_px // (patch * merge) ** 2,
+            "max_model_len": yaml_cfg["max_model_len"], "capped_by_yaml": "max_pixels" in kw}
+
+
+def image_limit_issue(lim: dict | None) -> str | None:
+    """Known issue when the largest image leaves under 1,024 tokens of the context for the prompt text and the reply."""
+    if not lim or lim["max_tokens"] < lim["max_model_len"] - 1024:
+        return None
+    mp = (lim["max_model_len"] - 512) * lim["side"] ** 2 / 1e6
+    where = ("`max_pixels` in `mm_processor_kwargs`" if lim["capped_by_yaml"] else
+             "`size.longest_edge` in `preprocessor_config.json`")
+    fix = ("" if lim["capped_by_yaml"] else " A lower `max_pixels` in `mm_processor_kwargs` would avoid this; we keep "
+           "the stock processor settings.")
+    return (f"Very large images: the processor resizes an image to at most {lim['max_pixels']:,} pixels ({where}), "
+            f"that is up to {lim['max_tokens']:,} visual tokens ({lim['side']}x{lim['side']} pixels per token), and "
+            f"`max_model_len` is {lim['max_model_len']:,}. An image of about {mp:.0f} megapixels or more therefore fills "
+            "the context: the prompt leaves little or no room for the reply, or is longer than `max_model_len`, and "
+            f"vLLM rejects the request.{fix}")
+
+
+def _util(run: dict) -> str:
+    """gpu_memory_utilization of a dry run as the engine resolved it; never a guessed default."""
+    explicit = (run.get("engine_args") or {}).get("gpu_memory_utilization")
+    em = run.get("engine_memory") or {}
+    ext = " (extensible KV cache)" if em.get("extensible_kv_cache") else ""
+    if explicit is not None:
+        return f"`gpu_memory_utilization={explicit}` (set by us){ext}"
+    if em.get("gpu_memory_utilization") is not None:
+        return f"vLLM's default `gpu_memory_utilization`, which resolved to {em['gpu_memory_utilization']}{ext}"
+    return "vLLM's default `gpu_memory_utilization` (this dry run did not record the value it resolved to)"
+
+
+def _requests(run: dict) -> str:
+    n1, n2 = run.get("n_pass1"), run.get("n_pass2")
+    return f"{n1:,} Pass-1 + {n2:,} Pass-2 requests" if isinstance(n1, int) and isinstance(n2, int) else "requests"
+
+
+def _peak(run: dict) -> str:
+    r, m = run.get("resources") or {}, run.get("memory_mib") or {}
+    s = f"{r.get('peak_gib', '?')} GiB on the device"
+    if "own_processes_peak" in m:
+        s += f" ({r.get('own_processes_peak_gib', '?')} GiB in our vLLM processes"
+        s += "; no other process on that GPU)" if m.get("other_processes_peak") == 0 else ")"
+    return s
+
+
+def _one_at_a_time(run: dict, detail: bool = True) -> str:
+    r, t, q = run.get("resources") or {}, run.get("timing") or {}, run.get("sequential") or {}
+    s = f"{r.get('s_per_q_sequential', '?')} s one request at a time"
+    if detail and isinstance(q.get("n_pass1"), int):
+        s += f" (mean over the first {q['n_pass1']} Pass-1 and {q['n_pass2']} Pass-2 requests"
+        if "pass1_s_per_request_sequential_max" in t:
+            s += (f"; slowest Pass-1 request {t['pass1_s_per_request_sequential_max']} s, slowest Pass-2 request "
+                  f"{t['pass2_s_per_request_sequential_max']} s")
+        s += ")"
+    return s
+
+
+def _agreement(run: dict) -> str | None:
+    q = run.get("sequential") or {}
+    a1, a2 = q.get("batched_equals_one_at_a_time_pass1"), q.get("batched_equals_one_at_a_time_pass2")
+    if not (isinstance(a1, str) and isinstance(a2, str) and "/" in a1 and "/" in a2):
+        return None
+    (k1, n1), (k2, n2) = a1.split("/"), a2.split("/")
+    return (f" In the dry run below ({_vllm(run)}), batched and one-at-a-time replies were identical for {k1} of {n1} "
+            f"Pass-1 and {k2} of {n2} Pass-2 requests.")
+
+
+def _vllm(run: dict) -> str:
+    return f"vLLM {(run.get('versions') or {}).get('vllm', '?')}"
+
+
+def resource_lines(runtime: dict | None, extra_runs: list[dict]) -> list[str]:
+    """'Expected GPU memory and seconds per question' from dry_run.json files: the main run, then each extra run (e.g. a
+    lower gpu_memory_utilization) with its own one-at-a-time latency next to the main run's."""
+    if not (runtime and runtime.get("resources")):
+        return ["- TODO: measure with package/dry_run.py."]
+    r = runtime["resources"]
+    lines = [f"- Weights: {r.get('weights_gib', '?')} GiB of safetensors. Peak GPU memory in our dry run "
+             f"({_vllm(runtime)}, {_requests(runtime)}): {_peak(runtime)}, at {_util(runtime)} (vLLM pre-allocates the "
+             "KV and Mamba-state cache up to that fraction of GPU memory).",
+             f"- Seconds per question (one Pass-1 plus one Pass-2 request) on 1x {runtime.get('gpu', '?')}: "
+             f"{r.get('s_per_q_batched', '?')} s batched (each pass sent as one batch), {_one_at_a_time(runtime)}."]
+    for x in extra_runs:
+        xr = x.get("resources") or {}
+        lines.append(f"- With {_util(x)}: {_vllm(x)}, {_requests(x)}; peak {_peak(x)}; {xr.get('s_per_q_batched', '?')} s "
+                     f"per question batched; {_one_at_a_time(x)}, versus {_one_at_a_time(runtime, detail=False)} in the "
+                     "run above.")
+    return lines
+
+
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
-              fp32_cast: bool, n_fp32: int, same: dict | None = None) -> str:
+              fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
+              extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
+              licence: str | None = None) -> str:
     a = _arch_summary(cfg)
     total = params["total"]
     comp = params["by_component"]
+    tied = bool(a["tied"])
+    embeddings = ("Input and output embeddings are tied (`tie_word_embeddings: true`)." if tied else
+                  "The input embedding and the output projection (`lm_head`) are separate matrices "
+                  "(`tie_word_embeddings: false`).")
+    mtp = ("The multi-token-prediction (MTP) head of the base checkpoint is not included (the harness never uses it)."
+           if not comp.get("mtp") else
+           f"The multi-token-prediction (MTP) head ({comp['mtp']:,} parameters) is included but never used.")
     lines = ["# MMBU_EVAL", "",
              "Evaluation notes for the MMBU organizers (read when debugging). Settings live in `mmbu_eval.yaml`.", "",
              "## Architecture summary and relation to the base model", "",
@@ -145,45 +486,87 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
              f"- Language model: {a['layers']} layers ({a['linear_attention_layers']} Gated DeltaNet linear-attention, "
              f"{a['full_attention_layers']} gated full-attention), hidden size {a['hidden_size']}, MLP "
              f"{a['intermediate_size']}; vision encoder: {a['vision_depth']}-layer ViT (hidden {a['vision_hidden']}, "
-             f"patch {a['patch']}, spatial merge {a['merge']}). Input and output embeddings are tied "
-             f"(`tie_word_embeddings: {str(a['tied']).lower()}`).",
-             "- Weights: fine-tuned from the base. The multi-token-prediction (MTP) head of the base checkpoint is not "
-             "included (the harness never uses it)."]
+             f"patch {a['patch']}, spatial merge {a['merge']}). {embeddings}",
+             f"- Weights: fine-tuned from the base. {mtp}"]
     if trim:
-        lines.append(f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} embedding rows by "
-                     "removing tokens the model does not use; the tokenizer (vocab, merges, added tokens), "
-                     "`config.json` and `generation_config.json` were rebuilt with contiguous ids in the base order, "
-                     "and the chat template is byte-identical. All special tokens and the 256 byte-level tokens are "
-                     "kept, so any text still tokenizes; English, Latin-1, Greek and common math/punctuation text "
-                     "tokenizes exactly as with the base tokenizer.")
-    lines += [f"- Parameters: {total:,} total, {total:,} active (dense; tied embedding counted once): "
-              f"language {comp.get('language', 0):,}, embedding {comp.get('embedding', 0):,}, vision "
-              f"{comp.get('vision', 0):,}.", "",
-              "## Runner and versions tested", ""]
+        lines.append(vocab_line(trim))
+    parts = [f"language {comp.get('language', 0):,}", f"embedding {comp.get('embedding', 0):,}"]
+    if comp.get("lm_head"):
+        parts.append(f"output projection (`lm_head`) {comp['lm_head']:,}")
+    parts.append(f"vision {comp.get('vision', 0):,}")
+    if comp.get("mtp"):
+        parts.append(f"MTP {comp['mtp']:,}")
+    counted = ("tied embedding counted once" if tied else
+               "untied: input embedding and output projection each counted")
+    lines.append(f"- Parameters: {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.")
+    lines += config_lines(cfg_dev, Path(repo) if repo else Path("."), bool(trim))
+    if licence:
+        lines.append(licence)
+    lines += ["", "## Runner and versions tested", ""]
     if runtime and runtime.get("versions"):
         v = runtime["versions"]
+        env = runtime.get("env") or {}
+        env_text = ("; environment variables set: " + ", ".join(
+            f"`{k}={x}`" + (f" ({ENV_NOTES[k]})" if k in ENV_NOTES else "") for k, x in env.items())) if env else ""
+        dev_text = ("; deviations from the yaml settings: " + "; ".join(runtime["deviations"])
+                    if runtime.get("deviations") else "")
+        mem = (runtime.get("engine_args") or {}).get("gpu_memory_utilization")
+        mem_text = f" except `gpu_memory_utilization={mem}`" if mem is not None else ""
         lines.append(f"- Runner: vLLM {v.get('vllm', '?')} (transformers {v.get('transformers', '?')}, torch "
                      f"{v.get('torch', '?')}) on 1x {runtime.get('gpu', '?')}, fully offline (`HF_HUB_OFFLINE=1`, "
-                     "`TRANSFORMERS_OFFLINE=1`), with exactly the settings in `mmbu_eval.yaml`.")
+                     "`TRANSFORMERS_OFFLINE=1`), with exactly the settings in `mmbu_eval.yaml` and vLLM's default engine "
+                     f"arguments otherwise{mem_text}{dev_text}{env_text}.")
     else:
         lines.append(f"- Runner: `{yaml_cfg['runner']}` with the settings in `mmbu_eval.yaml`. TODO: versions tested.")
+    lines += [f"- {x}" for x in (runtime or {}).get("runner_notes", [])]
+
+    def status(name: str) -> str | None:
+        return None if same is None or name not in same else same[name]["status"]
 
     def ident(name: str) -> str:
-        if same is None or name not in same:
-            return "TODO: confirm against the base files"
-        return "byte-identical to the base model's" if same[name] else "different from the base model's"
+        return {"identical": "byte-identical to the base model's", "different": "different from the base model's",
+                "thinking_default_only": "identical to the base model's"}.get(status(name),
+                                                                              "TODO: confirm against the base files")
 
     think = ("`enable_thinking: false` renders the generation prompt with the template's empty "
              "`<think>\\n\\n</think>\\n\\n` block (non-thinking)" if not yaml_cfg["enable_thinking"] else
              "`enable_thinking: true` opens a `<think>` block in the generation prompt")
+    if status("chat_template.jinja") == "thinking_default_only":
+        t = same["chat_template.jinja"]
+        template = ("- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is the base model's Qwen3.5 "
+                    "template with one change, the default used when `enable_thinking` is not passed "
+                    f"({t['default']} here, {t['base_default']} in the base); with `enable_thinking` set to true or "
+                    f"false it renders exactly what the base template renders. {think}. No system prompt is injected.")
+    else:
+        template = (f"- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is "
+                    f"{ident('chat_template.jinja')} Qwen3.5 template; {think}. No system prompt is injected.")
     lines += ["- Official evaluation image: TODO (record the image tag once it has been tested).", "",
               "## Custom processor and chat template", "",
               "- Processor: stock `Qwen3VLProcessor`, no custom code; `preprocessor_config.json` is "
               f"{ident('preprocessor_config.json')}. The original image size is not added to the prompt.",
-              f"- Chat template: `chat_template.jinja` (also in `tokenizer_config.json`) is {ident('chat_template.jinja')}"
-              f" Qwen3.5 template; {think}. No system prompt is injected.", "",
-              "## Known issues and workarounds", ""]
-    issues = list((runtime or {}).get("known_issues", []))
+              template]
+    if same:
+        others = [n for n in BASE_COMPARE_FILES if n not in ("chat_template.jinja", "preprocessor_config.json")]
+        bits = []
+        identical = [f"`{n}`" for n in others if status(n) == "identical"]
+        if identical:
+            bits.append("byte-identical to the base model's: " + ", ".join(identical))
+        for n in others:
+            if status(n) == "different":
+                bits.append(_differs(n, same[n], bool(trim)))
+        if bits:
+            lines.append("- Other tokenizer and processor files: " + "; ".join(bits) + ".")
+    lines += ["", "## Known issues and workarounds", ""]
+    issues = []
+    if yaml_cfg.get("runner") == "vllm":
+        issues.append(REPRO_ISSUE + ((_agreement(runtime) or "") if runtime else ""))
+    issues += list((runtime or {}).get("known_issues", []))
+    if a["linear_attention_layers"]:
+        ok = (f" {_vllm(runtime)} with default settings ran correctly in the dry run below."
+              if runtime and runtime.get("versions") else "")
+        issues.append(GDN_PREFILL_ISSUE.format(ok=ok))
+    if image_issue:
+        issues.append(image_issue)
     if n_fp32 and not fp32_cast:
         issues.append(f"{n_fp32} small tensors (`linear_attn.A_log`, `linear_attn.norm.weight`) are stored in FP32, "
                       "exactly as in the base checkpoint; everything else is BF16. vLLM keeps `A_log` in FP32 and "
@@ -191,17 +574,8 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     if not issues:
         issues.append("None known.")
     lines += [f"- {x}" for x in issues] + ["", "## Expected GPU memory and seconds per question", ""]
-    if runtime and runtime.get("resources"):
-        r = runtime["resources"]
-        lines += [f"- Weights: {r.get('weights_gib', '?')} GiB of safetensors; peak GPU memory in our run "
-                  f"{r.get('peak_gib', '?')} GiB at `gpu_memory_utilization={r.get('gpu_memory_utilization', '?')}` "
-                  "(vLLM pre-allocates KV and Mamba-state cache up to that fraction).",
-                  f"- Seconds per question on 1x {runtime.get('gpu', '?')}: {r.get('s_per_q_batched', '?')} s batched "
-                  f"(Pass 1 + Pass 2 throughput over {r.get('n_questions', '?')} questions), "
-                  f"{r.get('s_per_q_sequential', '?')} s one request at a time."]
-        lines += [f"- {x}" for x in runtime.get("resource_notes", [])]
-    else:
-        lines.append("- TODO: measure with package/dry_run.py.")
+    lines += resource_lines(runtime, list(extra_runs or []))
+    lines += [f"- {x}" for x in (runtime or {}).get("resource_notes", [])]
     lines += ["", "## Dev-set examples with exact expected outputs", "",
               "TODO(dev-sanity): three dev-set examples with this model's exact expected outputs (Pass 1 and Pass 2), "
               "generated on the frozen model by the dev-quarantine sanity module (`eval/harness_replica/sanity/`) "
@@ -209,58 +583,167 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     return "\n".join(lines)
 
 
+# -------------------------------------------------------------------------------------------- licence and model card
+def base_licence_text(export: Path, base_dir: Path | None) -> tuple[bytes, str]:
+    """The base model's licence text for LICENSE.base-model: the base snapshot's LICENSE with --base-dir, otherwise the
+    export's (the exporter copied it from the base). Returns (bytes, where it came from)."""
+    for d, where in ((base_dir, "base snapshot"), (export, "export")):
+        if d is not None and (Path(d) / "LICENSE").is_file():
+            return (Path(d) / "LICENSE").read_bytes(), where
+    raise SystemExit("no LICENSE in --base-dir or the export: the base model's licence text must go with the model "
+                     "(Apache-2.0 section 4)")
+
+
+def tokenizer_id_count(repo: Path) -> int | None:
+    """Distinct token ids of the folder's tokenizer (tokenizer.json vocab and added tokens, tokenizer_config.json
+    added_tokens_decoder), as package.validate_submission counts them; None without tokenizer.json."""
+    try:
+        tj = json.loads((Path(repo) / "tokenizer.json").read_text())
+    except (OSError, ValueError):
+        return None
+    ids = set(tj.get("model", {}).get("vocab", {}).values()) | {a["id"] for a in tj.get("added_tokens", [])}
+    tc = Path(repo) / "tokenizer_config.json"
+    if tc.is_file():
+        ids |= {int(k) for k in (json.loads(tc.read_text()).get("added_tokens_decoder") or {})}
+    return len(ids)
+
+
+def write_licences(out: Path, base_licence: bytes) -> None:
+    """LICENSE (the CC BY-NC-SA 4.0 legal code) and LICENSE.base-model (the base model's licence text)."""
+    from package import model_card as M
+    (out / "LICENSE").write_bytes(M.legal_code())
+    (out / M.BASE_LICENSE_NAME).write_bytes(base_licence)
+
+
+def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
+                     trim: dict | None, base_licence: bytes, card: dict | None) -> dict | None:
+    """README.md (model card) and, with training metadata (card["meta"]: .meta.jsonl files), TRAINING_DATA.md; without
+    it a TRAINING_DATA.md left from an earlier build is removed. Returns the data disclosure (None without metadata)."""
+    from package import model_card as M
+    card = card or {}
+    disc = None
+    if card.get("meta"):
+        disc = M.disclosure(M.dataset_rows([Path(p) for p in card["meta"]]),
+                            Path(card.get("inventory") or M.DEFAULT_INVENTORY),
+                            Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"))
+        (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model"))
+    elif (out / M.DATA_LIST_NAME).exists():
+        (out / M.DATA_LIST_NAME).unlink()
+    (out / M.CARD_NAME).write_text(M.render_card(
+        base=base, track=track, team_name=team_name, params=params, tied=tied, trim=trim, disc=disc,
+        teacher=card.get("teacher"), generators=list(card.get("generators") or []),
+        base_license=base_licence.decode("utf-8", errors="replace"), tokenizer_ids=tokenizer_id_count(out)))
+    return disc
+
+
+def licence_line(out: Path, base_licence_identical: bool | None) -> str:
+    """MMBU_EVAL.md bullet for the files the harness does not read (licences, model card, data list)."""
+    from package import model_card as M
+    names = [f"`{M.CARD_NAME}` (model card)"]
+    if (out / M.DATA_LIST_NAME).exists():
+        names.append(f"`{M.DATA_LIST_NAME}` (training data list)")
+    same = ", byte-identical to the base repository's `LICENSE`" if base_licence_identical else ""
+    return ("- Files the harness does not read: " + ", ".join(names) + ", `LICENSE` (this model's licence, CC BY-NC-SA "
+            f"4.0) and `{M.BASE_LICENSE_NAME}` (the base model's Apache-2.0 licence text{same}).")
+
+
 # ----------------------------------------------------------------------------------------------------------- build
+TEXT_FILES = ("README.md", "TRAINING_DATA.md", "MMBU_EVAL.md")
+
+
+def check_text_only_target(out: Path, ycfg: dict, base_licence: bytes, cast_fp32: bool, n_fp32: int) -> None:
+    """--text-only rewrites the generated texts of an existing submission folder and nothing else, so the folder must
+    be one whose settings and licence files are exactly what a full build with the same arguments writes."""
+    from package import model_card as M
+    if not (out / "mmbu_eval.yaml").is_file() or not sorted(out.glob("*.safetensors")):
+        raise SystemExit(f"--text-only: {out} is not a submission folder (no mmbu_eval.yaml or weights)")
+    if (out / "mmbu_eval.yaml").read_text() != render_yaml(ycfg):
+        raise SystemExit(f"--text-only: {out}/mmbu_eval.yaml differs from the yaml these arguments give (team name, "
+                         "--track, --enable-thinking); the texts would describe other settings")
+    if not (out / "LICENSE").is_file() or (out / "LICENSE").read_bytes() != M.legal_code():
+        raise SystemExit(f"--text-only: {out}/LICENSE is not the CC BY-NC-SA 4.0 legal code")
+    if not (out / M.BASE_LICENSE_NAME).is_file() or (out / M.BASE_LICENSE_NAME).read_bytes() != base_licence:
+        raise SystemExit(f"--text-only: {out}/{M.BASE_LICENSE_NAME} differs from the base model's licence text")
+    if cast_fp32 and n_fp32:
+        raise SystemExit(f"--text-only --cast-fp32: {out} still holds {n_fp32} FP32 tensors")
+
+
 def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER, overrides: dict | None = None,
           runtime: dict | None = None, cast_fp32: bool = False, force: bool = False,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
-          resource_notes: list[str] | None = None) -> dict:
+          resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
+          extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False) -> dict:
+    """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
+    under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
+    training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
+    "inventory": training_data_inventory.csv, "ledger": license_ledger.csv, "registry": registry entries by id or the
+    registry directory} (package/model_card.py). text_only: regenerate only README.md, TRAINING_DATA.md and
+    MMBU_EVAL.md of the existing submission folder `out` (weights, configuration, tokenizer, yaml and licence files are
+    left untouched and must match what these arguments would write; see check_text_only_target)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
 
     export, out = Path(export), Path(out)
-    if out.exists() and any(out.iterdir()):
-        if not force or not (out / "mmbu_eval.yaml").exists():
-            raise SystemExit(f"{out} is not empty (use --force to rebuild a previous submission folder)")
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    weights = sorted(export.glob("*.safetensors"))
-    if not weights:
-        raise SystemExit(f"no safetensors in {export}")
-    cast_names: list[str] = []
-    for fp in weights:
-        if cast_fp32:
-            cast_names += rewrite_cast_fp32(fp, out / fp.name, lambda n: n.endswith(STOCK_FP32_SUFFIXES))
-        else:
-            shutil.copyfile(fp, out / fp.name)
-    if (export / "model.safetensors.index.json").exists():
-        idx = json.loads((export / "model.safetensors.index.json").read_text())
-        if cast_fp32:
-            idx.setdefault("metadata", {})["total_size"] = sum(
-                e - s for n, dt, sh, f, s, e in iter_tensors(sorted(out.glob("*.safetensors"))))
-        (out / "model.safetensors.index.json").write_text(json.dumps(idx, indent=2) + "\n")
-    for name in REPO_FILES:
-        if (export / name).exists():
-            shutil.copyfile(export / name, out / name)
-    gen = out / "generation_config.json"
-    if gen.exists():   # docs/compliance.md section 8
-        g = json.loads(gen.read_text())
-        gen.write_text(json.dumps({k: g[k] for k in ("bos_token_id", "eos_token_id", "pad_token_id") if k in g},
-                                  indent=2) + "\n")
     ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
-    (out / "mmbu_eval.yaml").write_text(render_yaml(ycfg))
+    base_licence, _ = base_licence_text(export, base_dir)
+    cast_names: list[str] = []
+    if text_only:
+        n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
+        check_text_only_target(out, ycfg, base_licence, cast_fp32, n_fp32)
+    else:
+        if out.exists() and any(out.iterdir()):
+            if not force or not (out / "mmbu_eval.yaml").exists():
+                raise SystemExit(f"{out} is not empty (use --force to rebuild a previous submission folder)")
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        weights = sorted(export.glob("*.safetensors"))
+        if not weights:
+            raise SystemExit(f"no safetensors in {export}")
+        for fp in weights:
+            if cast_fp32:
+                cast_names += rewrite_cast_fp32(fp, out / fp.name, lambda n: n.endswith(STOCK_FP32_SUFFIXES))
+            else:
+                shutil.copyfile(fp, out / fp.name)
+        if (export / "model.safetensors.index.json").exists():
+            idx = json.loads((export / "model.safetensors.index.json").read_text())
+            if cast_fp32:
+                idx.setdefault("metadata", {})["total_size"] = sum(
+                    e - s for n, dt, sh, f, s, e in iter_tensors(sorted(out.glob("*.safetensors"))))
+            (out / "model.safetensors.index.json").write_text(json.dumps(idx, indent=2) + "\n")
+        for name in REPO_FILES:
+            if (export / name).exists():
+                shutil.copyfile(export / name, out / name)
+        gen = out / "generation_config.json"
+        if gen.exists():   # docs/compliance.md section 8
+            g = json.loads(gen.read_text())
+            gen.write_text(json.dumps({k: g[k] for k in ("bos_token_id", "eos_token_id", "pad_token_id") if k in g},
+                                      indent=2) + "\n")
+        (out / "mmbu_eval.yaml").write_text(render_yaml(ycfg))
+        write_licences(out, base_licence)
+        n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
     cfg = json.loads((out / "config.json").read_text())
     c = census(out)
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
-    n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
     same = compare_with_base(out, base_dir)
+    write_card_files(out, base=base, track=ycfg["track"], team_name=team_name, params=c,
+                     tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card)
+    base_lic = Path(base_dir) / "LICENSE" if base_dir is not None else None
+    lic_same = base_lic.read_bytes() == base_licence if base_lic is not None and base_lic.is_file() else None
     if known_issues:
         runtime = dict(runtime or {}, known_issues=list((runtime or {}).get("known_issues", [])) + list(known_issues))
     if resource_notes:
         runtime = dict(runtime or {}, resource_notes=list(resource_notes))
-    (out / "MMBU_EVAL.md").write_text(render_md(cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same))
+    if runner_notes:
+        runtime = dict(runtime or {}, runner_notes=list(runner_notes))
+    (out / "MMBU_EVAL.md").write_text(render_md(
+        cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
+        extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg)), repo=out,
+        licence=licence_line(out, lic_same)))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
+    if text_only:
+        report["text_only"] = [n for n in TEXT_FILES if (out / n).exists()]
     return report
 
 
@@ -273,16 +756,37 @@ def main(argv=None) -> int:
     ap.add_argument("--track", type=int, choices=[1, 2, 3], default=3)
     ap.add_argument("--enable-thinking", choices=["true", "false"], default="false")
     ap.add_argument("--dry-run-json", type=Path, default=None, help="package.dry_run output (fills MMBU_EVAL.md)")
+    ap.add_argument("--extra-dry-run-json", type=Path, action="append", default=[],
+                    help="another package.dry_run output of this folder, e.g. at a lower --gpu-mem (repeatable)")
     ap.add_argument("--cast-fp32", action="store_true", help="cast the FP32 linear-attention tensors to BF16")
     ap.add_argument("--force", action="store_true", help="replace a previous submission folder at --out")
+    ap.add_argument("--text-only", action="store_true",
+                    help="rewrite only README.md, TRAINING_DATA.md and MMBU_EVAL.md of the existing folder --out "
+                         "(weights, configuration, tokenizer, yaml and licence files untouched; they must match)")
     ap.add_argument("--known-issue", action="append", default=[], help="extra MMBU_EVAL.md known issue (repeatable)")
     ap.add_argument("--resource-note", action="append", default=[], help="extra measured resource fact (repeatable)")
+    ap.add_argument("--runner-note", action="append", default=[],
+                    help="extra line under 'Runner and versions tested', e.g. a second vLLM version (repeatable)")
     ap.add_argument("--base-dir", type=Path, default=None,
                     help="local snapshot of the base model, to state which processor/template files are identical")
+    ap.add_argument("--training-meta", type=Path, action="append", default=[],
+                    help="the training JSONL's .meta.jsonl (dataset_id per row): the model card's data disclosure")
+    ap.add_argument("--kd-teacher", default=None, help="distillation teacher, as the model card should name it")
+    ap.add_argument("--text-generator", action="append", default=[],
+                    help="synthetic training text source and its use, for the model card (repeatable)")
+    ap.add_argument("--inventory", type=Path, default=None, help="training_data_inventory.csv (default: docs/)")
+    ap.add_argument("--ledger", type=Path, default=None, help="license_ledger.csv (default: docs/)")
+    ap.add_argument("--registry", type=Path, default=None,
+                    help="registry directory of the dataset YAMLs (default: data_engine/registry/datasets)")
     a = ap.parse_args(argv)
+    if a.text_only and a.force:
+        ap.error("--text-only keeps the folder; --force rebuilds it: pass one of them")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
+    card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
+            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
-              runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note)
+              runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
+              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 

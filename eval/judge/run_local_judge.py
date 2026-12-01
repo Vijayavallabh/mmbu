@@ -14,6 +14,7 @@ import argparse
 import json
 from pathlib import Path
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.scoring import parse_judge_verdict
 
 DEFAULT_JUDGE = "Qwen/Qwen3.5-35B-A3B-FP8"

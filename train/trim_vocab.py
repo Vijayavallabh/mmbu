@@ -55,6 +55,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+
 SFT_DEFAULT = (Path("/home/prachh/work/mmbu/sft/v6/full.jsonl"), Path("/home/prachh/work/mmbu/sft/v6r/full.jsonl"))
 MSV_DEFAULT = Path("/home/prachh/work/mmbu/msv")
 TRACK3_P_REF = 4.66e9
@@ -961,40 +963,79 @@ def cmd_compare(args) -> dict:
     return res
 
 
-def cmd_greedy(args) -> int:
-    """Deterministic greedy runs for proof 6: one request at a time (max_num_seqs=1), so batch composition (which
-    makes batched vLLM runs differ from themselves) cannot change the numerics. Prompts, images and engine settings
-    mirror eval.harness_replica.run_vllm (Pass 1 defaults: tags container + system prompt, pad_to_512, 2048 tokens,
-    max_model_len 16384) and eval.metadata_eval run --instruction official (Pass 2: 512 tokens, max_model_len 8192).
-    Records token ids (mapped to source ids with --remap) and the top-k logprobs of every step."""
+GREEDY_PROTOCOLS = ("legacy", "official")
+
+
+def greedy_requests(rows: list[dict], pass_: int, protocol: str = "legacy") -> tuple[list, dict]:
+    """Chat requests and engine/decoding limits for proof 6.
+
+    legacy (the rc0 identity runs): eval.harness_replica.run_vllm's Pass 1 (tags container + system prompt, pad_to_512,
+    2,048 new tokens, max_model_len 16,384) and eval.metadata_eval run --instruction official's Pass 2 (fields in the
+    item's own order, pad_to_512, 512 new tokens, max_model_len 8,192).
+    official: exactly what the official-protocol replica sends (eval.harness_replica.run_official, package.dry_run):
+    prompts.pass1_messages / prompts.pass2_messages(run_official.ordered_fields(...)), the ORIGINAL image (RGB only),
+    max_new_tokens 4,096 and max_model_len 16,384 as in mmbu_eval.yaml, enable_thinking false."""
+    from eval.harness_replica.run_official import load_image, ordered_fields
+    if protocol not in GREEDY_PROTOCOLS:
+        raise ValueError(f"unknown protocol {protocol!r} (choose from {GREEDY_PROTOCOLS})")
+
+    def with_image(msgs: list[dict], img) -> list[dict]:
+        msgs[-1]["content"] = [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": msgs[-1]["content"]}]
+        return msgs
+
+    if protocol == "official":
+        from eval.harness_replica.prompts import pass1_messages, pass2_messages
+        convs = [with_image(pass1_messages(r["question"], r["task"]) if pass_ == 1 else
+                            pass2_messages(ordered_fields(r["metadata_gt"])), load_image(r["image"])) for r in rows]
+        return convs, {"max_model_len": 16384, "max_tokens": 4096, "chat_template_kwargs": {"enable_thinking": False}}
+
     from PIL import Image
-    from vllm import LLM, SamplingParams
 
     from data_engine.guard import assert_not_quarantined
     from eval import metadata_eval as me
-    from eval.gpu_mem import fit_gpu_mem
     from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
     from eval.harness_replica.prompts import build_messages
+    convs = []
+    for r in rows:
+        assert_not_quarantined(r["image"])
+        img = to_rgb_like_qwen_vl_utils(pad_to_512(Image.open(r["image"])))
+        if pass_ == 1:
+            msgs = build_messages(r["question"], r["task"], container="tags", system=True)
+        else:
+            msgs = [{"role": "user", "content": me.OFFICIAL_PASS2.format(fields=me.official_fields(r["metadata_gt"]))}]
+        convs.append(with_image(msgs, img))
+    spec = (16384, 2048) if pass_ == 1 else (8192, 512)
+    return convs, {"max_model_len": spec[0], "max_tokens": spec[1], "chat_template_kwargs": None}
+
+
+def greedy_engine_extra(protocol: str, gdn_prefill_backend: str | None) -> dict:
+    """Engine arguments beyond the shared ones. legacy keeps the envs/train workaround (triton GDN prefill, progress.md
+    2026-11-26); official uses vLLM's default kernel, as the mmbu_eval.yaml settings do. A named backend overrides
+    either; "default" means no override."""
+    backend = gdn_prefill_backend or ("triton" if protocol == "legacy" else "default")
+    return {} if backend == "default" else {"gdn_prefill_backend": backend}
+
+
+def cmd_greedy(args) -> int:
+    """Deterministic greedy runs for proof 6: one request at a time (max_num_seqs=1), so batch composition (which
+    makes batched vLLM runs differ from themselves) cannot change the numerics. Requests per greedy_requests
+    (--protocol legacy reproduces the rc0 runs; official mirrors the organizers' protocol). Records token ids (mapped
+    to source ids with --remap) and the top-k logprobs of every step."""
+    from vllm import LLM, SamplingParams
+
+    from eval.gpu_mem import fit_gpu_mem
 
     rows = [json.loads(l) for l in open(args.items)]
     back = None
     if args.remap:
         back = json.loads(Path(args.remap).read_text())["keep"]          # new id -> source id
-    max_len, max_tokens = (16384, 2048) if args.pass_ == 1 else (8192, 512)
-    llm = LLM(model=args.model, dtype="bfloat16", max_model_len=max_len, gpu_memory_utilization=fit_gpu_mem(0.5),
-              limit_mm_per_prompt={"image": 1}, gdn_prefill_backend="triton", max_num_seqs=1, seed=0)
-    convs = []
-    for r in rows:
-        assert_not_quarantined(r["image"])
-        img = to_rgb_like_qwen_vl_utils(pad_to_512(Image.open(r["image"])))
-        if args.pass_ == 1:
-            msgs = build_messages(r["question"], r["task"], container="tags", system=True)
-            msgs[-1]["content"] = [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": msgs[-1]["content"]}]
-        else:
-            text = me.OFFICIAL_PASS2.format(fields=me.official_fields(r["metadata_gt"]))
-            msgs = [{"role": "user", "content": [{"type": "image_pil", "image_pil": img}, {"type": "text", "text": text}]}]
-        convs.append(msgs)
-    outs = llm.chat(convs, SamplingParams(temperature=0.0, max_tokens=max_tokens, logprobs=args.logprobs))
+    convs, spec = greedy_requests(rows, args.pass_, args.protocol)
+    llm = LLM(model=args.model, dtype="bfloat16", max_model_len=spec["max_model_len"],
+              gpu_memory_utilization=fit_gpu_mem(0.5), limit_mm_per_prompt={"image": 1}, max_num_seqs=1, seed=0,
+              **greedy_engine_extra(args.protocol, args.gdn_prefill_backend))
+    chat_kw = {"chat_template_kwargs": spec["chat_template_kwargs"]} if spec["chat_template_kwargs"] else {}
+    outs = llm.chat(convs, SamplingParams(temperature=0.0, max_tokens=spec["max_tokens"], logprobs=args.logprobs),
+                    **chat_kw)
 
     def src(i: int) -> int:
         return back[i] if back is not None else i
@@ -1068,6 +1109,10 @@ def main(argv=None) -> int:
     g.add_argument("--pass", dest="pass_", type=int, choices=[1, 2], required=True)
     g.add_argument("--remap", default=None, help="vocab_remap.json of a trimmed model: record source ids")
     g.add_argument("--logprobs", type=int, default=5)
+    g.add_argument("--protocol", choices=GREEDY_PROTOCOLS, default="legacy",
+                   help="legacy = the rc0 identity runs; official = the organizers' protocol (run_official requests)")
+    g.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "cutedsl", "default"], default=None,
+                   help="default per protocol: legacy triton (envs/train workaround), official vLLM's own")
     args = ap.parse_args(argv)
     if args.cmd == "greedy":
         return cmd_greedy(args)

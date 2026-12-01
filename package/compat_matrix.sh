@@ -4,6 +4,7 @@
 # Writes predictions + logs under /home/prachh/work/mmbu/compat/<name>/ and prints a summary table.
 set -u
 cd "$(dirname "$0")/.."
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
 MODEL=$1; GPU=$2; ITEMS=${3:-/home/prachh/work/mmbu/scratch/harness_smoke/items.jsonl}; DTYPE=${4:-bfloat16}
 NAME=$(basename "$MODEL")_$DTYPE
 OUT=/home/prachh/work/mmbu/compat/$NAME; mkdir -p "$OUT"

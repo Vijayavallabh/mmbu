@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from data_engine.guard import assert_not_quarantined
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.images import to_rgb_like_qwen_vl_utils
 from eval.harness_replica.official_parse import PASS2_FIELDS
 from eval.harness_replica.prompts import PASS1_CONTAINER, pass1_messages, pass2_messages, size_line

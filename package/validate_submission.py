@@ -10,13 +10,22 @@ Checks (errors fail validation; warnings are printed for a human decision):
 - tokenizer/processor/template present for offline use; token ids in config and generation_config inside the vocab;
   generation_config holds only bos/eos/pad;
 - MMBU_EVAL.md has the Guide's sections; placeholders are warnings, errors with --final;
-- parameter counts (total/active) and the Track 3 multiplier.
+- parameter counts (total/active), an untied model's lm_head, the Track 3 limit and multiplier (track 3 only), and the
+  Guide's 27B-active line above which a model is evaluated through an API (warning);
+- our release rules (MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10): README.md model card with front
+  matter (license, base_model, pipeline_tag, language), LICENSE = the CC BY-NC-SA 4.0 legal code when the card declares
+  that licence (another licence is a warning), the base model's licence text as LICENSE.base-model; card placeholders
+  (team name) are warnings, errors with --final;
+- no private references in any text file of the folder a reader sees (README.md, TRAINING_DATA.md, MMBU_EVAL.md,
+  mmbu_eval.yaml, configuration and template files): tokens, local paths, links to private Hugging Face repos
+  (package.model_card.private_references, an offline check against the known private repos and our own namespaces).
 
   uv run python -m package.validate_submission <submission_dir> [--final] [--strict-precision]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -37,10 +46,83 @@ MD_SECTIONS = {
 }
 TRACK3_LIMIT = 4_000_000_000
 TRACK3_P_REF = 4.66e9
+API_ACTIVE_LIMIT = 27_000_000_000      # Guide: models over 27B active parameters are evaluated through an API
 
 
 def _is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
+
+
+CARD_FIELDS = ("license", "base_model", "pipeline_tag", "language")
+
+
+def front_matter(text: str) -> dict | None:
+    """The YAML front matter of a Hugging Face model card (between the leading '---' lines), or None."""
+    import yaml
+    if not text.startswith("---\n"):
+        return None
+    end = text.find("\n---", 3)
+    if end < 0:
+        return None
+    try:
+        meta = yaml.safe_load(text[4:end])
+    except yaml.YAMLError:
+        return None
+    return meta if isinstance(meta, dict) else None
+
+
+def check_card(repo: Path) -> tuple[list[str], list[str], dict]:
+    """README.md model card and licence files (our release rules; see the module docstring)."""
+    from package import model_card as M
+    errors, warnings = [], []
+    card = repo / M.CARD_NAME
+    if not card.is_file():
+        return [f"missing {M.CARD_NAME} (model card: base model, parameter counts, licence, data disclosure)"], [], {}
+    text = card.read_text()
+    meta = front_matter(text) or {}
+    info = {k: meta.get(k) for k in CARD_FIELDS}
+    missing = [k for k in CARD_FIELDS if not meta.get(k)]
+    if missing:
+        errors.append(f"{M.CARD_NAME} front matter misses {missing}")
+    lic = meta.get("license")
+    if lic and lic != M.LICENSE_ID:
+        warnings.append(f"{M.CARD_NAME} declares licence {lic}, not the decided {M.LICENSE_ID} (MMBU_PLAN.md 12.4b "
+                        "item 8)")
+    if not (repo / "LICENSE").is_file():
+        errors.append("missing LICENSE (the model's licence text)")
+    elif lic == M.LICENSE_ID and hashlib.sha256((repo / "LICENSE").read_bytes()).hexdigest() != M.LEGAL_CODE_SHA256:
+        errors.append(f"LICENSE is not the CC BY-NC-SA 4.0 legal code that {M.CARD_NAME} declares")
+    if not (repo / M.BASE_LICENSE_NAME).is_file():
+        errors.append(f"missing {M.BASE_LICENSE_NAME} (the base model's licence text goes with a derivative model)")
+    if f"]({M.DATA_LIST_NAME})" in text and not (repo / M.DATA_LIST_NAME).is_file():
+        errors.append(f"{M.CARD_NAME} links {M.DATA_LIST_NAME}, which is missing")
+    ph = sorted({m.group(0).upper() for m in PLACEHOLDER.finditer(text)})
+    if ph:
+        warnings.append(f"PLACEHOLDER: {M.CARD_NAME} still has placeholders ({', '.join(ph)})")
+    return errors, warnings, info
+
+
+PUBLIC_TEXT_SUFFIXES = (".md", ".yaml", ".yml", ".json", ".jinja", ".txt")
+NOT_PROSE = ("tokenizer.json", "vocab.json", "merges.txt", "model.safetensors.index.json")   # tokens, tensor names
+
+
+def public_text_files(repo: Path) -> list[Path]:
+    """The folder's text files a reader sees: model card, data list, MMBU_EVAL.md, yaml, configuration and template
+    files. The vocabulary files and the weight index hold token strings and tensor names, not prose."""
+    return sorted(p for p in Path(repo).iterdir()
+                  if p.is_file() and p.suffix in PUBLIC_TEXT_SUFFIXES and p.name not in NOT_PROSE)
+
+
+def check_private(repo: Path) -> list[str]:
+    """One error per text file that holds a private reference (package.model_card.private_references)."""
+    from package import model_card as M
+    errors = []
+    for p in public_text_files(repo):
+        hits = M.private_references(p.read_text(errors="replace"))
+        if hits:
+            errors.append(f"{p.name}: private reference {hits[0]!r} must not be published"
+                          + (f" (and {len(hits) - 1} more)" if len(hits) > 1 else ""))
+    return errors
 
 
 def check_yaml(cfg, repo: Path) -> tuple[list[str], list[str]]:
@@ -273,6 +355,11 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     if isinstance(cfg, dict) and _is_int(cfg.get("max_model_len")) and native and cfg["max_model_len"] > native:
         errors.append(f"max_model_len {cfg['max_model_len']} > max_position_embeddings {native}")
 
+    # model card and licence files; private references in every text file
+    e, w, info["model_card"] = check_card(repo)
+    errors += e + check_private(repo)
+    warnings += w
+
     # MMBU_EVAL.md
     if (repo / "MMBU_EVAL.md").is_file():
         md = (repo / "MMBU_EVAL.md").read_text()
@@ -286,15 +373,24 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     # parameters
     if weights:
         c = census(repo)
+        track = cfg.get("track") if isinstance(cfg, dict) else None
         info["params"] = {"total": c["total"], "active": c["total"], "by_component": c["by_component"],
                           "tie_word_embeddings": c["tie_word_embeddings"], "has_mtp": c["has_mtp"],
-                          "track3_multiplier": round((TRACK3_P_REF / c["total"]) ** 0.1, 5)}
+                          "over_27b_active": c["total"] > API_ACTIVE_LIMIT}
+        if track == 3:
+            info["params"]["track3_multiplier"] = round((TRACK3_P_REF / c["total"]) ** 0.1, 5)
         if c["has_mtp"]:
             warnings.append("MTP weights present (counted in P, never used by the harness)")
         if c["tie_word_embeddings"] and c["has_lm_head"]:
             errors.append("tied model stores lm_head (double-counted parameters)")
-        if isinstance(cfg, dict) and cfg.get("track") == 3 and c["total"] >= TRACK3_LIMIT:
+        if c["tie_word_embeddings"] is False and not c["has_lm_head"]:
+            errors.append("untied model (tie_word_embeddings: false) without lm_head weights")
+        if track == 3 and c["total"] >= TRACK3_LIMIT:
             errors.append(f"Track 3 limit: {c['total']:,} >= {TRACK3_LIMIT:,} parameters")
+        if c["total"] > API_ACTIVE_LIMIT:
+            warnings.append(f"over 27B active parameters ({c['total']:,}): the Guide evaluates such models through an "
+                            "API (endpoint, zero-retention confirmation and keys in the final form; HF weights still "
+                            "required)")
     info["size_bytes"] = sum(p.stat().st_size for p in all_files)
 
     if final:

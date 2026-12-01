@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # repo root, for train.rewards / data_engine
 
+from eval import vllm_env  # noqa: E402,F401  (vLLM usage statistics off; before swift or vLLM is imported)
 from swift.rewards.orm import ORM, orms  # noqa: E402
 
 from train.rewards import reward  # noqa: E402
