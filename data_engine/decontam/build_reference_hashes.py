@@ -157,6 +157,22 @@ TEST_SPLIT_SETS = {
     # (counts only): no hit in the sampled caches; nearest distance 0.2991.
     "fpdb_test": ("images", "fetal_planes_db_plane",
                   "/home/prachh/work/mmbu/raw/fetal_planes_db/_reference_only/fpdb_test", "Images/*.png"),
+    # CORN-Pro (CORN-4) official test images (docs/compliance.md section 4, user approval 2026-12-01): the 224 images of
+    # the release's test folders (subsets_for_CNs_and_LCs_seg/test/images_CNsLCs and subsets_for_SCs_seg/test/images_SCs,
+    # CORN_Pro(<subset>)_0449.._0560, 112 per subset; images only, never a mask), read from the approved archive
+    # CORN-Pro.zip (Zenodo 14263883; bytes / sha256 / md5 of the 2026-11-30 placement) into this reference-only folder
+    # by `uv run python -m data_engine.fetch_lists.corn_pro_test_reference`, hashed, then deleted by hand (`...
+    # --confirm-deleted` checks it). The release's training folders hold byte copies of official test images (4 SC
+    # images, corn_pro_ccm_cells adapter_args.training_exclude) and re-encoded ones. Measured 2026-12-01
+    # (data_engine/decontam/stage_corn_pro_test.py; counts only): the standard rule hits 18 of the 718 cached
+    # corn_pro_ccm_cells training records (all CNsLCs: 18 test images have a training copy at long-hash distance 0, and
+    # every other record lies at 0.40 or more), so build_shards drops 18 and keeps 700; the 4 excluded byte copies, the
+    # positive control, hit at distance 0. No hit in ccm_seg_nerve_plexus (nearest distance >= 0.414) or in a 40-record
+    # sample of every other compact cache. Installed 2026-12-01 (npz sha256 dd9bbfb0...). corn_pro_ccm_cells enters
+    # training only after the dedup against this set.
+    "corn_pro_test": ("images", "corn_pro_ccm_cells",
+                      "/home/prachh/work/mmbu/raw/corn_pro/_reference_only/corn_pro_test",
+                      "subsets_*/test/images_*/*.png"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw

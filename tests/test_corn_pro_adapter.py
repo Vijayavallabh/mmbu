@@ -145,7 +145,11 @@ def test_registry_and_fetch_config():
     a = e["adapter_args"]
     assert e["adapter"] == "custom" and e["source"]["download_group"] == "corn_pro"
     assert set(a["natives"].values()) == {lab["native"] for lab in e["labels"]}
-    assert a["holdout_frac"] == 0 and e["split"]["use"] == ["train"] and e["training_hold"]["since"] == "2026-11-30"
+    assert a["holdout_frac"] == 0 and e["split"]["use"] == ["train"]
+    # training_hold lifted 2026-12-01 (user decision): the official test images are the reference set corn_pro_test, and
+    # build_shards drops the training records that match it
+    from data_engine.decontam.build_reference_hashes import TEST_SPLIT_SETS
+    assert "training_hold" not in e and TEST_SPLIT_SETS["corn_pro_test"][:2] == ("images", "corn_pro_ccm_cells")
     assert a["mask_priority"] == ["labels_CNs", "labels_LCs"] and len(a["training_exclude"]) == 4
     assert sum(v["records"] for v in a["expected_counts"].values()) == 718
     manual = [r for r in e["source"]["download"] if r.get("filename") == "CORN-Pro.zip"]
