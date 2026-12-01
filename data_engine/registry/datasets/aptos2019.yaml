@@ -153,7 +153,11 @@ adapter_args:
   identical_max_dist: 0.05           # long hash: one photograph stored twice (calibrated on the release, see status)
   near_dup_max_dist: null            # no long-hash group link: the IDRiD cutoff 0.18 chains different eyes here (status)
   same_eye_max_dist: null            # vessel hash link (paraguay_dr_fundus); calibrated on the release
+  # (on 2,462 of the 3,662 images, 2026-12-01: vessel nearest-neighbour distances are <= 0.008 for the 70 copy pairs, then
+  # one pair at 0.149 (long 0.078, the same under FOV cropping), then nothing below 0.22; confirm 0.18 on the full release)
   exclude_ids: []                    # APTOS copies of another fundus entry's HOLDOUT images (cross-entry check)
+  # (on 2,462 images, 2026-12-01: no copy of any of the 17,916 record images of the 13 registered fundus entries, train or
+  # holdout, by long and vessel hash, whole image and FOV-cropped; nearest 0.111 / 0.274; re-run on the full release)
   workers: 6                         # hashing processes (cap 6)
   holdout_frac: 0                    # no patient or eye id (split.notes); holdout policy 2026-11-29
 size_gb: 8.61
