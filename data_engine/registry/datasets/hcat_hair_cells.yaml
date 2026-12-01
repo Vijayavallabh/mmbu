@@ -86,7 +86,7 @@ metadata:
   submodality_note: "Mostly laser-scanning confocal (also spinning-disk, structured illumination, deconvolution and one
     epifluorescence set; descriptor Table 1). The paper taxonomy lists 'confocal' only under light microscopy and has no
     confocal entry under fluorescence microscopy, so no submodality is asserted (as hpa_scc2021)"
-  specimen: null                     # varies by image: mouse (most), rat, guinea pig, pig, primate, human (descriptor Table 1)
+  specimen: null                     # varies by image (descriptor Table 1). The 'Species:' line of each image's annotation txt gives, over the 946 cached records (2026-12-01): mouse 693 ('Mouse' 566, 'Mice' 127), human 140, guinea pig 44, rat 41, rhesus monkey 24, pig 4. Any one entry-level value would be wrong for at least 253 records, and tasks.build.metadata and msv.build_msv read only entry-level and per-class values (record-level metadata_overrides are not read yet; see cystods_class), so null avoids wrong supervision, although registry QA reports 'metadata.specimen missing'. Per-record values (mus musculus, homo sapiens, cavia porcellus, rattus norvegicus, macaca mulatta, sus scrofa) need the builders to read record-level overrides first
   body_part: cochlea
   stain: null                        # immunolabels vary (MYO7A, phalloidin / actin, ESPN, parvalbumin, spectrin, DAPI; descriptor Table 1 and Methods)
   per_class_overrides: {}
