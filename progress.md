@@ -1845,15 +1845,6 @@
     (alpha = 0.1 multipliers, MMBU_PLAN.md), i.e. the 2B must score more than 10.0% higher, and its MSV is not lower.
   - Test now on the idle GPUs: sft_t3_2b_v9 (Qwen3.5-2B, v9 data, 2 epochs, 2e-5, ZeRO-2, GPUs 1,2,7), the large-data
     regime v9.1 will be in. Bar: dev base > 1.100 x 0.3010 = 0.3311.
-- 2026-12-01 09:50 TRACK 3 SIZE CHECK (rule T3-size, pre-registered 05:05): sft_t3_2b_v9 (Qwen3.5-2B, v9 data) dev base
-  0.3138 (logs/dev_scores/sft_t3_2b_v9.json, 3,147 items); 0.3138 x 1.077 = 0.338 < best 0.8B 0.3010 x 1.185 = 0.357
-  (bar 0.3311 not met). Track 3 stays on Qwen3.5-0.8B; docs/step1_form_draft.md notes the confirmation. GPUs 1,2,7 free.
-- 2026-12-01 09:45 COMPLIANCE SECTION 6 INCIDENT recorded (docs/compliance_incidents.md, 992d9fd): briefs had told agents to
-  view contact sheets of every tier; a path-only transcript scan counted 5,144 images sent since 2026-10-02 (159 tier-B
-  and 24 tier-C datasets mapped, 3,082 reads unmapped). User decision: Read-tool guard hook in the account's settings
-  (images only in scratch/qa/<id>/ or scratch/qa_tier_a/<id>/ with ledger tier A; 18 tests + live denial) and the record.
-  User decisions also: ratify all 397 in-session approvals; BiCervi cleaned build used (hold lifted, 1afdb6e); CORN-Pro
-  test-image reference set, then lift its hold. Decision batch for the user: docs/ledger_decisions/2026-12-01.json (6a59b71).
 - 2026-12-01 05:30 USER DECISIONS: skip PENGWIN and crossMoDA; UT-EndoMRI approved as tier B (D2-000..037 never used);
   CholecInstanceSeg skipped; EVISAN completeness audit (complete frames only); EndoVis 2018 conservative holds kept;
   SAGES CVS accepted; GynSurg redistribution_ok corrected to false (3 rows regenerated pending, tests updated);
@@ -1861,3 +1852,12 @@
   OCTA-500 IDs 10001-10180 and 10301-10440 only. Round-4 doc section F. Combined stamp command offered for
   ut_endomri_pelvic_organs, fetal_planes_organs_plane and the three GynSurg rows. Step-1 form (Dec 10, user's POC
   account): Track 3 base waits for the 2B size check.
+- 2026-12-01 09:45 COMPLIANCE SECTION 6 INCIDENT recorded (docs/compliance_incidents.md, 992d9fd): briefs had told agents to
+  view contact sheets of every tier; a path-only transcript scan counted 5,144 images sent since 2026-10-02 (159 tier-B
+  and 24 tier-C datasets mapped, 3,082 reads unmapped). User decision: Read-tool guard hook in the account's settings
+  (images only in scratch/qa/<id>/ or scratch/qa_tier_a/<id>/ with ledger tier A; 18 tests + live denial) and the record.
+  User decisions also: ratify all 397 in-session approvals; BiCervi cleaned build used (hold lifted, 1afdb6e); CORN-Pro
+  test-image reference set, then lift its hold. Decision batch for the user: docs/ledger_decisions/2026-12-01.json (6a59b71).
+- 2026-12-01 09:50 TRACK 3 SIZE CHECK (rule T3-size, pre-registered 05:05): sft_t3_2b_v9 (Qwen3.5-2B, v9 data) dev base
+  0.3138 (logs/dev_scores/sft_t3_2b_v9.json, 3,147 items); 0.3138 x 1.077 = 0.338 < best 0.8B 0.3010 x 1.185 = 0.357
+  (bar 0.3311 not met). Track 3 stays on Qwen3.5-0.8B; docs/step1_form_draft.md notes the confirmation. GPUs 1,2,7 free.
