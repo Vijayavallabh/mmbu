@@ -1,0 +1,16 @@
+{
+ "by": "Vijayavallabh",
+ "date": "2026-12-01",
+ "allow_tier_c": false,
+ "stamp": {
+  "ids": [
+   "bagls_rt",
+   "cataract1k_phase",
+   "cataract1k_seg",
+   "hthb_lung_alveolus",
+   "hthb_prostate_acinus",
+   "hthb_spleen_white_pulp"
+  ],
+  "note": "round-4 manual downloads vetted GO (docs/manual_downloads_round4_2026-11-30.md section E; batch-5 checklist approvals 2026-11-27 for BAGLS-RT and HtHB, 'approve all' 2026-11-30 for Cataract-1K); CC BY 4.0 confirmed from primary sources; user decisions 2026-12-01: HtK-test images excluded, Cataract-1K 'Cornea' trained as 'iris', BAGLS-RT training-frame cross-check accepted; registrations independently verified"
+ }
+}
