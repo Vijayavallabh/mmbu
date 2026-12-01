@@ -1834,3 +1834,14 @@
     scratch/agents (also keeps dataset-derived QA files inside /home/prachh/work/mmbu).
   - Workflow mmbu-resume-1201 (wdnjymv08 / wf_2995cd11-ffd): 11 builders (9 resumed in their worktrees, 2 new for the
     user-stamped round-3 entries) and 15 verifiers.
+- 2026-12-01 05:05 PRE-REGISTERED TRACK 3 RULES (relayed side-agent note: the extra v9 data lowered the 0.8B on dev in
+  two seeds while the 9B barely moved; a small model may lack room). Fixed before any result below exists.
+  - Rule T3-data (v9.1 vs v9pre): a v9.1 0.8B replaces the v9pre 0.8B candidate only if its dev base exceeds the mean
+    of the v9pre 0.8B results of the same kind (SFT: sft_t3_08b_v9pre 0.3010 and the seed-2 run sft_t3_08b_v9pre_s2;
+    KD: kd_t3_08b_v9pre 0.3006) by at least 1.0 point, and its MSV official_v1cu_f is not more than 1.0 point lower.
+    Otherwise v9.1 for the 0.8B is built on the v9pre mixture plus the new datasets as a separate arm and compared the
+    same way.
+  - Rule T3-size: Track 3 moves from the 0.8B to the 2B only if 2B dev base x 1.077 > best 0.8B dev base x 1.185
+    (alpha = 0.1 multipliers, MMBU_PLAN.md), i.e. the 2B must score more than 10.0% higher, and its MSV is not lower.
+  - Test now on the idle GPUs: sft_t3_2b_v9 (Qwen3.5-2B, v9 data, 2 epochs, 2e-5, ZeRO-2, GPUs 1,2,7), the large-data
+    regime v9.1 will be in. Bar: dev base > 1.100 x 0.3010 = 0.3311.
