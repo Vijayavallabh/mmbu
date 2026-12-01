@@ -591,24 +591,45 @@ def base_licence_text(export: Path, base_dir: Path | None) -> tuple[bytes, str]:
                      "(Apache-2.0 section 4)")
 
 
-def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
-                     trim: dict | None, base_licence: bytes, card: dict | None) -> dict | None:
-    """LICENSE (CC BY-NC-SA 4.0 legal code), LICENSE.base-model, README.md (model card) and, with training metadata
-    (card["meta"]: .meta.jsonl files), TRAINING_DATA.md. Returns the data disclosure (None without training metadata)."""
+def tokenizer_id_count(repo: Path) -> int | None:
+    """Distinct token ids of the folder's tokenizer (tokenizer.json vocab and added tokens, tokenizer_config.json
+    added_tokens_decoder), as package.validate_submission counts them; None without tokenizer.json."""
+    try:
+        tj = json.loads((Path(repo) / "tokenizer.json").read_text())
+    except (OSError, ValueError):
+        return None
+    ids = set(tj.get("model", {}).get("vocab", {}).values()) | {a["id"] for a in tj.get("added_tokens", [])}
+    tc = Path(repo) / "tokenizer_config.json"
+    if tc.is_file():
+        ids |= {int(k) for k in (json.loads(tc.read_text()).get("added_tokens_decoder") or {})}
+    return len(ids)
+
+
+def write_licences(out: Path, base_licence: bytes) -> None:
+    """LICENSE (the CC BY-NC-SA 4.0 legal code) and LICENSE.base-model (the base model's licence text)."""
     from package import model_card as M
-    card = card or {}
     (out / "LICENSE").write_bytes(M.legal_code())
     (out / M.BASE_LICENSE_NAME).write_bytes(base_licence)
+
+
+def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
+                     trim: dict | None, base_licence: bytes, card: dict | None) -> dict | None:
+    """README.md (model card) and, with training metadata (card["meta"]: .meta.jsonl files), TRAINING_DATA.md; without
+    it a TRAINING_DATA.md left from an earlier build is removed. Returns the data disclosure (None without metadata)."""
+    from package import model_card as M
+    card = card or {}
     disc = None
     if card.get("meta"):
         disc = M.disclosure(M.dataset_rows([Path(p) for p in card["meta"]]),
                             Path(card.get("inventory") or M.DEFAULT_INVENTORY),
-                            Path(card.get("ledger") or M.DEFAULT_LEDGER))
+                            Path(card.get("ledger") or M.DEFAULT_LEDGER), card.get("registry"))
         (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model"))
+    elif (out / M.DATA_LIST_NAME).exists():
+        (out / M.DATA_LIST_NAME).unlink()
     (out / M.CARD_NAME).write_text(M.render_card(
         base=base, track=track, team_name=team_name, params=params, tied=tied, trim=trim, disc=disc,
         teacher=card.get("teacher"), generators=list(card.get("generators") or []),
-        base_license=base_licence.decode("utf-8", errors="replace")))
+        base_license=base_licence.decode("utf-8", errors="replace"), tokenizer_ids=tokenizer_id_count(out)))
     return disc
 
 
@@ -632,12 +653,16 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
-    "inventory": training_data_inventory.csv, "ledger": license_ledger.csv} (package/model_card.py)."""
+    "inventory": training_data_inventory.csv, "ledger": license_ledger.csv, "registry": registry entries by id or the
+    registry directory} (package/model_card.py)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
 
     export, out = Path(export), Path(out)
+    ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
+    base_licence, _ = base_licence_text(export, base_dir)
+    cast_names: list[str] = []
     if out.exists() and any(out.iterdir()):
         if not force or not (out / "mmbu_eval.yaml").exists():
             raise SystemExit(f"{out} is not empty (use --force to rebuild a previous submission folder)")
@@ -646,7 +671,6 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     weights = sorted(export.glob("*.safetensors"))
     if not weights:
         raise SystemExit(f"no safetensors in {export}")
-    cast_names: list[str] = []
     for fp in weights:
         if cast_fp32:
             cast_names += rewrite_cast_fp32(fp, out / fp.name, lambda n: n.endswith(STOCK_FP32_SUFFIXES))
@@ -661,18 +685,17 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     for name in REPO_FILES:
         if (export / name).exists():
             shutil.copyfile(export / name, out / name)
-    base_licence, _ = base_licence_text(export, base_dir)
     gen = out / "generation_config.json"
     if gen.exists():   # docs/compliance.md section 8
         g = json.loads(gen.read_text())
         gen.write_text(json.dumps({k: g[k] for k in ("bos_token_id", "eos_token_id", "pad_token_id") if k in g},
                                   indent=2) + "\n")
-    ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
     (out / "mmbu_eval.yaml").write_text(render_yaml(ycfg))
+    write_licences(out, base_licence)
+    n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
     cfg = json.loads((out / "config.json").read_text())
     c = census(out)
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
-    n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
     same = compare_with_base(out, base_dir)
     write_card_files(out, base=base, track=ycfg["track"], team_name=team_name, params=c,
                      tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card)
@@ -719,10 +742,12 @@ def main(argv=None) -> int:
                     help="synthetic training text source and its use, for the model card (repeatable)")
     ap.add_argument("--inventory", type=Path, default=None, help="training_data_inventory.csv (default: docs/)")
     ap.add_argument("--ledger", type=Path, default=None, help="license_ledger.csv (default: docs/)")
+    ap.add_argument("--registry", type=Path, default=None,
+                    help="registry directory of the dataset YAMLs (default: data_engine/registry/datasets)")
     a = ap.parse_args(argv)
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
-            "inventory": a.inventory, "ledger": a.ledger}
+            "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
               [json.loads(p.read_text()) for p in a.extra_dry_run_json], card)
