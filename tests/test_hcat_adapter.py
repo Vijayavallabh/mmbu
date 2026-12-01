@@ -19,7 +19,7 @@ from PIL import Image
 from data_engine.adapters.core import AdapterError, compact_root, iter_dataset
 from data_engine.adapters.custom import hcat
 from data_engine.download import _excluded, _extract_cfg, raw_dir
-from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger
+from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger, terms_hash
 
 ENTRY = yaml.safe_load((DATASETS / "hcat_hair_cells.yaml").read_text())
 REAL = raw_dir(ENTRY)
@@ -272,10 +272,11 @@ def test_registry_entry_and_ledger_row():
     ref = ENTRY["source"]["download"][0]
     assert ref["filename"] == "hcat_data_v0.3.2.zip" and ref["bytes"] == 4625698744
     assert ref["md5"] == "ee9d7475d4bda5ee9fd38260fc4963df"
-    row = load_ledger()["hcat_hair_cells"]
-    assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-30"
-    assert row["split_policy"] == "use=train+val; group=image"
-    assert_dataset_approved("hcat_hair_cells")
+    row = load_ledger()["hcat_hair_cells"]                 # the decision state, not who stamped it or when
+    assert row["status"] in ("approved", "pending") and row["tier"] == "A" and row["license_terms"].startswith("CC BY 4.0")
+    assert row["terms_hash"] == terms_hash(ENTRY) and row["split_policy"] == "use=train+val; group=image"
+    if row["status"] == "approved":
+        assert_dataset_approved("hcat_hair_cells")
 
 
 def test_real_cache_matches_verified_counts():

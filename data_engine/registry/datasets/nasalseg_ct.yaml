@@ -66,9 +66,9 @@ split:
   notes: "One scan per patient ('130 head CT scans collected from 130 independent patients'), so the case is the group.
     No official test material exists; core's group-hash holdout keeps whole cases out for MSV-ID."
 tasks:
-  - {type: grounded_mask, label_source: "labels/ NRRD label map of the case (descriptor Data Records: 'pixels labeled 0 to 5'), resliced to axial 2D"}
-  - {type: grounded_box, label_source: "box around one connected piece of a single structure on the rendered axial slice, derived from the label map"}
-  - {type: detection, label_source: "boxes of the connected pieces of one structure on the rendered axial slice, derived from the label map; K<=10"}
+  - {type: grounded_mask, label_source: "labels/ NRRD label map of the case (descriptor Data Records: 'pixels labeled 0 to 5'), resliced to axial and coronal 2D slices (adapter_args.axes)"}
+  - {type: grounded_box, label_source: "box around one connected piece of a single structure on the rendered axial or coronal slice, derived from the label map"}
+  - {type: detection, label_source: "boxes of the connected pieces of one structure on the rendered axial or coronal slice, derived from the label map; K<=10"}
 labels:
   - {native: "Maxillary Sinus (R)", target: "right maxillary sinus", renderings: ["right maxillary sinus", "maxillary sinus (right)"], synonyms: ["right maxillary antrum"], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('Label ID 1, Structure Maxillary Sinus (R)') and Data Records ('1 represents the right maxillary sinus')"}
   - {native: "Maxillary Sinus (L)", target: "left maxillary sinus", renderings: ["left maxillary sinus", "maxillary sinus (left)"], synonyms: ["left maxillary antrum"], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('2 Maxillary Sinus (L)') and Data Records ('2 represents the left maxillary sinus')"}
@@ -77,7 +77,7 @@ labels:
   - {native: "Nasal Pharynx", target: "nasopharynx", renderings: ["nasopharynx", "nasal pharynx"], synonyms: ["epipharynx"], provenance: "doi:10.1038/s41597-024-04176-1 Table 2 ('5 Nasal Pharynx'), Data Records ('5 represents the nasal pharynx') and Abstract ('the left nasal cavity, right nasal cavity, nasopharynx, left maxillary sinus, and right maxillary sinus')"}
 question:
   options_name: "anatomical structure"
-  context: "An axial slice from a computed tomography scan of the human head"
+  context: "An axial or coronal slice from a computed tomography scan of the human head"   # both planes are rendered (adapter_args.axes; 965 of the 1,714 records are coronal reformats); corrected 2026-12-01 from 'An axial slice ...'
 metadata:
   medical_domain: [otolaryngology, radiology]
   modality: ct

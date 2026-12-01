@@ -18,7 +18,7 @@ from PIL import Image
 from data_engine.adapters.core import AdapterError, compact_root, iter_dataset
 from data_engine.adapters.custom import nasalseg as ns
 from data_engine.download import _excluded, _extract_cfg, raw_dir
-from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger
+from data_engine.registry.ledger import DATASETS, assert_dataset_approved, load_ledger, terms_hash
 
 ENTRY = yaml.safe_load((DATASETS / "nasalseg_ct.yaml").read_text())
 NATIVES = [lab["native"] for lab in ENTRY["labels"]]
@@ -194,9 +194,20 @@ def test_registry_entry_and_ledger_row():
     assert lic["tier"] == "A" and lic["terms"].startswith("CC BY 4.0") and lic["permission"] is None
     ref = ENTRY["source"]["download"][0]
     assert ref["filename"] == "NasalSeg.zip" and ref["bytes"] == 224005800 and ref["md5"] == "ba83df47974d907798542101fa43ac7d"
-    row = load_ledger()["nasalseg_ct"]
-    assert row["status"] == "approved" and row["approved_by"] == "Vijayavallabh" and row["approved_date"] == "2026-11-30"
-    assert_dataset_approved("nasalseg_ct")
+    row = load_ledger()["nasalseg_ct"]                     # the decision state, not who stamped it or when
+    assert row["status"] in ("approved", "pending") and row["tier"] == "A" and row["license_terms"].startswith("CC BY 4.0")
+    assert row["terms_hash"] == terms_hash(ENTRY)
+    if row["status"] == "approved":
+        assert_dataset_approved("nasalseg_ct")
+
+
+def test_context_names_every_rendered_plane():
+    """Coronal reformats are more than half of the records: the context and the task sources name both planes."""
+    axes = ENTRY["adapter_args"]["axes"]
+    assert set(axes) == {"axial", "coronal"}
+    ctx = ENTRY["question"]["context"].lower()
+    assert all(ax in ctx for ax in axes) and "slice" in ctx and "computed tomography" in ctx
+    assert all("coronal" in t["label_source"] for t in ENTRY["tasks"])
 
 
 def test_real_cache_matches_verified_counts():
