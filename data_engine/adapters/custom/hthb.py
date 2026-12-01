@@ -21,15 +21,19 @@ All of them are official TRAINING images (the competition's public training set)
 Instances: every ring of every feature whose area, computed on the integer-truncated points, is at least
 adapter_args.min_area px (10: the organisers' rule for their masks and their FTU counts, cv2.contourArea(ring.astype(int))
 >= 10), so the instance count per organ equals the paper's FTU count (Table 1: lung 188, prostate 1,097, spleen 167;
-adapter_args.expected_instances, checked). A ring with fewer than 3 points, a geometry other than a Polygon, non-numeric
-points or a ring reaching more than adapter_args.bound_tol px outside the image raises. Overlapping rings stay separate
-instances (the paper: the JSON 'might have segmentation overlaps').
+adapter_args.expected_instances, checked; the real files give exactly these: lung 192 rings of which 4 are below 10 px).
+A ring with fewer than 3 points, a geometry other than a Polygon, non-numeric points or a ring reaching more than
+adapter_args.bound_tol px outside the image raises (the real rings reach at most 10 px beyond their image; the part
+outside is clipped). Overlapping rings stay separate instances (the paper: the JSON 'might have segmentation overlaps').
+A listed image without any instance raises: such an image belongs in fetch_lists/hthb_members.py PUBLIC_WITHOUT_OUTLINE.
 Records (one per image, the whole core): segments (one polygon per instance, label = adapter_args.label) for grounded_mask,
 boxes (each ring's integer extent, clipped to the image) with box_labels for grounded_box and detection; detection_ok =
-adapter_args.detection (false for lung: its annotation is not exhaustive, paper); labels [] and count None (partial units at
-the core edge were accepted, so a count is ill-defined). size = the TIFF header's width and height (no pixel is decoded
-here; compact decodes and resizes). Group = the HPA patient (patient_id of the metadata, 'hpa_patient_<id>'), else the
-image; with holdout_frac 0 (small set: 194 images of 24 donors) every record trains.
+adapter_args.detection, except for the cores named in adapter_args.detection_exclude (decided on the tier-A contact sheets
+of 2026-12-01: off for lung and prostate, whose outlines visibly leave units out; on for spleen except six cores with an
+unoutlined candidate area); labels [] and count None (partial units at the core edge were accepted, so a count is
+ill-defined). size = the TIFF header's width and height (no pixel is decoded here; compact decodes and resizes).
+Group = the HPA patient (patient_id of the metadata, 'hpa_patient_<id>'), else the image; with holdout_frac 0 (small set:
+194 images of 24 distinct donors, 8 per organ) every record trains.
 """
 from __future__ import annotations
 
@@ -168,6 +172,13 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         raise AdapterError(f"hthb: {len(stray)} file(s) below {raw} are not training members of the list (test or "
                            f"excluded material?), e.g. {stray[:3]}; nothing was read")
     min_area, tol = float(a.get("min_area", 10)), float(a.get("bound_tol", 2))
+    detection = bool(a.get("detection", False))
+    det_exclude = set(a.get("detection_exclude") or ())
+    if det_exclude and not detection:
+        raise AdapterError("hthb: detection_exclude needs detection: true (it turns detection off for single cores)")
+    unknown = det_exclude - {k.split("/", 1)[1] for k in mine}
+    if unknown:
+        raise AdapterError(f"hthb: detection_exclude names {sorted(unknown)[:3]}, not {organ} images of the member list")
     total = 0
     for key in mine:
         stem = key.split("/", 1)[1]
@@ -186,15 +197,18 @@ def iter_records(ctx: Context) -> Iterator[dict]:
         inst = instances(rings, w, h, min_area, tol, rel_ann)
         ctx.stats["rings"] += len(rings)
         ctx.stats["rings_below_min_area"] += len(rings) - len(inst)
-        if not inst:
-            ctx.stats["skip:no_instances"] += 1
-            continue
+        if not inst:                                # every listed image must yield its record
+            raise AdapterError(f"hthb: {rel_ann} holds no outline of at least {min_area:g} px; an image without one "
+                               "belongs in fetch_lists/hthb_members.py PUBLIC_WITHOUT_OUTLINE, not in the member list")
         total += len(inst)
         pid = lst["images"][key].get("patient_id")
+        det_ok = detection and stem not in det_exclude
+        if detection and not det_ok:
+            ctx.stats["detection_excluded"] += 1
         yield ctx.record(img, rel_img, "train", group_override=f"hpa_patient_{pid}" if pid else rel_img,
                          labels=[], boxes=[b for _, b in inst], box_labels=[label] * len(inst),
                          segments=[{"label": label, "segmentation": [flat]} for flat, _ in inst],
-                         mask_labels=[label], size=[w, h], count=None, detection_ok=bool(a.get("detection", False)),
+                         mask_labels=[label], size=[w, h], count=None, detection_ok=det_ok,
                          organ=organ, antibody_id=lst["images"][key].get("antibody_id"))
     exp = a.get("expected_instances")
     if exp is not None and total != int(exp):

@@ -2014,12 +2014,14 @@ hthb:
     # '163783_patch_0_0_spleen'). So include_from writes ONLY the members of fetch_lists/hthb_members.json, which
     # fetch_lists/hthb_members.py builds AFTER the ledger stamp from minimal_metadata.csv (data_type 'public' = the public
     # training set, per-organ counts checked against the paper's Table 1), limited to lung, prostate and spleen (user decision
-    # 2026-12-01): 194 images and their 194 annotations. Until that list exists, --local lists the archive and writes nothing.
+    # 2026-12-01): 194 images and their 194 annotations. Until that list exists, --local lists the archive and writes nothing
+    # (built 2026-12-01 after the stamp, 388 members; --local wrote exactly those, raw/hthb/_downloads/data.zip.done).
     # The globs are guards that hold whatever the list says: the kidney and large-intestine folders (user decision
     # 2026-12-01), both metadata CSVs, and the HuBMAP test tiles by their name shapes (a first character other than a digit,
     # '_patch_', or the '_0_0_' tile offsets; no HPA name has any of them). Checked against the central directory: exactly the
     # 478 HPA-named lung, prostate and spleen members pass the globs (239 images: the 194 public ones, the paper's 44 public-test
-    # HPA images and the one lung image beyond the paper's count), so a test member could only be written if it were in the
+    # HPA images and the one lung image beyond the paper's count, 38829_81799_A_2_4_lung: 'public' in the metadata but its
+    # annotation holds no outline, so the builder sets it aside), so a test member could only be written if it were in the
     # list, and the builder lists 'public' images only.
     # HuBMAP + HPA 'Hacking the Human Body' (registry hthb_lung_alveolus, hthb_prostate_acinus, hthb_spleen_white_pulp; registry
     # batch 5 rank 45): data.zip of Zenodo record 7545745 ONLY, never Team_1.zip or Team_2.zip (the winning teams' external data).

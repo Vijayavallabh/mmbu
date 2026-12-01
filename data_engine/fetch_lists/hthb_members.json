@@ -1,0 +1,1909 @@
+{
+"entries": {
+"lung": "hthb_lung_alveolus",
+"prostate": "hthb_prostate_acinus",
+"spleen": "hthb_spleen_white_pulp"
+},
+"group": "hthb",
+"source": {
+"archive": "data.zip",
+"bytes": 12181450411,
+"md5": "e7f8a1131f7e5e37934fc3fb0c65fb33",
+"members": 1776,
+"metadata": {
+"member": "data/minimal_metadata.csv",
+"bytes": 64923,
+"crc32": "58ae2b80",
+"sha256": "5a4d21a6b1fafdd79dad7c4dc36fb2f58f300b88cc64f68991a44f8725c5465c"
+}
+},
+"rule": "the public (training) images of lung, prostate and spleen with their annotations (minimal_metadata.csv data_type 'public'); never the kidney and large-intestine training images (user decision 2026-12-01), the 'private' and 'hubmap' test images, or the two metadata CSVs",
+"n_members": 388,
+"sha256_of_names": "f374a9714e5bc05e79c98d1083f2a5034adb87824762068264ec186c94ac035f",
+"members": [
+"data/annotations/lung/35481_73096_A_2_4_lung.json",
+"data/annotations/lung/35856_71907_A_1_4_lung.json",
+"data/annotations/lung/35981_161493_A_1_4_lung.json",
+"data/annotations/lung/35982_94460_A_2_4_lung.json",
+"data/annotations/lung/36362_78830_A_1_4_lung.json",
+"data/annotations/lung/38784_78301_A_1_4_lung.json",
+"data/annotations/lung/39412_86481_A_3_4_lung.json",
+"data/annotations/lung/39477_166877_A_1_4_lung.json",
+"data/annotations/lung/39481_95644_A_2_4_lung.json",
+"data/annotations/lung/39757_88560_A_2_4_lung.json",
+"data/annotations/lung/39806_86532_A_3_4_lung.json",
+"data/annotations/lung/39901_87742_A_3_4_lung.json",
+"data/annotations/lung/41179_88001_A_3_4_lung.json",
+"data/annotations/lung/41183_87969_A_1_4_lung.json",
+"data/annotations/lung/41301_87843_A_3_4_lung.json",
+"data/annotations/lung/41382_87997_A_1_4_lung.json",
+"data/annotations/lung/41507_88065_A_2_4_lung.json",
+"data/annotations/lung/41915_94198_A_3_4_lung.json",
+"data/annotations/lung/43780_103694_A_3_4_lung.json",
+"data/annotations/lung/44000_159922_A_3_4_lung.json",
+"data/annotations/lung/44211_106255_A_3_4_lung.json",
+"data/annotations/lung/44657_99514_A_2_4_lung.json",
+"data/annotations/lung/45367_114113_A_2_4_lung.json",
+"data/annotations/lung/45631_101172_A_3_4_lung.json",
+"data/annotations/lung/45681_101950_A_1_4_lung.json",
+"data/annotations/lung/46013_112322_A_2_4_lung.json",
+"data/annotations/lung/46880_105675_A_2_4_lung.json",
+"data/annotations/lung/48145_112672_A_1_4_lung.json",
+"data/annotations/lung/50341_159215_A_3_4_lung.json",
+"data/annotations/lung/50398_164754_A_1_4_lung.json",
+"data/annotations/lung/52530_164911_A_1_4_lung.json",
+"data/annotations/lung/53788_126765_A_2_4_lung.json",
+"data/annotations/lung/54950_136422_A_1_4_lung.json",
+"data/annotations/lung/56773_130565_A_1_4_lung.json",
+"data/annotations/lung/59465_164073_A_3_4_lung.json",
+"data/annotations/lung/62279_162612_A_3_4_lung.json",
+"data/annotations/lung/64687_155311_A_3_4_lung.json",
+"data/annotations/lung/68322_161892_A_3_4_lung.json",
+"data/annotations/lung/68695_162533_A_1_4_lung.json",
+"data/annotations/lung/68768_153997_A_1_4_lung.json",
+"data/annotations/lung/70355_160950_A_1_4_lung.json",
+"data/annotations/lung/70749_160749_A_1_4_lung.json",
+"data/annotations/lung/70751_164738_A_1_4_lung.json",
+"data/annotations/lung/74356_164394_A_2_4_lung.json",
+"data/annotations/lung/75724_159199_A_3_4_lung.json",
+"data/annotations/lung/75729_159187_A_3_4_lung.json",
+"data/annotations/lung/78157_162993_A_1_4_lung.json",
+"data/annotations/lung/78183_163401_A_1_4_lung.json",
+"data/annotations/prostate/34798_71428_A_3_5_prostate.json",
+"data/annotations/prostate/34859_79805_A_1_5_prostate.json",
+"data/annotations/prostate/34861_81665_A_1_5_prostate.json",
+"data/annotations/prostate/35403_69851_A_3_5_prostate.json",
+"data/annotations/prostate/35479_69847_A_2_5_prostate.json",
+"data/annotations/prostate/35662_74772_A_3_5_prostate.json",
+"data/annotations/prostate/35852_81604_A_1_5_prostate.json",
+"data/annotations/prostate/36176_79442_A_3_5_prostate.json",
+"data/annotations/prostate/36236_158657_A_1_5_prostate.json",
+"data/annotations/prostate/37208_90536_A_1_5_prostate.json",
+"data/annotations/prostate/37493_152563_A_3_5_prostate.json",
+"data/annotations/prostate/37649_74277_A_2_5_prostate.json",
+"data/annotations/prostate/37823_161140_A_2_5_prostate.json",
+"data/annotations/prostate/37855_79451_A_2_5_prostate.json",
+"data/annotations/prostate/38310_101015_A_2_5_prostate.json",
+"data/annotations/prostate/38483_84100_A_3_5_prostate.json",
+"data/annotations/prostate/38604_112575_A_3_5_prostate.json",
+"data/annotations/prostate/39255_84732_A_3_5_prostate.json",
+"data/annotations/prostate/39348_84204_A_2_5_prostate.json",
+"data/annotations/prostate/39375_83194_A_1_5_prostate.json",
+"data/annotations/prostate/39454_85661_A_1_5_prostate.json",
+"data/annotations/prostate/39516_82449_A_3_5_prostate.json",
+"data/annotations/prostate/39671_88814_A_1_5_prostate.json",
+"data/annotations/prostate/39867_123993_A_1_5_prostate.json",
+"data/annotations/prostate/40906_89276_A_2_5_prostate.json",
+"data/annotations/prostate/41524_88979_A_1_5_prostate.json",
+"data/annotations/prostate/41557_86878_A_2_5_prostate.json",
+"data/annotations/prostate/41567_98238_A_2_5_prostate.json",
+"data/annotations/prostate/41632_88302_A_2_5_prostate.json",
+"data/annotations/prostate/41777_91000_A_2_5_prostate.json",
+"data/annotations/prostate/41777_91000_A_3_5_prostate.json",
+"data/annotations/prostate/42373_92733_A_3_5_prostate.json",
+"data/annotations/prostate/42428_120041_A_1_5_prostate.json",
+"data/annotations/prostate/42843_94214_A_2_5_prostate.json",
+"data/annotations/prostate/42986_100686_A_3_5_prostate.json",
+"data/annotations/prostate/43245_107777_A_3_5_prostate.json",
+"data/annotations/prostate/43488_94436_A_2_5_prostate.json",
+"data/annotations/prostate/43643_96508_A_2_5_prostate.json",
+"data/annotations/prostate/43649_104257_A_2_5_prostate.json",
+"data/annotations/prostate/43975_97825_A_2_5_prostate.json",
+"data/annotations/prostate/44111_132856_A_1_5_prostate.json",
+"data/annotations/prostate/44297_101973_A_2_5_prostate.json",
+"data/annotations/prostate/44573_98312_A_3_5_prostate.json",
+"data/annotations/prostate/44669_94899_A_2_5_prostate.json",
+"data/annotations/prostate/44988_107869_A_1_5_prostate.json",
+"data/annotations/prostate/45797_104323_A_2_5_prostate.json",
+"data/annotations/prostate/46011_142863_A_3_5_prostate.json",
+"data/annotations/prostate/46583_108104_A_3_5_prostate.json",
+"data/annotations/prostate/46767_113863_A_2_5_prostate.json",
+"data/annotations/prostate/47028_105667_A_1_5_prostate.json",
+"data/annotations/prostate/47300_105425_A_3_5_prostate.json",
+"data/annotations/prostate/47377_111016_A_2_5_prostate.json",
+"data/annotations/prostate/47420_105909_A_2_5_prostate.json",
+"data/annotations/prostate/48530_111170_A_2_5_prostate.json",
+"data/annotations/prostate/49176_111166_A_3_5_prostate.json",
+"data/annotations/prostate/49217_117359_A_2_5_prostate.json",
+"data/annotations/prostate/49304_111061_A_2_5_prostate.json",
+"data/annotations/prostate/49512_117294_A_3_5_prostate.json",
+"data/annotations/prostate/49524_113072_A_2_5_prostate.json",
+"data/annotations/prostate/49587_111789_A_1_5_prostate.json",
+"data/annotations/prostate/49854_118716_A_3_5_prostate.json",
+"data/annotations/prostate/50531_115587_A_2_5_prostate.json",
+"data/annotations/prostate/50825_114955_A_1_5_prostate.json",
+"data/annotations/prostate/50931_114895_A_3_5_prostate.json",
+"data/annotations/prostate/50933_118117_A_2_5_prostate.json",
+"data/annotations/prostate/50933_118117_A_3_5_prostate.json",
+"data/annotations/prostate/51245_115137_A_2_5_prostate.json",
+"data/annotations/prostate/51369_135314_A_3_5_prostate.json",
+"data/annotations/prostate/51617_118036_A_1_5_prostate.json",
+"data/annotations/prostate/51638_121819_A_1_5_prostate.json",
+"data/annotations/prostate/52623_124988_A_1_5_prostate.json",
+"data/annotations/prostate/52702_148363_A_3_5_prostate.json",
+"data/annotations/prostate/53812_125997_A_3_5_prostate.json",
+"data/annotations/prostate/54112_123623_A_1_5_prostate.json",
+"data/annotations/prostate/55572_125524_A_1_5_prostate.json",
+"data/annotations/prostate/57469_157442_A_3_5_prostate.json",
+"data/annotations/prostate/58361_132658_A_3_5_prostate.json",
+"data/annotations/prostate/58376_157305_A_2_5_prostate.json",
+"data/annotations/prostate/59129_135819_A_3_5_prostate.json",
+"data/annotations/prostate/59147_132927_A_1_5_prostate.json",
+"data/annotations/prostate/59918_134778_A_2_5_prostate.json",
+"data/annotations/prostate/61659_147266_A_3_5_prostate.json",
+"data/annotations/prostate/62118_159612_A_2_5_prostate.json",
+"data/annotations/prostate/62347_139035_A_3_5_prostate.json",
+"data/annotations/prostate/64293_160987_A_1_5_prostate.json",
+"data/annotations/prostate/65235_147988_A_1_5_prostate.json",
+"data/annotations/prostate/66957_153913_A_3_5_prostate.json",
+"data/annotations/prostate/67203_153295_A_3_5_prostate.json",
+"data/annotations/prostate/68217_153357_A_3_5_prostate.json",
+"data/annotations/prostate/68248_153539_A_3_5_prostate.json",
+"data/annotations/prostate/68252_153376_A_3_5_prostate.json",
+"data/annotations/prostate/69146_154051_A_3_5_prostate.json",
+"data/annotations/prostate/71285_160734_A_1_5_prostate.json",
+"data/annotations/spleen/34780_79927_B_9_4_spleen.json",
+"data/annotations/spleen/34802_68853_B_7_4_spleen.json",
+"data/annotations/spleen/34968_68670_B_7_4_spleen.json",
+"data/annotations/spleen/37642_78139_B_7_4_spleen.json",
+"data/annotations/spleen/38591_82662_B_8_4_spleen.json",
+"data/annotations/spleen/38673_85546_B_7_4_spleen.json",
+"data/annotations/spleen/38759_102684_B_9_4_spleen.json",
+"data/annotations/spleen/38851_82757_B_8_4_spleen.json",
+"data/annotations/spleen/38873_82287_B_9_4_spleen.json",
+"data/annotations/spleen/38925_101358_B_8_4_spleen.json",
+"data/annotations/spleen/39213_86416_B_8_4_spleen.json",
+"data/annotations/spleen/40758_93173_B_8_4_spleen.json",
+"data/annotations/spleen/41161_92983_B_7_4_spleen.json",
+"data/annotations/spleen/41229_87399_B_9_4_spleen.json",
+"data/annotations/spleen/41256_115874_B_9_4_spleen.json",
+"data/annotations/spleen/41638_90094_B_8_4_spleen.json",
+"data/annotations/spleen/41698_90341_B_7_4_spleen.json",
+"data/annotations/spleen/41791_90110_B_9_4_spleen.json",
+"data/annotations/spleen/42413_154560_B_8_4_spleen.json",
+"data/annotations/spleen/42476_164294_B_7_4_spleen.json",
+"data/annotations/spleen/42759_102927_B_7_4_spleen.json",
+"data/annotations/spleen/42949_99343_B_7_4_spleen.json",
+"data/annotations/spleen/43119_109411_B_7_4_spleen.json",
+"data/annotations/spleen/44602_100523_B_7_4_spleen.json",
+"data/annotations/spleen/45677_102407_B_7_4_spleen.json",
+"data/annotations/spleen/45904_155044_B_8_4_spleen.json",
+"data/annotations/spleen/45980_117704_B_7_4_spleen.json",
+"data/annotations/spleen/46079_105987_B_9_4_spleen.json",
+"data/annotations/spleen/46572_116130_B_7_4_spleen.json",
+"data/annotations/spleen/47008_107741_B_7_4_spleen.json",
+"data/annotations/spleen/48321_140334_B_9_4_spleen.json",
+"data/annotations/spleen/48642_116380_B_9_4_spleen.json",
+"data/annotations/spleen/48964_110172_B_8_4_spleen.json",
+"data/annotations/spleen/50110_123308_B_8_4_spleen.json",
+"data/annotations/spleen/50818_117125_B_7_4_spleen.json",
+"data/annotations/spleen/51146_118091_B_8_4_spleen.json",
+"data/annotations/spleen/52663_125022_B_7_4_spleen.json",
+"data/annotations/spleen/53704_143933_B_7_4_spleen.json",
+"data/annotations/spleen/55069_134870_B_8_4_spleen.json",
+"data/annotations/spleen/55526_130432_B_7_4_spleen.json",
+"data/annotations/spleen/56045_142492_B_7_4_spleen.json",
+"data/annotations/spleen/56480_138409_B_8_4_spleen.json",
+"data/annotations/spleen/59155_141445_B_9_4_spleen.json",
+"data/annotations/spleen/62282_145119_B_7_4_spleen.json",
+"data/annotations/spleen/62802_145107_B_7_4_spleen.json",
+"data/annotations/spleen/63599_162457_B_8_4_spleen.json",
+"data/annotations/spleen/63991_141397_B_8_4_spleen.json",
+"data/annotations/spleen/64784_162489_B_8_4_spleen.json",
+"data/annotations/spleen/64835_148489_B_8_4_spleen.json",
+"data/annotations/spleen/65730_146885_B_7_4_spleen.json",
+"data/annotations/spleen/67682_152786_B_7_4_spleen.json",
+"data/annotations/spleen/69890_150438_B_8_4_spleen.json",
+"data/annotations/spleen/69907_159725_B_7_4_spleen.json",
+"data/images/lung/35481_73096_A_2_4_lung.tif",
+"data/images/lung/35856_71907_A_1_4_lung.tif",
+"data/images/lung/35981_161493_A_1_4_lung.tif",
+"data/images/lung/35982_94460_A_2_4_lung.tif",
+"data/images/lung/36362_78830_A_1_4_lung.tif",
+"data/images/lung/38784_78301_A_1_4_lung.tif",
+"data/images/lung/39412_86481_A_3_4_lung.tif",
+"data/images/lung/39477_166877_A_1_4_lung.tif",
+"data/images/lung/39481_95644_A_2_4_lung.tif",
+"data/images/lung/39757_88560_A_2_4_lung.tif",
+"data/images/lung/39806_86532_A_3_4_lung.tif",
+"data/images/lung/39901_87742_A_3_4_lung.tif",
+"data/images/lung/41179_88001_A_3_4_lung.tif",
+"data/images/lung/41183_87969_A_1_4_lung.tif",
+"data/images/lung/41301_87843_A_3_4_lung.tif",
+"data/images/lung/41382_87997_A_1_4_lung.tif",
+"data/images/lung/41507_88065_A_2_4_lung.tif",
+"data/images/lung/41915_94198_A_3_4_lung.tif",
+"data/images/lung/43780_103694_A_3_4_lung.tif",
+"data/images/lung/44000_159922_A_3_4_lung.tif",
+"data/images/lung/44211_106255_A_3_4_lung.tif",
+"data/images/lung/44657_99514_A_2_4_lung.tif",
+"data/images/lung/45367_114113_A_2_4_lung.tif",
+"data/images/lung/45631_101172_A_3_4_lung.tif",
+"data/images/lung/45681_101950_A_1_4_lung.tif",
+"data/images/lung/46013_112322_A_2_4_lung.tif",
+"data/images/lung/46880_105675_A_2_4_lung.tif",
+"data/images/lung/48145_112672_A_1_4_lung.tif",
+"data/images/lung/50341_159215_A_3_4_lung.tif",
+"data/images/lung/50398_164754_A_1_4_lung.tif",
+"data/images/lung/52530_164911_A_1_4_lung.tif",
+"data/images/lung/53788_126765_A_2_4_lung.tif",
+"data/images/lung/54950_136422_A_1_4_lung.tif",
+"data/images/lung/56773_130565_A_1_4_lung.tif",
+"data/images/lung/59465_164073_A_3_4_lung.tif",
+"data/images/lung/62279_162612_A_3_4_lung.tif",
+"data/images/lung/64687_155311_A_3_4_lung.tif",
+"data/images/lung/68322_161892_A_3_4_lung.tif",
+"data/images/lung/68695_162533_A_1_4_lung.tif",
+"data/images/lung/68768_153997_A_1_4_lung.tif",
+"data/images/lung/70355_160950_A_1_4_lung.tif",
+"data/images/lung/70749_160749_A_1_4_lung.tif",
+"data/images/lung/70751_164738_A_1_4_lung.tif",
+"data/images/lung/74356_164394_A_2_4_lung.tif",
+"data/images/lung/75724_159199_A_3_4_lung.tif",
+"data/images/lung/75729_159187_A_3_4_lung.tif",
+"data/images/lung/78157_162993_A_1_4_lung.tif",
+"data/images/lung/78183_163401_A_1_4_lung.tif",
+"data/images/prostate/34798_71428_A_3_5_prostate.tif",
+"data/images/prostate/34859_79805_A_1_5_prostate.tif",
+"data/images/prostate/34861_81665_A_1_5_prostate.tif",
+"data/images/prostate/35403_69851_A_3_5_prostate.tif",
+"data/images/prostate/35479_69847_A_2_5_prostate.tif",
+"data/images/prostate/35662_74772_A_3_5_prostate.tif",
+"data/images/prostate/35852_81604_A_1_5_prostate.tif",
+"data/images/prostate/36176_79442_A_3_5_prostate.tif",
+"data/images/prostate/36236_158657_A_1_5_prostate.tif",
+"data/images/prostate/37208_90536_A_1_5_prostate.tif",
+"data/images/prostate/37493_152563_A_3_5_prostate.tif",
+"data/images/prostate/37649_74277_A_2_5_prostate.tif",
+"data/images/prostate/37823_161140_A_2_5_prostate.tif",
+"data/images/prostate/37855_79451_A_2_5_prostate.tif",
+"data/images/prostate/38310_101015_A_2_5_prostate.tif",
+"data/images/prostate/38483_84100_A_3_5_prostate.tif",
+"data/images/prostate/38604_112575_A_3_5_prostate.tif",
+"data/images/prostate/39255_84732_A_3_5_prostate.tif",
+"data/images/prostate/39348_84204_A_2_5_prostate.tif",
+"data/images/prostate/39375_83194_A_1_5_prostate.tif",
+"data/images/prostate/39454_85661_A_1_5_prostate.tif",
+"data/images/prostate/39516_82449_A_3_5_prostate.tif",
+"data/images/prostate/39671_88814_A_1_5_prostate.tif",
+"data/images/prostate/39867_123993_A_1_5_prostate.tif",
+"data/images/prostate/40906_89276_A_2_5_prostate.tif",
+"data/images/prostate/41524_88979_A_1_5_prostate.tif",
+"data/images/prostate/41557_86878_A_2_5_prostate.tif",
+"data/images/prostate/41567_98238_A_2_5_prostate.tif",
+"data/images/prostate/41632_88302_A_2_5_prostate.tif",
+"data/images/prostate/41777_91000_A_2_5_prostate.tif",
+"data/images/prostate/41777_91000_A_3_5_prostate.tif",
+"data/images/prostate/42373_92733_A_3_5_prostate.tif",
+"data/images/prostate/42428_120041_A_1_5_prostate.tif",
+"data/images/prostate/42843_94214_A_2_5_prostate.tif",
+"data/images/prostate/42986_100686_A_3_5_prostate.tif",
+"data/images/prostate/43245_107777_A_3_5_prostate.tif",
+"data/images/prostate/43488_94436_A_2_5_prostate.tif",
+"data/images/prostate/43643_96508_A_2_5_prostate.tif",
+"data/images/prostate/43649_104257_A_2_5_prostate.tif",
+"data/images/prostate/43975_97825_A_2_5_prostate.tif",
+"data/images/prostate/44111_132856_A_1_5_prostate.tif",
+"data/images/prostate/44297_101973_A_2_5_prostate.tif",
+"data/images/prostate/44573_98312_A_3_5_prostate.tif",
+"data/images/prostate/44669_94899_A_2_5_prostate.tif",
+"data/images/prostate/44988_107869_A_1_5_prostate.tif",
+"data/images/prostate/45797_104323_A_2_5_prostate.tif",
+"data/images/prostate/46011_142863_A_3_5_prostate.tif",
+"data/images/prostate/46583_108104_A_3_5_prostate.tif",
+"data/images/prostate/46767_113863_A_2_5_prostate.tif",
+"data/images/prostate/47028_105667_A_1_5_prostate.tif",
+"data/images/prostate/47300_105425_A_3_5_prostate.tif",
+"data/images/prostate/47377_111016_A_2_5_prostate.tif",
+"data/images/prostate/47420_105909_A_2_5_prostate.tif",
+"data/images/prostate/48530_111170_A_2_5_prostate.tif",
+"data/images/prostate/49176_111166_A_3_5_prostate.tif",
+"data/images/prostate/49217_117359_A_2_5_prostate.tif",
+"data/images/prostate/49304_111061_A_2_5_prostate.tif",
+"data/images/prostate/49512_117294_A_3_5_prostate.tif",
+"data/images/prostate/49524_113072_A_2_5_prostate.tif",
+"data/images/prostate/49587_111789_A_1_5_prostate.tif",
+"data/images/prostate/49854_118716_A_3_5_prostate.tif",
+"data/images/prostate/50531_115587_A_2_5_prostate.tif",
+"data/images/prostate/50825_114955_A_1_5_prostate.tif",
+"data/images/prostate/50931_114895_A_3_5_prostate.tif",
+"data/images/prostate/50933_118117_A_2_5_prostate.tif",
+"data/images/prostate/50933_118117_A_3_5_prostate.tif",
+"data/images/prostate/51245_115137_A_2_5_prostate.tif",
+"data/images/prostate/51369_135314_A_3_5_prostate.tif",
+"data/images/prostate/51617_118036_A_1_5_prostate.tif",
+"data/images/prostate/51638_121819_A_1_5_prostate.tif",
+"data/images/prostate/52623_124988_A_1_5_prostate.tif",
+"data/images/prostate/52702_148363_A_3_5_prostate.tif",
+"data/images/prostate/53812_125997_A_3_5_prostate.tif",
+"data/images/prostate/54112_123623_A_1_5_prostate.tif",
+"data/images/prostate/55572_125524_A_1_5_prostate.tif",
+"data/images/prostate/57469_157442_A_3_5_prostate.tif",
+"data/images/prostate/58361_132658_A_3_5_prostate.tif",
+"data/images/prostate/58376_157305_A_2_5_prostate.tif",
+"data/images/prostate/59129_135819_A_3_5_prostate.tif",
+"data/images/prostate/59147_132927_A_1_5_prostate.tif",
+"data/images/prostate/59918_134778_A_2_5_prostate.tif",
+"data/images/prostate/61659_147266_A_3_5_prostate.tif",
+"data/images/prostate/62118_159612_A_2_5_prostate.tif",
+"data/images/prostate/62347_139035_A_3_5_prostate.tif",
+"data/images/prostate/64293_160987_A_1_5_prostate.tif",
+"data/images/prostate/65235_147988_A_1_5_prostate.tif",
+"data/images/prostate/66957_153913_A_3_5_prostate.tif",
+"data/images/prostate/67203_153295_A_3_5_prostate.tif",
+"data/images/prostate/68217_153357_A_3_5_prostate.tif",
+"data/images/prostate/68248_153539_A_3_5_prostate.tif",
+"data/images/prostate/68252_153376_A_3_5_prostate.tif",
+"data/images/prostate/69146_154051_A_3_5_prostate.tif",
+"data/images/prostate/71285_160734_A_1_5_prostate.tif",
+"data/images/spleen/34780_79927_B_9_4_spleen.tif",
+"data/images/spleen/34802_68853_B_7_4_spleen.tif",
+"data/images/spleen/34968_68670_B_7_4_spleen.tif",
+"data/images/spleen/37642_78139_B_7_4_spleen.tif",
+"data/images/spleen/38591_82662_B_8_4_spleen.tif",
+"data/images/spleen/38673_85546_B_7_4_spleen.tif",
+"data/images/spleen/38759_102684_B_9_4_spleen.tif",
+"data/images/spleen/38851_82757_B_8_4_spleen.tif",
+"data/images/spleen/38873_82287_B_9_4_spleen.tif",
+"data/images/spleen/38925_101358_B_8_4_spleen.tif",
+"data/images/spleen/39213_86416_B_8_4_spleen.tif",
+"data/images/spleen/40758_93173_B_8_4_spleen.tif",
+"data/images/spleen/41161_92983_B_7_4_spleen.tif",
+"data/images/spleen/41229_87399_B_9_4_spleen.tif",
+"data/images/spleen/41256_115874_B_9_4_spleen.tif",
+"data/images/spleen/41638_90094_B_8_4_spleen.tif",
+"data/images/spleen/41698_90341_B_7_4_spleen.tif",
+"data/images/spleen/41791_90110_B_9_4_spleen.tif",
+"data/images/spleen/42413_154560_B_8_4_spleen.tif",
+"data/images/spleen/42476_164294_B_7_4_spleen.tif",
+"data/images/spleen/42759_102927_B_7_4_spleen.tif",
+"data/images/spleen/42949_99343_B_7_4_spleen.tif",
+"data/images/spleen/43119_109411_B_7_4_spleen.tif",
+"data/images/spleen/44602_100523_B_7_4_spleen.tif",
+"data/images/spleen/45677_102407_B_7_4_spleen.tif",
+"data/images/spleen/45904_155044_B_8_4_spleen.tif",
+"data/images/spleen/45980_117704_B_7_4_spleen.tif",
+"data/images/spleen/46079_105987_B_9_4_spleen.tif",
+"data/images/spleen/46572_116130_B_7_4_spleen.tif",
+"data/images/spleen/47008_107741_B_7_4_spleen.tif",
+"data/images/spleen/48321_140334_B_9_4_spleen.tif",
+"data/images/spleen/48642_116380_B_9_4_spleen.tif",
+"data/images/spleen/48964_110172_B_8_4_spleen.tif",
+"data/images/spleen/50110_123308_B_8_4_spleen.tif",
+"data/images/spleen/50818_117125_B_7_4_spleen.tif",
+"data/images/spleen/51146_118091_B_8_4_spleen.tif",
+"data/images/spleen/52663_125022_B_7_4_spleen.tif",
+"data/images/spleen/53704_143933_B_7_4_spleen.tif",
+"data/images/spleen/55069_134870_B_8_4_spleen.tif",
+"data/images/spleen/55526_130432_B_7_4_spleen.tif",
+"data/images/spleen/56045_142492_B_7_4_spleen.tif",
+"data/images/spleen/56480_138409_B_8_4_spleen.tif",
+"data/images/spleen/59155_141445_B_9_4_spleen.tif",
+"data/images/spleen/62282_145119_B_7_4_spleen.tif",
+"data/images/spleen/62802_145107_B_7_4_spleen.tif",
+"data/images/spleen/63599_162457_B_8_4_spleen.tif",
+"data/images/spleen/63991_141397_B_8_4_spleen.tif",
+"data/images/spleen/64784_162489_B_8_4_spleen.tif",
+"data/images/spleen/64835_148489_B_8_4_spleen.tif",
+"data/images/spleen/65730_146885_B_7_4_spleen.tif",
+"data/images/spleen/67682_152786_B_7_4_spleen.tif",
+"data/images/spleen/69890_150438_B_8_4_spleen.tif",
+"data/images/spleen/69907_159725_B_7_4_spleen.tif"
+],
+"images": {
+"lung/35481_73096_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "2268",
+"antibody_id": "35481",
+"tmaslide_id": "20096372"
+},
+"lung/35856_71907_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2208",
+"antibody_id": "35856",
+"tmaslide_id": "20094887"
+},
+"lung/35981_161493_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "35981",
+"tmaslide_id": "20355084"
+},
+"lung/35982_94460_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "2268",
+"antibody_id": "35982",
+"tmaslide_id": "20153806"
+},
+"lung/36362_78830_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2101",
+"antibody_id": "36362",
+"tmaslide_id": "20113370"
+},
+"lung/38784_78301_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2101",
+"antibody_id": "38784",
+"tmaslide_id": "20115227"
+},
+"lung/39412_86481_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "39412",
+"tmaslide_id": "20130797"
+},
+"lung/39477_166877_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "39477",
+"tmaslide_id": "20393281"
+},
+"lung/39481_95644_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "2268",
+"antibody_id": "39481",
+"tmaslide_id": "20154062"
+},
+"lung/39757_88560_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "2268",
+"antibody_id": "39757",
+"tmaslide_id": "20136815"
+},
+"lung/39806_86532_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "39806",
+"tmaslide_id": "20130834"
+},
+"lung/39901_87742_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "2222",
+"antibody_id": "39901",
+"tmaslide_id": "20134272"
+},
+"lung/41179_88001_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "2222",
+"antibody_id": "41179",
+"tmaslide_id": "20134281"
+},
+"lung/41183_87969_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2101",
+"antibody_id": "41183",
+"tmaslide_id": "20134266"
+},
+"lung/41301_87843_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "2222",
+"antibody_id": "41301",
+"tmaslide_id": "20134294"
+},
+"lung/41382_87997_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2101",
+"antibody_id": "41382",
+"tmaslide_id": "20134280"
+},
+"lung/41507_88065_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "2268",
+"antibody_id": "41507",
+"tmaslide_id": "20136118"
+},
+"lung/41915_94198_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "2222",
+"antibody_id": "41915",
+"tmaslide_id": "20151216"
+},
+"lung/43780_103694_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "43780",
+"tmaslide_id": "20175844"
+},
+"lung/44000_159922_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "4797",
+"antibody_id": "44000",
+"tmaslide_id": "20355760"
+},
+"lung/44211_106255_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "44211",
+"tmaslide_id": "20182691"
+},
+"lung/44657_99514_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "2268",
+"antibody_id": "44657",
+"tmaslide_id": "20160434"
+},
+"lung/45367_114113_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "1678",
+"antibody_id": "45367",
+"tmaslide_id": "20209471"
+},
+"lung/45631_101172_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "45631",
+"tmaslide_id": "20167516"
+},
+"lung/45681_101950_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2101",
+"antibody_id": "45681",
+"tmaslide_id": "20170443"
+},
+"lung/46013_112322_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "1678",
+"antibody_id": "46013",
+"tmaslide_id": "20200549"
+},
+"lung/46880_105675_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "1678",
+"antibody_id": "46880",
+"tmaslide_id": "20181074"
+},
+"lung/48145_112672_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2101",
+"antibody_id": "48145",
+"tmaslide_id": "20202514"
+},
+"lung/50341_159215_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "4797",
+"antibody_id": "50341",
+"tmaslide_id": "20355553"
+},
+"lung/50398_164754_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "50398",
+"tmaslide_id": "20391580"
+},
+"lung/52530_164911_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "52530",
+"tmaslide_id": "20393312"
+},
+"lung/53788_126765_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "1678",
+"antibody_id": "53788",
+"tmaslide_id": "20247117"
+},
+"lung/54950_136422_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2208",
+"antibody_id": "54950",
+"tmaslide_id": "20275557"
+},
+"lung/56773_130565_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2208",
+"antibody_id": "56773",
+"tmaslide_id": "20261526"
+},
+"lung/59465_164073_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "4797",
+"antibody_id": "59465",
+"tmaslide_id": "20393252"
+},
+"lung/62279_162612_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "4797",
+"antibody_id": "62279",
+"tmaslide_id": "20388945"
+},
+"lung/64687_155311_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "64687",
+"tmaslide_id": "20326114"
+},
+"lung/68322_161892_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "1470",
+"antibody_id": "68322",
+"tmaslide_id": "20379181"
+},
+"lung/68695_162533_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "68695",
+"tmaslide_id": "20361528"
+},
+"lung/68768_153997_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "2208",
+"antibody_id": "68768",
+"tmaslide_id": "20326071"
+},
+"lung/70355_160950_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "70355",
+"tmaslide_id": "20356528"
+},
+"lung/70749_160749_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "70749",
+"tmaslide_id": "20356450"
+},
+"lung/70751_164738_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "70751",
+"tmaslide_id": "20393309"
+},
+"lung/74356_164394_A_2_4_lung": {
+"organ": "lung",
+"patient_id": "1678",
+"antibody_id": "74356",
+"tmaslide_id": "20391607"
+},
+"lung/75724_159199_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "4797",
+"antibody_id": "75724",
+"tmaslide_id": "20355559"
+},
+"lung/75729_159187_A_3_4_lung": {
+"organ": "lung",
+"patient_id": "4797",
+"antibody_id": "75729",
+"tmaslide_id": "20355552"
+},
+"lung/78157_162993_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "78157",
+"tmaslide_id": "20393065"
+},
+"lung/78183_163401_A_1_4_lung": {
+"organ": "lung",
+"patient_id": "4840",
+"antibody_id": "78183",
+"tmaslide_id": "20387455"
+},
+"prostate/34798_71428_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "34798",
+"tmaslide_id": "20094931"
+},
+"prostate/34859_79805_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "34859",
+"tmaslide_id": "20114061"
+},
+"prostate/34861_81665_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "34861",
+"tmaslide_id": "20121711"
+},
+"prostate/35403_69851_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "35403",
+"tmaslide_id": "20090251"
+},
+"prostate/35479_69847_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "35479",
+"tmaslide_id": "20090255"
+},
+"prostate/35662_74772_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "35662",
+"tmaslide_id": "20103532"
+},
+"prostate/35852_81604_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "35852",
+"tmaslide_id": "20121921"
+},
+"prostate/36176_79442_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "36176",
+"tmaslide_id": "20113574"
+},
+"prostate/36236_158657_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "36236",
+"tmaslide_id": "20336921"
+},
+"prostate/37208_90536_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "37208",
+"tmaslide_id": "20139356"
+},
+"prostate/37493_152563_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "37493",
+"tmaslide_id": "20320700"
+},
+"prostate/37649_74277_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "37649",
+"tmaslide_id": "20103506"
+},
+"prostate/37823_161140_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "37823",
+"tmaslide_id": "20354936"
+},
+"prostate/37855_79451_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "37855",
+"tmaslide_id": "20112950"
+},
+"prostate/38310_101015_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "38310",
+"tmaslide_id": "20169511"
+},
+"prostate/38483_84100_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "38483",
+"tmaslide_id": "20126012"
+},
+"prostate/38604_112575_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "38604",
+"tmaslide_id": "20187095"
+},
+"prostate/39255_84732_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "39255",
+"tmaslide_id": "20128775"
+},
+"prostate/39348_84204_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "39348",
+"tmaslide_id": "20126949"
+},
+"prostate/39375_83194_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "39375",
+"tmaslide_id": "20124602"
+},
+"prostate/39454_85661_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "39454",
+"tmaslide_id": "20130489"
+},
+"prostate/39516_82449_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "39516",
+"tmaslide_id": "20123132"
+},
+"prostate/39671_88814_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "39671",
+"tmaslide_id": "20138632"
+},
+"prostate/39867_123993_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "39867",
+"tmaslide_id": "20240411"
+},
+"prostate/40906_89276_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "40906",
+"tmaslide_id": "20136897"
+},
+"prostate/41524_88979_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "41524",
+"tmaslide_id": "20140621"
+},
+"prostate/41557_86878_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "41557",
+"tmaslide_id": "20135085"
+},
+"prostate/41567_98238_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "41567",
+"tmaslide_id": "20159562"
+},
+"prostate/41632_88302_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "41632",
+"tmaslide_id": "20136376"
+},
+"prostate/41777_91000_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "41777",
+"tmaslide_id": "20141419"
+},
+"prostate/41777_91000_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "41777",
+"tmaslide_id": "20141419"
+},
+"prostate/42373_92733_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "42373",
+"tmaslide_id": "20150819"
+},
+"prostate/42428_120041_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "42428",
+"tmaslide_id": "20227144"
+},
+"prostate/42843_94214_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "42843",
+"tmaslide_id": "20151950"
+},
+"prostate/42986_100686_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "42986",
+"tmaslide_id": "20166489"
+},
+"prostate/43245_107777_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "43245",
+"tmaslide_id": "20184842"
+},
+"prostate/43488_94436_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "43488",
+"tmaslide_id": "20151955"
+},
+"prostate/43643_96508_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "43643",
+"tmaslide_id": "20157691"
+},
+"prostate/43649_104257_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "43649",
+"tmaslide_id": "20169531"
+},
+"prostate/43975_97825_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "43975",
+"tmaslide_id": "20159566"
+},
+"prostate/44111_132856_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "44111",
+"tmaslide_id": "20252829"
+},
+"prostate/44297_101973_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "44297",
+"tmaslide_id": "20171192"
+},
+"prostate/44573_98312_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2472",
+"antibody_id": "44573",
+"tmaslide_id": "20162378"
+},
+"prostate/44669_94899_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "44669",
+"tmaslide_id": "20153826"
+},
+"prostate/44988_107869_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "44988",
+"tmaslide_id": "20184833"
+},
+"prostate/45797_104323_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "45797",
+"tmaslide_id": "20179314"
+},
+"prostate/46011_142863_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "46011",
+"tmaslide_id": "20314675"
+},
+"prostate/46583_108104_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "46583",
+"tmaslide_id": "20183764"
+},
+"prostate/46767_113863_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "46767",
+"tmaslide_id": "20204954"
+},
+"prostate/47028_105667_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "47028",
+"tmaslide_id": "20181076"
+},
+"prostate/47300_105425_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "47300",
+"tmaslide_id": "20181092"
+},
+"prostate/47377_111016_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "47377",
+"tmaslide_id": "20198243"
+},
+"prostate/47420_105909_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "47420",
+"tmaslide_id": "20181847"
+},
+"prostate/48530_111170_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3181",
+"antibody_id": "48530",
+"tmaslide_id": "20198220"
+},
+"prostate/49176_111166_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "49176",
+"tmaslide_id": "20198906"
+},
+"prostate/49217_117359_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "49217",
+"tmaslide_id": "20219530"
+},
+"prostate/49304_111061_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "49304",
+"tmaslide_id": "20198918"
+},
+"prostate/49512_117294_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "49512",
+"tmaslide_id": "20219508"
+},
+"prostate/49524_113072_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "49524",
+"tmaslide_id": "20204622"
+},
+"prostate/49587_111789_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "49587",
+"tmaslide_id": "20199378"
+},
+"prostate/49854_118716_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "2098",
+"antibody_id": "49854",
+"tmaslide_id": "20221318"
+},
+"prostate/50531_115587_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "50531",
+"tmaslide_id": "20211270"
+},
+"prostate/50825_114955_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "50825",
+"tmaslide_id": "20209656"
+},
+"prostate/50931_114895_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "50931",
+"tmaslide_id": "20209591"
+},
+"prostate/50933_118117_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "50933",
+"tmaslide_id": "20219527"
+},
+"prostate/50933_118117_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "50933",
+"tmaslide_id": "20219527"
+},
+"prostate/51245_115137_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "51245",
+"tmaslide_id": "20209910"
+},
+"prostate/51369_135314_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "51369",
+"tmaslide_id": "20269538"
+},
+"prostate/51617_118036_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "2932",
+"antibody_id": "51617",
+"tmaslide_id": "20219501"
+},
+"prostate/51638_121819_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "51638",
+"tmaslide_id": "20234184"
+},
+"prostate/52623_124988_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "52623",
+"tmaslide_id": "20242205"
+},
+"prostate/52702_148363_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "52702",
+"tmaslide_id": "20320694"
+},
+"prostate/53812_125997_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "53812",
+"tmaslide_id": "20247066"
+},
+"prostate/54112_123623_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "54112",
+"tmaslide_id": "20237355"
+},
+"prostate/55572_125524_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "55572",
+"tmaslide_id": "20246771"
+},
+"prostate/57469_157442_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "57469",
+"tmaslide_id": "20331662"
+},
+"prostate/58361_132658_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "58361",
+"tmaslide_id": "20258467"
+},
+"prostate/58376_157305_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "58376",
+"tmaslide_id": "20339189"
+},
+"prostate/59129_135819_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "59129",
+"tmaslide_id": "20271860"
+},
+"prostate/59147_132927_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "59147",
+"tmaslide_id": "20252864"
+},
+"prostate/59918_134778_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "59918",
+"tmaslide_id": "20269248"
+},
+"prostate/61659_147266_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "61659",
+"tmaslide_id": "20318016"
+},
+"prostate/62118_159612_A_2_5_prostate": {
+"organ": "prostate",
+"patient_id": "3497",
+"antibody_id": "62118",
+"tmaslide_id": "20345271"
+},
+"prostate/62347_139035_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "62347",
+"tmaslide_id": "20284776"
+},
+"prostate/64293_160987_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "64293",
+"tmaslide_id": "20349285"
+},
+"prostate/65235_147988_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "65235",
+"tmaslide_id": "20319848"
+},
+"prostate/66957_153913_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "66957",
+"tmaslide_id": "20333183"
+},
+"prostate/67203_153295_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "67203",
+"tmaslide_id": "20349855"
+},
+"prostate/68217_153357_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "68217",
+"tmaslide_id": "20349866"
+},
+"prostate/68248_153539_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "68248",
+"tmaslide_id": "20323965"
+},
+"prostate/68252_153376_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "3316",
+"antibody_id": "68252",
+"tmaslide_id": "20323978"
+},
+"prostate/69146_154051_A_3_5_prostate": {
+"organ": "prostate",
+"patient_id": "1798",
+"antibody_id": "69146",
+"tmaslide_id": "20299194"
+},
+"prostate/71285_160734_A_1_5_prostate": {
+"organ": "prostate",
+"patient_id": "1984",
+"antibody_id": "71285",
+"tmaslide_id": "20349302"
+},
+"spleen/34780_79927_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "34780",
+"tmaslide_id": "20117068"
+},
+"spleen/34802_68853_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1714",
+"antibody_id": "34802",
+"tmaslide_id": "20089841"
+},
+"spleen/34968_68670_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1714",
+"antibody_id": "34968",
+"tmaslide_id": "20090218"
+},
+"spleen/37642_78139_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1714",
+"antibody_id": "37642",
+"tmaslide_id": "20110790"
+},
+"spleen/38591_82662_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "38591",
+"tmaslide_id": "20123630"
+},
+"spleen/38673_85546_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "38673",
+"tmaslide_id": "20129541"
+},
+"spleen/38759_102684_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "38759",
+"tmaslide_id": "20172364"
+},
+"spleen/38851_82757_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "38851",
+"tmaslide_id": "20121772"
+},
+"spleen/38873_82287_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "38873",
+"tmaslide_id": "20123941"
+},
+"spleen/38925_101358_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "38925",
+"tmaslide_id": "20167432"
+},
+"spleen/39213_86416_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "39213",
+"tmaslide_id": "20132369"
+},
+"spleen/40758_93173_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "40758",
+"tmaslide_id": "20151012"
+},
+"spleen/41161_92983_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "41161",
+"tmaslide_id": "20150826"
+},
+"spleen/41229_87399_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "41229",
+"tmaslide_id": "20135407"
+},
+"spleen/41256_115874_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "41256",
+"tmaslide_id": "20189317"
+},
+"spleen/41638_90094_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "41638",
+"tmaslide_id": "20141304"
+},
+"spleen/41698_90341_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "41698",
+"tmaslide_id": "20142142"
+},
+"spleen/41791_90110_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "41791",
+"tmaslide_id": "20141309"
+},
+"spleen/42413_154560_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "42413",
+"tmaslide_id": "20300002"
+},
+"spleen/42476_164294_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "42476",
+"tmaslide_id": "20389572"
+},
+"spleen/42759_102927_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1714",
+"antibody_id": "42759",
+"tmaslide_id": "20172371"
+},
+"spleen/42949_99343_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "42949",
+"tmaslide_id": "20160977"
+},
+"spleen/43119_109411_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "43119",
+"tmaslide_id": "20193915"
+},
+"spleen/44602_100523_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "44602",
+"tmaslide_id": "20167416"
+},
+"spleen/45677_102407_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1714",
+"antibody_id": "45677",
+"tmaslide_id": "20172383"
+},
+"spleen/45904_155044_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "45904",
+"tmaslide_id": "20331604"
+},
+"spleen/45980_117704_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "96",
+"antibody_id": "45980",
+"tmaslide_id": "20212601"
+},
+"spleen/46079_105987_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "46079",
+"tmaslide_id": "20181854"
+},
+"spleen/46572_116130_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "96",
+"antibody_id": "46572",
+"tmaslide_id": "20212640"
+},
+"spleen/47008_107741_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "1787",
+"antibody_id": "47008",
+"tmaslide_id": "20184823"
+},
+"spleen/48321_140334_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "48321",
+"tmaslide_id": "20285117"
+},
+"spleen/48642_116380_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "48642",
+"tmaslide_id": "20216681"
+},
+"spleen/48964_110172_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1511",
+"antibody_id": "48964",
+"tmaslide_id": "20193208"
+},
+"spleen/50110_123308_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "941",
+"antibody_id": "50110",
+"tmaslide_id": "20234295"
+},
+"spleen/50818_117125_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "96",
+"antibody_id": "50818",
+"tmaslide_id": "20216731"
+},
+"spleen/51146_118091_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "941",
+"antibody_id": "51146",
+"tmaslide_id": "20220672"
+},
+"spleen/52663_125022_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "96",
+"antibody_id": "52663",
+"tmaslide_id": "20243537"
+},
+"spleen/53704_143933_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "53704",
+"tmaslide_id": "20307157"
+},
+"spleen/55069_134870_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "55069",
+"tmaslide_id": "20267224"
+},
+"spleen/55526_130432_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "55526",
+"tmaslide_id": "20261487"
+},
+"spleen/56045_142492_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "56045",
+"tmaslide_id": "20303730"
+},
+"spleen/56480_138409_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "56480",
+"tmaslide_id": "20284735"
+},
+"spleen/59155_141445_B_9_4_spleen": {
+"organ": "spleen",
+"patient_id": "2162",
+"antibody_id": "59155",
+"tmaslide_id": "20284635"
+},
+"spleen/62282_145119_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "62282",
+"tmaslide_id": "20309355"
+},
+"spleen/62802_145107_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "62802",
+"tmaslide_id": "20311041"
+},
+"spleen/63599_162457_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "63599",
+"tmaslide_id": "20361518"
+},
+"spleen/63991_141397_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "63991",
+"tmaslide_id": "20300007"
+},
+"spleen/64784_162489_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "64784",
+"tmaslide_id": "20361543"
+},
+"spleen/64835_148489_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "64835",
+"tmaslide_id": "20320690"
+},
+"spleen/65730_146885_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "65730",
+"tmaslide_id": "20311101"
+},
+"spleen/67682_152786_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "67682",
+"tmaslide_id": "20326109"
+},
+"spleen/69890_150438_B_8_4_spleen": {
+"organ": "spleen",
+"patient_id": "1632",
+"antibody_id": "69890",
+"tmaslide_id": "20342704"
+},
+"spleen/69907_159725_B_7_4_spleen": {
+"organ": "spleen",
+"patient_id": "2791",
+"antibody_id": "69907",
+"tmaslide_id": "20339833"
+}
+},
+"excluded_training": {
+"kidney": [
+"34780_79927_A_8_5_kidney",
+"34780_79927_A_9_5_kidney",
+"35671_74699_A_8_5_kidney",
+"35696_124478_A_9_5_kidney",
+"35797_75610_A_8_5_kidney",
+"35938_77229_A_7_5_kidney",
+"35941_79509_A_9_5_kidney",
+"35999_71854_A_7_5_kidney",
+"36166_77504_A_9_5_kidney",
+"36262_74534_A_8_5_kidney",
+"36315_80549_A_7_5_kidney",
+"36325_73367_A_8_5_kidney",
+"36370_76786_A_7_5_kidney",
+"36414_76912_A_9_5_kidney",
+"36525_79274_A_8_5_kidney",
+"36736_124947_A_9_5_kidney",
+"36816_76605_A_9_5_kidney",
+"36890_77656_A_9_5_kidney",
+"36947_82934_A_8_5_kidney",
+"36985_76861_A_9_5_kidney",
+"37330_73560_A_8_5_kidney",
+"37377_83024_A_7_5_kidney",
+"37459_77928_A_9_5_kidney",
+"37497_74170_A_7_5_kidney",
+"37533_73616_A_8_5_kidney",
+"37914_77828_A_7_5_kidney",
+"37988_74968_A_9_5_kidney",
+"38498_81651_A_7_5_kidney",
+"38877_81110_A_7_5_kidney",
+"38907_84055_A_7_5_kidney",
+"39166_83439_A_9_5_kidney",
+"39559_82979_A_8_5_kidney",
+"39892_86708_A_9_5_kidney",
+"40850_88383_A_7_5_kidney",
+"41216_88604_A_7_5_kidney",
+"41401_100305_A_8_5_kidney",
+"41420_91575_A_9_5_kidney",
+"41564_160015_A_9_5_kidney",
+"41642_88213_A_7_5_kidney",
+"41826_93039_A_7_5_kidney",
+"42128_120967_A_9_5_kidney",
+"42199_91531_A_7_5_kidney",
+"43270_101867_A_9_5_kidney",
+"43537_107119_A_7_5_kidney",
+"43709_97584_A_7_5_kidney",
+"44087_114637_A_7_5_kidney",
+"44289_104479_A_7_5_kidney",
+"44428_98682_A_7_5_kidney",
+"44564_99172_A_9_5_kidney",
+"44668_94884_A_7_5_kidney",
+"44668_94884_A_9_5_kidney",
+"44669_94899_A_7_5_kidney",
+"44769_103022_A_7_5_kidney",
+"45015_118657_A_7_5_kidney",
+"45057_99501_A_9_5_kidney",
+"45160_99047_A_7_5_kidney",
+"45577_101774_A_9_5_kidney",
+"45681_101950_A_7_5_kidney",
+"45902_104617_A_7_5_kidney",
+"46403_107840_A_9_5_kidney",
+"47301_115898_A_7_5_kidney",
+"47720_118410_A_8_5_kidney",
+"48123_116109_A_7_5_kidney",
+"48177_109920_A_9_5_kidney",
+"48197_120913_A_9_5_kidney",
+"48674_110605_A_8_5_kidney",
+"48981_121052_A_9_5_kidney",
+"49314_112479_A_7_5_kidney",
+"49558_113972_A_7_5_kidney",
+"49830_118215_A_8_5_kidney",
+"50817_118074_A_8_5_kidney",
+"50888_115749_A_7_5_kidney",
+"51012_118065_A_8_5_kidney",
+"51123_118600_A_8_5_kidney",
+"51345_117779_A_8_5_kidney",
+"51783_120541_A_9_5_kidney",
+"51865_119729_A_9_5_kidney",
+"52019_119795_A_8_5_kidney",
+"52209_121910_A_9_5_kidney",
+"52272_120106_A_9_5_kidney",
+"52284_120401_A_9_5_kidney",
+"52991_119723_A_9_5_kidney",
+"53245_120116_A_8_5_kidney",
+"53903_123092_A_9_5_kidney",
+"54401_123069_A_9_5_kidney",
+"61526_147227_A_9_5_kidney",
+"63182_142050_A_9_5_kidney",
+"64001_154953_A_8_5_kidney",
+"64219_154500_A_9_5_kidney",
+"64454_153783_A_9_5_kidney",
+"65327_154791_A_8_5_kidney",
+"66478_148787_A_8_5_kidney",
+"66715_154628_A_9_5_kidney",
+"68253_152489_A_8_5_kidney",
+"71711_155943_A_9_5_kidney",
+"73546_154496_A_9_5_kidney",
+"75125_163802_A_9_5_kidney",
+"75728_159183_A_9_5_kidney",
+"76764_165426_A_9_5_kidney"
+],
+"largeintestine": [
+"35275_160325_A_8_3_largeintestine",
+"36407_76610_A_8_3_largeintestine",
+"38013_80093_A_8_3_largeintestine",
+"38034_80453_A_8_3_largeintestine",
+"38723_81035_A_8_3_largeintestine",
+"39255_84732_A_8_3_largeintestine",
+"39349_84104_A_8_3_largeintestine",
+"39473_118918_A_8_3_largeintestine",
+"41089_87420_A_8_3_largeintestine",
+"42268_116797_A_8_3_largeintestine",
+"42844_98171_A_8_3_largeintestine",
+"43141_140599_A_8_3_largeintestine",
+"43499_166208_A_8_3_largeintestine",
+"44005_102882_A_8_3_largeintestine",
+"44502_144146_A_8_3_largeintestine",
+"45244_103480_A_8_3_largeintestine",
+"45951_103533_A_8_3_largeintestine",
+"46007_163049_A_8_3_largeintestine",
+"46057_118076_A_8_3_largeintestine",
+"46992_117883_A_8_3_largeintestine",
+"47333_105872_A_9_3_largeintestine",
+"48368_117291_A_9_3_largeintestine",
+"48992_118293_A_8_3_largeintestine",
+"49979_115386_A_8_3_largeintestine",
+"50173_114448_A_9_3_largeintestine",
+"50977_121025_A_9_3_largeintestine",
+"51564_117501_A_8_3_largeintestine",
+"51653_132579_A_8_3_largeintestine",
+"52398_123232_A_9_3_largeintestine",
+"55846_137737_A_9_3_largeintestine",
+"55969_127605_A_8_3_largeintestine",
+"56230_133242_A_9_3_largeintestine",
+"56768_152680_A_8_3_largeintestine",
+"57585_163806_A_8_3_largeintestine",
+"57980_145448_A_9_3_largeintestine",
+"60227_134089_A_8_3_largeintestine",
+"61503_143161_A_9_3_largeintestine",
+"63633_149713_A_9_3_largeintestine",
+"64095_156888_A_8_3_largeintestine",
+"64872_149526_A_8_3_largeintestine",
+"64946_144077_A_8_3_largeintestine",
+"65958_157557_A_8_3_largeintestine",
+"67685_155267_A_9_3_largeintestine",
+"68206_152278_A_8_3_largeintestine",
+"68212_152835_A_8_3_largeintestine",
+"68239_150613_A_7_3_largeintestine",
+"68244_152760_A_8_3_largeintestine",
+"69409_153288_A_7_3_largeintestine",
+"69409_153288_A_8_3_largeintestine",
+"69439_153322_A_7_3_largeintestine",
+"69688_153740_A_8_3_largeintestine",
+"69907_159725_A_9_3_largeintestine",
+"71287_154618_A_9_3_largeintestine",
+"72536_164996_A_8_3_largeintestine",
+"72629_158408_A_8_3_largeintestine",
+"73705_161912_A_8_3_largeintestine",
+"77757_165553_A_8_3_largeintestine",
+"77979_165557_A_8_3_largeintestine"
+]
+},
+"excluded_without_outline": {
+"lung": [
+"38829_81799_A_2_4_lung"
+]
+},
+"counts": {
+"pairs_in_archive": {
+"kidney": 197,
+"largeintestine": 119,
+"lung": 178,
+"prostate": 209,
+"spleen": 178
+},
+"metadata_rows": {
+"hubmap": {
+"kidney": 79,
+"largeintestine": 43,
+"lung": 115,
+"prostate": 98,
+"spleen": 113
+},
+"private": {
+"kidney": 19,
+"largeintestine": 18,
+"lung": 14,
+"prostate": 18,
+"spleen": 12
+},
+"public": {
+"kidney": 99,
+"largeintestine": 58,
+"lung": 49,
+"prostate": 93,
+"spleen": 53
+}
+},
+"kept_images": {
+"lung": 48,
+"prostate": 93,
+"spleen": 53
+},
+"kept_donors": {
+"lung": 8,
+"prostate": 8,
+"spleen": 8,
+"distinct": 24
+},
+"kept_members": 388,
+"pairs_without_metadata": []
+},
+"paper_check": {
+"kidney": {
+"donors_m_f": [
+5,
+3
+],
+"paper_donors_m_f": [
+5,
+3
+],
+"ages": [
+28.0,
+73.0
+],
+"paper_ages": [
+28,
+73
+],
+"private": 19,
+"paper_private": 19,
+"hubmap": 79,
+"paper_hubmap": 79,
+"matches_paper": true
+},
+"largeintestine": {
+"donors_m_f": [
+3,
+4
+],
+"paper_donors_m_f": [
+3,
+4
+],
+"ages": [
+47.0,
+84.0
+],
+"paper_ages": [
+47,
+84
+],
+"private": 18,
+"paper_private": 18,
+"hubmap": 43,
+"paper_hubmap": 43,
+"matches_paper": true
+},
+"lung": {
+"donors_m_f": [
+4,
+4
+],
+"paper_donors_m_f": [
+4,
+4
+],
+"ages": [
+21.0,
+78.0
+],
+"paper_ages": [
+21,
+78
+],
+"private": 14,
+"paper_private": 14,
+"hubmap": 115,
+"paper_hubmap": 115,
+"matches_paper": true
+},
+"prostate": {
+"donors_m_f": [
+8,
+0
+],
+"paper_donors_m_f": [
+8,
+0
+],
+"ages": [
+37.0,
+76.0
+],
+"paper_ages": [
+37,
+76
+],
+"private": 18,
+"paper_private": 18,
+"hubmap": 98,
+"paper_hubmap": 98,
+"matches_paper": true
+},
+"spleen": {
+"donors_m_f": [
+4,
+4
+],
+"paper_donors_m_f": [
+4,
+4
+],
+"ages": [
+21.0,
+82.0
+],
+"paper_ages": [
+21,
+82
+],
+"private": 12,
+"paper_private": 12,
+"hubmap": 113,
+"paper_hubmap": 113,
+"matches_paper": true
+}
+}
+}
