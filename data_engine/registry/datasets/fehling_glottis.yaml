@@ -12,6 +12,11 @@
 # data due to some corrupted files'). The Zenodo API JSON of version 1.1 was not cached before the block, so its file list,
 # size and md5 are not known from a primary source (OpenAIRE has no record of the DOI, checked 2026-11-28). No archive byte was
 # read at registration.
+# Updated 2026-11-30 after placement and the member review (workflow label build:ent_busi): the release's own README states
+# CC BY-NC-SA 4.0 where the record says CC BY 4.0, so the licence fields now take the stricter terms (tier B; the ledger row
+# was regenerated with the new terms hash and is PENDING a person's stamp, 2026-12-01); the training frames were
+# hash-compared with the BAGLS training frames (no shared recording; re-checked over all 55,750 BAGLS training frames on
+# 2026-12-01); the custom adapter data_engine/adapters/custom/fehling_glottis.py was written from the real layout.
 id: fehling_glottis
 name: "Fehling et al. 2020: glottis and left / right vocal fold segmentation in laryngeal high-speed videoendoscopy (LMU Munich, Saarland)"
 version: "Zenodo record 7395763, version 1.1 (doi:10.5281/zenodo.7395763; concept doi:10.5281/zenodo.3603184; DataCite issued
@@ -43,35 +48,47 @@ source:
         performance'); only the training recordings' frames and reference masks are ever extracted (fetch_config
         fehling_glottis.extract). Member names unverified at registration."
 license:
-  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the Zenodo record of version 1.1 (DataCite
-    rights) and of version 1.0 (Zenodo record JSON); attribution required, no other condition"
-  url: https://creativecommons.org/licenses/by/4.0/
-  evidence: "https://api.datacite.org/dois/10.5281/zenodo.7395763 (read 2026-11-30; same as the copy cached 2026-11-28) -
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), the licence the authors
+    state in the release itself (version_1-1.zip: README.txt and dataset/README_dataset.txt, section 'License'), stricter than
+    the CC BY 4.0 of the Zenodo record (DataCite rights of version 1.1; Zenodo record JSON of version 1.0). The entry is used
+    under the stricter of the two: attribution, non-commercial use only, adapted material under the same licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "Release README, read in place at the member review 2026-11-30 (version_1-1.zip members version_1-1/README.txt and
+    version_1-1/dataset/README_dataset.txt, both with the changelog line '2022-Dec-04 updated image data due to some corrupted
+    files', i.e. version 1.1): section 'License' of both files - 'This work is licensed under a Creative Commons
+    Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) License.' Record metadata:
+    https://api.datacite.org/dois/10.5281/zenodo.7395763 (read 2026-11-30; same as the copy cached 2026-11-28) -
     rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier 'cc-by-4.0', rightsUri
     https://creativecommons.org/licenses/by/4.0/legalcode) and 'Open Access'; version '1.1'; relatedIdentifiers IsVersionOf
     10.5281/zenodo.3603184 and IsCitedBy 10.1371/journal.pone.0227791; descriptions 'Here, we provide the used dataset, the code
     along with the best performing Neural Network, and scripts to evaluate the segmentation performance.' and 'version 1.1:
     updated image data due to some corrupted files'. Zenodo record API https://zenodo.org/api/records/3603185 (version 1.0, JSON
-    cached 2026-11-27) - metadata.license.id 'cc-by-4.0', access_right 'open', the same five creators. Re-read 2026-11-30: CC BY
-    4.0, nothing in the records or the paper restricts training use. Paper (PMC7010264) Introduction: 'The here used dataset,
+    cached 2026-11-27) - metadata.license.id 'cc-by-4.0', access_right 'open', the same five creators. Re-read 2026-11-30: the
+    record says CC BY 4.0 and the release's own README CC BY-NC-SA 4.0; both are in the allowed set and nothing in the records,
+    the README or the paper restricts training use, so the entry takes the stricter NC-SA terms (tier B; first registered as
+    CC BY 4.0, tier A, from the record alone, before the archive was readable). Paper (PMC7010264) Introduction: 'The here used dataset,
     including the ground truth and segmentation results, will be provided freely for all scientific groups to allow
     quantitative comparison of different types of segmentation approaches.'; Materials and methods: clinical data of LMU Munich
     and Saarland University Hospital, 'Ethical approval was obtained from the local ethics committees ... and the participants
     gave written consent prior to participation.'"
-  tier: A
+  tier: B
   redistribution_ok: true
   derivatives_ok: true
-  commercial_ok: true
+  commercial_ok: false
   attribution: "Fehling MK, Grosch F, Schuster ME, Schick B, Lohscheller J. Fully automatic segmentation of glottis and vocal
     folds in endoscopic laryngeal high-speed videos using a deep Convolutional LSTM Network. PLoS ONE 15(2):e0227791 (2020),
-    doi:10.1371/journal.pone.0227791; data: Zenodo, version 1.1, doi:10.5281/zenodo.7395763 (CC BY 4.0)"
+    doi:10.1371/journal.pone.0227791; data: Zenodo, version 1.1, doi:10.5281/zenodo.7395763 (record: CC BY 4.0; release
+    README: CC BY-NC-SA 4.0, the terms used)"
   generator: null                    # reference masks: supervised region growing for the glottis, visually checked and corrected, vocal folds drawn fully by hand (PMC7010264 Ground truth segmentations); the network outputs in the release are never used
-  needs_human: "Advisory, not a block (tier A, CC BY 4.0). (1) Version: 1.1 only (record 7395763); version 1.0 (3603185) has
-    corrupted images and is never used. (2) Route: a manual drop (zenodo.org answers this server with HTTP 403); no size or md5
-    from a primary source, so --local records the sha256 unchecked. (3) Official split: 100 training, 15 validation and 15 test
-    recordings (paper); only the training recordings are extracted. (4) BAGLS overlap: LMU Munich contributes to both this set
-    and BAGLS (bagls_glottis); the training frames are hash-compared with the BAGLS training frames before the build, and a
-    shared recording is dropped from this entry (adapter_args)."
+  needs_human: "Advisory, not a block (tier B, CC BY-NC-SA 4.0). (0) Licence: the Zenodo record says CC BY 4.0, the release's
+    own README CC BY-NC-SA 4.0; the entry takes the stricter terms, the licence of the released models (docs/compliance.md
+    section 5); Tier-A-only uses (external APIs) are not allowed. (1) Version: 1.1 only (record 7395763); version 1.0 (3603185)
+    has corrupted images and is never used. (2) Route: a manual drop (zenodo.org answers this server with HTTP 403); no size or
+    md5 from a primary source, so --local records the sha256 unchecked. (3) Official split: 100 training, 15 validation and 15
+    test recordings (paper, INFO_subjects.xlsx); only the training recordings are extracted. (4) BAGLS overlap: LMU Munich
+    contributes to both this set and BAGLS (bagls_glottis); the training frames were hash-compared with the BAGLS training
+    frames before the build (2026-11-30: no shared recording, nothing dropped; adapter_args.bagls_overlap). The validation and
+    test recordings are never extracted, so whether one of them is a BAGLS training video is unchecked."
   permission: null
 split:
   official:
@@ -92,7 +109,9 @@ split:
     the training frames are hash-compared with all 55,750 BAGLS training frames before the build and any shared recording is
     dropped here (counts in adapter_args). Whether a validation or test recording of this set is a BAGLS training video cannot
     be checked without reading those frames, which are never extracted (an open question for docs/compliance.md section 4,
-    not decided here). Organizer scope (2026-10-19): official training split only."
+    not decided here). The reverse is unchecked too: whether a training recording of this set is one of the 70 BAGLS TEST
+    videos (BAGLS test.zip is never fetched; the 0 matches against all 570 BAGLS training videos, 69 of them from this camera,
+    make it unlikely but do not rule it out). Organizer scope (2026-10-19): official training split only."
 tasks:
   - type: grounded_mask
     label_source: "the reference segmentation of each training frame (paper: four classes glottis, left vocal fold, right vocal
@@ -144,12 +163,51 @@ metadata:
     from Richard Wolf GmbH (Knittlingen, Germany) that captures HSVs at a spatial resolution of 256 x 256 px with a frame rate
     of 4, 000 fps'; 'All subjects were examined during sustained phonation of the vowel /ae/'); arXiv 2606.06696v2 Fig. 9 and
     Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
-adapter: custom                      # data_engine/adapters/custom/fehling_glottis.py (module name = download_group), written after the member review
+adapter: custom                      # data_engine/adapters/custom/fehling_glottis.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-11-30; adapter written after the member review of version_1-1.zip and the BAGLS hash comparison"
-  holdout_frac: 0.08
+  status: "BUILT 2026-11-30 (data_engine/adapters/custom/fehling_glottis.py; layout verified on version_1-1.zip: 29,030
+    members, 20,000 extracted = the 10,000 training frame / mask pairs of 100 sequences); per split in verified_counts"
+  verified_counts: {records: {train: 900, holdout: 100}, groups: {train: 90, holdout: 10}, glottis: {train: 798, holdout: 76}, "left vocal fold": {train: 900, holdout: 100}, "right vocal fold": {train: 900, holdout: 100}, boxes: 2981}   # adapters.check / compact --verify 2026-11-30: 100 sequences x 10 frames; frames skipped: 432 glottis slivers under min_area, 8,568 not sampled; 1,097 of 10,000 frames have a closed glottis
+  root: "version_1-1/dataset/train"  # <raw>/fehling_glottis/version_1-1/dataset/train/, written by data_engine.download --local after the member review
+  expected_frames: 10000             # <n>_rgb.png and <n>_mask.png for n = 00001..10000 (any other file raises)
+  frames_per_sequence: 100           # INFO_subjects.xlsx: train sequence k = frames 100k+1..100k+100, one subject each
+  size: [256, 256]                   # every frame and mask (README: 256 x 256 px; checked on all 10,000)
+  mask_values: {"1": "glottis", "2": "right vocal fold", "3": "left vocal fold"}   # dataset/README_dataset.txt; 0 = background; any other value raises
+  glottis_value: 1
+  min_area: 16                       # px per 8-connected component for boxes; both vocal folds need one (smallest 248 px), the glottis one or none
+  max_per_sequence: 10               # usable frames kept per sequence at evenly spaced ranks of (glottal area, frame number): 100 x 10 = 1,000 records instead of 10,000 near-repeats
+  never_open: ["version_1-1/dataset/test", "version_1-1/dataset/val", "version_1-1/U-LSTM_5_CE", "version_1-1/code",
+               "version_1-1/matlab"]   # never written (fetch_config fehling_glottis.extract); the adapter raises if any is below <raw> or <raw>/_downloads
+  group_from: "the sequence of the frame number (INFO_subjects.xlsx ID_from / ID_to: 100 sequences of 100 frames, one subject
+    each); group 'seq<001-100>'"
+  bagls_overlap: "Checked 2026-11-30 before the build (session scratchpad build_ent_busi/fehling_vs_bagls.py): every 10th frame
+    of each training sequence (1,000 frames, each in all 8 rotations / flips) against all 7,100 BAGLS training frames of
+    256 x 256 px (73 videos; the 69 'HERS 5562 Endocam Wolf' videos, Fehling's camera, among them), 1023-bit long DCT hash and
+    32 x 32 grey thumbnail. Closest pair per sequence: hash distance 0.332 at best (5% quantile 0.358, median 0.407), while
+    the frames of one BAGLS Wolf video lie 0.027-0.123 from their nearest neighbour (median 0.062); the closest pairs viewed
+    are different larynges (Fehling's frames are colour, 66 of the 69 Wolf videos grey). No shared recording: 0 sequences
+    dropped or regrouped. No two Fehling training sequences come within 0.3 of each other either."
+  holdout_frac: 0.08                 # standard hash slice of whole sequences (100 subjects); the cross-sequence check above found no near-duplicate across the split
 size_gb: 0.891
-notes: "13,000 frames of 130 laryngeal high-speed videoendoscopy recordings (56 healthy subjects; 74 pathologic: 22 polyps, 15
+notes: "AWAITING THE LEDGER STAMP (2026-12-01): the ledger row is pending; a person approves it with
+  tools/stamp_ledger_rows.py, and until then compact and build_shards skip this entry. Its licence changed after the batch-5
+  checklist approval (the checklist listed CC BY 4.0, tier A; the release README states CC BY-NC-SA 4.0, now tier B), so the
+  approver decides on the new terms. On 2026-11-30 an earlier session placed, extracted and cached it under an agent stamp
+  that the permission check had refused (written into the uncommitted working tree; reverted 2026-12-01, never committed).
+  That cache (compact/fehling_glottis) holds 1,000 records of the 100 training sequences (train 900 / holdout 100, whole
+  sequences: 90 / 10), all with both vocal folds, 874 with an open glottis; it was verified on 2026-11-30 and is current for
+  this code and config (adapter_args.verified_counts), so after the stamp `compact --verify fehling_glottis` confirms it.
+  version_1-1.zip was placed from the user's HF repo jvv7/mmbu-user @ ec892f9f (891,435,715 bytes, sha256 12900534...; no md5
+  of version 1.1 was cached, so the sha256 is recorded, not checked), only the training frames and masks were extracted after
+  the member review (fetch_config fehling_glottis.extract), and the zip was deleted from _downloads after compact --verify
+  (raw/fehling_glottis/download_log.jsonl). BAGLS overlap: 0 shared recordings, 0 sequences dropped or regrouped
+  (adapter_args.bagls_overlap). Re-checked 2026-12-01 against ALL 55,750 BAGLS training frames (every camera and size), all
+  10,000 training frames here in all 8 rotations / flips, 1023-bit long DCT hash (data_engine.decontam.hashing): closest pair
+  0.305 normalized Hamming distance (per-sequence closest: 5% quantile 0.330, median 0.383), while frames of one recording lie
+  within 0.160 of each other here and within 0.239 in the 69 BAGLS Wolf HRES 5562 videos, and different recordings from 0.301
+  (here) and 0.327 (BAGLS Wolf); the closest pairs, viewed, are different larynges. All 10,000 frames here are colour; 66 of
+  the 69 BAGLS Wolf videos are grey. Holdout: the closest pair of two different sequences here is 0.301 apart, so no near
+  copy straddles the sequence holdout. Licence: the release README's CC BY-NC-SA 4.0 is used (license.terms). 13,000 frames of 130 laryngeal high-speed videoendoscopy recordings (56 healthy subjects; 74 pathologic: 22 polyps, 15
   carcinomas, 17 muscle tension dysphonia, 20 paresis) from LMU Munich and Saarland University Hospital, 100 consecutive frames
   per recording, each with a four-class reference mask (glottis, left vocal fold, right vocal fold, background). Adds left and
   right vocal fold masks, a label space no registered entry has, next to the glottis (bagls_glottis), in otolaryngology, a domain

@@ -2,10 +2,12 @@
 bagls_vf and nbi_inframes_ibsu. Registry, ledger and fetch_config only; no data file is read.
 
 The four ledger rows are generated from the YAMLs (terms hash over the licence fields and source.download) and wait for a
-person's approval: the build:ent_busi session could not stamp them. A row may be stamped later; the tests accept 'pending'
-or a complete approval. The member-review guards were written before any member name was seen and are checked here on the
-names the Zenodo descriptions and papers give (FOLD folders and class folders, the BAGLS-VF image / mask folders) and on
-names that must never be written (test and validation material, the BAGLS-VF test zip, Fehling's network weights and code)."""
+person's stamp (tools/stamp_ledger_rows.py; agents never stamp). fehling_glottis was re-registered on 2026-11-30 with the
+stricter licence of its release README (CC BY-NC-SA 4.0, tier B; the Zenodo record says CC BY 4.0), which changed its
+terms hash. The tests accept 'pending' or a complete approval. The member-review guards were written
+before any member name was seen and are checked here on the names the Zenodo descriptions and papers give (FOLD folders and
+class folders, the BAGLS-VF image / mask folders) and on names that must never be written (test and validation material,
+the BAGLS-VF test zip, Fehling's network weights and code); the member review itself (2026-11-30) set manual_reviewed."""
 from functools import lru_cache
 
 import pytest
@@ -16,7 +18,7 @@ from data_engine.fetchers import load_config
 from data_engine.registry.ledger import DATASETS, load_entries, load_ledger, terms_hash
 from data_engine.registry.validate import validate_entry
 
-NEW = {"moccia_nbi": "B", "fehling_glottis": "A", "bagls_vf": "B", "nbi_inframes_ibsu": "B"}
+NEW = {"moccia_nbi": "B", "fehling_glottis": "B", "bagls_vf": "B", "nbi_inframes_ibsu": "B"}
 FILES = {
     "moccia_nbi": [("laryngeal dataset.tar", 8809472, "aae9d2ed69a37138268d31763b723d70")],
     "fehling_glottis": [("version_1-1.zip", None, None)],
@@ -83,9 +85,9 @@ def test_server_never_fetches_them(ds_id, tmp_path):
 
 
 @pytest.mark.parametrize("group", sorted(NEW))
-def test_fetch_groups_are_list_first(group):
+def test_fetch_groups_are_list_first_and_reviewed(group):
     xcfg = _state()[2][group]["extract"]
-    assert xcfg["manual_reviewed"] is False
+    assert xcfg["manual_reviewed"] is True                               # set by the member review of 2026-11-30
     for n in OS_METADATA + ["test/x.png", "Test/x.png", "x/test/y.png", "val/x.png", "x/Validation/y.png"]:
         assert _excluded(n, xcfg["exclude"]), f"{group}: {n!r} would be written"
 

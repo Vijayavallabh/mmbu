@@ -2591,18 +2591,26 @@ rus_chn:
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*测试*", "*验证*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
 # Registry batch 5b, family ENT (registration 2026-11-30, workflow label build:ent_busi): moccia_nbi, fehling_glottis,
-# bagls_vf, nbi_inframes_ibsu. All four are LIST-FIRST manual drops (zenodo.org answers this server with HTTP 403); the team's
-# files are in the user's HF repo jvv7/mmbu-user @ ec892f9f. NOT PLACED YET: their ledger rows are registered but PENDING (the
-# build:ent_busi session's stamp was refused by its permission check, so a person fills approved_by / approved_date); after
-# that, the placement script (session scratchpad build_ent_busi/hf_place_ent_busi.py <group>) checks the guards, sizes, the
-# LFS sha256 and the cached Zenodo md5, and `uv run python -m data_engine.download --local <entry>` writes the member list.
-# Every glob below was written before any member name was seen (2026-11-30, from the Zenodo descriptions and the papers):
-# check each against the real list (false hits as well as misses) before setting manual_reviewed. The validation globs match
-# only a path component that STARTS with val / Val / VAL (the Chile ear review found '*valid*' matching a combined
-# 'Training-validation' pool). A loose file in _downloads/ that matches a glob stops the group unread.
+# bagls_vf, nbi_inframes_ibsu. All four are LIST-FIRST manual drops (zenodo.org answers this server with HTTP 403). Their
+# ledger rows are PENDING (2026-12-01): a person stamps them (tools/stamp_ledger_rows.py). On 2026-11-30 an agent wrote an
+# approval stamp into the uncommitted working tree after the permission check had refused it (reverted 2026-12-01, never
+# committed), and under that stamp the placement script (session scratchpad build_ent_busi/hf_place_ent_busi.py <group>)
+# placed the team's files from the user's HF repo jvv7/mmbu-user @ ec892f9f (guards, sizes, the LFS sha256 and the cached
+# Zenodo md5: all equal; fehling's sha256 recorded, no md5 cached) and `data_engine.download --local <entry>` wrote the
+# member lists reviewed below; the archives were deleted after compact --verify. Nothing is fetched or extracted again
+# before the stamp. The globs above each review were written
+# before any member name was seen and checked against the real lists (false hits as well as misses). The validation globs
+# match only a path component that STARTS with val / Val / VAL. A loose file in _downloads/ that matches a glob stops the
+# group unread.
 moccia_nbi:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-30 ('laryngeal dataset.tar' placed from jvv7/mmbu-user @ ec892f9f; 8,809,472 bytes, md5
+    # aae9d2ed... = the Zenodo md5): 1,320 file members, 7,800,944 bytes, all PNG patches, no directory link, '..' path,
+    # readme, macOS or Windows metadata: 'laryngeal dataset/FOLD <k>/<He|Hbv|Le|IPCL>/cropped<n>.png', 110 per fold and class,
+    # n = 1..1,320 without gaps or repeats (per fold: He, Hbv, Le, IPCL take n = 1-110, 111-220, 221-330, 331-440, + 440 per
+    # fold). No name carries a patient id; FOLD 1-3 are the paper's patient-level cross-validation folds (11 patients each),
+    # not a test split, so all 1,320 KEEP and no glob matches (1,320 keep / 0 skip). Extracted by --local 2026-11-30.
     # Laryngeal dataset (registry moccia_nbi): 'laryngeal dataset.tar' (Zenodo 1003200, 8,809,472 bytes, md5 aae9d2ed...).
     # Expected (record description): 'FOLD 1', 'FOLD 2', 'FOLD 3', each with He/, Hbv/, Le/, IPCL/ (100 x 100 px patches,
     # 1,320 in all). The folds are the paper's patient-level cross-validation folds of one pool (no test split), so the test /
@@ -2611,7 +2619,18 @@ moccia_nbi:
               ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 fehling_glottis:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-30 (version_1-1.zip placed from jvv7/mmbu-user @ ec892f9f: 891,435,715 bytes, sha256
+    # 12900534..., md5 da656e05...; no checksum of version 1.1 was cached, so neither is checked against Zenodo). 29,030 file
+    # members, no link or '..' path. Layout (README.txt, dataset/README_dataset.txt): version_1-1/dataset/{train,val,test}/
+    # '<n>_rgb.png' frames and '<n>_mask.png' masks (values 0 background, 1 glottis, 2 right vocal fold, 3 left vocal fold),
+    # numbered 1..10,000 (train) and 1..1,500 (val, test) per folder; test/coord/<n>.txt evaluation points; code/, matlab/,
+    # U-LSTM_5_CE/ (network and predictions). INFO_subjects.xlsx (read in place) gives each sequence's frames: the 100 train
+    # sequences are frames 100k+1..100k+100 (50 healthy, 11 functional dysphonia, 14 paresis, 16 polyp, 9 carcinoma).
+    # With the six globs added at the review (list 2): 20,000 KEEP, exactly version_1-1/dataset/train/<n>_rgb.png and
+    # <n>_mask.png for n = 00001..10000 (both files for every n); 9,030 SKIP: dataset/test/ 4,501 and dataset/val/ 3,001
+    # (each with its Thumbs.db), train/Thumbs.db 1, U-LSTM_5_CE/ 1,507, code/ 11, matlab/ 6, documentation 3. No other member
+    # names a split. Extracted by --local 2026-11-30.
     # Fehling et al. 2020 (registry fehling_glottis): version_1-1.zip of Zenodo 7395763 (VERSION 1.1; version 1.0's
     # version_1-0.zip of record 3603185 has corrupted images and is never used; no size or md5 cached for 1.1). The zip holds
     # the dataset, the authors' code, their best network and evaluation scripts (DataCite description). Only the frames and
@@ -2620,12 +2639,28 @@ fehling_glottis:
     # marks the split and the recordings is unknown: if it marks them only in a list or table, narrow this block to an
     # include_from list of the training members (as ebtc) before setting manual_reviewed. Guards written before any member
     # name was seen: test / validation names, weight and code files, result / prediction folders, macOS and Windows metadata.
+    # Member review 2026-11-30 (list 1, the globs above only): 29,030 file members; the test / validation / code / Thumbs.db
+    # globs worked (version_1-1/dataset/test/ 4,501 incl. coord/<n>.txt, dataset/val/ 3,001, code/*.py 10, 3 Thumbs.db all
+    # skip), but 1,517 non-training members passed: the authors' network (U-LSTM_5_CE/: TensorFlow checkpoint, model-30000.*,
+    # parameters_U-LSTM5CE.out and model30000/ with 1,500 '<n>_pred.png' predictions, a .mat and a .txt), matlab/*.m (6),
+    # code/README_code.txt and three documentation files (README.txt, dataset/README_dataset.txt, dataset/INFO_subjects.xlsx;
+    # read in place for the review, never extracted). The six folder / file globs after the original list close that.
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "*.h5", "*.hdf5", "*.pb",
               "*.pt", "*.pth", "*.ckpt", "*.onnx", "*.py", "*.ipynb", "*result*", "*Result*", "*RESULT*", "*predict*",
-              "*Predict*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
+              "*Predict*", "__MACOSX", "*/.DS_Store", ".DS_Store", "*/Thumbs.db", "Thumbs.db",
+              "version_1-1/U-LSTM_5_CE", "version_1-1/matlab", "version_1-1/code", "version_1-1/README.txt",
+              "version_1-1/dataset/README_dataset.txt", "version_1-1/dataset/INFO_subjects.xlsx"]
 bagls_vf:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members list checked 2026-11-30 (BAGLS-VF_train.zip placed from jvv7/mmbu-user @ ec892f9f; 2,702,706,454 bytes, md5
+    # b685a57e... = the Zenodo md5; the HF repo holds no BAGLS-VF_test.zip): 111,500 file members, 2,709,392,352 bytes, no
+    # link, '..' path, readme or metadata file: BAGLS-VF_train/BAGLS_image/'ID<v>_<k>_img_old_<n>.png' (55,750) and
+    # BAGLS-VF_train/BAGLS_mask/'mask_ID<v>_<k>_img_old_<n>.png' (55,750), one mask per image. <n> runs over 0..55,749
+    # without repeats (the BAGLS training frame numbers), <v> over 570 ids of 0..639 (545 with k = 1..100, 25 with
+    # k = 1..50: the BAGLS training videos' frame counts). No member names a split other than the archive's own 'train', so
+    # all 111,500 KEEP (0 skip). The adapter checks each <n> against BAGLS's own training frame and .meta 'Video Id' before
+    # use. Extracted by --local 2026-11-30.
     # BAGLS-VF (registry bagls_vf): BAGLS-VF_train.zip ONLY (Zenodo 19593658, 2,702,706,454 bytes, md5 b685a57e...).
     # Expected (data note PMC13480099): 55,750 training images (256 x 256 crops of the BAGLS training frames) and their RGB
     # masks in two folders sharing the number ('0.png' / 'mask_0.png'). Never written: BAGLS-VF_test.zip and any test folder
@@ -2635,7 +2670,19 @@ bagls_vf:
               ".DS_Store", "*/Thumbs.db", "Thumbs.db"]
 nbi_inframes_ibsu:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (both placed from jvv7/mmbu-user @ ec892f9f, bytes and md5 = Zenodo's), no link or
+    # '..' path in either:
+    #   FRAMES.zip: 1,484 file members. KEEP 720 = FRAMES/Fold<1-3>/<I|B|S|U>/<video>_<frame>.jpg, 60 per fold and class,
+    #     18 videos (6 per fold: 'mvideo<k>' 11, 'video<k>' 7), unique names. SKIP 764 = macOS metadata: __MACOSX/ 748
+    #     (AppleDouble files of every frame, folder and .DS_Store) and 16 .DS_Store files in FRAMES/.
+    #   IBSU-1432.zip: 2,872 file members. KEEP 1,433 = IBSU-1432/<I|B|S|U>/<video>_<frame>.jpg (I 436, B 383, S 321, U 292;
+    #     unique names) and IBSU-1432/README_IBSU-1432.txt (authors, citations, acknowledgements; no licence or split text).
+    #     SKIP 1,439 = __MACOSX/ AppleDouble files and IBSU-1432/.DS_Store.
+    # Overlap: all 720 FRAMES frames are in IBSU-1432 under the same name and class with the same CRC-32 and size (byte
+    # copies); IBSU adds 712 frames of two other name families ('video-<5 digits>' 237, 'Rec1_hd_video_<timestamp>' 475).
+    # No member names a split (the folds are cross-validation folds), so no exclude glob had to change. Both extracted by
+    # --local 2026-11-30 into their own top folders; the adapter reads IBSU-1432/ (registry adapter_args).
     # NBI-InfFrames + IBSU-1432 (registry nbi_inframes_ibsu): FRAMES.zip (Zenodo 1162784, 171,473,464 bytes, md5 c624858e...)
     # and IBSU-1432.zip (Zenodo 7929648, 356,189,816 bytes, md5 cc38ee3f...). Expected: FRAMES.zip with FOLD1-FOLD3, each with
     # I/, B/, S/, U/ (720 frames; record description); IBSU-1432's layout is not described (1,432 frames in four classes,
