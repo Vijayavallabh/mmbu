@@ -12,6 +12,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -509,3 +510,45 @@ def test_card_states_the_non_commercial_reason_only_with_tier_b_data(tmp_path):
             card={"meta": [meta], "inventory": inv, "ledger": led, "registry": REGISTRY})
     card = (tmp_path / "s" / "README.md").read_text()
     assert "Why non-commercial" not in card and "ShareAlike:" not in card and "tier A (" in card
+
+
+# --------------------------------------------------------------------------------------------- --text-only rebuild
+def _stat(out: Path) -> dict:
+    return {p.name: (p.stat().st_mtime_ns, p.read_bytes()) for p in sorted(out.iterdir())
+            if p.name not in S.TEXT_FILES}
+
+
+def test_text_only_rewrites_the_texts_and_nothing_else(tmp_path, card_inputs):
+    exp, out, rep = _build(tmp_path, card_inputs)
+    before = _stat(out)
+    old_md = (out / "MMBU_EVAL.md").read_text()
+    for n in S.TEXT_FILES:
+        (out / n).write_text("stale\n")
+    os.utime(out / "model.safetensors", ns=(1, 1))
+    before["model.safetensors"] = ((out / "model.safetensors").stat().st_mtime_ns, before["model.safetensors"][1])
+    rep = S.build(exp, out, base="Qwen/Qwen3.5-0.8B", card=card_inputs, text_only=True)
+    assert rep["ok"], rep["errors"]
+    assert rep["text_only"] == list(S.TEXT_FILES) and rep["cast_fp32_tensors"] == 0
+    assert _stat(out) == before                                              # weights, configs, licences untouched
+    assert (out / "MMBU_EVAL.md").read_text() == old_md
+    assert "| official training split; holdout by patient |" in (out / "TRAINING_DATA.md").read_text()
+    assert "## Training data" in (out / "README.md").read_text()
+    rep = S.build(exp, out, base="Qwen/Qwen3.5-0.8B", text_only=True)       # no metadata: no stale data list
+    assert not (out / "TRAINING_DATA.md").exists() and "TODO: training data" in (out / "README.md").read_text()
+
+
+def test_text_only_refuses_a_folder_built_with_other_settings(tmp_path, card_inputs):
+    exp, out, _ = _build(tmp_path, card_inputs)
+    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", team_name="T042", card=card_inputs, text_only=True)
+    with pytest.raises(SystemExit, match="mmbu_eval.yaml differs"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", overrides={"track": 2}, card=card_inputs, text_only=True)
+    with pytest.raises(SystemExit, match="FP32"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", cast_fp32=True, card=card_inputs, text_only=True)
+    (out / "LICENSE.base-model").write_text("another licence")
+    with pytest.raises(SystemExit, match="LICENSE.base-model"):
+        S.build(exp, out, base="Qwen/Qwen3.5-0.8B", card=card_inputs, text_only=True)
+    with pytest.raises(SystemExit, match="not a submission folder"):
+        S.build(exp, tmp_path / "empty", base="Qwen/Qwen3.5-0.8B", text_only=True)
+    with pytest.raises(SystemExit):
+        S.main(["--export", str(exp), "--out", str(out), "--base", "b", "--text-only", "--force"])

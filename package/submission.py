@@ -16,6 +16,9 @@ The folder holds exactly what the MMBU Submission Guide asks for and nothing els
 Export-side reports (export_report.json, trim_report.json, vocab_remap.json) stay in the export directory.
 The folder is validated (package.validate_submission) at the end. Nothing is uploaded: creating or pushing a Hugging
 Face repo needs the user's approval (docs/compliance.md section 10; package/hub_upload.py keeps repos private).
+--text-only rewrites only the generated texts (README.md, TRAINING_DATA.md, MMBU_EVAL.md) of an existing folder, e.g.
+after a fix of the card tooling or for the final team name: weights and every other file stay untouched, and the
+folder's yaml and licence files must be exactly what a full build with the same arguments writes.
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
       --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32] \\
@@ -645,16 +648,38 @@ def licence_line(out: Path, base_licence_identical: bool | None) -> str:
 
 
 # ----------------------------------------------------------------------------------------------------------- build
+TEXT_FILES = ("README.md", "TRAINING_DATA.md", "MMBU_EVAL.md")
+
+
+def check_text_only_target(out: Path, ycfg: dict, base_licence: bytes, cast_fp32: bool, n_fp32: int) -> None:
+    """--text-only rewrites the generated texts of an existing submission folder and nothing else, so the folder must
+    be one whose settings and licence files are exactly what a full build with the same arguments writes."""
+    from package import model_card as M
+    if not (out / "mmbu_eval.yaml").is_file() or not sorted(out.glob("*.safetensors")):
+        raise SystemExit(f"--text-only: {out} is not a submission folder (no mmbu_eval.yaml or weights)")
+    if (out / "mmbu_eval.yaml").read_text() != render_yaml(ycfg):
+        raise SystemExit(f"--text-only: {out}/mmbu_eval.yaml differs from the yaml these arguments give (team name, "
+                         "--track, --enable-thinking); the texts would describe other settings")
+    if not (out / "LICENSE").is_file() or (out / "LICENSE").read_bytes() != M.legal_code():
+        raise SystemExit(f"--text-only: {out}/LICENSE is not the CC BY-NC-SA 4.0 legal code")
+    if not (out / M.BASE_LICENSE_NAME).is_file() or (out / M.BASE_LICENSE_NAME).read_bytes() != base_licence:
+        raise SystemExit(f"--text-only: {out}/{M.BASE_LICENSE_NAME} differs from the base model's licence text")
+    if cast_fp32 and n_fp32:
+        raise SystemExit(f"--text-only --cast-fp32: {out} still holds {n_fp32} FP32 tensors")
+
+
 def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER, overrides: dict | None = None,
           runtime: dict | None = None, cast_fp32: bool = False, force: bool = False,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
           resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
-          extra_runs: list[dict] | None = None, card: dict | None = None) -> dict:
+          extra_runs: list[dict] | None = None, card: dict | None = None, text_only: bool = False) -> dict:
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
     under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
     training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
     "inventory": training_data_inventory.csv, "ledger": license_ledger.csv, "registry": registry entries by id or the
-    registry directory} (package/model_card.py)."""
+    registry directory} (package/model_card.py). text_only: regenerate only README.md, TRAINING_DATA.md and
+    MMBU_EVAL.md of the existing submission folder `out` (weights, configuration, tokenizer, yaml and licence files are
+    left untouched and must match what these arguments would write; see check_text_only_target)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -663,36 +688,40 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     ycfg = dict(YAML_DEFAULTS, team_name=team_name, **(overrides or {}))
     base_licence, _ = base_licence_text(export, base_dir)
     cast_names: list[str] = []
-    if out.exists() and any(out.iterdir()):
-        if not force or not (out / "mmbu_eval.yaml").exists():
-            raise SystemExit(f"{out} is not empty (use --force to rebuild a previous submission folder)")
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
-    weights = sorted(export.glob("*.safetensors"))
-    if not weights:
-        raise SystemExit(f"no safetensors in {export}")
-    for fp in weights:
-        if cast_fp32:
-            cast_names += rewrite_cast_fp32(fp, out / fp.name, lambda n: n.endswith(STOCK_FP32_SUFFIXES))
-        else:
-            shutil.copyfile(fp, out / fp.name)
-    if (export / "model.safetensors.index.json").exists():
-        idx = json.loads((export / "model.safetensors.index.json").read_text())
-        if cast_fp32:
-            idx.setdefault("metadata", {})["total_size"] = sum(
-                e - s for n, dt, sh, f, s, e in iter_tensors(sorted(out.glob("*.safetensors"))))
-        (out / "model.safetensors.index.json").write_text(json.dumps(idx, indent=2) + "\n")
-    for name in REPO_FILES:
-        if (export / name).exists():
-            shutil.copyfile(export / name, out / name)
-    gen = out / "generation_config.json"
-    if gen.exists():   # docs/compliance.md section 8
-        g = json.loads(gen.read_text())
-        gen.write_text(json.dumps({k: g[k] for k in ("bos_token_id", "eos_token_id", "pad_token_id") if k in g},
-                                  indent=2) + "\n")
-    (out / "mmbu_eval.yaml").write_text(render_yaml(ycfg))
-    write_licences(out, base_licence)
-    n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
+    if text_only:
+        n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
+        check_text_only_target(out, ycfg, base_licence, cast_fp32, n_fp32)
+    else:
+        if out.exists() and any(out.iterdir()):
+            if not force or not (out / "mmbu_eval.yaml").exists():
+                raise SystemExit(f"{out} is not empty (use --force to rebuild a previous submission folder)")
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        weights = sorted(export.glob("*.safetensors"))
+        if not weights:
+            raise SystemExit(f"no safetensors in {export}")
+        for fp in weights:
+            if cast_fp32:
+                cast_names += rewrite_cast_fp32(fp, out / fp.name, lambda n: n.endswith(STOCK_FP32_SUFFIXES))
+            else:
+                shutil.copyfile(fp, out / fp.name)
+        if (export / "model.safetensors.index.json").exists():
+            idx = json.loads((export / "model.safetensors.index.json").read_text())
+            if cast_fp32:
+                idx.setdefault("metadata", {})["total_size"] = sum(
+                    e - s for n, dt, sh, f, s, e in iter_tensors(sorted(out.glob("*.safetensors"))))
+            (out / "model.safetensors.index.json").write_text(json.dumps(idx, indent=2) + "\n")
+        for name in REPO_FILES:
+            if (export / name).exists():
+                shutil.copyfile(export / name, out / name)
+        gen = out / "generation_config.json"
+        if gen.exists():   # docs/compliance.md section 8
+            g = json.loads(gen.read_text())
+            gen.write_text(json.dumps({k: g[k] for k in ("bos_token_id", "eos_token_id", "pad_token_id") if k in g},
+                                      indent=2) + "\n")
+        (out / "mmbu_eval.yaml").write_text(render_yaml(ycfg))
+        write_licences(out, base_licence)
+        n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
     cfg = json.loads((out / "config.json").read_text())
     c = census(out)
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
@@ -713,6 +742,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         licence=licence_line(out, lic_same)))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
+    if text_only:
+        report["text_only"] = [n for n in TEXT_FILES if (out / n).exists()]
     return report
 
 
@@ -729,6 +760,9 @@ def main(argv=None) -> int:
                     help="another package.dry_run output of this folder, e.g. at a lower --gpu-mem (repeatable)")
     ap.add_argument("--cast-fp32", action="store_true", help="cast the FP32 linear-attention tensors to BF16")
     ap.add_argument("--force", action="store_true", help="replace a previous submission folder at --out")
+    ap.add_argument("--text-only", action="store_true",
+                    help="rewrite only README.md, TRAINING_DATA.md and MMBU_EVAL.md of the existing folder --out "
+                         "(weights, configuration, tokenizer, yaml and licence files untouched; they must match)")
     ap.add_argument("--known-issue", action="append", default=[], help="extra MMBU_EVAL.md known issue (repeatable)")
     ap.add_argument("--resource-note", action="append", default=[], help="extra measured resource fact (repeatable)")
     ap.add_argument("--runner-note", action="append", default=[],
@@ -745,12 +779,14 @@ def main(argv=None) -> int:
     ap.add_argument("--registry", type=Path, default=None,
                     help="registry directory of the dataset YAMLs (default: data_engine/registry/datasets)")
     a = ap.parse_args(argv)
+    if a.text_only and a.force:
+        ap.error("--text-only keeps the folder; --force rebuilds it: pass one of them")
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
             "inventory": a.inventory, "ledger": a.ledger, "registry": a.registry}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
-              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card)
+              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card, a.text_only)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 
