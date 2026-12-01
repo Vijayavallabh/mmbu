@@ -1,9 +1,15 @@
-"""RxRx1 adapter: the rxrx1-utils composite (bit-identical to a verbatim transcription of convert_tensor_to_rgb), the
-metadata checks, the per-experiment split and label rules, the label-stratified experiment holdout, the pre-download
-split check (data_engine/fetch_lists/rxrx1_split.py) and a small synthetic end-to-end run: the official test rows are
-in metadata.csv but their files are absent and must never be touched, and a test experiment folder on disk raises."""
+"""RxRx1 adapter: the rxrx1-utils composite (bit-identical to a verbatim transcription of convert_tensor_to_rgb, also
+with the per-plate ranges of RENDER_VERSION 2), the plate gain normalisation (percentile, plate ranges, a brighter
+plate rendered like the reference plate, plate statistics files and their reuse checks), the metadata checks, the
+per-experiment split and label rules, the label-stratified experiment holdout, the pre-download split check and the
+training-only re-fetch (data_engine/fetch_lists/rxrx1_split.py) and a small synthetic end-to-end run: the official test
+rows are in metadata.csv but their files are absent and must never be touched, and a test experiment folder on disk
+raises."""
 import csv
 import hashlib
+import io
+import json
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -59,6 +65,101 @@ def test_composite_bit_identical_to_rxrx1_utils():
         got = m.composite([t[..., i] for i in range(6)])
         assert got.dtype == np.uint8 and got.shape == (512, 512, 3)
         assert ref.min() >= 0 and ref.max() <= 255 and np.array_equal(got, ref)
+
+
+def _official_map_with(ranges: dict) -> dict:
+    """OFFICIAL_RGB_MAP (the verbatim transcription's own map) with other channel ranges."""
+    return {c: {"rgb": v["rgb"], "range": list(ranges[c])} for c, v in OFFICIAL_RGB_MAP.items()}
+
+
+def test_plate_ranges_composite_is_rxrx1_utils_with_those_ranges():
+    """RENDER_VERSION 2 changes only the ranges handed to the rxrx1-utils formula: bit-identical to the verbatim
+    transcription given the same (float) ranges."""
+    rng = np.random.default_rng(1)
+    t = rng.integers(0, 90, (512, 512, 6), dtype=np.uint8)
+    hists = [np.bincount(t[..., i].ravel(), minlength=256) for i in range(6)]
+    pmap, clamped = m.plate_rgb_map(hists)
+    assert clamped == [] or all(c in m.CHANNELS for c in clamped)
+    ref = convert_tensor_to_rgb(t, rgb_map=_official_map_with({c: r for c, (_, r) in pmap.items()}))
+    assert np.array_equal(m.composite([t[..., i] for i in range(6)], rgb_map=pmap), ref)
+    assert {c: rgb for c, (rgb, _) in pmap.items()} == {c: rgb for c, (rgb, _) in m.RGB_MAP.items()}
+
+
+def test_percentile_interpolates_inside_the_integer_bin():
+    h = np.zeros(256)
+    h[10] = 100
+    assert m.percentile(h, 99) == pytest.approx(10.99) and m.percentile(h, 50) == pytest.approx(10.5)
+    h[20] = 100                                       # half the values at 10, half at 20
+    assert m.percentile(h, 50) == pytest.approx(11.0) and m.percentile(h, 75) == pytest.approx(20.5)
+    assert m.percentile(h, 100) == pytest.approx(21.0)
+    for bad in (np.zeros(256), np.ones(255), -np.ones(256)):
+        with pytest.raises(AdapterError):
+            m.percentile(bad, 99)
+    with pytest.raises(AdapterError):
+        m.percentile(h, 0)
+
+
+def test_plate_rgb_map_scales_range_tops_with_plate_brightness():
+    rng = np.random.default_rng(2)
+    hists = [np.bincount(rng.integers(0, 60, 10_000), minlength=256) for _ in m.CHANNELS]
+    q = {c: m.percentile(hists[i], m.NORM_Q) for i, c in enumerate(m.CHANNELS)}
+    same, clamped = m.plate_rgb_map(hists, ref=q)                         # a plate at the reference brightness
+    assert same == m.RGB_MAP and clamped == []                            # ... keeps the standard ranges exactly
+    half = {c: v / 2 for c, v in q.items()}                               # twice as bright as the reference
+    double, _ = m.plate_rgb_map(hists, ref=half)
+    assert {c: r for c, (_, r) in double.items()} == {c: (0, round(2 * hi, 3)) for c, (_, (_, hi)) in m.RGB_MAP.items()}
+    tiny, clamped = m.plate_rgb_map(hists, ref={c: v * 100 for c, v in q.items()})
+    assert clamped == list(m.CHANNELS)
+    assert all(r == (0, round(m.RGB_MAP[c][1][1] * m.GAIN_LIMITS[0], 3)) for c, (_, r) in tiny.items())
+    with pytest.raises(AdapterError):
+        m.plate_rgb_map(hists, ref={c: None for c in m.CHANNELS})
+
+
+def test_reference_values_are_set():
+    assert set(m.NORM_REF) == set(m.CHANNELS)
+    assert all(isinstance(v, float) and 1.0 < v < 255.0 for v in m.NORM_REF.values())
+    assert 90.0 <= m.NORM_Q < 100.0 and m.GAIN_LIMITS[0] < 1.0 < m.GAIN_LIMITS[1]
+
+
+def _field(seed: int, gain: float = 1.0) -> np.ndarray:
+    """A six-channel toy site: dim background, 3% of the pixels stained around each channel's reference brightness
+    (times `gain`, a batch's staining/exposure factor), so its plate's NORM_Q-th percentile lies inside the stain."""
+    rng = np.random.default_rng(seed)
+    out = np.empty((512, 512, 6), np.uint8)
+    for i, c in enumerate(m.CHANNELS):
+        stained = rng.random((512, 512)) < 0.03                         # each stain marks its own structures
+        ref = m.NORM_REF[c]
+        vals = rng.uniform(0.8 * ref, 1.2 * ref, (512, 512)) * gain
+        bg = rng.integers(0, 4, (512, 512)) * gain
+        out[..., i] = np.clip(np.where(stained, vals, bg), 0, 255).astype(np.uint8)
+    return out
+
+
+def test_a_brighter_plate_renders_like_the_reference_plate():
+    """The batch cue: the same fields imaged 2.2x brighter blow out under the fixed ranges (v1) but render alike under
+    the plate ranges (v2), because the brighter plate's range tops scale with its own percentile."""
+    fields = [_field(s) for s in range(4)]
+    bright = [np.clip(np.round(f.astype(np.float64) * 2.2), 0, 255).astype(np.uint8) for f in fields]  # 8-bit levels
+
+    def plate_map(fs):
+        hists = [sum(np.bincount(f[..., i].ravel(), minlength=256) for f in fs) for i in range(6)]
+        pmap, clamped = m.plate_rgb_map(hists)
+        assert clamped == []
+        return pmap
+    pa, pb = plate_map(fields), plate_map(bright)
+    gap = {"v1": 0.0, "v2": 0.0}
+    clip = {k: 0.0 for k in ("v1_ref", "v1_bright", "v2_ref", "v2_bright")}
+    for a, b in zip(fields, bright):
+        ca, cb = ([x[..., i] for i in range(6)] for x in (a, b))
+        out = {"v1_ref": m.composite(ca), "v1_bright": m.composite(cb),
+               "v2_ref": m.composite(ca, rgb_map=pa), "v2_bright": m.composite(cb, rgb_map=pb)}
+        for v in ("v1", "v2"):
+            gap[v] += np.abs(out[f"{v}_ref"].astype(float) - out[f"{v}_bright"]).mean() / len(fields)
+        for k, rgb in out.items():
+            clip[k] += (rgb == 255).any(axis=-1).mean() / len(fields)
+    assert gap["v2"] < 1.0 and gap["v1"] > 8 * gap["v2"]          # v2: the same look; v1: the bright plate stands out
+    assert clip["v1_bright"] > 2 * clip["v1_ref"]                   # v1: brighter plate -> more saturated pixels
+    assert abs(clip["v2_bright"] - clip["v2_ref"]) < 0.1 * clip["v1_bright"]
 
 
 def test_composite_hand_values_truncation_and_clipping():
@@ -196,6 +297,143 @@ def test_split_check_counts_and_globs():
         s.check_members(_members(sites + [("RPE-01", 1, "B02", 1)]), rows, globs, s.ALLOWED_OTHER)
 
 
+def _zip_blob(names: list[str], data_of, compression=zipfile.ZIP_STORED) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression) as z:
+        for n in names:
+            z.writestr(n, b"" if n.endswith("/") else data_of(n))
+    return buf.getvalue()
+
+
+def _member_data(name: str) -> bytes:
+    return hashlib.sha256(name.encode()).digest() * 40
+
+
+def _refetch_setup(tmp_path, pin=None):
+    """Toy rxrx1 archives (two training experiments around a test one, as the real archive interleaves them), a registry
+    entry + approved ledger row for the real gate, recording range readers."""
+    from data_engine.registry.ledger import terms_hash
+    rows = [_row("HEPG2-01", 1, "B02", 1, "train"), _row("HUVEC-01", 1, "B02", 1, "train"),
+            _row("HUVEC-01", 1, "B02", 2, "train"), _row("HUVEC-17", 1, "B02", 1, "test"),
+            _row("HUVEC-17", 2, "C03", 1, "test")]
+    csv_path = tmp_path / "meta_src" / "metadata.csv"
+    _write_meta(csv_path, rows)
+    table = csv_path.read_bytes()
+    meta_blob = _zip_blob(["rxrx1/", "rxrx1/LICENSE", "rxrx1/README.md", "rxrx1/metadata.csv"],
+                          lambda n: table if n.endswith(".csv") else b"doc " + n.encode(), zipfile.ZIP_DEFLATED)
+    sites = [("HEPG2-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 2), ("HUVEC-17", 1, "B02", 1),
+             ("HUVEC-17", 2, "C03", 1)]
+    img_blob = _zip_blob(_members(sites), _member_data)
+    entry = {"id": s.ENTRY, "name": "RxRx1 toy", "license": {"terms": "CC BY-NC-SA 4.0", "tier": "B"},
+             "source": {"url": "https://www.rxrx.ai/rxrx1", "download": [{"method": "http", "ref": s.META_URL},
+                                                                          {"method": "http", "ref": s.IMAGES_URL}]},
+             "adapter_args": {"metadata_sha256": pin or hashlib.sha256(table).hexdigest()}}
+    ledger = {s.ENTRY: {"status": "approved", "approved_by": "t", "approved_date": "2026-11-30",
+                        "terms_hash": terms_hash(entry)}}
+    reads = {"meta": [], "images": []}
+
+    def reader(blob, key):
+        def f(a, b):
+            reads[key].append((a, b))
+            return blob[a:b + 1]
+        return f
+    kw = dict(entries={s.ENTRY: entry}, ledger=ledger,
+              config={"rxrx1": {"extract": {"exclude": s.exclude_globs(s.experiment_splits(rows))}}},
+              meta_fetch=reader(meta_blob, "meta"), images_fetch=reader(img_blob, "images"),
+              meta_size=len(meta_blob), images_size=len(img_blob), budget=lambda gb: None,
+              member_budget=lambda gb: None)
+    return kw, reads, img_blob, rows
+
+
+def test_fetch_train_reads_training_members_only_and_unreleases(tmp_path):
+    from data_engine.adapters.core import RAW_RELEASED, raw_available
+    from data_engine.fetchers import member_spans
+    kw, reads, img_blob, rows = _refetch_setup(tmp_path)
+    raw = tmp_path / "rxrx1"
+    raw.mkdir()
+    (raw / "download_log.jsonl").write_text('{"old": 1}\n')
+    (raw / RAW_RELEASED).write_text('{"time": "2026-11-27T05:53:41", "entries": ["rxrx1_cell_type"]}')
+    assert not raw_available(raw)
+    log = s.fetch_train(raw=raw, **kw)
+    train = sorted(n for n in _members([("HEPG2-01", 1, "B02", 1), ("HUVEC-01", 1, "B02", 1),
+                                        ("HUVEC-01", 1, "B02", 2)]) if n.endswith(".png"))
+    assert log["complete"] and log["images"]["members_planned"] == 18 and log["images"]["fetched"] == 18
+    assert log["images"]["experiments"] == ["HEPG2-01", "HUVEC-01"] and log["images"]["plates"] == 2
+    assert log["on_disk"]["unexpected"] == 0 and log["images"]["plates_incomplete"] == []
+    assert sorted(p.name for p in (raw / s.FETCH_STATE).iterdir()) == [
+        "rxrx1-images.HEPG2-01.Plate1.members.json", "rxrx1-images.HUVEC-01.Plate1.members.json",
+        "rxrx1-metadata.members.json"]
+    assert log["raw_released_marker_removed"]["entries"] == ["rxrx1_cell_type"] and not (raw / RAW_RELEASED).exists()
+    assert raw_available(raw)
+    for n in train:
+        assert (raw / n).read_bytes() == _member_data(n)
+    assert (raw / "rxrx1" / "metadata.csv").is_file() and (raw / "rxrx1" / "LICENSE").is_file()
+    assert not list((raw / "rxrx1" / "images").glob("HUVEC-17*"))
+    assert sorted(p.relative_to(raw).as_posix() for p in (raw / "rxrx1" / "images").rglob("*") if p.is_file()) == train
+    with zipfile.ZipFile(io.BytesIO(img_blob)) as z:
+        spans = member_spans(z.infolist(), z.start_dir)
+        start = z.start_dir
+    allowed = [spans[n] for n in train]
+    member_reads = [r for r in reads["images"] if r[0] < start]
+    assert member_reads and all(any(lo <= a and b <= hi for lo, hi in _merge(allowed)) for a, b in member_reads)
+    forbidden = [sp for n, sp in spans.items() if n not in train]      # test members, folders, LICENSE, README
+    assert not any(a <= hi and b >= lo for a, b in member_reads for lo, hi in forbidden)
+    lines = (raw / "download_log.jsonl").read_text().splitlines()
+    assert len(lines) == 2 and json.loads(lines[1])["method"] == "http-range training members"
+    assert "HUVEC-01/Plate1" not in lines[1]                                # counts only, no member names
+    # a rerun requests no member byte and reports everything as already there
+    reads["images"].clear()
+    again = s.fetch_train(raw=raw, **kw)
+    assert again["complete"] and again["images"]["fetched"] == 0 and again["images"]["already"] == 18
+    assert not [r for r in reads["images"] if r[0] < start]
+
+
+def _merge(spans):
+    out = []
+    for lo, hi in sorted(spans):
+        if out and lo == out[-1][1] + 1:
+            out[-1] = (out[-1][0], hi)
+        else:
+            out.append((lo, hi))
+    return out
+
+
+def test_fetch_train_refuses_a_changed_table_or_config_and_flags_strays(tmp_path):
+    from data_engine.adapters.core import RAW_RELEASED
+    kw, reads, _, rows = _refetch_setup(tmp_path, pin="0" * 64)
+    with pytest.raises(s.SplitCheckError, match="registry pin"):
+        s.fetch_train(raw=tmp_path / "a", **kw)
+    assert reads["images"] == []                                            # nothing of the image archive was read
+    kw, reads, _, rows = _refetch_setup(tmp_path)
+    kw["config"] = {"rxrx1": {"extract": {"exclude": []}}}
+    with pytest.raises(s.SplitCheckError, match="fetch_config"):
+        s.fetch_train(raw=tmp_path / "b", **kw)
+    assert reads["images"] == []
+    kw, reads, _, rows = _refetch_setup(tmp_path)
+    raw = tmp_path / "c"
+    (raw / "rxrx1" / "images" / "HUVEC-01").mkdir(parents=True)
+    (raw / "rxrx1" / "images" / "HUVEC-01" / "notes.txt").write_text("x")
+    (raw / RAW_RELEASED).write_text("{}")
+    log = s.fetch_train(raw=raw, **kw)
+    assert not log["complete"] and log["on_disk"]["unexpected"] == 1 and (raw / RAW_RELEASED).exists()
+    entries = dict(kw["entries"])
+    entries[s.ENTRY] = {**entries[s.ENTRY], "source": {**entries[s.ENTRY]["source"], "download": []}}
+    from data_engine.guard import ComplianceError
+    with pytest.raises(ComplianceError):                                    # the ledger gate is the real one
+        s.fetch_train(raw=tmp_path / "d", **{**kw, "entries": entries})
+
+
+def test_train_members_are_the_six_channels_of_training_sites():
+    rows = [_row("HUVEC-01", 1, "B02", 1, "train"), _row("HUVEC-17", 1, "B02", 1, "test")]
+    names = _members([("HUVEC-01", 1, "B02", 1), ("HUVEC-17", 1, "B02", 1)])
+    plan = s.train_members(names, rows, s.exclude_globs(s.experiment_splits(rows)))
+    assert list(plan) == ["HUVEC-01/Plate1"] and plan["HUVEC-01/Plate1"] == [
+        f"rxrx1/images/HUVEC-01/Plate1/B02_s1_w{c}.png" for c in m.CHANNELS]
+    assert s.state_path(Path("/r"), "HUVEC-01/Plate1") == Path("/r/_fetch/rxrx1-images.HUVEC-01.Plate1.members.json")
+    f = s.serve_tail(lambda a, b: b"N" * (b - a + 1), 10, b"0123456789")
+    assert f(0, 3) == b"NNNN" and f(12, 14) == b"234"
+
+
 def test_exclude_globs_cover_test_folders_only():
     from data_engine.download import _excluded
     globs = s.exclude_globs({e: "test" for e in TEST_EXPERIMENTS} | {"HUVEC-01": "train", "HEPG2-01": "train"})
@@ -212,11 +450,19 @@ TEST = ["HEPG2-08", "U2OS-04"]
 WELLS = ("B02", "C03")
 
 
+BRIGHT = {"HEPG2-01": 2.0}                     # a toy bright batch (staining/exposure factor)
+
+
 def _channel(exp: str, well: str, site: int, c: int) -> np.ndarray:
-    seed = int(hashlib.sha1(f"{exp}{well}{site}{c}".encode()).hexdigest()[:8], 16)
-    a = np.full((512, 512), 3 * c, np.uint8)
-    a[100:132, 200:232] = np.random.default_rng(seed).integers(0, 256, (32, 32), dtype=np.uint8)
-    return a
+    seed = int(hashlib.sha1(f"{exp}{well}{site}".encode()).hexdigest()[:8], 16)
+    return _field(seed, BRIGHT.get(exp, 1.0))[..., c - 1]
+
+
+def _plate_map(exp: str, plate: int = 1) -> dict:
+    """The expected v2 map of a toy plate, from its channels (independent of the adapter's plate_stats file)."""
+    hists = [sum(np.bincount(_channel(exp, w, s, c).ravel(), minlength=256) for w in WELLS for s in (1, 2))
+             for c in m.CHANNELS]
+    return m.plate_rgb_map(hists)[0]
 
 
 def make_tree(raw: Path) -> list[dict]:
@@ -255,7 +501,7 @@ def tree(tmp_path):
     return raw
 
 
-def test_end_to_end_records_labels_groups_and_composites(tree):
+def test_end_to_end_records_labels_groups_and_composites(tree, monkeypatch):
     recs, st = run(tree, _entry())
     assert len(recs) == len(TRAIN) * 4 and st["invalid_records"] == 0
     assert st["skipped_split:test"] == len(TEST) * 4 and st["metadata_rows"] == (len(TRAIN) + len(TEST)) * 4
@@ -277,18 +523,43 @@ def test_end_to_end_records_labels_groups_and_composites(tree):
         assert len({r["split"] for r in recs if r["group"] == exp}) == 1
     assert sum(v for k, v in st.items() if k.startswith("class_split:")) == len(recs)
     assert st["class_split:HUVEC:train"] == 8 and st["class_split:HUVEC:holdout"] == 4
-    # the stored composite is the rxrx1-utils rendering of the six channel PNGs, as an 8-bit RGB PNG
-    r = recs[5]
-    with Image.open(r["image"]) as im:
-        assert im.format == "PNG" and im.mode == "RGB" and im.size == (512, 512)
-        got = np.asarray(im)
-    t = np.stack([_channel(r["experiment"], r["well"], r["site"], c) for c in m.CHANNELS], axis=-1)
-    assert np.array_equal(got, convert_tensor_to_rgb(t))
-    # a second run reuses every composite (written once, by rename) and yields the same records
-    stamps = {x["image"]: Path(x["image"]).stat().st_mtime_ns for x in recs}
-    again, _ = run(tree, _entry())
-    assert again == recs and all(Path(x["image"]).stat().st_mtime_ns == stamps[x["image"]] for x in again)
-    assert not list(tree.rglob("*.tmp"))
+    # the stored composite is the rxrx1-utils rendering of the six channel PNGs with its plate's ranges, as an 8-bit
+    # RGB PNG; the plate statistics file holds the pooled histograms of the plate's sites
+    derived = tree / "_derived" / f"composite_v{m.RENDER_VERSION}"
+    assert st["plate_stats_computed"] == len(TRAIN) and not any(k.startswith("range_clamped") for k in st)
+    for r in (recs[0], recs[5], recs[-1]):                   # HEPG2-01 (bright), HEPG2-02, U2OS-02
+        with Image.open(r["image"]) as im:
+            assert im.format == "PNG" and im.mode == "RGB" and im.size == (512, 512)
+            got = np.asarray(im)
+        t = np.stack([_channel(r["experiment"], r["well"], r["site"], c) for c in m.CHANNELS], axis=-1)
+        pmap = _plate_map(r["experiment"])
+        assert np.array_equal(got, convert_tensor_to_rgb(t, rgb_map=_official_map_with(
+            {c: rr for c, (_, rr) in pmap.items()})))
+        stats = json.loads((derived / "plate_stats" / f"{r['experiment']}_Plate1.json").read_text())
+        assert stats["sites"] == 4 and stats["params"] == m.render_params() and stats["sites_unreadable"] == 0
+        assert m.plate_rgb_map(stats["hist"])[0] == pmap
+        assert stats["range_top"] == [pmap[c][1][1] for c in m.CHANNELS] and len(stats["gain"]) == 6
+    # the bright toy batch gets proportionally larger range tops (about x2), not a blown-out rendering
+    tops = {e: np.array([hi for _, (_, (_, hi)) in _plate_map(e).items()]) for e in ("HEPG2-01", "HEPG2-02")}
+    assert np.allclose(tops["HEPG2-01"] / tops["HEPG2-02"], 2.0, rtol=0.05)
+    # a second run reuses every composite and plate file (written once, by rename) and yields the same records
+    stamps = {p: p.stat().st_mtime_ns for p in derived.rglob("*") if p.is_file()}
+    again, st2 = run(tree, _entry())
+    assert again == recs and {p: p.stat().st_mtime_ns for p in derived.rglob("*") if p.is_file()} == stamps
+    assert "plate_stats_computed" not in st2 and not list(tree.rglob("*.tmp"))
+    # a plate file computed from other sites is refused, not silently mixed with composites of another rendering
+    f = derived / "plate_stats" / "RPE-01_Plate1.json"
+    good = f.read_text()
+    f.write_text(json.dumps({**json.loads(good), "sites_sha1": "0" * 40}))
+    with pytest.raises(AdapterError, match="other sites"):
+        run(tree, _entry())
+    f.write_text(good)
+    # ... and so is every plate file once a render parameter changed without a RENDER_VERSION bump
+    monkeypatch.setitem(m.NORM_REF, 5, m.NORM_REF[5] + 1.0)
+    with pytest.raises(AdapterError, match="other render parameters"):
+        run(tree, _entry())
+    monkeypatch.undo()
+    assert run(tree, _entry())[0] == recs
 
 
 def test_process_pool_gives_the_same_records(tree, tmp_path):
