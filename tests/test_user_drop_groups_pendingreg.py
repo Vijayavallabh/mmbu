@@ -104,7 +104,8 @@ def test_kbd_public_labels_are_test_labels_and_never_a_ref():
     e = _entry("endovis2017_kbd")
     assert not any("github" in str(r.get("ref", "")).lower() for r in e["source"]["download"])
     assert "frame100-frame149" in e["split"]["official"]["test"]
-    assert e["adapter_args"]["mask_values"] == {255: "kidney boundary"}
+    a = e["adapter_args"]                  # built 2026-11-30: label value 255 = the boundary (endovis2017_kbd adapter)
+    assert a["boundary_value"] == 255 and a["boundary_label"] == "kidney boundary"
     assert [lab["native"] for lab in e["labels"]] == ["kidney boundary"]
 
 

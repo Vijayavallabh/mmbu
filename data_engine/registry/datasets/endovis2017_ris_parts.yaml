@@ -27,7 +27,7 @@ split:
     test: "last 75 frames of sequences 1-8 + 2 full 300-frame sequences; labels hidden - never use"
   use: [train, val]
   group_key: video_id
-  notes: "Same split policy as endovis2017_ris_binary: leave-one-sequence-out val among sequences 1-8; never touch test-portion frames; left-eye frames only."
+  notes: "Same split policy as endovis2017_ris_binary: groups = recording sessions (adapter_args.sessions), holdout_frac 0 (built 2026-11-30: no MSV-ID holdout, no val sequence carved); never touch test-portion frames; left-eye frames only."
 tasks:
   - {type: grounded_mask, label_source: "part values in the per-instance label images of the da Vinci instruments, named by parts_mapping.json (Data page: 'This contains the mapping between the numerical value assigned to each part and the name of that part')"}
   - {type: grounded_box, label_source: "box around one connected component of a single part value on the cropped frame (derived from the masks)"}
@@ -48,14 +48,61 @@ metadata:
   stain: null
   per_class_overrides: {}
   provenance: "Data page (da Vinci Xi stereo images from porcine procedures) + arXiv 1902.06426 ('porcine robot assisted nephrectomy procedures'; 'abdominal porcine procedures') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
-adapter: custom
+adapter: custom                      # data_engine/adapters/custom/endovis2017_ris.py (module name = download_group; mode parts)
 adapter_args:
-  layout: "per training sequence: left-eye frames, per-instance ground-truth label images (one image per instrument instance per frame) holding part values, parts_mapping.json and type_mapping.json (Data page). Participant code (secondary) reads instrument_dataset_<1..8>/left_frames/<frame>.png and instrument_dataset_<n>/ground_truth/<instance folder>/<same file name>. Confirm on access."
-  crop: "1280x1024 from pixel (320, 28) for frames and labels (Data page)"
-  mask_values: "Official submission values: shaft 30, wrist 100, clasper 255 (Submission page: 'these values should be clear from the parts_mappings.json file in the training set'). The participant code instead reads ground-truth label-image values 10 = shaft, 20 = wrist, 30 = claspers. Take the values from parts_mapping.json on access, and log each label image's unique values on first read."
-  merge: "merge the per-instance images of the da Vinci instruments into one part map per frame; skip the 'Other' images (Submission page: 0 'for other surgical devices that may be present (such as drop in probes which are labelled 'Other' in the training set)'). On overlaps between instances, keep the front one if documented, otherwise drop the overlap pixels."
-  boxes: "connected components of one part value -> [x, y, w, h]"
-  group_from: "sequence id (1-8)"
-  layout_evidence: "https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ and .../Submission/ (part names and submission values) + https://arxiv.org/abs/1902.06426 ('Labels were provided on an instance level with separate annotated images per object'). Secondary: https://github.com/ternaus/robot-surgery-segmentation/blob/master/prepare_data.py (MIT-licensed code of a participating team, cited in the report's footnote 5; folder names and label-image values only). Data not inspected (gated)."
-size_gb: null
-notes: "Same images as endovis2017_ris_binary (download_group endovis2017_ris). Parts are labelled only for robotic (da Vinci) instruments. The miscellaneous category 'Other' (drop-in ultrasound probe, laparoscopic and other non-robotic instruments) is not an instrument part, and the official parts task scores it as background (Submission page; report section IV-C: 'the drop-in US probe and other man-made devices as well as all anatomical objects were to be labelled as background'). It is therefore not a class here, even though some participants trained a fifth 'probe' class (report Fig. 9, SIAT text); it is registered in endovis2017_ris_types. Masks were drawn as hole-free polygons (report), so clasper masks can include the gap between open jaws."
+  status: "VERIFIED 2026-11-30 on the organizers' training archives (data_engine/adapters/custom/endovis2017_ris.py, mode parts;
+    member lists in fetch_config endovis2017_ris.extract): the same 1,777 frames as endovis2017_ris_binary (sequence 1 used);
+    part values 10/20/30 checked against mappings.json; five recording sessions (calibration keys), holdout 0; contact sheet
+    reviewed; compact cache built and verified; counts in verified_counts. Re-verified
+    2026-12-01: compact cache rebuilt and verified, contact sheet reviewed, the same counts"
+  verified_counts: {records: {train: 1777}, groups: {session_6eb48740: 450, session_a111dda5: 206, session_cb9c4576: 224,
+    session_e9671019: 225, session_efa86076: 672}, per_label_records: {shaft: 1687, wrist: 1718, claspers: 1764},
+    box_label_boxes: {shaft: 2913, wrist: 2806, claspers: 4168}, mask_records: 1777, box_records: 1777, boxes: 9887,
+    per_sequence: {1: 225, 2: 225, 3: 225, 4: 225, 5: 222, 6: 224, 7: 206, 8: 225}}   # adapters.check / compact 2026-11-30; per_label_records = records whose part map holds the part; at most 6 boxes of one part per record (jaws and crossed shafts are separate components); adapter stats: conflict_px 31045, part_box_impure 283, part_component_below_min_area 467, part_class_below_min_area 14
+  mode: parts
+  part_values: {10: "shaft", 20: "wrist", 30: "claspers"}   # label-image values (mappings.json Shaft 10, Wrist 20, Claspers 30); the Submission page's 30/100/255 are submission codes
+  box_min_purity: 0.5                  # a part component's box is kept when the part holds >= half of the labelled pixels inside it
+  max_sequence: 8                      # training = sequences 1-8, frames 000-224 (report); anything above is test material, rejected from its name before it is opened
+  max_frame: 224
+  exclude_sequences: []                # sequence 1 is used: its labels line up (adapter docstring, 'Sequence 1'); list a sequence here to drop it
+  crop_box: [320, 28, 1600, 1052]      # camera window (Data page: 1280x1024 from pixel (320, 28)) for frames and label images
+  value_tolerance: 1                   # label pixels within 1 of a labelled value take it (sequence 7 RGB images); all others 0
+  speck_px: 64                         # 8-connected label fragments below this are removed (sequence 7 stray pixels)
+  min_area: 1000                       # px in the camera window: smaller instances get no box (and void count / detection), smaller classes leave the map
+  type_mapping: "_downloads/instrument_type_mapping.json"   # the Data page's type_mapping.json (a plain file of the manual drop, never extracted)
+  type_values: {1: "Bipolar Forceps", 2: "Prograsp Forceps", 3: "Large Needle Driver", 4: "Vessel Sealer", 5: "Grasping Retractor",
+    6: "Monopolar Curved Scissors", 7: "Other"}   # = instrument_type_mapping.json (checked on every run)
+  expected_folders:                    # ground_truth/ instance folders per sequence (verified 2026-11-30; a missing or extra folder raises)
+    1: [Left_Prograsp_Forceps_labels, Maryland_Bipolar_Forceps_labels, Other_labels, Right_Prograsp_Forceps_labels]
+    2: [Left_Prograsp_Forceps_labels, Other_labels, Right_Prograsp_Forceps_labels]
+    3: [Left_Large_Needle_Driver_labels, Right_Large_Needle_Driver_labels]
+    4: [Large_Needle_Driver_Left_labels, Large_Needle_Driver_Right_labels, Prograsp_Forceps_labels]
+    5: [Bipolar_Forceps_labels, Grasping_Retractor_labels, Vessel_Sealer_labels]
+    6: [Left_Large_Needle_Driver_labels, Monopolar_Curved_Scissors_labels, Prograsp_Forceps, Right_Large_Needle_Driver_labels]
+    7: [Left_Bipolar_Forceps, Right_Vessel_Sealer]
+    8: [Bipolar_Forceps_labels, Left_Grasping_Retractor_labels, Monopolar_Curved_Scissors_labels, Right_Grasping_Retractor_labels]
+  folder_types: {Bipolar_Forceps_labels: "Bipolar Forceps", Left_Bipolar_Forceps: "Bipolar Forceps", Maryland_Bipolar_Forceps_labels: "Bipolar Forceps",
+    Left_Prograsp_Forceps_labels: "Prograsp Forceps", Right_Prograsp_Forceps_labels: "Prograsp Forceps", Prograsp_Forceps_labels: "Prograsp Forceps",
+    Prograsp_Forceps: "Prograsp Forceps", Left_Large_Needle_Driver_labels: "Large Needle Driver", Right_Large_Needle_Driver_labels: "Large Needle Driver",
+    Large_Needle_Driver_Left_labels: "Large Needle Driver", Large_Needle_Driver_Right_labels: "Large Needle Driver", Vessel_Sealer_labels: "Vessel Sealer",
+    Right_Vessel_Sealer: "Vessel Sealer", Grasping_Retractor_labels: "Grasping Retractor", Left_Grasping_Retractor_labels: "Grasping Retractor",
+    Right_Grasping_Retractor_labels: "Grasping Retractor", Monopolar_Curved_Scissors_labels: "Monopolar Curved Scissors", Other_labels: "Other"}   # folder name -> type native (both bipolar models -> Bipolar Forceps, as the organizers merged them)
+  sessions:                            # recording sessions = one stereo calibration (endovis2017_common.calibration_key: md5 of the 12 parameter values of camera_calibration.txt, which the releases write in a short and a long format, so a file md5 would split RIS 5 from RIS 3/8 and KBD 5 from RIS 4/KBD 14-15); the same map in endovis2017_ris_binary/_parts/_types and endovis2017_kbd (verified 2026-11-30: 9 distinct files, 7 calibrations; endovis2017_common.session_group)
+    session_6eb48740: {calibration: "6eb4874089e073fda1a6826c89b284af", ris: [1, 2], kbd: [1, 2]}
+    session_efa86076: {calibration: "efa86076619f588d680785da9ed69bf0", ris: [3, 5, 8]}
+    session_e9671019: {calibration: "e9671019fb6afafb2649f490d602b8a6", ris: [4], kbd: [5, 14, 15]}
+    session_cb9c4576: {calibration: "cb9c4576fe10e4aebb6ecd25778fe7b8", ris: [6]}
+    session_a111dda5: {calibration: "a111dda50629a91116e2f07ba3e94753", ris: [7]}
+    session_ba680929: {calibration: "ba680929145790690ac955524a9e11fa", kbd: [3, 4, 10, 11, 13]}
+    session_e4afdd17: {calibration: "e4afdd17d456b7fb2cac36fbfffd4561", kbd: [6, 7, 8, 9, 12]}
+  holdout_frac: 0                      # holdout policy: five recording sessions (small, overlap-prone: consecutive 2 Hz frames, sessions shared with endovis2017_kbd), so no MSV-ID holdout
+  jpeg_quality: 95                     # derived camera-window frames: JPEG q95 4:4:4 under _derived/frames_q95/ (shared by the three entries)
+  workers: 6                           # process pool (the node is shared)
+  layout: "instrument_dataset_<1-8>/left_frames/frame000-frame224.png (1920x1080 RGB) with ground_truth/<instance folder>/frame000-frame224.png
+    (one 1920x1080 label image per labelled object and frame: part values 10/20/30 for robotic instruments, 40 for 'Other'), camera_calibration.txt;
+    mappings.json at the root (Background 0, Shaft 10, Wrist 20, Claspers 30, Probe 40); right_frames/ never extracted. Verified 2026-11-30 on the
+    organizers' training archives (fetch_config endovis2017_ris.extract; adapter docstring)."
+  group_from: "recording session (sessions above): RIS 1-2 + KBD 1-2, RIS 3 + RIS 5 + RIS 8, RIS 4 + KBD 5 + KBD 14-15, RIS 6, RIS 7 (one stereo calibration each; frames of the linked RIS and KBD sequences show the same anatomy and instruments, and no frame is shared between them)"
+  layout_evidence: "Release on disk (2026-11-30): member lists of instrument_1_4_training.zip / instrument_5_8_training.zip / instrument_dataset_1.zip and the extracted tree; https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ (crop, mapping files, test = the 75 frames after each training sequence + 2 sequences) and .../Submission/ ('Other' = background); https://arxiv.org/abs/1902.06426 (first 225 of 300 frames of 8 sequences = training; instance-level label images, left eye only)."
+size_gb: 6.291                        # the two training archives (same download as endovis2017_ris_binary)
+notes: "BUILT 2026-11-30 (mode parts of data_engine/adapters/custom/endovis2017_ris.py, organizers' permission): the same 1,777 frames as endovis2017_ris_binary (sequence 1 used: see that entry), part maps 10/20/30 from the label images (mappings.json; the Submission page's 30/100/255 are submission codes, not label values), pixels where two crossing instruments give different parts set to 0, part boxes from connected components that dominate their box (adapter docstring). Same images as endovis2017_ris_binary (download_group endovis2017_ris). Parts are labelled only for robotic (da Vinci) instruments. The miscellaneous category 'Other' (drop-in ultrasound probe, laparoscopic and other non-robotic instruments) is not an instrument part, and the official parts task scores it as background (Submission page; report section IV-C: 'the drop-in US probe and other man-made devices as well as all anatomical objects were to be labelled as background'). It is therefore not a class here, even though some participants trained a fifth 'probe' class (report Fig. 9, SIAT text); it is registered in endovis2017_ris_types. Masks were drawn as hole-free polygons (report), so clasper masks can include the gap between open jaws."
