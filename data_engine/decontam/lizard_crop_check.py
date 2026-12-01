@@ -28,8 +28,10 @@ distribution of the negatives go to CALIBRATION_LOG (numbers only).
 apply: the builder's per-set results (training-side only: each region's best score and the regions at or above the
 cutoff) are merged into DROP_LIST (data_engine/fetch_lists/lizard_crop_drop.json: region ids, the pattern for the
 registry's training_exclude, counts); the registry then drops every matching region through training_exclude
-(build_shards.apply_exclusions), and the training_hold is lifted only after that. Counts only (docs/compliance.md
-section 4: hit statistics never steer data weighting).
+(build_shards.apply_exclusions), and the training_hold is lifted only after that. apply refuses unless it gets exactly
+one result per REQUIRED_SETS reference set (the two sets of the approved check, docs/compliance.md section 4), each for
+this entry, from the current QUERY_NPZ and at the current cutoff, with every image of the set read and processed
+(unreadable 0, unprocessable 0). Counts only (docs/compliance.md section 4: hit statistics never steer data weighting).
 """
 from __future__ import annotations
 
@@ -322,29 +324,67 @@ def calibrate(workers: int = WORKERS, log: Path = CALIBRATION_LOG) -> dict:
 
 
 # ---- apply the builder's results ----------------------------------------------------------------------------------
+ENTRY_ID = "lizard"
+REQUIRED_SETS = ("gmai_val", "gmai_test")    # reference-set ids of the approved check (docs/compliance.md section 4)
+
+
+def region_key(name: str) -> tuple[str, int]:
+    """Sort key of a source region name ('dpath_12' -> ('dpath', 12))."""
+    cohort, num = name.split("_")
+    return cohort, int(num)
+
+
 def apply(results: list[Path], drop_list: Path = DROP_LIST) -> dict:
-    """Merge the builder's crop-match results (one per reference set) into DROP_LIST: the regions at or above the cutoff
-    in any set, with per-set counts. Every result must have been computed from the current QUERY_NPZ."""
+    """Merge the builder's crop-match results into DROP_LIST: the regions at or above the cutoff in any set, with
+    per-set counts. Written only from exactly one result per REQUIRED_SETS set, each computed for this entry from the
+    current QUERY_NPZ at the current cutoff, with every image of the set read (unreadable 0) and processed
+    (unprocessable 0): a set that was not checked completely never yields a drop list. Nothing is written on a refusal."""
     docs = [json.loads(Path(p).read_text()) for p in results]
     zq = np.load(QUERY_NPZ, allow_pickle=False)
     names = sorted(str(n) for n in zq["names"])
+    query_entry = str(zq["entry"]) if "entry" in zq.files else ""
+    if query_entry != ENTRY_ID:
+        raise SystemExit(f"{QUERY_NPZ}: query file of entry {query_entry!r}, not {ENTRY_ID}")
     want = hashlib_file(QUERY_NPZ)
-    ids, per_set = set(), {}
+    ids, per_set, best = set(), {}, {}
     for d in docs:
-        if d.get("entry") != "lizard":
-            raise SystemExit(f"{d.get('set')}: result of entry {d.get('entry')!r}, not lizard")
+        s = d.get("set")
+        if s not in REQUIRED_SETS:
+            raise SystemExit(f"{s}: not a set of this check (one result per set of {list(REQUIRED_SETS)})")
+        if s in per_set:
+            raise SystemExit(f"{s}: given twice (one result per set of {list(REQUIRED_SETS)})")
+        if d.get("entry") != ENTRY_ID:
+            raise SystemExit(f"{s}: result of entry {d.get('entry')!r}, not {ENTRY_ID}")
         if d.get("query_sha256") != want:
-            raise SystemExit(f"{d.get('set')}: result computed from another query file ({d.get('query_sha256')})")
-        if sorted(d["best_score"]) != names:
-            raise SystemExit(f"{d.get('set')}: result regions differ from QUERY_NPZ")
-        if d.get("unprocessable", 0):
-            raise SystemExit(f"{d.get('set')}: {d['unprocessable']} images could not be processed, so the check is "
+            raise SystemExit(f"{s}: result computed from another query file ({d.get('query_sha256')})")
+        if d.get("cutoff") != cm.MIN_INLIERS:
+            raise SystemExit(f"{s}: result cutoff {d.get('cutoff')!r} is not crop_match.MIN_INLIERS ({cm.MIN_INLIERS})")
+        for k in ("unreadable", "unprocessable"):
+            if k not in d:
+                raise SystemExit(f"{s}: {k!r} missing from the result, so the check cannot be shown complete")
+        if d["unreadable"]:
+            raise SystemExit(f"{s}: {d['unreadable']} image(s) of the set could not be read "
+                             f"({d.get('unreadable_reasons')}), so the check is incomplete; fix that and run the set again")
+        if d["unprocessable"]:
+            raise SystemExit(f"{s}: {d['unprocessable']} images could not be processed, so the check is "
                              "incomplete; fix that and run the set again")
+        if not d.get("images"):
+            raise SystemExit(f"{s}: no image was checked")
+        if sorted(d["best_score"]) != names or not set(d["matched"]) <= set(names):
+            raise SystemExit(f"{s}: result regions differ from QUERY_NPZ")
+        if set(d["matched"]) != {n for n, v in d["best_score"].items() if v >= d["cutoff"]}:
+            raise SystemExit(f"{s}: matched regions inconsistent with best_score at the cutoff")
         ids |= set(d["matched"])
-        per_set[d["set"]] = {"images": d["images"], "unreadable": d["unreadable"], "regions_matched": len(d["matched"])}
-    doc = {"ids": sorted(ids, key=lambda s: (s.split("_")[0], int(s.split("_")[1]))),
-           "pattern": TRAINING_EXCLUDE_PATTERN, "regions_checked": len(names), "per_set": per_set,
-           "cutoff": docs[0]["cutoff"] if docs else None, "query_sha256": want,
+        per_set[s] = {"images": d["images"], "unreadable": d["unreadable"], "regions_matched": len(d["matched"])}
+        for n in names:
+            best[n] = max(best.get(n, 0), int(d["best_score"][n]))
+    missing = [s for s in REQUIRED_SETS if s not in per_set]
+    if missing:
+        raise SystemExit(f"no result for {', '.join(missing)}: apply needs one result per set of {list(REQUIRED_SETS)}")
+    doc = {"ids": sorted(ids, key=region_key),
+           "pattern": TRAINING_EXCLUDE_PATTERN, "regions_checked": len(names),
+           "per_set": {s: per_set[s] for s in REQUIRED_SETS}, "cutoff": cm.MIN_INLIERS, "query_sha256": want,
+           "best_score": {n: best[n] for n in sorted(names, key=region_key)},  # per region, the higher of the two sets
            "date": dt.date.today().isoformat(),
            "source": "data_engine/decontam/build_reference_hashes.py crop-match mode + lizard_crop_check apply"}
     drop_list.write_text(json.dumps(doc, indent=1) + "\n")

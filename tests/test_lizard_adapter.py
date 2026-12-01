@@ -15,6 +15,7 @@ from PIL import Image
 
 from data_engine.adapters.core import AdapterError, iter_dataset
 from data_engine.adapters.custom import lizard as m
+from data_engine.decontam import lizard_crop_check as C
 
 REPO = Path(__file__).resolve().parents[1]
 NATIVES = ["neutrophil", "epithelial", "lymphocyte", "plasma", "eosinophil", "connective"]
@@ -299,7 +300,8 @@ def test_reference_dedup_drops_whole_regions_and_samples_carry_the_risk_tag(tmp_
     assert candidate_variants(real) is None and real.get("role", "train") == "train"
     raw, names, _ = _release(tmp_path)
     e = copy.deepcopy(real)
-    e.pop("training_hold", None)        # the shard build as it runs once the hold is lifted (refused while it is in place)
+    e.pop("training_hold", None)        # a held entry is refused (checked below)
+    e.pop("training_exclude", None)     # the crop check's region drops (their own test) would hit these synthetic names
     e["adapter_args"] = {**_entry(lists, names)["adapter_args"],
                          "source_risk_overrides": dict(real["adapter_args"]["source_risk_overrides"])}
     recs = [r for r in iter_dataset(e, raw, tmp_path / "w0", Counter(), source="raw") if r["official_split"] == "train"]
@@ -310,10 +312,10 @@ def test_reference_dedup_drops_whole_regions_and_samples_carry_the_risk_tag(tmp_
     with Image.open(hit["image"]) as im:
         index = RefIndex.from_rows([("bench", "r0", v, p, d, lh) for v, p, d, lh in hash_image(im, reference=True)])
     cfg = MixConfig(per_class={"grounded_mask": 20, "detection": 20, "grounded_box": 20, "counting": 20}, workers=1)
-    if real.get("training_hold"):       # the committed hold keeps the entry out of every shard build
-        with pytest.raises(SystemExit, match="training_hold"):
-            build_dataset({**e, "training_hold": real["training_hold"]}, raw, tmp_path / "held", cfg, Deduper(index),
-                          ViewConfig(), reference_sets=["bench"])
+    hold = real.get("training_hold") or {"since": "2026-12-01", "reason": "a pending check"}
+    with pytest.raises(SystemExit, match="training_hold"):      # a training_hold keeps the entry out of every shard build
+        build_dataset({**e, "training_hold": hold}, raw, tmp_path / "held", cfg, Deduper(index), ViewConfig(),
+                      reference_sets=["bench"])
     man = build_dataset(e, raw, tmp_path / "out", cfg, Deduper(index), ViewConfig(), reference_sets=["bench"])
     rows = [json.loads(line) for p in sorted((tmp_path / "out" / "shards" / "lizard").glob("part-*.jsonl"))
             for line in p.read_text().splitlines()]
@@ -340,11 +342,14 @@ def test_registry_entry_agrees_with_the_module():
     assert a["source_risk_overrides"] == {f"{c}_*": "confirmed_source" for c in m.KNOWN_COHORTS}
     nh = e["license"]["needs_human"]
     assert all(s in nh for s in ("GMAI-MMBench", "OmniMedVQA", "CHOOSE BEFORE STAMPING", "training_hold"))
-    # needs_human (3) option (b): until the crop-tolerant check against the benchmark's DigestPath items has run and its
-    # drops are in place, the entry is held out of training (build_shards refuses an entry with a training_hold)
-    hold = e.get("training_hold")
-    assert hold and hold["since"] == "2026-12-01" and "crop-tolerant" in hold["reason"] and "training_exclude" in hold["reason"]
-    assert "training_exclude" not in e
+    # needs_human (3) option (b), approved by the user (docs/compliance.md section 4, 2026-12-01): the crop-tolerant check
+    # against the benchmark's VAL and TEST images has run, its matching regions are dropped through training_exclude
+    # (build_shards.apply_exclusions; test_crop_check_drop_list_is_complete_and_drops_whole_regions), and the training_hold
+    # that kept the entry out of every shard build until then is lifted
+    assert "training_hold" not in e
+    te = e["training_exclude"]
+    assert te["ids_file"] == C.DROP_LIST.name == "lizard_crop_drop.json" and te["pattern"] == C.TRAINING_EXCLUDE_PATTERN
+    assert te["since"] == "2026-12-01" and "crop-tolerant" in te["reason"] and "section 4" in te["reason"]
     assert a["group_links"] == [["glas_10", "glas_53"]]
     assert not str(a["status"]).startswith(("PENDING", "PROPOSED"))
     manual = [d for d in e["source"]["download"] if d["method"] == "manual"]
@@ -353,6 +358,35 @@ def test_registry_entry_agrees_with_the_module():
     assert all(len(d["sha256"]) == 64 and "drive.google" not in d["ref"] for d in manual)
     fc = yaml.safe_load((REPO / "data_engine/fetch_config.yaml").read_text())["lizard"]["extract"]
     assert fc["manual_reviewed"] is True and "*test*" in fc["exclude"] and "*/val*" in fc["exclude"]
+
+
+def test_crop_check_drop_list_is_complete_and_drops_whole_regions():
+    """The committed drop list (lizard_crop_check apply after the builder's crop-match runs of 2026-12-01) holds one
+    complete result per reference set of the approved check (every image read and processed) for the query file of the
+    69 kept dpath regions; its ids are exactly the regions at or above the cutoff, the registry records the counts, and
+    build_shards drops exactly the record groups (whole source regions) it names."""
+    from data_engine import build_shards as BS
+    from data_engine.decontam import crop_match as cm
+    e = yaml.safe_load((REPO / "data_engine/registry/datasets/lizard.yaml").read_text())
+    doc = json.loads(C.DROP_LIST.read_text())
+    assert list(doc["per_set"]) == list(C.REQUIRED_SETS)
+    assert all(v["images"] > 0 and v["unreadable"] == 0 for v in doc["per_set"].values())
+    regions = [f"dpath_{k}" for k in range(1, 70)]           # the kept cohort: dpath (exclude_sources holds no dpath)
+    assert e["adapter_args"]["cohorts"]["dpath"] == "keep" and not any(s.startswith("dpath_") for s in
+                                                                       e["adapter_args"]["exclude_sources"])
+    assert doc["regions_checked"] == len(regions) == e["adapter_args"]["release_check"]["sources"]["dpath"]
+    assert list(doc["best_score"]) == regions and doc["cutoff"] == cm.MIN_INLIERS
+    assert doc["ids"] == [n for n in regions if doc["best_score"][n] >= doc["cutoff"]]
+    assert doc["pattern"] == C.TRAINING_EXCLUDE_PATTERN == e["training_exclude"]["pattern"]
+    # the registry records the run: the query file, the regions matched, every image read
+    assert doc["query_sha256"] in e["notes"] and f"{len(doc['ids'])} of the 69" in e["notes"]
+    assert all(f"{v['images']:,} images" in e["notes"] for v in doc["per_set"].values()) and "unreadable 0" in e["notes"]
+    recs = [{"group": g, "relpath": f"{g}-0003_16_32_96_96.jpg", "image_source": f"CoNIC Challenge Train/{g}-0003"}
+            for g in regions]
+    stats = Counter()
+    kept = BS.apply_exclusions(e, recs, stats)
+    assert [r["group"] for r in kept] == [g for g in regions if g not in doc["ids"]]
+    assert stats["training_exclude:lizard_crop_drop.json:groups"] == len(doc["ids"])
 
 
 def test_ledger_row_tracks_the_registry_entry():

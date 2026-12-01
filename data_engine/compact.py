@@ -20,7 +20,8 @@ stored under /home/prachh/work/mmbu/compact/<entry_id>/ (MMBU_COMPACT_ROOT overr
 The cache is built in <entry_id>.building/ and renamed into place when complete, so a manifest means a whole cache.
 data_engine.adapters.core.iter_dataset reads it instead of running the adapter (see its docstring for staleness rules).
 Raw release (standing user OK, 2026-10-11): a group's raw files are deleted only when every approved entry of the group
-has a current cache that passed --verify, no entry is pending approval and the last download deferred nothing.
+has a current cache that passed --verify, no entry is pending approval or has a training_hold (a pending check may still
+read the raw folder) and the last download deferred nothing.
 """
 from __future__ import annotations
 
@@ -340,8 +341,11 @@ def report(entries: dict, raw_root: Path, ledger: dict | None = None) -> list[di
 
 def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run: bool = False) -> dict:
     """Delete a download group's raw files (standing user OK, 2026-10-11) when every approved entry of the group has a
-    current, verified cache, no entry is pending approval, and the last download left nothing deferred or human-only.
-    download_log.jsonl stays; a RAW_RELEASED marker records what was released."""
+    current, verified cache, no entry is pending approval or has a training_hold, and the last download left nothing
+    deferred or human-only. download_log.jsonl stays; a RAW_RELEASED marker records what was released.
+    A training_hold (any entry of the group, whatever its ledger status or scope) means a check is still pending, and its
+    inputs can live in the raw folder (e.g. raw/lizard/_derived/crop_check/query_features.npz, rebuilt from the release),
+    so the group's raw files stay until every hold is lifted."""
     from data_engine.adapters.core import RAW_RELEASED
     ids = _group_entries(entries, raw_root).get(group, [])
     status = {eid: (ledger.get(eid) or {}).get("status") for eid in ids}
@@ -351,6 +355,9 @@ def release_raw(group: str, entries: dict, ledger: dict, raw_root: Path, dry_run
         refuse.append("raw not available (already released or empty)")
     if any(v == "pending" for v in status.values()):
         refuse.append("an entry of the group is pending approval")
+    held = sorted(eid for eid in ids if entries[eid].get("training_hold"))
+    if held:
+        refuse.append(f"training_hold on {', '.join(held)}: a pending check may still need the raw files")
     skipped = sorted(eid for eid, v in status.items() if v == "approved" and out_of_scope(entries[eid]))
     approved = sorted(eid for eid, v in status.items() if v == "approved" and eid not in skipped)
     if not approved:
