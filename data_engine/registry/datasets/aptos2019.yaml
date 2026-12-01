@@ -30,6 +30,10 @@ source:
         and the whole-competition archive are never requested. Each PNG is served wrapped in a one-member zip
         ('compressed/train_images/<id>.png.zip', measured 2026-11-30 from the redirect target, which was not followed) and is
         unwrapped on arrival; train.csv is served as is"
+      # CORRECTION of the note above (2026-12-01): not every PNG is served wrapped. Of the 2,099 PNG downloads with a fetch
+      # record by 2026-12-01 07:23, 1,404 arrived as a one-member zip and 695 as is (_files.json 'wrapped'; the fetcher
+      # handles both, the response decides; counts for the whole release in adapter_args.status). The note text stays word
+      # for word because source.download feeds the ledger terms_hash: editing it would clear the approved row.
 license:
   terms: "Kaggle competition rules of APTOS 2019 Blindness Detection, section 7 'Competition Data', A 'Data Access and Use'
     (option 'Competition Use and Non-Commercial & Academic Research'): the Competition Data may be accessed and used for
@@ -83,9 +87,12 @@ split:
   group_key: near_duplicate_cluster
   notes: "No validation split. The images carry only an opaque id_code: no patient, eye, visit or camera field exists, so
     the two eyes of one person cannot be linked and a leak-free holdout cannot be built; adapter_args.holdout_frac is 0 under
-    the holdout policy of 2026-11-29 (every record trains, no MSV-ID items). Groups are near-duplicate clusters (long hash),
-    which drive the whole-group reference dedup and the label-conflict rule (adapter docstring). Organizer scope
-    (2026-10-19): official training split only."
+    the holdout policy of 2026-11-29 (every record trains, no MSV-ID items). group_key near_duplicate_cluster here means:
+    copy clusters (one photograph stored more than once: byte-identical, or long hash within identical_max_dist), joined
+    by same-eye links (vessel hash within same_eye_max_dist). near_dup_max_dist is null: no long-hash link beyond copies,
+    because on APTOS the long hash chains photographs of different eyes from one camera (adapter docstring). Copy
+    clusters drive the label-conflict rule (a photograph whose copies carry different grades is dropped); groups drive the
+    whole-group reference dedup. Organizer scope (2026-10-19): official training split only."
 tasks:
   - type: ungrounded_classification
     label_source: "train.csv column 'diagnosis' (0-4) for column 'id_code' = the PNG's file stem; data page: 'A clinician has
@@ -168,4 +175,18 @@ notes: "3,662 labelled training images from the Aravind Eye Hospital's rural scr
   in_public_lists), whose images MMBU reuses, so the reference-set dedup (GMAI-MMBench VAL+TEST among them) runs on every
   training image before use (docs/compliance.md section 4); tier B (non-commercial), hence nc_hidden_only by the registry
   convention. EyePACS (diabetic-retinopathy-detection, 2015) is not registered: its rules limit use to the purpose and
-  duration of that competition."
+  duration of that competition.
+  COMPLIANCE INCIDENT (recorded 2026-12-01): on 2026-11-30 two earlier agents of this job (Claude Code workflow
+  wf_f3b2695c-4c8, session 9ed99de2) opened 9 contact sheets made from APTOS training images with the Read tool, 15 image
+  reads in all (2026-11-30 10:03-10:16Z and 14:56-15:29Z): pair sheets of APTOS duplicate candidates (band_long_*.jpg,
+  pair_view.jpg, check_vessel.jpg, crop_50915e.jpg) and closest_cross_entry.jpg, which also shows the 12 nearest
+  ddr_grading (DDR, tier B) images. These tier-B images were thereby sent to the model API (Anthropic), against
+  docs/compliance.md section 6 ('Only Tier-A images may be sent to external APIs'); the APTOS rules (7B Data Security)
+  also forbid passing the data to anyone who has not accepted them and ask participants to notify Kaggle of any possible
+  unauthorized transmission. No APTOS image has been viewed since: all APTOS QA is numeric (hash distances, counts,
+  label tables). For the user to decide: notifying Kaggle, keeping APTOS, and deleting the sheets, which stay
+  owner-only in /home/prachh/work/mmbu/scratch/agents/build_fundus_cls/earlier_scratch_fundus_cls. The two session
+  transcripts that embed base64 copies of the sheets are session logs and were not edited:
+  /home/prachh/v/mmbu/claude-me/.claude-account/projects/-home-prachh-v-mmbu-claude-me/9ed99de2-1643-4b9e-9cce-dde8835a8dc7/subagents/workflows/wf_f3b2695c-4c8/agent-a4e4f8528a8970b0e.jsonl
+  (8 reads) and .../agent-a772b453259b0aead.jsonl (7 reads), both mode 0600. A scan on 2026-12-01 found no other
+  APTOS-derived image file outside /home/prachh/work/mmbu."
