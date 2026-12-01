@@ -2,7 +2,11 @@
 
 The folder holds exactly what the MMBU Submission Guide asks for and nothing else:
 - weights as .safetensors only (+ index when sharded), byte-copied (optionally FP32 -> BF16 cast, see --cast-fp32);
-- config.json, generation_config.json (bos/eos/pad only), tokenizer files, processor configs, chat template, LICENSE;
+- config.json, generation_config.json (bos/eos/pad only), tokenizer files, processor configs, chat template;
+- the licence and model card (package/model_card.py; MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10):
+  LICENSE = the CC BY-NC-SA 4.0 legal code, LICENSE.base-model = the base model's Apache-2.0 LICENSE (the base
+  snapshot's with --base-dir, else the export's), README.md = model card (front matter, base, parameter counts,
+  licence, data disclosure) and, with --training-meta, TRAINING_DATA.md = every training dataset with its licence;
 - mmbu_eval.yaml with only the Guide's keys, and MMBU_EVAL.md with the Guide's sections. Its numbers come only from
   package.dry_run results (--dry-run-json, plus --extra-dry-run-json for e.g. a lower gpu_memory_utilization, each with
   its own one-at-a-time latency and the memory fraction the engine resolved); with --base-dir it lists every key of
@@ -14,10 +18,11 @@ The folder is validated (package.validate_submission) at the end. Nothing is upl
 Face repo needs the user's approval (docs/compliance.md section 10; package/hub_upload.py keeps repos private).
 
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc0_t3_08b \\
-      --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32]
+      --base Qwen/Qwen3.5-0.8B [--team-name T042] [--dry-run-json <dry_run.json>] [--cast-fp32] \\
+      [--training-meta <sft jsonl>.meta.jsonl --kd-teacher "<teacher>" --text-generator "<generator and use>"]
   # Track 2 (instruct base, untied lm_head, no vocabulary trimming)
   uv run python -m package.submission --export <export_dir> --out /home/prachh/work/mmbu/release/rc1_t2_9b \\
-      --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B>
+      --base Qwen/Qwen3.5-9B --track 2 --base-dir <local snapshot of Qwen/Qwen3.5-9B> --training-meta ...
 """
 from __future__ import annotations
 
@@ -48,7 +53,7 @@ YAML_DEFAULTS = {
 }
 REPO_FILES = ("config.json", "generation_config.json", "tokenizer.json", "tokenizer_config.json", "vocab.json",
               "merges.txt", "special_tokens_map.json", "added_tokens.json", "chat_template.jinja", "chat_template.json",
-              "preprocessor_config.json", "video_preprocessor_config.json", "processor_config.json", "LICENSE")
+              "preprocessor_config.json", "video_preprocessor_config.json", "processor_config.json")
 STOCK_FP32_SUFFIXES = ("linear_attn.A_log", "linear_attn.norm.weight")
 
 
@@ -458,7 +463,8 @@ def resource_lines(runtime: dict | None, extra_runs: list[dict]) -> list[str]:
 
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
               fp32_cast: bool, n_fp32: int, same: dict | None = None, *, cfg_dev: dict | None = None,
-              extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None) -> str:
+              extra_runs: list[dict] | None = None, image_issue: str | None = None, repo: Path | None = None,
+              licence: str | None = None) -> str:
     a = _arch_summary(cfg)
     total = params["total"]
     comp = params["by_component"]
@@ -491,6 +497,8 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
                "untied: input embedding and output projection each counted")
     lines.append(f"- Parameters: {total:,} total, {total:,} active (dense; {counted}): {', '.join(parts)}.")
     lines += config_lines(cfg_dev, Path(repo) if repo else Path("."), bool(trim))
+    if licence:
+        lines.append(licence)
     lines += ["", "## Runner and versions tested", ""]
     if runtime and runtime.get("versions"):
         v = runtime["versions"]
@@ -570,14 +578,59 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
     return "\n".join(lines)
 
 
+# -------------------------------------------------------------------------------------------- licence and model card
+def base_licence_text(export: Path, base_dir: Path | None) -> tuple[bytes, str]:
+    """The base model's licence text for LICENSE.base-model: the base snapshot's LICENSE with --base-dir, otherwise the
+    export's (the exporter copied it from the base). Returns (bytes, where it came from)."""
+    for d, where in ((base_dir, "base snapshot"), (export, "export")):
+        if d is not None and (Path(d) / "LICENSE").is_file():
+            return (Path(d) / "LICENSE").read_bytes(), where
+    raise SystemExit("no LICENSE in --base-dir or the export: the base model's licence text must go with the model "
+                     "(Apache-2.0 section 4)")
+
+
+def write_card_files(out: Path, *, base: str, track: int, team_name: str, params: dict, tied: bool,
+                     trim: dict | None, base_licence: bytes, card: dict | None) -> dict | None:
+    """LICENSE (CC BY-NC-SA 4.0 legal code), LICENSE.base-model, README.md (model card) and, with training metadata
+    (card["meta"]: .meta.jsonl files), TRAINING_DATA.md. Returns the data disclosure (None without training metadata)."""
+    from package import model_card as M
+    card = card or {}
+    (out / "LICENSE").write_bytes(M.legal_code())
+    (out / M.BASE_LICENSE_NAME).write_bytes(base_licence)
+    disc = None
+    if card.get("meta"):
+        disc = M.disclosure(M.dataset_rows([Path(p) for p in card["meta"]]),
+                            Path(card.get("inventory") or M.DEFAULT_INVENTORY),
+                            Path(card.get("ledger") or M.DEFAULT_LEDGER))
+        (out / M.DATA_LIST_NAME).write_text(M.render_dataset_list(disc, f"the MMBU Challenge Track {track} model"))
+    (out / M.CARD_NAME).write_text(M.render_card(
+        base=base, track=track, team_name=team_name, params=params, tied=tied, trim=trim, disc=disc,
+        teacher=card.get("teacher"), generators=list(card.get("generators") or []),
+        base_license=base_licence.decode("utf-8", errors="replace")))
+    return disc
+
+
+def licence_line(out: Path, base_licence_identical: bool | None) -> str:
+    """MMBU_EVAL.md bullet for the files the harness does not read (licences, model card, data list)."""
+    from package import model_card as M
+    names = [f"`{M.CARD_NAME}` (model card)"]
+    if (out / M.DATA_LIST_NAME).exists():
+        names.append(f"`{M.DATA_LIST_NAME}` (training data list)")
+    same = ", byte-identical to the base repository's `LICENSE`" if base_licence_identical else ""
+    return ("- Files the harness does not read: " + ", ".join(names) + ", `LICENSE` (this model's licence, CC BY-NC-SA "
+            f"4.0) and `{M.BASE_LICENSE_NAME}` (the base model's Apache-2.0 licence text{same}).")
+
+
 # ----------------------------------------------------------------------------------------------------------- build
 def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER, overrides: dict | None = None,
           runtime: dict | None = None, cast_fp32: bool = False, force: bool = False,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
           resource_notes: list[str] | None = None, runner_notes: list[str] | None = None,
-          extra_runs: list[dict] | None = None) -> dict:
+          extra_runs: list[dict] | None = None, card: dict | None = None) -> dict:
     """extra_runs: further package.dry_run results of this folder (e.g. a lower gpu_memory_utilization), each listed
-    under 'Expected GPU memory and seconds per question' with its own numbers."""
+    under 'Expected GPU memory and seconds per question' with its own numbers. card: model card inputs, {"meta": [the
+    training JSONL's .meta.jsonl files], "teacher": distillation teacher, "generators": [synthetic text sources],
+    "inventory": training_data_inventory.csv, "ledger": license_ledger.csv} (package/model_card.py)."""
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -606,6 +659,7 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     for name in REPO_FILES:
         if (export / name).exists():
             shutil.copyfile(export / name, out / name)
+    base_licence, _ = base_licence_text(export, base_dir)
     gen = out / "generation_config.json"
     if gen.exists():   # docs/compliance.md section 8
         g = json.loads(gen.read_text())
@@ -618,6 +672,10 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
     trim = json.loads((export / "trim_report.json").read_text()) if (export / "trim_report.json").exists() else None
     n_fp32 = sum(1 for n, dt, *_ in iter_tensors(sorted(out.glob("*.safetensors"))) if dt == "F32")
     same = compare_with_base(out, base_dir)
+    write_card_files(out, base=base, track=ycfg["track"], team_name=team_name, params=c,
+                     tied=bool(c["tie_word_embeddings"]), trim=trim, base_licence=base_licence, card=card)
+    base_lic = Path(base_dir) / "LICENSE" if base_dir is not None else None
+    lic_same = base_lic.read_bytes() == base_licence if base_lic is not None and base_lic.is_file() else None
     if known_issues:
         runtime = dict(runtime or {}, known_issues=list((runtime or {}).get("known_issues", [])) + list(known_issues))
     if resource_notes:
@@ -626,7 +684,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         runtime = dict(runtime or {}, runner_notes=list(runner_notes))
     (out / "MMBU_EVAL.md").write_text(render_md(
         cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same, cfg_dev=config_deviations(out, base_dir),
-        extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg)), repo=out))
+        extra_runs=extra_runs, image_issue=image_limit_issue(image_limit(out, ycfg)), repo=out,
+        licence=licence_line(out, lic_same)))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
     return report
@@ -651,11 +710,20 @@ def main(argv=None) -> int:
                     help="extra line under 'Runner and versions tested', e.g. a second vLLM version (repeatable)")
     ap.add_argument("--base-dir", type=Path, default=None,
                     help="local snapshot of the base model, to state which processor/template files are identical")
+    ap.add_argument("--training-meta", type=Path, action="append", default=[],
+                    help="the training JSONL's .meta.jsonl (dataset_id per row): the model card's data disclosure")
+    ap.add_argument("--kd-teacher", default=None, help="distillation teacher, as the model card should name it")
+    ap.add_argument("--text-generator", action="append", default=[],
+                    help="synthetic training text source and its use, for the model card (repeatable)")
+    ap.add_argument("--inventory", type=Path, default=None, help="training_data_inventory.csv (default: docs/)")
+    ap.add_argument("--ledger", type=Path, default=None, help="license_ledger.csv (default: docs/)")
     a = ap.parse_args(argv)
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
+    card = {"meta": a.training_meta, "teacher": a.kd_teacher, "generators": a.text_generator,
+            "inventory": a.inventory, "ledger": a.ledger}
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
               runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note,
-              [json.loads(p.read_text()) for p in a.extra_dry_run_json])
+              [json.loads(p.read_text()) for p in a.extra_dry_run_json], card)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 

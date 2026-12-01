@@ -11,13 +11,18 @@ Checks (errors fail validation; warnings are printed for a human decision):
   generation_config holds only bos/eos/pad;
 - MMBU_EVAL.md has the Guide's sections; placeholders are warnings, errors with --final;
 - parameter counts (total/active), an untied model's lm_head, the Track 3 limit and multiplier (track 3 only), and the
-  Guide's 27B-active line above which a model is evaluated through an API (warning).
+  Guide's 27B-active line above which a model is evaluated through an API (warning);
+- our release rules (MMBU_PLAN.md 12.4b item 8, docs/compliance.md sections 5 and 10): README.md model card with front
+  matter (license, base_model, pipeline_tag, language), LICENSE = the CC BY-NC-SA 4.0 legal code when the card declares
+  that licence (another licence is a warning), the base model's licence text as LICENSE.base-model, no private
+  references in README.md / TRAINING_DATA.md; card placeholders (team name) are warnings, errors with --final.
 
   uv run python -m package.validate_submission <submission_dir> [--final] [--strict-precision]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -43,6 +48,61 @@ API_ACTIVE_LIMIT = 27_000_000_000      # Guide: models over 27B active parameter
 
 def _is_int(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
+
+
+CARD_FIELDS = ("license", "base_model", "pipeline_tag", "language")
+
+
+def front_matter(text: str) -> dict | None:
+    """The YAML front matter of a Hugging Face model card (between the leading '---' lines), or None."""
+    import yaml
+    if not text.startswith("---\n"):
+        return None
+    end = text.find("\n---", 3)
+    if end < 0:
+        return None
+    try:
+        meta = yaml.safe_load(text[4:end])
+    except yaml.YAMLError:
+        return None
+    return meta if isinstance(meta, dict) else None
+
+
+def check_card(repo: Path) -> tuple[list[str], list[str], dict]:
+    """README.md model card and licence files (our release rules; see the module docstring)."""
+    from package import model_card as M
+    errors, warnings = [], []
+    card = repo / M.CARD_NAME
+    if not card.is_file():
+        return [f"missing {M.CARD_NAME} (model card: base model, parameter counts, licence, data disclosure)"], [], {}
+    text = card.read_text()
+    meta = front_matter(text) or {}
+    info = {k: meta.get(k) for k in CARD_FIELDS}
+    missing = [k for k in CARD_FIELDS if not meta.get(k)]
+    if missing:
+        errors.append(f"{M.CARD_NAME} front matter misses {missing}")
+    lic = meta.get("license")
+    if lic and lic != M.LICENSE_ID:
+        warnings.append(f"{M.CARD_NAME} declares licence {lic}, not the decided {M.LICENSE_ID} (MMBU_PLAN.md 12.4b "
+                        "item 8)")
+    if not (repo / "LICENSE").is_file():
+        errors.append("missing LICENSE (the model's licence text)")
+    elif lic == M.LICENSE_ID and hashlib.sha256((repo / "LICENSE").read_bytes()).hexdigest() != M.LEGAL_CODE_SHA256:
+        errors.append(f"LICENSE is not the CC BY-NC-SA 4.0 legal code that {M.CARD_NAME} declares")
+    if not (repo / M.BASE_LICENSE_NAME).is_file():
+        errors.append(f"missing {M.BASE_LICENSE_NAME} (the base model's licence text goes with a derivative model)")
+    if f"]({M.DATA_LIST_NAME})" in text and not (repo / M.DATA_LIST_NAME).is_file():
+        errors.append(f"{M.CARD_NAME} links {M.DATA_LIST_NAME}, which is missing")
+    for name in (M.CARD_NAME, M.DATA_LIST_NAME):
+        if (repo / name).is_file():
+            try:
+                M.assert_public((repo / name).read_text(), name)
+            except ValueError as e:
+                errors.append(str(e))
+    ph = sorted({m.group(0).upper() for m in PLACEHOLDER.finditer(text)})
+    if ph:
+        warnings.append(f"PLACEHOLDER: {M.CARD_NAME} still has placeholders ({', '.join(ph)})")
+    return errors, warnings, info
 
 
 def check_yaml(cfg, repo: Path) -> tuple[list[str], list[str]]:
@@ -274,6 +334,11 @@ def validate(repo: str | Path, final: bool = False, strict_precision: bool = Fal
     native = mcfg.get("text_config", {}).get("max_position_embeddings") or mcfg.get("max_position_embeddings")
     if isinstance(cfg, dict) and _is_int(cfg.get("max_model_len")) and native and cfg["max_model_len"] > native:
         errors.append(f"max_model_len {cfg['max_model_len']} > max_position_embeddings {native}")
+
+    # model card and licence files
+    e, w, info["model_card"] = check_card(repo)
+    errors += e
+    warnings += w
 
     # MMBU_EVAL.md
     if (repo / "MMBU_EVAL.md").is_file():

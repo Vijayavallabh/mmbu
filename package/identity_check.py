@@ -1,7 +1,9 @@
 """Do the packaged weights reproduce the export? Identity check for release candidates (MMBU_PLAN.md WS5).
 
   # 1. files (CPU, main env): weight shards by sha256 (tensor by tensor when a shard was rewritten, e.g. --cast-fp32),
-  #    then the repo files (config, generation config, tokenizer, processor, template, index)
+  #    then the repo files (config, generation config, tokenizer, processor, template, index, base licence); --export
+  #    may also be an earlier submission folder (e.g. rc1 against rc1b). A package keeps the base model's LICENSE as
+  #    LICENSE.base-model (its LICENSE is CC BY-NC-SA 4.0), so the export's LICENSE is compared with that file.
   uv run python -m package.identity_check files --export <export_dir> --repo <submission_dir> --out files.json
   # 2. one request at a time, greedy, for each folder, with the submission's mmbu_eval.yaml engine settings, in a
   #    correctly built vLLM env (the caller pins the GPU), both staged under ONE path (--stage-dir, see below)
@@ -37,7 +39,9 @@ from pathlib import Path
 REPO_FILES = ("config.json", "generation_config.json", "model.safetensors.index.json", "tokenizer.json",
               "tokenizer_config.json", "vocab.json", "merges.txt", "chat_template.jinja", "chat_template.json",
               "special_tokens_map.json", "added_tokens.json", "preprocessor_config.json",
-              "video_preprocessor_config.json", "processor_config.json", "LICENSE")
+              "video_preprocessor_config.json", "processor_config.json", "LICENSE", "LICENSE.base-model")
+BASE_LICENSE = "LICENSE.base-model"     # package.submission keeps the base model's LICENSE under this name
+SAME = ("byte-identical", "same JSON content (formatting differs)")
 
 
 def sha256(path: Path, chunk: int = 64 << 20) -> str:
@@ -91,8 +95,13 @@ def compare_files(export: Path, repo: Path, tensors: bool = False) -> dict:
         shards[n] = {"export": da, "repo": db, "identical": da is not None and da == db}
     weights_identical = bool(shards) and all(v["identical"] for v in shards.values())
     files = {}
+    # An export (or an older package) has the base model's licence as LICENSE; a package built since the licence
+    # decision (MMBU_PLAN.md 12.4b item 8) keeps it as LICENSE.base-model and has the CC BY-NC-SA 4.0 text as LICENSE.
+    mapped = (repo / BASE_LICENSE).exists() and not (export / BASE_LICENSE).exists()
     for n in REPO_FILES:
-        a, b = export / n, repo / n
+        if mapped and n == BASE_LICENSE:
+            continue
+        a, b = export / n, repo / (BASE_LICENSE if mapped and n == "LICENSE" else n)
         if not a.exists() and not b.exists():
             continue
         if not (a.exists() and b.exists()):
@@ -103,6 +112,8 @@ def compare_files(export: Path, repo: Path, tensors: bool = False) -> dict:
             files[n] = "same JSON content (formatting differs)"
         else:
             files[n] = "different"
+        if b.name != n:
+            files[n] += f" (submission file {b.name})"
     res = {"export": str(export), "repo": str(repo), "shards": shards, "weights_byte_identical": weights_identical,
            "files": files}
     if tensors or not weights_identical:
@@ -110,7 +121,7 @@ def compare_files(export: Path, repo: Path, tensors: bool = False) -> dict:
     t = res.get("tensors")
     res["weights_ok"] = weights_identical or bool(
         t and t["n_export"] and not t["different"] and not t["only_export"] and not t["only_repo"])
-    res["files_ok"] = all(v in ("byte-identical", "same JSON content (formatting differs)") for v in files.values())
+    res["files_ok"] = all(v.startswith(SAME) for v in files.values())
     res["ok"] = res["weights_ok"] and res["files_ok"]
     return res
 
