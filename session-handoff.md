@@ -7,6 +7,30 @@
   MSV-OOD (a). The user delegated decisions on 2026-10-18 ("choose ... so that we can dominate"), within compliance.
 - Branch / commit: `registry-v1` (pushed as Vijayavallabh; see the 2026-12-01 state below; never on main).
 
+## State on 2026-12-01 10:30 (read this first; the 05:00 section below is older)
+
+- Track 3 stays on Qwen3.5-0.8B: the pre-registered size check failed (sft_t3_2b_v9 dev base 0.3138; x1.077 = 0.338 <
+  0.3010 x 1.185 = 0.357). Candidate kd_t3_08b_v9pre (0.3006, MSV 0.6872); the v9pre seed-2 SFT runs on GPU 0 (log
+  chain_extra.log X3, ETA ~12:15) and decides the v9pre SFT mean for rule T3-data. GPUs 1, 2, 7 are free.
+- Merged on registry-v1 today: 8 verified intake branches (integ-1201b, init 3,100 passed), BiCervi hold lifted (user),
+  NC source-risk tags (eb1e11f), the incident record docs/compliance_incidents.md (992d9fd).
+- USER ACTION: run the decision batch (10 stamps, 397 ratifications, 1 rejection; dry run validated after eb1e11f):
+  cd /home/prachh/v/mmbu && uv run python tools/stamp_ledger_rows.py --batch docs/ledger_decisions/2026-12-01.json --write
+- Section 6 guard: a PreToolUse hook on Read in the account's settings (.claude-account/hooks/mmbu_image_read_guard.sh)
+  denies image reads except scratch/qa/<id>/ and scratch/qa_tier_a/<id>/ with ledger tier A. Agents render tier-A QA
+  images there; tier-B/C QA is numeric only. Edit the hook only via temp file + mv.
+- Running workflows:
+  - mmbu-fix-1201 (wf_0f3d2153-02e): fixers and re-verifiers for the 7 failed branches (sars_cov2_ct split leak,
+    EndoVis 2018 frame 059 / calibration groups, PlaTiF labels + NasalSeg context + EVISAN audit, SAGES offset-copy
+    leak + CIS reject, EndoVis 2017 seq-8 label gaps, Lizard DigestPath source tag, APTOS download/build).
+  - mmbu-corn-pro-test-ref (wf_950a8844-a09): reference set corn_pro_test (224 official test images hashed, then
+    deleted), CORN-Pro hold lifted, raw released; worktree .claude/worktrees/corn_pro_test_ref (branch corn-pro-test-ref).
+- Next: merge passing branches through an integration worktree (init.sh), one more user batch for rows those merges add
+  (lizard, rimone_dl when downloaded, cholecinstanceseg reject), raw release of verified groups, then v9.1 (extension 3,
+  MSV round, V9_READY / V9_TRAIN_GO) and retrain under rule T3-data.
+- Open user decisions: section 6 follow-ups (disclosure, purging base64 images from transcripts, a repo-level copy of
+  the guard); CORN-Pro grant e-mail (condition 3b). User downloads and e-mails pending as in the 05:00 section.
+
 ## State on 2026-12-01 05:00 (read this first)
 
 - Candidates (dev = public-dev aggregate, compliance 2 (e); MSV = our own validation):
