@@ -99,19 +99,37 @@ split:
   official: none
   use: [train]
   group_key: patient_id
-  notes: "No official split ('The dataset does not include predefined training and testing splits', data article). The
-    FETAL_PLANES_DB test images inside it are removed at shard build by the fpdb_test reference set; groups and holdout are set
-    at build (adapter_args.status): images that duplicate fetal_planes_db_* or hc18_fetal_head training images take that entry's
-    patient / examination group and side; everything else trains (re-annotated, overlap-prone set: holdout policy of
-    2026-11-29)."
+  notes: "No official split ('The dataset does not include predefined training and testing splits', data article;
+    Readme.txt 'No predefined training and testing splits'). The release keeps the source file names (verified 2026-12-01:
+    FETAL_PLANES_DB names in the three plane groups, HC18 names in the diverse group), but HC18's official test images
+    reuse its training names, so membership is decided by content. Required by the independent verification of the
+    registration (2026-11-30): an image is KEPT ONLY when it matches a TRAINING image of its source (1023-bit long-hash
+    distance <= 0.10 to a FETAL_PLANES_DB training image, compact caches of fetal_planes_db_plane and
+    fetal_planes_db_brain_plane, for the plane groups; to an hc18_fetal_head training image for the diverse group; when the
+    file name names a source training image, that image must be among the matches); every other image, in particular
+    every FETAL_PLANES_DB plane image that is not a FETAL_PLANES_DB TRAINING image (Train = 1), is dropped by the adapter.
+    This comes on top of, and independently of, the standard fpdb_test dedup at shard build (docs/compliance.md section 4).
+    A kept FETAL_PLANES_DB image takes that entry's patient group ('fetal_planes_db:<patient>', patients filed twice under
+    two numbers joined) and train/holdout side (holdout_namespace fetal_planes_db, holdout_frac 0.08); a kept HC18 image
+    takes hc18_fetal_head's examination group ('hc18:<examination>') and side (holdout_namespace hc18, holdout_frac 0.08),
+    so every image is held out here exactly when its source is held out. No hash of its own (holdout_frac 0); kept images
+    within 0.10 of each other on different sides would both be dropped (adapters/custom/fetal_head_biometry.py). Measured
+    2026-12-01: 1,483 of the 2,833 plane-group images match a FETAL_PLANES_DB training image (nearest distance <= 0.014,
+    median 0.002) and are kept; the other 1,350 are at least 0.26 from every FETAL_PLANES_DB training image and are
+    dropped; all 999 diverse images match an hc18_fetal_head training image (<= 0.008; images of different HC18
+    examinations are >= 0.28 apart). Kept: 2,482 records, 200 of them on the holdout side (Trans-thalamic 72,
+    Trans-cerebellum 34, Trans-ventricular 28, diverse 66). Hash check 2026-12-01 (standard cutoff 0.28, compact caches):
+    every pair of a kept image with an image of fetal_planes_db_*, hc18_fetal_head or this entry sits on one side of the
+    holdout (0 pairs on different sides); no kept image is near any image of fassd_fetal_abdomen, jnu_ifm_*,
+    focus_fetal_heart or african_fetal_planes."
 tasks:
-  - {type: grounded_mask, label_source: "the released segmentation masks (data article section 3.3: the brain ellipse 'was subsequently converted into a corresponding mask', and 'rectangles representing the CSP and LV were converted into masks, each encompassing its respective bounding-box coordinates'), verified at build"}
-  - {type: grounded_box, label_source: "derived, not native: the axis-aligned box around one structure's own region (the oriented CSP / LV rectangles and the brain ellipse)"}
-  - {type: detection, label_source: "derived, not native: one box per annotated structure instance"}
+  - {type: grounded_mask, label_source: "the released CVAT shapes (each plane group's CVAT-for-images annotations.xml: the Brain ellipse, the CSP and LV oriented boxes; data article section 3.3: the ellipse and the rectangles 'were converted into masks'), rasterized into one label map with the brain first and CSP, LV on top. The release's own 'Segmentation mask' export is not used: it paints the brain over a box of equal z-order, which hides every CSP box of the diverse group (checked 2026-12-01; the rasterization matches the export elsewhere, brain IoU median 0.995)"}
+  - {type: grounded_box, label_source: "derived, not native: the axis-aligned box around one shape's own full region (the oriented CSP / LV rectangle or the brain ellipse, clipped to the frame)"}
+  - {type: detection, label_source: "derived, not native: one box per annotated shape"}
 labels:
-  - {native: "Brain", target: "fetal brain", renderings: ["fetal brain", "brain"], synonyms: ["brain region", "fetal head"], provenance: "data article section 3.2 ('we utilized an ellipse to represent the brain region, which includes the Fetal skull as well as the brain itself') and Fig. 2 ('Brain: 3794'); Zenodo description. Native string verified in the release annotations at build (adapter_args.status)"}
-  - {native: "CSP", target: "cavum septi pellucidi", renderings: ["cavum septi pellucidi", "cavum septum pellucidum"], synonyms: ["CSP"], provenance: "data article Abstract ('cavum septum pellucidum (CSP)'), section 3.2 ('the presence of the cavum septi pellucidi (CSP) and the lateral ventricle (LV) were denoted by oriented rectangles') and Fig. 2 ('CSP: 1865'). Native string verified at build"}
-  - {native: "LV", target: "lateral ventricle", renderings: ["lateral ventricle", "fetal lateral ventricle"], synonyms: ["LV"], provenance: "data article Abstract ('lateral ventricles (LV)'), section 3.2 and Fig. 2 ('LV: 1512'). Native string verified at build"}
+  - {native: "Brain", target: "fetal brain", renderings: ["fetal brain", "brain"], synonyms: ["brain region", "fetal head"], provenance: "data article section 3.2 ('we utilized an ellipse to represent the brain region, which includes the Fetal skull as well as the brain itself') and Fig. 2 ('Brain: 3794'); Zenodo description. Native string verified on 2026-12-01: the label name 'Brain' of every ellipse in the four CVAT annotations.xml files"}
+  - {native: "CSP", target: "cavum septi pellucidi", renderings: ["cavum septi pellucidi", "cavum septum pellucidum"], synonyms: ["CSP"], provenance: "data article Abstract ('cavum septum pellucidum (CSP)'), section 3.2 ('the presence of the cavum septi pellucidi (CSP) and the lateral ventricle (LV) were denoted by oriented rectangles') and Fig. 2 ('CSP: 1865'). Native string verified on 2026-12-01: the label name 'CSP' of the boxes in the four CVAT annotations.xml files (1,865 boxes)"}
+  - {native: "LV", target: "lateral ventricle", renderings: ["lateral ventricle", "fetal lateral ventricle"], synonyms: ["LV"], provenance: "data article Abstract ('lateral ventricles (LV)'), section 3.2 and Fig. 2 ('LV: 1512'). Native string verified on 2026-12-01: the label name 'LV' of the boxes in the four CVAT annotations.xml files (1,512 boxes)"}
 question:
   options_name: "fetal anatomical structure"
   context: "A two-dimensional grayscale ultrasound image of a transverse section through the fetal head from a routine prenatal
@@ -132,9 +150,26 @@ metadata:
     (INTER_AREA down, INTER_CUBIC up). 2D grayscale ultrasound = b-mode; body_part as hc18_fetal_head; vocabulary from
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom
-adapter_args:
-  status: "PENDING: registered 2026-11-30 before placement; layout, annotation format, label strings and the cross-entry matches
-    are read from the placed archives and filled in here before the adapter runs"
+adapter_args:                       # data_engine/adapters/custom/fetal_head_biometry.py (module name = download_group)
+  groups:                           # image folder, CVAT sub-zip and source of each plane group (all extracted members)
+    - {name: Trans-thalamic, folder: "Trans-thalamic/Trans-thalamic", cvat: "Trans-thalamic/Trans-thalamic-CVAT.zip", source: fpdb, plane: Trans-thalamic}
+    - {name: Trans-cerebellum, folder: "Trans-cerebellum/Trans-cerebellum", cvat: "Trans-cerebellum/Trans-cerebellum-CVAT.zip", source: fpdb, plane: Trans-cerebellum}
+    - {name: Trans-ventricular, folder: "Trans-ventricular/Trans-ventricular", cvat: "Trans-ventricular/Trans-ventricular-CVAT.zip", source: fpdb, plane: Trans-ventricular}
+    - {name: diverse, folder: "Diverse Fetal Head Images/Orginal_train_images_to_959_661", cvat: "Diverse Fetal Head Images/Test-Dataset-CVAT.zip", source: hc18}
+  sources:                          # TRAINING images of the source entries (compact caches); a kept image takes their group and side
+    fpdb: {entries: [fetal_planes_db_plane, fetal_planes_db_brain_plane], holdout_namespace: fetal_planes_db, holdout_frac: 0.08, name_prefix: "Images/"}
+    hc18: {entries: [hc18_fetal_head], holdout_namespace: hc18, holdout_frac: 0.08, name_prefix: "training_set/"}
+  paint_order: [Brain, CSP, LV]     # label map values 1-3: CSP and LV are painted over the brain
+  shape_kinds: {Brain: ellipse, CSP: box, LV: box}
+  max_match_dist: 0.10              # long-hash distance to a source training image (adapter docstring for the measurements)
+  holdout_frac: 0                   # nothing is hashed here: every kept image takes its source's side
+  workers: 6
+  expected_counts:
+    images: {Trans-thalamic: 1565, Trans-cerebellum: 684, Trans-ventricular: 584, diverse: 999}
+    kept: {Trans-thalamic: 830, Trans-cerebellum: 363, Trans-ventricular: 290, diverse: 999}
+  status: "built 2026-12-01 from the five files placed from jvv7/mmbu-user@ec892f9f (md5 as registered): layout, CVAT
+    shapes, the rotation convention and the 'Test-Dataset' naming verified on the placed archives; the source matches
+    measured on the extracted images (split.notes, adapter docstring)"
 size_gb: 1.416
 notes: "3,832 images (article Table 2: Trans-thalamic 1,565, Trans-ventricular 584, Trans-cerebellum 684, all from
   FETAL_PLANES_DB; diverse head images 999 = the HC18 training set), annotated with one brain ellipse (3,794 instances) and

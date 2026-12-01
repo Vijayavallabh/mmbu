@@ -2693,10 +2693,20 @@ fetal_planes_organs:
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
 fetal_head_biometry:
   extract:
-    manual_reviewed: false             # manual-drop group: only --local lists (and, after review, extracts) the placed files
+    manual_reviewed: true
+    # members lists checked 2026-12-01 (the five files placed from jvv7/mmbu-user@ec892f9f, md5 as registered): each plane
+    # zip holds <G>/<G>/<FETAL_PLANES_DB file name>.png (1,565 / 684 / 584), 11 annotation-format sub-zips and a pixel-size
+    # CSV; 'Diverse Fetal Head Images.zip' holds Orginal_train_images_to_959_661/<HC18 file name>.png (999) and 11 sub-zips
+    # named 'Test-Dataset-<format>.zip'. That name is the annotation tool's task name, not a split: the release has none
+    # (Readme.txt 'No predefined training and testing splits'), and the CVAT XML of that sub-zip names exactly the 999
+    # images of the HC18 TRAINING folder (checked by fetch_lists/fetal_head_biometry_members.py). The generic '*Test*'
+    # glob, which matched those sub-zips, is therefore dropped for this group only; include_from writes just the 3,832
+    # images and the four CVAT sub-zips the adapter reads (never the other ten formats or the pixel-size CSVs), and the
+    # remaining globs stay as guards. The adapter keeps only images matched to FETAL_PLANES_DB / HC18 TRAINING images.
+    include_from: "fetch_lists/fetal_head_biometry_members.json"
     # Large-scale fetal head biometry (registry fetal_head_biometry; batch 5b rank 43): Trans-thalamic.zip,
     # Trans-cerebellum.zip, Trans-ventricular.zip, 'Diverse Fetal Head Images.zip' and Readme.txt (1,415,556,725 bytes; the
     # four '-orginal-size' zips are not refs). No split is defined (data article); each main zip holds the resized images, a
     # pixel-size CSV and 11 annotation-format sub-zips, which stay packed (the adapter reads only the format it uses).
-    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
+    exclude: ["*test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*", "__MACOSX", "*/.DS_Store",
               ".DS_Store", "*/._*", "._*", "*Thumbs.db"]
