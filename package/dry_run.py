@@ -37,22 +37,63 @@ from collections import Counter  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 
+def apps_memory(text: str, uuid: str, own_pids: set[int]) -> tuple[int, int]:
+    """(MiB held by own_pids, MiB held by every other process) on the GPU with this uuid, from the output of
+    `nvidia-smi --query-compute-apps=gpu_uuid,pid,used_memory --format=csv,noheader,nounits`."""
+    own = foreign = 0
+    for line in text.strip().splitlines():
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) != 3 or parts[0] != uuid:
+            continue
+        try:
+            pid, mib = int(parts[1]), int(parts[2])
+        except ValueError:
+            continue
+        if pid in own_pids:
+            own += mib
+        else:
+            foreign += mib
+    return own, foreign
+
+
+def _own_pids() -> set[int]:
+    """This process and all its descendants (the vLLM engine core runs in a child process)."""
+    try:
+        import psutil
+        me = psutil.Process()
+        return {me.pid} | {c.pid for c in me.children(recursive=True)}
+    except Exception:
+        return {os.getpid()}
+
+
 class GpuPoller:
+    """Peak memory on one physical GPU, polled with nvidia-smi every `period` s: the whole device (`peak`, and
+    `baseline` at start), this process tree alone (`own_peak`, summed over its compute processes) and every other
+    process on that GPU (`foreign_peak`; 0 when the GPU was ours alone during the run)."""
+
     def __init__(self, index: int, period: float = 0.25):
         self.index, self.period = index, period
+        self.uuid = self._smi("-i", str(index), "--query-gpu=uuid", "--format=csv,noheader").strip().splitlines()[0]
         self.peak = self.baseline = self._used()
+        self.own_peak = self.foreign_peak = 0
         self._stop = threading.Event()
         self._t = threading.Thread(target=self._run, daemon=True)
 
+    @staticmethod
+    def _smi(*args: str) -> str:
+        return subprocess.run(["nvidia-smi", *args], capture_output=True, text=True, check=True).stdout
+
     def _used(self) -> int:
-        out = subprocess.run(["nvidia-smi", "-i", str(self.index), "--query-gpu=memory.used",
-                              "--format=csv,noheader,nounits"], capture_output=True, text=True, check=True).stdout
+        out = self._smi("-i", str(self.index), "--query-gpu=memory.used", "--format=csv,noheader,nounits")
         return int(out.strip().splitlines()[0])
 
     def _run(self):
         while not self._stop.is_set():
             try:
                 self.peak = max(self.peak, self._used())
+                own, foreign = apps_memory(self._smi("--query-compute-apps=gpu_uuid,pid,used_memory",
+                                                     "--format=csv,noheader,nounits"), self.uuid.strip(), _own_pids())
+                self.own_peak, self.foreign_peak = max(self.own_peak, own), max(self.foreign_peak, foreign)
             except Exception:
                 pass
             time.sleep(self.period)
@@ -141,6 +182,18 @@ def parse_rates(p1_rows, p1_out, p2_rows, p2_out, opened_think: bool) -> dict:
             "pass2_field_status": dict(sorted(status.items()))}
 
 
+def engine_memory_settings(llm) -> dict:
+    """The engine's effective gpu_memory_utilization (vLLM 0.30 defaults to 0.92; 0.34 sizes an extensible KV cache
+    from the memory left after warm-up and resolves an unset value to 1.0) and whether the extensible KV cache is on."""
+    try:
+        cc = llm.llm_engine.vllm_config.cache_config
+    except AttributeError:
+        return {}
+    util = getattr(cc, "resolved_gpu_memory_utilization", None)
+    return {"gpu_memory_utilization": util if util is not None else getattr(cc, "gpu_memory_utilization", None),
+            "extensible_kv_cache": getattr(cc, "enable_extensible_kv_cache", None)}
+
+
 def agreement(a: list[str], b: list[str]) -> str:
     """'k/n': how many of the first n = min(len) replies are identical."""
     n = min(len(a), len(b))
@@ -187,6 +240,7 @@ def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: floa
         llm = LLM(**engine)
         t_load = time.time() - t0
         after_load = mem._used()
+        mem_settings = engine_memory_settings(llm)
         t0 = time.time()
         o1 = llm.chat(c1, sp, **chat_kw)
         t1 = time.time() - t0
@@ -226,12 +280,17 @@ def run(repo: Path, p1: Path, p2: Path, out: Path, gpu_index: int, gpu_mem: floa
                        "batched_equals_one_at_a_time_pass1": agreement(raw1, [o.outputs[0].text for o in seq[1][0]]),
                        "batched_equals_one_at_a_time_pass2": agreement(raw2, [o.outputs[0].text for o in seq[2][0]])},
         "memory_mib": {"before": mem.baseline, "after_load": after_load, "peak": mem.peak,
-                       "peak_minus_before": mem.peak - mem.baseline},
+                       "peak_minus_before": mem.peak - mem.baseline, "own_processes_peak": mem.own_peak,
+                       "other_processes_peak": mem.foreign_peak},
+        "engine_memory": mem_settings,
         "parse": parse_rates(p1_rows, raw1, p2_rows, raw2, opened_think=bool(y["enable_thinking"])),
     }
+    util = mem_settings.get("gpu_memory_utilization")
     res["resources"] = {
         "weights_gib": round(weights_bytes / 2**30, 2), "peak_gib": round((mem.peak - mem.baseline) / 1024, 1),
-        "gpu_memory_utilization": gpu_mem if gpu_mem is not None else "vLLM default (0.9)", "n_questions": len(c1) + len(c2),
+        "own_processes_peak_gib": round(mem.own_peak / 1024, 1),
+        "gpu_memory_utilization": gpu_mem if gpu_mem is not None else f"vLLM default ({util})",
+        "n_questions": len(c1) + len(c2),
         "s_per_q_batched": round(s1 + s2, 3),
         "s_per_q_sequential": round(res["timing"]["pass1_s_per_request_sequential"]
                                     + res["timing"]["pass2_s_per_request_sequential"], 3)}
@@ -257,8 +316,8 @@ def main(argv=None) -> int:
     ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "auto"], default=None)
     a = ap.parse_args(argv)
     r = run(a.repo, a.p1, a.p2, a.out, a.gpu_index, a.gpu_mem, a.sequential, a.pad, a.gdn_prefill_backend)
-    print(json.dumps({k: r[k] for k in ("timing", "memory_mib", "resources", "parse", "sequential", "truncated",
-                                        "deviations", "images")}, indent=2))
+    print(json.dumps({k: r[k] for k in ("timing", "memory_mib", "engine_memory", "resources", "parse", "sequential",
+                                        "truncated", "deviations", "images")}, indent=2))
     return 0
 
 

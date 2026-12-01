@@ -80,3 +80,29 @@ def test_parse_rates_count_fields_and_unknowns():
 def test_agreement_counts_identical_replies():
     assert D.agreement(["a", "b", "c"], ["a", "x"]) == "1/2"
     assert D.agreement([], []) == "0/0"
+
+
+def test_apps_memory_splits_own_and_other_processes_on_one_gpu():
+    text = ("GPU-aaa, 100, 70000\nGPU-aaa, 101, 500\nGPU-aaa, 999, 1200\nGPU-bbb, 100, 9000\n"
+            "GPU-aaa, [N/A], [N/A]\n\n")
+    assert D.apps_memory(text, "GPU-aaa", {100, 101}) == (70500, 1200)
+    assert D.apps_memory(text, "GPU-ccc", {100}) == (0, 0)
+    assert D.apps_memory("", "GPU-aaa", {1}) == (0, 0)
+
+
+def test_engine_memory_settings_reads_the_resolved_fraction():
+    from types import SimpleNamespace as NS
+
+    class CacheConfig034:
+        gpu_memory_utilization = None
+        enable_extensible_kv_cache = True
+
+        @property
+        def resolved_gpu_memory_utilization(self):
+            return 1.0 if self.gpu_memory_utilization is None else self.gpu_memory_utilization
+
+    llm = NS(llm_engine=NS(vllm_config=NS(cache_config=CacheConfig034())))
+    assert D.engine_memory_settings(llm) == {"gpu_memory_utilization": 1.0, "extensible_kv_cache": True}
+    llm030 = NS(llm_engine=NS(vllm_config=NS(cache_config=NS(gpu_memory_utilization=0.92))))
+    assert D.engine_memory_settings(llm030) == {"gpu_memory_utilization": 0.92, "extensible_kv_cache": None}
+    assert D.engine_memory_settings(NS()) == {}
