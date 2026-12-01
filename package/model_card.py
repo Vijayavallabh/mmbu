@@ -286,8 +286,8 @@ def _default_share() -> str:
     return f"{DEFAULT_HOLDOUT_FRAC:.0%}"
 
 
-DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets and against the official "
-              "test images of several training datasets, and a match removed its whole unit")
+DEDUP_TEXT = ("every training image was hash-matched against public benchmark image sets and against official "
+              "validation or test images of several training datasets, and a match removed its whole unit")
 EXCLUSION_TEXT = ("units that overlap, or probably overlap, official validation or test material of this or another "
                   "dataset were removed before training")
 
