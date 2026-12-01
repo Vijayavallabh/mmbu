@@ -1,0 +1,298 @@
+# Cataract-1K, semantic segmentation set (Ghamsarian, El-Shabrawi, Nasirihaghighi, Putzgruber-Adamitsch, Zinkernagel, Wolf,
+# Schoeffmann, Sznitman; Scientific Data 11:373, 2024; eye clinic of Klinikum Klagenfurt, Austria, 2021-2023): 2,256 frames
+# of 30 phacoemulsification videos with polygon annotations of the iris (file class 'Cornea'), pupil, intraocular lens and
+# ten instruments. One label space (the anatomy and instruments of the surgical scene, as endovis2018_rss and cholecseg8k).
+# The phase set of the same release is cataract1k_phase (same download group and holdout namespace).
+# Registered 2026-12-01 (round 4, docs/manual_downloads_round4_2026-11-30.md sections B and E: vetted GO, 'modest value';
+# downloading it was the user's approval) from primary sources only: the Synapse project syn52540135 (wiki 626061, access
+# requirements, ACL, file tree and md5 index, all read anonymously 2026-12-01), the data descriptor (Sci Data 11:373,
+# doi:10.1038/s41597-024-03193-4 = PMC11014927, full text through PubMed, read 2026-12-01) and the authors' dataset code
+# (github.com/Negin-Ghamsarian/Cataract-1K @ 0ab514bb, MIT; read, never run). The user's Synapse-client download was placed
+# from jvv7/mmbu-user @ b5e5e930 with every file's md5 found in Synapse's own md5 index. Before the ledger stamp: file
+# listings, the COCO annotation text and image headers were read, every frame was long-hashed in memory (near-duplicate and
+# sibling checks), and after the licence was settled as CC BY 4.0 (tier A) 8 frames were rendered with their regions to the
+# tier-A QA folder and viewed (adapter_args.status). Nothing was cached, sharded or written below raw/ except the placement.
+id: cataract1k_seg
+name: "Cataract-1K semantic segmentation set: iris, pupil, intraocular lens and instrument polygons on 2,256 frames of 30 cataract surgery videos (Klinikum Klagenfurt)"
+version: "Synapse project syn52540135 (doi:10.7303/syn52540135, DataCite issued 2024), folder Segmentation_dataset/Annotations
+  syn53395491 (4,577 files, 2,885,575,752 bytes, every file version 1 of 2024-01-24; anonymous walk 2026-12-01). Used: the 30
+  Coco-Annotations/case_<id>/annotations/instances.json and the 2,256 Images-and-Supervisely-Annotations/case_<id>/img/*.png,
+  2,855,230,783 bytes (data_engine/fetch_lists/cataract1k_files.json: bytes, md5, sha256 and Synapse id of each file)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.synapse.org/#!Synapse:syn52540135
+  paper: https://doi.org/10.1038/s41597-024-03193-4
+  download_group: cataract1k
+  download:
+    - method: synapse
+      ref: syn53395491
+      size_gb: 2.855
+      needs_human: "HUMAN STEP, DONE 2026-12-01: the user downloaded the folder with the Synapse Python client and a free
+        Synapse account (`synapse get -r syn53395491`; the web cart caps downloads at 100 files / 5 GB) and uploaded it unchanged
+        to the user's Hugging Face dataset repo jvv7/mmbu-user (cataract1k/cataract1k/Segmentation_Annotations/). The builder
+        placed only the 30 COCO files and the 2,256 frames into /home/prachh/work/mmbu/raw/cataract1k/_downloads/ from revision
+        b5e5e930 (raw/cataract1k/download_log.jsonl, method hf_mirror_placement, one line per file; the repo was still public
+        then, repo_visibility_at_placement 'public', and its head was that revision with the same cataract1k/ files). After
+        the ledger stamp `uv run python -m data_engine.download --local cataract1k_seg` hashes and logs them (plain files,
+        nothing to extract)."
+      note: "Folder Segmentation_dataset/Annotations (syn53395491): Coco-Annotations (syn53395492; 30 case folders, each
+        annotations/instances.json, 5,090,882 bytes in all) and Images-and-Supervisely-Annotations (syn53395621; meta.json and
+        30 case folders, each img/ with the frames, 2,850,139,901 bytes, and ann/ with one Supervisely JSON per frame, 30,120,415
+        bytes) plus 34 .DS_Store files. The user's upload equals an anonymous walk of the folder (2026-12-01): the same 4,577
+        paths and Synapse ids (also in the Synapse client's manifests), and in all 182 folders that hold files the upload's sizes
+        sum to Synapse's sumFileSizesBytes. Every placed file's md5 is listed by Synapse's md5 index (GET /entity/md5/<md5>,
+        anonymous) at the entity the walk puts at its path (latest version). Not placed: the Supervisely ann/*.png.json (the
+        same polygons: the COCO files are Supervisely's own export of them, info.contributor 'Supervisely', 2022-06-13, and
+        the object counts match), meta.json, the .DS_Store files and the client's manifests"
+    - method: synapse
+      ref: syn53404434
+      size_gb: 2.209
+      alternative: true
+      note: "Segmentation_dataset/videos: the 30 source videos of the frames (2,208,985,462 bytes). NEVER downloaded (the
+        frames are in img/); listed to document the release (fetch_config cataract1k.extract.exclude). 27 of them are
+        byte-identical to cataract1k_phase videos: Synapse's md5 index lists each of those 27 phase-video md5s at two entities,
+        videos/case_<id>.mp4 in syn53395325 and in this folder (e.g. case_5013: syn53395359 and syn53404461)"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): attribution required, no other condition. The text,
+    badge, listed conditions and legal-code link of the project wiki and the data descriptor all say CC BY 4.0; the wiki's
+    one malformed link also carries a second, non-displayed licence URL, quoted and resolved in evidence"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://repo-prod.prod.sagebase.org/repo/v1/entity/syn52540135/wiki (wiki 626061 of the project page
+    https://www.synapse.org/#!Synapse:syn52540135, modifiedOn 2024-02-14T16:00:02.151Z, read 2026-12-01), verbatim: 'The
+    datasets are licensed under Creative Commons 4.0 International (CC BY, [![Creative Commons
+    License](https://licensebuttons.net/l/by/4.0/80x15.png)]([https://creativecommons.org/licenses/by-nc/4.0/](https://creativecommons.org/licenses/by/4.0/))).
+    This license allows users of this dataset to copy, distribute, and transmit the work under the following conditions: *
+    Attribution: You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do
+    so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use. For further legal
+    details, please read the complete [license terms](https://creativecommons.org/licenses/by/4.0/legalcode).' The only
+    'by-nc' is the first of two URLs pasted into one Markdown link target (a malformed nested link, not shown as text); the
+    visible text says 'CC BY', the badge is by/4.0, the only condition listed is Attribution and the legal-code link is
+    by/4.0. The GitHub README (same text, commit 0ab514bb) repeats it. Data descriptor PMC11014927 (Sci Data 11:373), Usage
+    Notes: 'The datasets are licensed under CC BY. For further legal details, we kindly request the readers to refer to the
+    complete license terms.'; Methods: 'This work is performed under ethics committee approval (EK 28/17) from
+    Ethikkommission Kärnten. All patients have given written consent to the video recording and open publication.'; Data
+    Records: 'All datasets and annotations ... are publicly released in Synapse'. Settled: CC BY 4.0, tier A (even the BY-NC
+    reading would be tier B, allowed). Access (anonymous API, 2026-12-01): /entity/syn52540135/accessRequirement and the same
+    for syn53395491, syn53395492, syn53395621 return 0 requirements; the project ACL (read 2026-12-01; all folders inherit it,
+    benefactor syn52540135) gives READ+DOWNLOAD to authenticated users (principal 273948), READ to anonymous users (273949).
+    https://api.datacite.org/dois/10.7303/syn52540135: no rightsList. Code (not data): MIT"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ghamsarian N, El-Shabrawi Y, Nasirihaghighi S, Putzgruber-Adamitsch D, Zinkernagel M, Wolf S, Schoeffmann K,
+    Sznitman R. Cataract-1K Dataset for Deep-Learning-Assisted Analysis of Cataract Surgery Videos. Sci Data 11, 373 (2024),
+    doi:10.1038/s41597-024-03193-4; data: Cataract-1K, Synapse (2024), doi:10.7303/syn52540135, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); masks redrawn from the authors' polygons and frames resized by us"
+  generator: null                    # polygons drawn by annotators in Supervisely (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
+    hashed by --local, cached or sharded. Decisions recorded for that stamp: (1) Licence: CC BY 4.0, tier A (evidence; the
+    wiki link's by-nc remnant is quoted there). (2) Label: the files' class 'Cornea' is registered with target 'iris'. Its
+    polygon traces the limbus and contains the pupil; the authors' own mask code paints 'Cornea', then 'Pupil', 'Lens' and the
+    instruments over it, so their class is the visible iris ring, which the descriptor names 'Iris' (Tables 4-5: 2,256
+    instances = the files' 2,256 'Cornea' objects). The adapter paints in that order (adapter_args.paint_order), so the region
+    trained as 'iris' is that ring; alternative: drop the class. (3) 'cornea1' (29 objects) and 'pupil1' (12) are dropped:
+    second outlines of the frame's Cornea / Pupil (median IoU 0.96 / 0.97, 99% inside them) that the authors' code never draws.
+    (4) Holdout: 2 of the 30 cases (152 frames) under the namespace shared with cataract1k_phase (split.notes). (5) Route: the
+    user's Synapse-client download through the HF mirror, each file md5-verified against Synapse (source.download)."
+  permission: null
+split:
+  official:
+    train: "None published. The descriptor forms 'five folds with patient-wise separation, meaning every fold consists of
+      the frames corresponding to six distinct videos' (cross-validation; the GitHub five-fold lists put every video in a test
+      fold once, the four-fold lists rotate their test folds), so no video is a fixed test video; every frame is official
+      'train' here"
+    test: "none"
+  use: [train]
+  group_key: case_id
+  notes: "Group = the case id (case_<id>: one surgery video, the descriptor's 'patient-wise separation'); the frames of
+    case_5315 are named case_53153_<nn>.png in the release (folder and the authors' fold lists say case_5315;
+    adapter_args.frame_prefix_exceptions). Holdout: core's group hash of the case id under holdout_namespace cataract1k with
+    holdout_frac 0.05, the key and fraction cataract1k_phase uses, so a case is held out in both entries or in neither (27 of
+    these 30 videos are phase videos). Hash order of the 59 case ids of the two sets: case_4852 0.0035, case_5335 0.0294,
+    case_5334 0.0348, case_4927 0.0421 | case_5104 0.0562, case_5017 0.0639, ...; 0.05 holds out the first four, here
+    case_5334 (78 frames) and case_5335 (74): 152 holdout frames, 2,104 train frames from 28 cases. Near-duplicate check
+    (2026-12-01, 1023-bit long hashes of all 2,256 frames): adapter_args.neardup_check. Sibling entries (frames of other
+    centres and years; adapter_args.overlap_check): no surgery is shared with cataracts_step / cataracts_tool (Brest
+    University Hospital, 2015), insegcat_2_cadis (CATARACTS frames), sics155_phase (Sankara Eye Hospital, manual
+    small-incision surgery) or insegcat_1 (Klinikum Klagenfurt too, but its Cataract-101 and dated recordings are from 2017-2019;
+    the Cataract-1K phase tables date the surgeries 2021-05-10 to 2021-07-16). Organizer scope (2026-10-19): the released data
+    minus our group holdout counts as the training split"
+tasks:
+  - type: grounded_mask
+    label_source: "COCO polygons (Coco-Annotations/case_<id>/annotations/instances.json, Supervisely's export of the
+      annotators' polygons), painted in the authors' order (adapter_args.paint_order): each object's mask is its visible
+      region, so the 'Cornea' (iris) region excludes the pupil, lens and instruments"
+  - type: grounded_box
+    label_source: "COCO bbox of each object (= its polygon's full extent; every bbox equals the extent exactly, checked
+      2026-12-01)"
+  - type: detection
+    label_source: "COCO bboxes; every visible object of the 13 used classes is annotated in every frame (descriptor Table 4
+      counts match the files), so the box set is complete"
+labels:
+  - native: "Cornea"
+    target: iris
+    renderings: [iris]
+    synonyms: []
+    field: "COCO category 'Cornea' (Supervisely class 'Cornea', meta.json); 2,256 objects, one per frame. The polygon follows
+      the limbus and contains the pupil; painted under 'Pupil', 'Lens' and the instruments it is the visible iris ring (mean
+      49,445 px per frame painted, 112,211 px unpainted; descriptor Table 5 'Iris' 45,939)"
+    provenance: "PMC11014927 (doi:10.1038/s41597-024-03193-4) Methods ('pixel-level annotations for three relevant anatomical
+      structures, including the iris, pupil, and intraocular lens') and Table 4 (Anatomy 'Iris 2256 (100.0%)'; the files hold
+      2,256 'Cornea' objects); github.com/Negin-Ghamsarian/Cataract-1K @ 0ab514bb, Dataset_codes/semantic segmentation dataset
+      codes/json_to_network_mask_anatomy_instrument.py ('# First: Cornea' fill=1, '# Second: Pupil' fill=2, '# Third: Lens'
+      fill=3, '# Forth: Instruments' fill=4)"
+  - native: "Pupil"
+    target: pupil
+    renderings: [pupil]
+    synonyms: []
+    field: "COCO category 'Pupil'; 2,256 objects, one per frame; painted under 'Lens' and the instruments"
+    provenance: "PMC11014927 Methods and Table 4 ('Pupil 2256 (100.0%)'); COCO categories of the 30 instances.json files"
+  - native: "Lens"
+    target: intraocular lens
+    renderings: [intraocular lens, IOL]
+    synonyms: [artificial lens]
+    field: "COCO category 'Lens'; 537 objects in 535 frames; painted under the instruments"
+    provenance: "PMC11014927 Table 4 (Anatomy 'Intraocular Lens 537 (23.8%)' = the files' 537 'Lens' objects) and Background
+      ('substitution of the eye's natural lens with a synthetic counterpart known as an intraocular lens (IOL)')"
+  - native: "Slit Knife"
+    target: slit knife
+    renderings: [slit knife]
+    synonyms: []
+    field: "COCO category 'Slit Knife'; 28 objects in 28 frames"
+    provenance: "COCO categories / Supervisely meta.json class 'Slit Knife'; PMC11014927 Table 4 'Slit/Incision Knife 50' (= 28
+      'Slit Knife' + 22 'Incision Knife' objects; the descriptor's tables merge the two, the files keep them apart)"
+  - native: "Incision Knife"
+    target: incision knife
+    renderings: [incision knife]
+    synonyms: []
+    field: "COCO category 'Incision Knife'; 22 objects in 22 frames"
+    provenance: "COCO categories / Supervisely meta.json class 'Incision Knife'; PMC11014927 Table 4 'Slit/Incision Knife'"
+  - native: "Gauge"
+    target: gauge
+    renderings: [gauge]
+    synonyms: []
+    field: "COCO category 'Gauge'; 426 objects in 426 frames"
+    provenance: "COCO categories; PMC11014927 Methods ('gauge') and Table 4 ('Gauge 426 (18.88%)')"
+  - native: "Spatula"
+    target: spatula
+    renderings: [spatula]
+    synonyms: []
+    field: "COCO category 'Spatula'; 728 objects in 716 frames"
+    provenance: "COCO categories; PMC11014927 Table 4 ('Spatula 728 (32.27%)')"
+  - native: "Capsulorhexis Cystotome"
+    target: capsulorhexis cystotome
+    renderings: [capsulorhexis cystotome, cystotome]
+    synonyms: []
+    field: "COCO category 'Capsulorhexis Cystotome'; 85 objects in 85 frames"
+    provenance: "COCO categories; PMC11014927 Table 4 ('Capsulorhexis Cystotome 85 (3.77%)'; the Methods text spells it
+      'capsulorhexis cystome')"
+  - native: "Phacoemulsification Tip"
+    target: phacoemulsification tip
+    renderings: [phacoemulsification tip, phacoemulsifier tip, phaco tip]
+    synonyms: []
+    field: "COCO category 'Phacoemulsification Tip'; 547 objects in 545 frames"
+    provenance: "COCO categories; PMC11014927 Methods ('phacoemulsifier tip') and Table 4 ('Phacoemulsifier Tip 547 (24.25%)')"
+  - native: "Irrigation-Aspiration"
+    target: irrigation-aspiration
+    renderings: [irrigation-aspiration]
+    synonyms: []
+    field: "COCO category 'Irrigation-Aspiration'; 456 objects in 451 frames"
+    provenance: "COCO categories; PMC11014927 Methods ('irrigation-aspiration') and Table 4 ('Irrigation-Aspiration 456
+      (20.21%)')"
+  - native: "Lens Injector"
+    target: lens injector
+    renderings: [lens injector]
+    synonyms: []
+    field: "COCO category 'Lens Injector'; 66 objects in 66 frames"
+    provenance: "COCO categories; PMC11014927 Methods ('lens injector') and Table 4 ('Lens Injector 66 (2.93%)')"
+  - native: "Capsulorhexis Forceps"
+    target: capsulorhexis forceps
+    renderings: [capsulorhexis forceps]
+    synonyms: []
+    field: "COCO category 'Capsulorhexis Forceps'; 134 objects in 108 frames (two objects in 25 frames)"
+    provenance: "COCO categories; PMC11014927 Methods ('capsulorhexis forceps') and Table 4 ('Capsulorhexis Forceps 108
+      (4.79%)', frames)"
+  - native: "Katena Forceps"
+    target: Katena forceps
+    renderings: [Katena forceps, katena forceps]
+    synonyms: []
+    field: "COCO category 'Katena Forceps'; 34 objects in 28 frames"
+    provenance: "COCO categories; PMC11014927 Table 4 ('Katena Forceps 29 (1.29%)'; the Methods text spells it 'katana
+      forceps')"
+question:
+  options_name: "surgical scene structure"
+  context: "A color video frame captured through an ophthalmic operating microscope during anterior-segment eye surgery on a human patient"
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Operating-microscope video frames (MediLive Trio Eye camera on a ZEISS OPMI Vario microscope; 1024 x 768
+    frames). Mapped like insegcat_1, insegcat_2_cadis, cataracts_step and sics155_phase: the paper taxonomy has no
+    surgical-microscope entry"
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11014927 ('The videos are recorded using a MediLive Trio Eye device mounted on a ZEISS OPMI Vario
+    microscope'; 'a mounted camera within the microscope captures and archives the entire surgical process'; Table 1:
+    resolution 1024 x 768) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/cataract1k.py (module = download_group), mode seg; see the module docstring
+adapter_args:
+  status: "WRITTEN 2026-12-01, AWAITING THE LEDGER STAMP (tests/test_cataract1k_adapter.py on a synthetic release; its
+    real-data tests check the placed files against the manifest). Dry run of the adapter on the placed files (COCO text and
+    image headers, nothing written): expected_counts. QA sheet (after the licence was settled as tier A): 8 frames with the
+    painted regions and boxes, rendered only to scratch/qa_tier_a/cataract1k_seg/sheet_overlays.jpg and viewed 2026-12-01 -
+    the painted 'Cornea' region is the iris ring between limbus and pupil margin, the pupil, the unfolding IOL (case5016_55),
+    the IOL covering the pupil (case5180_88) and the slit knife, cystotome, phaco tip, I/A with spatula, lens injector and
+    capsulorhexis forceps all lie on their structures; no burned-in text on these frames"
+  mode: seg
+  manifest: "fetch_lists/cataract1k_files.json"   # every placed file: bytes, md5, sha256, Synapse id (shared with cataract1k_phase)
+  manifest_sha256: 0e86c81b507321bfa378a0c705dbd136e3f79e5de0786a2dbb274dea77be68bc   # sha256 of that file; the adapter checks it
+  seg_cases: [case_5013, case_5014, case_5015, case_5016, case_5017, case_5032, case_5051, case_5057, case_5058, case_5063, case_5072, case_5104, case_5180, case_5299, case_5300, case_5301, case_5303, case_5304, case_5305, case_5309, case_5315, case_5316, case_5317, case_5319, case_5325, case_5329, case_5334, case_5335, case_5340, case_5353]   # = the Coco-Annotations and Images-and-Supervisely-Annotations case folders
+  frame_prefix_exceptions: {"case_5315": "case_53153_"}   # the release names this case's 73 frames (img/, COCO, ann/, the authors' fold lists) case_53153_<nn>.png
+  label_values: {"Cornea": "Cornea", "Pupil": "Pupil", "Lens": "Lens", "Slit Knife": "Slit Knife", "Incision Knife": "Incision Knife", "Gauge": "Gauge", "Spatula": "Spatula", "Capsulorhexis Cystotome": "Capsulorhexis Cystotome", "Phacoemulsification Tip": "Phacoemulsification Tip", "Irrigation-Aspiration": "Irrigation-Aspiration", "Lens Injector": "Lens Injector", "Capsulorhexis Forceps": "Capsulorhexis Forceps", "Katena Forceps": "Katena Forceps", "cornea1": null, "pupil1": null}   # COCO category name -> native (ids differ between files; names are mapped per file); any other name raises
+  paint_order: [Cornea, Pupil, Lens]   # painted first, in this order; the instruments after them in COCO annotation order (the authors' mask code)
+  min_area: 16                       # visible px below which an object is dropped, box and mask (none is; the smallest is a pupil of 24 px under an IOL, case5180_88)
+  bbox_tol_px: 3                     # COCO bbox vs polygon extent, counted per class in stats (0 differ)
+  holdout_namespace: cataract1k      # = the download group; cataract1k_phase hashes its cases under the same key
+  holdout_frac: 0.05                 # = cataract1k_phase; holds out case_5334 and case_5335 here (split.notes)
+  layout: "VERIFIED 2026-12-01 on the placed files: 30 case folders in Coco-Annotations and in
+    Images-and-Supervisely-Annotations (img/ only placed), the same 30 ids; each COCO file lists exactly its folder's frames
+    (53-181 per case, 2,256 in all), every image 1024 x 768 in COCO and in the PNG header. Categories: 20 files list 15
+    (the 13 natives, 'cornea1', 'pupil1'), 10 files the 13 natives, with two different id orders, so ids are mapped by name per
+    file. 7,616 annotations, all single polygons, iscrowd 0, every bbox exactly its polygon's extent. Frame names
+    case<id>_<nn>.png with 2 or 3 digits, except case_5315 (case_53153_<nn>.png, frame_prefix_exceptions)"
+  label_check: "2026-12-01 (scratch seg_coco_review.json): objects (frames) per category: Cornea 2,256 (2,256), Pupil 2,256
+    (2,256), Spatula 728 (716), Phacoemulsification Tip 547 (545), Lens 537 (535), Irrigation-Aspiration 456 (451), Gauge 426
+    (426), Capsulorhexis Forceps 134 (108), Capsulorhexis Cystotome 85 (85), Lens Injector 66 (66), Katena Forceps 34 (28),
+    cornea1 29 (29), Slit Knife 28 (28), Incision Knife 22 (22), pupil1 12 (12). Descriptor Table 4 gives the same numbers
+    (Iris = Cornea, Intraocular Lens = Lens, Slit/Incision Knife 50 = 28 + 22; frames for the two forceps). cornea1 / pupil1
+    always sit on a Cornea / Pupil of the same frame (median IoU 0.962 / 0.968, 98.6% / 99.2% inside): duplicate outlines.
+    Painted in paint_order no object falls below min_area; mean painted px per frame: Cornea (iris) 49,445, Pupil 48,862,
+    Lens 9,654, Phacoemulsification Tip 5,561, Irrigation-Aspiration 5,423, Spatula 2,637, Lens Injector 1,310, Gauge 1,154,
+    Capsulorhexis Forceps 830, Capsulorhexis Cystotome 304, Katena Forceps 172, Incision Knife 166, Slit Knife 90"
+  expected_counts: {records: {train: 2104, holdout: 152}, groups: {train: 28, holdout: 2}, boxes: 7575, "Cornea": {train: 2104, holdout: 152}, "Pupil": {train: 2104, holdout: 152}, "Spatula": {train: 679, holdout: 49}, "Phacoemulsification Tip": {train: 510, holdout: 37}, "Lens": {train: 501, holdout: 36}, "Irrigation-Aspiration": {train: 428, holdout: 28}, "Gauge": {train: 401, holdout: 25}, "Capsulorhexis Forceps": {train: 134, holdout: 0}, "Capsulorhexis Cystotome": {train: 69, holdout: 16}, "Lens Injector": {train: 62, holdout: 4}, "Katena Forceps": {train: 32, holdout: 2}, "Slit Knife": {train: 28, holdout: 0}, "Incision Knife": {train: 20, holdout: 2}}   # objects per class and side; dry run of the adapter on the placed files 2026-12-01 (COCO and PNG headers only); stats skip:category:cornea1 29, skip:category:pupil1 12, no hidden object, no bbox mismatch, no check_record error
+  neardup_check: "DONE 2026-12-01 (scratch seg_hash_check.json; 1023-bit long hashes of all 2,256 placed frames, pixels
+    hashed in memory, nothing viewed): 452 pairs within LONG_T 0.28, all between frames of the same case (frames 5 s apart);
+    no pair between two cases (nearest other-case distance 0.327, 1st percentile 0.341, median 0.391), so no near-identical
+    frame straddles train and holdout. The hash does not separate 'same surgery' from 'other surgery' beyond near-copies
+    (nearest same-case distance median 0.332), so case grouping rests on the folders"
+  overlap_check: "DONE 2026-12-01 for these frames against the compact caches of the cataract entries (same hashes): no pair
+    within LONG_T 0.28 with insegcat_1 (843 images; smallest distance 0.321), insegcat_2_cadis (3,716; 0.403), cataracts_tool
+    (3,366; 0.397), cataracts_step (4,806; 0.403) or sics155_phase (15,727; 0.403). Consistent with the sources: Klinikum
+    Klagenfurt 2021 (phase tables 2021-05-10 to 2021-07-16) against Brest 2015 (CATARACTS, CaDIS), Sankara Eye Hospital
+    (SICS-155) and the 2017-2019 Klagenfurt recordings of insegcat_1 (Cataract-101, 'YYYY-MM-DD' recordings of 2019-10). The
+    descriptor uses CaDIS only as an external test domain. Re-run for the decoded phase frames after the stamp
+    (cataract1k_phase adapter_args.overlap_check)"
+size_gb: 2.855
+notes: "AWAITING THE LEDGER STAMP (row pending; tier A). After the stamp, in this order: (1) `uv run python -m
+  data_engine.download --local cataract1k_seg` (hashes the 2,454 placed files of the group, logs them, extracts nothing);
+  (2) `uv run python -m data_engine.adapters.check cataract1k_seg --sheet` (counts must equal adapter_args.expected_counts;
+  the sheet goes to scratch/qa/cataract1k_seg/ and, tier A, may be viewed: iris rings, pupils, lenses and instruments on
+  the right structures); (3) `uv run python -m data_engine.compact cataract1k_seg` then `uv run python -m data_engine.compact
+  --verify cataract1k_seg`; (4) build_shards in the next round (hash-dedup against the reference sets there). Raw release
+  only after cataract1k_phase is cached and verified too (one group). Value: modest (vet 2026-11-30): anatomy masks (iris,
+  pupil, intraocular lens) and ten instrument classes with boxes from a sixth cataract centre-year, next to insegcat_1,
+  insegcat_2_cadis and cataracts_tool; in no public list and no MMBU source evidence; public on Synapse since 2024, so
+  possible_source."

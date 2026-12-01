@@ -1,0 +1,188 @@
+# Cataract-1K, phase recognition set (Ghamsarian, El-Shabrawi, Nasirihaghighi, Putzgruber-Adamitsch, Zinkernagel, Wolf,
+# Schoeffmann, Sznitman; Scientific Data 11:373, 2024; eye clinic of Klinikum Klagenfurt, Austria): 56 phacoemulsification
+# videos with the first and last frame of every action phase (12 phases). One label space (the surgical phase of a frame).
+# The segmentation set of the same release is cataract1k_seg (same download group and holdout namespace; its header lists
+# the sources). Registered 2026-12-01 with it (round 4, docs/manual_downloads_round4_2026-11-30.md sections B and E). Before
+# the ledger stamp only file listings, the phase tables and the video container headers were read; no frame was decoded.
+id: cataract1k_phase
+name: "Cataract-1K phase recognition set: 12 action phases of 56 cataract surgery videos (Klinikum Klagenfurt)"
+version: "Synapse project syn52540135 (doi:10.7303/syn52540135, DataCite issued 2024), folder Phase_recognition_dataset
+  syn53395146 (168 files, 4,157,998,177 bytes, every file version 1 of 2024-01-24; anonymous walk 2026-12-01): videos/
+  (56 mp4, 4,157,947,556 bytes) and annotations/ (56 case folders, each case_<id>_annotations_phases.csv and
+  case_<id>_video.csv, 50,621 bytes); all 168 used (data_engine/fetch_lists/cataract1k_files.json: bytes, md5, sha256 and
+  Synapse id of each file)"
+mmbu_source_risk: possible_source
+source:
+  url: https://www.synapse.org/#!Synapse:syn52540135
+  paper: https://doi.org/10.1038/s41597-024-03193-4
+  download_group: cataract1k
+  download:
+    - method: synapse
+      ref: syn53395146
+      size_gb: 4.158
+      needs_human: "HUMAN STEP, DONE 2026-12-01: the user downloaded the folder with the Synapse Python client (`synapse get -r
+        syn53395146`) and uploaded it unchanged to jvv7/mmbu-user (cataract1k/cataract1k/Phase_recognition_dataset/); the
+        builder placed its 168 files into /home/prachh/work/mmbu/raw/cataract1k/_downloads/ from revision b5e5e930
+        (raw/cataract1k/download_log.jsonl, method hf_mirror_placement). After the ledger stamp `uv run python -m
+        data_engine.download --local cataract1k_phase` hashes and logs them (plain files, nothing to extract)."
+      note: "The user's upload equals an anonymous walk of syn53395146 (2026-12-01: the same 168 paths and Synapse ids, and
+        per folder the upload's sizes sum to Synapse's sumFileSizesBytes); every placed file's md5 is listed by Synapse's md5
+        index at the entity the walk puts at its path (latest version). The Synapse client's manifest.csv /
+        synapse_metadata_manifest.tsv files of the upload were not placed"
+    - method: synapse
+      ref: syn53404507
+      size_gb: 93.3
+      alternative: true
+      note: "Cataract_1K_videos: the 1,000 unannotated videos (93,315,260,848 bytes, 512 x 324). NEVER downloaded (no labels;
+        the JHU step labels for them, doi:10.7281/T1ZZX1NJ, appeared 2026-08-03, after the MMBU cutoff, and are not used)"
+    - method: synapse
+      ref: syn53395131
+      size_gb: 1.609
+      alternative: true
+      note: "Lens_irregularity: 10 videos without annotation files. NEVER downloaded"
+    - method: synapse
+      ref: syn53395402
+      size_gb: 3.543
+      alternative: true
+      note: "Pupil_reaction: 38 videos without annotation files. NEVER downloaded"
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International): attribution required, no other condition. The text,
+    badge, listed conditions and legal-code link of the project wiki and the data descriptor all say CC BY 4.0; the wiki's
+    one malformed link also carries a second, non-displayed licence URL, quoted and resolved in evidence"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "As cataract1k_seg (same project, same wiki and descriptor, read 2026-12-01). Wiki 626061 of syn52540135
+    (modifiedOn 2024-02-14T16:00:02.151Z), verbatim: 'The datasets are licensed under Creative Commons 4.0 International (CC
+    BY, [![Creative Commons
+    License](https://licensebuttons.net/l/by/4.0/80x15.png)]([https://creativecommons.org/licenses/by-nc/4.0/](https://creativecommons.org/licenses/by/4.0/))).
+    This license allows users of this dataset to copy, distribute, and transmit the work under the following conditions: *
+    Attribution: ... For further legal details, please read the complete [license
+    terms](https://creativecommons.org/licenses/by/4.0/legalcode).' The by-nc URL is the first of two URLs pasted into one
+    Markdown link target; text, badge, conditions and legal-code link say BY. PMC11014927 Usage Notes: 'The datasets are
+    licensed under CC BY.' Access: /entity/syn53395146/accessRequirement, syn53395325 (videos) and syn53395153 (annotations)
+    return 0 requirements (anonymous, 2026-12-01). Settled: CC BY 4.0, tier A"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Ghamsarian N, El-Shabrawi Y, Nasirihaghighi S, Putzgruber-Adamitsch D, Zinkernagel M, Wolf S, Schoeffmann K,
+    Sznitman R. Cataract-1K Dataset for Deep-Learning-Assisted Analysis of Cataract Surgery Videos. Sci Data 11, 373 (2024),
+    doi:10.1038/s41597-024-03193-4; data: Cataract-1K, Synapse (2024), doi:10.7303/syn52540135, licensed under CC BY 4.0
+    (https://creativecommons.org/licenses/by/4.0/); frames extracted from the videos by us"
+  generator: null                    # phase boundaries annotated per frame by the authors (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING: a person approves this row with tools/stamp_ledger_rows.py; until then nothing is
+    decoded, cached or sharded. Decisions recorded for that stamp: (1) Licence: CC BY 4.0, tier A (as cataract1k_seg). (2)
+    Labels: the twelve action phases as named in the tables (typo and underscores cleaned: 'Capsule Pulishing', 'Viscoelastic_Suction',
+    'Anterior_Chamber Flushing'); the idle time between phases is not a class and is never sampled. The descriptor merged
+    'viscoelastic' and 'anterior-chamber flushing' for its own evaluation ('due to their shared visual features'); they stay
+    separate here (native classes). (3) Holdout: 4 of the 56 videos under the namespace shared with cataract1k_seg
+    (split.notes). (4) The content filter (adapter_args.content_filter) is uncalibrated until frames are decoded after the
+    stamp: adapters.check reports its drops per phase (see notes)."
+  permission: null
+split:
+  official:
+    train: "None published: 'All models are trained on 32 videos and tested on non-overlapping clips from the remaining
+      videos' (descriptor), with no list of either set; every video is official 'train' here"
+    test: "none"
+  use: [train]
+  group_key: case_id
+  notes: "Group = the case id (case_<id>, one surgery video). Holdout: core's group hash of the case id under
+    holdout_namespace cataract1k with holdout_frac 0.05, the key and fraction cataract1k_seg uses (27 of these 56 videos are
+    segmentation videos), so a case is held out in both entries or in neither. It holds out case_4852, case_4927, case_5334 and
+    case_5335 (4 of 56 videos; the hash order is in cataract1k_seg split.notes). Within a video, frames are at least 1 s apart
+    (phase_stride_s) and all on the video's side, so near-identical frames never straddle train and holdout; frames of the 27
+    shared cases also appear in cataract1k_seg (one frame every 5 s there), on the same side. Sibling entries: no surgery is
+    shared with cataracts_step / cataracts_tool, insegcat_2_cadis, sics155_phase or insegcat_1 (cataract1k_seg split.notes;
+    these phase videos are dated 2021-05-10 to 2021-07-16 in their _video.csv). After the stamp, the cross-entry hash check of
+    the decoded frames (adapter_args.overlap_check) confirms it. Organizer scope (2026-10-19): the released data minus our group
+    holdout counts as the training split"
+tasks:
+  - type: ungrounded_classification
+    label_source: "annotations/case_<id>/case_<id>_annotations_phases.csv: one row per phase occurrence, 'caseId,comment,
+      frame,endFrame,sec,endSec' (comment = the phase; frame / endFrame its first and last frame at the fps of
+      case_<id>_video.csv; sec = frame / fps); a sampled whole second takes the phase whose interval contains it with a 0.5 s
+      margin (adapter_args)"
+labels:
+  - {native: "Incision", target: incision, renderings: [incision], synonyms: [], provenance: "phase tables ('Incision', 112 rows in 56 videos); PMC11014927 Methods ('twelve action phases, including incision, viscoelastic, capsulorhexis, hydrodissection, phacoemulsification, irrigation-aspiration, capsule polishing, lens implantation, lens positioning, viscoelastic-suction, anterior-chamber flushing, and tonifying/antibiotics')"}
+  - {native: "Viscoelastic", target: viscoelastic, renderings: [viscoelastic], synonyms: [], provenance: "phase tables ('Viscoelastic', 113 rows, 56 videos); PMC11014927 Methods (phase list)"}
+  - {native: "Capsulorhexis", target: capsulorhexis, renderings: [capsulorhexis], synonyms: [], provenance: "phase tables ('Capsulorhexis', 56 rows, 56 videos); PMC11014927 Methods (phase list)"}
+  - {native: "Hydrodissection", target: hydrodissection, renderings: [hydrodissection], synonyms: [], provenance: "phase tables ('Hydrodissection', 63 rows, 56 videos); PMC11014927 Methods (phase list)"}
+  - {native: "Phacoemulsification", target: phacoemulsification, renderings: [phacoemulsification], synonyms: [], provenance: "phase tables ('Phacoemulsification', 56 rows, 56 videos); PMC11014927 Methods (phase list)"}
+  - {native: "Irrigation/Aspiration", target: irrigation-aspiration, renderings: [irrigation-aspiration, irrigation/aspiration], synonyms: [], provenance: "phase tables ('Irrigation/Aspiration', 56 rows, 56 videos); PMC11014927 Methods ('irrigation-aspiration')"}
+  - {native: "Capsule Polishing", target: capsule polishing, renderings: [capsule polishing], synonyms: [], provenance: "phase tables ('Capsule Pulishing' (sic), 77 rows, 55 videos; spelling cleaned); PMC11014927 Methods ('capsule polishing')"}
+  - {native: "Lens Implantation", target: lens implantation, renderings: [lens implantation], synonyms: [], provenance: "phase tables ('Lens Implantation', 56 rows, 56 videos); PMC11014927 Methods ('lens implantation')"}
+  - {native: "Lens positioning", target: lens positioning, renderings: [lens positioning], synonyms: [], provenance: "phase tables ('Lens positioning', 56 rows, 55 videos); PMC11014927 Methods ('lens positioning')"}
+  - {native: "Viscoelastic Suction", target: viscoelastic suction, renderings: [viscoelastic suction, viscoelastic-suction], synonyms: [], provenance: "phase tables ('Viscoelastic_Suction', 110 rows, 56 videos; underscore cleaned); PMC11014927 Methods ('viscoelastic-suction')"}
+  - {native: "Anterior Chamber Flushing", target: anterior chamber flushing, renderings: [anterior chamber flushing, anterior-chamber flushing], synonyms: [], provenance: "phase tables ('Anterior_Chamber Flushing', 51 rows, 46 videos; underscore cleaned); PMC11014927 Methods ('anterior-chamber flushing')"}
+  - {native: "Tonifying/Antibiotics", target: tonifying/antibiotics, renderings: [tonifying/antibiotics], synonyms: [], provenance: "phase tables ('Tonifying/Antibiotics', 125 rows, 56 videos); PMC11014927 Methods ('tonifying/antibiotics')"}
+question:
+  options_name: "surgical phase"
+  context: "A color video frame of the anterior segment of a human eye recorded through an ophthalmic operating microscope during eye surgery"   # avoids the disease name and the class words (incision, lens, capsule, phaco...)
+metadata:
+  medical_domain: [ophthalmology, surgery]
+  modality: optical imaging
+  submodality: clinical photography
+  submodality_note: "Operating-microscope video (MediLive Trio Eye camera on a ZEISS OPMI Vario microscope). The released phase
+    videos are H.264 512 x 384 at about 60 fps (container headers, 2026-12-01; the descriptor says 1024 x 768 at 30 fps).
+    Mapped like cataract1k_seg, cataracts_step and sics155_phase: the paper taxonomy has no surgical-microscope entry"
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC11014927 ('The videos are recorded using a MediLive Trio Eye device mounted on a ZEISS OPMI Vario
+    microscope') + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
+adapter: custom                      # data_engine/adapters/custom/cataract1k.py (module = download_group), mode phase; see the module docstring
+adapter_args:
+  status: "WRITTEN 2026-12-01, AWAITING THE LEDGER STAMP (tests/test_cataract1k_adapter.py on a synthetic release with
+    encoded test videos). Checked on the placed files without decoding a frame: every table (label_values_check, times) and
+    every video header (videos); expected_counts from the tables and the header durations"
+  mode: phase
+  manifest: "fetch_lists/cataract1k_files.json"   # as cataract1k_seg
+  manifest_sha256: 0e86c81b507321bfa378a0c705dbd136e3f79e5de0786a2dbb274dea77be68bc   # sha256 of that file; the adapter checks it
+  phase_cases: [case_4687, case_4693, case_4695, case_4697, case_4709, case_4750, case_4811, case_4816, case_4852, case_4859, case_4863, case_4864, case_4874, case_4888, case_4899, case_4906, case_4923, case_4924, case_4927, case_4939, case_4999, case_5004, case_5006, case_5011, case_5013, case_5014, case_5015, case_5016, case_5017, case_5032, case_5051, case_5057, case_5058, case_5063, case_5072, case_5104, case_5261, case_5300, case_5301, case_5303, case_5304, case_5305, case_5309, case_5311, case_5314, case_5315, case_5316, case_5317, case_5319, case_5329, case_5331, case_5334, case_5335, case_5340, case_5353, case_5357]   # = videos/case_<id>.mp4 = annotations/case_<id>/
+  label_values: {"Incision": "Incision", "Viscoelastic": "Viscoelastic", "Capsulorhexis": "Capsulorhexis", "Hydrodissection": "Hydrodissection", "Phacoemulsification": "Phacoemulsification", "Irrigation/Aspiration": "Irrigation/Aspiration", "Capsule Pulishing": "Capsule Polishing", "Lens Implantation": "Lens Implantation", "Lens positioning": "Lens positioning", "Viscoelastic_Suction": "Viscoelastic Suction", "Anterior_Chamber Flushing": "Anterior Chamber Flushing", "Tonifying/Antibiotics": "Tonifying/Antibiotics"}   # table string -> native; any other string stops the run before decoding
+  phase_stride_s: {"Incision": 1, "Viscoelastic": 1, "Capsulorhexis": 3, "Hydrodissection": 2, "Phacoemulsification": 10, "Irrigation/Aspiration": 4, "Capsule Polishing": 1, "Lens Implantation": 1, "Lens positioning": 1, "Viscoelastic Suction": 3, "Tonifying/Antibiotics": 2, "Anterior Chamber Flushing": 1}   # whole seconds s with s % stride == 0, set from the table durations for about 350-700 frames per phase (expected_counts)
+  boundary_margin_s: 0.5             # the phase interval must contain [s - 0.5, s + 0.5] and no other phase's interval may come within 0.5 s (frame-precise tables)
+  max_time_diff_s: 0.05              # sec / endSec vs frame / fps (largest difference in the release 0.0005 s) and the last endSec vs the video duration (largest overrun 0.034 s)
+  jpeg_quality: 95
+  decode_threads: 2
+  workers: 4
+  content_filter: {min_lit: 0.3, min_edge: 0.5}   # label-independent dark / blank filter (sics155.uninformative_frames); cataracts_step's lenient values, to be reviewed on the decoded frames (notes)
+  holdout_namespace: cataract1k      # = cataract1k_seg
+  holdout_frac: 0.05                 # = cataract1k_seg; holds out case_4852, case_4927, case_5334, case_5335
+  overlap_check: "PLANNED, after the stamp (needs the decoded frames): `uv run python -I
+    /home/prachh/work/mmbu/scratch/agents/intake_cataract1k/scripts/phase_hash_check.py
+    /home/prachh/work/mmbu/scratch/agents/intake_cataract1k/phase_hash_check.json` (run from the repo root; exit 1 on a pair
+    straddling train / holdout or any sibling pair): long hashes of the decoded frames against each other (pairs between
+    different cases), the cataract1k_seg frames (pairs between different cases; same-case pairs are expected for the 27 shared
+    videos) and the compact caches of insegcat_1, insegcat_2_cadis, cataracts_tool, cataracts_step and sics155_phase. The
+    segmentation frames of the same release had no such pair (cataract1k_seg adapter_args.neardup_check and overlap_check)"
+  label_values_check: "DONE 2026-12-01 on the 56 tables (scratch phase_tables.json): 931 rows, exactly the 12 strings of
+    label_values. Rows (videos; annotated seconds): Incision 112 (56; 454 s), Viscoelastic 113 (56; 651 s), Capsulorhexis 56
+    (56; 1,735 s), Hydrodissection 63 (56; 1,221 s), Phacoemulsification 56 (56; 6,142 s), Irrigation/Aspiration 56 (56; 2,598
+    s), Capsule Pulishing 77 (55; 714 s), Lens Implantation 56 (56; 759 s), Lens positioning 56 (55; 578 s),
+    Viscoelastic_Suction 110 (56; 1,752 s), Anterior_Chamber Flushing 51 (46; 669 s), Tonifying/Antibiotics 125 (56; 1,103
+    s). Rows are in time order and never overlap; one row has zero length (case_5063 Viscoelastic_Suction at 266.45 s: never
+    sampled). The first phase starts 0-46 s into the video; time outside the rows (idle) is never sampled. The adapter repeats
+    the check on every run and raises on any other string"
+  times: "VERIFIED 2026-12-01: in every row sec = frame / fps and endSec = endFrame / fps (largest difference 0.0005 s), with fps
+    from _video.csv: 59.94 (19 videos), 60.0 (36) and 240.0 (case_4863, whose mp4 is 60.22 fps and 443.0 s long with its last
+    phase ending at 442.0 s), so the seconds are the video timeline; the last endSec is at most 0.034 s past the video end
+    (case_4693, case_5063, case_5072, case_5104), 2.4 s before it at the median. _video.csv dates: 2021-05-10 to 2021-07-16;
+    'done' is 0 in all 56 (not used); the 'physician' initials are never read into records"
+  videos: "VERIFIED 2026-12-01 from the container headers only (no frame decoded): all 56 H.264, 512 x 384, square pixels, no
+    audio; 59.94 fps (19), 60 fps (36), 60.22 fps (case_4863); 241-955 s (mean 389.7 s, the descriptor's 6.45 min); 1,309,139
+    frames in all. The descriptor's '1024 x 768 ... 30 fps' does not hold for this release. Burned-in overlays: not known until
+    frames are decoded (notes)"
+  expected_counts: {records: {train: 6162, holdout: 631}, groups: {train: 52, holdout: 4}, "Incision": {train: 313, holdout: 31}, "Viscoelastic": {train: 483, holdout: 48}, "Capsulorhexis": {train: 505, holdout: 52}, "Hydrodissection": {train: 525, holdout: 56}, "Phacoemulsification": {train: 547, holdout: 63}, "Irrigation/Aspiration": {train: 585, holdout: 51}, "Capsule Polishing": {train: 595, holdout: 46}, "Lens Implantation": {train: 625, holdout: 74}, "Lens positioning": {train: 447, holdout: 81}, "Viscoelastic Suction": {train: 509, holdout: 46}, "Anterior Chamber Flushing": {train: 566, holdout: 51}, "Tonifying/Antibiotics": {train: 462, holdout: 32}}   # sampled seconds per phase and side BEFORE the content filter (pick_seconds over the tables and the header durations, 2026-12-01; 1,837 seconds skipped near a phase boundary); adapters.check after the stamp must give these minus the filter drops
+size_gb: 4.158
+notes: "AWAITING THE LEDGER STAMP (row pending; tier A). After the stamp, in this order: (1) `uv run python -m
+  data_engine.download --local cataract1k_phase` (hashes and logs the placed files; the group's files were placed together);
+  (2) `uv run python -m data_engine.adapters.check cataract1k_phase --sheet` (decodes the sampled frames once into
+  raw/cataract1k/_derived/frames/, about 6,800 JPEGs; counts per phase should match adapter_args.expected_counts minus the
+  content filter's drops); review its stats skip:out_of_view_or_blank:<phase> (more than about 1% of a phase's frames means the
+  filter needs calibrating on the frames, as for sics155_phase) and view the sheet (tier A; scratch/qa/cataract1k_phase/) for
+  burned-in text or overlays (crop them as sics155 crop_top_px if present); (3) the cross-entry hash check of
+  adapter_args.overlap_check on the decoded frames; (4) `uv run python -m data_engine.compact cataract1k_phase` then
+  `--verify`; (5) build_shards in the next round (reference-set dedup there). Value: modest (vet 2026-11-30): a twelve-phase
+  vocabulary from a new centre, next to cataracts_step (CATARACTS2020 steps) and sics155_phase (manual small-incision
+  surgery). In no public list and no MMBU source evidence; public on Synapse since 2024, so possible_source."

@@ -3214,3 +3214,29 @@ evisan:
     # split; these globs are guards written before any member name was seen (2026-11-30).
     exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
               "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
+cataract1k:
+  extract:
+    manual_reviewed: true
+    # Cataract-1K (registry cataract1k_seg, cataract1k_phase; round 4, docs/manual_downloads_round4_2026-11-30.md sections B
+    # and E). No archive: the user downloaded the two Synapse folders with the Synapse client (`synapse get -r syn53395491`,
+    # `synapse get -r syn53395146`) and uploaded them unchanged to jvv7/mmbu-user (cataract1k/cataract1k/, 5,169 files at
+    # revision b5e5e930: the 4,745 Synapse files plus the client's 424 manifest.csv / synapse_metadata_manifest.tsv files).
+    # PLACED 2026-12-01 as plain files (nothing to extract; the adapter reads _downloads/), ONLY these 2,454 files,
+    # 7,013,228,960 bytes (data_engine/fetch_lists/cataract1k_files.json lists each with bytes, md5, sha256 and Synapse id):
+    #   Segmentation_Annotations/Images-and-Supervisely-Annotations/case_<id>/img/case<id>_<nn>.png    2,256 frames, 30 cases
+    #   Segmentation_Annotations/Coco-Annotations/case_<id>/annotations/instances.json                30 COCO files
+    #   Phase_recognition_dataset/videos/case_<id>.mp4                                               56 videos
+    #   Phase_recognition_dataset/annotations/case_<id>/case_<id>_annotations_phases.csv, _video.csv  112 tables
+    # 'Segmentation_Annotations' is the user's folder name for Synapse 'Segmentation_dataset/Annotations' (syn53395491).
+    # Every path, Synapse id and per-folder byte sum of the upload equals an anonymous walk of the primary tree (2026-12-01),
+    # and every placed file's md5 is in Synapse's md5 index at the entity the walk puts at that path (download_log
+    # 'hf_mirror_placement', md5_matches_published true for all). Not placed: the 2,256 Supervisely ann/*.png.json files
+    # (the same polygons as the COCO files, which Supervisely exported from them), meta.json, 34 .DS_Store files and the
+    # client's manifests. The release has no official split (cross-validation folds only), so no member is test material;
+    # the globs below guard against the never-downloaded folders (the 1,000 raw videos syn53404507, the segmentation
+    # videos syn53404434, Lens_irregularity syn53395131, Pupil_reaction syn53395402) and client bookkeeping.
+    # After the ledger stamp `data_engine.download --local cataract1k_seg` hashes and logs these files (no extraction).
+    exclude: ["*test*", "*Test*", "*TEST*", "*/val*", "val*", "*/Val*", "Val*", "*/VAL*", "VAL*",
+              "*Cataract_1K_videos*", "*Cataract-1K_videos*", "*Segmentation_dataset/videos*", "*Segmentation*videos*",
+              "*Lens_irregularity*", "*Pupil_reaction*", "*manifest.csv", "*synapse_metadata_manifest.tsv",
+              "*SYNAPSE_METADATA_MANIFEST.tsv", "__MACOSX", "*/.DS_Store", ".DS_Store", "*Thumbs.db"]
