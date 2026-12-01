@@ -80,17 +80,17 @@ license:
   generator: null                    # expert diagnoses (two experts, a third for disagreements; paper Materials and Methods)
   needs_human: "FOR THE USER'S STAMP (registration final 2026-12-01; nothing downloaded). Approved by the user on 2026-11-30:
     research and educational use only, no copy or redistribution of the images (redistribution_ok false), non-commercial.
-    Not yet shown to the user: one sentence in the README's 'Using the database' section, right after the licence sentence
-    (LICENSE.txt does not contain it): 'In order to use this database and have comparable results among different
-    publications, please use the original partitions described below for training and testing purposes. Moreover, use only
-    the data included in RIM-ONE DL, do not add more images from different databases to train your model or tune your
-    algorithm.' (repeated in 'Submit your own results': 'to keep comparable results among different methods, you should't
-    use images from other databases'). Our use trains one model on RIM-ONE DL together with about 360 other datasets and
-    publishes no RIM-ONE DL benchmark result. Two readings: (a) a request that makes published benchmark results comparable
-    (the sentence opens with 'to have comparable results'; the paper's own benchmark networks start from ImageNet weights),
-    under which our use fits: stamp the row (tools/stamp_ledger_rows.py) and the entry is fetched and built as
-    source.download describes; (b) a condition of use: reject the row (status rejected), or ask the authors first
-    (ffumerob@ull.edu.es / jfsigut@ull.edu.es)."
+    Not part of the candidate list that approval answered (found on the 2026-11-30 re-read, open since): one sentence in the
+    README's 'Using the database' section, right after the licence sentence (LICENSE.txt does not contain it): 'In order to
+    use this database and have comparable results among different publications, please use the original partitions
+    described below for training and testing purposes. Moreover, use only the data included in RIM-ONE DL, do not add more
+    images from different databases to train your model or tune your algorithm.' (repeated in 'Submit your own results':
+    'to keep comparable results among different methods, you should't use images from other databases'). Our use trains
+    one model on RIM-ONE DL together with about 360 other datasets and publishes no RIM-ONE DL benchmark result. Two
+    readings: (a) a request that makes published benchmark results comparable (the sentence opens with 'to have comparable
+    results'; the paper's own benchmark networks start from ImageNet weights), under which our use fits: stamp the row
+    (tools/stamp_ledger_rows.py) and the entry is fetched and built as source.download describes; (b) a condition of use:
+    reject the row (status rejected), or ask the authors first (ffumerob@ull.edu.es / jfsigut@ull.edu.es)."
   permission: null
 split:
   official:
