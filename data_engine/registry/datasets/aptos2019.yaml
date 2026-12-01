@@ -137,11 +137,15 @@ metadata:
     data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
 adapter: custom                      # data_engine/adapters/custom/aptos2019.py (module name = download_group)
 adapter_args:
-  status: "REGISTERED 2026-11-30; DOWNLOADING (2026-12-01 06:50: 2,431 of 3,662 training PNGs and train.csv on disk;
-    resumable: data_engine.download aptos2019 requests only the missing files). The team account's competition download
-    endpoint answers about 600 requests in a burst and then about 3 per minute (measured 2026-12-01: blocked after ~600
-    requests in 12 minutes, and after ~180 more following 56 quiet minutes), so the rest takes hours; fetch_config paces
-    it (7 s, block_pause 900 s). Adapter, counts and groups follow the complete download"
+  status: "REGISTERED 2026-11-30; DOWNLOAD PAUSED by the Kaggle request limit (2026-12-01 07:04): 2,447 of 3,662 training
+    PNGs and train.csv on disk, every file with its sha256 in _files.json; data_engine.download aptos2019 resumes with the
+    1,215 missing files only. Download requests made with the team account (one per file, file times on disk): 2026-11-30
+    07:06-07:09 516, 10:57-11:11 568, 16:14-16:26 599; 2026-12-01 04:52-05:04 599 (then HTTP 429 for 30 minutes while
+    requests kept coming), 06:26-06:43 ~150 (then 429 again after about 2,430 requests in 24 hours), 06:58-07:00 16. So
+    the endpoint limits bursts (~600) and, apparently, the rolling 24-hour total; requests of 2026-11-30 age out from
+    07:06, 10:57 and 16:14 on 2026-12-01. Resume after 2026-12-01 ~16:30 in a long-lived session (repeat the command when
+    the raw staging budget or the request limit defers it); fetch_config paces it (7 s, block_pause 900 s). Adapter,
+    counts and groups follow the complete download"
   root: "_fetch/kaggle/aptos2019-blindness-detection"   # written by fetchers.kaggle_competition_fetch: train.csv + train_images/
   label_codes: {"0": "No DR", "1": "Mild", "2": "Moderate", "3": "Severe", "4": "Proliferative DR"}
   expected_counts: {"0": 1805, "1": 370, "2": 999, "3": 193, "4": 295}   # train.csv rows per code (3,662; read 2026-11-30)
