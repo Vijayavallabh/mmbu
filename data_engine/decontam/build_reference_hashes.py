@@ -173,6 +173,26 @@ TEST_SPLIT_SETS = {
     "corn_pro_test": ("images", "corn_pro_ccm_cells",
                       "/home/prachh/work/mmbu/raw/corn_pro/_reference_only/corn_pro_test",
                       "subsets_*/test/images_*/*.png"),
+    # SARS-CoV-2 CT-scan dataset official test images (docs/compliance.md section 4, user approval 2026-12-01): the 496
+    # files of the authors' test list imdsTest_SARS.mat (github.com/Plamen-Eduardo/xDNN-SARS-CoV-2-CT-Scan @ 54548dec,
+    # the preprint's 20% split: 250 COVID and 246 non-COVID slices; images only), copied from the approved Kaggle release
+    # (plameneduardo/sarscov2-ctscan-dataset version 2; archive sha256 in raw/sars_cov2_ct/download_log.jsonl) into this
+    # reference-only folder by `uv run python -m data_engine.fetch_lists.sars_cov2_ct_test_reference`, hashed, then
+    # deleted by hand (`... --confirm-deleted` checks it). The authors split slices, not patients, so the training list
+    # holds other slices of the test patients; build_shards drops the sars_cov2_ct near-duplicate groups that match this
+    # set, and sars_cov2_ct enters training only after that dedup. Measured 2026-12-01
+    # (data_engine/decontam/stage_sars_cov2_ct_test.py; counts only): 4,464 rows (raw, depad and the 7 dihedral rows of
+    # raw per image; no image is padded, so depad equals raw). The standard rule hits 127 of the 1,975 sars_cov2_ct
+    # training records (84 COVID, 43 non-COVID): 124 match a test image of their own class (long-hash distance 0.06 to
+    # 0.275, or the near-exact rule for 6), and 3 COVID records match non-COVID test images by the near-exact rule
+    # alone (necessarily other patients, so false positives, dropped all the same); no test image has a training copy
+    # below distance 0.025. build_shards therefore drops 108 of the 1,711 near-duplicate groups, i.e. 171 records (122
+    # COVID, 49 non-COVID), and keeps 1,804. The positive control, the 9 training-list files that the adapter drops unread
+    # as size twins of test images, hits once, at distance 0 (Covid 134, the byte copy of test image Covid 135). No hit in
+    # the 10 other cached chest CT entries (25,867 records, nearest distance 0.380) or in a 40-record sample of every
+    # compact cache (16,518 records of 414 caches, nearest distance 0.353). Installed 2026-12-01 (npz sha256 9fa9c309...).
+    "sars_cov2_ct_test": ("images", "sars_cov2_ct",
+                          "/home/prachh/work/mmbu/raw/sars_cov2_ct/_reference_only/sars_cov2_ct_test", "*/*.png"),
 }
 # 'volumes' rendering. The window is one per channel over the brain (non-zero) voxels at the middle of the BraTS
 # adapters' per-volume draws (lo ~ U(0, 1), hi ~ U(99, 99.9) percentiles): the long hash tolerates the rest of the draw
