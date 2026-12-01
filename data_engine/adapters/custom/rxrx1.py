@@ -45,31 +45,46 @@ Class balance follows the number of experiments per cell type (HUVEC is about ha
 capped here, build_shards samples class-uniformly.
 
 Images: the six channels are rendered with the RxRx1 visualisation of Recursion's rxrx1-utils (rxrx/io.py,
-convert_tensor_to_rgb with the default RGB_MAP and vmax 255), reimplemented here (never run) and bit-identical to it:
+convert_tensor_to_rgb with vmax 255), reimplemented here (never run) and bit-identical to it for any channel ranges:
 for channel c with colour rgb_c and range [lo_c, hi_c], x_c = (t_c / 255) / ((hi_c - lo_c) / 255) + lo_c / 255, clipped
 at 1; the channel's RGB contribution is int(x_c * rgb_c) per component (truncated); the six contributions are summed and
-clipped at 255 (no division by the channel count). Colours and ranges: w1 Hoechst (nuclei) [19, 0, 249], [0, 51];
-w2 concanavalin A (ER) [42, 255, 31], [0, 107]; w3 phalloidin (actin) [255, 0, 25], [0, 64]; w4 SYTO 14 (nucleoli, RNA)
-[45, 255, 252], [0, 191]; w5 MitoTracker (mitochondria) [250, 0, 253], [0, 89]; w6 agglutinin (Golgi) [254, 255, 40],
-[0, 191]. So a channel saturates at 255 / (hi - lo) times its 8-bit value, and overlapping stains add up. Each channel
-must be an 8-bit grey 512 x 512 PNG (a site with any other channel is skipped as skip:render_error:<error>). The
-composite is written once, by atomic rename, as an RGB PNG (lossless, so data_engine.compact copies its bytes) to
+clipped at 255 (no division by the channel count). Colours and standard ranges (RGB_MAP): w1 Hoechst (nuclei)
+[19, 0, 249], [0, 51]; w2 concanavalin A (ER) [42, 255, 31], [0, 107]; w3 phalloidin (actin) [255, 0, 25], [0, 64];
+w4 SYTO 14 (nucleoli, RNA) [45, 255, 252], [0, 191]; w5 MitoTracker (mitochondria) [250, 0, 253], [0, 89]; w6 agglutinin
+(Golgi) [254, 255, 40], [0, 191]. So a channel saturates at 255 / (hi - lo) times its 8-bit value, and overlapping stains
+add up. RENDER_VERSION 1 (2026-10-25) used these fixed ranges for every site: two HepG2 batches (HEPG2-01, HEPG2-02),
+whose channels are 3.8 to 14 times brighter than the median plate in five of the six stains, then blow out, and a
+saturated field marks HepG2 (registry adapter_args.quirks). RENDER_VERSION 2 (2026-11-30) keeps the colours and the
+formula and sets the ranges per plate (plate_rgb_map): channel c's range top on plate p is round(hi_c * g_pc, 3) with
+lower bound 0, where the gain g_pc = Q_pc / NORM_REF_c (clamped to GAIN_LIMITS), Q_pc is the NORM_Q-th percentile of
+that channel's 8-bit values pooled over all training sites of the plate (plate_stats) and NORM_REF_c the median Q_pc of
+the train-side plates. A plate of reference brightness renders exactly as the standard view; a uniformly brighter or
+dimmer plate (a batch effect of staining or exposure) is scaled back to it before compositing, and the sites of a plate
+keep their relative brightness. The statistics use pixels only (no label, no other plate). They are kept, by atomic
+rename, as <derived>/plate_stats/<experiment>_Plate<plate>.json (pooled 256-bin histograms, render_params(), gains and
+range tops), so every composite of a plate uses the same ranges; a rerun reuses them and raises if they were computed
+from other sites or under other render parameters. Each channel must be an 8-bit grey 512 x 512 PNG (a site with any
+other channel is skipped as skip:render_error:<error> and left out of its plate's statistics). The composite is written
+once, by atomic rename, as an RGB PNG (lossless, so data_engine.compact copies its bytes) to
 <raw>/_derived/composite_v<RENDER_VERSION>/<experiment>/Plate<plate>/<well>_s<site>.png; an existing file is reused.
-Bump RENDER_VERSION after any change to the pixels. Sites are rendered by a process pool (adapter_args.workers, capped
-at 6: the node is shared), CHUNK sites per job, and yielded in site order.
+Bump RENDER_VERSION after any change to the pixels (NORM_Q, NORM_REF, GAIN_LIMITS, RGB_MAP or the formula). Plate
+statistics and sites are computed by a process pool (adapter_args.workers, capped at 6: the node is shared), one plate
+or CHUNK sites per job, and records are yielded in site order.
 
 Records: one per training site, in (experiment, plate, well, site) order: labels [cell type], size [512, 512], relpath
 'rxrx1/images/<experiment>/Plate<plate>/<well>_s<site>#composite_w1-w6' (the common prefix of the site's six files plus
 the derivation), group = experiment, plus site_id, experiment, plate, well and site. Paths and these fields name the
 experiment, and with it the cell type: they are provenance only and never reach a prompt (registry adapter_args.never_use).
-Stats: records:<experiment>, class_split:<label>:<train|holdout>, holdout_experiment:<experiment>, metadata_rows and the
-experiment counts per split.
+Stats: records:<experiment>, class_split:<label>:<train|holdout>, holdout_experiment:<experiment>, metadata_rows, the
+experiment counts per split, plate_stats_computed (plates whose statistics this run computed) and
+range_clamped:<experiment>/Plate<plate>:w<channel>.
 """
 from __future__ import annotations
 
 import csv
 import hashlib
 import itertools
+import json
 import os
 import re
 from collections import Counter, defaultdict, deque
@@ -90,7 +105,18 @@ RGB_MAP = {1: ((19, 0, 249), (0, 51)), 2: ((42, 255, 31), (0, 107)), 3: ((255, 0
            4: ((45, 255, 252), (0, 191)), 5: ((250, 0, 253), (0, 89)), 6: ((254, 255, 40), (0, 191))}
 VMAX = 255                # convert_tensor_to_rgb default (8-bit channels)
 SIDE = 512                # README: 'The images are 512x512 8-bit png files'
-RENDER_VERSION = 1        # part of the derived folder name; bump after any change to the composite pixels
+RENDER_VERSION = 2        # part of the derived folder name; bump after any change to the composite pixels
+# Per-plate gain normalisation (RENDER_VERSION 2; registry adapter_args.render): a channel's range top on a plate is
+# hi_c * Q_pc / NORM_REF_c, where Q_pc is the NORM_Q-th percentile of all 8-bit values of that channel over every
+# training site of the plate and NORM_REF_c the median Q_pc of the 116 train-side plates (the 4 holdout experiments
+# excluded), rounded to 0.01: measured 2026-11-30 on all 81,224 training sites. NORM_Q 98 lies inside the stained
+# structures of every plate and below the top tail of the two bright HepG2 batches, which raw 8-bit clipping (up to
+# 0.4% of a channel's pixels at 255) compresses: normalised at q99.5 they would still clip more than any other batch.
+NORM_Q = 98.0
+NORM_REF = {1: 23.84, 2: 51.91, 3: 23.44, 4: 27.11, 5: 12.16, 6: 20.04}
+# Q_pc / NORM_REF_c is clamped to GAIN_LIMITS (counted as range_clamped:<experiment>/Plate<plate>:w<c>). Measured gains:
+# 0.39 (HUVEC-05 plate 3, w2) to 14.4 (HEPG2-01 plate 4, w5); no plate comes near the limits.
+GAIN_LIMITS = (1 / 32, 32.0)
 MAX_WORKERS = 6           # the node is shared
 CHUNK = 64                # sites per pool job
 META_COLUMNS = ("site_id", "cell_type", "dataset", "experiment", "plate", "well", "site")
@@ -118,6 +144,39 @@ def composite(channels: list[np.ndarray], channel_ids: Iterable[int] = CHANNELS,
         x = np.where(x > 1.0, 1.0, x)
         acc += (x[..., None] * np.asarray(rgb, dtype=np.int64)).astype(np.int64)
     return np.where(acc > 255, 255, acc).astype(np.uint8)
+
+
+def percentile(hist, q: float) -> float:
+    """q-th percentile (0 < q <= 100) of the 8-bit values counted in a 256-bin histogram, interpolated inside the
+    integer bin that holds it (the values of bin k spread evenly over [k, k + 1)), so that a plate's brightness is not
+    quantised to whole 8-bit steps."""
+    h = np.asarray(hist, dtype=np.float64)
+    if h.shape != (256,) or h.min() < 0 or h.sum() <= 0 or not 0 < q <= 100:
+        raise AdapterError(f"rxrx1: percentile {q} of a histogram of shape {h.shape} and total {h.sum()}")
+    c = np.cumsum(h)
+    target = q / 100.0 * c[-1]
+    k = int(np.searchsorted(c, target, side="left"))
+    prev = c[k - 1] if k else 0.0
+    return float(k + (target - prev) / h[k])
+
+
+def plate_rgb_map(hists, q: float = NORM_Q, ref: dict = NORM_REF, rgb_map: dict = RGB_MAP,
+                  limits: tuple[float, float] = GAIN_LIMITS) -> tuple[dict, list[int]]:
+    """The rxrx1-utils RGB_MAP for one plate (RENDER_VERSION 2): every channel keeps its colour and lower bound 0, and
+    its range top becomes round(hi_c * r, 3) with r = percentile(hists[c], q) / ref_c clamped to `limits`. A plate as
+    bright as the reference plate keeps the standard ranges; a plate twice as bright gets twice the range top, so the
+    same stain renders alike on both. Returns the map and the channels whose r was clamped."""
+    out, clamped = {}, []
+    for i, c in enumerate(CHANNELS):
+        rgb, (lo, hi) = rgb_map[c]
+        if lo != 0 or not ref.get(c):
+            raise AdapterError(f"rxrx1: channel w{c} needs range bottom 0 and a reference brightness ({lo}, {ref.get(c)})")
+        r = percentile(hists[i], q) / ref[c]
+        rc = min(max(r, limits[0]), limits[1])
+        if rc != r:
+            clamped.append(c)
+        out[c] = (rgb, (0, round(hi * rc, 3)))
+    return out, clamped
 
 
 def read_metadata(path: Path) -> list[dict]:
@@ -186,20 +245,25 @@ def channel_names(well: str, site: int) -> list[str]:
     return [f"{well}_s{site}_w{c}.png" for c in CHANNELS]
 
 
-def render_site(paths: list[str], out: str) -> list[int]:
-    """Composite of one site written once to `out` (atomic rename); returns [width, height]. An existing file is
-    complete (files appear only by rename) and is reused."""
-    dst = Path(out)
-    if dst.is_file():
-        with Image.open(dst) as im:
-            return list(im.size)
+def load_channels(paths: list[str]) -> list[np.ndarray]:
+    """The six channel PNGs of a site as uint8 arrays; each must be an 8-bit grey SIDE x SIDE image."""
     chans = []
     for p in paths:
         with Image.open(p) as im:
             if im.mode != "L" or im.size != (SIDE, SIDE):
                 raise AdapterError(f"{Path(p).name}: {im.mode} {im.size[0]}x{im.size[1]}, expected L {SIDE}x{SIDE}")
             chans.append(np.asarray(im))
-    rgb = composite(chans)
+    return chans
+
+
+def render_site(paths: list[str], out: str, rgb_map: dict = RGB_MAP) -> list[int]:
+    """Composite of one site (with its plate's rgb_map) written once to `out` (atomic rename); returns [width, height].
+    An existing file is complete (files appear only by rename) and is reused."""
+    dst = Path(out)
+    if dst.is_file():
+        with Image.open(dst) as im:
+            return list(im.size)
+    rgb = composite(load_channels(paths), rgb_map=rgb_map)
     dst.parent.mkdir(parents=True, exist_ok=True)
     tmp = dst.with_name(f".{dst.name}.{os.getpid()}.tmp")
     try:
@@ -210,34 +274,100 @@ def render_site(paths: list[str], out: str) -> list[int]:
     return [rgb.shape[1], rgb.shape[0]]
 
 
-def _render_chunk(jobs: list[tuple[list[str], str]]) -> list[tuple[list[int] | None, str | None]]:
+def _render_chunk(jobs: list[tuple[list[str], str, dict]]) -> list[tuple[list[int] | None, str | None]]:
     out = []
-    for paths, dst in jobs:
+    for paths, dst, rgb_map in jobs:
         try:
-            out.append((render_site(paths, dst), None))
+            out.append((render_site(paths, dst, rgb_map), None))
         except Exception as e:              # one unreadable site must not stop the dataset; it is counted
             out.append((None, type(e).__name__))
     return out
 
 
-def _run(chunks: list[list[tuple[list[str], str]]], workers: int):
-    """_render_chunk results in chunk order; at most 2 x workers chunks in flight, the rest cancelled on early exit."""
+def _plate_hist(sites: list[list[str]]) -> tuple[list[list[int]], int, int]:
+    """Pooled 256-bin histograms of each channel over the sites of one plate, with the counts of sites used and of
+    unreadable sites (skipped here; their render fails and is counted as a render error)."""
+    acc, ok, bad = np.zeros((len(CHANNELS), 256), np.int64), 0, 0
+    for paths in sites:
+        try:
+            chans = load_channels(paths)
+        except Exception:
+            bad += 1
+            continue
+        for i, a in enumerate(chans):
+            acc[i] += np.bincount(a.ravel(), minlength=256)
+        ok += 1
+    return acc.tolist(), ok, bad
+
+
+def _run(fn, jobs: list, workers: int):
+    """fn(job) results in job order; at most 2 x workers jobs in flight, the rest cancelled on early exit."""
     if workers <= 1:
-        for c in chunks:
-            yield _render_chunk(c)
+        for j in jobs:
+            yield fn(j)
         return
     ex = ProcessPoolExecutor(max_workers=workers)
     try:
-        it = iter(chunks)
-        pending = deque(ex.submit(_render_chunk, c) for c in itertools.islice(it, 2 * workers))
+        it = iter(jobs)
+        pending = deque(ex.submit(fn, j) for j in itertools.islice(it, 2 * workers))
         while pending:
             res = pending.popleft().result()
             nxt = next(it, None)
             if nxt is not None:
-                pending.append(ex.submit(_render_chunk, nxt))
+                pending.append(ex.submit(fn, nxt))
             yield res
     finally:
         ex.shutdown(wait=True, cancel_futures=True)
+
+
+def sites_sha1(site_ids: Iterable[str]) -> str:
+    return hashlib.sha1("\n".join(sorted(site_ids)).encode()).hexdigest()
+
+
+def render_params() -> dict:
+    """Everything besides a plate's pixels that its ranges depend on (JSON-ready). Kept in every plate statistics file
+    and compared when the file is reused, so composites rendered under other parameters are never mixed with new ones:
+    a change here without a RENDER_VERSION bump raises instead of silently reusing old composites."""
+    return {"render_version": RENDER_VERSION, "norm_q": NORM_Q, "norm_ref": {str(c): NORM_REF[c] for c in CHANNELS},
+            "gain_limits": list(GAIN_LIMITS),
+            "rgb_map": {str(c): [list(rgb), list(rng)] for c, (rgb, rng) in sorted(RGB_MAP.items())}}
+
+
+def plate_stats(ctx: Context, plates: dict[tuple[str, int], list[tuple]], out_root: Path, workers: int) -> dict:
+    """{(experiment, plate): pooled channel histograms} of every plate in `plates` (items as built in iter_records).
+    Computed once per plate from all its training sites and kept, by atomic rename, as
+    <out_root>/plate_stats/<experiment>_Plate<plate>.json next to the composites (with render_params() and, for the
+    record, the plate's channel gains and range tops), so every composite of a plate uses the same ranges. A rerun
+    reuses the file; one computed from another site list (the data changed) or under other render parameters raises."""
+    folder = out_root / "plate_stats"
+    params = render_params()
+    out, todo = {}, []
+    for (exp, plate), its in sorted(plates.items()):
+        f = folder / f"{exp}_Plate{plate}.json"
+        digest = sites_sha1(it[0]["site_id"] for it in its)
+        if f.is_file():
+            st = json.loads(f.read_text())
+            if st.get("sites_sha1") != digest or st.get("params") != params:
+                raise AdapterError(f"rxrx1: {f} was computed from other sites or under other render parameters "
+                                   f"(RENDER_VERSION not bumped?); remove {out_root} to render again")
+            out[(exp, plate)] = st["hist"]
+            continue
+        todo.append(((exp, plate), digest, [it[7] for it in its]))
+    for ((exp, plate), digest, _), (hist, ok, bad) in zip(todo, _run(_plate_hist, [t[2] for t in todo], workers)):
+        f = folder / f"{exp}_Plate{plate}.json"
+        f.parent.mkdir(parents=True, exist_ok=True)
+        rec = {"plate": f"{exp}/Plate{plate}", "params": params, "sites": ok, "sites_unreadable": bad,
+               "sites_sha1": digest, "hist": hist}
+        if np.asarray(hist).sum(axis=1).all():
+            rgb_map, _ = plate_rgb_map(hist)
+            rec["gain"] = [round(percentile(hist[i], NORM_Q) / NORM_REF[c], 4) for i, c in enumerate(CHANNELS)]
+            rec["range_top"] = [rgb_map[c][1][1] for c in CHANNELS]
+        tmp = f.with_name(f".{f.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(rec))
+        os.replace(tmp, f)
+        ctx.stats["plate_stats_computed"] += 1
+        out[(exp, plate)] = hist
+    return out
 
 
 def _sha256(path: Path) -> str:
@@ -302,11 +432,27 @@ def iter_records(ctx: Context) -> Iterator[dict]:
             dirnames.sort()
             ctx.stats["unreferenced_file"] += sum(1 for n in filenames if os.path.join(dirpath, n) not in expected)
     workers = max(1, min(MAX_WORKERS, int(a.get("workers", MAX_WORKERS))))
-    chunks = [[(it[7], it[8]) for it in items[i:i + CHUNK]] for i in range(0, len(items), CHUNK)]
-    results = itertools.chain.from_iterable(_run(chunks, workers))
+    plates: dict[tuple[str, int], list[tuple]] = defaultdict(list)
+    for it in items:
+        plates[(it[1], it[2])].append(it)
+    maps: dict[tuple[str, int], dict | None] = {}
+    for key, hist in plate_stats(ctx, plates, out_root, workers).items():
+        if not np.asarray(hist).sum(axis=1).all():               # no readable site on the plate: nothing to scale by
+            maps[key] = None
+            continue
+        maps[key], clamped = plate_rgb_map(hist)
+        for c in clamped:
+            ctx.stats[f"range_clamped:{key[0]}/Plate{key[1]}:w{c}"] += 1
+    jobs = [(it[7], it[8], maps[(it[1], it[2])]) for it in items]
+    chunks = [[j for j in jobs[i:i + CHUNK] if j[2] is not None] for i in range(0, len(jobs), CHUNK)]
+    results = iter(itertools.chain.from_iterable(_run(_render_chunk, chunks, workers)))
     for exp in sorted(held):
         ctx.stats[f"holdout_experiment:{exp}"] = 1
-    for (row, exp, plate, well, site, label, rel, _, dst), (size, err) in zip(items, results):
+    for (row, exp, plate, well, site, label, rel, _, dst) in items:
+        if maps[(exp, plate)] is None:
+            ctx.stats["skip:render_error:no_plate_stats"] += 1
+            continue
+        size, err = next(results)
         if err:
             ctx.stats[f"skip:render_error:{err}"] += 1
             continue
