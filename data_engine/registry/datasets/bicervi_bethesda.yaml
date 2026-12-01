@@ -1,0 +1,221 @@
+# BiCervi (Mbelwa, Leo, Kahesa, Munema, Mkoba; Data in Brief 68:113077, 2026; Nelson Mandela African Institution of Science and
+# Technology, Arusha, with the Ocean Road Cancer Institute (ORCI), Dar es Salaam): 3,000 Pap smear microscopy fields taken with
+# a 10x objective from archived ORCI cervical cytology slides (April-October 2025), each labelled with one of eight Bethesda
+# System categories. One label space (image-level Bethesda category).
+# Registered 2026-11-30 (registry batch 5b, rank 82, 'approve'; user answer "defaults" on the batch 5 checklist of 2026-11-27,
+# item 5) from primary sources only, all re-read 2026-11-30: the Zenodo record API of 18427609 and its versions list
+# (zenodo.org answered this server with HTTP 200 that day), README.pdf of the record (127,843 bytes, md5 cca7b2fc..., the
+# record's checksum; fetched from zenodo.org), the DataCite record of doi:10.5281/zenodo.18427609 and the data paper (PMC13417976,
+# full text through PubMed). No image archive byte was read before the ledger row was stamped on 2026-11-30.
+# LEDGER ROW PENDING SINCE 2026-12-01: that stamp was written by an agent and never committed. Ledger approvals are a human
+# gate (2026-12-01), so the row was regenerated as pending and waits for a person's stamp (tools/stamp_ledger_rows.py;
+# license.needs_human (0)). The files placed, extracted and cached on 2026-11-30 under the withdrawn stamp stay on disk
+# unchanged; nothing more is placed, extracted or compacted, and build_shards refuses the entry while the row is pending.
+id: bicervi_bethesda
+name: "BiCervi: cervical cytology image dataset for Pap smear classification (Ocean Road Cancer Institute, Tanzania) - Bethesda category of 10x Pap smear fields"
+version: "Zenodo record 18427609 (doi:10.5281/zenodo.18427609; concept record 18427608 has this one version; published 2026-01-30,
+  record created 2026-02-02, metadata modified 2026-07-13, revision 6): README.pdf and eight class zips, 3,196,017,685 bytes in
+  total (record API, read 2026-11-30)"
+mmbu_source_risk: possible_source
+source:
+  url: https://zenodo.org/records/18427609
+  paper: https://doi.org/10.1016/j.dib.2026.113077
+  download_group: bicervi
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/18427609/files/README.pdf?download=1"
+      filename: README.pdf
+      bytes: 127843
+      md5: cca7b2fce1b3ab67ad690351df408feb
+      size_gb: 0.0001
+      note: "MANUAL DROP (docs/manual_downloads_round4_2026-11-30.md section C): the user downloaded the record's nine files by hand
+        from zenodo.org (which refused this server with HTTP 403 from 2026-11-27) and uploaded them unchanged to the user's
+        Hugging Face dataset repo jvv7/mmbu-user; the coordinator places them from revision 79003c32 into
+        raw/bicervi/_downloads/ (download_log 'hf_mirror_placement'), and `uv run python -m data_engine.download --local
+        bicervi_bethesda` checks each file's bytes and md5 against these refs before any member list or extraction (fetch_config
+        bicervi). Bytes and md5 of all nine refs: Zenodo record API, read 2026-11-30. This file: the authors' one-page README
+        (overview, capture device, the eight class folders and their abbreviations, file naming)"
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/NILM.zip?download=1", filename: NILM.zip, bytes: 1581096274, md5: 97a315e8911a3f4a0f357fc14dea5c94, size_gb: 1.581, note: "Class folder NILM, 1,447 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/ASC-US.zip?download=1", filename: ASC-US.zip, bytes: 509576224, md5: 69bc00b00bbb1a85df68eec60e566941, size_gb: 0.510, note: "Class folder ASC-US, 518 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/HSIL.zip?download=1", filename: HSIL.zip, bytes: 461690650, md5: 4bcd503d7b65ee895b11139fafe8fc4b, size_gb: 0.462, note: "Class folder HSIL, 397 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/LSIL.zip?download=1", filename: LSIL.zip, bytes: 338587234, md5: 3158f398d1167de8c3d74193073f44e0, size_gb: 0.339, note: "Class folder LSIL, 319 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/ASC-H.zip?download=1", filename: ASC-H.zip, bytes: 199638780, md5: 18ca5338bfef7eac2641e361b5f8fe84, size_gb: 0.200, note: "Class folder ASC-H, 183 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/AGC.zip?download=1", filename: AGC.zip, bytes: 89358104, md5: aa85da37b6953b54c54796fb56f24334, size_gb: 0.089, note: "Class folder AGC, 116 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/SC.zip?download=1", filename: SC.zip, bytes: 11509376, md5: e492e5618a19b6f3a826e3a969e4c71f, size_gb: 0.012, note: "Class folder SC (squamous cell carcinoma), 11 images per the record description; manual drop as for README.pdf"}
+    - {method: manual, ref: "https://zenodo.org/records/18427609/files/A.zip?download=1", filename: A.zip, bytes: 4433200, md5: 0dafb23df6ea68cda1e1c0d9447b6634, size_gb: 0.004, note: "Class folder A (adenocarcinoma), 9 images per the record description; manual drop as for README.pdf"}
+license:
+  terms: "CC BY 4.0 (Creative Commons Attribution 4.0 International), the licence of the authors' Zenodo record and its DataCite
+    rights; attribution required, no other condition"
+  url: https://creativecommons.org/licenses/by/4.0/
+  evidence: "https://zenodo.org/api/records/18427609 (read 2026-11-30) - metadata.license.id 'cc-by-4.0', access_right 'open',
+    resource_type 'dataset', creators Mbelwa H, Leo J (The Nelson Mandela African Institution of Science and Technology), Kahesa
+    C, Munema A (The Ocean Road Cancer Institute), Mkoba E; versions list: one version. https://api.datacite.org/dois/10.5281/
+    zenodo.18427609 (read 2026-11-30) - rightsList 'Creative Commons Attribution 4.0 International' (rightsIdentifier
+    'cc-by-4.0'). Data paper PMC13417976 (doi:10.1016/j.dib.2026.113077, read 2026-11-30 through PubMed), Data accessibility -
+    'Repository name: ZENODO Data identification number: 10.5281/zenodo.18427609'. Image provenance (no third-party or
+    web-collected images): Specifications table - 'Pap smear microscopy images were collected at The Ocean Road Cancer Institute
+    (ORCI) in Tanzania, from April 2025 until October 2025. The slides were acquired from archived cervical cytology slides that
+    had been stored at the facility.'; Ethics Statement - 'This work was granted ethical approval by the Kibong'oto Infectious
+    Diseases Hospital-Nelson Mandela African Institution of Science and Technology- Centre for Educational Development in
+    Health, Arusha (KIDH-NM-AIST-CEDHA)-KNCHREC, certificate no: KNCHREC00035/01/2024. Furthermore, the study received an
+    approval letter from the Ocean Road Cancer Institute (ORCI), Tanzania.'; section 4.1 - 'all patient identifiers were removed
+    before dataset preparation'. README.pdf - 'This dataset contains 3,000 Pap smear microscopy images collected at The Ocean
+    Road Cancer Institute (ORCI), Tanzania, between April and October 2025.'"
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Mbelwa H, Leo J, Kahesa C, Munema A, Mkoba E. BiCervi: Pap smear microscopy image dataset for cervical cancer
+    detection and classification. Data in Brief 68:113077 (2026), doi:10.1016/j.dib.2026.113077; data: BiCervi: Cervical
+    Cytology Image Dataset for Pap Smear Classification, Zenodo (2026), doi:10.5281/zenodo.18427609 (CC BY 4.0)"
+  generator: null                    # labels by pathologists (paper sections 3 and 4.3); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-01): the user approved this entry with registry batch 5 checklist item 5
+    (defaults, 2026-11-27; batch 5b rank 82 'approve') and the licence re-read on 2026-11-30 is plain CC BY 4.0. An agent
+    stamped this row on 2026-11-30 (never committed) and placed, extracted and cached the release under that stamp; agent stamps
+    are not allowed (human gate, 2026-12-01), so the row stays pending until a person fills approved_by / approved_date. Until
+    then nothing more is placed, extracted or compacted and build_shards refuses the entry. Otherwise advisory (tier A). (1)
+    Independent of the stamp, the entry is on training_hold (copies of one field filed under different Bethesda classes;
+    training_hold.open_question)."
+  permission: null
+split:
+  official:
+    train: "No official split: the record, README.pdf and the data paper define none (the release is eight class folders, paper
+      section 3 and README 'Folder structure'), so every image is training material"
+    test: none
+  use: [train]
+  group_key: image
+  notes: "No slide or patient id in the release: paper section 4.1 'One or two images were captured from each Pap smear slide ...
+    no slide contributed more than two images to the dataset' and 'patient-level linkage information is not available in the
+    dataset release'; files are named class-abbreviation_z with z a sequential index within the class (README, paper section
+    4.4). The slide (the natural group) cannot be recovered, so a group-hash holdout could put the two fields of one slide on
+    both sides: the entry is overlap-prone and takes adapter_args.holdout_frac 0 (holdout policy, user 2026-11-29): every
+    record trains and no MSV item comes from it. Group = image (whole-group dedup unit); a cluster of copies yields one
+    record (adapter_args.near_dup_tiers)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder (= class zip) of each image; README.pdf 'The dataset is organized into 8 class folders
+      (Bethesda System categories)'; paper section 4.3 'Each microscopy image was assigned a single diagnostic category according
+      to the Bethesda System for reporting cervical cytology'; one label per image, set by pathologists and checked by a second
+      expert with consensus or third-review adjudication (paper sections 3 and 4.3)"
+labels:
+  - native: "NILM"
+    target: negative for intraepithelial lesion or malignancy
+    renderings: [NILM, negative for intraepithelial lesion or malignancy]
+    synonyms: []
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('NILM - Negative for Intraepithelial Lesion or Malignancy');
+      record description (''NILM.zip' contains 1,447 images'); doi:10.1016/j.dib.2026.113077 Table 1 ('Negative for
+      Intraepithelial Lesion or Malignancy NILM 1447')"
+  - native: "ASC-US"
+    target: atypical squamous cells of undetermined significance
+    renderings: [ASC-US, atypical squamous cells of undetermined significance]
+    synonyms: []
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('ASC-US- Atypical Squamous Cells of Undetermined
+      Significance'); record description (''ASC-US.zip' contains 518 images'); doi:10.1016/j.dib.2026.113077 Table 1 ('ASC-US
+      518')"
+  - native: "ASC-H"
+    target: atypical squamous cells, cannot exclude high-grade squamous intraepithelial lesion
+    renderings: [ASC-H, "atypical squamous cells, cannot exclude HSIL"]
+    synonyms: []
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('ASC-H - Atypical Squamous Cells, cannot exclude HSIL');
+      record description (''ASC-H.zip' contains 183 images'); doi:10.1016/j.dib.2026.113077 Table 1 ('Atypical Squamous Cells,
+      cannot exclude High-Grade Squamous Intraepithelial Lesion ASC-H 183')"
+  - native: "AGC"
+    target: atypical glandular cells
+    renderings: [AGC, atypical glandular cells]
+    synonyms: []
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('AGC - Atypical Glandular Cells'); record description
+      (''AGC.zip' contains 116 images'); doi:10.1016/j.dib.2026.113077 Table 1 ('Atypical Glandular Cells AGC 116')"
+  - native: "LSIL"
+    target: low-grade squamous intraepithelial lesion
+    renderings: [LSIL, low-grade squamous intraepithelial lesion]
+    synonyms: [low-grade intraepithelial lesion]
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('LSIL - Low-grade Squamous Intraepithelial Lesion'); record
+      description (''LSIL.zip' contains 319 images'); doi:10.1016/j.dib.2026.113077 Table 1 ('LSIL 319')"
+  - native: "HSIL"
+    target: high-grade squamous intraepithelial lesion
+    renderings: [HSIL, high-grade squamous intraepithelial lesion]
+    synonyms: [high-grade intraepithelial lesion]
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('HSIL - High-grade Squamous Intraepithelial Lesion'); record
+      description (''HSIL.zip' contains 397 images'); doi:10.1016/j.dib.2026.113077 Table 1 ('HSIL 397')"
+  - native: "SC"
+    target: squamous cell carcinoma
+    renderings: [squamous cell carcinoma]
+    synonyms: []
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('SC - Squamous Cell Carcinoma'); record description
+      (''SC.zip' contains 11 images' and the class list '... Squamous Cell Carcinoma, and Adenocarcinoma');
+      doi:10.1016/j.dib.2026.113077 Table 1 ('Squamous Cell Carcinoma SC 11')"
+  - native: "A"
+    target: adenocarcinoma
+    renderings: [adenocarcinoma]
+    synonyms: []
+    provenance: "README.pdf of https://zenodo.org/records/18427609 ('A - Adenocarcinoma'); record description (''A.zip' contains 9
+      images'); doi:10.1016/j.dib.2026.113077 Table 1 ('Adenocarcinoma A 9'). The one-letter folder name is the authors'
+      abbreviation, expanded per their README (QA lists it as a rename: reviewed, no merge or split)"
+question:
+  options_name: "cytological category"
+  context: "A brightfield light microscopy photograph, taken with a digital microscope through a 10x objective, of a Pap smear of
+    human cells collected from the uterine cervix"
+metadata:
+  medical_domain: [cytology]
+  modality: light microscopy
+  submodality: brightfield
+  specimen: homo sapiens
+  body_part: cervix
+  stain: papanicolaou
+  per_class_overrides: {}
+  provenance: "doi:10.1016/j.dib.2026.113077 (PMC13417976) Specifications table and section 4.2 ('a digital microscope with a 10x
+    /0.25 objective lens and 2592 x 1944 pixels. A RGB JPEG file was saved of each image'; 'Image collection was conducted under
+    constant illumination settings'), section 4.1 ('Pap smear slides were retrieved from laboratory archives'); README.pdf
+    ('Modality: Pap smear microscopy images'; 'Capture device: Digital microscope (10x/0.25 objective; integrated camera)';
+    'File format: JPEG (RGB)'). The stain is that of the Pap (Papanicolaou) smear the paper and README name; neither states a
+    staining protocol separately. Field values from data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/bicervi.py (module name = download_group): the generic imagefolder cannot drop the conflicting copies
+adapter_args:
+  status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/bicervi.py, tests/test_bicervi_adapter.py); layout verified on the
+    extracted release (the nine files from the user's Hugging Face mirror jvv7/mmbu-user @ 79003c32, md5 = the Zenodo
+    record's; member review in fetch_config bicervi.extract). Cached and verified, but NOT trained on: training_hold (copies
+    with conflicting labels); counts in verified_counts"
+  expected_counts: {A: 9, AGC: 116, ASC-H: 183, ASC-US: 518, HSIL: 397, LSIL: 319, NILM: 1447, SC: 11}   # record description and paper Table 1 (3,000); the adapter refuses other counts
+  verified_counts: {records: {train: 2118}, per_class: {A: 8, AGC: 84, ASC-H: 117, ASC-US: 362, HSIL: 229, LSIL: 200, NILM: 1110, SC: 8}, skipped: {conflicting_copies: 556, same_class_copy: 326}}   # adapters.check / compact / compact --verify 2026-11-30 (cache rebuilt and re-verified after the eight zips were deleted); holdout_frac 0, so no MSV item
+  near_dup_tiers: [[0.2, null]]      # [max long-hash distance, max thumbnail MAD (null: hash only)]. Calibrated 2026-11-30 on all 3,000 images: each image's nearest other image lies at <= 0.055 (1,070 images: byte copies and re-captured fields) or at >= 0.35 (1,930); nothing in between
+  near_dup_thumb: 64
+  holdout_frac: 0                    # overlap-prone (no slide id; holdout policy, user 2026-11-29): every record trains, no MSV item
+  duplicate_check: "2026-11-30, 1023-bit long hash of every image: once the copies are joined, the nearest other kept field
+    lies at >= 0.35 (near_dup_tiers); against the registry's cervical cytology caches herlev_pap_smear (917), cric_cervix_cells (2,058),
+    riva_pap_smear_cells (4,125) and lbc_pap_smear_hussain2019 (962): nearest at 0.416, 0.409, 0.395 and 0.411, no pair <= 0.24
+    (no BiCervi field is a copy of another entry's training or holdout image)"
+  copies_evidence: "Measured 2026-11-30 (md5 of every file; long hash of every image): 1,023 of the 3,000 files are byte copies
+    in 340 groups of 2-11 files, 159 of these groups spanning 2-5 class folders (e.g. AGC/AGC_109.jpg = ASC-US/NEW/ASC-US_144,
+    _258, _370.jpg = NILM/NEW/NILM_915, _1125, _1293, _1435.jpg; A/A_7.jpg = HSIL/NEW/HSIL_175, _309.jpg), and 120 more pairs are
+    re-captures of one field (distance 0.002-0.055, e.g. HSIL_196 / LSIL_307). Joined: 2,278 distinct fields, 160 of them
+    filed under more than one class (556 files; class sets ASC-US / NILM 37, HSIL / LSIL 20, ASC-H / ASC-US 10, ASC-US / LSIL
+    10, AGC / NILM 9, ...) and 188 copied within one class (514 files). Kept: 2,118 fields with one class (A 8, AGC 84, ASC-H
+    117, ASC-US 362, HSIL 229, LSIL 200, NILM 1,110, SC 8). The paper (section 3) reports 'duplicate checks' and at most two
+    fields per slide (section 4.1)"
+training_hold:                       # build_shards refuses an entry with a training_hold
+  since: "2026-11-30"
+  reason: "PARKED for a user decision (build:misc4, 2026-11-30): the release files many fields more than once and under
+    different Bethesda classes (adapter_args.copies_evidence: 1,023 of 3,000 files are byte copies; 160 distinct fields sit
+    in 2-5 class folders, 556 files), which the batch-5 approval did not know and which contradicts the paper's 'duplicate
+    checks'. The adapter already drops every conflicting cluster and keeps one file per same-class cluster (2,118 fields,
+    cached and verified)."
+  open_question: "BiCervi: train on the 2,118 distinct fields that carry one consistent Bethesda class (conflicting copies
+    dropped, same-class copies collapsed; ready in the cache, holdout_frac 0), or drop the dataset because the class folders
+    were evidently assembled without reconciling copies (the same field is NILM in one folder and AGC, ASC-US or HSIL in
+    another), so labels of the remaining fields may be unreliable too?"
+size_gb: 3.196
+notes: "LEDGER ROW PENDING since 2026-12-01 (license.needs_human (0)): built on 2026-11-30 under an agent stamp that was never
+  committed; the cache stays on disk unchanged (current and verified for this YAML and adapter on 2026-12-01) and build_shards
+  refuses the entry until a person stamps the row. ON TRAINING HOLD (training_hold.open_question). The nine files (Zenodo 18427609, byte-identical: md5
+  = the record's) came through the user's Hugging Face mirror (download_log hf_mirror_placement); member review recorded in
+  fetch_config bicervi.extract (3,000 JPEGs written, nothing skipped), and the eight zips were deleted after compact --verify
+  (.done, .members.txt, README.pdf and the log kept; cache rebuilt and re-verified). Release finding: copies of one field under
+  different classes (adapter_args.copies_evidence); the adapter keeps 2,118 distinct fields with one class. Registration
+  notes: 3,000 RGB JPEG fields of 2592 x 1944 px at 10x from archived Pap smear slides of the ORCI laboratory (Tanzania, imaged
+  April-October 2025), image-level Bethesda categories only (the paper's Table 2: no boxes or masks). Classes are strongly
+  imbalanced (NILM 48.2%, adenocarcinoma 0.3%). Quality control removed out-of-focus, motion-blurred, artefact-dominated and
+  duplicate captures (paper section 4.4). No spatial calibration (micrometres per pixel) is available (section 4.2). MMBU
+  evidence: none in the MMBU paper, docs/mmbu_source_coverage.csv, candidates.csv (key bicervi, listed on Zenodo only) or the
+  benchmark source lists; possible_source because the record has been public since 2026-01-30, before MMBU v1. A different
+  population and microscope from the registry's other cervical cytology entries (Herlev, CRIC, RIVA, LBC Hussain 2019); hash-
+  dedup every image against the reference sets before use (docs/compliance.md section 4)."
