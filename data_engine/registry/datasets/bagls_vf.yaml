@@ -1,0 +1,186 @@
+# BAGLS-VF (Razi and Kist, FAU Erlangen-Nuremberg; BMC Res Notes 19, 2026): the 59,250 frames of BAGLS (bagls_glottis)
+# re-annotated with three structures, the glottal area (the data note says it was taken unchanged from the BAGLS masks; on the
+# frames it is a redrawn outline of the same opening, see labels) and the left and right vocal folds. One label space (the
+# three structures of the mask). Training zip only.
+# Registered 2026-11-30 (registry batch 5b, rank 61; user answer "defaults" on the batch-5 checklist, items 5 and 6,
+# 2026-11-27; docs/registry_batch5_2026-11-27.md section 4) from primary sources only: the Zenodo record API JSON of record
+# 19593658 cached on 2026-11-27 before zenodo.org started refusing this server (licence, files, sizes, md5s, description,
+# relations; the session scratchpad screener/meta/zen_19593658.json and sweep_b5b_zenodo/cached_summary.json), the DataCite
+# record of doi:10.5281/zenodo.19593658 (cached 2026-11-28, read live 2026-11-30: same rights), and the data note (Razi S,
+# Kist AM, BMC Res Notes 19 (2026), doi:10.1186/s13104-026-07972-7 = PMC13480099, published 2026-08-17; full text through
+# PubMed). No archive byte was read at registration.
+id: bagls_vf
+name: "BAGLS-VF: glottal area and left / right vocal fold masks on the BAGLS laryngeal high-speed videoendoscopy frames (training set)"
+version: "Zenodo record 19593658 (doi:10.5281/zenodo.19593658; concept doi:10.5281/zenodo.18980435, of which it is the latest of
+  two versions; published 2026-04-15, metadata updated 2026-08-31): BAGLS-VF_train.zip 2,702,706,454 bytes md5
+  b685a57ec0c00a50f44f9466c93a92bb (the only file used), BAGLS-VF_test.zip 212,305,678 bytes (never used), 'Figure Dataset
+  Overview.png' 612,424 bytes"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/19593658
+  paper: https://doi.org/10.1186/s13104-026-07972-7
+  download_group: bagls_vf
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/19593658/files/BAGLS-VF_train.zip?download=1"
+      filename: BAGLS-VF_train.zip
+      bytes: 2702706454
+      md5: b685a57ec0c00a50f44f9466c93a92bb
+      size_gb: 2.703
+      needs_human: "HUMAN STEP (manual drop; docs/manual_downloads_round3_2026-11-28.md, tier 2): zenodo.org answers this server
+        with HTTP 403 ('unusual traffic from your network', 2026-11-27 and later), and data_engine.download does not try to get
+        past that block. A person downloads BAGLS-VF_train.zip ONLY (never BAGLS-VF_test.zip, the BAGLS test frames) from
+        another network and hands it over unopened; it is placed in /home/prachh/work/mmbu/raw/bagls_vf/_downloads/ and `uv run
+        python -m data_engine.download --local bagls_vf` checks the bytes and md5 above, writes the member list and extracts
+        nothing until fetch_config bagls_vf.extract has manual_reviewed: true. A dropped test zip stops the group unread."
+      note: "Size and md5 from the Zenodo record API JSON cached on 2026-11-27 (files: BAGLS-VF_train.zip 2,702,706,454 bytes,
+        md5:b685a57ec0c00a50f44f9466c93a92bb). Data note (PMC13480099): 59,250 images 'separated into a training set (55,750
+        images) and a test set (3,500 images)', 'available as two zip files for the training and test set'; images and masks
+        in two folders sharing the file name ('0.png for the laryngoscopic image and mask_0.png for the associated mask');
+        training images 'cropped to 256 x 256 px'. Member names unverified at registration."
+license:
+  terms: "CC BY-NC-SA 4.0 (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International), the licence of the Zenodo
+    record and its DataCite rights (as BAGLS itself): attribution, non-commercial use only, adapted material under the same
+    licence"
+  url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/19593658 (JSON cached 2026-11-27, before the 403 block) -
+    metadata.license.id 'cc-by-nc-sa-4.0', access_right 'open', creators Razi, Sina and Kist, Andreas (Friedrich-Alexander-
+    Universitat Erlangen-Nurnberg), related identifier 'continues' 10.5281/zenodo.3377544 (the BAGLS concept DOI), description
+    'BAGLS-VF contains 59250 videolaryngoscopic frames with pixel-level annotations of three anatomical structures: glottal area,
+    left vocal fold, and right vocal fold. The dataset is derived from the original BAGLS dataset'.
+    https://api.datacite.org/dois/10.5281/zenodo.19593658 (read 2026-11-30) - rightsList 'Creative Commons Attribution Non
+    Commercial Share Alike 4.0 International' (rightsIdentifier 'cc-by-nc-sa-4.0') and 'Copyright (c) 2026 the Authors';
+    relatedIdentifiers Continues 10.5281/zenodo.3377544, IsVersionOf 10.5281/zenodo.18980435, IsPartOf 1756-0500 (BMC Research
+    Notes). Re-read 2026-11-30: CC BY-NC-SA 4.0, nothing in the record or the data note restricts training use (data note:
+    'BAGLS-VF is intended to support research in medical image segmentation ... and computer-assisted diagnosis'). The images
+    are BAGLS frames (CC BY-NC-SA 4.0, bagls_glottis), so the image terms are the same."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Razi S, Kist AM. BAGLS-VF: a comprehensive dataset for glottal area and vocal fold segmentations. BMC Res Notes 19
+    (2026), doi:10.1186/s13104-026-07972-7; data: BAGLS-VF, Zenodo (2026), doi:10.5281/zenodo.19593658 (CC BY-NC-SA 4.0); images
+    from BAGLS: Gomez P et al., Sci Data 7, 186 (2020), doi:10.1038/s41597-020-0526-3"
+  generator: null                    # vocal folds: SAM-2 point-prompted proposals reviewed and corrected by one trained annotator, some boundaries smoothed by a U-Net and accepted only after review; every mask manually reviewed (data note); glottal area = the BAGLS expert masks
+  needs_human: "Advisory (tier B, CC BY-NC-SA 4.0, nc_hidden_only). (1) Licence: NonCommercial-ShareAlike, the licence of the
+    released models (CC BY-NC-SA 4.0, docs/compliance.md section 5), as bagls_glottis; Tier-A-only uses (external APIs) are not
+    allowed. (2) Route: a manual drop of BAGLS-VF_train.zip only (zenodo.org answers this server with HTTP 403); the test zip
+    (the BAGLS test frames) is never fetched. (3) The frames are BAGLS frames: each training frame is matched to its BAGLS
+    training frame before use, a frame without a match is never used (it could be BAGLS test material), and groups and the
+    train / holdout side are those of bagls_glottis (adapter_args). (4) Annotation: one trained annotator with SAM-2 proposals
+    and manual correction; no inter-rater study (data note, Limitations)."
+  permission: null
+split:
+  official:
+    train: "BAGLS-VF_train.zip: 55,750 frames (data note: 'a training set (55,750 images)'), the BAGLS training frames
+      (bagls_glottis: training.zip, 55,750 frames of 570 videos); the only file used"
+    test: "BAGLS-VF_test.zip: 3,500 frames (data note), the BAGLS test frames ('test images are provided at their original
+      resolution ... aligned with the original BAGLS convention of reporting test scores'). Never fetched (not a ref); a dropped
+      copy stops the group unread (fetch_config bagls_vf.extract.exclude)"
+  use: [train]
+  group_key: video_id
+  notes: "BAGLS-VF re-annotates the BAGLS frames, so it must keep the BAGLS split: no BAGLS test frame may enter, and every frame
+    takes the group and train / holdout side of its BAGLS frame (bagls_glottis split.notes: 'Related releases that re-use these
+    frames ... must keep this split (test frames excluded) if they are registered'). Each training frame is matched to a BAGLS
+    training frame (raw/bagls/training/): by frame number and BAGLS video id for every frame (the adapter, against the
+    committed map fetch_lists/bagls_training_videos.json), and by content on a 600-frame sample at the member review
+    (2026-11-30: all 600 video ids equal; 553 of the 556 frames whose BAGLS frame is at least 256 px both ways are an exact
+    256 x 256 window of it, 3 a resize; the other 44 come from smaller BAGLS frames; the BAGLS frames are 96 x 512 to
+    512 x 512 px); its group is the BAGLS video ('Video Id' of the BAGLS .meta, videos 86 and 399
+    merged as in bagls_glottis), and the side is core's group hash under holdout_namespace bagls with bagls_glottis's
+    holdout_frac, so both entries hold out the same videos. Content check over ALL 55,750 frames (2026-12-01): every BAGLS-VF
+    training image is its BAGLS training frame <n> scaled to 256 px width (aspect kept) and centre-cropped to 256 rows:
+    51,200 pixel-exact (44,099 centre windows of 256-px-wide frames, 7,101 whole 256 x 256 frames and the one 256 x 512
+    image), 4,550 resampled from frames of another width (NCC 0.987 or more, median 0.9995; mean abs difference under 1 grey
+    level); every <v> is one of the 570 BAGLS training videos and none of the 70 test videos, and the committed frame map
+    equals the 55,750 .meta files. Organizer scope (2026-10-19): official training split only."
+tasks:
+  - type: grounded_mask
+    label_source: "the RGB mask of each training frame (data note: 'R = glottal area, G = right vocal fold, B = left vocal
+      fold'; 'Each pixel is assigned a unique class'); encoding verified at the member review"
+  - type: grounded_box
+    label_source: "derived, not native: the box around each connected component of a structure's mask"
+  - type: detection
+    label_source: "derived, not native: one box per connected component of each structure (a few per frame, so the K=10 cap
+      never binds)"
+labels:
+  - native: "glottal area"
+    target: glottis
+    renderings: [glottis, glottal area, glottal opening]
+    synonyms: [rima glottidis, glottal gap]
+    field: "red channel of the mask (data note). The data note says the glottal area was taken unchanged from the BAGLS expert
+      masks; measured 2026-12-01 on the 51,200 pixel-exact frames, it matches the BAGLS _seg.png at median IoU 0.87 (2 of the
+      non-empty masks identical): a redrawn outline of the same opening, not a copy"
+    provenance: "PMC13480099 (doi:10.1186/s13104-026-07972-7) Data description ('Segmentation masks: PNG files containing
+      pixel-wise labels encoded as RGB (R = glottal area, G = right vocal fold, B = left vocal fold)'; 'the glottal area was
+      adopted unchanged from the original BAGLS ground-truth masks'); Zenodo 19593658 description ('three anatomical structures:
+      glottal area, left vocal fold, and right vocal fold')"
+  - native: "right vocal fold"
+    target: right vocal fold
+    renderings: [right vocal fold, right vocal cord]
+    synonyms: [right true vocal fold]
+    field: "green channel of the mask (data note); image side checked at the member review"
+    provenance: "PMC13480099 Data description ('G = right vocal fold'; 'the left and right vocal folds were delineated so that
+      the medial boundary of each fold coincides as good as possible with the corresponding edge of the glottal area')"
+  - native: "left vocal fold"
+    target: left vocal fold
+    renderings: [left vocal fold, left vocal cord]
+    synonyms: [left true vocal fold]
+    field: "blue channel of the mask (data note); image side checked at the member review"
+    provenance: "PMC13480099 Data description ('B = left vocal fold')"
+question:
+  options_name: "anatomical structure"
+  context: "A frame from a high-speed videoendoscopy recording of the human larynx, viewed from above through a rigid oral or
+    flexible nasal endoscope, mostly grayscale"
+metadata:
+  medical_domain: [otolaryngology]
+  modality: endoscopy
+  submodality: white-light endoscopy
+  submodality_note: "Laryngeal high-speed videoendoscopy (the BAGLS recordings: rigid oral or flexible nasal endoscopes, 1,000-10,000
+    fps, mostly grayscale). The paper taxonomy has no laryngoscopy or high-speed entry; white-light endoscopy is the closest, as
+    for bagls_glottis"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC13480099 Data description ('Images were obtained from high-speed videolaryngoscopic examinations recorded during
+    routine clinical assessments'; abstract: 'the images are predominantly grayscale (approximately 97% of the underlying
+    recordings)'); bagls_glottis metadata provenance (PMC7305104); arXiv 2606.06696v2 Fig. 9 and Fig. 3b; field values from
+    data_engine/registry/taxonomy.yaml"
+adapter: custom                      # data_engine/adapters/custom/bagls_vf.py (module name = download_group)
+adapter_args:
+  status: "BUILT 2026-11-30 (data_engine/adapters/custom/bagls_vf.py; layout verified on BAGLS-VF_train.zip: 111,500 members,
+    all extracted = 55,750 frame / mask pairs of the 570 BAGLS training videos); per split in verified_counts"
+  verified_counts: {records: {train: 5260, holdout: 440}, groups: {train: 525, holdout: 44}, "glottal area": {train: 4898, holdout: 434}, "left vocal fold": {train: 5260, holdout: 440}, "right vocal fold": {train: 5260, holdout: 440}, boxes: 17519}   # adapters.check / compact --verify 2026-11-30: 570 videos x 10 frames; groups and sides equal bagls_glottis's for all 570 videos (525 / 44 groups there too); frames skipped: 72 with a vocal fold under min_area, 1,312 glottis slivers, 48,666 not sampled; one mask with 28 off-palette px
+  root: "BAGLS-VF_train"             # <raw>/bagls_vf/BAGLS-VF_train/{BAGLS_image,BAGLS_mask}/, written by data_engine.download --local after the member review
+  expected_frames: 55750             # 'ID<v>_<k>_img_old_<n>.png' + 'mask_' twin; any other name or a missing / extra mask raises
+  video_map: "fetch_lists/bagls_training_videos.json"   # BAGLS training frame n -> 'Video Id' (from the BAGLS .meta files); every <n> must be a BAGLS training frame of video <v>
+  mask_values: {"1": "glottal area", "2": "right vocal fold", "3": "left vocal fold"}   # label map after snapping red / green / blue (data note: R glottal area, G right vocal fold, B left vocal fold)
+  color_tol: 128                     # a mask pixel snaps to the nearest of black / red / green / blue when every channel is within this, else background
+  min_area: 16                       # px per 8-connected component for boxes; both vocal folds need one, the glottal area one or none
+  max_per_video: 10                  # usable frames kept per video at evenly spaced ranks of (glottal area, n): 570 x 10 = 5,700 records instead of 55,750 near-repeats
+  group_merge: {"video399": "video86"}   # = bagls_glottis: videos 86 and 399 are one recording (its near-duplicate search over all 55,750 frames)
+  never_open: ["BAGLS-VF_test", "BAGLS-VF_test.zip", "test", "test.zip"]   # the BAGLS test frames, never fetched; the adapter raises if any is below <raw> or <raw>/_downloads
+  holdout_frac: 0.08                 # = bagls_glottis, under holdout_namespace bagls
+  holdout_namespace: bagls
+size_gb: 2.703
+notes: "AWAITING THE LEDGER STAMP (2026-12-01): the ledger row is pending; a person approves it with
+  tools/stamp_ledger_rows.py, and until then compact and build_shards skip this entry. On 2026-11-30 an earlier session placed,
+  extracted and cached it under an agent stamp that the permission check had refused (written into the uncommitted working
+  tree; reverted 2026-12-01, never committed). That cache (compact/bagls_vf) holds 5,700 records, 10 per BAGLS training video
+  (train 5,260 / holdout 440; groups 525 / 44); it was verified on 2026-11-30 and is current for this code and config
+  (adapter_args.verified_counts), so after the stamp `compact --verify bagls_vf` confirms it. The frames ARE the BAGLS
+  training frames: every image name gives a BAGLS training frame number and its video, both checked against the BAGLS .meta
+  map for all 55,750, and the content check over all 55,750 frames (2026-12-01, split.notes) found every image to be its
+  named BAGLS training frame (51,200 pixel-exact, 4,550 resampled at NCC 0.987 or more); none of the 70 BAGLS test videos
+  appears, BAGLS-VF_test.zip was never fetched and the adapter stops on any test material, so no BAGLS test frame enters.
+  Grouping (2026-12-01, from the two caches): all 570 videos take the same group and side as in bagls_glottis (the same 44
+  held-out groups). 1,361 of the 5,700 frames are also used by bagls_glottis, there with BAGLS's own glottis outline and here
+  with the redrawn one (labels: same structure name). BAGLS-VF_train.zip was placed from the user's HF repo jvv7/mmbu-user @ ec892f9f (2,702,706,454 bytes, md5 = the
+  cached Zenodo md5), extracted after the member review and deleted from _downloads after compact --verify
+  (raw/bagls_vf/download_log.jsonl). The 55,750 BAGLS training frames (570 videos of 7 voice centres) with three-structure masks: the BAGLS glottis plus the
+  left and right vocal folds (SAM-2 point prompts, manual correction with the pipra tool, every mask reviewed by one trained
+  annotator; data note). Adds left / right vocal fold masks over all seven BAGLS centres and cameras, next to fehling_glottis
+  (two centres, one camera). The Zenodo record (2026-04-15) was public before the MMBU cutoff (2026-06-04); the data note
+  appeared later (2026-08-17). CC BY-NC-SA, so registered nc_hidden_only, as bagls_glottis. Hash-dedup against the reference
+  sets before use (docs/compliance.md section 4)."

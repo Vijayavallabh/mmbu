@@ -1,0 +1,176 @@
+# Laryngeal dataset (Moccia, De Momi, Mattos; Politecnico di Milano and Istituto Italiano di Tecnologia, with the Department
+# of Otorhinolaryngology of the University of Genoa): 1,320 patches (100 x 100 px) of laryngeal tissue cropped from 330
+# in-focus narrow-band imaging (NBI) laryngoscopy frames of 33 patients with laryngeal squamous cell carcinoma, four tissue
+# classes with 330 patches each. One label space (tissue class).
+# Registered 2026-11-30 (registry batch 5b, rank 35; user answer "defaults" on the batch-5 checklist, items 5 and 6,
+# 2026-11-27; docs/registry_batch5_2026-11-27.md section 4) from primary sources only: the Zenodo record API JSON of record
+# 1003200 cached on 2026-11-27 before zenodo.org started refusing this server (licence, files, size, md5, description; the
+# session scratchpad screener/meta/zen_1003200.json and sweep_b5b_zenodo/cached_summary.json), the DataCite record of
+# doi:10.5281/zenodo.1003200 (api.datacite.org, read 2026-11-30) and the paper (Moccia et al., J Med Imaging 4(3):034502,
+# 2017, doi:10.1117/1.JMI.4.3.034502 = PMC5621380: abstract through PubMed, section 2.2 and Table 1 from the PMC article
+# page, read 2026-11-30). zenodo.org answers this server with HTTP 403 (2026-11-27, 2026-11-28 and 2026-11-30), so the
+# landing page was not re-read today. No archive byte was read at registration.
+id: moccia_nbi
+name: "Laryngeal dataset (Moccia et al. 2017): NBI laryngoscopy tissue patches - healthy tissue, hypertrophic vessels, leukoplakia, IPCL-like vessels"
+version: "Zenodo record 1003200 (doi:10.5281/zenodo.1003200; concept doi:10.5281/zenodo.1003199, which has this one version;
+  published 2017-10-06; record revision 5, metadata updated 2020-01-24): one file 'laryngeal dataset.tar', 8,809,472 bytes,
+  md5 aae9d2ed69a37138268d31763b723d70"
+mmbu_source_risk: nc_hidden_only
+source:
+  url: https://zenodo.org/records/1003200
+  paper: https://doi.org/10.1117/1.JMI.4.3.034502
+  download_group: moccia_nbi
+  download:
+    - method: manual
+      ref: "https://zenodo.org/records/1003200/files/laryngeal%20dataset.tar?download=1"
+      filename: "laryngeal dataset.tar"
+      bytes: 8809472
+      md5: aae9d2ed69a37138268d31763b723d70
+      size_gb: 0.009
+      needs_human: "HUMAN STEP (manual drop; docs/manual_downloads_round3_2026-11-28.md, tier 1): zenodo.org answers this server
+        with HTTP 403 ('unusual traffic from your network', 2026-11-27 and later), and data_engine.download does not try to get
+        past that block. A person downloads this one file from the record page from another network and hands it over
+        unopened under its own name (the record's only file); it is placed in /home/prachh/work/mmbu/raw/moccia_nbi/_downloads/
+        and `uv run python -m data_engine.download --local moccia_nbi` checks the bytes and md5 above, writes the member list
+        and extracts nothing until fetch_config moccia_nbi.extract has manual_reviewed: true."
+      note: "Size and md5 from the Zenodo record API JSON cached on 2026-11-27 (files[0]: key 'laryngeal dataset.tar', size
+        8,809,472, checksum md5:aae9d2ed69a37138268d31763b723d70). Record description: the tar 'contains 3 subfolders (FOLD 1,
+        FOLD 2, FOLD 3), which are the 3 folds used for cross-validation purpose in the tissue classification performance
+        assessment' and 'Each subfolder contains 4 folders relative to the four tissue classes, i.e., Le, He, Hbv, IPCL.'
+        Member names unverified at registration."
+license:
+  terms: "CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International), the licence of the Zenodo record and its
+    DataCite rights: attribution, non-commercial use only; no ShareAlike or NoDerivatives condition"
+  url: https://creativecommons.org/licenses/by-nc/4.0/
+  evidence: "Zenodo record API https://zenodo.org/api/records/1003200 (JSON cached 2026-11-27, before the 403 block) -
+    metadata.license.id 'cc-by-nc-4.0', access_right 'open', resource_type 'Dataset', creators Sara Moccia (Politecncico [sic]
+    di Milano, Istituto Italiano di Tecnologia), Elena De Momi (Politecncico di Milano), Leonardo S. Mattos (Istituto Italiano di
+    Tecnologia); description 'If you want to use the dataset, please cite Moccia, Sara, et al. \"Confident texture-based
+    laryngeal tissue classification for early stage diagnosis support.\" JOURNAL OF MEDICAL IMAGING 4.03 (2017): 1-10.' (no
+    other condition). https://api.datacite.org/dois/10.5281/zenodo.1003200 (read 2026-11-30) - rightsList 'Creative Commons
+    Attribution-NonCommercial 4.0' and 'Open Access'; dates Issued 2017-10-06. Re-read 2026-11-30: CC BY-NC 4.0, nothing in
+    the record or the paper restricts training use. Image provenance: PMC5621380 section 2.2 - 'We retrospectively analyzed 33
+    NBI videos, which refer to 33 different patients affected by SCC. SCC was diagnosed with histopathological examination.';
+    the authors include the University of Genoa otorhinolaryngology department; no third-party image source."
+  tier: B
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: false
+  attribution: "Moccia S, De Momi E, Guarnaschelli M, Savazzi M, Laborai A, Guastini L, Peretti G, Mattos LS. Confident
+    texture-based laryngeal tissue classification for early stage diagnosis support. J Med Imaging 4(3):034502 (2017),
+    doi:10.1117/1.JMI.4.3.034502; data: Moccia S, De Momi E, Mattos LS. Laryngeal dataset, Zenodo (2017),
+    doi:10.5281/zenodo.1003200 (CC BY-NC 4.0)"
+  generator: null                    # patches cropped and labelled under the supervision of an otolaryngologist specialized in head and neck oncology (PMC5621380 section 2.2)
+  needs_human: "Advisory (tier B, CC BY-NC 4.0, nc_hidden_only). (1) Licence: NonCommercial without ShareAlike, compatible
+    with the released models' CC BY-NC-SA 4.0 (docs/compliance.md section 5); the for-profit affiliation is non-commercial
+    research use with full disclosure, as for the other NC entries; Tier-A-only uses (external APIs) are not allowed for these
+    patches. (2) Route (source.download): a manual drop of the record's one file, because zenodo.org answers this server with
+    HTTP 403; --local lists its members and nothing is extracted before the member review. (3) No official test split: the
+    three folders FOLD 1-3 are the paper's patient-level cross-validation folds (11 patients each), so every patch is training
+    material."
+  permission: null
+split:
+  official:
+    train: "No official train/test split: the three cross-validation folds FOLD 1, FOLD 2 and FOLD 3 (Zenodo description;
+      PMC5621380 Table 1: patients 1-11, 12-22 and 23-33, 110 frames and 440 patches per fold, 'the dataset is split at patient
+      level to perform threefold cross validation'; 'Each time, two folds were used for training and the remaining one for
+      testing purpose only') rotate the evaluation fold, so no fold is a held-out test set and all 1,320 patches are used"
+    test: none
+  use: [train]
+  group_key: patient_id
+  notes: "Group = patient where the member names identify one, else the fold (11 patients each); decided at the member review
+    (adapter_args). Each of the 330 frames gives exactly one patch per class (PMC5621380: 'We decided to select only one patch
+    per tissue class'), so the four classes are balanced within every frame. Small (1,320 patches of 100 x 100 px): holdout_frac
+    0 per the holdout policy for small or overlap-prone datasets (2026-11-29), so every patch trains and nobody hunts holdout
+    overlaps. Same group and hospital as NBI-InfFrames (nbi_inframes_ibsu: Moccia et al. 2018, 18 NBI videos of 18 patients
+    with laryngeal SCC, University of Genoa): some patches may be cut from frames of that set; both are training data without
+    a test split, so this is source overlap only. Organizer scope (2026-10-19): official training material only (here: all of
+    it)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "the class folder of the patch inside its fold folder (He, Hbv, Le, IPCL; Zenodo description); one label per
+      patch, each patch cropped from tissue of a single class ('thus avoiding tissue overlap in one patch', PMC5621380 2.2)"
+labels:
+  - native: "He"
+    target: healthy tissue
+    renderings: [healthy tissue, healthy laryngeal mucosa, normal mucosa]
+    synonyms: [He]
+    field: "class folder 'He' in each fold folder (330 patches expected; unverified at registration)"
+    provenance: "Zenodo 1003200 description ('four tissue classes were considered (330 patches/tissue class): He (healthy
+      tissue), Hbv (tissue with hypertrophic vessels), Le (tissue with leukoplakia) and IPCL (tissue with intrapapillary
+      capillary loops)'; 'Each subfolder contains 4 folders relative to the four tissue classes, i.e., Le, He, Hbv, IPCL');
+      PMC5621380 section 2.2 ('(iv) healthy tissue') and the Fig. 8 legend ('He, healthy tissue')"
+  - native: "Hbv"
+    target: hypertrophic vessels
+    renderings: [hypertrophic vessels, tissue with hypertrophic vessels]
+    synonyms: [Hbv, longitudinal hypertrophic vessels]
+    field: "class folder 'Hbv' in each fold folder (330 patches expected)"
+    provenance: "Zenodo 1003200 description ('Hbv (tissue with hypertrophic vessels)'); PMC5621380 section 1 ('the presence of
+      longitudinal hypertrophic vessels') and the Fig. 8 legend ('Hbv, tissue with hypertrophic vessels')"
+  - native: "Le"
+    target: leukoplakia
+    renderings: [leukoplakia, tissue with leukoplakia]
+    synonyms: [Le]
+    field: "class folder 'Le' in each fold folder (330 patches expected)"
+    provenance: "Zenodo 1003200 description ('Le (tissue with leukoplakia)'); PMC5621380 section 1 ('thickening and whitening
+      of the epithelial layer (leukoplakia)') and the Fig. 8 legend ('Le, leukoplakia')"
+  - native: "IPCL"
+    target: IPCL-like vessels
+    renderings: [IPCL-like vessels, intraepithelial papillary capillary loops, tissue with IPCL-like vessels]
+    synonyms: [IPCL, intrapapillary capillary loops]
+    field: "class folder 'IPCL' in each fold folder (330 patches expected)"
+    provenance: "Zenodo 1003200 description ('IPCL (tissue with intrapapillary capillary loops)'); PMC5621380 section 1
+      ('dot-like vessels, known as intraepithelial papillary capillary loops (IPCL)'), section 2.2 ('(i) tissue with IPCL-like
+      vessels') and the Fig. 8 legend ('IPCL, tissue with IPCL-like vessels')"
+question:
+  options_name: "tissue class"
+  context: "A 100 x 100 pixel patch of laryngeal mucosa cropped from a narrow-band imaging (NBI) laryngoscopy video frame of a
+    patient with laryngeal squamous cell carcinoma"
+metadata:
+  medical_domain: [otolaryngology, oncology]
+  modality: endoscopy
+  submodality: null
+  submodality_note: "Narrow-band imaging laryngoscopy through a flexible rhino-laryngo videoscope (Olympus Visera Elite S190
+    processor, ENF-VH videoscope, 1920 x 1072 px frames). The paper taxonomy has no narrow-band imaging or laryngoscopy entry;
+    white-light endoscopy would be wrong supervision (as cenbi_* and ebtc_tissue_type)"
+  specimen: homo sapiens
+  body_part: larynx
+  stain: null                        # no dye; NBI filters the endoscope light
+  per_class_overrides: {}
+  provenance: "PMC5621380 (doi:10.1117/1.JMI.4.3.034502) section 2.2 ('Videos were acquired with a NBI endoscopic system
+    (Olympus Visera Elite S190 video processor and an ENF-VH rhino-laryngo videoscope) with frame rate of 25 fps and image size
+    of 1920 x 1072 pixels'; 'For each of the 330 images, 4 patches were manually cropped with a size of 100 x 100 pixels');
+    domains: otolaryngology (laryngoscopy) and oncology (early-stage squamous cell carcinoma); arXiv 2606.06696v2 Fig. 9 and
+    Fig. 3b; field values from data_engine/registry/taxonomy.yaml"
+adapter: imagefolder
+adapter_args:
+  status: "BUILT 2026-11-30 (generic imagefolder; layout verified on 'laryngeal dataset.tar', member review in fetch_config
+    moccia_nbi.extract); per split in verified_counts"
+  verified_counts: {records: {train: 1320, holdout: 0}, groups: {train: 3, holdout: 0}, He: {train: 330, holdout: 0}, Hbv: {train: 330, holdout: 0}, Le: {train: 330, holdout: 0}, IPCL: {train: 330, holdout: 0}}   # adapters.check / compact --verify 2026-11-30: all 1,320 patches, 330 per class, all train
+  root: "laryngeal dataset"
+  label_level: -1
+  group_from: 're:/(?P<g>FOLD [123])/'
+  holdout_frac: 0
+  layout_verified: "2026-11-30: 'laryngeal dataset/FOLD <k>/<He|Hbv|Le|IPCL>/cropped<n>.png', 110 patches per fold and
+    class (1,320 = the record's 330 per class), n = 1..1,320 without gaps or repeats; all RGB PNG, 1,292 at 101 x 101 px,
+    26 at 102 x 102, one 101 x 100 and one 98 x 101 (the paper's '100 x 100 pixels', cropped by hand); no byte-identical
+    patch (sha256 over all 1,320). Label = leaf folder (the record's class codes, verbatim). No name carries a patient or
+    frame id, so the group is the fold, the paper's patient-level split (11 whole patients per fold): coarser than the
+    patient, never splitting one. holdout_frac 0 (small: holdout policy 2026-11-29), so every patch trains."
+size_gb: 0.009
+notes: "AWAITING THE LEDGER STAMP (2026-12-01): the ledger row is pending; a person approves it with
+  tools/stamp_ledger_rows.py, and until then compact and build_shards skip this entry. On 2026-11-30 an earlier session placed,
+  extracted and cached it under an agent stamp that the permission check had refused (written into the uncommitted working
+  tree; reverted 2026-12-01, never committed). That cache (compact/moccia_nbi) holds 1,320 records (He, Hbv, Le and IPCL 330
+  each), all train (holdout_frac 0); it was verified on 2026-11-30 and is current for this code and config
+  (adapter_args.verified_counts), so after the stamp `compact --verify moccia_nbi` confirms it. 'laryngeal dataset.tar' was
+  placed from the user's HF repo jvv7/mmbu-user @ ec892f9f (8,809,472 bytes, md5 = the cached Zenodo md5), extracted after the
+  member review (fetch_config moccia_nbi.extract) and deleted from _downloads after compact --verify
+  (raw/moccia_nbi/download_log.jsonl). Source overlap: same group and hospital as nbi_inframes_ibsu (patches may be cut from
+  its frames); both have holdout_frac 0, so no image can straddle a split. 1,320 NBI laryngoscopy patches (100 x 100 px) of 33 patients with laryngeal squamous cell carcinoma, one patch per tissue
+  class from each of 330 in-focus frames (10 per patient), labelled under an otolaryngologist's supervision. Adds NBI tissue
+  texture classes of early laryngeal cancer (IPCL-like vessels, hypertrophic vessels, leukoplakia, healthy mucosa) to
+  otolaryngology, a domain at 0% of 68 public-dev items (docs/registry_batch5_2026-11-27.md section 1). MMBU-source evidence: a
+  public Zenodo set reused in laryngeal tissue-classification papers, not named in the MMBU paper; CC BY-NC, so registered
+  nc_hidden_only (MMBU-private 'additionally includes sources with licensing restrictions'). Hash-dedup against the reference
+  sets before use (docs/compliance.md section 4)."
