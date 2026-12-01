@@ -21,6 +21,8 @@ import random
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+
 LABEL_TASKS = ("ungrounded_classification", "grounded_box", "grounded_mask", "counting")
 
 

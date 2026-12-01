@@ -55,6 +55,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+
 SFT_DEFAULT = (Path("/home/prachh/work/mmbu/sft/v6/full.jsonl"), Path("/home/prachh/work/mmbu/sft/v6r/full.jsonl"))
 MSV_DEFAULT = Path("/home/prachh/work/mmbu/msv")
 TRACK3_P_REF = 4.66e9

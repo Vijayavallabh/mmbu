@@ -27,6 +27,8 @@ import random
 import re
 from pathlib import Path
 
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
+
 THINK = re.compile(r"^(<think>\n.*?\n</think>\n\n)", re.S)
 # Quotes are allowed: JSON targets are re-serialized with json.dumps, which escapes them. Braces stay out because a
 # lenient JSON extractor could mistake them for the answer object.

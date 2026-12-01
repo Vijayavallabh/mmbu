@@ -2,8 +2,8 @@
 and Pass 2 on MSV items (greedy, one generation, no shared context), and measure seconds per question and GPU memory.
 
 - Offline: HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1 and an empty HF_HOME, so every file must come from the folder.
-- No telemetry: VLLM_NO_USAGE_STATS=1 and DO_NOT_TRACK=1 are set at import, before vLLM loads (vLLM otherwise
-  records every engine start in ~/.config/vllm/usage_stats.json and sends it to stats.vllm.ai).
+- No telemetry: VLLM_NO_USAGE_STATS=1 and DO_NOT_TRACK=1 are set at import (eval.vllm_env), before vLLM loads (vLLM
+  otherwise records every engine start in ~/.config/vllm/usage_stats.json and sends it to stats.vllm.ai).
 - Engine (engine_args): dtype, max_model_len, trust_remote_code, model_impl, limit_mm_per_prompt, mm_processor_kwargs
   and tensor_parallel_size from the yaml; everything else at vLLM defaults (the yaml cannot set more).
   gpu_memory_utilization is the organizers' choice; --gpu-mem sets ours. --gdn-prefill-backend is a diagnostic
@@ -38,8 +38,8 @@ import os
 
 os.environ["HF_HUB_OFFLINE"] = "1"          # before any Hugging Face import
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
-os.environ["VLLM_NO_USAGE_STATS"] = "1"     # no vLLM usage statistics (stats.vllm.ai), before vLLM loads
-os.environ["DO_NOT_TRACK"] = "1"
+
+from eval import vllm_env  # noqa: E402,F401  (vLLM usage statistics off; before vLLM is imported)
 
 import argparse  # noqa: E402
 import json  # noqa: E402

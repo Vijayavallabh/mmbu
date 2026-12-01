@@ -11,6 +11,7 @@ from pathlib import Path
 from PIL import Image
 
 from data_engine.guard import assert_not_quarantined
+from eval import vllm_env  # noqa: F401  (vLLM usage statistics off; before vLLM is imported)
 from eval.harness_replica.images import pad_to_512, to_rgb_like_qwen_vl_utils
 from eval.harness_replica.prompts import build_messages, size_line
 
