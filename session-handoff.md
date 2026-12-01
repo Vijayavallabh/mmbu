@@ -37,6 +37,10 @@
   running workflows when they end with scratch/coordinator/incident_s6/purge_transcript_images.py --min-age-min 0 and
   a skip list for live sessions), guard committed as a project hook (c558973), team note drafted
   (scratch/coordinator/incident_s6/team_note_2026-12-01.md), old scratchpad images deleted.
+- 13:30-14:00: CORN-Pro reference set and five fix branches merged (638f7bd, acbab65); user batch
+  docs/ledger_decisions/2026-12-01b.json waiting (4 stamps, 5 ratifications, 1 rejection). Running: mmbu-fix-1201b
+  (wf_94d56c83-b2c: EndoVis 2018 r3, misc completion, Lizard crop check, sars_cov2_ct_test prep, EndoVis 2017 nits),
+  fundus_cls in mmbu-fix-1201, mmbu-pkg-tools-rc1b (wf_7ac51464-dfd; rc1 packages built: release/rc1_t3_08b, rc1_t2_9b).
 - Next: merge passing branches through an integration worktree (init.sh), one more user batch for rows those merges add
   (lizard, rimone_dl when downloaded, cholecinstanceseg reject), raw release of verified groups, then v9.1 (extension 3,
   MSV round, V9_READY / V9_TRAIN_GO) and retrain under rule T3-data.

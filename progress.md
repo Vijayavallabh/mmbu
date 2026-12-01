@@ -1901,3 +1901,17 @@
   sars_cov2_ct_test preparation, EndoVis 2017 nits), fundus_cls (APTOS) in mmbu-fix-1201, release rc1.
   USER ACTION: decision batch docs/ledger_decisions/2026-12-01b.json (4 stamps, 5 ratifications, 1 rejection;
   dry run validated).
+- 2026-12-01 14:00 RELEASE CANDIDATE rc1 (workflow mmbu-release-rc1, both packages built, validated and dry-run offline;
+  nothing uploaded):
+  - rc1_t3_08b from kd_t3_08b_v9pre: ASCII-margin vocabulary trim to 127,961 rows, P = 729,738,304 (x1.20371);
+    vLLM 0.30.0 offline: Pass-1 strict parse 999/1000, Pass-2 600/600 in the official schema; one-at-a-time greedy under
+    the official protocol bit-identical to the untrimmed export on all 1,600 requests; vLLM 0.34.0 also runs it.
+  - rc1_t2_9b from sft_t2_9b_v9pre: 9,409,813,744 params (untied), weights byte-identical to the export; dry run ok;
+    memory tight at vLLM 0.30 defaults on 80 GB (77-78 GiB peak).
+  - Verifiers: weights/tokenizer/configs/yaml correct; defects in generated text and extras: MMBU_EVAL.md wording
+    (resolved memory fraction, requests vs questions, latency at low memory, missing known issues), no README/model card
+    and an Apache-2.0 LICENSE against the decided CC BY-NC-SA 4.0, undisclosed Track-2 config deviations, and vLLM usage
+    telemetry to stats.vllm.ai enabled in every vLLM run (hardware/version/engine settings; no prompts or data).
+  - Follow-up mmbu-pkg-tools-rc1b (worktree pkg-tools): merge the two rc1 tool branches, fix the text, model card and
+    licence files, telemetry off in our vLLM entry points, rebuild rc1b for both tracks, verify. Open organizer item:
+    36/48 FP32 tensors vs 'BF16 or FP16' (--cast-fp32 ready; its cost measured on the 0.8B only).
