@@ -7,6 +7,7 @@
 # Compare runs with: uv run python -m eval.pilot_report --items <items> --run a=<preds>,<verdicts> --run b=...
 set -eo pipefail
 cd "$(dirname "$0")/.."
+export VLLM_NO_USAGE_STATS=1 DO_NOT_TRACK=1    # no vLLM usage statistics (stats.vllm.ai); see envs/train/env.sh
 RUN=$1; GPU=$2; ITEMS=${3:-/home/prachh/work/mmbu/msv/v0/items.jsonl}; SIBLING=${4:-Qwen/Qwen3.5-2B}
 CK=/home/prachh/work/mmbu/ckpt/$RUN
 OUT=/home/prachh/work/mmbu/eval/$RUN${5:+/$5}

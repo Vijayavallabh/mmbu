@@ -36,6 +36,9 @@ import os
 import time
 from pathlib import Path
 
+os.environ["VLLM_NO_USAGE_STATS"] = "1"     # no vLLM usage statistics (stats.vllm.ai): set at import, before
+os.environ["DO_NOT_TRACK"] = "1"            # run() loads vLLM
+
 REPO_FILES = ("config.json", "generation_config.json", "model.safetensors.index.json", "tokenizer.json",
               "tokenizer_config.json", "vocab.json", "merges.txt", "chat_template.jinja", "chat_template.json",
               "special_tokens_map.json", "added_tokens.json", "preprocessor_config.json",
