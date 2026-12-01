@@ -282,11 +282,11 @@ def test_tier_c_with_permission_is_listed_with_its_basis(tmp_path):
     inv, led = _tables(tmp_path / "c", DATASETS[:1] + C_ROW, permission={"ds_c": PERMISSION})
     d = M.disclosure({"ds_by": 2, "ds_c": 1}, inv, led, REGISTRY)
     c = {r["dataset_id"]: r for r in d["datasets"]}["ds_c"]
-    assert c["permission"] == "written permission from Ada Lovelace (Example Lab), 2026-11-28"
+    assert c["permission"] == M.PUBLIC_PERMISSION          # the ledger's names stay internal (user decision 2026-12-01)
     assert d["by_tier"] == {"A": 1, "C": 1} and d["tier_c"] == ["ds_c"] and d["tier_c_noncommercial"]
     text = M.render_dataset_list(d, "t")
     assert "## Used with permission (tier C)" in text
-    assert "- `ds_c`: written permission from Ada Lovelace (Example Lab), 2026-11-28." in text
+    assert "- `ds_c`: written permission from the data owner (on file)." in text and "Lovelace" not in text
     assert "C = no licence stated" in text and "docs/" not in text and "the user" not in text
 
 
@@ -307,12 +307,12 @@ def test_permission_basis_forms():
                  "2026-11-28), with the organizers' confirmation as docs/compliance.md section 5 records it (amended "
                  "2026-11-29): the organizers were asked (docs/permission_emails_2026-11-28.md, draft 1, sent by the "
                  "user on 2026-11-28: weights released under CC BY-NC-SA 4.0 for non-commercial use).")
-    assert M.permission_basis("b", {"permission": confirmed}) == (
-        "an exception to our rule for unclear licence terms, with the organizers' confirmation, 2026-11-28")
+    assert M.permission_basis("b", {"permission": confirmed}) == M.PUBLIC_PERMISSION
     approval = ("Written clause-1 approval for non-academic research use from the M&Ms organizers, received by the user "
                 "together with the download link on 2026-11-28 (user message: the link came with approval), in reply")
-    assert M.permission_basis("m", {"permission": approval}) == (
-        "written clause-1 approval for non-academic research use from the M&Ms organizers, 2026-11-28")
+    assert M.permission_basis("m", {"permission": approval}) == M.PUBLIC_PERMISSION
+    # user decision 2026-12-01: never the granting person or organisation, nor a date
+    assert M.PUBLIC_PERMISSION == "written permission from the data owner (on file)"
 
 
 def _ledger_tiers() -> dict:
@@ -327,15 +327,11 @@ def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
     tiers = _ledger_tiers()
     c = {r["dataset_id"]: r for r in disc["datasets"] if r["tier"] == "C"}
     assert set(c) == {d for d in rows if tiers[d] == "C"} and c and disc["tier_c_noncommercial"]
-    pinned = {"cellcognition_golgi": "written permission from Daniel Gerlich (IMBA Vienna, CellCognition project), "
-                                     "2026-11-28",
-              "btcv_cervix_organs": "an exception to our rule for unclear licence terms, with the organizers' "
-                                    "confirmation, 2026-11-28",
-              "mnms_structures": "written clause-1 approval for non-academic research use from the M&Ms organizers, "
-                                 "2026-11-28"}
-    for d, basis in pinned.items():
-        if d in c:
-            assert c[d]["permission"] == basis, d
+    # user decision 2026-12-01: every tier C row reads the same neutral basis; no name from the ledger reaches the card
+    for d, r in c.items():
+        assert r["permission"] == M.PUBLIC_PERMISSION, d
+    for name in ("Gerlich", "IMBA", "M&Ms organizers", "2026-11-28"):
+        assert all(name not in r["permission"] for r in c.values()), name
     assert {d for d in V9_TIER_C if tiers.get(d) == "C"} <= set(c)            # the 12 of 2026-12-01, while tier C
     for r in c.values():
         assert r["permission"] and "docs/" not in r["permission"] and "user" not in r["permission"].lower()

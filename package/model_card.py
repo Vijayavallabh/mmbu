@@ -219,18 +219,18 @@ _CONFIRMED = re.compile(r"User-approved exception to the tier-C 'unclear terms' 
                         r"(?P<who>[\w -]+?)' confirmation\b.*?\bon (?P<date>\d{4}-\d{2}-\d{2})")
 
 
+PUBLIC_PERMISSION = "written permission from the data owner (on file)"
+
+
 def permission_basis(dataset_id: str, ledger_row: dict) -> str:
-    """The public one-line basis of a tier C dataset's use, from the ledger's permission text: who gave which
-    permission, and when. Our internal references (files, who on our side received it) are left out. A permission text
-    in another form stops the build, so that a human words it."""
+    """The public one-line basis of a tier C dataset's use. User decision 2026-12-01: the card says only
+    PUBLIC_PERMISSION and never names the people or organisations that granted a permission, nor dates or our internal
+    references; the ledger's permission text keeps who, what and when. The ledger text must still be in one of the
+    recognised forms (a written permission or approval, or the recorded confirmation of an approved exception); any
+    other form stops the build, so that a human checks it."""
     text = " ".join((ledger_row.get("permission") or "").split())
-    m = _WRITTEN.match(text)
-    if m:
-        what = m["what"][0].lower() + m["what"][1:]
-        return f"{what} from {m['who']}, {m['date']}"
-    m = _CONFIRMED.match(text)
-    if m:
-        return f"an exception to our rule for unclear licence terms, with the {m['who']}' confirmation, {m['date']}"
+    if _WRITTEN.match(text) or _CONFIRMED.match(text):
+        return PUBLIC_PERMISSION
     raise SystemExit(f"{dataset_id}: tier C, but the ledger's permission text states no written permission or "
                      f"recorded confirmation in a form the card can state: {text[:200]!r}")
 
