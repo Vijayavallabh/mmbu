@@ -132,6 +132,25 @@ def compare_with_base(repo: Path, base_dir: Path | None) -> dict | None:
     return out
 
 
+def vocab_line(trim: dict) -> str:
+    """The MMBU_EVAL.md vocabulary bullet. Its exact-tokenization promise follows the safety margin train.trim_vocab
+    actually used (trim_report.json `margin_ranges`, entries like "U+0020-U+007E printable ASCII"): text made only of
+    characters in those ranges tokenizes as with the base tokenizer, and so does every corpus string (proof 1). A report
+    without margin information promises only the corpus."""
+    names = [f"{r.split(' ', 1)[1]} ({r.split(' ', 1)[0]})" if " " in r else r for r in (trim.get("margin_ranges") or [])]
+    line = (f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} embedding rows by removing tokens "
+            "the model does not use; the tokenizer (vocab, merges, added tokens), `config.json` and "
+            "`generation_config.json` were rebuilt with contiguous ids in the base order, and the chat template is "
+            "byte-identical. All special tokens and the 256 byte-level tokens are kept, so any text still tokenizes. ")
+    if names:
+        line += (f"Text made only of characters from these Unicode ranges tokenizes exactly as with the base tokenizer: "
+                 f"{', '.join(names)}; so does every string of our training and evaluation text. ")
+    else:
+        line += "Every string of our training and evaluation text tokenizes exactly as with the base tokenizer. "
+    return line + ("Other text may be split into different (smaller) tokens than the base tokenizer would use, "
+                   "down to byte-level tokens.")
+
+
 def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | None, runtime: dict | None,
               fp32_cast: bool, n_fp32: int, same: dict | None = None) -> str:
     a = _arch_summary(cfg)
@@ -150,12 +169,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
              "- Weights: fine-tuned from the base. The multi-token-prediction (MTP) head of the base checkpoint is not "
              "included (the harness never uses it)."]
     if trim:
-        lines.append(f"- Vocabulary: reduced from {trim['source_rows']:,} to {trim['kept']:,} embedding rows by "
-                     "removing tokens the model does not use; the tokenizer (vocab, merges, added tokens), "
-                     "`config.json` and `generation_config.json` were rebuilt with contiguous ids in the base order, "
-                     "and the chat template is byte-identical. All special tokens and the 256 byte-level tokens are "
-                     "kept, so any text still tokenizes; English, Latin-1, Greek and common math/punctuation text "
-                     "tokenizes exactly as with the base tokenizer.")
+        lines.append(vocab_line(trim))
     lines += [f"- Parameters: {total:,} total, {total:,} active (dense; tied embedding counted once): "
               f"language {comp.get('language', 0):,}, embedding {comp.get('embedding', 0):,}, vision "
               f"{comp.get('vision', 0):,}.", "",
@@ -167,6 +181,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
                      "`TRANSFORMERS_OFFLINE=1`), with exactly the settings in `mmbu_eval.yaml`.")
     else:
         lines.append(f"- Runner: `{yaml_cfg['runner']}` with the settings in `mmbu_eval.yaml`. TODO: versions tested.")
+    lines += [f"- {x}" for x in (runtime or {}).get("runner_notes", [])]
 
     def ident(name: str) -> str:
         if same is None or name not in same:
@@ -213,7 +228,7 @@ def render_md(cfg: dict, yaml_cfg: dict, params: dict, base: str, trim: dict | N
 def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER, overrides: dict | None = None,
           runtime: dict | None = None, cast_fp32: bool = False, force: bool = False,
           base_dir: Path | None = None, known_issues: list[str] | None = None,
-          resource_notes: list[str] | None = None) -> dict:
+          resource_notes: list[str] | None = None, runner_notes: list[str] | None = None) -> dict:
     from package.param_count import census
     from package.safetensors_io import iter_tensors
     from package.validate_submission import validate
@@ -258,6 +273,8 @@ def build(export: Path, out: Path, base: str, team_name: str = TEAM_PLACEHOLDER,
         runtime = dict(runtime or {}, known_issues=list((runtime or {}).get("known_issues", [])) + list(known_issues))
     if resource_notes:
         runtime = dict(runtime or {}, resource_notes=list(resource_notes))
+    if runner_notes:
+        runtime = dict(runtime or {}, runner_notes=list(runner_notes))
     (out / "MMBU_EVAL.md").write_text(render_md(cfg, ycfg, c, base, trim, runtime, cast_fp32, n_fp32, same))
     report = validate(out)
     report["cast_fp32_tensors"] = len(cast_names)
@@ -277,12 +294,14 @@ def main(argv=None) -> int:
     ap.add_argument("--force", action="store_true", help="replace a previous submission folder at --out")
     ap.add_argument("--known-issue", action="append", default=[], help="extra MMBU_EVAL.md known issue (repeatable)")
     ap.add_argument("--resource-note", action="append", default=[], help="extra measured resource fact (repeatable)")
+    ap.add_argument("--runner-note", action="append", default=[],
+                    help="extra tested runner/version fact for 'Runner and versions tested' (repeatable)")
     ap.add_argument("--base-dir", type=Path, default=None,
                     help="local snapshot of the base model, to state which processor/template files are identical")
     a = ap.parse_args(argv)
     runtime = json.loads(a.dry_run_json.read_text()) if a.dry_run_json else None
     r = build(a.export, a.out, a.base, a.team_name, {"track": a.track, "enable_thinking": a.enable_thinking == "true"},
-              runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note)
+              runtime, a.cast_fp32, a.force, a.base_dir, a.known_issue, a.resource_note, a.runner_note)
     print(json.dumps(r, indent=2, default=str))
     return 0 if r["ok"] else 1
 
