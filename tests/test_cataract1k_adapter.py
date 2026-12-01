@@ -7,6 +7,7 @@ manifest and the fetch_config rules."""
 import copy
 import hashlib
 import json
+import re
 from collections import Counter
 from fractions import Fraction
 from pathlib import Path
@@ -18,6 +19,7 @@ from PIL import Image
 
 from data_engine.adapters.core import AdapterError, Context
 from data_engine.adapters.custom import cataract1k as m
+from data_engine.adapters.custom import cataract1k_overlap as ov
 from data_engine.adapters.masks import polygons_to_mask, rle_to_mask, segmentation_to_mask
 from data_engine.download import _excluded, _extract_cfg
 from data_engine.registry.ledger import DATASETS
@@ -478,6 +480,93 @@ def test_fetch_config_rules():
         assert _excluded(n, cfg["exclude"]), n
 
 
+# ---- overlap check (data_engine.adapters.custom.cataract1k_overlap) ----------------------------------------------------
+def _bits(seed):
+    return np.random.default_rng(seed).random(1023) > 0.5
+
+
+def _near(bits, flips, seed):
+    out = bits.copy()
+    idx = np.random.default_rng(seed).choice(len(bits), flips, replace=False)
+    out[idx] = ~out[idx]
+    return out
+
+
+def _fr(entry, case, split):
+    return {"entry": f"cataract1k_{entry}", "case": case, "split": split}
+
+
+def test_overlap_check_counts_same_case_pairs_only():
+    base = _bits(1)
+    frames = {"cataract1k_seg|a": _fr("seg", "case_0001", "train"), "cataract1k_phase|b": _fr("phase", "case_0001", "train"),
+              "cataract1k_phase|c": _fr("phase", "case_0002", "holdout")}
+    bits = {"cataract1k_seg|a": base, "cataract1k_phase|b": _near(base, 20, 2), "cataract1k_phase|c": _bits(3)}
+    rep = ov.evaluate(frames, bits, {"insegcat_1": {"insegcat_1|x": _bits(4)}})
+    assert rep["ok"] and rep["same_case_pairs"] == {"phase-seg": 1} and rep["other_case_pairs"] == []
+    assert rep["siblings"]["insegcat_1"]["pairs_within_long_t"] == 0 and rep["holdout_cases"] == ["case_0002"]
+    assert rep["nearest_other_case_distance"]["cataract1k_seg"]["min"] > 0.3
+
+
+@pytest.mark.parametrize("other_split", ["train", "holdout"])
+def test_overlap_check_fails_on_a_frame_of_another_case(other_split):
+    """A phase frame matching a segmentation frame (or a phase frame) of ANOTHER case fails the check whatever the
+    sides: both entries hash their cases under one namespace, so such a pair is one surgery under two case ids."""
+    base = _bits(1)
+    for kind in ("seg", "phase"):
+        frames = {f"cataract1k_{kind}|a": _fr(kind, "case_0001", "train"),
+                  "cataract1k_phase|b": _fr("phase", "case_0002", other_split)}
+        bits = {f"cataract1k_{kind}|a": base, "cataract1k_phase|b": _near(base, 20, 2)}
+        rep = ov.evaluate(frames, bits, {})
+        assert not rep["ok"]
+        assert [(p["pair"], sorted(p["cases"])) for p in rep["other_case_pairs"]] == \
+            [("-".join(sorted((kind, "phase"))), ["case_0001", "case_0002"])]
+        assert len(rep["straddling"]) == (other_split == "holdout")
+
+
+def test_overlap_check_fails_on_a_sibling_pair():
+    base = _bits(1)
+    frames = {"cataract1k_phase|b": _fr("phase", "case_0002", "train")}
+    rep = ov.evaluate(frames, {"cataract1k_phase|b": base},
+                      {"cataracts_step": {"cataracts_step|x": _near(base, 30, 5), "cataracts_step|y": _bits(6)}})
+    assert not rep["ok"] and rep["other_case_pairs"] == []
+    assert rep["siblings"]["cataracts_step"]["pairs_within_long_t"] == 1
+    assert rep["siblings"]["cataracts_step"]["pairs"][0]["b"] == "cataracts_step|x"
+    with pytest.raises(ValueError, match="max_dist"):
+        ov.evaluate(frames, {"cataract1k_phase|b": base}, {}, max_dist=0.3)       # never looser than LONG_T
+
+
+def test_overlap_check_main_exit_code(tmp_path, monkeypatch):
+    """End to end on synthetic images: a copy of a segmentation frame among another case's phase frames -> exit 1; the
+    same copy in its own case -> exit 0."""
+    root = tmp_path / "compact" / "insegcat_1"
+    _frame(root / "images" / "x.png", 99)
+    (root / "records.jsonl").write_text(json.dumps({"relpath": "x.png", "image": "images/x.png"}) + "\n")
+    monkeypatch.setenv("MMBU_COMPACT_ROOT", str(tmp_path / "compact"))
+    seg, other = tmp_path / "s" / "a.png", tmp_path / "s" / "b.png"
+    _frame(seg, 1)
+    _frame(other, 2)
+    for phase_case, want in (("case_0002", 1), ("case_0001", 0)):
+        recs = {"cataract1k_seg": [{"relpath": "a", "image": str(seg), "group": "case_0001", "split": "train"}],
+                "cataract1k_phase": [{"relpath": "p", "image": str(seg), "group": phase_case, "split": "train"},
+                                     {"relpath": "q", "image": str(other), "group": "case_0003", "split": "holdout"}]}
+        monkeypatch.setattr(ov, "_records", lambda eid, entries: recs[eid])
+        out = tmp_path / f"report_{phase_case}.json"
+        rc = ov.main(["--out", str(out), "--cache-dir", str(tmp_path / "lh"), "--workers", "1", "--siblings", "insegcat_1"])
+        rep = json.loads(out.read_text())
+        assert rc == want and rep["ok"] == (want == 0)
+        assert len(rep["other_case_pairs"]) == want and rep["siblings"]["insegcat_1"]["images"] == 1
+
+
+def test_overlap_check_registry_wiring():
+    from data_engine.registry.ledger import load_entries
+    entries = load_entries()
+    assert set(ov.ENTRIES) == {"cataract1k_seg", "cataract1k_phase"} and set(ov.SIBLINGS) <= set(entries)
+    for e in (SEG_YAML, PHASE_YAML):
+        text = e["adapter_args"]["overlap_check"]
+        assert "uv run python -m data_engine.adapters.custom.cataract1k_overlap" in text
+        assert not re.search(r"scratch/\S*\.py", text)                   # the check is committed code, not a scratch script
+
+
 # ---- real data (skipped when the placed files or the caches are not on this machine) -----------------------------------
 RAW = Path("/home/prachh/work/mmbu/raw/cataract1k")
 PLACED = (RAW / "_downloads").is_dir() and not (RAW / "RAW_RELEASED").exists()
@@ -519,16 +608,33 @@ def test_real_seg_cache_matches_expected_counts():
     assert {s: len({r["group"] for r in recs if r["split"] == s}) for s in exp["groups"]} == exp["groups"]
     held = {r["group"] for r in recs if r["split"] == "holdout"}
     assert held == HELD_OUT & set(SEG_YAML["adapter_args"]["seg_cases"])
+    boxes = Counter((lab, r["split"]) for r in recs for lab in r["box_labels"])
+    assert sum(boxes.values()) == exp["boxes"]
+    for cls, sides in exp.items():
+        if cls not in ("records", "groups", "boxes"):
+            assert {s: boxes[(cls, s)] for s in sides} == sides, cls
+    assert all(sorted(r["mask_labels"]) == sorted(set(r["box_labels"])) for r in recs)   # every kept object has its region
+
+
+def test_verified_counts_within_expected_counts():
+    a = PHASE_YAML["adapter_args"]
+    exp, ver = a["expected_counts"], a["verified_counts"]
+    assert set(ver) == set(exp) and ver["groups"] == exp["groups"]
+    for phase, sides in exp.items():
+        for s, n in sides.items():
+            assert 0 <= ver[phase][s] <= n, (phase, s)               # the content filter only drops frames
+    assert a["content_filter"] == {"min_lit": 0.2, "min_edge": 5.0}  # calibrated on the release (adapter_args.content_review)
 
 
 @pytest.mark.skipif(not _cache("cataract1k_phase").exists(), reason="no cataract1k_phase cache yet (after the ledger stamp)")
-def test_real_phase_cache_within_expected_counts():
-    exp = PHASE_YAML["adapter_args"]["expected_counts"]
+def test_real_phase_cache_matches_verified_counts():
+    ver = PHASE_YAML["adapter_args"]["verified_counts"]
     recs = [json.loads(x) for x in _cache("cataract1k_phase").read_text().splitlines()]
+    assert dict(Counter(r["split"] for r in recs)) == ver["records"]
+    assert {s: len({r["group"] for r in recs if r["split"] == s}) for s in ver["groups"]} == ver["groups"]
     got = Counter((r["labels"][0], r["split"]) for r in recs)
-    for phase, sides in exp.items():
-        if phase in ("records", "groups"):
-            continue
-        for s, n in sides.items():
-            assert n - max(2, 0.03 * n) <= got[(phase, s)] <= n, (phase, s)    # the content filter may drop a few frames
+    for phase, sides in ver.items():
+        if phase not in ("records", "groups"):
+            assert {s: got[(phase, s)] for s in sides} == sides, phase
     assert {r["group"] for r in recs if r["split"] == "holdout"} == HELD_OUT
+    assert {r["size"][0] for r in recs} == {512} and {r["size"][1] for r in recs} == {384}

@@ -12,6 +12,10 @@
 # listings, the COCO annotation text and image headers were read, every frame was long-hashed in memory (near-duplicate and
 # sibling checks), and after the licence was settled as CC BY 4.0 (tier A) 8 frames were rendered with their regions to the
 # tier-A QA folder and viewed (adapter_args.status). Nothing was cached, sharded or written below raw/ except the placement.
+# The user stamped the row on 2026-12-01 (decision batch 2026-12-01c, commit 08a9571; user decisions of the same day:
+# 'Cornea' trained as 'iris', 'cornea1' and 'pupil1' stay dropped) and the entry was built that day (adapter_args.status).
+# license.needs_human and the download refs' notes still describe the state before the stamp; they are not edited (the
+# licence block feeds the ledger row, the download refs the terms hash), and adapter_args and notes record the outcome.
 id: cataract1k_seg
 name: "Cataract-1K semantic segmentation set: iris, pupil, intraocular lens and instrument polygons on 2,256 frames of 30 cataract surgery videos (Klinikum Klagenfurt)"
 version: "Synapse project syn52540135 (doi:10.7303/syn52540135, DataCite issued 2024), folder Segmentation_dataset/Annotations
@@ -127,8 +131,10 @@ tasks:
     label_source: "COCO bbox of each object (= its polygon's full extent; every bbox equals the extent exactly, checked
       2026-12-01)"
   - type: detection
-    label_source: "COCO bboxes; every visible object of the 13 used classes is annotated in every frame (descriptor Table 4
-      counts match the files), so the box set is complete"
+    label_source: "COCO bboxes; every visible object of the 13 used classes is annotated in every frame (each frame has its
+      'Cornea' and 'Pupil'; descriptor Table 4 agrees with the files' object counts in 10 of its 12 class rows and with their
+      1,778 instrument frames in its 'All' row, counts frames for Capsulorhexis Forceps and gives 29 for Katena Forceps, where
+      the files hold 34 objects in 28 frames: adapter_args.label_check), so the box set is complete"
 labels:
   - native: "Cornea"
     target: iris
@@ -239,16 +245,28 @@ metadata:
     resolution 1024 x 768) + arXiv 2606.06696 taxonomy (data_engine/registry/taxonomy.yaml)"
 adapter: custom                      # data_engine/adapters/custom/cataract1k.py (module = download_group), mode seg; see the module docstring
 adapter_args:
-  status: "WRITTEN 2026-12-01, AWAITING THE LEDGER STAMP (tests/test_cataract1k_adapter.py on a synthetic release; its
-    real-data tests check the placed files against the manifest). Dry run of the adapter on the placed files (COCO text and
-    image headers, nothing written): expected_counts. QA sheet (after the licence was settled as tier A): 8 frames with the
-    painted regions and boxes, rendered only to scratch/qa_tier_a/cataract1k_seg/sheet_overlays.jpg and viewed 2026-12-01 -
-    the painted 'Cornea' region is the iris ring between limbus and pupil margin, the pupil, the unfolding IOL (case5016_55),
-    the IOL covering the pupil (case5180_88) and the slit knife, cystotome, phaco tip, I/A with spatula, lens injector and
-    capsulorhexis forceps all lie on their structures; no burned-in text on these frames"
+  status: "BUILT 2026-12-01 after the user's ledger stamp (decision batch 2026-12-01c, commit 08a9571): `data_engine.download
+    --local cataract1k_seg` hashed the 2,454 placed files of the group (integrity); `data_engine.adapters.check cataract1k_seg
+    --sheet` gave exactly expected_counts (2,256 records: train 2,104 / holdout 152, 28 / 2 groups, 7,575 boxes, every class
+    and side; stats skip:category:cornea1 29 and skip:category:pupil1 12, no hidden object, no bbox mismatch, no invalid
+    record; every record's mask labels = its box labels), and its tier-A sheet (scratch/qa/cataract1k_seg/sheet.png, viewed)
+    shows masks and boxes on the iris, pupil and instruments with no burned-in text; the overlap check of both entries passed
+    (neardup_check, overlap_check); compact and compact --verify: notes. Before the stamp: written and dry-run on the placed
+    files (COCO text and image headers, nothing written: expected_counts); QA sheet of 8 frames with the painted regions and
+    boxes (scratch/qa_tier_a/cataract1k_seg/sheet_overlays.jpg, viewed 2026-12-01) - the painted 'Cornea' region is the iris
+    ring between limbus and pupil margin, the pupil, the unfolding IOL (case5016_55), the IOL covering the pupil
+    (case5180_88) and the slit knife, cystotome, phaco tip, I/A with spatula, lens injector and capsulorhexis forceps all lie
+    on their structures; no burned-in text on these frames"
   mode: seg
   manifest: "fetch_lists/cataract1k_files.json"   # every placed file: bytes, md5, sha256, Synapse id (shared with cataract1k_phase)
   manifest_sha256: 0e86c81b507321bfa378a0c705dbd136e3f79e5de0786a2dbb274dea77be68bc   # sha256 of that file; the adapter checks it
+  integrity: "Post-placement integrity of the 2,454 placed files (both entries): the md5s were verified at placement
+    (2026-12-01: each file's md5 is listed by Synapse's md5 index at the entity the primary tree has at its path;
+    raw/cataract1k/download_log.jsonl, method hf_mirror_placement), and the manifest holds each file's bytes, md5 and sha256.
+    After placement the adapter checks only each file's size against the manifest (check_file), and data_engine.download
+    --local cannot compare hashes (the Synapse folder refs declare no file names), so neither would notice a same-size change.
+    The build's --local run (2026-12-01 18:41, the 'local' line of download_log.jsonl) hashed all 2,454 files: every sha256
+    and size equals the manifest"
   seg_cases: [case_5013, case_5014, case_5015, case_5016, case_5017, case_5032, case_5051, case_5057, case_5058, case_5063, case_5072, case_5104, case_5180, case_5299, case_5300, case_5301, case_5303, case_5304, case_5305, case_5309, case_5315, case_5316, case_5317, case_5319, case_5325, case_5329, case_5334, case_5335, case_5340, case_5353]   # = the Coco-Annotations and Images-and-Supervisely-Annotations case folders
   frame_prefix_exceptions: {"case_5315": "case_53153_"}   # the release names this case's 73 frames (img/, COCO, ann/, the authors' fold lists) case_53153_<nn>.png
   label_values: {"Cornea": "Cornea", "Pupil": "Pupil", "Lens": "Lens", "Slit Knife": "Slit Knife", "Incision Knife": "Incision Knife", "Gauge": "Gauge", "Spatula": "Spatula", "Capsulorhexis Cystotome": "Capsulorhexis Cystotome", "Phacoemulsification Tip": "Phacoemulsification Tip", "Irrigation-Aspiration": "Irrigation-Aspiration", "Lens Injector": "Lens Injector", "Capsulorhexis Forceps": "Capsulorhexis Forceps", "Katena Forceps": "Katena Forceps", "cornea1": null, "pupil1": null}   # COCO category name -> native (ids differ between files; names are mapped per file); any other name raises
@@ -266,9 +284,11 @@ adapter_args:
   label_check: "2026-12-01 (scratch seg_coco_review.json): objects (frames) per category: Cornea 2,256 (2,256), Pupil 2,256
     (2,256), Spatula 728 (716), Phacoemulsification Tip 547 (545), Lens 537 (535), Irrigation-Aspiration 456 (451), Gauge 426
     (426), Capsulorhexis Forceps 134 (108), Capsulorhexis Cystotome 85 (85), Lens Injector 66 (66), Katena Forceps 34 (28),
-    cornea1 29 (29), Slit Knife 28 (28), Incision Knife 22 (22), pupil1 12 (12). Descriptor Table 4 gives the same numbers
-    (Iris = Cornea, Intraocular Lens = Lens, Slit/Incision Knife 50 = 28 + 22; frames for Capsulorhexis Forceps), except
-    Katena Forceps: Table 4 says 29, the files have 34 objects in 28 frames. cornea1 / pupil1
+    cornea1 29 (29), Slit Knife 28 (28), Incision Knife 22 (22), pupil1 12 (12). Descriptor Table 4 gives the same object
+    counts (Iris = Cornea, Intraocular Lens = Lens, Slit/Incision Knife 50 = 28 + 22) and, in its 'All' row, the files'
+    1,778 frames with at least one instrument (78.81%), but frames for Capsulorhexis Forceps (108; 134 objects) and 29 for
+    Katena Forceps, where the files have 34 objects in 28 frames (every row rechecked against the descriptor's table
+    2026-12-01; no other row differs). cornea1 / pupil1
     always sit on a Cornea / Pupil of the same frame (median IoU 0.962 / 0.968, 98.6% / 99.2% inside): duplicate outlines.
     Painted in paint_order no object falls below min_area; mean painted px per frame: Cornea (iris) 49,445, Pupil 48,862,
     Lens 9,654, Phacoemulsification Tip 5,561, Irrigation-Aspiration 5,423, Spatula 2,637, Lens Injector 1,310, Gauge 1,154,
@@ -278,22 +298,39 @@ adapter_args:
     hashed in memory, nothing viewed): 452 pairs within LONG_T 0.28, all between frames of the same case (frames 5 s apart);
     no pair between two cases (nearest other-case distance 0.327, 1st percentile 0.341, median 0.391), so no near-identical
     frame straddles train and holdout. The hash does not separate 'same surgery' from 'other surgery' beyond near-copies
-    (nearest same-case distance median 0.332), so case grouping rests on the folders"
-  overlap_check: "DONE 2026-12-01 for these frames against the compact caches of the cataract entries (same hashes): no pair
-    within LONG_T 0.28 with insegcat_1 (843 images; smallest distance 0.321), insegcat_2_cadis (3,716; 0.403), cataracts_tool
-    (3,366; 0.397), cataracts_step (4,806; 0.403) or sics155_phase (15,727; 0.403). Consistent with the sources: Klinikum
-    Klagenfurt 2021 (phase tables 2021-05-10 to 2021-07-16) against Brest 2015 (CATARACTS, CaDIS), Sankara Eye Hospital
-    (SICS-155) and the 2017-2019 Klagenfurt recordings of insegcat_1 (Cataract-101, 'YYYY-MM-DD' recordings of 2019-10). The
-    descriptor uses CaDIS only as an external test domain. Re-run for the decoded phase frames after the stamp
-    (cataract1k_phase adapter_args.overlap_check)"
+    (nearest same-case distance median 0.332), so case grouping rests on the folders. Repeated after the stamp with the
+    phase frames in the same case namespace (overlap_check, 2026-12-01): still no pair between two cases"
+  overlap_check: "DONE 2026-12-01 after the stamp with the committed check `uv run python -m
+    data_engine.adapters.custom.cataract1k_overlap --out <report.json> --cache-dir <dir> [--workers 4]` (exit 1 on any pair
+    within LONG_T 0.28 between frames of two different cases of either entry, whichever sides the cases are on, listing the
+    straddling ones again, or on any pair with a sibling image; report and hash caches in
+    scratch/agents/build_cataract1k/). Inputs: the records of both entries (2,256 segmentation frames, the 6,793 phase frames
+    kept by the content filter) and the compact caches of insegcat_1, insegcat_2_cadis, cataracts_tool, cataracts_step,
+    sics155_phase, migs_goniotomy_phase, migs_goniotomy_anatomy and migs_goniotomy_instrument (40,450 images). Result: exit 0.
+    Same-case pairs only (seg-seg 452, phase-phase 3,904, phase-seg 2,005: the segmentation frames of the 27 shared cases
+    recur among their phase frames); 0 pairs between two cases, so 0 straddling; nearest other-case distance 0.3148 for a
+    segmentation frame (1st percentile 0.3343, median 0.3793) and 0.3089 for a phase frame (0.3343, 0.3812) - the six closest
+    pairs, viewed side by side (tier A, scratch/qa_tier_a/cataract1k_phase/nearest_other_case_pairs.jpg), are different eyes
+    in similar views. 0 sibling pairs; smallest distances (segmentation / phase frames): insegcat_1 0.3206 / 0.3187,
+    insegcat_2_cadis 0.4027 / 0.3812, cataracts_tool 0.3969 / 0.391, cataracts_step 0.4027 / 0.3871, sics155_phase 0.4027 /
+    0.3949, migs_goniotomy_phase 0.4047 / 0.393, migs_goniotomy_anatomy 0.4106 / 0.4047, migs_goniotomy_instrument 0.393 /
+    0.3988 (numbers only: no sibling image was viewed). Consistent with the sources: Klinikum Klagenfurt 2021 (phase tables
+    2021-05-10 to 2021-07-16) against Brest 2015 (CATARACTS, CaDIS), Sankara Eye Hospital (SICS-155), the MIGS goniotomy
+    videos and the 2017-2019 Klagenfurt recordings of insegcat_1 (Cataract-101, 'YYYY-MM-DD' recordings of 2019-10). The
+    descriptor uses CaDIS only as an external test domain. Before the stamp (same hashes, these frames only): no pair either"
 size_gb: 2.855
-notes: "AWAITING THE LEDGER STAMP (row pending; tier A). After the stamp, in this order: (1) `uv run python -m
-  data_engine.download --local cataract1k_seg` (hashes the 2,454 placed files of the group, logs them, extracts nothing);
-  (2) `uv run python -m data_engine.adapters.check cataract1k_seg --sheet` (counts must equal adapter_args.expected_counts;
-  the sheet goes to scratch/qa/cataract1k_seg/ and, tier A, may be viewed: iris rings, pupils, lenses and instruments on
-  the right structures); (3) `uv run python -m data_engine.compact cataract1k_seg` then `uv run python -m data_engine.compact
-  --verify cataract1k_seg`; (4) build_shards in the next round (hash-dedup against the reference sets there). Raw release
-  only after cataract1k_phase is cached and verified too (one group). Value: modest (vet 2026-11-30): anatomy masks (iris,
+notes: "BUILT 2026-12-01 after the user's ledger stamp (row approved; tier A): `data_engine.download --local cataract1k_seg`
+  (the group's 2,454 files hashed and logged, nothing extracted; adapter_args.integrity), `data_engine.adapters.check
+  cataract1k_seg --sheet` (= expected_counts; adapter_args.status), the overlap check of both entries (adapter_args.overlap_check),
+  then `data_engine.compact cataract1k_seg --workers 4` and `data_engine.compact --verify cataract1k_seg` (results below).
+  Next: build_shards in the next round (hash-dedup against the reference sets there). Raw release (by the coordinator) only
+  after cataract1k_phase is cached and verified too (one group). Value: modest (vet 2026-11-30): anatomy masks (iris,
   pupil, intraocular lens) and ten instrument classes with boxes from a sixth cataract centre-year, next to insegcat_1,
   insegcat_2_cadis and cataracts_tool; in no public list and no MMBU source evidence; public on Synapse since 2024, so
-  possible_source."
+  possible_source. Cache (2026-12-01): `data_engine.compact cataract1k_seg --workers 4` stored 2,256 records (train 2,104 /
+  holdout 152; 2,256 PNG frames, 8-bit label maps with mask_values), 0 errors, 2,863,712,093 bytes; `data_engine.compact
+  --verify cataract1k_seg` ok (2,256 raw = 2,256 cached records, 0 problems; raw fingerprint 2,455 files = the 2,454
+  placed files + --local's index). The cache test of tests/test_cataract1k_adapter.py passes (records, groups, objects per
+  class and side = expected_counts, the held-out cases). Tier-A view of 8 cached frames with their stored label maps
+  coloured by class (scratch/qa_tier_a/cataract1k_seg/cache_label_maps.jpg): the iris ring lies between limbus and pupil
+  margin, the pupil and the intraocular lens inside it, the instruments on top, all disjoint."
