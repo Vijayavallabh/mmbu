@@ -351,9 +351,11 @@ def main(argv=None) -> int:
     ap.add_argument("--gpu-mem", type=float, default=None, help="gpu_memory_utilization (default: vLLM's)")
     ap.add_argument("--sequential", type=int, default=10, help="requests per pass re-run one at a time")
     ap.add_argument("--pad", action="store_true", help="pad images to 512 (pre-Guide replica; a deviation)")
-    ap.add_argument("--no-pad", dest="pad", action="store_false", help="original image (default; kept for old scripts)")
+    ap.add_argument("--no-pad", action="store_true", help="original image (the default; accepted for old scripts)")
     ap.add_argument("--gdn-prefill-backend", choices=["triton", "flashinfer", "cutedsl"], default=None)
     a = ap.parse_args(argv)
+    if a.pad and a.no_pad:
+        ap.error("--pad and --no-pad contradict each other")
     r = run(a.repo, a.p1, a.p2, a.out, a.gpu_index, a.gpu_mem, a.sequential, a.pad, a.gdn_prefill_backend)
     print(json.dumps({k: r[k] for k in ("timing", "memory_mib", "engine_memory", "resources", "parse", "sequential",
                                         "truncated", "deviations", "images")}, indent=2))

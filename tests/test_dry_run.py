@@ -216,3 +216,22 @@ def test_recorded_env_keeps_behaviour_variables_and_no_paths(monkeypatch):
     env = D.recorded_env()
     assert env["VLLM_USE_FLASHINFER_SAMPLER"] == "0"
     assert "VLLM_CACHE_ROOT" not in env and "VLLM_ATTENTION_BACKEND" not in env
+
+
+def test_pad_and_no_pad_together_are_refused(tmp_path, monkeypatch, capsys):
+    """rc1-t3's guard: --no-pad (the default, kept for old scripts) and --pad contradict each other; the dry run must
+    stop instead of letting the last flag win. Nothing runs (run() is replaced)."""
+    pads = []
+    keys = ("timing", "memory_mib", "engine_memory", "resources", "parse", "sequential", "truncated", "deviations",
+            "images")
+    monkeypatch.setattr(D, "run", lambda *a, **k: pads.append(a[7]) or dict.fromkeys(keys))
+    base = ["--repo", str(tmp_path), "--p1", "p1.jsonl", "--p2", "p2.jsonl", "--out", str(tmp_path / "o"),
+            "--gpu-index", "0"]
+    for flags in (["--pad", "--no-pad"], ["--no-pad", "--pad"]):
+        with pytest.raises(SystemExit) as e:
+            D.main(base + flags)
+        assert e.value.code == 2 and "contradict" in capsys.readouterr().err
+    assert pads == []
+    for flags, pad in (([], False), (["--no-pad"], False), (["--pad"], True)):
+        assert D.main(base + flags) == 0
+        assert pads.pop() is pad, flags
