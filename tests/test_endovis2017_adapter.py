@@ -430,6 +430,64 @@ def test_colour_excess_scores_a_run_against_the_frames_outside_it():
     assert col.excess(np.array([5.0]), 1.0).tolist() == [0.0]
 
 
+def test_colour_baseline_window_shifts_at_the_edges():
+    """Every frame is scored against 2 x WINDOW others: f - 20 ... f + 20 inside a sequence, the first or last 41 frames
+    near its edges (shifted, not cut), all other frames of a sequence of 41 frames or fewer."""
+    n, span = 225, 2 * col.WINDOW + 1
+    for f in range(n):
+        lo, hi = col.baseline_window(f, n)
+        assert hi - lo == span and lo <= f < hi and 0 <= lo and hi <= n, f
+        if col.WINDOW <= f < n - col.WINDOW:
+            assert (lo, hi) == (f - col.WINDOW, f + col.WINDOW + 1)
+    assert col.baseline_window(0, n) == col.baseline_window(col.WINDOW, n) == (0, span)
+    assert col.baseline_window(n - 1, n) == col.baseline_window(n - 1 - col.WINDOW, n) == (n - span, n)
+    assert {col.baseline_window(f, 30) for f in range(30)} == {(0, 30)} and col.baseline_window(0, 1) == (0, 1)
+
+
+def _listed(E) -> list[int]:
+    return [f for f, e in enumerate(E) if e >= col.THRESHOLD]
+
+
+@pytest.mark.parametrize("start, length", [(0, 1), (0, 13), (0, 20), (3, 20), (19, 20), (100, 13), (100, 20), (186, 20),
+                                           (205, 20), (212, 13), (224, 1)])
+def test_colour_excess_lists_a_run_of_up_to_window_frames_anywhere(start, length):
+    """The re-verifier's finding (2026-12-01): the merged second rule cut the 40-frame window at the sequence edges, so a
+    run near an edge raised its own baseline (a 13-frame run at frames 0-12 was listed on 8 of its frames, a 20-frame run
+    at 0-19 on 1). With the window shifted at the edges, a run of up to WINDOW frames of one excess is listed in full,
+    with that excess, at the start, in the middle and at the end of a 225-frame sequence."""
+    U = np.full(225, 100.0)
+    U[start:start + length] = 175.0                                        # 1.5 T (T = 50) above the other frames
+    E = col.excess(U, 50.0)
+    assert _listed(E) == list(range(start, start + length))
+    assert E[start:start + length] == pytest.approx([1.5] * length)
+
+
+def test_colour_excess_edge_runs_score_as_mid_sequence_runs():
+    """On a noisy baseline a run at either edge gets the excess the same run gets in the middle of the sequence: the
+    window of every frame holds 40 frames, so the baseline is drawn from as many frames outside the run wherever it lies."""
+    rng = np.random.default_rng(0)
+    base = rng.normal(100.0, 4.0, 225)
+    run = rng.normal(175.0, 4.0, 20)
+    for length in (13, 20):
+        mid, start, end = base.copy(), base.copy(), base.copy()
+        mid[100:100 + length] = run[:length]
+        start[:length] = run[:length]
+        end[225 - length:] = run[:length]
+        e_mid = col.excess(mid, 50.0)[100:100 + length]
+        for U, sl in ((start, slice(0, length)), (end, slice(225 - length, 225))):
+            e = col.excess(U, 50.0)[sl]
+            assert min(e) >= col.THRESHOLD and np.median(e) == pytest.approx(np.median(e_mid), abs=0.1)
+
+
+def test_colour_excess_runs_longer_than_the_window_can_hide():
+    """The limit the docstring states: a run of more than WINDOW frames fills half of the window of its middle frames, so
+    the baseline rises with it there (a 22-frame run in the middle of a sequence is not listed in full)."""
+    U = np.full(225, 100.0)
+    U[100:122] = 175.0
+    listed = _listed(col.excess(U, 50.0))
+    assert set(listed) < set(range(100, 122)) and 110 not in listed
+
+
 def _colour_release(tmp: Path) -> tuple[Path, dict]:
     """One sequence of 30 frames with two grey instruments of equal area, A and B, labelled on every frame except: frame
     5, where A is unlabelled (named as a gap), and frame 20, where neither is (no robotic label: no_instrument). An
@@ -583,13 +641,21 @@ def test_registry_lists_the_annotation_gaps():
             assert set(d) <= set(a["expected_folders"][seq]) and "Other_labels" not in d       # robotic instances only
             assert all(fs == sorted(set(fs)) and all(0 <= f <= a["max_frame"] for f in fs) for fs in d.values())
     flagged = {(s, f) for m in (gaps, partial) for s, d in m.items() for fs in d.values() for f in fs}
-    assert all(fs == sorted(set(fs)) for fs in listed.values()) and sum(len(fs) for fs in listed.values()) == 49
+    assert all(fs == sorted(set(fs)) for fs in listed.values()) and sum(len(fs) for fs in listed.values()) == 54
     assert not flagged & {(s, f) for s, fs in listed.items() for f in fs}       # the colour list adds frames only
     # the second colour rule lists the whole sequence 4 run (009-015) that the first rule's +-6 baseline hid but for 015,
     # and keeps every frame of the first list
     first = {1: [139], 2: [85, 196], 3: [40, 43, 174], 4: [15], 5: [34, 100, 104, 105, 106, 138], 6: [33, 34, 101, 102],
              7: [42, 106, 107, 122, 168, 169, 182]}
     assert listed[4] == list(range(9, 16)) and all(set(fs) <= set(listed[s]) for s, fs in first.items())
+    # with its window shifted at the sequence edges (2026-12-01) it also lists sequence 7 frames 000-003 and 006, which
+    # the window cut at frame 0 had scored against the 26-frame stretch they open; 4/016 stays (E 0.82, registry notes)
+    merged = {1: [139], 2: [85, 178, 179, 180, 196], 3: [39, 40, 42, 43, 174], 4: list(range(9, 16)),
+              5: [34, 100, 104, 105, 106, 132, 133, 137, 138], 6: [25, 33, 34, 100, 101, 102],
+              7: [4, 8, 9, 11, 42, 106, 107, 122, 167, 168, 169, 171, 179, 180, 182], 8: [178]}
+    added = {(s, f) for s, fs in listed.items() for f in fs} - {(s, f) for s, fs in merged.items() for f in fs}
+    assert all(set(fs) <= set(listed[s]) for s, fs in merged.items()) and added == {(7, 0), (7, 1), (7, 2), (7, 3), (7, 6)}
+    assert 16 not in listed[4]
 
 
 @pytest.mark.parametrize("eid", list(ENTRIES))

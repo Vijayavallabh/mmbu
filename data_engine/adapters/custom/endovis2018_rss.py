@@ -49,9 +49,10 @@ components of a semantic map are not instances.
 Groups and holdout: the group is the recording session, keyed by the endoscope's stereo calibration in the sequence's
 camera_calibration.txt, as in the EndoVis 2017 entries (endovis2017_ris_*, endovis2017_kbd: one session per calibration).
 calibration_key() is the 2017 adapters' key (md5 of the 12 parameter values), so a sequence recorded under a 2017
-calibration gets the session name the 2017 entries use. The files of seq_9-12 (release 3) and seq_13, 15 and 16 (release
-4) have no Camera-0-Alpha line and are keyed on the 11 lines they have; seq_14's file, although in release 4, has all 12
-lines like the files of seq_1-7 (the eight 12-line files have CRLF line ends, the seven 11-line files LF).
+calibration gets the session name the 2017 entries use. The files of seq_9-12 (release 3: 11 lines) and seq_13, 15 and 16
+(release 4: 14 lines, the 11 calibration lines followed by a sensor record between two blank lines) have no Camera-0-Alpha
+line and are keyed on the 11 calibration lines they have; seq_14's file, although in release 4, has all 12 lines like the
+files of seq_1-7 (the eight 12-line files have CRLF line ends, the seven files without Camera-0-Alpha LF).
 adapter_args.sessions {'session_<first 8 hex of the key>': {calibration: <32 hex>, sequences: [...]}} puts every training
 sequence in exactly one session, and each sequence that is read is checked against the key of its own file (a changed or
 missing calibration stops the run). holdout_frac is 0 (registry split.notes: 15 sequences from 5 sessions, three of them

@@ -82,17 +82,20 @@ frame 213 (the object is there, unlabelled) and 1.13 / 0.87 on the partial label
 two identical 84,956-px labels); 31 of the 76 frames the two rules remove score >= 0.5, the others look like instruments
 that really left the view (skipping them costs little: consecutive frames are near duplicates).
 adapter_args.skip_frames (skip:listed_frame; a listed frame that is not on disk raises) is the list of
-data_engine/adapters/custom/endovis2017_colour.py (second rule, 2026-12-01; '--check' recomputes it from the release and
-compares): on the 1,701 frames the rules above leave, the unlabelled instrument-like mass minus the median of the 40
-frames around the frame, divided by the sequence's typical instrument mass, has median 0.0, p95 0.58 and p99 1.42, and
-the 49 frames at >= 0.9 are listed. The first list (24 frames, all kept in the second) compared each frame with its +-6
-kept neighbours, so a run of frames carrying the same unlabelled object raised its own baseline: sequence 4 frames
-009-014 stayed while frame 015 was listed. The 19 frames where the labels show an unlabelled instrument (sequence 8's
-retractor gaps, sequence 5 frame 213) score 0.96-2.14 under the second rule, so 0.9 lists every one of them. Listed
-frames may hold non-robotic objects or glare rather than an unlabelled robotic instrument (sequence 4 frames 009-015:
-the region is more saturated than any labelled instrument of the sequence; registry notes of endovis2017_ris_binary);
-the rule does not try to tell them apart, the same rule holds for every sequence, and skipping a near-duplicate frame
-costs little.
+data_engine/adapters/custom/endovis2017_colour.py (second rule, 2026-12-01, its window shifted at the sequence edges since
+the re-verification that day; '--check' recomputes it from the release and compares): on the 1,701 frames the rules
+above leave, the unlabelled instrument-like mass minus the median of the 40 frames nearest the frame, divided by the
+sequence's typical instrument mass, has median -0.01, p95 0.58 and p99 1.43, and the 54 frames at >= 0.9 are listed.
+The first list (24 frames, all kept in the second) compared each frame with its +-6 kept neighbours, so a run of frames
+carrying the same unlabelled object raised its own baseline: sequence 4 frames 009-014 stayed while frame 015 was
+listed. As merged, the second rule cut its 40-frame window at the sequence edges, where a run near an edge could still
+raise its own baseline; the shifted window adds sequence 7 frames 000-003 and 006 to the 49 frames listed before. The 19
+frames where the labels show an unlabelled instrument (sequence 8's retractor gaps, sequence 5 frame 213) score
+0.96-2.27 under the second rule, so 0.9 lists every one of them. Listed frames may hold non-robotic objects, glare or
+diffuse instrument-like colour rather than an unlabelled robotic instrument (sequence 4 frames 009-015: the region is
+more saturated than any labelled instrument of the sequence; sequence 7 frames 000-011: no unlabelled instrument-coloured
+component above 82 blocks; registry notes of endovis2017_ris_binary); the rule does not try to tell them apart, the same
+rule holds for every sequence, and skipping a near-duplicate frame costs little.
 
 Sequence 1 (the 'FIXED' question, checked 2026-11-30; the overlays and crops named here were viewed by earlier
 sessions, before the 2026-12-01 rule that tier-C images are checked numerically only): overlays of its binary, part and

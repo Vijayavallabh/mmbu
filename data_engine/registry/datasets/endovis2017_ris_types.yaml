@@ -61,14 +61,17 @@ adapter_args:
     recording sessions (calibration keys), holdout 0. REBUILT 2026-12-01 with the annotation-gap skips of
     endovis2017_ris_binary (a frame whose label set misses an instrument the neighbouring frames label is skipped, adapter
     docstring 'Annotation gaps'), and again the same day for the colour check's second rule (49 listed frames, 24 before;
-    see endovis2017_ris_binary): the same 1,652 frames; compact cache rebuilt and verified; adapters.check numeric output
-    read (tier C: no contact sheet or other image viewed); counts in verified_counts"
-  verified_counts: {records: {train: 1652}, groups: {session_6eb48740: 432, session_a111dda5: 184, session_cb9c4576: 205,
-    session_e9671019: 217, session_efa86076: 614}, per_label_records: {"Bipolar Forceps": 591, "Prograsp Forceps": 712,
+    see endovis2017_ris_binary): the same 1,652 frames. REBUILT a third time 2026-12-01 with that rule's window shifted at
+    the sequence edges (54 listed frames: sequence 7 frames 000-003 and 006 added, each labelling only the bipolar forceps;
+    see endovis2017_ris_binary): the same 1,647 frames as that entry; compact cache rebuilt with compact --workers 1 and
+    verified; adapters.check numeric output read (tier C: no contact sheet or other image viewed); counts in
+    verified_counts"
+  verified_counts: {records: {train: 1647}, groups: {session_6eb48740: 432, session_a111dda5: 179, session_cb9c4576: 205,
+    session_e9671019: 217, session_efa86076: 614}, per_label_records: {"Bipolar Forceps": 586, "Prograsp Forceps": 712,
     "Large Needle Driver": 636, "Vessel Sealer": 355, "Grasping Retractor": 213, "Monopolar Curved Scissors": 312, Other: 44},
-    box_label_boxes: {"Bipolar Forceps": 591, "Prograsp Forceps": 1014, "Large Needle Driver": 1143, "Vessel Sealer": 355,
-    "Grasping Retractor": 213, "Monopolar Curved Scissors": 312, Other: 44}, mask_records: 1652, box_records: 1652, boxes: 3672,
-    detection_records: 1642, per_sequence: {1: 214, 2: 218, 3: 214, 4: 217, 5: 201, 6: 205, 7: 184, 8: 199}}   # adapters.check / compact 2026-12-01 (skips as endovis2017_ris_binary, second colour rule); 'Other' on the 44 kept frames of every 10th (other_dropped_by_stride 403); adapter stats: conflict_px 52795, type_class_below_min_area 9, sliver_instances 11
+    box_label_boxes: {"Bipolar Forceps": 586, "Prograsp Forceps": 1014, "Large Needle Driver": 1143, "Vessel Sealer": 355,
+    "Grasping Retractor": 213, "Monopolar Curved Scissors": 312, Other: 44}, mask_records: 1647, box_records: 1647, boxes: 3667,
+    detection_records: 1637, per_sequence: {1: 214, 2: 218, 3: 214, 4: 217, 5: 201, 6: 205, 7: 179, 8: 199}}   # adapters.check / compact 2026-12-01 (skips as endovis2017_ris_binary, second colour rule, window shifted at the sequence edges); 'Other' on the 44 kept frames of every 10th (other_dropped_by_stride 403); adapter stats: conflict_px 52795, type_class_below_min_area 9, sliver_instances 11
   mode: types
   other_stride: 10                     # 'Other' is kept on every 10th frame only (registry note: weak answer, weight it low); elsewhere its pixels are 0 and it has no box
   max_sequence: 8                      # training = sequences 1-8, frames 000-224 (report); anything above is test material, rejected from its name before it is opened
@@ -97,14 +100,14 @@ adapter_args:
     6: {Monopolar_Curved_Scissors_labels: [104], Prograsp_Forceps: [202, 213], Right_Large_Needle_Driver_labels: [160]}
     7: {Left_Bipolar_Forceps: [126]}
     8: {Bipolar_Forceps_labels: [66, 185], Monopolar_Curved_Scissors_labels: [145]}
-  skip_frames:                         # colour check, second rule (2026-12-01): data_engine/adapters/custom/endovis2017_colour.py lists the frames the two rules leave whose unlabelled instrument-coloured mass exceeds the median of the 40 frames around them by >= 0.9 typical instruments of the sequence (--check recomputes this list from the release); skipped (a listed frame not on disk raises)
+  skip_frames:                         # colour check, second rule (2026-12-01; window shifted at the sequence edges since the re-verification that day): data_engine/adapters/custom/endovis2017_colour.py lists the frames the two rules leave whose unlabelled instrument-coloured mass exceeds the median of the 40 frames nearest them by >= 0.9 typical instruments of the sequence (--check recomputes this list from the release); skipped (a listed frame not on disk raises)
     1: [139]
     2: [85, 178, 179, 180, 196]
     3: [39, 40, 42, 43, 174]
     4: [9, 10, 11, 12, 13, 14, 15]
     5: [34, 100, 104, 105, 106, 132, 133, 137, 138]
     6: [25, 33, 34, 100, 101, 102]
-    7: [4, 8, 9, 11, 42, 106, 107, 122, 167, 168, 169, 171, 179, 180, 182]
+    7: [0, 1, 2, 3, 4, 6, 8, 9, 11, 42, 106, 107, 122, 167, 168, 169, 171, 179, 180, 182]
     8: [178]
   type_mapping: "_downloads/instrument_type_mapping.json"   # the Data page's type_mapping.json (a plain file of the manual drop, never extracted)
   type_values: {1: "Bipolar Forceps", 2: "Prograsp Forceps", 3: "Large Needle Driver", 4: "Vessel Sealer", 5: "Grasping Retractor",
@@ -142,4 +145,4 @@ adapter_args:
   group_from: "recording session (sessions above): RIS 1-2 + KBD 1-2, RIS 3 + RIS 5 + RIS 8, RIS 4 + KBD 5 + KBD 14-15, RIS 6, RIS 7 (one stereo calibration each; frames of the linked RIS and KBD sequences show the same anatomy and instruments, and no frame is shared between them)"
   layout_evidence: "Release on disk (2026-11-30): member lists of instrument_1_4_training.zip / instrument_5_8_training.zip / instrument_dataset_1.zip and the extracted tree; https://endovissub2017-roboticinstrumentsegmentation.grand-challenge.org/Data/ (crop, mapping files, test = the 75 frames after each training sequence + 2 sequences) and .../Submission/ ('Other' = background); https://arxiv.org/abs/1902.06426 (first 225 of 300 frames of 8 sequences = training; instance-level label images, left eye only)."
 size_gb: 6.291                        # the two training archives (same download as endovis2017_ris_binary)
-notes: "BUILT 2026-11-30 (mode types of data_engine/adapters/custom/endovis2017_ris.py, organizers' permission): the same 1,652 frames as endovis2017_ris_binary (annotation-gap frames skipped since 2026-12-01, with the colour check's second rule: see that entry; sequence 1 used: its left instrument is a Maryland bipolar forceps in frames 000-075 and a Prograsp forceps in 096-224, as labelled after the organizers' 2017-08-23 correction; see that entry), type ids from instrument_type_mapping.json, one box per instance, pixels where kept instances of different types overlap set to 0 (an 'Other' dropped by the stride is background and leaves the instrument pixels it overlaps intact). 'Weight it low' (below) is implemented as adapter_args.other_stride 10: 'Other' is a region and a box on every 10th frame only. Same images as endovis2017_ris_binary (download_group endovis2017_ris). These are da Vinci Xi instrument types plus the catch-all 'Other' (drop-in ultrasound probe and non-robotic instruments). The official type task scores only robotic instruments ('Objects/instrument types which are not present in this file should be considered background'; Fig. 4: the probe was 'not labelled as an instrument'), so 'Other' is a weak answer option. Weight it low, and do not offer 'other surgical instrument' as a distractor in questions about robotic instruments: it is vague enough to look correct for any of them. Two bipolar models are merged into one label by the organizers (Fig. 4), so keep the merge and never split it. Gynsurg/insegcat instrument entries use different procedures and instrument vocabularies, so these labels are not mapped onto theirs."
+notes: "BUILT 2026-11-30 (mode types of data_engine/adapters/custom/endovis2017_ris.py, organizers' permission): the same 1,647 frames as endovis2017_ris_binary (annotation-gap frames skipped since 2026-12-01, with the colour check's second rule, its window shifted at the sequence edges: see that entry; sequence 1 used: its left instrument is a Maryland bipolar forceps in frames 000-075 and a Prograsp forceps in 096-224, as labelled after the organizers' 2017-08-23 correction; see that entry), type ids from instrument_type_mapping.json, one box per instance, pixels where kept instances of different types overlap set to 0 (an 'Other' dropped by the stride is background and leaves the instrument pixels it overlaps intact). 'Weight it low' (below) is implemented as adapter_args.other_stride 10: 'Other' is a region and a box on every 10th frame only. Same images as endovis2017_ris_binary (download_group endovis2017_ris). These are da Vinci Xi instrument types plus the catch-all 'Other' (drop-in ultrasound probe and non-robotic instruments). The official type task scores only robotic instruments ('Objects/instrument types which are not present in this file should be considered background'; Fig. 4: the probe was 'not labelled as an instrument'), so 'Other' is a weak answer option. Weight it low, and do not offer 'other surgical instrument' as a distractor in questions about robotic instruments: it is vague enough to look correct for any of them. Two bipolar models are merged into one label by the organizers (Fig. 4), so keep the merge and never split it. Gynsurg/insegcat instrument entries use different procedures and instrument vocabularies, so these labels are not mapped onto theirs."

@@ -129,7 +129,7 @@ adapter_args:
   status: "WRITTEN 2026-11-30 (data_engine/adapters/custom/platif.py, tests/test_platif_adapter.py); layout verified on the
     extracted release (the five zips from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo
     record's; member review in fetch_config platif.extract); per split in verified_counts"
-  verified_counts: {records: {train: 370, holdout: 49}, groups: {train: 162, holdout: 24}, per_class: {tibia: {train: 370, holdout: 49}}}   # adapters.check / compact / compact --verify 2026-12-01 (rebuilt with the module's label corrections; records unchanged since 2026-11-30): 419 crops (2 radiographs skipped: mask of another shape), one tibia mask and box each; platif_schatzker uses 403 of these crops (it drops the 16 other-knee radiographs, whose masks stay valid here); same holdout patients
+  verified_counts: {records: {train: 370, holdout: 49}, groups: {train: 162, holdout: 24}, per_class: {tibia: {train: 370, holdout: 49}}}   # adapters.check / compact / compact --verify 2026-12-01 (rebuilt with the module's label corrections; records unchanged since 2026-11-30): 419 crops (2 radiographs skipped: mask of another shape), one tibia mask and box each; platif_schatzker uses 402 of these crops (it drops 17 radiographs that carry the fracture type, adapter_args.other_knee: the 16 films of the other knee and 090 im1, whose side cannot be established; their tibia masks stay valid here); same holdout patients
   mode: tibia
   crop_side: 0.35                     # knee_crop: the tibia mask's columns widened by 0.35 x its width on each side (the fibular head)
   crop_above: 1.0                     # from 1.0 x the mask width above its top row (the whole femoral condyles and the joint) ...
