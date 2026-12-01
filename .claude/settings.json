@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/mmbu_image_read_guard.sh\"; [ -x \"$f\" ] || f=/home/prachh/v/mmbu/.claude/hooks/mmbu_image_read_guard.sh; exec \"$f\"",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

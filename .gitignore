@@ -10,8 +10,10 @@ __pycache__/
 *.tar
 *.zip
 outputs/
-# agent worktrees and local Claude state
-.claude/
+# agent worktrees and local Claude state; the project settings and their hook scripts are tracked
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 
 # local secrets (never commit)
 .env
