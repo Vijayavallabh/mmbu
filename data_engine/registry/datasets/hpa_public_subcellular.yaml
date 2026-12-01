@@ -170,7 +170,12 @@ split:
     Nuclear speckles 5/30, Plasma membrane 8/28, Golgi apparatus 4/24, Nuclear membrane 2/8, Intermediate filaments 1/6,
     Centrosome 1/4, Nucleoli 1/2; none for Nuclear bodies, Peroxisomes, Nucleoli fibrillar center and Cell Junctions (5-17
     genes each), so MSV-ID has no items of those four classes. An antibody and cell line usually has two fields of view of the
-    same well, which look alike and always share the gene group."
+    same well, which look alike and always share the gene group. Own image-level check of the holdout (2026-12-01, resume
+    of workflow task build:hpa_em): every cached render was hashed as build_shards' Deduper hashes a training image and
+    every train record was matched against the holdout records under the standard rule (long-hash distance <= 0.275 or
+    >= 0.725, or pHash <= 3 and dHash <= 3; de-padded variants under CANDIDATE_DEPAD_RULE): 0 train-holdout pairs, 0
+    unreadable (positive control: JPEG q75 re-encodes at 90% size of 40 holdout renders each matched their own original
+    and no other image). No other trained entry holds HPA images (hpa_scc2021 is blocked)."
 tasks:
   - type: ungrounded_classification
     label_source: "images table column 'locations' (HPA's manual annotation of the image pair of one antibody in one cell line),
@@ -495,4 +500,15 @@ notes: "Fills confocal fluorescence of cultured cells, the weakest modality (reg
   listed training fields minus the drop list; contact sheet and a one-record-per-class montage reviewed. Every data build
   still dedups each green + blue render against every reference set before use. license.needs_human item (5) still says 'HPA
   stays out of training (training_hold) until the composite dedup has run' (licence block, not edited); this note replaces
-  that pointer."
+  that pointer.
+  Composite residue check 2026-12-01 (resume of workflow task build:hpa_em after a usage-limit stop): <raw>/_dedup_only
+  no longer exists and no .part file is left in the raw group; the three dedup_only_deleted events in download_log.jsonl
+  sum to 9,055 files and 2,680,320,991 bytes (= the fetch log), and dedup_only_confirmed_deleted shows 0 files left; the
+  per-file fetch log has exactly one 'ok' line per listed training field (no other URL, no holdout field). No file named
+  *_blue_red_green* exists under /home/prachh/work/mmbu (the dev quarantine excluded, never read), /tmp or the scratch
+  areas, and none of 451,144 files there (this cache, the raw group, the dedup state, scratch, tmp, the worktree) has the
+  size and sha256 of any of the 9,055 logged composites; every image of the compact cache is byte-identical to its green +
+  blue rgb_v1 render; composite_sigs.npz holds no pixel data, only perceptual hashes (64-bit pHash and dHash, the 1023-bit
+  long hash), field and gene ids, statuses and sha256 strings.
+  The 14 reference files the match used are unchanged (bytes, mtime) and are all of build_shards.required_reference_sets();
+  `hpa_composite_dedup check` ok; the composite list rebuilt from the tables and the cache equals the committed one."
