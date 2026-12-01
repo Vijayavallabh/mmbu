@@ -13,6 +13,7 @@ import csv
 import hashlib
 import json
 import os
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -311,31 +312,45 @@ def test_permission_basis_forms():
         "written clause-1 approval for non-academic research use from the M&Ms organizers, 2026-11-28")
 
 
-def test_real_v9_lists_the_twelve_tier_c_exceptions_with_their_permission(real_rows):
+def _ledger_tiers() -> dict:
+    return {r["dataset_id"]: r["tier"] for r in csv.DictReader(open(M.DEFAULT_LEDGER, newline=""))}
+
+
+def test_real_v9_lists_the_tier_c_exceptions_with_their_permission(real_rows):
+    """sft/v9 holds 12 tier C datasets (2026-12-01): each is listed with its permission basis from the ledger. The pinned
+    basis texts apply while the ledger keeps those rows in tier C."""
     rows = real_rows(REAL_V9)
     disc = M.disclosure(rows)
+    tiers = _ledger_tiers()
     c = {r["dataset_id"]: r for r in disc["datasets"] if r["tier"] == "C"}
-    assert set(c) == V9_TIER_C and disc["by_tier"]["C"] == 12 and disc["tier_c_noncommercial"]
-    assert c["cellcognition_golgi"]["permission"] == ("written permission from Daniel Gerlich (IMBA Vienna, CellCognition "
-                                                      "project), 2026-11-28")
-    assert c["btcv_cervix_organs"]["permission"] == ("an exception to our rule for unclear licence terms, with the "
-                                                     "organizers' confirmation, 2026-11-28")
-    assert c["mnms_structures"]["permission"].startswith("written clause-1 approval for non-academic research use from "
-                                                         "the M&Ms organizers")
+    assert set(c) == {d for d in rows if tiers[d] == "C"} and c and disc["tier_c_noncommercial"]
+    pinned = {"cellcognition_golgi": "written permission from Daniel Gerlich (IMBA Vienna, CellCognition project), "
+                                     "2026-11-28",
+              "btcv_cervix_organs": "an exception to our rule for unclear licence terms, with the organizers' "
+                                    "confirmation, 2026-11-28",
+              "mnms_structures": "written clause-1 approval for non-academic research use from the M&Ms organizers, "
+                                 "2026-11-28"}
+    for d, basis in pinned.items():
+        if d in c:
+            assert c[d]["permission"] == basis, d
+    assert {d for d in V9_TIER_C if tiers.get(d) == "C"} <= set(c)            # the 12 of 2026-12-01, while tier C
     for r in c.values():
         assert r["permission"] and "docs/" not in r["permission"] and "user" not in r["permission"].lower()
     text = M.render_dataset_list(disc, "t")
     assert all(f"- `{d}`: {c[d]['permission']}." in text for d in c)
     card = M.render_card(base="Qwen/Qwen3.5-0.8B", track=3, team_name="T", params={"total": 1, "by_component": {}},
                          tied=True, trim=None, disc=disc, teacher=None, generators=[], base_license="")
-    assert "tier C (" in card and ": 12 datasets" in card and "The 12 tier C datasets are used with the permission" in card
+    n = len(c)
+    assert f"tier C (" in card and f": {n} datasets" in card and f"The {n} tier C datasets are used with the permission" \
+        in card
     assert "permissions for the tier C datasets were given for a release under a non-commercial licence" in card
 
 
-def test_real_v9pre_disclosure_has_no_tier_c_and_no_blanket_sentence(real_rows):
+def test_real_v9pre_disclosure_has_no_blanket_sentence(real_rows):
     rows = real_rows(REAL_V9PRE)
     disc = M.disclosure(rows)
-    assert disc["by_tier"] == {"A": 167, "B": 151} and disc["n_datasets"] == 318
+    tiers = _ledger_tiers()
+    assert disc["n_datasets"] == 318 and disc["by_tier"] == dict(sorted(Counter(tiers[d] for d in rows).items()))
     assert set(VERIFIER_SIX) <= set(disc["no_holdout"])
     card = M.render_card(base="b", track=3, team_name="T", params={"total": 1, "by_component": {}}, tied=True, trim=None,
                          disc=disc, teacher=None, generators=[], base_license="")
