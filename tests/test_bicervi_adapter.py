@@ -130,8 +130,9 @@ def test_registry_entry_agrees_with_the_module():
     assert ENTRY["split"]["use"] == ["train"] and a["holdout_frac"] == 0
     assert set(a["expected_counts"]) == set(NATIVES) and sum(a["expected_counts"].values()) == 3000
     assert a["near_dup_tiers"] == [[0.2, None]]
-    hold = ENTRY["training_hold"]
-    assert hold["since"] == "2026-11-30" and "open_question" in hold and "2,118" in hold["open_question"]
+    # the training_hold of 2026-11-30 was lifted by the user's decision of 2026-12-01 (cleaned build used): the copy and
+    # conflict evidence that justified the hold stays recorded in adapter_args
+    assert "training_hold" not in ENTRY and "copies_evidence" in a
     refs = ENTRY["source"]["download"]
     assert len(refs) == 9 and sum(r["bytes"] for r in refs) == 3196017685 and all(len(r["md5"]) == 32 for r in refs)
     lic = ENTRY["license"]

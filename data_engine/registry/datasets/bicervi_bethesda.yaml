@@ -192,17 +192,8 @@ adapter_args:
     10, AGC / NILM 9, ...) and 188 copied within one class (514 files). Kept: 2,118 fields with one class (A 8, AGC 84, ASC-H
     117, ASC-US 362, HSIL 229, LSIL 200, NILM 1,110, SC 8). The paper (section 3) reports 'duplicate checks' and at most two
     fields per slide (section 4.1)"
-training_hold:                       # build_shards refuses an entry with a training_hold
-  since: "2026-11-30"
-  reason: "PARKED for a user decision (build:misc4, 2026-11-30): the release files many fields more than once and under
-    different Bethesda classes (adapter_args.copies_evidence: 1,023 of 3,000 files are byte copies; 160 distinct fields sit
-    in 2-5 class folders, 556 files), which the batch-5 approval did not know and which contradicts the paper's 'duplicate
-    checks'. The adapter already drops every conflicting cluster and keeps one file per same-class cluster (2,118 fields,
-    cached and verified)."
-  open_question: "BiCervi: train on the 2,118 distinct fields that carry one consistent Bethesda class (conflicting copies
-    dropped, same-class copies collapsed; ready in the cache, holdout_frac 0), or drop the dataset because the class folders
-    were evidently assembled without reconciling copies (the same field is NILM in one folder and AGC, ASC-US or HSIL in
-    another), so labels of the remaining fields may be unreliable too?"
+# training_hold lifted 2026-12-01 (user decision): the cleaned build is used. The adapter drops every cluster filed
+# under conflicting Bethesda classes and keeps one file per same-class copy cluster (2,118 fields; adapter_args.copies_evidence).
 size_gb: 3.196
 notes: "LEDGER ROW PENDING since 2026-12-01 (license.needs_human (0)): built on 2026-11-30 under an agent stamp that was never
   committed; the cache stays on disk unchanged (current and verified for this YAML and adapter on 2026-12-01) and build_shards
