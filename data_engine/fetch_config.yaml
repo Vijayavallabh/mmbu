@@ -2428,7 +2428,16 @@ busi:
 # matching a combined 'Training-validation' pool). A loose file in _downloads/ that matches a glob stops the group unread.
 endovis2018_rss:
   extract:
-    manual_reviewed: false
+    manual_reviewed: true
+    # members lists checked 2026-11-30 (all five organizer MEGA files, each MAC-checked on download): the four training
+    # releases miccai_challenge_2018_release_1.zip (top folder of the same name: seq_1-4 + labels.json),
+    # miccai_challenge_release_2.zip (seq_5-7 + labels.json), miccai_challenge_release_3.zip (seq_9-12 + labels.json) and
+    # miccai_challenge_release_4.zip (seq_13-16, no labels.json) hold 15 sequences (no seq_8), each with exactly
+    # left_frames/frame000-148.png, labels/frame000-148.png and camera_calibration.txt, and repairs.zip holds 7 label
+    # images (repairs/seq_1_frame042-044 and 073, repairs/seq_4_frame135, 137, 138). Every member passing the globs is one
+    # of those (2,235 left frames, 2,235 label images, 15 calibration files, 3 labels.json, 7 repairs); skipped: the 2,235
+    # right-eye frames, 1,815 __MACOSX entries and 5 .DS_Store files. No test, validation or 250-frame sequence member
+    # exists (the test release was not sent), so the frame globs need no narrowing.
     # EndoVis 2018 Robotic Scene Segmentation (registry endovis2018_rss; organizers' written permission, draft 5 of
     # docs/permission_emails_2026-11-28.md). Drop: the TRAINING archives from the sub-challenge Downloads page (grand-challenge
     # login, joined sub-challenge, signed EndoVis rules; or the organizers' own transfer), unopened, with their original names,
