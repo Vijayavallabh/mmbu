@@ -158,6 +158,17 @@ def test_registry_entry_carries_the_audit_and_no_hold():
         assert f"Sequence {s}" in a["audit"] or f"sequence {s}" in a["audit"]
     assert "200x" in ENTRY["question"]["context"]
     assert all("audit" in t["label_source"] for t in ENTRY["tasks"])
+    for item in ("(6) Static objects", "(132, 361)", "(283, 327)", "(7) Every kept frame viewed"):  # second round: the
+        assert item in a["audit"]                                 # static tail-less objects decided, every kept frame viewed
+
+
+def test_context_names_the_specimen_not_the_class():
+    from data_engine.registry import qa
+    ctx = ENTRY["question"]["context"].lower()
+    words = {w.lower() for lab in ENTRY["labels"] for w in [lab["native"], lab["target"], *lab["renderings"], *lab["synonyms"]]}
+    assert not [w for w in words if re.search(r"\b" + re.escape(w) + r"\b", ctx)] and not re.search(r"\bsperm", ctx)
+    assert "semen" in ctx and ENTRY["metadata"]["body_part"] == "semen"     # as visem_tracking: the specimen, not the class
+    assert not [w for w in qa.check_entry(ENTRY, "evisan_sperm.yaml") if "context" in w]
 
 
 def test_ledger_row_decision_state():

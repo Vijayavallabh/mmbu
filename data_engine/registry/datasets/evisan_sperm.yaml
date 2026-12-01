@@ -76,7 +76,7 @@ labels:
   - {native: "sperm", target: "sperm", renderings: ["sperm", "spermatozoon"], synonyms: ["sperm cell"], field: "XML object names 'black' (82,349 boxes in the release) and 'white' (5,113) both map to 'sperm' (adapter_args.name_map): the readme calls every boxed object a sperm ('the classification information of each sperm, and the location information of the objects sperm') and defines neither name; on the viewed frames 'black' boxes sit on dark-headed and 'white' boxes on light-headed sperm", provenance: "readme.txt in the release ('Each xml file contains the size information of the corresponding picture, the classification information of each sperm, and the location information of the objects sperm in the picture'); Zenodo 4303768 description ('multi-sperm detection and tracking'; 'partially annotated sperm images')"}
 question:
   options_name: "sperm object type"
-  context: "A frame from a 200x light-microscopy video of motile human sperm"   # both kept sequences are among the first 3,000 frames, taken at 200x (readme)
+  context: "A frame from a 200x light-microscopy video of a human semen sample"   # names the specimen, not the class (as visem_tracking: 'human semen'); both kept sequences are among the first 3,000 frames, taken at 200x (readme); 'Semen samples were used to obtain image datasets' (record description)
 metadata:
   medical_domain: [andrology]
   modality: light microscopy
@@ -94,11 +94,13 @@ adapter: custom                      # data_engine/adapters/custom/evisan.py (mo
 adapter_args:
   status: "BUILT 2026-12-01 (data_engine/adapters/custom/evisan.py, tests/test_evisan_adapter.py) after the completeness audit
     the user decided on 2026-12-01 (docs/manual_downloads_round4_2026-11-30.md section F: 'EVISAN: completeness audit of
-    sampled frames; detection only on frames found completely annotated'), which replaced the 2026-11-30 training_hold.
-    Layout verified on the extracted release (the zip from the user's Hugging Face mirror jvv7/mmbu-user @ ec892f9f, md5 =
-    the Zenodo record's; member review in fetch_config evisan.extract); per split in verified_counts"
+    sampled frames; detection only on frames found completely annotated'), which replaced the 2026-11-30 training_hold;
+    second audit round the same day (adapter_args.audit 6-7: every kept frame viewed, the static tail-less objects
+    decided; the frame set is unchanged). Layout verified on the extracted release (the zip from the user's Hugging Face
+    mirror jvv7/mmbu-user @ ec892f9f, md5 = the Zenodo record's; member review in fetch_config evisan.extract); per split
+    in verified_counts"
   verified_counts: {records: {train: 176}, groups: {train: 2}, per_class: {sperm: {train: 176}}, boxes: 1249,
-    frames: {"sequence 1": 81, "sequence 2": 95}}   # adapters.check / compact / compact --verify 2026-12-01: 1,249 boxes inside the
+    frames: {"sequence 1": 81, "sequence 2": 95}}   # adapters.check / compact / compact --verify 2026-12-01 (rebuilt after the second audit round, same records): 1,249 boxes inside the
     # crop (3-16 per frame, median 7; 21 frames hold more than 10, where detection items keep the 10 largest), 358 boxes
     # dropped in the border band; the kept frames' XML holds black 1,605 and white 2 boxes (both white ones outside the crop)
   layout: "images/<n>.jpg and xml_file/<n>.xml for n = 1..6000 (1200 x 936 frames, 6,000 Pascal VOC files with 2-45 boxes
@@ -138,7 +140,37 @@ adapter_args:
     311, 341, 351, 371, 451, 471, 511, 541, 571, 581, 741, 841, 941, 961, 1031, 1051, 1141, 1241, 1351, 1371, 1421, 1491,
     1531, 1541, 1571, 1591, 1621, 1681, 1731, 1791, 1801, 1831, 1971, 1981), viewed at full resolution with the crop line:
     no unboxed sperm inside the crop in any of the 40. Residual risk: a sperm never boxed for more than 20 frames inside
-    the crop would pass the numeric screen; none was seen in the 62 viewed frames of sequences 1-2"
+    the crop would pass the numeric screen; none was seen in the 62 viewed frames of sequences 1-2, nor in any kept frame
+    in (7). (6) Static objects (second round, 2026-12-01; temporal median of every 10th frame of a sequence, dark blobs
+    of depth >= 40 grey levels and >= 20 px inside the crop, and the number of kept frames with a box over each): the
+    annotators box the immotile sperm, which show a tail: 3 static sperm in sequence 1 (under a box in 81, 81 and 77 of
+    the 81 kept frames) and 3 in sequence 2 (95 of 95 each), each with its tail visible in single frames (the tails beat,
+    so two of them blur out of the median). The static objects without a tail are not boxed: 23 in sequence 1 and 36 in
+    sequence 2, each under a box in at most 6 and 2 kept frames (box centres mostly 9-30 px away: nearby sperm). They are
+    round particles, doublets, a particle clump, a group of three round cells and a few teal ovals smaller than the heads
+    (sequence 1 at about (86, 670), (985, 179) and (424, 331); sequence 2 at (393, 174) and (132, 361)), all without a
+    tail in single frames. The two
+    sequence-2 objects the verifier raised: (132, 361) is a teal oval with a halo and no tail in any frame (a detached
+    head or a head-like particle), its dark core 38 px (about 6 x 8 px; the cores of the six boxed static heads cover
+    33-90 px, five of them 67-90), static within 3 px, unboxed in all 95 kept frames and never boxed in the 1,000 frames
+    of the sequence (the boxes over it in frames 1010 and 1888 are motile sperm passing 10-18 px away, tracked 1009-1011
+    and 1887-1889); (283, 327) is a round dark particle, its core 17 px (about 5 px across), static within 2 px,
+    unboxed in all 95 kept frames and boxed once in the 1,000 (frame 1038: a 29 x 30 px box centred on it with no track,
+    against a median box of 37 x 39; the boxes over it in 1046, 1152, 1377 and 1653 are passing sperm). Decision: both
+    are debris or detached heads, not immotile sperm; they stay unboxed and no frame is dropped. This applies the
+    sequence-4 rule (unboxed tail-less objects that cannot be told from immotile heads leave completeness unestablished)
+    consistently: these two can be told from the immotile sperm of the same field, since every static sperm the
+    annotators box shows its tail in single frames, while these show none in any frame, have smaller cores and are boxed
+    in at most one of the 1,000 frames. Sequence 4 stays rejected on its own findings in (1) and (2) (599 interior track
+    starts against 38 and 12). Counted as sperm, tail-less head-shaped objects would fail every kept frame (the five
+    teal ovals above are static and unboxed in every kept frame of their sequence). (7) Every kept frame viewed (second
+    round, 2026-12-01): the 134 kept frames not viewed in (1) or (5), each with its boxes and the crop line (scaled to 0.75, zooms
+    where needed): none has an unboxed sperm whose head lies inside the crop. Besides the static objects of (6), the only
+    unboxed things inside the crop are debris, round cells and tails whose head lies outside the image or in the border
+    band (e.g. a static headless tail at the top edge near x 781 in sequence 2). All 176 kept frames have now been viewed.
+    A moving-object screen (each kept frame minus its sequence's temporal median; dark residual blobs of >= 25 grey levels
+    and >= 15 px that no box covers) flagged 148 blobs in 101 frames; 20 flags viewed in zooms (13 of the 20 strongest;
+    the other 7 of those are the same particles in nearby frames) are all drifting round particles"
   sequences: {1: [1, 1000], 2: [1001, 2000]}   # kept sequences (frame ranges); 3-6 fail the audit
   frame_step: 10                     # frames first, first + 10, ...: consecutive frames are near-duplicates (a sperm moves about 30-50 px per frame)
   exclude_frames: [21, 31, 41, 51, 91, 101, 111, 121, 131, 161, 171, 291, 331, 401, 411, 421, 781, 791, 831,
@@ -155,7 +187,10 @@ notes: "BUILT 2026-12-01 from the audited frames (adapter_args.audit). History: 
   fully annotated frames, since labels are partial') could not be met from the release (the names 'black' / 'white' are
   undefined; no frame is marked complete; frame 2001 has an unboxed sperm); on 2026-12-01 the user chose the completeness
   audit ('detection only on frames found completely annotated'), so the hold was lifted for the frames that pass it and
-  the rest of the release (sequences 3-6, the excluded frames, the border band) is not used. The zip (Zenodo 4303768,
+  the rest of the release (sequences 3-6, the excluded frames, the border band) is not used. A second audit round the
+  same day viewed every kept frame (none has an unboxed sperm inside the crop) and decided the static tail-less objects
+  of sequence 2 at about (132, 361) and (283, 327) as debris or detached heads, consistently with the sequence-4 rule
+  (adapter_args.audit 6-7); the 176 frames are unchanged. The zip (Zenodo 4303768,
   byte-identical: md5 = the record's) came through the user's Hugging Face mirror (download_log hf_mirror_placement); the
   member review kept 12,001 of 12,003 members (the two test videos skipped), extracted 2026-11-30. About 6,000 images ('With
   6,000 images, our collection is an unparalleled heterogeneous dataset'), partially annotated, 'manually annotated and
