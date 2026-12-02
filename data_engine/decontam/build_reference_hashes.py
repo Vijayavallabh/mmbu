@@ -49,6 +49,15 @@ DATA_EXT = {".tsv", ".parquet", ".zip", ".arrow", ".tar", ".tgz", ".gz"} | IMG_E
 MAGIC = (b"\x89PNG", b"\xff\xd8\xff", b"GIF8", b"BM", b"II*\x00", b"MM\x00*", b"RIFF")
 
 # set name -> (HF repo, allow_patterns). Splits are taken whole: every image in a reference set is hashed.
+# gmai_val / gmai_test rebuilt 2026-12-02 under the whole-image build's raised Pillow limit (HASH_MAX_PIXELS), with the
+# user's approval of 2026-12-02 00:20 (progress.md: compliance section 1's exception, fetch, hash, delete, hashes only),
+# because the 2026-11-26 builds had each left one image above Pillow's default limit unhashed. Fetched from
+# OpenGVLab/GMAI-MMBench @ a8c7450a (VAL: 1 file, TEST: 11 files) into the builder's scratch folder, which the builder
+# deleted: gmai_val 4,550 images / 66,593 rows (was 4,549 / 66,584), gmai_test 21,281 / 312,375 (was 21,280 / 312,357);
+# unreadable 0 and over_pillow_limit 1 in each; every earlier id kept with byte-identical rows, one image added per set
+# (9 and 18 rows). Staged in reference_hashes_staging/gmai_rebuild_2026-12-02/, compared with the live files and
+# installed 2026-12-02 (npz sha256 4fec4b7d... / c2132252...); the previous files are kept as <set>.npz.prev_2026-12-01
+# (sha256 76bdca48... / 9c7a752e...) until the v9.1 coverage round has run. Logs: logs/refhash_gmai_rebuild_2026-12-02/.
 REFERENCE_SETS = {
     "gmai_val": ("OpenGVLab/GMAI-MMBench", ["*VAL*", "*val*"]),
     "gmai_test": ("OpenGVLab/GMAI-MMBench", ["*TEST*", "*test*"]),
