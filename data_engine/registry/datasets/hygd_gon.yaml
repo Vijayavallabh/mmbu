@@ -1,0 +1,194 @@
+# HYGD, Hillel Yaffe Glaucoma Dataset (Abramovich, Pizem, Fhima, Berkowitz, Gofrit, Baskin, Meisel, Van Eijgen, Blumenthal,
+# Behar; PhysioNet, version 1.1.0, 2026-03-16; version 1.0.0 2025-06-03): 747 colour fundus photographs of 288 patients of the
+# Hillel Yaffe Medical Center glaucoma unit (Hadera, Israel, 2022-2024), labelled glaucomatous optic neuropathy present or
+# absent from a full ophthalmic examination with OCT, visual fields and follow-up. One label space.
+# Registered 2026-12-02 (glaucoma round, worktree glaucoma-r6) from primary sources only: the PhysioNet project page of
+# version 1.1.0 (access policy, licence, description, file listing), its LICENSE.txt, README.md and SHA256SUMS.txt (read
+# 2026-12-02 from physionet.org/files/...) and the central directory of the project zip (HTTP range requests on PhysioNet's
+# open S3 copy, 2026-12-02; no image and not Labels.csv was read).
+# Duplicate-file fix of 2026-12-02 (the verifier's finding, rechecked on the pinned SHA256SUMS.txt and the central directory):
+# 10 pairs of identical images, 6 of them across patient ids. The adapter merges the patients that share an identical image
+# into one holdout group and keeps one copy per pair when the two labels agree, none when they differ
+# (adapter_args.identical_groups, expected_holdout_groups; split.notes; needs_human 4).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# The user decided on 2026-12-02 to include this set and approved the compliance tier-A line for ODC-By (needs_human 0, 1).
+id: hygd_gon
+name: "HYGD (Hillel Yaffe Glaucoma Dataset) - colour fundus photographs labelled for glaucomatous optic neuropathy (GON+ / GON-) from a full ophthalmic examination"
+version: "PhysioNet hillel-yaffe-glaucoma-dataset version 1.1.0 (doi:10.13026/m92s-0z95, published 2026-03-16; 1.1.0 changed
+  only the metadata to cite the published GONet paper, release notes); project zip 124,214,721 bytes (S3 ETag
+  dfc2d543f0e3d58db08a4724db27673a-15, multipart, not an md5); SHA256SUMS.txt sha256
+  0ef87def25b2e62fda566eaf1cf1d0976b786446b53572262573c292681dad1a lists every file of the version"
+mmbu_source_risk: possible_source
+source:
+  url: https://physionet.org/content/hillel-yaffe-glaucoma-dataset/1.1.0/
+  paper: https://doi.org/10.1109/TBME.2025.3576688
+  download_group: hygd
+  download:
+    - method: http
+      ref: "https://physionet.org/content/hillel-yaffe-glaucoma-dataset/get-zip/1.1.0/"
+      filename: hillel-yaffe-glaucoma-dataset-1.1.0.zip
+      bytes: 124214721
+      size_gb: 0.124
+      note: "The project page's 'Download the ZIP file (118.5 MB)' link (open access: no login, no data use agreement). It
+        answers 302 with PhysioNet's open-data copy, https://physionet-open.s3.amazonaws.com/hillel-yaffe-glaucoma-dataset/
+        hillel-yaffe-glaucoma-dataset-1.1.0.zip (HEAD 2026-12-02: 124,214,721 bytes, Last-Modified 2026-04-22). No md5 is
+        published for the zip: the adapter checks every extracted file against SHA256SUMS.txt, whose own sha256 is pinned
+        (adapter_args.sha256sums_sha256). Central directory (read 2026-12-02 by range requests, 125,132 bytes fetched, no
+        member data): 751 files under one top folder (adapter_args.root): Images/<patient>_<k>.jpg 747 (patient ids 0..288,
+        288 patients), Labels.csv (18,835 bytes), README.md (2,277), LICENSE.txt (20,402), SHA256SUMS.txt (61,171; CRC-32
+        21754748 = the copy read from physionet.org/files/, sha256 above); no split, test or validation folder."
+license:
+  terms: "Open Data Commons Attribution License v1.0 (ODC-By 1.0), the licence PhysioNet states for the project's files; open
+    access ('Anyone can access the files, as long as they conform to the terms of the specified license'); attribution
+    required"
+  url: https://opendatacommons.org/licenses/by/1-0/
+  evidence: "https://physionet.org/content/hillel-yaffe-glaucoma-dataset/1.1.0/ (read 2026-12-02) - 'Open Access'; Access
+    Policy: 'Anyone can access the files, as long as they conform to the terms of the specified license.'; License (for
+    files): 'Open Data Commons Attribution License v1.0'; 'When using this resource, please cite' the PhysioNet record
+    (doi:10.13026/m92s-0z95), 'Additionally, please cite the original publication' (GONet, IEEE TBME 73(1):32-39, 2026) and
+    the standard PhysioNet citation; Ethics: 'approved by the Helsinki Committee at the Hillel Yaffe medical center
+    (Helsinki approval number HYMC-0029-24)', 'All identifiable patient information was removed'. LICENSE.txt of 1.1.0
+    (20,402 bytes, sha256 86c0ad300f6d380591298bc03652e30b81f65954bbf22435812bcfd46812ab06, = its SHA256SUMS.txt line) -
+    '# ODC Attribution License (ODC-By)', preamble: 'a license agreement intended to allow users to freely share, modify,
+    and use this Database subject only to the attribution requirements set out in Section 4.' The same preamble says the
+    licence 'only governs the rights over the Database, and not the contents of the Database individually'; PhysioNet gives
+    no other licence for the contents and presents ODC-By as the licence of the files (needs_human 1). README.md (sha256
+    c58cb0c5...) - the dataset structure and 'If you use this dataset in your research, please cite'. Not credentialed:
+    PhysioNet's credentialed projects carry the PhysioNet Credentialed Health Data License; this one is open."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Abramovich O, Pizem H, Fhima J, Berkowitz E, Gofrit B, Baskin M, Meisel M, Van Eijgen J, Blumenthal E, Behar
+    J. Hillel Yaffe Glaucoma Dataset (HYGD): A Gold-Standard Annotated Fundus Dataset for Glaucoma Detection (version 1.1.0).
+    PhysioNet (2026), doi:10.13026/m92s-0z95 (ODC-By 1.0); Abramovich O et al. GONet: A generalizable deep learning model
+    for glaucoma detection. IEEE Trans Biomed Eng 73(1):32-39 (2026), doi:10.1109/TBME.2025.3576688; Pollard T et al.
+    PhysioNet as a global platform for biomedical research. Nature Health (2026), doi:10.1038/s44360-026-00096-z (the standard
+    PhysioNet citation the project page asks for)"
+  generator: null                    # GON+ / GON- from a full ophthalmic examination by glaucoma specialists (project page, Labeling); the 'Quality Score' column is algorithm output (FundusQ-Net) and not used
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
+    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
+    User decision of 2026-12-02 (AskUserQuestion): include HYGD, with Chaksu, KEH and PAPILA, the four sets that passed the
+    licence check; the user stamps the row after these duplicate-file fixes are merged. (1) Licence: ODC-By 1.0, registered
+    as tier A (an attribution-only licence like CC BY: it permits sharing, modification and any use, including commercial,
+    subject to attribution). It is the first ODC-By entry of the ledger. The ODC-By preamble says it governs the database
+    rights, not the contents individually; PhysioNet offers the files under ODC-By alone and names no separate licence for
+    the images. On 2026-12-02 the user approved verbatim ('Approve as written') the docs/compliance.md section 5 tier-A line
+    'A: CC0 / CC-BY / MIT / Apache, and other attribution-only licences such as ODC-By 1.0 (user decision 2026-12-02,
+    hygd_gon: PhysioNet open access, not credentialed). Use.', which replaces 'A: CC0 / CC-BY / MIT / Apache. Use.'; the
+    coordinator writes it into docs/compliance.md when this registration merges. (2) Open access, not credentialed: the
+    docs/compliance.md section 5 exclusion of credentialed PhysioNet data does not apply. (3) Released 2025-06-03 (1.0.0),
+    after the GMAI-MMBench benchmark (2024-08), so it cannot be one of its sources; not named in the MMBU paper;
+    possible_source by the usual rule (public before the MMBU cutoff, 2026-06-04). (4) Identical images (the pinned
+    SHA256SUMS.txt; the central directory agrees; found by the verifier of 2026-12-02 and rechecked): 10 pairs, so 737 of
+    the 747 images are distinct. 4 pairs sit inside one patient (56_0 = 56_1, 86_0 = 86_1, 94_0 = 94_1, 148_0 = 148_1) and 6
+    across patient ids (65_5 = 110_0, 81_0 = 110_2, 81_1 = 110_1, 81_2 = 180_2, 187_0 = 197_0, 239_0 = 257_0; all three
+    images of patient 110 are copies). The adapter merges the patients that share an identical image into one holdout group
+    (65+81+110+180, 187+197 and 239+257: 283 groups for the 288 patients) and keeps one copy of a pair whose two labels agree
+    and neither copy when they differ (Labels.csv is first read after the stamp, so the kept counts are recorded then:
+    737 images if all 10 pairs agree, one fewer for each pair that disagrees). It hashes every image at build time and stops
+    unless it finds exactly these 10 pairs and 283 groups (adapter_args.identical_groups, expected_holdout_groups)."
+  permission: null
+split:
+  official:
+    train: "none: the release has no split (one Images/ folder and one Labels.csv; the project page offers the data for
+      evaluating existing models or for training new ones)"
+  use: [train]
+  group_key: patient_id
+  notes: "No official split: every image is official 'train' (no file of the release marks evaluation material). Group =
+    the patient (file name <patient>_<k>.jpg and the 'Patient' column, which the adapter checks against each other):
+    747 images of 288 patients, so every image of a patient lands on the same side of the group-hash holdout (holdout_frac
+    0.08, about 23 groups for MSV-ID). Patients who share a byte-identical image are one group, because the same photograph
+    is filed under both ids: SHA256SUMS.txt links patients 65, 81, 110 and 180 (65_5 = 110_0, 81_0 = 110_2, 81_1 = 110_1,
+    81_2 = 180_2), 187 and 197 (187_0 = 197_0) and 239 and 257 (239_0 = 257_0), so the holdout has 283 groups
+    ('hygd_patient_65+81+110+180', ...; adapter_args.expected_holdout_groups). One copy of each identical pair is used at
+    most (adapter_args.identical_groups). The project page names no eye laterality (Limitations), so two eyes of a patient
+    are simply two images of one group. Near-duplicate photographs of different patients are checked after the stamp
+    (notes, step 3)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "Labels.csv, column 'Label' (GON+ / GON-) of each image's row ('Image Name'); one label per image, the
+      patient's diagnosis from a full ophthalmic examination"
+labels:
+  - native: "GON+"
+    target: glaucomatous optic neuropathy
+    renderings: [glaucomatous optic neuropathy, glaucoma, GON+]
+    synonyms: [gon, glaucomatous, GON present]
+    field: "Labels.csv column 'Label' value 'GON+' (label_values)"
+    provenance: "README.md of PhysioNet hillel-yaffe-glaucoma-dataset 1.1.0 (Labels File: 'Label | Binary classification:
+      `GON+` (glaucomatous) or `GON-` (non-glaucomatous)'; 'Glaucomatous DFIs (GON+): 548'); project page, Labeling ('GON
+      labels were assigned based on a full ophthalmic examination'), https://physionet.org/content/hillel-yaffe-glaucoma-dataset/1.1.0/"
+  - native: "GON-"
+    target: no glaucomatous optic neuropathy
+    renderings: [no glaucomatous optic neuropathy, non-glaucomatous, GON-]
+    synonyms: [no glaucoma, GON absent]
+    field: "Labels.csv column 'Label' value 'GON-' (label_values)"
+    provenance: "README.md of PhysioNet hillel-yaffe-glaucoma-dataset 1.1.0 ('Non-Glaucomatous DFIs (GON-): 199'); project
+      page, Labeling ('Non-glaucomatous DFIs were taken from patients examined in the ophthalmology clinic for other causes
+      and without a diagnosis of GON'), https://physionet.org/content/hillel-yaffe-glaucoma-dataset/1.1.0/"
+question:
+  options_name: "diagnosis"
+  context: "A colour fundus photograph of the human retina, taken with a 45-degree retinal camera and cropped to a square
+    after the black borders were removed"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "https://physionet.org/content/hillel-yaffe-glaucoma-dataset/1.1.0/ (Study Cohort: 'DFIs were captured using a
+    TOPCON DRI OCT Triton retinal camera with a 45° FOV'; Data preparation: 'images were cropped to a square format by
+    removing black borders'; Image Statistics) + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/hygd.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/hygd.py, tests/test_hygd_adapter.py on a synthetic release); NOT run
+    on the release: the ledger row is pending and nothing is downloaded. Layout from the zip's central directory and
+    SHA256SUMS.txt; Labels.csv columns from README.md. Identical-file rule and patient merging added 2026-12-02
+    (data_engine/adapters/custom/identical_files.py)"
+  root: "hillel-yaffe-glaucoma-dataset-hygd-a-gold-standard-annotated-fundus-dataset-for-glaucoma-detection-1.1.0"   # the zip's top folder (central directory, 2026-12-02)
+  sha256sums_sha256: "0ef87def25b2e62fda566eaf1cf1d0976b786446b53572262573c292681dad1a"   # SHA256SUMS.txt of 1.1.0 (read 2026-12-02); every listed file is hashed against it
+  label_values: {"GON+": "GON+", "GON-": "GON-"}   # Labels.csv 'Label' values; any other value raises
+  expected_counts: {"GON+": 548, "GON-": 199}      # README.md, Dataset Statistics: all 747 images, copies included; any other count raises
+  expected_patients: 288                           # project page, Patient Demographics; = the 288 distinct ids in the file names (central directory)
+  # identical_groups: byte-identical images (keys under Images/): equal sha256 in the pinned SHA256SUMS.txt (read
+  # 2026-12-02; 737 distinct digests among 747 images) and equal size and CRC-32 in the central directory. The adapter
+  # hashes every image and stops unless it finds exactly these groups; it keeps the first copy (natural order) when the
+  # two Labels agree and drops both when they differ. The patients of a pair form one holdout group whatever the labels.
+  identical_groups:
+    - ["56_0.jpg", "56_1.jpg"]       # one patient; 127,633 bytes, sha256 d8266fc7e194...
+    - ["65_5.jpg", "110_0.jpg"]      # patients 65 and 110; 113,909 bytes, sha256 255f5edfcb93...
+    - ["81_0.jpg", "110_2.jpg"]      # patients 81 and 110; 111,193 bytes, sha256 27db6cc0651c...
+    - ["81_1.jpg", "110_1.jpg"]      # patients 81 and 110; 115,911 bytes, sha256 0d5692ed6740...
+    - ["81_2.jpg", "180_2.jpg"]      # patients 81 and 180; 170,059 bytes, sha256 319e35b9344a...
+    - ["86_0.jpg", "86_1.jpg"]       # one patient; 115,487 bytes, sha256 ecd59a719dd8...
+    - ["94_0.jpg", "94_1.jpg"]       # one patient; 123,399 bytes, sha256 783081bd7c28...
+    - ["148_0.jpg", "148_1.jpg"]     # one patient; 112,807 bytes, sha256 b9e7c71ed1e4...
+    - ["187_0.jpg", "197_0.jpg"]     # patients 187 and 197; 130,710 bytes, sha256 2cebc8a350e2...
+    - ["239_0.jpg", "257_0.jpg"]     # patients 239 and 257; 121,118 bytes, sha256 242865ea54c7...
+  expected_holdout_groups: 283       # 288 patients, with 65+81+110+180, 187+197 and 239+257 merged by the identical images above; any other number raises
+  expected_kept_counts: null         # {GON+: n, GON-: n} after the rule: recorded at the member review, when Labels.csv is first read (737 images if every pair's labels agree)
+  holdout_frac: 0.08
+  holdout_namespace: null
+size_gb: 0.124
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; nothing downloaded).
+  After the stamp, in order: (1) `uv run python -m data_engine.download hygd_gon` (http ref; the zip is extracted under
+  fetch_config hygd.extract and its sha256 logged); (2) member review against the central directory in
+  source.download.note; the adapter then hashes every file against SHA256SUMS.txt, finds the 10 identical pairs of
+  adapter_args.identical_groups, merges the patients they link (283 holdout groups) and keeps one copy of each pair whose
+  two Labels agree, neither when they differ; record the counts it reports as adapter_args.expected_kept_counts; (3)
+  near-duplicate check inside the release (long hash of every image, 8 rotation / flip variants: same-photograph pairs
+  across patients would merge their groups too) and a cross-entry check against the compact images of the
+  fundus entries and the other glaucoma entries of this round (numbers only); (4) `uv run python -m data_engine.adapters.check
+  hygd_gon --sheet` and a look at the sheet (tier A); (5) `uv run python -m data_engine.compact hygd_gon` and `compact --verify
+  hygd_gon`. Content: 747 photographs (TOPCON DRI OCT Triton, 45 degrees; the page gives 2576 x 1934 or 1960 x 1934 px and a 1:1 aspect
+  ratio after the border crop; the stored sizes are recorded at the build),
+  548 GON+ and 199 GON- (73% glaucomatous), 288 patients aged 36-95, 186 of them GON+; GON+ patients had a confirmed diagnosis
+  from a full examination (visual acuity, IOP, gonioscopy, dilated fundus examination, OCT of the RNFL and macula, 24-2 and
+  10-2 visual fields) by glaucoma specialists and follow-up (Labeling: 'at least a year'; inclusion criteria: at least 6
+  months with two follow-up examinations), with no other ocular comorbidity; GON- images
+  come from patients seen for other causes without a GON diagnosis (project page). Not registered: 'Quality Score' (1-10 from
+  FundusQ-Net, an algorithm). MMBU-source evidence: public since 2025-06-03 (before the MMBU cutoff, 2026-06-04), listed in the
+  SMDG authors' public glaucoma catalogue since 2026-01-01, not named in the MMBU paper; hence possible_source. Hash-dedup
+  against the reference sets before use (docs/compliance.md section 4)."

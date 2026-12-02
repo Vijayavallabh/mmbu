@@ -1,0 +1,195 @@
+# PAPILA (Kovalyk, Morales-Sánchez, Verdú-Monedero, Sellés-Navarro, Palazón-Cabanes, Sancho-Gómez; Sci Data 9, 2022,
+# doi:10.1038/s41597-022-01388-1 = PMC9184612): colour fundus photographs of both eyes of 244 patients of the Hospital General
+# Universitario Reina Sofía (Murcia, Spain, 2018-2020) with a per-eye diagnosis from the clinical data (healthy, glaucoma,
+# suspect), clinical measurements and optic disc / cup contours by two ophthalmologists. Label space: the per-eye diagnosis.
+# The contours (a later optic disc / cup entry of the same download group) are not registered here: candidates.md of the
+# glaucoma round records the encoding question (the cup lies inside the disc, and one label map cannot hold both whole).
+# Registered 2026-12-02 (glaucoma round, worktree glaucoma-r6) from primary sources only: the figshare record API of article
+# 14798004 and its versions (licence, files, md5), the DataCite record of doi:10.6084/m9.figshare.14798004.v2 (rights), the
+# data descriptor (PMC9184612 through Paperclip) and the central directory of PAPILA.zip plus its members README.md and
+# HelpCode/utils.py (HTTP range requests, 2026-12-02; no photograph, workbook or contour was read).
+# Duplicate-file check of 2026-12-02 (as for the other glaucoma entries): the central directory shows no identical
+# photographs; the adapter hashes every photograph at build time and stops on any identical pair (adapter_args.identical_groups
+# = []; needs_human 4).
+# LEDGER ROW PENDING: a person stamps it (tools/stamp_ledger_rows.py). Until then nothing is downloaded, placed or extracted.
+# The user decided on 2026-12-02 to include this set; its GPL-3.0+ text for docs/compliance.md still needs the user's verbatim
+# approval (needs_human 0, 1).
+id: papila_diagnosis
+name: "PAPILA - colour fundus photographs of both eyes of the same patient with the per-eye glaucoma diagnosis from clinical data: healthy, glaucoma or suspect"
+version: "figshare article 14798004, version 2 (doi:10.6084/m9.figshare.14798004.v2, published 2022-05-06, modified 2022-05-31;
+  version 1 of 2022-04-29 is the descriptor's citation, with an earlier PAPILA.zip of 590,846,547 bytes, md5
+  edc0e3ae867bf5f55053b27cbfcdd774): one file PAPILA.zip, 590,857,635 bytes, md5 7d73fc5157d44b221a62ed5a4baf3779 (supplied
+  and computed md5 agree); its README.md reads 'PAPILAv1.1'"
+mmbu_source_risk: possible_source
+source:
+  url: https://doi.org/10.6084/m9.figshare.14798004
+  paper: https://doi.org/10.1038/s41597-022-01388-1
+  download_group: papila
+  download:
+    - method: http
+      ref: https://ndownloader.figshare.com/files/35013982
+      filename: PAPILA.zip
+      bytes: 590857635
+      md5: 7d73fc5157d44b221a62ed5a4baf3779
+      size_gb: 0.591
+      note: "The record's only file in version 2 (figshare file 35013982; size and md5 from the record API, read 2026-12-02).
+        Open download, no login (redirect to figshare's own storage, which serves byte ranges). Central directory (read
+        2026-12-02 by range requests, 544,181 bytes fetched, no member data): 2,979 entries, 2,969 files (618,217,486 bytes
+        uncompressed) under the top folder 'PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f/': FundusImages/ 488
+        photographs, ClinicalData/patient_data_od.xlsx and patient_data_os.xlsx, ExpertsSegmentations/Contours/ (contour
+        text files) and ExpertsSegmentations/ImagesWithContours/ (photographs with the contours burned in),
+        HelpCode/kfold/Test 1|2/ (20 fold-index workbooks), HelpCode/Examples.ipynb, Examples.html and utils.py, README.md
+        and macOS .DS_Store files; no test or validation folder. fetch_config papila.extract never writes the burned-in
+        copies, the HelpCode programs or the macOS files."
+license:
+  terms: "GPL 3.0+ (GNU General Public License version 3 or later), the licence of the figshare record (both versions) and of
+    its DataCite rights; the record asks users to cite the data descriptor. GPL-3.0 lets anyone use, modify and
+    redistribute the material, commercially too; a modified version that is conveyed must carry GPL-3.0 (copyleft, as a
+    ShareAlike licence). Nothing is redistributed."
+  url: https://www.gnu.org/licenses/gpl-3.0.html
+  evidence: "https://api.figshare.com/v2/articles/14798004 (read 2026-12-02) - license {'value': 6, 'name': 'GPL 3.0+', 'url':
+    'https://www.gnu.org/licenses/gpl-3.0.html'}; description 'This work provides a public dataset with medical data and
+    fundus images of both eyes of the same patient. Segmentations of the cup and optic disc, as well as the labeling of the
+    patients based on the evaluation of clinical data are also provided.' and 'Please cite the article and not the figshare
+    repository.'; authors Kovalyk O, Morales-Sánchez J, Verdú-Monedero R, Sellés-Navarro I, Palazón-Cabanes A, Sancho-Gómez
+    JL. https://api.figshare.com/v2/articles/14798004/versions/1 - the same licence. DataCite
+    doi:10.6084/m9.figshare.14798004.v2 (read 2026-12-02) - rightsList [{'rights': 'GPL 3.0+', 'rightsUri':
+    'https://www.gnu.org/licenses/gpl-3.0.html'}]. Descriptor PMC9184612 (doi:10.1038/s41597-022-01388-1), Methods - 'This
+    study was carried out in accordance with the tenets of the Declaration of Helsinki and with the approval of the hospital's
+    Ethics Committee. After signing an informed consent...'; Data Records - 'The complete PAPILA dataset is available at the
+    public figshare repository'; the descriptor states no other licence. README.md in PAPILA.zip (254 bytes, range read
+    2026-12-02) - '# PAPILAv1.1' and the descriptor's title, no licence text. No upstream repository with another licence was
+    found (GitHub API, 2026-12-02: no PapilaDB/PAPILA)."
+  tier: A
+  redistribution_ok: true
+  derivatives_ok: true
+  commercial_ok: true
+  attribution: "Kovalyk O, Morales-Sánchez J, Verdú-Monedero R, Sellés-Navarro I, Palazón-Cabanes A, Sancho-Gómez JL.
+    PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment. Sci Data
+    9, 291 (2022), doi:10.1038/s41597-022-01388-1; data: figshare doi:10.6084/m9.figshare.14798004 (GPL 3.0+)"
+  generator: null                    # labels = the diagnosis from the clinical data, assigned by ophthalmologists (descriptor); no generated text
+  needs_human: "(0) LEDGER STAMP PENDING (2026-12-02, glaucoma round): a person stamps the row with
+    tools/stamp_ledger_rows.py. Until then nothing is downloaded, placed or extracted and build_shards refuses the entry.
+    User decision of 2026-12-02 (AskUserQuestion): include PAPILA, with Chaksu, HYGD and KEH, the four sets that passed the
+    licence check (the user chose PAPILA after the GPL / non-commercial caveat); the user stamps the row after these
+    duplicate-file fixes are merged. The docs/compliance.md section 5 text for GPL-3.0+ data still needs the user's verbatim
+    approval (the exact draft is scratch/agents/glaucoma/compliance_draft.md; agents do not edit compliance.md).
+    (1) Licence: GPL 3.0+, registered as tier A (it permits commercial use, modification and redistribution) with a copyleft
+    condition like CC BY-SA. docs/licence_compatibility_2026-11-27.md records the user's ShareAlike decision of 2026-11-27
+    for CC BY-SA and names GPLv3 among the BY-SA compatible licences: if trained weights counted as a work based on PAPILA,
+    GPL-3.0 would ask for GPL licensing, which the non-commercial terms of other training data do not allow, the same tension
+    the user accepted for the BY-SA entries. The stamp extends that decision to this GPL-3.0+ entry; the model card's
+    ShareAlike sentence must then name GPL 3.0+ next to CC BY-SA (package/model_card.py lists only CC BY-SA families
+    today: a follow-up for the packaging owner). Precedent: word_organs, whose README also says GPL-3.0 (registered
+    tier B for its research-only wording, which PAPILA does not have). (2) Split: the release's only partition is the
+    paper's 5-fold cross-validation indices (HelpCode/kfold); every fold is trained on, disclosed as 'official
+    cross-validation folds, all used for training (no held-out test split)' (the user's ruling 2 of 2026-12-01).
+    (3) Not a source of the GMAI-MMBench benchmark (its source table, arXiv 2408.03361, has no PAPILA) and not named in the
+    MMBU paper; possible_source by the usual rule. (4) Identical files (checked 2026-12-02 on the central directory of
+    PAPILA.zip, as for the other glaucoma entries): no two of the 488 photographs share size and CRC-32, and no two non-empty
+    files of the whole archive do; the 488 names are RET<nnn>OD.jpg and RET<nnn>OS.jpg for 244 patient numbers (002 to 293
+    with gaps), both eyes for every patient, which matches the descriptor's 244 patients and Table 4 (OD 170 + 40 + 34 = OS
+    163 + 47 + 34 = 244; the workbooks are first read after the stamp, and the adapter checks them against both). The
+    adapter hashes every photograph (sha256) at build time and stops on any identical pair (adapter_args.identical_groups
+    = [])."
+  permission: null
+split:
+  official:
+    folds: "HelpCode/kfold/Test 1/ and Test 2/: the paper's 5-fold cross-validation indices (tr_Test<k>_index_fold_<f>.xlsx
+      and te_Test<k>_index_fold_<f>.xlsx for f = 1..5; descriptor, Technical Validation: 'the initial dataset was split
+      into 5 folds, using one of them for testing and the remaining ones for training. Data from both eyes of a particular
+      patient ... were always included in the same fold'; the folder names match the descriptor's Test #1, three classes,
+      and Test #2, binary with the suspect class removed). The fold workbooks were not opened: no separate test set exists, and every photograph is
+      trained on"
+  use: [train]
+  group_key: patient_id
+  disclosure:                        # read by package.model_card.split_phrase (the inventory and the model card)
+    kind: cv_all
+    since: "2026-12-02"
+    ruling: "User ruling of 2026-12-01 on the official-split audit, ruling 2: a release whose only official partition is a
+      set of cross-validation folds with no held-out test split is trained on every fold, disclosed as 'official
+      cross-validation folds, all used for training (no held-out test split)'."
+  notes: "All 488 photographs are trained on (split.disclosure); the adapter does not read the fold workbooks. Group = the
+    patient (RET<nnn> in the file names and the '#<nnn>' ID of both workbooks), so both eyes of a patient land on the same
+    side of the group-hash holdout (holdout_frac 0.08, about 20 patients for MSV-ID)."
+tasks:
+  - type: ungrounded_classification
+    label_source: "ClinicalData/patient_data_od.xlsx (right eyes, OD) and patient_data_os.xlsx (left eyes, OS): the diagnosis
+      cell of each patient's row (0 healthy, 1 glaucoma, 2 suspicious; descriptor, Data Records), the fourth column (column
+      D, after ID, age and gender; the authors' HelpCode/utils.py reads it as df.iloc[:, 2] with the ID as index); one label
+      per photograph, the diagnosis of that eye ('The count has been made eye-wise since the diagnosis is made for each eye
+      separately', Table 4)"
+labels:
+  - native: "Healthy"
+    target: healthy
+    renderings: [healthy, normal, no glaucoma]
+    synonyms: [non-glaucomatous, normal eye]
+    field: "diagnosis code 0 (label_values)"
+    provenance: "PMC9184612 (doi:10.1038/s41597-022-01388-1) Data Records ('the diagnosis (0 stands for healthy, 1 for
+      glaucoma, and 2 for suspicious)'); Table 4 column 'Healthy' (OD 170, OS 163)"
+  - native: "Glaucoma"
+    target: glaucoma
+    renderings: [glaucoma, glaucomatous]
+    synonyms: [glaucomatous eye, chronic glaucoma]
+    field: "diagnosis code 1 (label_values)"
+    provenance: "PMC9184612 (doi:10.1038/s41597-022-01388-1) Data Records ('1 for glaucoma'); Methods ('In Group 1, patients
+      diagnosed with simple chronic glaucoma'); Table 4 column 'Glaucoma' (OD 40, OS 47)"
+  - native: "Suspect"
+    target: glaucoma suspect
+    renderings: [glaucoma suspect, suspected glaucoma, suspicious for glaucoma]
+    synonyms: [suspect, glaucoma-suspect]
+    field: "diagnosis code 2 (label_values)"
+    provenance: "PMC9184612 (doi:10.1038/s41597-022-01388-1) Data Records ('2 for suspicious'); Technical Validation ('the
+      three classes that are present in the dataset: healthy, glaucoma and suspect'); Table 4 column 'Suspect' (OD 34, OS 34)"
+question:
+  options_name: "diagnosis"
+  context: "A colour fundus photograph of the human retina centred on the optic disc, taken with a 30-degree non-mydriatic
+    retinal camera"
+metadata:
+  medical_domain: [ophthalmology]
+  modality: optical imaging
+  submodality: fundus photography
+  specimen: homo sapiens
+  body_part: eye
+  stain: null
+  per_class_overrides: {}
+  provenance: "PMC9184612 (doi:10.1038/s41597-022-01388-1) Data Records ('RFI of both the left and right eye, centered at the
+    papilla with an aperture of 30°, in JPEG format'; 'using a Topcon TRC-NW400 non-mydriatic retinal camera with a resolution
+    of 2576 × 1934 pixels') + data_engine/registry/taxonomy.yaml (arXiv 2606.06696)"
+adapter: custom                      # data_engine/adapters/custom/papila.py (module name = download_group)
+adapter_args:
+  status: "WRITTEN 2026-12-02 (data_engine/adapters/custom/papila.py, tests/test_papila_adapter.py on a synthetic release); NOT
+    run on the release: the ledger row is pending and nothing is downloaded. Layout from the central directory of PAPILA.zip;
+    the workbook reading from the authors' HelpCode/utils.py. Identical-file check added 2026-12-02
+    (data_engine/adapters/custom/identical_files.py): every photograph is hashed at build time"
+  root: "PapilaDB-PAPILA-17f8fa7746adb20275b5b6a0d99dc9dfe3007e9f"   # the zip's top folder (central directory, 2026-12-02)
+  diagnosis_col: 3                   # column D of both workbooks: ID, age, gender, diagnosis (descriptor, Data Records; HelpCode/utils.py df.iloc[:, 2] with the ID as index)
+  label_values: {"0": "Healthy", "1": "Glaucoma", "2": "Suspect"}   # diagnosis codes (descriptor, Data Records); any other value raises
+  expected_counts:                   # descriptor Table 4 (eye-wise); any other count raises
+    OD: {"Healthy": 170, "Glaucoma": 40, "Suspect": 34}
+    OS: {"Healthy": 163, "Glaucoma": 47, "Suspect": 34}
+  expected_patients: 244             # descriptor, Data Records ('records of 244 patients'); 488 photographs
+  # identical_groups: none. No two of the 488 photographs share size and CRC-32 in the central directory (read
+  # 2026-12-02). The adapter hashes every photograph (sha256) and stops on any identical group.
+  identical_groups: []
+  holdout_frac: 0.08
+  holdout_namespace: null
+size_gb: 0.591
+notes: "AWAITING THE LEDGER STAMP (registered 2026-12-02; the user decided on 2026-12-02 to include it; its GPL-3.0+
+  compliance text awaits the user's verbatim approval; nothing downloaded). After the stamp, in order: (1) `uv run python -m
+  data_engine.download papila_diagnosis` (http ref; bytes and md5 checked; the zip extracted under fetch_config papila.extract,
+  which never writes ExpertsSegmentations/ImagesWithContours/, the HelpCode programs or macOS files); (2) member review against
+  the central directory in source.download.note; the adapter hashes every photograph and stops on any identical pair (the
+  central directory shows none); (3) near-duplicate check inside the release and a cross-entry check against
+  the compact images of the fundus entries and the other glaucoma entries of this round (numbers only); (4) `uv run python -m
+  data_engine.adapters.check papila_diagnosis --sheet` and a look at the sheet (tier A); (5) `uv run python -m
+  data_engine.compact papila_diagnosis` and `compact --verify papila_diagnosis`. Content: 488 photographs (Topcon TRC-NW400,
+  30 degrees, centred on the papilla, 2576 x 1934 px) of both eyes of 244 patients aged 14-90 (Table 4); patients came from
+  the hospital's glaucoma area (simple chronic glaucoma) and from general ophthalmology with suspicious features, and the
+  per-eye label was assigned from the clinical data (IOP corrected for corneal thickness, refraction, visual fields when IOP
+  > 22 mmHg; sometimes a retrospective review of the records), not from the photograph alone (descriptor, Methods and Data
+  Records). Eye-wise counts: healthy 333, glaucoma 87, suspect 68. Not registered: the clinical measurements and the optic
+  disc / cup contours (a later entry; candidates.md of the glaucoma round). MMBU-source evidence: public since 2022-04-29
+  (before the MMBU cutoff, 2026-06-04), listed by IMed-361M (candidates.csv) and re-hosted inside the SMDG-19 Kaggle
+  aggregate, not in GMAI-MMBench's source table and not named in the MMBU paper; hence possible_source. Hash-dedup against
+  the reference sets before use (docs/compliance.md section 4)."
