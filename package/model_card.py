@@ -25,7 +25,9 @@ the training data (the `dataset_id` of every row of the training JSONL's .meta.j
 - for a tier C dataset (approved as an exception: written permission, or a ruling recorded in the ledger), the
   permission basis from the ledger's permission text (permission_basis).
 Only datasets whose ledger row is approved (tier A, B, or C with a stated permission) are listed; any other stops the
-build. The full list goes to TRAINING_DATA.md in the same folder, which README.md links relatively.
+build. The full list goes to TRAINING_DATA.md in the same folder, which README.md links relatively. The card's licence
+section names the ShareAlike and copyleft training datasets (CC BY-SA, CC BY-SA images under another licence, GPL) with
+the tension they raise (_sharealike_line; docs/compliance.md section 5).
 """
 from __future__ import annotations
 
@@ -47,7 +49,11 @@ DATA_LIST_NAME = "TRAINING_DATA.md"
 DEFAULT_INVENTORY = REPO / "docs" / "training_data_inventory.csv"
 DEFAULT_LEDGER = REPO / "docs" / "license_ledger.csv"
 DEFAULT_REGISTRY = REPO / "data_engine" / "registry" / "datasets"
-TIERS = {"A": "CC0, CC BY, MIT, Apache or similar permissive terms",
+# Tier A (docs/compliance.md section 5): CC0, CC BY, MIT, Apache and other attribution-only licences such as ODC-By 1.0
+# (the user's decision of 2026-12-02), and the ShareAlike and copyleft licences that the user's decisions of 2026-11-27
+# (CC BY-SA) and 2026-12-02 (GPL-3.0-or-later) keep in tier A. All of them permit commercial use, so the text does not
+# call them permissive; the card names the ShareAlike and copyleft datasets in its ShareAlike line (_sharealike_line).
+TIERS = {"A": "CC0, CC BY, ODC-By, MIT, Apache or similar terms that permit commercial use",
          "B": "CC BY-NC, CC BY-NC-SA, or research terms that permit model training",
          "C": "no licence stated, unclear terms, or terms that do not by themselves permit this use, such as no "
               "derivatives or use only with approval; used only with the permission listed for it"}
@@ -128,14 +134,21 @@ def load_registry(ids, directory: Path | None = None) -> dict[str, dict]:
 
 
 def licence_family(url: str, terms: str = "") -> str:
-    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, GPL-3.0, ...); dataset-specific terms
-    otherwise. The GNU GPL 3.0 is 'GPL-3.0-or-later' when the URL or the terms say 'or later' or '3.0+' (PAPILA: 'GPL
-    3.0+'); a GPL statement in the terms alone, under another licence URL, does not make a row GPL."""
+    """A short licence name from the ledger's licence URL (CC BY 4.0, CC0 1.0, ODC-By 1.0, GPL-3.0, ...);
+    dataset-specific terms otherwise. The GNU GPL 3.0 is 'GPL-3.0-or-later' when the URL or the terms say 'or later' or
+    '3.0+' (PAPILA: 'GPL 3.0+'); a GPL statement in the terms alone, under another licence URL, does not make a row GPL.
+    The Open Data Commons Attribution License is 'ODC-By <version>' (hygd_gon: ODC-By 1.0), attribution-only like CC BY:
+    no ShareAlike, copyleft or non-commercial condition (docs/compliance.md section 5, tier A, user decision
+    2026-12-02). The other Open Data Commons licences (ODbL, which is ShareAlike, and PDDL) are not read as ODC-By."""
     u = (url or "").lower()
     m = re.search(r"creativecommons\.org/(?:licenses|publicdomain)/([a-z-]+)/(\d\.\d)", u)
     if m:
         kind, ver = m.groups()
         return f"CC0 {ver}" if kind == "zero" else f"CC {kind.upper()} {ver}"
+    m = (re.search(r"opendatacommons\.org/licenses/by(?:/(\d)[.-](\d))?(?=[/?#]|$)", u)
+         or re.search(r"spdx\.org/licenses/odc-by-(\d)\.(\d)\b", u))
+    if m:
+        return f"ODC-By {m.group(1)}.{m.group(2)}" if m.group(1) else "ODC-By"
     if re.search(r"(?:gnu|opensource|spdx)\.org/licenses/gpl-3\.0", u):
         later = re.search(r"3\.0\s*\+|\bor[- ](?:any[- ])?later\b", f"{u} {terms or ''}", re.I)
         return "GPL-3.0-or-later" if later else "GPL-3.0"
@@ -350,14 +363,23 @@ def permission_basis(dataset_id: str, ledger_row: dict) -> str:
 # --- ShareAlike and copyleft (docs/compliance.md section 5: the user's decisions of 2026-11-27 and 2026-12-02) --------
 # The card's ShareAlike line names every training dataset whose ledger licence URL is CC BY-SA, the datasets below, and
 # every training dataset whose ledger licence URL is the GNU GPL 3.0 (licence family GPL-*: copyleft like ShareAlike,
-# e.g. papila_diagnosis, GPL 3.0+). The datasets below are registered under another licence, but their own texts state
-# that the images they train on are CC BY-SA material of another source (dataset id -> that source, as the card names
-# it). tests/test_model_card.py checks every approved ledger row that mentions CC BY-SA or the GPL against these rules.
-# Not listed: ctpelvic1k_pelvic_bones. Its dataset 3 re-annotates MSD Task10 scans (CC BY-SA 4.0), but the entry reads
-# only its CLINIC source (adapter_args.sources; the v9 shard records the 61 MSD Task10 masks as unused), so none of its
-# training images is CC BY-SA. It belongs here as soon as it reads those cases (the test checks the registry).
+# e.g. papila_diagnosis, GPL 3.0+). The datasets below are registered under another licence (the one their ledger row
+# applies), but the images they train on are CC BY-SA material of the source named, as their ledger texts state (dataset
+# id -> that source, as the card names it):
+# - flare22 (research-only terms applied): its CT images are Medical Segmentation Decathlon (MSD) Task07 scans, which
+#   MSD releases under CC BY-SA 4.0.
+# - msd_task03_liver (CC BY-NC-SA 4.0 applied, tier B): its LiTS scans are used under MSD's CC BY-SA 4.0 re-release, the
+#   operative licence for them by the user's decision of 2026-12-02. The LiTS owners state CC BY-NC-SA (their benchmark
+#   paper) and CC BY-NC-ND 4.0 (their CodaLab challenge page, not treated as binding for the MSD copy); the ledger row
+#   keeps its terms, and the CT-ORG rejection of 2026-10-19 is not revisited.
+# tests/test_model_card.py checks every approved ledger row that mentions CC BY-SA or the GPL against these rules.
+# Not listed: ctpelvic1k_pelvic_bones (CC BY-NC-SA 4.0). Its dataset 3 re-annotates MSD Task10 scans (CC BY-SA 4.0), but
+# the entry reads only its CLINIC source (adapter_args.sources; the v9 shard records the 61 MSD Task10 masks as unused),
+# so none of its training images is CC BY-SA. It belongs here as soon as it reads those cases (the test checks the
+# registry).
 SHAREALIKE_IN_PART = {
     "flare22": "the Medical Segmentation Decathlon",                   # MSD Task07 scans
+    "msd_task03_liver": "the Medical Segmentation Decathlon",          # MSD's CC BY-SA 4.0 re-release of the LiTS scans
 }
 
 
@@ -548,9 +570,11 @@ def _n(n: int, noun: str = "dataset") -> str:
 
 
 def _sharealike_line(disc: dict) -> str | None:
-    """The card's ShareAlike line (docs/compliance.md section 5): the training datasets licensed CC BY-SA, those that
-    contain CC BY-SA images of another source (SHAREALIKE_IN_PART) and those licensed GPL-3.0 (copyleft), with the
-    tension each licence raises. None when the training data holds none of them."""
+    """The card's ShareAlike line (docs/compliance.md section 5): the training datasets licensed CC BY-SA, those
+    registered under another licence whose images are CC BY-SA material (SHAREALIKE_IN_PART) and those licensed
+    GPL-3.0 or GPL-3.0-or-later (copyleft), with the tension each licence raises. The line is labelled 'ShareAlike'
+    without GPL data, 'Copyleft' with GPL data only, and 'ShareAlike and copyleft' with both. None when the training
+    data holds none of them."""
     def ids(ds) -> str:
         return ", ".join(f"`{d}`" for d in ds)
     groups = []

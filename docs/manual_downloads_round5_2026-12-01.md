@@ -10,7 +10,7 @@ re-read for this revision. zenodo.org still answers the server with HTTP 403. fi
 and the Synapse API answer normally.
 
 **Revised 2026-12-02** after a review of the first version (commit 5f07815):
-- PCST's data licence is CC BY-SA 4.0 (its README), not CC BY 4.0: still tier A, now a ShareAlike entry (R5).
+- PCST's data licence is CC BY-SA 4.0 (its README), not CC BY 4.0: still tier A, now a CC BY-SA entry (R5).
 - No step asks you to accept terms that nobody has read: the DigestPath and AIDA-E join forms are read first, and you
   decide after. PANDA's Kaggle rules are the ones you pasted on 2026-11-27 (D1).
 - BACH and AIDA-E fall under your GMAI-heavy drop basis and are not sent unless you override it.
@@ -36,13 +36,34 @@ and the Synapse API answer normally.
 
 **Revised a third time 2026-12-02**, after verification of the third version (commit 7f84054), on registry-v1
 (b1b233b):
-- CTPelvic1K is not a ShareAlike entry. Its dataset 3 re-annotates MSD Task10 scans, but it trains on its 61 CLINIC
-  cases only (the v9 shard records the 61 MSD Task10 masks as unused). Only FLARE22 trains on CC BY-SA MSD images under
-  another licence. R17, the model card and the licence-compatibility record now say so.
+- CTPelvic1K is not a CC BY-SA entry and trains on no CC BY-SA images (its own licence, CC BY-NC-SA 4.0, is ShareAlike
+  too). Its dataset 3 re-annotates MSD Task10 scans, but it trains on its 61 CLINIC cases only (the v9 shard records the
+  61 MSD Task10 masks as unused). In that version only FLARE22 trained on CC BY-SA MSD images under another licence
+  (MSD Task03 joined it in the fourth revision). R17, the model card and the licence-compatibility record now say so.
 - R17 is one exact text for compliance section 5: the ShareAlike list, a GPL-3.0-or-later bullet for PAPILA (you chose
   on 2026-12-02 to include it) and, shown in place and unchanged, the ODC-By tier-A line you approved on 2026-12-02. The
   model card now names GPL datasets next to the ShareAlike ones. R17 lists four reading questions (HtHB is the fourth),
   and R5 refers to R17's single text.
+
+**Revised a fourth time 2026-12-02**, after verification of the fourth version (commit f6dba78) and your decisions of
+14:20, on round5-sweep with integ-1202c (25a8728) merged:
+- Both section 5 texts you approved word for word are now in `docs/compliance.md`: the ODC-By tier-A line (07:10) and
+  PAPILA's GPL-3.0-or-later bullet (14:20). R17 keeps only what remains: the ShareAlike list and the ledger notes. Of
+  its four reading questions, your decision answers Task03's, DENTEX and HtHB need no action (now part of the draft's
+  basis), and WORD's GPL-3.0 statement stays as one optional question.
+- MSD Task03: the LiTS owners state CC BY-NC-SA in their benchmark paper and CC BY-NC-ND 4.0 on their CodaLab challenge
+  page; the third version left the CodaLab statement out. You kept Task03 with MSD's CC BY-SA 4.0 re-release as the
+  operative licence for its LiTS scans, the NoDerivatives statement not binding for the MSD copy, and the CT-ORG
+  rejection of 2026-10-19 not revisited. So Task03 is now in R17's ShareAlike list, and the model card names it next to
+  FLARE22 as a dataset that contains CC BY-SA images of the Medical Segmentation Decathlon. Its ledger row keeps its
+  terms (applied as CC BY-NC-SA 4.0, tier B).
+- Wording: the Shiraz correction note no longer says the row "creates no Adapted Material" (its MSV renders are adapted
+  images, and any render shared outside the team must carry CC BY-SA 4.0), and ULS23's unused Parts 2-6 are described as
+  re-packagings of other publishers' data, MSD Task06/07/10 among them, not as "MSD-derived".
+- Model card: HYGD's ODC-By 1.0 reads as its own licence family, attribution-only like CC BY, and the tier A text names
+  ODC-By and no longer calls tier A "permissive" (CC BY-SA and GPL datasets are tier A too). The licence tests also
+  scan for AGPL and LGPL (`cric_cervix_cells`: its AGPL-3.0 covers only the website code), and they run with pending
+  rows treated as stamped.
 
 **How to hand files over**
 - Keep the original file names and do not unzip.
@@ -105,8 +126,8 @@ and the Synapse API answer normally.
      summarized in item 3.
    - Put all three in the private mirror.
 4. **Rulings R1-R17 (section B2).** Reply "defaults" to accept every default, or name the ones you change. R17 (the
-   compliance section 5 text: the ShareAlike list and PAPILA's GPL-3.0-or-later bullet) needs your approval of exact
-   wording.
+   compliance section 5 ShareAlike list; the ODC-By line and PAPILA's bullet are already approved and applied) needs
+   your approval of exact wording.
 5. **Stamp the batch** once the registrations are merged. You get one ready-to-run `tools/stamp_ledger_rows.py` command.
 6. **Round-4 items still missing** (the drop folders `sun_colonoscopy`, `fractured_limbs_ct` and `octa500` were still
    empty at 04:04 UTC on 2026-12-02):
@@ -208,28 +229,36 @@ text before anything changes. Here a default only means "prepare it".
   `docs/ledger_decisions/<date>.json` and dry-runs it. You then run
   `uv run python tools/stamp_ledger_rows.py --batch docs/ledger_decisions/<date>.json --write`. Permission-based rows
   join later batches as replies arrive.
-- **R17. Compliance section 5: the ShareAlike list, PAPILA's GPL-3.0-or-later bullet, and ledger notes** (found
-  2026-12-02; it does not depend on this round's data).
-  - Section 5 names the BY-SA entries of 2026-11-27 only. It lacks three approved CC BY-SA 4.0 rows:
-    `verse_vertebrae` and `verse_fracture_grade` (approved 2026-11-27, trained in v9) and `cystoscopy_videos_lesions`
-    (approved 2026-11-30). None of the three carries the 2026-11-27 ShareAlike note in the ledger.
-  - `flare22` is registered under research-only terms, but the CT images it trains on are Medical Segmentation
-    Decathlon Task07 scans (CC BY-SA 4.0). It lacks the note too.
-  - `ctpelvic1k_pelvic_bones` is not a ShareAlike entry. Its dataset 3 re-annotates MSD Task10 scans, but it trains on
-    its 61 CLINIC cases only.
-  - PAPILA (GPL 3.0+): you chose on 2026-12-02 to include it. Its section 5 bullet still needs your approval word for
-    word.
+- **R17. Compliance section 5: the ShareAlike list and ledger notes** (found 2026-12-02; it does not depend on this
+  round's data).
+  - Approved and applied, so no longer part of R17: the ODC-By tier-A line (your approval of 07:10) and PAPILA's
+    GPL-3.0-or-later bullet (your approval of 14:20) are in `docs/compliance.md` word for word.
+  - Section 5's list of BY-SA entries still names the entries of 2026-11-27 only. It lacks three approved CC BY-SA 4.0
+    rows: `verse_vertebrae` and `verse_fracture_grade` (approved 2026-11-27, trained in v9) and
+    `cystoscopy_videos_lesions` (approved 2026-11-30). None of the three carries the 2026-11-27 ShareAlike note in the
+    ledger.
+  - Two training entries hold CC BY-SA images under another ledger licence, and neither carries the note:
+    - `flare22` is registered under research-only terms, but the CT images it trains on are Medical Segmentation
+      Decathlon Task07 scans (CC BY-SA 4.0).
+    - `msd_task03_liver`: your decision of 14:20 keeps it, with MSD's CC BY-SA 4.0 re-release as the operative licence
+      for its LiTS scans. The LiTS owners state CC BY-NC-SA in their benchmark paper and CC BY-NC-ND 4.0 on their
+      CodaLab challenge page; the NoDerivatives statement is not treated as binding for the MSD copy, and the CT-ORG
+      rejection of 2026-10-19 is not revisited. Its ledger row keeps its terms (applied as CC BY-NC-SA 4.0, tier B), and
+      your batch `docs/ledger_decisions/2026-12-02b.json` records the decision in its notes.
+  - `ctpelvic1k_pelvic_bones` is not a CC BY-SA entry and trains on no CC BY-SA images (its own licence, CC BY-NC-SA
+    4.0, is ShareAlike too): its dataset 3 re-annotates MSD Task10 scans, but it trains on its 61 CLINIC cases only.
   - Already done, as no approval was needed: the model card's ShareAlike line names each CC BY-SA dataset that a model
-    was trained on, FLARE22 too, and every dataset whose ledger licence is the GNU GPL 3.0 (`package/model_card.py`; for
-    v9, the 20 CC BY-SA datasets and FLARE22). `docs/licence_compatibility_2026-11-27.md` has the 2026-12-02 counts (22
-    CC BY-SA rows, 20 of them in v9) and records PAPILA.
+    was trained on, FLARE22 and MSD Task03 as datasets that contain CC BY-SA images of the Medical Segmentation
+    Decathlon, and every dataset whose ledger licence is the GNU GPL 3.0 (`package/model_card.py`; for v9, the 20 CC
+    BY-SA datasets, FLARE22 and MSD Task03). The card reads HYGD's ODC-By 1.0 as attribution-only, like CC BY.
+    `docs/licence_compatibility_2026-11-27.md` has the 2026-12-02 counts (22 CC BY-SA rows, 20 of them in v9) and
+    records Task03, FLARE22 and PAPILA.
   - For you, in `/home/prachh/work/mmbu/scratch/agents/round5-sweep/compliance_s5_final.md`:
-    - one exact text for section 5: the ShareAlike list; the PAPILA bullet, from the glaucoma round's draft with the
-      date 2026-12-02 filled in; and the ODC-By tier-A line you approved on 2026-12-02, shown in place and unchanged;
-    - the note texts for your ratification batch (`verse_vertebrae`, `verse_fracture_grade`,
-      `cystoscopy_videos_lesions`, `flare22`), and an optional correction note for `shiraz_petct_lung`, whose note
-      says "kept in training" although it is evaluation-only;
-    - four reading questions (MSD Task03, WORD's GPL-3.0, DENTEX, HtHB) that change nothing by default.
+    - one exact text that replaces the first sub-bullet of "ShareAlike mixing" in section 5 (nothing else changes);
+    - the note texts and commands for your ratification batch (`verse_vertebrae`, `verse_fracture_grade`,
+      `cystoscopy_videos_lesions`, `flare22`, `msd_task03_liver`), and an optional correction note for
+      `shiraz_petct_lung`, whose note says "kept in training" although it is evaluation-only;
+    - one optional question (WORD's GPL-3.0 statement) that changes nothing by default.
   - [recommended: approve the text and the notes]
 
 ## C. Permission and access e-mails

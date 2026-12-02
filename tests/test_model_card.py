@@ -142,6 +142,14 @@ def test_legal_code_is_the_pinned_cc_by_nc_sa_text():
     ("https://creativecommons.org/publicdomain/zero/1.0/", "CC0 1.0"),
     ("https://www.apache.org/licenses/LICENSE-2.0", "Apache-2.0"),
     ("https://example.org/terms", "dataset-specific terms"),
+    # the Open Data Commons Attribution License (hygd_gon), attribution-only like CC BY (compliance section 5, tier A)
+    ("https://opendatacommons.org/licenses/by/1-0/", "ODC-By 1.0"),
+    ("http://opendatacommons.org/licenses/by/1.0/", "ODC-By 1.0"),
+    ("https://spdx.org/licenses/ODC-By-1.0.html", "ODC-By 1.0"),
+    ("https://opendatacommons.org/licenses/by/summary/", "ODC-By"),
+    # the other Open Data Commons licences are not ODC-By: ODbL is ShareAlike, PDDL a public-domain dedication
+    ("https://opendatacommons.org/licenses/odbl/1-0/", "dataset-specific terms"),
+    ("https://opendatacommons.org/licenses/pddl/1-0/", "dataset-specific terms"),
 ])
 def test_licence_family(url, family):
     assert M.licence_family(url) == family
@@ -666,8 +674,8 @@ def test_real_v9pre_disclosure_has_no_blanket_sentence(real_rows):
     assert f"; {len(disc['no_holdout'])} datasets have no holdout." in card and len(disc["no_holdout"]) > 1
 
 
-# --- ShareAlike and copyleft: every CC BY-SA dataset, every dataset with CC BY-SA images of another source and every
-# GPL dataset is named --------------------------------------------------------------------------------------------
+# --- ShareAlike and copyleft: every CC BY-SA dataset, every dataset whose images are CC BY-SA material under another
+# licence and every GPL dataset is named; ODC-By is attribution-only ---------------------------------------------
 SA_TAIL = ("were used for training. If model weights were considered adapted material of those datasets, their "
            "ShareAlike terms would call for a CC BY-SA licence, which the non-commercial terms of other training "
            "datasets do not permit.")
@@ -721,10 +729,11 @@ def test_licence_family_gpl(url, terms, family):
 
 
 def test_card_names_gpl_datasets_next_to_the_sharealike_ones(tmp_path, monkeypatch):
-    """A dataset whose ledger licence URL is the GNU GPL 3.0 is copyleft like CC BY-SA (PAPILA, GPL 3.0+, which the user
-    chose on 2026-12-02 to include; the draft docs/compliance.md section 5 text names it next to the BY-SA entries in
-    the data disclosure): the card names it in the same line, whose tail then names both licences. Without a GPL
-    dataset the line reads as before."""
+    """A dataset whose ledger licence URL is the GNU GPL 3.0 is copyleft like CC BY-SA (PAPILA, GPL 3.0+: the user chose
+    on 2026-12-02 to include it, and the docs/compliance.md section 5 bullet the user approved word for word that day
+    says it is 'named next to them in the data disclosure'): the card names it in the same line, whose tail then names
+    both licences ('ShareAlike and copyleft'); with GPL data alone the line is 'Copyleft'. Without a GPL dataset the
+    line reads as before."""
     inv, led = _tables(tmp_path / "t", DATASETS + [GPL_ROW])
     reg = dict(REGISTRY, ds_gpl=_entry("ds_gpl"))
     monkeypatch.setattr(M, "SHAREALIKE_IN_PART", {"ds_custom": "the Example Decathlon"})
@@ -748,12 +757,43 @@ def test_card_names_gpl_datasets_next_to_the_sharealike_ones(tmp_path, monkeypat
     assert "copyleft" not in _card(without).lower() and "GPL" not in _card(without)
 
 
+ODC_ROW = ("ds_odc", "Open Data Commons Attribution License v1.0 (ODC-By 1.0)",
+           "https://opendatacommons.org/licenses/by/1-0/", "A")
+
+
+def test_card_reads_odc_by_as_attribution_only_like_cc_by(tmp_path):
+    """ODC-By 1.0 (hygd_gon; docs/compliance.md section 5 tier A: 'other attribution-only licences such as ODC-By 1.0',
+    user decision 2026-12-02) is a licence family of its own, like CC BY: tier A, counted in the licence summary and
+    linked in the dataset list with its attribution, and never named as ShareAlike or copyleft. The tier A text names
+    ODC-By, and does not call tier A permissive, since the CC BY-SA and GPL datasets are tier A too (named in the
+    ShareAlike line)."""
+    inv, led = _tables(tmp_path / "t", DATASETS + [ODC_ROW, GPL_ROW])
+    reg = dict(REGISTRY, ds_odc=_entry("ds_odc"), ds_gpl=_entry("ds_gpl"))
+    d = M.disclosure({"ds_odc": 2, "ds_by": 1, "ds_ncsa": 1}, inv, led, reg)
+    odc = next(r for r in d["datasets"] if r["dataset_id"] == "ds_odc")
+    assert odc["family"] == "ODC-By 1.0" and odc["tier"] == "A" and d["by_family"]["ODC-By 1.0"] == 1
+    assert d["sharealike_only"] == d["sharealike_in_part"] == d["copyleft"] == []
+    card, data_list = _card(d), M.render_dataset_list(d, "t")
+    assert not [x for x in card.splitlines() if x.startswith(("- ShareAlike", "- Copyleft"))]
+    assert "By licence: " in card and "ODC-By 1.0 1" in card
+    assert "| [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/) | A |" in data_list
+    assert "- `ds_odc`: Authors of ds_odc \\| 2024, full citation" in data_list        # its attribution text
+    assert M.TIERS["A"] == "CC0, CC BY, ODC-By, MIT, Apache or similar terms that permit commercial use"
+    assert f"tier A ({M.TIERS['A']}): 2 datasets" in card
+    # next to a GPL dataset it stays unnamed, and the GPL dataset alone makes the line 'Copyleft'
+    g = M.disclosure({"ds_odc": 1, "ds_gpl": 1}, inv, led, reg)
+    assert g["copyleft"] == ["ds_gpl"] and "`ds_odc`" not in next(
+        x for x in _card(g).splitlines() if x.startswith("- Copyleft: "))
+
+
 # The ledger fields that state a dataset's licence (needs_human and notes discuss decisions and are not scanned).
 SA_FIELDS = ("license_terms", "license_url", "license_evidence", "attribution_text")
 SA_TERMS = re.compile(r"BY-SA|Attribution-ShareAlike", re.I)  # never part of 'BY-NC-SA' or 'NonCommercial-ShareAlike'
 # Approved ledger rows that mention CC BY-SA in those fields while the ledger applies another licence, and why the card
 # does not name them (reviewed 2026-12-02; the user's BY-SA list of 2026-11-27 leaves them out too). Each reason starts
-# with the licence the ledger applies (its licence_family).
+# with the licence the ledger applies (its licence_family). msd_task03_liver left this table on 2026-12-02: by the
+# user's decision of that day its LiTS scans are used under MSD's CC BY-SA 4.0 re-release, so the card names it with the
+# datasets whose images are CC BY-SA material (SHAREALIKE_IN_PART; test_real_msd_task03_is_named_by_the_users_decision).
 SA_READ_OTHERWISE = {
     "ctpelvic1k_pelvic_bones": "CC BY-NC-SA 4.0 applied; the CC BY-SA statements concern the MSD Task10 images of its "
                                "dataset 3, which it does not train on (adapter_args.sources ['clinic']: its CLINIC "
@@ -770,52 +810,135 @@ SA_READ_OTHERWISE = {
                               "licences",
     "hushem_head_shape": "CC BY 4.0 applied, the licence of the origin's record; only a Kaggle re-upload, which is not "
                          "used, shows CC BY-SA 4.0",
-    "msd_task03_liver": "CC BY-NC-SA 4.0 applied, the licence of the LiTS data owners (MSD states CC BY-SA 4.0)",
 }
-GPL_TERMS = re.compile(r"\bGPL|GNU General Public", re.I)      # not LGPL
-# Approved ledger rows whose licence terms or URL mention the GPL while the ledger applies another licence (2026-12-02).
+# Every GNU licence family as a word: 'GPL', 'AGPL', 'LGPL', or 'GNU General Public' with or without 'Affero', 'Lesser'
+# or 'Library'. The card names GNU GPL 3.0 data only (licence family GPL-*), so an AGPL or LGPL data licence stops the
+# test below until the card reads it or the row is classified here.
+GPL_TERMS = re.compile(r"\b[AL]?GPL|GNU (?:Affero |Lesser |Library )?General Public", re.I)
+# Approved ledger rows whose licence terms or URL mention a GNU licence while the ledger applies another licence
+# (2026-12-02).
 GPL_READ_OTHERWISE = {
+    "cric_cervix_cells": "CC BY 4.0 applied; the AGPL-3.0 covers the CRIC website code, which is not used",
     "deepfluoro_hip_anatomy": "CC BY-NC 4.0 applied; the GPLv3 covers the repository's code, which is not used",
     "word_organs": "dataset-specific terms applied: the data owner's research-only statement (tier B), the stricter of "
                    "its two statements; its README also licenses the data under the GPL-3.0",
 }
+# The real-ledger scans run on the ledger as it stands and with every pending row treated as approved, so that they
+# hold before and after the user's next stamps (e.g. the glaucoma rows of docs/ledger_decisions/2026-12-02b.json).
+LEDGER_STATES = pytest.mark.parametrize("statuses", [("approved",), ("approved", "pending")],
+                                        ids=["ledger_as_is", "pending_rows_stamped"])
 
 
 def _real_ledger() -> dict:
     return {r["dataset_id"]: r for r in csv.DictReader(open(M.DEFAULT_LEDGER, newline="", encoding="utf-8"))}
 
 
-def test_real_ledger_every_cc_by_sa_statement_is_named_or_read_otherwise():
+@LEDGER_STATES
+def test_real_ledger_every_cc_by_sa_statement_is_named_or_read_otherwise(statuses):
     """Every approved row that mentions CC BY-SA ('BY-SA' or 'Attribution-ShareAlike' in any case, in its licence terms,
     licence URL, licence evidence or attribution text) is named by the card: by its licence URL (family CC BY-SA), as a
-    dataset with CC BY-SA images of another source (SHAREALIKE_IN_PART), or it is listed in SA_READ_OTHERWISE with the
-    licence the ledger applies. A new registration that mentions CC BY-SA under another licence URL stops here until
-    someone classifies it, and an entry of either table that no longer qualifies stops it too."""
+    dataset registered under another licence whose images are CC BY-SA material (SHAREALIKE_IN_PART), or it is listed in
+    SA_READ_OTHERWISE with the licence the ledger applies. A new registration that mentions CC BY-SA under another
+    licence URL stops here until someone classifies it, and an entry of either table that no longer qualifies stops it
+    too. Pending rows are checked as if stamped as well."""
     led = _real_ledger()
-    flagged = {d for d, r in led.items() if r["status"] == "approved" and any(SA_TERMS.search(r[k]) for k in SA_FIELDS)}
+    flagged = {d for d, r in led.items() if r["status"] in statuses and any(SA_TERMS.search(r[k]) for k in SA_FIELDS)}
     fam = {d: M.licence_family(led[d]["license_url"], led[d]["license_terms"]) for d in flagged}
     named = {d for d in flagged if fam[d].startswith("CC BY-SA") or d in M.SHAREALIKE_IN_PART}
     assert not sorted((d, fam[d]) for d in flagged - named if d not in SA_READ_OTHERWISE)
-    for d in M.SHAREALIKE_IN_PART:          # each is an approved row whose own texts state the CC BY-SA images
+    for d in M.SHAREALIKE_IN_PART:          # each is an approved row whose own ledger texts state the CC BY-SA images
         r = led[d]
         text = " ".join((r["license_terms"], r["license_evidence"], r["attribution_text"]))
-        assert d in flagged and not fam[d].startswith("CC BY-SA") and d not in SA_READ_OTHERWISE, d
+        assert r["status"] == "approved" and d in flagged, d
+        assert not fam[d].startswith("CC BY-SA") and d not in SA_READ_OTHERWISE, d
         assert re.search(r"CC[- ]BY-SA 4\.0", text) and "Decathlon" in M.SHAREALIKE_IN_PART[d], d
     for d, why in SA_READ_OTHERWISE.items():
-        assert d in flagged and not fam[d].startswith("CC BY-SA") and why.startswith(f"{fam[d]} applied"), d
+        assert led[d]["status"] == "approved" and d in flagged, d
+        assert not fam[d].startswith("CC BY-SA") and why.startswith(f"{fam[d]} applied"), d
 
 
-def test_real_ledger_every_gpl_statement_is_named_or_read_otherwise():
-    """Every approved row whose licence terms or licence URL mention the GNU GPL is named by the card as copyleft (its
-    ledger licence URL is the GNU GPL 3.0: licence family GPL-*), or it is listed in GPL_READ_OTHERWISE with the licence
-    the ledger applies. papila_diagnosis (GPL 3.0+, licence URL gnu.org) is named once the user stamps it."""
+@LEDGER_STATES
+def test_real_ledger_every_gpl_statement_is_named_or_read_otherwise(statuses):
+    """Every approved row whose licence terms or licence URL mention a GNU licence (GPL_TERMS: AGPL and LGPL too) is
+    named by the card as copyleft (its ledger licence URL is the GNU GPL 3.0: licence family GPL-*), or it is listed in
+    GPL_READ_OTHERWISE with the licence the ledger applies. papila_diagnosis (GPL 3.0+, licence URL gnu.org, pending the
+    user's stamp) reads as GPL-3.0-or-later and is named once stamped and trained on."""
     led = _real_ledger()
     flagged = {d for d, r in led.items()
-               if r["status"] == "approved" and GPL_TERMS.search(f"{r['license_terms']} {r['license_url']}")}
+               if r["status"] in statuses and GPL_TERMS.search(f"{r['license_terms']} {r['license_url']}")}
     fam = {d: M.licence_family(led[d]["license_url"], led[d]["license_terms"]) for d in flagged}
     assert not sorted(d for d in flagged if not (fam[d].startswith("GPL") or d in GPL_READ_OTHERWISE))
     for d, why in GPL_READ_OTHERWISE.items():
-        assert d in flagged and not fam[d].startswith("GPL") and why.startswith(f"{fam[d]} applied"), d
+        assert led[d]["status"] == "approved" and d in flagged, d
+        assert not fam[d].startswith("GPL") and why.startswith(f"{fam[d]} applied"), d
+    if "papila_diagnosis" in flagged:
+        assert fam["papila_diagnosis"] == "GPL-3.0-or-later"
+
+
+def test_real_msd_task03_is_named_by_the_users_decision():
+    """msd_task03_liver (the LiTS scans as MSD Task03): the user's decision of 2026-12-02 keeps it and treats MSD's CC
+    BY-SA 4.0 re-release as the operative licence for its LiTS scans. The LiTS owners state CC BY-NC-SA (their benchmark
+    paper) and CC BY-NC-ND 4.0 (their CodaLab challenge page, not treated as binding for the MSD copy); the CT-ORG
+    rejection of 2026-10-19 is not revisited, and the ledger row keeps its terms (conflicting statements, applied as CC
+    BY-NC-SA 4.0, tier B). So the card names it with the datasets whose images are CC BY-SA material
+    (SHAREALIKE_IN_PART), while its licence column keeps the applied CC BY-NC-SA 4.0. The decision is recorded in the
+    user's batch docs/ledger_decisions/2026-12-02b.json, which writes it into the row's notes when the user runs it."""
+    led = _real_ledger()
+    r = led["msd_task03_liver"]
+    assert r["status"] == "approved" and r["tier"] == "B"
+    assert M.licence_family(r["license_url"], r["license_terms"]) == "CC BY-NC-SA 4.0"
+    assert "MSD states CC BY-SA 4.0" in r["license_terms"] and "'The data is licensed as CC BY-NC-SA.'" in \
+        r["license_terms"]
+    assert M.SHAREALIKE_IN_PART["msd_task03_liver"] == "the Medical Segmentation Decathlon"
+    assert "msd_task03_liver" not in SA_READ_OTHERWISE and led["ctorg"]["status"] == "rejected"
+    batch = json.loads((M.REPO / "docs" / "ledger_decisions" / "2026-12-02b.json").read_text())
+    assert batch["ratify"]["ids"] == ["msd_task03_liver"]
+    for part in ("MSD's CC BY-SA 4.0 re-release treated as the operative licence for these LiTS scans",
+                 "'CC BY-NC-ND 4.0'", "is not treated as binding for the MSD copy",
+                 "the CT-ORG rejection of 2026-10-19 is not revisited",
+                 "terms unchanged (conflicting statements, applied as CC BY-NC-SA 4.0)"):
+        assert part in batch["ratify"]["note"], part
+
+
+GLAUCOMA = {"chaksu_glaucoma": "CC BY 4.0", "hygd_gon": "ODC-By 1.0", "keh_glaucoma": "CC0 1.0",
+            "papila_diagnosis": "GPL-3.0-or-later"}
+
+
+def test_real_glaucoma_rows_as_the_card_will_state_them(tmp_path):
+    """The four glaucoma rows of the user's batch 2026-12-02b, read from the real ledger and registry with their status
+    set to approved in a copy (as a model trained on them will show them), so that this holds while they are pending and
+    after the user stamps them: PAPILA (GPL 3.0+) is named as GPL-3.0-or-later in the card's copyleft line, next to the
+    CC BY-SA datasets when there are any (the section 5 bullet the user approved on 2026-12-02); HYGD (ODC-By 1.0) is
+    tier A and attribution-only like CC BY; Chaksu (CC BY 4.0) and KEH (CC0 1.0) are not named in that line."""
+    led = _real_ledger()
+    ids = sorted(GLAUCOMA) + ["msd_task02_heart"]
+    off = [i for i in GLAUCOMA if (led.get(i) or {}).get("status") not in ("pending", "approved")]
+    if off:
+        pytest.skip(f"glaucoma rows not pending or approved on this branch: {off}")
+    t = tmp_path / "t"
+    t.mkdir()
+    ledger, inv = t / "ledger.csv", t / "inventory.csv"
+    with open(ledger, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, list(led[ids[0]]))
+        w.writeheader()
+        w.writerows(dict(led[i], status="approved") for i in ids)
+    with open(inv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, ["dataset_id", "name", "source_url", "attribution"])
+        w.writeheader()
+        w.writerows({"dataset_id": i, "name": led[i]["name"], "source_url": led[i]["source_url"], "attribution": ""}
+                    for i in ids)
+    reg = M.load_registry(ids)
+    d = M.disclosure(Counter({i: 1 for i in GLAUCOMA}), inv, ledger, reg)
+    assert {r["dataset_id"]: r["family"] for r in d["datasets"]} == GLAUCOMA
+    assert {r["tier"] for r in d["datasets"]} == {"A"} and d["by_tier"] == {"A": 4}
+    assert d["copyleft"] == ["papila_diagnosis"] and d["sharealike_only"] == d["sharealike_in_part"] == []
+    assert ("- Copyleft: datasets licensed GPL-3.0-or-later (`papila_diagnosis`) were used for training. If model "
+            "weights were considered a work based on those datasets, their copyleft terms would call for a GPL "
+            "licence, which the non-commercial terms of other training datasets do not permit.") in _card(d)
+    assert "| [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/) | A |" in M.render_dataset_list(d, "t")
+    both = M.disclosure(Counter({i: 1 for i in ids}), inv, ledger, reg)
+    assert ("- ShareAlike and copyleft: datasets licensed CC BY-SA (`msd_task02_heart`) and datasets licensed "
+            f"GPL-3.0-or-later (`papila_diagnosis`) {SA_GPL_TAIL}") in _card(both)
 
 
 def test_ctpelvic1k_is_named_only_if_it_reads_its_msd_task10_cases():
@@ -848,31 +971,45 @@ def test_real_v9_ctpelvic1k_shard_holds_its_clinic_cases_only():
 
 
 def test_real_v9_sharealike_line_names_every_cc_by_sa_dataset(real_rows):
-    """sft/v9 (2026-11-30): 20 CC BY-SA datasets (VerSe included) and FLARE22, whose CT images are Medical
-    Segmentation Decathlon Task07 scans (CC BY-SA 4.0). CTPelvic1K is in v9 too, but on its CLINIC cases only, so the
-    line does not name it. v9 holds no GPL dataset."""
+    """sft/v9 (2026-11-30): 20 CC BY-SA datasets (VerSe included), FLARE22, whose CT images are Medical Segmentation
+    Decathlon Task07 scans (CC BY-SA 4.0), and MSD Task03, whose LiTS scans are used under MSD's CC BY-SA 4.0
+    re-release (the user's decision of 2026-12-02). CTPelvic1K is in v9 too, but on its CLINIC cases only, so the line
+    does not name it. v9 holds no GPL dataset."""
     rows = real_rows(REAL_V9)
     disc = M.disclosure(rows, shards=_real_shards())
     led = _real_ledger()
     by_sa = sorted(d for d in rows if M.licence_family(led[d]["license_url"]).startswith("CC BY-SA"))
     assert disc["sharealike_only"] == by_sa and len(by_sa) == 20
     assert {"verse_vertebrae", "verse_fracture_grade", "isles2022", "opencell", "red_lesion_endoscopy"} <= set(by_sa)
-    assert disc["sharealike_in_part"] == ["flare22"] and disc["copyleft"] == []
+    assert disc["sharealike_in_part"] == ["flare22", "msd_task03_liver"] and disc["copyleft"] == []
     line = next(x for x in _card(disc).splitlines() if x.startswith("- ShareAlike:"))
     names = ", ".join(f"`{d}`" for d in by_sa)
     assert line == (f"- ShareAlike: datasets licensed CC BY-SA ({names}) and datasets that contain CC BY-SA images "
-                    f"of the Medical Segmentation Decathlon (`flare22`) {SA_TAIL}")
+                    f"of the Medical Segmentation Decathlon (`flare22`, `msd_task03_liver`) {SA_TAIL}")
     assert "ctpelvic1k_pelvic_bones" in rows and "ctpelvic1k" not in line
 
 
-def test_real_v9pre_sharealike_line_adds_only_flare22(real_rows):
+REAL_RC1B_READMES = [Path("/home/prachh/work/mmbu/release/rc1b_t3_08b/README.md"),
+                     Path("/home/prachh/work/mmbu/release/rc1b_t2_9b/README.md")]
+
+
+def test_real_v9pre_sharealike_line_adds_flare22_and_msd_task03(real_rows):
     """sft/v9pre, the training data of the release candidates rc1b_t3_08b and rc1b_t2_9b, which were packaged before
-    the line named datasets with CC BY-SA images of another source: their README lines name the 18 CC BY-SA datasets of
-    v9pre, so they omit only FLARE22. v9pre holds no CTPelvic1K row."""
+    the line named the datasets whose images are CC BY-SA material under another licence: their README lines name the
+    18 CC BY-SA datasets of v9pre and omit FLARE22 and MSD Task03 (msd_task03_liver), the two that the line names now.
+    v9pre holds no CTPelvic1K, VerSe or GPL row."""
     rows = real_rows(REAL_V9PRE)
     disc = M.disclosure(rows, shards=_real_shards())
-    assert len(disc["sharealike_only"]) == 18 and disc["sharealike_in_part"] == ["flare22"] and disc["copyleft"] == []
+    assert len(disc["sharealike_only"]) == 18 and disc["copyleft"] == []
+    assert disc["sharealike_in_part"] == ["flare22", "msd_task03_liver"]
     assert "ctpelvic1k_pelvic_bones" not in rows and not {"verse_vertebrae", "verse_fracture_grade"} & set(rows)
+    for readme in REAL_RC1B_READMES:
+        if readme.is_file():
+            line = next(x for x in readme.read_text().splitlines() if x.startswith("- ShareAlike: "))
+            named = re.findall(r"`([a-z0-9_]+)`", line)
+            assert named == disc["sharealike_only"], readme
+            assert set(disc["sharealike_only"] + disc["sharealike_in_part"]) - set(named) == {"flare22",
+                                                                                              "msd_task03_liver"}
 
 
 # ------------------------------------------------------------------------------------------- folder and the card
