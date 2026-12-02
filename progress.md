@@ -1973,3 +1973,17 @@
   databases; a reviewer reading that line literally would see a licence breach, which risks the whole team for a small
   gain, and cleaner glaucoma sets can be checked instead. The row (on the APTOS branch) goes to the user for rejection.
   HF repo jvv7/mmbu-user still public (anonymous HTTP 200 at 04:45).
+- 2026-12-02 07:10 USER DECISIONS (AskUserQuestion): glaucoma round (workflow mmbu-fix-1202; 25 public glaucoma sets
+  checked licence-first): include all four that passed, Chaksu (CC BY 4.0), HYGD (ODC-By 1.0, PhysioNet open access),
+  KEH (CC0 1.0) and PAPILA (GPL 3.0+; the user chose it after the GPL/NC caveat); stamps follow after the duplicate-file
+  fixes and the merge. APPROVED VERBATIM ('Approve as written') for docs/compliance.md section 5: replace '  - A: CC0 /
+  CC-BY / MIT / Apache. Use.' with '  - A: CC0 / CC-BY / MIT / Apache, and other attribution-only licences such as
+  ODC-By 1.0 (user decision 2026-12-02, hygd_gon: PhysioNet open access, not credentialed). Use.' (applied when HYGD's
+  registration merges). PAPILA's GPL-3.0+ section 5 text still needs the user's verbatim approval.
+- 2026-12-02 07:20 MERGED to registry-v1: c878844 (text-fixes-1202 + APTOS 2019 build and record fixes, init 3,679
+  passed / 95 skipped); GMAI-MMBench reference rebuild verified (88cf3b1: 4,550 / 21,281 images, unreadable 0; installed
+  05:33, previous files kept as *.prev_2026-12-01). Decision batch docs/ledger_decisions/2026-12-02.json (ratify
+  aptos2019, reject rimone_dl) awaits the user. RUNNING: mmbu-v91-ext3 (v9.1 data round = v9 extension 3 in worktree
+  v91-ext3 with the GMAI merge: new entries, BraTS re-render, coverage for corn_pro_test, sars_cov2_ct_test and the
+  rebuilt GMAI sets, MSV, V9_READY; umask 077), mmbu-fix-1202b (glaucoma duplicates, round-5 doc and section 5 draft).
+  Both tracks need the v9.1 retrain (the v9pre checkpoints trained on the 554 excluded BraTS rows).
